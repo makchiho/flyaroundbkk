@@ -134,13 +134,32 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   js/shade/common.js: before, every car glowed on a dark road. docs/thailand/shots/drive-darkroad.jpg: left as it is, right with the factor at 1.
 - Chai Khong Road in Chiang Khan has 10 ways in: at the east the line in closed.js ended 45 m short of the junction, so there was no barrier and a
   car stood inside. A line has to run from junction to junction. `ends` in mouths.js: a first piece that goes on by hand is closed like the lanes.
+- Houses kept as outlines (`T.pn`) were never looked at by js/aside.js: 248 in Bangkok and 28 in the ten largest towns reached into a main street,
+  up to right across. Now `outlines()` there: moved, cut straight along the kerb (133), or hung over the street with legs (`T.hang`, 8 elevated
+  stations, docs/thailand/shots/drive-stations.jpg). Lost 0.01 % of the ground they cover. `node tools/dev/drive/across.mjs [all] [see]` counts what
+  is left in the country: 1 in 84 squares of ten towns, 2 in 220 squares all over.
 - Driven once from Siam to Ayutthaya by road (75 km, autopilot along the planner's route, planned anew every 40 s). What stood in the way and is
   repaired: a block of flats across Phahon Yothin at Rangsit, because js/aside.js knew only the streets of its own square (js/next/aside.js now lists
-  the 77 pieces of streets next door that 49 houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
-  country's squares have no such list yet); railings of canal bridges across side roads, and a guard rail across the Asian Highway
+  the pieces of streets next door that houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
+  country's squares ask their neighbours in js/worker.js instead, which are there anyway); railings of canal bridges across side roads, and a guard rail across the Asian Highway
   (`meets()` in js/th/roadside/along.js); the shadow of the driver on the road, through the roof of the car (`uShut` in js/play/hero/draw.js).
-- tools/test/standing-player.mjs has no fixed dice: a long bus round a corner brushes the player by up to 0.1 m about once in 2,000 passes, before and
-  after the looking about in halves alike. The test allows three of them, none deeper than 0.15 m.
+- tools/test/standing-player.mjs has no fixed dice: a long bus brushed the player about once in 2,000 passes. Not at a corner, as we thought: it pulled
+  out round the player and its tail cut in. Now it stops further back and swings wider (`see`, `around` in js/traffic/sim.js): 0 in 27,708 passes. The
+  test allows one, none deeper than 0.15 m.
+- Ayutthaya's tuk-tuk with the nose of a frog: js/traffic/frog.js, after the parked one of js/th/ayutthaya/frog.js; id `frog` in the garage, model
+  `frog` in the traffic, where the simulation knows it as `tuk` (`frogs` in js/traffic/region.js: all tuk-tuks of the town). Taken from the traffic and
+  driven in the browser: shots/drive-frog.jpg. Not tried: as a passenger (js/th/transit/street.js has its benches), with other players.
+- Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
+  boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
+  `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
+  109 of 163 gates and 457 kilometre plates stand; the others lie beside our roads or have no room (28 gates: a street or a house, 12: the way up starts
+  too steep). Judged by rule, not by a survey: kilometres count from where a name begins on the map, not as on the real plates; a wall stands where twelve
+  houses are near; every way up has a gate, although some real ones may cost nothing (not checked); the real big toll plazas across
+  all lanes are missing. A line belongs to one cell and runs on into the next, hence `taken` and the look at the cells round about.
+  Joints every 40 m knock under one axle after the other (`seam` there, `seams` in js/play/drive.js; 1.2 m/s2 in a car), the gate beeps for the player.
+  Cost measured in triangles of the whole picture: worst view near Din Daeng +0.3 %, with many walls (Phloen Chit) +3.1 %, no draw call more. From the
+  seat at dusk: shots/drive-tollway-seat.jpg. Not heard by anybody yet.
+  The arm is two models: copies of the roadside pile can slope or lean but not turn, and a leaning one that lies flat is as thin as paper.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
@@ -197,6 +216,8 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 
 And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
+
+js/th/transit/street.js (benches of the `frog`), js/play/online/others.js (a line for it), js/th/roadside/catalog.js, models/index.js (nine kinds along the expressways), js/main.js (hands the lights to `express.lit`).
 
 js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 

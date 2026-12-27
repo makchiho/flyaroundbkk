@@ -46,7 +46,15 @@ const cam = {
   t: 0,
   look: new V3(),
   far: 40,
+  way: null, // [turn, rise]: something close behind leaves no room there, so it looks from here
+  turn: 0,
+  rise: 0,
+  tried: 0,
 };
+// where else there may be room, the smallest change first: over it, then from the side, then from straight above
+const WAYS = [];
+for (const up of [0, 0.35, 0.7, 1]) for (const by of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) if (up || by) WAYS.push([by, up]);
+WAYS.sort((a, b) => abs(a[0]) + a[1] * 0.8 - abs(b[0]) - b[1] * 0.8);
 hooks.shift.push((dx, dz) => ((cam.look.x += dx), (cam.look.z += dz)));
 const v = new V3(),
   w = new V3(),
@@ -78,12 +86,33 @@ function follow(dt, snap) {
     // low enough behind it to have the skyline in the upper third and the tuk-tuk against the city, not against the ground
     pit = cl(cam.low + cam.tilt - cam.pit * 0.9, -0.5, 1.2);
   // from there back to the camera; stop short of a wall
-  v.set(sin(yaw) * cos(pit), sin(pit), cos(yaw) * cos(pit));
   P.copy(S.p);
   P.y += 0.75 + 0.1 * sat;
-  const open = solid.free(P.x, P.y, P.z, v.x, v.y, v.z, cam.dist + 1.6, 0.4),
-    fit = cl((open - 0.4) / cam.dist, 0.25, 1);
-  cam.room += (fit - cam.room) * (fit < cam.room ? k(16) : k(1.6));
+  const back = (by, up) => {
+      const a = yaw + by,
+        b = up ? min(pit + up, 1.35) : pit;
+      v.set(sin(a) * cos(b), sin(b), cos(a) * cos(b));
+      return cl((solid.free(P.x, P.y, P.z, v.x, v.y, v.z, cam.dist + 1.6, 0.4) - 0.4) / cam.dist, 0.25, 1);
+    },
+    // right behind it the tuk-tuk would be all there is to see: then over it or past it
+    plain = back(0, 0);
+  if (plain > (cam.way ? 0.75 : 0.5)) cam.way = null;
+  else if (snap || cam.t > cam.tried + 0.12 || cam.t < cam.tried) {
+    cam.tried = cam.t;
+    if (!cam.way || back(...cam.way) < 0.65) {
+      let best = plain + 0.15;
+      cam.way = null;
+      for (const o of WAYS) {
+        const f = back(...o);
+        if (f > best) ((best = f), (cam.way = o));
+        if (f > 0.8) break;
+      }
+    }
+  }
+  cam.turn += ((cam.way?.[0] ?? 0) - cam.turn) * k(cam.way ? 6 : 2.5);
+  cam.rise += ((cam.way?.[1] ?? 0) - cam.rise) * k(cam.way ? 6 : 2.5);
+  const fit = back(abs(cam.turn) < 1e-3 ? 0 : cam.turn, cam.rise < 1e-3 ? 0 : cam.rise);
+  cam.room += (fit - cam.room) * (fit < cam.room ? k(16) : k(cam.way ? 5 : 1.6));
   c.position.copy(P).addScaledVector(v, cam.dist * cam.room);
   // rough air shakes the hand that holds it
   if (!calm) {
@@ -157,6 +186,8 @@ export function enter({ auto = false, fresh = false } = {}) {
   cam.pit = F.S.gam * 0.7;
   cam.orbit = auto && fresh ? 0.3 : 0;
   cam.room = 1;
+  cam.way = null;
+  cam.turn = cam.rise = 0;
   hand.lookX = hand.lookY = 0;
   hold(F.S, F.S.p, F.S.q, 0);
   follow(0, true);
@@ -198,12 +229,14 @@ export function glide() {
 }
 /** set by js/play/index.js: getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
 export const ways = { down: null, off: null, going: null };
+/** there is no place to land down there: js/play/index.js finds that out a few pictures later at times */
+export const nowhere = () => tell('nowhere');
 /** Come down, or where it stands already get off; without js/play/ on the nearest roof, or leave it again */
 export function land() {
   if (!on) return;
   if (F.S.auto) steer();
   if (F.S.mode === 'perch') ways.off?.() || F.takeOff();
-  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) tell('nowhere');
+  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) nowhere();
 }
 export const current = { place: '', height: 0, kmh: 0 };
 let mode = '';

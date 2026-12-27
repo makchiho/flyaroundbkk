@@ -6,8 +6,11 @@ import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
 import { BOATS, PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
-import { C } from './index.js';
+import { C, land } from './index.js';
 import { RIVER } from '../river.js';
+import { open, strength } from './swell.js';
+import { list } from '../th/list.js';
+import { site } from '../th/site.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 const meshes = [];
@@ -21,6 +24,7 @@ export const water = {
   uRich: v(0), // and how much grows in them, 0: none here
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
+  uSwell: v(1), // how open the sea is here: 1 on a coast, .12 in a bay that is closed on nearly every side
   uLotus: v(new THREE.Vector4()),
   uLotusBoat: v(BOATS),
 };
@@ -79,8 +83,30 @@ export function init(ctx, skins) {
 const [w0, s0] = geo(98.75, 10.6),
   [w1, s1] = geo(100.35, 6.3),
   long = Math.hypot(w1 - w0, s1 - s0);
+// One direction a frame, all at once after a jump
+const HARBOUR = geo(98.357, 7.812); // Chalong, behind its islands
+const ways = new Uint8Array(12);
+let still = null,
+  way = 0,
+  from = [1e9, 1e9];
+const free = (x, z, i) => +open(i, (e, n) => land.water(x + e, z - n), (e, n) => land.kind(x + e, z - n)); // prettier-ignore
+function swell() {
+  const { x, z } = E.camera.position,
+    jump = Math.hypot(x + O.x - from[0], z + O.z - from[1]) > 1500 || E.Q.keen;
+  if (jump) for (let i = 0; i < 12; i++) ways[i] = free(x, z, i);
+  else ways[way] = free(x, z, way);
+  way = (way + 1) % 12;
+  if (jump || !way) from = [x + O.x, z + O.z];
+  // cliffs that a place has built itself are not in the ground: `calm: 300` in its place.js, metres round its origin
+  still ??= [{ E: HARBOUR[0], N: HARBOUR[1], r: 2500 }, ...list.filter((p) => p.calm).map((p) => ({ ...site(p), r: p.calm }))];
+  const shut = still.some((p) => Math.hypot(p.E - O.x - x, -p.N - O.z - z) < p.r);
+  const k = shut ? 0 : strength(ways),
+    to = 0.12 + 0.88 * k;
+  water.uSwell.value = jump ? to : water.uSwell.value + (to - water.uSwell.value) * 0.02;
+}
 /** once a frame: where that line is in the scene */
 export function place() {
+  swell();
   water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
   water.uLotus.value.set(PIER.E - O.x, -PIER.N - O.z, 0, Math.hypot(C.E - PIER.E, C.N - PIER.N) < 30000 ? 1 : 0);
 }

@@ -220,4 +220,16 @@ for (const [name, p] of Object.entries(PLACES)) {
   solid.remove('test');
   assert.equal(solid.ray(a[0], 3.5, a[1], b[0], 3.5, b[1]), 1, 'gone');
 }
+// a floor made anew is there again at once for whoever stands on it, not a few pictures later: they fell through the raft of a hut into the lake
+{
+  const raft = (y) =>
+    solid.add('raft', { x: 30, y, z: 40, floors: [-4, 0, -4, 4, 0, -4, 4, 0, 4, -4, 0, -4, 4, 0, 4, -4, 0, 4] });
+  solid.near(30, 40);
+  raft(50);
+  assert.equal(solid.ground(30.5, 40, 50.3).y, 50);
+  solid.remove('raft');
+  raft(50.2);
+  assert.equal(solid.ground(30.5, 40, 50.5).y.toFixed(2), '50.20');
+  solid.remove('raft');
+}
 console.log('solid ok');

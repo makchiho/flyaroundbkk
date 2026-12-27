@@ -45,12 +45,16 @@ export function build(P) {
     for (const s of [1, -1]) {
       const a = s > 0 ? [[-10, 95.9], [3.6, 95.9], [3.6, 117], [-10, 117]] : [[-8, -115], [3.6, -115], [3.6, -95.9], [-8, -95.9]]; // prettier-ignore
       P.paving(g, a, { mat: 'bricks', colour: 0x9a5f48, lift: 0.13, kerb: 0.1 });
+      // towards the main road the ground falls away: a wall down to it, and a hedge between that and the pavement
+      g.ink('concrete', 0x948f82, { age: 0.6 }).box(3.6, -1.6, s * (s > 0 ? 106.45 : 105.45), 0.24, 2.6, s > 0 ? 21.1 : 19.1);
     }
     // where one leaves the car, beside the road from Chiang Mai
     P.paving(g, [[1.4, -133], [2.6, -124], [-1, -118.4], [3.6, -115.2], [-9, -115.2], [-9, -117.4], [-24.4, -118], [-24.4, -129.6], [-9, -131.4]], { mat: 'gravel', colour: 0x9a866c, lift: 0.07 }); // prettier-ignore
     // trodden down to the sand
     P.path(g, [[-9, 102], [-13, 90], [-14, 74], [-13, 64], [-12, 55]], 1.2, { mat: 'mud', colour: 0x86684a, lift: 0.08, smooth: 4 }); // prettier-ignore
   });
+  for (const s of [1, -1])
+    for (let i = 0; i < 17; i++) P.tree('shrub', 4.45, s * (97.6 + i * 1.12), 0.95 + 0.25 * ((i * 7) % 3), { wide: 0.8 + 0.12 * ((i * 5) % 4) }); // prettier-ignore
   P.part('at the bridge', { near: 90 }, (g) => {
     // logs one parks against, and the board that says so
     g.ink('teak', 0x6a5038, { age: 0.6 });

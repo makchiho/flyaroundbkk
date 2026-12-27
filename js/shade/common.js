@@ -166,7 +166,7 @@ ${WIN ? '#define WIN 1' : ''}
 precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uCam, uSun, uSunCol, uSkyCol, uGndCol;
-uniform float uNight, uTime, uLitP, uFrame;
+uniform float uNight, uTime, uLitP, uFrame, uAfar;
 uniform float uWet, uRain, uFlash;  // weather, all 0..1: standing water, falling rain, lightning
 uniform vec3 uStrike;  // direction to the last lightning stroke
 uniform sampler2D tSky, tNoise;
@@ -299,7 +299,8 @@ vec3 localLight(vec3 P, vec3 N) {
   // from high above the eye is used to the dark, and the quarter shines
   f *= mix(1., 1.7 + .5 * uWet, smoothstep(90., 380., d) * (1. - .7 * smoothstep(1100., 1700., d)));
   // big screens hang high and reach far up; what the wet air throws back climbs the walls of the whole canyon
-  float up = .84 * exp(-max(y, 0.) / (7. + .35 * max(h - 12., 0.))) + .16 * exp(-max(y, 0.) / 34.);
+  // (h is measured from the sea, and what hangs high is so over the ground: else no lamp in the hills would fade upwards)
+  float up = .84 * exp(-max(y, 0.) / (7. + .35 * clamp(h - uHere.y - 12., 0., 40.))) + .16 * exp(-max(y, 0.) / 34.);
   return t.rgb * uNight * gLoc * up * mix(.8, mix(.95, .3, smoothstep(-2., 3., y)), max(N.y, 0.)) * f;
 }
 // one light model for everything: sun, sky dome, bounce, and a street-lamp glow after dark

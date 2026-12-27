@@ -60,7 +60,7 @@ const step = (dt) => {
 };
 for (let k = 0; k < 6000 && !(play.ctx && bird.ways.down); k++) (updateMods(0, E.camera.position), await wait(5));
 const [X, Z] = B.ll(lon, lat);
-let bad = 0, n = 0, longest = 0, slow = 0, last = null; // prettier-ignore
+let bad = 0, n = 0, longest = 0, slow = 0, steps = 0, waits = 0, last = null; // prettier-ignore
 const what = {};
 for (let i = 0; i < many; i++)
   for (const [high, late] of [[7], [20], [20, true], [35]]) {
@@ -96,8 +96,18 @@ for (let i = 0; i < many; i++)
       t = performance.now();
     bird.land();
     slow = Math.max(slow, performance.now() - t);
+    // the rest of the search is spread over the next pictures
+    let after = 0;
+    for (; after < 30 && S.mode === 'air' && play.mode === 'fly'; after++) {
+      const t = performance.now();
+      step(1 / 30);
+      steps = Math.max(steps, performance.now() - t);
+      await wait(1);
+    }
+    waits = Math.max(waits, after);
     n++;
     const wrong = [];
+    if (after > 8) wrong.push(`thinks for ${after} pictures`);
     let s = 0,
       site = null,
       far = 0,
@@ -172,5 +182,5 @@ for (let i = 0; i < many; i++)
       );
     play.enter('map');
   }
-console.log(`${names[0]}: ${bad ? bad + ' of ' : ''}${n} ${bad ? 'BAD' : 'ok'}, longest way ${f(longest)} s, looking for it took up to ${f(slow)} ms;`, JSON.stringify(what)); // prettier-ignore
+console.log(`${names[0]}: ${bad ? bad + ' of ' : ''}${n} ${bad ? 'BAD' : 'ok'}, longest way ${f(longest)} s, looking for it took up to ${f(slow)} ms and ${waits} pictures more (the longest ${f(steps)} ms);`, JSON.stringify(what)); // prettier-ignore
 process.exit(bad ? 1 : 0);

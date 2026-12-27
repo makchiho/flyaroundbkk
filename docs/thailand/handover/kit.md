@@ -142,3 +142,7 @@ seen to move in the viewer, whose clock runs slowly, not timed in the game.
 
 Lawn (shade.js, `KIND.grass`): the relief has too few dots for one blade from near, so two finer layers of it lie over it below 9 mm a pixel. Seen in the viewer at Chedi Luang
 from 0.5 m to 40 m, sun and shade. Round columns: `LONG` in mesh.js makes a pattern go a whole number of times round; the foot of a column (`courses`) still has its seam.
+
+Rain running straight down (n3, n5 in shade.js) costs two more texture reads per pixel, since each run is seen from two sides; `frames` measures it. `path()` must wind its quads so that they look up: tools/test/kit.mjs asks for ways in every direction, floors.mjs for every `tread` in the country.
+
+Lamps: `most * 1.7` in shade.js (what the place built) and `2.4 * most` in lamplight.js (people, cars, land) say how soon the eye gets used to them, `.32` in both how much of their colour goes. People take more because their shader sums four sides. Seen at Doi Suthep (court, terrace), Phra Singh, Phanom Rung and Mae Hong Son at 19 h, not at the other places and not on a phone.

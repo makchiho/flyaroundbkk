@@ -60,6 +60,13 @@ const does = {
     }));
     return [{ E, N, s, h, plan, grid: l.course.grid || l.course.index() }, []];
   },
+  // is there a road where a hollow would be dug? A map that does not come counts as one: then the ground stays as it is
+  async roads({ at }) {
+    const m = await import('../../land/mapfiles.js'),
+      { besetBy } = await import('./roads.js');
+    await m.mapIndex(new URL('../../../th/map/', import.meta.url).href);
+    return [await Promise.all(at.map((q) => besetBy(...q).catch(() => true))), []];
+  },
   // heights of the land under a line at its knots, see grade.js
   async grade({ line, from, to }) {
     const l = await (await lines()).get(line).load(read),
@@ -92,14 +99,14 @@ const does = {
   async tie() {
     return pack(tie());
   },
-  async way({ line, a, b, heights: q }) {
+  async way({ line, a, b, heights: q, streams }) {
     const l = await (await lines()).get(line).load(read);
     // the lines it parts from
     for (const [s0, s1, o] of partings(l)) if (s1 > a && s0 < b) await o.load(read);
     const n = q.top.length,
       top = along(q, q.top, n),
       land = q.land.map((k) => along(q, k, n)),
-      w = stretch(l, a, b, top, (s, left) => land[left > 20 ? 4 : left < -20 ? 3 : left > 2 ? 2 : left < -2 ? 0 : 1](s)),
+      w = stretch(l, a, b, top, (s, left) => land[left > 20 ? 4 : left < -20 ? 3 : left > 2 ? 2 : left < -2 ? 0 : 1](s), streams),
       ties = new Float64Array(w.ties),
       [m, t] = pack(w.shape);
     return [{ ...m, E: w.E, N: w.N, h: w.h, ties }, [...t, ties.buffer]];

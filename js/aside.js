@@ -48,38 +48,39 @@ export function aside(T, more = []) {
   for (const q of more) put([q[0] / 10, q[1] / 10, q[2] / 10, q[3] / 10, q[4] / 20]);
   if (!seg.length) return [0, 0];
   const at = [0, 0, 0]; // how deep in a street, and which way out
+  let from = null; // the piece of street it is
+  // is the point X, Y of a house with its middle at x, y deeper in a street than the deepest so far?
+  const probe = (X, Y, x, y) => {
+    const i = sq(X),
+      here = i >= 0 && i < N && grid[sq(Y) * N + i];
+    if (!here) return;
+    for (const s of here) {
+      const dx = s[2] - s[0],
+        dy = s[3] - s[1],
+        l = dx * dx + dy * dy || 1,
+        t = Math.max(0, Math.min(1, ((X - s[0]) * dx + (Y - s[1]) * dy) / l)),
+        ex = s[0] + dx * t - X,
+        ey = s[1] + dy * t - Y,
+        most = s[4] - at[0] + 1e-6;
+      // most are too far off, which is seen without a root
+      if (most < 0 || ex * ex + ey * ey > most * most) continue;
+      const d = s[4] - Math.hypot(ex, ey);
+      if (d <= at[0]) continue;
+      // out on the side where the middle of the house is
+      const side = (x - s[0]) * -dy + (y - s[1]) * dx < 0 ? -1 : 1,
+        off = (side * ((X - s[0]) * -dy + (Y - s[1]) * dx)) / Math.sqrt(l);
+      at[0] = Math.max(d, s[4] - off);
+      at[1] = (-dy / Math.sqrt(l)) * side;
+      at[2] = (dx / Math.sqrt(l)) * side;
+      from = s;
+    }
+  };
   // the point of the house that is deepest in a street
   const look = (x, y, ux, uy, vx, vy) => {
     at[0] = 0;
     const along = P(Math.hypot(ux, uy)),
       across = P(Math.hypot(vx, vy));
-    for (const p of along)
-      for (const q of across) {
-        const X = x + ux * p + vx * q,
-          Y = y + uy * p + vy * q,
-          i = sq(X),
-          here = i >= 0 && i < N && grid[sq(Y) * N + i];
-        if (!here) continue;
-        for (const s of here) {
-          const dx = s[2] - s[0],
-            dy = s[3] - s[1],
-            l = dx * dx + dy * dy || 1,
-            t = Math.max(0, Math.min(1, ((X - s[0]) * dx + (Y - s[1]) * dy) / l)),
-            ex = s[0] + dx * t - X,
-            ey = s[1] + dy * t - Y,
-            most = s[4] - at[0] + 1e-6;
-          // most are too far off, which is seen without a root
-          if (most < 0 || ex * ex + ey * ey > most * most) continue;
-          const d = s[4] - Math.hypot(ex, ey);
-          if (d <= at[0]) continue;
-          // out on the side where the middle of the house is
-          const side = (x - s[0]) * -dy + (y - s[1]) * dx < 0 ? -1 : 1,
-            off = (side * ((X - s[0]) * -dy + (Y - s[1]) * dx)) / Math.sqrt(l);
-          at[0] = Math.max(d, s[4] - off);
-          at[1] = (-dy / Math.sqrt(l)) * side;
-          at[2] = (dx / Math.sqrt(l)) * side;
-        }
-      }
+    for (const p of along) for (const q of across) probe(x + ux * p + vx * q, y + uy * p + vy * q, x, y);
     return at[0];
   };
   // the largest part of a big house that one straight cut leaves clear of the streets: [x, y, half length, half width], or null
@@ -173,5 +174,170 @@ export function aside(T, more = []) {
       moved++;
     }
   }
+  const [m, g] = T.pn?.length ? outlines(T, probe, at, () => from) : [0, 0];
+  return [moved + m, gone + g];
+}
+const area = (P) => P.reduce((n, p, i) => n + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2;
+// the smallest box around an outline: half its length and width, middle, direction
+function around(P) {
+  let best = [1e9, 1e9];
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1) return;
+    const c = (b[0] - a[0]) / l,
+      s = (b[1] - a[1]) / l,
+      [u, v] = [(p) => p[0] * c + p[1] * s, (p) => p[1] * c - p[0] * s].map((f) => [
+        Math.min(...P.map(f)),
+        Math.max(...P.map(f)),
+      ]),
+      L = (u[1] - u[0]) / 2,
+      W = (v[1] - v[0]) / 2,
+      [m, n] = [(u[0] + u[1]) / 2, (v[0] + v[1]) / 2];
+    if (L * W < best[0] * best[1])
+      best = [Math.max(L, W), Math.min(L, W), m * c - n * s, m * s + n * c, Math.atan2(s, c) + (L < W ? Math.PI / 2 : 0)];
+  });
+  return best;
+}
+// what lies on the side of a line where nx, ny points: x nx + y ny > d
+function clip(P, nx, ny, d) {
+  const out = [];
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length],
+      u = a[0] * nx + a[1] * ny - d,
+      v = b[0] * nx + b[1] * ny - d;
+    if (u >= 0) out.push(a);
+    if (u >= 0 !== v >= 0) out.push([a[0] + ((b[0] - a[0]) * u) / (u - v), a[1] + ((b[1] - a[1]) * u) / (u - v)]);
+  });
+  return out;
+}
+// The same for houses that are kept as outlines. A small one is moved, of others a straight cut along the kerb takes what is in the street; an
+// elevated station hangs over it (T.hang: the box around it, from the middle of its cell)
+function outlines(T, probe, at, from) {
+  const px = [],
+    py = [],
+    pn = [];
+  let moved = 0,
+    gone = 0;
+  for (let k = 0, p = 0, r = 0, v = 0; k < 16; k++) {
+    const X = ((k % 4) + 0.5) * S,
+      Y = ((k >> 2) + 0.5) * S,
+      before = px.length;
+    for (const end = p + T.c[k][3]; p < end; p++) {
+      const first = v,
+        r0 = r;
+      let R = [];
+      for (let q = 0; q < T.pr[p]; q++) {
+        const P = [];
+        for (let j = T.pn[r++]; j > 0; j--, v++) P.push([X + T.px[v] / 20, Y + T.py[v] / 20]);
+        R.push(P);
+      }
+      const keep = () => {
+        for (let q = first; q < v; q++) (px.push(T.px[q]), py.push(T.py[q]));
+        for (let q = r0; q < r; q++) pn.push(T.pn[q]);
+      };
+      const P0 = R[0];
+      if (!P0 || P0.length < 3 || T.ph[p] < 20) {
+        keep();
+        continue;
+      }
+      let mx = 0,
+        my = 0;
+      const middle = () => {
+        const A = area(R[0]) * 6 || 1;
+        ((mx = 0), (my = 0));
+        R[0].forEach(([x, y], i) => {
+          const [u, w] = R[0][(i + 1) % R[0].length],
+            z = x * w - u * y;
+          ((mx += ((x + u) * z) / A), (my += ((y + w) * z) / A));
+        });
+      };
+      const deep = () => {
+        at[0] = 0;
+        R[0].forEach(([x, y], i) => {
+          const [u, w] = R[0][(i + 1) % R[0].length],
+            n = Math.max(1, Math.ceil(Math.hypot(u - x, w - y) / 3));
+          for (let j = 0; j < n; j++) probe(x + ((u - x) * j) / n, y + ((w - y) * j) / n, mx, my);
+        });
+        return at[0];
+      };
+      middle();
+      if (deep() <= DEEP) {
+        keep();
+        continue;
+      }
+      const hang = (p, P) => {
+        const [l, w, x, y, a] = around(P);
+        (T.hang ??= [])[p] = { l, w, x: x - X, y: y - Y, a };
+      };
+      const size = Math.max(...P0.map((q) => Math.hypot(q[0] - mx, q[1] - my))),
+        was = Math.abs(area(P0));
+      if ((T.pk[p] & 15) === 6 && size > 70 && T.ph[p] / 20 > ROOM + 6 && T.ph[p] / 20 < 30 && at[0] > from()[4] - 1.6) {
+        hang(p, P0);
+        keep();
+        continue;
+      }
+      if (size < 22)
+        for (let n = 0, way = 0; n < 2 && at[0] > 0.05 && way + at[0] <= MOST; n++) {
+          const [d, x, y] = at;
+          R = R.map((P) => P.map((q) => [q[0] + x * d, q[1] + y * d]));
+          way += d;
+          middle();
+          deep();
+        }
+      if (at[0] > DEEP) {
+        // from where it stood: a cut for each street, or for each piece of one that bends
+        if (size < 22) R = R.map((P, i) => (i ? P : P0));
+        middle();
+        deep();
+        for (let n = 0; n < 6 && at[0] > 0.3; n++) {
+          const s = from(),
+            [, nx, ny] = at,
+            d = s[0] * nx + s[1] * ny + s[4];
+          R = R.map((P) => clip(P, nx, ny, d)).filter((P, i) => P.length > 2 || !i);
+          if (R[0].length < 3 || Math.abs(area(R[0])) < Math.max(20, was * 0.4)) break;
+          middle();
+          deep();
+        }
+      }
+      if (R[0].length < 3 || Math.abs(area(R[0])) < Math.max(20, was * 0.4) || at[0] > DEEP) {
+        if (T.ph[p] / 20 > ROOM + 2.5 && over(T.pk[p] & 15, ...around(P0).slice(0, 2))) {
+          hang(p, P0);
+          keep();
+          continue;
+        }
+        R = [Array(3).fill(P0[0])]; // nothing is left of it, as in js/th/transit/city.js
+        T.ph[p] = 0;
+        gone++;
+      } else moved++;
+      T.pr[p] = R.length;
+      for (const P of R) {
+        pn.push(P.length);
+        for (const [x, y] of P) (px.push(Math.round((x - X) * 20)), py.push(Math.round((y - Y) * 20)));
+      }
+    }
+    T.c[k][4] = px.length - before;
+  }
+  if (moved + gone) Object.assign(T, { px: Int16Array.from(px), py: Int16Array.from(py), pn: Uint16Array.from(pn) });
   return [moved, gone];
+}
+const RIM = 160; // half the longest house and the widest street
+/** the streets of a square that lies u squares east and v north of another, those near an edge, as aside() wants them: decimetres from the
+ *  corner of that other one */
+export function rim(T, u = 0, v = 0) {
+  const out = [];
+  for (let k = 0, r = 0, p = 0; k < 16; k++) {
+    const X = ((k % 4) + 0.5) * S * 10,
+      Y = ((k >> 2) + 0.5) * S * 10;
+    for (let i = 0; i < T.c[k][5]; i++, r++)
+      for (let j = 0; j < T.rn[r]; j++, p++) {
+        if (!j || T.rc[r] > 4.5 || T.rf[r] & (4 | 32)) continue;
+        const s = [X + T.rx[p - 1], Y + T.ry[p - 1], X + T.rx[p], Y + T.ry[p]],
+          low = Math.min(...s),
+          high = Math.max(...s);
+        if (low < RIM * 10 || high > 50000 - RIM * 10)
+          out.push([s[0] + u * 50000, s[1] + v * 50000, s[2] + u * 50000, s[3] + v * 50000, T.rw[r]]);
+      }
+  }
+  return out;
 }

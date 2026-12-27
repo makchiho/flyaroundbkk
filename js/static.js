@@ -218,7 +218,7 @@ async function major() {
   const out = {},
     tr = [];
   for (const k in G) {
-    const o = { g: soup(), e: soup(), all: G[k] };
+    const o = { g: soup(), e: soup(), far: true };
     G[k].sort((a, b) => a.c - b.c).forEach((L) => outside(L).forEach((l) => ribbons(l, o)));
     out[k] = {};
     for (const s of ['g', 'e'])
@@ -269,5 +269,18 @@ async function sky() {
   }
   self.postMessage({ sky: out });
 }
+// At the start of a visit (?after) the squares round it have the line to themselves, for unpacking them takes far longer than anything here:
+// the workers say when each has come (js/worker.js). Not for ever: it may be that none is asked for
+const turn =
+  self.location?.search?.includes('after') &&
+  new Promise((go) => {
+    let n = 0;
+    const c = new BroadcastChannel('squares'),
+      on = () => (c.close(), go());
+    c.onmessage = (e) => ++n >= e.data && on();
+    setTimeout(on, 6000);
+  });
 for (const [k, f] of Object.entries({ sky, water, major }))
-  surveyed.then(f).catch((e) => self.postMessage({ err: `${k}: ${e.message || e}` }));
+  Promise.all([surveyed, turn])
+    .then(f)
+    .catch((e) => self.postMessage({ err: `${k}: ${e.message || e}` }));

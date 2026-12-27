@@ -295,12 +295,12 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       top = level + (w.up || 0) * lift * (1 - 1.6 * facing); // lower in a talk, or it looks down on both
     if (chase) {
       // a van or a bus close behind, in the queue at the lights: rather over it than forward on to the player's own roof
-      const l = reach + 1.5,
+      const l = reach + 2.4,
         to = (up) => [px, top, pz, px - fx * l, top - fy * l + up * (l / reach), pz - fz * l];
       let need = 0;
       if (clear(...to(0)) < 1 && solid.ray(...to(0), 0.35, true) === 1)
-        need = [0.6, 1.2, 1.8].find((up) => clear(...to(up)) === 1) ?? 1.2;
-      climb += (need - climb) * ease(fresh ? 1e9 : need > climb ? 3.5 : 1, dt);
+        need = ([0.6, 1.2, 1.8, 2.4, 3, 3.6, 4.2, 4.8, 5.4].find((up) => clear(...to(up)) === 1) ?? 0.9) * 1.1 + 0.4; // (what only just clears it is never quite reached)
+      climb += (need - climb) * ease(fresh ? 1e9 : need > climb ? 7 + need : 1, dt);
       if (climb < 0.01) climb = 0;
     } else climb = 0;
     const rise = climb / reach;

@@ -46,6 +46,7 @@ export const G = {
   uNight: v(0),
   uTime: v(0),
   uLitP: v(0.6),
+  uAfar: v(0), // 1 out in the country, over 40 km from the middle of Bangkok
   uFrame: v(0),
   uWet: v(0),
   uRain: v(0),
@@ -561,14 +562,22 @@ export { here, stay, slide, settled };
 // Many shapes share buffers: every group of trees has the same square, every crowd the same body. Throwing one away deletes them, and whichever shape
 // was drawn last loses them for good, because its list of buffers (the vertex array) is still the bound one: it is never drawn again. The
 // others keep theirs. So nothing is bound while something is thrown away.
+// (Which of them are gone is noted here: asking the graphics card, isVertexArray(), waits until it has done everything it was given before.)
 function unbind(gl) {
   const T = THREE.BufferGeometry.prototype,
-    dispose = T.dispose;
+    dispose = T.dispose,
+    remove = gl.deleteVertexArray;
+  let bound = null;
+  gl.deleteVertexArray = function (o) {
+    if (o === bound) bound = null;
+    return remove.call(this, o);
+  };
   T.dispose = function () {
-    const bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     gl.bindVertexArray(null);
     dispose.call(this);
-    if (bound && gl.isVertexArray(bound)) gl.bindVertexArray(bound);
+    if (bound) gl.bindVertexArray(bound);
+    bound = null;
   };
 }
 const kill = (o) => {
@@ -987,27 +996,71 @@ const drop = (k, f) => {
 };
 // The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
 const ahead = new Map();
-export function fetchAhead(x, z, much = 6) {
+export function fetchAhead(x, z, look = null, much = 6) {
   if (!home()) return;
+  if (look) {
+    // what the visit begins with, seen from the height of the roofs: the way it looks, in the scene
+    const l = Math.hypot(...look) || 1;
+    opening = { x, z, dx: look[0] / l, dz: look[1] / l };
+  }
   const first = index.files
     .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
     .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
     .sort((a, b) => a[0] - b[0])
     .slice(0, much)
-    .map(([, k]) => {
-      const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
-      got.catch(() => 0); // the worker asks again itself
-      ahead.set(k, got);
-      return k;
-    });
-  // the workers get up meanwhile and fetch the small things they need besides, or that would only begin when the squares are there
-  for (let i = 0; i < Math.min(crew(), first.length); i++) {
+    .map(([, k]) => k);
+  // Each worker gets up and fetches its square and the small things it needs besides: the page itself is still being set up and has no ear for
+  // what arrives. The others wait here for the next free hand
+  let n = 0;
+  for (; n < Math.min(crew(), first.length); n++) {
     const w = hand();
     if (!w) break;
-    w.k = 'up'; // or the next one asked for would be the same
-    w.postMessage({ up: first[i] });
+    unpack(w, first[n], null, Math.min(crew(), first.length));
   }
-  for (const w of workers) if (w.k === 'up') w.k = null;
+  for (const k of first.slice(n)) {
+    const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+    got.catch(() => 0); // the worker asks again itself
+    ahead.set(k, got);
+  }
+}
+// among: how many come at the same time at the start, for js/static.js
+function unpack(w, k, raw, among) {
+  w.k = k;
+  w.did = (w.did || 0) + 1;
+  busy++;
+  const f = {};
+  files.set(k, f);
+  (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
+  w.postMessage({ id: k, url: tileURL(k), raw, soon: tileURL(k) ? soon(k) : null, among }, raw ? [raw] : []);
+}
+// Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
+// come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
+// beyond the squares (Quarter.lacks). null: all of them
+const DEEP = 3300;
+let opening = null;
+const facing = new V3();
+function soon(k) {
+  const o = Q.early && home() && opening;
+  if (!o) return null;
+  const [a, b] = k.split('_').map(Number),
+    wide = Math.cos(Math.min(1.5, Math.atan(0.6 * Math.max(innerWidth / innerHeight, 0.5)) + 0.3)), // a good deal wider than the picture
+    list = [];
+  for (let i = 0; i < 16; i++) {
+    let yes = false;
+    for (let j = 0; j < 36 && !yes; j++) {
+      const x = GX + (a * 4 + (i % 4) + (j % 6) / 5) * S - o.x,
+        z = -(GY + (b * 4 + (i >> 2) + Math.floor(j / 6) / 5) * S) - o.z,
+        d = Math.hypot(x, z);
+      yes = d < 1250 || (d < DEEP && x * o.dx + z * o.dz > d * wide);
+    }
+    if (yes) list.push(i);
+  }
+  return list.length && list.length < 16 ? list : null;
+}
+/** The first picture is on its way: now for what it does not show */
+export function rest() {
+  opening = null;
+  for (const w of workers) if (w.tiles?.size) w.postMessage({ rest: true });
 }
 let streamed = 0,
   high = 0; // of the eye above the ground
@@ -1037,25 +1090,28 @@ export function stream(eye, focus) {
     if (f.cells && past(Math.hypot(x - px, z - pz), Math.max(R, all))) drop(k, f);
   }
   if (!Q.early) ahead.clear();
+  if (opening) {
+    // whoever begins somewhere else, or looks another way, needs the squares whole
+    const { x, z } = facing.set(0, 0, -1).applyQuaternion(camera.quaternion), // (its matrix is made anew only when something is drawn)
+      l = Math.hypot(x, z) || 1;
+    if (!Q.early || Math.hypot(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
+  }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
-  stat.first = Math.max(stat.first, want.length);
+  stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
   while (want.length) {
     const w = hand();
     if (!w) break;
-    const k = want.shift()[1];
-    w.k = k;
-    w.did = (w.did || 0) + 1;
-    busy++;
-    files.set(k, {});
-    const got = ahead.get(k);
+    const k = want.shift()[1],
+      got = ahead.get(k);
     ahead.delete(k);
-    if (!got) w.postMessage({ id: k, url: tileURL(k) });
-    else
-      got.then(
-        (raw) => w.postMessage({ id: k, url: tileURL(k), raw }, [raw]),
-        () => w.postMessage({ id: k, url: tileURL(k) }),
-      );
+    if (!got) unpack(w, k);
+    else {
+      w.k = k; // taken, until the file is there
+      files.set(k, {});
+      const go = (raw) => unpack(w, k, raw);
+      got.then(go, () => go());
+    }
   }
   handOut();
   dismiss();
@@ -1066,13 +1122,15 @@ export function stream(eye, focus) {
     const c = arrive(...j.a);
     c.early = true; // its viaducts wait until the far ones go, or two rows of piers stand side by side
     j.f.cells.push(c);
+    j.part.cells.push(c);
     if (j.last) {
-      for (const q of j.f.cells) q.early = false;
-      j.f.sheets = [];
-      if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
-      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
+      const { cells: L, second } = j.part;
+      for (const q of L) q.early = false;
+      j.f.sheets ??= [];
+      if (L.some((c) => c.e)) j.f.sheets.push(new Slabs(L));
+      if (L.some((c) => c.g)) j.f.sheets.push(new Streets(L, hilly(j.k)));
       far(j.k, false);
-      stat.files++;
+      if (!second) stat.files++;
       shadowsDirty();
     }
   }
@@ -1166,72 +1224,92 @@ let most = 2,
 const crew = () => (Q.early && most > 2 ? 4 : most);
 function hand() {
   let w = workers.find((w) => !w.k);
-  if (w?.did > 4) {
+  if (w?.did > 4 && !w.tiles.size) {
     // a fresh one is quickly made, and what the old one has piled up, a hundred megabytes and more, goes with it
     w.terminate();
     workers.splice(workers.indexOf(w), 1);
     w = null;
   }
-  if (w || workers.length >= crew()) return w;
-  w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
+  return w || workers.length >= crew() ? w : another();
+}
+function another() {
+  const w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
   workers.push(w);
   return w;
+}
+/** So many of them get up right away, while the page itself is still being set up: a browser starts one only when the page takes a breath */
+export function wake(n) {
+  slack = performance.now();
+  while (workers.length < n) another();
 }
 // other work for them: ask(message) -> their answer
 const asks = [];
 const ask = (msg) => new Promise((got) => asks.push({ msg, got }));
 function handOut() {
   while (asks.length) {
-    const w = hand();
+    const small = !!asks[0].msg.coarse,
+      w = hand() || (small && workers.find((w) => w.k === 'small' && w.got.length < 3));
     if (!w) return;
     const { msg, got } = asks.shift();
-    w.k = 'ask';
-    w.got = got;
+    // The plainer shapes are worked out at one go, so a few of them may lie ready with a worker: a page that is busy looks after it only now and then
+    w.k = small ? 'small' : 'ask';
+    (w.got ??= []).push(got);
     w.postMessage(msg);
   }
 }
 function dismiss() {
   const t = performance.now();
-  if (workers.some((w) => w.k) || ahead.size)
+  if (workers.some((w) => w.k || w.tiles?.size) || ahead.size)
     slack = t; // squares on their way will want them
   else if (workers.length && t - slack > 2000) workers.splice(0).forEach((w) => w.terminate());
 }
 function onTile(e) {
   const w = e.target,
     k = e.data.id;
-  w.k = null;
-  if (w.got) {
-    const f = w.got;
-    w.got = null;
+  const f = (e.data.cells || e.data.err) && w.tiles?.get(k);
+  if (!f) {
+    const f = w.got.shift();
+    if (!w.got.length) w.k = null;
     stat.bytes += e.data.bytes || 0;
     f(e.data);
     return;
   }
-  busy--;
+  // after the first part of a square the worker is free for another one: two workers would wait for ever with two squares half done
+  const { which, more } = e.data;
+  if (w.k === k) w.k = null;
+  if (!more) (w.tiles.delete(k), busy--);
+  else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
     return;
   }
-  const f = files.get(k);
   stat.bytes += e.data.bytes || 0;
-  if (!f) return;
-  f.cells = [];
+  if (files.get(k) !== f) return; // let go of meanwhile
+  const second = !!f.cells;
+  f.cells ??= [];
   const [a, b] = k.split('_').map(Number);
   if (!e.data.cells.length) f.sheets = []; // nothing there
-  e.data.cells.forEach((D, i) => upl.push({ a: [a * 4 + (i % 4), b * 4 + (i >> 2), D], f, k, last: i === 15 }));
+  f.lacks = more ? new Set([...Array(16).keys()].filter((i) => !which.includes(i))) : null;
+  const part = { cells: [], second };
+  e.data.cells.forEach((D, i, all) =>
+    upl.push({ a: [a * 4 + (which[i] % 4), b * 4 + (which[i] >> 2), D], f, k, part, last: i === all.length - 1 }),
+  );
 }
 // The worker counts in country metres: [x, y, z, strength] each
 const settle = (q) => {
   if (q && !home()) for (let i = 0; i < q.length; i += 4) ((q[i] -= O.x), (q[i + 2] -= O.z));
 };
 const groups = new Map();
-const far = (k, on) =>
+const far = (k, on) => {
+  const { lacks = null } = files.get(k) || {}; // cells of it that are still to come: their houses stay (Quarter)
   (groups.get(k) || []).forEach((m) => {
     m.a.visible = on;
     if (m.b) m.b.visible = on;
+    m.a.lacks = on ? null : lacks;
   });
+};
 export const farAdd = (k, m) => {
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(m);
@@ -1281,25 +1359,27 @@ export const loadPhoto = (u, crop, size, w = hand()) =>
     ? loadTex(u, crop, size)
     : new Promise((ok, no) => {
         w.k = u;
-        w.got = ({ photo, err }) => {
-          if (err) return no(err);
-          const t = new THREE.CompressedTexture(
-            photo,
-            photo[0].width,
-            photo[0].height,
-            packs === 'dxt' ? THREE.RGB_S3TC_DXT1_Format : THREE.RGB_ETC2_Format,
-          );
-          t.anisotropy = 8;
-          t.minFilter = THREE.LinearMipmapLinearFilter;
-          t.magFilter = THREE.LinearFilter;
-          t.onUpdate = () => {
-            t.mipmaps = [];
-            t.onUpdate = null;
-            for (const m of photo) scrap(m.data);
-          };
-          t.needsUpdate = true;
-          ok(t);
-        };
+        w.got = [
+          ({ photo, err }) => {
+            if (err) return no(err);
+            const t = new THREE.CompressedTexture(
+              photo,
+              photo[0].width,
+              photo[0].height,
+              packs === 'dxt' ? THREE.RGB_S3TC_DXT1_Format : THREE.RGB_ETC2_Format,
+            );
+            t.anisotropy = 8;
+            t.minFilter = THREE.LinearMipmapLinearFilter;
+            t.magFilter = THREE.LinearFilter;
+            t.onUpdate = () => {
+              t.mipmaps = [];
+              t.onUpdate = null;
+              for (const m of photo) scrap(m.data);
+            };
+            t.needsUpdate = true;
+            ok(t);
+          },
+        ];
         w.postMessage({ photo: true, id: u, url: new URL(u, document.baseURI).href, crop, size, format: packs });
       });
 const loadTex = async (u, crop, size) => {
@@ -1943,7 +2023,14 @@ class Quarter {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
       [lo, hi] = D.ag ? span(D.ag) : [0, 0],
-      s = { D, on: true, box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)) };
+      s = {
+        D,
+        i,
+        j,
+        on: true,
+        lacks: null,
+        box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)),
+      };
     // places within the file become places within the square
     const { n } = this,
       part = 65535 / n;
@@ -1962,8 +2049,25 @@ class Quarter {
         set visible(on) {
           show(on);
         },
+        // hidden but for the houses in these cells of the square
+        set lacks(cells) {
+          s.lacks = cells;
+        },
       },
     };
+  }
+  // the houses of a set in the cells that are still to come
+  left({ D, lacks, i, j }) {
+    const { n } = this,
+      cell = (v, o) => Math.min(3, Math.floor(((v / 65535) * n - (o & (n - 1))) * 4)),
+      a = [],
+      b = [];
+    for (let q = 0; q < D.a.length; q += 4)
+      if (lacks.has(cell(D.a[q], i) + 4 * cell(D.a[q + 1], j))) {
+        a.push(...D.a.subarray(q, q + 4));
+        b.push(...D.b.subarray(q, q + 4));
+      }
+    return { a, b };
   }
   move(dx, dz) {
     this.u.uCell.value.x += dx;
@@ -1974,7 +2078,7 @@ class Quarter {
   }
   build() {
     this.old = false;
-    const L = this.sets.filter((s) => s.on),
+    const L = this.sets.flatMap((s) => (s.on ? s : s.lacks ? { ...s, D: this.left(s) } : [])),
       n = L.reduce((n, s) => n + s.D.a.length, 0),
       room = new THREE.Box3(),
       at = { aA: new Uint16Array(n), aB: new Uint16Array(n) };

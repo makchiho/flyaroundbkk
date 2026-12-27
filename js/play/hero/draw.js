@@ -221,7 +221,7 @@ export class Figure {
     this.painted?.[2].uSuit.value.set(0, 0, 0, 0);
   }
   /** the materials for a whole figure out of a file; whole: see body() in figures.js */
-  figure({ pictures, tones = [], hair, skin, eyes, iris, lid, shoe, socks, suit } = {}) {
+  figure({ pictures, tones = [], hair, skin, eyes, iris, face, lid, shoe, socks, suit } = {}) {
     if (!this.painted) {
       const u = {
         ...this.u,
@@ -237,6 +237,15 @@ export class Figure {
         uSocks: v(new V4(0, 0, 0, 0)),
         uShoe: v(new V3()),
         uLid: v(new V3()),
+        uFore: v(new V3()),
+        uFleck: v(new V4()),
+        uBrow: v(new V4()),
+        uMouth: v(new V4()),
+        uChin: v(new V4()),
+        uCollar: v(new V4()),
+        uLapel: v(new V4()),
+        uSpeck: v(new V4()),
+        uRuff: v(new V4()),
         uOpen: v(new V4(0, 0, 1, 0)),
         uRim: v(new V4()),
         uIris: v(new V4(0, 0, 1, 0)),
@@ -266,6 +275,28 @@ export class Figure {
       (u.uEyes.value.fromArray(eyes), u.uLid.value.set(...lid), u.uShoe.value.set(...shoe, 0));
       (u.uOpen.value.fromArray(iris.open), u.uRim.value.set(...iris.rim, eyes[5]), u.uIris.value.set(...iris.at, 0), u.uTone.value.fromArray(iris.tone)); // prettier-ignore
       this.ball = iris.ball;
+      const none = [0, 0, 0, 0],
+        {
+          fore = lid,
+          fleck,
+          brow = none,
+          mouth = none,
+          chin = none,
+          collar,
+          lapel,
+          speck = none,
+          neck = none,
+          bare,
+        } = face ?? {};
+      u.uFore.value.fromArray(fore);
+      u.uFleck.value.fromArray(fleck ?? none);
+      u.uBrow.value.set(brow[0], brow[1], brow[2], fleck ? 1 : 0);
+      u.uMouth.value.fromArray(mouth);
+      u.uChin.value.set(chin[0], chin[1], chin[2], bare ? 1 : 0);
+      u.uCollar.value.set(...(collar ?? [0, 0, 0]), collar && !lapel ? 1 : 0);
+      u.uLapel.value.fromArray(lapel ?? none);
+      u.uSpeck.value.fromArray(speck);
+      u.uRuff.value.fromArray(neck);
     }
     if (socks) u.uSocks.value.set(...socks, u.uSocks.value.w);
     return this.painted;

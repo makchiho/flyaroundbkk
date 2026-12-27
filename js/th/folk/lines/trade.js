@@ -92,7 +92,7 @@ export default `
 
 # call role=staff
 ขึ้นเรือได้แล้ว{k} ชิดในหน่อย{k} | You can board now! Move along inside, please! | shout near=river
-ระวังช่องว่างด้วย{k} | Mind the gap, please. | plain
+ระวังช่องว่างด้วย{k} | Mind the gap, please. | plain near=river
 
 # call role=boat
 เรือไหม{q} ไปเกาะไหม | Boat? Going to the islands? | shout near=sea

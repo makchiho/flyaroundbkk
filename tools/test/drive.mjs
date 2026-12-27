@@ -50,6 +50,7 @@ const KMH = 3.6;
 // what each should do: top speed km/h [least, most], seconds to 40 km/h at most, metres to stop from 40 at most, g in a bend [least, most]
 const WANT = {
   tuktuk: [58, 85, 8, 14, 0.45, 0.85],
+  frog: [55, 85, 8, 14, 0.45, 0.85],
   scooter: [75, 105, 6, 12, 0.45, 0.95],
   motorbike: [150, 225, 3, 11, 0.6, 1.1],
   sedan: [160, 215, 5, 10, 0.65, 1],
@@ -66,6 +67,8 @@ const WANT = {
   offroad: [130, 190, 6, 12, 0.6, 1],
   bicycle: [24, 42, 99, 12, 0.25, 0.65],
   samlor: [15, 32, 99, 14, 0.2, 0.85],
+  etan: [38, 60, 14, 22, 0.35, 0.85],
+  soundtruck: [65, 115, 16, 15, 0.4, 0.8],
 };
 for (const id of LIST) {
   const S = SPECS[id];
@@ -277,7 +280,7 @@ for (const id of LIST) {
   check(id, 'pushes a car', given > S.mass && sane(r), `${given.toFixed(0)} Ns, it went ${(box.x - 40).toFixed(2)} m`);
 }
 // ---- boats ----
-const FLOAT = { longtail: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3] }; // top speed km/h, turning rad/s at least
+const FLOAT = { longtail: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3], rowboat: [6, 12, 0.15] }; // top speed km/h, turning rad/s at least
 let clock = 0;
 const sea = (height) => ({
   wet: 0,
@@ -316,7 +319,7 @@ for (const id of LIST) {
   check(
     id,
     'turns',
-    -r.body.w[1] > W[2] && tilt < -0.05 && r.body.R[4] > 0.7,
+    -r.body.w[1] > W[2] && (S.paddle || tilt < -0.05) && r.body.R[4] > 0.7,
     `${(-r.body.w[1]).toFixed(2)} rad/s at ${(r.speed * KMH).toFixed(0)} km/h, radius ${(r.speed / -r.body.w[1]).toFixed(0)} m, leans ${-tilt.toFixed(2)}, slides ${r.slip.toFixed(1)} m/s`,
   );
   const x0 = r.speed;
@@ -328,7 +331,7 @@ for (const id of LIST) {
   check(
     id,
     'rides waves',
-    sane(r) && r.body.R[4] > 0.7 && air < 1.2 && slaps > 0 && r.speed > 5,
+    sane(r) && r.body.R[4] > 0.7 && air < 1.2 && (S.paddle ? r.speed > 1 : slaps > 0 && r.speed > 5),
     `${slaps} slaps, ${air.toFixed(2)} s in the air, ${(r.speed * KMH).toFixed(0)} km/h`,
   );
   // against a quay

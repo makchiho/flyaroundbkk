@@ -244,6 +244,23 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
+  // Terraces beyond the finest table, which alone has them in its heights (paddies() of js/land/height.js, the same steps): level ground, a wall of
+  // grass, level ground
+  float lean_ = length(N.xz) / max(N.y, .1), wide_ = px * lean_ / 1.1;
+  vec2 to_ = abs(vP.xz - uLandC);
+  float terr = k == 5. ? smoothstep(.050, .065, lean_) * smoothstep(.80, .98, max(to_.x, to_.y) / max(uLand[0].w, 1.)) * (1. - smoothstep(.3, .8, wide_)) : 0.;
+  if (terr > 0.) {
+    float i_ = floor(lw.x / 1.1);
+    i_ -= step(lw.x, (i_ + .18 * sin(i_ * 2.399)) * 1.1);
+    i_ += step((i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1, lw.x);
+    float lo_ = (i_ + .18 * sin(i_ * 2.399)) * 1.1, up_ = (i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1;
+    float at_ = abs((lw.x - lo_) / (up_ - lo_) - .885), wall = 1. - smoothstep(.085 - wide_ * .5, .085 + wide_ * .5, min(at_, 1. - at_));
+    a = mix(a, mix(a * (.86 + .28 * fract(i_ * .618)), vec3(.075, .110, .032), wall), terr);
+    N = normalize(mix(N, mix(vec3(0., 1., 0.), normalize(vec3(N.x / lean_ * .8, 1., N.z / lean_ * .8)), wall), terr));
+    afar *= 1. - terr * wall;
+  }
+  // in reach of the finest table the banks are in the ground, and grass holds them
+  if (k == 5.) a = mix(a, vec3(.075, .110, .032), smoothstep(.16, .34, lean_) * (1. - terr) * .8);
   vec2 sea_ = lw;
   // sand is never greener than it is red: there the picture from space has the shallows beside it
   if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
@@ -268,6 +285,7 @@ void main() {
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
+    if (k == 5.) ridge = max(ridge, smoothstep(.14, .30, lean_ + (n2.b - .5) * .1));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
     vec4 A = vec4(0.), A2 = A, B = A;
@@ -536,7 +554,9 @@ void main() {
         stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
       if (stony > 0.) {
         vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
-        vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
+        vec4 e1 = textureLod(tNoise, e / 11., 0.);
+        if (textureLod(tNoise, e / 37. + .1, 0.).g > .5) e = mat2(.8, .6, -.6, .8) * e * .87 + 5.3; // pieces of the pattern turned about, or a wall shows it in rows
+        vec4 e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
         float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
         rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
         rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
@@ -566,6 +586,10 @@ void main() {
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
   vec3 bump = normalize(abs(det) * N - sign(det) * ((dFdx(H) + dH.x) * r1 + (dFdy(H) + dH.y) * r2) + N * 1e-9);
+  // Loose ground slips where it is steeper than some 35 degrees, and in sand the light from grain to grain softens it further: dents steeper than that
+  // turned away from the sun, and lay as blue-black specks in every beach
+  vec3 lean = bump / max(dot(bump, N), .05) - N;
+  bump = normalize(N + lean / sqrt(1. + dot(lean, lean) * mix(k == 8. ? 4.6 : 1.6, .05, steep)));
   // never so steep that single dots turn black
   float tilt = max(dot(bump, N), .05);
   bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));

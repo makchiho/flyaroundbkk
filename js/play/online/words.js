@@ -159,7 +159,7 @@ export const PHRASES = [
   ['fun', 'Dance with me!', 'มาเต้นกัน!'],
 ];
 // Movements of the body to choose from; the first is none. The words are the ones of hero.ACTS.
-export const ACTS = ['', 'wave', 'wai', 'dance', 'cheer', 'photo', 'point', 'phone', 'eat', 'drink', 'sitfloor', 'stretch', 'pick', 'push', 'open', 'land', 'roll', 'knock', 'up', 'scratch', 'wipe', 'climb']; // prettier-ignore
+export const ACTS = ['', 'wave', 'wai', 'dance', 'cheer', 'photo', 'point', 'phone', 'eat', 'drink', 'sitfloor', 'stretch', 'pick', 'push', 'open', 'land', 'roll', 'knock', 'up', 'scratch', 'wipe', 'climb', 'sleep']; // prettier-ignore
 // name, English, Thai, seconds if not three
 export const GESTURES = [
   ['wave', 'Wave', 'โบกมือ'],

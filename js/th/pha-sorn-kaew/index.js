@@ -76,7 +76,7 @@ function sitting(g, h) {
         ? g.ink('plain', 0xd8d4cc, { glow: 0.8 })
         : snow(g, { age: 0.02, glow: 1.1 });
   const mix = (L, v, k) => { for (let i = 0; i + 1 < L.length; i++) if (v <= L[i + 1][0] || i + 2 === L.length) { let t = min(1, max(0, (v - L[i][0]) / (L[i + 1][0] - L[i][0]))); t = t * t * (3 - 2 * t) * 0.5 + t * 0.5; return L[i][k] + (L[i + 1][k] - L[i][k]) * t; } }; // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   ink(g);
   // [height, half width, front, back]
   const B = [[0.08, 0.3, 0.16, 0.21], [0.2, 0.315, 0.165, 0.205], [0.3, 0.322, 0.17, 0.2], [0.42, 0.31, 0.175, 0.185], [0.54, 0.292, 0.165, 0.17], [0.61, 0.262, 0.135, 0.145], [0.655, 0.2, 0.1, 0.115], [0.69, 0.115, 0.075, 0.085], [0.725, 0.072, 0.066, 0.07], [0.78, 0.066, 0.064, 0.066]]; // prettier-ignore

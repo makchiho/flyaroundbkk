@@ -9,7 +9,7 @@ Five places built by hand: four temples of the old capital and the three towers 
 | `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 302k |
 | `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 466k |
 | `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 281k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 175k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, fruit laid out on a plinth, a troop of macaques in nine nests, four of them round the fruit; swifts | 8.6k | 175k |
 
 Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
@@ -153,7 +153,7 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **The street of the market** is laid once more as dark tar: the map's own road takes the light of the town's lamps like sand (`lamplight` in `js/shade/ground.js`, everywhere after dark; not touched). From x = -3 on it lies on a height of its own, the land falls away below the road. The arrival stands clear of the concrete post.
 - Steam over the noodles is stronger and lit by the bulbs; the sandals behind the alms mat lay inside the slab, they lie on it now.
 - `hour=` is no step of `tools/play.js`, it only says so in the log. `tools/dev/ayutthaya/smoke.mjs`: `hour(h)` sets the clock, `arrive(id)` stands where a visitor arrives, `heights(id, points)`; `afloat.mjs`: `bow(name, seconds)` stands on the boat down the river.
-- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist was set by hand: how often the live weather brings it on such a morning was not looked at.
+- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist of `ayutthaya-boat-mist.jpg` was set by hand to 1. The live weather never brings that much here: at 6.6 h from November to February over ten years `climate()` gives at most 0.59, over 0.35 on half of the mornings, over 0.45 on one in five; hardly any from March to September. Low mist on the water (`lowMist()`) comes on top on clear mornings from December to February. `ayutthaya-boat-dawn.jpg` is the live weather with 0.32.
 - Weak: the tar has no cracks or puddles; it begins at x = -62 with a straight edge; nothing before the south gate of Phutthaisawan.
 
 ## Twelfth round
@@ -163,4 +163,45 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Evening at the gate**: parasols fold and are tied, a cloth goes over the table, who sat gets up and walks off (`sunk` in `closing()`). The tables themselves stay where they are: they are solid.
 - Grass in the gravel is blades on earth hardly greener than the gravel. Flat patches of `lawn` with small ones round them were tried: they look like stickers.
 - The face of the great image does not show from the arrival, the door hides it, as doors of that hall do; left so.
-- Weak: a lamp post stands right before the flower table at Phanan Choeng; nothing before the south gate of Phutthaisawan; the tar of the market is plain.
+
+## Thirteenth round
+
+- **The flagstones carried nobody** in the twelfth round: their faces were wound downwards. They look the same from above, and floors.mjs does not see it; `heights()` of smoke.mjs does (first number: feet, second: bare land). Turned. `P.path()` of the kit has the same fault, see NEWS.
+- `flags(..., { curve: true })` lets the courses fan round a bend; corners split into spikes otherwise.
+- **Phutthaisawan**: a way of flagstones winds from the pier to the gate, another leads through the gate in the west, with three stalls, motorbikes and a tuk-tuk. `whole: true` in place.js, because the bank slopes and the stones were laid on the coarse land of the first moment: half of them lay under the grass. After a change of `clear` or `whole` run `node tools/places.mjs`, or the game does not know of it.
+- **The street of Chao Phrom** (`street()`): patched, cracked, and it runs out ragged where the lane meets the wide road, 38 m up. From 4:48 to 9:00 damp hollows with a little shining water (`glaze`; the `water` of the kit has waves and looked like a dark hole).
+- The covers come off one by one between 5:12 and 6:12 h; at 5:12 h they lie on the goods, nothing hangs in the air.
+- Weak: the gate in the east of Phutthaisawan has only a short way before it. The tuk-tuk is not a ride. No frame time on a real card.
+
+## Fourteenth round
+
+- **The way home** of the sellers: `sellers(P, rows, { to: [[x, z], ...] })`. Without it they walk `away` metres straight out, which at the river gate of Phutthaisawan led down the bank. With three tables all shut in the same minute; now one after the other.
+- To watch it in the game step the hour by hand (`smoke.mjs hour()`), the clock stands still after it: 19.37 sits, 19.3835 the cloth, 19.388 stands, 19.394 walks; the walk itself runs in real seconds.
+- **Tar** is `concrete` in a dark colour: `granite` shines at a flat angle like after rain. A damp hollow is five rings that grow darker with an edge that follows the grain, only the innermost shines (`granite`). It mirrors the sky, not the houses: a real mirror for each would draw the street again.
+- **The gate in the east** of Phutthaisawan: the way leads on between the two long houses, two frangipani, a bench, motorbikes, someone sweeping from 6:12 to 9:30.
+
+## Fifteenth round
+
+- **The five first places by day** after the merge of th/next (kit's `path()` carries now). One fault: at the head in the roots a torn brown skirt hung round the trunk. The engine's trees have roots of their own since ca46af56, and everything under their foot is drawn four times as deep; a tree planted with `y` high above the land shows them in the air. The crown now stands on the land inside our trunk (`y: -0.4`, 15.2 m). Never plant a crown in the air again.
+- **Bark** has its colour from `skin.js`, not from the ink: pale below, from about 3 m up it turns to the dark of the engine's boughs.
+- To see the head whole, stand at -40.2, 79.4 and look to -44.1, 79.8; after a jump its face takes up to half a minute on a slow machine.
+
+## Sixteenth round
+
+- **Where one arrives**: Chaiwatthanaram on its axis in the hall before the towers (0, 84), Mahathat before the head in the roots, Sam Yot before the fruit with the three towers behind.
+- **Sam Yot**: 34 macaques in nine nests all over the place were two small dark animals from any one spot. Now fruit lies on a plinth with a red cloth (`FEAST` in its index.js, from 7:00 to 17:30), and four of the nests are round it and on it. The nests on the fence, both lawns and the east wall of the hall are gone for that. The number of animals per nest is 34 / nests: a nest needs at least four places.
+- After a long jump the game shows the place from above until its ground has come (js/play/index.js, `waiting`): in pictures wait about a minute, that is no fault.
+- The sellers of the west gate and of Phanan Choeng were watched packing and setting off as well.
+
+## Seventeenth round
+
+- **Why the head in the roots was an egg at first**: the kit orders all models of level 1 within reach by distance and only then those of level 2 (`update()` in kit/place.js), and the face was in level 2 alone. After a jump from Lopburi it came as model 105 of 107. Now `headInRoots()` draws its finest shape at level 1 already (`close: 0`, 8k triangles more within 70 m): model 48 of 106. The order goes by the distance to the eye, which still hangs high above during a jump.
+- `whole: true` in Mahathat's place.js: a jump ends only when what stands within 8 m is there at level 1 (or after the patience of js/play/index.js).
+- `tools/dev/ayutthaya/first.mjs` counts it: `watch(id)` before a jump from far away, `seen(name)` after it.
+
+## Eighteenth round
+
+- **Sam Yot, the troop at the fruit**: one arrives 4.6 m before it, the towers fill the upper half. `FRUIT`, `ROUND` and `late` in its index.js are the nests: six at the cloth, others on the bench, the cheeks of the steps, the terrace, the porch, the ridge, the wall and the kiosk's roof. From 15:30 to 17:48 ridge and wall are given up for three more at the fruit. Counted at 16:36 with `--full`: 34 in the troop, 20 within 5 m of the fruit, 29 within 25 m.
+- js/th/animals reads the places anew when the **number** of points changes, and then the whole troop is at once where it belongs. So the tick changes them only while the eye is 130 m away: who stays from noon on does not see more come. The two sets must differ in number.
+- **play.js shows a phone's share of the animals** (six in ten) unless it is given `--full`. `tools/dev/ayutthaya/troop.mjs` counts and lists them.
+- **Tracks without bricks**: a line in the list of `skin(LIGHTS, [[line, width], ...])` without a `P.path()` is trodden earth in the lawn (`TRACKS` in Sam Yot).
