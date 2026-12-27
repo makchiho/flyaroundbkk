@@ -65,14 +65,14 @@ export function window(
   { trim = TRIM[0], n = 2, r = 0.5, tint = 0, kind = 0, light = 0, fine = true, w = 0.05 } = {},
 ) {
   const yl = light ? y1 - light : y1,
-    st = (x1 - x0) / n;
-  if (!fine) m.ink(trim, M.plain, 0, 90).wall(x0, x1, y0, y1, z);
+    st = (x1 - x0) / n,
+    Z = z + 0.012;
   const pane = (a, b, c, d, q) => {
     const u0 = (a - x0) / (x1 - x0),
       u1 = (b - x0) / (x1 - x0),
       v0 = (c - y0) / (y1 - y0),
       v1 = (d - y0) / (y1 - y0);
-    glass(m, q, tint, kind).quad([a, c, z + 0.012], [b, c, z + 0.012], [b, d, z + 0.012], [a, d, z + 0.012], [u0, v0, u1, v1]);
+    glass(m, q, tint, kind).quad([a, c, Z], [b, c, Z], [b, d, Z], [a, d, Z], [u0, v0, u1, v1]);
   };
   for (let i = 0; i < n; i++) {
     const a = x0 + i * st + w * 0.7,
@@ -80,8 +80,18 @@ export function window(
     pane(a, b, y0 + w, yl - w, r);
     if (light) pane(a, b, yl + w * 0.6, y1 - w, r);
   }
-  if (!fine) return m;
   m.ink(trim, M.plain, 0, 90);
+  if (!fine) {
+    // from afar the frame lies beside the glass, not behind it: at a hundred metres nobody can tell which of two layers is in front
+    for (let i = 0; i <= n; i++) m.wall(i ? x0 + i * st - w * 0.7 : x0, i < n ? x0 + i * st + w * 0.7 : x1, y0, y1, Z);
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * st + w * 0.7,
+        b = x0 + (i + 1) * st - w * 0.7;
+      m.wall(a, b, y0, y0 + w, Z).wall(a, b, y1 - w, y1, Z);
+      if (light) m.wall(a, b, yl - w, yl + w * 0.6, Z);
+    }
+    return m;
+  }
   const t = 0.035;
   for (let i = 0; i <= n; i++) {
     const x = x0 + i * st;
@@ -177,8 +187,13 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
   return end;
 }
 // railing from x0 to x1 at z, standing on y
-export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false) {
+export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false, fine = true) {
   const ink = () => (wooden ? m.ink(c, M.wood, 60, 9, 110) : m.ink(c, M.plain, 60, 110));
+  if (!fine) {
+    ink().box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, 'dlrb');
+    m.ink(c, M.bars, 60, wooden ? 15 : 12, 200, 0).wall(x0, x1, y, y + h - 0.06, z);
+    return m.solid(x0, x1, z - 0.05, z + 0.05, y, y + h);
+  }
   ink()
     .box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, '')
     .box(x0, x1, y + 0.1, y + 0.14, z - 0.02, z + 0.02, '');
@@ -379,7 +394,7 @@ export const plinth = (m, b, w, out = 0.05) =>
 // before a closed one flickers. n: which of the wide signs
 export function board(m, x0, x1, y0, y1, z, d, n, lit, e = 0.04) {
   m.ink([0.36, 0.36, 0.36], M.steel).box(x0, x1, y0, y1, z, z + d, 'bf');
-  m.wall(x0, x1, y0, y0 + e, z + d).wall(x0, x1, y1 - e, y1, z + d);
-  m.wall(x0, x0 + e, y0 + e, y1 - e, z + d).wall(x1 - e, x1, y0 + e, y1 - e, z + d);
+  if (e) m.wall(x0, x1, y0, y0 + e, z + d).wall(x0, x1, y1 - e, y1, z + d);
+  if (e) m.wall(x0, x0 + e, y0 + e, y1 - e, z + d).wall(x1 - e, x1, y0 + e, y1 - e, z + d);
   return m.ink(0xffffff, M.sign, n, lit).wall(x0 + e, x1 - e, y0 + e, y1 - e, z + d - 0.004, true);
 }
