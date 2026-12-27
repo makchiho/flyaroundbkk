@@ -414,8 +414,11 @@ void main() {
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
-  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
-    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
+    float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
+    vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
+    leafy = .25 * (float(wooded(groundKind(at_ + vec2(9., 4.)))) + float(wooded(groundKind(at_ + vec2(-4., 9.)))) + float(wooded(groundKind(at_ - vec2(9., 4.)))) + float(wooded(groundKind(at_ - vec2(-4., 9.)))));
+  }
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
