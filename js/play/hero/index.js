@@ -97,6 +97,8 @@ function seated_(doing, seat, driver, ride) {
   return SEATED.has(act) ? { act, t: doing.t } : null;
 }
 /** One person. The player is the first; extra() gives more */
+/** mud on the player, 0..1: a story may set it, and washes it off again */
+export const soil = { mud: 0 };
 class Person {
   constructor(first) {
     this.first = first;
@@ -439,6 +441,7 @@ class Person {
     u.uBeat.value = mover.time;
     this.hem(dt, L, u);
     u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
+    u.uMud.value = soil.mud;
     u.uGrin.value = mover.grin ?? 0;
     u.uSweat.value = S.hot ?? this.heat ?? 0;
     if (!this.posed) {

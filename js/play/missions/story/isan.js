@@ -218,6 +218,19 @@ export default [
     online: { n: [1, 4], how: 'versus' },
     items: ['yasothon'],
     gives: { baht: 1200, car: 'etan', stamp: 'yasothon', clue: 'isan' },
+    // lit by the second line of the third step, found at the end of the race
+    rocket: {
+      at: 'yaso-launch',
+      off: [2.5, 18],
+      step: 2,
+      line: 1,
+      land: 'yaso-fall',
+      side: [-9, 16],
+      from: 4,
+      home: 'yaso-home',
+      lies: [0.2, 3.1, 78],
+      back: 8,
+    },
     steps: [
       meet('phlu', 'yaso-yard', ['หาตาพลุ ช่างบั้งไฟ', 'Find Ta Phlu, the rocket builder'], [
         ['you', 'หัวจรวดนี้ของตาหรือเปล่า', 'Is this nose cone yours?', { act: 'give' }],
@@ -228,22 +241,37 @@ export default [
         ['tonkhao', 'บนรถไฟขบวนเจ็ดสิบเอ็ด ทะลุหลังคาลงมา', 'On train 71. It came through the roof.'],
         ['phlu', 'ข้อยว่าแล้วว่ามันสูง! ไป มื้อนี้จุดพอดี ใครเก็บได้ก่อนชนะ', 'I KNEW it went high! Come on, we launch today. First to fetch it wins!'],
       ], { scene: { hour: 13.5, sky: 'clear' } }), // prettier-ignore
-      leap('yaso-launch', { by: 'foot' }),
+      leap('yaso-launch', {
+        by: 'foot',
+        title: ['ลานจุดบั้งไฟ', 'The launching field', 'ทั้งหมู่บ้านถอยหลังสามก้าว / everybody takes three steps back'],
+      }),
       scene(
         {
           at: 'yaso-launch',
-          cast: { phlu: [0.5, 1.6, 0, 'stand'] },
-          you: [0, 0, 0],
-          shots: { 0: ['crane', 'phlu', 'yaso-launch', 1.5, 40], 2: ['wide', 'crowd'] },
+          cast: {
+            phlu: [0.9, 1.7, 300, 'stand'],
+            local1: [-3.4, 3.2, 20, 'umbrella'],
+            local2: [-4.5, 2.6, 5],
+            local3: [4.6, 3.4, 335, 'map'],
+          },
+          you: [-0.5, 0, 0],
+          shots: {
+            0: ['spot', [2.6, -5.4, 1.5], [1.6, 17, 5.2], 58, 0.12],
+            1: ['after', [7.6, 5.6, 0.8], [2.5, 18, 6], 68],
+            2: ['after', [34, -26, 1.7], [2.5, 18, 24], 76, 0.3],
+            3: ['two', 'phlu', 'you'],
+          },
           music: 'launch',
         },
         [
           'phlu',
           'ขอฝนเด้อ พญาแถน! ห้า สี่ สาม สี่ สาม สอง...',
           'Send us rain, Lord of the Sky! Five, four, three, four, three, two...',
+          { act: 'shout', wait: 3.6 },
         ],
         ['crowd', '(เสียงเหมือนฟ้าฉีก)', '(a sound like the sky being torn along the dotted line)', { wait: 3.4, cue: 'rocket' }],
-        ['phlu', 'ไปเลย! มันลงทางทิศเหนือ!', 'Go! It’s coming down to the north!', { act: 'point' }],
+        ['tonkhao', '(วิทยุ) นั่นไม่ใช่ประทัด นั่นสายการบิน', '(radio) That is not a firework. That is an airline.', { wait: 3.6 }],
+        ['phlu', 'ไปเลย! มันลงทางทิศใต้!', 'Go! It’s coming down to the south!', { act: 'point' }],
       ),
       leap('yaso-field-road', { by: 'etan', title: ['อีแต๋น', 'The farm truck', 'เบรกไม่มี / no brakes to speak of'] }),
       race('team', ['yaso-field-road', 'yaso-dike-1', 'yaso-dike-2', 'yaso-pond', 'yaso-fall'], {
@@ -276,18 +304,24 @@ export default [
         'They got it first. With bare hands. ...Medically, we won.',
       ]),
       label('mud'),
-      leap('yaso-yard', {
+      leap('yaso-home', {
         by: 'foot',
-        hour: 17.2,
+        hour: 16.6,
         title: ['บั้งไฟกลับบ้าน', 'The rocket comes home', 'พร้อมโคลนทั้งทุ่ง / with most of the field'],
       }),
       scene(
         {
-          at: 'yaso-yard',
-          cast: { phlu: [0.6, 1.8, 195, 'mud'] },
-          you: [0, 0, 5, 'mud'],
-          hour: 17.4,
-          shots: { 0: ['wide', 'phlu'], 1: ['two', 'phlu', 'you'], 4: ['close', 'phlu'] },
+          at: 'yaso-home',
+          cast: { phlu: [0.9, 1.9, 200, 'mud'] },
+          you: [-0.7, 0.3, 45, 'mud'],
+          hour: 16.7,
+          shots: {
+            0: ['spot', [-3.4, -4.2, 1.25], [1.6, 6, 1.35], 50, 0.06],
+            1: ['two', 'phlu', 'you'],
+            2: ['close', 'phlu', 'you'],
+            3: ['spot', [-2.6, 0.4, 0.75], [2.4, 3.4, 0.75], 44, 0.05],
+            4: ['close', 'phlu', 'you'],
+          },
         },
         ['phlu', '(โคลนเต็มตัว มีความสุขมาก)', '(covered in mud, very happy)', { wait: 2.4 }],
         ['phlu', 'เครื่องรถบินคันนั้นเหรอ ข้อยสอนเอง ปี 2529', 'The engine in that flying thing? I taught that. 1986.'],

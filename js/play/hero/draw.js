@@ -129,6 +129,7 @@ export class Figure {
       uReach: v(new THREE.Vector2()),
       uBow: v(0),
       uSoaked: v(0),
+      uMud: v(0), // how much of a wet field is on them, see muddy() in shade.js
       uBare: v(0),
       uHelm: v(new V4(0, 0, 0, 0)), // whole figures: middle of the helmet in the pose of the corners, and whether it is on
       uFrom: v(new M4()),

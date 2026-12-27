@@ -8,6 +8,7 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
+import { Rocket } from './rocket.js';
 import { W, me } from './world.js';
 import { Run, sofar } from './engine.js';
 import { flatten } from './steps.js';
@@ -25,6 +26,7 @@ let ctx = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
+  rocket = null, // the one of the rain festival
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
@@ -99,6 +101,9 @@ function end() {
   world.clear();
   lanterns?.clear();
   parade = void parade?.clear();
+  rocket = void rocket?.clear();
+  W.soars = null;
+  if (play.hero?.soil) play.hero.soil.mud = 0;
   arrive = 0;
   document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
@@ -237,6 +242,16 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  const R = run.mission.rocket;
+  if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));
+  rocket?.draw(
+    me,
+    dt,
+    world.high,
+    run.i > R.step || (run.i === R.step && (run.talk?.n ?? run.ui.line?.n ?? 0) >= R.line),
+    run.i >= R.from,
+    run.i >= R.back,
+  );
   // the page's own knobs make room for words spoken in the air
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
