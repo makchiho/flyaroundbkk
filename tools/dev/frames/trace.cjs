@@ -64,16 +64,29 @@ const VIEWS = {
         }
         for (let k = 0; k < 8; k++) (step(1 / 30), await wait(0)); // maps and lists settle
         E.stats.report(true);
+        let worst = [0, 0];
         for (let k = 0; k < frames; k++) {
           C.set({ x: x + k * 0.05, z, y, d, yaw: yaw * R, pit: pit * R });
+          const i = E.renderer.info,
+            was = i.autoReset;
+          i.autoReset = false;
+          i.reset();
           step(1 / 30);
+          worst = [Math.max(worst[0], i.render.triangles), Math.max(worst[1], i.render.calls)];
+          i.autoReset = was;
           await wait(0);
         }
-        return { ...E.stats.report(true, 400), idle: E.idle(), scale: E.Q.scale, near: E.Q.near };
+        const play = E.stats.report(true, 400);
+        // the same as a still picture draws it: every shadow map whole, the mirror always
+        E.Q.keen = true;
+        for (let k = 0; k < 2; k++) (step(0.001), await wait(0));
+        E.Q.keen = false;
+        const still = E.stats.report(true, 400);
+        return { ...play, still, worst, idle: E.idle(), scale: E.Q.scale, near: E.Q.near };
       },
       { v: VIEWS[n], frames: +opt('frames', 12) },
     );
-    const { frames, idle, scale, near, ...passes } = all[n],
+    const { frames, idle, scale, near, still, worst, ...passes } = all[n],
       sum = (k) => Object.values(passes).reduce((s, q) => s + q[k], 0);
     console.log(n.padEnd(14), (sum('tris') / 1e6).toFixed(2) + ' M', sum('calls').toFixed(0), 'calls', idle ? '' : 'NOT AT REST', Object.entries(passes).map(([k, q]) => `${k} ${(q.tris / 1e6).toFixed(2)}/${q.calls.toFixed(0)}`).join('  ')); // prettier-ignore
     await p.screenshot({ path: out.replace(/\.json$/, '') + `.${n}.png` });
