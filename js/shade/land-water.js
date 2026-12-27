@@ -7,7 +7,7 @@ import { LOTUS_GLSL } from './lotus.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
-uniform vec4 uReef, uBeds;
+uniform vec4 uReef, uBeds, uPatch;
 uniform vec3 uPlot;
 uniform float uRich;
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
@@ -78,14 +78,15 @@ const SWELL = `
 uniform float uSwell;  // js/land/sea.js
 // metres from the shore, as the depth over a sandy bed tells it
 float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
-// height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks
-vec3 surge(vec2 q, float depth) {
-  float t = uTime, n = textureLod(tNoise, q / 240., 2.).r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
+// where the swell runs high, how far its crests wander, and (r) when it runs up the sand, as in ebbed() of land.js: one look serves neighbours too
+vec4 groups(vec2 q) { return textureLod(tNoise, q / 240., 2.); }
+// height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks; w: groups()
+vec3 surge(vec2 q, float depth, vec4 w) {
+  float t = uTime, n = w.r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
   float open = smoothstep(.4, 5., depth), k = smoothstep(.0, .3, depth) * (1. - smoothstep(1.2, 3.4, depth)) * (.35 + 1.1 * textureLod(tNoise, q / 96. + floor(run) * .37, 2.).g);
   k *= uSwell;
   // it comes in groups, and its crests wander: three even waves crossed in a lattice, seen from a boat as rows of patches
-  vec4 w = textureLod(tNoise, q / 320. + vec2(t * .0009, 0.), 2.5);
-  vec3 a = .35 + 1.3 * smoothstep(.3, .7, w.rgb), ph = (w.gba - .5) * 9.;
+  vec3 a = .35 + 1.3 * smoothstep(.3, .7, w.rgb), ph = (w.gba - .5) * 7.;
   float h = uSwell * open * (.16 * a.x * sin(dot(q, vec2(.150, .062)) + t * 1.26 + ph.x) + .10 * a.y * sin(dot(q, vec2(.21, -.17)) + t * 1.63 + ph.y) + .06 * a.z * sin(dot(q, vec2(-.12, .41)) - t * 2.05 + ph.z));
   h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
   // the last of it runs up the sand and back
@@ -131,10 +132,11 @@ void main() {
   vCalm = d < 4000. && abs(h.y) < .8 ? inland(p) : 0.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = (1. - smoothstep(260., 420., d)) * (1. - vCalm), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    vec4 w = groups(vQ);
+    float k = (1. - smoothstep(260., 420., d)) * (1. - vCalm), e = .7, a = surge(vQ, h.y - h.x, w).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
     // no breaker rises where the bed drops away at once, at the foot of a cliff
     k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
-    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex, w).x - a, surge(vQ + vec2(0., e), h.y - ez, w).x - a, a * e) * k / e;
     y += a * k;
   }
   vP = vec3(p.x, y, p.y);
@@ -242,7 +244,7 @@ void main() {
   if (d < 2600. && still < .5) {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
-    vec3 b = surge(p, depth);
+    vec3 b = surge(p, depth, groups(p));
     float lf = log2(max(foot, 1e-4) * 512.), n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
     // the web that bubbles draw: thin threads between round holes, in two sizes, carried along by the water
     vec2 fq = p + g * .5 + vec2(sin(t * .31 + p.y * .2), cos(t * .27 + p.x * .2)) * .12;

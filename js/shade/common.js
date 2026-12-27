@@ -308,7 +308,9 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 V = uCam - P, M = N;
   float dist = length(V);
   V /= dist;
+#ifndef UNSOAKED  // (a program that is only used as long as nothing is wet: js/land/show.js)
   if (uWet * gWet > .001) soak(alb, M, P, V, dist, rough, metal, f0);
+#endif
   float nl = dot(N, uSun);
   float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? (gSun = shadow(P, N) * cloudSh(P.xz)) * gVis : 0.;
   nl = max(nl, 0.);

@@ -412,6 +412,7 @@ let site = null, // where it is coming down: what js/play/below.js has found
   under = null, // the same, looked for now and then for the words of the hint
   looked = 0,
   search = null, // one that is still going on, a little in every picture: for the hint, or for where one gets off
+  hasty = null, // E has been pressed before a place was found: { what } the hint had said, so long it goes on looking
   stale = 0; // so long the words of the hint have been waiting for it
 const off = () => {
   const s = site;
@@ -433,15 +434,39 @@ function ways() {
     if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z))
       return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
     const { vel, yaw } = mods.bird.state;
-    let way = under?.way && below.holds(under, p, vel);
-    site = way ? under : below.now(below.look(p, -yaw, vel));
-    if (!way && under?.way && under.what !== site?.what && (way = below.again(under, p, vel))) site = under;
-    if (site && way) site = { ...site, way };
-    if (!site) return false;
-    settle();
-    play.offer = null;
-    return true;
+    const way = under?.way && below.holds(under, p, vel);
+    if (way) return come({ ...under, way });
+    // a few thousandths of a second now, and if that is not enough the rest in the next pictures: none of them has to wait
+    search = below.look(p, -yaw, vel);
+    hasty = under ?? {};
+    under = null;
+    return seek(6) !== false;
   };
+}
+const come = (place) => {
+  hasty = search = null;
+  site = place;
+  settle();
+  play.offer = null;
+  return true;
+};
+// goes on looking for whoever has pressed E -> true: down it goes, false: there is nowhere, null: not yet known
+function seek(ms) {
+  const n = below.slice(search, ms);
+  if (!n.done) return null;
+  const { p, vel } = mods.bird.state,
+    said = hasty,
+    found = n.value;
+  search = hasty = null;
+  // the hint has said something else: that then, if it still can be
+  if (said.way && said.what !== found?.what) {
+    const way = below.again(said, p, vel);
+    if (way) return come({ ...said, way });
+  }
+  if (!found) return false;
+  // it has flown on a little meanwhile
+  const way = below.holds(found, p, vel) || below.again(found, p, vel);
+  return come(way ? { ...found, way } : found);
 }
 function settle() {
   const { state, flight } = mods.bird;
@@ -470,7 +495,7 @@ function settling(dt, ms) {
 // once a picture while somebody flies
 function airborne(dt) {
   const { state, flying } = mods.bird;
-  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = null);
+  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = hasty = null);
   if (state.mode === 'perch') {
     if (site) return void off();
     return void (play.offer = { id: 'down', d: 0, say: { en: 'Get off', th: 'ลงจากรถ' }, go: () => mods.bird.land() });
@@ -482,6 +507,11 @@ function airborne(dt) {
     return void (site && settling(dt, ms));
   }
   site = null;
+  if (hasty) {
+    play.offer = null;
+    if (seek(Math.max(ms, 5)) === false) mods.bird.nowhere();
+    return;
+  }
   const { x, y, z } = state.p;
   if (search) {
     const n = below.slice(search, ms);
