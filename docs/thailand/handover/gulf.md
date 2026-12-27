@@ -102,7 +102,7 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - The deck with the first view stands 17 m above the sea. The land below towns by the sea was lowered (th/ground) and the hill went with it: a pad of its own (r 24, soft 62) carries it now, before the pad of the court, which cuts its foot.
 
 ### Songkhla Old Town
-- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
+- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand.
 - From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.
 - The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill and quay is lowered to -0.6 so that no grass comes through the floors, but not under the lane, whose setts follow the land: lowered too, the quay was a step nobody could climb. `put` of walk.sh needs `,=0.05` on the quay, or one stands knee-deep in the slabs.
 
@@ -129,3 +129,9 @@ Postcards: `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at
 - Every place on land has an `arrive` or shares its site with one that has (chiang-khan-street with chiang-khan, thalang-market with phuket-old-town), but for the places of `missions` that get theirs there. phang-nga-rocks and phra-wat-noi are rocks in the sea: nothing to stand on, so none.
 - Bangkok's sights without a place.js: js/th/sights.js. Tilts of the first look: `arrive.pitch`, sheet docs/thailand/shots/gulf-first-looks.jpg.
 - Open: likay-fair lies across a canal south of z 8 (shots/gulf-likay-canal.jpg): people, strings and the arch hang over water or stand in houses there. Told to `missions`.
+
+## Samila: the mermaid (`samila-mermaid`)
+
+- The point of the beach with rounded rocks, a mermaid of bronze, a paved way, lamps, two stalls, casuarinas and people who take pictures. Spot and plaza come from the open map; rocks, stalls and trees are made up.
+- The figure (`mermaid.js`) is our own drawing with our own pose and a shawl, not a copy of the statue that sits there: that one is the work of a sculptor. The text of the place says so.
+- `js/th/beach/index.js` got one condition: the strollers along the water walk straight between two heights, and no longer through a mound between them.
