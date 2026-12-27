@@ -51,6 +51,11 @@ export const place = {
     { x: VIEW.x, z: VIEW.z, r: 22, y: VIEW.y, soft: 80 },
     { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
+  // sand up to the promenade and the bars: the picture from space has lawn there
+  ground: [
+    { poly: [[-352, 146], [-330, 150], [-279, 139], [-223, 155], [-133, 199], [-35, 227], [-30, 250], [-150, 217], [-240, 192], [-352, 160]], kind: 8 },
+    { poly: [[-352, -26], [-340, -21], [-218, -95], [-46, -283], [-32, -300], [-60, -300], [-212, -120], [-316, -48]], kind: 8 },
+  ], // prettier-ignore
   clear: [
     // the pier is drawn here: no road of the map with its poles along it
     { poly: [[-322, 158], [-338, 222], [-336, 296], [-412, 302], [-420, 230], [-366, 222], [-346, 152]], roads: true }, // prettier-ignore
@@ -59,6 +64,7 @@ export const place = {
     // no cars on this island: what the map has beside the sea are lanes through the sand
     { poly: NORTH, roads: true },
     { poly: SOUTH, roads: true },
+    { poly: [[-326, 160], [-279, 149], [-223, 165], [-133, 209], [-35, 237], [-30, 262], [-150, 222], [-240, 196], [-326, 172]], roads: true }, // a path between sand and promenade
     { poly: strip(QUAY, 9), roads: true },
     // the map draws the pier as streets, on banks of earth in the sea below its deck
     ...PIERS.map((L) => ({ poly: strip(L, 11), roads: true })),

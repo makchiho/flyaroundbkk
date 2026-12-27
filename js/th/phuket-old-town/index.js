@@ -141,6 +141,8 @@ export function build(P) {
       lift: 0.05,
       ink: { age: 0.3 },
     });
+    // the passage beside the oyster house: worn slabs instead of the lawn of the map
+    P.paving(g, [[-0.95, -29.3], [11, -29.3], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
   });
 
   // ---- the crossing of Phang Nga and Phuket Road ----
@@ -320,7 +322,7 @@ function furnish(P, H, out) {
     ],
     { width: 1.2, perMetre: 0.05 },
   );
-  for (const [x, z, n, turn] of [[-4.5, -30, 3], [0.4, -60, 4], [1.0, -82, 3, 90], [-2.6, 21, 3], [-90, 19.2, 3], [44, 30.4, 3], [172, 156, 3, 200]]) P.crowd(x, z, n, 1.6, { turn }); // prettier-ignore
+  for (const [x, z, n, turn] of [[-6, -9, 3], [0.4, -60, 4], [1.0, -82, 3, 90], [-2.6, 21, 3], [-90, 19.2, 3], [44, 30.4, 3], [172, 156, 3, 200]]) P.crowd(x, z, n, 1.6, { turn }); // prettier-ignore
   P.sound('market', 0, 2, -50, { r: 45, gain: 0.5 });
   P.sound('market', -90, 2, 18, { r: 60, gain: 0.4 });
   P.point({ id: 'romanee', name: 'Soi Romanee', local: 'ซอยรมณีย์', x: -3, z: -50, r: 6, kind: 'view', about: 'The short lane between Thalang and Dibuk Road, a house to every five metres, each in a colour of its own. The best light comes early.' }); // prettier-ignore

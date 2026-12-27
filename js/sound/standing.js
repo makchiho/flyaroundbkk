@@ -16,6 +16,7 @@ const { min, max, floor, cos, PI, abs } = Math,
   always = () => 1,
   dawn = about(6.2, 1.8),
   day = (h) => cl((h - 5.4) / 0.8) * cl((18.8 - h) / 0.8),
+  cool = (h) => day(h) * (1 - 0.65 * about(13, 2.6)(h)), // in the heat of noon the birds sit still
   night = (h) => 1 - day(h),
   evening = (h) => (h < 12 ? 0 : cl((h - 16) / 1.2) * cl((23.4 - h) / 1)),
   open = (h) => cl((h - 5.8) / 1) * cl((19.5 - h) / 1),
@@ -35,10 +36,14 @@ export const KINDS = {
   wild: () => [], // houses in the wild: no town noises, no birds of the plain (place.js)
   still: () => [], // a court behind walls and trees: the street and the houses round it are soft there (place.js)
   gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],
+  // a shrine of Chinese families: the box of sticks somebody shakes until one falls out, the two wooden halves that are thrown for an answer, the big bell
+  'chinese shrine': () => [now('sticks.shake', 31, sum(day, evening)), now('blocks.fall', 23, sum(day, evening)), now('temple.gong', 140, sum(day, evening), 0.4), now('talk.woman', 34, sum(day, evening), 0.5)],
   drum: () => [now('temple.drum', 70, sum(0.3, about(11, 0.6), about(18.5, 0.8)), 0.7)],
   chant: () => [go('temple.chant', service, 0.9)],
   // people
   market: () => [go('crowd.market', open), go('crowd.night', evening, 0.7), now('vendor.call', 19, open, 0.8), now('talk.woman', 8, sum(open, evening), 0.8), now('mortar', 16, open, 0.7), now('knife', 11, open, 0.7)],
+  // Pak Khlong Talat never closes, and most is sold between midnight and dawn
+  'flower market': () => [go('crowd.market', sum(0.45, late, (h) => 0.55 * about(4, 3)(h)), 0.8), now('talk.woman', 7), now('talk.man', 13), now('knife', 11), now('laugh.woman', 45), now('vendor.call', 38, always, 0.5)],
   'night market': () => [go('crowd.night', evening), go('fry', evening, 0.8), now('wok.clank', 9, evening), now('vendor.call', 23, evening, 0.7), now('laugh.woman', 26, evening, 0.7)],
   crowd: () => [go('crowd.hall', sum(open, evening)), now('talk.man', 12, open), now('talk.woman', 11, open), now('laugh.child', 40, day)],
   // a street where people go out at night, until three in the morning
@@ -59,12 +64,16 @@ export const KINDS = {
   canal: () => [go('water.lap')],
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
+  // a sea that lies too far off to see its waves: r reaches to where one listens
+  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
+  hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],
   drip: () => [now('drip', 3)],
   // animals
-  birds: () => [now('bird.bulbul', 13, sum(dawn, (h) => 0.45 * day(h))), now('bird.dove', 21, sum(dawn, (h) => 0.5 * day(h)), 0.9), now('bird.myna', 24, day, 0.9), now('bird.koel', 47, sum(dawn, about(17.5, 1.6), (h) => 0.25 * day(h)), 0.7), now('bird.owl', 70, night, 0.7)],
-  'mountain birds': () => [now('bird.forest', 14, sum(dawn, (h) => 0.5 * day(h))), now('bird.hill', 34, day, 0.8), now('bird.bulbul', 29, sum(dawn, (h) => 0.3 * day(h)), 0.7), now('bird.owl', 90, night, 0.6)],
+  birds: () => [now('bird.bulbul', 13, sum(dawn, (h) => 0.45 * cool(h))), now('bird.dove', 21, sum(dawn, (h) => 0.5 * cool(h)), 0.9), now('bird.myna', 24, cool, 0.9), now('bird.koel', 47, sum(dawn, about(17.5, 1.6), (h) => 0.25 * cool(h)), 0.7), now('bird.owl', 70, night, 0.7)],
+  'mountain birds': () => [now('bird.forest', 14, sum(dawn, (h) => 0.5 * cool(h))), now('bird.hill', 34, cool, 0.8), now('bird.bulbul', 29, sum(dawn, (h) => 0.3 * cool(h)), 0.7), now('bird.owl', 90, night, 0.6)],
   pigeons: () => [now('bird.dove', 9, day), now('bird.flap', 21, day)],
-  forest: () => [now('bird.forest', 11, sum(dawn, (h) => 0.5 * day(h))), now('bird.barbet', 28, day), now('bird.hill', 31, day), now('gecko.tokay', 60, night), go('cicada.forest', sum(about(18.3, 1), (h) => 0.35 * day(h)), 0.7)],
+  forest: () => [now('bird.forest', 11, sum(dawn, (h) => 0.5 * cool(h))), now('bird.barbet', 28, cool), now('bird.hill', 31, cool), now('gecko.tokay', 60, night), go('cicada.forest', sum(about(18.3, 1), (h) => 0.35 * day(h)), 0.7)],
   cicadas: () => [go('cicada.noon', sum(about(12.5, 4), about(18.3, 1)))],
   crickets: () => [go('cricket', night)],
   frogs: () => [go('frog.paddy', (h, wet) => cl(night(h) * (0.4 + wet))), now('frog.tree', 13, night)],

@@ -66,7 +66,7 @@ export function walkingStreet(P) {
   // palms round the square, stools under parasols, people who wait for each other
   for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const [x, z] = street(-4 - i * 8, e * 16.5); P.tree('coconut', x, z, 7 + ((i * 3 + e) % 4), { turn: i * 97 + e * 40 }); } // prettier-ignore
   P.part('stalls of the square', { near: 110, close: 14 }, (g) => [-14, -22, -30, -38].forEach((s, i) => { for (const e of [-1, 1]) { const [x, z] = street(s, e * 12.5), [a, b] = street(s, 0); g.at(x, Y + 0.05, z, (atan2(a - x, b - z) * 180) / PI, 1, (g) => stall(g, 2.4, { goods: ['fruit', 'food', 'cloth', 'flowers'][(i + (e > 0)) % 4], cover: i % 2 ? 'awning' : 'parasol', colour: COATS[(i + (e > 0) * 2) % 6], seed: i + e + 9 })); } })); // prettier-ignore
-  for (const [s, e] of [[-10, 5], [-18, -6], [-28, 6], [-36, -4]]) P.crowd(...street(s, e), 5, 3, { y: Y });
+  for (const [s, e] of [[-10, 5], [-18, -6], [-28, 6], [-36, -4]]) { const [x, z] = street(s, e); P.crowd(x, z, 5, 3, { y: P.flat ? Y : P.ground(x, z) + 0.03 }); } // prettier-ignore
   for (const [s, e] of [[-16, 12], [-34, -12], [-16, -12], [-34, 12]]) { const [x, z] = street(s, e); P.lamp(x, Y + 3, z, 0.7, 0xffd9a0, { spark: false }); } // prettier-ignore
   gates(P);
   // strings of lamps from house to house

@@ -287,9 +287,9 @@ export function ui(C, still = false) {
     hint('');
     bird.enter({ auto: false });
   };
-  let perched = false;
+  // (what the word for landing says comes from js/play/hud: it names what is below)
   const wings = () => {
-    for (const [id, w] of [['map', 'f_map'], ['land', perched ? 'f_rise' : 'f_land'], ['dive', 'f_dive'], ['flap', 'f_boost']]) $(id).textContent = t(w); // prettier-ignore
+    for (const [id, w] of [['map', 'f_map'], ['dive', 'f_dive'], ['flap', 'f_boost']]) $(id).textContent = t(w); // prettier-ignore
   };
   wings();
   onTongue(wings);
@@ -343,8 +343,6 @@ export function ui(C, still = false) {
     } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
     else if (w === 'away') hint('');
     else if (w === 'nowhere') hint(t('f_roof'), 3);
-    perched = w === 'perch';
-    wings();
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
   const tellHow = () => {

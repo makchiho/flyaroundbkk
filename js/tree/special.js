@@ -665,6 +665,154 @@ function kesiya(seed) {
   return M.finish();
 }
 
+// a tree fern of the cloud forest (Cyathea): a slender dark trunk of old stalks and roots, and one flat umbrella of fronds, each cut into feathers
+// and each feather into teeth. The next fronds stand rolled up in the middle, last year's stalks stick out below
+function treefern(seed) {
+  const M = new Model(4.6, seed),
+    T = M.T,
+    top = stem(M, { trunk: 0.075, flare: 0.75, foot: 0.7, lean: 0.05, taper: 0.1, wave: 0.012, bark: 6 }, 3.9),
+    n = 20,
+    [u0, v0, u1, v1] = tile(24, 2),
+    vm = (v0 + v1) / 2,
+    half = (v1 - v0) * 0.44;
+  M.tube(way2([add(top, UP, -0.45), add(top, UP, -0.1), add(top, UP, 0.12)], [0.07, 0.1, 0.045]), { bark: 6, sides: 9 });
+  // stalks that have lost their fronds, brown and short
+  for (let i = 0; i < 13; i++) {
+    const a = i * GOLD + 1,
+      d = unit([Math.cos(a), T.u(0.9, 2.2), Math.sin(a)]),
+      p = add(top, UP, -0.2 - 0.055 * i),
+      l = T.u(0.1, 0.24);
+    M.tube(
+      way2([p, add(p, d, l * 0.6), add(p, add(d, [Math.cos(a), 0, Math.sin(a)], 0.35), l)], [0.017, 0.012, 0.009]),
+      { bark: 6, sides: 4 },
+      [0],
+    );
+  }
+  for (let i = 0; i < n; i++) {
+    const q = (i + 0.5) / n,
+      az = i * GOLD + T.u(-0.15, 0.15),
+      L = 2.35 * T.u(0.88, 1.08) * (q < 0.15 ? 0.8 : 1),
+      side = [-Math.sin(az), 0, Math.cos(az)],
+      m = 14,
+      P = [add(add(top, UP, 0.1 - 0.12 * q), [Math.cos(az), 0, Math.sin(az)], 0.045)],
+      D = [],
+      tone = T.u(0.35, 0.7);
+    // up out of the crown, then level, and only the tip hangs: all together a table
+    let e = lerp(1.0, 0.3, Math.pow(q, 0.7)) + T.u(-0.08, 0.08);
+    const droop = (e + T.u(0.35, 0.6)) / m;
+    for (let k = 0; k < m; k++) {
+      const d = [Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e)];
+      D.push(d);
+      P.push(add(P[k], d, L / m));
+      e -= droop * (0.6 + 0.8 * (k / m));
+    }
+    M.tube(
+      P.filter((_, k) => k % 2 === 0).map((p, k) => ({ p, r: lerp(0.017, 0.004, k / 7) })),
+      { skin: { tone: 0.5, dry: 0 }, sides: 5, flex: 0.4 },
+      [0],
+    );
+    for (const [pairs, cut, w] of [
+      [31, 2, 0],
+      [21, 1, 1],
+    ])
+      for (let j = 0; j < pairs; j++) {
+        const s = lerp(0.13, 0.985, (j + 0.5) / pairs),
+          at = Math.min(m - 1, Math.floor(s * m)),
+          p = mix(P[at], P[at + 1], s * m - at),
+          up0 = cross(side, D[at]),
+          up = up0[1] < 0 ? mul(up0, -1) : up0,
+          env = Math.pow(Math.sin(Math.PI * Math.min(1, 0.13 + 0.83 * s)), 0.75),
+          // a feather is a little wider than its share of the stalk: the sky shows between the teeth
+          wide = ((L * 0.87) / pairs) * 0.66 * Math.min(1, 0.45 + env);
+        for (const g of [-1, 1]) {
+          const ahead = lerp(0.12, 0.7, s * s) + T.u(-0.05, 0.05),
+            l = 0.52 * env * T.u(0.92, 1.06) + 0.03,
+            d = unit(add(add(mul(side, g * Math.cos(ahead)), D[at], Math.sin(ahead)), up, 0.16 + T.u(-0.05, 0.05))),
+            x = unit(add(D[at], d, -dot(D[at], d))),
+            N = unit(add(up, UP, 0.5));
+          let a = p,
+            f = d;
+          for (let k = 0; k < cut; k++) {
+            const b = add(a, f, l / cut),
+              ua = lerp(u0, u1, lerp(0.42, 0.99, k / cut)),
+              ub = lerp(u0, u1, lerp(0.42, 0.99, (k + 1) / cut));
+            M.quad(
+              {
+                p: [add(a, x, -wide), add(a, x, wide), add(b, x, wide), add(b, x, -wide)],
+                uv: [
+                  [ua, vm - half],
+                  [ua, vm + half],
+                  [ub, vm + half],
+                  [ub, vm - half],
+                ],
+                N,
+                tone: clamp(tone + T.u(-0.1, 0.1)),
+                flex: 0.3 + 0.7 * s,
+                dry: 0,
+              },
+              [w],
+            );
+            a = b;
+            f = unit(add(f, UP, -0.5));
+          }
+        }
+      }
+    // further off the whole frond is two strips with a picture
+    for (const g of [-1, 1])
+      for (let k = 0; k < 3; k++) {
+        const at = [
+            [1, 5],
+            [5, 9],
+            [9, m],
+          ][k],
+          e = at.map((x) => add(add(P[x], side, g * 0.52), UP, -0.1)),
+          u = at.map((x) => lerp(u0, u1, lerp(0.12, 1, x / m)));
+        M.quad(
+          {
+            p: [P[at[0]], P[at[1]], e[1], e[0]],
+            uv: [
+              [u[0], vm],
+              [u[1], vm],
+              [u[1], g > 0 ? v1 : v0],
+              [u[0], g > 0 ? v1 : v0],
+            ],
+            N: unit(add(mul(side, g * 0.3), UP)),
+            tone,
+            flex: 0.4 + 0.2 * k,
+            dry: 0,
+          },
+          [2],
+        );
+      }
+  }
+  // the young ones: a stalk with its end rolled up like a bishop's staff, in brown wool
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.32 + T.u(-0.2, 0.2),
+      o = [Math.cos(a), 0, Math.sin(a)],
+      h = T.u(0.5, 1.15),
+      P = [add(top, o, 0.03), add(add(top, o, 0.055), UP, 0.1 + h * 0.5), add(add(top, o, 0.075), UP, 0.1 + h)];
+    let r = 0.05 + 0.045 * h,
+      t = 0;
+    const c = add(P[2], o, -r);
+    for (let k = 1; k < 13; k++) {
+      t += 0.62;
+      r *= 0.87;
+      P.push(add(add(c, o, r * Math.cos(t)), UP, r * Math.sin(t)));
+    }
+    M.tube(
+      way2(P, (q) => lerp(0.022, 0.011, q)),
+      { skin: { tone: 0.25, dry: 0.35 }, sides: 5 },
+      [0],
+    );
+    M.tube(
+      way2(P.slice(0, 5), (q) => lerp(0.018, 0.034, q)),
+      { bark: 6, sides: 4 },
+      [1],
+    );
+  }
+  return M.finish();
+}
+
 // a ball of stiff fans on a black pole, last year's leaves hanging below
 function sugar(seed) {
   const M = new Model(17, seed),
@@ -798,6 +946,7 @@ export const SPECIAL = {
     dead: 4,
   }),
   sugar,
+  treefern,
   banana,
   bamboo,
   mast,

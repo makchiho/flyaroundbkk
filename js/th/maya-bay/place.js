@@ -11,6 +11,7 @@ export const place = {
   local: 'อ่าวมาหยา เกาะพีพีเล',
   lon: 98.766,
   lat: 7.6785,
+  calm: 420, // the cliffs keep the swell out (js/land/sea.js)
   arrive: { of: 'maya-bay', x: 0, z: 206, yaw: 330 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 7000,
@@ -19,10 +20,12 @@ export const place = {
     { poly: ALL, y: -5, soft: 10, cap: true },
     // pale sand under shallow water in the bay
     { poly: [[-135, 210], [-33, 185], [60, 90], [66, -30], [70, -100], [10, -95], [-60, -200], [-190, -160], [-170, 40], [-160, 140]], y: -1.9, soft: 60 },
-    { poly: FLOOR, y: 3.2, soft: 9 },
-    { poly: BEACH, y: 1.76, soft: 34, soil: 8, guests: 0.7, shallow: true },
+    { poly: FLOOR, y: 3.2, soft: 9, soil: 1 },
+    { poly: BEACH, y: 1.76, soft: 34, soil: 8, guests: 0.05, shallow: true },
   ], // prettier-ignore
-  clear: [ALL],
+  // broken limestone where the wood ends over the landing at the back
+  ground: [{ poly: [[-16, 474], [12, 458], [60, 464], [166, 428], [172, 380], [182, 382], [196, 452], [60, 500], [-20, 500]], kind: 13 }],
+  clear: [{ poly: ALL, grass: true }, BEACH], // ferns and creepers grow in the wood behind the beach
   about:
     'A bay almost closed by cliffs a hundred metres high and more, with one short beach. Too many people came; it was shut for more than three years so that corals and sharks could return. Now boats must go round to the back, people walk in over a boardwalk, and swimming is not allowed.',
 }; // prettier-ignore

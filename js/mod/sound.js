@@ -48,6 +48,9 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Bats } from '../sound/bats.js';
+import { Paddles } from '../sound/paddles.js';
+import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
@@ -109,6 +112,8 @@ export function init() {
     lake.shift();
     underway.shift();
     metro.shift(dx, dz);
+    lifts.shift();
+    bats.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -163,7 +168,7 @@ const wood = (e) => {
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
 function listen() {
-  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
     (name, gain = 1) =>
     () =>
@@ -430,6 +435,18 @@ function around(e, up) {
   return { near, sea: best };
 }
 
+// Drivers here have patience: whoever is stopped hoots, once more after a while, and then waits
+const hooted = new WeakMap(); // car -> { n: how often, at: when it last did, tried: when it last wanted to }
+function hoots(car, t = performance.now() / 1000) {
+  if (!car) return true;
+  const q = hooted.get(car),
+    again = !q || t - q.tried > 15; // it has gone on in between
+  if (again) return !!hooted.set(car, { n: 1, at: t, tried: t });
+  q.tried = t;
+  if (q.n > 1 || t - q.at < 12) return false;
+  Object.assign(q, { n: 2, at: t });
+  return true;
+}
 // ---- traffic: the nearest vehicles of the city have engines ----
 const MODEL = {
     sedan: 'taxi',
@@ -522,6 +539,9 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
+  lifts = new Lifts(desk),
+  bats = new Bats(desk),
+  paddles = new Paddles(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
@@ -548,6 +568,7 @@ function others(ear) {
   }
   lid = carriage();
   above(ear);
+  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
@@ -556,6 +577,8 @@ function others(ear) {
   if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
+  paddles.look(ear, standing, clock.time());
+  bats.look(ear, mods?.animals?.bats?.());
   lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
   fields.look(
     ear,
@@ -838,7 +861,7 @@ function survey(now, up, under) {
     up,
     high: land.at(ear.x, ear.z),
     sea,
-    still,
+    still: afloat() ? 5 : still,
     stream: stream < 1e8 ? stream : undefined,
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
@@ -955,7 +978,7 @@ function famous(ear, now) {
         ghost = q.kind.startsWith('ghost'),
         // (the people begin to count anew every 5000 seconds)
         key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
-        at = { x, y, z, reach: r * 2.5, gain };
+        at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {
@@ -977,6 +1000,14 @@ function famous(ear, now) {
     });
   };
   for (const [id, p] of standing) {
+    // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
+    if (p.at)
+      p.moving?.forEach((q, j) =>
+        q.at(clock.time()).forEach(([a, b], k) => {
+          const [x, z] = p.toScene(a, b);
+          source(id, 1000 + 10 * j + k, q, x, p.y0 + p.ground(a, b) + 1, z);
+        }),
+      );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
@@ -1028,10 +1059,13 @@ const words = new Map(),
     if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
     return n;
   };
+/** water on all sides within 150 m: a village on stilts, a boat, the end of a long pier */
+const afloat = () => !!shore && (world?.near?.water ?? 0) > 0.85;
 // Each wave where the sand is nearest, one after the other, as slowly as the wind lets them. A beach is a line, not a point: twice as far away
 // it is only 3 dB softer, and a wave does not break everywhere at once.
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;
+  if (afloat()) return; // nothing to break on: it laps under the boards
   // the south-west monsoon throws itself on the Andaman side from May to October
   const swell =
       world.wind +
