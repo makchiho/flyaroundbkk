@@ -79,7 +79,7 @@ async function boot() {
     reshade,
     yipeng,
   });
-  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  await look(...(place.look || [0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14]));
   await patterns();
   await settle();
   note.textContent = `${place.name}  ${place.local}`;
@@ -128,7 +128,7 @@ async function show(name, from) {
   P = null;
   await stand(from ? { ...place, id: `../../..${from}/${name}` } : place, build);
   if (from) return;
-  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  await look(...(place.look || [0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14]));
   note.textContent = `${place.name}  ${place.local}`;
 }
 const within = (P, [x, z]) => {

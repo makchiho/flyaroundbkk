@@ -97,6 +97,26 @@ if (isMainThread) {
       await b((g) => g.play.enter('foot', {}));
       await until(a, (g) => g.online.near[0]?.vehicle === null, 'the guest out again');
     });
+    await test('nobody is kept on a seat, and no stranger keeps one', async () => {
+      const on = async () => {
+        await a((g) => g.go({ mode: 'drive', v: 0 }));
+        await b((g) => g.go({ mode: 'foot', E: g.online.near[0].E + 2, N: g.online.near[0].N, v: 0 }));
+        await until(b, (g) => g.offers().some((o) => o?.id === 'in'), 'a seat');
+        await b((g) => g.offers().find((o) => o?.id === 'in').go()); // prettier-ignore
+        await until(b, (g) => g.play.mode === 'guest', 'to sit');
+        await a((g) => g.go({ v: 12 }));
+        await until(b, (g) => g.play.ride?.speed > 8, 'the ride');
+      };
+      await on(); // the driver does not stop
+      await b((g) => ((g.play.input ??= {}).use = true));
+      await until(b, (g) => g.play.mode === 'foot', 'to get off at full speed', 2000);
+      await b((g) => (g.play.input.use = false));
+      await on(); // the driver wants friends only
+      await a((g) => g.online.setRiders('friends'));
+      await until(b, (g) => g.play.mode === 'foot', 'the stranger to be put down', 2000);
+      await a((g) => g.online.setRiders('all'));
+      await sleep(2000); // to climb out, before the next part begins far away
+    });
     await test('a taxi with a guest: asked, fetched, driven, paid', async () => {
       await a((g) => g.go({ mode: 'drive', id: 'tuktuk', E: 0, N: 9000, yaw: 0, v: 0 }));
       await b((g) => ((g.hud.way.goal = { E: 0, N: 9600 }), g.go({ mode: 'foot', E: 2, N: 9000, v: 0 })));
@@ -161,6 +181,11 @@ if (isMainThread) {
       const link = await a((g) => (g.online.makeRoom(), g.online.room.link));
       console.log('     ', link);
       await b((g, h) => ((location.hash = h), g.hash()), link.slice(link.indexOf('#')));
+      // that one plays alone just now: a link asks, only the button joins
+      await sleep(2500);
+      assert.deepEqual(await b((g) => [g.online.invited, g.online.state]), [true, 'alone'], 'pulled in by a link');
+      assert.equal(await a((g) => g.online.near.length), 0, 'seen before saying yes');
+      await b((g) => g.online.meet());
       for (const p of two) await until(p, (g) => g.online.near[0]?.friend, 'the friend');
       await b((g) => g.online.visit(g.online.near[0].id));
       assert(await b((g) => Math.hypot(g.play.me.x - g.online.near[0].E, g.play.me.z + g.online.near[0].N) < 20 || g.play.mode === 'foot')); // prettier-ignore
@@ -171,9 +196,9 @@ if (isMainThread) {
         g.T ??= await g.trains((n) => import('node:fs/promises').then((f) => f.readFile(new URL('../js/th/transit/data/' + n, 'file://' + process.cwd() + '/server/'))), ['south']);
         const { transit, trains } = g.T, l = transit.lines.find((q) => q.id === 'south');
         let best = same;
-        // the first one that runs now and in ten seconds as well; they all stand at their stations at the same time
+        // the first one that runs now and in ten seconds as well; they all stand at their stations at the same time, for up to 116 s
         const runs = (t) => { const L = new Map(); l.each(t, 0, l.len, (no, way, _, s, v) => Math.abs(v) > 10 && l.kindOf(no) !== 'freight' && L.set(no * 2 + way, [no, way])); return L; };
-        for (let k = 0; k < 900 && !best; k++) {
+        for (let k = 0; k < 1500 && !best; k++) {
           const later = runs(transit.time() + 10);
           for (const [q, a] of runs(transit.time())) if (later.has(q)) { best = [0, ...a]; break; }
           if (!best) await new Promise((r) => setTimeout(r, 100));

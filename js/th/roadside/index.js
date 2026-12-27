@@ -4,7 +4,7 @@
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
 import { cells, S, Q, alt } from '../../engine.js';
-import { hooks, later } from '../../hooks.js';
+import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { cutLand } from '../../cut.js';
@@ -41,7 +41,7 @@ export function init() {
     signs.shift(dx, dz);
     stalls.shift(dx, dz);
   });
-  sheet.init(later).then(() => {
+  sheet.init(unseen).then(() => {
     pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
     signals.init();
     stalls.init();

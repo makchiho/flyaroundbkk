@@ -61,7 +61,9 @@ void main() {
     vN = normalize(vN + vec3(to.x, 0., to.y) * .5 * k * loose * cos(f));
   }
   vec4 v = viewMatrix * vec4(vP, 1.);
-  if (p.y < .08 && iB.y > 0.) v.xyz *= .993;   // what lies on the road is drawn a little nearer, as the road itself is
+  // what lies on the road is drawn a little nearer, as the road itself is; what stands on it as well, but as a whole and by a hand's breadth
+  // at most: with its feet alone its faces would tip forward and swallow what is printed on them
+  v.xyz *= 1. - (p.y < .08 && n.y > .9 ? .007 : min(.007, .04 / max(-v.z, .1)));
   gl_Position = projectionMatrix * v;
 }
 `;

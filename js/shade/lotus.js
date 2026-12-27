@@ -8,15 +8,17 @@ export const WAY = TURNS.flatMap((b, i) => {
   const [a, c, d] = [-1, 1, 2].map((k) => TURNS[(i + k + TURNS.length) % TURNS.length]);
   return [b, [0, 1].map((j) => (9 * (b[j] + c[j]) - a[j] - d[j]) / 16)];
 });
-// the boats under way, set by js/th/lotus-lake every picture: x, z from the pier, the way they head times their metres a second
-export const BOATS = new Float32Array(5 * 4);
+// across the ring, narrower: the way of the boat one can hire, js/th/lotus-lake/ride.js
+export const SHORT = [[-62, 196], [-34, 222], [6, 236], [50, 234], [86, 224]]; // prettier-ignore
+// the boats under way and the one for hire, set by js/th/lotus-lake every picture: x, z from the pier, the way they head times their metres a second
+export const BOATS = new Float32Array(6 * 4);
 const vec = ([x, z]) => `vec2(${x.toFixed(1)}, ${z.toFixed(1)})`;
 export const LOTUS_GLSL = `
-uniform vec4 uLotusBoat[5];
+uniform vec4 uLotusBoat[6];
 // slope of the water behind the boats: a V of small waves, and what the screw has stirred up; z: how much
 vec3 lotusWake(vec2 p, float foot) {
   vec3 o = vec3(0.);
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 6; i++) {
     vec2 q = p - uLotusBoat[i].xy, f = uLotusBoat[i].zw;
     float v = length(f);
     if (v < .1) continue;
@@ -32,6 +34,7 @@ vec3 lotusWake(vec2 p, float foot) {
   return o;
 }
 const vec2 LOTUSWAY[${WAY.length}] = vec2[${WAY.length}](${WAY.map(vec).join(', ')});
+const vec2 LOTUSSHORT[${SHORT.length}] = vec2[${SHORT.length}](${SHORT.map(vec).join(', ')});
 // metres to the middle of the boats' way, and to the basin before the pier
 float lotusWay(vec2 p) {
   float d = length((p - vec2(6., 2.)) * vec2(1., .8)) - 34.;
@@ -39,6 +42,10 @@ float lotusWay(vec2 p) {
   for (int i = 0; i < ${WAY.length}; i++) {
     vec2 a = LOTUSWAY[i], b = LOTUSWAY[(i + 1) % ${WAY.length}] - a, q = p - a;
     d = min(d, length(q - b * clamp(dot(q, b) / dot(b, b), 0., 1.)));
+  }
+  for (int i = 0; i < ${SHORT.length - 1}; i++) {
+    vec2 a = LOTUSSHORT[i], b = LOTUSSHORT[i + 1] - a, q = p - a;
+    d = min(d, length(q - b * clamp(dot(q, b) / dot(b, b), 0., 1.)) + 1.2);
   }
   return d;
 }

@@ -17,7 +17,9 @@ globalThis.Worker = class {
   postMessage() {}
 };
 globalThis.made = [];
-const ENGINE = `import * as THREE from '${three}';
+const mark =
+  fs.readFileSync(new URL('../../js/engine.js', import.meta.url), 'utf8').match(/export const MARK = `[^`]*`;/)?.[0] ?? '';
+const ENGINE = `${mark}import * as THREE from '${three}';
 export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,
   scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),renderer=null,
   mat=(vs,fs)=>{const m={vertexShader:vs,fragmentShader:fs};made.push(m);return m},
