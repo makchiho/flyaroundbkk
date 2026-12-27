@@ -12,7 +12,7 @@ import { COPY } from '../kit/mats.js';
 import { balustrade, hedge, incense, lanternStrings, parasol, rect, relic, stairs, vihara } from '../lanna/index.js';
 import { leaves } from '../lanna/wear.js';
 export { place } from './place.js';
-const { atan2, hypot, max, min, round, PI } = Math;
+const { abs, atan2, cos, hypot, max, min, round, sin, PI } = Math;
 const T = -1.8, // the terrace, under the court of the chedi at 0
   FOOT = -36.4, // the foot of the naga stair
   ROAD = -46.3;
@@ -65,7 +65,7 @@ function terrace(P) {
         [-44.4, -12],
         [-37.8, -20],
         [-37.4, -38],
-        [-38.2, -67],
+        [-37.9, -56.6], // up to the platform of the lift
       ],
       T,
     );
@@ -375,6 +375,8 @@ function lift(P) {
           rail(3.7, -l / 2, 3.7, l / 2);
           if (low) (rail(-3.7, -l / 2, -3.7, -4.5), rail(-3.7, -1.5, -3.7, l / 2), rail(-3.7, l / 2, 3.7, l / 2));
           else rail(-3.7, -l / 2, -3.7, l / 2);
+          // and at the edge to the track, open where the cabins stand
+          for (const [a, b] of [[-3.7, -1.7], [-0.55, 1.5], [2.65, 3.7]]) for (const x of [a, b]) (x === a && rail(a, low ? -l / 2 + 0.1 : l / 2 - 0.1, b, low ? -l / 2 + 0.1 : l / 2 - 0.1), g.beam([x, up, low ? -l / 2 + 0.1 : l / 2 - 0.1], [x, up + 1, low ? -l / 2 + 0.1 : l / 2 - 0.1], 0.06, 0.06)); // prettier-ignore
         }
         g.push();
         roof(g, { style: 'lanna', w: 9, l: l + 1.6, y: up + 3, h: 2.7, laps: 2, front: 1, back: 1, field: TILES, board: 'teak', gable: 'teak', chofaHeight: 1 }); // prettier-ignore
@@ -387,6 +389,24 @@ function lift(P) {
     const t = time % LAP, u = t < TRIP ? t / TRIP : t < TRIP + REST ? 1 : t < 2 * TRIP + REST ? 1 - (t - TRIP - REST) / TRIP : 0, e = u * u * (3 - 2 * u), [x, y, z] = way(s > 0 ? e : 1 - e, s * 1.6); // prettier-ignore
     return [x, y, z, turn, 1];
   };
+  // to ride in it: js/th/transit/hoist.js. x runs up the slope there; in at the lower end from the road, at the upper from the temple
+  const from = (x, y, z, d, yaw) => ({ out: [x + sin((turn * PI) / 180) * d, y + UP, z + cos((turn * PI) / 180) * d], yaw });
+  const ride = {
+    id: 'lift',
+    label: { th: 'รถรางขึ้นดอย', en: 'Lift' },
+    cars: 2,
+    where(time, i) {
+      const t = time % LAP, s = i ? -1 : 1, up = t >= TRIP && t < TRIP + REST, down = t >= 2 * TRIP + REST;
+      return { p: row(time, s).slice(0, 3), turn, stop: up || down ? (up === s > 0 ? 1 : 0) : -1 };
+    },
+    cabin: { half: 1.66, side: 1.02, floor: UP, back: 9, seats: [-0.9, -0.3, 0.3, 0.9].flatMap((x) => [-1, 1].map((s) => ({ hip: [x, UP + 0.52, s * 0.7], f: 0, side: -s, view: 1 - abs(x) * 0.1 }))), walk: [[-1.5, -0.36, 1.5, 0.36]] },
+    stops: [
+      { th: 'ถนน', en: 'the road', door: -1.6, ...from(...LOW, 3.4, 180 - turn) },
+      { th: 'วัด', en: 'the temple', door: 1.6, ...from(...HIGH, -3.4, -turn) },
+    ],
+    t: null,
+  }; // prettier-ignore
+  P.rides = [ride];
   const cars = P.copies('lift cars', { near: 80, far: 700, solid: false }, (g) => {
     // a level cabin on a wedge that runs on the slope of the track; +z looks down to the road
     const k = (HIGH[1] - LOW[1]) / hypot(HIGH[0] - LOW[0], HIGH[2] - LOW[2]), on = (z) => 0.5 - z * k, F = UP - 0.08, red = () => g.ink('paint', 0xa82a22, { age: 0.25 }); // prettier-ignore
@@ -399,12 +419,15 @@ function lift(P) {
     for (const s of [-1, 1]) for (const v of [-1, -0.33, 0.33, 1]) red().box(s * 0.98, F + 0.93, v * 1.61, 0.07, 1.2, 0.08); // prettier-ignore
     // the ends: a panel with a window on each side of the door
     for (const v of [-1, 1]) for (const s of [-1, 1]) red().box(s * 0.72, F + 0.08, v * 1.62, 0.5, 0.85, 0.06).box(s * 0.47, F + 0.93, v * 1.62, 0.06, 1.2, 0.06); // prettier-ignore
-    g.ink('glass', 0xa8c0c4);
-    for (const s of [-1, 1]) g.box(s * 0.98, F + 0.93, 0, 0.02, 1.2, 3.2);
+    // no panes: one looks over the forest, and the wind blows through
+    g.ink('paint', 0xe8dcc4, { age: 0.08 }).box(0, F + 2.1, 0, 1.9, 0.03, 3.2, { under: true });
     red().box(0, F + 2.13, 0, 2.1, 0.14, 3.4, { under: true }).ink('paint', 0xf0e8d4, { age: 0.3 }).box(0, F + 2.27, 0, 1.8, 0.1, 3.1); // prettier-ignore
     if (g.fine) for (const s of [-1, 1]) g.ink('teak', 0x8a5a30).box(s * 0.72, F + 0.45, 0, 0.42, 0.06, 2.4); // the benches
   }, [row(0, 1), row(0, -1)]); // prettier-ignore
-  P.tick((dt, eye, time) => hypot(eye.x + 20, eye.z + 110) < 700 && (cars.set(0, row(time, 1)), cars.set(1, row(time, -1))));
+  P.tick((dt, eye, time) => {
+    ride.t = time; // whoever rides in it is moved to this very moment
+    if (hypot(eye.x + 20, eye.z + 110) < 700) (cars.set(0, row(time, 1)), cars.set(1, row(time, -1)));
+  });
 }
 
 // ---- what stands on the terrace ----
