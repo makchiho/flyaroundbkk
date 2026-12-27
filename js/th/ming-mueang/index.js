@@ -18,13 +18,13 @@ export function build(P) {
   P.flood(0xffb870, 0.5, 9, 2);
   ground(P);
   P.roof(0, red.RED.z, 0, 12, 22.6, 4.2, 'tile');
-  P.part('red hall', { near: 120, close: 5 }, (g) => red.hall(g));
-  P.part('altar of the red hall', { near: 45, close: 4 }, red.inside);
+  P.part('red hall', { near: 120, close: 2 }, (g) => red.hall(g));
+  P.part('altar of the red hall', { near: 45, close: 2 }, red.inside);
   P.roof(G[0], G[1], G[2], 10.9, 16.8, 4.8, 'tile');
-  P.part('white hall', { near: 120, close: 5 }, function* (g) { g.push().move(G[0], 0, G[1]).turn(G[2]); yield* pale.hall(g); g.pop(); }); // prettier-ignore
-  P.part('altar of the white hall', { near: 45, close: 4 }, (g) => g.at(G[0], 0, G[1], G[2], 1, pale.inside));
+  P.part('white hall', { near: 120, close: 2 }, function* (g) { g.push().move(G[0], 0, G[1]).turn(G[2]); yield* pale.hall(g); g.pop(); }); // prettier-ignore
+  P.part('altar of the white hall', { near: 45, close: 2 }, (g) => g.at(G[0], 0, G[1], G[2], 1, pale.inside));
   P.part('standing Buddha', { near: 160, close: 10 }, (g) => g.at(0, 0, 16, 0, 1, shrine));
-  P.part('chedi', { near: 120, close: 5 }, (g) => g.at(12.6, 0, -16.2, 0, 1, chedi));
+  P.part('chedi', { near: 120, close: 1 }, (g) => g.at(12.6, 0, -16.2, 0, 1, chedi));
   P.part('gate', { near: 200, close: 10 }, (g) => g.at(0, 0, STREET, 0, 1, gate));
   P.part('well', { near: 90, close: 8 }, (g) => g.at(23.5, 0, 21.4, 180, 1, well));
 

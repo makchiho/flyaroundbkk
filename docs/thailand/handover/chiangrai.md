@@ -17,7 +17,7 @@ The first seven have been seen with materials, light and the real land on the te
 | `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 12k / 126k / 292k |
 | `mae-salong/` | tea hills: `rows.js` lays hedges along the contours of the real land (three real outlines, 26 km of rows in one of them), `pick.js` = women who pick, a gesture of its own; tea house, terrace, pavilion, lookout | 25k / 68k without the tea, which the test cannot count (its land is flat) |
 | `mae-salong-market/` | the village street, 70 m, on the ground of the empty canopies by the long shed: `houses.js` (14 Yunnanese shophouses, the gate), `wares.js` (noodles, dough sticks, steamers, mats of greens, tea shelves), `index.js` (stalls, terrace, lanterns, folk). `mae-salong/yunnan.js` holds what both share (grey roofs, fretwork, lanterns, tea tables) | 176k at the worst spot, 17 draws |
-| `ming-mueang/` | Wat Ming Mueang in Chiang Rai (not the one in Nan): `red.js` = ordination hall, `white.js` = assembly hall, `yard.js` = standing image under its canopy, chedi, gate, well, pillars, `ornament.js` = crest of the ridge, birds, devas, plinth, `behind.js` = monks' house and small hall | 8k / 149k / 13k; worst spot 347k, 8 draws of its own |
+| `ming-mueang/` | Wat Ming Mueang in Chiang Rai (not the one in Nan): `red.js` = ordination hall, `white.js` = assembly hall, `gable.js` = their roofs: slopes that hang through, a ridge that climbs to the front, barge boards in steps with painted naga heads, panelled gables, valances; `yard.js` = bronze image under its cloth, chedi, gate, well, pillars, `ornament.js` = crest, birds, devas, plinth, `behind.js` = monks' house and small hall | 10k / 161k / 13k; worst spot 339k, 10 draws of its own |
 
 The limit of 500k is meant for level 1. Whole frames while walking in the game: 0.8 to 2.5 million triangles, 44 to 238 calls (play.js).
 
@@ -52,7 +52,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - Game: Mae Salong's footpath down to the lookout, over the road; the White Temple's bridge at 18:33; past the great image at Sop Ruak and up the river in a longtail boat.
 - Never seen: Mae Salong in the game at night or in rain; the murals on a phone; the steps between levels while moving; frame rate on a real graphics card.
 
-- Ming Mueang: seen on the bench at noon and dusk, arrival in the game at 11:00 and 18:54 (the dusk one from an earlier standpoint), one walk of 100 m from the street through the gate into both halls without getting stuck. Never seen: rain, night after eight, phone, the back round the chedi on foot, the monks' house close by.
+- Ming Mueang: seen on the bench at noon and dusk, arrival in the game at 11:00 and 18:54, walked in the game from the yard out to the street and back through the gate, up into both halls, round the chedi to the houses behind. Set down between the offering tables and the foot of the standing image, the walker could not get out by himself (the tool had put him there). Never seen: rain, night after eight, phone.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
@@ -88,7 +88,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - `P.tree` moves a trunk a little, so test its real spot against a path (inthanon-summit does).
 - Sources read as text: Wikipedia, the Muang Boran museum, travel pages, the open map. No measurements of the ship at Sop Ruak were found; more searching is not worth it.
 
-- Ming Mueang: `level` is 397.25, not the 398.3 of the first height read: that stood a metre over every street round it. Lamps there are 0.14 to 0.34, only the altars 0.8; at 0.8 throughout the yard was as flat as noon. The red roof is `pantile`, because glazed `tile` turns magenta under a blue sky.
+- Ming Mueang: `level` is 397.25, not the 398.3 of the first height read: that stood a metre over every street round it. Lamps there are 0.14 to 0.34, only the altars 0.8; at 0.8 throughout the yard was as flat as noon. The red roof is `pantile` in a brown red, because glazed `tile` turns magenta under a blue sky. The halls reckon with a muted roof (`mute: true`) 0.16 m below the drawn one (`SKIN`); without that their eave brackets come through the hollow slopes.
 
 ## What others wait for, what I wait for
 - Nobody waits for anything from here. `shan.js` could serve another Shan temple; `cabin.js` other mountain villages.
