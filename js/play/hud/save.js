@@ -12,7 +12,8 @@ const NEW = {
   best: {}, // time trials: id -> seconds
   done: {}, // kind of job -> how often
   told: {}, // hints that have been given once
-  wear: null, // the outfit, packed (js/play/hero)
+  who: null, // the person one plays, by id (js/play/hud/who.js)
+  wear: null, // the outfit, by id (js/play/hero)
   last: null, // [E, N, yaw, mode, ride]: where to go on
   set: {
     lang: '', // '' follows the browser

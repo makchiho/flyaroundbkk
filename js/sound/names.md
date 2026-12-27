@@ -20,6 +20,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
+- `northern band`: band.north
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -405,6 +406,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `ui.tick` n 1, -42 at 3 m, to 200 m
 - `ui.beep` n 1, -34 at 3 m, to 200 m
 - `ui.go` n 1, -32 at 3 m, to 200 m
+
+## band
+- `band.north` goes on, -24 at 4 m, to 130 m
 
 ## engines
 
