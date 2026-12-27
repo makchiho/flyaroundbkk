@@ -7,7 +7,8 @@ import { later } from '../../hooks.js';
 import { addLamps } from '../../lights.js';
 import { plant } from '../../trees.js';
 import { Clay } from './clay.js';
-import { SKIN_VS, SKIN_FS } from './skin.js';
+import { split } from '../split.js';
+import { SKIN_VS, SKIN_FS, china } from './skin.js';
 import { at, TURN, world } from './site.js';
 import * as P from './prang.js';
 import { halls } from './halls.js';
@@ -38,12 +39,13 @@ function put(b, list, o = {}) {
       z = n.getZ(i);
     n.setXYZW(i, x * c + z * s, n.getY(i), -x * s + z * c, n.getW(i));
   }
-  const m = add(
-    g,
-    mat(SKIN_VS, SKIN_FS, { uBand: v(new THREE.Vector4(0, 0, 0, 0)), uFig: fig, ...o.uniforms }, { side: 2, ...o.opts }),
-    mat(SKIN_VS, DEPTH, {}, { side: 2 }),
-    o.order ?? 0,
-  );
+  const U = { uBand: v(new THREE.Vector4(0, 0, 0, 0)), uFig: fig, ...o.uniforms },
+    S = g.attributes.aS,
+    m = split(
+      add(g, mat(SKIN_VS, SKIN_FS, U, { side: 2, ...o.opts }), mat(SKIN_VS, DEPTH, {}, { side: 2 }), o.order ?? 0),
+      (i) => china(Math.round(S.getZ(i))),
+      () => mat(SKIN_VS, SKIN_FS, U, { side: 2, ...o.opts, defines: { ...o.opts?.defines, CHINA: 1 } }),
+    );
   m.tris = b.tris();
   list.push(m);
   shadowsDirty();
