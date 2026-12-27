@@ -167,13 +167,14 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 
 ## Lines of ours in files of others
 `js/play/index.js` (loads drive.js; "use" walks round corners through `v.way`; walkTo gives in after 4 s within 3.2 m), `js/play/camera.js` (`tip`),
-- js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 `js/play/solid.js` (`push` with `me === false`, `ground` with `out.fixed`). The owner of walking has agreed to all three.
 Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavement, on one side), `js/traffic/shade.js` (mirrors `behind`, chrome, leathercloth),
 `js/traffic/shade-car.js` (ceiling light in cabins), `js/play/hero/modes.js` (grip of the hands), `tools/dev/play.js` (runs queued jobs).
 
 And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
+
+js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 
 ## Who waits for whom
 - From `hero`: the body is in since the last merge. `drive.js` calls `hero.sit(ride, dt)`, `show`, `head`; nobody has looked at it in a vehicle or tried it with a real ride
