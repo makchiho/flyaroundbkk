@@ -10,7 +10,7 @@ Nothing here imports `three` except line3d.js, so most of it runs in Node. All w
 - `js/play/hud/`:
   - `index.js` ties it together, ten times a second for words, every frame for the maps and the line. `hud` is what others may use.
   - `screen.js` (what is written), `touch.js` (thumb stick, buttons by activity, tilt), `mini.js` (round map), `line3d.js` (the way on the road, light at the goal), `over.js` (names and bubbles in the world)
-  - `ink.js`, `relief.js`, `atlas.js`, `squares.js`, `ink-worker.js`: the map, painted in squares of 256 in a worker. First without hills and borders, a moment later with them
+  - `ink.js`, `relief.js`, `atlas.js`, `squares.js`, `ink-worker.js`: the map, painted in squares of 256 in the helper. First without hills and borders, a moment later with them
   - `desk.js`, `desk-worker.js`: the desk that looks things up: route, where am I, search, what is near. `nets.js`, `roads.js`, `areas.js`, `known.js`, `finder.js` read `th/net`, `th/areas.png`, `th/places*` and Bangkok's `data/`
   - `way.js`: the goal, following, asking again. `jobs.js` + `jobs-data.js`: rides, deliveries, 13 time trials, postcards, no page in it. `finds.js`: things to find at the famous places. `todo.js`: ties these to the page, stamps too. `thailand.js`: 77 provinces, famous places
   - `menu.js`, `panels.js`, `panes.js`, `rooms.js` (together, clothes, stories, trains and boats), `photo.js`, `start.js` (Walk, Drive, Fly), `save.js` (all that is kept, on the device only)
@@ -120,7 +120,9 @@ Never seen: the first minute with a gamepad, the hint for one's phone held sidew
 - Stations that stories give (`gift`) are on the dial once given; 77.7 is below every scale, the needle stands at the edge for it.
 - No boxes in the menus: `.main` is a word underlined in pink.
 - Pushing the stick on runs (0.38 s at the rim); the button Run stays for those who look for it.
-- The desk is one worker for everything (search, route, near, where). About 140 MB with the country read.
+- One helper for everything (`helper.js` on the page, `helper-worker.js`): it draws the squares (`ink-worker.js`) and looks things up (`desk-worker.js`). It starts with the first question and is ended after 10 s without one, so on foot and standing there is none. `where` is asked only after 12 m, jobs are looked for three times in one place: whatever asks on a clock keeps it awake.
+- On a phone (`SMALL`, pointer: coarse) every table is forgotten 4 s after its last use (`recall`, `brief`), and streets are cut out of the network round the player (`cut`, `narrow` in the desk; where that finds no way, the whole files). Measured at 393x852, after collection: driving 15 to 19 MB, large map 28 MB for some seconds, idle 0. Kept pictures: 14 squares, 40 while the large map is open. The large map's canvas is 0 x 0 while it is closed.
+- No `closePath()` in a path with thousands of shapes: Chrome takes longer for each. It cost 12 s for four squares of Bangkok.
 - A route in three pieces: streets, main roads (`main.png`), streets, joined where nodes coincide to a metre. If nothing is found it looks again with ends up to 450 m further out: loose scraps of road ended journeys before they began.
 - Whole-country hills in the first drawing made squares arrive after 9 s on a busy machine: therefore two drawings.
 - `play.tell('place')` belongs to walk; crossing a border is `'district'`.
@@ -161,7 +163,7 @@ Never seen: the first minute with a gamepad, the hint for one's phone held sidew
 - For me: `drive` (`play.vehicles`; without it the word Drive, the garage and paid rides stay hidden), `hero` (`play.hero.OUTFITS`), `transit` (`play.transit`), `online` with a server. In a dry run ten branches merged with mine without a clash.
 
 ## Lines in other people's files
-`js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (two workers, play.css).
+`js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (one worker, play.css).
 
 ## Next ten steps
 1. A real machine with a graphics card: the first minute, by hand. Walk, Drive, Anywhere, Walk. Count the seconds.

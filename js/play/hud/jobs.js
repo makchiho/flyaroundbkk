@@ -135,7 +135,12 @@ export class Jobs {
       j = this.now;
     this.still = speed < 0.9 ? this.still + dt : 0;
     if (!j) {
-      if ((this.due -= dt) < 0) ((this.due = 9), this.look());
+      if ((this.due -= dt) < 0) {
+        this.due = 9;
+        // three times in one place is enough: looking takes a helper and its memory
+        if (!this.from || hypot(this.from[0] - E, this.from[1] - N) > 120) ((this.from = [E, N]), (this.tries = 0));
+        if (this.tries++ < 3) this.look();
+      }
       for (const q of this.waiting)
         if (q.sits.includes(by) && hypot(q.from.E - E, q.from.N - N) < 15 && this.still > 0.7) return this.start(q);
       return;
