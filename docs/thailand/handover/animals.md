@@ -17,7 +17,7 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, catfish piers, reefs, dolphins, whale sharks |
 | `life.js` | `Beast`: follows `where`, answers to the player, vehicles, food; posture, gaze, tail, ears, blinking. Pure |
 | `flocks.js`, `swimmers.js` | paths of all that stays in the air or in the water, functions of the clock |
-| `reef.js` | corals: seven sorts, four draw calls, only near a reef; small fish that keep to one coral each |
+| `reef.js` | corals: ten sorts and rubble (boulder, brain, plates in tiers, sponge, leaves, fans, staghorn, soft, cauliflower), five draw calls, only near a reef; relief and colour in the shader by metres, growth on every large boulder; small fish that keep to one coral each |
 | `deep.js` | the eye under water: colour, sight, the window overhead, shafts of sun. A full-screen pass, only while the eye is under the surface |
 | `smoke.js` | the evening flight of a bat cave, thousands in one ribbon, placed by the graphics card alone |
 | `woods.js` | where the trees really stand, for fireflies |
@@ -96,4 +96,6 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 5. The theft at Sam Yot with `play.body.act = 'eat'`; dogs and vehicles with `play.js`.
 6. Dust under hooves, grass pressed down under sleepers.
 
-**Postcards:** `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.
+**Sand under water** is coloured in `js/shade/land.js` (`dive`): seen from above it has the way of the light down and up in it, for a diver only the way down, and ripples.
+
+**Postcards:** `animals-reef.jpg` is the reef as it is now; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.
