@@ -121,9 +121,15 @@ async function coast(E, N, kind) {
   if (!best) return null;
   // a jetty as long as the map's end of the line lies out, within reason: into deep enough water
   const out = (E - best[0]) * Math.cos(best[2]) + (N - best[1]) * Math.sin(best[2]),
-    [least, most] = { car: [45, 260], ferry: [40, 260], fast: [40, 260], speed: [25, 160], cross: [6, 20], tour: [6, 20], express: [6, 20] }[
-      kind
-    ];
+    [least, most] = {
+      car: [45, 260],
+      ferry: [40, 260],
+      fast: [40, 260],
+      speed: [25, 160],
+      cross: [6, 20],
+      tour: [6, 20],
+      express: [6, 20],
+    }[kind];
   return [...best, Math.round(Math.max(least, Math.min(most, out))), 1];
 }
 for (const r of D.routes) {
@@ -137,6 +143,7 @@ for (const r of D.routes) {
     L.push(L[i - 1] + Math.hypot(r.x[i], r.y[i]) / 10);
   }
   for (const q of r.stops) {
+    if (r.id === 'hae' && q[0] === 0) continue; // Chalong's pier is built by hand (js/th/chalong-pier): its berth stays where it is
     let i = L.findIndex((l) => l >= q[0] - 0.5);
     if (i < 1) i = i < 0 ? L.length - 1 : 1;
     const t = Math.min(1, Math.max(0, (q[0] - L[i - 1]) / (L[i] - L[i - 1]))),

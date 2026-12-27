@@ -19,10 +19,28 @@ export function house(m, b, env, detail) {
   return halls(m, b, env, detail);
 }
 // all houses of square q; positions from the middle of the cell. Returns null where there are none
-export function build(survey, q, env, detail) {
+export const LAND = { n: 21, step: 5 }; // heights of the ground: rows and columns, metres between them; 25 m more than the square on each side
+export const square0 = (q, S) => [(q % 25) * 50 - S / 2 - 25, S / 2 - (Math.floor(q / 25) + 1) * 50 - 25]; // where the first of them is; squares are counted from the south
+const lies = (l, q, S) => {
+  const [x0, z0] = square0(q, S),
+    at = (i, j) => l[j * LAND.n + i],
+    most = LAND.n - 1.001;
+  return (x, z) => {
+    const a = Math.max(0, Math.min(most, (x - x0) / LAND.step)),
+      b = Math.max(0, Math.min(most, (z - z0) / LAND.step)),
+      i = Math.floor(a),
+      j = Math.floor(b),
+      f = a - i,
+      g = b - j;
+    return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+  };
+};
+// land: the heights round the square, or null where the ground is level (Bangkok) or nobody looks closely
+export function build(survey, q, env, detail, land = null) {
   const list = survey.houses(q);
   if (!list.length) return null;
   const m = new Mason(16384);
+  m.land = land && lies(land, q, survey.S);
   for (const b of list) {
     m.at(0, 0, 0, 0);
     m.sky = 1;

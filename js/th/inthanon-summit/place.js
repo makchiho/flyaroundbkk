@@ -4,8 +4,8 @@ export const place = {
   local: 'ยอดดอยอินทนนท์ และ เส้นทางศึกษาธรรมชาติอ่างกา',
   lon: 98.486567,
   lat: 18.588148,
-  arrive: { of: 'doi-inthanon', x: 80, z: -44, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 0,
+  arrive: { of: 'doi-inthanon', x: 78.5, z: -46, yaw: 13 }, // where a visitor stands first, and which way they look
   level: 2566.2, // the zero the game finds here by itself; a pool has to know it
   reach: 900,
   // the land of the game has the wood taken off its heights: a gentle back, not the 30 m down to the bog that a radar sees over the trees

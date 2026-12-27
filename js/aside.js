@@ -90,6 +90,16 @@ export function aside(T) {
         best = [X, Y, L, W, k];
         break;
       }
+    // streets at both ends: a piece off each
+    if (!best && l > w)
+      for (let off = 0.1; off < 1.1 && !best; off += 0.05)
+        for (let one = 0.05; one < off && !best; one += 0.05) {
+          const L = l * (1 - off / 2),
+            t = l * (one - off / 2),
+            X = x + c * t,
+            Y = y + s * t;
+          if (L > 3 && look(X, Y, c * L, s * L, -s * w, c * w) <= DEEP) best = [X, Y, L, w, 1 - off / 2];
+        }
     return best;
   };
   let b = 0,
@@ -130,11 +140,12 @@ export function aside(T) {
       if (deep > DEEP) {
         // the elevated stations of the city trains: their outline lies over the street, and what the map has is all there is of them.
         // T.up: js/worker.js lifts them off the ground, or they would be a wall across the road
-        if (over(T.bk?.[b], l, w) && T.bh[b] / 20 > ROOM + 2.5) {
+        // A long hall that only reaches into a street with an end is no station and loses that end
+        const rest = l * w * 4 > 400 && cutBack(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, l, w, c, s);
+        if (over(T.bk?.[b], l, w) && T.bh[b] / 20 > ROOM + 2.5 && (T.bk[b] === 6 || !rest || rest[4] < 0.8)) {
           (T.up ??= new Uint8Array(T.bl.length))[b] = 1;
           continue;
         }
-        const rest = l * w * 4 > 400 && cutBack(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, l, w, c, s);
         if (!rest) {
           T.bl[b] = 0;
           gone++;

@@ -91,8 +91,8 @@ const place = {
   local: 'ศรีสัชนาลัย',
   lon: 99.785153,
   lat: 17.432006,
-  arrive: { of: 'si-satchanalai', x: 9, z: 34, yaw: 340 }, // where a visitor stands first, and which way they look
   yaw: 315,
+  arrive: { of: 'si-satchanalai', x: 22, z: 34, yaw: -33 }, // where a visitor stands first, and which way they look: the elephants from the corner
   reach: 2400,
   pads,
   clear: [

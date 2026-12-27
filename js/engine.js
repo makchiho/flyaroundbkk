@@ -69,6 +69,7 @@ export const G = {
   tLoc: v(null), // the light of signs, shops and avenues on their surroundings: four maps on one sheet (js/lightmap.js)
   uLocA: v(Array.from({ length: 4 }, () => new V4(1e6, 0, 1, 1))),
   uLocB: v(Array.from({ length: 4 }, () => new V4())),
+  uFine: v(1), // how much of the finest of these maps the haze takes on: less of the lamps of a hand-made place (js/lightmap.js)
   uLoc: v(new V4(1e6, 0, 1, 1)), // the whole sheet, laid over the town so that the map round the eye lies true (sheetFrom)
   uEye: v(new V3()),
   uFace: v(new V3()),

@@ -5,8 +5,8 @@ export const place = {
   local: 'ปราสาทพนมรุ้ง',
   lon: 102.940256,
   lat: 14.531904,
-  arrive: { of: 'phanom-rung', x: 0, z: 150, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 264.2,
+  arrive: { of: 'phanom-rung', x: 0, z: 160, y: -12.6, yaw: 0 }, // where a visitor stands first, and which way they look
   reach: 4500,
   pads: [
     { x: 0, z: 0, r: 30, y: 0, soft: 10 },

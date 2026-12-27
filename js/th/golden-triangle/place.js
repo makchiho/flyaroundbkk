@@ -15,8 +15,8 @@ export const place = {
   local: 'สามเหลี่ยมทองคำ สบรวก',
   lon: 100.082983,
   lat: 20.35251,
-  arrive: { of: 'golden-triangle', x: 1, z: 27, yaw: 296 }, // where a visitor stands first, and which way they look
   yaw: 270, // towards the Mekong and the morning
+  arrive: { of: 'golden-triangle', x: 41, z: 10.2, yaw: 269 }, // where a visitor stands first, and which way they look
   level: 370.5,
   reach: 2500,
   pads: [

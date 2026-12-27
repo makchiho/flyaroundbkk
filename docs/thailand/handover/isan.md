@@ -102,6 +102,14 @@ rough place, with a plank into the sky and no boat. `gates: [[x, z], ...]` in pl
 
 ### Phu Kradueng: Pha Lom Sak
 
+The low growth is in `low.js`: tussocks and bushes of the material `cloth`, for only there does the sun shine through (as `leaf` they are black against
+the evening). `PATH(s)` is the middle of the trodden path along the rim; `tools/dev/isan/rim.mjs` prints it into `ground` of place.js. The rock runs out
+between 13 and 31 m from the edge.
+
+Whoever falls off the edge is set down on the rock again (`back` in place.js, one entry a stretch of the rim, printed by rim.mjs as well). Walked off in
+the game at three spots: at the outlook, 55 m east of it and near the eastern end.
+
+
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
 
 - **From open data:** the viewpoint (the origin), the huts, the path, the line where the plateau breaks off (read by eye from the heights, one point in some 30 m).
@@ -114,6 +122,22 @@ rough place, with a plank into the sky and no boat. `gates: [[x, z], ...]` in pl
 
 ![Pha Lom Sak at sunset](../shots/isan-8.jpg)
 ![The face](../shots/isan-9.jpg)
+
+The three huts have a floor to walk on, tables, a kitchen and two bulbs each; guests fill the benches from the late afternoon on. `rim.mjs` prints the bare yards
+round them as well (`yards`).
+
+### Sala Kaeo Ku
+
+`js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
+that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
+
+- **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
+- **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
+  cradle to coffin), the serpent of some 25 m, grey cement.
+- **Guessed:** where each figure stands, their measures, faces and hands, the hall but for its three storeys and domes, the lamps. No picture could be looked at: compare when one can.
+- **Weak:** the real park is fuller. By day the lawn has bare patches, as all grass in the dry season here.
+
+![First view](../shots/isan-12.jpg)
 
 ## Triangles
 

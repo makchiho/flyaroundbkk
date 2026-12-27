@@ -4,8 +4,8 @@ export const place = {
   local: 'วัดภูมินทร์',
   lon: 100.771548,
   lat: 18.774569,
-  arrive: { of: 'wat-phumin', x: 6, z: 40, yaw: 350 }, // where a visitor stands first, and which way they look
   yaw: 176.4, // the great stair looks north, to the square of the old town
+  arrive: { x: -9, z: 45, yaw: 11 }, // where a visitor stands first, and which way they look
   reach: 900,
   pads: [
     { poly: [[31.7, 43.5], [11.1, 45.6], [6, 64], [-28, 64], [-32.3, 44.4], [-34.8, -69.2], [-35.6, -101.7], [-6, -103.7], [30.3, -3.4]], y: 0, soft: 6 }, // prettier-ignore

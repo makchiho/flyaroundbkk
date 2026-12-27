@@ -55,12 +55,17 @@ export function auto(id, o = {}) {
               S.p.y += Math.max(-9 * dt, Math.min(9 * dt, h - S.p.y));
               S.gam = 0;
             }
+          } else if (play.mode === 'wing') {
+            const off = turn(yaw - me.yaw),
+              want = me.up < 25 && d > 120 ? 1 : ((K.h ?? 30) - me.up) / 15;
+            H.move = [Math.max(-1, Math.min(1, off * 1.4)), Math.max(-1, Math.min(1, want))];
+            H.run = me.up > 30 && Math.abs(off) < 0.2;
           } else if (play.mode === 'foot') {
-            if (K.kind === 'ride' && d < 3 && play.offer?.id === 'in') H.use = true;
+            if (K.kind === 'ride' && d < 3 && ['in', 'fly'].includes(play.offer?.id)) H.use = true;
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
-              H.run = d > 6;
+              H.run = d > 6 && r.step_.do !== 'sneak';
             }
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {
@@ -75,10 +80,13 @@ export function auto(id, o = {}) {
           if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
           else stuck = Math.max(0, stuck - dt);
           last = q;
-          if (stuck > 4 || still > (play.mode === 'fly' ? 160 : (o.most ?? 45))) {
+          if (stuck > 4 || still > (play.mode === 'fly' || play.mode === 'wing' ? 240 : (o.most ?? 45))) {
             stuck = 0;
             still = 5;
-            const p = play.mode === 'fly' || s.do === 'find' ? { E: K.E, N: K.N } : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+            const p =
+              play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
+                ? { E: K.E, N: K.N }
+                : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
