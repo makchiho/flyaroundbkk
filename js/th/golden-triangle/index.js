@@ -243,7 +243,7 @@ export function build(P) {
     yield* ship(g);
     g.pop();
   });
-  P.part('offerings', { near: 160, close: 18 }, approach);
+  P.part('offerings', { near: 160, close: 12 }, approach);
   P.part('gate', { near: 260, close: 24 }, (g) => g.at(26.6, 0, 5.9, 0, 1, gate));
   P.part('elephants', { near: 200, close: 22 }, (g) => g.at(-93.2, -1, -13, 90, 1, elephants));
   P.part('bank', { near: 260 }, (g) => bank(P, g));
@@ -261,7 +261,7 @@ export function build(P) {
     P.paving(g, [[-101, -22], [-101, -4], [-84, -4], [-84, -22]], { mat: 'slabs', colour: 0xc2b8a4, ink: { age: 0.3 }, y: -1, lift: 0.05 }); // prettier-ignore
     P.path(g, [[-85, -11], [-73, -4.6], [-58, -4]], 3, { mat: 'slabs', colour: 0xc2b8a4 }); // prettier-ignore
   });
-  P.part('kiosks', { near: 170, close: 16 }, function* (g) {
+  P.part('kiosks', { near: 170, close: 12 }, function* (g) {
     // small houses at the road, where the map has them: shops and a shrine
     const shop = (x, z, a, w, l) => (g.push().move(x, 0, z).turn(a), hall(g, { style: 'lanna', w, l, floor: 0.2, wall: 2.6, bays: 2, porch: [0, 0], aisles: 0, open: true, steps: 0, brackets: false, columns: { r: 0.11, mat: 'teak', colour: 0x7a4a2a, lotus: false }, roof: { mat: 'tile', field: 0xa8482a, front: 0, back: 0, comb: 0.4, board: 'teak', chofaHeight: 0.9 } }), g.pop()); // prettier-ignore
     shop(9.4, -0.8, 90, 4.6, 6);
@@ -269,7 +269,7 @@ export function build(P) {
     shop(-29.8, 1, 0, 3.4, 4.6);
     for (const [x, z, a, c] of [[7.8, -0.8, 180, 0xd05a2a], [11.4, -0.8, 180, 0x2a7a6a], [37.6, -1.4, 200, 0xe0a030], [40.6, -2.6, 200, 0xc0305a], [-29.8, 0.8, 180, 0x3a6aa0]]) g.at(x, x > 20 ? 0.1 : 0.2, z, a, 0.8, (g) => stall(g, 2.4, { colour: c })); // prettier-ignore
   });
-  P.part('viewpoint on the hill', { near: 260, close: 24 }, (g) => {
+  P.part('viewpoint on the hill', { near: 260, close: 12 }, (g) => {
     g.push().move(118.6, 26, -182.5);
     lookout(g);
     g.at(1.6, 0, 6.6, 200, 1, (g) => {

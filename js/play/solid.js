@@ -18,6 +18,7 @@
 import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
+import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
@@ -222,8 +223,27 @@ export function ready(x, z, r = 12) {
 }
 
 // ---- the sources ----
+/** What has come and gone, for those who plan their ways ahead (js/mod/rounds.js): `at` counts up; since(n, x0, z0, x1, z1): has anything
+ *  changed there after n? The last few hundred changes are kept, before that the answer is yes. */
+export const news = {
+  at: 0,
+  list: [],
+  tell(s) {
+    news.list.push([++news.at, s.x0, s.z0, s.x0 + s.side * s.n, s.z0 + s.side * s.n]);
+    if (news.list.length > 400) news.list.splice(0, 100);
+  },
+  since(n, x0, z0, x1, z1) {
+    if (n < news.at - news.list.length) return true;
+    for (let k = news.list.length - 1; k >= 0 && news.list[k][0] > n; k--) {
+      const [, a, b, c, d] = news.list[k];
+      if (a < x1 + O.x && c > x0 + O.x && b < z1 + O.z && d > z0 + O.z) return true;
+    }
+    return false;
+  },
+};
 const source = (id, s) => {
   drop(id);
+  news.tell(s);
   s.blocks = new Map();
   s.alive = true;
   sources.set(id, s);
@@ -235,6 +255,7 @@ const drop = (id) => {
   for (const b of s.blocks.values()) clear(b);
   s.alive = false;
   sources.delete(id);
+  news.tell(s);
 };
 export const cell = (c, D) => {
   uncell(c);
@@ -553,7 +574,7 @@ export function ground(x, z, y = 0, out = {}) {
     kind = null,
     shape = null,
     bent = null, // the road on a slope that lies here
-    wet = land.water(x, z);
+    wet = land.water(x, z) ?? pond(X, -Z);
   const dry = best;
   if (wet !== null && wet <= best) wet = null;
   if (q) {
@@ -745,7 +766,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
 }
 // the surface of the water at a place, or null on dry land
 export const wet = (x, z) => {
-  const w = land.water(x, z);
+  const w = land.water(x, z) ?? pond(x + O.x, -(z + O.z));
   if (w !== null) return w;
   for (const s of square(x + O.x, z + O.z)?.flat || []) if (s.wet && s.holds(x + O.x, z + O.z)) return s.y0;
   return null;

@@ -8,9 +8,9 @@ Six folders `js/th/ID` with `place.js` (plain data) and `index.js` (`build(P)`),
 | `phanom-rung` | 9.1k / 221k / 77k | 14 | dawn, 17:20, dusk, night | avenue, naga bridge, great stair, gate, as far as the bull |
 | `phimai` | 16.5k / 214k / 266k | 16 | 17:20, night | raised way, gate, court, into the hall |
 | `that-phanom` | 12.5k / 271k / 426k | 22 | 17:20, dusk, night | street, gate, first court |
-| `nong-wang` | 11.1k / 325k / 511k | 26 | 17:20, dusk, night, storm | street, steps, hall of the ground floor (walk.mjs: all nine storeys) |
-| `pha-sorn-kaew` | 18.0k / 226k / 181k | 16 | morning, 17:20, dusk | street, across it onto the terrace (walk.mjs: the stairs) |
-| `lotus-lake` | 4.4k / 27k / 5k | 14 | dawn, mist, noon, rain at night | spit, pier, pier house, and a swim |
+| `nong-wang` | 11.1k / 325k / 511k | 26 | 17:20, dusk, night, storm | street, steps, and all the stairs up to the ninth floor |
+| `pha-sorn-kaew` | 18.0k / 226k / 181k | 16 | morning, 17:20, dusk | street, court, both stairs up to the images |
+| `lotus-lake` | 4.4k / 27k / 5k | 14 | dawn, mist, noon, rain at night | spit, pier, pier house, a swim, and once round in the boat for hire |
 
 Triangles and draws from `tools/test/place.mjs`, which finds all six well. The whole picture in the game cost 40 to 245 draw calls and 0.3 to
 2.6 million triangles. Speed on a real graphics card has not been measured.
@@ -19,11 +19,13 @@ Triangles and draws from `tools/test/place.mjs`, which finds all six well. The w
 - `js/th/that-phanom/lao.js`: the lotus-bud tower of the Lao kind. **Nong Wang imports it too.**
 - `js/shade/lotus.js`: water lilies on the lake as GLSL, `WAY` (the ring the boats keep open), `BOATS` (where they are, for their wakes). Called by
   `js/shade/land-water.js`, fed by `js/land/sea.js`.
+- `js/th/lotus-lake/ride.js`: the boat for hire, mode `lotus` of js/play: 567 m in 2 min 20 s, waits when another boat crosses. `SHORT` in
+  `js/shade/lotus.js` is its lane across the ring.
 - `js/shade/beam.js`, `js/sky/beam.js`: a low sun through a row of doorways; a place asks with `P.sunway`. `P.sundays` gives a place its own date,
   so that Phanom Rung has the sunrise of 4 April every morning. The sun stands in the doorways from about 6:07 to 6:12.
 - Pads take `soil` (the ground there whatever the map says); footpaths of the land's own are gone everywhere since the last merge.
 - `tools/dev/isan/tiles.mjs`: which tiles the places need. `ground.mjs`: heights of the raw land in metres of a place. `lotus-glsl.mjs`: compiles the lilies.
-- `docs/thailand/shots/isan-1..3.jpg`: the lake at 6:57, Phanom Rung at 6:08, Pha Sorn Kaew at 18:25. All three from the test page, not the game.
+- `docs/thailand/shots/isan-1..3.jpg`: the lake at 6:57, Phanom Rung at 6:08, Pha Sorn Kaew at 18:25. All three from the test page, not the game. `isan-4.jpg`: from the boat for hire at seven, in the game.
 
 ## How to look at it
 `js/th/view.html?place=ID&land=1&h=7`, or in the game `node $S/tools/play.js isan out.png --en EAST,NORTH,YAW --hour 7 "2 w;shot"` in the background.
@@ -31,13 +33,11 @@ The game puts a walker on the nearest pavement, up to 60 m from where it was ask
 Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,17,4,60,30,5)` at Pha Sorn Kaew at 18.42.
 
 ## Known faults, worst first
-1. Only the ground floor of Nong Wang and none of the stairs of Pha Sorn Kaew have been climbed in the game; walk.mjs says they can be.
-2. Phimai's red walls are very orange under the floodlights at night, and Phanom Rung in the first sun.
-3. White walls look blue in the shade towards evening.
-4. `phanom-rung`: the part `porches` has 40.5k triangles at level 1 and some 259k at level 2. Split it in three.
-5. The lake at night in the rain is nearly black but for the pier house.
-6. The engine box of the boats is plain. The boats cannot be boarded.
-7. The postcards were taken before the last merge.
+1. White walls look blue in the shade towards evening.
+2. `phanom-rung` from its dearest spot still draws 693k triangles (767k before the porches became three parts and the mandapa three). `mandapa` with 134k at level 2 is the dearest.
+3. The boat for hire is not at the same place for friends online: they see one sitting on the water without the boat under one.
+4. The engine box of the boats is plain; the boatman sits still.
+5. The terraces of the great stair at Phanom Rung are hollow. Nobody arrives in there any more, but nothing fills them.
 
 ## What is guessed (say so, or find a source)
 - Phanom Rung: heights of walls and porches, worked out from free photographs (named at the top of its `index.js`).
@@ -50,6 +50,8 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Decisions and dead ends
 - Stairs: two risers together must stay under 0.46 m or the walker is held; `stoneSteps` in khmer.js sees to it (riser at most 0.225).
+- The post of a rail in line with a step used to make a wall of the whole step (`js/th/kit/solids.js`); test in tools/test/kit.mjs.
+- `pavement()` in js/play/walk.js looks for a place under the open sky first, and only then under a roof.
 - A place stands on the untouched land at its origin; its own pads count from there and do not lift it. (Until the last day they did: Pha Sorn Kaew floated by 4 m, the floating market sank by 2.6 m.)
 - The page has no raw land: `height.raw()` answers from a coarse map there. Only the workers and Node have the tiles.
 - `stands()` of js/th/index.js says yes only when walls and floors are in too (`firm()` in kit/place.js), or people arrive under raised floors.

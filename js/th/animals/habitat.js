@@ -86,7 +86,7 @@ export const KIND = {
   hornbill: { p: (s, x) => (x.wild ? 0.14 * s.forest * s.forest : 0), n: [2, 2], air: 'cross', up: [22, 34], sight: 700, seen: (h) => from(h, 6, 18) > 0.3 },
   butterfly: { p: (s) => 0.35 * s.forest + 0.6 * s.lawn + 0.6 * (s.shrub + s.orchard + s.grass) + 0.2 * s.town, n: [3, 9], air: 'flutter', up: [0.3, 1.8], sight: 45, looks: ['butterfly', 'white', 'blue', 'white'], seen: (h, x) => from(h, 7.5, 17.3) > 0.2 && x.rain < 0.1 },
   dragonfly: { p: (s) => 0.7 * (s.paddy + s.marsh) + ss(0.02, 0.2, s.fresh) * 0.6, n: [4, 10], air: 'dart', up: [0.5, 2.2], sight: 40, seen: (h, x) => from(h, 7, 18) > 0.2 && x.rain < 0.1 },
-  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [24, 60], air: 'glow', up: [1.2, 6.5], sight: 140, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
+  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [90, 180], air: 'glow', up: [1.2, 6.5], sight: 260, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
   bat: { p: (s) => 0.3 * (s.crop + s.paddy + s.orchard + s.fresh) + 0.2 * s.town, n: [2, 6], air: 'hawk', up: [5, 16], sight: 110, seen: (h, x) => from(h, 18.3, 5.6) > 0.2 && x.rain < 0.3 },
   // ---- in the water ----
   school: { p: (s, x) => (x.site('catfish') ? 1 : ss(0.03, 0.4, s.water) * 0.95), n: [14, 40], swim: true, sight: 55 },
@@ -255,9 +255,20 @@ export const holds = (h, w) =>
       (w.ok(a[0], a[1], 0.3, h.K) &&
         (!i || h.way[i - 1][3] || h.K.flies || w.free(h.way[i - 1][0], h.way[i - 1][1], a[0], a[1]))),
   );
+// every fifth of a troop that has nests is a young one and keeps beside the one before it
+export const child = (h, m) => !!h.nests && m % 5 === 4;
 function perches(h) {
   const L = h.site.perch;
-  for (let k = 0; k < min(14, L.length); k++) h.way.push([...L[floor(dice(h.seed, 23, k) * L.length)]]);
+  // nests: perches among which one can go on foot, along a ridge or a wall. Everybody has a nest and in it a place of its own
+  h.nests = null;
+  if (L.some((q) => q.nest)) {
+    const N = new Map();
+    for (const q of L) if (q.nest) N.set(q.nest, [...(N.get(q.nest) ?? []), q]);
+    h.nests = [...N.values()];
+  }
+  // every perch once, in an order of their own: two never sit on one
+  h.way.push(...L.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
+  if (!h.nests) h.n = min(h.n, h.way.length);
   h.jumps = true;
   return true;
 }
@@ -275,7 +286,9 @@ export function where(h, m, T, hour, x, out = {}) {
     // who follows others goes when they go
     { seed, K: L } = h.host ?? h,
     s = h.seed + m * 7919,
-    t = T / L.turn + h.off + m * 0.021 * (K.flies ? 0.4 : 1),
+    // those of one nest set out together, or one would come before the other has left
+    late = h.nests ? (child(h, m) ? m - 1 : m) % h.nests.length : m,
+    t = T / L.turn + h.off + late * 0.021 * (K.flies ? 0.4 : 1),
     n = floor(t),
     f = (t - n) * L.turn;
   // How many steps it has made, so counted that any moment can be asked for without the ones before: one in every four turns for certain, and
@@ -294,6 +307,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.E = a[0] + (b[0] - a[0]) * u;
     out.N = a[1] + (b[1] - a[1]) * u;
     out.h = a[2] + (b[2] - a[2]) * u;
+    out.top = a.top === undefined ? undefined : a.top + (b.top - a.top) * u;
     out.yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
     out.v = v;
     out.act = 'go';
@@ -307,6 +321,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.E = b[0];
     out.N = b[1];
     out.h = b[2];
+    out.top = b.top;
     out.v = 0;
     out.yaw = dice(s, 34, n) * 2 * PI;
     out.since = f - go;
@@ -317,7 +332,19 @@ export function where(h, m, T, hour, x, out = {}) {
 }
 function place(h, m, k, out) {
   const { K, way, seed } = h;
-  let w = h.jumps ? way[(k + m * 5) % way.length] : way[chain(k, way.length)];
+  if (h.nests) {
+    const q = child(h, m) ? m - 1 : m,
+      G = h.nests[q % h.nests.length],
+      j = (((k + floor(q / h.nests.length)) % G.length) + G.length) % G.length,
+      w = G[j],
+      v = G[(j + 1) % G.length],
+      f = q === m ? 0 : min(0.4, 0.34 / (hypot(v[0] - w[0], v[1] - w[1]) || 1));
+    for (let i = 0; i < 3; i++) out[i] = w[i] + (v[i] - w[i]) * f;
+    out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
+    out[3] = 0;
+    return out;
+  }
+  let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;
   if (bath) w = h.bath;

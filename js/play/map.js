@@ -816,7 +816,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     },
     /**
      * Down into the picture of a place, its name on it, and away when the world itself stands there. words: { name, line };
-     * share() -> { of: 0 to 1, what: which part is being fetched }. A minute at most: whoever waits that long would rather see half of it
+     * share() -> { of: 0 to 1, what: which part is being fetched, foot: whether one can stand there }. Twelve seconds, then one sees what there
+     * is; without ground underfoot a minute at most
      */
     async dive(E, N, words, share) {
       const t0 = performance.now(),
@@ -846,7 +847,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
         spent += min(now - then, 500);
         then = now;
         had = max(had, s.of); // it never runs back
-        if (had >= 1 && now > soon) break;
+        if (now > soon && (had >= 1 || (s.foot && spent > 12000))) break;
         // who arrives at once is spared the bar
         if (now > soon + 400) bar.hidden = false;
         bar.firstChild.style.transform = `scaleX(${had.toFixed(3)})`;

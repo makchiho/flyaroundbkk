@@ -62,6 +62,7 @@ uniform vec4 uLook;
 uniform vec2 uCorner;
 uniform float uTime;
 uniform sampler2D tNoise;
+varying float vDry;
 varying vec3 vP, vW;  // vW: slope of the swell east and south, height of the swell
 varying vec2 vQ;
 ${SWELL}
@@ -73,7 +74,18 @@ void main() {
   p -= vec2(odd.x, -odd.y) * cell;
   vQ = (iP.xy - uCorner) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
   vec2 h = landW(p);
-  float y = h.y > -400. ? h.y : h.x - 2.;
+  // A corner on dry land keeps the level of the water one mesh away. Laid under its own ground instead, the sheet would climb every cliff and
+  // come out of the rock; a corner with no water round it (vDry) takes its triangles with it
+  float y = h.y;
+  vDry = 0.;
+  if (h.y < -400.) {
+    float s = cell * (m > 0. ? 2. : 1.);
+    y = max(max(max(landW(p + vec2(s, 0.)).y, landW(p - vec2(s, 0.)).y), max(landW(p + vec2(0., s)).y, landW(p - vec2(0., s)).y)), max(landW(p + vec2(s, -s)).y, landW(p + vec2(-s, s)).y));
+    if (y < -400.) {
+      y = h.x - 2.;
+      vDry = 1.;
+    }
+  }
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
     float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
@@ -96,6 +108,7 @@ uniform sampler2D tWave;  // the same of Bangkok's river (js/river.js), 48 m and
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
+varying float vDry;
 varying vec3 vP, vW;
 varying vec2 vQ;
 ${SWELL}
@@ -104,18 +117,21 @@ void main() {
   // it ends a good way inside Bangkok, over the city's own water: seen at a slant the bed beyond the border shows before the border is reached
   vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
   float in_ = 1. - smoothstep(120., 380., min(rim.x, rim.y));
-  if (in_ <= 0.) discard;
+  if (in_ <= 0. || vDry > 0.) discard;
   vec3 Vd = uCam - vP;
   float d = length(Vd), foot = max(length(dFdx(vQ)), length(dFdy(vQ))), t = uTime;
   vec3 V = Vd / d;
   vec2 p = vQ, w = landW(vP.xz);
   float depth = vP.y - w.x, still = fresh(w.y);
   if (depth < 0.) discard;
+  // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
+  vec2 off_ = abs(vP.xz - uLandC);
+  in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
   // gusts, and lee under the shore
   vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
   float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
   float open = mix(1., .30, still) * smoothstep(-.1, 2.5, depth);
-  float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
+  float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (1. - .55 * still * (1. - smoothstep(1.2, 3.5, depth))) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
   // where a river comes to Bangkok it has the waves, the silt and the light of the city's (js/shade/water.js), and no line is seen across it
   vec2 c_ = vP.xz;
   float home = still * (1. - smoothstep(100., 1600., length(max(max(uOld.xy - c_, c_ - uOld.zw), 0.)))), air = mix(1., .58, uNight * (1. - uRain));

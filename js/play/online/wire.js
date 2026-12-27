@@ -3,7 +3,7 @@
 // Places are country metres (js/land/frame.js) to the centimetre, times the shared clock (clock.js) in ms, angles radians, yaw 0 north and
 // clockwise. A state is { t, E, N, y, yaw, vE, vN, vy, turn, mode, bits, ... } as in EMPTY below. A walker or driver takes 25 bytes, with
 // pitch and roll 27, with a gesture 2 more, and 8 for each point of the path since the message before (at most three).
-export const VERSION = 1;
+export const VERSION = 2;
 export const MODES = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down', 'drive', 'boat', 'fly', 'aboard', 'away'];
 export const MODE = Object.fromEntries(MODES.map((m, i) => [m, i]));
 export const BIT = { run: 1, crouch: 2, horn: 4, lights: 8, brake: 16, back: 32, left: 64, right: 128, ground: 256, helmet: 512, umbrella: 1024, music: 2048, hail: 4096, engine: 8192, sits: 16384 }; // prettier-ignore
@@ -24,14 +24,27 @@ export const M = {
   GONE: 13, //                                         -> GONE: somebody left or is out of sight
   NEWS: 14, //                                         -> NEWS: how many we are, how fast to send
   WELCOME: 16, //
+  HIDE: 17, // whom this device has hidden before, as marks -> HIDE: the mark of whom I have just hidden, to be remembered
+  VISIT: 18, // may I come to you: 0 I ask, 1 yes, 2 no -> VISIT: the same, from somebody of my room
   LINK: 15, //                                         -> LINK: close to here another room begins, talk to that as well
 };
 // why the server hangs up
-export const BYE = { version: 4001, bad: 4002, full: 4003, day: 4004, flood: 4005, idle: 4006, moved: 4007, twice: 4008 };
+export const BYE = {
+  version: 4001,
+  bad: 4002,
+  full: 4003,
+  day: 4004,
+  flood: 4005,
+  idle: 4006,
+  moved: 4007,
+  twice: 4008,
+  rooms: 4009,
+}; // rooms: there is no open world, only rooms
 export const WHY = ['yes', 'no', 'far', 'taken', 'gone', 'closed']; // of an ANSWER
 export const GAMES = ['goal', 'race', 'taxi', 'photo', 'convoy'];
 export const OPS = ['offer', 'join', 'leave', 'start', 'mark', 'done', 'stop'];
 export const RIDERS = ['all', 'friends', 'none']; // whom I let sit with me
+export const HIDDEN = 64; // so many are remembered, the last ones
 export const LOOK_MAX = 24;
 export const MOST = 160; // the longest message a page may send, bytes
 export const EMPTY = { t: 0, E: 0, N: 0, y: 0, yaw: 0, vE: 0, vN: 0, vy: 0, turn: 0, mode: 0, bits: 0, pitch: 0, roll: 0, act: 0, age: 0, rest: false, jump: false, path: [], seat: null, on: null }; // prettier-ignore

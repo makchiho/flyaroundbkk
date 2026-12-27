@@ -597,6 +597,10 @@ const bank = (t, E, N, d, x, y, h, w, rock) => {
     earth = w + Math.min(0.9, 0.05 + d * 0.5),
     low = mix(earth, beach, sand),
     k = smooth(mix(9, 46, sand), mix(2, 16, sand), d);
+  // A high bank of a river is a slope of earth, not a wall: about 30 degrees, steeper and flatter in turns. The sea has its cliffs, and rock stands
+  const river = smooth(0.3, 1.5, Math.abs(w)) * (1 - rock),
+    top = w + 0.6 + d * (0.6 + 0.16 * noise(E / 41, N / 41, 43));
+  if (river > 0 && h > top) h = mix(h, top, river);
   return Math.max(mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand)), w + 0.03 + d * 0.02);
 };
 // Cliffs: the height between foot and top is pushed towards either end, which leaves the steep part three times as steep
@@ -669,6 +673,23 @@ function paddies(t, E, N, h, wet, step) {
 }
 
 export const at = (E, N) => sample(E, N, 0);
+/** The coarse height h at a corner of a mesh as wide as step, with what places have made of the ground: on average over the mesh, so that a hill
+ * stands there from afar and a terrace of thirty metres does not become a pyramid */
+export function levelled(E, N, h, step) {
+  if (h < 0.05) return h;
+  let sum = 0,
+    any = false;
+  for (let j = -2; j < 3; j++)
+    for (let i = -2; i < 3; i++) {
+      const e = E + (i * step) / 5,
+        n = N + (j * step) / 5;
+      if (!touched(e, n)) continue;
+      any = true;
+      sum += level(e, n, h, distant, () => false) - h;
+    }
+  // it never sinks below the sea: where that would be drawn is decided by the coarse map alone
+  return any ? Math.max(0.06, h + sum / 25) : h;
+}
 /** the same without the places that were made level by hand (js/th/pads.js) */
 export const raw = (E, N) => {
   const was = { ...S }, // it is asked in the middle of another sample, which goes on with what it has found

@@ -168,7 +168,7 @@ export function gable(g, w, y, h, seed = 1, t = 0.35) {
 export function door(g, w, h, z, y = 0, open = true) {
   const A = [[-w / 2, 0], [w / 2, 0], [w / 2, h * 0.72], [w * 0.28, h * 0.88], [0, h], [-w * 0.28, h * 0.88], [-w / 2, h * 0.72]].map(([a, b]) => [a, b + y]); // prettier-ignore
   g.push();
-  open ? g.ink('room', 0x1c1712) : old(g, 0.75, 0.1);
+  open ? g.ink('room', 0x1c1712, { p: w / 4, q: h / 8 }) : old(g, 0.75, 0.1); // the chamber behind it is drawn by skin.js
   g.plate(A, z + 0.012, 0, { back: false, ao: open ? 0.3 : 0.7 });
   if (g.fine) {
     old(g, 0.62, 0.15);
