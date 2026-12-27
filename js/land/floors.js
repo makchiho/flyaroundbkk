@@ -92,8 +92,14 @@ function sow(w, s) {
       c1 = Math.min(M, Math.floor((x + n * step - w) / STEP)),
       r0 = Math.max(0, Math.ceil((y - s) / STEP)),
       r1 = Math.min(M, Math.floor((y + n * step - s) / STEP));
+    let was = -1; // one row of the garden's table is several rows of dots, all alike
     for (let r = r0; r < r1; r++) {
       const row = Math.min(n - 1, Math.floor((s + (r + 0.5) * STEP - y) / step)) * n;
+      if (row === was) {
+        data.copyWithin(r * M + c0, (r - 1) * M + c0, (r - 1) * M + c1);
+        continue;
+      }
+      was = row;
       for (let c = c0; c < c1; c++)
         if (a[row + Math.min(n - 1, Math.floor((w + (c + 0.5) * STEP - x) / step))] === 2) {
           data[r * M + c] = 128;
