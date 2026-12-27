@@ -739,6 +739,7 @@ export async function init(c) {
   import('./drive.js').then((d) => d.init(c));
   import('./hero/index.js').then(
     async (h) => {
+      await import('./hud/who.js').then((w) => void w.dress(h)).catch(() => {}); // as one was last time
       await h.init?.(c);
       hero = play.hero = h;
     },
