@@ -13,6 +13,8 @@ for (const p of places.filter((p) => p.arrive)) {
     s = site(p),
     want = s.toCountry(x, z);
   assert.ok([x, z, yaw].every(Number.isFinite), p.id);
+  // further out than the fine land reaches from there (300 m), the place stands by its `level` alone, see arrived() in js/th/index.js
+  assert.ok(Math.hypot(x, z) < 230 || p.level !== undefined, `${p.id}: arrives far from its zero and says no level`);
   const f = of && spots.find((q) => q[0] === of);
   assert.ok(!of || f, `${p.id}: nothing famous is called ${of}`);
   for (const [e, m] of [[s.E, s.N], ...(f ? [f.slice(1)] : [])]) {
