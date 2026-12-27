@@ -49,7 +49,7 @@ vec3 surge(vec2 q, float depth) {
   float h = open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
   h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
   // the last of it runs up the sand and back
-  h += .085 * sin(t * 1.21 + n * 16.) * (1. - smoothstep(.0, .7, depth));
+  h += .15 * sin(t * .92 + n * 16.) * (1. - smoothstep(.0, .7, depth));
   return vec3(h, f, k);
 }
 `;
