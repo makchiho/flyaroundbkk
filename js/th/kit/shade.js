@@ -467,7 +467,7 @@ void main() {
 #ifndef WET
   if (holes < 1. && holes <= g0) discard;
   if (IS(${KIND.sign}.)) {
-    vec4 s = texture2D(tSign, vW);
+    vec4 s = texture2D(tSign, vec2(vW.x, 1. - (1. - vW.y) * 2048. / float(textureSize(tSign, 0).y))); // the sheet is only as tall as its boards need: lettering.js
     alb = s.rgb * s.rgb * (s.rgb * .3 + .7) * vC.rgb;
     glow = alb * vX.x * dusk * 1.6;
     ro = .45;

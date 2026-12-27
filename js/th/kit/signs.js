@@ -1,4 +1,4 @@
-// The boards of a place: all on one sheet of 1024 x 2048 points. Here they get their room on it and their faces; lettering.js paints them.
+// The boards of a place: all on one sheet of 1024 x 2048 points (painted only as far down as they reach). Here they get their room on it and their faces; lettering.js paints them.
 // Invented names only, and the place's own.
 const PX = 96, // points to the metre for a board of usual size
   BIG = 80000, // and no board takes more of them than this: the large ones hang high and are seen from afar

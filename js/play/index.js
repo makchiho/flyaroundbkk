@@ -234,7 +234,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = null;
+    waiting = going = struck = null;
     hush();
     brink.forget();
     descent.end();
@@ -314,6 +314,8 @@ play.mode_('foot', {
         input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
       }
     }
+    count(dt);
+    aid(dt);
     // cars and the like: they stop one, and what comes fast enough knocks one over
     for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
     if (hero?.backs?.() && !going) input = { ...input, back: 0.45 };
@@ -558,6 +560,64 @@ function airborne(dt) {
   const w = under && below.WORDS[under.what];
   play.offer = w ? { id: 'down', d: 0, say: { en: w[0], th: w[1] }, go: () => mods.bird.land() } : null;
 }
+// ---- cars ----
+const NEW = 180, // so many seconds on foot, over all visits, somebody is new here
+  WALKED = 'flyaround.walked';
+let walked = null,
+  noted = 0,
+  kerb = null, // where they last stood beside the road, country metres
+  struck = null; // { t, dark }: run over, since when
+play.newcomer = () => {
+  if (walked === null)
+    try {
+      walked = +localStorage.getItem(WALKED) || 0;
+    } catch {
+      walked = 0; // private windows have no memory
+    }
+  return walked < NEW;
+};
+play.newcomer.set = (seconds) => (walked = noted = seconds); // for tests
+function count(dt) {
+  if (body.mode === 'foot' && body.kind !== 'asphalt' && body.water === null && !struck) {
+    const [E, N] = toCountry(body.x, body.z);
+    // (a step back from the edge: every metre one)
+    if (!kerb || Math.hypot(kerb.E - E, kerb.N - N) > 1)
+      kerb = { E, N, y: body.y, was: kerb && Math.hypot(kerb.E - E, kerb.N - N) < 4 ? { ...kerb, was: null } : null };
+  }
+  if (!play.newcomer()) return;
+  walked += dt;
+  if (walked < NEW && walked - noted < 5) return;
+  noted = walked;
+  try {
+    localStorage.setItem(WALKED, Math.round(walked));
+  } catch {
+    // see above
+  }
+}
+// Whoever has been run over does not get up among the cars: in a blink of dark they come to stand on the pavement
+function aid(dt) {
+  if (!struck) return;
+  struck.t += dt;
+  if (body.mode !== 'down' && !struck.dark) return void (struck.t > 0.3 && (struck = null));
+  if (struck.t > 0.8 && !struck.said) {
+    struck.said = true;
+    play.tell('hint', { en: 'A car. Look right first.', th: 'รถมา มองขวาก่อนข้าม' }, 4);
+  }
+  if (struck.t < 1.5) return;
+  if (!struck.dark) {
+    const q = solid.street(body.x, body.z, 12);
+    if (!(lanes.among(body.x, body.z, body.y) || (q && q.off < q.half + 0.3))) return void (struck = null); // it lies beside the road
+    struck.dark = true;
+  }
+  if (struck.t < 1.85) return;
+  struck = null;
+  const k = kerb?.was ?? kerb,
+    [x, z] = k ? toScene(k.E, k.N) : [0, 0],
+    p = k && Math.hypot(x - body.x, z - body.z) < 40 ? level(x, z, k.y) : null,
+    to = p ?? walk.pavement(body.x, body.z);
+  walk.put(to.x, to.z, body.yaw, to.y);
+  camera.cut(body.yaw);
+}
 // a moving box that touches the player at speed
 function hit(m) {
   const c = Math.cos(m.yaw),
@@ -572,7 +632,10 @@ function hit(m) {
     vz = -m.v * s - body.vz,
     ahead = Math.abs(w) < m.hw + 0.1 && u * Math.sign(m.v || 1) > 0;
   if (Math.abs(m.v) < 2.6 || !ahead) return;
+  // somebody who is new here is never run over: it stands
+  if (play.newcomer()) return void (m.ride?.from === 'traffic' && (m.id.v = 0));
   walk.knock(vx, vz);
+  struck = { t: 0 };
   play.tell('bump', Math.min(1, Math.abs(m.v) / 12), m);
 }
 // the body: what js/play/hero/ wants to know, or a passer-by as a stand-in until it is there
@@ -862,7 +925,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
-  blink(descent.dark() || brink.dark());
+  blink(descent.dark() || brink.dark() || !!struck?.dark);
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
