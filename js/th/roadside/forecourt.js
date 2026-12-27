@@ -8,6 +8,28 @@ import { resort, shore } from './fishing.js';
 import { seafront } from './seafront.js';
 const FACE = [0, 3, 1, 2], // the order of the walls in the map
   FAR = 25;
+// styles of blocks (kind 2) in js/th/houses/rules.js
+const SHOPS = 0,
+  FLATS = 1,
+  HOTEL = 5;
+/** The motorbikes a guest house lets stand at the right end of its front, drawn with the house (guests() in js/th/houses/halls.js): 4.5 m
+ *  along the wall and 3 m out are theirs. Called before anything is set. */
+export function hire(C, boxes, fronts) {
+  for (let b = 0; b < boxes.length; b += 7) {
+    const [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7),
+      f = fronts[b / 7];
+    if (kind !== 2 || !(f >= 0) || f >> 4 !== HOTEL) continue;
+    for (let i = 0; i < 4; i++) {
+      const long = i % 2 ? L : W,
+        out = (i % 2 ? W : L) / 2;
+      if (long <= 14 || !((f >> FACE[i]) & 1)) continue;
+      const [c, s] = [Math.cos(t + (i * Math.PI) / 2), Math.sin(t + (i * Math.PI) / 2)];
+      for (const u of [0.75, 2.25, 3.75])
+        for (const d of [0.75, 2.25])
+          C.ground.take(x + c * (out + d) - s * (long / 2 - u), y + s * (out + d) + c * (long / 2 - u), 0.75);
+    }
+  }
+}
 export function forecourts(C, boxes, fronts) {
   const { ground: g, put } = C,
     sea = shore(C.sea);
@@ -40,6 +62,9 @@ export function forecourts(C, boxes, fronts) {
     if (kind !== 0 && kind !== 2 && kind !== 5) continue;
     if (Math.min(L, W) < 3.5) continue;
     const known = fronts[b / 7] >= 0 ? fronts[b / 7] & 15 : 0;
+    const style = fronts[b / 7] >= 0 ? fronts[b / 7] >> 4 : kind === 2 ? FLATS : SHOPS,
+      trades = kind === 0 || (kind === 2 && style === SHOPS),
+      lets = kind === 2 && (style === HOTEL || style === FLATS); // a school, an office or somebody's own house does neither
     let walls = [];
     for (let i = 0; i < 4; i++) {
       const n = t + (i * Math.PI) / 2,
@@ -100,7 +125,7 @@ export function forecourts(C, boxes, fronts) {
       });
       if (!laid) continue;
       if (kind !== 5 && kerb > 2.6 && resort(C.ME + x, C.MN + y) && sea(x, y) < 520) {
-        seafront(C, D, kind === 2, P, a, long, kerb);
+        if (trades || lets) seafront(C, D, lets, P, a, long, kerb, style === HOTEL && long > 14);
         continue;
       }
       // customers: cars with their noses to the shop where it is deep enough, else scooters in a row
@@ -115,7 +140,7 @@ export function forecourts(C, boxes, fronts) {
             size: 0.98,
           });
         }
-      if (kerb > 4.2 && D.is(0.55)) {
+      if (kerb > 4.2 && (kind !== 2 || style !== HOTEL) && D.is(0.55)) {
         const n = 1 + Math.floor(D() * 4),
           u0 = D.in(-ends, Math.max(-ends, ends - n * 0.8));
         for (let i = 0; i < n; i++) {

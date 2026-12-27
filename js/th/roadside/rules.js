@@ -21,7 +21,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
-import { forecourts } from './forecourt.js';
+import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -157,6 +157,7 @@ export function furnish({
   market(C);
   temples(C);
   if (!old) country(C, boxes, schools);
+  if (!old) hire(C, boxes, fronts);
   for (const l of C.decks) bridge(C, l);
   for (const l of C.lines) {
     if (l.f & BRIDGE) {
