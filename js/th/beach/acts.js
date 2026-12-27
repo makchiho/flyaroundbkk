@@ -28,6 +28,31 @@ ACTS.lounge = (P, k, t, w) => {
   hand(P, 'L', k, [0.2, -0.38, 0.12], [-0.3, -0.9, 0.2], [-0.3, 0, -1], 0.45);
   hand(P, 'R', k, [0.05, -0.27, 0.15], [-0.9, -0.3, 0], [0, 0, -1], 0.55);
 };
+// on the back on a towel, one knee up, a hand on the belly; the hip lies in the middle, the feet at +z
+ACTS.sun = (P, k, t, w) => {
+  const up = (w.seed ?? 0) % 0.5 < 0.25 ? 1 : 0;
+  to(P, 'hip', k, 0, 0.11, -0.02);
+  to(P, 'pel', k, -1.5, 0, 0);
+  to(P, 'chest', k, 0.04, 0, 0);
+  to(P, 'head', k, 0.16, 0, 0.35 * slow(t * 0.09 + (w.seed ?? 0) * 30));
+  to(P, 'footL', k, 0.1, 0.05, up ? 0.5 : 0.84, up ? 0 : -1.1, 0.3);
+  to(P, 'footR', k, -0.1, 0.05, 0.84, -1.1, 0.35);
+  to(P, 'knee', k, 0.1, 0.1);
+  hand(P, 'L', k, [0.27, -0.42, -0.02], [0, -1, 0], [0, 0, -1], 0.4);
+  hand(P, 'R', k, [0.02, -0.3, 0.13], [-0.9, -0.3, 0], [0, 0, -1], 0.55);
+};
+// sitting on the towel, the knees drawn up, looking at the sea
+ACTS.perch = (P, k, t, w) => {
+  to(P, 'hip', k, 0, 0.13, -0.3);
+  to(P, 'pel', k, -0.12, 0, 0);
+  to(P, 'chest', k, 0.3, 0, 0);
+  to(P, 'head', k, -0.12, 0, 0.5 * slow(t * 0.12 + (w.seed ?? 0) * 25));
+  to(P, 'footL', k, 0.13, 0.06, 0.22, 0, 0.25);
+  to(P, 'footR', k, -0.13, 0.06, 0.26, 0, 0.25);
+  to(P, 'knee', k, 0.15, 0.15);
+  hand(P, 'L', k, [0.12, -0.2, 0.42], [-0.8, -0.3, 0.4], [0, -0.6, -0.8], 0.6);
+  hand(P, 'R', k, [0.12, -0.2, 0.42], [-0.8, -0.3, 0.4], [0, -0.6, -0.8], 0.6);
+};
 // up to the chest in the sea: the arms play on the water
 ACTS.wade = (P, k, t, w) => {
   const a = t * 0.9 + (w.seed ?? 0) * 40,
@@ -56,7 +81,7 @@ ACTS.swim = (P, k, t, w) => {
   hand(P, 'L', k, [0.08 + 0.32 * open, 0.42 - 0.34 * open, 0.1], [0.3 * open, 1, 0], [0.3, 0, 1], 0.6);
   hand(P, 'R', k, [0.08 + 0.32 * open, 0.42 - 0.34 * open, 0.1], [0.3 * open, 1, 0], [0.3, 0, 1], 0.6);
 };
-for (const name of ['lounge', 'wade', 'swim']) FIXED.add(name);
+for (const name of ['lounge', 'sun', 'perch', 'wade', 'swim']) FIXED.add(name);
 // football on the wet sand towards evening, barefoot, two shirts against three without a goal
 SCENES.sandball = (r) => ({
   people: Array.from({ length: 6 }, (_, i) => ({ x: 3.6 * sin(i * 2.4), z: 6 * cos(i * 2.1), yaw: r() * 2 * PI, role: 'beach', act: null, play: i, wear: { trunk: 'tee', arm: 'tee', foot: 'bare', gear: 0, hat: 0, top: i & 1 ? 0xf0ede4 : [0x2f68c0, 0xe08a20, 0x2a8a5a][i >> 1] } })),

@@ -8,6 +8,7 @@ export default {
   'cnx-thaphae': 'tha-phae/gate',
   'doi-naga': 'doi-suthep/stair',
   'doi-terrace': 'doi-suthep/chedi',
+  'doi-view': 'doi-suthep/view',
   'hlp-counter': 'hua-lamphong/hatch',
   'hlp-front': 'hua-lamphong/front',
   'hlp-hall': 'hua-lamphong/board',

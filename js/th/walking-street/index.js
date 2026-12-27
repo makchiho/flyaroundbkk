@@ -3,6 +3,7 @@
 // along the street. The place as a whole stands only while the street is closed (`street` in its place.js, asked by js/th/index.js): 16 to 23 h.
 // Nothing comes or goes before one's eyes: the market is made of sections, each with its own time for setting up and packing away (after 16, before 23),
 // and a section changes only behind the player's back or far off. What does not stand is not solid either, and nobody sits at it.
+// Whoever keeps looking until just before 23 sees it packed up: the lights go out, a minute later the goods go, then the frames are folded.
 //   o: line   [[x, z], ...] the middle of the street, x growing
 //      half   half the width of its asphalt
 //      cross  [[x, half width], ...] streets that meet it: no stall stands there
@@ -18,14 +19,17 @@ import { lantern } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
 import { spread } from '../market/stalls.js';
 import { barbecue, stand, supper, wire } from '../hua-hin-night/index.js';
-import { canopy, instrument, KINDS, recliner, stall, wares } from './goods.js';
+import { canopy, instrument, KINDS, lamps, recliner, stall, wares } from './goods.js';
 const { floor, hypot, atan2, sin, cos, PI, abs } = Math;
 const EACH = 2.3, // metres from stall to stall
   ROW = 0.98, // the middle of a table from the middle of the street
   STREET = 0.04; // the asphalt lies so high above the land
 const CANVAS = [0xb8b4a4, 0x9a3a30, 0x2a5f8a, 0xd8cdb0, 0x2f6a4a];
-const SECTION = 14, // metres of street that are set up together
+const SECTION = 7, // metres of street that are set up together
   FAR = 62; // so far off a section may come or go in sight
+const FRAME = 1,
+  GOODS = 2,
+  LIGHTS = 3; // so much of a section stands; 0 is the bare street
 const REST = { massage: 7.6, music: 4, show: 7.5 }; // half the length of a gap
 export function market(
   P,
@@ -42,12 +46,12 @@ export function market(
   const A = line[0][0] + 9, B = line.at(-1)[0] - 9; // prettier-ignore
   const free = (x, r) => cross.every(([c, w]) => abs(x - c) > w + r) && rests.every(([c, k]) => abs(x - c) > REST[k] + r);
   // ---- sections: what is set up and packed away together ----
-  const r0 = dice(seed * 53), sections = [], section = (x, z, r) => sections.push({ x, z, r, copies: [], folk: [], boxes: [], posts: [], fires: [], open: H0 + 0.05 + 0.7 * r0(), close: H1 - 0.8 + 0.7 * r0() }) - 1; // prettier-ignore
-  for (let x = A; x < B + SECTION; x += SECTION) { const [X, Z] = on(x, 0); section(X, Z, 9); } // prettier-ignore
+  const r0 = dice(seed * 53), sections = [], section = (x, z, r) => sections.push({ x, z, r, copies: [], folk: [], boxes: [], posts: [], fires: [], open: H0 + 0.05 + 0.7 * r0(), close: H1 - 0.8 + 0.7 * r0(), late: H1 - 0.1 + 0.045 * r0(), up: 0 }) - 1; // prettier-ignore
+  for (let x = A; x < B + SECTION; x += SECTION) { const [X, Z] = on(x, 0); section(X, Z, 6.5); } // prettier-ignore
   const of = (x) => Math.max(0, Math.round((x - A) / SECTION));
-  const copies = (name, o, model, rows, ks) => {
+  const copies = (stage, name, o, model, rows, ks) => {
     const c = P.copies(name, o, model, rows);
-    rows.forEach((row, i) => sections[ks[i]].copies.push([c, i, row]));
+    rows.forEach((row, i) => sections[ks[i]].copies.push([c, i, row, stage]));
   };
   // people of a section: nobody is there until it is set up. Number n of all that this place says about people
   let n = 0;
@@ -73,7 +77,7 @@ export function market(
   // with the line in its middle, and not where streets cross
   const slabs = [];
   for (let x = A - 5; x < B + 5; x += 3.5) if (cross.every(([c, w]) => abs(x - c) > w + 1)) slabs.push(x);
-  copies('asphalt', { near: 60, far: 300 }, (g) => {
+  copies(LIGHTS, 'asphalt', { near: 60, far: 300 }, (g) => {
     const flat = (w, d, y) => g.quad([-w, y, d], [w, y, d], [w, y, -d], [-w, y, -d]);
     g.solid(false).ink('plain', 0x4b4b4e, { age: 0.12 });
     flat(1.76, half - 0.05, 0.025);
@@ -81,20 +85,21 @@ export function market(
     flat(1.76, 0.055, 0.031);
   }, slabs.map((x) => put(x, 0)), slabs.map(of)); // prettier-ignore
   // ---- stalls ----
-  copies('stalls', { near: 30, close: 7, far: 420 }, stall, STALLS.map((s) => [...at(s), 1, KINDS[s.is].cloth, 0.15 + 0.3 * s.q]), STALLS.map((s) => s.k)); // prettier-ignore
+  copies(FRAME, 'stalls', { near: 30, close: 7, far: 420 }, stall, STALLS.map((s) => [...at(s), 1, KINDS[s.is].cloth, 0.15 + 0.3 * s.q]), STALLS.map((s) => s.k)); // prettier-ignore
+  copies(LIGHTS, 'lamps of the stalls', { near: 30, close: 7, far: 34 }, lamps, STALLS.map((s) => at(s)), STALLS.map((s) => s.k)); // prettier-ignore
   for (const s of STALLS) { const [x, y, z, a] = at(s); sections[s.k].boxes.push([x, z, a, 0.98, 0.42, y, y + 0.8]); } // prettier-ignore
   const covered = STALLS.filter((s) => (s.n * 7 + floor(s.x / 31)) % 5 < 2);
-  copies('canopies', { near: 34, close: 0, far: 500 }, canopy, covered.map((s) => [...at(s), 1, CANVAS[floor(s.q * CANVAS.length)], 0.2]), covered.map((s) => s.k)); // prettier-ignore
+  copies(FRAME, 'canopies', { near: 34, close: 0, far: 500 }, canopy, covered.map((s) => [...at(s), 1, CANVAS[floor(s.q * CANVAS.length)], 0.2]), covered.map((s) => s.k)); // prettier-ignore
   Object.keys(KINDS).forEach((is, i) => {
     const mine = STALLS.filter((s) => s.is === is);
-    if (mine.length) copies('wares ' + is, { near: 13, close: 3.2, far: 150 }, (g) => wares(P, g, is, i), mine.map((s) => { const [x, y, z, a] = at(s); return [x, y + 0.78, z, a]; }), mine.map((s) => s.k)); // prettier-ignore
+    if (mine.length) copies(is === 'lanterns' ? LIGHTS : GOODS, 'wares ' + is, { near: 13, close: 3.2, far: 150 }, (g) => wares(P, g, is, i), mine.map((s) => { const [x, y, z, a] = at(s); return [x, y + 0.78, z, a]; }), mine.map((s) => s.k)); // prettier-ignore
   });
   // one lamp for two stalls that stand back to back, warm over lanterns, whiter over silver
   for (const s of STALLS) if ((edge || s.side > 0) && s.n % 2) { const [x, y, z] = put(s.x, s.side * edge); P.lamp(x, y + 2, z, 0.5, KINDS[s.is].lit ?? 0xffcc90, { spark: false, r: 7 }); } // prettier-ignore
   // ---- strings of bulbs from side to side ----
   const wires = [];
   for (let x = A + 6; x < B && !edge; x += 28) if (cross.every(([c, w]) => abs(x - c) > w + 1.5)) wires.push(x);
-  copies('wires', { near: 50, far: 300 }, wire, wires.map((x) => { const [X, y, Z, a] = put(x, 0); return [X, y + 4.3, Z, a]; }), wires.map(of)); // prettier-ignore
+  copies(LIGHTS, 'wires', { near: 50, far: 300 }, wire, wires.map((x) => { const [X, y, Z, a] = put(x, 0); return [X, y + 4.3, Z, a]; }), wires.map(of)); // prettier-ignore
   for (const x of wires) for (const e of [-5.2, 5.2]) { const [X, y, Z] = put(x, e); sections[of(x)].posts.push([X, Z, 0.06, y, y + 4.3]); } // prettier-ignore
   // ---- rests ----
   const chairs = [], bands = []; // prettier-ignore
@@ -103,7 +108,7 @@ export function market(
     else if (k === 'massage') for (const s of [-1, 1]) for (let i = 0; i < 9; i++) chairs.push([x - 6.4 + i * 1.6, s]);
   }
   const chairAt = ([x, s]) => put(x, s * 1.02, s > 0 ? 0 : 180);
-  copies('chairs', { near: 26, close: 6, far: 200 }, recliner, chairs.map((c, i) => [...chairAt(c), 1, [0x2f6a5a, 0x8a2a3a, 0xc88a3a][floor(i / 18) % 3]]), chairs.map(([x]) => of(x))); // prettier-ignore
+  copies(FRAME, 'chairs', { near: 26, close: 6, far: 200 }, recliner, chairs.map((c, i) => [...chairAt(c), 1, [0x2f6a5a, 0x8a2a3a, 0xc88a3a][floor(i / 18) % 3]]), chairs.map(([x]) => of(x))); // prettier-ignore
   const seats = new Map(), seat = (k, row) => (seats.has(k) ? seats.get(k).push(row) : seats.set(k, [row])); // prettier-ignore
   for (const c of chairs) {
     const k = of(c[0]);
@@ -115,7 +120,7 @@ export function market(
     to(1.28, 0.26, 180);
   }
   // a mat across the middle, on it a fiddle, a lute and a pair of drums, a bowl for what one gives
-  copies('mats of the musicians', { near: 40, close: 9, far: 220 }, (g) => {
+  copies(FRAME, 'mats of the musicians', { near: 40, close: 9, far: 220 }, (g) => {
     g.solid(false).ink('cloth', 0x8a2a30).box(0, 0.03, 0, 5.6, 0.025, 2.3);
     if (!g.fine) return;
     g.ink('cloth', 0xd8a840).box(0, 0.05, 1.02, 5.6, 0.008, 0.08).box(0, 0.05, -1.02, 5.6, 0.008, 0.08);
@@ -146,21 +151,21 @@ export function market(
     P.sound('night market', x, 1.6, z, { r: 40 });
   });
   const LARDER = ['food', 'sweets', 'fruit', 'food', 'snacks'];
-  copies('stands of the cooks', { near: 40, close: 8, far: 260 }, stand, cooks.map(([x, y, z, a, n]) => [x, y, z, a, 1, CANVAS[n % 5], 0.3]), cooks.map((c) => c[5])); // prettier-ignore
+  copies(FRAME, 'stands of the cooks', { near: 40, close: 8, far: 260 }, stand, cooks.map(([x, y, z, a, n]) => [x, y, z, a, 1, CANVAS[n % 5], 0.3]), cooks.map((c) => c[5])); // prettier-ignore
   for (const [x, y, z, a, , k] of cooks) sections[k].boxes.push([x, z, a, 1.25, 0.6, y, y + 0.85]);
   [...new Set(LARDER)].forEach((is, i) => {
     const mine = cooks.filter((c) => LARDER[c[4] % 5] === is);
-    copies('dishes ' + is, { near: 14, close: 3, far: 90 }, (g) => (g.fine ? spread(g.solid(false), is, 2.25, 1.1, i + 5, { R: 0.2, step: 0.05, tags: P }) : g.ink('plain', KINDS[is].dab).box(0, 0, 0, 2.2, 0.12, 1, { no: 'y' })), mine.map(([x, y, z, a]) => [x, y + 0.8, z, a]), mine.map((c) => c[5])); // prettier-ignore
+    copies(GOODS, 'dishes ' + is, { near: 14, close: 3, far: 90 }, (g) => (g.fine ? spread(g.solid(false), is, 2.25, 1.1, i + 5, { R: 0.2, step: 0.05, tags: P }) : g.ink('plain', KINDS[is].dab).box(0, 0, 0, 2.2, 0.12, 1, { no: 'y' })), mine.map(([x, y, z, a]) => [x, y + 0.8, z, a]), mine.map((c) => c[5])); // prettier-ignore
   });
   const hearth = ([x, y, z, a]) => { const t = (a * PI) / 180; return [x + cos(t) * 0.95 + sin(t) * 1.05, y, z - sin(t) * 0.95 + cos(t) * 1.05, a]; }; // prettier-ignore
   const hot = cooks.filter((c) => LARDER[c[4] % 5] === 'food').map((c) => [...hearth(c), c[5]]);
   if (edge) for (const [x, s] of gaps) hot.push([...put(x + 0.55, s * edge, s > 0 ? 180 : 0), of(x)]);
-  copies('grills', { near: 26, close: 5, far: 60 }, (g) => g.fine && barbecue(g), hot.map((h) => h.slice(0, 4)), hot.map((h) => h[4])); // prettier-ignore
+  copies(GOODS, 'grills', { near: 26, close: 5, far: 60 }, (g) => g.fine && barbecue(g), hot.map((h) => h.slice(0, 4)), hot.map((h) => h[4])); // prettier-ignore
   let air = null;
   for (const [x, y, z, , k] of hot) { sections[k].fires.push([fires.length, x, y + 0.95, z]); fires.push([x, y + 0.95, z, 0.8, 1]); } // prettier-ignore
-  copies('tables', { near: 28, close: 7, far: 130 }, supper, tables.map(([x, z, t], i) => [x, P.ground(x, z) + 0.02, z, t, 1, [0xc8382c, 0x2a62a8, 0x2f8a4a][i % 3]]), tables.map((t) => t[3])); // prettier-ignore
+  copies(FRAME, 'tables', { near: 28, close: 7, far: 130 }, supper, tables.map(([x, z, t], i) => [x, P.ground(x, z) + 0.02, z, t, 1, [0xc8382c, 0x2a62a8, 0x2f8a4a][i % 3]]), tables.map((t) => t[3])); // prettier-ignore
   for (const [x, z, t, k] of tables) { const y = P.ground(x, z); sections[k].boxes.push([x, z, t, 0.42, 0.42, y, y + 0.75]); } // prettier-ignore
-  copies('wires of the yards', { near: 50, far: 260 }, wire, over.map((o) => o.slice(0, 4)), over.map((o) => o[4])); // prettier-ignore
+  copies(LIGHTS, 'wires of the yards', { near: 50, far: 260 }, wire, over.map((o) => o.slice(0, 4)), over.map((o) => o[4])); // prettier-ignore
   // ---- people ----
   for (const s of STALLS) {
     const face = s.side > 0 === !edge ? 0 : 180, back = edge ? edge + 0.78 : 0.2, front = edge ? edge - 1 : ROW + 1; // prettier-ignore
@@ -176,14 +181,14 @@ export function market(
     }
   });
   for (const [k, rows] of seats) folk(k, 'seat', rows, {});
-  // those who stroll, in stretches of three sections
-  for (let k = 0; k * SECTION * 3 < B - A; k++) {
-    const x = A + k * SECTION * 3, end = Math.min(B + 6, x + 3 * SECTION), way = (a, b, off) => [0, 1, 2, 3].map((i) => on(a + ((b - a) * i) / 3, off).slice(0, 2)); // prettier-ignore
+  // those who stroll, in stretches of six sections
+  for (let k = 0; k * SECTION * 6 < B - A; k++) {
+    const x = A + k * SECTION * 6, end = Math.min(B + 6, x + 6 * SECTION), way = (a, b, off) => [0, 1, 2, 3].map((i) => on(a + ((b - a) * i) / 3, off).slice(0, 2)); // prettier-ignore
     // nobody strolls through a show
     const show = rests.find(([c, r]) => r === 'show' && c + REST.show > x && c - REST.show < end), parts = show ? [[x, show[0] - REST.show], [show[0] + REST.show, end]] : [[x, end]]; // prettier-ignore
     for (const s of [-1, 1]) {
       for (const [a, b] of parts) if (b - a > 4) folk(of((a + b) / 2), 'walk', way(a, b, s * (edge ? 0.62 : half - 0.95)), { width: 1.5, perMetre: 0.42 }); // prettier-ignore
-      folk(of(x + SECTION), 'walk', way(x, end, s * (half + (edge ? 0.9 : 1.6))), { width: 1.4, perMetre: 0.1 });
+      folk(of(x + 3 * SECTION), 'walk', way(x, end, s * (half + (edge ? 0.9 : 1.6))), { width: 1.4, perMetre: 0.1 });
     }
   }
   for (let x = A + 30; x < B; x += 90) { const [X, , Z] = put(x, 0); P.sound('night market', X, 1.6, Z, { r: 52, gain: 0.8 }); } // prettier-ignore
@@ -194,15 +199,31 @@ export function market(
     if (fires.length)
       import('../market/smoke.js').then((m) => { if (P.state !== 'gone') { air = m.smoke(P, fires, { bulbs: [0.62, 0.42, 0.24] }); for (const s of sections) burn(s); } }).catch((e) => console.error('smoke', e.message)); // prettier-ignore
   });
-  const burn = (s) => { for (const [i, x, y, z] of s.fires) air?.set(i, x, s.on ? y : -60, z); }; // prettier-ignore
+  const burn = (s) => { for (const [i, x, y, z] of s.fires) air?.set(i, x, s.up >= GOODS ? y : -60, z); }; // prettier-ignore
   const firm = { boxes: [], posts: [] };
-  const change = (s, on) => {
-    s.on = on;
-    for (const [c, i, row] of s.copies) c.set(i, on ? row : [row[0], row[1] - 60, row[2], 0, 0.001]);
-    for (const i of s.folk) P.rows.people[i].hours = on ? [0, 24] : [0, 0]; // the kit looks at it in every picture
+  const busy = []; // what is folded just now: [copies, number, row, seconds since, its stage]
+  const change = (s, up, seen) => {
+    const was = s.up;
+    s.up = up;
+    for (const [c, i, row, stage] of s.copies) {
+      if (begun && was >= stage === up >= stage) continue;
+      if (seen && stage < LIGHTS) busy.push([c, i, row, 0, stage]);
+      else c.set(i, up >= stage ? row : away(row));
+    }
+    for (const i of s.folk) P.rows.people[i].hours = up ? [0, 24] : [0, 0]; // the kit looks at it in every picture
     burn(s);
   };
+  const away = (row) => [row[0], row[1] - 60, row[2], 0, 0.001];
+  // goods sink into their boxes, frames fold up like an umbrella, within the blink of an eye
+  const fold = (dt) => {
+    for (let k = busy.length - 1; k >= 0; k--) {
+      const b = busy[k], [c, i, row, , stage] = b, e = 1 - (b[3] += dt) / 0.3; // prettier-ignore
+      if (e <= 0) (c.set(i, away(row)), busy.splice(k, 1));
+      else c.set(i, [...row.slice(0, 4), stage === GOODS ? [1, e, 1] : [e, 1, e], ...row.slice(5)]);
+    }
+  };
   P.tick((dt, eye, time, hour) => {
+    if (busy.length) fold(dt);
     if (begun && (wait += dt) < 0.2) return;
     wait = 0;
     let ahead = null;
@@ -212,22 +233,28 @@ export function market(
     }
     let n = 0;
     for (const s of sections) {
-      const want = hour >= s.open && hour < s.close;
-      if (want === s.on) continue;
+      let want = hour >= s.open && hour < s.close ? LIGHTS : 0,
+        seen = false;
+      if (want === s.up && begun) continue;
       if (begun) {
         const x = s.x - eye.x, z = s.z - eye.z, d = hypot(x, z); // prettier-ignore
-        if (n > 2 || d < s.r + 6) continue;
         // half the picture is some 45 degrees wide; a little more, for whoever turns round
-        const behind = ahead && Math.acos((x * ahead[0] + z * ahead[1]) / d) - Math.asin(s.r / d) > 1.05;
-        if (d - s.r < FAR && !behind) continue;
+        const behind = ahead && d > s.r + 1.5 && Math.acos((x * ahead[0] + z * ahead[1]) / d) - Math.asin(s.r / d) > 1.05;
+        if (d - s.r < FAR && !behind) {
+          // before one's eyes nothing is set up, and packed away only when it cannot wait: one stage after the other
+          if (want || hour < s.late) continue;
+          want = Math.max(0, GOODS - floor((hour - s.late) / 0.018));
+          if (want >= s.up) continue;
+          seen = true;
+        } else if (n > 5) continue;
       }
-      change(s, want);
+      change(s, want, seen);
       n++;
     }
     if (!begun) P.extra.push(firm);
     begun = true;
     if (!n) return;
-    for (const k of ['boxes', 'posts']) firm[k] = sections.flatMap((s) => (s.on ? s[k] : []));
+    for (const k of ['boxes', 'posts']) firm[k] = sections.flatMap((s) => (s.up >= (k === 'posts' ? LIGHTS : FRAME) ? s[k] : []));
     P.solids();
   });
   return { on, put };

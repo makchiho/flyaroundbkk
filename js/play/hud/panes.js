@@ -270,6 +270,11 @@ export function passport(box) {
 }
 
 // ---- garage ----
+// what nobody knows who has not been there
+const WHAT = {
+  songthaew: ['a pick-up with two benches', ''],
+  samlor: ['a three-wheeler with pedals', ''],
+};
 export function garage(box, api) {
   const draw = () => {
     const L = api.vehicles();
@@ -288,7 +293,7 @@ export function garage(box, api) {
         draw();
       };
       list.append(
-        el('li', {}, el('div', {}, el('b', { textContent: own(v.label) }), el('small', { textContent: [other(v.label), v.top ? `${v.top} ${t('kmh')}` : ''].filter(Boolean).join(', ') })), b), // prettier-ignore
+        el('li', {}, el('div', {}, el('b', { textContent: own(v.label) }), el('small', { textContent: [other(v.label), WHAT[v.id]?.[lang() === 'th' ? 1 : 0], v.top ? `${v.top} ${t('kmh')}` : ''].filter(Boolean).join(', ') })), b), // prettier-ignore
       );
     }
     box.append(list);
