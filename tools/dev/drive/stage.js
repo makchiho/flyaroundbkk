@@ -84,7 +84,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     bike = !!play.ride?.S.two,
     P = (w, p) => {
       const l = w.lanes.filter((l) => !l.moto || bike),
-        k = l[l.length >> 1];
+        k = l.find((q) => !q.moto) || l[l.length >> 1];
       return net.at(w, max(0.1, min(w.len - 0.1, p)), k ? k.o : 0, [0, 0, 0, 0]);
     },
     fits = (w) => w.lanes.some((l) => !l.moto || bike) && (w.e.c === undefined || w.e.c < (o.cls ?? 4.5)),

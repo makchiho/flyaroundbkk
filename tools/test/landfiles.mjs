@@ -1,4 +1,4 @@
-// The files of the land and their decoder, without a browser: node tools/test/landfiles.mjs [folder of th/land]
+// The files of the land and their decoder, without a browser: node tools/test/landfiles.mjs [folder of th/land] [all: the water of every tile, about 3 minutes]
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,4 +127,16 @@ for (const t of kept.values()) {
   if (under > dry * 0.002) check('dry land above the water in ' + t.id, false, `${under} of ${dry} points below`);
 }
 check(`${pairs} shared edges`, gaps === 0, gaps ? gaps + ' points differ' : '');
+// the water has no holes: every point beyond the shore knows what water it is, and the sea lies at 0
+const every = process.argv[3] === 'all' ? (await L.index()).tiles : [...kept].filter(([, t]) => t).map(([id]) => id),
+  holes = [];
+for (const id of every) {
+  const T = await L.tile(...id.split('_').map(Number)),
+    { n, level, kind } = L.water(T),
+    d = L.shore(T, { n, nodes: true });
+  let lost = 0;
+  for (let i = 0; i < n * n; i++) lost += (d[i] > 0 && !kind[i]) || (kind[i] === 1 && level[i] * L.UNIT + L.BASE !== 0);
+  if (lost) holes.push(`${id}: ${lost}`);
+}
+check(`water of ${every.length} tiles`, !holes.length, holes.join(', '));
 if (bad) process.exitCode = 1;

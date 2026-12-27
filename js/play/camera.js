@@ -24,9 +24,11 @@ export const view = {
   at: [0, 0, 0], // what it looks at, and how far that is: focus, shadows and streaming follow
   back: 3,
 };
+const SKIN = 0.24; // half as wide as the near plane, corners and all
 let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
+  aside = [0, 0, 0],
   over = 0, // how far it has risen over the head for want of room
   crowded = 0, // seconds since the other shoulder would be the better one
   level = 0, // the height it follows, without the jolts of steps and kerbs
@@ -95,6 +97,7 @@ const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
+//      way: where it really goes, which is not where it heads when a wall is in the way,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -122,6 +125,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const pull = chase ? 1 : Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off));
     v.yaw = turn(v.yaw + off * ease((chase ? 3.2 : 1.5) * swing * pull, dt));
     v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
+  }
+  // somebody who slides along the wall of a narrow lane is turned into the lane, unless the player looks about
+  if (w.way !== undefined && !chase && !inside && quiet > 0.6 && arm < 1.9 && w.speed > 0.7) {
+    const off = turn(w.way - v.yaw);
+    if (Math.abs(off) < 1.25) v.yaw = turn(v.yaw + off * ease(1.8 * cl((1.9 - arm) / 0.6, 0, 1), dt));
   }
   if (w.view === 'inside' || w.view === 'bonnet') v.yaw = turn(v.yaw + (w.turned || 0)); // sits in what turns
   if (w.come && quiet > 0.3) {
@@ -192,9 +200,12 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.y = top - fy * arm;
     v.z = pz - fz * arm;
     // squeezed up against the head it looks over it, not through the hair
-    const tight = chase || !plain ? 0 : cl((1.15 - arm) / 0.6, 0, 1) * 0.34;
+    const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.72;
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
+    // so far from every wall that the picture does not begin behind it
+    solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);
+    if (aside[2] && Math.hypot(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
     // never under the ground, and a hand above the water
     const g = solid.ground(v.x, v.z, v.y - 0.9),
       dives = w.under ?? null,
@@ -206,7 +217,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   v.ry = yaw;
   // where it was pushed up the look goes on to the same point
   if (!inside) {
-    const far = 14,
+    const far = 14 - Math.min(1, over / 0.72) * 10, // from right above the head at what is just ahead
       tx = v.x - fx * -far,
       ty = level + (w.up || 0) + fy * (far - arm),
       tz = v.z - fz * -far;

@@ -39,14 +39,18 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
 
 ## What has really been seen (in the whole game, still pictures from a software renderer)
-- Good to very good: Tham Krasae from the open door at 17:20 on the real cliff; third class with passengers and the seller coming down the aisle, fields outside (near
-  Khao Yoi, Lampang, Ban Pong Siao); Nakhon Pathom by evening with people on the platform; Nakhon Lampang at night in rain; the end of the line at Chiang Mai;
-  the Kwai bridge; a songthaew ride in Bangkok.
-- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
+- Good to very good: Tham Krasae from the open door (shots/transit-1); third class at sunset with the seller and flooded fields (transit-3); a lit train in the rain
+  at Nakhon Pathom (transit-2); balloons over Chiang Mai at dawn (transit-4); inside the old Bangkok bus with passengers; signals at dusk; the express pier Si Phraya
+  with people and a boat; the ferry at Phi Phi; Nakhon Lampang at night in rain; the end of the line at Chiang Mai; the Kwai bridge; a songthaew ride in Bangkok.
+- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no fine land tiles there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
-- Pictures are taken with the clock held, and the map of roofs needs one frame: that was the tool, not the game (cured in `live.cjs`).
-- Dark and bright dots on passengers in the player's own carriage ARE the game. Neither invalid numbers nor back faces (both were painted in loud colours, the dots stayed as they were). Most likely noise: what "moves by itself" keeps only 2.5 frames of history in the antialiasing. Whoever sits in the player's train now travels with it (`p.along`, js/th/folk/close.js); the seller only while standing still.
+- Pictures are taken with the clock held. Two faults came from that: rain under roofs (the map of roofs needs one frame), and dots on people. The dots are the dither of a body
+  that fades in over the crowd's figure (js/th/folk/close.js), frozen after a step of .1 ms; `T.inside` now waits until everybody is dressed. By day nobody saw them, at night the fine
+  body was much darker than the crowd's figure, for nothing lit it: `p.lit` (riders.js) puts both under the lamps of the carriage.
+- In a full carriage only four people have the fine body. js/th/folk/index.js lets them keep it until somebody is .5 m nearer, or they would change with every sway.
+- Straps of bags sink into clothes here and there (yellow or green patches on shoulders): js/th/folk, not cured.
+- `p.along` (js/th/folk/close.js) has nothing to do with the dots: it tells the antialiasing that a passenger moves with the player's own train.
 
 ## The bridge over the Kwai (for sukhothai)
 - `HANDS.namtok = { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] }`. Between those metres of line `namtok` only rails are drawn: no sleepers,
@@ -64,7 +68,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
-then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: who sits in the player's train is kept as sharp as its walls), js/worker.js (nothing of the map on
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: the antialiasing takes passengers along with the player's train), js/th/folk/index.js (who keeps the finer body), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
@@ -78,7 +82,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
-6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null).
+6. Airports: 20 (with the two of Bangkok, which lie at 0) have heights from the surveyed land in `air.json`; the other 12 (Hat Yai, Surat Thani, U-Tapao, Trat, Buri Ram, Sakon Nakhon, Loei, Trang, Ranong, Narathiwat, Chumphon, Mae Sot) have no fine land tile under the whole runway yet and measure what is there when somebody comes near. When th/land gets more tiles: `node pipeline/country/transit_air.mjs`. In the middle of Phuket's runway the land is up to 7 m off: a curve of three numbers cannot follow it.
 7. Single frames while loading: signals and index of a new line are now worked out one after the other (Kaeng Khoi from 12 to 3 ms in Node); the first frame of all, at the start, still takes 20 to 30 ms. The usual frame is .1 to .9 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
@@ -98,7 +102,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
 2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
-3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
+3. Tunnels on real ground: none of the six lies in a fine land tile yet (Khun Tan, line `north` s 674060-675450, needs `-6_27`). Seen on the coarse land: the portal stands free on a bank before a bare hill, and the hill is lower than the portal at the short tunnels. Look again once the tiles exist: does the hill close over the portal and stay out of the bore? Of 3847 km of line 1328 km have fine land.
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
 6. Coaches and cooled city buses to ride in (the old open one is done); a window seat in an airliner; points at the stations.
@@ -110,3 +114,9 @@ sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan,
 ## Lines on the same rails (new)
 
 `shares` in rail.json tells only of the first kilometres. Beyond that, 190 km more lay twice on the same place: rails, platforms, crossings, signals. `SAME` in lines.js names those stretches. Ask `line.same(s)` whose rails these are, `line.kin(s)` which lines have trains there; booms and signals heed them all. The line to Nam Tok now runs every 30 minutes (was 20), twice the beat of the south, or its trains would drift through others; `never` keeps passing loops off the Kwai bridge and the viaducts of Tham Krasae. `tools/test/transit-same.mjs` checks all of it.
+
+## Streets and tracks
+`js/worker.js` (`onRails`) cuts a street of the map where it lies on the tracks for more than about 40 m; before, 25 on 14 tiles did, most by the Maeklong line. `node tools/test/transit-streets.mjs
+[a_b ...]` checks it, and that crossings keep their street: 10 of 103 have none, 8 of them paths of 1.4 m or lanes by Chumphon, and two of a main road at Lampang (`north` s 637520), not looked into.
+
+Riding the bus street at Si Phraya in play: 2.0 M triangles and 317 calls a frame, 3.05 M and 467 with the river's mirror (`tris.mjs --drive 25`). The worst frames come to about 4.2 M.

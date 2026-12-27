@@ -615,7 +615,7 @@ function body(dt, r) {
   if (hero?.sit) {
     hero.show?.();
     hero.head?.(!inside);
-    r.hinge = car.hinge;
+    r.hinge = on.car?.hinge;
     r.way = on.phase === 'in' ? min(1, on.t / on.took) : on.phase === 'out' ? 1 - min(1, on.t / on.took) : 1; // 0 at the door, 1 seated
     hero.sit(r, dt, 0, play.online?.doing);
   } else if (P?.lead && !inside && on.phase !== 'in' && on.phase !== 'out') {

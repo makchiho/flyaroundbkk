@@ -49,4 +49,13 @@ for (const [name, lon, lat] of [
   );
   assert(deep < 0.1 && !under && jumps < 5 && gone > 250);
 }
+// where a place made by hand has taken the map's streets away one arrives at the very spot, not on the next street of the map
+{
+  const { x, z, cells } = await country(98.29645, 7.89366);
+  for (const [c, D] of cells) solid.cell(c, D);
+  solid.load(x, z, 250);
+  const s = walk.pavement(x, z);
+  console.log(`Bangla Road: asked for, and put down ${Math.hypot(s.x - x, s.z - z).toFixed(1)} m away`);
+  assert(Math.hypot(s.x - x, s.z - z) < 5);
+}
 console.log('hills ok');
