@@ -130,27 +130,27 @@ export default [
     after: ['east/elephants'],
     at: 'pattaya-pier',
     who: 'jood',
-    minutes: 9,
+    minutes: 5,
     online: { n: [1, 6], how: 'versus' },
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
     steps: [
-      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่ท่าหน้าบ้าน เกาะล้าน', 'Return the cup to Yai Jood at Na Baan pier, Koh Larn'], [
+      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่หาดตาแหวน เกาะล้าน', 'Return the cup to Yai Jood on Tawaen beach, Koh Larn'], [
         ['you', 'ถ้วยนี้ของ "จู๊ด สายฟ้า" รู้จักไหม', 'This belongs to “Lightning Jood”. Do you know them?', { act: 'give' }],
         ['jood', 'รู้จัก', 'I do.', { wait: 1.8, shot: ['close', 'jood'] }],
         ['jood', 'หลานฉันไม่เชื่อสักคน ว่ายายเคยเป็นแชมป์อ่าวไทย', 'Not one of my grandchildren believes Granny was champion of the Gulf.'],
         ['crowd', 'ยาย! อย่าไปอวดพี่เขา! ถือน้ำพริกไปไหน!', 'Gran! Don’t bother them! Where are you going with that chilli paste!'],
         ['jood', 'ถือไว้', 'Hold this.', { act: 'give', wait: 1.4 }],
-        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมเกาะสากหนึ่งรอบ', 'You take that one. I’ll take this one. Once round Koh Sak.', { act: 'point' }],
+        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมอ่าวหนึ่งรอบ', 'You take that one. I’ll take this one. Once round the bay.', { act: 'point' }],
         ['jood', 'ไม่ต้องออมมือ ฉันก็ไม่ออม', 'Don’t go easy on me. I shan’t on you.', { act: 'wink' }],
       ], { scene: { hour: 16.6, sky: 'clear' } }), // prettier-ignore
       ride('jetski', 'pattaya-water', { as: 'ski', goal: ['ขึ้นเจ็ตสกี', 'Get on the jet-ski'] }),
-      race('jood', ['pattaya-water', 'larn-ne', 'larn-n', 'larn-w', 'larn-s', 'larn-se', 'pattaya-water-in'], {
+      race('jood', ['pattaya-water', 'larn-w', 'larn-n', 'larn-e', 'pattaya-water-in'], {
         kind: 'jetski',
         by: 'jetski',
         pace: 17,
         lost: 'lost',
-        goal: ['แข่งกับยายจู๊ดอ้อมเกาะสาก', 'Race Yai Jood round Koh Sak'],
+        goal: ['แข่งกับยายจู๊ดรอบอ่าว', 'Race Yai Jood round the bay'],
         music: 'race',
         talk: [
           [['jood', 'ยืดเข่า! คลื่นไม่ใช่ศัตรู มันเป็นบันได!', 'Bend your knees! Waves aren’t the enemy, they’re stairs!', { at: 0.06 }]],
@@ -159,7 +159,7 @@ export default [
             ['tong', '(โทรโข่ง) ผมลงข้างยายด้วย! ขอโทษนะพี่!', '(megaphone) Me too! Sorry!'],
           ],
           [['jood', 'ปี 2530 ฉันชนะด้วยเข็มขัดหลุด!', 'In ’87 I won with one hand holding up my trousers!', { at: 0.6 }]],
-          [['jood', 'ช่วงสุดท้ายอย่ามองฉัน มองท่าเรือ!', 'Last stretch. Don’t look at me. Look at the pier!', { at: 0.85 }]],
+          [['jood', 'ช่วงสุดท้ายอย่ามองฉัน มองหาด!', 'Last stretch. Don’t look at me. Look at the beach!', { at: 0.85 }]],
         ],
       }),
       say(['jood', 'ชนะฉันได้! ...ดี ฉันจะได้มีเหตุผลฝึกต่อ', 'You beat me! ...Good. Now I’ve a reason to train.']),
@@ -172,8 +172,8 @@ export default [
           at: 'pattaya-pier',
           cast: { jood: [0.4, 1.8, 190, 'stand'], ploy: [-1.6, 2.2, 150, 'stand'] },
           you: [0, 0, 5],
-          hour: 18.1,
-          shots: { 0: ['wide', 'jood'], 2: ['insert', 'cup'], 3: ['close', 'jood'], 5: ['two', 'ploy', 'you'] },
+          hour: 17.55,
+          shots: { 0: ['wide', 'jood'], 2: ['insert', 'cup'], 3: ['toward', 'larn-n', 4.5, 0.05], 5: ['two', 'ploy', 'you'] },
         },
         ['crowd', 'ยาย...', 'Gran...', { wait: 2 }],
         ['crowd', 'ยาย สอนหนูได้ไหม', 'Gran, will you teach me?'],
