@@ -72,7 +72,7 @@ export function rock(g, q) {
   const { lip, wet, line, face } = shape(q), W = q.w * 0.8, tall = min(1, q.drop / 5); // prettier-ignore
   const damp = (x) => max(wet(x), 0.55 * wet(x - 0.9), 0.55 * wet(x + 0.9), 0.3 * wet(x - 1.8), 0.3 * wet(x + 1.8));
   const DOWN = -1.8,
-    BACK = 3.9,
+    BACK = q.fed !== 'pool' ? 7.4 : 3.9, // under the land behind it, see the terraces of pads()
     F = 0.78; // the share of the sheet that is the face; the rest runs back over the top
   // at both ends the wall turns back into the hill
   const END = 1.5 + 5 * tall, turn = (u) => { const s = (u * 2 - 1) * (W + END), o = max(0, abs(s) - W); return [Math.sign(s) * (min(abs(s), W) + 0.35 * o), o * (o / END) ** 0.6 * 1.1]; }; // prettier-ignore
@@ -86,7 +86,9 @@ export function rock(g, q) {
       }
       const d = ((v - F) / (1 - F)) ** 1.4 * BACK, lower = q.fed === 'pool' ? q.drop - 0.5 : q.drop - 0.1; // prettier-ignore
       const dry = (1 - wet(x)) * (1 - ease(0.5, 2.4, d));
-      return [x, wet(x) > 0.5 && d < 3 ? h - 0.02 * d : h * dry + (1 - dry) * min(h, lower), face(x, h) - d - bend];
+      // where the brook comes over the land it lies a hand over the land beside the water, whose edge would look like torn paper, and goes under it where that is level
+      const back = q.fed !== 'pool' ? lower + 0.56 * (1 - wet(x)) - 0.9 * ease(5.9, 7.2, d) : min(h, lower);
+      return [x, wet(x) > 0.5 && d < 3 ? h - 0.02 * d : h * dry + (1 - dry) * back, face(x, h) - d - bend];
     },
     Math.round(q.w * (g.fine ? 2.2 + tall * 1.9 : 1.1)),
     Math.round(9 + min(56, q.drop * (g.fine ? 3.2 : 1.4))),
@@ -195,38 +197,14 @@ export function falling(g, q) {
   });
   g.solid(true);
 }
-/** spray that hangs before a fall and light that comes down through the leaves: sheets of air, one behind the other, seen only where the sun
- *  reaches them (water.js) */
-export function air(g, q) {
-  if (!g.fine) return;
-  g.solid(false);
-  const reach = min(6, 1.5 + q.drop * 0.3), high = min(q.drop * 0.8, 6) + 0.8; // prettier-ignore
-  for (const [i, z] of [0.7, 1.5, 2.6].entries()) {
-    g.ink('marble', 0xffffff, { q: 0.5, seed: i * 0.31 });
-    const W = q.w * 0.5; // prettier-ignore
-    grid(g, 8, 4, (k, j) => {
-      const x = (k / 4 - 1) * W, t = j / 4, side = 1 - (k / 4 - 1) ** 2; // prettier-ignore
-      return [
-        [x, -0.1 + high * t, shapeFoot(q, x) + z * (reach / 3)],
-        [0, 0, 1],
-        x,
-        high * t,
-        side * (1 - t) ** 1.1 * min(1, 0.5 + q.drop * 0.1),
-      ];
-    });
-  }
-  const L = outlet(q), H = 13, N = 7; // prettier-ignore
-  for (let i = 0; i < N; i++) {
-    g.ink('marble', 0xffffff, { q: 0.8, seed: i / N });
-    const z = 1 + (L * i) / (N - 1), W = q.pool[0] * 1.25; // prettier-ignore
-    grid(g, 6, 4, (k, j) => {
-      const x = (k / 3 - 1) * W, t = j / 4; // prettier-ignore
-      return [[x, 0.05 + H * t, z], [0, 0, 1], x, H * t, (1 - (k / 3 - 1) ** 2) * (1 - t ** 2) ** 0.8];
-    });
-  }
-  g.solid(true);
+/** for mist.js: where each veil strikes, [x, z, strength 0..1] in the frame of the step, one every metre and a half */
+export function strikes(q) {
+  const { face } = shape(q);
+  return q.veils.flatMap(([a, b]) => {
+    const w = (b - a) * q.w, n = max(1, Math.round(w / 1.6)); // prettier-ignore
+    return Array.from({ length: n }, (_, i) => { const x = (a - 0.5) * q.w + ((i + 0.5) * w) / n; return [x, face(x, 0) + 0.55, min(1, 0.22 + q.drop * 0.075)]; }); // prettier-ignore
+  });
 }
-const shapeFoot = (q, x) => shape(q).face(x, 0);
 // a mesh of n by m squares from f(k, j) -> [point, normal, u, w, p, four numbers for the shader]
 export function grid(g, n, m, f) {
   const base = g.n;
@@ -316,17 +294,13 @@ export function stream(P, g, line, wide, lift, dip = 0.5) {
 export function feeder(g, q) {
   if (q.fed === 'pool') return;
   g.solid(false).ink('water', MIDDLE, { q: 1 });
-  const [a, b] = [q.veils[0][0], q.veils.at(-1)[1]].map((k) => (k - 0.5) * q.w), n = 8; // prettier-ignore
+  const { lip, face } = shape(q), [a, b] = [q.veils[0][0], q.veils.at(-1)[1]].map((k) => (k - 0.5) * q.w), n = g.fine ? 16 : 8, far = -15; // prettier-ignore
+  // wider than its bed on both sides, so that the land itself cuts it off along a shore. It begins under the clear sheet of falling(), whose
+  // back edge bends with the lip
+  const A = a - 2.6, B = b + 2.6, m = (a + b) / 2, start = (x) => face(x, lip(x)) - 2.5; // prettier-ignore
   grid(g, n, 6, (k, j) => {
-    const t = j / 6, w = 1 - 0.72 * ease(0.1, 0.9, t), m = (a + b) / 2, x = m + (a + ((b - a) * k) / n - m) * w, z = -3 - t * 12; // prettier-ignore
-    return [
-      [x + (t > 0.2 ? noise(k * 3, j) - 0.5 : 0), q.drop + 0.2, z],
-      [0, 1, 0],
-      x,
-      z,
-      0,
-      [0.25 - 0.2 * abs((2 * k) / n - 1) ** 2, 0, 0.7, 1],
-    ];
+    const t = j / 6, w = 1 - 0.62 * ease(0.15, 0.9, t), x = m + (A + ((B - A) * k) / n - m) * w, z0 = start(x), z = z0 + (far - z0) * t; // prettier-ignore
+    return [[x, q.drop + 0.2, z], [0, 1, 0], x, z, 0, [0.25 - 0.2 * abs((2 * k) / n - 1) ** 2, 0, 0.7, 1]];
   });
   g.solid(true);
 }

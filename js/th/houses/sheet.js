@@ -1,9 +1,9 @@
-// The sheet of goods and small printed things that near houses use, painted on a canvas at start-up: 8 x 10 squares of 256 dots.
+// The sheet of goods and small printed things that near houses use, painted on a canvas at start-up: 8 x 12 squares of 256 dots.
 // Rows 0 to 4 are goods standing on shelves (material `goods` of mason.js, by column and row), rows 5 to 7 posters, plates and the faces
 // of small machines (material `poster`, counted from 0 at the top left), rows 8 to 10 the names of guest
-// houses and then of beach bars, four to a square. Everything on them is invented.
+// houses, beach bars and public buildings, four to a square. Everything on them is invented.
 import { FONTS, fit } from '../../mod/shopart.js';
-import { BARS, NAMES, BOARDS } from './names.js';
+import { BARS, NAMES, BOARDS, CALLED } from './names.js';
 const N = 256,
   { TH, FAT, SOFT, PEN } = FONTS,
   dice = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
@@ -736,10 +736,33 @@ const plates = (L) =>
     }
   });
 const HOTELS = plates(NAMES),
-  DRINKS = plates(BARS);
-export const SIZE = [8 * N, 11 * N];
+  DRINKS = plates(BARS),
+  // letters on a plain ground: white on blue, green, brown, and dark on cream
+  OVER = Array.from({ length: 3 }, (_, q) => (c) => {
+    for (let i = 0; i < 4; i++) {
+      const [th, en] = CALLED[q * 4 + i],
+        [f, ink] = [['#1d3f7a', '#fff'], ['#f3f5f0', '#14533a'], ['#6b2016', '#f6dfa4'], ['#efe6cf', '#3a2a1c']][Math.floor((q * 4 + i) / 3)]; // prettier-ignore
+      box(c, f, 0, i * 64, N, 64);
+      label(c, th, 14, i * 64 + 3, 228, 38, ink, FAT, { weight: 400 });
+      label(c, en, 34, i * 64 + 44, 188, 14, ink);
+    }
+  });
+// the small blue plates with the number of the house, four times eight: number() in things.js
+const NUMBERS = [
+  (c) => {
+    for (let i = 0; i < 32; i++) {
+      const [x, y] = [(i % 4) * 64, (i >> 2) * 32];
+      box(c, '#e9eef2', x, y, 64, 32);
+      box(c, '#16418c', x + 2, y + 2, 60, 28);
+      label(c, i % 5 === 3 ? `${41 + i * 2}/${1 + (i % 7)}` : `${41 + i * 2}`, x + 6, y + 5, 52, 22, '#fff');
+    }
+  },
+];
+/** the first square with the names of public buildings */
+export const CALLS = GOODS.length + PRINTS.length + HOTELS.length + DRINKS.length;
+export const SIZE = [8 * N, 12 * N];
 export function sheetJobs(c) {
-  return [...GOODS, ...PRINTS, ...HOTELS, ...DRINKS].map((f, i) => () => {
+  return [...GOODS, ...PRINTS, ...HOTELS, ...DRINKS, ...OVER, ...NUMBERS].map((f, i) => () => {
     c.save();
     c.translate((i % 8) * N, (i >> 3) * N);
     c.beginPath();

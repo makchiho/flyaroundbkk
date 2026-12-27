@@ -116,7 +116,12 @@ export function build(P) {
     }); // prettier-ignore
   }
   // the bells on their hips: three voices that go along (js/mod/sound.js), in the middle of the first, second and third part of the dancers
-  P.moving = [{ kind: 'ghost bells', r: 40, at: (time) => [18.8, 35.8, 52.2].map((d) => lane(head(time)[0] - d).slice(0, 2)) }];
+  // what is heard of them: bells, and the cans and tins of the giants before them
+  const heard = (behind) => (time) => { const [S] = head(time); return behind.map((d) => lane(S - d).slice(0, 2)); }; // prettier-ignore
+  P.moving = [
+    { kind: 'ghost bells', r: 40, at: heard([18.8, 35.8, 52.2]) },
+    { kind: 'giant bells', r: 40, at: heard([0, 4.5]) },
+  ];
   // ---- along the lane ----
   const poles = [];
   for (let s = 9; s < L - 6; s += 23) poles.push([lane(s, 3.1), lane(s + 2, -3.1)]);

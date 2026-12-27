@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const dummy = {
   'js/engine.js': `import { Vector3, Matrix4, Euler } from 'three';
     export const G = { uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Vector3(1, 1, 1) }, uNight: { value: 0 } }, Q = {},
-      camera = { position: new Vector3(0, 60, 0), rotation: new Euler(), aspect: 1.6, fov: 50 }, ride = { on: false, matrix: new Matrix4() };`,
+      camera = { position: new Vector3(0, 60, 0), rotation: new Euler(), aspect: 1.6, fov: 50 }, ride = { on: false, matrix: new Matrix4() }, cells = new Map(), S = 1250;`,
   'js/bird/draw.js': `import { Matrix4, Vector3, Vector4, Vector2 } from 'three';
     export const bird = { on: false, matrix: new Matrix4(), centre: new Vector3(), foot: new Vector4(), way: new Vector2() };
     export const setPose = () => {}, mark = () => {};`,

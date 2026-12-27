@@ -83,6 +83,10 @@ export class Company {
         if (q.p) ((q.p.home = yaw), (q.p.fresh = true));
         return this;
       },
+      /** carried along by whoever draws them: only where they belong now, no step of their own */
+      goes(E, N, y, yaw) {
+        Object.assign(q, { E, N, y, yaw });
+      },
       remove() {
         self.leave(q);
         self.puts.delete(id);

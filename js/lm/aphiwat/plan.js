@@ -60,6 +60,13 @@ export const PLATFORMS = [
   [6.8, 20.2],
   [27.8, 40.2],
 ];
+// Moving stairs from the ground floor to platforms 3 and 4, where the trains of the timetable stand: foot and top along the hall, where the
+// opening above them begins, and their sides across it
+export const RUN = { foot: -24.2, top: -6, open: -14.4 };
+export const FLIGHTS = [2, 3].map((i) => (PLATFORMS[i][0] + PLATFORMS[i][1]) / 2 + 0.55).map((t) => [t, t + 2.2]);
+// The four doors of the main front: their middles; half of what stands open
+export const DOORS = [0, 1, 2, 3].map((i) => -48.4 + i * 11.3);
+export const AJAR = 1.5;
 // Bare decks of the upper level outside the hall: [half width, [s, t], ...]. Read from the photograph, whose picture leans 0.34 m a metre of height
 export const DECKS = [
   // north

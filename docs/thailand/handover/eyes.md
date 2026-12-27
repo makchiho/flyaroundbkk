@@ -25,3 +25,4 @@ Run by name before a push that touches any of this: `rail-folk station-ways walk
 Stairs of the walkway: `data/hero-ground.json` stays as it is; where a foot was in the road, `js/hero/stairs.js` says where the stair stands instead.
 Do not change that by hand: `node tools/dev/eyes/stairs.mjs --write` finds the nearest place on the pavement with room to pass, then
 `node tools/test/walkway-edge.mjs --write` renews the balustrades, and `node tools/test/siam.mjs` says which of the sellers stand in the way.
+- `node tools/dev/eyes/towns.mjs`: which of the 77 provincial towns lack their land, or their streets and houses. On the samples alone it names towns that the game does have: open a page from the workshop server first (tools/dev/serve.py).

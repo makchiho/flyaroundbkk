@@ -4,6 +4,7 @@ import { Course } from './course.js';
 import { voyage, lookup } from './timetable.js';
 import { below } from './course.js';
 import { BOATS } from './boats.js';
+import { HEAD, BERTH } from './berth.js';
 import { dice } from '../../play/online/clock.js';
 import { livery as L } from './kinds.js';
 // model, metres of its turning circle, m/s, a boat every so many seconds, seconds at stops and at the ends, metres it keeps to the right of the drawn line, metres
@@ -18,9 +19,8 @@ export const TRADES = {
   tail: { model: 'tail', alone: true, round: 18, top: 9, every: 1500, dwell: 120, stay: 300, right: 10, turn: 70, colours: [L.sky, L.jade, L.coral], th: 'เรือหางยาว', en: 'Long-tail boat' }, // prettier-ignore
   speed: { model: 'speed', round: 26, top: 15.5, every: 1800, dwell: 200, stay: 420, right: 30, turn: 140, colours: [L.coral, L.sky, L.yellow, L.jade], th: 'สปีดโบ๊ท', en: 'Speedboat' }, // prettier-ignore
 };
-export const HEAD = 6, // depth of the pontoon
-  BERTH = 44, // from one pontoon to the next where routes share a pier
-  RAMP = 6.4; // the bow ramp of a car ferry
+export { HEAD, BERTH };
+export const RAMP = 6.4; // the bow ramp of a car ferry
 const num = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const TAU = 2 * Math.PI,
   mod = (a) => ((a % TAU) + TAU) % TAU;
@@ -303,7 +303,8 @@ export class Voyage {
     const spot = (q) => {
       // two boats of a line may lie at a pier at once, stern to stern
       const through = q.i > 0 && q.i < this.stations.length - 1,
-        o = through && !this.trade.alone ? this.boat.half + 1.3 : 0,
+        // where the line ends the boat has the pier to itself, but the stern, where one gets on, must lie at it and not beyond
+        o = this.trade.alone || this.kind === 'car' ? 0 : through ? this.boat.half + 1.3 : Math.max(0, -this.boat.door[0] - 3.8),
         [t] = this.lie(q, way);
       return { E: q.E + t[0] * o, N: q.N + t[1] * o };
     };

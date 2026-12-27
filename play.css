@@ -3304,3 +3304,19 @@ body:has(#go .chosen) {
   transform-origin: left;
   transition: transform 1.6s ease-out;
 }
+
+/* in the thick of the cloud there is nothing to do yet */
+#hud.cloudy > :is(.h-keys, .h-ask, .h-line) {
+  opacity: 0;
+}
+#hud.bright .p-lights,
+#hud.no-view .p-view,
+#hud.no-horn .p-horn {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud.no-radio > .h-radio,
+#hud.no-photo > .h-photo {
+  opacity: 0;
+  visibility: hidden !important;
+}

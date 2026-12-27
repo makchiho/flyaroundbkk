@@ -179,7 +179,7 @@ export const CAST = {
     look: L('woman', 29, 1.6, { skin: '92674d', hair: ['big curls', '6b4a30'], top: ['sequins', 'd13f7a'], low: ['skirt', '2a2c33'], shoes: ['boots', 'e9e7e2'], wear: ['headset', 'glitter'] }), // prettier-ignore
     side: 'ff6fb1',
     ride: 'soundtruck',
-    days: [[17, 24, 'roiet-stage', 'sing']],
+    days: [[17, 24, 'roiet-fair', 'sing']],
     hum: [['ได้ยินบ่! ...ดังไปบ่', 'CAN YOU HEAR THAT! ...too loud?']],
   },
   son: {
@@ -395,6 +395,7 @@ export const GUESTS = {
   // small returns
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
+  yai: one('แม่ใหญ่', 'Granny', 'woman', 79),
   regular: one('ลูกค้าประจำ', 'The regular', 'woman', 52),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
   nuan: one('ยายนวล', 'Yai Nuan', 'woman', 77, { top: ['blouse', 'd9a441'], low: ['skirt', '4a3a5e'], hair: ['bun', 'c9c5bf'] }), // duck eggs

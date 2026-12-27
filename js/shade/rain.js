@@ -175,8 +175,9 @@ float grass(vec3 c) {
   vec3 day = max(c - uSkyCol * (.8 * c.b / max(uSkyCol.b, 1e-4)), 0.);
   return max(leafy(c), max(leafy(day) * (1. - uNight), leafy(c * vec3(.68, 1., 1.6)) * uNight)) * (1. - smoothstep(1., 3., max(c.r, c.g)));
 }
-// people carry marks for the antialiasing: .95, .975, or 2 and more
-bool someone(float a) { return abs(a - .95) < .004 || abs(a - .975) < .003 || a > 1.5; }
+// people carry marks for the antialiasing: .95, .975, or 2 and more; vehicles .96 (the player's) and .98. Their roofs are no road either: with its
+// puddles on it a red car went grey and looked like an open one
+bool someone(float a) { return abs(a - .955) < .009 || abs(a - .9775) < .0055 || a > 1.5; }
 // grass does not mirror, nor do the bare patches in it: ask what grows within a stride or two as well
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
@@ -188,7 +189,10 @@ float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
     // stay behind on the road as a dry, pale shard
     vec4 t = textureLod(tC, q, 0.);
     if (someone(t.a)) continue;
-    g = max(g, .9 * grass(t.rgb) * step(abs(ray(q).y * Z(q) - p.y), low));
+    // the foot of a green wall is as low, but a little further up the picture it is higher, and a lawn is not
+    float z = Z(q);
+    vec2 up = q + vec2(0., 1.3 * low / (z * 2. * length(uU)));
+    g = max(g, .9 * grass(t.rgb) * step(max(abs(ray(q).y * z - p.y), abs(ray(up).y * Z(up) - p.y)), low));
   }
   return g;
 }

@@ -6,6 +6,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { shines } from '../../th/lamplight.js';
 import { salt } from './sea.js';
+import { shaper } from '../../th/pads.js';
 import { SITES } from '../../th/animals/sites.js';
 import { toCountry } from '../../land/frame.js';
 import { land } from '../../land/index.js';
@@ -170,7 +171,7 @@ class Person {
     if (this.first) E.ride.on = false;
   }
   /** Nobody walks into the hall of a temple with shoes on. They stay at the edge of the floor, where one stepped up, and are put on again on the way out */
-  async threshold(inn) {
+  async threshold(inn, stay = true) {
     if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
     this.unshod = inn;
     const { A, figure, k } = this,
@@ -179,7 +180,7 @@ class Person {
     if (!inn) this.pair = this.pair?.free();
     const theirs = painted && inn && { ...cobbler(FIGURES[this.outfit.figure]), feet: 'trainers' },
       shoes = painted ? theirs && (await made(theirs, 0.5)) : (await this.look(this.outfit), A);
-    if (!inn || !this.unshod || this.gone || !shoes || this.pair || (!painted && this.A === A)) return;
+    if (!inn || !stay || !this.unshod || this.gone || !shoes || this.pair || (!painted && this.A === A)) return;
     // beside the way, on the same floor, and not in a column
     const spot = [0.42, -0.42, 0.7, -0.7, 0].map((q) => [at.x + Math.cos(at.yaw) * q, at.z + Math.sin(at.yaw) * q]),
       level = ([x, z]) =>
@@ -502,7 +503,10 @@ class Person {
       if (!this.holy) this.ahead = false;
       this.outs = this.hall || round ? 0 : (this.outs ?? 0) + 1; // between two roofs of one hall the look up finds none: still inside
       if (!inn) this.outside = { ...at };
-      if (inn || this.outs > 1) this.threshold(!!inn);
+      // and where the ground itself is a place's own that one walks barefoot, as up a waterfall: there they are carried along
+      const own = !car && !this.seated && shaper(E_, N_),
+        wade = own && own.rock.barefoot?.(own.x, own.z);
+      if (inn || wade || this.outs > 1) this.threshold(!!(inn || wade), !wade);
     }
     // in the hall of a temple the lamps burn at night; as far as js/th/lamplight.js brings them to people they need no light besides
     const lit = (1 - (this.shone ?? 0)) * (this.hall ?? 0) * E.G.uNight.value,

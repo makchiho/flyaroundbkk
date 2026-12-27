@@ -55,7 +55,10 @@ vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
   lid *= 1. - .3 * smoothstep(.0009 + m, 0., abs(q.y - up - uRim.x * .42 - .0008)) * smoothstep(.05, .3, in_) * (1. - uLook.z) * step(0., over_);
   // what was painted as shade above the lid and beyond the outer corner, up to the brow
   float smudge = smoothstep(-.022, -.014, q.x) * smoothstep(.0285, .0265, q.x - .006 * smoothstep(.012, .008, q.y)) * smoothstep(-.006, -.002, q.y) * smoothstep(.0185, .016, q.y) * step(.0, uRim.x - .008);
-  a = mix(a, skin * .96, smudge * (1. - smoothstep(.55, .85, dot(a, vec3(.2126, .7152, .0722)) / dot(skin, vec3(.2126, .7152, .0722)))));
+  // beside the corner the cheek's red begins: there all of it goes, whatever is left of a painted lash is grey in the red
+  float beside = smoothstep(.014, .022, q.x);
+  vec3 near_ = skin * mix(vec3(.96), vec3(.95, .82, .83), beside);
+  a = mix(a, near_, smudge * max(beside, 1. - smoothstep(.55, .85, dot(a, vec3(.2126, .7152, .0722)) / dot(skin, vec3(.2126, .7152, .0722)))));
   a = mix(a, lid, ring);
   a = mix(a, ball, open);
   float line = smoothstep(lash + m, lash * .35, abs(over_ - lash * .4)) * smoothstep(-.06, .03, t) * smoothstep(1.1, .98, t);
@@ -76,6 +79,9 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   float in_ = smoothstep(-.002, .002, min(min(vB.x - uFleck.x, uFleck.y - vB.x), min(vB.y - uFleck.z, uFleck.w - vB.y)));
   float on = uBrow.w * in_ * step(.03, vB.z) * (1. - smoothstep(.004, .006, vB.z - uBrow.x - uBrow.y * vB.x * vB.x - uBrow.z * vB.y));
   a = mix(a, skin, on * (1. - smoothstep(.6, .88, dot(a, EYE) / dot(skin, EYE))));
+  // the strand at the other temple is painted with skin on its inside
+  float strand = uBrow.w * smoothstep(-.0012, .0008, vB.x - .0665 + .25 * (vB.y - 1.602)) * smoothstep(.0795, .0775, vB.z) * step(.05, vB.z) * smoothstep(1.592, 1.598, vB.y);
+  a = mix(a, min(a, vec3(.022, .012, .008)), strand);
   // lips: a line, a darker upper lip, a fuller lower one
   float t = vB.x / max(uMouth.y, .001), wide = 1. - smoothstep(.8, 1.05, abs(t)), y = vB.y - uMouth.x - uMouth.z * t * t, bow = sqrt(max(1. - t * t, 0.));
   float front = uMouth.w * step(.04, vB.z), up = smoothstep(.0044 * bow + .0004, .0022 * bow, y) * step(0., y), low = smoothstep(-.0066 * bow - .0004, -.0036 * bow, y) * step(y, 0.);
@@ -96,9 +102,18 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)) * (1. - uChin.w));
   a = mix(a, skin * .93, hemmed * (1. - over_) * (1. - smoothstep(.7, .95, mask.g) * smoothstep(.6, .85, lum / dot(skin, EYE))) * uChin.w);
   a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
+  // the hair before the ears of who has no beard: cut straight in the picture, here it thins out into stubble
+  float down = clamp((1.588 - vB.y) / .034, 0., 1.), temple = step(.001, uSpeck.w) * step(.045, abs(vB.x)) * smoothstep(-.004, -.001, vB.z) * step(vB.z, .03) * step(1.545, vB.y);
+  float burn = (1. - down) * (1. - smoothstep(-.004, .004, vB.z - .0125 + .006 * down));
+  // skin first, then as dark as the eye wants it: by shares of the light, or it would be gone after a third of the way
+  vec3 stubble = mix(skin * .8, a, smoothstep(.6, .95, mask.g)) * pow(vec3(.05, .04, .04), vec3(burn));
+  a = mix(a, stubble, temple * smoothstep(0., .1, down));
+  // where a beard was taken off the skin stayed olive: as much green and blue as the cheeks have, but not on the lips
+  float olive = step(.001, uSpeck.w) * smoothstep(.8, 1., mask.g) * step(1.4, vB.y) * step(-.01, vB.z) * max(smoothstep(1.516, 1.508, vB.y), smoothstep(.028, .036, abs(vB.x)) * smoothstep(1.56, 1.54, vB.y));
+  a = mix(a, vec3(a.r, max(a.g, a.r * .505), max(a.b, a.r * .33)), olive);
   // cheeks have the slopes of smoothed() in mend.js, without the old relief
   plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
-  // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
+  // the relief of a chin belongs to the slopes it had, see chinned() in mend.js
   plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
   return a;
 }

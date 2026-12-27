@@ -13,7 +13,7 @@ import {
   queue,
   sideOf,
   spot,
-  HALF,
+  long,
   WIDE,
 } from '../../js/th/transit/waiting.js';
 import { readWater, HEAD } from '../../js/th/transit/water.js';
@@ -46,20 +46,20 @@ for (const l of await readLines(read)) {
       const goes = onward(q, a.no, a.way, T + 5),
         last = l.stations[a.way > 0 ? l.stations.length - 1 : 0] === q;
       if (goes && last) fault(l.id, q.en, 'goes on?', goes);
-      let long = 0;
-      while (long < 60 && Math.abs(l.where(a.no, a.way, T + long + 4)?.[1] ?? 1) < 0.03) long++;
+      let lies = 0;
+      while (lies < 60 && Math.abs(l.where(a.no, a.way, T + lies + 4)?.[1] ?? 1) < 0.03) lies++;
       for (const p of waiters(q, a.no, a.way, 12)) {
         people++;
         if (ids.has(p.id)) fault('twice', p.id);
         ids.add(p.id);
-        if (p.z < 0.9 || p.z > WIDE(q.rank) || Math.abs(p.x) > HALF(q.rank)) fault(l.id, q.en, 'beside the platform', p);
+        if (p.z < 0.9 || p.z > WIDE(q.rank) || Math.abs(p.x) > long(q)) fault(l.id, q.en, 'beside the platform', p);
         const d = Math.min(...D.map((x) => Math.abs(x - p.x)));
-        if (goes && D.length && p.off + (d + p.z) / p.pace > long) short++;
+        if (goes && D.length && p.off + (d + p.z) / p.pace > lies) short++;
       }
       for (const p of leavers(q, a.no, a.way, 12, 1, is.s)) {
         people++;
         for (const [x, z] of p.path)
-          if (z < 0.5 || z > WIDE(q.rank) || Math.abs(x) > HALF(q.rank)) fault(l.id, q.en, 'walks off it', x, z);
+          if (z < 0.5 || z > WIDE(q.rank) || Math.abs(x) > long(q)) fault(l.id, q.en, 'walks off it', x, z);
       }
       const [e, n] = spot(q, m, 0, 1),
         r = l.course.near?.(e, n);

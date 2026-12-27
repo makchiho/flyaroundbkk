@@ -27,7 +27,8 @@ export function pinnacle({ box, floor, steep = 3.4, towers, slots = [], seed = 1
     }
     if (top < -2.5) {
       const w = 6.28 * dice(seed, i, 30);
-      L.push([x + cos(w) * a * 0.3, z + sin(w) * b * 0.3, a * 0.36, b * 0.3, turn + 25, min(-1.6, top + 0.24 * m)]);
+      L[0][5] -= 0.24 * m; // the crown keeps the height, the tower under it steps back
+      L.push([x + cos(w) * a * 0.3, z + sin(w) * b * 0.3, a * 0.46, b * 0.4, turn + 25, min(-1.3, top + 0.06 * m)]);
     }
     return L;
   });
