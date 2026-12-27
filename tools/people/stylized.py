@@ -5,7 +5,7 @@ import io, json, os, sys, time
 import numpy as np
 import meshoptimizer as mo, numba as nb, xatlas
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 import rigged as r
 from store import File, i16
@@ -64,6 +64,13 @@ def run(path, name, s):
     col, nor, rou = [picture(path, w) for w in ('baseColorTexture', 'normal', 'metallicRoughnessTexture')]; ex = dict(sex=s.get('sex', 'm'), source='Grab3D, CC0 1.0', common=1, look=dict(s.get('look', {})))
     if s.get('shave'): m = o.B[o.names.index('headfront')][:3, 3]; col, nor, rou = shave(o, names, col, nor, rou, o.P[np.argmin(np.linalg.norm(o.P - m, axis=1))])
     if s.get('shirt'): col, nor, rou = shirt(o, names, col, nor, rou, s['shirt'])
+    if s.get('lens'):  # spectacles whose glass is a blind white disc become sunglasses: [x, y, radius] of each
+        n_ = col.shape[0]; w_, b_ = paint(o.UV[o.I].astype('f8') % 1.0000001, n_); yy, xx = np.nonzero(w_ >= 0); tt_ = o.I[w_[yy, xx]]; bb_ = np.c_[1 - b_[yy, xx].sum(1), b_[yy, xx]]; pp_ = np.einsum('nk,nkc->nc', bb_, o.P[tt_]); nn_ = np.einsum('nk,nkc->nc', bb_, o.N[tt_]); row_ = n_ - 1 - yy; cc_ = lab(col[row_, xx]); col = col.copy(); nor = nor.copy(); rou = rou.copy()
+        for x_, y_, r_ in s['lens']:
+            d_ = np.hypot(pp_[:, 0] - x_, pp_[:, 1] - y_)
+            in_ = np.nonzero((d_ < r_ * .99) & (pp_[:, 2] > .05) & ((np.abs(pp_[:, 0]) > np.where(pp_[:, 1] < y_ - .008, .031, .021)) | (np.hypot(cc_[:, 1], cc_[:, 2]) < 24)))[0]; cell = np.round((pp_[in_, 0] - x_ + .06) / .004).astype(int) * 64 + np.round((pp_[in_, 1] - y_ + .06) / .004).astype(int); front = np.full(4096, -9.); np.maximum.at(front, cell, pp_[in_, 2]); on_ = in_[pp_[in_, 2] > front[cell] - .014]; print('  lens', len(on_)); g_ = np.clip((pp_[on_, 1] - y_) / r_ * .5 + .5, 0, 1)[:, None]; col[row_[on_], xx[on_]] = np.array([.20, .15, .12]) * (1 - g_) + np.array([.09, .07, .065]) * g_; nor[row_[on_], xx[on_]] = [.5, .5, 1]; rou[row_[on_], xx[on_]] = [0, .22, 0]
+        away_, nxt_ = distance_transform_edt(w_[::-1] < 0, return_indices=True); rim_ = (away_ > 0) & (away_ < 7)
+        for im_ in (col, nor, rou): im_[rim_] = im_[nxt_[0][rim_], nxt_[1][rim_]]
     for x_, y_, z_, r_ in s.get('cover', []):  # a small thing painted over with what is round it: place in metres and how far
         q_ = np.linalg.norm(o.P - [x_, y_, z_], axis=1); n_ = col.shape[0]; w_, b_ = paint(o.UV[o.I].astype('f8') % 1.0000001, n_); yy, xx = np.nonzero(w_ >= 0); tt_ = o.I[w_[yy, xx]]; d_ = np.linalg.norm(np.einsum('nk,nkc->nc', np.c_[1 - b_[yy, xx].sum(1), b_[yy, xx]], o.P[tt_]) - [x_, y_, z_], axis=1); ring = (d_ > r_ * 1.15) & (d_ < r_ * 1.6); inn = np.nonzero(d_ < r_ * 1.15)[0]; rr = np.nonzero(ring)[0]; pick = np.random.default_rng(3).choice(rr, len(inn)); k_ = np.clip((r_ * 1.15 - d_[inn]) / (r_ * .1), 0, 1)[:, None]; col = col.copy(); col[n_ - 1 - yy[inn], xx[inn]] = col[n_ - 1 - yy[inn], xx[inn]] * (1 - k_) + (col[n_ - 1 - yy[pick], xx[pick]] * .35 + .65 * np.median(col[n_ - 1 - yy[rr], xx[rr]], 0)) * k_; print('  covered', len(inn))
     if s.get('raw'):  # the untouched original, only to compare
@@ -79,9 +86,10 @@ def run(path, name, s):
     fn = get(o.N); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-15; ft = get(TF); m = look(nor, uv) * 2 - 1; q = ft[:, :3] - fn * (ft[:, :3] * fn).sum(1, keepdims=True); q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-15; m = q * m[:, :1] + np.cross(fn, q) * np.sign(ft[:, 3:]) * m[:, 1:2] + fn * m[:, 2:]; m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-15
     a = tt[:, :3] - nn * (tt[:, :3] * nn).sum(1, keepdims=True); a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-15; c = np.cross(nn, a) * np.sign(tt[:, 3:]); g = np.c_[(m * a).sum(1), (m * c).sum(1)]; g = np.where((m * nn).sum(1, keepdims=True) < .15, 0, g)
     bone = J[src][I1[t, b.argmax(1)], 0]; M, tones = regions(pp, C, bone, names, f0); say('tones', tones, 'shares', M.mean(0).round(3)); im = np.zeros((size, size, 9), 'f4'); im[y, x] = np.c_[C, g * .5 + .5, 1 - R, packed(M)]; near_ = distance_transform_edt(who < 0, return_distances=False, return_indices=True); im = im[near_[0], near_[1]][::-1]; total = 0
+    if s.get('seam'): im = seam(im)
     for px, tag in ((1024, ''), (512, '-512')):
         z = im.reshape(px, size // px, px, size // px, 9).mean((1, 3)); z = np.clip(np.round(z * 255), 0, 255).astype('u1')
-        for a_, f_, q_ in ((z[..., :3], '', 88 if px > 600 else 76), (z[..., 3:6], '-n', 82 if px > 600 else 45)): Image.fromarray(a_).save(OUT + name + f_ + tag + '.webp', quality=q_, method=6)
+        for a_, f_, q_ in ((z[..., :3], '', 88 if px > 600 else s.get('q', 76)), (z[..., 3:6], '-n', 82 if px > 600 else s.get('q', 76) - 31)): Image.fromarray(a_).save(OUT + name + f_ + tag + '.webp', quality=q_, method=6)
         if px == 512: Image.fromarray(z[..., 6:]).save(OUT + name + '-m.webp', quality=45, method=6)  # the masks: 512 for both
     I2, e2 = thin(I1, Q[src], s.get('mid', 3000)); say('second level', len(I2), 'off by', e2); q8 = lambda a: np.round(np.clip(a, 0, 1) * 255).astype('u1'); i8 = lambda a: np.round(a * 127).astype('i1')
     ex = dict(sex=s.get('sex', 'm'), source='Grab3D, CC0 1.0', common=1); ex['tones'] = tones; A = store(o, names, OUT + name + '.bin', p, n, W[src], J[src], [I1, I2], dict(uv=i16(UV, 1 / 32767), t=i8(T)), ex)
@@ -176,7 +184,7 @@ def shave(o, names, col, nor, rou, f0):
     if lips.sum() > 50: near = cKDTree(p[lips]).query(p, distance_upper_bound=.02)[0]; keep = 1 - ramp(near, .0005, .0018)
     good = (far < 9) & ~lips & ((g < .999) | (far < 6)) & (d[:, 1] < .03) & (d[:, 1] > -.16); k = np.random.default_rng(2).choice(np.nonzero(good)[0], min(int(good.sum()), 30000), replace=False); w0 = np.nonzero(g > 0)[0]; dist, i = cKDTree(p[k]).query(p[w0], 700, workers=-1); w = 1 / (dist + .006) ** 2; fill = (c[k][i] * w[..., None]).sum(1) / w.sum(1)[:, None]
     m = (g[w0] * (1 - keep[w0]))[:, None]; col[row[w0], x[w0]] = c[w0] * (1 - m) + fill * m; nor[row[w0], x[w0]] = nor[row[w0], x[w0]] * (1 - m) + np.array([.5, .5, 1]) * m; r0 = np.median(rou[row[cheek], x[cheek]], 0); rou[row[w0], x[w0]] = rou[row[w0], x[w0]] * (1 - m) + r0 * m
-    done = np.zeros((n, n), bool); done[row, x] = True; away_, nxt = distance_transform_edt(~done, return_indices=True); rim = (~done) & (away_ < 6); a_, b_ = nxt[0][rim], nxt[1][rim]
+    done = np.zeros((n, n), bool); done[row, x] = True; away_, nxt = distance_transform_edt(~done, return_indices=True); rim = (~done) & (away_ < 6) & (who[::-1] < 0); a_, b_ = nxt[0][rim], nxt[1][rim]
     for im in (col, nor, rou): im[rim] = im[a_, b_]  # what the seams borrow from outside
     first, inv = weld(o.P); I = solid(inv[o.I]); P = o.P[first].copy(); gv = where(P - f0) * on[first]; 
     if lips.any(): gv *= ramp(cKDTree(p[lips]).query(P)[0], .001, .008)
@@ -196,6 +204,10 @@ def lab(c):
     c = np.asarray(c, float); l = np.where(c > .04045, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4, c / 12.92); x = l @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / [.9505, 1, 1.089]; f = np.where(x > .008856, np.cbrt(x), 7.787 * x + 16 / 116); return np.c_[116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])]
 def linear(c): return np.where(c > .04045, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4, c / 12.92)
 HINT = {}  # 'one': 1 and 'keep': 1 see below; 'hat': 1 when something covers the top of the head: hair is then the dark of the head beside and behind the face
+def seam(im):
+    """where the jacket meets zip, collar and jumper: small holes of its mask are closed, its edge gets soft, and there it has the jacket's own colour with only the shade of what was painted"""
+    r_, b_ = im[..., 6], im[..., 8]; top = np.clip(b_ - np.minimum(r_, b_), 0, 1); on = top > .5; free = (im[..., 7] < .3) & (r_ < .3); shut = distance_transform_edt(distance_transform_edt(~on) < 7) > 6.5; full = (on | (shut & free)); deep = distance_transform_edt(full) > 9; deep &= on; ring = full & ~deep; at = distance_transform_edt(~deep, return_distances=False, return_indices=True); L = lambda c: c @ np.array([.25, .6, .15]); im = im.copy(); c = im[..., :3]; smooth_ = np.stack([gaussian_filter(np.where(deep, c[..., k], 0), 4) / np.maximum(gaussian_filter(deep.astype('f4'), 4), 1e-3) for k in range(3)], -1); own = smooth_[at[0], at[1]]; shade = np.clip(L(c) / np.maximum(L(own), .02), .72, 1.12)[..., None]
+    im[..., :3] = np.where(ring[..., None], own * shade, c); soft_ = gaussian_filter(full.astype('f4'), 2.0); im[..., 8] = np.where(free | on, np.maximum(np.minimum(r_, b_), soft_), b_); return im
 def regions(p, c, bone, names, face):
     """what is hair, skin, top, trousers at places p with colours c, 0..1 each, and the mean colour of each: told by colour, and by the bone it hangs on"""
     q = lab(c); n = np.array([x.rstrip('LR') if x[-1] in 'LR' else x for x in names])[bone]; on = lambda *w: np.isin(n, w); d = p - face; r = np.linalg.norm(d, axis=1); head = on('head', 'neck'); hand = on('hand') | np.char.startswith(n.astype(str), ('thumb')) | np.char.startswith(n.astype(str), ('index')) | np.char.startswith(n.astype(str), ('middle')) | np.char.startswith(n.astype(str), ('ring')) | np.char.startswith(n.astype(str), ('little'))
@@ -209,6 +221,10 @@ def regions(p, c, bone, names, face):
     skin = np.where(lips, 1, np.where(on('head'), soft(ds, 26, 38) * (q[:, 0] > h[0] + 14), np.where(hand | on('neck'), soft(ds, 20, 28), soft(ds, 15, 22)) * (ds < np.minimum(da, db)) * (hand | body | on('fore', 'shin', 'foot', 'toe')))) * (chroma > 9) * (1 - hair)
     cloth = (1 - np.maximum(skin, hair)) * ~hand * ~on('head') * (np.minimum(da, db) < np.minimum(ds, dh))
     top = cloth * soft(da, 16, 24) * np.where(same, ~low, da < db) * ~on('foot', 'toe'); legs = cloth * soft(db, 16, 24) * np.where(same, low, (da >= db) & on('thigh', 'shin', 'hips', 'spine1')) * ~(on('foot', 'toe') & (p[:, 1] < .09))
+    if HINT.get('grey'):  # white hair: told by how little colour it has; cap: [height over the brow, how it falls to the sides]
+        cap = HINT.get('cap'); off = (p[:, 1] > cap[0] - cap[1] * p[:, 0] ** 2) if cap else np.zeros(len(p), bool); hair = on('head') * soft(chroma, 17, 25) * (q[:, 0] > 45) * ~off; warm = (hue > 15) & (hue < 78); skin = np.where(on('head', 'neck'), (1 - soft(chroma, 17, 25)) * (q[:, 0] > 40) * warm * ~off * (1 - hair), skin * (chroma > 16))
+        for x_, y_, r_ in HINT.get('lens', []): skin = skin * ~((np.hypot(p[:, 0] - x_, p[:, 1] - y_) < r_ * 1.05) & (q[:, 0] < 40))
+        if HINT.get('cuff'): legs = np.maximum(legs, on('shin', 'foot') * (p[:, 1] > .085) * soft(db, 26, 38) * (skin < .3) * (chroma > 16))
     if HINT.get('hat'):  # neither a white nor a straw hat is skin
         off = on('head') & ((p[:, 1] > face[1] + .075) | (np.hypot(d[:, 0], d[:, 2] + .09) > .135)); skin = skin * ~off; hair = hair * ~(off & (q[:, 0] > 45))
     if HINT.get('braid'): x, y = HINT['braid']; hair = np.where(on('head'), hair, hair * (p[:, 0] > x) * (p[:, 1] > y) * soft(dh, 26, 40))  # a red braid beside a red shirt: only where the braid hangs
