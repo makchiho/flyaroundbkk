@@ -310,7 +310,7 @@ export class CellSource {
       // L.g: height of the bed above the sea, where the ground is not level (js/roadbed.js)
       ya = L.g ? L.g[i] : 0,
       yb = L.g ? L.g[i + 1] : 0,
-      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & (8 | 64) ? 'earth' : L.c < 5 ? 'asphalt' : 'concrete';
+      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & (8 | 64) ? (L.f & 256 ? 'sand' : 'earth') : L.f & 256 ? 'concrete' : L.c < 5 ? 'asphalt' : 'concrete';
     if (Math.max(ha, hb) < 0.05) {
       if (L.w > 0) {
         const s = new Street(ax, az, bx, bz, L.w / 2, L.g ? Math.max(PAVE[L.c] || 0, 2.5) : PAVE[L.c] || 0, kind, L.c);

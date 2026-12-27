@@ -110,7 +110,13 @@ export function draw({ camera, high, sees, px }) {
   for (const r of rings) {
     const s = r.side,
       list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
-        if (old(E + s / 2, N + s / 2)) return null; // the old city has its own gardens, and what is street there the cover does not know
+        // the old city has its own gardens, and what is street there the cover does not know
+        if (old(E + s / 2, N + s / 2)) {
+          if (s > 20 || !floors.lush(E, N, s)) return null; // (the furthest ring is left out: the city has enough to draw)
+          span[0] = -2;
+          span[1] = 4;
+          return span;
+        }
         if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'blade'))) return null;
         const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
         span[0] = y - 2.5 - s * 0.3;

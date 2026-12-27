@@ -40,15 +40,19 @@ export function build(P) {
   }
   // the brook between them over its bed of lime
   BROOK.forEach((line, i) => {
+    const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]), // out of whose pool it comes; none: out of the mountain
+      from = q ? [q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]] : [undefined, undefined];
     P.part('brook ' + (i + 1), { near: 170, solid: false }, (g) => {
-      const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]); // out of whose pool it comes; none: out of the mountain
-      if (g.fine) return q ? cascade(P, g, line, q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]) : cascade(P, g, line); // prettier-ignore
+      if (g.fine) return cascade(P, g, line, ...from);
+      g.ink('water', 0x4fa598);
+      stream(P, g, line, 1.6, 0.16, 0.3);
+    });
+    P.part('banks ' + (i + 1), { near: 170 }, (g) => {
+      if (g.fine) return cascade(P, g, line, ...from, true);
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
       g.ink('rock', LIME, { q: 0.35, age: 0.5 });
       stream(P, g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 2.4, 0.06, 0.9);
-      g.ink('water', 0x4fa598);
-      stream(P, g, line, 1.6, 0.16, 0.3);
     });
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
