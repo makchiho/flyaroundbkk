@@ -116,8 +116,15 @@ export function lion(P, x0, y0, z0, [rx, rz], on) {
     o.position.y += on() ? 0.55 * p.up + 0.06 * sin(t * 5.2) : 0;
     o.rotation.set(nod - 0.35 * p.up, p.yaw + side, 0.12 * sin(t * 2.1));
   }, 0.2, 1.42)); // prettier-ignore
-  P.moves('lion back', O, back, (o, t) => place(o, t, (o, p) => o.rotation.set(-0.2 * p.up, p.yaw, 0.04 * sin(t * 5.2)))); // prettier-ignore
+  // when it rears, the one in front is lifted by the one behind: the cloth turns about its tail
+  P.moves('lion back', O, back, (o, t) => place(o, t, (o, p) => {
+    const a = 0.33 * p.up, d = sin(a) + 1.9 * cos(a) - 1.9; // prettier-ignore
+    o.position.x += d * sin(p.yaw);
+    o.position.z += d * cos(p.yaw);
+    o.position.y += on() ? 1.9 * sin(a) + 1 - cos(a) : 0;
+    o.rotation.set(-a, p.yaw, 0.04 * sin(t * 5.2));
+  })); // prettier-ignore
   for (const [i, l] of [0, -1.5].entries())
     for (const e of [-1, 1])
-      P.moves(`lion leg ${i}${e}`, O, leg, (o, t) => place(o, t, (o, p) => o.rotation.set((1 - 0.7 * p.up) * 0.5 * sin(t * 5.2 + (e > 0 ? PI : 0) + i), p.yaw, 0), l, 0.92, e * 0.16)); // prettier-ignore
+      P.moves(`lion leg ${i}${e}`, O, leg, (o, t) => place(o, t, (o, p) => { if (!i && on()) o.position.y += 0.52 * p.up; o.rotation.set((1 - 0.7 * p.up) * 0.5 * sin(t * 5.2 + (e > 0 ? PI : 0) + i) - (i ? 0 : 0.7 * p.up), p.yaw, 0); }, l, 0.92, e * 0.16)); // prettier-ignore
 }

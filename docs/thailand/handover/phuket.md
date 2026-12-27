@@ -170,3 +170,12 @@ shelter in that row, is built since (`phuket-airport`).
 A round pavilion on a drum of concrete, a terrace round it, a fan of the hillside (`VIEW` in place.js) without forest: `ground` kind 2 there, since js/land/forest.js plants by the kind of
 the ground and does not ask `clear`. The nearest beach, Kata Noi, still lies hidden behind the ridge 250 m to the north, as the heights of the land have it.
 
+## Sunday market in Thalang Road (`thalang-market`)
+
+Stands on Sundays from 16 to 22 while `thalang` of js/traffic/closed.js is closed; its metres are those of `phuket-old-town`. Built by `market()` of js/th/walking-street with
+`edge` (tables along both kerbs, looking inwards), `hours`, `keep` (where the scooters of the old town stand) and a rest of kind `'show'`. The lane's own evening stands stay away while
+the road is closed (js/th/phuket-old-town/market.js), so the two are never there together. The lion (`lion.js`) goes by the clock alone from 16:48 to 21:12. To see it on another day
+of the week the date has to be a Sunday. `worst.mjs` cannot measure it, since the stalls come with the hour.
+
+Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
+

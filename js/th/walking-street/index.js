@@ -11,6 +11,7 @@
 //             ('show': a gap only, for something of the place's own)
 //      edge   so many metres from the middle the tables stand along both sides, looking inwards, and people walk between them; without it they stand
 //             back to back in the middle. A grill smokes in every gap then, and there are no wires
+//      keep   [[x, side, r], ...] so much either way of x on that side (-1 or 1) stays free of stalls: something else stands there
 //      hours  [16, 23] when the street is closed
 //      yards  [{ x, z, w, d, name }] where the cooks are, x and z the middle
 import { lantern } from '../kit/parts.js';
@@ -26,7 +27,10 @@ const CANVAS = [0xb8b4a4, 0x9a3a30, 0x2a5f8a, 0xd8cdb0, 0x2f6a4a];
 const SECTION = 14, // metres of street that are set up together
   FAR = 62; // so far off a section may come or go in sight
 const REST = { massage: 7.6, music: 4, show: 7.5 }; // half the length of a gap
-export function market(P, { line, half, cross, sorts, rests, yards = [], seed = 1, edge = 0, hours: [H0, H1] = [16, 23] }) {
+export function market(
+  P,
+  { line, half, cross, sorts, rests, yards = [], seed = 1, edge = 0, keep = [], hours: [H0, H1] = [16, 23] },
+) {
   // ---- the street as a ruler: x along it, off metres to the side (+ towards +z) ----
   const on = (x, off = 0) => {
     let i = 1;
@@ -54,7 +58,7 @@ export function market(P, { line, half, cross, sorts, rests, yards = [], seed = 
     const r = dice(seed * 97 + side);
     let n = side < 0 ? 0 : floor(sorts.length / 2);
     for (let x = A; x < B; x += EACH) {
-      if (!free(x, EACH / 2)) continue;
+      if (!free(x, EACH / 2) || keep.some(([c, s, r]) => s === side && abs(x - c) < r + EACH / 2)) continue;
       n++;
       if (n % 11 === 7) {
         gaps.push([x, side]);
@@ -174,10 +178,12 @@ export function market(P, { line, half, cross, sorts, rests, yards = [], seed = 
   for (const [k, rows] of seats) folk(k, 'seat', rows, {});
   // those who stroll, in stretches of three sections
   for (let k = 0; k * SECTION * 3 < B - A; k++) {
-    const x = A + k * SECTION * 3, way = (off) => [0, 1, 2, 3].map((i) => on(Math.min(B + 6, x + i * SECTION), off).slice(0, 2)); // prettier-ignore
+    const x = A + k * SECTION * 3, end = Math.min(B + 6, x + 3 * SECTION), way = (a, b, off) => [0, 1, 2, 3].map((i) => on(a + ((b - a) * i) / 3, off).slice(0, 2)); // prettier-ignore
+    // nobody strolls through a show
+    const show = rests.find(([c, r]) => r === 'show' && c + REST.show > x && c - REST.show < end), parts = show ? [[x, show[0] - REST.show], [show[0] + REST.show, end]] : [[x, end]]; // prettier-ignore
     for (const s of [-1, 1]) {
-      folk(of(x + SECTION), 'walk', way(s * (edge ? 0.62 : half - 0.95)), { width: 1.5, perMetre: 0.42 });
-      folk(of(x + SECTION), 'walk', way(s * (half + (edge ? 0.9 : 1.6))), { width: 1.4, perMetre: 0.1 });
+      for (const [a, b] of parts) if (b - a > 4) folk(of((a + b) / 2), 'walk', way(a, b, s * (edge ? 0.62 : half - 0.95)), { width: 1.5, perMetre: 0.42 }); // prettier-ignore
+      folk(of(x + SECTION), 'walk', way(x, end, s * (half + (edge ? 0.9 : 1.6))), { width: 1.4, perMetre: 0.1 });
     }
   }
   for (let x = A + 30; x < B; x += 90) { const [X, , Z] = put(x, 0); P.sound('night market', X, 1.6, Z, { r: 52, gain: 0.8 }); } // prettier-ignore

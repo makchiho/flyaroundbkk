@@ -1,5 +1,6 @@
 // The Sunday market of Phuket in Thalang Road: stalls along both sides before the old shop houses, a way between them, a lion that dances where
 // Soi Romanee comes in. The line of the street is from the open map, the hours from js/traffic/closed.js; who sits where is made up.
+import { houses } from '../phuket-old-town/index.js';
 import { market } from '../walking-street/index.js';
 import { drum, lion } from './lion.js';
 export { place } from './place.js';
@@ -12,6 +13,8 @@ export function build(P) {
     edge: 2.45,
     hours: [16, 22],
     cross: [],
+    // before every fifth house stand scooters, nose to the kerb (before() in phuket-old-town/index.js)
+    keep: houses().filter((h) => (h.row === 'north' || h.row === 'south') && h.seed % 5 === 0).map((h) => [h.x, h.row === 'north' ? -1 : 1, 1]), // prettier-ignore
     seed: 11,
     sorts: ['food', 'trousers', 'sweets', 'bags', 'fruit', 'snacks', 'textiles', 'food', 'gifts', 'paintings', 'sweets', 'flowers', 'snacks', 'ceramics', 'fruit', 'umbrellas'], // prettier-ignore
     rests: [[SHOW[0], 'show']],
