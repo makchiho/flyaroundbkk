@@ -170,4 +170,6 @@ Wat Arun beyond.
   up to the height of the map), `down()` keeps that beginning. The curve comes in from behind and flat first (`find` in descent.js); landing.mjs prints how
   steeply it looks down in the last 6 m. The row of pictures: `docs/thailand/shots/walk-12.jpg` (tools/dev/walk/firstwalk.cjs).
 - `roomy()` moves the place to begin up or down the street when there is no room for the camera behind the player.
-- Whoever lies on the ground with a wall behind the camera is seen from further up (`rise`), or the picture is taken from inside their shirt.
+- Whoever lies on the ground with a wall behind the camera is seen from further up (`rise`), or the picture is taken from inside their shirt. Picture: `docs/thailand/shots/walk-14.jpg`. Weak:
+  the falling body goes through what stands on the pavement (bottles, crates); only where it stands is tested.
+- Falling leaves (js/sky/drift.js) keep a metre from the lens and are whole from 2.4 m on.

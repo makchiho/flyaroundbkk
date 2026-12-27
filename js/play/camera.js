@@ -272,8 +272,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
     // with little room behind the head would sink out of the lower edge: it stays in the lower third, unless the player looks up
     if (!chase) {
-      const head = Math.atan2(level + 0.05 - v.y, Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw))),
-        most = head + v.fov * (Math.PI / 360) * 0.62;
+      const head = Math.atan2(
+          level + (w.rise ? -0.45 : 0.05) - v.y,
+          Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw)),
+        ),
+        most = head + v.fov * (Math.PI / 360) * (w.rise ? 0.3 : 0.62); // (a body on the ground nearer to the middle)
       const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
       dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
       v.rx -= dip;
