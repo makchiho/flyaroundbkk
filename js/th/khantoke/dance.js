@@ -2,8 +2,9 @@
 // players see the same step. Lengths of the gestures as in js/th/folk/acts.js: a body 1.70 m tall, hands in the space of the chest.
 import { ACTS, FIXED, PROP } from '../folk/acts.js';
 import { dressFor, read, redress } from '../folk/cast.js';
+import { STAGE, WAY } from './stage.js';
 import { AT, mix, slow, ss } from '../folk/pose.js';
-const { sin, cos, max, abs, floor, atan2, PI } = Math,
+const { sin, cos, max, min, abs, floor, hypot, atan2, PI } = Math,
   TAU = 2 * PI;
 
 // ---- gestures ----
@@ -322,23 +323,90 @@ const lines = (i, n, apart = 1.35) => {
       a = (i / n) * TAU + (u * PACE) / r;
     return [r * cos(a), r * sin(a), 90 - ((a + PI / 2) * 180) / PI + 0]; // along the ring
   },
-  door = (i) => [4.9, i % 2 ? 3.25 : -3.25];
+  // the two ways out: behind the wall, and on the boards before it. Nobody turns off between the two, or the wall catches them
+  BEHIND = WAY.x - STAGE.x + 1,
+  BEFORE = WAY.x - STAGE.x - 1,
+  NEXT = 0.9, // seconds from one to the next behind them
+  side = (i) => (i % 2 ? 1 : -1),
+  // the queue behind the wall, k places from the way out
+  queue = (i, k) => [BEHIND, side(i) * (WAY.at - 0.75 * k)],
+  gate = (i) => [BEFORE, side(i) * WAY.at];
+// who goes to which place, so that the ways are short in all and nobody walks through another: cost(i, j) of dancer i to place j; -> [j of 0, ...]
+function match(n, cost) {
+  let best = 1e9,
+    found = null;
+  const mine = [];
+  const next = (i, sum) => {
+    if (sum >= best) return;
+    if (i === n) return void ((best = sum), (found = [...mine]));
+    for (let j = 0; j < n; j++) {
+      if (mine.indexOf(j) >= 0 && mine.indexOf(j) < i) continue;
+      mine[i] = j;
+      mine.length = i + 1;
+      next(i + 1, sum + cost(i, j) + 1e3);
+      mine.length = i;
+    }
+  };
+  next(0, 0);
+  return found;
+}
+const plans = new Map();
+/** the places of a dance for each of its dancers: come, go: their number in the queues; a, b: before and after the ring; r: their place in it */
+function plan(dance) {
+  if (plans.has(dance)) return plans.get(dance);
+  const n = dance.who.length,
+    N = Array.from({ length: n }, (_, i) => i),
+    far = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2,
+    // the first to come goes furthest in, the first to leave is the nearest to the way out
+    from = (P, k) => match(n, (i, j) => far(P[i], gate(j)) + k * floor(j / 2) * Math.sqrt(far(P[i], gate(j)))),
+    A = N.map((i) => lines(i, n, dance.apart)),
+    r = dance.round || dance.act === 'drum' ? N : match(n, (i, j) => far(A[i], ring(j, n, 25))),
+    before = dance.round ? N.map((i) => ring(i, n, 11)) : A,
+    round = dance.round ? N.map((i) => ring(i, n, 53)) : dance.act === 'drum' ? A : N.map((i) => ring(r[i], n, 43)),
+    B = N.map((i) => arc(i, n)),
+    b = dance.round ? N : match(n, (i, j) => far(round[i], B[j])),
+    after = dance.round ? round : N.map((i) => B[b[i]]),
+    p = { r, b: after, come: from(before, 2), go: from(after, -2) };
+  plans.set(dance, p);
+  return p;
+}
 /** where dancer i of n is u seconds after the beginning: { x, z, turn (degrees), act: null while walking } */
 export function spot(dance, i, u) {
   const n = dance.who.length,
     a = lines(i, n, dance.apart),
-    b = arc(i, n),
-    file = floor(i / 2) * 0.9, // one behind the other out of the two doors
-    d = door(i);
+    all = plan(dance),
+    b = all.b[i],
+    c = all.come[i], // their number in the queues: one behind the other out of the two doors
+    e = all.go[i],
+    file = floor(c / 2) * NEXT;
   const go = (p, q, s, act = 'go ' + dance.id) => {
     const k = ss(0, 1, s);
     return { x: mix(p[0], q[0], k), z: mix(p[1], q[1], k), turn: (atan2(q[0] - p[0], q[1] - p[1]) * 180) / PI, act };
   };
+  // along p, q, ... at an even pace, soft at both ends
+  const way = (P, s) => {
+    const L = P.slice(1).map((q, j) => hypot(q[0] - P[j][0], q[1] - P[j][1])),
+      R = 0.15,
+      t = max(0, min(1, s)),
+      e = t < R ? (t * t) / 2 / R : t > 1 - R ? 1 - R - ((1 - t) * (1 - t)) / 2 / R : t - R / 2;
+    let l = (e / (1 - R)) * L.reduce((a, b) => a + b, 0),
+      j = 0;
+    while (j < L.length - 1 && l > L[j]) l -= L[j++];
+    const [p, q] = [P[j], P[j + 1]],
+      k = L[j] ? min(1, l / L[j]) : 0;
+    return {
+      x: mix(p[0], q[0], k),
+      z: mix(p[1], q[1], k),
+      turn: (atan2(q[0] - p[0], q[1] - p[1]) * 180) / PI,
+      act: 'go ' + dance.id,
+    };
+  };
   const stand = (p, act = dance.act) => ({ x: p[0], z: p[1], turn: FRONT, act });
   const first = dance.round ? ring(i, n, 11) : a,
     last = dance.round ? ring(i, n, 53) : b;
-  if (u < file) return { x: d[0], z: d[1], turn: FRONT, act: 'go ' + dance.id };
-  if (u < 7 + file) return go(d, first, (u - file) / 7);
+  const waits = (q) => ({ x: q[0], z: q[1], turn: FRONT, act: 'go ' + dance.id });
+  if (u < file) return waits(queue(c, floor(c / 2)));
+  if (u < 7 + file) return way([queue(c, floor(c / 2)), queue(c, 0), gate(c), first], (u - file) / 7);
   if (dance.round) {
     if (u < 11) return { x: first[0], z: first[1], turn: first[2], act: 'fon wai' };
     if (u < 53) return ((q) => ({ x: q[0], z: q[1], turn: q[2], act: dance.act + ' on' }))(ring(i, n, u));
@@ -346,15 +414,18 @@ export function spot(dance, i, u) {
     if (u < 12.5) return stand(a, dance.hold ? dance.act : 'fon wai');
     if (u < 22) return stand(a);
     if (dance.act !== 'drum') {
-      if (u < 25) return ((q) => ({ ...go(a, q, (u - 22) / 3, dance.act), turn: swing(FRONT, q[2], (u - 22) / 3) }))(ring(i, n, 25)); // prettier-ignore
-      if (u < 43) return ((q) => ({ x: q[0], z: q[1], turn: q[2], act: dance.act + ' on' }))(ring(i, n, u));
-      if (u < 46) return ((q) => ({ ...go(q, b, (u - 43) / 3, dance.act), turn: swing(q[2], FRONT, (u - 43) / 3) }))(ring(i, n, 43)); // prettier-ignore
+      if (u < 25) return ((q) => ({ ...go(a, q, (u - 22) / 3, dance.act), turn: swing(FRONT, q[2], (u - 22) / 3) }))(ring(all.r[i], n, 25)); // prettier-ignore
+      if (u < 43) return ((q) => ({ x: q[0], z: q[1], turn: q[2], act: dance.act + ' on' }))(ring(all.r[i], n, u));
+      if (u < 46) return ((q) => ({ ...go(q, b, (u - 43) / 3, dance.act), turn: swing(q[2], FRONT, (u - 43) / 3) }))(ring(all.r[i], n, 43)); // prettier-ignore
     } else if (u < 46) return ((k) => ({ x: mix(a[0], b[0], k), z: mix(a[1], b[1], k), turn: FRONT, act: dance.act }))(ss(30, 34, u)); // prettier-ignore
     if (u < 54.5) return stand(b, u < 51 || dance.hold ? dance.act : 'fon wai');
   }
-  const out = u - 55 - file;
+  const out = u - 55 - floor(e / 2) * NEXT;
   if (out < 0) return { x: last[0], z: last[1], turn: dance.round ? last[2] : FRONT, act: dance.round ? 'fon wai' : dance.act };
-  return out < 6 ? go(last, d, out / 6) : { x: d[0], z: d[1], turn: 90, act: 'go ' + dance.id };
+  // the first to leave go in furthest, to make room for the others
+  const deep = Math.ceil(n / 2) - 1 - floor(e / 2),
+    long = 6 + deep * NEXT;
+  return out < long ? way([last, gate(e), queue(e, 0), queue(e, deep)], out / long) : waits(queue(e, deep));
 }
 function swing(a, b, k) {
   const d = ((((b - a) % 360) + 540) % 360) - 180;
