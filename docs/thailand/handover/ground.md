@@ -87,6 +87,11 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Decisions, and roads not to walk again
 
+- **Near the eye there are three programs since then**: PLAIN (`DRY` and `GENTLE`: no sea near, no steep land), SLOPE (`DRY`) and WHOLE; `needs()`
+  in js/land/show.js says which a square takes, and each is made when the first square asks. What stands inside `#ifndef DRY` or `#ifndef GENTLE` must
+  come to nothing on the squares that leave it out, or their edges show. Bit 4 of a level's `wet`: a water level is known. Until the first rain all are
+  made with `UNSOAKED` (js/shade/common.js leaves out `soak()`); then the wet ones are built beside them and take over one by one, and stay.
+  Windows, before rain: far 3.7 s, plains 3.7, hills 4.7, coast 6.9; with rain 4.6, 4.9, 5.7, 7.7. Half of each is `lit()`. The next lines are older.
 - **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
   far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
   is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and

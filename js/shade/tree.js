@@ -246,7 +246,8 @@ void main() {
     // litter heaps up against the foot and keeps the light out: no hard line where bark meets the ground
     a *= mix(.42, 1., smoothstep(-.02, .24, vP.y - vRoot + (b.b - .5) * .35 + (w.g - .5) * .2));
   }
-  gShift = uLod < 1.5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vI.z / uSize[int(uSlot)].y * .8;
+  float past = dot(vec3(vStem.x, vRoot + vI.z * .5, vStem.y) - vP, uSun);  // to its own card in the sun's picture, as in TREE_FS
+  gShift = uLod < 1.5 ? uSun * .12 : uSun * (leaf ? uSize[int(uSlot)].x * vI.z / uSize[int(uSlot)].y * .8 : max(past + .6, .3));
   gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, leaf ? 0. : 1., 1. - .5 * uLod, gn) * a, 1.);
 }
 `;
@@ -401,6 +402,14 @@ void main() {
   vP = p;
   float hid = sun > .5 ? 0. : 1. - comes(uNear.z, ds);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  // Every card faces the eye, so two that stand close cut through each other and leave a dead straight edge between their crowns. For the
+  // question who stands before whom all of them are upright and parallel: the nearer tree hides the other with the outline of its leaves
+  vec2 ahead = -vec2(viewMatrix[0][2], viewMatrix[2][2]);
+  float to = dot(c.xz - uEye.xz, ahead), at_ = dot(p.xz - uEye.xz, ahead);
+  if (sun < .5 && abs(el) < .8 && to > 2. && at_ > 1.) {
+    vec4 q = projectionMatrix * viewMatrix * vec4(uEye + (p - uEye) * (to / at_), 1.);
+    gl_Position.z = q.z / q.w * gl_Position.w;
+  }
   float px = uTreePx.x * projectionMatrix[1][1] * hs.y / max(gl_Position.w, .01);
   vI = vec4(s, lamp, clamp(log2(uTreePx.y / max(px, .5)) - .6, 0., 4.), hid);
   if (th < .5 || hid > .999 || keep < .01 || (sun > .5 && ds < uNear.y)) gl_Position = vec4(2., 2., 2., 1.);
@@ -440,8 +449,11 @@ void main() {
   l.xy = vec2(vG.y * l.x - vG.z * l.y, vG.z * l.x + vG.y * l.y);
   vec3 N = normalize(vX * n.x + vY * n.y + vZ * nz);
   vec4 L = vec4(vX * l.x + vY * l.y + vZ * l.z, B.w);
-  gShift = uSun * vG.w * 1.25;
-  vec3 P = vP + vZ * vG.w * .55 * sqrt(max(0., 1. - dot(vU, vU)));
+  // wood looks for its shade just beyond its own card in the sun's picture, not beyond the neighbours' crowns: the end of a trunk would shine
+  float past = -dot(vX * vC.x + vY * vC.y, uSun);
+  gShift = uSun * (A.b < .22 ? max(past + .6, .3) : vG.w * 1.25);
+  // the crown is round, a trunk is not: on the crown's curve the streaks of its bark ran slanting, like the strands of a rope
+  vec3 P = vP + vZ * vG.w * (A.b < .22 ? 0. : .55) * sqrt(max(0., 1. - dot(vU, vU)));
   P.y = max(P.y, vRoot + .05);
   gl_FragColor = vec4(foliage(P, N, L, A.b, .5, 0., int(vS), vI.x, vI.y, 0., 0., gn), 1.);
 }
