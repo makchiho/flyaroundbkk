@@ -5,6 +5,7 @@
 //   offer(P, id, spots)          the place offers it at each [x, z, y] (its own metres), and there the way back; in the page only: from a tick
 //   evenings                     { ping: {...}, 'sa-si': {...} }: name, line, each { en, th }, E, N
 //   go(id, { quiet })            to that evening, from anywhere: a promise, true once the eyes are open there. quiet: no words, and a story may be on
+//                                with: true it was friends who asked; then it throws when it cannot be
 //   back()                       to the day and the hour it was, the clock having run on meanwhile
 //   now()                        null or { id, day, date: { en, th } }
 // Others hear of it: play.on('evening', (now or null, mine) => {}), mine: false when it came from friends (go(id, { with: true })).
@@ -84,6 +85,7 @@ const tell = (mine) => play.tell('evening', now(), mine);
 /** is it still that evening? */
 function look() {
   if (!on || busy) return;
+  if (E.following() && performance.now() < on.sure && play.mode !== 'sleep') return void (E.setHour(HOUR), E.setDay(on.day));
   const [e, n] = toCountry(play.me.x, play.me.z),
     { E: E0, N: N0, town } = evenings[on.id];
   if (E.following() || here.day !== on.day || (play.story?.run && !on.quiet)) return void (unset(), tell(true));
@@ -115,10 +117,14 @@ function look() {
 }
 
 // ---- there and back ----
-const words = (date, name) => (play.tell('hint', { en: `${name.en}: ${line.en}, ${date.en}`, th: `${name.th} ${line.th} ${date.th}` }, 7)); // prettier-ignore
+const words = (date, name) => (play.tell('hint', { en: `${name.en}, the full moon of November: ${date.en}`, th: `${name.th} ${line.th} ${date.th}` }, 7)); // prettier-ignore
 export async function go(id, { quiet = false, with: friends = false } = {}) {
   const e = evenings[id];
-  if (!e || busy || on?.id === id || (play.story?.run && !quiet)) return false;
+  if (on?.id === id && !busy) return true;
+  if (!e || busy || (play.story?.run && !quiet)) {
+    if (friends) throw new Error('evening: not now'); // whoever said yes for the player takes it back
+    return false;
+  }
   busy = true;
   try {
     lids(1, 1.6);
@@ -128,9 +134,17 @@ export async function go(id, { quiet = false, with: friends = false } = {}) {
     if (play.mode === 'map' || play.mode === 'fly' || far() > 400) {
       if (play.jump) await play.jump(e.E, e.N, { mode: 'foot' });
       for (let i = 0; i < 40 && (play.mode !== 'foot' || far() > 400); i++) await wait(0.25);
+      if (far() > 400) {
+        unset();
+        if (friends) throw new Error('evening: the way there failed');
+        return false;
+      }
     }
     // the sky is painted anew and the people of the evening come, behind closed eyes
     await wait(2);
+    // the first steps on foot of a visit start the clock of everyday (js/ui.js): the evening has the last word
+    if (E.following() || here.day !== on.day) (E.setHour(HOUR), E.setDay(on.day));
+    on.sure = performance.now() + 5000;
     lids(0, 3);
     if (!quiet) words(on?.date ?? next(clock.date()).date, e.name);
   } finally {

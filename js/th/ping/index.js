@@ -27,7 +27,8 @@ const tier = (i) => [TOP + DEEP * (i - 1), -RISE * i]; // its upper edge towards
 const STONE = 0xb7ab95, BRICK = 0x9a6248; // prettier-ignore
 // the brink of the other bank, [x, z] down the stream, and the rail of Nawarat Bridge on this side: [x, z, height of the footway]
 const WALK = -3.3; // its height
-const LEDGE = -5.6; // so far below the brink, towards the water, runs a path
+// so far below the brink, towards the water, runs a path: at the foot of the bank that the road up there brings along (js/cut.js), a slope of 1 to 1.5
+const LEDGE = -8.2;
 const BRINK = [[108, 8], [103.5, 20], [101, 30], [97, 40], [90, 50], [83.5, 60], [77.5, 70], [73.5, 80]]; // prettier-ignore
 const RAIL = [[12, -35.2, 2.2], [40, -25.4, 2.7], [70, -15.6, 2.3]]; // prettier-ignore
 const along = (line, u) => {
@@ -278,16 +279,19 @@ function across(P) {
     strip(side(-1.5, WALK + 0.1), side(-1.5, WALK));
     strip(side(-1.95, WALK - 0.12), side(-1.95, WALK + 0.1));
     g.ink('bricks', BRICK, { age: 0.6 });
-    strip(side(1.7, WALK), side(1.7, WALK + 0.75));
-    strip(side(1.7, WALK + 0.75), side(2.1, WALK + 0.75));
-    strip(side(2.1, WALK + 0.75), side(2.1, WALK - 1.4));
+    // a low wall against the earth of the slope
+    strip(side(1.7, WALK), side(1.7, WALK + 0.42));
+    g.ink('slabs', STONE, { age: 0.5 });
+    strip(side(1.62, WALK + 0.42), side(1.62, WALK + 0.52));
+    strip(side(1.62, WALK + 0.52), side(2.05, WALK + 0.52));
+    strip(side(2.05, WALK + 0.52), side(2.05, WALK - 1.2));
   });
   // bushes in drifts down the slope, open grass between them
   for (let k = 0; k < 13; k++) {
     const u = (k + 0.2 + r() * 0.6) / 13, n = 2 + floor(r() * 4); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const [x, z] = along(BRINK, min(1, max(0, u + (r() - 0.5) * 0.07)));
-      P.tree('shrub', x - 0.4 - r() * 2.6, z, 0.9 + r() * 1.5, { wide: 0.9 + r() * 1.3 });
+      P.tree('shrub', x - 0.6 - r() * 4.4, z, 0.9 + r() * 1.5, { wide: 0.9 + r() * 1.3 });
     }
   }
   for (const [kind, u, dx, h, wide] of [
@@ -300,7 +304,7 @@ function across(P) {
   ]) {
     // prettier-ignore
     const [x, z] = along(BRINK, u);
-    P.tree(kind, x + dx - 2, z, h, { wide });
+    P.tree(kind, x + dx - 3, z, h, { wide });
   }
   const parked = [];
   for (const [u, n] of [[0.2, 3], [0.48, 4], [0.78, 2]]) for (let i = 0; i < n; i++) { const [x, z] = along(BRINK, u); parked.push([x + LEDGE + 1.15 - i * 0.35, WALK, z + i * 0.72, 64 + r() * 14, 1, [0x2a6a8a, 0xa8402e, 0x3a6a44, 0xd0a040][(i + n) % 4]]); } // prettier-ignore
