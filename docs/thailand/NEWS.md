@@ -8,6 +8,7 @@
 - **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
 - **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
 - **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
+- **"is offered undefined" in `rides.mjs` was no fault of a ride**: the workshop had no land tiles there, so the river lay dry. The test now says NOT JUDGED and names the tile that is missing.
 - **For rivers and rafts** (`sukhothai`): `heave(plan, x, z, time)` in `js/th/sakae-krang/wake.js` says how high the wake of a boat lifts a thing just then; `basket`, `traps`, `dipnet` (lift net), `punt` in `raft.js`.
   A cock under a basket: `animals.put()` knows no rooster by itself, `cocks()` in `js/th/sakae-krang/index.js` shows the way round it.
 - **A pool painted by a place no longer opens round a swimmer** (kit, one word in `shade.js`): the lens looked through the water as if it were cloth. Falling water: `marble` in `js/th/erawan-falls/water.js`, sheets of it `falling()` in `rock.js`.
