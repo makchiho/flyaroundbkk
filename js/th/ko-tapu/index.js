@@ -107,7 +107,7 @@ export function* build(P) {
     [-163, 78, 7, 'tamarind'],
   ])
     // prettier-ignore
-    P.tree(k, x, z, h, { y: Math.max(beach(x, z), second(x, z)) - 0.1 });
+    P.tree(k, x, z, h, { y: Math.max(beach(x, z), second(x, z)) - 0.1, roots: true });
   P.crowd(-72, -4, 16, 7, { y: 1.9, turn: 185, who: 'tourist' });
   P.crowd(-66, 27, 14, 5, { y: 1.95, who: 'tourist' });
   P.crowd(-70, 44, 6, 3, { y: 1.95, who: 'tourist' });

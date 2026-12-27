@@ -246,12 +246,12 @@ export class Place {
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
-  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual.
+  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. More than a metre over the land it has no roots; roots: true for one on ground that the place has built. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual.
    *  lean: the direction a coconut palm leans to (as turn for people: 0 is towards +z, 90 towards +x), over the water of a bay as a rule; how far is the palm's own affair */
-  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y, lean } = {}) {
+  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y, lean, roots } = {}) {
     const n = this.rows.trees.length;
     if (lean !== undefined && kind === 'coconut') turn = lean + bent(kind) - 90;
-    this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
+    this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y, roots]);
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
    *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
@@ -627,9 +627,18 @@ export class Place {
       const y0 = this.y0;
       plant(
         id,
-        trees.map(([kind, x, z, h, turn, lamp, wide, y]) => {
+        trees.map(([kind, x, z, h, turn, lamp, wide, y, roots]) => {
           const [X, Z] = this.toScene(x, z);
-          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide, y === undefined ? undefined : y0 + y];
+          return [
+            X,
+            Z,
+            h,
+            kind,
+            this.site.turn + turn * RAD,
+            lamp,
+            wide,
+            ...(y === undefined ? [] : [y0 + y, !roots && y - (this.flat ? 0 : this.ground(x, z)) > 1]),
+          ];
         }),
         { ground: (X, Z) => (this.flat ? y0 : land.at(X, Z)) },
       );
