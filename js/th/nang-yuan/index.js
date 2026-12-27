@@ -3,7 +3,7 @@
 import { buoys, fleet, kayak, palms, parasol, shack, walkway } from '../andaman.js';
 import { bench } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
-import { GRANITE } from '../granite.js';
+import { granite } from '../granite.js';
 import { HUTS, place } from './place.js';
 import { BRIDGE, EAST, HEAD, NORTH, PIER, SOUTH, STAIR, TOP, WEST_BRIDGE } from './map.js';
 export { place };
@@ -71,7 +71,7 @@ function hut(P, g, w, d, seed) {
   );
 }
 export function* build(P) {
-  P.skin({ main: GRANITE });
+  P.skin({ main: granite() });
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x35a79c).flat([[-700, -1000], [500, -1000], [500, 700], [-700, 700]], 0)); // prettier-ignore
   const G = P.ground;
   // ---- the rocks at the foot of the islands: five shapes, laid out along the shores of the open map ----
