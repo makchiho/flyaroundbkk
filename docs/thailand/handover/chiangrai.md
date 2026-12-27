@@ -171,3 +171,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - `pyramid()` with much `sag` lets the tiles dip through the boards beneath (12 cm); here it is 0.02.
 - Walked in the game: street, porch, hall, stair, upper hall, upper verandah; gate of the yard, vats, cloth; nothing stuck. The dyers were seen at work there as well. Seen at 9:00 (also emulated phone) and 19:00. Not seen: rain, a real phone, the menu's own jump to Phrae.
 - `chiangrai-24.jpg` the vats 9:00 `eye(-15.7,1.65,-20.9,-12.6,1.05,-17,66)`, `chiangrai-25.jpg` the house 19:00 `eye(-9.5,1.75,9.6,-4.2,4,-7,66)`, `chiangrai-26.jpg` the upper verandah 19:00 `eye(-5.9,6.4,-7.5,3,5.95,-7,70)`, `chiangrai-27.jpg` the mats of Su Tong Pae 7:12, all from the bench with `&land=1`.
+
+## Parked vehicles in walls
+- Wherever a place of mine takes roads away it now says `parked: true` too, else vehicles stay parked along the road that is gone. Phumin has a second outline 1.5 m beyond its wall for this alone.
+- `js/traffic.js` asked only whether the middle of the road lies in such an outline; now also where the vehicle stands. It acts on every place with `parked: true`. `parked()` of `tools/dev/chiangrai/probe.mjs` lists what is parked and drives near a point, in metres of the place.
