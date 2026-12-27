@@ -317,7 +317,7 @@ export function build(P) {
   P.copies('benches', { near: 40, close: 0, far: 150, solid: true }, (g) => bench(g, 1.6, 'granite', 0xb8b0a4), [[-24.6, 0, 18, 90], [-24.6, 0, 2, 90], [11.6, 0, 10, -90]]); // prettier-ignore
   const mats = [];
   for (let i = 0; i < 9; i++) mats.push([-24 + (i % 3) * 5 + (i % 2), 0, 50.5 + ((i / 3) | 0) * 3.6, i * 17]);
-  P.copies('mats and low tables', { near: 40, close: 12, far: 140, solid: false }, (g) => {
+  P.copies('mats and low tables', { near: 40, close: 12, far: 140, solid: 'floor' }, (g) => {
     g.ink('bamboo', 0xc8a868, { age: 0.2 }).box(0, 0.05, 0, 3, 0.02, 2.2);
     g.ink('lacquer', 0x8a2a1a).round([[0.32, 0.07], [0.16, 0.12], [0.16, 0.3], [0.44, 0.36], [0.46, 0.42], [0.42, 0.4], [0, 0.4]], 18); // prettier-ignore
     if (g.fine) for (let i = 0; i < 5; i++) g.ink('china', [0xf2efe6, 0x8ab068, 0xc86a3a][i % 3]).push().move(cos(i * 1.26) * 0.25, 0.41, sin(i * 1.26) * 0.25).round([[0.04, 0], [0.1, 0.05], [0.09, 0.05], [0, 0.03]], 9).pop(); // prettier-ignore

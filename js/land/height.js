@@ -618,6 +618,8 @@ export function sample(E, N, step = 0, padded = true) {
   } else if (g !== h) {
     // a place that takes a hill of the map away takes the ponds on it along
     if (h - g > 5) S.near = S.water = null;
+    // what it fills up above the water is dry
+    if (S.water !== null && g > S.water) S.water = null;
     // and what it cuts down below the sea lies under water, however far the map's own shore is
     if (S.water === null && (g < 0 || surface(t, E, N) < 0.05) && !dry(E, N)) {
       S.near ??= 0;
@@ -833,7 +835,8 @@ export function kind(E, N) {
   if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
   // the banks of a river bed that a place has shaped are no rice fields
   if (cut && (k === 5 || k === 4) && flow(E, N) !== undefined) return covers(E, N) || soil(E, N) || 2;
-  return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
+  // (the slope of a filled beach is sand down to the sea)
+  return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? soil(E, N, 1) || 3 : k);
 }
 /**
  * Whether heights asked for here are the last word: the tile has come, or it is known that none will (open sea, abroad: sample() then answers from

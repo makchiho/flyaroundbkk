@@ -90,15 +90,24 @@ export function recorded(m, p, S, ground) {
       tip = sub(rest[BONE['toe' + s]], rest[BONE['foot' + s]]),
       under = { heel: [0, -high, HEEL], ball: [tip[0], -high, tip[2]] }, // the two ends of the sole, seen from the ankle
       heights = [under.heel, under.ball].map((q) => ankle.p[1] + turn(ankle.r, q)[1]),
-      sole = o.heel > 0.02 || heights[0] >= heights[1] ? 'ball' : 'heel',
+      sole = o.heel < 0 ? 'heel' : o.heel > 0 || heights[0] >= heights[1] ? 'ball' : 'heel',
       low = min(...heights),
       ahead = turn(ankle.r, [0, 0, 1]),
       facing = atan2(ahead[0], ahead[2]) - W.yaw, // against the world
       // in a run a leg stretched out behind lets go: rather that than hips pulled down at every step of a run
       stretched = v > 2.6 && ankle.p[2] < hip[2] && hypot(...sub(ankle.p, hip)) > c.leg * 0.985,
       gone = (o.gone &&= low < UP + 0.004), // let go, and not been up since
-      carries = low < UP + (o.on ? 0.012 : 0) && !stretched && !gone,
+      // a foot that still swings forwards low over the ground has not landed: planted now, it would be left behind at once
+      there = out(add(ankle.p, turn(ankle.r, under[sole]))),
+      glides =
+        !o.on &&
+        v > 0.5 &&
+        dt &&
+        o.seen?.sole === sole &&
+        hypot(there[0] - o.seen.at[0], there[1] - o.seen.at[1]) > 0.45 * v * k * dt,
+      carries = low < UP + (o.on ? 0.012 : 0) && !stretched && !gone && !glides,
       stood = o.on && carries;
+    o.seen = { sole, at: there };
     if (stretched && o.on) o.gone = true;
     let bears = carries;
     if (bears && !o.on && dt) {
@@ -139,17 +148,20 @@ export function recorded(m, p, S, ground) {
     // a leg that gets too long behind the body lifts its heel, over the ball of the foot; if that is not enough the foot lets go
     let q = q0,
       heel = 0;
-    if (bears && at[2] < hip[2]) {
-      const ball = add(at, ends.ball);
-      while (short() > 0 && heel < 0.7) {
-        heel += 0.03;
+    // one that reaches too far ahead lifts its toes, over the heel
+    if (bears) {
+      const behind = at[2] < hip[2] + 0.12,
+        end = behind ? 'ball' : 'heel',
+        point = add(at, ends[end]);
+      while (short() > 0 && abs(heel) < (behind ? 0.7 : 0.4)) {
+        heel += behind ? 0.03 : -0.02;
         q = qmul(q0, spin([1, 0, 0], heel));
-        at.splice(0, 3, ...sub(ball, turn(q, under.ball)));
+        at.splice(0, 3, ...sub(point, turn(q, under[end])));
       }
-      if (heel) set(p, 'toe' + s, qmul(get(p, 'toe' + s), spin([1, 0, 0], -heel)));
+      if (heel > 0) set(p, 'toe' + s, qmul(get(p, 'toe' + s), spin([1, 0, 0], -heel)));
     }
     // once gone it does not carry again before it has been up
-    if (bears && short() > 0.03 && !loose) ((bears = false), (o.gone = true));
+    if (bears && short() > (heel > 0.7 ? 0.004 : 0.03) && !loose) ((bears = false), (o.gone = true));
     Object.assign(o, { on: bears, sole, heel, touch: { heel: out(add(at, turn(q, under.heel))), ball: out(add(at, turn(q, under.ball))) } }); // prettier-ignore
     if (bears) drop = max(drop, short());
     // the knee points where the recording has it; a straight leg has no such direction, then it is the foot's

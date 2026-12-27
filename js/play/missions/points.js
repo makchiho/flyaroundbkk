@@ -12,6 +12,7 @@ export default {
   'hlp-counter': 'hua-lamphong/hatch',
   'hlp-front': 'hua-lamphong/front',
   'hlp-hall': 'hua-lamphong/board',
+  'likay-stage': 'likay-fair/stage',
   'maeklong-stall': 'maeklong/mackerel',
   'nan-phumin': 'phumin/images',
   'panyee-pitch': 'ko-panyee/pitch',

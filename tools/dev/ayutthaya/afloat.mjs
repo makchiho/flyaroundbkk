@@ -61,3 +61,10 @@ export async function deck(id, name) {
   }
   return JSON.stringify({ q: { en: q.en, own: q.own, jetty: q.jetty, berth: q.berth }, seen, rows });
 }
+/** waits until a boat of the round lies at a stop */
+export async function lies(name) {
+  const v = line(), q = v.stations.find((s) => s.en.includes(name)), a = v.arrivals(q, transit.time(), 4).map((a) => a.in).filter((s) => s > 3).sort((a, b) => a - b)[0]; // prettier-ignore
+  const end = transit.time() + a + 12;
+  while (transit.time() < end) await new Promise((r) => setTimeout(r, 500));
+  return where();
+}
