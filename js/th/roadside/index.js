@@ -88,10 +88,21 @@ export function update(eye) {
   done.set(best, { ends: [] });
   later(() => furnish(cell, D).finally(() => busy--));
 }
+const frame = () => new Promise((go) => later(go));
 const there = (cell) => cells.get(cell.key) === cell && done.has(cell.key);
 async function furnish(cell, D) {
   if (!there(cell)) return;
-  const { cell: what, move } = collect(cell, D),
+  let from = performance.now();
+  const rest = async () => {
+    if (performance.now() - from < 1.5) return there(cell);
+    stats.ms = Math.max(stats.ms, performance.now() - from);
+    await frame();
+    from = performance.now();
+    return there(cell);
+  };
+  const known = await collect(cell, D, rest);
+  if (!known) return;
+  const { cell: what, move } = known,
     t = performance.now(),
     { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
   stats.worker = performance.now() - t;
@@ -159,6 +170,8 @@ async function furnish(cell, D) {
     key,
     words.map((w) => ({ ...w, key, x: w.x + ox, z: oz - w.y, slot: 0 })),
   );
+  await frame();
+  if (!there(cell)) return;
   // the lamps of those stands that are open
   const light = (list) => {
     if (!lamps.length) return;

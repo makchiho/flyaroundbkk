@@ -6,10 +6,14 @@ import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 const COVER = 32; // squares along the side of a cell
-export function collect(cell, D) {
-  const cx = GX + (cell.cx + 0.5) * S,
-    cy = GY + (cell.cy + 0.5) * S,
-    move = [],
+// rest(): waits for the next frame if this one has had its share; false when the cell is gone
+export async function collect(cell, D, rest) {
+  let cx, cy;
+  const centre = () => ((cx = GX + (cell.cx + 0.5) * S), (cy = GY + (cell.cy + 0.5) * S)),
+    // the scene may be measured from another point by the time we go on
+    on = async () => (await rest()) && (centre(), true);
+  centre();
+  const move = [],
     keep = (a) => (move.push(a.buffer), a),
     B = [],
     W = [];
@@ -25,10 +29,13 @@ export function collect(cell, D) {
       v += 3;
     }
   }
-  const roads = [...(D.cars || []), ...(D.lanes || [])].map((L) => {
+  const roads = [];
+  for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+    if (!(await on())) return null;
     const o = { x: L.x, y: L.y, w: L.w, c: L.c, f: L.f, g: L.g || null, h: L.h || null, name: L.name || null },
       n = L.x.length;
-    if (!L.g || L.h || L.c > 5.5) return o;
+    roads.push(o);
+    if (!L.g || L.h || L.c > 5.5) continue;
     // how high the land lies seven metres beside the asphalt, before the road was cut into it
     o.left = keep(new Float32Array(n));
     o.right = keep(new Float32Array(n));
@@ -43,8 +50,7 @@ export function collect(cell, D) {
       o.left[i] = land.at(cx + L.x[i] + u, -(cy + L.y[i] + v));
       o.right[i] = land.at(cx + L.x[i] - u, -(cy + L.y[i] - v));
     }
-    return o;
-  });
+  }
   // where the trees of the map stand: four numbers a tree, the first two are x and y from the south-west corner
   const trees = new Float32Array(D.t ? D.t.length / 2 : 0);
   for (let i = 0; i < trees.length; i += 2) {
@@ -54,9 +60,11 @@ export function collect(cell, D) {
   let cover = null;
   if (cell.wild) {
     cover = keep(new Uint8Array(COVER * COVER));
-    for (let j = 0; j < COVER; j++)
+    for (let j = 0; j < COVER; j++) {
+      if (!(await on())) return null;
       for (let i = 0; i < COVER; i++)
         cover[j * COVER + i] = land.kind(cx + ((i + 0.5) / COVER - 0.5) * S, -(cy + ((j + 0.5) / COVER - 0.5) * S));
+    }
   }
   return {
     cell: {
