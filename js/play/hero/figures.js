@@ -18,6 +18,7 @@ const HIM = {
   lid: 0xe59d7f,
   shoe: [0.127, 0.32],
   socks: 0x555a62,
+  pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
 };
 const HER = {
   moves: 'moves-all-f',
@@ -29,6 +30,7 @@ const HER = {
   lid: 0xf6bc9c,
   shoe: [0.135, 0],
   socks: 0x8d8288,
+  pair: [0xede9e9, 0xa17a56, 0xeee8e8],
 };
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
@@ -38,6 +40,7 @@ const HER = {
  *   and how far forward the face goes there: hair may hang in front;
  *   lid: the colour painted round them
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
+ * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
   man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man' },
@@ -55,6 +58,7 @@ export const FIGURES = {
     lid: 0xd18d6f,
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
+    pair: [0x752e07, 0x1f120c, 0x552007],
   },
   shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
   blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
