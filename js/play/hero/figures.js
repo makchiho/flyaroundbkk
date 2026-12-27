@@ -24,7 +24,7 @@ const HIM = {
     ball: 0.0115,
   },
   lid: 0xd79476,
-  face: { fore: 0xe5a787, fleck: [-0.048, -0.012, 1.612, 1.64], brow: [0.9246, -7.2, -0.53] },
+  face: { fore: 0xe5a787, fleck: [-0.048, -0.012, 1.612, 1.64], brow: [0.9246, -7.2, -0.53], neck: [1.453, 0.6, -10, 0] },
   shoe: [0.127, 0.32],
   socks: 0x555a62,
   pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
@@ -45,6 +45,7 @@ const HER = {
     ball: 0.017,
   },
   lid: 0xe0a080,
+  face: { fore: 0xefb48e, fleck: [-0.06, -0.0155, 1.6135, 1.649], brow: [0.8745, -6.5, -0.479] },
   shoe: [0.135, 0],
   socks: 0x8d8288,
   pair: [0xede9e9, 0xa17a56, 0xeee8e8],
@@ -60,7 +61,8 @@ const HER = {
  * iris: how they are drawn close by, metres from their middle, x away from the nose; see EYES in shade-whole.js: open: the corners; rim: how high
  *   and how deep they open, how thick the lashes are; at: the iris and its radius; ball: the radius it turns on
  * face: what is mended on it, see FACE in shade-whole.js: fore: the colour of the forehead; fleck: where hair is painted on it, brow: how the skin lies there;
- *   mouth: the line between the lips; chin: height, z and radius of what is rounded; collar: its colour where it stands open round the neck
+ *   mouth: the line between the lips; chin: height, z and radius of what is rounded; collar: its colour where it stands open round the neck;
+ *   lapel: the edge of a jacket on a shirt; speck: a spot of paint; neck: how high a swimming shirt stands there
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
  * wrist: of a bare arm: how far before the hand it still has steps in it, see wrists() in mend.js
@@ -87,7 +89,14 @@ export const FIGURES = {
       ball: 0.011,
     },
     lid: 0xcd8d71,
-    face: { fore: 0xe0a381, fleck: [-0.047, -0.03, 1.612, 1.65], brow: [0.5986, -10, -0.3] },
+    face: {
+      fore: 0xe0a381,
+      fleck: [-0.047, -0.03, 1.612, 1.65],
+      brow: [0.5986, -10, -0.3],
+      collar: 0x0b2f3b,
+      lapel: [1.445, 0.0682, 0.13, -0.7],
+      neck: [1.4975, 0.25, 7, 0],
+    },
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
     pair: [0x752e07, 0x1f120c, 0x552007],
@@ -108,7 +117,13 @@ export const FIGURES = {
     th: 'ชายหนุ่ม',
     file: 'st-blossom',
     wrist: 0.11,
-    face: { ...HIM.face, mouth: [1.5242, 0.0235, 0.0016, 1], chin: [1.485, 0.05, 0.062], collar: 0x245058 },
+    face: {
+      ...HIM.face,
+      mouth: [1.5242, 0.0235, 0.0016, 1],
+      chin: [1.485, 0.05, 0.062],
+      collar: 0x245058,
+      speck: [0.0641, 1.551, 0.007, 0.006],
+    },
   },
   blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', wrist: 0.12, file: 'st-blouse' },
 };

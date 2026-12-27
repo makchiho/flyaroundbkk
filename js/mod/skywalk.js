@@ -336,15 +336,15 @@ export async function init() {
         for (let i = 0; i < r.length; i++) {
           const [a, b] = [r[i], r[(i + 1) % r.length]],
             [p, q] = [a, b].map(([x, y]) => ({ x, y })),
-            open = D.stair.map((s) => mouth(s, p, q)).find((m) => m);
-          if (open) {
-            const [u, v] = open.map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-            if (open[0] > 0.001) run.push(u);
+            open = D.stair.map((s) => mouth(s, p, q)).filter((m) => m).sort((m, n) => m[0] - n[0]); // prettier-ignore
+          for (const m of open) {
+            const [u, v] = m.map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            if (m[0] > 0.001) run.push(u);
             edge(run, DECK_Y + 0.16);
             edge([u, v], DECK_Y);
             run = [v];
-            if (open[1] > 0.999) continue;
           }
+          if (open.at(-1)?.[1] > 0.999) continue;
           run.push(b);
         }
         edge(run, DECK_Y + 0.16);
