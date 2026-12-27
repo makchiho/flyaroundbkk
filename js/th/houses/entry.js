@@ -64,7 +64,7 @@ export function tower(m, b, w, x, bw, fh, floors, paint, fine) {
   concrete(m, [0.42, 0.4, 0.37])
     .box(c - 0.7, c + 0.7, -0.3 - b.drop, FLOOR, 0, Z, 'bd')
     .solid(c - 0.7, c + 0.7, 0, Z, -0.3, FLOOR, 2);
-  m.lamp(c, 2.45, Z + 1.3, 0.22);
+  m.lamp(c, 2.45, Z + 1.3, 0.12);
   if (!fine) return;
   concrete(m, [0.58, 0.57, 0.54]).box(a, e, 2.45, 2.56, Z, Z + 1.15, 'b');
   T.tube(m, c, 2.45, Z + 0.5, 0.6);
@@ -138,13 +138,17 @@ export function entrance(m, b, w, x, detail) {
     m.block(e, 0, 1.72, 0.22, 2.75, 0.22, 'du').solid(e - 0.11, e + 0.11, 1.61, 1.83, 0, 2.75);
   iron(m, ink, b.s, 60, 19).quad([p - 0.2, 2.75, 2.2], [q + 0.2, 2.75, 2.2], [q + 0.2, 3.15, 0], [p - 0.2, 3.15, 0], null, true);
   m.ink(dim(ink, 0.7), M.plain, 9, 20).box(p - 0.2, q + 0.2, 2.62, 2.77, 2.12, 2.2, '');
-  m.lamp(x, 2.7, 3.1, 0.32);
+  m.lamp(x, 2.7, 3.1, 0.17);
   if (!fine) m.ink(dim(doorPaint(b.s, c), 0.85), M.plain, 9, 30).wall(x - WAY / 2, x + WAY / 2, FLOOR, FLOOR + 2.15, 0.014);
   const sky = m.sky;
   m.sky = -0.13; // a tube burns under the little roof all night
   if (fine)
     m.put(0, FLOOR, 0, 0, (m) => {
       door(m, x - WAY / 2 + 0.05, x + WAY / 2 - 0.05, 2.13, -0.085, doorPaint(b.s, c), { n: 2, r: r(2) });
+      m.ink([0.3, 0.27, 0.23], M.wood, 9, 12, 40, 255);
+      for (const s of [-1, 1])
+        m.box(x + s * (WAY / 2 - 0.03) - 0.03, x + s * (WAY / 2 - 0.03) + 0.03, 0, 2.15, -0.11, -0.03, 'b');
+      m.box(x - WAY / 2, x + WAY / 2, 2.12, 2.15, -0.11, -0.03, 'b');
       boxes(m, x + WAY / 2 + 0.15, 0, 3);
       m.put(x - 1.2, 0, 0.35, 0, (m) => T.plant(m, r, 0.9));
     });
@@ -158,6 +162,7 @@ export function entrance(m, b, w, x, detail) {
       g = (x, z) => m.ground(x, z) + 0.05;
     m.tread(x - 1, x + 1, 2, far);
     concrete(m, [0.5, 0.48, 0.44]);
+    m.sky = -0.03; // the tube reaches the path as well
     for (let z = 2.2; z + 0.4 < far; z += 1.5) {
       const e = Math.min(far, z + 1.46);
       m.quad(
@@ -169,6 +174,7 @@ export function entrance(m, b, w, x, detail) {
         true,
       );
     }
+    m.sky = sky;
     // the motorbikes of the house along the wall, under a roof of sheets
     const { cars, trucks } = T.here.ways,
       side = x > 0 ? -1 : 1,
