@@ -18,7 +18,7 @@ const WATER = -5,
   QUAY = -RISE * (TIERS + 1),
   EDGE = 19.6; // of the quay
 const STAIRS = [-12, 0, 12], WIDE = 3.4; // prettier-ignore
-const RAFTS = [-12, 12], RAFT = { x0: EDGE + 0.1, x1: 27, w: 4.6, y: WATER + 0.24 }; // prettier-ignore
+const RAFTS = [-12, 12], RAFT = { x0: EDGE + 0.1, x1: 27, w: 4.6, y: WATER + 0.35 }; // prettier-ignore
 const STALL = { x: 1.2, z: 13.5 };
 const onStair = (z, more = 0) => STAIRS.some((s) => Math.abs(z - s) < WIDE / 2 + more);
 const tier = (i) => [TOP + DEEP * (i - 1), -RISE * i]; // its upper edge towards the bank, its height
@@ -267,15 +267,16 @@ function life(P) {
   for (const z of RAFTS) for (const s of [-1, 1]) for (let x = RAFT.x0 + 0.5; x < RAFT.x1; x += 0.7) lamps.push([x, RAFT.y, z + s * (RAFT.w / 2 - 0.12)]); // prettier-ignore
   // people round a lantern before it goes: on the bank, on the quay, on the stages of bamboo
   const rings = [
-    [2.4, -16, 0.04], [0.6, -5.5, 0.04], [2.6, 4.6, 0.04], [0.4, 19.6, 0.04], [2.2, 25, 0.04], [2, -23, 0.04], [1.4, 32, 0.04],
+    [2.4, -16, 0.04], [0.6, -5.5, 0.04], [2.6, 4.6, 0.04], [0.4, 19.6, 0.04], [1.4, 32, 0.04],
     [17.6, -17, QUAY], [17.7, -6, QUAY], [17.6, 5.6, QUAY], [17.7, 17.2, QUAY], [24.6, -12.6, RAFT.y], [23.2, 11.2, RAFT.y],
   ]; // prettier-ignore
-  const crowd = rings.flatMap(([x, z, y], k) =>
-    Array.from({ length: 3 + (k % 2) }, (_, i, l = 3 + (k % 2)) => {
-      const a = ((i + (k * 0.37) % 1) / l) * 2 * PI; // prettier-ignore
-      return [x + sin(a) * 0.78, z + cos(a) * 0.78, 1, 0.04, y, (a * 180) / PI + 180];
-    }),
-  );
+  const crowd = []; // those round the lanterns: hold.js
+  let asked = false;
+  P.tick((dt, eye) => {
+    if (asked || tonight() < 0.25 || hypot(eye.x, eye.z) > 160) return;
+    asked = true;
+    import('./hold.js').then((m) => m.begin(P, rings)).catch((e) => console.warn('ping lanterns', e));
+  });
   for (let i = 0; i < 26; i++) {
     const x = -5 + r() * 9, z = -30 + r() * 67; // prettier-ignore
     if (hypot(x - STALL.x, z - STALL.z) < 3 || rings.some((q) => q[2] > 0 && hypot(q[0] - x, q[1] - z) < 1.9)) continue;

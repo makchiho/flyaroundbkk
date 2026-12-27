@@ -92,12 +92,30 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Guests on a mat who are only simple figures kneel upright (before: leaning back, legs forward) and hold no phone.
 - Music: js/sound/hall.js (owner `sound`) finds the band by the row `P.sound('northern band', ...)` of this place and plays a piece for each dance after
   `on(time)`. Do not rename kind or place; whoever changes the length of a step in dance.js changes js/sound/bank/pace.js too.
-- Weak: one walks through guests and trays; the long drums
-  are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
+- Trays and guests are solid from 18 to 21.7 h (`settled()` in index.js, posts in js/play/solid.js).
+- One whole round with music, 440 s in the running game at 19.5 h: six pieces, seven rounds of applause, no error, no break, nothing dropped; peak -8 dB; drums 5 dB over the
+  rest, the candle dance 2.6 dB below. 1606 footfalls lie 4 to 28 ms before the beat (measured 8 mm above the floor). The drum dance has no steps to measure.
+- Weak: the long drums are small ones; nobody has listened to it with ears; never seen: arriving by car, a real phone.
 
 - Bo Sang: the drying umbrellas slide from under the feet (only for the one who walks there; other people walk through) and roll back; the seven great
   ones are solid while they are out. Walked through at 10 h in the game; not tried with a vehicle.
 - Chedi Luang: the bare shelters of the map along the lane east of the hall are cleared, shade trees stand there instead. The trees are made up.
+
+## The Ping at Nawarat Bridge (`js/th/ping`) and Yi Peng
+- The west bank just below the bridge. River, bridge, bank and heights are the open map's and the land's; **steps, quay, stall, stages of bamboo and boats
+  are made up** (in truth people go down to the water in several places near the bridge). The boats follow the old kind with a scorpion's tail.
+- Every day: promenade, paper lanterns on cords, people on the steps from 16 h, a few krathongs, the stall. On the evenings of Yi Peng some 460 krathongs float
+  down the river (`float(i, t)`: a function of the clock; those within 30 m are moved in every picture, the others in turn), lamps on the tiers, full steps.
+- The player buys a krathong and sets it on the water from the stage at z 12: `js/th/sa-si/afloat.js`, which now takes `id`, `flow` (m/s) and any landing.
+- `js/th/lanna/yipeng.js`: 5000 lanterns, slower and in longer waves. `P.festival({ rings: [[x, z, y]], crowd: [[x, z, n, r, y, turn]], seats })` works for any
+  place whose origin lies within 60 m of one of `SITES`. A ring holds one lantern at a time (before, ten were inside each other); the rest come up out of
+  the crowd. A lantern in the hands lights faces and floor (`lamps.held` in folk/lamps.js), and in the mirror of the water it is five times as bright.
+- To see it: `js=return import('/NAME/js/th/lanna/yipeng.js').then((m) => (m.force(1), (m.when.t = 100390), m.tonight()))` in play.js at 19.4 h; a wave leaves this
+  bank 29.6 s after every 80 s of a round of 720 s. By the calendar it is the full moon between 31 October and 29 November, less on two evenings either side.
+- `js/th/ping/hold.js`: three people at each of the eleven rings hold the hoop, lift it, let go and look after it (acts `hold lantern`, `after lantern`; how long each lantern has
+  been in hand comes from yipeng.js in `P.rows.festival.state`). js/th/folk/company.js has room for forty such people in all: twelve rings of four left the ones on the stages out.
+  Only the finer bodies near the eye know the pose; the simple figures further off stand with their arms down.
+- Weak: nobody on the bridge or the east bank looks on. Not seen on a phone, nor in rain; the player has not yet set a krathong afloat here.
 
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.

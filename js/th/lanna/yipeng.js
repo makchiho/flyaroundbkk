@@ -228,9 +228,11 @@ function place() {
 /** the places that stand, which say where their lamps and lanterns are (P.festival); the viewer puts its own here */
 export const stand = { all: () => standing.values() };
 const cupsOf = []; // [x, y, z] in scene metres
-const held = new Map(); // lantern -> [x, y, z, free]: whose hands it leaves; free: nobody is seen holding it, it comes up out of the crowd
+const states = []; // of each place with rings: seconds since the lantern of each ring was taken up, -1: none
+const held = new Map(); // lantern -> [x, y, z, free, state, number of the ring]: whose hands it leaves; free: nobody is seen holding it, it comes up out of the crowd
 // The lanterns of a place that says where people hold one: a ring holds one at a time, the others go up from among the guests
-function deal(s, rings, crowd) {
+function deal(s, rings, crowd, state) {
+  rings.forEach((q, i) => q.push(false, state, i));
   const busy = rings.map(() => -99),
     r = dice(77 + s);
   for (const o of ALL.filter((o) => o.s === s).sort((a, b) => a.at - b.at)) {
@@ -239,7 +241,7 @@ function deal(s, rings, crowd) {
       busy.push(...busy.splice(k, 1).map(() => o.at));
       const [q] = rings.splice(k, 1);
       rings.push(q);
-      held.set(o, [...q, false]);
+      held.set(o, q);
     } else if (crowd.length) {
       const [x, y, z, R] = crowd[floor(r() * crowd.length)], a = r() * 2 * PI, d = R * Math.sqrt(r()); // prettier-ignore
       held.set(o, [x + sin(a) * d, y, z + cos(a) * d, true]);
@@ -256,12 +258,15 @@ function hear() {
   part();
   cupsOf.length = 0;
   held.clear();
+  states.length = 0;
   for (const p of all) {
     const to = ([x, y, z]) => ((q) => [q[0], y + p.y0, q[1]])(p.toScene(x, z));
     cupsOf.push(...(p.rows.festival.lamps || []).map(to));
     const { rings, crowd = [] } = p.rows.festival,
       s = rings ? sites.findIndex((q) => hypot(q.x - p.at[0], q.z - p.at[1]) < 60) : -1;
-    if (s >= 0) deal(s, rings.map(([x, z, y = 0]) => to([x, y, z])), crowd.filter((q) => q[2] > 1).map(([x, z, , r, y = 0]) => [...to([x, y, z]), r])); // prettier-ignore
+    if (s < 0) continue;
+    states.push((p.rows.festival.state = rings.map(() => -1)));
+    deal(s, rings.map(([x, z, y = 0]) => to([x, y, z])), crowd.filter((q) => q[2] > 1).map(([x, z, , r, y = 0]) => [...to([x, y, z]), r]), states.at(-1)); // prettier-ignore
   }
 }
 // those who come for the evening alone: they are there from dusk until the last lamps go out
@@ -325,6 +330,7 @@ function fly(o, t) {
   at.x = X + w * c + sin(u * 0.021 + q) * wide + sin(u * 0.31 + q * 3) * min(0.5, h * 0.1);
   at.z = Z + w * d + cos(u * 0.017 + q * 2) * wide + cos(u * 0.27 + q) * min(0.5, h * 0.1);
   // held by the hoop at the height of the chest, then over their heads
+  if (ring?.[4] && a < HELD + 14 && !(ring[4][ring[5]] >= 0 && ring[4][ring[5]] < a)) ring[4][ring[5]] = a;
   at.near = h;
   at.floor = ring ? ring[1] : p.y;
   at.y = (ring ? ring[1] : p.y) + mix(0.95, 1.5, ss(HELD * 0.6, HELD, a)) + h + 0.04 * sin(a * 1.3 + q);
@@ -355,6 +361,7 @@ export function update(dt, eye) {
     t = (when.t ?? clock.time()) % (ROUND * 1000);
   full.clear();
   far.clear();
+  for (const s of states) s.fill(-1);
   light.held.length = 0;
   for (const o of ALL) {
     if (!north) break;
