@@ -53,6 +53,9 @@ vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
   float ring = smoothstep(.0032 + .005 * uLook.z, .0006 + .003 * uLook.z, gone), lash = uRim.z * (.4 + .95 * s * s + .25 * in_);
   vec3 lid = skin * mix(.62, 1., smoothstep(0., .005, over_ > 0. ? over_ : under * 1.6)) * (1. - .12 * uLook.z);
   lid *= 1. - .3 * smoothstep(.0009 + m, 0., abs(q.y - up - uRim.x * .42 - .0008)) * smoothstep(.05, .3, in_) * (1. - uLook.z) * step(0., over_);
+  // what was painted as shade above the lid and beyond the outer corner, up to the brow
+  float smudge = smoothstep(-.022, -.014, q.x) * smoothstep(.0285, .0265, q.x - .006 * smoothstep(.012, .008, q.y)) * smoothstep(-.006, -.002, q.y) * smoothstep(.0185, .016, q.y) * step(.0, uRim.x - .008);
+  a = mix(a, skin * .96, smudge * (1. - smoothstep(.55, .85, dot(a, vec3(.2126, .7152, .0722)) / dot(skin, vec3(.2126, .7152, .0722)))));
   a = mix(a, lid, ring);
   a = mix(a, ball, open);
   float line = smoothstep(lash + m, lash * .35, abs(over_ - lash * .4)) * smoothstep(-.06, .03, t) * smoothstep(1.1, .98, t);
@@ -84,13 +87,17 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   float cloth = smoothstep(-.0008 - px, .0008 + px, off);
   a = mix(a, uCollar.rgb, neck * cloth * max(smoothstep(.15, .5, mask.g) * (1. - smoothstep(.012, .016, off)), 1. - smoothstep(.004, .008, off)));
   a = mix(a, skin * .95, neck * (1. - cloth) * (1. - smoothstep(.5, .85, mask.g)));
-  // a jacket over a shirt: a hand's breadth of ragged white between them becomes one line
-  float dy = vB.y - uLapel.x, out_ = abs(vB.x) - uLapel.y - uLapel.z * dy - (dy < 0. ? uLapel.w : -7.5) * dy * dy, lum = dot(a, EYE);
-  float hemmed = step(.001, uLapel.y) * step(uSuit.x, .5) * (1. - smoothstep(.011, .014, abs(out_))) * smoothstep(-.004, .004, vB.z) * smoothstep(-.13, -.11, dy) * (1. - smoothstep(.028, .034, dy)) * (1. - smoothstep(.3, .6, mask.g));
+  // a jacket over a white shirt or, uChin.w, over skin: a finger's breadth of ragged paint between them becomes one line
+  float dy = vB.y - uLapel.x, out_ = abs(vB.x) - uLapel.y - uLapel.z * dy - (dy < 0. ? uLapel.w : -7.5 * (1. - uChin.w)) * dy * dy, lum = dot(a, EYE);
+  float hemmed = step(.001, uLapel.y) * step(uSuit.x, .5) * (1. - smoothstep(.011, .014, abs(out_))) * smoothstep(-.004, .004, vB.z + .036 * uChin.w) * smoothstep(-.13, -.11, dy - .062 * uChin.w) * (1. - smoothstep(.028, .034, dy - .024 * uChin.w));
+  hemmed *= mix(1. - smoothstep(.3, .6, mask.g), 1. - smoothstep(.75, .95, mask.r - min(mask.r, mask.b)), uChin.w);
   float over_ = smoothstep(-px, px, out_);
-  a = mix(a, uCollar.rgb, hemmed * over_ * smoothstep(.05, .12, lum));
-  a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)));
+  a = mix(a, uCollar.rgb, hemmed * over_ * mix(smoothstep(.05, .12, lum), (1. - smoothstep(.006, .009, out_)) * (1. - smoothstep(.7, .95, mask.b)), uChin.w));
+  a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)) * (1. - uChin.w));
+  a = mix(a, skin * .93, hemmed * (1. - over_) * (1. - smoothstep(.7, .95, mask.g) * smoothstep(.6, .85, lum / dot(skin, EYE))) * uChin.w);
   a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
+  // cheeks have the slopes of smoothed() in mend.js, without the old relief
+  plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
   // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
   plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
   return a;
@@ -120,7 +127,7 @@ vec3 suited(vec3 a, vec3 mask, inout float plain) {
   cloth = max(cloth, nape * step(mask.g, .6));
   // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
   float wrist = step(.2, abs(vB.x)) * step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
-  cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
+  cloth = mix(cloth, max(smoothstep(-.065, -.04, vSuit.x), smoothstep(-.11, -.1, vSuit.x) * (1. - smoothstep(.6, .95, mask.g))), wrist);
   float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
   // a stand-up collar: below one clean line everything is the shirt, neck and old collar alike
   float rim = vB.y - uRuff.x + uRuff.y * vB.z + uRuff.z * max(vB.z, 0.) * max(vB.z, 0.), stands = step(.001, uRuff.x) * step(1.5, uSuit.x) * step(-.075, vSuit.x) * step(vSuit.y, .5) * (1. - beard);

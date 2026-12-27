@@ -140,6 +140,8 @@ function visit(key, made, list, H) {
     if (
       w.wet(E, N) !== null ||
       w.kind(E, N) !== 8 ||
+      // they walk straight from end to end: not through a mound that a place has heaped up between them
+      Math.abs(w.at(E, N) - w.at(...p[0]) - ((w.at(...p[1]) - w.at(...p[0])) * k) / 12) > 0.3 ||
       list.some((t) => /Boat|long|bar|lounger/i.test(t.name) && Math.hypot(t.E - E, t.N - N) < 4)
     )
       return;

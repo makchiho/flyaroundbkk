@@ -1506,7 +1506,9 @@ const NOTW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualSte
 // frames later: without water in the picture the mirror, half of all the work along the river, is not drawn.
 const probes = [];
 let round = 0,
-  wetAt = 0; // the last round that saw water
+  wetAt = -99, // the last round that saw water: none so far, so that the first pictures of a place do not pay for a mirror nobody sees
+  counts = 4; // from this round on it counts: in the first pictures much is missing yet that will hide the water
+const stoodAt = new THREE.Vector3();
 function probe(tops) {
   if (Q.keen) return;
   const m = mat(X.FLAT_VS, DEPTH, { uCell: ZERO }, { colorWrite: false, depthWrite: false, side: 2 }),
@@ -1521,7 +1523,7 @@ function probe(tops) {
       asked = -1;
     o.onBeforeRender = () => {
       if (asked >= 0 && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) {
-        if (gl.getQueryParameter(q, gl.QUERY_RESULT)) wetAt = Math.max(wetAt, asked);
+        if (asked >= counts && gl.getQueryParameter(q, gl.QUERY_RESULT)) wetAt = Math.max(wetAt, asked);
         asked = -1;
       }
       if (asked >= 0) return;
@@ -1639,6 +1641,8 @@ function drawMirror(focus, cut) {
   for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
+  if (cut && stoodAt.distanceTo(e) > 300) ((wetAt = -99), (counts = round + 4)); // somewhere else: here water has to show itself anew
+  stoodAt.copy(e);
   const pond = pondNear(e);
   if (!Q.mirror || !(pond || (e.y < 1500 && waterNear(focus, e) && !dry()))) {
     RV.uRefl.value = 0;
