@@ -25,7 +25,6 @@ uniform vec2 uCorner;
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
-varying float vGl;  // light of the street lamps beside a road
 varying vec4 vLf;   // up the leaf, across it (1: half its greatest width), 0 blade 1 leaf 2 fern, a number of its own
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -164,7 +163,6 @@ void main() {
   // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
-  vGl = uNight > .02 ? lampSpill(p) : 0.;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
@@ -211,11 +209,13 @@ void main() {
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
-`.replace('attribute vec4 aH;', 'uniform float uSouth;  // 1: rain all year\nuniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;');
+`.replace(
+  'attribute vec4 aH;',
+  'uniform float uSouth;  // 1: rain all year\nuniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;',
+);
 export const PLANT_FS = `
 varying vec3 vP, vN, vC;
 varying vec4 vB;
-varying float vGl;
 varying vec4 vLf;
 void main() {
   if (veiled(vP)) discard;
@@ -240,7 +240,6 @@ void main() {
   }
   gWet = .35;
   vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
-  c += col * vec3(1., .72, .45) * uNight * vGl * mix(.55, 1., uHere.x) * .45 * (.35 + .65 * vB.x);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += col * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
