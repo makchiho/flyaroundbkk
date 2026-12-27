@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Arrivals far from the zero of a place** (`gulf`, js/th/index.js): a place with a `level` now stands as soon as the fine land has come where its visitors `arrive`, not only at its zero. Before, one swam under the pier of Phi Phi for good. Who arrives on something built (`y` in `arrive`) waits in the cloud until it stands. More than 230 m from the zero, `level` is a must: `node tools/test/arrive.mjs` says so.
+- **`arrive.pitch`** (`gulf`): how the first look tilts, up is plus (`0.1` at Wat Phra Mahathat in Nakhon Si Thammarat), for what is too tall for the first picture.
 - **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the tiles for the true heights, and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
 - **Falling water must not be solid** (`sukhothai`): with `solid: 'floor'` a face with a slope near 51 degrees stands in the way like a rail. Use `solid: false` and put what carries into `g.tread` (`[from g.i, to g.i]`).
 - **Beds one can sleep in** (`phuket`, js/play/sleep.js): `beds: [[x, z, y, yaw], ...]` in your place.js, plain data: where one stands beside the bed or the
