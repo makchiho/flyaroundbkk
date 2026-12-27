@@ -236,7 +236,7 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
-  vec2 sea_ = landW(vP.xz);
+  vec2 sea_ = lw;
   // sand is never greener than it is red: there the picture from space has the shallows beside it
   if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
   if (k == 9. && sea_.y > -400.) {
@@ -255,7 +255,7 @@ void main() {
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
-    vec2 sea = landW(vP.xz);
+    vec2 sea = lw;
     float under = k == 9. && abs(sea.y) < .3 && I.y < .24 ? 1. : 0.;  // (more than .24: a river or canal in reach of the tide, whose bed is mud)
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
@@ -355,7 +355,7 @@ void main() {
       f0 = .012;
     }
     // sand and earth by the water's edge
-    vec2 w = landW(vP.xz);
+    vec2 w = lw;
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
     if (k == 8. && w.y > -400.) {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
@@ -460,15 +460,15 @@ void main() {
     dH *= 1. - steep;
     ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
-  vec2 level = landW(vP.xz);
+  vec2 level = lw;
   float depth = level.y - vP.y;
   // (a cliff that the picture from space took for water, in its shade, is none)
   bool river = near <= 0. && N.y > (level.y > -400. ? .85 : .985) && (k == 24. || (k == 9. && level.y < -400.));
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
-    a = mix(uEarth * .55, ashore(tint, 0.), .6);
-  } else if (!river && k == 24. && depth < 0.) a = mix(a, ashore(tint, 0.), 1. - steep);  // or too steep for water: no blue teeth either
+    a = mix(uEarth * .55, tint, .6);
+  }
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space

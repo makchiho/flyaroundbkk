@@ -682,7 +682,11 @@ function treefern(seed) {
       d = unit([Math.cos(a), T.u(0.9, 2.2), Math.sin(a)]),
       p = add(top, UP, -0.2 - 0.055 * i),
       l = T.u(0.1, 0.24);
-    M.tube(way2([p, add(p, d, l * 0.6), add(p, add(d, [Math.cos(a), 0, Math.sin(a)], 0.35), l)], [0.017, 0.012, 0.009]), { bark: 6, sides: 4 }, [0]);
+    M.tube(
+      way2([p, add(p, d, l * 0.6), add(p, add(d, [Math.cos(a), 0, Math.sin(a)], 0.35), l)], [0.017, 0.012, 0.009]),
+      { bark: 6, sides: 4 },
+      [0],
+    );
   }
   for (let i = 0; i < n; i++) {
     const q = (i + 0.5) / n,
@@ -756,7 +760,11 @@ function treefern(seed) {
     // further off the whole frond is two strips with a picture
     for (const g of [-1, 1])
       for (let k = 0; k < 3; k++) {
-        const at = [[1, 5], [5, 9], [9, m]][k],
+        const at = [
+            [1, 5],
+            [5, 9],
+            [9, m],
+          ][k],
           e = at.map((x) => add(add(P[x], side, g * 0.52), UP, -0.1)),
           u = at.map((x) => lerp(u0, u1, lerp(0.12, 1, x / m)));
         M.quad(
@@ -791,8 +799,16 @@ function treefern(seed) {
       r *= 0.87;
       P.push(add(add(c, o, r * Math.cos(t)), UP, r * Math.sin(t)));
     }
-    M.tube(way2(P, (q) => lerp(0.022, 0.011, q)), { skin: { tone: 0.25, dry: 0.35 }, sides: 5 }, [0]);
-    M.tube(way2(P.slice(0, 5), (q) => lerp(0.018, 0.034, q)), { bark: 6, sides: 4 }, [1]);
+    M.tube(
+      way2(P, (q) => lerp(0.022, 0.011, q)),
+      { skin: { tone: 0.25, dry: 0.35 }, sides: 5 },
+      [0],
+    );
+    M.tube(
+      way2(P.slice(0, 5), (q) => lerp(0.018, 0.034, q)),
+      { bark: 6, sides: 4 },
+      [1],
+    );
   }
   return M.finish();
 }

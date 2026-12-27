@@ -8,7 +8,7 @@
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
 import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
-import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
+import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH, SHEET } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { given, hooks, later } from './hooks.js';
 import { doze, awake } from './doze.js';
@@ -48,8 +48,7 @@ const slots = [], // per kind: { arm, near, mid } instanced meshes
   stands = new Map(); // per cell or planted group: { x, z, S, t, bins }
 // pictures of a kind lie on the sheet as eight sides at two heights, sixteen across; below 32 kinds the views from straight above, two rows,
 // and below those number 32 with its view from above beside it
-const ACROSS = 16,
-  DOWN = 36;
+const [ACROSS, DOWN] = SHEET;
 
 export function initTrees(engine, small) {
   E = engine;

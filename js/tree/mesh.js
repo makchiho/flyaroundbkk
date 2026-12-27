@@ -133,7 +133,12 @@ export class Mesh {
         // a limb that bends here or at the next node gets the curve too, however thin: at arm's length every corner shows. Most of the bend
         // lies close to the nodes, and so do these rings
         bend = !arm || k > 2 || r < 0.007 || l < 0.05 ? 1 : Math.min(turn, on),
-        ts = bend < 0.9 ? [0.12, 0.35, 0.65, 0.88] : bend < 0.98 ? [0.2, 0.8] : Array.from({ length: k }, (_, j) => (j + 1) / (k + 1));
+        ts =
+          bend < 0.9
+            ? [0.12, 0.35, 0.65, 0.88]
+            : bend < 0.98
+              ? [0.2, 0.8]
+              : Array.from({ length: k }, (_, j) => (j + 1) / (k + 1));
       for (const t of ts) Q.push({ p: between(K, i, t), r: lerp(r, K[i + 1].r, t) });
     }
     const S = sides ?? Math.round(clamp((TAU * rMax) / (W.edge * (rMax > 0.1 ? 1.35 : 1)), W.least, W.most)),

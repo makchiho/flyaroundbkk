@@ -5,6 +5,8 @@
 import { slotOf } from '../species.js';
 import { WIND_GLSL } from './wind.js';
 import { CUT_GLSL } from './cut.js';
+// how many pictures the sheet of trees has across and down (js/trees.js draws it)
+export const SHEET = [16, 36];
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -402,7 +404,7 @@ varying vec2 vU;
 flat varying vec4 vI, vF, vG;
 vec2 turned(vec2 v) { return vec2(vG.y * v.x + vG.z * v.y, vG.y * v.y - vG.z * v.x); }
 // g: 0 to 1, chooses between the two sides that are nearest
-vec2 shotUv(float g) { return ((g < vG.x ? vF.zw : vF.xy) + turned(vU) * .5 * .985 + .5) / vec2(16., 34.); }`;
+vec2 shotUv(float g) { return ((g < vG.x ? vF.zw : vF.xy) + turned(vU) * .5 * .985 + .5) / vec2(${SHEET[0]}., ${SHEET[1]}.); }`;
 export const TREE_FS = `
 ${LEAF}
 ${PICK}
