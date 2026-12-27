@@ -172,14 +172,17 @@ void main() {
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   vec2 dH = vec2(0.);  // what is known of the slope of H from dot to dot
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
+  vec2 lw = landW(vP.xz);
+  // the bed of a lake that stands above its water, in teeth along the bank, is land too
+  float dry_ = lw.y > -400. ? smoothstep(-.7, -.1, lw.x - lw.y) : 0.;
   if (k != 9. && k != 24.) {
     // the farther table knows the ground in squares of ten metres and more: nothing out there ends in steps. Water keeps to its shore
     vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
-    vec2 lw = landW(vP.xz);
-    a = tint = ashore(tint, lw.x - lw.y);
+    dry_ = 1.;
   }
+  a = tint = mix(tint, ashore(tint, lw.x - lw.y), dry_);
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
     Soil S = soilOf(k, 0., tint);
@@ -449,8 +452,8 @@ void main() {
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
-    a = uEarth * .55;
-  }
+    a = mix(uEarth * .55, ashore(tint, 0.), .6);
+  } else if (!river && k == 24. && depth < 0.) a = mix(a, ashore(tint, 0.), 1. - steep);  // or too steep for water: no blue teeth either
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space
