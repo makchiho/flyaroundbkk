@@ -37,7 +37,7 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 
 ## How to look
 ```
-node tools/test/animals.mjs            # 25 s, 1,826 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
+node tools/test/animals.mjs            # 25 s, 1,827 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
 node tools/test/animalsglsl.mjs        # 10 s, 47 shaders through glslangValidator (apt: glslang-tools)
 tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms
