@@ -85,7 +85,7 @@ export const bodyFS = (K) => `
 uniform vec3 uAt;
 ${VARY}
 varying float vWay;
-${K.afloat ? DEEP : ''}
+${K.afloat ? DEEP : 'uniform vec4 uGlow, uGlowAt;'}
 // noise on a body, taken on the side it faces; s: metres to a repeat, which holds 64 (g) or 128 (a) grains and 8 to 128 lumps (r)
 vec4 nz3(vec3 q, vec3 n, float s, float px) {
   // from the sides it faces, one running into the next: most places need only one look
@@ -201,6 +201,17 @@ void main() {
       : `// edges of a coat catch the light behind it
   float rim = pow(1. - max(dot(N, V), 0.), 3.) * (m < .5 ? vF.w : 0.);
   c += a * rim * ao * (uSkyCol * .5 + uSunCol * .12 * max(dot(-V, uSun) + .3, 0.));`
+  }
+  ${
+    K.afloat
+      ? ''
+      : `// on the walls of a temple lit up at night the floodlights reach it too: warm, from below and from outside, strong on the stone, weak on the lawn
+  float beams = uNight * uGlowAt.w * (1. - smoothstep(.75, 1., length(P.xz - uGlowAt.xz) / max(uGlowAt.w, 1.)));
+  if (beams > .001) {
+    vec3 q = P - uGlowAt.xyz, o = normalize(vec3(q.x, -.35 * length(q.xz) - .1, q.z));
+    float h = max(q.y, 0.);
+    c += a * uGlow.rgb * beams / uGlowAt.w * (.05 + 1.45 * exp(-h / (uGlow.w * .27))) * smoothstep(-.3, 1.6, q.y) * (.12 + .7 * max(dot(N, o) * .75 + .25, 0.)) * ao;
+  }`
   }
   // light through ears, wings and single hairs
   if (thin > 0.) c += a * (m < .5 ? vec3(1.3, .55, .4) : vec3(1.)) * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
