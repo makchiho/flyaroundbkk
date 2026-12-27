@@ -170,6 +170,8 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
+    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0 };
+    this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
       const { look, wai } = (this.manners ??= new Manners()).step(dt, this.at, S, folk);
@@ -344,11 +346,12 @@ class Person {
       r = BONE.eyeR * 4;
     u.uFold.value.set(...mover.fold);
     u.uStride.value.set(...mover.stride);
+    u.uReach.value.set(...mover.reach);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
     this.hem(dt, L, u);
     u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
-    u.uSweat.value = S.hot ?? 0;
+    u.uSweat.value = S.hot ?? this.heat ?? 0;
     if (!this.posed) {
       this.posed = true;
       this.shown();
@@ -377,6 +380,13 @@ class Person {
           Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 * (1 - 0.8 * this.mover.brolly.open) : -0.0016)),
         );
     this.damp = Math.max(this.rained, S.wet ?? 0);
+    // the sun high in the sky makes one hot within a minute or two, running anywhere; shade, rain and water cool
+    const sun =
+        Math.max(0, Math.min(1, (E.G.uSun.value.y - 0.3) / 0.5)) * (1 - 0.7 * (air?.cover ?? 0)) * (0.3 + 0.7 * this.open),
+      effort = this.seated ? 0 : Math.min(1, Math.hypot(S.vx ?? 0, S.vz ?? 0) / 6),
+      warm = water || car_(this) ? 0 : Math.max(0, Math.min(1, 0.12 + 0.6 * sun + 0.55 * effort - rain));
+    this.heat ??= warm * 0.7;
+    this.heat += (warm - this.heat) * Math.min(1, dt / (warm > this.heat ? 45 : 90));
     const w = this.wind,
       k = (0.35 + 0.65 * this.open) * (this.deck || this.seated?.seat.style === 'car' ? 0 : 1),
       s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
@@ -443,6 +453,8 @@ class Person {
     u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
   }
 }
+/** in a cool cabin */
+const car_ = (p) => !!p.deck || p.seated?.seat.style === 'car';
 // the weather over the page and what is solid in it, known once init() has run
 let air = null,
   solid_ = null,
