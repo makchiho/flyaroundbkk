@@ -127,9 +127,13 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   sources.js, `lost()` in windows.js); `node tools/test/standing.mjs` fails files on purpose and measures 170,000 trees (`CALM=1`: none fail).
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
 - Gusts on the sea come in three sizes, turned by whole numbers over 9600 for that reason; js/shade/water.js has the same for Bangkok's side.
+- Beside a road the normal comes from the finished heights (`cutAt` of `landH`, four of them), never from the triangles: those looked folded.
+- `mirrored()` looks four times: the picture is half size and unsmoothed, and light copings lay in ponds as a saw blade.
+- Trees in the air and lanes that are missing can mean old samples: run tools/dev/setup.sh ground again before looking for a fault.
 - `LAND_DEPTH` throws no shadow inside Bangkok's border: the bed's drop of 26 m there, itself never drawn, laid a dark strip over the water.
-- Sand near the feet: its height's slope is taken dot by dot (`sandH`, `dH` in js/shade/land.js). `dFdx` of the height goes in blocks of 2 x 2 dots, and
-  low light made squares of them. `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
+- Sand near the feet: its slope is worked out for every dot (`slope_` in js/shade/land.js, by `andaman`): `dFdx` of the height goes in blocks of 2 x 2
+  dots, and low light made squares of them. Bare earth still has them. A woven pattern in half-shadow is only the shadow's dither: take n:24.
+  `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
 - The satellite's colour is used for plants only where it is a colour (`vivid()`), and straw only where the picture is yellow (`parched()`).

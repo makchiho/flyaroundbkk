@@ -283,7 +283,7 @@ export function* build(P) {
   P.crowd(-352, 214, 16, 6, { y: DECK });
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
-  P.crowd(438, -640, 9, 5, { y: V.y + 1.6, turn: 225 });
+  P.crowd(438, -640, 6, 2.2, { y: V.y + 2.2, turn: 225 });
   P.crowd(310, -262, 5, 4, { y: LOW.y + 0.15, turn: 225 });
   for (const [x, z] of [
     [-420, 4],

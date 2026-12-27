@@ -126,7 +126,12 @@ function giveHint() {
   if (h === 'pad') return S.line(t('p_' + m), 8);
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
   // three things, no more: the rest is in the settings, for those who look for it
-  S.keys(m === 'drive' ? [W, [['E'], t('h_out')], [['Q'], t('h_radio')]] : [W, [['E'], t('h_in')], [['M'], t('h_map')]], 14);
+  S.keys(
+    m === 'drive'
+      ? [W, [['E'], t(play.vehicles?.astride?.(play.ride?.id) ? 'h_off' : 'h_out')], [['Q'], t('h_radio')]]
+      : [W, [['E'], t('h_in')], [['M'], t('h_map')]],
+    14,
+  );
 }
 
 // ---- what was taken out of the garage and stands on the street ----
@@ -298,7 +303,7 @@ function words(now) {
       : o.say
         ? own(o.say)
         : o.id === 'in' && own(o)
-          ? t('in_name', { name: own(o) })
+          ? t(o.astride ? 'on_name' : 'in_name', { name: own(o) })
           : WORDS[o.id]
             ? t(o.id)
             : own(o); // whoever offers something new brings its words along

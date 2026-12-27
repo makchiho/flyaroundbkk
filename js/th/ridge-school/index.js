@@ -61,7 +61,7 @@ export function build(P) {
     g.pop();
   });
   // the flag that one looks for from the air
-  P.part('flag', { near: 200, far: 1500, solid: false }, (g) => {
+  P.part('flag', { near: 200, far: 1500, solid: true }, (g) => {
     g.ink('wash', 0xf0ece0, { age: 0.4 }).at(1.5, 0, -5.5, 0, 1, (g) => {
       g.box(0, 0, 0, 1.5, 0.22, 1.5).box(0, 0.22, 0, 1, 0.22, 1);
       g.at(0, 0.4, 0, -20, 1, (g) => flag(g, 6.8, 1.9, [[0xa51931, 1], [0xf4f5f8, 1], [0x2d2a4a, 2], [0xf4f5f8, 1], [0xa51931, 1]])); // prettier-ignore

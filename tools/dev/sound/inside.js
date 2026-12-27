@@ -157,7 +157,7 @@ const stand = async (x, z, y) => {
   }
 };
 // The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
-export async function band(id, x, far = 45) {
+export async function band(id, x, far = 45, stay = 0, line = null) {
   const { standing } = await get('js/th/index.js'),
     { mods } = await get('js/mods.js');
   mods.weather.set('clear', 0);
@@ -167,19 +167,36 @@ export async function band(id, x, far = 45) {
   await wait(8);
   if (!p.rows.sounds.some((q) => q.kind === 'northern band'))
     p.rows.sounds.push({ kind: 'northern band', x, y: 0.6, z: 0, r: 40 });
-  await stand(...p.toScene(x + far, 1.9), p.y0 + 0.4);
+  // line: two points in the middle of the street, [[x, z], [x, z]]
+  const middle = (u) => line[0][1] + ((line[1][1] - line[0][1]) * (u - line[0][0])) / (line[1][0] - line[0][0]),
+    way = (u) => p.toScene(u, line ? middle(u) + 2.6 : 1.9);
+  let at = x + far;
+  await stand(...way(at), p.y0 + 0.4);
   await wait(14);
   const log = [E.hour, window.clock.date().weekday];
   (async () => {
-    await wait(5);
-    const [a, b] = p.toScene(x + 2.5, 1.9);
-    for (let k = 0; k < 700 && Math.hypot(a - play.me.x, b - play.me.z) > 0.6; k++) {
-      L.hands('w');
-      window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
-      await wait(0.05);
-    }
-    L.hands('');
-    log.push(Math.hypot(a - play.me.x, b - play.me.z).toFixed(1) + ' m off');
+    // along the way beside the stalls: the street is not straight, and its middle belongs to those who sell
+    const go = async (to) => {
+      for (const step = Math.sign(to - at) * 3; at !== to;) {
+        at = Math.abs(to - at) <= 3 ? to : at + step;
+        const [a, b] = way(at),
+          left = () => Math.hypot(a - play.me.x, b - play.me.z);
+        for (let k = 0; k < 160 && left() > 0.7; k++) {
+          L.hands('w');
+          window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
+          await wait(0.05);
+        }
+        if (left() > 0.7) log.push(`${left().toFixed(1)} m short of ${at}`);
+      }
+      L.hands('');
+      log.push(`at ${to}: ${(performance.now() / 1000 - t0).toFixed(0)} s`);
+    };
+    const t0 = performance.now() / 1000;
+    await wait(4);
+    await go(x + 2.5);
+    if (!stay) return;
+    await wait(stay);
+    await go(x + far); // (beyond the mat it is in the way)
   })();
   return log;
 }
@@ -312,5 +329,162 @@ export async function roof(id, k = 0) {
     say('before');
   })();
   log.push(p.rows.roofs.length + ' roofs', JSON.stringify(q));
+  return log;
+}
+
+// On a platform of the city trains near where one is, from `before` seconds before a train stops there
+export async function metro(before = 22) {
+  const { mods } = await get('js/mods.js');
+  for (let k = 0; k < 60 && !mods.rail?.trains?.().length; k++) await wait(1);
+  mods.weather.set('clear', 0);
+  await wait(4);
+  const log = [];
+  let best = null;
+  for (let k = 0; k < 400 && !best; k++) {
+    best = mods.rail
+      .trains()
+      .find(
+        (q) =>
+          q.due > before + 6 && q.due < before + 12 && q.stop && Math.hypot(q.stop[0] - play.me.x, q.stop[1] + play.me.z) < 900,
+      );
+    await wait(0.5);
+  }
+  if (!best) return 'no train';
+  const [x, y, h] = best.stop,
+    to = Math.hypot(best.x - x, best.y - y),
+    [ux, uy] = [(best.x - x) / to, (best.y - y) / to];
+  // the platform lies on one side of the track
+  for (const side of [4, -4]) {
+    await stand(x - uy * side, -(y + ux * side), h + 1.6);
+    log.push(`side ${side}: ${(play.me.y - h).toFixed(1)} m over the rails`);
+    if (Math.abs(play.me.y - h - 1) < 1) break;
+  }
+  const now = () => mods.rail.trains().find((q) => q.id === best.id);
+  while (now()?.due > before) await wait(0.1);
+  setInterval(() => {
+    const q = now();
+    q &&
+      log.push(
+        [
+          (q.due ?? -q.since).toFixed(0),
+          'v' + q.speed.toFixed(0),
+          Math.hypot(q.x - play.me.x, q.y + play.me.z).toFixed(0) + ' m',
+        ].join(' '),
+      );
+  }, 3000);
+  return log;
+}
+
+// A ride in a city train without a door to it: the body is simply carried along on a seat, from `before` seconds before a stop.
+export async function seat(before = 32) {
+  const { mods } = await get('js/mods.js'),
+    trains = () => mods.rail?.trains?.() ?? [];
+  for (let k = 0; k < 60 && !trains().length; k++) await wait(1);
+  mods.weather.set('clear', 0);
+  let q = null;
+  for (let k = 0; k < 400 && !q; k++) {
+    q = trains().find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
+    await wait(0.5);
+  }
+  if (!q) return 'no train';
+  const { id } = q,
+    log = [];
+  let ahead = 0,
+    was = q;
+  const now = () => trains().find((a) => a.id === id) ?? was;
+  play.mode_('seat', {
+    start() {},
+    stop() {},
+    step() {
+      const a = now(),
+        d = Math.hypot(a.x - was.x, a.y - was.y);
+      if (d > 0.02) ahead = Math.atan2(a.x - was.x, a.y - was.y);
+      was = a;
+      Object.assign(play.me, { x: a.x, y: a.h + 1.1, z: -a.y, yaw: ahead });
+    },
+    camera: () => ({
+      at: [play.me.x, play.me.y + 1.3, play.me.z],
+      eye: [play.me.x, play.me.y + 1.3, play.me.z],
+      yaw: ahead,
+      view: 'inside',
+    }),
+  });
+  play.enter('seat', {});
+  // (who carries the player says so in the row; here it is said for the train)
+  const { metro } = sound.probe,
+    look = metro.look;
+  metro.look = (ear, rows, t) => look.call(metro, ear, rows.map((a) => ({ ...a, mine: a.id === id })), t); // prettier-ignore
+  while (now().due > before) await wait(0.1);
+  setInterval(() => {
+    const a = now();
+    log.push(
+      `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
+    );
+  }, 2000);
+  return log;
+}
+// What a stranger does first: gets on a motorbike, rides off, runs softly into something, hoots. Every quarter of a second: seconds, the hand on the
+// gas, metres a second, turns a minute, load.
+export async function bike(id = 'motorbike') {
+  const { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  await wait(3);
+  const desk = await get('js/sound/mixer.js'),
+    { me } = play,
+    log = [],
+    lane = 3,
+    cars = await get('js/play/vehicles.js');
+  // along the street, on its edge, just before one's feet
+  (await get('js/play/vehicles.js')).leave({
+    id,
+    x: me.x + Math.sin(me.yaw) * lane,
+    z: me.z - Math.cos(me.yaw) * lane,
+    a: -me.yaw,
+  });
+  let hit = 0;
+  play.on('bump', (k) => {
+    hit ||= performance.now();
+    log.push('BUMP ' + k.toFixed(2));
+  });
+  await wait(2);
+  (async () => {
+    const t0 = performance.now() / 1000,
+      say = (w) => log.push(`${(performance.now() / 1000 - t0).toFixed(1)} -- ${w}`);
+    let gas = 0;
+    setInterval(() => {
+      const m = [...desk.engines].find((e) => e.how.own === true),
+        v = Math.hypot(me.vx, me.vz);
+      if (m)
+        log.push(
+          [(performance.now() / 1000 - t0).toFixed(2), gas, v.toFixed(1), m.p.rpm.toFixed(0), m.p.load.toFixed(2)].join(' '),
+        );
+    }, 250);
+    const hands = async (words, sec, what) => {
+      gas = +(words.match(/gas=([\d.]+)/)?.[1] ?? 0);
+      say(what + ': ' + words);
+      L.hands(words);
+      await wait(sec);
+    };
+    await wait(2);
+    await hands('use', 0.1, 'gets on');
+    for (let k = 0; k < 60 && play.mode !== 'drive'; k++) await wait(0.2);
+    say(play.mode);
+    await wait(4);
+    await hands('gas=0.4', 0.7, 'a touch');
+    await hands('', 0.7, 'lets go');
+    await hands('auto=9', 9, 'rides');
+    await hands('auto=9 horn', 0.6, 'hoots');
+    await hands('', 1.5, 'lets go');
+    await hands('auto=5', 4, 'slowly');
+    hit = 0;
+    // somebody has parked eleven metres ahead
+    const way = me.yaw;
+    cars.leave({ id: 'pickup', x: me.x + Math.sin(way) * 11, z: me.z - Math.cos(way) * 11, a: -way });
+    await hands('gas=0.25', 0, 'into something');
+    for (let k = 0; k < 60 && !hit; k++) await wait(0.1);
+    await hands('', 1.2, 'stands');
+    await hands('horn', 0.5, 'hoots');
+    L.hands('');
+  })();
   return log;
 }

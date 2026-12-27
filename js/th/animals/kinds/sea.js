@@ -212,7 +212,7 @@ export const whaleshark = {
     stiff: 0.8,
     solid: true,
     square: 1.12,
-    profile: [[0, 0, 0.016, 0.018, 0.066], [0.02, 0.0, 0.03, 0.03, 0.078], [0.1, 0.002, 0.05, 0.045, 0.082], [0.22, 0.006, 0.07, 0.06, 0.078], [0.36, 0.008, 0.078, 0.066, 0.07], [0.52, 0.008, 0.066, 0.054, 0.054], [0.68, 0.01, 0.045, 0.036, 0.036], [0.8, 0.012, 0.026, 0.02, 0.024], [0.87, 0.016, 0.017, 0.014, 0.012]], // prettier-ignore
+    profile: [[0, 0, 0.03, 0.029, 0.07], [0.018, 0.0, 0.041, 0.039, 0.08], [0.1, 0.002, 0.056, 0.05, 0.085], [0.22, 0.006, 0.07, 0.06, 0.078], [0.36, 0.008, 0.078, 0.066, 0.07], [0.52, 0.008, 0.066, 0.054, 0.054], [0.68, 0.01, 0.045, 0.036, 0.036], [0.8, 0.012, 0.026, 0.02, 0.024], [0.87, 0.016, 0.017, 0.014, 0.012]], // prettier-ignore
     fins: [
       { line: [[0.845, 0.034, 0.985, 0.17], [0.858, 0.03, 0.965, 0.1], [0.868, 0.012, 0.91, 0.01], [0.862, 0.004, 0.935, -0.045], [0.85, 0.0, 0.93, -0.075]], limp: 1 },
       { line: [[0.42, 0.078, 0.49, 0.155], [0.47, 0.075, 0.51, 0.12], [0.51, 0.07, 0.52, 0.085]], limp: 0.2 },
@@ -224,23 +224,23 @@ export const whaleshark = {
       { line: [[0.56, -0.04, 0.03, 0.6, -0.065, 0.06], [0.59, -0.036, 0.028, 0.61, -0.055, 0.042]], bone: 's3' },
       { line: [[0.852, 0.02, 0.008, 0.87, 0.02, 0.02], [0.8, 0.012, 0.022, 0.8, 0.012, 0.036]], bone: 's5' },
     ], // prettier-ignore
-    finOver: () => [0.2, 0, 0],
+    finOver: () => [0, 0, 1],
     eye: { at: [0.034, -0.002, 0.079], r: 0.0042, colour: [0.03, 0.03, 0.035] },
     over: (t, a) => [0, ss(0.58, 0.72, a), 0],
     skin: `
-      { float v = vX.y, t = vX.x, open = 1. - vK;
+      { float v = vX.y, t = vX.x, open = (1. - vK) * (1. - vK2);
         // spots in rows between pale bars, small and dense on the head
-        float n1 = mix(80., 46., smoothstep(.05, .25, t)); vec2 u = vec2(t * n1, v * 20.);
+        float n1 = mix(80., 46., smoothstep(.05, .25, t)); vec2 u = vec2(t * n1, v * 11. + .5 * step(.5, fract(floor(t * n1) * .25 + .25)));
         vec2 id = floor(u), c = fract(u) - .5 + (h22(id) - .5) * .3; float w = fwidth(u.x) + fwidth(u.y), k = smoothstep(1.2, .3, w);
-        float bar = step(.5, fract(id.x * .5 + .25)), spot = smoothstep(.30 + w * .5, .22 - w * .3, length(c)) * bar;
-        float line = smoothstep(.12, .05, abs(fract(t * n1 * .5) - .5) * 1.) * smoothstep(.52, .3, v) * .45;
-        a = mix(a, vec3(.55, .60, .60), clamp(spot * .9 + line, 0., 1.) * open * k);
+        float bar = step(.5, fract(id.x * .5 + .25)), spot = smoothstep(.27 + w * .5, .19 - w * .3, length(c)) * bar;
+        float line = smoothstep(.12, .05, abs(fract(t * n1 * .5) - .5) * 1.) * smoothstep(.52, .3, v) * .2;
+        a = mix(a, vec3(.55, .60, .60), clamp(spot + line, 0., 1.) * open * k);
         a *= 1. + nz(b, 5.).r * .4;
         // ridges
         h = .05 * smoothstep(.03, .0, abs(v - .22)) + .05 * smoothstep(.03, .0, abs(v - .36)) * smoothstep(.1, .3, t);
         // gill slits, the wide mouth
-        a *= 1. - .75 * smoothstep(.0022, .0008, abs(fract(t * 55. - .5) - .5) / 55.) * step(.165, t) * step(t, .235) * smoothstep(.3, .36, v) * smoothstep(.62, .56, v);
-        a = mix(a, vec3(.01), smoothstep(.006, .002, abs(t - .002)) * smoothstep(.40, .46, v) * smoothstep(.62, .56, v)); }
+        a *= 1. - .75 * (1. - vK2) * smoothstep(.0022, .0008, abs(fract(t * 55. - .5) - .5) / 55.) * step(.165, t) * step(t, .235) * smoothstep(.3, .36, v) * smoothstep(.62, .56, v);
+        a = mix(a, vec3(.01), (1. - vK2) * smoothstep(.006, .002, abs(t - .002)) * smoothstep(.40, .46, v) * smoothstep(.62, .56, v)); }
       rough = .4; gloss = .5;`,
   }),
 };

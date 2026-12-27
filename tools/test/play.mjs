@@ -239,4 +239,46 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
   go(3);
   assert(up(), 'and stays');
 }
+// a press while the offer is gone for a moment is kept for the same offer, for half a second, and never goes to another one
+{
+  let there = 'boat a',
+    got = [];
+  play.use('test', () => there && { id: 'test', of: there, en: 'Get on', d: 0, go: () => got.push(there) });
+  const tap = () => (go(0.034, { use: true }), 0),
+    begin = (what) => ((there = what), (got = []), go(0.3), assert(play.offer?.id === 'test' || !what));
+  play.enter('foot', { x: me.x, z: me.z, y: me.y, yaw: 0, again: true });
+  begin('boat a');
+  tap();
+  assert.deepEqual(got, ['boat a'], 'a plain press');
+  go(0.5);
+  assert.equal(got.length, 1, 'counts once');
+  // set down anew in the very frame of the press: enter() takes the offer away
+  begin('boat a');
+  play.enter('foot', { x: me.x + 0.4, z: me.z, y: me.y, yaw: 0, again: true });
+  assert.equal(play.offer, null);
+  tap();
+  go(0.4);
+  assert.deepEqual(got, ['boat a'], 'not lost when one is set down anew');
+  const gap = (gone, back) => {
+    begin('boat a');
+    there = null;
+    go(0.15);
+    assert.equal(play.offer, null);
+    tap();
+    go(gone);
+    there = back;
+    go(0.4);
+    return got;
+  };
+  assert.deepEqual(gap(0.25, 'boat a'), ['boat a'], 'back in time');
+  assert.deepEqual(gap(0.25, 'boat b'), [], 'never to another one of the same name');
+  assert.deepEqual(gap(0.7, 'boat a'), [], 'too late');
+  begin(null);
+  go(1);
+  tap();
+  there = 'boat a';
+  go(0.4);
+  assert.deepEqual(got, [], 'whoever pressed before anything was offered has not chosen it');
+  play.use('test', null);
+}
 console.log('play ok:', news.join(' '));

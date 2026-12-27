@@ -79,7 +79,8 @@ const SHAPES = {
   gate: { boxes: [-4.7, 0, 0.55, 0.55, 0, 5, 4.7, 0, 0.55, 0.55, 0, 5] },
   shelter: { posts: [-2.2, -0.7, 0.06, 0, 2.6, 0, -0.7, 0.06, 0, 2.6, 2.2, -0.7, 0.06, 0, 2.6], boxes: [0, -0.42, 1.95, 0.18, 0, 0.55] },
   police: B(1.1, 1.0, 2.6),
-  winStand: { boxes: [0, -0.4, 1.3, 0.22, 0, 0.45] },
+  // the left end of the bench is left out: the rider who sits there would be pushed off it
+  winStand: { boxes: [0.425, -0.4, 0.875, 0.22, 0, 0.45] },
   forecourt: { boxes: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 6, t * 2.6, 0.3, 0.3, 0, 5])) },
   pump: B(0.52, 0.27, 2),
   crabTraps: B(1.3, 0.5, 1.2),

@@ -1,7 +1,7 @@
 // What stays in the air or in the water: paths that are a function of the common clock and nothing else, so everybody sees the same swallow in
 // the same place. Swallows on their wires at dusk, kites, hornbills, butterflies, dragonflies, fireflies, bats out of a cave, schools of fish.
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
-//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
+//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, most), sitters(...)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
@@ -98,14 +98,10 @@ const heading = (a, b, d, dt) => {
 };
 // wing beats: [beats a second, how wide, share of the time it glides]
 const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], swift: [8.5, 0.6, 0.42], fox: [2.7, 0.75, 0.12], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
-const wing = (look, t, s, v = 0) => {
+const wing = (look, t, s, v = 0, fast = 0.93 + 0.14 * dice(s, 7), from = dice(s, 8)) => {
   const [hz, wide, glide] = BEAT[look],
     g = glide ? ss(1 - glide * 2 - 0.12, 1 - glide * 2 + 0.12, sin(t * 0.9 + s * 1.7) + v) : 0;
-  return (
-    sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) +
-    (look === 'bat' || look === 'fox' ? 0.1 : 0.16) +
-    0.02 * g
-  );
+  return sin((t * hz * fast + from) * TAU) * wide * (1 - g) + (look === 'bat' || look === 'fox' ? 0.1 : 0.16) + 0.02 * g;
 };
 // how many sit on the wires at this hour, 0..1: they come in with the last light and are gone before the sun is up
 const perched = (h) => (h > 12 ? ss(17.75, 18.75, h) : 1 - ss(5.7, 6.35, h));
@@ -123,7 +119,9 @@ export function fly(h, c, put, glow) {
         at = L[tree],
         b = dice(s, 3) * TAU,
         up = 0.3 + 0.58 * dice(s, 8), // from the lowest leaves to near the top
-        r = at[4] ? at[3] * at[4] * sin(PI * (0.3 + 0.62 * dice(s, 8))) * (0.97 + 0.14 * dice(s, 4)) : at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
+        r = at[4]
+          ? at[3] * at[4] * sin(PI * (0.3 + 0.62 * dice(s, 8))) * (0.97 + 0.14 * dice(s, 4))
+          : at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.75 : 0.55, 0.06, u);
@@ -217,10 +215,10 @@ function perch(w, i, s, ox, oz, t, put, size) {
     p = along(w, k, seat),
     x = ox + p[0],
     z = oz + p[2],
-    y = p[1] + 0.035,
+    y = p[1] + 0.042,
     side = atan2(-(w[5] - w[2]), w[3] - w[0]) + PI / 2 + (dice(s, 23) < 0.7 ? 0 : PI) + 0.5 * (dice(s, 24) - 0.5),
     fuss = dice(s, floor(t / 3), 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
-  put('swallow', x, y, z, side, 0.62, 0, fuss, abs(fuss) > 0 ? 0.5 : 0, dice(s, 17), size, 0);
+  put('swallow', x, y, z, side, 0.88, 0, fuss, abs(fuss) > 0 ? 0.5 : 0, dice(s, 17), size, 0);
 }
 // Thousands do not spread over the quarter, they crowd on the wires round one pole: the nearest to the middle, as many as they need when every
 // second seat is taken. -> [[wire, seats before it], ...], and how many seats
@@ -236,48 +234,53 @@ function crowd(site, most) {
     n += seats(w);
   }
   rows.n = n;
+  rows.x = x; // the middle of the roost
+  rows.z = z;
   // a step that comes by every seat once and leaves no two neighbours in a row
   rows.step = floor(n * 0.618) | 1;
   for (const gcd = (a, b) => (b ? gcd(b, a % b) : a); gcd(rows.step, n) > 1;) rows.step += 2;
   site.from = site.wires;
   return (site.rows = rows);
 }
-// the roost: every bird has its minute of coming in, till then it is part of the cloud over the street
-export function roost(site, c, put, most) {
-  const { hour, T: t } = c;
-  if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return;
+// the roost: every bird has its minute of coming in, till then it is part of the cloud over the street. The graphics card moves them all by the
+// clock (`Cloud` in swarm.js); from here it gets, once, what each of them is like. -> null, or { rows, birds, sit, air }, both shares 0..1
+export function roost(site, c, most) {
+  const { hour } = c;
+  if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return null;
   const rows = crowd(site, most),
-    n = min(most, rows.n >> 1),
-    sit = perched(hour),
-    air = hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour),
-    h = { K: { up: [14, 60] }, x: site.x, y: site.y, z: site.z };
-  for (let m = 0; m < n; m++) {
-    const s = 90001 + m * 7919,
-      when = 0.005 + 0.99 * dice(s, 13),
-      u = ss(when - 0.004, when + 0.004, sit); // a few seconds from the cloud down to the wire
-    if (u >= 1) {
-      const i = (m * rows.step) % rows.n,
-        [w, first] = rows.findLast((r) => r[1] <= i);
-      perch(w, i - first, s, site.x, site.z, t, put, 0.94 + 0.12 * dice(s, 12));
-    } else if (dice(s, 15) < air) {
-      WAY.chase(s, t * 1.2, h, A);
-      WAY.chase(s, t * 1.2 + 0.06, h, B);
-      const yaw = atan2(-(B[2] - A[2]), B[0] - A[0]);
-      put(
-        'swallow',
-        h.x + A[0] * 1.7,
-        h.y + A[1],
-        h.z + A[2] * 1.7,
-        yaw,
-        cl((B[1] - A[1]) * 2, -0.7, 0.7),
-        0.4 * sin(t + s),
-        wing('swallow', t, s),
-        1,
-        dice(s, 17),
-        1,
-      );
-    }
+    n = min(most, rows.n >> 1);
+  if (rows.birds?.length !== n) rows.birds = Array.from({ length: n }, (_, m) => lodger(rows, m));
+  return { rows, birds: rows.birds, sit: perched(hour), air: hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour) };
+}
+// those on the wires within `reach` metres of the eye: they get the finer body
+export const REACH = 22;
+export function sitters(site, { birds, sit }, t, put, eye = null, reach = REACH) {
+  const turn = floor(t / 3);
+  for (const b of birds) {
+    if (sit < b.when) continue;
+    const x = site.x + b.x,
+      z = site.z + b.z;
+    if (eye && (x - eye.x) ** 2 + (b.y - eye.y) ** 2 + (z - eye.z) ** 2 >= reach * reach) continue;
+    const f = dice(b.s, turn, 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
+    put('swallow', x, b.y, z, b.side, 0.88, 0, f, f ? 0.5 : 0, b.tone, b.size, 0);
   }
+}
+// how far each is on its way at second t. The card counts on from there with the small numbers it can keep apart: all bends of the path come
+// round again after a hundred turns
+export const phases = (b, t) => [
+  (b.a * 1.5 * t) % (100 * TAU),
+  (6 * b.fast * t + b.from) % 1,
+  (0.9 * t + 1.7 * b.s) % TAU,
+  (t + b.s) % TAU,
+];
+function lodger(rows, m) {
+  const s = 90001 + m * 7919,
+    i = (m * rows.step) % rows.n,
+    [w, first] = rows.findLast((r) => r[1] <= i),
+    b = { s, when: 0.009 + 0.99 * dice(s, 13), air: dice(s, 15), a: 0.17 + 0.06 * dice(s, 1), p: dice(s, 2) * TAU, q: dice(s, 3) * TAU, R: 30 + 26 * dice(s, 4), fast: 0.93 + 0.14 * dice(s, 7), from: dice(s, 8) }; // prettier-ignore
+  // its seat, as perch() gives it
+  perch(w, i - first, s, 0, 0, 0, (_, x, y, z, side, p, k, f, o, tone, size) => Object.assign(b, { x, y, z, side, tone, size: 0.94 + 0.12 * tone })); // prettier-ignore
+  return b;
 }
 // Flying foxes: by day they hang on the outside of the crowns, wrapped in their wings, fan themselves and squabble; from sunset on one after the
 // other lets go, wheels over the temple and rows off to the orchards. Before dawn they come home the same way. site.trees as in fireflies
