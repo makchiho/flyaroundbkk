@@ -374,8 +374,9 @@ function life(P) {
   above(P);
   const r = dice(1296);
   across(P);
+  // on the map's own bridge, which no floor of this place shows (on: for tools/test/floors.mjs)
   for (const u of [0.2, 0.24, 0.61])
-    P.crowd(...along(RAIL, u).slice(0, 2), 1, 0.1, { y: along(RAIL, u)[2], turn: -18, hours: [16, 22] });
+    P.crowd(...along(RAIL, u).slice(0, 2), 1, 0.1, { y: along(RAIL, u)[2], turn: -18, hours: [16, 22], on: 'bridge' });
   // sitting on the tiers, feet on the next, looking over the river: [x, y of the seat, z, turn]
   // They come as families and pairs, close together, with gaps between one group and the next; the smallest sit on a lap
   const seats = [],
