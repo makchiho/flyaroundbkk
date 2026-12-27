@@ -6,6 +6,8 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 
 ## For the interface (js/play/hud/)
 - `on`, `state` 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page must be loaded again), event `play.on('online', f)`
+- `met`, `meet()`: before the button "Play together" has been pressed once, no line is opened and nobody is seen. Only that button calls `meet()`;
+  `invited`: come by the link of a room and not asked yet, the interface opens the page "Together" by itself
 - `alone`, `setAlone(yes)`, `many`; `name` { en, th }, `rename()`; `riders` 'all' | 'friends' | 'none', `setRiders(k)`; `mute`, `setMute(yes)`
 - `near` = [{ id, name: { en, th }, E, N, y, yaw, d, friend, colour, vehicle, away, seen, say }]: `away` looks at the map just now (do not
   draw a name), `seen` false: a wall stands between, better no name. The list is kept in place and filled anew every picture
