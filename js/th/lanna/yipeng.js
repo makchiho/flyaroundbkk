@@ -265,6 +265,7 @@ function hear() {
     const { rings, crowd = [] } = p.rows.festival,
       s = rings ? sites.findIndex((q) => hypot(q.x - p.at[0], q.z - p.at[1]) < 60) : -1;
     if (s < 0) continue;
+    p.rows.festival.site = s;
     states.push((p.rows.festival.state = rings.map(() => -1)));
     deal(s, rings.map(([x, z, y = 0]) => to([x, y, z])), crowd.filter((q) => q[2] > 1).map(([x, z, , r, y = 0]) => [...to([x, y, z]), r]), states.at(-1)); // prettier-ignore
   }
@@ -340,6 +341,8 @@ function fly(o, t) {
   at.tilt = 0.09 * sin(a * 0.7 + q) * min(1, h);
   return true;
 }
+/** seconds since they last let go all at once at place s (js/sound/lanterns.js) */
+export const risen = (s, t) => ((((t - HELD - ((s * 0.37) / WAVES) * ROUND) % (ROUND / WAVES)) + ROUND / WAVES) % (ROUND / WAVES));
 let since = 0;
 export function update(dt, eye) {
   const k = tonight();
