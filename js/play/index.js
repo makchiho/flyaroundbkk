@@ -19,6 +19,7 @@ import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
 import * as below from './below.js';
+import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -838,7 +839,7 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
-  import('../traffic/net.js').then(below.traffic, (e) => console.warn('landing without the traffic:', e.message));
+  import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
   if (bird.ways) ways();
