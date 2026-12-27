@@ -218,7 +218,7 @@ export function build(P) {
     for (let i = 0; i < 6; i++) g.box(0, 0, 3.6 + (6 - i) * 0.15, 3, 0.2 * (i + 1), (6 - i) * 0.3, { no: 'yZ' });
     g.pop();
   });
-  P.part('small chedi', { near: 200, close: 20 }, (g) => {
+  P.part('small chedi', { near: 200, close: 10 }, (g) => {
     g.at(-34.5, 0, 10.8, 0, 1, (g) => shanChedi(g, 3.7, { niches: false }));
   });
   // a hall in three parts: what one touches, what stands in it, and the roofs, which nobody sees from very near
@@ -245,7 +245,7 @@ export function build(P) {
       for (const z of [-4.6, 2]) g.at(r.w / 2, 0, z, -90, 1, (g) => figures(g, 4.4));
     },
   }); // prettier-ignore
-  P.part('west wing', { near: 240, close: 24 }, (g) => {
+  P.part('west wing', { near: 240, close: 12 }, (g) => {
     g.push().move(-23.3, 0, 48.3).turn(175.2);
     kuti(g, 8.4, 30.4, { h: 4.2, raise: 1.4 });
     g.pop();
@@ -288,7 +288,7 @@ export function build(P) {
       yield;
     }
   });
-  P.part('walls and gates', { near: 200, close: 10 }, (g) => {
+  P.part('walls and gates', { near: 200, close: 0 }, (g) => {
     for (const w of WALLS)
       precinct(P, g, w, { h: 1.35, t: 0.32, coping: 'flat', posts: 3.6, cap: 'bud', colour: 0xf4f1e8, ink: { age: 0.25 } });
     g.at(-26, 0, 5.4, 176, 1, (g) => gate(g, 2.6));
@@ -360,6 +360,27 @@ export function build(P) {
   P.part('evening stalls', { near: 90, close: 14 }, (g) => {
     for (const [x, z, a, c] of [[-8, -132.6, 180, 0xc8402a], [-3.6, -133.2, 180, 0x2a6a9a], [1, -134.4, 180, 0xe0a030], [-26, -132.6, 180, 0x3a8a5a]]) g.at(x, PARK, z, a, 1, (g) => stall(g, 2.8, { colour: c })); // prettier-ignore
   });
+  // lamps on the wall towards the water, every second bay: their light runs along the wall and lies in the lake
+  const along = WALLS.slice(0, 3).flatMap((w, k) =>
+    (k ? w.slice(0, k > 1 ? 4 : 3) : w.slice(0, 2)).flatMap((b, i, L) => {
+      if (!i) return [];
+      const a = L[i - 1], len = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(len / 3.6)); // prettier-ignore
+      return Array.from({ length: n }, (_, j) => (j + 0.5) / n)
+        .filter((_, j) => j % 2 === 0)
+        .map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }),
+  );
+  P.copies('lamps on the wall', { near: 50, close: 0, far: 300 }, (g) => {
+    g.ink('iron', 0x3a3026, { age: 0.2 }).box(0, 0, 0, 0.16, 0.05, 0.16).box(0, 0.05, 0, 0.05, 0.14, 0.05).box(0, 0.44, 0, 0.26, 0.04, 0.26, { under: true });
+    g.ink('lamp', 0xffc878, { glow: 1 }).box(0, 0.19, 0, 0.18, 0.25, 0.18);
+  }, along.map(([x, z]) => [x, P.ground(x, z) + 1.4, z])); // prettier-ignore
+  for (const [x, z] of along) P.lamp(x, P.ground(x, z) + 1.75, z - 0.5, 0.3, 0xffb868, { r: 7 });
+  // evening on the bank: those who sit on the top step with their feet to the water, and those who stand and look
+  const bank = (x) => 0.3 - (x + 45.2) * 0.1057;
+  P.seat([-33, -31.8, -17, -8.4, -7.2, -6, 6.5, 14, 15.1, 31].map((x) => [x, 0.12, bank(x) + 0.15, 186]));
+  P.crowd(-12, bank(-12) + 1.8, 5, 1.5, { y: 0.12 });
+  P.crowd(20, bank(20) + 1.8, 5, 1.5, { y: 0.12 });
+  P.crowd(-37, bank(-37) + 1.8, 3, 1.4, { y: 0.12 });
   // the light within the halls
   for (const [x, y, z, k] of [[-8, 5.4, 52, 0.7], [-9, 4.6, 60, 0.6], [48.4, 5.6, 62, 0.8], [51, 4.8, 72.5, 0.6], [17, 6, 45, 0.7], [45, 4.4, 30, 0.4], [3.6, 4.6, 17.6, 0.4]]) P.lamp(x, y, z, k, 0xffcf90, { r: 12 }); // prettier-ignore
   P.crowd(-4, -130.4, 8, 3);

@@ -58,7 +58,8 @@ export function niche(g, w, h, d, { skin = 'wash', o, inside, arch = 'leaf', bac
   const out = [[w * 0.5, 0], ...F, ...F.slice(0, -1).reverse().map(([x, y]) => [-x, y]), [-w * 0.5, 0]]; // prettier-ignore
   ink(g, 'niche');
   g.plate(out, d / 2, d, { holes: [hole], back: false });
-  g.ink('plain', back, { age: 0.8 }).quad([-a, y0, 0.03], [a, y0, 0.03], [a, h * 0.74, 0.03], [-a, h * 0.74, 0.03], { ao: 0.5 }); // prettier-ignore
+  const far = min(0.03, d * 0.2); // behind the arch, however shallow or small the frame
+  g.ink('plain', back, { age: 0.8 }).quad([-a, y0, far], [a, y0, far], [a, h * 0.74, far], [-a, h * 0.74, far], { ao: 0.5 }); // prettier-ignore
   ink(g, 'niche');
   g.box(0, 0, d * 0.5, w * 1.08, y0, d * 1.25);
   if (g.fine) {
@@ -307,11 +308,19 @@ export function prang(
 }
 const leafOf = (g, w, h, t) => (g.close ? g.plate([[-w / 2, 0], [w / 2, 0], [w * 0.46, h * 0.4], [w * 0.22, h * 0.78], [0, h], [-w * 0.22, h * 0.78], [-w * 0.46, h * 0.4]], 0, t) : g.quad([-w / 2, 0, t], [w / 2, 0, t], [w * 0.05, h, 0], [-w * 0.05, h, 0], { E: false })); // prettier-ignore
 export const antefix = leafOf;
-// a barrel-like roof over a porch, its gable a flame
+// a barrel-like roof over a porch: closed in front, under a thick arch that rises to a point
 function porchRoof(g, z0, y, w, z1, h, ink) {
-  const n = g.sides(4, 2), A = Array.from({ length: n + 1 }, (_, i) => [w * 0.55 * cos((i / n) * PI * 0.5) ** 0.8, y + h * sin((i / n) * PI * 0.5)]); // prettier-ignore
+  const n = g.sides(6, 3), a = w * 0.55, A = Array.from({ length: n + 1 }, (_, i) => [a * cos((i / n) * PI * 0.5) ** 0.8, y + h * sin((i / n) * PI * 0.5)]), all = [...A, ...A.slice(0, -1).reverse().map(([x, v]) => [-x, v])]; // prettier-ignore
   ink(g, 'niche');
   g.both((g) => { for (let i = 0; i < n; i++) g.quad([A[i][0], A[i][1], z1], [A[i][0], A[i][1], z0], [A[i + 1][0], A[i + 1][1], z0], [A[i + 1][0], A[i + 1][1], z1]); }); // prettier-ignore
+  if (!g.fine) return void g.plate(all, z1 - w * 0.02, w * 0.04, { back: false });
+  g.plate(all, z1 - w * 0.08, w * 0.04, { back: false });
+  g.both((g) => g.quad([w * 0.45, y, z0], [a, y, z0], [a, y, z1], [w * 0.45, y, z1])); // under the eaves
+  const T = w * 0.07, arch = A.map(([x, v], i) => { const c = cos((i / n) * PI * 0.5), q = sin((i / n) * PI * 0.5); return [[x + T * 0.5 * c, v + T * 0.5 * q + (i === n ? T * 1.6 : 0)], [max(0, x - T * c), v - T * q]]; }); // prettier-ignore
+  const over = arch.map((q) => q[0]),
+    under = arch.map((q) => q[1]),
+    turn = (L) => L.map(([x, v]) => [-x, v]).reverse();
+  g.plate([...over, ...turn(over.slice(0, -1)), ...turn(under.slice(0, -1)).reverse(), ...under.slice().reverse()], z1 - w * 0.02, w * 0.12); // prettier-ignore
 }
 /** The That of the north-east: a square base with a blind door on each side, and a tall four-sided body like a slender gourd, gilded flowers on white. */
 export function that(g, h, { skin = 'wash', o, foot = 0.26, base = 0.24, flowers = true, parasol = true } = {}) {

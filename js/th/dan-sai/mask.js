@@ -31,7 +31,7 @@ export function mask(pen, s, fine = 1) {
     pen.sheet(colour, (u, v) => {
       const a = turn + bend * v, l = long * v, h = wide * sin(PI * v ** 0.65) * (u - 0.5); // prettier-ignore
       return at(x + sin(a) * l + cos(a) * h, y + cos(a) * l - sin(a) * h, lift);
-    }, 2, few(7, 3)); // prettier-ignore
+    }, 1, few(6, 3)); // prettier-ignore
   const flame = (x, y, turn, long, wide, bend) => {
     leaf(s.second, x, y - 0.003, turn, long * 1.1, wide * 1.45, bend, 0.0015);
     leaf(s.line, x, y, turn, long, wide, bend, 0.003);
@@ -39,7 +39,7 @@ export function mask(pen, s, fine = 1) {
   // the face, its edge and what of it stands behind the brow
   pen.sheet(s.base, (u, v) => { const y = -0.5 + 0.55 * v; return at((2 * u - 1) * row(WIDE, -y), y); }, few(10, 6), few(16, 8)); // prettier-ignore
   for (const m of [-1, 1]) {
-    pen.tube(s.line, Array.from({ length: 11 }, (_, i) => { const y = 0.04 - 0.053 * i, p = at(m * row(WIDE, -y), y); return [...p, 0.006]; }), 5); // prettier-ignore
+    pen.tube(s.line, Array.from({ length: 11 }, (_, i) => { const y = 0.04 - 0.053 * i, p = at(m * row(WIDE, -y), y); return [...p, 0.006]; }), few(5, 3)); // prettier-ignore
     // eyes: a rim of paint and the hole one looks through
     leaf(s.line, m * 0.018, -0.155, m * 1.2, 0.098, 0.062, -m * 0.35, 0.0025);
     leaf(0x080706, m * 0.026, -0.152, m * 1.2, 0.078, 0.036, -m * 0.35, 0.0045);
@@ -76,17 +76,17 @@ export function mask(pen, s, fine = 1) {
       cos(a) * (mix(0.142, 0.118, k) + more) + 0.012,
     ];
   };
-  const rings = few(11, 4);
-  for (let i = 0; i < rings; i++) pen.sheet(i % 2 ? s.hat : s.hat2, (u, v) => brim((u - 0.5) * 2 * PI, (i + v) / rings, (i % 2) * 0.0025), few(26, 12), 1); // prettier-ignore
+  const rings = few(9, 4);
+  for (let i = 0; i < rings; i++) pen.sheet(i % 2 ? s.hat : s.hat2, (u, v) => brim((u - 0.5) * 2 * PI, (i + v) / rings, (i % 2) * 0.0025), few(24, 12), 1); // prettier-ignore
   pen.sheet(0x2a1d12, (u, v) => brim((0.5 - u) * 2 * PI, 0.25 + 0.75 * v, -0.008), few(20, 10), 1);
   pen.sheet(0x2a1d12, (u, v) => { const [x, y, q] = brim((u - 0.5) * 2 * PI, 0.25, -0.01); return [x * (1 - v), y, q * (1 - v)]; }, few(12, 8), 1); // prettier-ignore
-  for (const [h, r, c] of [[1, 0.008, s.line], [0.02, 0.009, s.second]]) pen.tube(c, Array.from({ length: 25 }, (_, i) => [...brim((i * PI) / 12, h, 0.003), r]), 5); // prettier-ignore
+  for (const [h, r, c] of [[1, 0.008, s.line], [0.02, 0.009, s.second]]) pen.tube(c, Array.from({ length: 21 }, (_, i) => [...brim((i * PI) / 10, h, 0.003), r]), few(5, 3)); // prettier-ignore
   // leaves of paint on its front, standing in a row and one great one between
   const on = (colour, a0, h0, turn, long, wide, lift) =>
     pen.sheet(colour, (u, v) => {
       const l = long * v, q = wide * sin(PI * v ** 0.6) * (u - 0.5), b = turn * (1 + 0.6 * v); // prettier-ignore
       return brim(a0 + (sin(b) * l + cos(b) * q) * 1.15, h0 + cos(b) * l - sin(b) * q, lift);
-    }, 2, few(7, 3)); // prettier-ignore
+    }, 2, few(6, 3)); // prettier-ignore
   for (let i = -3; i <= 3; i++) {
     const big = 1 - 0.13 * abs(i);
     on(s.second, i * 0.27, 0.1, i * 0.16, 0.72 * big, 0.3, 0.004);
@@ -101,6 +101,8 @@ export function mask(pen, s, fine = 1) {
     return [sin(a) * w, 0.02 - 0.42 * d, cos(a) * w * (a > 1.9 && a < 4.4 ? 1.02 : 1) - 0.01];
   }, few(22, 10), few(5)); // prettier-ignore
 }
+/** top and trousers of the eight dancers */
+export const CLOTH = [[0xc62a22, 0x2456a0], [0xe9b32c, 0x7c2f86], [0x2a8a56, 0xc62a22], [0xe2701e, 0x1f4a86], [0xd85a8a, 0x2a8a56], [0x2456a0, 0xe9b32c], [0xf0e8d6, 0xc62a22], [0x7c2f86, 0xe2701e]]; // prettier-ignore
 const RAG = [0xc62a22, 0xe9b32c, 0x2456a0, 0xf0e8d6, 0x2a8a56, 0xe2701e, 0x7c2f86, 0x1d1b22, 0xd85a8a];
 /** a smock of rags from under the arms to the knee, with strips along its hem and three bells behind. Measured from the ground a body of 1.7 m stands on */
 export function rags(pen, seed = 0, fine = 1) {
@@ -165,6 +167,6 @@ export function thing(draw, map = (p) => p) {
 // what is hung before the belly lies in a slanting frame (held() of js/th/folk/hold.js); this puts it upright again
 const upright = ([x, y, z]) => { const a = y - 1.08, b = z - 0.2; return [x - 0.05, 0.5 * a + 0.866 * b, -0.866 * a + 0.5 * b]; }; // prettier-ignore
 export const THINGS = Object.fromEntries([
-  ...GHOSTS.map((s, i) => ['ghost ' + i, () => thing((p) => mask(p, s, 0.75))]),
+  ...GHOSTS.map((s, i) => ['ghost ' + i, () => thing((p) => mask(p, s, 0.6))]),
   ...[0, 1].map((i) => ['rags ' + i, () => thing((p) => rags(p, i * 4 + 1), upright)]),
 ]);

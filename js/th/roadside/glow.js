@@ -6,10 +6,12 @@ import { COMMON } from '../../shade/common.js';
 import { hooks } from '../../hooks.js';
 import { cutLand } from '../../cut.js';
 const MOST = 160,
+  WIDE = 11, // numbers a pool
   REACH = 170, // metres
-  sets = new Map(); // key -> { a: five numbers a lamp, s: slope of the ground there along x and z, NaN before it is known }
+  sets = new Map(); // key -> { a: five numbers a lamp, s: slope of the ground there along x and z and how it curves, NaN before it is known }
 const VS = `
 attribute vec4 iA, iB;  // x, ground, z, strength ; slope x, slope z, reach, height of the lamp
+attribute vec3 iC;  // how the ground curves along x and z, and how it is twisted
 varying vec2 vU;
 varying vec3 vP;
 flat varying vec3 vK;
@@ -18,7 +20,7 @@ void main() {
   vH = step(.5, fract(floor(iA.x) * .37));
   vU = position.xz;
   vec2 q = position.xz * iB.z;
-  vP = iA.xyz + vec3(q.x, dot(q, iB.xy) + .1, q.y);
+  vP = iA.xyz + vec3(q.x, dot(q, iB.xy) + dot(vec3(q * q, q.x * q.y), iC) + .1, q.y);
   vK = vec3(iA.w, iB.z, iB.w);
   vec4 v = viewMatrix * vec4(vP, 1.);
   v.xyz *= 1. - .0025 - .04 / max(-v.z, 4.);  // a little nearer to the eye, so that uneven ground does not swallow it
@@ -45,17 +47,24 @@ let mesh = null,
 export function init() {
   const g = new THREE.InstancedBufferGeometry(),
     P = [0, 0, 0],
-    I = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    P.push(Math.cos(a) * 1.04, 0, Math.sin(a) * 1.04);
-    I.push(0, ((i + 1) % 12) + 1, i + 1);
-  }
+    I = [],
+    RINGS = [0.4, 0.72, 1.04]; // so that it lies in a hollow and over a hump
+  RINGS.forEach((r, k) => {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2,
+        p = k * 12 + 1 + i,
+        q = k * 12 + 1 + ((i + 1) % 12);
+      P.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+      if (k) I.push(p - 12, q - 12, p, q - 12, q, p);
+      else I.push(0, q, p);
+    }
+  });
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setIndex(I);
-  buf = new THREE.InstancedInterleavedBuffer(new Float32Array(MOST * 8), 8).setUsage(THREE.DynamicDrawUsage);
+  buf = new THREE.InstancedInterleavedBuffer(new Float32Array(MOST * WIDE), WIDE).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('iA', new THREE.InterleavedBufferAttribute(buf, 4, 0));
   g.setAttribute('iB', new THREE.InterleavedBufferAttribute(buf, 4, 4));
+  g.setAttribute('iC', new THREE.InterleavedBufferAttribute(buf, 3, 8));
   g.instanceCount = 0;
   const add = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
   mesh = new THREE.Mesh(g, mat(VS, COMMON + FS, {}, { transparent: true, depthWrite: false, side: 2, ...add }));
@@ -83,7 +92,7 @@ export function light(key, rows) {
       if (w > 0) ((share[i] += w * 0.8), (share[j] += w * 0.8));
     }
   for (let i = 0; i < n; i++) rows[i * 5 + 3] /= share[i];
-  sets.set(key, { a: rows, s: new Float32Array((rows.length / 5) * 2).fill(NaN) });
+  sets.set(key, { a: rows, s: new Float32Array((rows.length / 5) * 5).fill(NaN) });
   at = null;
 }
 export function drop(key) {
@@ -105,15 +114,27 @@ export function update(eye, up) {
   const n = Math.min(near.length, MOST);
   for (let k = 0; k < n; k++) {
     const [, { a, s }, i] = near[k],
-      j = (i / 5) * 2,
+      j = (i / 5) * 5,
       [x, y, z, p, g] = a.subarray(i, i + 5),
-      h = Math.max(1.2, y - g);
+      h = Math.max(1.2, y - g),
+      wide = 1.4 + h * 1.9;
     if (s[j] !== s[j]) {
       const flat = g === 0 && cutLand(x, z) === 0; // Bangkok
-      s[j] = flat ? 0 : (cutLand(x + 1.5, z) - cutLand(x - 1.5, z)) / 3;
-      s[j + 1] = flat ? 0 : (cutLand(x, z + 1.5) - cutLand(x, z - 1.5)) / 3;
+      if (flat) s.fill(0, j, j + 5);
+      else {
+        const o = wide * 0.7,
+          e = wide * 0.5,
+          up = (u, v) => cutLand(x + u, z + v),
+          tame = (v, most) => Math.max(-most, Math.min(most, v)),
+          [w, t, n, q] = [up(-o, 0), up(o, 0), up(0, -o), up(0, o)];
+        s[j] = tame((t - w) / (2 * o), 1);
+        s[j + 1] = tame((q - n) / (2 * o), 1);
+        s[j + 2] = tame(((w + t) / 2 - g) / (o * o), 0.05);
+        s[j + 3] = tame(((n + q) / 2 - g) / (o * o), 0.05);
+        s[j + 4] = tame((up(e, e) - up(e, -e) - up(-e, e) + up(-e, -e)) / (4 * e * e), 0.05);
+      }
     }
-    buf.array.set([x, g, z, Math.max(-1, Math.min(1, p * 1.5)), s[j], s[j + 1], 1.4 + h * 1.9, h], k * 8);
+    buf.array.set([x, g, z, Math.max(-1, Math.min(1, p * 1.5)), s[j], s[j + 1], wide, h, s[j + 2], s[j + 3], s[j + 4]], k * WIDE);
   }
   mesh.geometry.instanceCount = n;
   mesh.visible = n > 0;

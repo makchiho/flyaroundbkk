@@ -108,6 +108,19 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 **Under water** the bed is 3.2 m deep and the corals are those of js/th/animals (sites.js). To look: enter on foot over deep water, then set `body.mode = 'dive'`, `body.y` and `body.time = 0` of js/play/walk.js. `SUNK` in similan/index.js are the blocks on the bed; the tallest just break the surface, and no boat lies nearer than 20 m.
 
+Maya Bay by the hour (js/th/maya-bay/index.js): nobody sleeps on the island. Rangers from 6; at 6:30 the first speedboat comes to the floating
+pier at the back (`taxi` with `model`, `hours` and planks as `land`: its passengers walk up the pier), a second from 7:36; the crowds and the
+moored boats ('day boats', kept 30 m under the sea while they are away) from 8:24, all gone by 16:30. No swimmers (`shallow`), hardly a towel (`guests: 0.05`).
+Eight blacktip sharks along lines of 0.5, 0.8 and 1.1 m of water, body and tail as two sets of copies. The wood behind the beach was missing
+for a long time: its trees were asked for only where `beach()` lies under 1.2 m, and that answers with the land. The ferns grow because
+its `clear` has `grass: true` and its pad `soil: 1`.
+
+`hold.js` keeps two bytes a number, 2048 m either way; `near()` in js/th/karst-seek.js brings back what lies further out, by the box of its rock.
+Before that 1014 rows of Phi Phi's southern cape hung in the air over its northern one.
+`lane()` gives no name twice within 70 m and hangs white tubes in some shops (`COOL`); `backs(P, shops, { d })` in andaman-wares.js stands behind them.
+
+A place that clears roads (`clear: [{ poly, roads: true }]`) no longer keeps their verge in the ground: js/land/built.js, for all places.
+
 ## Beaches of the whole country (js/th/beach)
 - `lay.js`: squares of 96 m; finds the edge of the sea, the way to the land and the width of the sand, then puts there what fits the coast (`andaman()`: west or Gulf) and how much
   of a town lies behind (`busy`): loungers, bar, kayaks, swing palm, net, flag, boats; on a lonely beach driftwood and the line of the tide only. Same dice for everybody, no three.js.
@@ -167,12 +180,17 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-maya-noon | Maya Bay, on foot; start 98.766, 7.6785; at x -80, z 240, to the north-east (63) | 12:00 |
 | andaman-similan-sail | Similan, on the deck of granite before the Sail Rock, about x 15, z -97; to the north-west (325) | 16:36 |
 | andaman-similan-beach | Similan, on the sand at about x -12, z -40; to the rocks in the north (346); start 97.64809, 8.66624 | 16:36 |
-| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 120, z 110; to the kitchens (10); start 99.3042, 6.4863 | 19:30 |
+| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 128, z 107; along it to the west (250); start 99.3042, 6.4863 | 19:30 |
 | andaman-lipe-dusk | the same street at x 73, z 134; along it to the east (60) | 18:30 |
 | andaman-lipe-sunrise | Ko Lipe, Sunrise Beach from 25 m up at x 685, z -150; to Ko Adang and Ko Kra in the north-east (40) | 17:12 |
 | andaman-similan-water | Similan, a swimmer at x -106, z -53.5, half under water; to the Sail Rock (60) | 12:00 |
 | andaman-similan-under | Similan, diving at x -122, z -32, 2.4 m down; to the sunken blocks (50) | 12:00 |
-| andaman-phi-phi-fire | Phi Phi, Ton Sai beach, on foot at x -214, z 192; to the fire show and the pier (208) | 20:30 |
+| andaman-phi-phi-fire | Phi Phi, Ton Sai beach, on foot at x -214, z 192; to the fire show and the pier (200) | 20:30 |
 | andaman-railay-dusk | Railay, West Beach, on foot at x -4, z -92; along the beach bars to the cliff (170) | 18:27 |
+| andaman-maya-morning | Maya Bay, the pier at the back, on foot at x 13.4, z 479.6; to Ko Sa Ma and the sunrise (128); start 98.766, 7.6785 | 7:00 |
+| andaman-maya-wood | Maya Bay, on the boardwalk at x 24, z 306; to the beach (5) | 11:00 |
+| andaman-lipe-backs | Ko Lipe, behind the shops of Walking Street, on foot at x 74, z 107; (150) | 11:00 |
+| andaman-phi-phi-cape | Phi Phi, the southern cape from 170 m up at x -500, z 2700 (330) | 11:00 |
+| andaman-ton-sai | Phi Phi, Ton Sai, on foot at x -120, z 208; along the promenade to the west (250); start 98.774, 7.74 | 15:30 |
 
 The older ones (andaman-1 to -3, bathers, beach, evening, maya-bay, railay-air, stone, tapu-*, tiger-*) have no such notes; look the place up before writing a caption.

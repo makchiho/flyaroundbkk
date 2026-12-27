@@ -31,6 +31,9 @@ const WALK = -3.3; // its height
 const LEDGE = -8.2;
 const BRINK = [[108, 8], [103.5, 20], [101, 30], [97, 40], [90, 50], [83.5, 60], [77.5, 70], [73.5, 80]]; // prettier-ignore
 const RAIL = [[12, -35.2, 2.2], [40, -25.4, 2.7], [70, -15.6, 2.3]]; // prettier-ignore
+// and above the bridge, seen under its arch: stairs down that bank, each from its top to the water
+const UP = [{ z: -44, top: 112, foot: 103 }, { z: -92, top: 111, foot: 102.6 }, { z: -150, top: 107, foot: 99.5 }, { z: -205, top: 98.5, foot: 89.5 }]; // prettier-ignore
+const BOATS = [UP[0], UP[2]]; // a boat lies there, a lamp on a pole over its bow
 const along = (line, u) => {
   const k = min(line.length - 2, floor(u * (line.length - 1))), t = u * (line.length - 1) - k; // prettier-ignore
   return line[k].map((a, i) => mix(a, line[k + 1][i], t));
@@ -43,7 +46,7 @@ const hung = (z0, z1, k, n) => 3.5 - 0.62 * sin((PI * (k + 0.5)) / n);
 export function build(P) {
   P.flood(0xffbe7c, 0.5, 7);
   // lamps, lanterns and the bridge stand in the river
-  P.still(17, -75, 100, 105, WATER, [[21, -75], [98, -55], [98, 30], [66, 105], [-6, 105], [12, 48], [20, 20]]); // prettier-ignore
+  P.still(17, -125, 104, 105, WATER, [[21, -75], [30, -125], [101, -125], [103, -80], [103, -35], [98, 30], [66, 105], [-6, 105], [12, 48], [20, 20]]); // prettier-ignore
   // ---- the bank ----
   P.part('promenade', { near: 160, solid: false }, (g) => {
     P.paving(g, [[-6, -32], [4.7, -32], [4.7, 39], [-6, 39]], { mat: 'bricks', colour: 0x8c6a56, ink: { age: 0.5 }, lift: 0.035 }); // prettier-ignore
@@ -136,7 +139,7 @@ export function build(P) {
   for (const z of RAFTS) P.lamp(EDGE - 0.4, QUAY + 2.4, z, 0.2, 0xffb86a);
 
   // ---- boats with a scorpion's tail, as they went up and down this river before there were roads ----
-  P.copies('scorpion boats', { near: 130, close: 24, far: 500, rock: 90 }, scorpion, [[21.4, WATER, 0.4, 180, 1], [22.4, WATER, 25.5, 4, 0.92], [21.8, WATER, -24.5, 183, 0.95]]); // prettier-ignore
+  P.copies('scorpion boats', { near: 130, close: 24, far: 500, rock: 90 }, scorpion, [[21.4, WATER, 0.4, 180, 1], [22.4, WATER, 25.5, 4, 0.92], [21.8, WATER, -24.5, 183, 0.95], ...BOATS.map((u) => [u.foot - 5, WATER, u.z + 9, 2, 0.95])]); // prettier-ignore
 
   afloat(P);
   stand(P, STALL);
@@ -314,11 +317,66 @@ function across(P) {
     P.crowd(...along(BRINK, u).map((v, i) => v + (i ? 2.6 : LEDGE - 0.5)), 2, 0.7, { y: WALK, turn: -90, hours: [15, 22] });
 }
 
+// ---- the other bank above the bridge: two stairs, a landing, a boat with a lamp in it, and the lamps of the road along the top ----
+function above(P) {
+  const LAND = WATER + 0.3;
+  P.part('stairs over there', { near: 220, far: 700 }, (g) => {
+    for (const { z, top, foot } of UP) {
+      const n = 16;
+      for (let i = 0; i < n; i++)
+        g.ink('slabs', STONE, { age: 0.55 }).box(
+          mix(top, foot, (i + 0.5) / n),
+          -7,
+          z,
+          (top - foot) / n + 0.02,
+          7 + mix(0, LAND, i / (n - 1)),
+          3,
+        );
+      g.ink('bricks', BRICK, { age: 0.6 });
+      for (const s of [-1, 1]) g.beam([top, 0.35, z + s * 1.7], [foot, LAND + 0.35, z + s * 1.7], 0.34, 0.7);
+      // the landing, on piles
+      g.ink('teak', 0x7d6642, { age: 0.5 }).box(foot - 1.4, LAND - 0.14, z, 3, 0.14, 7);
+      for (const u of [-2.7, -0.2]) for (const v of [-3.2, 0, 3.2]) g.box(foot + u, -8.4, z + v, 0.16, 3.6 + 0.5, 0.16);
+      // a lantern on a pole there, large enough for the eye on this side
+      g.ink('bamboo', 0x8f7d4c).tube([[foot - 2.6, LAND, z + 3.1, 0.04], [foot - 2.6, LAND + 2.5, z + 3.1, 0.03]], 5); // prettier-ignore
+      g.solid(false).ink('lamp', 0xffb060).ball(foot - 2.6, LAND + 2.4, z + 3.1, 0.2, 0.27, 0.2, 8).solid(true); // prettier-ignore
+    }
+    for (const { z, foot } of BOATS) {
+      g.ink('bamboo', 0x8f7d4c).tube([[foot - 5, WATER + 0.3, z + 12.4, 0.035], [foot - 5, WATER + 2.5, z + 13, 0.025]], 5); // prettier-ignore
+      g.solid(false)
+        .ink('lamp', 0xffa850)
+        .ball(foot - 5, WATER + 2.3, z + 13, 0.19, 0.25, 0.19, 8)
+        .solid(true);
+    }
+  });
+  for (const { z, foot } of UP) P.lamp(foot - 2.6, LAND + 2.4, z + 3.1, 0.3, 0xffb060);
+  for (const { z, foot } of BOATS) P.lamp(foot - 5, WATER + 2.3, z + 13, 0.3, 0xffa850);
+  const row = [[112.2, -30], [112.2, -56], [112.2, -74], [112, -110], [109.5, -130], [104.5, -172], [101, -190], [95.5, -228]].map(([x, z]) => [x, 0, z]); // prettier-ignore
+  P.copies('lamps over there', { near: 60, far: 600 }, (g) => lampPost(g, 3.8, { style: 'lantern', colour: 0x2e2a26 }), row);
+  for (const [x, , z] of row) P.lamp(x, 3.8, z, 0.32, 0xffc98a);
+  const r = dice(419);
+  // the top of the slope at any z
+  const brow = [[110.5, 0], [112, -44], [111, -92], [110, -120], [105.5, -160], [98.5, -205], [92, -240]].map(([x, z]) => [z, x]); // prettier-ignore
+  const top = (z) => {
+    const i = max(1, brow.findIndex(([q]) => q <= z)), [a, b] = [brow[i - 1], brow[i]]; // prettier-ignore
+    return mix(a[1], b[1], (z - a[0]) / (b[0] - a[0]));
+  };
+  for (let i = 0; i < 34; i++) {
+    const z = -28 - r() * 206;
+    if (UP.every((q) => Math.abs(q.z - z) > 3.4))
+      P.tree('shrub', top(z) - 1 - r() * 5, z, 1 + r() * 1.4, { wide: 1 + r() * 1.4 });
+  }
+  for (const [kind, z, h, wide] of [['rain', -65, 11, 5], ['trumpet', -36, 7, 3], ['mango', -102, 9, 4], ['rain', -136, 12, 6], ['flame', -181, 8, 4], ['trumpet', -216, 7, 3]]) P.tree(kind, top(z) - 1, z, h, { wide }); // prettier-ignore
+  for (const { z, foot } of UP) P.crowd(foot - 1.3, z, 3, 1, { y: LAND, turn: -90, hours: [16, 22] });
+}
+
 function life(P) {
+  above(P);
   const r = dice(1296);
   across(P);
+  // on the map's own bridge, which no floor of this place shows (on: for tools/test/floors.mjs)
   for (const u of [0.2, 0.24, 0.61])
-    P.crowd(...along(RAIL, u).slice(0, 2), 1, 0.1, { y: along(RAIL, u)[2], turn: -18, hours: [16, 22] });
+    P.crowd(...along(RAIL, u).slice(0, 2), 1, 0.1, { y: along(RAIL, u)[2], turn: -18, hours: [16, 22], on: 'bridge' });
   // sitting on the tiers, feet on the next, looking over the river: [x, y of the seat, z, turn]
   // They come as families and pairs, close together, with gaps between one group and the next; the smallest sit on a lap
   const seats = [],
@@ -367,6 +425,7 @@ function life(P) {
   for (const [a, b] of [[-32, -HALF - 0.8], [HALF + 0.8, 39]]) for (let z = a + 0.3; z < b; z += 0.7) lamps.push([4.9, 0.71, z]); // prettier-ignore
   for (const z of RAFTS) for (const s of [-1, 1]) for (let x = RAFT.x0 + 0.5; x < RAFT.x1; x += 0.7) lamps.push([x, RAFT.y, z + s * (RAFT.w / 2 - 0.12)]); // prettier-ignore
   for (let k = 0; k < 64; k++) { const [x, z] = along(BRINK, k / 63); lamps.push([x + LEDGE - 1.72, WALK + 0.1, z]); } // prettier-ignore
+  for (const { z, top, foot } of UP) for (let i = 0; i < 10; i++) for (const s of [-1, 1]) lamps.push([mix(top, foot, i / 9), mix(0, WATER + 0.3, i / 9) + 0.72, z + s * 1.7]); // prettier-ignore
   // people round a lantern before it goes: on the bank, on the quay, on the stages of bamboo
   const rings = [
     [2.4, -16, 0.04], [0.6, -5.5, 0.04], [2.6, 4.6, 0.04], [0.4, 19.6, 0.04], [1.4, 32, 0.04],

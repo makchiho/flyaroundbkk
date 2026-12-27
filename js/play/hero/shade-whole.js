@@ -19,31 +19,104 @@ float headed() {
 }
 `;
 /**
- * painted eyes shut under a lid that comes down over them, painted shoes come off: both only change the colour under the light.
- * vB: the place in the pose of the corners. The skin of the lid is the one painted beside the eye, as a mean.
+ * The painted eyes are some fifteen dots wide and look at nothing. Close by they are drawn anew in the same place and the same colours, the
+ * iris wherever the glance goes (gaze.js), under lids that come down. All plain numbers in metres beside the middle of the eye, x away from
+ * the nose, so that other figures can have it too: eyed(colour below, x and y, half a dot of the screen, skin of the lids, sun side).
  */
-const OVER = `
+export const EYES = `
+uniform vec4 uOpen, uRim, uIris;  // the corners: inner x, y, outer x, y; how high and how deep it opens between them, how thick the lashes are, how far forward the face goes there; the iris: x, y, radius
+uniform vec3 uTone;               // of the iris
+uniform vec3 uLook;               // where it goes from there, metres: to the left of the figure, up; how far the eye is shut
+vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
+  float wide = uOpen.z - uOpen.x, t = (q.x - uOpen.x) / wide, in_ = clamp(4. * t * (1. - t), 0., 1.), base = mix(uOpen.y, uOpen.w, clamp(t, 0., 1.));
+  // highest nearer the nose, deepest nearer the temple
+  float s = clamp(t, 0., 1.), up = base + uRim.x * pow(in_, .62) * (1.12 - .24 * s), low = base - uRim.y * pow(in_, .8) * (.9 + .2 * s);
+  float edge = mix(up, low + .0004, uLook.z), m = max(px, .0002);
+  float open = smoothstep(-m, m, edge - q.y) * smoothstep(-m, m, q.y - low) * step(0., t) * step(t, 1.);
+  // the white, in the shade of the upper lid and round towards the corners
+  vec2 c = uIris.xy + vec2(uLook.x * side, uLook.y), d = q - c;
+  float r = length(d) / uIris.z, e = m / uIris.z + .04, shade = 1. - .55 * smoothstep(uRim.x * .55, 0., edge - q.y);
+  vec3 white = vec3(.60, .53, .50) * (.45 + .55 * smoothstep(0., .5, in_));
+  white = mix(white, vec3(.45, .16, .12), .55 * smoothstep(.1, .02, t));
+  // the iris: dark at its edge, lighter below, where the light falls through it
+  float a_ = atan(d.y, d.x), rays = .5 + .5 * sin(a_ * 23. + 3. * sin(a_ * 5.));
+  vec3 iris = uTone * (.55 + .75 * smoothstep(.55, -.75, d.y / uIris.z)) * (.86 + .28 * rays * smoothstep(1., .45, r));
+  iris *= 1. - .72 * smoothstep(.72, .97, r);
+  iris = mix(iris, vec3(.004), smoothstep(.44 + e, .44 - e, r));
+  vec3 ball = mix(white, iris, smoothstep(1. + e, 1. - e, r)) * shade;
+  // the sky in it: it stays nearly where it is while the eye turns
+  vec2 h = q - uIris.xy - vec2(uLook.x * side, uLook.y) * .55 - uIris.z * vec2(.26 * side, .36);
+  ball = mix(ball, vec3(.78), .85 * smoothstep(.19 + e, .19 - e, length(h * vec2(1., .85)) / uIris.z));
+  // round it: skin over whatever of the old eye looks out, the crease of the lid, the lashes along its edge, hardly any below
+  float over_ = q.y - edge, under = low - q.y, gone = max(max(q.y - up, under), max(uOpen.x - q.x, q.x - uOpen.z));
+  // shut, the line that was painted above the open eye goes as well
+  float ring = smoothstep(.0032 + .005 * uLook.z, .0006 + .003 * uLook.z, gone), lash = uRim.z * (.4 + .95 * s * s + .25 * in_);
+  vec3 lid = skin * mix(.62, 1., smoothstep(0., .005, over_ > 0. ? over_ : under * 1.6)) * (1. - .12 * uLook.z);
+  lid *= 1. - .3 * smoothstep(.0009 + m, 0., abs(q.y - up - uRim.x * .42 - .0008)) * smoothstep(.05, .3, in_) * (1. - uLook.z) * step(0., over_);
+  a = mix(a, lid, ring);
+  a = mix(a, ball, open);
+  float line = smoothstep(lash + m, lash * .35, abs(over_ - lash * .4)) * smoothstep(-.06, .03, t) * smoothstep(1.1, .98, t);
+  a = mix(a, skin * .07, line);
+  return mix(a, skin * .5, .45 * smoothstep(.0006 + m, 0., abs(under)) * smoothstep(0., .25, in_));
+}
+`;
+/** What the painting left on a face: hair on the forehead under a loose strand, a mouth without a line. vB: the place in the pose of the corners */
+const FACE = `
+uniform vec4 uFleck, uBrow;  // from x to x, from y to y; the forehead there, z = x + y * X * X + z * Y; w: 0 there is none
+uniform vec4 uMouth, uChin;  // the line between the lips: its height, half as wide, how much higher its corners are, how strong; the chin: height, z, radius, 0: as it is
+uniform vec4 uCollar;        // its colour; 1: a neck in an open collar, whose edge is painted ragged on both
+vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
+  const vec3 EYE = vec3(.2126, .7152, .0722);
+  // whatever is dark on the forehead itself; the strand hangs some millimetres before it, and the back of the head lies behind it too
+  float in_ = smoothstep(-.002, .002, min(min(vB.x - uFleck.x, uFleck.y - vB.x), min(vB.y - uFleck.z, uFleck.w - vB.y)));
+  float on = uBrow.w * in_ * step(.03, vB.z) * (1. - smoothstep(.004, .006, vB.z - uBrow.x - uBrow.y * vB.x * vB.x - uBrow.z * vB.y));
+  a = mix(a, skin, on * (1. - smoothstep(.6, .88, dot(a, EYE) / dot(skin, EYE))));
+  // lips: a line, a darker upper lip, a fuller lower one
+  float t = vB.x / max(uMouth.y, .001), wide = 1. - smoothstep(.8, 1.05, abs(t)), y = vB.y - uMouth.x - uMouth.z * t * t, bow = sqrt(max(1. - t * t, 0.));
+  float front = uMouth.w * step(.04, vB.z), up = smoothstep(.0044 * bow + .0004, .0022 * bow, y) * step(0., y), low = smoothstep(-.0066 * bow - .0004, -.0036 * bow, y) * step(y, 0.);
+  a *= mix(vec3(1.), vec3(.84, .60, .57), front * wide * (up + low * .85));
+  a = mix(a, a * vec3(.40, .24, .22), front * wide * (1. - smoothstep(.0004, .0011 + px, abs(y))));
+  // what stands further from the middle of the neck than it is thick is cloth, the rest is skin
+  float ax = degrees(abs(atan(vB.x, vB.z + .01))), off = length(vec2(vB.x, vB.z + .01)) - .033 - .000267 * min(ax, 105.) - .0002 * max(ax - 105., 0.);
+  float neck = uCollar.w * step(uSuit.x, .5) * smoothstep(48., 56., ax) * smoothstep(1.392, 1.402, vB.y) * (1. - smoothstep(1.474, 1.482, vB.y));
+  float cloth = smoothstep(-.0008 - px, .0008 + px, off);
+  a = mix(a, uCollar.rgb, neck * cloth * max(smoothstep(.15, .5, mask.g) * (1. - smoothstep(.012, .016, off)), 1. - smoothstep(.004, .008, off)));
+  a = mix(a, skin * .95, neck * (1. - cloth) * (1. - smoothstep(.5, .85, mask.g)));
+  // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
+  plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
+  return a;
+}
+`;
+/** lids and eyes, shoes that come off, swimming clothes: all only change the colour under the light. vB: the place in the pose of the corners */
+const OVER = `${EYES}
 uniform vec4 uEyes, uSocks;
-uniform vec3 uShoe;
-uniform vec4 uLid;
-uniform float uShut;
+uniform vec3 uShoe, uLid, uFore;
 varying vec3 vB;
 varying vec2 vSuit;           // metres inside the shirt; how much of an arm; see swimwear()
-uniform vec4 uSuit;           // swimming clothes (swim.js): on, height of the waist, of the hem of the shorts, up to where shoes stay on
+uniform vec4 uSuit;           // swimming clothes (swim.js): on (2: with short hair), height of the waist, of the hem of the shorts, up to where shoes stay on
 uniform vec3 uRash, uShorts;
 float gLeg = 0.;              // skin where the picture has trousers
+${FACE}
 /** the picture's colours under them; plain: how much of its folds is gone */
 vec3 suited(vec3 a, vec3 mask, inout float plain) {
   float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
+  // short hair ends above the collar: whatever is dark there belongs to the old shirt; in front the chin is near
+  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, step(.02, vB.z)), vSuit.x) * step(vSuit.y, .5);
+  hair *= 1. - nape;
   float cloth = max(mask.b * (1. - mask.r), step(-.05, vSuit.x) * (1. - max(mask.r, mask.b))) * (1. - mask.g);  // what is left of a collar or a cuff beyond its edge
-  float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * uSuit.x;
+  cloth = max(cloth, nape * step(mask.g, .6));
+  // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
+  float wrist = step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
+  cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
+  float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
   float body = 1. - smoothstep(.45, .55, vSuit.y), low = (1. - smoothstep(uSuit.y - e, uSuit.y + e, vB.y)) * body;
   float leg = 1. - smoothstep(uSuit.z - e, uSuit.z + e, vB.y), boot = 1. - smoothstep(uSuit.w - e, uSuit.w + e, vB.y);
   // a seam along every edge
   float seam = max(1. - smoothstep(.0, .0015 + e, abs(vB.y - uSuit.z - .016)), 1. - smoothstep(.0, .003, abs(vSuit.x - .014)));
   vec3 c = mix(uRash, uShorts, low) * (1. - .3 * seam);
   gLeg = leg * shirt * (1. - boot);
-  c = mix(mix(c, uSkin.rgb, leg), vec3(.012, .013, .015), boot);
+  gLeg = max(gLeg, wrist * shirt);
+  c = mix(mix(c, uSkin.rgb, max(leg, wrist)), vec3(.012, .013, .015), boot);
   // the feet are painted already, and go over into the legs
   float foot = smoothstep(1.5, 2.5, vSuit.y) * smoothstep(0., .09, vSuit.x);
   shirt *= 1. - foot;
@@ -55,16 +128,12 @@ vec3 over(vec3 a, vec3 mask, float far, out float plain) {
   plain = uSocks.a * (1. - smoothstep(hem - .004, hem, vB.y));
   a = mix(a, uSocks.rgb, plain);
   a = suited(a, mask, plain);
-  vec2 q = vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y);
-  q = vec2(q.x, q.y - q.x * uShoe.z) / uEyes.zw;
-  float r = length(q), w = sqrt(max(1. - q.x * q.x, 0.)), px = fwidth(q.y), low = mix(w, -1.3, uShut);
-  float on = step(.001, uShut) * step(.03, vB.z) * step(vB.z, uLid.w) * step(far, 8.) * (1. - smoothstep(.98, 1.22, r));
-  float lid = on * smoothstep(low - .05 - px, low + .05 + px, q.y);
-  vec3 skin = dressed(uLid.rgb, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs);
-  a = mix(a, skin * (.93 - .1 * smoothstep(.2, 1., q.y)), lid);
-  // the lashes on its edge; shut, they lie along the lower lid
-  float thick = .0011 / uEyes.w, line = abs(q.y - max(low, -.62 * w));
-  return mix(a, skin * .1, on * step(abs(q.x), .97) * (1. - smoothstep(thick, thick + .06 + px, line)));
+  a = faced(a, mask, dressed(uFore, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), fwidth(vB.y), plain);
+  float side = vB.x < 0. ? -1. : 1.;
+  vec2 q = vec2(vB.x * side - uEyes.x, vB.y - uEyes.y);
+  float on = step(.03, vB.z) * step(vB.z, uRim.w) * smoothstep(8., 6., far);
+  vec3 skin = dressed(uLid, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), b = eyed(a, q, side, fwidth(vB.y) * .7, skin);
+  return mix(a, b, on);
 }
 `;
 const PLAIN = 'vec2 g = R.rg * 2. - 1.;';

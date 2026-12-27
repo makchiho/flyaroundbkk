@@ -48,6 +48,7 @@ export class Mason {
     this.solids = []; // see box(), walls and floors for js/play/solid.js: [kind, x, z, half length, half width, yaw, bottom, top]
     this.keepers = []; // see keeper()
     this.bare = []; // see tread()
+    this.lamps = []; // see lamp()
   }
   room(cap) {
     const g = (T, k, old) => {
@@ -389,9 +390,20 @@ export class Mason {
     this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
+  // a lamp y above the origin that lights the ground under x, z: a pool of js/th/roadside/glow.js, five numbers as there
+  lamp(x, y, z, strength) {
+    const [X, Z] = this.world(x, z);
+    this.lamps.push(X, this.y + y, Z, strength, this.y + this.ground(x, z));
+    return this;
+  }
   // how high the ground lies at x, z of the frame, above its origin; or, where nobody has told, or: what the caller thinks
   ground(x, z, or = 0) {
     return this.land ? this.land(...this.world(x, z)) - this.y : or;
+  }
+  // as put(), but on the ground there: nothing where that lies further down than one would step from the door
+  place(x, z, yaw, f, deep = 1.2) {
+    const y = this.ground(x, z);
+    return y < -deep ? this : this.put(x, y, z, yaw, f);
   }
   // where no grass grows: the four corners of a block of the frame, x and z in turn
   tread(x0, x1, z0, z1) {
@@ -417,6 +429,7 @@ export class Mason {
       solids: Float32Array.from(this.solids),
       keepers: this.keepers,
       bare: this.bare,
+      lamps: this.lamps,
     };
   }
 }

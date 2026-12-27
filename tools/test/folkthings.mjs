@@ -1,6 +1,10 @@
 // node tools/test/folkthings.mjs: the things people hold and sit on are whole, light, and their outsides look outwards.
 import assert from 'node:assert/strict';
-import { SHAPES, names } from '../../js/th/folk/shapes.js';
+import { SHAPES as COMMON, names as common } from '../../js/th/folk/shapes.js';
+import { THINGS } from '../../js/th/dan-sai/mask.js';
+// what everybody may hold, and what only one place brings along (js/th/folk/more.js)
+const SHAPES = { ...COMMON, ...THINGS },
+  names = [...common, ...Object.keys(THINGS)];
 let all = 0,
   turned = [];
 for (const k of names) {
