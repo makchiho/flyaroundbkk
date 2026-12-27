@@ -94,6 +94,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 
 ## Decisions and dead ends
 - Carriages of Lampang: `round.js` holds the line (middle of the streets from the map, driven on the left), the timetable (pure function of the clock, a lap of 305 s, two rests) and the team. Heights come from the street (`solid.street`), not from the land: beside the temple's hill they differ by metres. The traffic sees the carriage as a guest (`sim.guests`), so it waits behind and does not overtake.
+- Dark halls by day: the fourth number of `P.flood(colour, strength, height, halls)` lets the lamps in a hall burn by day, only where the sky does not reach. Phra Singh has 3. At night nothing changes. (`js/th/kit/shade.js` `uHall`, `js/th/kit/place.js` `flood`; 0 for whoever does not ask.) Do not call the uniform `uDay`: that is the true sun.
 - `node tools/test/rides.mjs`: rides everything that has `P.rides`, both ways, in the whole page without a card. It fails if the page loses `P.rides`.
 - A place whose `build()` hands over no function (`P.tick`, `P.moves` ...) is not run in the page at all: an `import()` in it (smoke, sellers) then never happens. One empty `P.tick(() => {})` is enough.
 - Lift: a gate before each cabin opens only while that cabin stands there. The barrier is firm all the time, since one gets on with the key, not by walking.
