@@ -24,6 +24,8 @@ export const place = {
     ...RIDGE.map(([x, z, y]) => ({ x, z, r: 8, y, soft: 16 })),
     // a lump of the height model beside the trail, as high as a house, that stood dark before the sunset
     ...[[-15, 127, 5.8], [-16, 136, 3.6], [-18, 145, 0.6]].map(([x, z, y]) => ({ x, z, r: 5, y, soft: 9 })),
+    // and the wall it makes of the slope over the trail further down: a swell of grass instead
+    ...[[-102, 205, -28.5], [-105, 214, -29.6], [-106, 223, -30.4], [-106, 232, -30.8], [-107, 241, -31], [-107, 250, -31.2], [-108, 259, -31.4], [-109, 268, -31.8]].map(([x, z, y]) => ({ x, z, r: 5, y, soft: 13 })), // prettier-ignore
   ],
   // prettier-ignore
   clear: [

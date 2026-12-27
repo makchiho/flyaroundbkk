@@ -130,6 +130,10 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
   gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
   model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- The town's lamplight on cars, and the lit road and shops they mirror, are times `uHere.x` (0 out in the country, 1 in the city), as in
+  js/shade/common.js: before, every car glowed on a dark road. docs/thailand/shots/drive-darkroad.jpg: left as it is, right with the factor at 1.
+- Chai Khong Road in Chiang Khan has 10 ways in: at the east the line in closed.js ended 45 m short of the junction, so there was no barrier and a
+  car stood inside. A line has to run from junction to junction. `ends` in mouths.js: a first piece that goes on by hand is closed like the lanes.
 - Driven once from Siam to Ayutthaya by road (75 km, autopilot along the planner's route, planned anew every 40 s). What stood in the way and is
   repaired: a block of flats across Phahon Yothin at Rangsit, because js/aside.js knew only the streets of its own square (js/next/aside.js now lists
   the 77 pieces of streets next door that 49 houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
@@ -142,7 +146,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
   the columns. docs/thailand/shots/drive-rama1.jpg.
 - Open, not in files of `drive`: 14 of the 22 stairs of the walkway in data/hero-ground.json (`stair`) end up to 4.5 m inside the carriageway; the
-  platform of the halt Ratchaprarop lies across its level crossing (71 stations in the country alike, told to `transit`).
+  platform of the halt Ratchaprarop lay across its level crossing (repaired by `transit`, driven over again: open).
 - A column within half a metre of the asphalt gets a kerbed island round its foot: part 3 of js/piers.js, only in the picture (js/worker.js, painted in
   js/shade/road.js), not in the solid shapes. docs/thailand/shots/drive-islands.jpg.
 - The sixteen cells of a square arrive one by one, the far model of it goes with the last. Until then a cell is `early` (js/engine.js) and its

@@ -35,6 +35,7 @@ export class Smith {
   /** every part at level 0 in one mesh; boxes: the extent of each */
   async far() {
     const g = new Shape(0), boxes = [], starts = []; // prettier-ignore
+    g.flames = [];
     for (const p of this.P.parts) {
       const n = g.n;
       starts.push(g.i);
@@ -44,7 +45,7 @@ export class Smith {
       while (g.st.length) g.pop();
       boxes.push(g.n === n ? await this.extent(p) : g.bounds(n));
     }
-    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground); // prettier-ignore
+    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground, g.flames); // prettier-ignore
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
     const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;

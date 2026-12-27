@@ -50,7 +50,9 @@ for (let i = 0; i < 48; i++) for (let j = 0; j < 9; j++) herds.push(...settle(i,
     JSON.stringify(again.map((h) => [h.key, h.n, h.E])) === JSON.stringify(first.map((h) => [h.key, h.n, h.E])),
     'a square settled twice is the same',
   );
-  const missing = names.filter((k) => !herds.some((h) => h.id === k));
+  const missing = names.filter(
+    (k) => k !== 'blacktip' && !herds.some((h) => h.id === k),
+  ); /* that one only where sites.js says so */
   ok(!missing.length, 'lives nowhere: ' + missing);
   for (const h of herds) if (!KINDS[h.id] && !h.K.air && h.id !== 'school') ok(false, 'no body for ' + h.id);
   for (const s of SITES) ok(Number.isFinite(s.E + s.N), 'site ' + s.kind);
@@ -607,17 +609,17 @@ for (const kind of ['dog', 'cat', 'hen']) {
     { SITES } = await import('../../js/th/animals/sites.js');
   for (const [id, lon] of [
     ['richelieu', 98.0235],
-    ['sail-rock', 99.9885],
+    ['sail-rock', 99.99046],
   ]) {
     const rock = await import(`../../js/th/${id}/rock.js`),
       site = SITES.find((q) => q.schools && q.lon === lon),
       ground = (x, z) => rock.height(x, z),
       w = { water: (x, z) => (ground(x, z) < 0 ? 0 : null), ground };
     ok(site?.schools.length === 3, `${id} has its schools`);
-    {
+    for (const kind of ['turtle', 'whaleshark']) {
       const { dive } = await import('../../js/th/animals/swimmers.js'),
-        [e, u, a, b, deep] = site.turtle,
-        h = { id: 'turtle', x: e, z: -u, n: 1, seed: 9103, K: { ...KIND.turtle, deep }, track: { a, b } };
+        [e, u, a, b, deep] = site[kind],
+        h = { id: kind, x: e, z: -u, n: 1, seed: 9103, K: { ...KIND[kind], deep }, track: { a, b } };
       let low = 1e9, near = 1e9, leap = 0, air = -99, was = null; // prettier-ignore
       for (let T = 0; T < 1200; T += 0.5) {
         const o = dive(h, 0, { T, w, me: { x: 1e4, y: 0, z: 0 } });
@@ -629,9 +631,12 @@ for (const kind of ['dog', 'cat', 'hen']) {
         was = [o.x, o.y, o.z];
       }
       console.log(
-        `${id}, turtle: ${low.toFixed(1)} m over the ground, by the wall at ${near} s, ${leap.toFixed(1)} m/s, breathes at ${air.toFixed(2)}`,
+        `${id}, ${kind}: ${low.toFixed(1)} m over the ground, by the wall at ${near} s, ${leap.toFixed(1)} m/s, breathes at ${air.toFixed(2)}`,
       );
-      ok(low > 1 && near < 200 && leap < 1.5 && air > -0.3, `${id}: the turtle keeps to the wall and comes up for air`);
+      ok(
+        kind === 'turtle' ? low > 1 && near < 200 && leap < 1.5 && air > -0.3 : low > 2.5 && leap < 2,
+        `${id}: the ${kind} is always there, clear of the rock`,
+      );
     }
     for (const [k, [look, n, [e, u, y], a, b, tall, thick, share]] of site.schools.entries()) {
       const h = { x: e, z: -u, n, seed: 7001 + k * 977, fish: { look, size: 0.3 }, ring: { a, b, y, tall, thick, share } },

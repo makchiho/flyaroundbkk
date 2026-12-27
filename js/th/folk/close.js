@@ -12,7 +12,7 @@ import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
 import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
-import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
+import { SKIN_FS, CLOTH_FS, HAIR_FS, sortOf } from '../../play/hero/shade.js';
 
 const PLACE = {
     big: { v: 26000, i: 126000, detail: 0.35 },
@@ -206,8 +206,8 @@ export class Close {
     this.uni.tWas.value = this.was;
     this.eye = new THREE.Vector3();
     this.drawn = 0; // the picture that these bones have been drawn in, 0 not yet
-    // three draws, each of as many pieces as there are people
-    this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
+    // four draws, each of as many pieces as there are people: skin, what is sewn, hair, whatever else is worn (see apart())
+    this.meshes = [SKIN_FS, '#define SORT 1\n' + CLOTH_FS, HAIR_FS, '#define SORT 2\n' + CLOTH_FS].map((fs, kind) => {
       const m = new THREE.Mesh(
         g,
         moving(
@@ -253,7 +253,7 @@ export class Close {
         if (!this.stats.faults++) console.warn('a passer-by could not be dressed:', data.fault);
         return;
       }
-      s.mesh = data.mesh;
+      s.mesh = apart(data.mesh);
       this.stats.made++;
       this.stats.sewing += data.ms / 1000;
       s.state = 'here';
@@ -444,6 +444,31 @@ export class Close {
   forget(p) {
     for (const k of ['big', 'small']) if (p.places?.[k]) this.quit(p.places[k]);
   }
+}
+/** parts the clothes of a body into what is sewn (kind 1) and shoes, straw, leather, metal (kind 3): one shader for both is slow to compile */
+export function apart(mesh) {
+  const { index, info } = mesh,
+    groups = [];
+  for (const g of mesh.groups) {
+    if (g.kind !== 1) {
+      groups.push(g);
+      continue;
+    }
+    const heaps = [[], []];
+    for (let i = g.start; i < g.start + g.count; i += 3) {
+      const c = index[i + 2] * 4; // the corner whose flat values count
+      heaps[sortOf(info[c], info[c + 1]) - 1].push(index[i], index[i + 1], index[i + 2]);
+    }
+    let start = g.start;
+    heaps.forEach((h, k) => {
+      if (!h.length) return;
+      index.set(h, start);
+      groups.push({ kind: k ? 3 : 1, start, count: h.length });
+      start += h.length;
+    });
+  }
+  mesh.groups = groups;
+  return mesh;
 }
 /** how much a piece of hair goes with the back instead of the head, by how far down its chain it is */
 export function lengths(soft = []) {

@@ -1,12 +1,24 @@
-// Where to? Seven places down the length of the country, others every day, written beside the map of all of Thailand with a line to each.
-import { known } from './known.js';
+// Where to? Seven places down the length of the country, others every day (but always the river with its night of lanterns), written beside the map of all of Thailand with a line to each.
+import { known, EVENINGS } from './known.js';
 import { t, own, tongueOf } from './say.js';
 import { el } from './panes.js';
 import { today } from './save.js';
 // from north to south, so that the lines to them do not cross; one of each row a day
 const ROWS = [
-  ['phu-chi-fa', 'white-temple', 'golden-triangle', 'mae-salong', 'blue-temple'],
-  ['pai', 'doi-suthep', 'doi-inthanon', 'samoeng', 'doi-chiang-dao', 'su-tong-pae'],
+  [
+    'phu-chi-fa',
+    'pai',
+    'white-temple',
+    'doi-suthep',
+    'golden-triangle',
+    'doi-inthanon',
+    'mae-salong',
+    'samoeng',
+    'blue-temple',
+    'doi-chiang-dao',
+    'su-tong-pae',
+  ],
+  ['ping'],
   ['sukhothai', 'pha-sorn-kaew', 'hin-sam-wan', 'red-lotus', 'phu-kradueng', 'phu-thok'],
   ['ayutthaya', 'phanom-rung', 'khao-yai', 'kwai', 'lopburi', 'sam-phan-bok', 'pasak'],
   ['maeklong', 'sanctuary', 'amphawa', 'hua-hin', 'ko-chang', 'sam-roi-yot'],
@@ -32,7 +44,7 @@ export function wishes(go, look) {
       box.replaceChildren(
         ...list.map((p) => {
           const name = own({ en: p.name, th: p.th }),
-            b = el('button', { type: 'button' }, el('b', { textContent: name, lang: tongueOf(name) }), el('span', { textContent: own(p.line) })), // prettier-ignore
+            b = el('button', { type: 'button' }, el('b', { textContent: name, lang: tongueOf(name), className: EVENINGS.has(p.id) ? 'lit' : '' }), el('span', { textContent: own(p.line) })), // prettier-ignore
             on = () => W.see(p);
           b.onpointerenter = (e) => e.pointerType === 'mouse' && on();
           b.onfocus = on;

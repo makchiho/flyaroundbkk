@@ -95,7 +95,7 @@ const GAY = [0x2f7fb8, 0xd8452f, 0x2f9a62, 0xe8b02c, 0xf2f0e8, 0x7a3f9a, 0x1f9aa
 /** long-tail boat of the south, 11 m, bow to +z; ink COPY: its colour */
 export const longtail = (g) => boat(g, 11, { kind: 'longtail', colour: COPY, wood: 0x8a5a34 });
 /** white speedboat with an awning, bow to +z */
-export function speedboat(g, l = 10) {
+export function speedboat(g, l = 10, band = COPY) {
   const w = l * 0.27, n = g.sides(12, 6), up = 1.05; // prettier-ignore
   const half = (t) => (w / 2) * (t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) ** 2.2), sheer = (t) => up + 0.35 * t * t, keel = (t) => -0.35 + 1.1 * max(0, (t - 0.7) / 0.3) ** 2; // prettier-ignore
   // v from a to b of the height: blue against weed as far as the water reaches, white above
@@ -108,7 +108,7 @@ export function speedboat(g, l = 10) {
   g.ink('glaze', 0xf4f4f0).sheet(side(1, 0.32, 1), n, 2).sheet(side(-1, 0.32, 1), n, 2);
   g.quad([-w / 2, sheer(0), -l / 2], [w / 2, sheer(0), -l / 2], [w * 0.18, -0.35, -l / 2], [-w * 0.18, -0.35, -l / 2]);
   g.ink('plain', 0xd8d4c8).flat([...Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 0.96, (i / n - 0.5) * l]), ...Array.from({ length: n + 1 }, (_, i) => [-half(1 - i / n) * 0.96, (0.5 - i / n) * l])], 0.75); // prettier-ignore
-  g.ink('glaze', COPY).both((g) => g.tube(Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 1.0, sheer(i / n) - 0.14, (i / n - 0.5) * l, 0.07]), 5)); // prettier-ignore
+  g.ink('glaze', band).both((g) => g.tube(Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 1.0, sheer(i / n) - 0.14, (i / n - 0.5) * l, 0.07]), 5)); // prettier-ignore
   if (g.fine) for (const s of [-1, 1]) g.ink('plain', 0xe8e4d8).box(s * w * 0.32, 0.75, -l * 0.08, 0.45, 0.45, l * 0.5); // prettier-ignore
   g.ink('steel').both((g) => { for (const z of [-l * 0.36, -l * 0.1, l * 0.14]) g.tube([[w * 0.44, 0.9, z, 0.025], [w * 0.42, 2.55, z, 0.025]], 5); }); // prettier-ignore
   g.ink('glaze', 0xf4f4f0).box(0, 2.55, -l * 0.11, w * 0.94, 0.09, l * 0.56, { under: true });
@@ -221,11 +221,12 @@ export function walkway(
   return g.pop();
 }
 const WARES = [0xf3e6d0, 0xe8a94a, 0xd06a5a, 0x3fa0a8, 0xf0c8c0, 0x7a5aa0, 0x2f6fae, 0xf4f0e6];
-/** who sells, cooks and eats in the shops that lane() gave back; every: only in each so-manieth */
+/** who sells, cooks and eats in the shops that lane() gave back; every: only in each so-manieth, kitchens always */
 export function keepers(P, shops, { y = P.ground, day = [9, 23.5], evening = [16.5, 23.5], every = 1 } = {}) {
   for (const [i, q] of shops.entries()) {
-    if (i % every) continue;
-    const t = q[2], kind = q[3], w = q[4], one = (a, b, h, hours) => { const [x, yy, z] = inShop(q, a, b, h, y); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
+    const t = q[2], kind = q[3], w = q[4]; // prettier-ignore
+    if (i % every && kind !== 'food') continue; // nobody lays a table for no one
+    const one = (a, b, h, hours) => { const [x, yy, z] = inShop(q, a, b, h, y); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
     if (kind === 'food') {
       one(w * 0.32, -0.25, 0.25, evening);
       // at the tables that shack() puts there: stools 0.85 m to either side
@@ -386,7 +387,7 @@ export function lane(
     d = 5,
     gap = 0.9,
     fill = 0.86,
-    night = 0.16,
+    night = 0.11,
     piece = 45, // metres of the lane in one part
     open = [], // other ways [[x, z], ...] whose mouths stay free
   } = {},

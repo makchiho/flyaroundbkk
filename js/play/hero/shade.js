@@ -580,7 +580,14 @@ vec3 print_(int k, vec2 u, vec3 q, vec3 a, vec3 b, float girth, float w) {
   return c;
 }
 `;
+// The compiler of Windows takes long over everything that clothes can be. SORT 1: only what is sewn, that is cloth but no shoes; 2: only the
+// rest; 0: all of it. Whoever draws with 1 and 2 sorts the triangles by sortOf(), see js/th/folk/close.js
+export const sortOf = (stuff, slot) =>
+  (stuff === 2 || stuff === 3 || stuff === 4 || stuff === 7) && !(slot >= 6 && slot <= 9) ? 1 : 2;
 export const CLOTH_FS = `
+#ifndef SORT
+#define SORT 0
+#endif
 ${COMMON}
 ${START}
 ${LAMPS}
@@ -602,10 +609,17 @@ void main() {
   int k = vStuff;
   float hem = vI.y, girth = vI.z / 1000., angle = girth > .01 ? vUv.x / girth : 0., ao = clamp(vI.x, 0., 1.);
   float turns = fwidth(angle * .155) * .5;  // out here: Windows wants no derivatives in branches
-  bool sewn = k == 2 || k == 3 || k == 4 || k == 7;
-  bool shoe = vSlot >= 6 && vSlot <= 9;
-  if (back && sewn && !shoe && girth < .01) discard;  // the hem is folded inwards: seen from outside it has no back
+#if SORT == 1
+  const bool sewn = true, shoe = false;
+#else
+  bool shoe = vSlot >= 6 && vSlot <= 9, sewn = SORT == 0 && !shoe && (k == 2 || k == 3 || k == 4 || k == 7);
+#endif
+  if (back && sewn && girth < .01) discard;  // the hem is folded inwards: seen from outside it has no back
+#if SORT == 2
+  vec3 alb = vCol;  // only what is sewn has a print
+#else
   vec3 alb = print_(int(vPat + .5), vUv, vQ, vCol, vAlt, girth, px);
+#endif
   float rough = .86, f0 = .035, metal = 0., h = 0., through = 0., fuzz = .5;
   float fine = smoothstep(.0009, .0002, px), mid = smoothstep(.004, .0010, px);
   vec2 u = vUv;
@@ -634,7 +648,9 @@ void main() {
     rough = .62;
     fuzz = .35;
     through = .06;
-  } else if (k == 5) {   // rubber
+  }
+#if SORT != 1
+  else if (k == 5) {   // rubber
     rough = .62;
     h += noise(u * 31., px * 31.) * .00012 * fine;
     fuzz = 0.;
@@ -675,7 +691,9 @@ void main() {
     rough = .7;
     fuzz = .1;
   }
-  if (sewn && !shoe) {
+#endif
+#if SORT != 2
+  if (sewn) {
     // the folds of a body that moves: they run slantwise as the shoulders turn against the hips, heap up over the waistband, hang from the
     // shoulder blades, and shoot from the armpits; heavy cloth folds less and broader
     float big = k == 4 ? .55 : k == 7 ? .8 : 1., s = 0., room = 0.;  // room: where folds may be at all; between them it is darker
@@ -717,7 +735,7 @@ void main() {
     ao *= mix(1., .58 + .42 * smoothstep(.0, .55, s), mix(.4, max(room, .4), seam));  // sleeve and trunk meet with the same shade
     alb *= .88 + .15 * min(s, 1.);
   }
-  if (sewn && !shoe && k != 12) {
+  if (sewn) {
     // hems: folded over, held by a double line of stitches; at the neck of a T-shirt a ribbed band
     float neck = vSlot == 4 && k != 3 ? step(1.36, vQ.y) : 0., wide = mix(k == 4 ? .026 : .021, .017, neck);
     h += .0007 * smoothstep(wide + .0012, wide - .0004, hem);
@@ -733,31 +751,37 @@ void main() {
     side = girth > .01 ? side : 1.;
     h -= .0007 * smoothstep(.0028, 0., side) * mid;
     if (k == 4) alb = mix(alb, thread, smoothstep(.0009 + px * .5, .0003, abs(side - .0042)) * pulse(u.y / .0036, 0., .66, px / .0036) * smoothstep(.005, .0015, px) * .8);
-  } else if (shoe && k == 7) {
+  }
+#endif
+#if SORT != 1
+  if (shoe && k == 7) {
     // seams of the shoe: a toe cap and a heel patch
     float z = vUv.x - .5, s = min(abs(z - .150 + vUv.y * .35), abs(z + .035 - vUv.y * .55));
     h -= .0009 * smoothstep(.0022, .0, s) * mid;
     alb = mix(alb, vAlt, smoothstep(.001, -.001, z + .035 - vUv.y * .55) * .9);
   }
+#endif
   if (back) { alb *= .82; ao *= .7; }
-  bool cotton = sewn && !shoe && k != 7;
+  bool cotton = sewn && k != 7;
   if (cotton) { rough = .97; f0 = .012; }  // threads throw the light every way: no gleam, or it is plastic
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
   // soaked cloth is darker, and shines in patches where it lies on the body with water in it; it is heavier below, where the water runs to
   float film = 0.;
-  if (wet > .01 && sewn && !shoe) {
+#if SORT != 2
+  if (wet > .01 && sewn) {
     float lies = smoothstep(-.02, .10, swell(vec2(u.x * .8, vQ.y * .45) + .7) - .42) + (vSlot == 4 ? .8 * smoothstep(1.26, 1.40, vQ.y) : 0.) + .5 * smoothstep(.12, .0, hem);
     film = wet * clamp(lies, 0., 1.) * (.65 + .7 * noise(u * 9., px * 9.) + .5 * noise(u * 41., px * 41.));
     h += wet * (noise(u * 23., px * 23.) * .0004 + noise(u * 3.1 + .2, px * 3.1) * .002);  // water draws it into small puckers
   }
   // whoever is hot sweats through between the shoulder blades, down the spine and under the arms: darker, with an edge that wanders
-  if (sewn && !shoe && vSlot == 4 && k != 7 && uSweat > .02) {
+  if (sewn && vSlot == 4 && k != 7 && uSweat > .02) {
     float edge = .05 * swell(vQ.xy * 2.3 + .3) + .02 * swell(vQ.xy * 7.);
     float spine = (abs(vQ.x) + edge) / mix(.030, .085, smoothstep(1.05, 1.30, vQ.y)), pit = length(vec2(abs(vQ.x) - .165, (vQ.y - 1.27) * .7)) + edge * .6;
     float damp = smoothstep(1.15, .75, spine) * smoothstep(-.01, -.05, vQ.z) * smoothstep(1.44 , 1.36, vQ.y + edge) * smoothstep(1.24 - .28 * uSweat, 1.34 - .26 * uSweat, vQ.y + edge);
     damp = max(damp, smoothstep(.075, .045, pit) * (girth > .1 ? 1. : .8));
     alb *= mix(vec3(1.), vec3(.70, .71, .74), damp * smoothstep(0., .7, uSweat) * (1. - wet));
   }
+#endif
   alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.5 + .5 * film));
   rough = mix(rough, mix(.62, .33, film), wet);
   f0 = mix(f0, .065, film);
@@ -778,7 +802,7 @@ void main() {
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vE + uSun * .05, uSun, .02));
   // inside a sleeve or a hem that stands open the day comes through the cloth, in its own colour: no dark hole
   // the turned-in edge is a sheet of its own (no girth) that shows its front: its two inner rings are the ones that lie in the shade
-  float within = back ? 1. : sewn && !shoe && girth < .01 ? smoothstep(.62, .48, vI.x) : 0.;
+  float within = back ? 1. : sewn && girth < .01 ? smoothstep(.62, .48, vI.x) : 0.;
   c += within * alb * mix(vec3(1.), sqrt(alb), .5) * (uSkyCol * .8 + uSunCol * .10 * max(uSun.y, 0.)) * (.4 + through);
   c += key(alb, M, V) * ao;
   gl_FragColor = vec4(c, 1.);
