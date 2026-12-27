@@ -81,7 +81,14 @@ for (const id of ids) {
     const d = performance.now() - t;
     if (!nan && [play.me.x, play.me.y, play.me.z, play.me.yaw].some(Number.isNaN)) {
       nan = true;
-      console.log('NOT A NUMBER', T.t.toFixed(2), 'before:', good, 'now:', JSON.stringify([play.mode, play.me, play.input, walk.body, camera.view]));
+      console.log(
+        'NOT A NUMBER',
+        T.t.toFixed(2),
+        'before:',
+        good,
+        'now:',
+        JSON.stringify([play.mode, play.me, play.input, walk.body, camera.view]),
+      );
     }
     if (!nan) good = JSON.stringify([play.mode, play.me, play.input, walk.body, camera.view]);
     ms += d;
