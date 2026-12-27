@@ -43,7 +43,7 @@ and says what is guessed.
   leads over the lip. Worst spot 93k. Seen in the game on foot at 8, 8.5 and 18.3 h (after 18 h nobody bathes), walked in and sat down; not seen: noon, night, rain, phone.
 
 - `js/th/trang-breakfast/` breakfast in Trang, open 5.5 to 11 h (`HOURS`), behind folding doors for the rest of the day. Not at the map's old spot (99.6114, 7.5591): that is among police
-  quarters beside a monument. It stands about 390 m to the south-west on Ratchadamnoen Road, in place of one block of the map, 4.4 m back from its line because the lanes run up to the houses.
+  quarters beside a monument. It stands about 380 m to the south-west on Ratchadamnoen Road, in place of one block of the map, 4.4 m back from its line because the lanes run up to the houses.
   `house.js` the hall, `food.js` what is eaten, `life.js` who is there, `chairs.js` **chairs with a direction**: `P.here((P) => chairs(P, [[x, z, turn, high, floor], ...]))`, for any place; one sits
   facing the table and gets up backwards. js/play/walk.js finds benches alone, but there one looks to where one came from, and wants 48 cm of width.
   What stands in `P.moves` is drawn at level 1 only: `g.close` is never true there. The neighbours are Songkhla's `house()`, the tuk-tuk Ayutthaya's.
