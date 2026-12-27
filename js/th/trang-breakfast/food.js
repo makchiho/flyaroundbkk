@@ -147,8 +147,23 @@ export function table(g) {
   );
   for (const a of [45, 135, 225, 315]) { const t = (a * PI) / 180; g.tube([[0.28 * sin(t), 0.7, 0.28 * cos(t), 0.022], [0.2 * sin(t), 0.35, 0.2 * cos(t), 0.018], [0.27 * sin(t), 0, 0.27 * cos(t), 0.02]], g.close ? 7 : 4, { smooth: g.close ? 2 : 0 }); } // prettier-ignore
 }
+/** what a guest gets: a plate, coffee with milk at the bottom of its glass; and the pork on the plate, a quarter at a time */
+export function tray(g) {
+  plate(g, 0.1);
+  g.at(-0.15, 0, -0.03, 0, 1, (g) => g.ink('plain', 0xd8b888).round([[0.027, 0.006], [0.028, 0.028], [0, 0.028]], 10).ink('plain', 0x3a1e10).round([[0.028, 0.028], [0.033, 0.092], [0, 0.092]], 10).ink('glass', 0xd4dee0, { p: 0.5 }).round([[0.03, 0], [0.038, 0.115]], 12)); // prettier-ignore
+  g.ink('steel', 0xc8ccd0).tube(
+    [
+      [0.13, 0.008, -0.07, 0.004],
+      [0.135, 0.008, 0.03, 0.003],
+      [0.135, 0.01, 0.075, 0.012],
+    ],
+    5,
+  );
+}
+export const BITES = [0, 1, 2, 3].map((i) => (g) => g.at(-0.036 + 0.026 * i, 0.012, 0, 90, 0.9, (g) => slices(g, 2, i + 3))); // prettier-ignore
 /** a laid table: slices of pork, baskets, small plates, coffee, a pot of tea. On 0 */
-export function laid(g, s) {
+export function laid(g, s, free = false) {
+  if (free) return void g.at(0, 0, -0.24, 0, 0.62, (g) => tower(g, 2, s, true)).at(0.2, 0, -0.2, 0, 1, (g) => cup(g)); // for visitors: the near side is theirs
   g.at(0.02, 0, 0.02, 30 * any(s), 1, (g) => { plate(g, 0.12); g.at(0, 0.012, 0, 0, 1, (g) => slices(g, 7, s)); }); // prettier-ignore
   g.at(-0.2, 0, -0.16, 0, 0.62, (g) => tower(g, 1 + (s % 3), s, true));
   for (let i = 0; i < 4; i++) {

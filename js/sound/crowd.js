@@ -8,11 +8,13 @@
 import { dice } from '../play/online/clock.js';
 const { min, max, hypot, floor, sqrt, exp } = Math,
   TURN = 0.7, // seconds in which at most one of them begins
+  TURNS = 1.8, // ... and how long the others of a circle let whoever has begun speak
+  CIRCLE = 2.4, // metres between those who talk with each other
   EAR = 42; // metres; further away a voice is lost among the others
 let whoIs = null; // who has which voice: js/th/folk/cast.js
 export class Crowd {
   constructor(desk) {
-    Object.assign(this, { desk, n: 0, near: [], beds: {}, busy: 0 });
+    Object.assign(this, { desk, n: 0, near: [], beds: {}, busy: 0, spoke: [] });
     import('../th/folk/cast.js').then((m) => (whoIs = m.whoIs)).catch(() => {});
   }
   look(ear, nearby, hour, open = 1, awake = []) {
@@ -69,6 +71,13 @@ export class Crowd {
       const q = L[floor(dice(92, n) ** 1.6 * min(L.length, 16))],
         w = q.who ?? whoIs?.(q.a, q.i + 12, q.seed);
       if (w?.role === 'monk') continue;
+      // one after the other, as people do; and hardly anybody talks to themselves
+      const beside = (o, r) => hypot(o.x - q.x, o.z - q.z) < r,
+        t = n * TURN;
+      this.spoke = this.spoke.filter((o) => t >= o.t && t - o.t < TURNS);
+      if (this.spoke.some((o) => beside(o, CIRCLE + 0.6))) continue;
+      if (!L.some((o) => o !== q && beside(o, CIRCLE)) && dice(95, n) > 0.12) continue;
+      this.spoke.push({ x: q.x, z: q.z, t });
       const kind = dice(93, n) < (this.n > 4 ? 0.1 : 0.04) ? 'laugh' : 'talk';
       this.desk.shot(`${kind}.${this.voice(w, q.seed)}`, {
         x: q.x,

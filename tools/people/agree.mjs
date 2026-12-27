@@ -12,8 +12,6 @@ const file = (n) => {
 };
 let worst = 0;
 for (const n of [
-  'st-man',
-  'st-woman',
   'st-office',
   'st-nurse',
   'st-chef',

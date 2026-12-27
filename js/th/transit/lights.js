@@ -2,7 +2,7 @@
 // end of its platforms (green when it may go). What they show is a pure function of the timetable and the shared clock.
 //   posts(line) -> [{ s, way, home, q }]     along the line        aspect(line, p, t) -> 'red' | 'green' | 'yellow'
 import { passage } from './barrier.js';
-import { HALF } from './waiting.js';
+import { HALF, long } from './waiting.js';
 const HOME = 430, // metres before the station
   SOON = 95, // seconds before the train that the first one opens
   GO = 34, // and the one at the platform
@@ -14,8 +14,8 @@ export function posts(line) {
   for (const q of line.stations)
     for (const way of [1, -1]) {
       if (q.rank > 5) continue;
-      const home = q.s - way * (HALF(q.rank) + HOME),
-        out_ = q.s + way * Math.max(HALF(q.rank) + 18, 142); // long trains reach beyond short platforms
+      const home = q.s - way * (long(q) + HOME),
+        out_ = q.s + way * Math.max(long(q) + 18, 142); // long trains reach beyond short platforms
       if (home > 60 && home < end - 60) out.push({ s: home, way, home: true, q });
       if (out_ > 60 && out_ < end - 60) out.push({ s: out_, way, home: false, q });
     }

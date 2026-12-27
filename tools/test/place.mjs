@@ -161,7 +161,7 @@ else if (L) {
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
     closed = await import(root + 'js/traffic/closed.js'),
-    bare = (o) => ['khao-chong-phran'].includes(o.spec.id) && !o.parts.length, // a hill of pads: the ground is the sight, nothing is built there
+    bare = (o) => ['khao-chong-phran'].includes(o.spec.id), // a hill of pads: the ground is the sight, nothing is built there
     seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {

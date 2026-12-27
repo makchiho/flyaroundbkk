@@ -87,7 +87,7 @@ const CAR = `
       a = mix(a, vec3(.022), bl * .9);
       coat *= 1. - .8 * bl;
       me *= 1. - bl;
-      gap = line(y - jb, .003, fd.y);
+      gap = line(y - jb, .003, fd.y) * step(L.x, uT[0].y);
       a = mix(a, vec3(.42, .012, .01), cov(bx(vec2(4. - w, y), vec2(uT[14].x * .86, sill + .16), vec2(.07, .014), .008), fs));
     }
     gap = min(gap, 1.) * near_;

@@ -21,7 +21,7 @@ export function word(run, stories) {
   const no = stories.findIndex((m) => m.id === run?.mission.id) + 1;
   if (!no) return 0;
   const pack = (state, rest) => (no + state * 128 + rest * 512) >>> 0;
-  if (run.over === 'done') return pack(DONE, cl(Math.round(run.time), 0, 0x7fffff));
+  if (run.over === 'done') return pack(DONE, cl(Math.floor(run.time), 0, 0x7fffff));
   if (run.over) return pack(LEFT, 0);
   const s = run.step_,
     at = run.i;
@@ -83,6 +83,13 @@ export class Guest {
     const { W, ui } = this,
       was = this.i;
     if (this.staged) this.staged = void W.scene(null, this);
+    // whoever came later, or whose line was slow, has missed the hour of a scene
+    let late;
+    for (let k = Math.max(was, 0); k < i; k++) {
+      const q = this.steps[k];
+      if (k > was || (q.do === 'meet' && !this.met)) late = q.scene?.hour ?? q.spec?.hour ?? q.hour ?? late;
+    }
+    if (late !== undefined) W.clock(late, 4);
     this.i = i;
     const s = this.step_;
     if (!s) return;

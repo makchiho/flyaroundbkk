@@ -220,9 +220,9 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   three.js, no bones: the crowd can have both. Whom to look at is `manners.js` (also the camera close by, `watched`); in a story the other one is
   looked at, but whether they look back is part `people`. The wardrobe shows cards only, there is no close view in it.
 - `FACE` in shade-whole.js mends what the painting left, by place in the pose of the corners (`face` in figures.js): hair painted on the forehead, the line of
-  a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). A chin of flat pieces gets
-  round slopes from `rounded()` in mend.js, and its relief goes, which was made for the old slopes. The businessman's
-  jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws of the men get even slopes from `smoothed()`. In swimwear every
+  a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). The young man's chin ended in an
+  edge: `chinned()` in mend.js divides it (22 corners more) and draws it round; its relief goes, which was made for the old slopes. The businessman's
+  jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws get even slopes (`jaw`) from `smoothed()`. In swimwear every
   sleeve gets a new end from `cuff()` in swim.js.
 - Swimming clothes (swim.js): corners in one place stay together whatever they are marked as (figures.mjs checks it); arms are divided finer, or the hem of
   the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Under the

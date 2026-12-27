@@ -454,7 +454,7 @@ void shell(inout Skin s, inout vec3 N, inout vec3 G, vec3 vl, float d, float fw,
     float iw = mix(I.z, I.w, clamp((y - I.x) / (I.y - I.x), 0., 1.)), e2 = max(w - iw, abs(y - (I.x + I.y) * .5) - (I.y - I.x) * .5);
     float e3 = bx(q, uT[10].xy, uT[10].zw, .03);
     if (!top) {
-      gap += line(max(w - uT[14].x * 1.2, y - uT[8].x + .008) , .002, fs) * step(uT[8].x - .05, y);
+      gap += line(y - uT[8].x + .008, .002, fy) * step(uT[0].x, L.x);   // the bumper meets the wing at the wheel, in front and behind
       if (e < .0) grille(s, N, vec2(w * side, y - (uT[8].x + uT[8].y) * .5), vec2(hw, (uT[8].y - uT[8].x) * .5), vec3(vt.x * side, vt.yz), fs, e, T);
       else if (e2 < 0. || e3 < 0.) {
         // lower intake and lamp pockets: slats fading into the dark
@@ -512,10 +512,10 @@ void shell(inout Skin s, inout vec3 N, inout vec3 G, vec3 vl, float d, float fw,
       float jb = mix(uT[1].z, uT[14].z, uT[15].y > .5 ? .27 : tall > 1.49 ? .42 : .50);
       if (uT[15].y > .5 || tall > 1.49) gap += line(max(r - uT[14].x * .93, jb + .012 - y), .003, fs);
       else gap += line(max(r - uT[5].x - .03, jb + .10 - y), .003, fs);
-      gap += line(y - jb, .0025, fy);
+      gap += line(y - jb, .0025, fy) * step(L.x, uT[0].y);
       vec2 pc = vec2(0., uT[1].z);
       // brake lamp in the glass is on the cabin; a black strip and two reflectors low down
-      float bl = cov(y - uT[1].z - .11, fy);
+      float bl = cov(y - uT[1].z - .11, fy) * step(L.x, uT[0].y);
       s.a = mix(s.a, vec3(.022), bl * .9);
       s.coat *= 1. - .8 * bl;
       s.me *= 1. - bl;

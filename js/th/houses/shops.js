@@ -403,6 +403,7 @@ export function front(m, b, w, env, detail) {
     if (fine) {
       if (b.drop > 0.12 && !high) m.put(0, FLOOR, 0, 0, (m) => steps(m, L.bw / 2, 0, L.bw - 0.3, b.drop, [0.4, 0.38, 0.35]));
       clutter(m, b, B, L, w, r);
+      m.put(0.1, 0, 0, 0, (m) => T.number(m, Math.floor(h11(b.s * 87.3) * 31.99) + i, 1.46, 0.17));
     }
     m.pop();
   }
@@ -491,7 +492,7 @@ export function side(m, b, w, detail) {
     for (let i = 0; i < n; i++)
       for (let j = 0; 1 + (j + 1) * fh < H - 0.6; j++) {
         const cr = h21(i + s * 37, j + s * 37);
-        if (cr > 0.72) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
+        if (cr > 0.72 && (fh > 1.7 || j % 2 === 0)) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
       }
   // back doors where there is room to open them
   const doors = [];
@@ -571,7 +572,7 @@ export function side(m, b, w, detail) {
   for (let q = 0; q < 2; q++) {
     const p = q ? 0.035 : 0.055,
       u = (h11(s * 71 + q * 3.7) - 0.5) * w.l * 0.9,
-      d = doors.find((d) => u > d[0] - 0.1 && u < d[1] + 0.1), // beside a door, not across it
+      d = open.find((d) => u > d[0] - 0.1 && u < d[1] + 0.1), // beside a door or a window, not across it
       x = !d ? u : d[1] + 0.15 < w.l / 2 ? d[1] + 0.15 : d[0] - 0.15;
     m.ink(q ? [0.6, 0.59, 0.55] : [0.36, 0.47, 0.58], M.plain, 9, 90).rod(
       [x, 0.1, p + 0.015],

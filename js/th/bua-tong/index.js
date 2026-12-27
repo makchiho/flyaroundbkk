@@ -50,8 +50,9 @@ export function build(P) {
       });
     });
     P.still(middle((a + b) / 2) - 6, a, middle((a + b) / 2) + 6, b, y);
-    P.sound('waterfall', 0, y + 1.5, LEVELS[i][1] - 3, { r: 50, gain: 0.7 });
+    P.sound('water film', 0, y + 1.5, LEVELS[i][1] - 3, { r: 50 });
   });
+  P.sound('wet rock', 0, 0, 0, { r: 95 }); // what the feet say: js/mod/sound.js
   // ---- ropes at the steep parts, tied to iron pins in the lime ----
   P.part('ropes', { near: 70, close: 14, solid: false }, (g) => {
     LEVELS.forEach(([a, b], i) => {

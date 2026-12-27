@@ -436,7 +436,8 @@ function walkers(dt) {
       if (abs(y - p.place[1]) > 0.03) p.y = p.place[1] = y;
     }
     if (!a.with || !a.api) continue;
-    k++;
+    do k++;
+    while (play.online?.seated?.(k)); // there sits somebody else who plays
     const inside = play.mode !== 'foot',
       seats = play.ride?.matrix && play.ride.seats?.length;
     if (inside !== !!a.inside) {
@@ -848,6 +849,7 @@ export function onDeck(D, i) {
 // ---- scenes ----
 let before_ = null; // who moved the camera until now
 const eyeOf = {
+  aspect: () => E.camera.aspect,
   who(id) {
     if (id === 'you') {
       const p = play.me;
