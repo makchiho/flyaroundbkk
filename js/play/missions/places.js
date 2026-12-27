@@ -131,7 +131,7 @@ export default {
   'pai-road-end': [-234906.8, 629532.4, 'road', 65],
   'pai-ridge': [-232664, 631620.2, 'field', 115],
   'pai-wing': [-232658.6, 631617.7, 'field', 115],
-  'ridge-school': [-231218.6, 630937.7, 'road', 35],
+  'ridge-school': [-231248.5, 630940.3, 'field', 305],
   'ridge-field': [-231188.6, 630957.7, 'field'],
   'ridge-gate-1': [-232226.6, 631413.7, 'air'],
   'ridge-gate-2': [-231845, 631285, 'air'],

@@ -11,8 +11,9 @@ export const place = {
   // no trees where a wing has to come up
   clear: [{ poly: [[-13, 15], [13, 15], [16, -20], [24, -60], [34, -105], [-34, -105], [-24, -60], [-16, -20]], grass: true }], // prettier-ignore
   ground: [
-    { poly: [[-13, 15], [13, 15], [16, -20], [24, -60], [34, -105], [-34, -105], [-24, -60], [-16, -20]], kind: 3 }, // grass
+    // the first that fits counts
     { poly: [[-1.6, 9], [1.6, 9], [2.6, -6], [2.2, -26], [-2.2, -26], [-2.6, -6]], kind: 7 }, // trodden by many feet
+    { poly: [[-13, 15], [13, 15], [16, -20], [24, -60], [34, -105], [-34, -105], [-24, -60], [-16, -20]], kind: 3 }, // grass
   ], // prettier-ignore
   about: 'At first light the valleys lie full of fog, and whoever has a wing runs eight steps down the grass.',
 };

@@ -376,6 +376,16 @@ export const GUESTS = {
   mate1: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 51),
   mate2: one('เพื่อนร่วมรุ่น', 'A classmate', 'man', 52),
   mate3: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 50),
+  // the four classes of the school on the ridge
+  pupil1: one('ชั้นหนึ่ง', 'First class', 'girl', 7, { tall: 1.16, top: ['shirt', 'f2f0ea'], low: ['skirt', '24324e'] }),
+  pupil2: one('ชั้นสอง', 'Second class', 'boy', 8, { tall: 1.22, top: ['shirt', 'f2f0ea'], low: ['shorts', '6a5236'] }),
+  pupil3: one('ชั้นสาม', 'Third class', 'girl', 9, { tall: 1.3, top: ['tee', 'c23a4a'], low: ['skirt', '24324e'] }),
+  pupil4: one('ชั้นสี่', 'Fourth class', 'boy', 10, {
+    tall: 1.36,
+    top: ['shirt', 'f2f0ea'],
+    low: ['shorts', '6a5236'],
+    wear: ['woolly hat'],
+  }),
   local4: one('พี่คนขับ', 'The driver', 'man', 38),
 };
 export const who = (id) => CAST[id] ?? GUESTS[id];
