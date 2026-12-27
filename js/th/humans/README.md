@@ -1,6 +1,6 @@
 # People out of files
 
-The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman, nurse, chef, mechanic, farmer-woman, female-athlete; adults only). Nothing in the game uses this folder yet.
+The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman, nurse, chef, mechanic, farmer-woman, female-athlete, elderly-man, elderly-woman; adults only). Nothing in the game uses this folder yet.
 
 | In `files/` | What | Size |
 |---|---|---|
@@ -31,8 +31,13 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 ## Who
 | name | from | hints for stylized.py | colours that can change |
 |---|---|---|---|
-| st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket) | hair, skin, top, trousers |
+| st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket), `"seam":1` (clean edges of the jacket when it gets another colour; also st-shaved) | hair, skin, top, trousers |
 | st-shaved | man | the same and `"shave":1`: without his beard | hair, skin, top, trousers |
+| st-shirt | man | as st-man and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
+| st-blossom | man | as st-shaved and `"shirt":"pattern"`: the same with small blossoms | hair, skin, top, trousers |
+| st-blouse | woman | `"tall":1.68,"sex":"f","shirt":"blouse"`: her blazer made into a light blouse with short sleeves | hair, skin, blouse, trousers |
+| st-elder | elderly-man | `"tall":1.66,"grey":1,"cuff":1,"cap":[1.598,3.7],"lens":[[-0.057,1.503,0.038],[0.057,1.503,0.038]],"q":64`: white hair, a cap that is not hair, the blind white glass of his spectacles made dark | hair, skin, cardigan, trousers |
+| st-granny | elderly-woman | `"tall":1.54,"sex":"f","grey":1,"q":60` | hair, skin, cardigan, trousers |
 | st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
 | st-athlete | female-athlete | | hair, skin, top, trousers |
 | st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |

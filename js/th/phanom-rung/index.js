@@ -425,7 +425,7 @@ function life(P) {
   P.crowd(4.9, -18.2, 5, 1.7, { turn: 0 });
   P.crowd(0, 76, 9, 6);
   P.crowd(1, 57, 6, 4, { turn: 180 });
-  P.crowd(6, 25, 4, 3);
+  P.crowd(10.5, 27, 4, 2.4);
   P.crowd(-9, 14, 4, 3, { turn: 60 });
   P.walk([[0, 312], [0, 162]], { width: 5, perMetre: 0.1 }); // prettier-ignore
   P.walk([[0, 84], [0, 55]], { width: 4, perMetre: 0.15 }); // prettier-ignore

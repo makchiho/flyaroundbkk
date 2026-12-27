@@ -29,7 +29,7 @@ function dome(u, t, between) {
 }
 function umbrella() {
   const s = new Shape();
-  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, DARK).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
   // a curved handle, which hangs over the arm when it is not wanted
   const hook = [
     [0, 0.06, 0],
@@ -203,9 +203,9 @@ function place(kind, m) {
   }
   if (k.out) h.p = add(h.p, h.x.map((q) => q * k.out)); // prettier-ignore
   if (kind === 'umbrella') {
-    // held upright: the wrist gives way; it leans over the head, and into the wind
+    // held upright: the wrist gives way; it leans back over the shoulder, beside the ear and not before the face, and into the wind
     const lean = m.brolly.lean,
-      y = unit([mix(h.y[0], 0, 0.85) + 0.1 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.04 + lean[1]]),
+      y = unit([mix(h.y[0], 0, 0.85) - 0.05 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.13 + lean[1]]),
       z = unit(cross(h.x, y)); // prettier-ignore
     const { p } = m.c.of(m.pose, 'handR');
     return { p: add(p, h.x.map((q, i) => q * TUBE[0] + h.z[i] * TUBE[1])), x: cross(y, z), y, z }; // prettier-ignore

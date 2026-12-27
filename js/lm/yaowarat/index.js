@@ -85,7 +85,9 @@ let close = false,
 export function update(dt, eye) {
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z, eye.y * 0.7),
     phone = Q.near < 2000 ? 0.6 : 1;
-  if (ready && d < (lettered ? 3000 : 2800) * phone !== lettered) signs.show((lettered = !lettered));
+  // a sign hangs on a house: none before the plain ones or the fine ones are there
+  const walls = close || landmarks[0].o;
+  if (ready && (walls && d < (lettered ? 3000 : 2800) * phone) !== lettered) signs.show((lettered = !lettered));
   const k = hero.kits?.yaowarat;
   if (!k?.stat) return;
   const now = d < (close ? 1750 : 1600);

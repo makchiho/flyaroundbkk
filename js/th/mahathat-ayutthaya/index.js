@@ -284,7 +284,7 @@ export function* build(P) {
   P.crowd(-38.6, 73.4, 3, 1, { turn: 300 }); // they leave the way to the head free
   P.crowd(-37.6, 82, 2, 0.9, { turn: 240 });
   P.crowd(14, 60, 3, 2);
-  P.crowd(0, 30.5, 2, 1.4, { turn: 180 });
+  P.crowd(0, 40, 2, 1.4, { y: 1.4, turn: 180 });
   P.crowd(27, -8, 3, 2);
   P.crowd(-54, 16, 2, 1.5);
   P.crowd(2, 106, 5, 3, { turn: 180 });

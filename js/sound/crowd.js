@@ -66,7 +66,7 @@ export class Crowd {
         x: q.x,
         y: q.y,
         z: q.z,
-        gain: 1.05 * (0.4 + 0.6 * this.open),
+        gain: 1.05 * (0.25 + 0.75 * this.open),
         k: floor(dice(94, n) * 97),
       });
     }
