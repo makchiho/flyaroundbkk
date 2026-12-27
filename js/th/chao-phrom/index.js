@@ -78,7 +78,7 @@ function board(P, g, lines, back) {
 }
 /** tar from the pier up the street: laid in pieces, patched, cracked, sealed again; wet in the morning, when it has been washed down */
 function street(P) {
-  const tar = { mat: 'granite', colour: 0x47443f, ink: { age: 0.35 } }, W = 1.55, X = -39.5; // there it meets the wide road
+  const tar = { mat: 'concrete', colour: 0x47443f, ink: { age: 0.3 } }, W = 1.55, X = -39.5; // there it meets the wide road
   const up = (x, z) => (x < -2.8 ? P.ground(x, z) + 0.035 : 0.053);
   P.part('street', { near: 90, close: 14, cast: false }, (g) => {
     g.solid(false);
@@ -93,7 +93,7 @@ function street(P) {
     // where a pipe was laid: younger tar, cut out square, its rim sealed
     for (const [x, z, l, w, c] of [[-33, 0.5, 1.5, 1.7, 0x57524a], [-19.5, -0.2, 0.8, 2.7, 0x383532], [-9.4, 0.8, 2.2, 0.8, 0x36332f], [3.6, -0.6, 1.7, 1.1, 0x55504a]]) {
       const [a, b, c0, d] = [x - l / 2, x + l / 2, z - w / 2, z + w / 2]; // prettier-ignore
-      g.ink('granite', c, { age: 0.3 }).quad(at(a, d, 0.004), at(b, d, 0.004), at(b, c0, 0.004), at(a, c0, 0.004)).ink('plain', 0x24221f);
+      g.ink('concrete', c, { age: 0.3 }).quad(at(a, d, 0.004), at(b, d, 0.004), at(b, c0, 0.004), at(a, c0, 0.004)).ink('plain', 0x24221f);
       for (const L of [[a, c0, b, c0], [b, c0, b, d], [b, d, a, d], [a, d, a, c0]]) bar(...L, 0.014, 0.006);
     }
     // cracks: along the wheels and across, some with a branch
@@ -110,16 +110,12 @@ function street(P) {
     }
   }); // prettier-ignore
   // water that has not run off yet, in the hollows
-  const q = dice(77), pools = Array.from({ length: 13 }, (_, i) => { const x = -24 + 2.4 * i + 1.4 * q(), s = 0.5 + 0.8 * q(), z = (i % 2 ? 1 : -1) * (W - 0.36 * s - 0.1 - 0.5 * q()); return [x, up(x, z) + 0.004, z, (q() - 0.5) * 16, [s * 1.5, 1, s * 0.6], 0]; }).filter(([x]) => abs(x + 2.8) > 2); // none where the land falls away // prettier-ignore
+  const q = dice(77), pools = Array.from({ length: 13 }, (_, i) => { const x = -24 + 2.4 * i + 1.4 * q(), s = 0.5 + 0.8 * q(), z = (i % 2 ? 1 : -1) * (W - 0.36 * s - 0.1 - 0.5 * q()); return [x, up(x, z) + 0.002, z, (q() - 0.5) * 16, [s * 1.5, 1, s * 0.6], 0]; }).filter(([x]) => abs(x + 2.8) > 2); // none where the land falls away // prettier-ignore
   const wet = P.copies('wet', { near: 34, close: 12, far: 90, cast: false }, (g) => {
-    // damp tar round it, a little of it shining: waves have no place on two millimetres of water
-    const blot = (r, h, e) => g.flat(Array.from({ length: 44 }, (_, i) => { const a = (-i * 2 * PI) / 44, k = 0.5 * r * (1 + 0.17 * sin(2 * a + 1 + e) + 0.09 * sin(3 * a + 2) + 0.05 * sin(7 * a + e)); return [k * cos(a), k * sin(a)]; }), h); // prettier-ignore
-    g.solid(false).ink('granite', 0x3a3733, { age: 0.3 });
-    blot(1.5, 0, 0);
-    g.ink('granite', 0x2f2d2a, { age: 0.2 });
-    blot(1.22, 0.002, 0.3);
-    g.ink('glaze', 0x262524, { age: 0 });
-    blot(0.86, 0.004, 0.6);
+    // the tar grows darker towards the hollow by degrees, its edge follows the grain; only the middle shines. Waves have no place on two millimetres of water
+    const n = g.fine ? 72 : 30, blot = (r, h, e) => g.flat(Array.from({ length: n }, (_, i) => { const a = (-i * 2 * PI) / n, k = 0.5 * r * (1 + 0.17 * sin(2 * a + 1) + 0.09 * sin(3 * a + 2) + e * (0.05 * sin(7 * a + 9 * e) + 0.035 * sin(13 * a + 4 * e) + 0.03 * sin(23 * a))); return [k * cos(a), k * sin(a)]; }), h); // prettier-ignore
+    g.solid(false);
+    [['concrete', 0x3f3c37, 1.5, 1.5], ['concrete', 0x37342f, 1.36, 1.3], ['concrete', 0x2e2b27, 1.22, 1.2], ['concrete', 0x25231f, 1.06, 1.1], ['granite', 0x161513, 0.7, 1]].forEach(([mat, c, r, e], i) => (g.ink(mat, c, { age: 0.2 }), blot(r, 0.001 * i, e))); // prettier-ignore
     g.tread.push([0, g.i]);
   }, pools.map((r) => r.slice(0, 5))); // prettier-ignore
   let was = null;
