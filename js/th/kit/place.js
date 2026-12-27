@@ -58,7 +58,9 @@ function rock(c, rest, eye, time) {
 let count = 0;
 // the way the stem of a palm bends in its model, degrees from +x towards +z: js/grow.js gives each kind its seed, js/tree/special.js draws this first
 const bent = (kind) => new Luck(slotOf[kind] * 31 + 5).r() * 360;
-const INDOORS = 0.32; // people take light from four sides (LAMPS in js/play/hero/shade.js): under a roof full of lamps a white shirt would outshine the image
+// people take light from four sides (LAMPS in js/play/hero/shade.js): under a roof full of lamps a white shirt would outshine the image, so they get
+// the less of it the stronger a lamp is; the bulbs of a market keep half
+const indoors = (s) => max(0.3, 0.6 - 0.28 * s);
 export class Place {
   /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
   constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
@@ -535,7 +537,7 @@ export class Place {
       this.look.u.uPool.value.set(...at);
       // and on all that is not ours: see js/th/lamplight.js
       const put = (l) =>
-        (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.in ? l.c.map((v) => v * INDOORS) : l.c }))(
+        (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.in ? l.c.map((v) => v * indoors(l.s)) : l.c }))(
           this.site.toCountry(l.x, l.z),
         );
       this.spots = o.glow.spots.map(put);
