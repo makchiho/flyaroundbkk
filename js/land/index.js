@@ -208,5 +208,7 @@ Object.assign(land, {
   draw: (ctx) => show?.draw(ctx),
   busy: () => !!show?.busy(),
   dressed: () => !show || show.dressed(),
+  /** the trees round a place of the scene stand */
+  planted: (x, z) => show?.planted(x, z) ?? true,
   share: (x, z) => show?.share(x, z) ?? 1,
 });

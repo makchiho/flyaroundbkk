@@ -20,6 +20,7 @@ import * as brink from './brink.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { land } from '../land/index.js';
 import { old } from '../border.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
@@ -215,7 +216,9 @@ play.mode_('foot', {
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
+      // the woods round the spot too, but nobody waits longer than 8 seconds for a tree
+      const grown = waiting.since > 8 || land.planted(waiting.x, waiting.z);
+      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come || early;
         if (waiting.said) play.tell('hint', '', 0); // one is there

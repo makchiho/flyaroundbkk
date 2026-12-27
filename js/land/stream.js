@@ -40,8 +40,18 @@ const ask = (w, msg, then) => {
   waiting.set(id, then);
   w.postMessage({ id, ...msg });
 };
-/** A question of others (js/land/forest.js), taken when the worker has little else to do. -> whether it was */
-export const spare = (msg, then) => hands[1].busy < 2 && (ask(hands[1], msg, then), true);
+let guests = 0;
+/** A question of others (js/land/forest.js), taken beside the colours, which are at it for many seconds after a jump: one at a time, up to
+ * four of what stands close by (`soon`), and one more when the worker has little else to do. -> whether it was taken */
+export const spare = (msg, then, soon) => {
+  if (guests >= (soon ? 4 : 1) && hands[1].busy > 1) return false;
+  guests++;
+  ask(hands[1], msg, (o) => {
+    guests--;
+    then(o);
+  });
+  return true;
+};
 export function open(r, phone, lite) {
   renderer = r;
   gl = r.getContext();
@@ -229,7 +239,7 @@ export function stream(eye, up, dt, now) {
   list.sort((a, b) => a[0] - b[0]);
   for (const [, w, k] of list) {
     const h = hands[k];
-    if (h.busy >= (hands[0] === hands[1] ? 3 : 2)) continue;
+    if (h.busy - (h === hands[1] ? guests : 0) >= (hands[0] === hands[1] ? 3 : 2)) continue;
     const q = w.next();
     if (!q) continue;
     if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.lost(q)));

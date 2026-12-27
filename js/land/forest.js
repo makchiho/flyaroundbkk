@@ -117,7 +117,7 @@ const take = (k, r) => {
   if (c.o) drop(k, c);
   const [a, b] = k.split('_').map(Number);
   r = r.n ? clear(r, WEST + a * CELL, SOUTH + b * CELL) : r;
-  cells.set(k, { n: 0, again: c.again });
+  cells.set(k, { n: 0, again: c.again, done: true });
   if (!r.n) return;
   const x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
@@ -148,6 +148,19 @@ const drop = (k, c) => {
   }
   cells.delete(k);
 };
+let asleep = true; // nobody is low enough for single trees
+/** whether the trees within r metres of a place of the scene stand, as far as anybody is fetching them */
+export function planted(x, z, r = 60) {
+  if (asleep) return true;
+  const E = x + O.x - WEST,
+    N = -(z + O.z) - SOUTH;
+  for (let b = Math.floor((N - r) / CELL); b <= (N + r) / CELL; b++)
+    for (let a = Math.floor((E - r) / CELL); a <= (E + r) / CELL; a++) {
+      const c = cells.get(a + '_' + b);
+      if (!c?.o && !c?.done) return false;
+    }
+  return true;
+}
 /** Once a frame: fetches the squares that have come near and lets go of those left behind */
 export function follow(eye, high) {
   const eE = eye.x + O.x,
@@ -175,7 +188,8 @@ export function follow(eye, high) {
     stat.cells++;
     stat.trees += d < out ? n : 0;
   }
-  if (high > out) return;
+  asleep = high > out;
+  if (asleep) return;
   const now = performance.now();
   let best = null,
     least = out;
@@ -191,7 +205,7 @@ export function follow(eye, high) {
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r))) {
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r), least < far.value)) {
       const c = cells.get(k);
       if (c?.o) Object.assign(c, { again: false, until: undefined });
       else cells.set(k, { n: 0, fails: c?.fails });
