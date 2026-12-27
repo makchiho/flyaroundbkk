@@ -2,8 +2,20 @@
 // It stands with its front at z = 0 and looks to +z, w wide and d deep; its ground lies at y = 0.
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
+import { planks } from '../kit/reliefs.js';
 const { round, max } = Math;
 const PALE = 0xb39a78, DARK = 0x4c3322, IRON = 0x9a938a, RUST = 0x8a5a40; // prettier-ignore
+// One board after the other, each of its own width and none with a joint: `at(a, b)` is the point a metres across and b metres along the boards. The
+// picture of the wood has boards 16 cm wide and 1.6 m long; every board takes one of them, stretched to its size.
+function boards(g, at, wide, long, r, by = 0.17) {
+  for (let a = 0; a < wide - 0.02;) {
+    let e = a + by * (0.7 + 0.75 * r());
+    if (wide - e < by * 0.5) e = wide;
+    const i = Math.floor(r() * 10), v = (2 - planks(i) + (r() < 0.5 ? 0.5 : 0)) * 3.2, u0 = (i + 0.03) * 0.16, u1 = (i + 0.97) * 0.16; // prettier-ignore
+    g.quad(at(a, 0), at(e, 0), at(e, long), at(a, long), { U: [[u0, v + 0.03], [u1, v + 0.03], [u1, v + 1.55], [u0, v + 1.55]] }); // prettier-ignore
+    a = e;
+  }
+}
 /** below: 'planks' (folded shut), 'shop', 'lobby' or 'cafe' (open); above: 'gallery' or 'shutters'; base: 'wood' or 'plaster'; floors 1 or 2; gable: the ridge runs to the street */
 export function house(
   g,
@@ -32,8 +44,33 @@ export function house(
     wall().both((g) => g.box(w / 2 - 0.07, 0.16, -d / 2, 0.14, (floors === 2 ? h0 : H) - 0.16, d, { no: 'Y' }));
     if (floors === 2) wood().both((g) => g.box(w / 2 - 0.07, h0, -d / 2, 0.14, h1, d, { no: 'Y' }));
     wood().box(0, 0.16, -d + 0.07, w, H - 0.16, 0.14, { no: 'Y' });
-    // planks lie one over the other on the sides: a few lines of shadow
-    if (g.fine) for (let y = 0.5; y < H; y += g.close ? 0.21 : 0.63) if (base === 'wood' || y > h0) wood({ age: 0.75 }).both((g) => g.box(w / 2 + 0.008, y, -d / 2, 0.02, 0.03, d - 0.1, { no: 'x' })); // prettier-ignore
+    // the sides: long boards lying one over the other, a row of small windows above
+    if (g.fine) {
+      const y0 = base === 'wood' ? 0.18 : h0;
+      if (floors === 2 || base === 'wood')
+        g.both((g) => {
+          for (let z = 0; z > -d + 0.1;) {
+            const l = Math.min(d + z, 2.6 + 2.2 * r()), rest = d + z - l < 1.2 ? d + z : l, z0 = z; // prettier-ignore
+            wood({ age: 0.4 });
+            boards(g, (a, b) => [w / 2 + 0.022 - 0.014 * ((a * 5) % 1), y0 + a, z0 - rest + b], H - 0.04 - y0, rest, r, 0.2);
+            z -= rest;
+          }
+          for (const k of floors === 2 ? [0.24, 0.5, 0.76] : [0.3, 0.7]) {
+            const z = -d * k, y = floors === 2 ? h0 + 0.85 : 1.3, open = r() < 0.5; // prettier-ignore
+            g.ink('plain', 0x2a221c).box(w / 2 + 0.02, y, z, 0.03, 1.1, 0.8, { no: 'x' });
+            frame()
+              .box(w / 2 + 0.05, y - 0.07, z, 0.09, 0.07, 1.0)
+              .box(w / 2 + 0.05, y + 1.1, z, 0.12, 0.07, 1.04);
+            for (const e of [-1, 1]) {
+              g.push()
+                .move(w / 2 + 0.05, y, z + e * 0.42)
+                .turn(open ? e * 78 : e * 4);
+              wood({ age: 0.6 }).box(0, 0, -e * 0.21, 0.03, 1.09, 0.41);
+              g.pop();
+            }
+          }
+        });
+    }
   }
   if (g.level) front(g, { w, d, h0, below, r, wood, frame, open });
   if (floors === 2 && g.level) {
@@ -105,7 +142,8 @@ function front(g, { w, d, h0, below, r, wood, frame, open }) {
   const leaf = (x, z, turn, lw) => {
     // one leaf of a folding door
     g.push().move(x, 0.17, z).turn(turn);
-    wood({ age: 0.65 }).box(0, 0, 0, lw - 0.012, door - 0.02, 0.035);
+    wood({ age: 0.65 }).box(0, 0, 0, lw - 0.012, door - 0.02, 0.035, { no: g.fine ? 'Z' : '' });
+    if (g.fine) boards(g, (a, b) => [a - lw / 2 + 0.006, b, 0.0175], lw - 0.012, door - 0.02, r, 0.15);
     if (g.fine)
       frame()
         .box(0, 0.75, 0.022, lw - 0.02, 0.07, 0.02)
