@@ -203,7 +203,8 @@ export function skirt(F, at, o = {}) {
           strap = straps - abs(x - 0.085);
         return y > edge - 0.02 ? max(edge - y, min(strap, 0.02)) : 1;
       },
-      (x, y) => max(1.29 - y, S[0] - 0.025 - abs(x) + 0.3 * max(0, 1.3 - y)),
+      // the armhole is cut high, close under the arm: when running the arms swing far back
+      (x, y) => max(1.325 - y, S[0] - 0.012 - abs(x) + 0.3 * max(0, 1.335 - y)),
     );
   else hems.push((x, y) => high - y);
   return {
