@@ -331,7 +331,7 @@ const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || 
 const SAND = 8,
   OPEN = new Set([0, 9]); // the sea, for landKind()
 // is there a beach within a walk of ten minutes: sand, and the sea right behind it
-function seaside(E, N, landKind, known) {
+export function seaside(E, N, landKind, known) {
   const k = Math.floor(E / 100) * 100000 + Math.floor(N / 100);
   if (known.has(k)) return known.get(k);
   let yes = false;
