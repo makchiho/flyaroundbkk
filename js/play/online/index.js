@@ -13,6 +13,7 @@ import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
+import { beds } from '../sleep.js';
 
 // ---- where the server is ----
 // Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
@@ -207,13 +208,18 @@ function visits(o, w) {
     else hint('Not now, they say', 'ตอนนี้เขายังไม่สะดวก');
   }
 }
-// a few steps behind, facing the same way
+// a few steps behind, facing the same way; beside them where they stand before their bed, for behind them is the tent
 function come(o) {
   const p = (o.host && o.host !== 'me' ? o.host : o).track.place(clock.now());
   if (!p) return;
-  const back = o.view?.id ? 6 : 2.5,
-    E = p.E - Math.sin(p.yaw) * back,
-    N = p.N - Math.cos(p.yaw) * back;
+  const bed =
+      !o.view?.id &&
+      beds.find(
+        (b) => Math.hypot(b.E - p.E, b.N - p.N) < b.reach && b.of.some((q) => Math.hypot(q.at[0] - p.E, q.at[1] - p.N) < 2),
+      ),
+    [back, side] = bed ? [0, 1.1] : [o.view?.id ? 6 : 2.5, 0],
+    E = p.E - Math.sin(p.yaw) * back + Math.cos(p.yaw) * side,
+    N = p.N - Math.cos(p.yaw) * back - Math.sin(p.yaw) * side;
   if (net.riding) net.off();
   if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw });
   else {
