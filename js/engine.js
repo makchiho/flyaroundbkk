@@ -221,11 +221,11 @@ const keep = (o, S) => {
 };
 // What the first picture can do without when it is taken well inside Bangkok: the country beyond, and people close enough to touch. Their
 // programs are made right after it, and they stay hidden until then.
+const inside = () => Q.early && !Q.keen && home() && within(camera.position.x - 8000, -camera.position.z - 8000, 16000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
-  const { x, z } = camera.position,
-    city = Q.early && !Q.keen && home() && within(x - 8000, -z - 8000, 16000);
+  const city = inside();
   for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
   queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
@@ -1026,8 +1026,9 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
-  // behind the loading screen of Bangkok the line belongs to the city until its first squares have come; the hills are far away
-  if (!(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
+  // behind the loading screen of Bangkok line and processor belong to the city: the hills are far away, ten megabytes of them. Near the border
+  // they come as soon as the first squares of the city are there
+  if (!inside() && !(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
   horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
@@ -1403,12 +1404,23 @@ export const WL = -1.6;
 const ponds = new Map();
 export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
 hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+const view = new THREE.Frustum(),
+  sight = new THREE.Matrix4(),
+  round_ = new THREE.Sphere();
 function pondNear(e) {
   let best = null,
     at = 400;
+  view.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const p of ponds.values()) {
-    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r;
-    if (d < at && e.y > p.y + 0.05 && e.y < p.y + 300) [best, at] = [p, d];
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r,
+      up = e.y - p.y;
+    if (d >= at || up < 0.05 || up > 300) continue;
+    // behind the eye, or so flat that it is a line of three or four dots: nobody sees what it mirrors
+    if (d > 0 && (up * 2 * p.r) / (d * (d + 2 * p.r)) < 0.004) continue;
+    round_.center.set(p.x, p.y, p.z);
+    round_.radius = p.r;
+    if (d > 0 && !view.intersectsSphere(round_)) continue;
+    [best, at] = [p, d];
   }
   return best;
 }
@@ -1429,13 +1441,13 @@ function clipBelow(cam, y) {
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank
-function lost(o, e) {
-  if (o.name === 'far deck' || o.name === 'roadside' || o.across < 3) return true;
+function lost(o, e, level, pond) {
+  if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true; // round a pond they stand at its very edge
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
   if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
-  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - WL,
+  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - level,
     off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
   return off > 600 && top < off * 0.02;
 }
@@ -1491,7 +1503,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || (!pond && lost(o, e)))) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, RV.uLevel.value, pond))) {
       o.visible = false;
       hid.push(o);
     }
