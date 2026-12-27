@@ -164,6 +164,11 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   middle of Bangkok); `footed()` in js/worker.js adds a point there. Before the gates bars and arrows lie on the road. shots/drive-gate-light.jpg.
 - Light on the road at night: pools and tail lights in js/traffic/lights.js (the pool has to know the lamps of the road, or it turns into an orange disc),
   the glint of the lamps in js/shade/road.js (`lampGlint`: measured from the slope of the road, much weaker on ramps).
+- Whoever stands on a slope stays there (`stay()` in js/play/wheels.js); before, everything crept, 0.8 m in two minutes across one in five.
+- Somebody on foot (`giveWay()`, `meets()` in sim.js): a driver with nobody else near did not look for people at all, and one in a bend only straight
+  ahead. In the middle of a lane 50 of 210 went through whoever stood there. Now all drivers near by roll on in thought, tail included, and stop, or
+  step aside by up to 0.9 m for whoever stands at the edge. tools/test/kerb.mjs: kerb 0 of 288, corners (-c) 0 of 332, in the lane (-m) 1 of 199.
+  Not tried: a person who walks.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
