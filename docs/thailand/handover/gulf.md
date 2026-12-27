@@ -93,6 +93,11 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - `hin-ta`: the granite is a skin of its own (`granite()` in js/th/granite.js, shared with Ko Nang Yuan and Similan). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
 - `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land; `node tools/dev/gulf/lane.mjs ROUTE` says where a boat of the timetable comes within 60 m of a shore (this one: nowhere).
 
+### Plai Laem, the rim of the lake
+- The map's lake fills whatever lies below its level (about 4 m) within 60 m of its shore, also ground a pad has lowered. The first pad (`y: 90, cap, dry`) moves no ground and only keeps that water away; without it glassy sheets lie on the grass.
+- The banks have `soft: 26`. With 10 they were so steep that the drawn land lay a metre above the walked one and visitors sank to the waist.
+- `put` of walk.sh sets one down on the bare land; beside a road on a raised bed that is under the drawn ground. Whoever walks there stands right.
+
 ### Songkhla Old Town
 - Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
 - From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.

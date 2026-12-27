@@ -420,7 +420,10 @@ export function fireshow(P, name, { at: [X, Z], turn, y = P.ground, hours: [h0, 
       const p = spot(a + s * 0.45, b + 0.42, 1.28);
       P.moves(`${name} fire ${i} ${s}`, { at: p, far: 220, cast: false }, trace, (o, time) => {
         const t = time + i * 0.7, slow = sin(t * 0.21 + i); // prettier-ignore
-        o.position.set(p[0], on ? p[1] + 0.12 * sin(t * 0.9) : -60, p[2]);
+        // the one in the middle throws one of the two, high over the heads, and catches it
+        const f = i === 1 && s > 0 ? (time % 7.5) / 1.9 : 2, air = f < 1 ? 4 * f * (1 - f) : 0; // prettier-ignore
+        o.position.set(p[0], on ? p[1] + 0.12 * sin(t * 0.9) + 4.4 * air : -60, p[2]);
+        o.scale.setScalar(1 - 0.5 * min(1, air * 2));
         // the two circles turn together, against each other, or lie over the head
         o.rotation.set(slow > 0.75 ? -1.3 * smooth(0.75, 0.95, slow) : 0, (turn * PI) / 180 + 0.35 * sin(t * 0.5 + s), s * (sin(t * 0.13 + i * 2) > 0 ? 1 : s) * t * 7.4 + (s > 0 ? PI : 0), 'YXZ'); // prettier-ignore
       });
@@ -429,7 +432,8 @@ export function fireshow(P, name, { at: [X, Z], turn, y = P.ground, hours: [h0, 
   guests(P, [X, Z], [h0, h1], (folk, say) =>
     dancers.forEach(([a, b], i) => {
       const [x, h, z] = spot(a, b);
-      say({ id: `${name} dancer ${i}`, ...country(P, x, h, z, turn), role: 'beach', act: 'dance' });
+      // (the letter chooses the seed, and that the moment of the figure: each a third later than the one beside)
+      say({ id: `${name} dancer ${i}${({ show: 'ngi', 'dalum show': 'zkd' }[name] ?? '')[i] ?? ''}`, ...country(P, x, h, z, turn), role: 'beach', act: 'dance' });
     }),
   );
 }

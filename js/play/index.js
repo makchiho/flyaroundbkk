@@ -19,6 +19,7 @@ import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
 import * as below from './below.js';
+import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -761,7 +762,13 @@ function turnTo(c, p) {
 // the picture: called by js/controls.js in the place of its own movement
 function pilot(dt) {
   const { E, C } = ctx;
-  const over = waiting ?? hover;
+  // at the wheel of a new one too, until the ground is there to set it down on
+  const seat = play.mode === 'drive' && !play.ride && descent.active() ? play.me : null,
+    over = waiting ?? hover ?? seat;
+  if (seat && over === seat) {
+    const d = passed(dt);
+    solid.hurry(seat.x, seat.z, 60, Math.min(60, Math.max(2, d * 60)));
+  }
   if (over && descent.active()) {
     blink(false);
     const { x, z } = over,
@@ -836,7 +843,7 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
-  import('../traffic/net.js').then(below.traffic, (e) => console.warn('landing without the traffic:', e.message));
+  import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
   if (bird.ways) ways();
@@ -893,6 +900,8 @@ export async function init(c) {
       if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
+      // a new vehicle somewhere else: the picture hangs over the place and comes down behind it
+      if (play.mode === 'drive' && !play.ride && how?.sudden && how.x !== undefined && !ctx.still) down(how.x, how.z);
       return ok;
     } finally {
       nested = false;

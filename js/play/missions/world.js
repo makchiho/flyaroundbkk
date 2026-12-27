@@ -25,6 +25,7 @@ import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -114,6 +115,7 @@ export const W = {
   pose,
   scene,
   spoken,
+  wet: (e, n) => solid.wet(...toScene(e, n)),
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,
@@ -607,7 +609,7 @@ function whereCar(name) {
   const c = cars.get(name) ?? [...cars.values()].reverse().find((c) => c.ride === name);
   if (!c) return null;
   if (c.stand) [c.E, c.N] = toCountry(c.stand.x, c.stand.z);
-  return { E: c.E, N: c.N, h: 0 };
+  return { E: c.E, N: c.N, h: 0, yaw: c.stand ? PI / 2 - c.stand.a : (c.yaw ?? 0) };
 }
 // they are put there once the ground is
 function park() {
@@ -922,7 +924,7 @@ function aside(at, spec) {
           y = solid.ground(x, z, bare(at.E + e, at.N + n) + 0.6, G).y,
           s = solid.street(x, z, 12),
           p = solid.push(x, z, 0.3, y + 0.35, 1.2);
-        if (s && s.off < s.half - 0.1) road++;
+        if ((s && s.off < s.half - 0.1) || among(x, z, y)) road++;
         if (hypot(p[0], p[1]) > 0.05 || eyeOf.clear([at.E, at.N, y + 1.2], [at.E + e, at.N + n, y + 1.2]) < 0.98) shut++;
       }
       return [road, road + 2 * shut];

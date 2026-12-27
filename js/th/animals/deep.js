@@ -53,6 +53,7 @@ void main() {
     c = mix(mirror, min(sky, day * 6.) * .92, open);
     c += day * .35 * smoothstep(.022, 0., abs(cosine - .66)) * exp(-up * .08); // the bright rim
   }
+  way += .8 * max(way - 13., 0.) * step(far, up); // what stands further off is paler and bluer, or a rock at thirty metres looks as near as one at ten
   c = c * exp(-way * eats) + veil * (1. - exp(-way * (eats * .6 + fills)));
   // shafts: the net of light on the surface, carried down along the sun
   if (uSun.y > .08) {

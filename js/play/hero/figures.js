@@ -1,7 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
-import { wrists } from './mend.js';
+import { rounded, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
 import { light, tones } from '../../th/humans/looks.js';
@@ -18,12 +18,13 @@ const HIM = {
   eyes: [0.0294, 1.5875, 0.0145, 0.0082, 0, 0.067],
   iris: {
     open: [-0.0115, -0.0018, 0.0112, -0.0006],
-    rim: [0.0056, 0.0044, 0.0011],
+    rim: [0.0056, 0.0044, 0.0014],
     at: [-0.0005, -0.0002, 0.0058],
     tone: 0x4a2c1c,
     ball: 0.0115,
   },
-  lid: 0xe59d7f,
+  lid: 0xd79476,
+  face: { fore: 0xe5a787, fleck: [-0.048, -0.012, 1.612, 1.64], brow: [0.9246, -7.2, -0.53], neck: [1.453, 0.6, -10, 0] },
   shoe: [0.127, 0.32],
   socks: 0x555a62,
   pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
@@ -40,10 +41,11 @@ const HER = {
     open: [-0.0215, -0.0062, 0.0185, 0.0025],
     rim: [0.0102, 0.0094, 0.0026],
     at: [-0.0058, -0.0006, 0.0107],
-    tone: 0x6e4220,
+    tone: 0x4e2c18,
     ball: 0.017,
   },
-  lid: 0xf6bc9c,
+  lid: 0xe0a080,
+  face: { fore: 0xefb48e, fleck: [-0.06, -0.0155, 1.6135, 1.649], brow: [0.8745, -6.5, -0.479] },
   shoe: [0.135, 0],
   socks: 0x8d8288,
   pair: [0xede9e9, 0xa17a56, 0xeee8e8],
@@ -58,13 +60,16 @@ const HER = {
  *   lid: the colour painted round them
  * iris: how they are drawn close by, metres from their middle, x away from the nose; see EYES in shade-whole.js: open: the corners; rim: how high
  *   and how deep they open, how thick the lashes are; at: the iris and its radius; ball: the radius it turns on
+ * face: what is mended on it, see FACE in shade-whole.js: fore: the colour of the forehead; fleck: where hair is painted on it, brow: how the skin lies there;
+ *   mouth: the line between the lips; chin: height, z and radius of what is rounded; collar: its colour where it stands open round the neck;
+ *   lapel: the edge of a jacket on a shirt; speck: a spot of paint; neck: how high a swimming shirt stands there
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
  * wrist: of a bare arm: how far before the hand it still has steps in it, see wrists() in mend.js
  * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
-  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man' },
+  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man', face: { ...HIM.face, collar: 0x322f1e } },
   woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman' },
   office: {
     en: 'Businessman',
@@ -78,19 +83,48 @@ export const FIGURES = {
     eyes: [0.0297, 1.5925, 0.0135, 0.0072, 0, 0.102],
     iris: {
       open: [-0.0105, -0.0012, 0.0102, 0.0004],
-      rim: [0.0052, 0.0042, 0.0011],
+      rim: [0.0052, 0.0042, 0.0014],
       at: [0, 0.0002, 0.0054],
       tone: 0x452a1c,
       ball: 0.011,
     },
-    lid: 0xd18d6f,
+    lid: 0xcd8d71,
+    face: {
+      fore: 0xe0a381,
+      fleck: [-0.047, -0.03, 1.612, 1.65],
+      brow: [0.5986, -10, -0.3],
+      collar: 0x0b2f3b,
+      lapel: [1.445, 0.0682, 0.13, -0.7],
+      neck: [1.4975, 0.25, 7, 0],
+    },
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
     pair: [0x752e07, 0x1f120c, 0x552007],
     suit: [0x2b2f38, 0x17404f],
   },
-  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt', wrist: 0.11, suit: [0x2f7f86, 0x23262c] },
-  blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', wrist: 0.11, lid: 0xe19b7b },
+  shirt: {
+    ...HIM,
+    en: 'Man',
+    th: 'ผู้ชาย',
+    file: 'st-shirt',
+    face: { ...HIM.face, collar: 0x6a908f },
+    wrist: 0.11,
+    suit: [0x2f7f86, 0x23262c],
+  },
+  blossom: {
+    ...HIM,
+    en: 'Young man',
+    th: 'ชายหนุ่ม',
+    file: 'st-blossom',
+    wrist: 0.11,
+    face: {
+      ...HIM.face,
+      mouth: [1.5242, 0.0235, 0.0016, 1],
+      chin: [1.485, 0.05, 0.062],
+      collar: 0x245058,
+      speck: [0.0641, 1.551, 0.007, 0.006],
+    },
+  },
   blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', wrist: 0.12, file: 'st-blouse' },
 };
 /**
@@ -120,7 +154,7 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, lid, shoe, socks, suit, wrist } = {}) {
+export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
   const c = H.corners(h),
     K = new Skeleton(bones(h), h.tall),
     k = K.k,
@@ -142,12 +176,13 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, lid,
         });
       },
       barefoot: H.barefoot(h, 0), // the triangles without shoes and with feet, of the same corners; undefined: there are none, then socks
-      normal: c.normal,
+      normal: c.normal.slice(),
       tangent: c.tangent,
       tones: tones(h), // the means of the painted regions
       hair: hair && light(hair),
       skin: skin && light(skin),
       eyes,
+      face: face && { ...face, fore: light(face.fore), collar: face.collar && light(face.collar) },
       iris: iris && { ...iris, tone: light(iris.tone) },
       lid: lid && light(lid),
       shoe,
@@ -166,6 +201,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, lid,
     soft: [],
   };
   wrists(A, wrist);
+  if (face?.chin) rounded(A.pos, A.whole.normal, face.chin);
   return A;
 }
 const kept = new Map();

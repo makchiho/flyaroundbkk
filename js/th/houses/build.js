@@ -7,10 +7,13 @@ import shops from './shops.js';
 import homes from './homes.js';
 import halls from './halls.js';
 export { Survey };
-// env: share, the part of the shops that is open; lit, the part of the signs that burns; doors, how many roller doors stand open
+// env: share, the part of the shops that is open; lit, the part of the signs that burns; doors, how many roller doors stand open;
+// late, the part of the karaoke bars that is open: none by day, nearly all in the evening, some after midnight. As in shopWall() in js/shade/low.js
+const smooth = (a, b, v) => ((v = Math.max(0, Math.min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v));
 export const openAt = (night, litP) => ({
   share: 0.7 + (0.22 + 0.6 * litP - 0.7) * night,
   lit: litP,
+  late: smooth(0.3, 0.6, night) * (0.3 + 0.65 * smooth(0.25, 0.4, litP)),
   doors: 0.55 - 0.25 * night,
 });
 export function house(m, b, env, detail) {
