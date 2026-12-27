@@ -427,15 +427,15 @@ class Person {
     else {
       const d = Math.min(dt, 0.034),
         wet = u.uSoaked.value,
-        k = 170 * (1 + wet),
-        c = 7 + 8 * wet;
+        k = 120 * (1 + 1.6 * wet),
+        c = 6 + 9 * wet;
       for (let i = 0; i < 3; i++) {
         const v = (at[i] - h.at[i]) / dt,
           a = Math.max(-14, Math.min(14, (v - h.was[i]) / dt));
         h.was[i] = v;
         // the air holds it back as well, and the wind takes it along
         h.v[i] += (-k * h.x[i] - c * h.v[i] - a + (this.wind[i] - v) * 0.55 * (i === 1 ? 0.4 : 1)) * d;
-        h.x[i] = Math.max(-0.035, Math.min(0.035, h.x[i] + h.v[i] * d));
+        h.x[i] = Math.max(-0.045, Math.min(0.045, h.x[i] + h.v[i] * d));
       }
       const s = Math.atan2(Math.sin(turn_ - h.yaw), Math.cos(turn_ - h.yaw)) / dt;
       h.w += (-k * h.a - c * h.w - Math.max(-60, Math.min(60, (s - h.spin) / dt))) * d;
