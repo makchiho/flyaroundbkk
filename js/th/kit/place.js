@@ -733,6 +733,11 @@ export class Place {
   reveal() {
     this.hidden = false;
     this.moved();
+    // at once, not when there is time: somebody may stand on the floor of the one that goes in this picture
+    if (this.state === 'on' && !this.lived) {
+      this.lived = this.solid = true;
+      this.solids();
+    }
     for (const m of this.meshes) m.visible = true;
     this.mirrors(true);
     E.shadowsDirty();

@@ -7,7 +7,7 @@ import { O, toCountry, toScene } from '../../land/frame.js';
 import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
 import { MODE, BIT, RIDERS, WHY, HIDDEN, wrap } from './wire.js';
-import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
+import { ACTS, GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
 import { mine, forget, gesture, doing, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
 import * as others from './others.js';
@@ -225,7 +225,8 @@ function come(o) {
     E = p.E - Math.sin(p.yaw) * back + Math.cos(p.yaw) * side,
     N = p.N - Math.cos(p.yaw) * back - Math.sin(p.yaw) * side;
   if (net.riding) net.off();
-  if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw });
+  // found: to them, not to the nearest street; stood: on their floor, be it a pier, a raft or a hall
+  if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw, found: true, stood: p.y });
   else {
     const [x, z] = toScene(E, N);
     play.enter('foot', { x, z, yaw: p.yaw, again: true });
@@ -495,6 +496,28 @@ function people(dt) {
   }
   others.settle(net.others, dt, ctx.E.camera.position, { carrier: online.carrier, hidden: (o) => no.has(o.tag), mine: own });
 }
+// whoever sleeps till morning in the open world has a clock of their own from then on (js/play/sleep.js): one line for them, and one for whoever is near
+const SLEEP = ACTS.indexOf('sleep');
+let asleep = false;
+function sleepers(now) {
+  if (S.quiet || room) return void (asleep = false);
+  const close = [...net.others.values()].filter(
+      (o) => o.look && o.s && !no.has(o.tag) && Math.hypot(o.s.E - me.E, o.s.N - me.N) < 30,
+    ),
+    was = asleep;
+  asleep = play.mode === 'sleep';
+  if (asleep && !was && close.length) hint('You sleep till morning. Your clocks differ until you meet in a room', 'คุณหลับถึงเช้า เวลาของคุณกับคนอื่นจะต่างกัน จนกว่าจะเจอกันในห้อง', 6); // prettier-ignore
+  for (const o of close) {
+    if (o.s.act !== SLEEP || now < (o.slept ?? 0)) continue;
+    o.slept = now + 600e3;
+    const n = nameOfOther(o);
+    hint(
+      `${n.en} sleeps till morning. Your clocks differ until you meet in a room`,
+      `${n.th} หลับถึงเช้า เวลาของคุณสองคนจะต่างกัน จนกว่าจะเจอกันในห้อง`,
+      6,
+    );
+  }
+}
 let slow = 0;
 const names = [];
 function now_and_then(dt) {
@@ -504,6 +527,7 @@ function now_and_then(dt) {
   if (question && now > question.till) refuse();
   if (visiting && now > visiting.till) ((visiting = null), hint('No answer', 'ไม่มีคำตอบ'));
   evenings(now);
+  sleepers(now);
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));
   // somebody who leads: the way there is asked for again when it has got far enough

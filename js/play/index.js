@@ -117,14 +117,25 @@ function hush() {
   if (saying) play.tell('hint', '', 0);
   saying = false;
 }
+// there, or within three metres if something is in the way, on that same floor: a raft or a hall has little room beside a bed. null: no such floor
+function level(x, z, y) {
+  for (let r = 0; r < 3.2; r += 0.6)
+    for (let k = 0; k < (r ? 12 : 1); k++) {
+      const X = x + Math.sin((k * Math.PI) / 6) * r,
+        Z = z + Math.cos((k * Math.PI) / 6) * r,
+        g = solid.ground(X, Z, y + 0.4);
+      if (g && g.water === null && Math.abs(g.y - y) < 1 && !solid.inside(X, Z, 0.3, g.y + 0.5, 1.1).length)
+        return { x: X, z: Z, y: g.y };
+    }
+  return null;
+}
 function arrive({ x, z, how }) {
   hush();
   let s;
-  const was = Number.isFinite(how.stood) ? solid.ground(x, z, how.stood + 0.4) : null;
+  const same = Number.isFinite(how.stood) ? level(x, z, how.stood) : null;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  // the page has begun anew (js/again.js): right where one stood, unless the floor has not come yet or something is there now
-  else if (was && was.water === null && Math.abs(was.y - how.stood) < 1 && !solid.inside(x, z, 0.3, was.y + 0.5, 1.1).length)
-    s = { x, z, y: was.y, sure: true, yaw: how.yaw };
+  // the page has begun anew (js/again.js), or one comes to a friend: right where one stood, or where they do, unless the floor has not come yet
+  else if (same) s = { ...same, sure: true, yaw: how.yaw };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
     // a place has said where its visitors arrive (js/th/index.js, arrival)
     const y = mods.places.zero(how.spot.id) + how.spot.y;
@@ -155,7 +166,7 @@ function arrive({ x, z, how }) {
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
   waiting = null;
   landed = { x: body.x, z: body.z };
-  late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
+  late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -250,7 +261,7 @@ play.mode_('foot', {
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
       // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
-      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      const patient = waiting.how.spot || Number.isFinite(waiting.how.stood) ? (covered() ? 23 : 14) : 8;
       if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
