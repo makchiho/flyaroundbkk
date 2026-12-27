@@ -228,6 +228,7 @@ function table(profile) {
   for (const s of [2, 5, 10, 15, 20, 30])
     console.log(`  after ${s} s: ${(sum(all.filter((q) => q.to < s)) / 1e6).toFixed(1)} MB`);
   for (const [k, l] of Object.entries(kinds).sort((x, y) => sum(y[1]) - sum(x[1])).slice(0, 22)) console.log(`${(sum(l) / 1e6).toFixed(2).padStart(7)} MB ${String(l.length).padStart(4)}  ${k}  ${Math.min(...l.map((q) => q.from)).toFixed(1)} to ${Math.max(...l.map((q) => q.to)).toFixed(1)} s`); // prettier-ignore
+  if (a.includes('--list')) for (const q of all) console.log(`${q.from.toFixed(1)} ${q.to.toFixed(1)} ${q.bytes} ${q.url}`);
   console.log('the largest:');
   for (const q of [...all].sort((x, y) => y.bytes - x.bytes).slice(0, 25)) console.log(`${(q.bytes / 1e6).toFixed(2).padStart(7)} MB  ${q.from.toFixed(1)} to ${q.to.toFixed(1)} s  ${q.url}`); // prettier-ignore
   await b.close();

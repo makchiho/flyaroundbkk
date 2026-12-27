@@ -36,6 +36,7 @@ import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
+import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { MARKS } from '../sound/marks.js';
 import { Crowd } from '../sound/crowd.js';
@@ -479,16 +480,20 @@ function traffic(e, up, dt) {
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
 const passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
-  crowd = new Crowd(desk);
+  crowd = new Crowd(desk),
+  platform = new Platform(desk, toScene);
 probe.passers = passers;
-let transit = null;
+let transit = null,
+  waiting = null;
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
+    import('../th/transit/waiting.js').then((m) => (waiting = m));
   }
   lid = carriage();
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
 }

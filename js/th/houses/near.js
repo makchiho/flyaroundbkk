@@ -278,7 +278,7 @@ function choose(eye) {
         if (s.none) continue;
         s.want = d < fine || (s.has === 2 && d < fine * 1.35) ? 2 : 1;
         // built again when shops have opened or shut since
-        const stale = s.env && Math.abs(s.env.share - env.share) > 0.12;
+        const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2);
         if (!s.asked && (s.has !== s.want || stale)) want.push({ d: d + (s.has ? 30 : 0), v, key, q, s });
       }
   }

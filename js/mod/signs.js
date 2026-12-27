@@ -1177,7 +1177,18 @@ function dressWall(r, b, w, out) {
         for (let q = 0; q < (two ? 2 : 1); q++) {
           const what = wares[(Math.floor(rnd(K0, 90) * 6) + i + q + (R(92) < 0.3 ? 1 : 0)) % wares.length],
             at_ = R(94) < 0.5 === (q === 0) ? -1 : 1;
-          put(what, u + at_ * (bw / 2 - (what === 'fridge' ? 0.42 : 1.02)), 0, 0.12, 1, 1, 1, R(95 + q), pick(COLORS[TINT[what]] || [W1], R(97 + q)), R(21));
+          put(
+            what,
+            u + at_ * (bw / 2 - (what === 'fridge' ? 0.42 : 1.02)),
+            0,
+            0.12,
+            1,
+            1,
+            1,
+            R(95 + q),
+            pick(COLORS[TINT[what]] || [W1], R(97 + q)),
+            R(21),
+          );
           taken |= at_ < 0 ? 1 : 2;
         }
       }
@@ -1421,7 +1432,20 @@ function dressHouse(r, b, out) {
       const q = ((Math.floor(bays / 2) + 0.5) / bays - 0.5) * w.l,
         on = b.foot > 1.2 ? -1 : 1; // 10: warm, as before a café
       lamp = false;
-      out.spill.push(w.x + w.nz * q, 0.2, w.z - w.nx * q, Math.atan2(w.nx * on, w.nz * on), on < 0 ? 4 : 1.8, 1, 4.5, 10, 1, 1, 1, 0.1);
+      out.spill.push(
+        w.x + w.nz * q,
+        0.2,
+        w.z - w.nx * q,
+        Math.atan2(w.nx * on, w.nz * on),
+        on < 0 ? 4 : 1.8,
+        1,
+        4.5,
+        10,
+        1,
+        1,
+        1,
+        0.1,
+      );
     }
     if (R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
     const u = (R(i + 5) - 0.5) * w.l * 0.6,
@@ -1526,9 +1550,21 @@ export function wares(x, z, d) {
   }
   return false;
 }
-// what stops one of a fence: rows as in js/play/solid.js, from the middle of the cell
-function rails(mid, { fence, gate }) {
-  const o = [],
+// The body of the goods as they are drawn above: middle along the house and away from it, half length, half width, height
+const BODY = {
+  fruit: [0, 0.45, 0.87, 0.39, 0.92],
+  shelf: [0, 0.215, 0.64, 0.19, 1.8],
+  cartons: [0.06, 0.31, 0.76, 0.24, 0.8],
+  fridge: [0, 0.33, 0.36, 0.32, 1.98],
+  table: [0, 0.75, 0.45, 0.35, 0.73],
+  tyres: [0.18, 0.37, 0.94, 0.31, 0.75],
+  rack: [0, 0.3, 0.8, 0.12, 2.02],
+  dummies: [0, 0.37, 0.58, 0.2, 1.75],
+};
+// what stops one of a fence and of goods on the pavement: rows as in js/play/solid.js, from the middle of the cell
+function rails(mid, all) {
+  const { fence, gate } = all,
+    o = [],
     bar = (list, q, u, w, hl, hw, h) => {
       const [x, y, z, yaw, sx, sy] = list.slice(q, q + 6),
         c = Math.cos(yaw),
@@ -1540,6 +1576,11 @@ function rails(mid, { fence, gate }) {
     bar(gate, q, LEAF, LEAF_Z, 1.7, 0.04, 1.7);
     for (const e of [-1.76, 1.76]) bar(gate, q, e, 0, 0.14, 0.14, 1.8);
   }
+  for (const k in BODY)
+    for (let q = 0; q < all[k].length; q += 12) {
+      const [u, w, hl, hw, h] = BODY[k];
+      bar(all[k], q, u, w, hl, hw, h);
+    }
   return o.length ? Float32Array.from(o) : null;
 }
 // only round the player: chunk i of a cell, d metres away
