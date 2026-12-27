@@ -116,9 +116,9 @@ export function build(P) {
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 2.2, z, 0.35, 0xffcf90);
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
-    ['angsana', 12, -20, 19, 5], ['mast', 36, -4, 21], ['angsana', 14, 14, 18, 5], ['bamboo', -8, -18, 11], ['mast', -12, 12, 22], ['rain', -34, -14, 18, 7], ['angsana', -30, -44, 19, 5], ['bamboo', -56, -56, 12],
-    ['mast', -58, -26, 21], ['fig', -82, -78, 17], ['bamboo', -80, -36, 11], ['angsana', -108, -40, 18, 5], ['mast', 38, -24, 20], ['banana', -34, -52, 4.4], ['banana', -36, -54, 3.8], ['shrub', 6, -7, 1.6], ['shrub', -14, -36, 1.8], ['shrub', -52, -52, 1.7],
-    ['mast', 48, -16, 22], ['angsana', 50, 6, 19, 5], ['mast', 30, 12, 20], ['angsana', 22, -34, 18, 5], ['mast', 4, -40, 21], ['angsana', -8, 24, 19, 5], ['mast', -32, 4, 21], ['mast', -46, -14, 20], ['angsana', -20, -58, 19, 5], ['mast', -40, -66, 22], ['angsana', 38, -44, 18, 5], ['mast', 58, -36, 21], ['bamboo', 34, 4, 11], ['mast', -66, -90, 21], ['angsana', -50, -84, 19, 5], ['mast', 14, 32, 21], ['mast', 44, 22, 20], ['angsana', -28, 20, 18, 5], ['bamboo', -14, -50, 12],
+    ['angsana', 12, -20, 19, 5], ['yang', 36, -4, 21], ['angsana', 14, 14, 18, 5], ['bamboo', -8, -18, 11], ['jungle1', -12, 12, 22], ['rain', -34, -14, 18, 7], ['angsana', -30, -44, 19, 5], ['bamboo', -56, -56, 12],
+    ['teak', -58, -26, 21], ['fig', -82, -78, 17], ['bamboo', -80, -36, 11], ['angsana', -108, -40, 18, 5], ['jungle1', 38, -24, 20], ['banana', -34, -52, 4.4], ['banana', -36, -54, 3.8], ['shrub', 6, -7, 1.6], ['shrub', -14, -36, 1.8], ['shrub', -52, -52, 1.7],
+    ['yang', 48, -16, 22], ['angsana', 50, 6, 19, 5], ['jungle1', 30, 12, 20], ['angsana', 22, -34, 18, 5], ['teak', 4, -40, 21], ['angsana', -8, 24, 19, 5], ['jungle1', -32, 4, 21], ['yang', -46, -14, 20], ['angsana', -20, -58, 19, 5], ['jungle1', -40, -66, 22], ['angsana', 38, -44, 18, 5], ['teak', 58, -36, 21], ['bamboo', 34, 4, 11], ['jungle1', -66, -90, 21], ['angsana', -50, -84, 19, 5], ['yang', 14, 32, 21], ['jungle1', 44, 22, 20], ['angsana', -28, 20, 18, 5], ['bamboo', -14, -50, 12],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // feet in the warm water
   const rim = (i, a) => { const [x, z, y, r] = POOLS[i], s = sin(a), c = cos(a); return [x + s * r * 1.28, y + 0.34, z + c * r * 1.08, (a * 180) / PI + 180]; }; // prettier-ignore

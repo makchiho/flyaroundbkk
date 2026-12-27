@@ -20,12 +20,15 @@ export function poles(C, l) {
   const pole = (kind, how, s, side, off, reach, slack, sway) => {
     for (const d of slack) {
       const [x, y, a] = l.beside(Math.max(1, Math.min(l.len - 1, s + d)), side, off);
-      if (!g.alone(x, y, 5) || !g.claim(x, y, 0.3, 0.5)) continue;
+      if (g.below(x, y) || !g.alone(x, y, 5) || !g.claim(x, y, 0.3, 0.5)) continue;
       const D = dice(C.ME + x, C.MN + y, 1),
         [u, v] = [D.in(-sway, sway), D.in(-sway, sway)],
         last = chain.at(-1);
       put(kind, x, y, a, { lean: [u, v] });
-      if (last && Math.hypot(last[0] - x, last[1] - y) > reach) close(how, side);
+      // no wire at the height of a lorry over a bridge
+      const over =
+        last && [0.2, 0.35, 0.5, 0.65, 0.8].some((t) => g.below(last[0] + (x - last[0]) * t, last[1] + (y - last[1]) * t));
+      if (last && (over || Math.hypot(last[0] - x, last[1] - y) > reach)) close(how, side);
       // the lean in the plan: u along the front, v towards the road
       chain.push([x, y, u * Math.cos(a) + v * Math.sin(a), u * Math.sin(a) - v * Math.cos(a)]);
       return [x, y, a, D];
@@ -41,7 +44,7 @@ export function poles(C, l) {
       if (big) {
         const w = lit < 0 ? l.gapAt(s) : 0,
           [x, y, a] = l.beside(s, lit, l.half + (w ? Math.min(0.9, w / 2) : 0.7));
-        if (!w && !g.claim(x, y, 0.3, 0.4)) continue;
+        if (g.below(x, y) || (!w && !g.claim(x, y, 0.3, 0.4))) continue;
         put(lampOf(C, l), x, y, a);
         if (C.town && k % 5 === 0 && !w) put('banner', x, y, a, { v: Math.floor(C.seat * 12) });
         continue;

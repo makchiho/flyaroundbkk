@@ -28,7 +28,7 @@ import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
-import { toCountry, toScene } from '../land/frame.js';
+import { O, toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
@@ -38,6 +38,7 @@ import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Masts } from '../sound/masts.js';
+import { roofsAt } from '../sound/roofs.js';
 import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { MARKS } from '../sound/marks.js';
@@ -57,6 +58,7 @@ let mods = null,
 // ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
 const BIN = 125,
   trees = new Map(), // how many in each square of 125 m
+  houses = new Map(), // key of the cell -> what the map says of its houses, for the rain on their roofs
   ways = new Map(); // their heights are above the ground, not above the sea
 const spot = (x, z) => floor(x / BIN) + ',' + floor(z / BIN);
 export function init() {
@@ -73,6 +75,10 @@ export function init() {
       }
     }
     if (R.length) ways.set(k, R);
+    if (D.a?.length) {
+      const [west, north] = [x + O.x, cell.mid.z - E.S / 2 + O.z];
+      houses.set(k, { cell, west, north, D: { a: D.a, b: D.b, ag: D.ag } });
+    }
     if (D.t) {
       const T = new Map();
       for (let i = 0; i < D.t.length; i += 4) {
@@ -82,7 +88,7 @@ export function init() {
       trees.set(k, T);
     }
   });
-  hooks.drop.push((c) => [trees, ways].forEach((m) => m.delete(c.key)));
+  hooks.drop.push((c) => [trees, ways, houses].forEach((m) => m.delete(c.key)));
   hooks.shift.push((dx, dz) => {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
@@ -473,6 +479,7 @@ const passers = new Passers(desk, toCountry, toScene),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene);
 probe.passers = passers;
+probe.houses = houses;
 let transit = null,
   waiting = null,
   roadside = null;
@@ -484,6 +491,7 @@ function others(ear) {
     import('../th/roadside/index.js').then((m) => (roadside = m));
   }
   lid = carriage();
+  if (world?.rain > 0 || mods?.weather?.now?.rain > 0) above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
@@ -492,10 +500,29 @@ function others(ear) {
 }
 // how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
+// what the rain lands on: the roof over the head, the cloth or the steel one sits under (js/sound/roofs.js)
+const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0 },
+  CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
+  BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
+  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile']); // right above the head: no wall and no lid before it
+function above(ear) {
+  const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
+  Object.assign(cover, roofsAt(near, ...toCountry(ear.x, ear.z), ear.y, E.S));
+  // (a ray upwards would not do: houses with rooms have no solid roof.) A roof that belongs to no house of the map: a bridge, a station, a hall made by hand
+  if (roof < 16) cover.over ??= 'slab';
+  const kind = game.ride?.id,
+    rides = !!game.ride && game.mode !== 'map';
+  cover.umbrella = game.mode === 'foot' ? (game.hero?.self?.()?.mover?.brolly?.open ?? 0) : 0;
+  cover.cloth = rides && CLOTH.has(kind) ? 1 : 0;
+  // from behind the car one hears less of it than at the wheel
+  cover.car = lid ? 0.8 : rides && !cover.cloth && !BARE.has(kind) ? max(0.55, closed) : 0;
+  cover.speed = game.ride?.speed ?? 0;
+}
 const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 };
 function carriage() {
   const [id, no] = transit?.transit?.mine?.split(':') ?? [],
-    line = id && transit.transit.lines.find((l) => l.id === id);
+    line = id && !id.startsWith('fly ') && transit.transit.lines.find((l) => l.id === id);
+  if (id?.startsWith('fly ')) return 0.92;
   return !line ? 0 : line.city ? 0.8 : (WINDOWS[line.kindOf?.(+no)] ?? 0.3);
 }
 // and on the river the nearest boat that has one
@@ -668,7 +695,8 @@ function survey(now, up, under) {
     sea,
     still,
     stream: stream < 1e8 ? stream : undefined,
-    roof: roof < 16 ? 1 : 0,
+    roof: roof < 16 || (now.rain > 0 && cover.over) ? 1 : 0,
+    cover,
     under,
     relief,
     room,
@@ -684,7 +712,7 @@ function survey(now, up, under) {
   for (const name in a.beds) {
     const g = a.beds[name] * far;
     let l = beds.get(name);
-    if (g > 0.004 && !l) beds.set(name, (l = loop(name, { gain: 0, slow: 0.9 })));
+    if (g > 0.004 && !l) beds.set(name, (l = loop(name, { gain: 0, slow: 0.9, bus: NEAR.has(name) ? 'own' : undefined })));
     l?.set({ gain: g });
     if (l && g <= 0.004 && !l.real) {
       l.stop();

@@ -15,7 +15,7 @@ const dummy = {
   'js/play/drive.js': `export const init = () => {};`,
   'js/play/around.js': `export const start = () => {}, update = (next) => (globalThis.dummies.next = next);`,
   'js/traffic/models.js': `export const TYPES = {};`,
-  'js/play/hero/index.js': `export const poses = []; export const init = () => {}, place = () => {}, pose = (s) => (poses[0] = s), show = () => {}, hide = () => (poses[0] = null);`,
+  'js/play/hero/index.js': `export const poses = []; export const init = () => {}, place = () => {}, pose = (s) => (poses[0] = s), show = () => {}, hide = () => (poses[0] = null), faces = () => 0;`,
 };
 const root = new URL('../../', import.meta.url).href;
 registerHooks({

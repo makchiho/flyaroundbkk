@@ -77,6 +77,7 @@ const turn = (yaw, pitch, roll) => {
   return T;
 };
 
+export const LEAN = 0.6; // the trunk follows a slope to the side only so far
 export class Rig {
   // names, up, at as grow() answers them; K: the kind
   constructor(K, { bones, up, at }) {
@@ -148,6 +149,8 @@ export class Rig {
       S = this.K.sway || 1;
     turn(yaw, 0, 0);
     Y.set(T);
+    this.ahead = Math.tan(slope);
+    this.right = Math.tan(-lean / LEAN);
     turn(yaw, slope + p[P.pitch], lean + p[P.roll]);
     B.set(T);
     // spine: the hips turn one way, the chest the other, and the middle stays where it is
@@ -209,16 +212,22 @@ export class Rig {
       const b = this.tail[i],
         c = this.tail[i + 1] ?? this.up[b],
         l = hypot(at[c * 3] - at[b * 3], at[c * 3 + 1] - at[b * 3 + 1], at[c * 3 + 2] - at[b * 3 + 2]),
-        q = b * 9;
-      if (this.over || X[b * 3 + 1] > l * 1.5) continue;
+        q = b * 9,
+        x = X[b * 3],
+        z = X[b * 3 + 2],
+        // how high this joint is over the slope
+        up = X[b * 3 + 1] - (x * Y[0] + z * Y[6]) * this.ahead - (x * Y[2] + z * Y[8]) * this.right;
+      if (this.over || up > l * 1.5) continue;
       // the way this piece points: at rest from its joint to the next one, turned
       const e = i + 1 < this.tail.length ? 1 : -1,
         dx = (e * (at[c * 3] - at[b * 3])) / l,
         dy = (e * (at[c * 3 + 1] - at[b * 3 + 1])) / l,
-        now = R[q + 3] * dx + R[q + 4] * dy,
-        most = (X[b * 3 + 1] - this.K.height * 0.03) / l,
-        floor = X[hips * 3 + 1] > 0 ? -max(most, -1) : -1;
-      if (now < floor) this.hang(b, side, -k - (Math.asin(min(1, floor)) - Math.asin(max(-1, now))), 0);
+        back = -Y[0] * (R[q] * dx + R[q + 1] * dy) - Y[6] * (R[q + 6] * dx + R[q + 7] * dy),
+        now = Math.atan2(-R[q + 3] * dx - R[q + 4] * dy, back), // how steeply it points down, past the vertical too
+        rise = Math.atan(this.ahead),
+        // the steepest it may, before its end touches a ground that itself falls away behind
+        most = rise + Math.asin(max(-1, min(1, ((up - this.K.height * 0.03) / l) * cos(rise))));
+      if (now > most && X[hips * 3 + 1] > 0) this.hang(b, side, -k - (now - most), 0);
     }
     for (let i = 0; i < this.nose.length; i++) {
       const u = i / (this.nose.length - 1);
@@ -437,7 +446,7 @@ class Leg {
     if (feet) {
       const f = this.i * 3;
       Gx = feet[f] + Y[0] * mx + Y[2] * mz;
-      Gy = feet[f + 1] + my;
+      Gy = feet[f + 1] + my + mx * rig.ahead + mz * rig.right; // a folded leg lies along the slope
       Gz = feet[f + 2] + Y[6] * mx + Y[8] * mz;
     }
     if (own > 0) {

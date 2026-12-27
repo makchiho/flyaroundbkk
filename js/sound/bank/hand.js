@@ -86,6 +86,14 @@ export const hand = {
     return add(d, dull(sr, r, 0.05, 0.003, [[1500, 2.4, 0.8], [2900, 2, 0.5]]), r.to(0.045, 0.06) * sr, 0.3);
   } },
   // rolls in its rail, meets the stop, and the lock draws it in
+  // wipers on wet glass, up and back: the rubber turns over, slides, hums a little; the motor behind the dashboard
+  'car.wiper': { n: 2, level: -37, ref: 1, reach: 12, make: (sr, r, k) => {
+    const T = 0.62, on = (t) => ss(0.02, 0.12, t) * ss(T, T - 0.1, t), f = k ? 1250 : 1500,
+      rub = shape(filter(white(0.7 * sr, r), sr, 'band', f, 1.1), (t) => on(t) * (0.55 + 0.45 * sin((PI * t) / T)), sr),
+      motor = harmonics(0.7, sr, (t) => 88 + 9 * sin((PI * t) / T), [1, 0.5, 0.35, 0.2], (t) => 0.16 * on(t));
+    add(rub, motor); add(rub, dull(sr, r, 0.09, 0.006, [[210, 2, 1], [560, 3, 0.5]]), 0, 0.5);
+    return rub;
+  } },
   'door.van': { n: 3, level: -30, ref: 2, reach: 70, make: (sr, r) => {
     const d = secs(1.35, sr), at = r.to(0.68, 0.78);
     add(d, shape(add(filter(pink(at * sr, r), sr, 'band', 480, 0.6), filter(white(at * sr, r), sr, 'band', 1900, 0.8), 0, 0.12), (t) => ss(0, 0.12, t) * (0.35 + 0.65 * (t / at)) * ss(at, at - 0.02, t) * (0.75 + 0.25 * sin(TAU * (14 + 16 * t) * t)), sr), 0, 0.8);

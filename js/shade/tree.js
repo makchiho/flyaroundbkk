@@ -221,6 +221,8 @@ void main() {
     a *= mix(1., .66, low * low);
     // splashed with the soil it stands in
     a = mix(a, vec3(1.25, .98, .70) * (.5 + w.r), .6 * smoothstep(.30, .02, vP.y - vRoot + (w.b - .5) * .25));
+    // litter heaps up against the foot and keeps the light out: no hard line where bark meets the ground
+    a *= mix(.42, 1., smoothstep(-.02, .24, vP.y - vRoot + (b.b - .5) * .35 + (w.g - .5) * .2));
   }
   gShift = uLod < 1.5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vI.z / uSize[int(uSlot)].y * .8;
   gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, leaf ? 0. : 1., 1. - .5 * uLod, gn) * a, 1.);

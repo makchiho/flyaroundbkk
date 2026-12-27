@@ -9,6 +9,7 @@ import { VILLAGE } from './village.js';
 import { YARDS } from './yards.js';
 import { COUNTRY } from './country.js';
 import { BEACH } from './beach.js';
+import { FISHING } from './fishing.js';
 export const MODELS = {
   ...POSTS,
   ...STALLS,
@@ -20,4 +21,5 @@ export const MODELS = {
   ...YARDS,
   ...COUNTRY,
   ...BEACH,
+  ...FISHING,
 };

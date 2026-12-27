@@ -186,8 +186,9 @@ export function mane(C, STUFF, SLOT) {
   };
   const sheet = chart(tie(lid, onChains), () => 0, (_, p) => flat(...p)), // prettier-ignore
     ways = sheet.from1.map((_, i) => flow(at(sheet.P, i), at(sheet.N, i))),
+    // behind, long hair has no hairline: thinned out there, the skin of the nape would show in a row of dots
     free = (p) =>
-      st.falls && above(...p, fem) < 0.02 && skull(...p) > 0.003 ? 1 : 0;
+      st.falls && (p[2] < -0.02 || (above(...p, fem) < 0.02 && skull(...p) > 0.003)) ? 1 : 0;
   R.hang(sheet, STUFF.hair, SLOT.hair, {
     uv: (i) => sheet.uvs[i],
     way: (i) => ways[i],
