@@ -158,7 +158,12 @@ export function auto(id, o = {}) {
             // on wheels one is put into the nearest street, on foot exactly there
             r.W.move(
               { E: p.E, N: p.N, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
-              { ride: s.do === 'find' && [s.by].flat().includes('foot') ? null : (me.ride?.name ?? null) },
+              {
+                ride:
+                  s.do === 'find' && [s.by].flat().includes('foot')
+                    ? null
+                    : (me.ride?.name ?? (play.mode === 'drive' ? ([s.by].flat()[0] ?? null) : null)),
+              },
             );
           }
         } else if (s.do === 'off') H.use = true;

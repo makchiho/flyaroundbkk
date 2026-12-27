@@ -354,7 +354,7 @@ export default {
   'dimsum-shop': [9595.7, -722833, 'side', 68],
   'dimsum-road': [9603.1, -722831.2, 'road', 157],
   'samila-party': [10176.6, -722208.6, 'path', 270],
-  'samila-beach': [10390, -722321.1, 'road', 71],
+  'samila-beach': [10320.2, -722341.6, 'road', 73],
   'trang-station': [-98884.9, -684802, 'side', 262],
   'trang-station-road': [-98870.8, -684862.1, 'road', 159],
   'trang-market': [-97511.1, -684251.5, 'road', 352],
