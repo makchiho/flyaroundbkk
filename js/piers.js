@@ -7,7 +7,8 @@ const ALONG = [0, 3, -3, 6, -6, 9, -9, 12, -12], // metres it may move
   OFF = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7], // metres a single column may stand off the middle
   SIDE = 7.6, // tracks closer than this share their columns
   SLIM = 0.65, // half the width of a column in a narrow median
-  ROOM = 3.5; // what is less than this below the deck is another level of the same bridge
+  ROOM = 1.6, // what is less than this below the deck runs beside it or into it
+  PASS = 3.4; // room for whoever drives below a crosshead
 /** numbers for each part: x, y north, angle of its first side, half its sides, from, to (heights), what: 0 a leg, 1 a crosshead only seen near,
  *  2 a beam, and how the pier stands: 0 in the middle, 1 beside it, 2 on two legs; 4 more where tracks share it */
 export const PART = 9;
@@ -24,7 +25,7 @@ export class Field {
       q = w + NEAR;
     for (let i = 1; i < M.x.length; i++) {
       const [ax, ay, bx, by] = [M.x[i - 1] + x, M.y[i - 1] + y, M.x[i] + x, M.y[i] + y],
-        s = [ax, ay, bx - ax, by - ay, w, M.h ? M.h[i - 1] : 0, M.h ? M.h[i] : 0],
+        s = [ax, ay, bx - ax, by - ay, w, M.h ? M.h[i - 1] : 0, M.h ? M.h[i] : 0, M.c >= 8],
         l = Math.hypot(s[2], s[3]) || 1,
         reach = q + G * 0.71;
       for (let u = Math.floor((Math.min(ax, bx) - q) / G); u <= (Math.max(ax, bx) + q) / G; u++)
@@ -99,6 +100,27 @@ export function piers(L, all, X = 0, Y = 0) {
       }
       return true;
     },
+    // may there be a crosshead from o = a to b under the deck: a slip road that climbs beside it runs through there
+    open = (p, a, b, y0, y1) => {
+      const n = Math.ceil((b - a) / 1.2);
+      for (let i = 0; i <= n; i++) {
+        const o = a + ((b - a) * i) / n,
+          x = p.x + p.nx * o + X,
+          y = p.y + p.ny * o + Y;
+        for (const [ax, ay, dx, dy, w, h0, h1, track] of field.at(x, y)) {
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))),
+            h = h0 + (h1 - h0) * t;
+          // (tracks a little lower lie on it as well)
+          if (
+            h > y0 - PASS &&
+            h < (rail && track ? p.up - ROOM : y1 - 0.05) &&
+            Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + 0.3
+          )
+            return false;
+        }
+      }
+      return true;
+    },
     part = (p, o, hx, hz, y0, y1, what, how) =>
       out.push(p.x + p.nx * o, p.y + p.ny * o, Math.atan2(-p.ny, p.nx), hx, hz, y0, y1, what, how);
   for (let s = every / 2; s < D[n - 1]; s += every) {
@@ -125,6 +147,19 @@ export function piers(L, all, X = 0, Y = 0) {
         shared = 4;
       }
     }
+    // from where to where the crosshead of a column that stands o metres off the middle reaches: over the whole deck, or as far as whoever
+    // passes beside it leaves room, but under a good piece of the deck; null when even that is not to be had
+    const span = (p, o, hx) => {
+      const c = mid + o,
+        ok = (a, b) => open(p, a, b, p.up - th - 1.5, p.up - th * 0.55);
+      let a = Math.min(mid - wide * 0.85, c - hx),
+        b = Math.max(mid + wide * 0.85, c + hx);
+      if (ok(a, b)) return [a, b];
+      if (!ok(c - hx, c + hx)) return null;
+      while (a < c - hx && !ok(a, c)) a = Math.min(a + 0.8, c - hx);
+      while (b > c + hx && !ok(c, b)) b = Math.max(b - 0.8, c + hx);
+      return Math.min(b, mid + wide) - Math.max(a, mid - wide) > Math.min(1.2, wide) ? [a, b] : null;
+    };
     const tries = ALONG.map((d) => s + d)
         .filter((v) => v > 0 && v < D[n - 1])
         .map(at)
@@ -137,7 +172,7 @@ export function piers(L, all, X = 0, Y = 0) {
       hx = 0,
       hz = 0;
     for (const [w, l, gap] of sizes) {
-      one = spots.find(([p, o]) => free(p.x + p.nx * (mid + o), p.y + p.ny * (mid + o), p.up, w + gap));
+      one = spots.find(([p, o]) => free(p.x + p.nx * (mid + o), p.y + p.ny * (mid + o), p.up, w + gap) && ((!o && !shared) || span(p, o, w))); // prettier-ignore
       if (one) {
         [hx, hz] = [w, l];
         break;
@@ -148,12 +183,12 @@ export function piers(L, all, X = 0, Y = 0) {
         top = p.foot + p.up;
       if (!o && !shared) {
         part(p, 0, hx, hz, p.foot + low, top - th, 0, 0);
-        if (L.w > 8) part(p, 0, Math.min(half * 0.85, 5), r * 0.7, top - th - 1.3, top - th * 0.5, 1, 0);
+        const reach = [Math.min(half * 0.85, 5), hx * 1.4].find((q) => open(p, -q, q, p.up - th - 1.3, p.up - th * 0.5));
+        if (L.w > 8 && reach) part(p, 0, reach, r * 0.7, top - th - 1.3, top - th * 0.5, 1, 0);
         continue;
       }
       const how = (o ? 1 : 0) + shared,
-        a = Math.min(mid - wide * 0.85, mid + o - hx),
-        b = Math.max(mid + wide * 0.85, mid + o + hx);
+        [a, b] = span(p, o, hx);
       part(p, mid + o, hx, hz, p.foot + low, top - th - 0.2, 0, how);
       part(p, (a + b) / 2, (b - a) / 2, r * 0.75, top - th - 1.5, top - th * 0.55, 2, how);
       continue;
@@ -167,7 +202,7 @@ export function piers(L, all, X = 0, Y = 0) {
           return 0;
         },
         [a, b] = [side(1), side(-1)];
-      if (!a || !b) continue;
+      if (!a || !b || !open(p, mid - b - thin, mid + a + thin, p.up - th - 1.5, p.up - th * 0.55)) continue;
       const top = p.foot + p.up;
       part(p, mid + a, thin, thin, p.foot + low, top - th - 0.2, 0, 2 + shared);
       part(p, mid - b, thin, thin, p.foot + low, top - th - 0.2, 0, 2 + shared);

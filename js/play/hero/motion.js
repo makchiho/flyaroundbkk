@@ -53,6 +53,8 @@ export class Mover {
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
     this.feet.shift(dx, dz);
+    for (const o of [this.record?.L, this.record?.R])
+      for (const q of [o?.touch?.heel, o?.touch?.ball, o?.seen?.at]) if (q) ((q[0] += dx), (q[1] += dz));
   }
   step(dt, at, S = {}, ground = FLAT) {
     dt = clamp(dt, 0, 0.1);
@@ -175,7 +177,7 @@ export class Mover {
       p.at = p.at.map((q, i) => q + this.offAt[i] * w);
     }
     // ---- legs last ----
-    if (this.solid) {
+    if (this.solid && !this.free) {
       for (const s of SIDES)
         this.c.step(p, s, this.solid[s].p, { pole: this.solid[s].pole ?? [0.15, 0.2, 1], foot: this.solid[s].q ?? ONE });
       for (const s of SIDES) if (this.toes[s]) set(p, 'toe' + s, spin([1, 0, 0], -this.toes[s]));
