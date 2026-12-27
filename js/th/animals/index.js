@@ -562,7 +562,7 @@ function herd(h, eye, dt) {
     if (h.id === 'firefly' && tick >= (h.asks ?? 0)) ((h.asks = tick + (h.trees?.length ? 1500 : 240)), (h.trees = banks(h))); // trees may come later, and finer ground under them
     return flocks.fly(h, c, swarm.fly, swarm.glow);
   }
-  if (h.id === 'school') return flocks.school(h, c, swarm.swim);
+  if (h.id === 'school') return (h.ring ? flocks.ring : flocks.school)(h, c, swarm.swim);
   if (K.dive) return sea(h);
   if (!seen && !h.beasts) return;
   if (K.wall) return seen ? climbers(h, dt) : null;

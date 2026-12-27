@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { G, GX, GY, S, Q, alt, renderer } from '../engine.js';
 import { hooks, later, spent, unseen } from '../hooks.js';
 import { O } from '../land/frame.js';
+import { land } from '../land/index.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
-import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
+import { read, readPoly, form, seedOf, shops, REAR, DINE, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
 import { NINE, ACROSS, DOWN, LOW, WIDTH, WIDES } from './boardgrid.js';
 import { TOWN } from '../th/roadside/catalog.js';
@@ -271,7 +272,7 @@ void main() {
   vQ = vec2(position.x * (iB.x + 1.6), position.z * iB.z);
   vP = iA.xyz + vec3(t.x * vQ.x + n.x * vQ.y, 0., t.y * vQ.x + n.y * vQ.y);
   float fade = 1. - smoothstep(uRange * .7, uRange, length(iA.xyz - uEye));
-  vS = vec4(iB.w, opn * fade, iB.x, iC.w);
+  vS = vec4(iB.w, opn * fade * iB.y, iB.x, iC.w);  // iB.y: how strong
   vT = n;
   gl_Position = opn * fade * uNight < .01 ? vec4(2.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
@@ -284,11 +285,12 @@ flat varying vec4 vS;
 flat varying vec2 vT;
 void main() {
   float ty = vS.x, hw = vS.z * .5;
-  vec3 c = ty == 2. ? vec3(1., .66, .22) : ty == 14. ? vec3(.62, .16, .46) : ty == 10. || ty == 7. ? vec3(1., .62, .28) : vS.w < .3 ? vec3(.80, .95, .92) : vec3(1., .78, .46);
-  float a = exp(-vQ.y * .75) * smoothstep(hw + .8, hw - .7, abs(vQ.x)) * smoothstep(4.5, 3., vQ.y);
+  bool pool = ty > 15.5;  // 16: under lamps on a wire, soft on all sides, no doorway behind it
+  vec3 c = ty == 2. ? vec3(1., .66, .22) : ty == 14. ? vec3(.62, .16, .46) : ty == 10. || ty == 7. || pool ? vec3(1., .62, .28) : vS.w < .3 ? vec3(.80, .95, .92) : vec3(1., .78, .46);
+  float a = (pool ? smoothstep(0., 1.8, vQ.y) : exp(-vQ.y * .75)) * smoothstep(hw + .8, hw - .7, abs(vQ.x)) * smoothstep(4.5, pool ? 2.6 : 3., vQ.y);
   vec4 n = ns(vP.xz * .23), m = ns(vP.xz * .9);
   vec3 o = c * a * .11 * (.8 + .4 * n.r);
-  if (uWet > .02) {
+  if (uWet > .02 && !pool) {
     vec3 V = normalize(uCam - vP), R = vec3(-V.x, V.y, -V.z);
     R = normalize(R + vec3(n.r - .5, 0., n.g - .5) * .10 + vec3(m.r - .5, 0., m.g - .5) * .06);
     float rn = dot(R.xz, vT);
@@ -1062,6 +1064,10 @@ class Grid {
 const NCH = 5,
   CH = S / NCH; // a cell is dressed in 25 chunks of 250 m
 const known = new Map(); // cell key -> { cell, D, chunks, grid, roads, done }
+const chunkOf = (cell, x, z) => {
+  const at = (v) => Math.min(NCH - 1, Math.max(0, Math.floor(v / CH)));
+  return at(-(GY + cell.cy * S) - z) * NCH + at(x - GX - cell.cx * S);
+};
 function survey(r) {
   const { cell, D } = r,
     x0 = GX + cell.cx * S,
@@ -1069,9 +1075,7 @@ function survey(r) {
   r.chunks = Array.from({ length: NCH * NCH }, () => []);
   r.grid = new Grid(20);
   for (const b of buildings(cell, D)) {
-    const i = Math.min(NCH - 1, Math.max(0, Math.floor((b.x - x0) / CH))),
-      j = Math.min(NCH - 1, Math.max(0, Math.floor((z1 - b.z) / CH)));
-    r.chunks[j * NCH + i].push(b);
+    r.chunks[chunkOf(cell, b.x, b.z)].push(b);
     if (b.poly) {
       const X = b.walls.flatMap((w) => [w.A[0], w.B[0]]),
         Z = b.walls.flatMap((w) => [w.A[1], w.B[1]]);
@@ -1591,7 +1595,22 @@ function dress(r, i) {
     // what was put up for a house on a hill goes up there with it
     if (b.y) for (const k in prop) for (let q = was[k] + 1; q < out[k].length; q += 12) out[k][q] += b.y;
   }
-  for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]));
+  // the light of the lamps over the tables a guest house sets on the sand: dine() in js/th/houses/rules.js, dinner() in beach.js there
+  const { dine = [] } = r.D;
+  for (let q = 0; q < dine.length; q += DINE) {
+    const [, , u, v, nx, nz, l] = dine.subarray(q, q + DINE),
+      w = Math.min(l, 15) - 1;
+    if (chunkOf(r.cell, r.cell.mid.x + u, r.cell.mid.z + v) !== i) continue;
+    // in small pieces, each on the ground where it lies
+    for (const d of [-0.6, 1.8, 4.2])
+      for (const e of [-w / 3, 0, w / 3]) {
+        const x = r.cell.mid.x + u + nx * d + nz * e,
+          z = r.cell.mid.z + v + nz * d - nx * e;
+        out.spill.push(x, land.at(x + nx * 2.2, z + nz * 2.2) + 0.14, z, Math.atan2(nx, nz), w / 3, 0.3, 4.5, 16, 1, 1, 1, 0.1);
+      }
+  }
+  // the frame in so many words: props.js takes a key of this form for something made by hand in Bangkok's metres, and in the country nothing was drawn
+  for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]), [O.x, O.z]);
   (r.rails ??= [])[i] = rails(r.cell.mid, out);
   // where goods stand on the pavement, x and z of their middles from the middle of the cell
   const goods = ((r.goods ??= [])[i] = []);

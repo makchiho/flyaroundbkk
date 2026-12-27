@@ -1,5 +1,5 @@
 // The plateau, off the main line: a bone, a shy boy, a mask, a star, a boat of fire, a candle that melts, an elephant, a hat, a stair.
-import { go, ride, chase, follow, find, photo, cook, hold, say, meet } from '../steps.js';
+import { scene, go, ride, chase, follow, find, photo, cook, hold, say, meet } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -149,32 +149,60 @@ export default [
     about: ['ตะเกียงน้ำมันดวงเล็ก หนึ่งในหนึ่งหมื่นดวงของเรือไฟ', 'One small oil lamp, of the ten thousand on a fire boat.'],
     at: 'nkp-bank',
     who: 'fai',
-    minutes: 2,
+    minutes: 1,
     items: ['nakhonphanom'],
     gives: { baht: 600, stamp: 'fire-boats' },
     steps: [
       meet('fai', 'nkp-bank', ['คืนตะเกียงให้แม่ใหญ่ไฟ', 'Return the lamp to Mae Yai Fai'], [
         ['fai', 'ดวงนี้ตรงตาพญานาค! ปีนั้นพญานาคเลยขยิบตา', 'This was the Naga’s eye! That year it went by winking.', { act: 'take' }],
         ['fai', 'หมื่นดวง จุดด้วยมือ ต้องเสร็จก่อนน้ำพาไป', 'Ten thousand, each lit by hand, before the river takes her.'],
+        ['fai', 'แต่ก่อนแม่ฉันจุดตา แล้วก็ฉัน ...ปีนี้ตาเจ้า', 'My mother used to light the eye. Then I did. ...This year it’s you.', { mood: 'soft' }],
         ['fai', 'ลงเรือไปจุดดวงสุดท้ายให้แหน่ เข่าแม่ใหญ่บ่ลอยแล้ว', 'Go and light the last one for me. My knees don’t float any more.', { act: 'give' }],
-      ], { scene: { hour: 18.9, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { at: 'nkp-bank', cast: { fai: [0.75, 1.3, 205] }, you: [-0.55, 0.1, 25], hour: 18.75, sky: 'clear', shots: {
+        0: ['spot', [2.6, -4.4, 1.9], [-4, 40, 3.2], 46, 0.4], 1: ['spot', [0, 48, 3], [-1, 101, 7.4], 44, 2], 2: ['close', 'fai'], 3: ['two', 'fai', 'you'],
+      } } }), // prettier-ignore
       ride('longtail', 'nkp-water', { as: 'lamp' }),
-      go('nkp-fireboat', { by: 'longtail', r: 26, carry: 'lamp', hush: 6, goal: ['พาตะเกียงไปที่เรือไฟ', 'Take the lamp out to the fire boat'], music: 'river', stop: true }), // prettier-ignore
+      go('nkp-fireboat', { by: 'longtail', r: 20, open: true, carry: 'lamp', goal: ['พาตะเกียงไปที่เรือไฟ', 'Take the lamp out to the fire boat'], music: 'river', stop: true }), // prettier-ignore
+      find(['nkp-tail', 'nkp-lee'], {
+        all: true,
+        by: 'longtail',
+        r: 16,
+        goal: ['ลมเป่าดับไปบ้าง วนรอบเรือ จุดให้ครบ', 'The wind blew some out. Sail round her and light them.'],
+        lines: {
+          'nkp-tail': [['fai', '(ตะโกน) หางแล้ว! ...พญานาคบ่มีหางกะคืองู', '(shouting) The tail! ...A Naga with no tail is a snake!']],
+          'nkp-lee': [['fai', '(ตะโกน) ฝั่งนู้นกะต้องจุด! ลาวเพิ่นเบิ่งอยู่!', '(shouting) The far side too! They’re watching from Laos!']],
+        },
+      }),
       hold(3, {
-        at: 'nkp-fireboat',
-        r: 32,
+        at: 'nkp-eye',
+        r: 20,
         still: true,
-        goal: ['จุดตาพญานาค', 'Light the Naga’s eye'],
+        goal: ['ดวงสุดท้าย: ตาพญานาค', 'The last one: the Naga’s eye'],
         bar: ['จุดไฟ', 'Lighting'],
       }),
-      say(
+      scene(
+        {
+          at: 'nkp-bank',
+          cast: { fai: [0.7, 1.5, 80] },
+          you: [-0.6, 1.4, 95],
+          hour: 18.9,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [-14, 78, 9.5], [-13.8, 101, 11], 40, 1],
+            1: ['spot', [0.6, -4.8, 2], [0.4, 60, 4], 50, 0.4],
+            2: ['two', 'fai', 'you'],
+            3: ['spot', [-7, 52, 2.2], [-1, 101, 7.6], 48, 3],
+          },
+        },
+        ['crowd', '(ดวงสุดท้ายติดแล้ว)', '(the last one catches)', { wait: 4, cue: 'fireboat' }],
+        ['fai', 'สองตาแล้ว! ...เบิ่งดี ๆ เขามองกลับมา', 'Now it can see! ...Look properly. It’s looking back.', { wait: 3.2 }],
         [
-          'crowd',
-          '(เรือทั้งลำสว่างขึ้น แล้วแม่น้ำก็พาไป)',
-          '(the whole ship blazes up, and the river takes it)',
-          { wait: 4, cue: 'fireboat' },
+          'fai',
+          'สี่สิบปี จุดให้คนอื่นเบิ่ง ...คืนนี้ได้นั่งเบิ่งเอง',
+          'Forty years I’ve lit it for others. Tonight I get to sit and look.',
+          { mood: 'soft' },
         ],
-        ['fai', '(วิทยุ) สองตาแล้ว! ...เบิ่งดี ๆ เขามองกลับมา', '(radio) Two eyes! ...Look properly. It’s looking back.'],
+        ['fai', 'บ่ต้องเว้าอีหยัง ...เบิ่งซื่อ ๆ', 'No need to say anything. ...Just look.', { wait: 5 }],
       ),
     ],
   }),
@@ -193,21 +221,33 @@ export default [
     steps: [
       meet('thian', 'ubon-workshop', ['เอาหน้านางฟ้าไปหาช่างเทียน', 'Take the angel’s face to Chang Thian'], [
         ['thian', 'หน้านาง! ...อย่ายืนกลางแดด! เข้ามา! เข้ามา!', 'Her face! ...Not in the SUN! Come in! Come in!', { act: 'beckon' }],
-        ['thian', 'ขบวนออกบ่ายสาม ตัวเธออยู่ทุ่งศรีเมืองแล้ว ขาดแต่หน้า', 'The parade’s at three. The rest of her is at Thung Si Mueang already.'],
+        ['thian', 'ขบวนออกบ่ายสาม ตัวเธออยู่ทุ่งศรีเมืองแล้ว สภาพเดียวกับตัวนี้', 'Parade’s at three. She’s at Thung Si Mueang already. Looking like this one.'],
         ['thian', 'ไปทีละร่ม ร่มไม้ถึงร่มไม้ อย่าอยู่กลางแดดนาน', 'Go from shade to shade. Don’t linger in the open.'],
-      ], { scene: { hour: 13.6, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { at: 'ubon-workshop', cast: { thian: [-0.9, 1.4, 200] }, you: [0.5, 0, 340], hour: 13.6, sky: 'clear', shots: {
+        0: ['spot', [2.6, -3.6, 1.8], [-1.4, 3, 1.15], 52, 0.3], 1: ['spot', [-0.6, 0.6, 1.5], [-2, 3.8, 1.6], 42, 0.3], 2: ['close', 'thian'],
+      } } }), // prettier-ignore
       ride('tuktuk', 'ubon-road', { as: 'waxtuk' }),
       go('ubon-shade-1', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ไปร่มแรก', 'To the first shade'], music: 'race', oops: { time: ['จมูกเริ่มย้อย! กลับไปแช่เย็นก่อน', 'Her nose is going! Back to the fridge.'] } }), // prettier-ignore
       go('ubon-shade-2', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ร่มที่สอง', 'The second shade'], talk: [['thian', '(วิทยุ) พูดกับเธอด้วยนะ ใจเย็น ๆ อะไรแบบนั้น', '(radio) Talk to her. Tell her to stay cool. That kind of thing.']], oops: { time: ['คิ้วไปแล้ว! เริ่มใหม่!', 'There go the eyebrows! Again!'] } }), // prettier-ignore
       go('ubon-parade', { by: ['tuktuk', 'flytuk'], r: 14, time: 110, goal: ['ไปทุ่งศรีเมือง', 'To Thung Si Mueang'] }),
-      say(
-        ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!'],
-        [
-          'thian',
-          '(วิทยุ) ฉันแกะให้เธอหน้าเฉย ...แดดมันแก้ให้',
-          '(radio) I carved her solemn. ...The sun corrected me.',
-          { mood: 'soft' },
-        ],
+      scene(
+        {
+          at: 'ubon-float',
+          cast: { thian: [-0.9, 1.6, 20] },
+          you: [0.7, 1.1, 350],
+          hour: 15,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [2.2, 1.4, 3.3], [0.05, 6, 3.72], 24, 0.25],
+            1: ['spot', [-3.6, -6.5, 1.5], [-1, 6, 3.4], 58, 0.6],
+            2: ['close', 'thian'],
+            3: ['spot', [7.5, -5, 2.4], [-3.4, 6.4, 3.7], 56, 1.2],
+          },
+        },
+        ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!', { wait: 3 }],
+        ['thian', 'ฉันแกะให้เธอหน้าเฉยนะ', 'I carved her solemn, you know.'],
+        ['thian', '...แดดมันแก้ให้', '...The sun corrected me.', { mood: 'soft' }],
+        ['thian', 'ปีหน้าจะแกะให้ยิ้มตั้งแต่แรก', 'Next year she smiles from the start.', { wait: 3.4 }],
       ),
     ],
   }),

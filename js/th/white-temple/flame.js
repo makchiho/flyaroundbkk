@@ -51,3 +51,22 @@ export function flame(g) {
   }
   return g;
 }
+/** A flame that licks: slender, swaying far to one side and back, its tip hooked, two smaller ones that part from it. 1 m high, set like flame() */
+export function lick(g) {
+  // it stands on [x, y], leaves at the angle a, h long; way: to which side it sways first
+  const one = (x, y, a, h, way, w, d) => {
+    const n = g.close ? 10 : g.fine ? 6 : 3, L = []; // prettier-ignore
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, c = a + way * (0.58 * sin(t * PI * 1.8 + 0.3) - 1.1 * max(0, t - 0.68)); // prettier-ignore
+      L.push([x, y, i === n ? 0 : w * (0.62 + 0.55 * sin(min(1, t * 1.9) * PI)) * (1 - t) ** 0.55]);
+      x += (sin(c) * h) / n;
+      y += (cos(c) * h) / n;
+    }
+    blade(g, L, d);
+  };
+  one(0, 0, -0.12, 1.12, 1, 0.105, 0.3);
+  if (!g.fine) return g;
+  one(0.03, 0.08, -0.62, 0.62, 1, 0.07, 0.22);
+  one(0.06, 0.2, 0.62, 0.52, -1, 0.06, 0.2);
+  return g;
+}

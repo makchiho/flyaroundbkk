@@ -282,7 +282,8 @@ export function bar(m, b, env, detail) {
     string(m, -X - e0, X + e0, y, -Z - e0, s + 1);
     for (const e of [-1, 1]) m.put(e * (X + e0), 0, 0, (e * Math.PI) / 2, (m) => string(m, -Z - e0, Z + e0, y, 0, s + 2 + e));
     const e = q < 0 ? -1 : 1;
-    if (b.main.free > 1.5) m.put(-e * (X - 0.45), -fl - b.drop, Z + 0.55, 0, (m) => surfboard(m, pick(BRIGHT, r(70))));
+    // at the corner of the counter, away from the nameboard; none where that is a surfboard itself
+    if (b.main.free > 1.5 && !(b.name >= 0 && r(71) < 0.5)) m.put(e * (X - 0.45), m.ground(e * (X - 0.45), Z + 0.55, -fl - b.drop), Z + 0.55, 0, (m) => surfboard(m, pick(BRIGHT, r(70)))); // prettier-ignore
   }
   // steps down to the sand beside the counter, where the ground falls away
   const side = q < 0 ? 1 : -1,
@@ -299,6 +300,73 @@ export function bar(m, b, env, detail) {
     m.sky = 1;
     m.put(x, m.ground(x, z, base), z, side * 0.12, (m) => nameboard(m, b.name, wood, r(71) < 0.5, fine));
   }
+  m.sky = sky;
+  m.pop();
+}
+
+/** the tables a guest house sets on the sand towards evening, before its wall b.dine: bamboo poles with lamps on wires between them */
+export function dinner(m, b, fine) {
+  if (b.dine.free < 4) return; // no room between the wall and the next
+  const w = b.dine,
+    r = (n) => rnd(Math.floor(b.s * 1e6), n + 1900),
+    X = Math.min(w.l - 0.6, 15) / 2,
+    Z = Math.min(w.free - 0.4, 9),
+    cloth = pick([...BRIGHT, [0.6, 0.57, 0.5]], r(1)),
+    wood = timber(r(2)),
+    low = r(3) < 0.4, // cushions on mats, else chairs
+    sky = m.sky,
+    door = w === b.main, // the desk, the pots and the motorbikes stand there, and people go in and out
+    z0 = door ? 3 : 1.6;
+  if (Z < z0 + 1.6) return;
+  facing(m.push(), b, w);
+  const at = (x, z) => m.ground(x, z, -b.drop),
+    dry = (x, z) => m.y + at(x, z) > 0.75 || !m.land; // above what the tide reaches
+  m.tread(-X, X, 0.6, Z);
+  const nx = Math.max(2, Math.floor((X * 2) / 2.7)),
+    nz = Math.max(1, Math.floor((Z - z0) / 2.5));
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++) {
+      const k = 10 + i * 8 + j * 90,
+        x = -X + ((i + 0.5) * X * 2) / nx + (r(k) - 0.5) * 0.4,
+        z = z0 + ((j + 0.5) * (Z - z0)) / nz + (r(k + 1) - 0.5) * 0.4;
+      if (r(k + 2) < 0.12 || !dry(x, z) || (door && Math.abs(x) < 1.7)) continue;
+      m.put(x, at(x, z), z, (r(k + 3) - 0.5) * 0.4, (m) => {
+        m.sky = -0.07;
+        if (low) return void lounge(m, (n) => r(k + 200 + n));
+        m.ink(cloth, M.cloth, 20, 1).block(0, 0.5, 0, 0.92, 0.23, 0.92, 'd');
+        m.ink(wood, M.wood, 9, 14, 60).block(0, 0, 0, 0.1, 0.5, 0.1, 'du').solid(-0.45, 0.45, -0.45, 0.45, 0, 0.75);
+        // the candle in its glass, and what it lights
+        m.ink(0xffc070, M.lamp, 230).lathe(
+          [
+            [0.035, 0.73],
+            [0.045, 0.8],
+            [0.03, 0.86],
+          ],
+          7,
+        );
+        m.sky = -0.09;
+        m.ink(dim(cloth, 1.15), M.cloth, 20, 1).top(-0.4, 0.4, -0.4, 0.4, 0.734);
+        if (fine) for (const [u, v] of [[-0.24, 0.2], [0.25, -0.18]]) m.ink([0.75, 0.74, 0.7], M.plain, 9, 170).lathe([[0.001, 0.738], [0.11, 0.745]], 9, u, 0, v); // prettier-ignore
+        m.sky = -0.07;
+        for (let n = 0; n < (fine ? 4 : 2); n++)
+          if (r(k + 4 + (n >> 1)) < 0.85) {
+            const a = (n % 2 ? Math.PI : 0) + (n > 1 ? Math.PI / 2 : 0);
+            m.put(-Math.sin(a) * 0.78, 0, -Math.cos(a) * 0.78, a, (m) => T.chair(m, dim(wood, 1.3)));
+          }
+      });
+    }
+  // the wires hang level from pole to pole, as high as the highest ground allows
+  const P = [-X, X].flatMap((x) => [0.9, Z].map((z) => [x, z])),
+    top = Math.max(...P.map(([x, z]) => at(x, z))) + 2.75;
+  m.sky = 0.8;
+  for (const [x, z] of [...P, [0, Z]]) {
+    if (!dry(x, z)) continue;
+    m.ink([0.45, 0.36, 0.17], M.wood, 30, 20, 140).rod([x, at(x, z) - 0.4, z], [x, top + 0.15, z], 0.04, fine ? 6 : 4);
+    m.solid(x - 0.05, x + 0.05, z - 0.05, z + 0.05, at(x, z), top);
+  }
+  for (const z of nz > 1 ? [0.9, (Z + 0.9) / 2, Z] : [0.9, Z]) if (dry(0, z)) string(m, -X, X, top, z, b.s + z);
+  for (const x of [-X, X]) if (dry(x, Z)) m.put(x, 0, (Z + 0.9) / 2, Math.PI / 2, (m) => string(m, -(Z - 0.9) / 2, (Z - 0.9) / 2, top, 0, b.s + x)); // prettier-ignore
+  m.keeper(X * 0.4, 1.2);
   m.sky = sky;
   m.pop();
 }

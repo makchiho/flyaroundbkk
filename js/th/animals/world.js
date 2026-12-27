@@ -1,5 +1,6 @@
 // The ground as animals ask for it: the land of the country and the streets, walls and waters of the town, by scene metres and by country metres
 import { land, KIND } from '../../land/index.js';
+import { relief } from '../pads.js';
 import { O, toScene, toCountry, home } from '../../land/frame.js';
 import { old } from '../../land/height.js';
 import { CITY } from '../../city.js';
@@ -58,6 +59,11 @@ export const w = {
     return clock.date().month;
   },
   at: (E, N) => land.at(...scene(E, N)),
+  // a rock that a place made by hand has in the sea: its fine height, or null
+  rock(E, N) {
+    const r = relief(E, N, true);
+    return r && r.part > 0.99 ? r.y : null;
+  },
   waterAt: (E, N) => water(...scene(E, N)),
   kind: (E, N) => kindAt(...scene(E, N)),
   cover(E, N) {

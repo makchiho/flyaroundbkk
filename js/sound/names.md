@@ -13,6 +13,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 - `bell`: temple.bell every 45 s
 - `bells`: temple.chimes
+- `beach bar`: 
+- `wild`: 
+- `still`: 
 - `gong`: temple.gong every 90 s
 - `drum`: temple.drum every 70 s
 - `chant`: temple.chant
@@ -21,6 +24,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
 - `northern band`: band.north
+- `ghost drums`: dance.ghosts
+- `ghost bells`: dance.bells
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -31,6 +36,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `surf`: sea.wave every 7 s, water.lap
 - `drip`: drip every 3 s
 - `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
+- `mountain birds`: bird.forest every 14 s, bird.hill every 34 s, bird.bulbul every 29 s, bird.owl every 90 s
 - `pigeons`: bird.dove every 9 s, bird.flap every 21 s
 - `forest`: bird.forest every 11 s, bird.barbet every 28 s, bird.hill every 31 s, gecko.tokay every 60 s, cicada.forest
 - `cicadas`: cicada.noon
@@ -60,6 +66,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bird.nightjar` n 3, -34 at 14 m, to 260 m
 - `bird.owl` n 3, -35 at 15 m, to 260 m
 - `bird.hornbill` n 3, -28 at 25 m, to 500 m
+- `bird.wings` n 2, -28 at 12 m, to 320 m
 - `bird.rooster` n 5, -24 at 12 m, to 420 m
 - `bird.hen` n 5, -35 at 4 m, to 40 m
 - `bird.duck` n 4, -31 at 6 m, to 90 m
@@ -422,6 +429,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `band.north` goes on, -24 at 4 m, to 130 m
 
 ## dance
+- `dance.ghosts` goes on, -21 at 7 m, to 260 m
+- `dance.bells` goes on, -27 at 5 m, to 150 m
 - `dance.lep` goes on, -24 at 6 m, to 130 m
 - `dance.dap` goes on, -23 at 6 m, to 130 m
 - `dance.tian` goes on, -27 at 6 m, to 130 m

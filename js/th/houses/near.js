@@ -356,10 +356,10 @@ function choose(eye) {
     if (waiting.size > 1) break;
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
-      const { a, b, ag, poly, cars, lanes } = v.D,
+      const { a, b, ag, poly, cars, lanes, dine } = v.D,
         lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
-      send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
+      send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, dine, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
     }
     // a house on a slope is built when the heights are there; if they do not come within four seconds, without them
