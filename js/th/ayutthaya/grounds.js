@@ -1,6 +1,5 @@
 // What stands and lies between the towers: halls without roofs, walls round a temple, grass at their feet.
 import { lotus, square } from '../kit/outline.js';
-import { rubble } from '../kit/ruins.js';
 import { image } from './images.js';
 import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
 const { max, min, round, hypot, abs } = Math;
@@ -109,7 +108,25 @@ export function tufts(lines, every = 1.1, seed = 810) {
 }
 /** heaps of fallen bricks: [[x, z, how wide], ...] */
 export const heaps = (g, list, seed = 800) => {
-  for (const [x, z, q] of list) g.at(x, 0, z, 360 * noise(x, z, seed), 1, (g) => rubble(g, q, 18, { seed: round(x * 3 + z + seed) })); // prettier-ignore
+  if (!g.fine) return;
+  g.push().solid(false);
+  for (const [x, z, q] of list) {
+    const r = dice(round(x * 31 + z * 7 + seed)), n = g.level > 1 ? 34 : 16; // prettier-ignore
+    g.push().move(x, 0, z);
+    // two or three lumps that still hold together, and round them single bricks, the more the nearer
+    for (let i = 0; i < 3; i++) {
+      const a = r() * 6.28, d = r() * q * 0.45, s = 0.32 + 0.3 * r(); // prettier-ignore
+      old(g, 0.12, 0.7, 0.9);
+      g.at(Math.cos(a) * d, -0.06, Math.sin(a) * d, r() * 360, 1, (g) => g.tilt(r() * 24 - 12).roll(r() * 30 - 15).box(0, 0, 0, s * 1.5, s * 0.75, s)); // prettier-ignore
+    }
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.28, d = q * (0.12 + 0.9 * r() ** 1.3); // prettier-ignore
+      old(g, 0, 0.3 + 0.4 * r(), 0.8);
+      g.at(Math.cos(a) * d, r() < 0.3 && d < q * 0.5 ? 0.05 : -0.015, Math.sin(a) * d, r() * 360, 1, (g) => g.tilt(r() * 20 - 10).roll(r() * 24 - 12).box(0, 0, 0, r() < 0.4 ? 0.17 : 0.31, 0.065, 0.155)); // prettier-ignore
+    }
+    g.pop();
+  }
+  g.pop();
 };
 /** a square of points round 0, 0 for lines */
 export const around = (a, b = a, x = 0, z = 0) => [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; // prettier-ignore

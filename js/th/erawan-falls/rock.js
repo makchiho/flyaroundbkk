@@ -257,7 +257,7 @@ export function stream(P, g, line, wide, lift, dip = 0.5) {
     return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
   });
   const at = (i, s) => [Q[i][0] + N[i][0] * s, Q[i][1] + N[i][1] * s];
-  const bed = Q.map((_, i) => max(...[-0.6, 0, 0.6].map((s) => P.ground(...at(i, s * wide)))));
+  const bed = Q.map((_, i) => max(...[-0.6, 0, 0.6].map((s) => P.ground(...at(i, s)))));
   const Y = bed.map((y, i) => max(y, bed[i - 1] ?? y, bed[i + 1] ?? y) + lift);
   for (let i = Y.length - 2; i >= 0; i--) Y[i] = max(Y[i], Y[i + 1]);
   const S = [[-wide - dip, -dip], [-wide, 0], [wide, 0], [wide + dip, -dip]]; // prettier-ignore

@@ -86,6 +86,21 @@ const main = /* glsl */ `
     alb = mix(alb, vec3(.055, .062, .026), smoothstep(.60, .72, n2.g * .6 + n1.b * .4 + gap * .1) * .55);
     ro = .92;
   }
+  if (id == ${M.laterite}) {
+    // iron-red earth stone, nearly black where rain has stood on it for eight hundred years, its holes as chance made them
+    float pit = smoothstep(.57, .70, n4.g * .55 + n5.r * .45) * (1. - smoothstep(.004, .04, px));
+    vec3 c = mix(alb, vec3(dot(alb, vec3(.33))) * vec3(1.35, .95, .72), .45) * (.70 + .55 * n4.b);
+    c = mix(c, vec3(.062, .052, .042) * (.7 + .6 * n4.r), smoothstep(.40, .66, n2.r * .55 + n1.g * .35 + n4.g * .15 + up * .08) * .72 * age);
+    c = mix(c, vec3(.30, .28, .22), smoothstep(.64, .72, n4.r * .5 + n5.g * .5) * .30);
+    c = mix(c, vec3(.075, .095, .026), smoothstep(.60, .74, n2.b * .6 + n4.g * .3 + up * .10 + .1 * exp(-max(h, 0.) * 2.)) * .55);
+    alb = c * (1. - .5 * pit);
+    slope = slope * .45 + (n5.rg - .5) * .35 + (n4.rg - .5) * .25;
+  }
+  if (id == ${M.stucco}) {
+    // flowers of stucco after centuries of rain: half gone, grey in every hollow
+    slope *= .55;
+    alb *= (.72 + .5 * n4.g) * mix(1., .55, smoothstep(.42, .68, n2.r * .6 + n1.g * .4) * age);
+  }
   if (id == ${M.concrete}) {
     // one piece of stone, worn by hands and rain: grain, pits, lichen, dark where water runs
     float far = smoothstep(.004, .05, px);
