@@ -136,6 +136,7 @@ uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
+uniform vec2 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform float uDim;     // how much of their light the lamps give at the moment: Place.dim()
@@ -533,15 +534,17 @@ void main() {
   if (burn > .001) {
     // floodlights stand on the ground three metres off, one every seven metres, and each wall is lit by the two nearest: a strong one from
     // one side, a weak one from the other. So ledges throw darkness upwards and every relief stands out
-    float hh = max(h, 0.), fall = .05 + 1.45 * exp(-hh / (uFlood.w * .27)); // bright at the foot, almost dark at the parasol
+    float hh = max(h, 0.), fall = .05 + 1.45 * exp(-hh / (uFlood.w * .27)), aloft = uAloft.y * smoothstep(0., 2., h - uAloft.x); // bright at the foot, almost dark at the parasol
+    vec3 flood = uFlood.rgb * (fall + aloft * 1.3 * exp(-max(h - uAloft.x, 0.) / (uFlood.w * .6)) * vec3(.84, 1., 1.3)); // a little cooler, so that the eye goes up
+    hh = mix(hh, max(h - uAloft.x, 0.) * .6, min(aloft * 4., 1.));
     vec2 o = side.xz / max(length(side.xz), .02);
     vec3 a = vec3(-o.y, 0., o.x), L1 = normalize(vec3(o.x, 0., o.y) * 2.2 + a * 3. - vec3(0., hh * .7 + 1.2, 0.)), L2 = normalize(vec3(o.x, 0., o.y) * 2.6 - a * 3.2 - vec3(0., hh * .7 + .6, 0.));
     float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(1., 13., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
     vec3 aside = normalize(cross(Nw, vec3(.01, 1., .02))), Ra = normalize(Rv + (aside * foil.x + cross(aside, Nw) * foil.y) * .8 * me); // gold leaf, askew
     vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
-    vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03),
+    vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03 + .12 * max(Nw.y, 0.)), // what the air and the walls scatter falls on steps from above
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
-    c += (dif + spe) * uFlood.rgb * uDim * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
+    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
     vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
@@ -552,7 +555,9 @@ void main() {
     float p0 = dot(textureLod(tPool, map, 0.).rgb, LUM);
     vec2 g = vec2(dot(textureLod(tPool, map + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, map + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
     vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
-    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach * uDim;  // the eye gets used to a bright room
+    float most = dot(pool.rgb, LUM);
+    // the eye gets used to a bright room, and to part of its colour; js/th/lamplight.js does the same for people
+    vec3 lampy = mix(pool.rgb, vec3(most), .32) / (1. + most * 1.7) * 1.35 * burn * reach * uDim;
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
     // bare gold gives a lamp back as many small glints, one leaf here and one there as the eye moves, and is dark between them
     vec3 across = normalize(cross(Nw, vec3(.01, 1., .02)));
@@ -560,6 +565,9 @@ void main() {
     float bare = step(1e-5, dot(foil, foil)) * me, hit = max(dot(Rg, Lw), 0.);
     lampy *= 1. - .42 * bare;
     c += lampy * alb * bare * (pow(hit, 9.) * 1.2 + pow(hit, 60.) * 3. + pow(clamp(Rg.y * .75 + .25, 0., 1.), 4.) * 1.9) * ao; // the last: all those overhead
+    // old bronze is dark, but hands and cloths have rubbed its edges: brow, shoulder and knee keep a warm line
+    float edge = id == ${M.bronze} ? pow(1. - max(dot(Nw, V), 0.), 2.2) * (.45 + .55 * abs(Nw.y)) : 0.;
+    c += lampy * (mix(alb, vec3(.62, .40, .17), .45) * edge * 1.5 + (id == ${M.bronze} ? alb * .30 * (.4 + .6 * max(dot(np, L), 0.)) : vec3(0.))) * ao;
     c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 - .07 * leafy + (1.5 + 1.1 * leafy) * pow(gl, 3. + 2. * leafy))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);
@@ -639,6 +647,7 @@ export function materials(name = '') {
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     uHall: v(0),
+    uAloft: v(new THREE.Vector2(0, 0)),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     tCap: v(blank.pool),
