@@ -1,6 +1,8 @@
 // A stick figure with foreign bones (four ways of naming them, arms level or hanging, axes all askew) has to walk on this game's movements
 import assert from 'node:assert/strict';
 import { rest, MAN, BONE, SIDES } from '../../js/play/hero/rig.js';
+import { SPECS } from '../../js/play/vehicles-specs.js';
+import { LEDGE, climbTime } from '../../js/play/hero/modes.js';
 import { Frame } from '../../js/play/hero/pose.js';
 import { Mover } from '../../js/play/hero/motion.js';
 import { Pace, Skeleton } from '../../js/play/hero/bones.js';
@@ -73,6 +75,8 @@ function freq(m, go) {
 const between = (a, b) => 2 * Math.min(Math.hypot(...a.map((q, i) => q - b[i])), Math.hypot(...a.map((q, i) => q + b[i])));
 
 let worst = {};
+const holds = {},
+  hang = {};
 for (const style in STYLES)
   for (const level of [false, true]) {
     const tall = { biped: 1.8, mixamo: 1.6, downward: 1.75, humanoid: 1.72 }[style],
@@ -166,6 +170,51 @@ for (const style in STYLES)
         assert.ok(!v || (steps > 4 && steps < 24), `${name}, ${way}: ${steps} footfalls`);
       }
     }
+    // ---- at the wheel and at the handlebar of everything there is to drive: their hands are on it ----
+    for (const [id, V] of Object.entries(SPECS)) {
+      if (!V.bars || !V.seats?.[0]) continue;
+      const { at, w, tilt, r: R } = V.bars,
+        round = [Math.PI - 0.38, 0.38],
+        grips = [-1, 1].map((e, n) => (R ? [at[0] + Math.sin(tilt) * Math.sin(round[n]) * R, at[1] + Math.cos(tilt) * Math.sin(round[n]) * R, at[2] + Math.cos(round[n]) * R] : [at[0], at[1], at[2] + e * w])), // prettier-ignore
+        gripDir = grips.map((g, n) => {
+          if (!R) return grips[1 - n].map((q, i) => (q - g[i]) / (2 * w));
+          const e = n ? 1 : -1;
+          return [e * Math.sin(tilt) * Math.cos(round[n]), e * Math.cos(tilt) * Math.cos(round[n]), -e * Math.sin(round[n])];
+        }),
+        seat = V.seats[0],
+        ride = { S: V, speed: 0, g: [0, 0, 0], look: [0, 0], grips, gripDir },
+        m = new Mover(K.rest, { tall }),
+        fr = new Frame(K.rest);
+      m.clips = { idle: clips.idle, pace: new Pace([clips.slow, clips.fast]) };
+      for (let i = 0; i < 90; i++) m.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0 }, { mode: 'ride', ride, seat, driver: true, k: K.k, enter: 0 }, flat); // prettier-ignore
+      fr.bend(m.pose);
+      K.take(fr);
+      SIDES.forEach((s, n) => {
+        // the middle of the grip in the figure's own space; it runs 10 cm from the wrist, see TUBE in limbs.js
+        const g = [seat.hip[2] - grips[n][2], grips[n][1] - seat.hip[1] + K.rest[0][1] * K.k, grips[n][0] - seat.hip[0]],
+          off = Math.abs(len(sub(g, K.p[K.of['hand' + s]])) - Math.hypot(0.102, 0.03) * K.k);
+        if (off > (holds.off ?? 0)) Object.assign(holds, { off, who: `${name}, ${id}, ${s}` });
+      });
+    }
+    // ---- up on to a ledge: on top of it the hands leave, until then they lie on its edge ----
+    {
+      const m = new Mover(K.rest, { tall }),
+        fr = new Frame(K.rest),
+        high = 1.5;
+      m.clips = { idle: clips.idle, pace: new Pace([clips.slow, clips.fast]) };
+      for (let t = 0; t < climbTime(high); t += 1 / 60) {
+        const [ahead, up] = LEDGE(t, high),
+          y = up;
+        m.step(1 / 60, { x: 0, y, z: -ahead, yaw: 0 }, { mode: 'climb', t, high, ledge: [0, high, -0.45] }, flat);
+        fr.bend(m.pose);
+        K.take(fr);
+        assert.ok(K.m.every(Number.isFinite), name + ' climbing');
+        const mine = fr.p[BONE.handL].map((q) => q * K.k);
+        assert.ok(len(sub(mine, K.p[K.of.handL])) < 0.004, name + ' climbing: a hand of theirs is elsewhere than ours');
+        const u = t / climbTime(high);
+        if (u > 0.3 && u < 0.6) hang.off = Math.max(hang.off ?? 0, Math.abs(K.p[K.of.handL][1] + y - high - 0.035 * K.k));
+      }
+    }
     // ---- what the game does with a body still works on these bones ----
     for (const S of [
       { mode: 'air', vy: -4 },
@@ -186,6 +235,11 @@ for (const style in STYLES)
       assert.ok(len(sub(mine.map((q) => q * K.k), theirs)) < 0.004, `${name}: a hand is ${len(sub(mine.map((q) => q * K.k), theirs)).toFixed(3)} m off (${JSON.stringify(S)})`); // prettier-ignore
     }
   }
+console.log(
+  `bones: hands at most ${(holds.off * 1000).toFixed(0)} mm off wheel or bar (${holds.who}), ${(hang.off * 1000).toFixed(0)} mm off a ledge`,
+);
+assert.ok(holds.off < 0.03, 'a hand holds nothing: ' + holds.who);
+assert.ok(hang.off < 0.05, 'the hands are not on the ledge');
 assert.throws(() => new Skeleton([{ name: 'Bone', parent: -1, at: [0, 0, 0], turn: [0, 0, 0, 1] }], 1.7), /no skeleton/);
 console.log(
   'bones:',
