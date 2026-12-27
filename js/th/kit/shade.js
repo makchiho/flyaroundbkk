@@ -379,6 +379,7 @@ void main() {
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap - .45 * pit * pit;
   gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
+  if (uWet * gWet > .001 && Nw.y > .5) gWet *= openSky(vP, 1.2, .35);  // a table under an awning stays dry
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
     if (uRefl < -.5) discard; // not in its own mirror

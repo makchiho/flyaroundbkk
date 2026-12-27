@@ -568,6 +568,7 @@ export class Place {
   }
   unfile() {
     for (const [f, key] of this.timed()) if (f.on) ((f.on = false), people.remove(key));
+    if (this.homeward) for (const key of this.homeward) people.remove(key); // who was on the way home (js/th/walking-street)
   }
   // what you bump into, part by part as their near models come
   solids(p) {
