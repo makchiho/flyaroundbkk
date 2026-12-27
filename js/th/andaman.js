@@ -221,11 +221,12 @@ export function walkway(
   return g.pop();
 }
 const WARES = [0xf3e6d0, 0xe8a94a, 0xd06a5a, 0x3fa0a8, 0xf0c8c0, 0x7a5aa0, 0x2f6fae, 0xf4f0e6];
-/** who sells, cooks and eats in the shops that lane() gave back; every: only in each so-manieth */
+/** who sells, cooks and eats in the shops that lane() gave back; every: only in each so-manieth, kitchens always */
 export function keepers(P, shops, { y = P.ground, day = [9, 23.5], evening = [16.5, 23.5], every = 1 } = {}) {
   for (const [i, q] of shops.entries()) {
-    if (i % every) continue;
-    const t = q[2], kind = q[3], w = q[4], one = (a, b, h, hours) => { const [x, yy, z] = inShop(q, a, b, h, y); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
+    const t = q[2], kind = q[3], w = q[4]; // prettier-ignore
+    if (i % every && kind !== 'food') continue; // nobody lays a table for no one
+    const one = (a, b, h, hours) => { const [x, yy, z] = inShop(q, a, b, h, y); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
     if (kind === 'food') {
       one(w * 0.32, -0.25, 0.25, evening);
       // at the tables that shack() puts there: stools 0.85 m to either side
@@ -386,7 +387,7 @@ export function lane(
     d = 5,
     gap = 0.9,
     fill = 0.86,
-    night = 0.16,
+    night = 0.11,
     piece = 45, // metres of the lane in one part
     open = [], // other ways [[x, z], ...] whose mouths stay free
   } = {},
