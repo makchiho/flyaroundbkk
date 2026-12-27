@@ -5,6 +5,7 @@ import { read, S2 } from '../houses/rules.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
+const SEA = 26; // squares along the side of the map of the sea
 const COVER = 32; // squares along the side of a cell
 // rest(): waits for the next frame if this one has had its share; false when the cell is gone
 export async function collect(cell, D, rest) {
@@ -65,13 +66,23 @@ export async function collect(cell, D, rest) {
     trees[i] = (D.t[i * 2] / 65535 - 0.5) * S;
     trees[i + 1] = (D.t[i * 2 + 1] / 65535 - 0.5) * S;
   }
-  let cover = null;
+  let cover = null,
+    sea = null;
   if (cell.wild) {
     cover = keep(new Uint8Array(COVER * COVER));
     for (let j = 0; j < COVER; j++) {
       if (!(await on())) return null;
       for (let i = 0; i < COVER; i++)
         cover[j * COVER + i] = land.kind(cx + ((i + 0.5) / COVER - 0.5) * S, -(cy + ((j + 0.5) / COVER - 0.5) * S));
+    }
+    // the open sea, here and half a kilometre round
+    sea = { n: SEA, step: (S + 1100) / SEA, a: keep(new Uint8Array(SEA * SEA)) };
+    for (let j = 0; j < SEA; j++) {
+      if (!(await on())) return null;
+      for (let i = 0; i < SEA; i++) {
+        const y = land.water(cx + (i + 0.5 - SEA / 2) * sea.step, -(cy + (j + 0.5 - SEA / 2) * sea.step));
+        sea.a[j * SEA + i] = y !== null && y < 0.8 ? 1 : 0;
+      }
     }
   }
   return {
@@ -88,6 +99,7 @@ export async function collect(cell, D, rest) {
       schools: T,
       walls: keep(Float32Array.from(W)),
       cover,
+      sea,
       trees: keep(trees),
       points: D.points || [],
     },

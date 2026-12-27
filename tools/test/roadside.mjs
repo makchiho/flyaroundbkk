@@ -79,7 +79,8 @@ function cells(T, a, b) {
 }
 const total = {},
   dump = [];
-let most = 0;
+let most = 0,
+  shored = false;
 for (const [lon, lat] of places) {
   const [a, b] = geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000));
   if (!has(a, b)) {
@@ -111,6 +112,18 @@ for (const [lon, lat] of places) {
     }
     assert(bad <= o.K.length * 0.002, `${bad} things on the road in ${cell.mid}`);
     for (const s of o.stalls) assert(STANDS[s.kind]);
+    if (!cell.old && cell.boxes.length > 700 && !shored) {
+      // the same village by the sea: nets, traps and squid, and none without it
+      const n = 26,
+        sea = { n, step: (S + 1100) / n, a: new Uint8Array(n * n).map((_, i) => (i % n < 14 ? 1 : 0)) },
+        f = furnish({ ...cell, sea }),
+        fish = (o) => [...o.K].filter((k) => /^(net|crab|squidL|squidR|iceB|boatUp)/.test(KINDS[k].name)).length;
+      assert.equal(fish(o), 0);
+      assert(fish(f) > 5, 'nothing of fishing by the sea');
+      assert.deepEqual(furnish({ ...cell, sea }).rows, f.rows, 'not the same twice');
+      console.log('by the sea', fish(f), 'things of fishermen');
+      shored = true;
+    }
     n += o.K.length;
     stalls += o.stalls.length;
     signs += o.signs.length;

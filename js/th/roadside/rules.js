@@ -8,6 +8,7 @@
 //     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
 //     trees: x, y of each trunk
 //     floors: how high above the sea each house stands, where the land is not level
+//     sea: { n, step, a }: n x n squares of step metres round the middle of the cell, 1: open sea
 //     homes: how many houses the cell has in all;   schools: x, y of each
 //     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
@@ -19,6 +20,7 @@
 import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
+import { fishing } from './fishing.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -44,6 +46,7 @@ export function furnish({
   roads,
   boxes,
   floors = null,
+  sea = null,
   fronts = [],
   homes = boxes.length / 7,
   schools = [],
@@ -63,6 +66,7 @@ export function furnish({
       old,
       month,
       points,
+      sea,
       where: region(ME, MN),
       wires: [],
       stalls: [],
@@ -168,7 +172,7 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), yards(C, boxes, fronts));
+  if (!old) (entrances(C), fishing(C, boxes), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),
