@@ -229,22 +229,26 @@ export const POSTS = {
   shield: (f) => {
     stake(f, 0, 2.5);
     f.ink(0x9aa0a2, M.steel).box(0, 1.8, 0.065, 0.62, 0.62, 0.012);
-    f.ink(0xffffff, pick('stone')).face(0, 2.11, 0.074, 0.62, 0.62, 2, [0, 0.5, 1, 1]);
+    f.ink(0x000000, pick('stone')).face(0, 2.11, 0.074, 0.62, 0.62, 2, [0, 0.5, 1, 1]);
   },
   // kilometre stone: how far on its two flanks, the number to the road
   stone: (f) => {
     // upright flanks under a round arch
-    const S = (k) => [[-0.27 * k, 0], [0.27 * k, 0], ...Array.from({ length: 15 }, (_, i) => [0.265 * k * Math.cos((i / 14) * Math.PI), 0.72 + 0.28 * Math.sin((i / 14) * Math.PI)])];
+    const S = (k) => [[-0.27 * k, 0.42], [0.27 * k, 0.42], ...Array.from({ length: 15 }, (_, i) => [0.265 * k * Math.cos((i / 14) * Math.PI), 0.72 + 0.28 * Math.sin((i / 14) * Math.PI)])];
     f.ink(WHITE, M.concrete).plate(S(1), 0, 0.34);
+    // in two parts, so that its shade is measured where the lettering ends as well: no line there
+    f.plate([[-0.27, 0], [0.27, 0], [0.27, 0.42], [-0.27, 0.42]], 0, 0.34);
     f.ink(CONC, M.concrete).box(0, 0, 0, 0.78, 0.1, 0.6, { r: 0.02 });
     const uv = (x, y) => [0.5 + x / 0.56, 0.5 + 0.5 * ((y - 0.42) / 0.56)];
-    f.ink(0xffffff, pick('stone'));
-    const P = S(0.97).map(([x, y]) => [x, 0.42 + ((y - 0) / 1.0) * 0.56]);
+    f.ink(WHITE, pick('stone')); // a colour of its own: painted on the stone (shade.js)
+    const P = S(0.985).map(([x, y]) => [x, 0.42 + (y - 0.42) * 0.96]); // the print ends at 0.98
     for (let i = 1; i + 1 < P.length; i++) {
       const t = [P[0], P[i], P[i + 1]];
-      f.tri(...t.map(([x, y]) => [x, y, 0.178]), null, t.map(([x, y]) => uv(x, y)));
+      f.tri(...t.map(([x, y]) => [x, y, 0.174]), null, t.map(([x, y]) => uv(x, y)));
     }
-    for (const [x, to] of [[0.276, 0], [-0.276, 1]]) f.face(x, 0.5, 0, 0.3, 0.42, to, [0.02, 0, 0.98, 0.5]);
+    for (const [x, to] of [[0.2735, 0], [-0.2735, 1]]) f.face(x, 0.5, 0, 0.34, 0.42, to, [0, 0, 1, 0.5]);
+    f.ink(WHITE, M.concrete);
+    for (const [x, to] of [[0.2735, 0], [-0.2735, 1]]) f.face(x, 0.145, 0, 0.34, 0.29, to, [-0.17, 0, 0.17, 0.29]);
   }, // prettier-ignore
   // name of a village or river: a long plate on two posts
   village: (f) => {
