@@ -25,7 +25,7 @@ along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gon
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
-17 / 195 / 218, 18; big-buddha 18 / 176 / 273, 16; patong 24 / 229 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
+17 / 195 / 218, 18; big-buddha 18 / 176 / 283, 16; patong 24 / 227 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
