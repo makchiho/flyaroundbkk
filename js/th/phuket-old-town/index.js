@@ -110,10 +110,10 @@ export function build(P) {
   const facing = { lane: ['west', 'east'], road: ['north', 'south'] }, rest = Object.keys(ROWS).filter((r) => !Object.values(facing).flat().includes(r)); // prettier-ignore
   for (const [name, rows] of [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
     const L = H.filter((h) => rows.includes(h.row)).sort(name === 'lane' ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
-      n = rows.length > 1 ? 7 : 4;
+      n = rows.length > 1 ? 5 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
-      P.part(`${name} ${i / n + 1}`, { near: 62, close: 11 }, function* (g) {
+      P.part(`${name} ${i / n + 1}`, { near: 62, close: 8 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             house(g, h);
@@ -219,7 +219,7 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, close: 14, solid: false, cast: false }, (g) => {
+  P.part('lanterns', { near: 70, close: 9, solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.close ? 12 : g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
