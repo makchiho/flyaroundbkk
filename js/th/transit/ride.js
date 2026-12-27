@@ -679,7 +679,7 @@ function departures(id, n = 6) {
   if (!q) return [];
   return group(q)
     .flatMap((p) => p.line.departures(p, t, n).map((d) => ({ p, d })))
-    .filter(({ d }) => d.train.kind !== 'freight')
+    .filter(({ d }) => d.train.to && d.train.kind !== 'freight') // one that ends here goes nowhere
     .sort((a, b) => a.d.in - b.d.in)
     .slice(0, n)
     .map(({ p, d }) => {

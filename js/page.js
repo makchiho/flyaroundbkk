@@ -6,7 +6,7 @@ const all = (q, f) => document.querySelectorAll(q).forEach(f);
 document.title = CITY.title || CITY.name;
 document.querySelector('meta[name=description]').content =
   CITY.about || `${CITY.name} as a 3D model that you fly through in the browser.`;
-all('[data-city]', (e) => (e.textContent = CITY[e.dataset.city] || ''));
+all('[data-city]', (e) => (e.textContent = CITY[e.dataset.city] || (e.dataset.city === 'land' ? CITY.name : '')));
 document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.name}`);
 document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.name}`);
 document.getElementById('whereTh').lang = CITY.lang || '';

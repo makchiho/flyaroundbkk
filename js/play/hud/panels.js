@@ -9,7 +9,7 @@ import { photo } from './photo.js';
 import { start } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
-import { ready, near as gather, load, bare, ground, push } from '../solid.js';
+import { ready, near as gather, load, bare } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { desk } from './desk.js';
@@ -100,7 +100,7 @@ export function panels({ me, S, ctx, hud }) {
     if (spot) ([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true });
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
-      // to the nearest street, not into a house or a river
+      // to the nearest street, not into a house or a river; found: whoever asks has looked already
       const { desk } = await import('./desk.js'),
         q = await desk.snap(E1, N1, 'car').catch(() => null);
       if (turn !== asked) return;
@@ -213,28 +213,9 @@ export function panels({ me, S, ctx, hud }) {
   // The opening flight goes on until there is a street to step down to: whoever left it at once hung in the air over the roofs until the
   // ground was built. The word stays lit meanwhile
   let chosen = null;
-  // The pavement beside a road at x, z that runs towards dir: out from the middle to where the ground rises by a kerb with room for two behind
-  // it. A place built by hand tells nobody where its pavements are. -> { x, z, y } or null
-  const kerb = (x, z, dir) => {
-    const mid = ground(x, z, bare(x, z)).y,
-      // in the middle of a wide one is a strip as high as the pavement: the carriageway is the lower of what lies beside it
-      road = Math.min(...[-5, -3, 0, 3, 5].map((o) => ground(x + Math.cos(dir) * o, z + Math.sin(dir) * o, mid).y)),
-      high = (a, b) => ground(a, b, road).y - road,
-      raised = (h) => h > 0.07 && h < 0.4;
-    for (const along of [0, 4, -4, 9, -9, 15, -15])
-      for (let out = 3; out < 18; out += 0.5)
-        for (const side of [-1, 1]) {
-          const at = (o) => [
-            x + Math.sin(dir) * along + Math.cos(dir) * o * side,
-            z - Math.cos(dir) * along + Math.sin(dir) * o * side,
-          ];
-          if (![0, 0.8, 1.6, 2.4].every((o) => raised(high(...at(out + o))))) continue;
-          const [a, b] = at(out + 1.1),
-            y = road + high(a, b);
-          if (Math.hypot(...push(a, b, 0.6, y + 0.3, 1.4).slice(0, 2)) < 0.05) return { x: a, z: b, y };
-        }
-    return null;
-  };
+  // At Siam, where the first flight goes, the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of
+  // the afternoon on the houses ahead and a free road. East, north, heading
+  const LANE = [483, -327, 0.14];
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
@@ -242,6 +223,7 @@ export function panels({ me, S, ctx, hud }) {
       // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
       chosen = mode;
       let [E1, N1] = from();
+      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
       const q = await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
@@ -255,9 +237,13 @@ export function panels({ me, S, ctx, hud }) {
       return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
     }
     chosen = mode;
-    let [E1, N1] = from();
-    const q = await desk.snap(E1, N1, 'car').catch(() => null);
-    if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+    let [E1, N1] = from(),
+      yaw;
+    if (Math.hypot(LANE[0] - E1, LANE[1] - N1) < 700) [E1, N1, yaw] = LANE;
+    else {
+      const q = await desk.snap(E1, N1, 'car').catch(() => null);
+      if (q && q.d < 400) [E1, N1, yaw] = [q.E, q.N, q.dir];
+    }
     const [t0, O0] = [performance.now(), toScene(E1, N1).join()];
     // the small map is to be there when the picture is: what it shows first is drawn on the way down
     const round = [E1 - 130, N1 - 130, E1 + 130, N1 + 130, 1.15],
@@ -291,32 +277,34 @@ export function panels({ me, S, ctx, hud }) {
       // what is not firm yet is made so in one go while it is dark: nobody sees that picture stand
       const [x, z] = toScene(E1, N1);
       load(x, z, 34);
-      const side = mode === 'foot' && q?.d < 400 ? kerb(x, z, q.dir) : null;
-      if (side) (stop(), play.enter('foot', { ...side, yaw: q.dir, sudden: true }));
-      else await jump(E1, N1, { mode, sudden: true, firm: true });
+      await jump(E1, N1, { mode, yaw, sudden: true, firm: true, found: true });
       C.hold?.(0); // leaving the tuk-tuk begins a glide of its own
       const t1 = performance.now();
       // until the ground there carries, and the picture from there has been drawn
       while (performance.now() - t1 < 2500 && !ready(play.me.x, play.me.z)) await new Promise(requestAnimationFrame);
-      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      // two pictures at least; four where that is no time at all
+      const t2 = performance.now();
+      for (let i = 0; i < 4 && (i < 2 || performance.now() - t2 < 250); i++) await new Promise(requestAnimationFrame);
     } finally {
       lid.classList.remove('shut');
       setTimeout(() => lid.remove(), 700);
     }
   };
-  start({
-    can: { drive: () => !!play.vehicles },
-    walk: away('foot'),
-    anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
-    drive: away('drive'),
-    fly: () => page('fly')?.click(),
-    async goOn() {
-      const [E1, N1, yaw, mode, ride] = kept.last,
-        w = await desk.where(E1, N1).catch(() => null);
-      showMap();
-      dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
+  start(
+    {
+      walk: away('foot'),
+      anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
+      drive: away('drive'),
+      fly: () => page('fly')?.click(),
+      async go_on() {
+        const [E1, N1, yaw, mode, ride] = kept.last,
+          w = await desk.where(E1, N1).catch(() => null);
+        showMap();
+        dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
+      },
     },
-  });
+    () => !!play.vehicles,
+  );
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
   setInterval(() => {
