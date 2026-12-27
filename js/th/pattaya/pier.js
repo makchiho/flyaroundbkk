@@ -31,7 +31,7 @@ export function pier(P) {
     g.ink('concrete', 0xa09888, { age: 0.8 }).box(0, -1.05, 0, 7.2, 0.6, 0.8, { under: true, no: 'Y' });
     for (const x of [-2.6, 2.6]) g.box(x, -7, 0, 0.6, 6, 0.6, { no: 'Y' });
     if (g.fine) g.both((g) => g.ink('concrete', 0xc8c0b0, { age: 0.5 }).box(3.58, 0, 0, 0.24, 0.2, 10.02));
-    if (!rail) { if (g.fine) for (const z of [-3, 3]) g.ink('metal', 0x2a2c30, { age: 0.6 }).both((g) => g.at(3.3, 0.18, z, 0, 1, (g) => g.round([[0.16, 0], [0.13, 0.28], [0.2, 0.34], [0.2, 0.44], [0, 0.46]], 10))); return; } // prettier-ignore
+    if (!rail) { if (g.fine) for (const z of [-3, 3]) g.ink('metal', 0x2a2c30, { age: 0.6 }).both((g) => g.at(3.3, 0.18, z, 0, 1, (g) => g.round([[0.16, 0], [0.13, 0.28], [0.2, 0.34], [0.2, 0.44], [0, 0.46]], g.close ? 24 : 16))); return; } // prettier-ignore
     g.both((g) => {
       if (!g.fine) return g.ink('paint', 0xe8e6dc).box(3.58, 0.5, 0, 0.1, 0.6, 10, { no: 'zZ' });
       for (let i = 0; i < 4; i++) g.ink('paint', 0xe8e6dc, { age: 0.4 }).box(3.58, 0.2, -3.75 + i * 2.5, 0.14, 0.95, 0.14);
