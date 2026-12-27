@@ -164,3 +164,9 @@ shelter in that row, is built since (`phuket-airport`).
 - `phuket-airport`: `airport: 'hkt'` and `arrive: [x, z, turn]` in place.js say where one should stand after a flight. **js/th/transit/ride.js `arrival()` does not read them yet**: until
   then one gets off at the small aeroplanes on the apron.
 - Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
+
+## Karon viewpoint (`karon-viewpoint`)
+
+A round pavilion on a drum of concrete, a terrace round it, a fan of the hillside (`VIEW` in place.js) without forest: `ground` kind 2 there, since js/land/forest.js plants by the kind of
+the ground and does not ask `clear`. The nearest beach, Kata Noi, still lies hidden behind the ridge 250 m to the north, as the heights of the land have it.
+
