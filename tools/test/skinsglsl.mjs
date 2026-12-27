@@ -62,6 +62,7 @@ async function page({ names, loud }) {
     E = await import('/js/engine.js'),
     { materials } = await import('/js/th/kit/shade.js'),
     { Paper, finish } = await import('/js/th/kit/paper.js'),
+    { SORTS } = await import('/js/th/kit/apart.js'),
     out = { programs: 0, places: 0, skins: [], bad: [], win: (await import('/js/glsl.js')).WIN };
   const R = E.renderer,
     gl = R.getContext(),
@@ -102,9 +103,9 @@ async function page({ names, loud }) {
   let plain = null;
   const all = (id, look, own = {}) => {
     for (const [what, m] of [
-      ['plain', look.mat(false)],
+      ...SORTS.map((s) => [s ? 'sort ' + s : 'plain', look.mat(false, false, {}, '', s)]),
       ['shadow', look.mat(true)],
-      ['by itself', look.mat(false, true, own, 'own')],
+      ...SORTS.map((s) => ['by itself', look.mat(false, true, own, 'own', s)]),
       ['shadow by itself', look.mat(true, true, own, 'own')],
     ]) {
       // prettier-ignore

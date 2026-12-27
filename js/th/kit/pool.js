@@ -3,6 +3,7 @@
 // (the city, a mirror, each shadow map) the page works out which stretches are wanted there and has them drawn with one call.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
+import { SORTS, sorted } from './apart.js';
 const { max, hypot, min } = Math;
 // name in the shader, numbers a corner, bytes of one number, type for the card, normalized. As mesh.js lays them out
 const COLS = [['position', 3, 4, 5126], ['aN', 4, 1, 5120, true], ['aC', 4, 1, 5121], ['aX', 4, 1, 5121], ['aW', 2, 4, 5126], ['aE', 4, 2, 5123], ['aG', 2, 2, 5122]]; // prettier-ignore
@@ -78,7 +79,7 @@ class Page {
     this.buffers.push(b);
     q.setIndex(new THREE.GLBufferAttribute(b, this.wide ? 5125 : 5123, 1, s, index));
     q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    this.mesh = this.dress(new THREE.Mesh(q, pool.look.mat(false)), false);
+    this.meshes = []; // one for each sort of material that has come: see apart.js
     this.shade = this.dress(new THREE.Mesh(q, pool.look.mat(true)), true);
     // a shadow map asks first, with the camera it will be drawn with
     this.shade.cast = (tx, i, m) => {
@@ -86,6 +87,16 @@ class Page {
       q.drawRange.count = n * 3 || Infinity; // for its reckoning only
       return n > 0;
     };
+  }
+  // a mesh, and with it a shader, only for what there is
+  want(cut) {
+    const { pool } = this;
+    for (const s of SORTS)
+      if (cut[s] && !this.meshes[s]) {
+        const m = (this.meshes[s] = this.dress(new THREE.Mesh(this.q, pool.look.mat(false, false, {}, '', s)), false));
+        m.sort = s;
+        pool.put(m, false);
+      }
   }
   // three.js draws a BatchedMesh with one call for many stretches of its buffers; that is all we want of it
   dress(m, shade) {
@@ -116,14 +127,21 @@ class Page {
     cone.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(pool.node));
     let n = 0, all = 0, end = -1; // prettier-ignore
     const put = (e, k) => {
-      if (e.start === end && k === 1 && times[n - 1] === 1) counts[n - 1] += e.count;
+      let { start, count } = e;
+      if (m.sort !== undefined) {
+        // the shadow takes all of it, a shader only its own
+        for (let s = 0; s < m.sort; s++) start += e.cut[s];
+        count = e.cut[m.sort];
+        if (!count) return;
+      }
+      if (start === end && k === 1 && times[n - 1] === 1) counts[n - 1] += count;
       else {
-        starts[n] = e.start * size;
-        counts[n] = e.count;
+        starts[n] = start * size;
+        counts[n] = count;
         times[n++] = k;
       }
-      end = e.start + e.count;
-      all += (e.count / 3) * k;
+      end = start + count;
+      all += (count / 3) * k;
     };
     for (const e of near) {
       let k = 1;
@@ -149,10 +167,13 @@ class Page {
     m._multiDrawCount = n;
     return all;
   }
-  write(o, n, len) {
+  // starts: where the parts of it begin in its index
+  write(o, n, len, starts) {
     const { gl, buffers } = this,
       at = this.corners.take(n),
       start = this.index.take(len);
+    const cuts = starts.map((from, k) => sorted(o.index, from, (starts[k + 1] ?? len) - from, o.aC[0]));
+    for (const c of cuts) this.want(c);
     if (gl) {
       COLS.forEach(([name, w, size], i) => {
         gl.bindBuffer(COPY_WRITE, buffers[i]);
@@ -165,12 +186,12 @@ class Page {
       gl.bindBuffer(COPY_WRITE, null);
     }
     this.held++;
-    return { page: this, at, n, start, len, stretches: [] };
+    return { page: this, at, n, start, len, cuts, stretches: [] };
   }
   end() {
     this.q.dispose();
     for (const b of this.buffers) this.gl?.deleteBuffer(b);
-    this.pool.gone(this.mesh, this.shade);
+    this.pool.gone(...this.meshes, this.shade);
   }
 }
 /** a texture of n texels of four numbers (or one) that is written in pieces */
@@ -213,21 +234,20 @@ export class Pool {
     if (p) return p;
     const c = max(this.room, n);
     this.pages.push((p = new Page(this, c, max(Math.ceil(c * 2.5), len))));
-    this.put(p.mesh, false);
     this.put(p.shade, true);
     return p;
   }
   // o: a model from the smith
-  write(o) {
+  write(o, starts = [0]) {
     const n = o.position[0].length / 3, len = o.index.length; // prettier-ignore
-    return this.page(n, len).write(o, n, len);
+    return this.page(n, len).write(o, n, len, starts);
   }
   /** all parts at their simplest; o.starts: where each begins in the index, o.boxes: how far it reaches */
   whole(o) {
-    const h = this.write(o);
+    const h = this.write(o, o.starts);
     o.boxes.forEach((b, k) => {
       const from = o.starts[k], count = (o.starts[k + 1] ?? h.len) - from; // prettier-ignore
-      if (count) h.stretches.push({ k, level: 0, box: boxed(b), start: h.start + from, count });
+      if (count) h.stretches.push({ k, level: 0, box: boxed(b), start: h.start + from, count, cut: h.cuts[k] });
     });
     h.page.far.push(...h.stretches);
     h.page.far.sort((a, b) => a.start - b.start);
@@ -236,7 +256,7 @@ export class Pool {
   /** a finer model of part k */
   part(k, level, o) {
     const h = this.write(o);
-    h.stretches.push({ k, level, box: boxed(o.box), start: h.start, count: h.len });
+    h.stretches.push({ k, level, box: boxed(o.box), start: h.start, count: h.len, cut: h.cuts[0] });
     h.page.near.push(...h.stretches);
     return h;
   }
@@ -244,7 +264,7 @@ export class Pool {
   copies(c, level, o) {
     const h = this.write(o),
       big = c.a.reduce((m, r) => max(m, r.big), 0);
-    h.stretches.push({ set: c, level, tall: (o.box[4] - o.box[1]) * big, start: h.start, count: h.len });
+    h.stretches.push({ set: c, level, tall: (o.box[4] - o.box[1]) * big, start: h.start, count: h.len, cut: h.cuts[0] });
     h.page.near.push(...h.stretches);
     return h;
   }
@@ -270,4 +290,34 @@ export class Pool {
     for (const p of this.pages) p.end();
     this.pages.length = 0;
   }
+}
+/**
+ * A mesh by itself, drawn the way the pages are: as a batch, of one. For three.js puts other lines before the shader of a batch, and then the
+ * same shader would be two programs, each of which the compiler of Windows works on for up to half a minute.
+ */
+export function single(g, mat, from = 0, count = (g.index ?? g.attributes.position).count) {
+  const m = new THREE.Mesh(g, mat);
+  m.isBatchedMesh = true;
+  m._matricesTexture = m._indirectTexture = m._colorsTexture = m.colorTexture = null;
+  m._multiDrawStarts = new Int32Array([from * (g.index?.array.BYTES_PER_ELEMENT ?? 1)]);
+  m._multiDrawCounts = new Int32Array([count]);
+  m._multiDrawInstances = new Int32Array([1]);
+  m._multiDrawCount = 1;
+  return m;
+}
+/** the same with a shader for each sort of material in it: mat(sort). The others hang on the first and go where it goes */
+export function several(g, mat) {
+  const cut = sorted(g.index.array, 0, g.index.count, g.attributes.aC.array);
+  let from = 0, first = null; // prettier-ignore
+  for (const s of SORTS) {
+    if (!cut[s]) continue;
+    const m = single(g, mat(s), from, cut[s]);
+    from += cut[s];
+    if (first) {
+      m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
+      m.matrixWorld = first.matrixWorld;
+      first.add(m);
+    } else first = m;
+  }
+  return first ?? single(g, mat(0));
 }
