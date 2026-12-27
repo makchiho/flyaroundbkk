@@ -132,6 +132,7 @@ export const FAMOUS = [
   ['sam-phan-bok', 'Sam Phan Bok', 'สามพันโบก', 105.4021, 15.7930, 'w', 2000, 'Three thousand holes in the bed of the Mekong.', 'สามพันแอ่งกลางลำน้ำโขง'],
   ['that-phanom', 'Wat Phra That Phanom', 'พระธาตุพนม', 104.7238, 16.9427, 't', 250, 'The heart of the Mekong plain.', 'ศูนย์รวมใจลุ่มน้ำโขง'],
   ['hin-sam-wan', 'Three Whale Rock', 'หินสามวาฬ', 103.8139, 18.2510, 'm', 600, 'From above they swim through the forest.', 'มองจากฟ้าเหมือนวาฬว่ายในป่า'],
+  ['dan-sai', 'Wat Phon Chai, Dan Sai', 'วัดโพนชัย ด่านซ้าย', 101.1491, 17.2745, 't', 150, 'Home of the masked ghosts.', 'บ้านของผีตาโขน'],
   ['phu-thok', 'Wat Phu Tok', 'ภูทอก', 103.8923, 18.1401, 'm', 500, 'Wooden stairs round a red rock. Not for the dizzy.', 'บันไดไม้รอบเขาหินแดง'],
   ['red-lotus', 'Red Lotus Lake', 'ทะเลบัวแดง', 103.0338, 17.2111, 'w', 6000, 'December to February, before ten.', 'ธันวาถึงกุมภา ก่อนสิบโมง'],
   ['ban-chiang', 'Ban Chiang', 'บ้านเชียง', 103.2370, 17.4070, 'r', 400, 'Red spirals on five-thousand-year-old jars.', 'หม้อลายเขียนสีห้าพันปี'],
