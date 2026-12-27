@@ -1,18 +1,18 @@
 // The other players beyond those built in full, each in their own clothes: the coarser file of the very figure they are (js/th/humans/), many in
-// one draw. Files, tables and programs come only when somebody of that figure is about; until then the caller draws a passer-by.
+// one draw; their shade on the ground is the crowd's. Files, tables and programs come only when somebody of that figure is about; until then the caller draws a passer-by.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later, given } from '../../hooks.js';
+import { ashore } from '../../traffic/moving.js';
 import * as H from '../../th/humans/index.js';
 import { COMMON } from '../../th/humans/shade.js';
 import { light, tones, DRESS_GLSL } from '../../th/humans/looks.js';
-import { bake, row, pace, Crowd, CROWD_GLSL, FADE_GLSL, SPOT_VERT, SPOT_FRAG, STRIDE } from '../../th/humans/crowd.js';
+import { bake, row, pace, Crowd, CROWD_GLSL, FADE_GLSL, STRIDE } from '../../th/humans/crowd.js';
 import { KEY, KEY_GLSL } from '../hero/key.js';
 import { LAMPS } from '../hero/shade.js';
 import { FIGURES } from '../hero/figures.js';
 const MOST = 64, // of one figure; whoever is too many is a passer-by
   ALL = 400, // metres up to which people are drawn
-  SPOTS = 60, // and their soft shade on the ground
   CLIPS = ['stand', 'stroll', 'walk', 'run', 'sprint', 'sit', 'wave', 'phone', 'photo'];
 /** which movement: act: the gesture; what this figure has no recording of is the nearest it has */
 const ACT = { wave: 'wave', cheer: 'wave', point: 'wave', phone: 'phone', photo: 'photo' };
@@ -77,7 +77,7 @@ const mesh = (g, m, name) => {
   const o = new THREE.Mesh(g, m);
   o.name = name;
   o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
-  E.scene.add(o);
+  E.scene.add(ashore(o));
   return o;
 };
 // one movement in each job, and the numbers of all of them behind one another
@@ -147,11 +147,9 @@ export function call(name) {
   );
 }
 
-let spots = null;
 /** before the others are gone through */
 export function begin() {
   for (const p of people.values()) if (p?.crowd) p.crowd.n = 0;
-  if (spots) spots.n = 0;
 }
 /** one of them: name of the figure, v: what is kept for that person, x, y, z: the soles, yaw as the game has it; false: a passer-by has to do */
 export function show(name, v, x, y, z, yaw, dt, speed, act, sits) {
@@ -171,21 +169,7 @@ export function show(name, v, x, y, z, yaw, dt, speed, act, sits) {
   if (act === 'sitfloor' && !sits) y -= DOWN;
   const w = 1 - a.w;
   crowd.set(crowd.n, x, y, z, Math.PI - yaw, row(T, clip, a.t), w ? row(T, a.was, a.t0) : 0, w * w * (3 - 2 * w));
-  if (!sits && v.d < SPOTS) spot(x, act === 'sitfloor' ? y + DOWN : y, z);
   return true;
-}
-function spot(x, y, z) {
-  if (!spots) {
-    const list = new Float32Array(MOST * STRIDE),
-      g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)),
-      b = rows(list)(g),
-      m = mesh(g, E.mat(SPOT_VERT, SPOT_FRAG, { uAway: { value: new THREE.Vector3() }, uReach: { value: new THREE.Vector2(0, SPOTS) }, uDark: { value: 0.5 } }), 'players afar shade'); // prettier-ignore
-    Object.assign(m.material, { transparent: true, depthWrite: false });
-    spots = { n: 0, list, b, m };
-  }
-  if (spots.n >= MOST) return;
-  const e = E.camera.position;
-  spots.list.set([x - e.x, y - e.y, z - e.z, 0, 0, 0, 0, 1], spots.n++ * STRIDE);
 }
 const send = ({ m, b }, n) => {
   m.visible = n > 0;
@@ -206,7 +190,6 @@ export function end(steps) {
     p.crowd.sort([e.x, e.y, e.z], null, steps);
     p.crowd.levels.forEach((l, i) => send(p.levels[i], l.n));
   }
-  if (spots) send(spots, spots.n);
   return n;
 }
-export const STEPS = { fine: [12, 40, ALL], plain: [7, 25, ALL] };
+export const STEPS = { fine: [12, 60, ALL], plain: [7, 45, ALL] };

@@ -171,8 +171,8 @@ function crowd(P, o, x, y, z, yaw, dt, sitting) {
     act = ACTS[s.act] || '',
     speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
     figure = figureOf(o);
-  if (figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting)) return;
-  if (!P) return;
+  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting) ? 1 : 0; // then the crowd only gives the soft shade on the ground
+  if (!P || (drawn && (sitting || v.d > 120))) return;
   const arms = ACT4[act] ?? 0,
     seed = 0.05 + ((o.tag % 9973) / 9973) * 0.9,
     key = (o.tag % 9973) * 64 + arms;
@@ -182,8 +182,8 @@ function crowd(P, o, x, y, z, yaw, dt, sitting) {
     outfits.set(key, (w = P.outfitOf(seed, 'bench', arms)));
   }
   v.step = ((v.step ?? 0) + (speed * dt) / P.strideOf(max(speed, 0.6), seed, w)) % 1000;
-  P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0); // prettier-ignore
-  levels.crowd++;
+  P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0, drawn); // prettier-ignore
+  levels.crowd += 1 - drawn;
 }
 const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
 const LIST = [],
