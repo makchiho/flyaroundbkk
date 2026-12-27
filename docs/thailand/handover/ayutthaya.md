@@ -51,7 +51,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 **Never seen:** the swifts at Yai Chai Mongkhon and Sam Yot, any place from a vehicle or from the air in the game, any frame time on a real graphics card, phones.
 
 ## Known faults, worst first
-1. `tools/dev/ayutthaya/worst.mjs PLACE` finds the spot of a place where most triangles are drawn; `place.mjs` looks from one spot only. Yai Chai Mongkhon was 426k there and 793k before its ordination hall. Now: Mahathat 383k, Si Sanphet 422k, Yai Chai Mongkhon 489k, Chaiwatthanaram 366k, Sam Yot 145k (without trees, people and animals).
+1. `tools/dev/worst.mjs PLACE` finds the spot of a place where most triangles are drawn; `place.mjs` looks from one spot only. Yai Chai Mongkhon was 426k there and 793k before its ordination hall. Now: Mahathat 383k, Si Sanphet 422k, Yai Chai Mongkhon 489k, Chaiwatthanaram 366k, Sam Yot 145k (without trees, people and animals).
 2. The great stair of Mahathat's prang is too steep for the player (steps of 0.3 m in 0.29 m) and has no slope under it: one stops at its foot. The real one is closed too.
 3. A player set down by `put()` before the solids have arrived stands under the floor and squats there. Nobody who walks or drives up meets that, but a teleport into the middle of a place could.
 4. The middle towers of Chaiwatthanaram look like ways through and are not: their floor lies 1.4 m up. One crosses beside them, over the gallery.
