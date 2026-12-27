@@ -80,7 +80,7 @@ for (const id of process.argv[2] ? process.argv.slice(2) : ['4_5', '5_5', '5_6',
       const mine = move(l.piers || new Float32Array(0)).map((p) => [...p, l.c >= 8]),
         old = move(piers(l, []));
       legsAll.push(...mine);
-      for (let k = 0; k < (l.piers?.length || 0); k += PART) if (l.piers[k + 7]) heads.push([l.piers[k] + x, l.piers[k + 1] + y, ...l.piers.subarray(k + 2, k + PART)]); // prettier-ignore
+      for (let k = 0; k < (l.piers?.length || 0); k += PART) if (l.piers[k + 7] && l.piers[k + 7] !== 3) heads.push([l.piers[k] + x, l.piers[k + 1] + y, ...l.piers.subarray(k + 2, k + PART)]); // prettier-ignore
       was.push(...old);
       if (old.length > 3 && !mine.length) bare++;
     }
