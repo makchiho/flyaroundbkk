@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
