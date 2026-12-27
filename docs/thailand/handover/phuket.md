@@ -161,9 +161,14 @@ shelter in that row, is built since (`phuket-airport`).
   through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
 - `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
 - `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
-- `phuket-airport`: `airport: 'hkt'` and `arrive: [x, z, turn]` in place.js say where one should stand after a flight. **js/th/transit/ride.js `arrival()` does not read them yet**: until
-  then one gets off at the small aeroplanes on the apron.
+- `phuket-airport`: `airport: 'hkt'` says whose airport it is; **js/th/transit/ride.js does not read it yet**: until then one gets off at the small aeroplanes on the
+  apron. `arrive` is the pavement under the canopy, the hall on the left, the taxis across the road.
 - Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
+
+## Where a stranger stands first
+
+`arrive` in each place.js, chosen by picture in the game. Regenerate the list (`node tools/places.mjs`) before looking: the page reads it from there. Whoever jumps to Sarasin from far
+away may swim under the bridge until its deck stands, then is put on it. Big Buddha's head is above the picture: `arrive` has no upward look.
 
 ## Karon viewpoint (`karon-viewpoint`)
 

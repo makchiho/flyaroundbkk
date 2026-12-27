@@ -1,9 +1,11 @@
 // What the shops and guest houses behind a beach put before their doors: scooters for rent, a board with trips to the islands, washing by the
 // kilo, tables under parasols, swimming rings. One trade a house, and next door another one. Pure sums, as rules.js.
 import { BLOOM, CLOTH, PAINT } from './colours.js';
-const TRADES = ['rent', 'food', 'swim', 'tours', 'laundry', 'massage'];
+import { dice, from } from './lines.js';
+import { PAVE } from './catalog.js';
+const TRADES = ['rent', 'food', 'bar', 'swim', 'tours', 'laundry', 'massage'];
 // cells of the block `tour` (TOURS in prints.js)
-const SAYS = { rent: [0], laundry: [1], tours: [2, 9], massage: [3], food: [4, 5, 8, 10], room: [6], swim: [7] };
+const SAYS = { rent: [0], laundry: [1], tours: [2, 9], massage: [3], food: [4, 5, 8, 10], bar: [11, 12], room: [6], swim: [7] };
 /** P(u, d): u along the wall, d metres from it; long: how long the wall is; deep: metres to the road; D: dice of the house;
  *  own: the house has motorbikes for hire of its own at its right end, see hire() in forecourt.js */
 export function seafront(C, D, guests, P, a, long, deep, own = false) {
@@ -20,13 +22,26 @@ export function seafront(C, D, guests, P, a, long, deep, own = false) {
     },
     board = (what, u) =>
       set('tourBoard', u, Math.min(deep - 0.7, 3.6), 0.5, { v: D.pick(SAYS[what]) }, Math.PI / 2 + D.in(-0.5, 0.5)),
+    // a string of bulbs over u; what hangs there lights the ground
+    bulbs = (u, d) => {
+      const [x, y] = P(u, d);
+      if (Math.abs(u) > end - 2 || d > deep - 0.6 || g.look(x, y) & 3) return;
+      put('bulbs', x, y, a);
+      for (const s of [-1.6, 0, 1.6]) C.lamps.push(...from(x, y, a, s, 0), 2.4, 0.3);
+    },
+    box = (what, u, d) => {
+      const p = set('lightBox', u, d, 0.4, { v: D.pick(SAYS[what]) }, Math.PI / 2);
+      if (p) C.lamps.push(...p, 2.5, what === 'bar' ? -0.6 : 0.3);
+    },
     // scooters side by side, noses to the road
     row = (u, n) => {
-      for (let i = 0; i < n; i++)
-        set('scooter', u + i * 0.8, Math.min(deep - 1.2, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
+      for (let i = 0; i < n && deep > 2.7; i++)
+        // all of it on the concrete
+        set('scooter', u + i * 0.8, Math.min(deep - 1.6, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
     };
   if (guests) {
-    board('room', -end + 0.4);
+    D.is(0.5) ? box('room', -end + 0.4, deep - 0.8) : board('room', -end + 0.4);
+    if (deep > 3.5) bulbs(0, Math.min(deep - 0.7, 4.2));
     const last = own ? end - 4.2 : end; // where its own begin
     if (!own) row(D.in(-end + 1.6, 0), 2 + Math.floor(D() * 3));
     for (let u = own ? -end + 2 : 1.5; u < last; u += 3.4)
@@ -44,11 +59,18 @@ export function seafront(C, D, guests, P, a, long, deep, own = false) {
     const mid = ((i + 0.5) / doors - 0.5) * long,
       w = long / doors / 2 - 0.5,
       what = TRADES[(first + i) % TRADES.length];
-    board(what, mid - w + 0.3);
+    what === 'bar' ? box(what, mid - w + 0.3, Math.min(deep - 0.8, 4)) : board(what, mid - w + 0.3);
     if (what === 'rent') row(mid - w + 1.4, Math.max(2, Math.floor((2 * w - 1) / 0.8)));
     else if (what === 'food')
       for (const [u, d] of [[0.2, 2.5], [w - 0.4, 3], [0.6, 5]]) { if (set('tables', mid + u, d, 0.75, {}, D.in(-0.3, 0.3)) && d !== 3) put('umbrella', ...P(mid + u, d), a, { col: D.pick(CLOTH) }); } // prettier-ignore
-    else if (what === 'swim') {
+    else if (what === 'bar') {
+      for (const u of [-0.4, w - 0.7]) set('tables', mid + u, 2.3, 0.75, {}, D.in(-0.3, 0.3));
+      if (deep > 4.6) set('tables', mid + 0.5, 4.1, 0.75, {}, D.in(-0.3, 0.3));
+      bulbs(Math.max(-end + 2.1, Math.min(end - 2.1, mid)), Math.min(deep - 0.7, 3.2));
+      // what shines out of the door
+      for (const u of [-1.2, 1.2]) C.lamps.push(...P(mid + u, 1.4), 2.2, -0.5);
+      C.lamps.push(...P(mid, deep - 0.4), 2.6, -0.35);
+    } else if (what === 'swim') {
       set('swimRings', mid + 0.5, 2.1, 0.95, { col: D.pick(CLOTH) });
       if (w > 2.4) set('kayaks', mid + w, 3.4, 1.2, { col: D.pick(PAINT) }, Math.PI / 2);
     } else if (what === 'tours') {
@@ -63,4 +85,26 @@ export function seafront(C, D, guests, P, a, long, deep, own = false) {
       for (const u of [w - 0.3, -0.7]) set('potsLotus', mid + u, 2, 0.4);
     }
   }
+}
+/** Where a street behind the beach has nothing beside it, somebody has hung bulbs between two posts or put up a lit box all the same */
+export function evening(C, l, beach) {
+  const { ground: g, put } = C,
+    off = l.half + (PAVE[Math.round(l.c)] || 0) + 0.7;
+  for (const side of [1, -1])
+    for (let s = 14; s < l.len - 8; s += 23) {
+      const [x, y, a] = l.beside(s, side, off),
+        D = dice(C.ME + x, C.MN + y, 117);
+      if (!l.clear(s, l.half + 5) || !beach(x, y) || !D.is(0.6)) continue;
+      const strung = D.is(0.6);
+      if (!(strung ? [-2.6, 0, 2.6] : [0]).every((u) => g.free(...from(x, y, a, u, 0), 0.4))) continue;
+      if (strung) {
+        for (const u of [-2.6, 0, 2.6]) g.take(...from(x, y, a, u, 0), 0.5);
+        put('bulbs', x, y, a);
+        for (const u of [-1.6, 0, 1.6]) C.lamps.push(...from(x, y, a, u, 0), 2.4, 0.3);
+      } else {
+        g.take(x, y, 0.5);
+        put('lightBox', x, y, a + Math.PI / 2, { v: D.pick([0, 2, 3, 4, 7, 9, 11, 12]) });
+        C.lamps.push(x, y, 2.5, 0.3);
+      }
+    }
 }

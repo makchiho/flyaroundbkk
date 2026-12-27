@@ -175,7 +175,7 @@ export function build(P) {
   fleet(P, 'long-tails', 'longtail', tails, { near: 90, far: 900 });
   // yachts at anchor, all with their bows into the same wind
   const sails = Array.from({ length: 16 }, (_, i) => { const n = i < 9; return [90 + (i % 9) * 62 + 30 * any(i, 11), n ? 90 + 240 * any(i, 12) : -170 - 210 * any(i, 13)]; }); // prettier-ignore
-  P.copies('yachts', { near: 130, close: 0, far: 1500, rock: 200 }, yacht, sails.map(([s, e], i) => { const [x, z] = at(s, e); return [x, 0, z, 215 + 16 * any(i, 14), 0.9 + 0.35 * any(i, 15), [0xf4f2ea, 0xf4f2ea, 0x24406a, 0xe8e0cc][i % 4]]; })); // prettier-ignore
+  P.copies('yachts', { near: 130, close: 0, far: 1500, rock: 200, solid: true }, yacht, sails.map(([s, e], i) => { const [x, z] = at(s, e); return [x, 0, z, 215 + 16 * any(i, 14), 0.9 + 0.35 * any(i, 15), [0xf4f2ea, 0xf4f2ea, 0x24406a, 0xe8e0cc][i % 4]]; })); // prettier-ignore
   // ---- the end: a board that says where the boat goes, a light that shows green to those who come in ----
   P.part('end of the pier', { near: 150 }, (g) => {
     g.at(...on(LONG - 19, 0), TURN, 1, (g) => {
@@ -211,7 +211,7 @@ export function build(P) {
   P.lamp(...on(3, 0, foot + 3.9), 0.9, 0xffe2b4);
   P.copies('carts', { near: 80, close: 14, far: 500 }, (g) => cart(g, COPY), [[40, 2.4, 180, BLUE], [45.4, 2.4, 180, 0xd8452f], [HALL + 25, 2.4, 180, 0x2f9a62]].map(([s, e, a, c]) => [...on(s, e), TURN + a, 1, c])); // prettier-ignore
   const vans = Array.from({ length: 5 }, (_, i) => [-266 + i * 2.6 + 6, -118 + i * 0.6]);
-  P.copies('minibuses', { near: 80, close: 14, far: 600 }, (g) => minibus(g, COPY), vans.map(([x, z], i) => [x, y(x, z) + 0.02, z, 13, 1, [0xf0eee8, 0xc8ccd0, 0xf0eee8, 0x2c3036, 0xf0eee8][i]])); // prettier-ignore
+  P.copies('minibuses', { near: 80, close: 14, far: 600, solid: true }, (g) => minibus(g, COPY), vans.map(([x, z], i) => [x, y(x, z) + 0.02, z, 13, 1, [0xf0eee8, 0xc8ccd0, 0xf0eee8, 0x2c3036, 0xf0eee8][i]])); // prettier-ignore
   for (const [s, e, n] of [[-1, 2, 3], [-6, 5, 2], [-7, -6, 3]]) { const [x, z] = at(s, e); P.crowd(x, z, n, 1.6, { turn: TURN + 60 * floor(e) }); } // prettier-ignore
   for (const [s, e, h] of [[-16, 12.4, 11], [-19, 9, 9.5], [-27, 5, 12]]) { const [x, z] = at(s, e); P.tree('coconut', x, z, h, { turn: s * 47 }); } // prettier-ignore
   for (const s of [80, 330, HALL, LONG]) { const [x, z] = at(s, 4); P.sound('water', x, 0.4, z, { r: 70, gain: 0.5 }); } // prettier-ignore

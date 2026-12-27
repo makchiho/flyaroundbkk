@@ -670,14 +670,14 @@ function sugar(seed) {
   const M = new Model(17, seed),
     T = M.T,
     top = stem(M, { trunk: 0.19, flare: 0.9, foot: 0.4, belly: 0.05, lean: 0.02, taper: 0.15, bark: 6 }, 15.5),
-    n = 36,
+    n = 25,
     [u0, v0, u1, v1] = tile(23);
   // the heart: sheaths and fibre where the stalks begin
   M.tube(way2([add(top, UP, -0.4), add(top, UP, 0.1), add(top, UP, 0.75)], [0.2, 0.36, 0.1]), {
     skin: { tone: 0.55, dry: 0.5 },
     sides: 7,
   });
-  for (let i = 0; i < n + 11; i++) {
+  for (let i = 0; i < n + 4; i++) {
     const dead = i >= n,
       q = (i + 0.5) / n,
       az = i * GOLD + T.u(-0.2, 0.2),
@@ -686,9 +686,9 @@ function sugar(seed) {
       side = [-Math.sin(az), 0, Math.cos(az)],
       u = cross(side, d),
       up = u[1] < 0 ? mul(u, -1) : u,
-      stalk = dead ? 1.1 : T.u(1.35, 1.95),
+      stalk = dead ? 1.2 : T.u(1.7, 2.55),
       c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
-      L = T.u(1.7, 2.05) * (dead ? 0.8 : 1),
+      L = T.u(1.4, 1.75) * (dead ? 0.85 : 1),
       tone = T.u(0.3, 0.75),
       dry = dead ? 1 : q > 0.9 ? 0.5 : 0;
     M.tube(
@@ -718,7 +718,7 @@ function sugar(seed) {
           b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.2 + 0.2 * (j & 1))),
           s = unit(cross(b, up)),
           l = L * (1 - 0.08 * Math.abs(a)),
-          W = (0.52 * 11) / blades / (w === 2 ? 1.1 : 1),
+          W = (0.36 * 11) / blades / (w === 2 ? 1.15 : 1),
           m = add(c, b, l * 0.55),
           e = add(add(c, b, l), UP, -0.16 * l);
         const N = unit(add(add(up, UP, 0.3), d, 0.5)),
