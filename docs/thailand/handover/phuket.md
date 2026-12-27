@@ -64,6 +64,10 @@ and says what is guessed.
   rounds touched anything solid (solid.push, 0.12 m, near x -75 and x 60); the old lines gave 1 of 43 by the same measure.
 - Samet Nangshe: the coffee stall has a flat lean-to, its top 2.8 m over the deck, so that the bay is seen from the tents behind it (phuket-samet-hut.jpg).
 
+- Karon: `kites.js` what goes on where one arrives, 14.5 to 18.4 h: four kites on their strings (a star, a snake, two with tails), who holds them, a sandcastle with two builders, football from 15.5 h. Where a
+  kite hangs follows from the clock. In the rain (`dry()`) all of them are gone and the castle stands alone. `acts.js`: the gestures `kite` and `build`. The wind there is drawn, not taken from the weather.
+  Seen on foot at 16.4, 17.2 and 17.6 h and in the rain at 16.4 (phuket-karon-kites.jpg). Not seen: phone.
+
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
