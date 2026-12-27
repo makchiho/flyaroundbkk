@@ -158,6 +158,8 @@ export function carriages(P, { id = 'round', line, halts, stops, cars: CARS = 3,
         if (team.pony) (team.pony.gone(), (team.pony = null));
       }
       all.o.position.set(q.x, q.y, q.z);
+      all.at = [q.x, q.y, q.z]; // from where it is now one sees it or not
+      for (const w of axles) w.at = all.at;
       all.o.rotation.set(-q.up, q.a, 0, 'YXZ');
       const turned = q.s * STEP;
       axles.forEach(({ o }, k) => {
