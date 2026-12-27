@@ -937,7 +937,10 @@ function famous(ear, now) {
           s.when(E.hour, now.wet) *
           (id === 'maeklong' ? railmarket.level : 1) *
           (TALK.test(s.name) ? talk : 1) *
-          (s.name.startsWith('bird') ? 1 - 0.5 * (now.mist ?? 0) : 1),
+          // (birds sit still in the rain)
+          (s.name.startsWith('bird') || s.name.startsWith('cicada')
+            ? (1 - 0.5 * (now.mist ?? 0)) * (1 - ss(0.08, 0.55, now.rain))
+            : 1),
         ghost = q.kind.startsWith('ghost'),
         // (the people begin to count anew every 5000 seconds)
         key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
