@@ -46,7 +46,7 @@ export function quay(P) {
     });
   // down the bank to the gangway of the island boat
   P.part('steps to the pier', { near: 90, close: 12 }, (g) => {
-    const X = -11, y0 = deck(X), z0 = 52.1, n = 7, rise = 0.19, go = 0.38; // prettier-ignore
+    const X = -11, y0 = deck(X), z0 = 51.3, n = 7, rise = 0.19, go = 0.46; // prettier-ignore
     for (let i = 0; i < n; i++) g.ink('concrete', 0xb0a99c, { age: 0.5 }).box(X, y0 - (i + 1) * rise - 1.6, z0 + (i + 0.5) * go, 3, 1.6, go + 0.02); // prettier-ignore
     if (!g.level) return;
     for (const s of [-1, 1]) {
