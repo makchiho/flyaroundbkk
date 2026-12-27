@@ -134,3 +134,19 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 1. Golden hour, a shopping soi of Thonburi: `-5993.3,-1029.4,6,-32,2,2 @17.3`
 2. Night in the rain, a chicken-rice shop between two telephone shops: `-10059.1,-3970.5,6.5,13,2,1.95 @20` with `--rain`
 3. The stairs of a teak house in the north, ten to nine in the morning: `-166117.4,555388,4.9,97,6,1.5 @8.8`
+
+## Towns, open halls and roofs, second round of 27 December
+
+- A wall over 6 m within 12 m of a street is never blank outside Bangkok (`fronts` in `typify()`, rules.js); short walls round a corner of a painted hall are painted with it. A clinic is no iron hall, a cowshed in a town is an open market, a hall on temple ground a sala.
+- Open halls (`under()` in halls.js) have a use for every 20 m: market slabs with trays of goods, rice buyer, badminton, stacked chairs, motorbikes. Halls over 36 m are furnished at the coarse level too: the level goes by the MIDDLE of a house, so one stood beside an empty end.
+- Seen from above the near houses made old Bangkok worse than on `main`: high parapets round every shop, bare roofs, tiles on a wide hall. Now parapets of 0.42 m, `onRoof()` in parts.js (tanks, shelters, washing), sheets on every shop roof wider than 13 m. Compare with `main` from the air as well as from the street: 100.4985,13.7530.
+- `housecost.mjs` measures a tile of Bangkok unless told LON,LAT: run it for a country town too.
+- Copies of the tools in the workshop grow old: run `tools/dev/setup.sh houses` after a merge, or play.js puts one into the water.
+- Weak: one white office there was green on `main`; tubes under the market roof do not light the stalls; pale roof slabs still look clean near by.
+
+## The street behind a beach
+
+- `js/th/houses/strip.js`, called in js/worker.js before the roads are laid: where a street (classes 1 to 5) has sand and sea within some 660 m and at least three hotels of the map within 900 m IN THE SAME TILE, it adds rows of shops, guest houses and single houses to the table of the tile. Everything after it takes them for houses of the map. Nothing on roads, water, sand, other houses or slopes over 2.2 m. 50 to 135 ms for a tile of 5 km, almost nothing elsewhere.
+- Added (27 December): Khao Lak 216, Chaweng 280, Kata 104, Ao Nang 171, Hua Hin 136, Pattaya 247, Nan 0. Only Khao Lak was looked at.
+- `beside()` in rules.js: a house by the edge of a cell of 1,250 m sees the streets of the next cell. Before, it had no street and turned its back to it, all over the country. Over the edge of a tile (5 km) it still does.
+- Weak: guest houses look like rooms for workers (washing on the balconies, no sign, no pool); meadow up to the wall until `ground` and `roadside` have done theirs.

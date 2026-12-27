@@ -196,7 +196,12 @@ async function furnish(cell, D) {
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   if (cell.wild) (room(key, K, rows), floor(key, K, rows));
   pile.set(key, { kinds: K, rows, blocks });
-  later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
+  later(() => {
+    if (!there(cell)) return;
+    const all = lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30);
+    solid.add(name, all);
+    for (const f of hooks.stuff) f(key, all);
+  });
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp
   if (lamps.length) {
     for (let i = 0; i < lamps.length; i += 4) {
