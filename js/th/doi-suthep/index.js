@@ -65,7 +65,7 @@ function terrace(P) {
         [-44.4, -12],
         [-37.8, -20],
         [-37.4, -38],
-        [-37.9, -56.6], // up to the platform of the lift
+        [-37.7, -57], // up to the platform of the lift
       ],
       T,
     );
@@ -356,7 +356,7 @@ function lift(P) {
         // to the road the steps go down at the side, to the terrace straight on
         g.push();
         if (low) g.move(-3.8, 0, -l / 4).turn(-90);
-        else g.move(0, 0, -l / 2).turn(180);
+        else g.move(-2.3, 0, -l / 2).turn(180); // wholly on the terrace, not across its balustrade
         g.ink('slabs', 0xb8ae9c, { age: 0.5 });
         stairs(g, 2.8, up, round(up / 0.165), 0.3);
         if (low) white().box(0, -4, 3.3, 2.7, 4.02, 6.5); // prettier-ignore
@@ -374,7 +374,7 @@ function lift(P) {
           const rail = (x0, z0, x1, z1) => { for (const h of [0.5, 0.98]) g.beam([x0, up + h, z0], [x1, up + h, z1], 0.05, 0.05); }; // prettier-ignore
           rail(3.7, -l / 2, 3.7, l / 2);
           if (low) (rail(-3.7, -l / 2, -3.7, -4.5), rail(-3.7, -1.5, -3.7, l / 2), rail(-3.7, l / 2, 3.7, l / 2));
-          else rail(-3.7, -l / 2, -3.7, l / 2);
+          else (rail(-3.7, -l / 2, -3.7, l / 2), rail(-0.8, -l / 2 + 0.1, 3.7, -l / 2 + 0.1), g.beam([-0.8, up, -l / 2 + 0.1], [-0.8, up + 1, -l / 2 + 0.1], 0.06, 0.06)); // prettier-ignore
           // and at the edge to the track, open where the cabins stand
           for (const [a, b] of [[-3.7, -1.7], [-0.55, 1.5], [2.65, 3.7]]) for (const x of [a, b]) (x === a && rail(a, low ? -l / 2 + 0.1 : l / 2 - 0.1, b, low ? -l / 2 + 0.1 : l / 2 - 0.1), g.beam([x, up, low ? -l / 2 + 0.1 : l / 2 - 0.1], [x, up + 1, low ? -l / 2 + 0.1 : l / 2 - 0.1], 0.06, 0.06)); // prettier-ignore
         }
@@ -384,6 +384,16 @@ function lift(P) {
       });
     }
   });
+  // the rails of both platforms are too thin to hold anybody by themselves
+  const co = cos((turn * PI) / 180), si = sin((turn * PI) / 180), held = []; // prettier-ignore
+  for (const [x, z, end, y, open] of [[-10.6, -169, -1, LOW[1] + UP, true], [-35.8, -62.9, 1, HIGH[1] + UP]]) {
+    const wall = (a, b, c, d) => held.push([x + a * co + b * si, z + b * co - a * si, x + c * co + d * si, z + d * co - c * si, y - 0.3, y + 1.05]);
+    for (const [a, b] of [[-3.7, -1.7], [-0.55, 1.5], [2.65, 3.7]]) wall(a, end * 5.9, b, end * 5.9);
+    wall(3.7, -6, 3.7, 6);
+    if (open) (wall(-3.7, -6, -3.7, -4.5), wall(-3.7, -1.5, -3.7, 6), wall(-3.7, 6, 3.7, 6));
+    else (wall(-3.7, -6, -3.7, 6), wall(-0.8, -5.9, 3.7, -5.9));
+  } // prettier-ignore
+  P.bump({ walls: held });
   const TRIP = 50, REST = 25, LAP = 2 * (TRIP + REST); // prettier-ignore
   const row = (time, s) => {
     const t = time % LAP, u = t < TRIP ? t / TRIP : t < TRIP + REST ? 1 : t < 2 * TRIP + REST ? 1 - (t - TRIP - REST) / TRIP : 0, e = u * u * (3 - 2 * u), [x, y, z] = way(s > 0 ? e : 1 - e, s * 1.6); // prettier-ignore
