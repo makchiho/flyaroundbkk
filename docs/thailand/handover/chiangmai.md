@@ -74,9 +74,11 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang in the whole game, on foot along the village road and over the forecourt to the wall; the main road further out only from above.
 - Seen in rain: all four temples and Tha Phae. Never: the small
   halls from inside; sound; a real phone or graphics card.
+- Road to Pai at 20 h and in rain: in the viewer on the real land only. The carriage at 20 h: in the game. Never: the carriage in rain, the lift of
+  Doi Suthep on its way down (its test passes).
 
 ## Known faults and weak spots, worst first
-1. Lampang: its white gate and lions are very even; the ponies stand still.
+1. Lampang: its white gate and lions are very even; the two carriages that wait have still ponies (the three under way have living ones).
 2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.
