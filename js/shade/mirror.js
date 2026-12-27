@@ -27,7 +27,7 @@ vec4 mirrored(vec3 P, vec3 N, float d) {
   uv = clamp(uv, .002, .998);
   vec2 t = .5 / vec2(textureSize(tRefl, 0));  // (further apart a firefly would lie there as four dots)
   vec4 m = vec4(0.);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0, n = turns(4); i < n; i++) {
     vec4 o = textureLod(tRefl, uv + t * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.), 0.);
     m += vec4(o.rgb * o.a, o.a);  // what is empty has no colour to give
   }

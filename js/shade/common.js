@@ -108,7 +108,9 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);
   float near = 1. - smoothstep(5., 24., d);
+#ifndef FAR
   if (uRain > .001 && near > 0.) s += ripple(P.xz) * near * open * mix(.04, .20, pud);
+#endif
   n = normalize(vec3(s.x, 1., s.y));
   ro = mix(.27 + .22 * (g.b - .5) + .10 * (patch_ - .5), .03 + .12 * uRain * (1. - near), pud) + .10 * (1. - open);
   return film;
@@ -159,6 +161,9 @@ precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uCam, uSun, uSunCol, uSkyCol, uGndCol;
 uniform float uNight, uTime, uLitP, uFrame;
+// n, as a number the compiler cannot know: a loop up to turns(n) stays a loop. One up to a plain number is written out turn by turn by the
+// compiler of Windows, and what stands in it is then worked on as often: seconds before a program is there
+int turns(int n) { return uTime < -1. ? 0 : n; }
 uniform float uWet, uRain, uFlash;  // weather, all 0..1: standing water, falling rain, lightning
 uniform vec3 uStrike;  // direction to the last lightning stroke
 uniform sampler2D tSky, tNoise;
@@ -242,30 +247,38 @@ float cloudSh(vec2 p) {
   float n = textureLod(tNoise, p * .0165, 0.).g * .58 + textureLod(tNoise, p * .049 + .37, 0.).r * .42;
   return k * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n));
 }
-float sm(sampler2DShadow t, vec3 q, float r) {
-  float a = ign() * 6.2832, s = 0.;
-  for (int i = 0; i < 5; i++) {
-    float f = float(i);
-    vec2 o = vec2(cos(a + f * 2.4), sin(a + f * 2.4)) * sqrt((f + .5) / 5.) * r;
-    s += textureLod(t, vec3(q.xy + o, q.z), 0.);
-  }
-  return s * .2;
-}
 vec3 gShift = vec3(0.);  // moves the point where shadow() looks, to step out of a tree's own card
 float gVis = 1.;          // extra share of sunlight that reaches the point, for lit()
 float gWet = 1.;          // 0: something that rain runs off or soaks into without a shine, for lit()
+float gSun = 1.;          // what lit() found of shadow() and cloudSh(), for who needs it again
+// the finest of the three maps that knows the place, and five looks at it in a circle that is turned from dot to dot
 float shadow(vec3 P, vec3 N) {
   P += gShift;
-  float b = 1. - max(dot(N, uSun), 0.);
-  float o = .9 + 1.9 * b;
+  float o = .9 + 1.9 * (1. - max(dot(N, uSun), 0.)), r = uPx3.x, z = uBias.x, e = 0.;
+  int m = 0;
   vec3 q = (uSM0 * vec4(P + N * uTx.x * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS0, q - vec3(0., 0., uBias.x), uPx3.x);
-  q = (uSM1 * vec4(P + N * uTx.y * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS1, q - vec3(0., 0., uBias.y), uPx3.y);
-  q = (uSM2 * vec4(P + N * uTx.z * o, 1.)).xyz;
-  float e = max(abs(q.x - .5), abs(q.y - .5));
-  if (e < .49 && q.z < 1.) return mix(sm(tS2, q - vec3(0., 0., uBias.z), uPx3.z), 1., smoothstep(.40, .49, e));
-  return 1.;
+  if (max(abs(q.x - .5), abs(q.y - .5)) >= .485 || q.z >= 1.) {
+    m = 1;
+    r = uPx3.y;
+    z = uBias.y;
+    q = (uSM1 * vec4(P + N * uTx.y * o, 1.)).xyz;
+    if (max(abs(q.x - .5), abs(q.y - .5)) >= .485 || q.z >= 1.) {
+      m = 2;
+      r = uPx3.z;
+      z = uBias.z;
+      q = (uSM2 * vec4(P + N * uTx.z * o, 1.)).xyz;
+      e = max(abs(q.x - .5), abs(q.y - .5));
+      if (e >= .49 || q.z >= 1.) return 1.;
+    }
+  }
+  q.z -= z;
+  float a = ign() * 6.2832, s = 0.;
+  for (int i = 0, n = turns(5); i < n; i++) {
+    float f = float(i);
+    vec3 u = vec3(q.xy + vec2(cos(a + f * 2.4), sin(a + f * 2.4)) * sqrt((f + .5) / 5.) * r, q.z);
+    s += m == 0 ? textureLod(tS0, u, 0.) : m == 1 ? textureLod(tS1, u, 0.) : textureLod(tS2, u, 0.);
+  }
+  return mix(s * .2, 1., smoothstep(.40, .49, e));
 }
 vec3 envMap(vec3 d, float r) {
   vec3 u = d;
@@ -299,7 +312,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   V /= dist;
   if (uWet * gWet > .001) soak(alb, M, P, V, dist, rough, metal, f0);
   float nl = dot(N, uSun);
-  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) * gVis : 0.;
+  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? (gSun = shadow(P, N) * cloudSh(P.xz)) * gVis : 0.;
   nl = max(nl, 0.);
   vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * (1. + vec3(.42, .06, -.30) * dot(N.xz, uGild)) * ao;
   vec3 F0 = mix(vec3(f0), alb, metal);

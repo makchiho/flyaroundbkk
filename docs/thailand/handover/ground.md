@@ -86,6 +86,17 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 15. Rice standing in water near Pai (-222063, 614508, looking 110) has humps of pale water between the blades.
 
 ## Decisions, and roads not to walk again
+
+- **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
+  far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
+  is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and
+  win*.sh): 13500 before, now 4100 far and 7300 near; limestone 12600, now 6800. The limit is 3000 and is NOT met. What it goes by is the amount of code, not
+  the turns of a loop: `turns()` (js/shade/common.js) saves next to nothing, and a loop round a big block doubles the time. `shadow()` written out three times
+  and called twice was 4 s, two searches for blocks in `parcel()` 2 s; near the eye each feature (broom, edge of the sand, beach, footprints) is 0.5 to 1 s. Next
+  would be a third program for squares by the sea (5200 for the rest). Seven views and four more, drawn with both versions and time standing still: no dot
+  differs by more than between two drawings with the same version.
+- **Roads by the sea** are laid on `even()`, which now has the rules of the shore as `sample()` has them, and lies 1.2 m above the sea at least.
+  `node tools/dev/ground/causeways.mjs` counts over all coasts what stands more than 6 m above the ground on both sides: 21 km before, 0.11 km now.
 - The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
 - High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.
 - The bed of the sea has one rule near and far (`sea_`, `meadow()`); two rules drew a straight line through the water 150 m out.
