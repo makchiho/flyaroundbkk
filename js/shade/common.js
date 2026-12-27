@@ -142,8 +142,10 @@ export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps
 // The finest map that covers a place answers (js/lightmap.js).
 uniform sampler2D tLoc;
 uniform vec4 uLocA[4], uLocB[4];  // a map's west and north edge, 1 / width, 1 / depth ; where it lies on the sheet, and its size there
+int gMap = 0;  // 1: not the finest map, for a surface that knows the lamps in it itself (js/th/kit/shade.js)
 vec4 lampMap(vec2 p) {
   for (int i = 0; i < 4; i++) {
+    if (i < gMap) continue;
     vec2 u = (p - uLocA[i].xy) * uLocA[i].zw;
     if (min(u.x, u.y) > 0. && max(u.x, u.y) < 1.) return textureLod(tLoc, uLocB[i].xy + u * uLocB[i].zw, 0.);
   }

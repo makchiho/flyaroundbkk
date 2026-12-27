@@ -19,6 +19,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { Pool, Sheet } from './pool.js';
+import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
@@ -500,6 +501,9 @@ export class Place {
       t.needsUpdate = true;
       this.look.u.tPool.value = t;
       this.look.u.uPool.value.set(...at);
+      // and on all that is not ours: see js/th/lamplight.js
+      const put = (l) => (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.c }))(this.site.toCountry(l.x, l.z));
+      shine(this.id, o.glow.spots.map(put)); // prettier-ignore
     }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
@@ -863,6 +867,7 @@ export class Place {
     this.mirrors(false);
     forge.close(this.tag);
     dropLamps(this.id);
+    shine(this.id, null);
     uproot(this.id);
     people.remove(this.id);
     this.unfile();
