@@ -119,6 +119,8 @@ its `clear` has `grass: true` and its pad `soil: 1`.
 Before that 1014 rows of Phi Phi's southern cape hung in the air over its northern one.
 `lane()` gives no name twice within 70 m and hangs white tubes in some shops (`COOL`); `backs(P, shops, { d })` in andaman-wares.js stands behind them.
 
+Ko Lipe's arrival (shakes, beach wear, painted wall, prows with flowers, flags) is js/th/ko-lipe/gate.js, the painting wall.js.
+
 A place that clears roads (`clear: [{ poly, roads: true }]`) no longer keeps their verge in the ground: js/land/built.js, for all places.
 
 ## Beaches of the whole country (js/th/beach)
@@ -189,6 +191,7 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-railay-dusk | Railay, West Beach, on foot at x -4, z -92; along the beach bars to the cliff (170) | 18:27 |
 | andaman-maya-morning | Maya Bay, the pier at the back, on foot at x 13.4, z 479.6; to Ko Sa Ma and the sunrise (128); start 98.766, 7.6785 | 7:00 |
 | andaman-maya-wood | Maya Bay, on the boardwalk at x 24, z 306; to the beach (5) | 11:00 |
+| andaman-lipe-gate | Ko Lipe, where one arrives, on foot at x 25, z 187; to the gate of Walking Street (42) | 10:00 |
 | andaman-lipe-backs | Ko Lipe, behind the shops of Walking Street, on foot at x 74, z 107; (150) | 11:00 |
 | andaman-phi-phi-cape | Phi Phi, the southern cape from 170 m up at x -500, z 2700 (330) | 11:00 |
 | andaman-ton-sai | Phi Phi, Ton Sai, on foot at x -120, z 208; along the promenade to the west (250); start 98.774, 7.74 | 15:30 |

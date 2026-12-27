@@ -112,6 +112,19 @@ The city was measured before the last changes to mist and lens, which touch neit
 - The lamp map's alpha is height above the sea / 32. `uGrade` of `frames` is `uHere.y`.
 - Rain on windscreens is drawn by `drive` from uWet and uRain; `lensDrops` is free for a helmet visor.
 - Bangkok by hand keeps its old far towers and its 17 February with a young evening moon (`HOUSE_DAY`).
+- Dark nights: where no lamp is, the eye opens by `OWL`, `wild` and `owl` in `relight()` (js/sky/index.js). It is given to the light of the sky and
+  not to the exposure, so headlights stay what they are and nothing pumps. Goal 35 to 45 of 255 as the mean of the lower half; measured at new
+  moon at 21 h: road 1095 in rain 45, Khao Yai 45, open land on Ko Kood 43, Cheow Lan 49; before 8, 12, 15, 22. Always test at new moon
+  (`setDay(HOUSE_DAY - 6)`) and at full moon: the house day has a quarter moon and hides both ends. Behind a rain deck the moon counts for
+  nothing. `uRods` in post.js takes colour out of what is dim and turns it blue; without it such a night looks like a grey evening.
+- Tar by lamplight was as pale as sand for two reasons: the lamps' colour came back at full strength (eyes adapt to it) and the mirrored lamps
+  (`lampGlint`) lay over all of it. Both in js/shade/road.js. From far off a street still glows as a line.
+- The low sun: its disc is a multiple of the sky round it in every channel (`heavens()`), or the film curve makes it a dark spot in the haze.
+- Fog at dawn swings between thin (most mornings) and thick (about one in three) by `still` in climate.js; Bangkok itself stays thin.
+- Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. The first version; its look has not been judged yet.
+- Microsoft's compiler: its time grows faster than the size of a program, so several small ones beat one big one. Long `else if` chains (forty and
+  more) run out of memory: four chains with a counter instead (js/th/transit/skin.js). Clothes are drawn in four sorts (`sortOf()`, close.js).
+  tools/test/shaders.mjs reports shaders as missed when the machine is busy: run it alone before believing that.
 
 ## Who waits for whom
 - ground, roadside, kit, animals, houses: tell them about `js/shade/wind.js` (not done yet).

@@ -16,6 +16,7 @@ export class Crowd {
   }
   look(ear, nearby, hour, open = 1) {
     this.open = open;
+    this.low = hour > 4 && hour < 7 ? 0.6 : 1; // who is up before the sun speaks low
     let n = 0,
       x = 0,
       y = 0,
@@ -66,7 +67,7 @@ export class Crowd {
         x: q.x,
         y: q.y,
         z: q.z,
-        gain: 1.05 * (0.25 + 0.75 * this.open),
+        gain: 1.05 * (0.25 + 0.75 * this.open) * this.low,
         k: floor(dice(94, n) * 97),
       });
     }

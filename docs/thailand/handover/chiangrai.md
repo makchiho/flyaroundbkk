@@ -123,7 +123,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 `chiangrai-8.jpg` and `chiangrai-10.jpg` (Wat Ming Mueang, 11:00 and 18:36) were taken again without the lamp posts: `eye(-14.2,2.2,19.3,0,3.9,14.4,62)`. `chiangrai-9.jpg` is older: one of the lamp posts taken away since still stands small at its left.
 
-`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple at 18:36, from the plaza and inside: `place=blue-temple&land=1&w=clear&h=18.6`, `eye(-5.8,2,40.5,0,6.3,0,60)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
+`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple from the plaza at 19:00 and inside at 18:36: `place=blue-temple&land=1&w=clear&h=19` (18.6), `eye(-5.5,1.7,38,0,6,0,66)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
 
 ## The Blue Temple, second round
 
@@ -145,6 +145,17 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The ground is `rock.js` (`relief` in place.js): LAND is the open survey (Copernicus, every 45 m; the land of the game was about 60 m too low at the tip), RIM the cliff line of the open map, which faces south and south-east, PATHS and WAY_UP its footpaths. Get the same numbers with `tools/dev/plan.py 100.45407 19.85027 900 out.png`.
 - Sourced: rim, paths, viewpoint, car park, 1,628 m, path of earth steep at the end, 750 m from the car park. Guessed: how upright the wall is and how deep (some 80 m at the tip), the bay in the rim west of the tip (made so that one sees the wall on arrival), rope and posts, boards, stalls, stones, how many people sit where. Children who sing on the way up are told of in an article and are left out.
 - People come for the sunrise by hours: from 4:54 on, most are gone by 8:36.
-- The sea of mist is the sky's own (`js/sky/mist.js`), it comes by itself only on some cool mornings. For pictures: `W.set('live', true); Object.assign(W.force, { mist: 0.9, cover: 0.1 })` in the game, 7:00 to 7:10. The bench has none.
-- Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, night, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
-- `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, both from the game with the mist switched on.
+- The sea of mist is the sky's own (`js/sky/climate.js`, `js/sky/mist.js`) and needs no rule for this place: counted day by day, its strength at 6:30 is over 0.6 on 87 % of the mornings of November, 97 % in December, all of January, 68 % in February; it thins from 7:36 and is gone by ten. At Mae Hong Son 84 to 90 % from November to January, at Pai 97 to 100 %. The test tool starts with clear weather: say `W.set('live', true)` (js/mod/weather.js) or there is none. The bench has none.
+- Before the sun (4:24 to 6:30) people climb the path, every second one with a light: the copies `torches` follow the walkers through `rowsOf` and `roundOf` of js/mod/people.js, 24 numbers to a person. A tea stall stands at the edge of the meadow. Both guessed.
+- Open: the lawn round the tea stall takes no light from its lamp, while the earth and the people beside it do. `tools/dev/chiangrai/probe.mjs` tells who and what stands of a place in the running game.
+- Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
+- `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, `chiangrai-22.jpg` the tea stall at 5:15 (-129, 27, bearing 22), all from the game with its own weather, nothing forced.
+
+## Su Tong Pae (`js/th/su-tong-pae/`)
+- `line.js` holds the line of the bridge from the open map and the height of its floor. The last stretch, bend to hill, is drawn as one straight line (at most 1.3 m off the map), because `P.file` walks monks only from one point to one other.
+- The fields are the game's own: `ground: kind 5` over VALLEY, trees and houses cleared with `grass: true`. Water, stubble and young rice come from js/land by field. The stream under the bridge was in the game's land already.
+- Sourced: line, steps, places of the small houses, 2 m wide, floor of bamboo on given posts that are all different, about seven monks at six in the morning, golden image in the Burmese manner in a hall on the hill, open since 2012, a coffee shop at the temple end. The articles say 500 to 600 m; the bridge here is 298 m, 421 m with the way up as walked.
+- Guessed: rail, shelter at the bend, flags, boards, the shape of the hall (the kit of Chong Klang, made smaller), huts of the monks, height of the floor (some 1.5 m over the fields).
+- The monks go from 5:42 to 7:36, a little later than told, because in December it is light only then.
+- Walked in the game from the lane to the image, nothing stuck. Seen at 6:42, 7:03, 7:12, 9:00, 17:36 (emulated phone), 21:00. Not seen: rain, a real phone.
+- `chiangrai-20.jpg` monks on the bridge 7:03 (16, -8, bearing 63), `chiangrai-21.jpg` the arrival 7:12, both in clear weather; `chiangrai-23.jpg` the arrival 7:18 in the fog that lies there by itself on most mornings of the cool season.
