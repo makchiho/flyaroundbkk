@@ -146,7 +146,12 @@ play.mode_('foot', {
     wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
-    else {
+    else if (how.firm && solid.ready(x, z, 30)) {
+      // the first step from the air: the street carries already, what is built by hand beside it may come later
+      early = !mods?.places?.stands?.(x, z);
+      descent.end();
+      arrive({ x, z, how });
+    } else {
       waiting = { x, z, how, since: 0, there: 0, told: 3 };
       passed(0);
       drawn(0);
@@ -175,8 +180,8 @@ play.mode_('foot', {
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
       const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
-      // (where no houses come at all it does not wait for ever)
-      if ((come && (made || waiting.there > 8)) || waiting.since > 45) {
+      // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
+      if ((come && (made || waiting.there > 8)) || waiting.since > 20) {
         early = !made;
         blind = !come;
         arrive(waiting);
