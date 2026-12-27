@@ -1,6 +1,6 @@
 // How the small things along the road look: one vertex shader that reads packed models (form.js) out of a texture, and one skin with a
 // material for each kind of stuff, made to hold at arm's length. No derivative and no plain texture2D() inside a branch (Windows).
-import { BLOCK_GLSL } from './blocks.js';
+import { BLOCK_GLSL, pick } from './blocks.js';
 import { FREE, LOOSE } from './form.js';
 import { WIND_GLSL } from '../../shade/wind.js';
 export const WIDE = 2048; // corners in a row of the vertex texture
@@ -30,7 +30,7 @@ void main() {
   uint so = (t.z >> 22) & 31u;
   vS = vec2(float(so) / 31., float(t.z >> 27) / 31.);
   float loose = 0.;
-  if (m > ${FREE - 0.5}) {
+  if (m > ${FREE - 0.5} && m < ${FREE + LOOSE.length - 0.5}) {
     loose = float(so & 3u) / 3.;
     vS.x = float(so >> 2) / 7.;
     int i = int(m) - ${FREE};
@@ -107,7 +107,14 @@ void main() {
   float block = vM.x - 33.;
   vec3 at = m > 32 && m < 44 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
   vec3 ink = texture2D(tInk, at.xy).rgb, named = texture2D(tNames, at.xy).rgb;
-  vec2 u = vW + vec2(vM.z * 7.3, vM.z * 3.1);
+  vec2 w0 = vW;
+  if (m == ${pick('stone')} && vC.r > .3) {
+    // the words on a kilometre stone are painted on its concrete and weather with it, in the measure of the stone below
+    w0 = vW.y > .499 ? vec2((vW.x - .5) * .56, vW.y * 1.12 - .14) : vec2((vW.x - .5) * .34, .29 + vW.y * .84);
+    a *= min(pow(named, vec3(2.2)) * 1.12, 1.);
+    m = 2;
+  }
+  vec2 u = w0 + vec2(vM.z * 7.3, vM.z * 3.1);
   if (veiled(P)) discard;
   float ro = .6, me = 0., f0 = .04, sky = mix(.18, 1., vS.x), own = vS.y, near = 1. - smoothstep(9., 34., d), bump = 0., high = P.y;
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
@@ -360,6 +367,16 @@ float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not
     e = a * uSunCol * max(dot(-N, uSun), 0.) * .10;
     ro = .62;
     gWet = .4;
+  } else if (m == 56) {
+    // a net: threads crossing askew, in the distance a haze of them; where folds lie on one another it is closer
+    vec2 g = abs(fract(vec2(w0.x + w0.y, w0.x - w0.y) * 17.) - .5);
+    float s = clamp(px * 22., .02, 1.), thread = .055 + .05 * smoothstep(.55, .8, n.b),
+      c = clamp((thread + .5 * s - .5 + max(g.x, g.y)) / s, 0., 1.);
+    c = mix(c, .30, smoothstep(.35, .9, s)) + .45 * smoothstep(.55, .8, n.g);
+    if (c < ign() * .98 + .01) discard;
+    a *= .75 + .5 * n.r;
+    e = a * uSunCol * max(dot(-N, uSun), 0.) * .16;
+    ro = .5;
   } else if (m == 45) {
     float r = length(vW), t = smoothstep(1., .86, r + (n.g - .5) * .8);
     if (t < ign() * .98 + .01) discard;

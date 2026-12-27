@@ -10,7 +10,13 @@ The way of a cell: `index.js` waits for a cell of the map near the eye (900 m, p
 houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` everything is set on the ground (`cutLand`) in slices of 1.5 ms ->
 `pile.js` (drawing), `solids.js` (what one runs into), `addLamps`, `signs.js`, `stalls.js`, wires (`js/mod/cables.js`).
 
-- `rules.js` lays out a cell; markets and petrol stations are in it. `along.js` poles, lamps, rails, bends, kilometre stones, stops, footbridges;
+- `fuel.js`: petrol stations. The map's canopy (kind 8, short side over 6.5 m, 90 to 1,100 m2) within 48 m of a petrol point is the roof: band, white
+  ceiling, lamps, islands, pumps, concrete to the road, shop, coffee, toilets where a lot is free. No canopy: a lot of 46 x 36 m, as before.
+- `fishing.js`: what fishermen keep (nets, crab traps, squid, ice boxes, boats on trestles), within 520 m of the open sea (`C.sea`, a coarse grid
+  from `collect.js`; needs 12 % of water round the house, so that a river does not count). Neighbours within 70 m share a trade.
+- `ground.js`: bit 32 of the plan is a bridge overhead; poles, lamps, wires and station lots keep off (`g.below`).
+- Phones and lite draw the cables in one draw (`FS(3)`, at most 1,500 strands), dots chosen by `ign()`; without the temporal antialiasing they are dotted.
+- `rules.js` lays out a cell; markets are in it. `along.js` poles, lamps, rails, bends, kilometre stones, stops, footbridges;
   `corners.js` direction boards, lanes' names, village gates, taxi stands; `life.js` carts, scooters, bins, seasonal stands, boards, rice drying.
 - `ground.js` what is free: a plan of a cell in square metres (road, house, yard), and circles round what has been put. `lines.js` a road as a line
   with `at`, `beside`, `piece`; `dice()` the same chance for everybody. `towns.js`, `names.js` real towns with distances, invented villages.
@@ -113,6 +119,8 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - The bed of the road decides heights: always `cutLand(x, z)`, not `land.at`. One call costs about 25 millionths of a second, hence the slices.
 - Kilometre stones and shields carry no emblem, posters look nothing like an election, brands are invented. Keep it so.
 - `street.mjs` skips every other face of clear glass on purpose. Windows with half a pane there are no fault of the model.
+- A cable thinner than a dot is blended, never dithered. The fog paints the sky over every dot without depth and adds what stands there, so before
+  the sky a strand gives its colour less the sky's (`FS(1)` in `cables.js`). Anything else half-transparent before the sky needs the same.
 - In Node, `js/engine.js` cannot start; `roadpage.mjs` puts a small stand-in in its place (see `STUBS`). Good for other parts too.
 
 ## Between the parts
@@ -123,12 +131,15 @@ stay behind when the scene moves to another frame. By their attributes they belo
   for that. Not tried together.
 - `mapdata` will send points beside the road (stops, crossings, lights, petrol stations, markets, kilometre stones; `sx sy sk sq`). `js/worker.js`
   hands them on as `D.points`; `along.js` uses stops, `rules.js` petrol stations and markets. Today's samples have none, then the rules guess.
-- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles), `js/shade/road.js` (laterite, slabs, frayed edges,
+- `hooks.room` (js/hooks.js) tells the country's trees where halls and school gates stand; `js/land/forest.js` has to listen, `trees` has been asked.
+- `js/cut.js`: the road table of a cell is built in flat arrays, 0.65 ms instead of 1.2 in Node on average, about 4 for the first; same answers as
+  before at 640,000 places. It is still made in one go: whoever asks for a height needs all of it.
+- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
   patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points).
 
 ## The next steps
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.
-2. The lower half of the kilometre stones: white print meets weathered paint in a hard line.
+2. Country towns (Nan, Korat): the wide lawns between road and houses want forecourts, pickups, signs on posts, benches, goods. With `houses`.
 3. The bare yards behind the lanes, together with `houses`.
 4. A market worth a detour: a roof of tarpaulins, a crowd between the rows, steam against the light. `market()` in `rules.js` has the rows,
    bulbs across the aisle, tables and boxes.

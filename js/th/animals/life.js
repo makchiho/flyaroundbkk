@@ -2,7 +2,7 @@
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
 import { where, KIND, wash, child } from './habitat.js';
-import { posture, newPose, blend, P } from './rig.js';
+import { posture, newPose, blend, P, LEAN } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { dice } from '../../play/online/clock.js';
@@ -36,6 +36,8 @@ const T = {
   egret: { shy: [11, 26], run: 1.2, size: [0.9, 1.1], can: ['photo'], turn: 3 },
 }; // prettier-ignore
 export const TEMPER = T;
+// who goes home when it rains, and how it waits there
+const HOME = { dog: 'sit', cat: 'loaf', hen: 'stand', rooster: 'stand', chick: 'stand' };
 // which body a member of a herd has
 const bodyOf = (h, m) =>
   h.id === 'hen'
@@ -120,6 +122,8 @@ export class Beast {
     this.up = 0;
     this.tame = 0; // seconds it remembers having been fed
     this.slope = this.lean = 0;
+    this.waits = 0;
+    this.asked = [1e9, 0, 0]; // where the slope was last measured
     this.body = null; // rig and feet, lent by index.js while it is drawn in full
   }
   // the ground under one foot, in its own measure; never further off than a leg can reach: at a ledge, or wading out of its depth
@@ -143,8 +147,24 @@ export class Beast {
       { w, dt, me } = c;
     if (h.lead) h.lead(c, I);
     else where(h, this.m, c.T, c.hour, c.x, I);
-    const [tx, tz] = w.scene(I.E, I.N);
-    this.gone = I.gone;
+    let [tx, tz] = w.scene(I.E, I.N);
+    // nobody comes or goes before somebody's eyes. Whom the rain sends home trots to a wall or roof and waits there until it is out of sight
+    const unseen = !this.here || h.lead || !(this.near > 5);
+    if (I.gone !== this.gone && unseen) this.gone = !!I.gone;
+    if (!I.gone || this.gone) this.den = null;
+    else if (HOME[this.kind] && !this.den) {
+      // side by side along the wall, not all in one place
+      const [x, z, a, wall] = (this.den = w.refuge(this.x, this.y, this.z, me)),
+        o = wall ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
+      ((this.den[0] = x - sin(a) * o), (this.den[1] = z - cos(a) * o));
+    }
+    const den = this.den;
+    if (den) {
+      ((tx = den[0]), (tz = den[1]));
+      ((I.h = 0), (I.top = undefined), (I.yaw = den[2]), (I.v = 0));
+      // it turns round before it sits down
+      I.act = abs(turnTo(den[2] - this.yaw)) < 0.35 || this.up > 0.3 ? HOME[this.kind] : 'stand';
+    }
     // back in its place at once only where nobody sees it
     const off = hypot(tx - this.x, tz - this.z);
     if (
@@ -240,7 +260,8 @@ export class Beast {
       else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
       if (h.lead && !want && I.act === 'go') act = 'stand';
-      if (!want && !LOW.has(I.act)) face = I.yaw;
+      if (den) want = e > 0.35 ? min(t.run * 0.45, 0.4 + e) : 0;
+      if (!want && (den || !LOW.has(I.act))) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
     }
@@ -273,6 +294,7 @@ export class Beast {
     this.shift = [0, 0];
     this.old = [0, 0];
     this.up = LOW.has(I.act) ? 1 : 0;
+    if (!this.h.K.flies) this.tilt(w, (I.h || 0) > 0 || I.top !== undefined, 1);
     this.act = I.act;
     this.p.set(poseOf(this.B, I.act === 'go' ? 'stand' : I.act));
     this.body?.feet?.put(x / this.scale, this.y / this.scale, z / this.scale, this.yaw, (a, b) => this.floor(a, b, w));
@@ -361,29 +383,40 @@ export class Beast {
     } else ((this.wet = max(0, this.wet - dt / 240)), (this.in = 0));
     const step = on - this.y;
     this.y += abs(step) < 0.35 ? step * min(1, dt * 12) : cl(step, -6 * dt, 4.5 * dt);
-    if (far) return;
+    this.tilt(w, high || this.swims, far ? 1 : min(1, dt * 6), far);
+  }
+  // it lies and stands along the ground, from afar as well: there the ground is asked again only once it has gone a step
+  tilt(w, off, k, far) {
     const L = (this.B.trunk?.[0] ?? this.B.size * 0.3) * this.scale;
-    if (L > 0.05 && !high && !this.swims) {
-      const c1 = cos(this.yaw) * L,
-        s1 = sin(this.yaw) * L,
-        k = min(1, dt * 6);
-      this.slope +=
-        (cl(atan2(w.ground(this.x + c1, this.z - s1, this.y) - w.ground(this.x - c1, this.z + s1, this.y), 2 * L), -0.6, 0.6) -
-          this.slope) *
-        k;
-      this.lean +=
-        (cl(
-          atan2(
-            w.ground(this.x + s1 * 0.4, this.z + c1 * 0.4, this.y) - w.ground(this.x - s1 * 0.4, this.z - c1 * 0.4, this.y),
-            0.8 * L,
-          ),
-          -0.4,
-          0.4,
-        ) *
-          -0.6 -
-          this.lean) *
-        k;
-    } else this.slope = this.lean = 0;
+    if (L <= 0.05 || off) return void (this.slope = this.lean = 0);
+    this.waits = (this.waits + 1) % 40; // finer ground may have come since
+    if (
+      far &&
+      this.waits &&
+      hypot(this.x - this.asked[0], this.z - this.asked[1]) < 0.7 &&
+      abs(turnTo(this.yaw - this.asked[2])) < 0.25
+    )
+      return;
+    this.asked = [this.x, this.z, this.yaw];
+    const c = cos(this.yaw),
+      s = sin(this.yaw),
+      at = (a, b) => w.ground(this.x + c * a + s * b, this.z - s * a + c * b, this.y),
+      e = 0.4 * L;
+    this.slope += (cl(atan2(at(L, 0) - at(-L, 0), 2 * L), -0.6, 0.6) - this.slope) * k;
+    this.lean += (cl(atan2(at(0, e) - at(0, -e), 2 * e), -0.4, 0.4) * -LEAN - this.lean) * k;
+  }
+  // the ground under its feet as a plane, in its own measure: enough for whoever is small in the picture
+  plane() {
+    const { scale: k, yaw } = this,
+      c = cos(yaw),
+      s = sin(yaw),
+      ahead = Math.tan(this.slope),
+      right = Math.tan(-this.lean / LEAN);
+    return (x, z) => {
+      const u = x - this.x / k,
+        v = z - this.z / k;
+      return this.y / k + (u * c - v * s) * ahead + (u * s + v * c) * right;
+    };
   }
   // frogs go by leaps with a rest in between
   hop(dt, v) {

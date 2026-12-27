@@ -46,6 +46,7 @@ const WHO = {
   uLip: `WHO(${T.lip}).rgb`,
   uSweat: `WHO(${T.wet}).x`,
   uSoaked: `WHO(${T.wet}).y`,
+  uGrin: `WHO(${T.wet}).z`, // nothing writes it yet
 };
 const LOOKUP = `flat varying int vRow;
 uniform highp sampler2D tBones;
@@ -93,7 +94,7 @@ attribute vec4 aN, aBones, aShares, aInfo, aFoldA, aFoldB, aTurnA, aTurnB;
 attribute float aRow;
 uniform vec3 uCam, uFrom;  // uFrom: the point the bones are measured from
 uniform float uBeat;
-varying vec3 vP, vN, vQ, vNb, vT;
+varying vec3 vP, vN, vQ, vNb, vT, vE;
 varying vec2 vUv;
 varying vec4 vI;
 flat varying int vStuff, vSlot;
@@ -128,6 +129,7 @@ void main() {
   vN = n * R;
   p += uFrom - uCam;
   vP = p + uCam;
+  vE = p;
   vQ = position;
   vNb = aN.xyz;
   vUv = uv;

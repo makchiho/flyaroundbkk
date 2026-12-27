@@ -16,6 +16,7 @@ import * as horn from './horn.js';
 import * as fx from './wheels-fx.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
+import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
 import { hooks, later } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -203,6 +204,7 @@ function stop(next) {
     on.car?.show(false);
   }
   vehicles.driving(null);
+  rear.sit(null);
   fx.stop();
   E.ride.on = next === 'foot'; // on foot the body sets it itself
   play.hero?.stand?.();
@@ -427,7 +429,12 @@ function lamps(dt, i, v) {
   const rain = E.G.uRain.value;
   if (rain > 0.03 || on.wipe > 0) {
     on.wipeTime = rain > 0.5 ? 1.15 : 1.9;
-    on.wipe = (on.wipe || 0) + dt / on.wipeTime;
+    const was = Math.max(on.wipe, 0) || 0;
+    on.wipe = was + dt / on.wipeTime;
+    if (S.kind === 'car' || S.kind === 'pickup' || S.kind === 'bus') {
+      if (!was || was >= 1) horn.wipe(0, on.wipeTime, view === 'inside');
+      else if (was < 0.5 && on.wipe >= 0.5) horn.wipe(1, on.wipeTime, view === 'inside');
+    }
     if (on.wipe >= 1) on.wipe = rain > 0.03 ? on.wipe - 1 : -1;
   } else on.wipe = -1;
 }
@@ -595,6 +602,7 @@ function pose(dt, v, fast) {
   Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
+  rear.sit(view === 'inside' && !S.water ? car.group : null, r.matrix);
   holds();
   E.ride.on = true;
   E.ride.matrix.copy(r.matrix);

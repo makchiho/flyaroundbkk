@@ -5,6 +5,7 @@ import { read, S2 } from '../houses/rules.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
+const SEA = 26; // squares along the side of the map of the sea
 const COVER = 32; // squares along the side of a cell
 // rest(): waits for the next frame if this one has had its share; false when the cell is gone
 export async function collect(cell, D, rest) {
@@ -18,6 +19,7 @@ export async function collect(cell, D, rest) {
     B = [],
     W = [];
   const T = []; // schools
+  const Y = []; // how high its floor lies above the sea
   const F = []; // which of its four sides look on a street, one bit each; -1: not known
   for (const b of boxes(cell, D))
     if (b.base < 3) {
@@ -25,6 +27,7 @@ export async function collect(cell, D, rest) {
       if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
       B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
       F.push(h.fronts ?? -1);
+      Y.push(b.y);
     }
   // outlines come as walls of four corners each, then the corners of the roof
   if (D.poly) {
@@ -63,13 +66,23 @@ export async function collect(cell, D, rest) {
     trees[i] = (D.t[i * 2] / 65535 - 0.5) * S;
     trees[i + 1] = (D.t[i * 2 + 1] / 65535 - 0.5) * S;
   }
-  let cover = null;
+  let cover = null,
+    sea = null;
   if (cell.wild) {
     cover = keep(new Uint8Array(COVER * COVER));
     for (let j = 0; j < COVER; j++) {
       if (!(await on())) return null;
       for (let i = 0; i < COVER; i++)
         cover[j * COVER + i] = land.kind(cx + ((i + 0.5) / COVER - 0.5) * S, -(cy + ((j + 0.5) / COVER - 0.5) * S));
+    }
+    // the open sea, here and half a kilometre round
+    sea = { n: SEA, step: (S + 1100) / SEA, a: keep(new Uint8Array(SEA * SEA)) };
+    for (let j = 0; j < SEA; j++) {
+      if (!(await on())) return null;
+      for (let i = 0; i < SEA; i++) {
+        const y = land.water(cx + (i + 0.5 - SEA / 2) * sea.step, -(cy + (j + 0.5 - SEA / 2) * sea.step));
+        sea.a[j * SEA + i] = y !== null && y < 0.8 ? 1 : 0;
+      }
     }
   }
   return {
@@ -80,11 +93,13 @@ export async function collect(cell, D, rest) {
       month: clock.date().month,
       roads,
       boxes: keep(Float32Array.from(B)),
+      floors: D.ag ? Y : null,
       fronts: F,
       homes: (D.b?.length || 0) / 4, // (an empty shore has none)
       schools: T,
       walls: keep(Float32Array.from(W)),
       cover,
+      sea,
       trees: keep(trees),
       points: D.points || [],
     },

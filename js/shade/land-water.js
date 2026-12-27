@@ -106,6 +106,7 @@ ${MIRROR_GLSL}
 ${HILLS_GLSL}
 uniform sampler2D tWave;  // the same of Bangkok's river (js/river.js), 48 m and 7.3 m
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
+uniform vec4 uRock;      // see js/shade/land.js
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying float vDry;
@@ -118,12 +119,15 @@ void main() {
   vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
   float in_ = 1. - smoothstep(120., 380., min(rim.x, rim.y));
   if (in_ <= 0. || vDry > 0.) discard;
+  vec3 lie_ = cross(dFdx(vP), dFdy(vP));
   vec3 Vd = uCam - vP;
   float d = length(Vd), foot = max(length(dFdx(vQ)), length(dFdy(vQ))), t = uTime;
   vec3 V = Vd / d;
   vec2 p = vQ, w = landW(vP.xz);
   float depth = vP.y - w.x, still = fresh(w.y);
   if (depth < 0.) discard;
+  // between two pools of different height the sheet hangs aslant and would show over the rock
+  if (uRock.w > 0. && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);
   in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));

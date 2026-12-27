@@ -392,7 +392,7 @@ function lift(P) {
   const co = cos((turn * PI) / 180), si = sin((turn * PI) / 180), held = []; // prettier-ignore
   for (const [x, z, end, y, open] of [[-10.6, -169, -1, LOW[1] + UP, true], [-35.8, -62.9, 1, HIGH[1] + UP]]) {
     const wall = (a, b, c, d) => held.push([x + a * co + b * si, z + b * co - a * si, x + c * co + d * si, z + d * co - c * si, y - 0.3, y + 1.05]);
-    for (const [a, b] of [[-3.7, -1.7], [-0.55, 1.5], [2.65, 3.7]]) wall(a, end * 5.9, b, end * 5.9);
+    wall(-3.7, end * 5.9, 3.7, end * 5.9); // firm across the gates too: one gets into a cabin by getting on, not by walking
     wall(3.7, -6, 3.7, 6);
     if (open) (wall(-3.7, -6, -3.7, -4.5), wall(-3.7, -1.5, -3.7, 6), wall(-3.7, 6, 3.7, 6));
     else (wall(-3.7, -6, -3.7, 6), wall(-0.8, -5.9, 3.7, -5.9));
@@ -438,7 +438,33 @@ function lift(P) {
     red().box(0, F + 2.13, 0, 2.1, 0.14, 3.4, { under: true }).ink('paint', 0xf0e8d4, { age: 0.3 }).box(0, F + 2.27, 0, 1.8, 0.1, 3.1); // prettier-ignore
     if (g.fine) for (const s of [-1, 1]) g.ink('teak', 0x8a5a30).box(s * 0.72, F + 0.45, 0, 0.42, 0.06, 2.4); // the benches
   }, [row(0, 1), row(0, -1)]); // prettier-ignore
+  // a gate before each cabin, on both platforms: it slides behind the rail when a car has come to rest, and is shut again before that leaves
+  const gates = [],
+    shut = (time, i, k) => {
+      // 1 shut, 0 open
+      if (ride.where(time, i).stop !== k) return 1;
+      const t = ((time % LAP) % (TRIP + REST)) - TRIP,
+        e = max(0, 1 - Math.min(t, REST - t) / 1.4);
+      return e * e * (3 - 2 * e);
+    };
+  for (const [k, x, z, end, y] of [
+    [0, -10.6, -169, -1, LOW[1] + UP],
+    [1, -35.8, -62.9, 1, HIGH[1] + UP],
+  ])
+    for (const a of [-1.125, 2.075]) {
+      const at = (u) => [x + u * co + end * 5.81 * si, y, z + end * 5.81 * co - u * si, turn, 1], [X, , Z] = at(a), d = (i) => { const [q, , r] = way(k, (i ? -1 : 1) * 1.6); return hypot(q - X, r - Z); }; // prettier-ignore
+      gates.push({ at, a, k, i: d(0) < d(1) ? 0 : 1 });
+    }
+  const place = ({ at, a, k, i }, time) => at(a - 1.2 * (1 - shut(time, i, k)));
+  const bars = P.copies('lift gates', { near: 40, far: 160, solid: false }, (g) => {
+    g.ink('paint', 0xb03026, { age: 0.25 });
+    for (const y of [0.12, 0.96]) g.box(0, y, 0, 1.2, 0.06, 0.05, { under: true });
+    for (let i = 0; i <= 6; i++) g.box(-0.575 + i * 0.1917, 0.15, 0, i % 6 ? 0.03 : 0.06, 0.82, 0.04);
+    if (g.fine) g.ink('paint', 0xf0e8d4, { age: 0.2 }).box(0, 0.5, 0, 0.5, 0.2, 0.06, { under: true });
+  }, gates.map((q) => place(q, 0))); // prettier-ignore
   P.tick((dt, eye, time) => {
+    if (hypot(eye.x + 10.6, eye.z + 169) < 160 || hypot(eye.x + 35.8, eye.z + 62.9) < 160)
+      gates.forEach((q, n) => bars.set(n, place(q, time)));
     ride.t = time; // whoever rides in it is moved to this very moment
     if (hypot(eye.x + 20, eye.z + 110) < 700) (cars.set(0, row(time, 1)), cars.set(1, row(time, -1)));
   });

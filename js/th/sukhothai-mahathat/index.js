@@ -6,6 +6,7 @@ import { lotus, octagon, square, step } from '../kit/outline.js';
 import { bench } from '../kit/parts.js';
 import * as S from './forms.js';
 import { base, rubble, ruinWall } from './forms.js';
+import { rect, row } from './candles.js';
 import { morning } from './mist.js';
 import { place } from './place.js';
 export { place };
@@ -97,24 +98,32 @@ export function build(P) {
     }
     yield;
     g.at(0, 2.1, 0, 0, 1, (g) => S.lotusTower(g, 24.4));
-    yield;
-    for (const [x, z, a] of [[0, 8.1, 0], [7.6, 0, 90], [0, -8.1, 180], [-7.6, 0, 270]]) (g.at(x, 2.1, z, a, 1, (g) => sideTower(g, 9.4)), yield); // prettier-ignore
-    for (const [x, z] of [[7.4, 8], [7.4, -8], [-7.4, -8], [-7.4, 8]]) (g.at(x, 2.1, z, 0, 1, (g) => S.nicheTower(g, 9.8, { p: 0.35, figure: g.close && [z > 0 ? 0 : 2, x > 0 ? 1 : 3] })), yield); // prettier-ignore
   });
-  const row = [];
+  // each of the eight by itself: only those one stands before are drawn at their finest
+  for (const [x, z, a] of [
+    [0, 8.1, 0],
+    [7.6, 0, 90],
+    [0, -8.1, 180],
+    [-7.6, 0, 270],
+  ])
+    // prettier-ignore
+    P.part(`side tower ${a}`, { near: 380, close: 9 }, (g) => g.at(x, 2.1, z, a, 1, (g) => sideTower(g, 9.4)));
+  for (const [x, z] of [[7.4, 8], [7.4, -8], [-7.4, -8], [-7.4, 8]]) // prettier-ignore
+    P.part(`corner tower ${x} ${z}`, { near: 380, close: 9 }, (g) => g.at(x, 2.1, z, 0, 1, (g) => S.nicheTower(g, 9.8, { p: 0.35, figure: g.close && [z > 0 ? 0 : 2, x > 0 ? 1 : 3] }))); // prettier-ignore
+  const monks = [];
   for (let s = 0; s < 4; s++)
     for (let i = 0; i < 42; i++) {
       const [w, d] = s & 1 ? [20.3, 9.62] : [18.9, 10.32], u = ((i + 0.5) / 42 - 0.5) * w, a = (s * PI) / 2; // prettier-ignore
-      row.push([u * Math.cos(a) + d * Math.sin(a), 0.62, d * Math.cos(a) - u * Math.sin(a), s * 90, 0.98]);
+      monks.push([u * Math.cos(a) + d * Math.sin(a), 0.62, d * Math.cos(a) - u * Math.sin(a), s * 90, 0.98]);
     }
-  P.copies('disciple', { near: 34, far: 110 }, S.disciple, row);
+  P.copies('disciple', { near: 18, far: 110 }, S.disciple, monks);
 
   // ---- the standing images, each in a chapel hardly wider than itself ----
-  P.part('chapels', { near: 260, close: 30 }, function* (g) {
-    for (const [x, z, s] of [
-      [19.9, 12.2, 1],
-      [-20.2, 10.4, 2],
-    ]) {
+  for (const [x, z, s] of [
+    [19.9, 12.2, 1],
+    [-20.2, 10.4, 2],
+  ])
+    P.part(`chapel ${s}`, { near: 260, close: 14 }, function* (g) {
       // prettier-ignore
       g.push().move(x, 0, z);
       base(g, 7.4, 7.6, 0.9, { steps: 2, plaster: 0.2, grass: 0.5, floor: FLOOR });
@@ -129,9 +138,7 @@ export function build(P) {
       yield;
       g.at(0, 1, -0.45, 0, 1, (g) => S.image(g, 8.2, { pose: 'standing', hands: 'one', age: 0.5 }));
       g.pop();
-      yield;
-    }
-  });
+    });
 
   // ---- the great viharn: a low terrace, six rows of columns, the seated image before the chedi ----
   P.part('viharn', { near: 260 }, (g) => {
@@ -143,7 +150,7 @@ export function build(P) {
     S.brick(g, 0.3, 0.4).box(-8.9, h, 30, 2.6, 0.45, 18);
     g.at(0, h, 19.2, 0, 1, (g) => throne(g, 6.4, 5, 2.3));
   });
-  P.part('seated image', { near: 260, close: 30, solid: false }, (g) => g.at(0, HALL.h + 2.3, 18.9, 0, 1, (g) => S.image(g, 4.5, { pose: 'earth', age: 0.36 }))); // prettier-ignore
+  P.part('seated image', { near: 260, close: 20, solid: false }, (g) => g.at(0, HALL.h + 2.3, 18.9, 0, 1, (g) => S.image(g, 4.5, { pose: 'earth', age: 0.36 }))); // prettier-ignore
   P.bump({ boxes: [[0, 18.9, 0, 2.3, 1.9, 3.2, 8.4]] });
   // columns: the nave higher than the aisles; a few have gone
   const tall = [], mid = [], low = [], pier = [], r = dice(17); // prettier-ignore
@@ -169,7 +176,7 @@ export function build(P) {
     stairs(P, g, 0, z - l / 2 + 1, 2.6, h, 180);
     g.at(0, h, z - 6.9, 0, 1, (g) => throne(g, 4.6, 3, 1.1));
   });
-  P.part('ubosot', { near: 240, close: 30 }, (g) => {
+  P.part('ubosot', { near: 240, close: 20 }, (g) => {
     const { x, z, w, l, h } = UBOSOT;
     g.at(x, 0, z, 0, 1, (g) => base(g, w, l, h, { steps: 3, plaster: 0.2, grass: 0.5, floor: FLOOR }));
     stairs(P, g, x, z + l / 2 - 0.7, 3, h);
@@ -283,6 +290,24 @@ export function build(P) {
   P.point({ id: 'bud', name: 'The lotus-bud chedi', local: 'เจดีย์ทรงพุ่มข้าวบิณฑ์', x: 0, z: 26, y: HALL.h, r: 5, kind: 'view', about: { en: 'A bud of a lotus on a slender tower, the sign by which one knows a chedi of Sukhothai. Built in this form in 1345, with eight smaller towers round it.', th: 'ยอดดอกบัวตูมบนเรือนธาตุทรงสูง คือเครื่องหมายของเจดีย์แบบสุโขทัย สร้างเป็นรูปนี้เมื่อ พ.ศ. ๑๘๘๘ มีเจดีย์บริวารแปดองค์ล้อมรอบ' } }); // prettier-ignore
   P.point({ id: 'disciples', name: 'The walking disciples', local: 'พระสาวกเดินประทักษิณ', x: 5, z: 13.2, r: 4, kind: 'view', about: { en: 'One hundred and sixty-eight disciples of stucco walk round the foot of the chedi with their hands joined, always with the chedi on their right.', th: 'พระสาวกปูนปั้น ๑๖๘ องค์ เดินพนมมือประทักษิณรอบฐานเจดีย์ โดยให้องค์เจดีย์อยู่ทางขวาเสมอ' } }); // prettier-ignore
   P.point({ id: 'attharot', name: 'Phra Attharot', local: 'พระอัฏฐารศ', x: 19.9, z: 18, r: 4, kind: 'shrine', about: { en: 'The name means eighteen cubits, about nine metres. One such image stands on either side of the chedi, in a chapel hardly wider than its shoulders.', th: 'อัฏฐารศ แปลว่าสิบแปดศอก หรือราวเก้าเมตร พระพุทธรูปยืนเช่นนี้ประดิษฐานอยู่สองข้างเจดีย์ ในมณฑปที่กว้างกว่าพระอังสาเพียงเล็กน้อย' } }); // prettier-ignore
+  // the evening of Loy Krathong: lamps on the terraces and round the pond before the ubosot, and guests among them
+  P.festival({
+    lamps: [
+      ...row(rect(0, 0, 21, 22.4), 0.02, { every: 0.6 }),
+      ...row(rect(0, 0, 19, 20.4), 2.12, { every: 0.8 }),
+      ...row(rect(0, HALL.z, HALL.w - 0.5, HALL.l - 0.5), HALL.h + 0.02, {
+        every: 0.8,
+        skip: (x, z) => z > HALL.z + 21 && Math.abs(x) < 9,
+      }),
+      ...row(rect(0, EAST.z, EAST.w - 0.5, EAST.l - 0.5), EAST.h + 0.02, { every: 0.7, skip: (x) => Math.abs(x) < 6 }),
+      ...row(rect(UBOSOT.x, UBOSOT.z, UBOSOT.w - 0.5, UBOSOT.l - 0.5), UBOSOT.h + 0.02, {
+        every: 0.8,
+        skip: (x) => Math.abs(x - UBOSOT.x) < 3,
+      }),
+      ...row(place.pads[6].poly, 0.03, { every: 0.9, inset: -0.5 }),
+    ],
+    crowd: [[0, 66, 7, 3], [-16, 60, 6, 2.6], [18, 58, 6, 2.6], [14, 88, 5, 2.4], [-14, 86, 5, 2.4], [38, 34, 5, 2], [58, 32, 6, 2.2], [72, 20, 5, 2.4], [16, 14, 3, 1], [-14, 16, 4, 1.4], [40, 10, 4, 2]], // prettier-ignore
+  });
   P.point({ id: 'pond', name: 'The image over the lotus pond', local: 'พระอุโบสถริมสระบัว', x: 56, z: 31, r: 5, kind: 'view', about: { en: 'In the morning, before the wind gets up, the seated image and its columns stand once more in the water.', th: 'ยามเช้าก่อนลมพัด องค์พระและเสาศิลาแลงทอดเงาอยู่ในน้ำอีกครั้งหนึ่ง' } }); // prettier-ignore
 }
 /** the two piers at the mouth of a chapel, moulded at foot and breast, the plaster holding on here and there, each broken off at a height of its own */

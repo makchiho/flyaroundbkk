@@ -401,15 +401,16 @@ export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'co
   }
 }
 /** kayak, 3.6 m, along z */
-export const kayak = (g) => {
+export const kayakIn = (g, colour) => {
   const n = g.sides(10, 5), w = (t) => 0.38 * Math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) + 0.02; // prettier-ignore
   const R = (v) => (u) => [
     (u * 2 - 1) * w(v),
     0.3 - 0.28 * (1 - (u * 2 - 1) ** 2) * Math.sqrt(w(v) / 0.4) + 0.12 * (2 * v - 1) ** 2,
     (v - 0.5) * 3.6,
   ];
-  g.ink('glaze', COPY).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
+  g.ink('glaze', colour).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
 };
+export const kayak = (g) => kayakIn(g, COPY);
 /** the ferry to the mainland, two decks, bow to +z; ink COPY: its stripe */
 export function ferry(g, l = 30) {
   const w = 7, n = g.sides(16, 7), half = (t) => (w / 2) * (t < 0.6 ? 1 : 1 - ((t - 0.6) / 0.4) ** 2.4), sheer = (t) => 2.1 + 1.1 * t ** 3, foot = (t) => -0.8 + 1.8 * max(0, (t - 0.85) / 0.15) ** 2; // prettier-ignore
@@ -457,3 +458,34 @@ export const parasol = (g) => {
   for (let i = 0; i < 8; i++) g.ink('cloth', COPY).at(0, 2.35, 0, i * 45, 1, (g) => g.tri([-0.56, -0.4, 1.35], [0.56, -0.4, 1.35], [0, 0, 0], { p: [0.03, 0.03, 0] })); // prettier-ignore
   if (g.fine) g.ink('teak', 0xa88a60, { q: 1 }).both((g) => g.box(0.75, 0.22, 0.3, 0.6, 0.06, 1.3, { under: true }).beam([0.75, 0.26, -0.3], [0.75, 0.85, -0.85], 0.6, 0.05).box(0.75, 0, 0.75, 0.5, 0.22, 0.06).box(0.75, 0, -0.25, 0.5, 0.22, 0.06)); // prettier-ignore
 };
+/** strings of bulbs over ways [[x, z], ...] for the evening, and the light under them. y: height of the ground there, a number or f(x, z);
+ *  zig: metres to the left and right of the way where the posts stand in turn; every: metres from post to post */
+export function bulbs(P, name, ways, { y = P.ground, h = 3, zig = 0, every = 6, light = 0.55, near = 260 } = {}) {
+  const g0 = typeof y === 'number' ? () => y : y,
+    spans = [];
+  for (const L of ways) {
+    let side = 1;
+    for (let i = 0; i + 1 < L.length; i++) {
+      const [a, b] = [L[i], L[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / every)), u = [((b[1] - a[1]) / l) * zig, ((a[0] - b[0]) / l) * zig]; // prettier-ignore
+      const post = (k, s) =>
+        ((x, z) => [x, g0(x, z), z])(a[0] + ((b[0] - a[0]) * k) / n + u[0] * s, a[1] + ((b[1] - a[1]) * k) / n + u[1] * s);
+      for (let k = 0; k < n; k++, side = -side) spans.push([post(k, side), post(k + 1, -side), k]);
+    }
+  }
+  const at = ([p, q], t) => [mixed(p[0], q[0], t), mixed(p[1], q[1], t) + h - 2.2 * t * (1 - t), mixed(p[2], q[2], t)];
+  // in parts of some 60 m, so that a long way does not come at once
+  const groups = new Map();
+  for (const s of spans)
+    ((k) => (groups.get(k) ?? groups.set(k, []).get(k)).push(s))(`${round(s[0][0] / 60)} ${round(s[0][2] / 60)}`);
+  for (const [k, l] of groups)
+    P.part(`${name} ${k}`, { near, solid: false, cast: false }, (g) => {
+      const m = g.fine ? 9 : 5;
+      for (const s of l) {
+        if (g.fine) g.ink('metal', 0x3a3a38).box(s[0][0], s[0][1], s[0][2], 0.07, h, 0.07).ink('rope', 0x222222).tube(Array.from({ length: 7 }, (_, i) => [...at(s, i / 6), 0.012]), 3); // prettier-ignore
+        g.ink('lamp', 0xffc070, { glow: 1 });
+        for (let i = 0; i < m; i++) { const p = at(s, (i + 0.5) / m); g.ball(p[0], p[1] - 0.09, p[2], g.fine ? 0.07 : 0.12, g.fine ? 0.09 : 0.14, g.fine ? 0.07 : 0.12, 6); } // prettier-ignore
+      }
+    });
+  for (const s of spans) if (s[2] % 2 === 0) P.lamp(...at(s, 0.5), light, 0xffb868, { r: 11 });
+}
+const mixed = (a, b, t) => a + (b - a) * t;
