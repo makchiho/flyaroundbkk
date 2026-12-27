@@ -150,6 +150,9 @@ S[w-nangyuan]='{"at":[99.8142,10.1185],"hour":10,"sec":45,"warm":0,"js":"return 
 S[w-phiphi]='{"at":[98.774,7.74],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phi-phi\")"}'
 S[w-railay]='{"at":[98.838,8.01],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
 S[y-ping]='{"at":[99.004123,18.787238],"hour":19.5,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).yipeng([17, 2, -4.5])"}'
+# the guitars of Bangla Road: the three by the arch from where one arrives, the one alone from before
+S[g-three]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars()"}'
+S[g-one]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars([224.5, 59.1, 4.2], true)"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'

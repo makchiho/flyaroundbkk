@@ -15,3 +15,8 @@ export const ghostly = (t) => {
   // (15 seconds and 0.036 more: how the people of js/th/folk who move together count, and the seed they share)
   return ((((t % 5000) + 15.036 - GHOSTS.land * GHOSTS.step) % long) + long) % long;
 };
+// the guitars of the street (street.js, js/sound/buskers.js): 2.1 strokes a second, as the hand goes; the song twice, then a rest. 35 cycles are the
+// 5000 seconds after which the people begin to count anew
+export const BUSK = { step: 1 / 2.1, strokes: 128, long: 128 / 2.1, cycle: 300 / 2.1 };
+/** seconds into song and rest; the hand goes down half a stroke after the count of the people begins */
+export const busked = (t, shift = 0) => ((t % 5000) + 15.036 - 0.5 / 2.1 + shift) % BUSK.cycle;
