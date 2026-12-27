@@ -14,6 +14,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bell`: temple.bell every 45 s
 - `bells`: temple.chimes
 - `beach bar`: 
+- `street music`: 
 - `wild`: 
 - `still`: 
 - `gong`: temple.gong every 90 s
@@ -443,6 +444,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `dance.drum` goes on, -20 at 6 m, to 130 m
 - `dance.mai` goes on, -24 at 6 m, to 130 m
 - `dance.wong` goes on, -23 at 6 m, to 130 m
+
+## street
+- `street.trio` goes on, -23 at 4 m, to 70 m
+- `street.alone` goes on, -26 at 3.5 m, to 70 m
+
+## clap
+- `clap.few` n 3, -30 at 3 m, to 50 m
 
 ## engines
 
