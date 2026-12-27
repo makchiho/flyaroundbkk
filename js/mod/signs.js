@@ -76,6 +76,7 @@ void main() {
   if (m == 0) {
     a *= (.80 + .3 * g.r) * (1. - .35 * smoothstep(.52, .75, st.g));
   } else if (m == 1) {  // canvas: stripes or plain, a scalloped edge, sun glowing through
+    if (veiled(vP)) discard;
     if (vW.y < 0. && vW.y < -.75 + .25 * abs(sin(vW.x * 3.14159 * 1.))) discard;
     float two = step(.35, vK.y);
     float sp = pulse(vW.x * .5, 0., .5, fw.x * .5);

@@ -9,6 +9,13 @@ import { SLIM_BODY, SLIM_FS, SLIM_STROLL, SLIM_VS_MAIN } from './gait-win.js';
 export const MOVE = `
 attribute vec4 iA, iB, iC, iD, iE, iF;
 uniform vec3 uEye;
+uniform vec4 uVeil;
+// who stands between the eye and the player, near the eye, is left out as a whole: 1 is seen, 0 is not
+float unveiled(vec3 P) {
+  vec2 l = uVeil.xz - uEye.xz, q = P.xz - uEye.xz;
+  float L = length(l) + 1e-4, t = dot(q, l) / L, r = abs(q.x * l.y - q.y * l.x) / L;
+  return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : 1. - uVeil.w * (1. - smoothstep(min(L - .9, 1.7), min(L - .4, 2.3), t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.9, 1.04, r));
+}
 uniform float uClock, uCrowd, uRain, uSunny;
 #define TAU 6.2831853
 float h1(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -411,6 +418,7 @@ void main() {
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
   // farther off a crowd is thinned out evenly, so that it covers the same share of the picture
   if (uThin > 0.) { float k = uThin * uThin / (d * d); vT.y *= smoothstep(k, k * .8, h1(iC.x * 517.)); }
+  vT.y *= unveiled(P);
   if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);  // drawn in full detail by js/th/folk/close.js, wholly or in part
   if (vT.x <= 0. || vT.y <= 0. || !here()) return;
   float side = aV.w, kind = shapeOf(si);
