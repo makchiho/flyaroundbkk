@@ -35,8 +35,22 @@ export const OOPS = {
   fell: ['ต้นไม้ชนะ เอาใหม่อีกที', 'The tree won. Once more.'],
   beaten: ['เขาถึงก่อน เอาใหม่', 'They got there first. Again.'],
   missed: ['ยังไม่อร่อย ลองอีกหม้อ', 'Not quite dinner yet. Another pot.'],
+  edge: ['ตกขอบทาง ขึ้นไปใหม่', 'Over the edge. Up you get.'],
   speed: ['ความเร็วหลุดแล้ว', 'Lost the right speed.'],
 };
+/** the nearest point of a way [[E, N], ...]: { i: the piece it lies on, d: metres to it, E, N, yaw along it } */
+export function onto(w, me) {
+  let q = { i: 0, d: 1e9 };
+  for (let i = 1; i < w.length; i++) {
+    const [a, b] = [w[i - 1], w[i]],
+      [e, n] = [b[0] - a[0], b[1] - a[1]],
+      t = cl(((me.E - a[0]) * e + (me.N - a[1]) * n) / (e * e + n * n || 1)),
+      [E, N] = [a[0] + e * t, a[1] + n * t],
+      d = hypot(me.E - E, me.N - N);
+    if (d < q.d) q = { i: i - 1, d, E, N, yaw: Math.atan2(e, n) };
+  }
+  return q;
+}
 const THE_WAY_IN = ['ทางเข้า', 'The way in'];
 /** Where a story stands before its step i: { at: a place's id, ride: a name or null, hour, sky }, for whoever takes it up again in the middle */
 export function sofar(steps, i, W) {
@@ -264,7 +278,12 @@ export class Run {
   retry() {
     this.down = 0;
     this.unstage();
-    this.W.move(this.back, { ride: this.back.ride, again: true });
+    // whoever began on foot beside the bicycle does not have to fetch it out of the ditch first
+    const by = arr(this.step_?.by);
+    this.W.move(this.back, {
+      ride: this.back.ride ?? (by.length === 1 && by[0] !== 'foot' && !RIDES[by[0]].water && !RIDES[by[0]].air ? by[0] : null),
+      again: true,
+    });
     this.enter(this.i, true);
   }
 
@@ -368,7 +387,7 @@ export class Run {
     else {
       const R = RIDES[want];
       this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
-      if (at) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
+      if (at && (R.water || R.air || gap(at, this.W.me) < 600)) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
       else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
     }
     return false;
@@ -415,8 +434,24 @@ export const DO = {
       m.p = (1 - d / (farther(m, d) || 1)) / (s.until ?? 1);
       if (!run.aboard(s)) return;
       if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
-      run.mark(p, s.mark ?? 'go', r, s.to);
-      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+      // lane: the place where a way begins that no map of the streets knows: a light goes ahead along it
+      if (s.lane) {
+        if (!m.lane) W.path([s.lane, s.to], null, (way) => (m.lane = way));
+        const w = m.lane ?? [],
+          q = onto(w, W.me);
+        if (w[q.i + 2]) run.mark({ E: w[q.i + 2][0], N: w[q.i + 2][1] }, s.mark ?? 'go', 1.5, s.to);
+        else run.mark(p, s.mark ?? 'go', r, s.to);
+        // over the edge of it there is no way back up on wheels: one is set down again where one left it
+        const inner = (q.i > 1 || W.at(s.lane).kind !== 'road') && q.i < w.length - 3;
+        if (q.d < 0.6 && inner) m.good = q;
+        m.over = inner && q.d > 1.2 && (m.good || q.d < 4) ? (m.over ?? 0) + dt : 0;
+        if (m.over > 0.7) {
+          const { E, N, yaw } = m.good ?? q;
+          run.back = { ...run.back, E, N, yaw, ride: W.me.ride?.name ?? run.back.ride, exact: true };
+          return { fail: 'edge' };
+        }
+      } else run.mark(p, s.mark ?? 'go', r, s.to);
+      ui.route = s.lane ? null : { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
         m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
@@ -816,12 +851,21 @@ export const DO = {
   },
   scene: {
     start(run, s, m) {
+      const { at, you, keep } = s.spec;
+      // a cut to somewhere else: dark until the place stands
+      m.dark = at && you && !keep && gap(run.W.me, run.W.at(at)) > 120 ? 0.3 : 0;
+      if (m.dark) run.W.fade(1, 0);
       run.talk = new Talk(s.lines, run, 'scene');
       run.stage(s.spec);
       run.ui.wide = true;
     },
     step(run, s, m, dt) {
       run.ui.wide = true;
+      if (m.dark) {
+        if ((m.dark = max(0.01, m.dark - dt)) > 0.01 || !(run.W.settled?.() ?? true)) return;
+        m.dark = 0;
+        run.W.fade(0, 0.6);
+      }
       if (run.talk.step(dt) && run.t > (s.spec.least ?? 0)) return ((run.talk = null), true);
     },
   },
