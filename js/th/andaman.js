@@ -61,8 +61,9 @@ export function sand(P, name, poly, o = {}) {
   });
   return at;
 }
-/** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1] */
-export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260 } = {}) {
+/** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1];
+ *  sand(x, z): height of the beach, where the waves of the land run up and no strip is wanted */
+export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260, sand = null } = {}) {
   P.part(name, { near, close: 0, solid: false }, (g) => {
     if (!g.level) return;
     const nx = ceil((x1 - x0) / cell), nz = ceil((z1 - z0) / cell), V = new Float32Array((nx + 1) * (nz + 1)); // prettier-ignore
@@ -77,7 +78,7 @@ export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y =
           const t = a / (a - b), A = C[e], B = C[(e + 1) & 3]; // prettier-ignore
           cut.push([x0 + (i + A[0] + (B[0] - A[0]) * t) * cell, z0 + (j + A[1] + (B[1] - A[1]) * t) * cell]);
         }
-        if (cut.length < 2) continue;
+        if (cut.length < 2 || sand?.(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > -0.6) continue;
         const gx = q[1] + q[2] - q[0] - q[3], gz = q[2] + q[3] - q[0] - q[1], l = hypot(gx, gz) || 1; // prettier-ignore
         let [a, b] = cut;
         const ox = -gx / l,

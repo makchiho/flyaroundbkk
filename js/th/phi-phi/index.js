@@ -45,11 +45,13 @@ export function* build(P) {
     cell: 5,
     wide: 1.6,
     near: 340,
+    sand: north,
   });
   foam(P, 'surf south', (x, z) => Math.max(south(x, z), wall.f(x, 0, z)), [-930, 140, 60, 1150], {
     cell: 5,
     wide: 1.4,
     near: 340,
+    sand: south,
   });
   // ---- lanes and shops ----
   P.part('lanes', { near: 260, solid: false }, (g) => {
