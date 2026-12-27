@@ -5,7 +5,7 @@
 //   const Y = new Company(world);  Y.step(dt, now);  Y.things(T)    world: { minds, me, height, clear(x, z, r), spotAt(x, z), now() }
 import { clock, dice } from '../../play/online/clock.js';
 import { toCountry, toScene } from '../../land/frame.js';
-import { under } from '../../traffic/wardrobe.js';
+import { ACT, under } from '../../traffic/wardrobe.js';
 import { Person } from './mind.js';
 import { dressFor, redress, whoIs } from './cast.js';
 import { modest } from './temple.js';
@@ -99,7 +99,7 @@ export class Company {
       kind = role === 'cook' || role === 'market' ? 'cart' : role === 'win' ? 'win' : 'stand',
       row = new Float32Array(24);
     // dress: like another role; wear: changes to it, as redress() of cast.js takes them
-    let looks = o.row ?? dressFor(r, o.dress ?? role, kind);
+    let looks = o.row ?? dressFor(r, o.dress ?? role, kind, o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null); // at dinner nobody looks at a phone
     if (o.indoors && role !== 'monk') looks = modest(looks);
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });

@@ -1,5 +1,9 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the tiles for the true heights, and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
+- **Falling water must not be solid** (`sukhothai`): with `solid: 'floor'` a face with a slope near 51 degrees stands in the way like a rail. Use `solid: false` and put what carries into `g.tread` (`[from g.i, to g.i]`).
+- **`carpet`, a new material** (kit): `g.ink('carpet', undefined, { age }).box(...)` lays a woven carpet with a border, flowers and wear; `age` is how trodden. Gold on lacquer (`stencil`) is laid leaf by leaf and catches the lamps. Lamps under a roof light people less, and `shines(x, z)` in lamplight.js says whether they reach a spot.
+- **`play.js --en` under a roof needs `--how '{"y":H}'`**, or it sets you down beside the building.
 - **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
 - **Manners in temples** (kit, js/th/folk/temple.js). `P.crowd(..., { y, turn, hall: true })` in every hall with an image: they kneel in rows towards `turn`,
   barefoot, shoulders and knees covered, bags and hats left outside, soles behind them, no monk among them; `P.seat` in the page takes `{ hall: true }` too. In any

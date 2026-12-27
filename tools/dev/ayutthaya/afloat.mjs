@@ -68,3 +68,15 @@ export async function lies(name) {
   while (transit.time() < end) await new Promise((r) => setTimeout(r, 500));
   return where();
 }
+/** goes on with the game, step by step, for some seconds or until the boat one rides in lies at a stop; so camera and bodies keep up */
+export async function sail(to) {
+  const t0 = transit.time(), v = line(), q = typeof to === 'string' && v.stations.find((s) => s.en.includes(to)); // prettier-ignore
+  for (;;) {
+    const s = transit.time() - t0;
+    if (q ? Math.hypot(play.me.x + 0 - toScene(q.E, q.N)[0], play.me.z - toScene(q.E, q.N)[1]) < 9 && s > 20 : s > to) break;
+    if (s > 560) return 'never came: ' + where();
+    T.step(1 / 30);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return Math.round(transit.time() - t0) + ' s ' + where();
+}
