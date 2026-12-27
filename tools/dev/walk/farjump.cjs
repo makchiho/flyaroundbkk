@@ -36,6 +36,7 @@ const [co, out, query = ''] = process.argv.slice(2);
             { geo, toScene } = await at('js/land/frame.js'),
             { land, levels } = await at('js/land/index.js'),
             clouds = await at('js/clouds.js').catch(() => null),
+            S0 = await at('js/play/solid.js'),
             to = spot ? spot.split(',').map(Number) : how === 'fly' ? [100.8765, 12.9276] : [98.2965, 7.8965], // Pattaya, Patong
             [E, N] = geo(...to);
           window.L = [];
@@ -63,6 +64,8 @@ const [co, out, query = ''] = process.argv.slice(2);
                 clouds?.missing(x, z)?.id ?? '-',
                 'wood',
                 land.planted?.(x, z, 150) ?? '-',
+                'houses',
+                S0.ready(x, z, 50),
                 'ride',
                 !!play.ride,
                 'fly',

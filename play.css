@@ -1575,7 +1575,7 @@
 #go button:focus-visible {
   outline: 0;
 }
-/* the story is the way in: it is lit, the others stand a little back. What is not there yet is dim, but has its place */
+/* the story is the way in: it is lit, the others stand a little back. Nothing is dim: what is not there yet is done when it is */
 #go button:not([data-t='story'], .chosen) {
   color: rgba(255, 255, 255, 0.8);
 }
@@ -1584,9 +1584,6 @@
 }
 #go button[data-t='story']:not(.later)::after {
   transform: none;
-}
-#go button.later:not(.chosen) {
-  opacity: 0.35;
 }
 #go button.small {
   font-size: 17px;
@@ -3037,4 +3034,263 @@ body:has(#go .chosen) {
   #hud:not([data-hand='touch']):has(.h-line.on) > .h-ask {
     bottom: calc(var(--b) + var(--mini) + 100px);
   }
+}
+
+/* ---- the first minute (js/play/hud/first.js): one thing at a time, and no button that nobody has explained ---- */
+#hud > :is(.h-road, .h-photo, .h-mini, .h-menu, .h-top) {
+  transition: opacity 0.8s;
+}
+#hud.first > :is(.h-road, .h-caption, .h-top, .h-photo, .h-tuk, .h-say, .h-radio),
+#hud.first:not(.driving) > .h-mini {
+  opacity: 0;
+  visibility: hidden !important;
+}
+#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-lights) {
+  opacity: 0;
+  pointer-events: none;
+}
+.pads .pad {
+  transition: opacity 0.8s;
+}
+/* the stick shows by itself what it is for: pushed forward and let go, until somebody does the same */
+#hud.show-walk[data-hand='touch'] > .stick:not(.on) {
+  opacity: 0.95;
+}
+#hud.show-walk .stick:not(.on) .knob {
+  animation: first-walk 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes first-walk {
+  0%,
+  12% {
+    translate: 0 0;
+  }
+  40%,
+  68% {
+    translate: 0 -40px;
+  }
+  92%,
+  100% {
+    translate: 0 0;
+  }
+}
+#hud.show-gas .p-gas {
+  border-color: #fff;
+  background: rgba(217, 19, 110, 0.82);
+  animation: first-gas 1.5s ease-in-out infinite alternate;
+}
+@keyframes first-gas {
+  to {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud.show-walk .stick .knob {
+    translate: 0 -30px;
+  }
+}
+
+/* ---- the three stories as pictures, the first a little larger; the ways of going about are small below them ---- */
+#go.pictures {
+  display: block;
+}
+#go .cards {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  align-items: end;
+  gap: 14px;
+  width: min(860px, 100%, 175vh);
+  margin-bottom: 14px;
+}
+#go .ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 34px;
+}
+#go .ways button {
+  min-height: 48px;
+  font-size: 25px;
+  font-weight: 400;
+  color: #fff;
+}
+#go .ways button.small {
+  font-size: 17px;
+}
+#go .card {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  color: #fff;
+  box-shadow: 0 6px 30px rgba(5, 8, 12, 0.45);
+}
+#go .card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.2, 0, 0.1, 1);
+}
+#go .card:is(:hover, :focus-visible, .chosen) img {
+  transform: scale(1.05);
+}
+#go .card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+#go .card span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 44px 14px 13px;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.82), rgba(5, 8, 12, 0.5) 55%, transparent);
+}
+#go .card:first-child span {
+  font-size: 20px;
+}
+#go .card small,
+#go-away small {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 400;
+}
+/* the small ones have their name only: the picture says the rest */
+#go .card:not(:first-child) small {
+  display: none;
+}
+#go .card:not(:first-child) span {
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.28) 50%, transparent);
+  padding-top: 20px;
+}
+#go .card img {
+  object-position: 40% 75%;
+}
+/* how far it is with the one that was pressed */
+#go .card::after {
+  bottom: 0;
+  height: 4px;
+}
+#go .card.chosen::after {
+  animation: none;
+  transform: scaleX(var(--of, 0.2));
+  transition: transform 2.4s cubic-bezier(0.1, 0.6, 0.2, 1);
+}
+#go .card[data-says] {
+  margin-bottom: 0;
+}
+#go .card[data-says]::before {
+  z-index: 1;
+  left: 14px;
+  top: 12px;
+}
+@media (max-width: 680px) {
+  #go.pictures {
+    transform: translateY(-64px);
+  }
+  .rest #go.pictures {
+    transform: none;
+  }
+  #go .cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  #go .card:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 2;
+  }
+  #go .card {
+    font-size: 15px;
+  }
+  #go .card span {
+    padding: 34px 11px 10px;
+  }
+  #go .ways {
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  #go .ways button {
+    font-size: 21px;
+  }
+}
+@media (max-height: 480px) {
+  #go.pictures {
+    transform: none;
+  }
+  #go .card {
+    font-size: 14px;
+  }
+  #go .card:first-child span {
+    font-size: 16px;
+  }
+  #go .card span {
+    padding: 26px 11px 9px;
+  }
+}
+
+/* a scene of a story on a phone: nobody steers in it, so the thumbs' buttons are away and the words stand at its foot, not on a face */
+#hud.wide[data-hand='touch'] > :is(.stick, .pads, .h-menu) {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud.wide[data-hand='touch'] > .h-talk {
+  bottom: calc(9.5vh + 14px);
+}
+@media (max-height: 480px) {
+  #hud.wide[data-hand='touch'] > .h-talk {
+    bottom: calc(9.5vh + 4px);
+    width: min(620px, 82vw);
+  }
+}
+/* a story begins far off: until that place stands its picture is what one sees, over the dark, with how far it is */
+#go-away {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: go-says 0.4s both;
+  transition: opacity 0.8s;
+}
+#go-away.gone {
+  opacity: 0;
+}
+#go-away div {
+  position: relative;
+  width: min(720px, 88vw, 100vh);
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#go-away img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#go-away p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 60px 18px 20px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #fff;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.82), rgba(5, 8, 12, 0.5) 55%, transparent);
+}
+#go-away i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--lit);
+  transform: scaleX(var(--of, 0.2));
+  transform-origin: left;
+  transition: transform 1.6s ease-out;
 }

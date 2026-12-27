@@ -818,25 +818,27 @@ function sugar(seed) {
   const M = new Model(17, seed),
     T = M.T,
     top = stem(M, { trunk: 0.19, flare: 0.9, foot: 0.4, belly: 0.05, lean: 0.02, taper: 0.15, bark: 6 }, 15.5),
-    n = 25,
+    n = 32,
+    old = 7,
     [u0, v0, u1, v1] = tile(23);
   // the heart: sheaths and fibre where the stalks begin
   M.tube(way2([add(top, UP, -0.4), add(top, UP, 0.1), add(top, UP, 0.75)], [0.2, 0.36, 0.1]), {
     skin: { tone: 0.55, dry: 0.5 },
     sides: 7,
   });
-  for (let i = 0; i < n + 4; i++) {
+  for (let i = 0; i < n + old; i++) {
     const dead = i >= n,
       q = (i + 0.5) / n,
       az = i * GOLD + T.u(-0.2, 0.2),
-      el = dead ? T.u(-1.35, -1.05) : lerp(1.45, -0.62, Math.pow(q, 0.8)),
+      el = dead ? T.u(-1.5, -1.3) : lerp(1.45, -0.7, Math.pow(q, 0.85)),
       d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)],
       side = [-Math.sin(az), 0, Math.cos(az)],
       u = cross(side, d),
       up = u[1] < 0 ? mul(u, -1) : u,
-      stalk = dead ? 1.2 : T.u(1.7, 2.55),
+      stalk = dead ? T.u(0.7, 1.15) : T.u(1.25, 1.8),
       c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
-      L = T.u(1.4, 1.75) * (dead ? 0.85 : 1),
+      L = T.u(1.4, 1.7) * (dead ? 0.75 : 1),
+      open = dead ? 0.95 : 2.35, // a fan is all but a full round; dead it folds up along the trunk
       tone = T.u(0.3, 0.75),
       dry = dead ? 1 : q > 0.9 ? 0.5 : 0;
     M.tube(
@@ -859,15 +861,18 @@ function sugar(seed) {
     for (const [blades, w] of [
       [24, 0],
       [11, 1],
-      [6, 2],
+      [7, 2],
     ])
       for (let j = 0; j < blades; j++) {
-        const a = lerp(-2.2, 2.2, j / (blades - 1)),
+        const a = lerp(-open, open, j / (blades - 1)),
           b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.2 + 0.2 * (j & 1))),
           s = unit(cross(b, up)),
           l = L * (1 - 0.08 * Math.abs(a)),
-          W = (0.36 * 11) / blades / (w === 2 ? 1.15 : 1),
-          m = add(c, b, l * 0.55),
+          // its fingers have grown together for two thirds of their length: a round leaf with teeth, no star
+          whole = w === 0 ? 0.62 : 0.74,
+          W = 2.1 * whole * l * Math.tan(open / (blades - 1)),
+          tip = w === 0 ? 0.05 : 0.11,
+          m = add(c, b, l * whole),
           e = add(add(c, b, l), UP, -0.16 * l);
         const N = unit(add(add(up, UP, 0.3), d, 0.5)),
           uv = w === 0 ? null : tile(23),
@@ -877,7 +882,7 @@ function sugar(seed) {
               : [lerp(u0, u1, 0.457 + 0.03 * x), lerp(v0, v1, 0.3 + 0.3 * y)];
         M.quad(
           {
-            p: [add(c, s, -W * 0.18), add(m, s, -W * 0.5), add(m, s, W * 0.5), add(c, s, W * 0.18)],
+            p: [add(c, s, -W * 0.06), add(m, s, -W * 0.5), add(m, s, W * 0.5), add(c, s, W * 0.06)],
             uv: [at(0, 0), at(0, 0.55), at(1, 0.55), at(1, 0)],
             N,
             tone: clamp(tone + 0.12 * (j & 1)),
@@ -888,7 +893,7 @@ function sugar(seed) {
         );
         M.quad(
           {
-            p: [add(m, s, -W * 0.5), add(e, s, -W * 0.05), add(e, s, W * 0.05), add(m, s, W * 0.5)],
+            p: [add(m, s, -W * 0.5), add(e, s, -W * tip), add(e, s, W * tip), add(m, s, W * 0.5)],
             uv: [at(0, 0.55), at(0.4, 1), at(0.6, 1), at(1, 0.55)],
             N,
             tone: clamp(tone + 0.12 * (j & 1)),
