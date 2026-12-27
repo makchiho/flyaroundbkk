@@ -198,6 +198,14 @@ built together: 499k at the worst spot (x 97, z 32), so nothing more may be adde
 
 Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
 
+## The far rocks of Phang Nga bay (`phang-nga-rocks`)
+
+- Nine rocks behind Ko Phra Wat Noi, one coarse net each (34k triangles together, no nearer level, no trees, no dripstone): made for the view from Samet
+  Nangshe, 5 to 11 km away, and for flying over. Close by they are rough: whoever wants to land there gives that rock a place of its own.
+- `survey.js` is written by `node tools/dev/phuket/bay.mjs` (needs the land tiles -11_-29, -10_-29 and neighbours): outline at 12 m, heights of the survey with the
+  steep parts lifted, because the survey turns cliffs into slopes. So the walls are a guess from the kind of rock, the outlines and summits are not (summits up to 7 % higher, needles 12 %, plus crags).
+- Needs karst files (`node tools/karst.mjs`). Seen in the game from the deck at 7.6 o'clock only; not from a boat, not from the air.
+
 ## Sleep until dawn (`js/play/sleep.js`)
 
 - A place names its beds in place.js as plain data, `beds: [[x, z, y, yaw], ...]`: where one stands beside the bed (metres of the place), its floor over the
@@ -218,7 +226,7 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
 - Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
 - Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the whole road on foot, the rock from a boat.
-- Weak: the islands further out are still the survey's thimbles; mist over the mangroves at dawn needs tools/dev/phuket/bay-mist.patch (js/sky/climate.js: thin
+- Weak: mist over the mangroves at dawn needs tools/dev/phuket/bay-mist.patch (js/sky/climate.js: thin
   valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock; for `sky`). The postcard is made with that fog.
 - Pickups (shuttle.js): three go up and down between the halt at the foot (609, 383) and the end of the track (-20, 90), a lap of 372 s, 22 s of rest at each
   end; sit in the back of any that stands. `ROAD` in place.js is the road as the *game* lays it (street() in js/play/solid.js), up to 11 m off the open map in
