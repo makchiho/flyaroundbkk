@@ -193,6 +193,19 @@ function table(profile) {
       JSON.stringify(seen),
       `${came.length} files, ${(came.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(1)} MB`,
     );
+    const by = {},
+      t1 = came[0]?.from || 0;
+    for (const q of came) {
+      const k =
+        q.url.replace(/[^/]*$/, '') +
+        q.url
+          .split('/')
+          .pop()
+          .replace(/[-\d_]+/g, '#');
+      by[k] ??= [0, 0, 1e9, 0];
+      by[k] = [by[k][0] + q.bytes, by[k][1] + 1, Math.min(by[k][2], q.from - t1), Math.max(by[k][3], (q.to || now()) - t1)];
+    }
+    for (const [k, [m, l, u, v]] of Object.entries(by).sort((x, y) => y[1][0] - x[1][0]).slice(0, 14)) console.log(`${(m / 1e6).toFixed(2).padStart(7)} MB ${String(l).padStart(4)}  ${k}  ${u.toFixed(1)} to ${v.toFixed(1)} s`); // prettier-ignore
     await shot('lifted' + n);
     await new Promise((r) => setTimeout(r, 25000));
     await shot('later' + n);
