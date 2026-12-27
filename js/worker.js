@@ -771,6 +771,8 @@ if (self.name !== 'static')
           J = keep.flat(),
           n = J.length,
           cell = { n: [n0, n0 + n1, n] };
+        let there = null;
+        const near = () => (there ??= beside(roads || (raw ??= rough(T)), k, S, round, 20)); // the streets just over the edge
         // stops, crossings, petrol stations ... beside the road, for js/th/roadside: [x, y from the middle of the cell, kind]
         for (let e = si + (T.c[k][8] || 0); si < e; si++)
           (cell.points ??= []).push([(T.sx[si] / 65535 - 0.5) * S, (T.sy[si] / 65535 - 0.5) * S, T.sk[si]]);
@@ -992,7 +994,7 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
-          o.all = [...cell.cars, ...(cell.lanes || []), ...beside(roads || (raw ??= rough(T)), k, S, round, 20)];
+          o.all = [...cell.cars, ...(cell.lanes || []), ...near()];
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
           cell.lamps = new Float32Array(lit);
           tr.push(cell.lamps.buffer);
@@ -1008,7 +1010,7 @@ if (self.name !== 'static')
           const [fx, fy] = id.split('_').map(Number),
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
-            onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || [])]), // (a cell can have trees and no street)
+            onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || []), ...near()]), // (a cell can have trees and no street)
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,

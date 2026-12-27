@@ -50,7 +50,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 
 ## Known faults, worst first
 1. Nobody has driven it with keys, sound and a real card. All drives were done by the pilot in `tools/dev/drive/stage.js`
-2. 34 places on lanes round Yaowarat are still blocked (`blocked.mjs`): 21 piers of an elevated road (`transit` has the list), 9 at edges, 3 ramps, a building
+2. 14 places on lanes round Yaowarat are still blocked (`blocked.mjs`, 453 at first): 9 at edges, 3 ramps, a pier, a building
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
    Bangkok's old tiles are not raised at all
 4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside.
@@ -72,7 +72,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Houses that reach into main streets are set back to the kerb, those in the middle of the road left out (js/aside.js). Large buildings (over 400 m2) too: they
   keep at least a third or go. One stood across Phaya Thai Road and the railway
 - js/th/roadside knows only the streets of its own cell of 1,250 m: lamps and water machines stood on the lanes of the next one (Victory Monument). `look()` in
-  its ground.js now takes 7 m along the edge for road. Our own `tarmac()` for trees still has that gap: a free strip would show as a line through a wood
+  its ground.js now takes 7 m along the edge for road. Trees ask for the streets of the next cells too (`near()` in js/worker.js)
 - Streets closed at certain hours: js/traffic/closed.js is the list and a function of the clock, `sim.close(test)` empties and refills, js/traffic/mouths.js puts
   up the barriers, `closes()` in js/play/route.js makes them 25 times slower for a car, not forbidden, so that a door in one can still be reached. The lines run
   along th/net from junction to junction; test `closed.mjs`. The markets themselves belong to whoever owns the place: ask `open(id)`
@@ -96,7 +96,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
   touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
-- Trees on car streets are not planted (`tarmac()` in js/worker.js); a few whose street belongs to the next square of the map remain
+- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). It moves one along the
+  bridge until it is off every street or lower deck of the cell, else sets two legs and a beam. `L.piers` travels with the line; tools/test/piers.mjs
+- Trees on car streets are not planted (`tarmac()` in js/worker.js); those of the next cell count too, only over the edge of a whole tile (5 km) not
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
   streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else
@@ -132,7 +134,7 @@ New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its n
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
 2. Wheel arches from near
-3. Dust on dirt roads, looked at in the sun
+3. Dust: done in the sun on dry earth at 56 km/h (`wheels-fx.js`); not yet looked at from the seat and at dusk
 4. Phones, and Windows
 5. The good benches for parked tuk-tuks close by
 
