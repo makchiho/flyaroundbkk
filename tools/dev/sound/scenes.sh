@@ -219,6 +219,16 @@ S[l-village-wat]='{"at":[98.3625,18.4975],"hour":6,"sec":45,"warm":0,"js":"retur
 S[start]='{"en":[520.5,-30,24],"hour":16.5,"sec":60,"warm":0}'
 S[n-su-tong-pae]='{"at":[97.953853,19.388848],"hour":6.3,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"su-tong-pae\",[[-28,30.4,6],[0,0,0],[24,-11.9,30]],{rain:\"clear\",used:15,y:1.2})"}'
 S[n-monks]='{"at":[97.953853,19.388848],"hour":6.4,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).ahead(\"su-tong-pae\",\"th:su-tong-pae:file0\")"}'
+# the breakfast of the carts, a school crossing, a farm truck, a rowing boat, the sticky waterfall, the hot one, the bats of Khao Chong Phran
+S[o-porridge]='{"en":[-2292,-458,60],"hour":7.2,"sec":35,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).counter(\"porridge\")"}'
+S[o-dough]='{"en":[-2292,-458,60],"hour":7.2,"sec":35,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).counter(\"dough\")"}'
+S[o-oldcoffee]='{"en":[-2292,-458,60],"hour":7.2,"sec":35,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).counter(\"oldcoffee\")"}'
+S[o-kerb]='{"en":[520.5,-30,24],"hour":7.6,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).kerb()"}'
+S[o-etan]='{"at":[100.5035,13.7566],"mode":"drive","how":{"ride":"etan"},"hour":3,"sec":32,"warm":2,"do":[[4,""],[14,"auto=8"],[1,"auto=8 horn"],[5,"auto=2"],[8,"auto=8"]]}'
+S[o-row]='{"at":[100.4902,13.7420,0],"mode":"drive","free":true,"how":{"ride":"rowboat"},"hour":6.4,"sec":30,"warm":2,"do":[[3,""],[14,"gas=1"],[4,"gas=1 steer=0.4"],[9,""]]}'
+S[o-bua-tong]='{"at":[99.079439,19.067986],"hour":9,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"bua-tong\",[[1.5,29.5,4],[1,10,0],[0,-10,30]],{rain:\"clear\",used:15,y:3})"}'
+S[o-hot]='{"at":[99.2042,7.9313],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hot-waterfall\",\"clear\",[37.4,22.6,0.8])"}'
+S[o-bats]='{"at":[99.7728,13.7187],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'

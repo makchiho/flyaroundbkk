@@ -35,6 +35,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
 - `waterfall`: water.fall
+- `water film`: water.film
 - `stream`: water.stream
 - `canal`: water.lap
 - `fountain`: water.stream
@@ -42,6 +43,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `far sea`: sea.far
 - `bamboo floor`: 
 - `old planks`: 
+- `wet rock`: 
 - `wind pump`: wind.pump
 - `salt birds`: bird.stilt every 11 s, bird.wader every 8 s
 - `hollows`: wind.hollow, water.lap, drip every 7 s
@@ -84,7 +86,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `flame.breath` n 5, -36 at 1.2 m, to 14 m
 
 ## bats
-- `bats.wings` goes on, -31 at 32 m, to 420 m
+- `bats.wings` goes on, -29 at 32 m, to 420 m
 - `bats.call` n 6, -43 at 10 m, to 80 m
 
 ## bird
@@ -150,6 +152,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## water
 - `water.stream` goes on, -33 at 3 m, to 90 m
+- `water.film` goes on, -33 at 9 m, to 160 m
 - `water.fall` goes on, -26 at 12 m, to 700 m
 - `water.lap` goes on, -36 at 3 m, to 60 m
 
@@ -177,6 +180,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## splash
 - `splash.small` n 4, -30 at 3 m, to 60 m
 - `splash` n 4, -24 at 5 m, to 160 m
+
+## paddle
+- `paddle.pull` n 6, -34 at 2.5 m, to 40 m
 
 ## water
 - `water.stroke` n 5, -32 at 3 m, to 40 m
@@ -264,6 +270,18 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## fry
 - `fry` goes on, -34 at 2 m, to 32 m
 
+## pot
+- `pot.simmer` goes on, -39 at 1.6 m, to 22 m
+
+## ladle
+- `ladle.pot` n 5, -34 at 2 m, to 38 m
+
+## glass
+- `glass.stir` n 5, -37 at 1.6 m, to 28 m
+
+## radio
+- `radio.news` goes on, -39 at 1.6 m, to 26 m
+
 ## wok
 - `wok.clank` n 6, -33 at 2 m, to 40 m
 
@@ -340,7 +358,17 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `rail.door` n 5, -25 at 3 m, to 120 m
 - `rail.jerk` n 4, -25 at 5 m, to 260 m
 
+## hoof
+- `hoof.road` n 8, -29 at 4 m, to 140 m
+
+## harness
+- `harness.bells` n 6, -37 at 3 m, to 90 m
+
+## carriage
+- `carriage.wheels` goes on, -39 at 3 m, to 60 m
+
 ## whistle
+- `whistle.school` n 4, -26 at 3 m, to 130 m
 - `whistle.guard` n 3, -22 at 3 m, to 320 m
 
 ## station
@@ -386,6 +414,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `step.concrete` n 7, -37 at 1.6 m, to 26 m
 - `step.tile` n 7, -36 at 1.6 m, to 26 m
 - `step.wood` n 7, -34 at 1.6 m, to 26 m
+- `step.wet` n 7, -38 at 1.6 m, to 26 m
 - `step.bamboo` n 7, -36 at 1.6 m, to 26 m
 - `step.plank` n 7, -33 at 1.6 m, to 26 m
 - `step.metal` n 7, -34 at 1.6 m, to 26 m
@@ -492,7 +521,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## engines
 
-`sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor
+`sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, etan, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor, rowboat
 
 surfaces: asphalt, concrete, paving, wood, earth, gravel, rock, sand, mud, grass, water
 

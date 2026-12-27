@@ -62,6 +62,8 @@ export const KINDS = {
   // so named are also beaches, rivers and lakes: they are wide, and lap; the waves themselves come from the shore (surf() in js/mod/sound.js)
   water: (r) => (r >= 50 ? KINDS.canal() : KINDS.stream()),
   waterfall: () => [go('water.fall')],
+  // a thin skin of water over a wide rock
+  'water film': () => [go('water.film')],
   stream: () => [go('water.stream')],
   canal: () => [go('water.lap')],
   fountain: () => [go('water.stream', always, 0.7)],
@@ -72,6 +74,7 @@ export const KINDS = {
   // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
   'bamboo floor': () => [],
   'old planks': () => [],
+  'wet rock': () => [],
   'wind pump': () => [go('wind.pump')],
   'salt birds': () => [now('bird.stilt', 11, cool), now('bird.wader', 8, cool)],
   hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],

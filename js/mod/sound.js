@@ -49,6 +49,7 @@ import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
 import { Bats } from '../sound/bats.js';
+import { Hooves } from '../sound/hooves.js';
 import { Paddles } from '../sound/paddles.js';
 import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
@@ -114,6 +115,7 @@ export function init() {
     metro.shift(dx, dz);
     lifts.shift();
     bats.shift();
+    hooves.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -192,6 +194,7 @@ function listen() {
   });
   // somebody has a word for the player: the words are on the screen, the voice is here
   game.on('say', (l) => !l.you && playing && crowd.say(l.at ?? game.folk?.head?.(l.who), l.whose, l.secs, l.mood));
+  game.on('paddle', (x, y, z) => play('paddle.pull', { x, y, z, vary: 0.1, bus: 'own' }));
   game.on('stall', (what) => {
     if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
     else if (what === 'fuel') play('fuel', { ...feet(0.8), last: 3.5, soft: 0.2, bus: 'own', patience: 2 });
@@ -317,7 +320,7 @@ const ahead = (d) => ({ x: game.me.x + desk.ear.fx * d, y: game.me.y + 1.5 + d *
 const SOLE = {
   [KIND.none]: 'asphalt', [KIND.forest]: 'leaves', [KIND.shrub]: 'grass', [KIND.grass]: 'grass', [KIND.crop]: 'earth', [KIND.paddy]: 'mud',
   [KIND.town]: 'concrete', [KIND.bare]: 'earth', [KIND.sand]: 'sand', [KIND.water]: 'water', [KIND.marsh]: 'mud', [KIND.mangrove]: 'mud',
-  [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
+  [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', [KIND.slab]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
   steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
 }; // prettier-ignore
 /** 0..1: how loud it is all round, a still lane or a busy street */
@@ -326,7 +329,7 @@ export function step(surface = 'asphalt', how = {}) {
   if (!playing) return;
   const w = mods?.weather?.now ?? {},
     kind = SOLE[surface] ?? surface,
-    s = (kind === 'wood' && tread) || kind,
+    s = tread?.on.includes(surface) || tread?.on.includes(kind) ? tread.as : kind,
     g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
   const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
   let soft = g;
@@ -337,7 +340,7 @@ export function step(surface = 'asphalt', how = {}) {
   if (s === 'bamboo' && Math.random() < 0.4)
     desk.shot('raft.creak', { ...how, gain: 0.6 * soft, delay: 0.06, vary: 0.2, bus: how.bus ?? 'own' });
   // on wet ground a little splash with it
-  if (w.wet > 0.5 && !/water|sand|leaves|wood|metal|bamboo|plank/.test(s))
+  if (w.wet > 0.5 && !/water|wet|sand|leaves|wood|metal|bamboo|plank/.test(s))
     desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
 }
 // Those who walk past have feet too: the nearest three, where it is quiet enough to hear them
@@ -356,6 +359,16 @@ function soles(ear) {
   for (const [, { x, y, z }] of near.sort((a, b) => a[0] - b[0]).slice(0, 3))
     // (a hand over the floor, or the floor itself would stand between)
     step(ground(x, z, y + 0.3).kind, { x, y: y + 0.25, z, gain: 0.35 + 0.35 * still, bus: 'world' });
+}
+// the volunteer at a school crossing whistles as the sign goes up (js/th/folk/scenes.js)
+const holding = new WeakSet();
+function school() {
+  for (const p of game.folk?.awake?.() ?? []) {
+    if (p.who?.role !== 'warden') continue;
+    const stop = p.base === 'halt';
+    if (stop && !holding.has(p)) desk.shot('whistle.school', { x: p.x, y: p.y + 1.6, z: p.z, vary: 0.04 });
+    stop ? holding.add(p) : holding.delete(p);
+  }
 }
 export const radio = new Radio(desk, () => playing);
 const score = new Under(desk, () => playing);
@@ -568,6 +581,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   lanterns = new Lanterns(desk),
   lifts = new Lifts(desk),
   bats = new Bats(desk),
+  hooves = new Hooves(desk),
   paddles = new Paddles(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
@@ -966,11 +980,17 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
-  tread = null, // what boards are here: P.sound('bamboo floor' or 'old planks', ...)
+  tread = null, // what is underfoot here, one of TREAD
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
   players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
   inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
+// what P.sound() says of the floor within its r: which grounds sound as what
+const TREAD = {
+  'bamboo floor': { on: ['wood'], as: 'bamboo' },
+  'old planks': { on: ['wood'], as: 'plank' },
+  'wet rock': { on: [KIND.slab, 'rock', 'water'], as: 'wet' },
+};
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
   const talk = hush;
@@ -990,7 +1010,7 @@ function famous(ear, now) {
     if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
     if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
-    if (d < r) tread = { 'bamboo floor': 'bamboo', 'old planks': 'plank' }[q.kind] ?? tread;
+    if (d < r) tread = TREAD[q.kind] ?? tread;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
     // koels and mynas do not live on the high mountains
@@ -1069,6 +1089,8 @@ function struck(ear, under) {
   stands.call(from, t);
   crowd.call(from, t);
   soles(ear);
+  school();
+  hooves.step(ear, mods?.animals?.ponies?.());
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
       if ((n * 0.618) % 1 > waking.open) continue;

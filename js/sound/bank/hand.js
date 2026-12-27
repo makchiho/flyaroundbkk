@@ -51,6 +51,12 @@ export const hand = {
   'step.tile': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[230, 1.1, 0.6], [900, 1, 0.8], [2300, 0.9, 0.55]], hard: 0.003, long: 0.09, rub: [3200, 0.9, 0.1, 0.02, 0.004], ring: [[1250, 0.045, 0.07], [2700, 0.03, 0.05]], flap: 0.6 }) },
   'step.wood': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[135, 4, 0.8], [290, 5, 0.9], [610, 4.5, 0.55], [1250, 2, 0.25]], hard: 0.007, long: 0.2, rub: [1500, 0.8, 0.1, 0.03, 0.005], flap: 0.25 }) },
   // a mat of split bamboo on canes: soft, hollow, and it gives with a crackle
+  // a bare foot on rock with water running over it: a soft pat, no heel, a little water pressed aside
+  'step.wet': { ...STEP, level: -38, make: (sr, r) => {
+    const d = tread(sr, r, { body: [[140, 0.9, 0.7], [420, 0.8, 0.6], [1100, 0.8, 0.25]], hard: 0.012, rub: [2300, 0.5, 0.22, 0.07, 0.015] });
+    for (let i = 0; i < 7; i++) add(d, bubble(sr, r, r.to(900, 2600), r.to(0.01, 0.025)), r.to(0.03, 0.25) * sr, 0.16 * r() ** 1.2);
+    return d;
+  } },
   'step.bamboo': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[118, 3, 0.7], [255, 4, 0.8], [470, 5, 0.5]], hard: 0.014, long: 0.16, rub: [1900, 0.6, 0.16, 0.06, 0.02], grit: [16, 1500, 0.55, 0.16] }) },
   // an old plank over nothing: it knocks on its nails and complains
   'step.plank': { ...STEP, level: -33, make: (sr, r) => {

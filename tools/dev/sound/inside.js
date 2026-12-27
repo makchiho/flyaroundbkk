@@ -842,3 +842,34 @@ export async function survey(id, sky = 'clear', spot = null) {
   }, 1000);
   return out;
 }
+/** at a stand that sells `sells` (js/th/roadside/stalls.js) by now, 2.5 m before its front; among those within half a kilometre */
+export async function counter(sells) {
+  const stalls = await get('js/th/roadside/stalls.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  const find = () => stalls.near(play.me.x, play.me.z, 500).find((s) => s.sells === sells && stalls.isOpen(s));
+  for (let k = 0; k < 40 && !find(); k++) await wait(1);
+  const s = find();
+  if (!s) return 'none: ' + [...new Set(stalls.near(play.me.x, play.me.z, 500).map((q) => q.sells))];
+  play.enter('foot', { x: s.x + (s.stand[0] - s.x) * 2, z: s.z + (s.stand[1] - s.z) * 2 });
+  await wait(12);
+  return [s.kind, s.sells, Math.hypot(play.me.x - s.x, play.me.z - s.z).toFixed(1), E.hour.toFixed(2)];
+}
+/** a school crossing, put down seven metres ahead */
+export async function kerb() {
+  const { toCountry } = await get('js/land/frame.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 40 && !play.folk?.awake; k++) await wait(1);
+  await wait(5);
+  const { x, z, yaw } = play.me,
+    [e, n] = toCountry(x + 7 * Math.sin(yaw), z - 7 * Math.cos(yaw));
+  play.folk.scene('crossing', { E: e, N: n, yaw, id: 'sound kerb' });
+  await wait(4);
+  const log = [];
+  setInterval(() => {
+    const p = [...play.folk.awake()].find((q) => q.who.role === 'warden');
+    log.push(p ? `${p.base} ${p.d.toFixed(0)}` : '-');
+  }, 5000);
+  return log;
+}
