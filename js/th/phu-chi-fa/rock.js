@@ -111,5 +111,5 @@ export function kind(x, z) {
 export const MEADOW = (x, z) => 62 * smooth(-215, -120, x) * smooth(150, 70, x) + 5;
 export function tint(x, z) {
   const k = kind(x, z), g = 0.88 + 0.2 * noise(x / 11, z / 11, 23) + 0.1 * noise(x / 3, z / 3, 24); // prettier-ignore
-  return (k === 13 ? [112, 104, 92] : k === 3 ? [146, 130, 70] : k === 7 ? [158, 112, 74] : [44, 60, 32]).map((c) => c * g);
+  return (k === 13 ? [107, 106, 103] : k === 3 ? [146, 130, 70] : k === 7 ? [158, 112, 74] : [44, 60, 32]).map((c) => c * g);
 }

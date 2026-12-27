@@ -19,6 +19,7 @@ import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
 import * as below from './below.js';
+import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -740,11 +741,12 @@ function submerge(v, dt) {
   deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
-  deep.breathe(
+  const string = deep.breathe(
     dt,
     wet && body.mode === 'dive' ? [x + Math.sin(yaw) * 0.75, y + 0.95, z - Math.cos(yaw) * 0.75] : null,
     body.water ?? 0,
   );
+  if (string) play.tell('bubbles');
 }
 // a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
 let lid = null;
@@ -853,7 +855,7 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
-  import('../traffic/net.js').then(below.traffic, (e) => console.warn('landing without the traffic:', e.message));
+  import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
   if (bird.ways) ways();
