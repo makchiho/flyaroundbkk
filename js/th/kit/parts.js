@@ -5,7 +5,7 @@ import { chofa, pyramid, roof } from './roof.js';
 import { column, hall } from './halls.js';
 import { stair } from './grounds.js';
 import { indented, lotus, polygon, square } from './outline.js';
-const { max, min, round, sin, cos, PI, hypot, atan2 } = Math;
+const { abs, max, min, round, sin, cos, sqrt, PI, hypot, atan2 } = Math;
 /** A wall that follows the land along points [x, z]. o: h, t: height and thickness; coping: 'round' | 'tile' | 'flat'; posts: metres between piers; niches; close: joins the ends; gaps: [[from, to], ...] metres along it that are left open */
 export function precinct(
   P,
@@ -220,7 +220,24 @@ export function nagaStair(
   return { l: d, h: y };
 }
 /** a bell of bronze that hangs, its top at 0, 0, 0; h high */
-export const bell = (g, h, o = {}) => g.ink('bronze', undefined, { age: 0.4, glow: 0.4, ...o }).push().move(0, -h, 0).round([[0.36, 0], [0.37, 0.05], [0.33, 0.1], [0.3, 0.3], [0.275, 0.6], [0.24, 0.8], [0.12, 0.9], [0.05, 0.92], [0.05, 1]].map(([r, y]) => [r * h, y * h]), 18).pop(); // prettier-ignore
+export function bell(g, h, o = {}) {
+  g.ink('bronze', undefined, { age: 0.4, glow: 0.4, ...o })
+    .push()
+    .move(0, -h, 0)
+    .size(h);
+  g.round([[0.33, 0.03], [0.36, 0], [0.372, 0.02], [0.365, 0.06], [0.335, 0.1], [0.315, 0.19], [0.3, 0.3], [0.288, 0.45], [0.275, 0.6], [0.255, 0.74], [0.215, 0.84], [0.15, 0.895], [0.06, 0.915]], 18); // prettier-ignore
+  if (!g.shows(0.02)) return g.round([[0.05, 0.9], [0.05, 1]], 6).pop(); // prettier-ignore
+  // cast bands, the bosses where it is struck, and the loop it hangs by
+  for (const [y, r] of [[0.115, 0.334], [0.145, 0.328], [0.63, 0.274], [0.665, 0.269]]) g.round([[r - 0.004, y - 0.009], [r + 0.007, y - 0.005], [r + 0.007, y + 0.005], [r - 0.004, y + 0.009]], 18); // prettier-ignore
+  for (let i = 0; i < 4; i++) {
+    const a = (i * PI) / 2, c = cos(a), q = sin(a); // prettier-ignore
+    g.ball(c * 0.325, 0.215, q * 0.325, 0.034, 0.034, 0.034, 8);
+    if (g.close) for (let j = 0; j < 8; j++) { const b = (j * PI) / 4, u = cos(b) * 0.05, v = sin(b) * 0.05; g.ball(c * 0.313 - q * u, 0.215 + v, q * 0.313 + c * u, 0.015, 0.015, 0.015, 5); } // prettier-ignore
+    g.tube([[c * 0.306, 0.27, q * 0.306, 0.008], [c * 0.289, 0.45, q * 0.289, 0.008], [c * 0.276, 0.62, q * 0.276, 0.008]], 4); // prettier-ignore
+  }
+  g.tube([[-0.06, 0.9, 0, 0.026], [-0.062, 0.965, 0, 0.026], [0, 1.01, 0, 0.026], [0.062, 0.965, 0, 0.026], [0.06, 0.9, 0, 0.026]], 6, { smooth: 2 }); // prettier-ignore
+  return g.pop();
+}
 /** a frame with a row of bells to strike on the way round */
 export function bells(g, n = 5, { gap = 0.9, h = 1.9 } = {}) {
   const l = n * gap;
@@ -233,7 +250,23 @@ export function bells(g, n = 5, { gap = 0.9, h = 1.9 } = {}) {
 export function drum(g, d = 1) {
   g.push().move(0, d * 1.1, 0);
   g.turn(90).push().roll(90).ink('lacquer', 0x8a1c14, { age: 0.3 }).round([[d * 0.46, -d * 0.65], [d * 0.55, -d * 0.3], [d * 0.57, 0], [d * 0.55, d * 0.3], [d * 0.46, d * 0.65]], 22); // prettier-ignore
-  g.ink('plain', 0xd9c7a0).round([[0, d * 0.655], [d * 0.45, d * 0.65]].reverse(), 22).round([[d * 0.45, -d * 0.65], [0, -d * 0.655]].reverse(), 22).pop(); // prettier-ignore
+  if (g.shows(0.05)) g.ink('gold').round([[d * 0.572, -d * 0.03], [d * 0.584, 0], [d * 0.572, d * 0.03]], 22); // prettier-ignore
+  for (const e of [-1, 1]) {
+    const ring = (P) => g.round(e > 0 ? P.map(([r, y]) => [r * d, y * d]) : P.map(([r, y]) => [r * d, -y * d]).reverse(), 22);
+    // hide drawn over the rim and held by a row of pegs; in the middle the dark paste that tunes it
+    g.ink('plain', 0xb99f74, { age: 0.3 });
+    ring([[0.507, 0.53], [0.497, 0.56], [0.475, 0.645], [0.455, 0.662], [0.3, 0.664], [0, 0.664]]); // prettier-ignore
+    g.ink('plain', 0x2a1c14);
+    ring([[0.17, 0.665], [0.16, 0.669], [0, 0.671]]); // prettier-ignore
+    if (g.shows(0.03)) {
+      g.ink('teak', 0x3a2214);
+      for (let i = 0, n = g.close ? 34 : 17; i < n; i++) {
+        const a = (i / n) * 2 * PI, c = cos(a), q = sin(a); // prettier-ignore
+        g.tube([[c * 0.492 * d, e * 0.585 * d, q * 0.492 * d, 0.011 * d], [c * 0.528 * d, e * 0.578 * d, q * 0.528 * d, 0.009 * d]], 4); // prettier-ignore
+      }
+    }
+  }
+  g.pop();
   g.pop();
   return g.ink('teak', 0x5a3418, { q: 1 }).both((g) => g.beam([d * 0.4, 0, d * 0.45], [d * 0.4, d * 0.75, d * 0.2], 0.1).beam([d * 0.4, 0, -d * 0.45], [d * 0.4, d * 0.75, -d * 0.2], 0.1).beam([d * 0.4, d * 0.5, -d * 0.4], [d * 0.4, d * 0.5, d * 0.4], 0.1)); // prettier-ignore
 }
@@ -318,11 +351,42 @@ export const jar = (g, h = 0.9, colour = 0x6a4a30) => g.ink('glaze', colour, { a
 /** a lotus or a plant in a pot */
 export function pot(g, d = 0.7, plant = 0x3f6a30) {
   g.ink('glaze', 0x8a4a2c, { age: 0.3 }).round([[0.36, 0], [0.42, 0.06], [0.5, 0.5], [0.54, 0.56], [0.5, 0.58], [0.46, 0.5]].map(([r, y]) => [r * d, y * d]), 14); // prettier-ignore
-  return g
-    .solid(false)
+  g.solid(false)
+    .ink('mud', 0x4a3524, { age: 0.2 })
+    .round(
+      [
+        [d * 0.475, d * 0.51],
+        [d * 0.3, d * 0.53],
+        [0, d * 0.54],
+      ],
+      12,
+    ) // prettier-ignore
+    .ink('bark')
+    .tube(
+      [
+        [0, d * 0.5, 0, d * 0.035],
+        [d * 0.02, d * 0.75, 0, d * 0.028],
+      ],
+      5,
+    ) // prettier-ignore
     .ink('leaf', plant)
-    .ball(0, d * 0.95, 0, d * 0.5, d * 0.45, d * 0.5, 9)
+    .ball(0, d * 1.05, 0, d * 0.44, d * 0.4, d * 0.44, 9)
     .solid(true);
+  if (!g.close) return g;
+  // twigs that have grown since it was clipped: they break the outline
+  g.solid(false).ink('leaf', plant);
+  const n = 400, s = d * 0.074; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * (i + 0.5)) / n, r = sqrt(1 - y * y), a = i * 2.39996, k = 0.97 + 0.07 * abs(sin(i * 7.3)), N = [cos(a) * r, y, sin(a) * r], t = i * 1.7 + sin(i * 3.1); // prettier-ignore
+    // each lies half against the ball, its tip out, and turned any way
+    const A = [-sin(a), 0, cos(a)], B = [-y * cos(a), r, -y * sin(a)], c = cos(t), e = sin(t), D = [0, 1, 2].map((j) => A[j] * c + B[j] * e), S = [0, 1, 2].map((j) => B[j] * c - A[j] * e), o = 0.35 + 0.5 * abs(sin(i * 5.7)); // prettier-ignore
+    const at = (l, w, h) =>
+      [0, 1, 2].map(
+        (j) => (j === 1 ? d * 1.05 : 0) + N[j] * d * (j === 1 ? 0.4 : 0.44) * k + (D[j] * l + S[j] * w + N[j] * h * o) * s,
+      );
+    g.quad(at(0, 0, 0), at(0.45, 0.3, 0.45), at(1.05, 0, 0.8), at(0.45, -0.3, 0.45), { E: false, N: [N, N, N, N] });
+  }
+  return g.solid(true);
 }
 /** a bench of concrete or teak, l long */
 export const bench = (g, l = 1.6, mat = 'terrazzo', colour) => g.ink(mat, colour, { age: 0.3, q: 1 }).box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore

@@ -38,7 +38,7 @@ const im = (p) => import(pathToFileURL(root + '/js/' + p).href);
 const FVS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 const out = [];
 const X = await im('shade/sky.js');
-for (const k of ['VOL_FS', 'SKY_FS', 'SHAFT_FS', 'FOG_FS']) out.push([k, FVS, X[k]]);
+for (const k of ['VOL_FS', 'SKY_FS', 'FAR_FS', 'SHAFT_FS', 'FOG_FS']) out.push([k, FVS, X[k]]);
 const C = await im('shade/common.js');
 await im('engine.js');
 const E = await im('engine.js');

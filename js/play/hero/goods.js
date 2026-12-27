@@ -8,6 +8,7 @@ import { COMMON } from '../../shade/common.js';
 import { OWN, LAMPS, WAS } from './shade.js';
 import { add, cross, mix, qmul, spin, turn, unit, sin, cos, PI, TAU } from './maths.js';
 import { handFrame } from './rig.js';
+import { TUBE } from './limbs.js';
 
 const HAND = handFrame(),
   STEEL = [150, 152, 156],
@@ -34,8 +35,8 @@ function umbrella() {
     [0, 0.06, 0],
     [0, -0.1, 0],
   ];
-  for (let i = 1; i <= 4; i++) hook.push([0.03 - 0.03 * cos((i / 4) * PI), -0.1 - 0.036 * sin((i / 4) * PI), 0]);
-  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 5, [52, 25, 10]);
+  for (let i = 1; i <= 8; i++) hook.push([0.03 - 0.03 * cos((i / 8) * PI), -0.1 - 0.036 * sin((i / 8) * PI), 0]);
+  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0125, 10, [52, 25, 10]);
   for (let k = 0; k < RIBS; k++) {
     const g = [],
       at = (i, j) => dome(i / ROWS, (TAU * (k + j / ACROSS)) / RIBS, sin((PI * j) / ACROSS));
@@ -109,6 +110,17 @@ const bottle = () =>
       [30, 70, 160],
     );
 
+// noodle soup; near enough to the eye that it has to be round
+const bowl = () =>
+  new Shape()
+    .to(0.03, 0, -0.012, [0, -PI / 2])
+    .lathe(
+      [[0.036, 0.004], [0.036, 0], [0.041, 0], [0.043, 0.008], [0.058, 0.016], [0.072, 0.031], [0.081, 0.05], [0.0865, 0.068], [0.0868, 0.0695], [0.0855, 0.0703], [0.0842, 0.069], [0.079, 0.052], [0.07, 0.036]], // prettier-ignore
+      40,
+      [212, 208, 198],
+    )
+    .lathe([[0.0805, 0.056], [0.055, 0.0575], [0, 0.058]], 40, [120, 62, 16]); // prettier-ignore
+
 // tips at 0, 0, 0, the handles along x
 const sticks = () =>
   new Shape()
@@ -139,9 +151,9 @@ function noodles() {
 
 /** name -> { shape, hand, at(state) } the shape may lie in the hand otherwise than the hand is turned, see place() */
 const KINDS = {
-  phone: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 },
+  phone: { shape: SHAPES.phone, hand: 'L', gloss: 0.18, out: 0.014 }, // out: nearer to the fingertips
   photo: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 }, // held up in both hands
-  bowl: { shape: SHAPES.noodles, hand: 'L', gloss: 0.3, level: true },
+  bowl: { shape: bowl, hand: 'L', gloss: 0.3, level: true },
   sticks: { shape: sticks, hand: 'R', gloss: 0.5 },
   noodles: { shape: noodles, hand: 'R', gloss: 0.3 },
   bottle: { shape: bottle, hand: 'R', gloss: 0.12 },
@@ -185,12 +197,14 @@ function place(kind, m) {
       z = unit(cross(x, [0, 1, 0]));
     return kind === 'sticks' ? { p: tip, x, y: cross(z, x), z } : { p: tip, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
   }
+  if (k.out) h.p = add(h.p, h.x.map((q) => q * k.out)); // prettier-ignore
   if (kind === 'umbrella') {
     // held upright: the wrist gives way; it leans over the head, and into the wind
     const lean = m.brolly.lean,
       y = unit([mix(h.y[0], 0, 0.85) + 0.1 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.04 + lean[1]]),
       z = unit(cross(h.x, y)); // prettier-ignore
-    return { p: h.p, x: cross(y, z), y, z };
+    const { p } = m.c.of(m.pose, 'handR');
+    return { p: add(p, h.x.map((q, i) => q * TUBE[0] + h.z[i] * TUBE[1])), x: cross(y, z), y, z }; // prettier-ignore
   }
   return h;
 }

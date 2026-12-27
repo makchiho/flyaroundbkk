@@ -6,6 +6,7 @@ import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
+import { Manners } from './manners.js';
 import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
 import { Frame } from './pose.js';
@@ -169,6 +170,15 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
+    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0 };
+    this.mover.kit = this.outfit;
+    this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
+    if (this.first && !this.deck) {
+      const { look, wai } = (this.manners ??= new Manners()).step(dt, this.at, S, folk);
+      const { idle, brolly } = this.mover;
+      if (look) ((S = { ...S, look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
+      if (wai && !brolly.up) idle.act = 'wai';
+    }
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
@@ -336,11 +346,12 @@ class Person {
       r = BONE.eyeR * 4;
     u.uFold.value.set(...mover.fold);
     u.uStride.value.set(...mover.stride);
+    u.uReach.value.set(...mover.reach);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
     this.hem(dt, L, u);
     u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
-    u.uSweat.value = S.hot ?? 0;
+    u.uSweat.value = S.hot ?? this.heat ?? 0;
     if (!this.posed) {
       this.posed = true;
       this.shown();
@@ -369,6 +380,13 @@ class Person {
           Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 * (1 - 0.8 * this.mover.brolly.open) : -0.0016)),
         );
     this.damp = Math.max(this.rained, S.wet ?? 0);
+    // the sun high in the sky makes one hot within a minute or two, running anywhere; shade, rain and water cool
+    const sun =
+        Math.max(0, Math.min(1, (E.G.uSun.value.y - 0.3) / 0.5)) * (1 - 0.7 * (air?.cover ?? 0)) * (0.3 + 0.7 * this.open),
+      effort = this.seated ? 0 : Math.min(1, Math.hypot(S.vx ?? 0, S.vz ?? 0) / 6),
+      warm = water || car_(this) ? 0 : Math.max(0, Math.min(1, 0.12 + 0.6 * sun + 0.55 * effort - rain));
+    this.heat ??= warm * 0.7;
+    this.heat += (warm - this.heat) * Math.min(1, dt / (warm > this.heat ? 45 : 90));
     const w = this.wind,
       k = (0.35 + 0.65 * this.open) * (this.deck || this.seated?.seat.style === 'car' ? 0 : 1),
       s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
@@ -385,7 +403,9 @@ class Person {
         (S.mode ?? 'foot') === 'foot' && !S.act && Math.hypot(S.vx ?? 0, S.vz ?? 0) < 3.8 && (S.crouch ?? 0) < 0.4 && !this.glide,
       wants = free && head !== 'helmet' && (S.umbrella ?? rain);
     this.dryFor = wants ? (this.dryFor ?? 0) + dt : 0;
-    b.want = wants && (S.umbrella || b.want || this.dryFor > 1.6) ? 1 : 0;
+    this.shutFor = b.want ? 0 : (this.shutFor ?? 99) + dt;
+    // the first time it has to be found; whoever had it open a moment ago has it at hand
+    b.want = wants && (S.umbrella || b.want || this.dryFor > (this.shutFor < 25 ? 0.5 : 1.6)) ? 1 : 0;
     // the wind in the body's own directions
     const { yaw } = this.at,
       [x, , z] = this.wind;
@@ -407,15 +427,15 @@ class Person {
     else {
       const d = Math.min(dt, 0.034),
         wet = u.uSoaked.value,
-        k = 170 * (1 + wet),
-        c = 7 + 8 * wet;
+        k = 120 * (1 + 1.6 * wet),
+        c = 6 + 9 * wet;
       for (let i = 0; i < 3; i++) {
         const v = (at[i] - h.at[i]) / dt,
           a = Math.max(-14, Math.min(14, (v - h.was[i]) / dt));
         h.was[i] = v;
         // the air holds it back as well, and the wind takes it along
         h.v[i] += (-k * h.x[i] - c * h.v[i] - a + (this.wind[i] - v) * 0.55 * (i === 1 ? 0.4 : 1)) * d;
-        h.x[i] = Math.max(-0.035, Math.min(0.035, h.x[i] + h.v[i] * d));
+        h.x[i] = Math.max(-0.045, Math.min(0.045, h.x[i] + h.v[i] * d));
       }
       const s = Math.atan2(Math.sin(turn_ - h.yaw), Math.cos(turn_ - h.yaw)) / dt;
       h.w += (-k * h.a - c * h.w - Math.max(-60, Math.min(60, (s - h.spin) / dt))) * d;
@@ -433,19 +453,25 @@ class Person {
     u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
   }
 }
+/** in a cool cabin */
+const car_ = (p) => !!p.deck || p.seated?.seat.style === 'car';
 // the weather over the page and what is solid in it, known once init() has run
 let air = null,
-  solid_ = null;
+  solid_ = null,
+  folk = null; // the people round about: js/th/folk/, where there are any
 let floor_ = (x, z, y) => ({ y, nx: 0, ny: 1, nz: 0 });
 const people = new Set();
 let me = null;
 const you = () => (me ??= (people.add((me = new Person(true))), me));
+/** the player's own body, for tools that measure it */
+export const self = () => you();
 export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
 /** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
 export async function init() {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
+  import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
   floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
   hooks.shift.push((dx, dz) => {
     for (const p of people) {

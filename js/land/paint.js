@@ -149,6 +149,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
     on = await built(E0, N0, E0 + w * step, N0 + h * step),
     c = new Uint8Array(w * h * 4),
     kinds = new Uint8Array(w * h);
+  await H.need(E0, N0, E0 + w * step, N0 + h * step); // others have asked for other tiles meanwhile
   for (let j = 0, q = 0; j < h; j++) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
@@ -185,6 +186,7 @@ async function tint({ step, fine, r: [i0, j0, w, h] }) {
     sharp = step < 5;
   if (fine) await H.need(E0, N0, E1, N1);
   const P = await shown(E0, N0, E1, N1, fine);
+  if (fine) await H.need(E0, N0, E1, N1);
   for (let j = 0, q = 0; j < h; j++) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
