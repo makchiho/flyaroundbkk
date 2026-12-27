@@ -219,6 +219,21 @@ export function walkway(
   return g.pop();
 }
 const WARES = [0xf3e6d0, 0xe8a94a, 0xd06a5a, 0x3fa0a8, 0xf0c8c0, 0x7a5aa0, 0x2f6fae, 0xf4f0e6];
+/** who sells, cooks and eats in the shops that lane() gave back; every: only in each so-manieth */
+export function keepers(P, shops, { y = P.ground, day = [9, 23.5], evening = [16.5, 23.5], every = 1 } = {}) {
+  for (const [i, q] of shops.entries()) {
+    if (i % every) continue;
+    const t = q[2], kind = q[3], w = q[4], one = (a, b, h, hours) => { const [x, yy, z] = inShop(q, a, b, h, y); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
+    if (kind === 'food') {
+      one(w * 0.32, -0.25, 0.25, evening);
+      // at the tables that shack() puts there: stools 0.85 m to either side
+      P.seat([[-w * 0.27, -1.1], [w * 0.2, -1.2], [-w * 0.05, -2.8]].flatMap(([a, b], k) => [-1, 1].filter((_, j) => (i + k + j) % 4).map((s) => inShop(q, a + s * 0.85, b, 0.75, y, -90 * s))), { hours: evening }); // prettier-ignore
+    } else if (kind === 'rest') one(w * 0.3, -0.7, 0.25, day);
+    else one(0, -1.9, 0.25, day);
+  }
+}
+/** a spot of such a shop, a metres across and b out of its front, as [x, y, z, turn] */
+export const inShop = ([X, Z, t], a, b, h, y, more = 0) => ((r) => [X + a * cos(r) + b * sin(r), y(X, Z) + h, Z - a * sin(r) + b * cos(r), t + more])((t * PI) / 180); // prettier-ignore
 /** Stalls with souvenirs under one roof along points [x, z]: tables of shells, sarongs and hats behind. face: 1 they sell to the right of the way, -1 to the left */
 export function stalls(g, line, y, { depth = 2.6, h = 2.5, colour = 0x3a7a9a, face = 1, seed = 1, mat = 'iron' } = {}) {
   let s = seed * 97 + 5;
@@ -340,7 +355,7 @@ export function lane(
     d = 5,
     gap = 0.9,
     fill = 0.86,
-    night = 0.3,
+    night = 0.16,
     piece = 45, // metres of the lane in one part
     open = [], // other ways [[x, z], ...] whose mouths stay free
   } = {},
@@ -464,7 +479,7 @@ export const parasol = (g) => {
 };
 /** strings of bulbs over ways [[x, z], ...] for the evening, and the light under them. y: height of the ground there, a number or f(x, z);
  *  zig: metres to the left and right of the way where the posts stand in turn; every: metres from post to post */
-export function bulbs(P, name, ways, { y = P.ground, h = 3, zig = 0, every = 6, light = 0.55, near = 260 } = {}) {
+export function bulbs(P, name, ways, { y = P.ground, h = 3, zig = 0, every = 6, light = 0.22, near = 260 } = {}) {
   const g0 = typeof y === 'number' ? () => y : y,
     spans = [];
   for (const L of ways) {

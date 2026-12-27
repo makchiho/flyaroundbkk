@@ -18,7 +18,7 @@ const away = (L, x, z) => {
 // where the forest comes down to the water south of the beach
 const SOUTH = [[-84, 158], [-110, 186], [-145, 203], [-184, 222], [-217, 219], [-248, 208], [-282, 185], [-326, 160], [-399, 137]]; // prettier-ignore
 export function build(P) {
-  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5 }) });
+  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5, stain: 1, lichen: 1 }) });
   const land = (x, z) => max(-1.6, P.ground(x, z));
   const [sx, sz] = SAIL;
   // the slabs on which everything else lies; the first carries the Sail Rock and those who have climbed up to it
