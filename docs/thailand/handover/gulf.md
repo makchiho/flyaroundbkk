@@ -84,6 +84,8 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - Changed for all on the way: `stands()` in js/th/index.js asks a place as far out as its `arrive` lies (before, whoever arrived more than 260 m from the middle was set down under decks and rocks not yet built); sand is never painted with the green of the shallows beside it (js/shade/land.js); `GRANITE` in js/land/height.js names tiles without limestone walls and with a slope down to the sea, so far only Ko Tao. Samui and Pha Ngan (-2_-22, -2_-21) are granite too and still have walls.
 - Not looked at: phone, the ride on the boat from end to end, Mae Hat itself.
 
+- Swimming: the buoys of the eastern bay go round the corals (the "Japanese gardens", x 62, z 222, a point to find), and five people swim rounds of nine metres there (`CORALS` in index.js, by js/th/beach/life.js). The corals and fish belong to js/th/animals: the reef west of the bar is rich, the eastern bay still thin.
+
 ### Ang Thong and Hin Ta
 - `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place, never higher than the view allows; `clear` takes away the wood of the land before the platform and works only after `node tools/places.mjs`.
 - The boat: route `angthong` in js/th/transit/data/water.json (Nathon to Ko Wua Ta Lap, straight over the open sea), also in pipeline/country/transit_water.py. Its last stop uses the pier of the place (last number 0). `transit_piers.mjs` would write a pier of its own across it: put the stop back after running it.
