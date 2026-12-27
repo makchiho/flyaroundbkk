@@ -1,7 +1,7 @@
 // Writes js/th/si-satchanalai/place.js: the courts, the two hills that the heights of the country have lost under their trees, and the stairs
 // up to them, cut into the slope in short level pieces.   node tools/dev/sukhothai/satchanalai-place.mjs
 import { writeFileSync } from 'node:fs';
-import { FIRE, GOLD, RISE } from '../../../js/th/si-satchanalai/hills.js';
+import { FIRE, GOLD, RIDGE, RISE } from '../../../js/th/si-satchanalai/hills.js';
 const { hypot, round } = Math,
   f = (v, n = 1) => +v.toFixed(n);
 const w0 = 3;
@@ -68,7 +68,10 @@ const pads = [
 ];
 for (const { a, b, y0, y1 } of RISE) {
   const l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 1.6), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; // prettier-ignore
-  for (let i = 0; i < n; i++) {
+  // a landing at the top, level with the last step
+  pads.push({ poly: [[l - 0.3, -w0], [l - 0.3, w0], [l + 4, w0], [l + 4, -w0]].map(([d, s]) => [f(a[0] + u * d - v * s), f(a[1] + v * d + u * s)]), y: f(y1 - 0.03, 2), soft: 2 }); // prettier-ignore
+  // from the top down: a later pad wins, and its soft edge must pull the ground under the steps, not over them
+  for (let i = n - 1; i >= 0; i--) {
     const p = (l * i) / n - 0.1, q = (l * (i + 1)) / n + 0.1, w = 3; // prettier-ignore
     pads.push({
       poly: [
@@ -77,12 +80,10 @@ for (const { a, b, y0, y1 } of RISE) {
         [q, w],
         [q, -w],
       ].map(([d, s]) => [f(a[0] + u * d - v * s), f(a[1] + v * d + u * s)]),
-      y: f(y0 + ((y1 - y0) * (i + 0.5)) / n - 0.24, 2),
+      y: f(y0 + ((y1 - y0) * (i + 0.5)) / n + [-0.2, 0.6, 0.5, 0.36][i > 2 ? 3 : i], 2),
       soft: 3,
     });
   }
-  // a landing at the top, level with the last step
-  pads.push({ poly: [[l - 0.3, -w0], [l - 0.3, w0], [l + 4, w0], [l + 4, -w0]].map(([d, s]) => [f(a[0] + u * d - v * s), f(a[1] + v * d + u * s)]), y: f(y1 - 0.03, 2), soft: 2 }); // prettier-ignore
 }
 const place = {
   id: 'si-satchanalai',
@@ -142,6 +143,11 @@ const place = {
       [GOLD.x + 22, GOLD.z + 22],
       [GOLD.x - 22, GOLD.z + 22],
     ],
+    // the path over the ridge
+    ...RIDGE.slice(1).map((b, i) => {
+      const a = RIDGE[i], l = hypot(b[0] - a[0], b[1] - a[1]), u = ((b[0] - a[0]) / l) * 1.4, v = ((b[1] - a[1]) / l) * 1.4; // prettier-ignore
+      return [[a[0] - u - v, a[1] - v + u], [a[0] - u + v, a[1] - v - u], [b[0] + u + v, b[1] + v - u], [b[0] + u - v, b[1] + v + u]].map((q) => q.map((c) => f(c))); // prettier-ignore
+    }),
     // the stairs, and a gap in the trees through which one sees the temples in their line
     ...RISE.map(({ a, b }) => {
       const l = hypot(b[0] - a[0], b[1] - a[1]), u = ((b[0] - a[0]) / l) * 3.6, v = ((b[1] - a[1]) / l) * 3.6; // prettier-ignore

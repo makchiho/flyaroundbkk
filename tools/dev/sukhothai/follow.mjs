@@ -9,6 +9,7 @@ const { hypot, atan2, round } = Math;
 // the way up, from the road to the seventh level, over the three bridges
 const WAY = {
   // over the ridge from one hill to the other, up the stair to the chedi and down again; and the last gate by itself
+  fire: () => [[119, -128], [119.1, -135.7], [135.5, -188], [134, -193], [124, -196], [134, -193], [135.5, -188], [119.1, -135.7]], // prettier-ignore
   gold: () => [[125.9, -207], [110.9, -221], [97, -233.8], [15.2, -283.6], [-20, -303], [-52, -318], [-104, -343], [-109, -345], [-104, -343], [-52, -318], [-20, -303]],
   gate: () => [[0, 442], [0, 482], [-10.8, 486], [-11.5, 512], [-11, 540], [-10, 560], [0, 566], [0, 578]],
   // round the elephants, up to the hill of fire by its stair, through the gate of the garden of towers and on to the lady

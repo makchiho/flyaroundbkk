@@ -60,7 +60,7 @@ hill shows a white void, not a fault.
 - The trail of Erawan was walked in one go in the game, 1668 m from the road over three bridges to level 7 in under nine minutes, without a halt:
   `tools/dev/sukhothai/follow.mjs` (called from `play.js`, see its head). It was measured too: nowhere too steep, along or across.
 - Clear nights at Sa Si and Mahathat, the weathered plaster of Si Chum, and the train seen from the height of the longtail were looked at on the stage.
-- Si Satchanalai was walked in the game in three lines (`follow.mjs`: the place's name, `gold`, `gate`): round the elephants, up the hill of fire and down
+- Si Satchanalai was walked in the game in lines (`follow.mjs`: the place's name, `fire`, `gold`, `gate`): round the elephants, up the hill of fire and down
   again, through the garden of towers to Wat Nang Phaya and out by its last gate; over the ridge and up the hill of gold. No halts but one in the first
   walk, where the line ran into the wall beside that gate; `gate` is that bit mended. The stair to the niches was climbed by itself.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
@@ -77,6 +77,9 @@ hill shows a white void, not a fault.
 6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
 
 ## Decisions, and ways that led nowhere
+- Stairs on a slope lie on short level pads: write them **from the top down**. A later pad wins and its soft edge reaches over its neighbour; from the bottom up
+  both stairs of Si Satchanalai lay 13 to 27 cm under the earth. One could walk there, so `follow.mjs` said nothing: only the picture showed it.
+  `satchanalai-stairs.mjs` measures it.
 - **Erawan has a `level` (116.5) and must keep it.** Without one the zero of the place is the ground at its origin *with* the pads, and the terrace over
   level 3 reaches there: everything stood 14.6 m over its ground.
 - The land keeps the level of a river for 60 m on both sides and shows water wherever the ground lies lower. Pads that dig below it are flooded. Hence the

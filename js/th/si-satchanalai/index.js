@@ -6,7 +6,7 @@ import { lotus, square, step } from '../kit/outline.js';
 import * as S from '../sukhothai-mahathat/forms.js';
 import * as G from './guard.js';
 import * as T from './towers.js';
-import { FIRE, GOLD, RISE } from './hills.js';
+import { FIRE, GOLD, RIDGE, RISE } from './hills.js';
 import { place } from './place.js';
 export { place };
 const { hypot, atan2, PI, max, round } = Math;
@@ -165,7 +165,7 @@ export function build(P) {
       ],
       3,
     );
-    way([[FIRE.x, FIRE.z + 15], [FIRE.x - 9, FIRE.z], [FIRE.x - 24, FIRE.z - 14], [97, -233.8], [15.2, -283.6], [-20, -303], [-52, -318]], 2, 5); // prettier-ignore
+    way(RIDGE, 2, 0); // prettier-ignore
   });
 
   // ---- Wat Chang Lom ----
