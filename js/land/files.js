@@ -227,11 +227,18 @@ export const BANK_GLSL = `float bank(float h, float d, float w, float sea) {
 `;
 
 // ---- pictures ---- (page and workers only) ImageBitmap, north up; flip: south up, as the other grids
+const packed = new Map(); // the last ones as they came, a hundred kilobytes each: paint.js unpacks them again and again
 async function image(name, flip) {
-  const r = await grab(root + name + '.webp');
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(r.url + ' ' + r.status);
-  return createImageBitmap(await r.blob(), {
+  let b = packed.get(name);
+  if (!b) {
+    const r = await grab(root + name + '.webp');
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(r.url + ' ' + r.status);
+    b = await r.blob();
+    while (packed.size >= 16) packed.delete(packed.keys().next().value);
+    packed.set(name, b);
+  }
+  return createImageBitmap(b, {
     imageOrientation: flip ? 'flipY' : 'none',
     premultiplyAlpha: 'none',
     colorSpaceConversion: 'none',

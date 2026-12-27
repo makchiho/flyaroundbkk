@@ -32,5 +32,5 @@ export const place = {
     },
   ], // mown grass
   about:
-    'One man dreamt it and hundreds built it, from 1978 on, of brick and cement and without a plan on paper: Hindu gods, Buddhas and serpents as high as houses, side by side in one garden.',
+    'One man dreamt it and hundreds built it, from 1978 on, of brick and cement and without a plan on paper: Hindu gods, Buddhas and serpents as high as houses, side by side in one garden. Here the great ones stand by memory of what such a park is like, not by measure: the garden is laid out freely round its real paths.',
 };
