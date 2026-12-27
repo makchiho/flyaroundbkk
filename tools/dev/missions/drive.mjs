@@ -22,7 +22,8 @@ const names = process.argv.slice(2),
     return L;
   };
 const town = cover(tileOf, (a, b) => `data/t${a}_${b}.png`);
-if (town.length) {
+// a town with a map of its own only counts if both ends lie in it
+if (at.every((p) => town.some(([a, b]) => tileOf(p[0], p[1]).join() === a + ',' + b))) {
   const L = [];
   for (const [a, b] of town) L.push(...linesOf(await table(file(`data/t${a}_${b}.png`)), a, b));
   nets.push(netOf(L));

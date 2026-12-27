@@ -88,26 +88,43 @@ export function auto(id, o = {}) {
               most = Math.min(most, Math.abs(off) > 0.7 ? 4 : Math.abs(off) > 0.35 ? 7 : 99);
               for (const p of ahead || []) most = Math.min(most, slow(p.s - 4 - v * 0.5, p.v));
               let room = ahead ? free(me, ahead) : { d: clear(me), v: 0 };
-              // whoever stands at the edge is driven round, slowly, if there is room beside them
-              if (room.d < 22 && Math.abs(room.v) < 0.5 && room.by && Math.abs(room.by) < 2.4) {
+              // whoever stands at the edge is driven round, slowly, if there is room beside them; back into the lane only when they are behind
+              const waits = /^traffic/.test(room.what ?? '');
+              if (
+                ahead &&
+                room.d < 26 &&
+                Math.abs(room.v) < 0.5 &&
+                Math.abs(room.by) < 2.8 &&
+                (!waits || (AUTO.queue = (AUTO.queue ?? 0) + dt) > 9)
+              ) {
                 const wide = free(me, ahead, room.by);
-                if (wide.d > room.d + 6) {
-                  const [E, N] = [K.E + Math.cos(me.yaw) * room.by, K.N - Math.sin(me.yaw) * room.by];
-                  H.steer = Math.max(-1, Math.min(1, turn(Math.atan2(E - me.E, N - me.N) - me.yaw) * 1.6));
-                  most = Math.min(most, 4);
-                  room = wide;
-                }
+                if (wide.d > room.d + 6) AUTO.aside = { by: room.by, E: me.E, N: me.N, far: room.d + 11 };
+              } else if (!waits) AUTO.queue = 0;
+              const A = AUTO.aside;
+              if (A && Math.hypot(A.E - me.E, A.N - me.N) > A.far) AUTO.aside = null;
+              else if (A && ahead) {
+                const p = ahead[Math.min(ahead.length - 1, 2)],
+                  [E, N] = [p.E + Math.cos(p.yaw) * A.by, p.N - Math.sin(p.yaw) * A.by];
+                H.steer = Math.max(-1, Math.min(1, turn(Math.atan2(E - me.E, N - me.N) - me.yaw) * 1.8));
+                most = Math.min(most, 3.2);
+                room = free(me, ahead, A.by);
               }
               most = Math.min(most, slow(room.d - 3 - v * 0.7, Math.max(0, room.v)));
               if (room.d < 2.5) most = 0;
               const end = Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N);
               most = Math.min(most, slow(end - 10, 2.6));
             }
+            // the nose against something: a little back, with the wheel the other way
+            AUTO.nose = most > 0.5 && v < 0.4 && clear(me) < 1.2 ? (AUTO.nose ?? 0) + dt : 0;
+            if (AUTO.nose > 1.5) AUTO.back = 2.2;
+            if (globalThis.AUTO)
+              AUTO.why = { most: +most.toFixed(1), off: +off.toFixed(2), path: ahead ? ahead.length : 0, ...AUTO.met };
             // by degrees, with the pedals: the hand brake throws the tail round
             H.gas = Math.max(0, Math.min(0.8, (most - v) * 0.45));
             H.back = v > most + 0.4 && v > 0.8 ? Math.min(0.75, 0.12 + (v - most) * 0.16) : 0;
             if (most < 0.5 && v < 1) H.gas = 0;
             if (Math.abs(me.v) < 0.8 && most > 1) H.gas = Math.max(H.gas, 0.5);
+            if ((AUTO.back -= dt) > 0) ((H.gas = 0), (H.back = 0.5), (H.steer = -H.steer));
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
@@ -134,6 +151,7 @@ export function auto(id, o = {}) {
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
                 ? { E: K.E, N: K.N }
                 : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+            if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
@@ -210,7 +228,7 @@ function path(r, me) {
 // aside: the same this many metres further to the right. by: how far to the right one would have to go round what is met first
 function free(me, P, aside = 0) {
   const [x, z] = toScene(me.E, me.N),
-    best = { d: 99, v: 0 },
+    best = { d: 99, v: 0, what: '-' },
     way = P.map((p) => [...toScene(p.E + Math.cos(p.yaw) * aside, p.N - Math.sin(p.yaw) * aside), p.s, p.yaw]);
   for (const b of play.vehicles?.solids?.(x, z, 70, []) ?? []) {
     const own = Math.abs((b.x - x) * Math.sin(me.yaw) - (b.z - z) * Math.cos(me.yaw)) < 1.4 && Math.hypot(b.x - x, b.z - z) < 1.6;
@@ -228,9 +246,14 @@ function free(me, P, aside = 0) {
       const right = dz * ux - dx * uz; // where it is, seen from the middle of our way
       const d = s + long - half - 2.6;
       if (d > -2 && d < best.d)
-        ((best.d = d), (best.v = b.v * cos), (best.by = right > 0 ? right - wide - 1.35 : right + wide + 1.35));
+        ((best.d = d),
+          (best.v = b.v * cos),
+          (best.what = `${b.ride?.from} ${b.id}`),
+          (best.by = right > 0 ? right - wide - 1.55 : right + wide + 1.55));
     }
   }
+  if (globalThis.AUTO && !aside)
+    AUTO.met = { d: +best.d.toFixed(1), v: +best.v.toFixed(1), what: best.what, by: +(best.by ?? 0).toFixed(1) };
   return best;
 }
 function street(r, me, far = 0) {
@@ -248,7 +271,7 @@ function street(r, me, far = 0) {
     if (d < best) ((best = d), (j = i), (f = t));
   }
   if (best > 40) return null;
-  let on = far || 6 + me.v * 0.9;
+  let on = far || 4.5 + me.v * 0.75;
   for (; j + 3 < L.length; j += 2, f = 0) {
     const e = L[j + 2] - L[j],
       n = L[j + 3] - L[j + 1],
