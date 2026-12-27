@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`round(profile, n, { at: [x, z] })` stands where `at` says** (kit): it was ignored, so the urn, jars and glasses of the coffee hut at Samet Nangshe and the drums of the rafts on Cheow Lan all stood in one spot on the axis. If you worked round this, look at your place again.
 - **`carpet`, a new material** (kit): `g.ink('carpet', undefined, { age }).box(...)` lays a woven carpet with a border, flowers and wear; `age` is how trodden. Gold on lacquer (`stencil`) is laid leaf by leaf and catches the lamps. Lamps under a roof light people less, and `shines(x, z)` in lamplight.js says whether they reach a spot.
 - **`play.js --en` under a roof needs `--how '{"y":H}'`**, or it sets you down beside the building.
 - **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
