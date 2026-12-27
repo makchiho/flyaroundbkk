@@ -10,6 +10,7 @@ import * as R from '../../js/th/kit/ruins.js';
 import * as F from '../../js/th/kit/figures.js';
 import * as U from '../../js/th/kit/houses.js';
 import * as T from '../../js/th/kit/town.js';
+import * as G from '../../js/th/kit/grounds.js';
 import { roof } from '../../js/th/kit/roof.js';
 import { templeRoof, TEMPLE_ROOF, TEMPLE_ROOFS } from '../../js/th/kit/roofs.js';
 let bad = 0;
@@ -96,6 +97,29 @@ check(hits(s, 2.2, 5, 2.2, -5, 0.45, 1.7), 'but not through its side');
 s = of('ruin', (g) => R.ruinWall(g, 12, 4, 0.9, { holes: [{ x: 0, y: 0, w: 1.9, h: 3.4, arch: 1 }] }));
 check(!hits(s, 0, 2, 0, -2, 0.45, 1.7), 'the doorway of a ruin');
 check(hits(s, 3, 2, 3, -2, 0.45, 1.7), 'the wall of a ruin');
+// ---- what is laid on the ground carries: a way in every direction, bent, level and on a slope, and the kerb beside it ----
+const over = (F, x, z) => {
+  let top = -1e9;
+  for (let i = 0; i < F.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = F.subarray ? F.subarray(i, i + 9) : F.slice(i, i + 9), d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz), u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d; // prettier-ignore
+    if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) top = Math.max(top, u * ay + v * by + (1 - u - v) * cy);
+  }
+  return top;
+};
+for (const [land, ground] of [
+  ['level land', () => 0],
+  ['a slope', (x, z) => x * 0.2 + z * 0.1],
+])
+  // prettier-ignore
+  for (const [what, line] of [['east', [[0, 0], [9, 0]]], ['west', [[9, 0], [0, 0]]], ['south', [[0, 0], [0, 9]]], ['north', [[0, 9], [0, 0]]], ['bent', [[0, 0], [9, 0], [9, 9]]]]) { // prettier-ignore
+    const g = new Shape(1), h = ((G.path({ ground }, g, line, 2.4, { mat: 'slabs', lift: 0.1, edge: 0.1 })), solids(g, undefined, true)); // prettier-ignore
+    for (let i = 1; i < line.length; i++)
+      for (const f of [0.25, 0.5, 0.75])
+        for (const q of [-0.8, 0, 0.8]) {
+          const [a, b] = [line[i - 1], line[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / l) * q, z = a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / l) * q; // prettier-ignore
+          check(Math.abs(over(h.floors, x, z) - ground(x, z) - 0.1) < 0.02, `a path to the ${what} on ${land} carries at ${x} ${z}`);
+        }
+  }
 s = of('chedi', (g) => C.chedi(g, 20));
 check(hits(s, 0, 14, 0, 0, 0.45, 1.7), 'a chedi is solid');
 s = of('naga stair', (g) => K.nagaStair(g, 40, 4));

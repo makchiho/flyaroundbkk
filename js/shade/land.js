@@ -551,6 +551,10 @@ void main() {
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
   vec3 bump = normalize(abs(det) * N - sign(det) * ((dFdx(H) + dH.x) * r1 + (dFdy(H) + dH.y) * r2) + N * 1e-9);
+  // Loose ground slips where it is steeper than some 35 degrees, and in sand the light from grain to grain softens it further: dents steeper than that
+  // turned away from the sun, and lay as blue-black specks in every beach
+  vec3 lean = bump / max(dot(bump, N), .05) - N;
+  bump = normalize(N + lean / sqrt(1. + dot(lean, lean) * mix(k == 8. ? 4.6 : 1.6, .05, steep)));
   // never so steep that single dots turn black
   float tilt = max(dot(bump, N), .05);
   bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));

@@ -130,7 +130,7 @@ export function build(P) {
   const rim = (i, a) => { const [x, z, y, r] = POOLS[i], s = sin(a), c = cos(a); return [x + s * r * 1.28, y + 0.34, z + c * r * 1.08, (a * 180) / PI + 180]; }; // prettier-ignore
   P.seat([rim(3, 0.5), rim(3, 0.85), rim(3, -1.9), rim(4, 0.2), rim(4, 0.5), rim(4, 2.2), rim(4, -1.2)]);
   P.crowd(26, -5.5, 4, 1.8, { turn: 180 });
-  P.crowd(-92, -50, 4, 3);
+  P.crowd(-88, -53, 4, 2.6); // on the sand before the pavilion, not in its floor
   P.crowd(-56, -38, 3, 1.5);
   P.walk(WALK, { width: 1.2, perMetre: 0.05 });
   P.sound('water', -10, 0, -14, { r: 45 });

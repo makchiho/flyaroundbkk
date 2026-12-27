@@ -20,7 +20,7 @@ export default [
         ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับขึ้นแม่สลอง หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive up to Mae Salong. Spill, start over.'],
         ['ami', 'ฉันสอบตกสี่สิบรอบ ตอนนี้ขนชาส่งทั้งดอย เธอลองไหม', 'I failed forty times. Now I haul for the whole mountain. Want a go?', { look: 'you' }],
       ], { scene: { hour: 7, sky: 'haze' } }), // prettier-ignore
-      ride('pickup', 'salong-low', { as: 'tea', with: 'ami' }),
+      ride('pickup', 'salong-truck', { as: 'tea', with: 'ami' }),
       go('salong-top', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับขึ้นแม่สลอง อย่าให้ชาหก', 'Up to Mae Salong. Don’t spill the tea.'], music: 'mountain', talk: [
         [['ami', 'มองไกล ๆ มือเบา ๆ รถมันไปตามตา', 'Look far, hold light. The car goes where you look.', { at: 0.1 }]],
         [
