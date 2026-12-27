@@ -16,12 +16,14 @@ const VS = `
 precision highp float;
 attribute vec4 aN;  // normal, and how open to the sky
 uniform vec2 uCorner;
-varying vec3 vP;
+uniform vec3 uNear;
+varying vec3 vP, vR;
 varying vec2 vQ;
 varying vec4 vN;
 void main() {
   vP = (modelMatrix * vec4(position, 1.)).xyz;
   vQ = vP.xz - uCorner;
+  vR = (modelMatrix[3].xyz - uNear) + position;  // small numbers, see js/shade/land.js
   vN = aN;
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
