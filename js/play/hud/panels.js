@@ -92,6 +92,7 @@ export function panels({ me, S, ctx, hud }) {
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
+      roam = how.yaw === undefined,
       turn = ++asked;
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly') {
@@ -110,8 +111,8 @@ export function panels({ me, S, ctx, hud }) {
     }
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
     play.me.y = bare(x, z);
-    // again: whoever is on foot or at the wheel already is put down there all the same
-    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm };
+    // again: whoever is on foot or at the wheel already is put down there all the same; roam: nobody said which way to look, either way along the street will do
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, roam, firm: how.firm };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
@@ -276,7 +277,7 @@ export function panels({ me, S, ctx, hud }) {
       const [x, z] = toScene(E1, N1);
       load(x, z, 34);
       const side = mode === 'foot' && q?.d < 400 ? kerb(x, z, q.dir) : null;
-      if (side) (stop(), play.enter('foot', { ...side, yaw: q.dir, sudden: true }));
+      if (side) (stop(), play.enter('foot', { ...side, yaw: q.dir, sudden: true, roam: true }));
       else await jump(E1, N1, { mode, sudden: true, firm: true });
       C.hold?.(0); // leaving the tuk-tuk begins a glide of its own
       const t1 = performance.now();
