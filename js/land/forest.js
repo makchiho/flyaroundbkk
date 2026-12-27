@@ -12,6 +12,7 @@ import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
 import { WEST, SOUTH } from './height.js';
 import { hash } from './noise.js';
+import { land } from './index.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
 const CELL = 625, // as in woods.js
@@ -62,8 +63,13 @@ export function init(ctx) {
 const take = (k, r) => {
   const c = cells.get(k);
   if (!c) return; // out of reach again
+  // Not come, or planted on another ground than the one drawn here: once more after a while. No trees are better than trees in the air
+  if (!r || astray(k, r)) {
+    cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
+    return;
+  }
   cells.set(k, { n: 0 });
-  if (!r?.n) return;
+  if (!r.n) return;
   const [a, b] = k.split('_').map(Number),
     x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
@@ -71,6 +77,21 @@ const take = (k, r) => {
   for (const f of hooks.wild) f('wild ' + k, { x: WEST + a * CELL, z: -(SOUTH + b * CELL), side: CELL, t: r.t, y: r.yt });
   E.shadowsDirty();
 };
+// do most of some dozen of its trees stand off the ground the page knows?
+function astray(k, r) {
+  if (!r.n) return false;
+  const [a, b] = k.split('_').map(Number);
+  let off = 0,
+    all = 0;
+  for (let i = 0; i < r.n; i += Math.ceil(r.n / 12)) {
+    const x = WEST + ((a + r.t[i * 4] / 65535) * CELL) - O.x,
+      z = -(SOUTH + (b + r.t[i * 4 + 1] / 65535) * CELL) - O.z;
+    if (!land.ready(x, z)) continue;
+    all++;
+    if (Math.abs(land.at(x, z) - r.yt[i]) > 6) off++;
+  }
+  return off * 2 > all;
+}
 const drop = (k, c) => {
   if (c.o) {
     E.kill(c.o);
@@ -107,13 +128,15 @@ export function follow(eye, high) {
     stat.trees += d < out ? n : 0;
   }
   if (high > out) return;
+  const now = performance.now();
   let best = null,
     least = out;
   const r = Math.sqrt(out * out - high * high);
   for (let b = Math.floor((eN - r - SOUTH) / CELL); b <= (eN + r - SOUTH) / CELL; b++)
     for (let a = Math.floor((eE - r - WEST) / CELL); a <= (eE + r - WEST) / CELL; a++) {
       const d = gap(a, b);
-      if (d < least && !cells.has(a + '_' + b)) {
+      const c = cells.get(a + '_' + b);
+      if (d < least && (!c || c.until < now)) {
         least = d;
         best = [a, b];
       }
@@ -121,7 +144,7 @@ export function follow(eye, high) {
   if (best) {
     const k = best[0] + '_' + best[1];
     if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r)))
-      cells.set(k, { n: 0 });
+      cells.set(k, { n: 0, fails: cells.get(k)?.fails });
   }
 }
 const span = [0, 0],

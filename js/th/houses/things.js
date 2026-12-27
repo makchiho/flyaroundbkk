@@ -124,7 +124,8 @@ export const loom = (m, r) => {
   // two harnesses and the beater on their strings
   for (const [z, c] of [[-0.22, 0xe4dcc6], [-0.12, 0xe4dcc6], [0.1, 0x5a4028]]) m.ink(c, cloth, 5, 1).quad([-0.5, 0.68, z], [0.5, 0.68, z], [0.5, 0.92, z], [-0.5, 0.92, z], null, true); // prettier-ignore
   m.ink(0x4a3624, plain);
-  for (const x of [-0.42, 0.42]) for (const z of [-0.22, -0.12, 0.1]) m.rod([x, 0.92, z], [x, 1.52, z < 0 ? -0.18 : 0.1], 0.006, 3);
+  for (const x of [-0.42, 0.42])
+    for (const z of [-0.22, -0.12, 0.1]) m.rod([x, 0.92, z], [x, 1.52, z < 0 ? -0.18 : 0.1], 0.006, 3);
   return m.solid(-0.64, 0.64, -1.04, 0.6, 0, 1.55).solid(-0.55, 0.55, 0.8, 1.1, 0, 0.46);
 };
 export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
@@ -133,7 +134,8 @@ export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
   m.block(0, 0.6, 0, 1, 0.05, 1, '');
   m.ink(c, steel).lathe([[0.52, 0.66], [0.52, 0.66 + h], [0.16, 0.86 + h], [0.14, 0.94 + h], [0.001, 0.95 + h]], 12); // prettier-ignore
   m.ink(0x5a5d60, steel).lathe([[0.53, 0.66 + h * 0.33], [0.53, 0.69 + h * 0.33]], 12).lathe([[0.53, 0.66 + h * 0.66], [0.53, 0.69 + h * 0.66]], 12); // prettier-ignore
-  return m.ink(0x4678ad, plain).pipe([[0.45, 0.8, 0.25], [0.62, 0.8, 0.3], [0.62, 0, 0.3]], 0.022, 4); // prettier-ignore
+  m.ink(0x4678ad, plain).pipe([[0.45, 0.8, 0.25], [0.62, 0.8, 0.3], [0.62, 0, 0.3]], 0.022, 4); // prettier-ignore
+  return m.solid(-0.5, 0.5, -0.5, 0.5, 0, 0.9 + h);
 };
 // a creeper that has climbed a wall, from x0 to x1 and up to h
 export const creeper = (m, x0, x1, h, r) => {
@@ -449,9 +451,16 @@ export const shoes = (m, r, n = 3) => {
             m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], y, q[1]], [p[0], y, p[1]]);
           });
           m.ink(shade(c, 0.35, [0.5, 0.45, 0.38]), plain, 0, 40);
-          for (let k = 1; k < P.length - 1; k++) m.face([P[0][0], y, P[0][1]], [P[k][0], y, P[k][1]], [P[k + 1][0], y, P[k + 1][1]]);
+          for (let k = 1; k < P.length - 1; k++)
+            m.face([P[0][0], y, P[0][1]], [P[k][0], y, P[k][1]], [P[k + 1][0], y, P[k + 1][1]]);
           m.ink(c, plain, 0, 120);
-          for (const e of [-1, 1]) m.rod([e * 0.036, y, -0.01], [e * 0.02, y + 0.03, 0.035], 0.007, 3).rod([e * 0.02, y + 0.03, 0.035], [0, y, 0.08], 0.006, 3);
+          for (const e of [-1, 1])
+            m.rod([e * 0.036, y, -0.01], [e * 0.02, y + 0.03, 0.035], 0.007, 3).rod(
+              [e * 0.02, y + 0.03, 0.035],
+              [0, y, 0.08],
+              0.006,
+              3,
+            );
         });
     });
   return m;

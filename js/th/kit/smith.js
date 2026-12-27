@@ -7,8 +7,8 @@ import { glowOf } from './glow.js';
 import { Paper, finish, gridded } from './paper.js';
 import { CHUNKS } from './chunks.js';
 export class Smith {
-  constructor(spec, { grid = null, small = false, flat = false } = {}) {
-    this.P = new Paper(spec, { ground: gridded(grid), small, flat });
+  constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
+    this.P = new Paper(spec, { ground: gridded(grid), small, flat, files });
     this.told = 0; // boards the page has heard of
   }
   async open(build) {
@@ -53,6 +53,11 @@ export class Smith {
       if (g.n) return g.bounds();
     }
     return [0, 0, 0, 0, 0, 0];
+  }
+  /** an order has come in and waits for its turn: what it needs from files is fetched meanwhile */
+  ahead(what, k, level) {
+    if (what === 'far') for (const p of this.P.parts) p.ahead?.(0);
+    if (what === 'part') this.P.parts[k]?.ahead?.(level);
   }
   async part(k, level) {
     const p = this.P.parts[k],
