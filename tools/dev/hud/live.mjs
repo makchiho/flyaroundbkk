@@ -29,6 +29,18 @@ await p.addInitScript(() => {
     if (!on) for (const f of held.splice(0)) r(f);
   };
 });
+// what somebody had who has been here before: KEPT='{"last":[E,N,yaw,"foot",null]}'
+if (process.env.KEPT) await p.addInitScript((s) => localStorage.setItem('thailand-1', s), process.env.KEPT);
+// NET=1: what the workers of the map fetch, when they asked for it and when it was there
+if (process.env.NET) p.on('worker', (w) => /ink|desk/.test(w.url()) && console.log(sec(), 'worker', w.url().split('/').pop()));
+if (process.env.NET)
+  for (const [e, f] of [
+    ['request', (r) => r],
+    ['requestfinished', (r) => r],
+    ['requestfailed', (r) => r],
+  ])
+    // prettier-ignore
+    x.on(e, (r) => /th\/(land|net|map|areas)|water\.png/.test(f(r).url()) && console.log(sec(), e, r.url().split('/').slice(-3).join('/')));
 let told = 0;
 p.on('pageerror', (e) => console.log(sec(), 'PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
 p.on(

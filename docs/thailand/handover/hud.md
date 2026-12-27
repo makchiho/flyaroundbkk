@@ -53,6 +53,12 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- The first minute, seen in the visitor's page on a desktop and a phone (`hud-first-desktop.jpg`, `hud-first-phone.jpg`): Walk, Drive and Fly each give one line of at most three hints, English and Thai (Thai lines of flying not seen). Choosing Fly on a phone used to leave the walking buttons on top of Land, Dive and Boost. Hints count only time in which pictures are drawn (`S.tick`, `hintEnd` in ui.js).
+- The way on the road is half a metre wide, faint, begins at the front of the vehicle and is gone after forty metres.
+- The camera button (phone) and P (keyboard) open the camera; Save keeps the picture alone, Share passes on the print with the name of the place. The city goes on meanwhile: a car can drive into the picture.
+- "Go on where you were" seen: name, bar, arrival at Doi Saket. Its ground is drawn ahead while the first words stand; that last step was only seen to load.
+- The hills on the map south of N 530000 at Doi Inthanon stay soft: th/land/ has 43 tiles and 10 wide squares, and none there.
+- Open: the flight down after Walk or Drive passes through a skytrain pillar and a slab at Siam. Short on a real machine, long here.
 - A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, and what stands on it are there; the bar shows `E.stands()` of the engine. Twelve seconds at most once there is ground underfoot, else a minute; standstills are not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
 - On a flight the map orders only the squares of the goal and of the top of the way. It used to order everything it passed, hundreds, and the finished ones were thrown out to make room for orders: that was every empty map, large and small. What nobody looks at any more is cancelled, and hills have a queue of their own in ink-worker.js.
 - Fine ground fades into the coarse where its neighbour is missing (`soften()` in atlas.js).

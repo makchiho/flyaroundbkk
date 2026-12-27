@@ -8,6 +8,7 @@ import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
 import { O } from './land/frame.js';
+import { t, onTongue } from './play/hud/say.js';
 const $ = (i) => document.getElementById(i),
   R = Math.PI / 180,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -162,11 +163,12 @@ export function ui(C) {
       .querySelectorAll('#places button')
       .forEach((b) => b.setAttribute('aria-current', String(!!s && b.dataset.id === s[0])));
   };
-  let hintEnd = 0;
+  let hintEnd = 0,
+    drawn = 0; // when the last picture was
   const hint = (text, sec = 0) => {
     if (text) $('hint').textContent = text;
     $('hint').classList.toggle('gone', !text);
-    hintEnd = sec ? performance.now() + sec * 1000 : 0;
+    hintEnd = sec ? (drawn = performance.now()) + sec * 1000 : 0;
   };
 
   // ---- landmarks ----
@@ -255,9 +257,6 @@ export function ui(C) {
   bird.input?.((dt, h) => stick.read(dt, h));
   let told = false,
     opening = false;
-  const HOW = coarse
-    ? 'Drag to steer. A second finger fires the jets.'
-    : 'The mouse steers. Space fires the jets, S dives, E lands, Esc goes back to the map.';
   function take(how) {
     if (!bird.flying() || !bird.state.auto) return;
     // a key or a press on the picture is a wish to steer; a gamepad only once a stick has moved
@@ -274,6 +273,12 @@ export function ui(C) {
     hint('');
     bird.enter({ auto: false });
   };
+  let perched = false;
+  const wings = () => {
+    for (const [id, w] of [['map', 'f_map'], ['land', perched ? 'f_rise' : 'f_land'], ['dive', 'f_dive'], ['flap', 'f_boost']]) $(id).textContent = t(w); // prettier-ignore
+  };
+  wings();
+  onTongue(wings);
   $('fly').onclick = () => {
     fly();
     $('fly').blur();
@@ -321,16 +326,17 @@ export function ui(C) {
       say(CITY.name, CITY.local, '');
       hint('');
       wake();
-    } else if (w === 'perch') hint(coarse ? 'Tap Boost to take off.' : 'Space to take off.', 5);
+    } else if (w === 'perch') hint(t(coarse ? 'f_off_touch' : 'f_off'), 5);
     else if (w === 'away') hint('');
-    else if (w === 'nowhere') hint('No flat roof near enough. Come lower.', 3);
-    $('land').textContent = w === 'perch' ? 'Take off' : 'Land';
+    else if (w === 'nowhere') hint(t('f_roof'), 3);
+    perched = w === 'perch';
+    wings();
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
   const tellHow = () => {
     if (told) return hint('');
     told = true;
-    hint(HOW, 8);
+    hint(t(coarse ? 'f_touch' : 'f_keys'), 8);
   };
   // a caption for what is underneath, now and then
   let lastPlace = '',
@@ -635,7 +641,10 @@ export function ui(C) {
     padded = start;
     if (begun) {
       rest(now);
+      // a page that stands still for a moment has shown nobody anything: only the time that is drawn counts
+      if (hintEnd) hintEnd += Math.max(0, now - drawn - 250);
       if (hintEnd && now > hintEnd) hint('');
+      drawn = now;
       if (up) {
         passing(now);
         // hands off for a while: it finds its own way again

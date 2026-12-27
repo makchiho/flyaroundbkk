@@ -6,6 +6,7 @@ import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
 import { start } from './start.js';
+import { want } from './squares.js';
 import { way, stop } from './way.js';
 import { ready } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
@@ -172,6 +173,7 @@ export function panels({ me, S, ctx, hud }) {
   });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
+  S.$('photo').onclick = () => showPhoto();
   S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());
   onTongue(() => (map?.words(), cam?.words()));
   // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
@@ -215,6 +217,14 @@ export function panels({ me, S, ctx, hud }) {
     keep();
   }, 10000);
   addEventListener('blur', () => release());
+  // whoever has been here before may go on where they were: the ground of that place is drawn while the first words stand
+  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000)
+    setTimeout(() => {
+      const [E1, N1] = kept.last,
+        w = innerWidth * 3,
+        h = innerHeight * 3;
+      if (!open && !me.out) want(E1 - w, N1 - h, E1 + w, N1 + h, devicePixelRatio > 1.25 ? 6 : 5.4);
+    }, 4000);
   return { showMap, showMenu, showPhoto, jump, api };
 }
 export { own, t, el };
