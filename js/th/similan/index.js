@@ -89,7 +89,7 @@ export function build(P) {
     [-43, 44, 70],
     [-120, 16, 250],
   ]);
-  fleet(P, 'dive boats', 'tourboat', [
+  fleet(P, 'tour boats', 'tourboat', [
     [-228, 34, 262],
     [-300, 96, 240],
   ]);
