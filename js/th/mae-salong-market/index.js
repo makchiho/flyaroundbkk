@@ -78,7 +78,7 @@ export function build(P) {
     P.paving(g, [[-37, -4.6], [35, -4.6], [35, 5.2], [-37, 5.2]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.6 }, lift: 0.04, y: 0 }); // prettier-ignore
     // out to the lane at either end, over the ground as it lies
     const out = (P0) => P.paving(g, P0, { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05 }); // prettier-ignore
-    P.paving(g, [[34.9, -3.4], [39.4, -2.6], [40.4, 4.6], [37, 6.2], [34.9, 4.6]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05, y: 0 }); // prettier-ignore
+    P.paving(g, [[34.9, -3.4], [39.4, -2.6], [39.8, 2.4], [35.8, 4.7], [34.9, 4.6]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05, y: 0 }); // prettier-ignore
     lane(P, g, [[34.9, 0.4, 7.6, 0.055], [38.2, 3.6, 6.6, 0.055], [41, 9.4, 5, -1], [44, 15.4, 4.6, -2.3], [47.2, 21, 4.6, -3.7], [50.6, 26.4, 4.6, -5], [54.4, 32.4, 4.6, -6.7], [61, 43, 4.6, -9.95]]); // prettier-ignore
     out([[-37, -4.6], [-37, -0.4], [-40.5, -0.8], [-43.6, -6], [-46, -12.4], [-41.8, -14.6], [-39.6, -7.5]]); // prettier-ignore
     // a gutter with its covers along the houses, and the worn way in the middle of slabs
@@ -133,10 +133,10 @@ export function build(P) {
   });
   for (const [x, z] of [[30, 0], [20.5, 0], [11.5, 0], [0, -3], [-11.5, 0], [-20.5, 0], [-30, 0]]) P.lamp(x, 3.4, z, 0.55, 0xff8a4a, { spark: false }); // prettier-ignore
   for (const h of HOUSES) if (h.trade) P.lamp(h.x, 2.5, h.z - 1.6, 0.42, 0xffb870, { spark: false }); // prettier-ignore
-  // ---- trees: they stand behind the houses and hide the long shed, and frame the view ----
+  // ---- trees: they stand behind the houses and frame the view ----
   const r = dice(8);
   for (let x = -40; x <= 34; x += 5.2) { const z = -21 - r() * 4; P.tree(['young', 'bamboo', 'trumpet', 'pine', 'young', 'bamboo'][floor(r() * 6)], x + r() * 2, z, 8 + r() * 5); } // prettier-ignore
-  for (const [k, x, z, h] of [['trumpet', -15.4, 10.4, 7], ['trumpet', 15.6, 10.6, 6.5], ['bodhi', -42, 3.4, 11], ['shrub', -36.4, 6.4, 1.6], ['shrub', -6, 13.2, 1.4], ['shrub', 3, 13.6, 1.2], ['shrub', 10, 13.4, 1.5], ['pine', 39, -10, 12]]) P.tree(k, x, z, h); // prettier-ignore
+  for (const [k, x, z, h] of [['trumpet', -15.4, 10.4, 7], ['trumpet', 15.6, 10.6, 6.5], ['bodhi', -42, 3.4, 11], ['bodhi', 48.5, -2.5, 8], ['shrub', 43.6, -3, 1.5], ['shrub', 45, 2.6, 1.3], ['shrub', 53, 1.5, 1.7], ['shrub', -36.4, 6.4, 1.6], ['shrub', -6, 13.2, 1.4], ['shrub', 3, 13.6, 1.2], ['shrub', 10, 13.4, 1.5], ['pine', 39, -10, 12]]) P.tree(k, x, z, h); // prettier-ignore
 
   // ---- people ----
   const early = { hours: [5.5, 9.1] }, late = { hours: [9.4, 17.5] }; // prettier-ignore

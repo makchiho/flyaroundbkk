@@ -18,10 +18,12 @@ export const place = {
     { poly: [[-41, -24], [22, -30], [37, -14], [36.5, 4], [30, 16], [-41, 14]], roads: true }, // prettier-ignore
     // the last piece of the lane from below: its own profile lies 3 m under the street, so it ends where the slope is as low
     { poly: [[33, -5], [39, -5], [48, 18], [42, 22], [33, 12]], roads: true }, // prettier-ignore
+    // the one house whose front steps would stand across the gate
+    [[40, -5], [56, -5], [56, 3], [40, 3]], // prettier-ignore
     // the view into the valley stays open
     { poly: [[-22, 14], [30, 14], [36, 42], [-26, 42]], grass: true }, // prettier-ignore
   ],
   ground: [{ poly: [[-40, -18], [40, -18], [40, 7], [-40, 13]], kind: 7 }], // prettier-ignore
   about:
-    'Before it is light the women come up from the villages below, with what grew in the garden and in the forest, and by nine they are gone. The noodles, the dough sticks and the red lanterns came over the mountains from Yunnan.',
+    'Before it is light the women come in from the villages round about, with what grew in the garden and in the forest, and by nine they are gone. The noodles, the dough sticks and the red lanterns came over the mountains from Yunnan.',
 };
