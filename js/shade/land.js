@@ -68,6 +68,8 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform vec3 uStone, uStoneOwn;  // colour of the rock in this part of the country, and round a place that names its own (js/land/soil.js)
+uniform vec4 uStoneAt;
 uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): its middle, half its side, 1 when it is there
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
@@ -441,7 +443,8 @@ void main() {
     // rain has drawn dark and rust-red streaks down the limestone
     float s1 = mix(textureLod(tNoise, q.xy / vec2(40., 420.), max(lp - 5.3, 0.)).r, textureLod(tNoise, q.zy / vec2(40., 420.) + vec2(.55, 0.), max(lp - 5.3, 0.)).r, turn_);
     float s2 = mix(textureLod(tNoise, q.xy / vec2(96., 700.) + .3, max(lp - 6.4, 0.)).g, textureLod(tNoise, q.zy / vec2(96., 700.) + .8, max(lp - 6.4, 0.)).g, turn_);
-    vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
+    vec3 stone = mix(uStone, uStoneOwn, uStoneAt.w * smoothstep(1.25, 1., length(vP.xz - uStoneAt.xy) / max(uStoneAt.z, 1.)));
+    vec3 c = rock ? stone * mix(1., .34, smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
