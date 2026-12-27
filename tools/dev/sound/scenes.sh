@@ -194,7 +194,7 @@ S[i-that-phanom]='{"at":[104.7239,16.942657],"hour":18,"sec":45,"warm":0,"js":"r
 S[i-tiger-cave]='{"at":[98.9245,8.1265],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"tiger-cave\")"}'
 S[i-kachao-walk]='{"at":[100.56781,13.693332],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kachao-walk\")"}'
 # dawn at Phu Chi Fa, a dive at Sail Rock, and eight more places where one arrives
-S[k-phu-chi-fa]='{"at":[100.45407,19.85027],"hour":6,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-chi-fa\",undefined,[-30,30])"}'
+S[k-phu-chi-fa]='{"at":[100.45407,19.85027],"hour":6.3,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-chi-fa\",undefined,[-32,36])"}'
 S[k-dive]='{"at":[99.99046,9.945],"hour":11,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dive(\"sail-rock\",-46,-14)"}'
 S[k-blue-temple]='{"at":[99.841755,19.923359],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"blue-temple\")"}'
 S[k-chalong]='{"at":[98.337,7.8465],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chalong\")"}'

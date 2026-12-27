@@ -3,7 +3,12 @@
 // With { hop: true } nobody walks: from one point straight to the next, where water lies between.
 // The points are in the metres of the place: the first is where one starts, the third number how many seconds to stay there. It comes
 // back when the ear has got used to the first; from then on the walk goes on by itself, two seconds later.
-const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)),
+// (what a scene still had to do when its tape ended never happens: else its feet walk on through the next one)
+const wait = (s) =>
+    new Promise((done) => {
+      const no = L.no;
+      setTimeout(() => L.no === no && done(), s * 1000);
+    }),
   { get, play, camera, sound, frame, clock, E, L } = window;
 // The same for a shop in the street. Whoever minds an open shop stands a step inside its door and looks out: that is how one is found
 export async function shop({ rain = 'storm' } = {}) {
@@ -193,8 +198,8 @@ export async function shrine() {
   let L = null;
   for (const start of [[-150, 14], [-165, 14], [-180, 14], [-130, 14], [-110, 15], [-165, 90], [-185, 60]]) if ((L = await way(p, gate, start))) break; // prettier-ignore
   if (!L) return 'no way out of the yard';
-  // the last hundred metres of it, half a minute on foot
-  const walk = L.slice(0, 34).reverse();
+  // the last seventy metres of it, half a minute on foot
+  const walk = L.slice(0, 24).reverse();
   const log = await through(id, walk.map((q, i) => [...q, i ? (i === walk.length - 1 ? 40 : 0) : 6]), { rain: 'clear', used: 15 }); // prettier-ignore
   log.push('way ' + walk.join(' '));
   return log;
@@ -788,6 +793,7 @@ export async function survey(id, sky = 'clear', spot = null) {
     for (const e of now) had.set(e, e.v.loud);
   }, 250);
   out.shut = sound.probe.world.shut;
+  mods.people.nearby(play.me, 42, () => (out.people = (out.people ?? 0) + 1));
   let n = 0;
   setInterval(() => {
     n++;

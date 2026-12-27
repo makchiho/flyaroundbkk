@@ -615,7 +615,7 @@ const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, c
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
   AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
-  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile']); // right above the head: no wall and no lid before it
+  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile', 'reef.crackle']); // right above the head: no wall and no lid before it; and a reef, which one hears in the water itself
 // a place says it with P.roof()
 function ofPlaces(ear) {
   const out = [];
