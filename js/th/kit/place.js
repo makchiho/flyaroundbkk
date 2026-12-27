@@ -520,6 +520,7 @@ export class Place {
     const id = this.id, T = (turn) => { const a = turn * RAD + this.site.turn; return Math.atan2(-Math.cos(a), Math.sin(a)); },
       Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0, at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }; // prettier-ignore
     people.remove(id);
+    if (this.spec.lay) people.lay?.add(id);
     for (const p of this.rows.people) {
       const few = this.small ? 0.5 : 1;
       // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them

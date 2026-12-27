@@ -143,7 +143,7 @@ const NAMES = {
   flowers: [['พวงมาลัย', 'GARLANDS']],
 }; // prettier-ignore
 // frame of steel tube, roof of canvas, table with a skirt; +z looks to the street
-function stand(g) {
+export function stand(g) {
   const h = 2.35, d = 0.95; // prettier-ignore
   if (g.fine) {
     g.ink('steel', 0xa8acac, { age: 0.4 });
@@ -187,7 +187,7 @@ function board(P, g, k, i) {
   spread(g, k.is, k.is === 'fruit' || k.is === 'flowers' ? 1.9 : 2.25, 1.1, i + 3, { R: 0.2, step: 0.05, tags: P });
 }
 // half a drum on legs with charcoal in it, and what lies over the embers
-function barbecue(g) {
+export function barbecue(g) {
   g.ink('metal', 0x2c2a28, { age: 0.7 });
   for (const x of [-1, 1]) for (const z of [-1, 1]) g.box(x * 0.3, 0, z * 0.17, 0.03, 0.62, 0.03, { no: 'Y' });
   g.loft([[0.7, 0.58], [0.92, 0.66], [1, 0.8]], [[0.37, 0.22], [0.37, -0.22], [-0.37, -0.22], [-0.37, 0.22]]); // prettier-ignore
@@ -217,7 +217,7 @@ function cover(g) {
   if (g.fine) for (const s of [1, -1]) g.ink('rope', 0xd8c8a0).tube([[-1.25, 0.12, s * 0.67, 0.008], [0, 0.1, s * 0.69, 0.008], [1.25, 0.12, s * 0.67, 0.008]], 3, { caps: false }); // prettier-ignore
 }
 // a folding table with four stools and what is left of a supper
-function supper(g) {
+export function supper(g) {
   table(g, 0.86, 0.86, 0.74, { mat: 'steel', colour: 0xb4b8b8 });
   if (!g.fine) return;
   for (let k = 0; k < 4; k++) g.at(0.66 * sin((k * Math.PI) / 2), 0, 0.66 * Math.cos((k * Math.PI) / 2), k * 90 + 8, 1, (g) => stool(g, COPY, 0.45));
@@ -230,7 +230,7 @@ function supper(g) {
   for (const [x, z, c] of [[-0.24, -0.24, 0xe8a040], [0.34, 0.06, 0xd8c8b0], [-0.34, 0.0, 0xa82c20]]) g.ink('glaze', c).round([[0.03, 0], [0.036, 0.11], [0.034, 0.11], [0, 0.1]].map(([r, y]) => [r, y]), 9).move(0, 0, 0).at(x, 0, z, 0, 1, (g) => g.round([[0.03, 0], [0.036, 0.12], [0, 0.112]], 9)); // prettier-ignore
 }
 // a wire from pole to pole over the street with bulbs on it
-function wire(g) {
+export function wire(g) {
   const y = (z) => -0.55 * (1 - (z / 5.2) ** 2);
   g.solid(false).ink('metal', 0x5a5e60, { age: 0.5 });
   for (const s of [-1, 1]) g.box(0, -4.27, s * 5.2, 0.07, 4.32, 0.07);
