@@ -218,13 +218,16 @@ Wat Arun beyond.
   which filled up to a third of the picture. Leaving the flight puts the camera back over the map, so `play.enter` keeps where it was (`eye`). In and out of
   vehicles the glide in js/play/camera.js takes a bow as well (`bow()`). Measure: `node tools/dev/walk/swing.mjs lon,lat metres headings`. Picture: walk-20.jpg.
 - A far jump at the wheel: the picture hangs over the place as it does on foot (`seat` in the pilot of js/play/index.js) until the vehicle stands, and comes down
-  behind it. Where the houses come later than the cloud waits (25 s) one sees bare ground from above first. `HOW=drive node tools/dev/walk/farjump.cjs`. Picture: walk-21.jpg.
-- Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with tuk-tuk, van, bus.
+  behind it. The cloud waits for the houses too (`need('houses')` in js/play/index.js, 15 s at most, 25 s in all; then one may still see bare ground from above).
+  `HOW=drive node tools/dev/walk/farjump.cjs`. Pictures: walk-21.jpg (before that, with the land 6 s late), walk-27.jpg.
+- Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with a tuk-tuk, a van and a bus closing in to 0.7 m: no step over 0.45 m.
 - The flying tuk-tuk with a wall behind it: the camera (js/mod/bird.js, `WAYS`) goes over it or to its side. Before, it stayed 1.8 m behind, inside the sign. Weak:
   flying through a station and out of it the camera is still about 2 m off for up to half a second while it swings round. Seen at Siam only. Picture: walk-22.jpg.
 - The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.42]. The others that were looked at: [520, 0, 0.6] (emptier, an
   advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
+- Whoever comes nearer to the lens than 0.7 of its distance to the player (1.2 m at least, 2.1 m at most) dissolves by dots: js/traffic/gait.js and js/th/folk/index.js, the same
+  rule in both. Picture: walk-26.jpg, the third.
 - Whether cars drive at a place says `among(x, z, y)` in js/play/lanes.js, from the traffic's own carriageways: solid.street() knows one line for a wide road. Asked by pavement(),
   spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk, and `room()`
   of vehicles.js, which keeps left of the map's line.
