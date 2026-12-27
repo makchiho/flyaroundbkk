@@ -1,6 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH } from '../species.js';
+import { GIRTH, FOOT } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -11,6 +11,11 @@ const S = 1250,
   SIDE = S / 8,
   { x: GX, y: GY } = CITY.grid,
   PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // width of the pavement by class of road, as in js/mod/citystreets.js
+// a trunk, and round its foot the roots: nobody walks into a buttress
+const stem = (put, x, z, y, h, r, foot) => {
+  put(new Post(x, z, r, y - 1, y + h * 0.75, 'wood'));
+  if (foot > 1.15) put(new Post(x, z, r * foot, y - 1, y + 0.07 * h, 'wood'));
+};
 // The trees of a square of forest, plantation or field (hooks.wild): their trunks
 export class WildSource {
   constructor({ x, z, side, t, y }) {
@@ -41,7 +46,7 @@ export class WildSource {
       const h = (this.t[k + 2] & 255) / 7,
         r = GIRTH[(this.t[k + 2] >> 8) & 31] * h,
         y = this.y[k / 4];
-      if (r >= 0.03) put(new Post(...this.place(k), r, y - 1, y + h * 0.75, 'wood'));
+      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[(this.t[k + 2] >> 8) & 31]);
     }
   }
 }
@@ -340,6 +345,6 @@ export class CellSource {
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,
       y = this.foot(x, z);
-    put(new Post(x, z, r, y - 1, y + h * 0.75, 'wood'));
+    stem(put, x, z, y, h, r, FOOT[(t[i + 2] >> 8) & 31]);
   }
 }
