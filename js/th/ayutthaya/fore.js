@@ -7,6 +7,7 @@ import { COPY } from '../kit/mats.js';
 import { crates, parasol, spread, stool, table } from '../market/stalls.js';
 import { scooter } from '../patong/grime.js';
 import { tuktuk } from '../patong/things.js';
+import { closing } from './closing.js';
 import { tuft } from './towers.js';
 import { tufts } from './grounds.js';
 const { cos, hypot, max, min, PI, round, sin } = Math;
@@ -89,18 +90,14 @@ export function sellers(P, rows, hours = [6.4, 19.5]) {
     return [P.copies(`gate goods ${i}`, { near: 26, close: 8, far: 90, cast: false }, (g) => (is === 'flowers' ? (g.solid(false), g.fine ? spread(g, 'flowers', 1.75, 0.7, i + 4, { R: 0.2, step: 0.04 }) : g.ink('petal', 0xf0a848).box(0, 0, 0, 1.7, 0.12, 0.66, { no: 'y' })) : is === 'incense' ? incense(g) : drinks(g)), [row]), row]; // prettier-ignore
   });
   for (const [i, [x, z]] of rows.entries()) P.lamp(x, y[i] + 1.8, z, 0.28, 0xffdca0, { spark: false });
-  let was = null;
-  P.tick((dt, eye, time, h) => {
-    const on = h >= hours[0] && h < hours[1];
-    if (on === was) return;
-    was = on;
-    for (const [c, row] of sets) c.set(0, on ? row : [row[0], row[1] - 60, row[2], 0, 0.001]);
-  });
-  P.here((P) => guests(P, rows[0], hours, (folk, say) => rows.forEach(([x, z, t, is], i) => {
+  closing(P, 'gate', rows.map(([x, z, t, is], i) => {
     const a = (t * PI) / 180, at = (r, f) => [x + r * cos(a) + f * sin(a), y[i], z - r * sin(a) + f * cos(a)]; // prettier-ignore
-    say({ ...country(P, ...at(0.1, -0.9), t), id: `${P.id} gate ${i}`, role: SELL[is].role, sit: 0.42, act: i % 2 ? 'talk' : undefined, goods: SELL[is].goods }); // prettier-ignore
-    if (i % 2 === 0) say({ ...country(P, ...at(-0.3, 0.95), t + 180), id: `${P.id} gate buyer ${i}`, act: i % 4 ? 'bag' : undefined });
-  }))); // prettier-ignore
+    return {
+      at: sets[i][1], open: hours[0] + 0.06 * i, shut: hours[1] - 0.12 * ((i * 3) % rows.length), colour: [0x8a8c84, 0x3a6a9a, 0xa8584a, 0x4a7a5a][i % 4],
+      stand: [...at(0.1, -0.9), t], seller: { id: `${P.id} gate ${i}`, role: SELL[is].role, sit: 0.42, act: i % 2 ? 'talk' : undefined, goods: SELL[is].goods },
+      buyer: i % 2 ? undefined : { stand: [...at(-0.3, 0.95), t + 180], id: `${P.id} gate buyer ${i}`, act: i % 4 ? 'bag' : undefined },
+    };
+  }), { l: 1.8, d: 0.72, goods: sets.map(([c, row]) => [[c, 0, row]]) }); // prettier-ignore
 }
 const PAINT = [0xb3221d, 0x1d2126, 0x27508f, 0xd8d8d4, 0x2b6e62, 0x7a1f3a, 0x1d2126];
 /** motorbikes on their stands, n of them from a on along turn, their front wheels to turn + 90 */
