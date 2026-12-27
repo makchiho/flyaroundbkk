@@ -1,7 +1,9 @@
 // Where people have built: roads and houses of the country's map tiles (js/land/mapfiles.js) drawn into a table of 2.44 m, for the worker that says
 // what grows where. Nothing grows on a road or in a house, and round a house the earth is trodden.
 import { mapIndex, mapTile, has } from './mapfiles.js';
-import { WEST, SOUTH } from './height.js';
+import * as H from './height.js';
+import { strip } from '../th/houses/strip.js';
+const { WEST, SOUTH } = H;
 export const NEAR = 1, // twenty steps from a house: whatever the map says, no jungle
   YARD = 2,
   VERGE = 3, // the first step beside a road
@@ -143,6 +145,11 @@ function over(T) {
 async function whole(a, b) {
   const T = await mapTile(a, b);
   if (!T) return T;
+  // the shops and guest houses that js/worker.js puts along the streets behind a beach stand on made ground too
+  const w = WEST + a * SIDE,
+    s = SOUTH + b * SIDE;
+  await H.need(w - 1000, s - 1000, w + SIDE + 1000, s + SIDE + 1000);
+  strip(T, w, s, { at: H.at, kind: H.kind });
   const o = draw(T),
     next = [];
   for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) next.push([i * SIDE, j * SIDE, edges(a + i, b + j)]);
