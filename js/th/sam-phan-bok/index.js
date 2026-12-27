@@ -27,6 +27,7 @@ export function build(P) {
   P.part('stalls', { close: 14 }, (g) => {
     for (const [x, z, turn, goods, i] of [[-716, -287, 135, 'food', 0], [-721, -292, 135, 'fruit', 1], [-726, -297, 135, 'cloth', 2]]) g.at(x, P.ground(x, z), z, turn, 1, (g) => stall(g, 2.4, { goods, seed: i, colour: HUES[i] })); // prettier-ignore
   });
+  P.roof(-733, -276, 45, 6, 11, P.ground(-733, -276) + 2.9);
   P.part('shelter', { close: 14 }, (g) =>
     g.at(-733, P.ground(-733, -276), -276, 45, 1, (g) => shed(g, 6, 11, { h: 2.9, colour: 0x9a5a3a })),
   );

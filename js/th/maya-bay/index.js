@@ -51,7 +51,7 @@ export function* build(P) {
     fine: [[-128, 240, 24]],
   }); // prettier-ignore
   const [samah] = yield* rocks(P, 'ko sa ma', [{ plan: [[57, 564], [28, 588], [17, 631], [33, 649], [107, 664], [119, 649], [140, 651], [158, 611], [138, 569], [89, 546], [68, 546]], h: 58, seed: 61, lean: 0.05, notch: 3.4, trees: 8, tall: [5, 9], peaks: [[90, 605, 58, 70]] }], { near: 420, close: 40, cells: [12, 3, 1.8] }); // prettier-ignore
-  const beach = sand(P, 'sand', BEACH, { y: 1.76, soft: 34, colour: 0xf4ecda, cell: 3 });
+  const beach = sand(P, 'sand', BEACH, { y: 1.76, soft: 34, colour: 0xf4ecda, cell: 3, land: true });
   const land = (x, z) => Math.max(beach(x, z), east.f(x, 0, z), west.f(x, 0, z));
   foam(P, 'surf', land, [-220, -140, 110, 270], { cell: 3, wide: 1.4 });
   // the low shore at the back, broken rock

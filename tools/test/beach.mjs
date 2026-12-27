@@ -51,6 +51,7 @@ for (const [lon, lat] of WHERE) {
         if (asked.length) console.log('  ~' + q.as, toLL(q.E, q.N), 'looking', ((q.a * 180) / Math.PI).toFixed(0));
         const wet = w.wet(q.E, q.N);
         if (q.as === 'wade' || q.as === 'swim') assert(wet !== null && wet - w.at(q.E, q.N) > 0.8, q.as + ' on dry land');
+        else if (q.as === 'stand' || q.as === 'talk') assert(wet === null || wet - w.at(q.E, q.N) < 0.6, q.as + ' too deep');
         else assert(wet === null, q.as + ' in the water');
       }
       for (const q of made.list) {

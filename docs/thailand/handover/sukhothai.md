@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
-Seven places made by hand. All seven have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..7.jpg` are pictures of the real thing.
+Eight places made by hand. All eight have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
+`docs/thailand/shots/sukhothai-1..9.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -16,6 +16,7 @@ Sources, and what is worked out instead of known, are named in the head of every
 | `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 17.8k / 147k |
 | `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
 | `si-satchanalai` | `hills.js` (two hills and their stairs), `guard.js` (elephants, their chedi, niches), `towers.js` (towers of the garden, Buddha under the naga, wall of vines), `index.js` (the rest) | 11.2k / 123k |
+| `sakae-krang` | Uthai Thani. `lay.js` (both banks, where the 77 rafts lie: pure sums), `raft.js` (six kinds of raft house, cages, beds of pandanus, green afloat, ladders), `temple.js` (Wat Ubosatharam and its hall afloat), `town.js` (promenade, landing, morning market, footbridge), `trip.js` (the boat one rides, `P.rides`), `feed.js` (fish food, page only), `index.js` (the rest: people, the monk's boat, points) | 14.4k / 367k |
 
 The counts are those of `tools/test/place.mjs`; a place takes 3 to 14 draw calls. The budget is 25k far and 500k near, 40 calls.
 
@@ -116,6 +117,13 @@ hill shows a white void, not a fault.
 - Erawan far away was 33k triangles; fewer rows and columns of rock at level 0 brought it under the limit. Do not refine that level again.
 - Respect: no war scenes at the bridge, only a line about the dead; nobody climbs on images; built "in 1345", never by whom.
 - One line outside our files: `tools/sketch.mjs` draws on level ground (`{ flat: true }`), or places without land tiles came out as NaN or on made-up hills.
+
+- **Sakae Krang**: banks, footbridge, halls, chedis and mondop lie where the open map has them; the place of every raft, its shape, and the look of the hall afloat are arranged
+  or read out of descriptions. Which of the two halls is the ubosot is a guess (the northern one has the stones). `level: 20.7` is the temple's ground, the river lies at -4.6.
+- The wall of its promenade stands 2.2 m out in the water (`OUT` in `town.js`): on the line of the map the coarse land stuck through it in points.
+- `node tools/dev/sukhothai/afloat.mjs` stands on every raft, runs at its wall and walks down its steps from the bank: run it after any change of `lay.js` or `raft.js`.
+- `way()` in `trip.js` is checked against rafts, piers and banks only by hand (at least 3.8 m clear): after a change of `rafts()` measure again.
+- The monk's boat goes from 5:24 to 7:48, two boats with goods until the late morning, the market from 4:36 to 11.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
