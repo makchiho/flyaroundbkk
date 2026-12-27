@@ -235,8 +235,8 @@ export const ACTS = {
     // a monk who sits: legs crossed, one hand in the other in his lap, the eyes lowered
     tailor(P, k, 0.02 + 0.01 * slow(t * 0.5 + w.seed));
     // the feet drawn in under the robe
-    to(P, 'footL', k, -0.12, 0.06, 0.1, -0.5, 1.1);
-    to(P, 'footR', k, 0.12, 0.06, 0.17, -0.5, 1.1);
+    to(P, 'footL', k, -0.12, 0.07, 0.1, -0.5, 1.1);
+    to(P, 'footR', k, 0.12, 0.07, 0.17, -0.5, 1.1);
     hand(P, 'L', k, [0.075, -0.4, 0.17], [-0.9, -0.05, 0.35], [0, 0.95, 0.25], 'easy', 0.3);
     hand(P, 'R', k, [0.075, -0.375, 0.185], [-0.9, -0.05, 0.35], [0, 0.95, 0.25], 'easy', 0.3);
     to(P, 'head', k, 0.12, 0, 0);
