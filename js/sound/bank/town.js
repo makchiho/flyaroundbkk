@@ -344,7 +344,7 @@ export const town = {
     return d;
   } },
   // the same from inside, windows open: the joints come up through the floor, everything that is loose answers them
-  'rail.aboard': { loop: true, level: -26, make(sr, r) {
+  'rail.aboard': { loop: true, beat: true, level: -26, make(sr, r) {
     const sec = 9.6, o = both(() => { const d = noiseLoop(sr, r, sec, brown, ['low', 300, 0.5], ['high', 45]); return add(gain(d, 0.38), noiseLoop(sr, r, sec, pink, ['band', 1100, 0.5]), 0, 0.17); });
     for (let i = 0; i < 8; i++) for (const [q, a, c] of [[0, 1, 0], [0.09, 0.85, 0], [0.62, 0.5, 1], [0.71, 0.42, 1]]) {
       const t = (i + q) * 1.2, w = r.to(0.6, 0.8) * a;
