@@ -16,7 +16,7 @@ import * as yaowarat from './yaowarat/index.js';
 import * as shrewsbury from './shrewsbury/index.js';
 import { hero, raise } from '../hero/index.js';
 import { Kit } from '../hero/kit.js';
-import { guard, from, places } from '../hooks.js';
+import { guard, from, making, places } from '../hooks.js';
 export const sites = {
   arun,
   palace,
@@ -50,6 +50,16 @@ const run = async (n, what, ...a) => {
 export const init = (ctx) => Promise.all(Object.keys(sites).map((n) => run(n, 'init', ctx)));
 const update1 = guard('site', (n, dt, eye) => from(n, () => sites[n].update?.(dt, eye)));
 for (const n in sites) places.set(n, sites[n].spots || [sites[n].at]);
+// a site is some hundred metres wide, the length of Yaowarat Road the longest
+making.push((x, z, reach) =>
+  hero.field
+    ? Object.keys(sites).filter((n) => {
+        const { at, range } = sites[n],
+          d = at && Math.hypot(at[0] - x, at[1] + z);
+        return d < Math.min(range, reach + 600) && (todo.has(n) || (hero.kits[n] && !hero.kits[n].stat));
+      }).length
+    : 0,
+);
 export function update(dt, eye) {
   if (hero.field)
     for (const n of todo) {

@@ -20,6 +20,7 @@ const fs = require('fs'),
   L = [], // everything asked for, by workers too, which the browser would neither count nor slow down
   line = []; // what is on its way: all share the megabits
 let onShow = 0,
+  stood = 0, // when everything for the first picture was there, before it was drawn
   t0 = 0,
   last = 0;
 const now = () => (performance.now() - (t0 ||= performance.now())) / 1000;
@@ -40,6 +41,7 @@ const server = require('http').createServer((q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
     file = path.join(root, name === '/' ? 'index.html' : name),
     kind = file.split('.').pop();
+  if (name === '/stood') return ((stood = +q.url.split('?')[1] / 1000), res.end());
   if (name === '/on-show') return ((onShow = now()), res.end()); // told by the page itself: whoever asks it waits for its next pause
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
     return res.writeHead(404).end();
@@ -109,6 +111,23 @@ function table(profile) {
   );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   await p.addInitScript(() => {
+    // the page writes B.load anew all the time: at the very moment when it says so, for soon after nothing in the page moves
+    let B, load;
+    Object.defineProperty(window, 'B', {
+      configurable: true,
+      get: () => B,
+      set(v) {
+        B = v;
+        Object.defineProperty(v, 'load', {
+          configurable: true,
+          get: () => load,
+          set(q) {
+            if (q?.stood && !load?.stood) fetch('/stood?' + performance.now());
+            load = q;
+          },
+        });
+      },
+    });
     const seen = new MutationObserver(() => {
       if (!document.querySelector('#load')?.classList.contains('done')) return;
       seen.disconnect();
@@ -137,10 +156,78 @@ function table(profile) {
   }
   await shot('shown');
   console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => ({ ...window.B?.load, programs: B.E.renderer.info.programs.length, code: B.E.renderer.info.programs.reduce((n, q) => n + q.cacheKey.length, 0), textures: B.E.renderer.info.memory.textures, shapes: B.E.renderer.info.memory.geometries })))); // prettier-ignore
+  // which shader programs there are when the city comes on show, by what draws with them and how much code they have
+  if (a.includes('--programs'))
+    for (const l of await p.evaluate(() => {
+      const { E } = B,
+        by = new Map(E.renderer.info.programs.map((q) => [q, new Map()]));
+      for (const S of [E.scene, ...(E.stages || [])])
+        S.traverse((o) => {
+          for (const m of [o.material].flat())
+            for (const [, q] of (m && E.renderer.properties.get(m).programs) || []) {
+              const k = o.name || m.name || 'with ' + Object.keys(m.uniforms || {}).filter((u) => !/^u(Sun|Sky|Fog|Time)/.test(u)).slice(-5).join(' '); // prettier-ignore
+              if (by.has(q)) by.get(q).set(k, (by.get(q).get(k) || 0) + (o.visible ? 1 : 0));
+            }
+        });
+      return [...by].map(
+        ([q, l]) =>
+          q.id +
+          ' ' +
+          ([...l]
+            .slice(0, 5)
+            .map(([k, n]) => `${k} (${n} on show)`)
+            .join(', ') || '-'),
+      );
+    }))
+      console.log('program', l);
   if (a.includes('--after')) {
     await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
     await shot('after');
     console.log('then:', JSON.stringify(await p.evaluate(() => ({ mode: B.mods.play.play.mode, play: !!B.mods.play.play.ctx, screen: !!B.mods.hud.hud?.S, stories: !!B.mods.play.play.missions, flying: B.mods.bird.flying(),  jobs: B.queue().left })))); // prettier-ignore
+  }
+  // the way a player travels: how long the screen stands before it lifts, and what is there when it does. --dive east,north/east,north in country metres, one after the other
+  let n = 0;
+  for (const to of opt('dive', '').split('/').filter(Boolean)) {
+    const from = L.length;
+    n++;
+    await p.waitForFunction(() => window.B?.mods?.play?.play?.dive, null, { timeout: 120000 });
+    const seen = await p.evaluate(async ([E1, N1]) => {
+      const t0 = performance.now(),
+        s = () => +((performance.now() - t0) / 1000).toFixed(1),
+        there = () => document.querySelector('.a-there'), // the map is made when it is first asked for
+        steps = [];
+      B.mods.play.play.dive(E1, N1, { mode: 'foot', name: { en: 'There' } });
+      for (let last = ''; s() < 300 && !there()?.parentElement.classList.contains('gone');) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (!there()) continue;
+        const bar = there().children,
+          now = bar[4].textContent + ' ' + Math.round((bar[3].getAttribute('aria-valuenow') || 0) / 10) * 10;
+        if (now !== last) steps.push([s(), (last = now)]);
+      }
+      return { lifts: s(), steps };
+    }, to.split(',').map(Number));
+    const came = L.slice(from);
+    console.log(
+      `${to}: the screen lifts after`,
+      JSON.stringify(seen),
+      `${came.length} files, ${(came.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(1)} MB`,
+    );
+    const by = {},
+      t1 = came[0]?.from || 0;
+    for (const q of came) {
+      const k =
+        q.url.replace(/[^/]*$/, '') +
+        q.url
+          .split('/')
+          .pop()
+          .replace(/[-\d_]+/g, '#');
+      by[k] ??= [0, 0, 1e9, 0];
+      by[k] = [by[k][0] + q.bytes, by[k][1] + 1, Math.min(by[k][2], q.from - t1), Math.max(by[k][3], (q.to || now()) - t1)];
+    }
+    for (const [k, [m, l, u, v]] of Object.entries(by).sort((x, y) => y[1][0] - x[1][0]).slice(0, 14)) console.log(`${(m / 1e6).toFixed(2).padStart(7)} MB ${String(l).padStart(4)}  ${k}  ${u.toFixed(1)} to ${v.toFixed(1)} s`); // prettier-ignore
+    await shot('lifted' + n);
+    await new Promise((r) => setTimeout(r, 25000));
+    await shot('later' + n);
   }
   if (a.includes('--jump')) {
     await c.send('Profiler.enable');
@@ -225,9 +312,14 @@ function table(profile) {
   console.log(
     `${all.length} files, ${(sum(all) / 1e6).toFixed(1)} MB before that (letters from other hosts not counted): ${((sum(all) * 8) / mbit / 1e6).toFixed(1)} s of a line of ${mbit} Mbit`,
   );
+  const needed = all.filter((q) => q.from < (stood || shown));
+  console.log(
+    `needed: ${needed.length} files, ${(sum(needed) / 1e6).toFixed(1)} MB asked for before all was there for the first picture, at ${stood.toFixed(1)} s; the rest came while it was drawn, which takes long without a graphics card`,
+  );
   for (const s of [2, 5, 10, 15, 20, 30])
     console.log(`  after ${s} s: ${(sum(all.filter((q) => q.to < s)) / 1e6).toFixed(1)} MB`);
   for (const [k, l] of Object.entries(kinds).sort((x, y) => sum(y[1]) - sum(x[1])).slice(0, 22)) console.log(`${(sum(l) / 1e6).toFixed(2).padStart(7)} MB ${String(l.length).padStart(4)}  ${k}  ${Math.min(...l.map((q) => q.from)).toFixed(1)} to ${Math.max(...l.map((q) => q.to)).toFixed(1)} s`); // prettier-ignore
+  if (a.includes('--list')) for (const q of all) console.log(`${q.from.toFixed(1)} ${q.to.toFixed(1)} ${q.bytes} ${q.url}`);
   console.log('the largest:');
   for (const q of [...all].sort((x, y) => y.bytes - x.bytes).slice(0, 25)) console.log(`${(q.bytes / 1e6).toFixed(2).padStart(7)} MB  ${q.from.toFixed(1)} to ${q.to.toFixed(1)} s  ${q.url}`); // prettier-ignore
   await b.close();
