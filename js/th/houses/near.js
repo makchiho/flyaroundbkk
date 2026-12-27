@@ -4,7 +4,7 @@
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
 import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
-import { hooks, later, spent } from '../../hooks.js';
+import { hooks, spent, unseen } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
@@ -50,7 +50,8 @@ function paint() {
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
-  list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
+  // what lies on a shelf is seen from a few steps away, not in the first picture
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {
   if (!data) return;
