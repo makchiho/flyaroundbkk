@@ -97,8 +97,17 @@ export function recorded(m, p, S, ground) {
       // in a run a leg stretched out behind lets go: rather that than hips pulled down at every step of a run
       stretched = v > 2.6 && ankle.p[2] < hip[2] && hypot(...sub(ankle.p, hip)) > c.leg * 0.985,
       gone = (o.gone &&= low < UP + 0.004), // let go, and not been up since
-      carries = low < UP + (o.on ? 0.012 : 0) && !stretched && !gone,
+      // a foot that still swings forwards low over the ground has not landed: planted now, it would be left behind at once
+      there = out(add(ankle.p, turn(ankle.r, under[sole]))),
+      glides =
+        !o.on &&
+        v > 0.5 &&
+        dt &&
+        o.seen?.sole === sole &&
+        hypot(there[0] - o.seen.at[0], there[1] - o.seen.at[1]) > 0.45 * v * k * dt,
+      carries = low < UP + (o.on ? 0.012 : 0) && !stretched && !gone && !glides,
       stood = o.on && carries;
+    o.seen = { sole, at: there };
     if (stretched && o.on) o.gone = true;
     let bears = carries;
     if (bears && !o.on && dt) {

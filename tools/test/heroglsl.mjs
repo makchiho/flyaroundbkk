@@ -36,7 +36,9 @@ const { ShaderChunk } = await import(three),
   { CAST_VS, CAST_FS } = await import(root + 'js/play/hero/shade.js');
 const f = new Figure(true),
   shadow = f.goods.get('umbrella').cast.material;
-made.forEach((m, i) => (m.name = ['skin', 'cloth', 'hair', 'held'][i]));
+const [, wholeShade] = f.figure();
+made.forEach((m, i) => (m.name = ['skin', 'cloth', 'hair', 'held', 'whole figure'][i]));
+made.push({ name: 'shade of a whole figure', vertexShader: wholeShade.vertexShader, fragmentShader: wholeShade.fragmentShader });
 made.push({ name: 'shade', vertexShader: CAST_VS, fragmentShader: CAST_FS });
 made.push({ name: 'shade of what is held', vertexShader: shadow.vertexShader, fragmentShader: shadow.fragmentShader });
 // brackets inside main() count from 1; deeper is a branch or a loop

@@ -8,6 +8,7 @@ import { COUNT, BONE } from './rig.js';
 import { Goods } from './goods.js';
 import { KEY } from './key.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
+import { WHOLE_CAST_FS, WHOLE_CAST_VS, WHOLE_FS, WHOLE_VS } from './shade-whole.js';
 
 const v = (x) => ({ value: x }),
   { Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -47,6 +48,18 @@ export const linear = (hex) => {
   const f = (c) => ((c /= 255), c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   return new V3(f(hex >> 16), f((hex >> 8) & 255), f(hex & 255));
 };
+const paintings = new Map();
+/** a picture that is painted on a figure, loaded once */
+export function painting(url) {
+  if (!paintings.has(url)) {
+    const t = new THREE.Texture();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    t.ready = new THREE.ImageLoader().loadAsync(url).then((i) => ((t.image = i), (t.needsUpdate = true)));
+    paintings.set(url, t);
+  }
+  return paintings.get(url);
+}
 /** One person on the screen. A: from make(); paint: see wardrobe.js */
 export class Figure {
   constructor(first = false) {
@@ -133,18 +146,27 @@ export class Figure {
   /** a new body or new clothes */
   wear(A) {
     this.strip();
-    const at = {
-      position: attr(A.pos, 3),
-      uv: attr(A.uv, 2),
-      aN: attr(A.nrm, 4, true),
-      aBones: attr(A.bones, 4),
-      aShares: attr(A.shares, 4, true),
-      aInfo: attr(A.info, 4),
-      aFoldA: attr(A.foldA, 4),
-      aFoldB: attr(A.foldB, 4),
-      aTurnA: attr(A.turnA, 4, true),
-      aTurnB: attr(A.turnB, 4, true),
-    };
+    const at = A.whole
+      ? {
+          position: attr(A.pos, 3),
+          uv: attr(A.uv, 2),
+          aN: attr(A.whole.normal, 4),
+          aT: attr(A.whole.tangent, 4),
+          aBones: attr(A.bones, 4),
+          aShares: attr(A.shares, 4, true),
+        }
+      : {
+          position: attr(A.pos, 3),
+          uv: attr(A.uv, 2),
+          aN: attr(A.nrm, 4, true),
+          aBones: attr(A.bones, 4),
+          aShares: attr(A.shares, 4, true),
+          aInfo: attr(A.info, 4),
+          aFoldA: attr(A.foldA, 4),
+          aFoldB: attr(A.foldB, 4),
+          aTurnA: attr(A.turnA, 4, true),
+          aTurnB: attr(A.turnB, 4, true),
+        };
     const index = attr(A.index, 1),
       geo = (start, count) => {
         const g = new THREE.BufferGeometry();
@@ -164,9 +186,29 @@ export class Figure {
         this.meshes.push(o);
         return o;
       };
-    for (const g of A.groups) put(geo(g.start, g.count), this.mats[g.kind], E.scene);
-    this.cast = put(geo(0, A.index.length), this.dark, stage);
+    const [light, dark] = A.whole ? this.figure(A.whole.pictures) : [null, this.dark];
+    for (const g of A.groups) put(geo(g.start, g.count), light ?? this.mats[g.kind], E.scene);
+    this.cast = put(geo(0, A.index.length), dark, stage);
     this.A = A;
+  }
+  /** the materials for a whole figure out of a file; pictures: addresses of its colours and its relief */
+  figure(pictures) {
+    if (!this.painted) {
+      const u = { ...this.u, tColour: v(null), tRelief: v(null) };
+      this.painted = [
+        this.marked(E.mat(WHOLE_VS, WHOLE_FS, u, { side: THREE.DoubleSide })),
+        new THREE.ShaderMaterial({
+          vertexShader: WHOLE_CAST_VS,
+          fragmentShader: WHOLE_CAST_FS,
+          uniforms: this.u,
+          side: THREE.DoubleSide,
+        }),
+        u,
+      ];
+    }
+    const [, , u] = this.painted;
+    [u.tColour.value, u.tRelief.value] = (pictures ?? []).map(painting);
+    return this.painted;
   }
   strip() {
     const used = new Set();
@@ -185,7 +227,7 @@ export class Figure {
   free() {
     this.show(false);
     this.strip();
-    for (const m of this.mats) m.dispose();
+    for (const m of [...this.mats, ...(this.painted ?? []).slice(0, 2)]) m.dispose();
     this.goods.free();
     sheet.rows[this.row] = null;
     everyone.delete(this);
@@ -240,7 +282,7 @@ export function ready() {
       b = f.bones;
     at.set(b[h + 3], b[h + 7] + b[h + 5], b[h + 11]).applyMatrix4(f.u.uRoot.value);
     if (f.A) {
-      const q = f.A.rest[BONE.spine2];
+      const q = (f.A.bind ?? f.A.rest)[BONE.spine2];
       at.set(
         b[h] * q[0] + b[h + 1] * q[1] + b[h + 2] * q[2] + b[h + 3],
         b[h + 4] * q[0] + b[h + 5] * q[1] + b[h + 6] * q[2] + b[h + 7],
@@ -376,7 +418,7 @@ function ground(c, src) {
 /** where a joint stands, from the eye */
 function joint(f, name, out, off = [0, 0, 0]) {
   const i = BONE[name],
-    q = f.A.rest[i],
+    q = (f.A.bind ?? f.A.rest)[i], // a figure out of a file stands otherwise than a body of ours at rest
     b = f.bones,
     j = i * 12,
     [x, y, z] = [q[0] + off[0], q[1] + off[1], q[2] + off[2]];

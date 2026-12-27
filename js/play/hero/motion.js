@@ -53,6 +53,8 @@ export class Mover {
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
     this.feet.shift(dx, dz);
+    for (const o of [this.record?.L, this.record?.R])
+      for (const q of [o?.touch?.heel, o?.touch?.ball, o?.seen?.at]) if (q) ((q[0] += dx), (q[1] += dz));
   }
   step(dt, at, S = {}, ground = FLAT) {
     dt = clamp(dt, 0, 0.1);

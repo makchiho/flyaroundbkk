@@ -14,6 +14,8 @@ import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
 import { BONE, rest, MAN } from './rig.js';
+import { figure } from './figures.js';
+import { painting } from './draw.js';
 import { CHOICES, OUTFITS, cut, pack, paint, random, shape, unpack, whole } from './wardrobe.js';
 
 export { ACTS, CHOICES, OUTFITS, pack, random, unpack };
@@ -50,6 +52,12 @@ function next() {
 }
 /** a promise of a body in these clothes */
 function made(outfit, detail, first = false) {
+  const { figure: name } = whole(outfit);
+  // out of a file, with its pictures: a figure without them would stand there black
+  if (name)
+    return figure(name)
+      .then(async (A) => (await Promise.all(A.whole.pictures.map((q) => painting(q).ready)), A))
+      .catch((e) => (console.error('hero', name, e), null));
   const look = shape(outfit),
     key = detail + look;
   if (kept.has(key)) return Promise.resolve(kept.get(key));
@@ -94,15 +102,16 @@ class Person {
     this.lag = null; // the hem, see hem()
     this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
     this.wind = [0, 0, 0];
-    this.dress(rest({ ...MAN }), { tall: MAN.tall, fem: 0 }, []);
+    this.dress({ rest: rest({ ...MAN }), body: { tall: MAN.tall, fem: 0 }, soft: [] });
   }
   /** what the movements need to know of a body */
-  dress(at, body, soft) {
+  dress({ rest: at, body, soft, whole: file }) {
     const was = this.mover;
     this.rest = at;
     this.k = body.tall / 1.72;
     this.mover = new Mover(at, { tall: body.tall, fem: body.fem, seed: this.first ? 5 : (Math.random() * 1e6) | 0 });
     if (was) Object.assign(this.mover, { time: was.time });
+    if (file) this.mover.clips = file.clips();
     this.frame = new Frame(at);
     this.soft = new Soft(soft, at);
   }
@@ -119,7 +128,7 @@ class Person {
     this.A = A;
     this.figure ??= new Figure(this.first);
     this.figure.wear(A);
-    if (!same) this.dress(A.rest, A.body, A.soft); // else only the shoes are others, and the step goes on
+    if (!same) this.dress(A); // else only the shoes are others, and the step goes on
     this.colour(o);
     this.shown();
   }
@@ -151,6 +160,7 @@ class Person {
   }
   /** Nobody walks into the hall of a temple with shoes on. They stay where one came under the roof, and are put on again on the way out */
   async threshold(inn) {
+    if (this.outfit?.figure) return; // theirs are painted on
     if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
     this.unshod = inn;
     const { A, figure, k } = this,
@@ -368,7 +378,8 @@ class Person {
     const f = this.figure;
     if (!f) return;
     f.root.copy(M);
-    f.bones.set(frame.m);
+    if (this.A?.whole) this.A.whole.take(frame, f.bones);
+    else f.bones.set(frame.m);
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
