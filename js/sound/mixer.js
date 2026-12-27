@@ -82,12 +82,16 @@ function spread(out) {
 // ---- setting up ----
 // 32000 a second reach up to 16 kHz, higher than any radio station, and everything costs a third less than at the rate of the loudspeakers.
 // It is the rate of the worker's sounds as well: what need not be stretched is only copied. And 512 at a time instead of 128 (browsers that
-// cannot do that take no notice): the way from node to node costs more than the work there. Who refuses is asked for less
+// cannot do that take no notice; a phone 24000, for its memory): the way from node to node costs more than the work there. Who refuses is asked for less
 function context() {
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) throw Error('this browser has no Web Audio');
   let no;
-  for (const how of [{ latencyHint: 'playback', sampleRate: 32000, renderSizeHint: 512 }, { latencyHint: 'playback' }, undefined])
+  for (const how of [
+    { latencyHint: 'playback', sampleRate: small ? 24000 : 32000, renderSizeHint: 512 },
+    { latencyHint: 'playback' },
+    undefined,
+  ])
     try {
       return how ? new Context(how) : new Context();
     } catch (e) {
@@ -132,7 +136,7 @@ async function build(phone) {
   small = phone;
   // to tell front from back costs a small machine too much
   if ((navigator.hardwareConcurrency || 4) < 6) CAP.hrtf = 0;
-  if (small) CAP = { all: 22, beds: 7, loops: 5, engines: 3, hrtf: 0, bytes: 40e6 };
+  if (small) CAP = { all: 22, beds: 7, loops: 5, engines: 3, hrtf: 0, bytes: 22e6 };
   ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();
   main.gain.value = 0;
@@ -182,7 +186,7 @@ async function build(phone) {
     worker.onerror = (e) => (console.error('sound worker', e.message), no(Error('sound worker ' + (e.message ?? ''))));
   });
   rate = min(ctx.sampleRate, 48000);
-  worker.postMessage({ rate });
+  worker.postMessage({ rate, small });
   await within(known, 20, 'the sound worker');
 }
 let told = null;
@@ -214,6 +218,7 @@ function listen() {
 export const listeners = { radio: null };
 
 // ---- sounds from the worker ----
+const SPARE = 8e6; // a phone keeps so much of what nobody hears any more: the next bird need not be made again
 const store = new Map(); // key -> { buffer, gain, used, bytes, wait: [functions] }
 let ids = 0;
 const asked = new Map();
@@ -237,18 +242,23 @@ function heard({ data: m }) {
   m.ch.forEach((d, i) => b.copyToChannel(d, i));
   s.buffer = b;
   s.gain = m.gain ?? 1;
+  s.wide = m.wide;
   s.bytes = b.length * b.numberOfChannels * 4;
   s.used = ctx.currentTime;
   count.bytes += s.bytes;
   s.wait.splice(0).forEach((f) => f(s));
-  // the longest unused go when there is too much
-  if (count.bytes > CAP.bytes)
-    for (const [k, q] of [...store].filter(([, q]) => q.buffer && !q.busy).sort((a, b) => a[1].used - b[1].used)) {
-      if (count.bytes < CAP.bytes * 0.8 || ctx.currentTime - q.used < 20) break;
-      count.bytes -= q.bytes;
-      store.delete(k);
-    }
+  if (count.bytes > CAP.bytes) clear(CAP.bytes * 0.8, small ? 4 : 20);
 }
+/** the longest unused go until no more than `left` bytes are there, but nobody who was heard within so many seconds */
+function clear(left, sec) {
+  for (const [k, q] of [...store].filter(([, q]) => q.buffer && !q.busy).sort((a, b) => a[1].used - b[1].used)) {
+    if (count.bytes < left || ctx.currentTime - q.used < sec) break;
+    count.bytes -= q.bytes;
+    store.delete(k);
+  }
+}
+/** what lies ready, the greatest first: [[name, MB], ...] */
+export const stock = () => [...store].filter(([, s]) => s.buffer).map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2)]).sort((a, b) => b[1] - a[1]); // prettier-ignore
 export function need(key, message, then, soon = false) {
   let s = store.get(key);
   if (!s) {
@@ -441,7 +451,7 @@ function drop(s, sec) {
   const i = shots.indexOf(s);
   if (i >= 0) shots.splice(i, 1);
   count.shots = shots.length;
-  if (s.b) s.b.busy--;
+  if (s.b) (s.b.busy--, (s.b.used = ctx.currentTime));
   if (!s.line) return;
   s.src.onended = null;
   if (!sec) return s.line.end();
@@ -515,18 +525,29 @@ export class Loop {
       this.v.scale = b.gain / this.v.base;
       src.buffer = b.buffer;
       src.loop = true;
-      src.connect(line.g);
+      // what lies all around has two sides again: the one channel on the left, and on the right another moment of it
+      let twin = null;
+      if (b.wide && this.v.x === undefined) {
+        const both = ctx.createChannelMerger(2);
+        twin = ctx.createBufferSource();
+        Object.assign(twin, { buffer: b.buffer, loop: true });
+        [src, twin].forEach((s, i) => s.connect(both, 0, i));
+        both.connect(line.g);
+        twin.start(0, floor(b.buffer.length * 0.43) / b.buffer.sampleRate);
+      } else src.connect(line.g);
       count.tell?.(this.name, this.v.loud);
       // at a whole sample, or every one of them has to be mixed from two
       const now = this.how.time?.(); // music is at the same bar for everybody
       src.start(
         0,
-        now !== undefined
-          ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
-          : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
+        twin
+          ? 0
+          : now !== undefined
+            ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
+            : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
       );
       b.busy++;
-      this.real = { line, src, b };
+      this.real = { line, src, twin, b };
       this.weigh();
       line.set(0);
       line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -538,13 +559,14 @@ export class Loop {
   follow(k = 0.1) {
     if (!this.real) return;
     this.real.line.set(k);
-    to(this.real.src.playbackRate, cl(this.pitch * (this.shift || 1), 0.05, 8), 0.08);
+    for (const s of [this.real.src, this.real.twin]) if (s) to(s.playbackRate, cl(this.pitch * (this.shift || 1), 0.05, 8), 0.08);
   }
   rest(sec = 0.4) {
     const r = this.real;
     if (!r) return;
     this.real = null;
     to(r.line.g.gain, 0, sec / 3);
+    r.twin?.stop(ctx.currentTime + sec * 1.4);
     r.src.stop(ctx.currentTime + sec * 1.4);
     r.src.onended = () => {
       r.b.busy--;
@@ -814,6 +836,7 @@ let turn = 0,
   roar = 0, // the loudest engine of late
   most = 0.05; // how loud the loudest has been of late
 export function mix(engineFrames) {
+  if (small) clear(SPARE, 30);
   unduck();
   listen();
   const L = [...loops].filter((l) => meta[l.name]),

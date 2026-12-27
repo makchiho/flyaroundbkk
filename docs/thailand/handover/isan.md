@@ -194,9 +194,20 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - From the open map: where the rock, the temple and the road lie. From descriptions of travellers: seven levels, which of them are planks, the hall and the bridge on the fifth.
 - **Guessed:** the form of the rock and of every ledge, all heights, where each stair stands, the chapel's roof, the huts, the gate and its words, when somebody sweeps. The land has only one height in 30 m, so pads make the foot and the slope before it.
 - Left out: the levels 1 to 3 (one walks through wood there), the museum by the lake.
-- **Weak:** the planks neither move nor creak; the sixth level is not so low that one bows; the ledges are smoother than sandstone is.
+- Steps on the planks creak (`old planks`, with `th/sound`). **Weak:** the planks do not move; the sixth level is not so low that one bows; the ledges are smoother than sandstone is.
 
 ![Level 5 towards evening](../shots/isan-17.jpg)
+
+### Ubon: Wat Thung Si Mueang, the library in its pond
+`js/th/thung-si-mueang`: a library of wood on stilts, a footbridge to it, a room of books inside with a gallery round it, two halls, and the temple's candle on a wagon under a roof.
+- `library.js` is the house (stilts, panels, brackets, three steps of roof, chests, bundles of palm leaf), `wagon.js` the candle, `index.js` pond, bridge, halls, people.
+- **From the open map:** outlines of pond, library (the eaves), bridge and both halls, the lane.
+- **Guessed:** every height, panels, windows, carving, the gable, that the gable looks to the bridge, the inside, which hall is which and how they look, the whole wagon. No picture could be fetched, so nobody has compared the library with a photograph. Do that first.
+- The water lies 62 cm below the bank, because a swimmer climbs out over 85 cm at most. The long strips in `clear` keep the poles away: a wire spans up to 60 m.
+- 270 m to the west stands `candle-float` of the missions, 900 m to the north their `candle-yard`; the wagon here is another one.
+- **Weak:** the two halls are the kit's; the third building with a map outline in the north is the city's own. The procession itself does not exist.
+
+![The library after sunset](../shots/isan-18.jpg)
 
 ## Triangles
 

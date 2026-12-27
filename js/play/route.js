@@ -1,5 +1,5 @@
 // Finding the way: a network of roads, the quickest way through it, and what to say at the corners. Country metres (js/land/frame.js)
-// throughout. Runs in a worker (js/play/hud/desk-worker.js) and in Node (tools/test/route.mjs); it knows nothing of the page.
+// throughout. Runs in a worker (js/play/hud/desk-worker.js, in the helper) and in Node (tools/test/route.mjs); it knows nothing of the page.
 //
 //   net = new Net({...}) or Net.fromLines(lines)      find([nets], from, to, { by, heading }) -> route      new Guide(route).at(E, N)
 //
