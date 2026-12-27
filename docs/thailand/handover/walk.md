@@ -223,6 +223,10 @@ Wat Arun beyond.
 - Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with a tuk-tuk, a van and a bus closing in to 0.7 m: no step over 0.45 m.
 - The flying tuk-tuk with a wall behind it: the camera (js/mod/bird.js, `WAYS`) goes over it or to its side. Before, it stayed 1.8 m behind, inside the sign. Weak:
   flying through a station and out of it the camera is still about 2 m off for up to half a second while it swings round. Seen at Siam only. Picture: walk-22.jpg.
+- Crouching: C, the left stick of a gamepad pressed, or the offer "Kneel down" at a place that marks something low: `low(P, [[x, z, r, floor, { en, th }]])` of js/play/low.js in its
+  build(). `walk.duck(on)`, `body.duck`, `body.low` 0..1. Eyes at 0.8 m when one looks through them (V), 0.85 m/s, up by the key, a jump or running, only where there is room over
+  the head. The figure itself (js/play/hero/modes.js) goes no lower than eyes at 1.24 m, so it needs 1.42 m of height (`SHORT`). walk-30.jpg: Mahathat's head in the roots, the kiln.
+- A seat may bring its own offer for the key: `seat.offer = () => ({ id, en, th, go })`, `busy: true` without go for "not now", null for "Stand up".
 - Cars and somebody on foot: all drivers within 34 m look out for them (js/traffic/sim.js `giveWay()`; before, only those at a junction did), also for who will be in their lane by
   the time they get there. In the first 180 s on foot, over all visits (`play.newcomer()`, localStorage `flyaround.walked`), nobody is run over and cars brake as hard as it takes.
   Later whoever is hit reads "A car. Look right first." and after a blink of dark stands where they last stood beside the road (`aid()`).

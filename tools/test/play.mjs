@@ -134,6 +134,25 @@ go(3, { use: true });
 assert.equal(poses[0].mode, 'sit');
 assert(poses[0].seat > 0.3 && poses[0].seat < 0.6, 'height of the seat');
 assert.equal(play.offer?.id, 'stand');
+// a seat with something of its own for the key: four mouthfuls, and standing up by a jump
+{
+  const { seat } = play.body;
+  let eaten = 0;
+  seat.offer = () =>
+    eaten === 2 ? { id: 'eat', en: 'Eat', th: 'กิน', busy: true } : { id: 'eat', en: 'Eat', th: 'กิน', go: () => eaten++ };
+  go(0.3);
+  assert(play.offer.id === 'eat' && play.offer.also.en === 'Stand up');
+  for (let i = 0; i < 4; i++) (go(0.1, { use: true }), go(0.3));
+  assert(eaten === 2 && play.body.mode === 'sit', 'eats, and does not stand up while it chews: ' + eaten);
+  go(0.1, { jump: true });
+  go(0.3);
+  assert(play.body.mode === 'foot', 'up by a jump');
+  delete seat.offer;
+  play.enter('foot', { x: 2, z: -4, y: 0, yaw: Math.PI / 2, from: 'drive' });
+  go(0.5);
+  go(3, { use: true });
+  assert.equal(play.offer?.id, 'stand');
+}
 go(2, { use: true });
 assert.equal(poses[0].mode, 'foot');
 // the frame of the scene moves: everybody with it
