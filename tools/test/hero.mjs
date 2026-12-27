@@ -107,14 +107,16 @@ console.log(`feet: at most ${(worst[0] * 100).toFixed(2)} cm off their spot (${w
 for (const who of people)
   for (const up of [1, -1])
     for (const v of [1.4, 2.4, 3.4, 5]) {
-      const steep = (x, z) => ({ y: Math.floor((z + 1000) / 0.22) * -0.2 * up, nx: 0, ny: 1, nz: 0 });
+      // level ground, a flight of twenty stairs, and level ground again
+      const steep = (x, z) => ({ y: Math.min(20, Math.max(0, Math.floor(-z / 0.22) - 6)) * 0.2 * up, nx: 0, ny: 1, nz: 0 });
       let high = 0,
         jolt = 0,
         was = null;
       run(who, 5, () => ({ v: [v, 0] }), (m, W, t) => {
         const hips = W.y + m.c.of(m.pose, 'hips').p[1] * m.k,
-          even = (up * v * Math.cos(W.yaw) * dt * 0.2) / 0.22;
-        if (t > 1) {
+          on = -W.z / 0.22 > 6 && -W.z / 0.22 < 28,
+          even = on ? (up * v * Math.cos(W.yaw) * dt * 0.2) / 0.22 : 0;
+        if (t > 0.3) {
           for (const s of 'LR') high = Math.max(high, m.c.of(m.pose, 'foot' + s).p[1] - m.feet.high);
           jolt = Math.max(jolt, Math.abs(hips - was - even));
         }

@@ -244,7 +244,8 @@ export class Feet {
   /** On steep stairs the next spot lies high above the body, which still has to climb there: the foot goes up with the body, not ahead of it
    * into the back, and yet over the edges of the stairs */
   tame(f, W, ground, dt) {
-    const steep = ss(0.2, 0.45, this.steep);
+    // the way behind says how steep it is, and at the first stair the spot ahead does
+    const steep = max(ss(0.2, 0.45, this.steep), ss(0.1, 0.3, (f.to.y - W.y) / W.k));
     if (!steep) return void (f.edge = undefined);
     const soft = (y, a, b) => (y < a ? y : a + ((y - a) * b) / (y - a + b)), // from a on it grows ever more slowly, to a + b at most
       up = (f.y - W.y) / W.k,
