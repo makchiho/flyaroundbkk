@@ -3,7 +3,7 @@
 import { dragonJar } from '../../th/jar-landing/jar.js';
 import { drum } from '../../th/kit/parts.js';
 import { cabbage } from '../../th/kit/cabbage.js';
-const { sin, cos, PI } = Math;
+const { sin, cos, PI, max, hypot } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export const FLOOR = 0.72;
 const [BACK, FRONT, SIDE] = [-2.5, -1.0, 0.66];
@@ -109,5 +109,71 @@ export const LOADS = {
     g.ink('bamboo', 0x8a5a2c);
     for (let k = 0; k < 10; k++) g.tube([[-1.75, P[k][1], P[k][2], 0.014], [-1.75, P[(k + 1) % 10][1], P[(k + 1) % 10][2], 0.014]], 5); // prettier-ignore
     for (const s of [-1, 1]) for (let k = 0; k < 8; k++) g.ink('cloth', k % 2 ? 0xd8442e : 0xf0e8d0).quad([-1.75, FLOOR + 1.38 + 0.01 * k, s * 0.5], [-1.75, FLOOR + 1.36 + 0.01 * k, s * 0.56], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.42 + 0.05 * k)], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.38 + 0.05 * k)], { two: true }); // prettier-ignore
+  },
+  // ---- what stands in fields and lies on rails: metres, the ground at 0 ----
+  /** a rocket of the rain festival, about its middle: the pipe wound with paper, small pipes round it, a tail of bamboo */
+  bangfai(g) {
+    const R = 0.13;
+    g.ink('bamboo', 0xb89a58).tube([[0, -5.4, 0.02, 0.018], [0.01, -2, 0.02, 0.028], [0, 1.5, 0.02, 0.036], [0, 5.0, 0.02, 0.03]], 8); // prettier-ignore
+    for (let i = 0; i < 6; i++) g.push().move(0.005, -4.2 + i * 1.0, 0.02).round([[0.03, 0], [0.043, 0.02], [0.043, 0.06], [0.03, 0.08]], 8).pop(); // prettier-ignore
+    g.push().move(0, 1.7, -R - 0.02);
+    g.ink('plain', 0x2456a8).round([[R * 0.72, 0], [R, 0.05], [R, 3.1], [R * 1.12, 3.14], [R * 1.12, 3.2], [R * 0.9, 3.42], [R * 0.5, 3.72], [0.02, 3.95], [0, 3.95]], 24); // prettier-ignore
+    // paper cut into patterns, wound round in bands
+    [[0.16, 0.22, 0xe8b83a], [0.5, 0.08, 0xd83a2c], [0.62, 0.3, 0xf4ecd8], [0.96, 0.08, 0xd83a2c], [1.3, 0.12, 0xe8b83a], [1.72, 0.34, 0xd83a2c], [2.1, 0.07, 0xe8b83a], [2.42, 0.3, 0xf4ecd8], [2.78, 0.2, 0xe8b83a]].forEach(([y, h, c]) =>
+      g.ink(c === 0xe8b83a ? 'gold' : 'cloth', c).push().move(0, y, 0).round([[R + 0.004, 0], [R + 0.008, 0.01], [R + 0.008, h - 0.01], [R + 0.004, h]], 24).pop()); // prettier-ignore
+    for (let k = 0; k < 12; k++) g.push().turn(k * 30).ink('cloth', k % 2 ? 0xd83a2c : 0x2a8a4a).quad([-0.03, 0.66, R + 0.012], [0.03, 0.66, R + 0.012], [0.0, 0.9, R + 0.012], [0.0, 0.9, R + 0.012]).pop(); // prettier-ignore
+    for (let k = 0; k < 7; k++) g.push().turn(k * 51 + 20).move(0, 0.95, R + 0.045).ink('plain', k % 2 ? 0xf0ece0 : 0xd8402c).round([[0, 0], [0.032, 0], [0.032, 1.2], [0.01, 1.32], [0, 1.32]], 10).pop(); // prettier-ignore
+    // streamers of paper at its foot
+    for (let k = 0; k < 9; k++) { const a = k * 0.7; g.ink('cloth', [0xe8b83a, 0xd83a2c, 0xf4ecd8][k % 3]).quad([R * cos(a), 0.06, R * sin(a)], [R * cos(a + 0.3), 0.06, R * sin(a + 0.3)], [1.6 * R * cos(a + 0.4), -0.65 - 0.2 * noise(k), 1.6 * R * sin(a + 0.4)], [1.6 * R * cos(a + 0.2), -0.6 - 0.2 * noise(k), 1.6 * R * sin(a + 0.2)], { two: true }); } // prettier-ignore
+    g.pop();
+  },
+  /** the tower it hangs on, a step behind it; strings of flags down to the ground */
+  tower(g) {
+    const top = 12.6, Z = 0.95, w = (y) => 0.95 - 0.045 * y; // prettier-ignore
+    g.push().move(0, 0, Z + 0.1);
+    const pole = (a, b, r) => g.tube([[...a, r], [...b, r * 0.85]], 7, { cap: true }); // prettier-ignore
+    g.ink('bamboo', 0xb39a60);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) pole([sx * w(0), -0.3, sz * w(0) * 0.8], [sx * w(top), top + 0.5 * noise(sx + 2 * sz + 4), sz * w(top) * 0.8], 0.055); // prettier-ignore
+    for (let k = 0, y = 0.7; y < top; y += 1.15, k++) {
+      const a = w(y) + 0.12, b = a * 0.8, n = w(y + 1.15), s = k % 2 ? 1 : -1; // prettier-ignore
+      g.ink('bamboo', k % 3 ? 0xa88e54 : 0xbfa76c);
+      for (const q of [-1, 1]) (pole([-a, y, q * b * 0.92], [a, y + 0.03, q * b * 0.92], 0.034), pole([q * a * 0.92, y + 0.09, -b], [q * a * 0.92, y + 0.07, b], 0.034)); // prettier-ignore
+      if (y + 1.15 < top) for (const q of [-1, 1]) pole([-s * w(y), y, q * w(y) * 0.8], [s * n, y + 1.15, q * n * 0.8], 0.026); // prettier-ignore
+      // the rungs one climbs up by
+      g.ink('rope', 0xc8b88c);
+      for (const q of [-1, 1]) g.push().move(q * w(y), y, -w(y) * 0.76).round([[0.075, -0.05], [0.082, 0], [0.075, 0.07]], 8).pop(); // prettier-ignore
+    }
+    // the rail the rocket slides along, and the pegs that hold it
+    g.ink('bamboo', 0x8f7a48);
+    for (const x of [-0.17, 0.17]) pole([x, 1.4, -w(0) * 0.8 + 0.02], [x, top + 0.3, -w(0) * 0.8 + 0.02], 0.03); // prettier-ignore
+    // flags on strings, down to four pegs in the field
+    [
+      [-7, -4],
+      [7.5, -3.4],
+      [-5.5, 6.5],
+      [6, 7],
+    ].forEach(([x, z], j) => {
+      g.ink('rope', 0xe8e0cc).tube(Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [x * t, top * (1 - t) - 1.3 * 4 * t * (1 - t) * 0.5, z * t, 0.008]; }), 4); // prettier-ignore
+      for (let i = 1; i < 19; i++) {
+        const t = i / 19.5, y = top * (1 - t) - 2.6 * t * (1 - t), l = hypot(x, z), u = [(x / l) * 0.17, (z / l) * 0.17], f = 0.08 * sin(i * 2.1 + j); // prettier-ignore
+        g.ink('cloth', [0xd83a2c, 0xf0c030, 0x2a62b8, 0xf4f0e4, 0x2a8a4a][(i + j) % 5]).quad([x * t - u[0], y + 0.17, z * t - u[1]], [x * t + u[0], y - 0.17, z * t + u[1]], [x * t + f, y - 0.52, z * t - f], [x * t + f, y - 0.52, z * t - f], { two: true }); // prettier-ignore
+      }
+    });
+    g.pop();
+  },
+  /** a branch the storm has torn off, along x, as long as a car is wide twice over */
+  branch(g) {
+    const bark = 0x5a4634, limb = (a, b, r, q) => g.ink('teak', bark, { age: 0.5 }).tube([[...a, r], [(a[0] + b[0]) / 2 + 0.05, (a[1] + b[1]) / 2 + 0.07, (a[2] + b[2]) / 2 - 0.04, r * 0.8], [...b, q]], 8, { cap: true }); // prettier-ignore
+    limb([-1.7, 0.12, 0], [0.3, 0.2, 0.06], 0.1, 0.075);
+    limb([0.3, 0.2, 0.06], [2.0, 0.42, -0.15], 0.075, 0.03);
+    const twigs = [[-0.5, 0.17, 0.02, 0.4, 0.75, 0.9], [0.1, 0.2, 0.05, 0.9, 0.3, -1.0], [0.6, 0.24, 0.02, 1.4, 1.0, 0.6], [1.0, 0.29, -0.03, 1.7, 0.2, 0.9], [1.3, 0.32, -0.06, 2.3, 0.8, -0.7]]; // prettier-ignore
+    twigs.forEach(([x, y, z, a, b, c], i) => {
+      limb([x, y, z], [a, b, c], 0.035, 0.012);
+      for (let k = 0; k < 46; k++) {
+        const t = 0.35 + 0.75 * noise(k + i * 60), p = [x + (a - x) * t, y + (b - y) * t, z + (c - z) * t], h = noise(k * 3 + i) * 2 * PI, l = 0.1 + 0.07 * noise(k + 7), e = 0.3 * (noise(k + 90) - 0.5); // prettier-ignore
+        const d = [cos(h), e * 1.4 - 0.15, sin(h)], o = [p[0] + d[0] * 0.06, max(0.03, p[1] + 0.25 * (noise(k + 33) - 0.4)), p[2] + d[2] * 0.06]; // prettier-ignore
+        g.ink('leaf', [0x4c7434, 0x5f8a3e, 0x3f6630][k % 3]).quad(o, [o[0] + d[0] * l - d[2] * 0.045, o[1] + d[1] * l * 0.6 + 0.02, o[2] + d[2] * l + d[0] * 0.045], [o[0] + d[0] * l * 2, o[1] + d[1] * l, o[2] + d[2] * l * 2], [o[0] + d[0] * l + d[2] * 0.045, o[1] + d[1] * l * 0.6 + 0.02, o[2] + d[2] * l - d[0] * 0.045], { two: true }); // prettier-ignore
+      }
+    });
   },
 };

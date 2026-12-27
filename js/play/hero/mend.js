@@ -240,3 +240,39 @@ export function smoothed(pos, normal, index, rounds = 7) {
       if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.3) m.forEach((q, e) => (normal[i * 4 + e] = q));
     }
 }
+
+/** Under a short sleeve the bare arm hangs partly on the trunk and is wider than below it: with the arm forward it came out of the sleeve in points.
+ *  From the middle of the upper arm down it goes with the arm alone, and is drawn in to it where the sleeve ends */
+export function elbows(A) {
+  const { pos, bind, bones, shares } = A,
+    ours = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => BONE[n + s]));
+  SIDES.forEach((s, k) => {
+    const [a, b] = ['arm', 'fore'].map((n) => bind[BONE[n + s]]),
+      d = b.map((q, e) => q - a[e]),
+      l2 = d.reduce((r, q) => r + q * q, 0);
+    for (let i = 0; i < pos.length / 3; i++) {
+      if (pos[i * 3] * b[0] < 0) continue;
+      const t = d.reduce((r, q, e) => r + q * (pos[i * 3 + e] - a[e]), 0) / l2,
+        o = d.map((q, e) => pos[i * 3 + e] - a[e] - q * t),
+        r = hypot(...o);
+      if (t < 0.5 || t > 1.3 || r > 0.09) continue;
+      let held = 0;
+      for (let e = 0; e < 4; e++) if (ours[k].includes(bones[i * 4 + e])) held += shares[i * 4 + e];
+      if (held < 100) continue; // the side of the shirt
+      const free = ss(0.5, 0.68, t),
+        up = mix(1, 255 / held, free);
+      let sum = 0,
+        most = 0;
+      for (let e = 0; e < 4; e++) {
+        shares[i * 4 + e] = Math.round(shares[i * 4 + e] * (ours[k].includes(bones[i * 4 + e]) ? up : 1 - free));
+        sum += shares[i * 4 + e];
+        if (shares[i * 4 + e] > shares[i * 4 + most]) most = e;
+      }
+      shares[i * 4 + most] += 255 - sum;
+      // below the hem, where it is wider than the elbow
+      const wide = 0.05,
+        in_ = r > wide ? mix(1, wide / r, ss(0.76, 0.79, t) * ss(1, 0.9, t)) : 1;
+      for (let e = 0; e < 3; e++) pos[i * 3 + e] += o[e] * (in_ - 1);
+    }
+  });
+}

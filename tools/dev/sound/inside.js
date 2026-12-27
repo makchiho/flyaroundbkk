@@ -159,6 +159,35 @@ export async function feast() {
   setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
   return log;
 }
+/** fourteen metres ahead of a file of people, who then come by; what comes back: how far the nearest three are, every five seconds */
+export async function ahead(id, key) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !mods.people.rowsOf(key); k++) await wait(1);
+  await wait(10);
+  const a = mods.people.rowsOf(key);
+  if (!a) return `no ${key} at ${id}: ${!!standing.get(id)?.at}`;
+  const go = async () => {
+    const [x, y, z] = mods.people.roundOf(a, 0, 0),
+      later = [...mods.people.roundOf(a, 0, 2)],
+      u = later[0] - x,
+      w = later[2] - z,
+      l = Math.hypot(u, w) || 1;
+    play.enter('foot', { x: x + (14 * u) / l - (0.7 * w) / l, z: z + (14 * w) / l + (0.7 * u) / l, y: y + 0.3 });
+    await wait(3);
+  };
+  await go();
+  await go();
+  const log = [];
+  setInterval(() => {
+    const L = [...(play.folk?.awake() ?? [])]
+      .map((p) => [Math.hypot(p.x - play.me.x, p.z - play.me.z), p])
+      .sort((p, q) => p[0] - q[0]);
+    log.push(L.slice(0, 3).map(([d, p]) => `${d.toFixed(1)} ${p.who.role} ${p.speed.toFixed(1)}`).join(', ')); // prettier-ignore
+  }, 5000);
+  return log;
+}
 /** a dive beside a rock in the sea: the head goes under after ten seconds, and comes up when the breath is spent */
 export async function dive(id, a, b) {
   const { standing } = await get('js/th/index.js');

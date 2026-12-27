@@ -33,3 +33,12 @@ or scene's `music`: the list is printed by `node tools/test/missions.mjs --cues`
 No crime, no weapons, nobody is a joke because of where they come from, how old they are or what they believe. Shoes off in the temple, nobody
 stands above the Buddha, monks are not touched. No kings, no politics, nobody real. Failing costs seconds: every step can be begun again on its
 own, limits grow by a fifth with each try, and after three tries one may go on regardless. A line fits two rows on a phone.
+
+## A story for two
+Whoever drives plays it; the friend on the back seat sees the same aim, words, scenes, clock and card and decides nothing (`guest.js`).
+- the driver's page: `play.story.friend(true)` while somebody sits behind; `play.story.word()` -> one number of 32 bits, 0 without a story, to be said
+  again when it has changed (at most some 170 times in a story, mostly the clock in steps of 5 s); `play.story.answer(k, i)` when the friend has answered
+- the friend's page: `play.story.hear(n, (k, i) => tell the driver)`; `hear(0)` when they get off. A story of their own waits where it was
+- `choose(ask, ...answers, { theirs: true })` is the friend's question; alone, or after 25 s, whoever drives answers it themselves
+- not carried over: rivals and those one follows, and who sits in the vehicle: `play.story.run.along` (a Set of ids) says it on the driver's side
+- `node tools/test/missions-guest.mjs` plays all of them with a friend who hears nothing but the numbers

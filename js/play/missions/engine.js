@@ -27,7 +27,7 @@ const TALKERS = ['say', 'meet', 'scene', 'choose', 'title', 'cook', 'leap'];
 // not everything one carries is soup
 const BROKEN = { th: 'บุบสลาย', en: 'Damage' },
   SHAKEN = { th: 'ช้ำ', en: 'Bruised' };
-const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
+export const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
 const LOST = {
   garland: ['มะลิร่วงหมด ร้อยใหม่ ไปต่อ', 'Petals everywhere. We string it again and go on.'],
   shirt: ['ยับหมดแล้ว รีดใหม่ ไปต่อ', 'Creased beyond rescue. We iron it and go on.'],
@@ -162,6 +162,7 @@ export class Run {
     this.movers = {};
     this.ready = false; // in company: this player has done the present step
     this.down = 0; // seconds since something went wrong
+    this.friend = false; // somebody sits behind and sees the same story, see guest.js
     this.ui = blank();
     this.ui.mission = { id: mission.id, name: mission.name, line: mission.line };
     if (from) this.adopt(from);
@@ -933,9 +934,12 @@ export const DO = {
     },
     step(run, s, m) {
       const [who, th, en, on = {}] = s.ask;
-      run.ui.ask = { who, th, en, on, of: m.of };
       run.ui.goal = null;
       run.ui.wide = true;
+      // the friend on the back seat answers this one (guest.js); after a while whoever drives may, too
+      if (s.theirs && run.friend && run.t < 25 && m.chosen === undefined)
+        return void (run.ui.more = ['เพื่อนข้างหลังกำลังตอบ', 'Your friend in the back is answering']);
+      run.ui.ask = { who, th, en, on, of: m.of };
       const c = m.of.find((q) => q.i === m.chosen);
       if (!c) return ((m.chosen = undefined), undefined);
       run.ui.ask = null;
