@@ -228,7 +228,11 @@ async function boot() {
     stood = 0, // when everything the first picture needs was in place
     since = {}; // and each part of it
   const loadBar = $('#loadBar'),
-    loadText = $('#loadText');
+    loadText = $('#loadText'),
+    bar = (k, what) => {
+      loadBar.style.transform = `scaleX(${k.toFixed(3)})`;
+      loadText.textContent = `${what}, ${Math.round(k * 100)}%`;
+    };
   // the ladder of settings, best first: sharpness goes before distance, and distance before the river's mirror
   const max = Math.min(devicePixelRatio || 1, 1.5),
     phone = !E.Q.mirror,
@@ -341,8 +345,7 @@ async function boot() {
         near = E.stat.first ? 1 - E.stat.want / E.stat.first : 0,
         up = raised(true),
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
-      loadBar.style.transform = `scaleX(${(high = Math.max(high, k)).toFixed(3)})`; // never backwards
-      loadText.textContent = `Building the city, ${Math.round(high * 100)}%`;
+      bar((high = Math.max(high, k * 0.95)), 'Building the city'); // never backwards; the rest is the first picture
       const placed =
           got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1 && E.dressed(),
         now = spent;
@@ -362,6 +365,8 @@ async function boot() {
           ((ready === 1 || (fine && stood && now - stood > 3000)) &&
             placed &&
             (!waiting(E.camera.position, 2000) || now - stood > 1500));
+        // Drawn from the next frame on, which can hold everything up for some seconds: said before, for nothing on the page moves then
+        if (first) bar((high = 0.97), 'Opening the view');
         if (first && !(placed && ready === 1))
           console.warn(
             'shown without waiting any longer:',
@@ -369,6 +374,7 @@ async function boot() {
           );
       }
       if (drawn) {
+        bar(1, 'Opening the view');
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
         setTimeout(() => $('#load video, #load img')?.remove(), 2500);
