@@ -128,8 +128,6 @@ function* close() {
 function* build() {
   yield* far();
   yield* close();
-  life.schedule();
-  yield;
   life.vehicles();
   life.people();
   yield;
@@ -155,5 +153,4 @@ export function update(dt, eye) {
     later(letters);
   }
   watch(eye, camera);
-  life.run(dt, eye);
 }

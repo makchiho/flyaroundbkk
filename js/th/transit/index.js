@@ -11,7 +11,7 @@ import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { BOATS } from './boats.js';
-import { cuts, long, ground as grounds } from './waiting.js';
+import { cuts, long, vaultOf, ground as grounds } from './waiting.js';
 import { LIFT, init as elevators } from './elevator.js';
 import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
@@ -102,6 +102,8 @@ export function railTop(line, s) {
         x = s >= b ? b : a;
       if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
     }
+  const R = line.hand?.rail;
+  if (R && s < R[2]) y += (R[0] - y) * Math.min(1, (R[2] - s) / (R[2] - R[1]));
   return y;
 }
 const top_ = (line, s) => {
@@ -455,7 +457,7 @@ async function put(key, l, q) {
       rank: q.rank,
       side: -q.side,
       uv: board(q.th, q.en, 'old'),
-      apart: l.apart(l.hand.hall?.at === q.en ? l.hand.hall.to + 60 : q.s),
+      apart: l.apart(l.hand.hall?.to && l.hand.hall.at === q.en ? l.hand.hall.to + 60 : q.s),
       cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
       half: long(q),
@@ -525,7 +527,7 @@ export function pool(name, lod) {
 export const houseAt = (q) => (q.line.city ? 0 : grounds(q).mid);
 /** is it up on a viaduct? */
 export const raised = (q) => carried(q.line, q.s) === 'deck';
-export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
+export const rise = (q) => vaultOf(q)?.rise ?? (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],
