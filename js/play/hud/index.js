@@ -134,6 +134,23 @@ function giveHint() {
   );
 }
 
+// ---- the minute after the first steps: one line on what one could do now, once and never again ----
+const LOOK_ROUND = 40000, // so long nobody is spoken to
+  CALM = 7000; // and so long nothing else may have been written
+let since = 0,
+  loud = 0;
+function invite(now) {
+  if (kept.told.could || !me.out) return;
+  // whoever has found something needs no advice
+  if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
+  since ||= now;
+  if (S.busy() || now < falling || hintDue) loud = now;
+  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot') return;
+  once('could');
+  const near = hud.marks.some((m) => m.story && hypot(m.E - me.E, m.N - me.N) < 900);
+  S.line(t(near ? 'could_story' : 'could_' + hands.kind), 8);
+}
+
 // ---- what was taken out of the garage and stands on the street ----
 let mine = null;
 function brought(id, p) {
@@ -189,13 +206,27 @@ async function look(now) {
   S.road(w.road || w.district, w.road ? area : own(w.province));
 }
 
+// a way the mission knows itself, where no map of the streets has one: [[E, N], ...]
+function known(way) {
+  const line = Float64Array.from(way.flat()),
+    n = way.length - 1;
+  let length = 0;
+  for (let i = 0; i < n; i++) length += Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
+  return {
+    line,
+    length,
+    seconds: length / 4.5,
+    steps: [{ kind: 'arrive', at: length, i: n, E: way[n][0], N: way[n][1] }],
+    parts: [],
+  };
+}
 // a mission asks for the way to a place; when it is over, so is that
 let shownTo = '';
 function shown(r) {
   if (r?.wet) r = null; // no street leads over the water: the mark and the small map do
   const key = r ? [r.E, r.N].map(round).join() : '';
   if (key === shownTo) return;
-  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
+  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true, route: r.line ? known(r.line) : null });
   else if (way.goal?.hold) stop();
   shownTo = key;
 }
@@ -257,6 +288,7 @@ export function update(dt) {
   // ten times a second is enough for words
   if (now > whereDue) look(now);
   if (hintDue && now > hintDue && now > falling) ((hintDue = 0), giveHint());
+  invite(now);
   S.tick(now);
   mineNow();
   words(now);

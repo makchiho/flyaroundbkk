@@ -302,6 +302,7 @@ function step(dt) {
   lamps.end();
   things.end();
   for (const p of minds) {
+    if (LIES.has(p.base)) continue;
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,
@@ -323,11 +324,16 @@ function step(dt) {
             : 7
         : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
           ? KNEELS
-          : 0,
+          : !p.who.close && p.base === 'dance'
+            ? 4 // children stay the simple figures: they hop as those of the aerobics do
+            : 0,
       p.shown || 0,
     );
   }
 }
+// the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
+// Until the finer body is there, js/th/beach/crowd.js draws them
+const LIES = new Set(['swim', 'sun', 'perch', 'lounge']);
 // those who ride with the player; and those who have been let out are gone once nobody looks
 function carry() {
   for (const p of minds.guests.values()) {
