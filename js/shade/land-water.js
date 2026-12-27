@@ -151,8 +151,10 @@ void main() {
   in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
   still = max(still, vCalm);  // (after the line above: only what stands higher is painted on the land from afar)
   // gusts, and lee under the shore
-  vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
-  float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
+  // (three sizes, each turned another way: one alone showed from high above that it repeats every 320 m; the smallest goes first)
+  // whole numbers over 9600: there uCorner jumps, and the gusts must not
+  vec2 pg = mat2(4., 8., -8., 4.) * p / 9600., ph = mat2(2., 1., -1., 2.) * p / 9600.;
+  float fine = .5 * (1. - smoothstep(1500., 5000., d)), gust = smoothstep(.34, .70, mix(ns(pg + t * vec2(.0005, -.0004)).r * .5 + ns(ph + t * .00015).g * .5, ns(p / 320. + t * vec2(.0011, .0007)).b, fine));
   float open = mix(1., .30, still) * smoothstep(-.1, 2.5, depth);
   float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (1. - .55 * still * (1. - smoothstep(1.2, 3.5, depth))) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
   // where a river comes to Bangkok it has the waves, the silt and the light of the city's (js/shade/water.js), and no line is seen across it

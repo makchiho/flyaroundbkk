@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { OUTFITS, whole, cut } = await import('../../js/play/hero/wardrobe.js'),
-  { choose, looks, people, who, worn } = await import('../../js/play/hud/who.js'),
+  { changes, choose, looks, people, who, worn } = await import('../../js/play/hud/who.js'),
   { kept } = await import('../../js/play/hud/save.js');
 const put = [],
   H = { OUTFITS, look: (o) => put.push(o) };
@@ -30,6 +30,17 @@ test('changing one leaves the other alone', () => {
   assert.deepEqual([kept.who, kept.wear], ['woman', 'market']);
   assert.equal(put.at(-1).sex, 'f');
   assert.equal(put.at(-1).back, 'sling');
+});
+test('a whole figure in its own clothes is handed over as it stands, with outfits about or without', () => {
+  const P = [{ id: 'a', en: 'A', th: 'ก', outfits: false, look: { figure: 'a' } }, people(H)[0]];
+  for (const Q of [
+    { ...H, PEOPLE: P },
+    { look: H.look, PEOPLE: P },
+  ]) {
+    assert.equal(changes(Q, P[0]), false);
+    assert.deepEqual(looks(Q, P[0]), { figure: 'a' });
+  }
+  assert.equal(changes({ ...H, PEOPLE: P }, P[1]), true);
 });
 test('people of hero’s own take the place of the two, with words of their own', () => {
   const Q = { ...H, PEOPLE: [{ id: 'one', en: 'One', th: 'หนึ่ง', look: { sex: 'f', person: 'one' } }] };

@@ -104,7 +104,7 @@ function market(P) {
       if (n % 6 === 3) FIRES.push([q.x + C * 0.8, Y + 1.1, q.z - S * 0.8, 0.8, n % 4 === 3 ? 1 : 0]);
       n++;
     }
-  P.bump({ boxes: rows.flat().map(([x, y, z, t]) => [x, z, t, 1.15, 0.52, y, y + 0.85]) });
+  P.bump({ boxes: rows.flat().map(([x, y, z, t]) => [x, z, (t * Math.PI) / 180, 1.15, 0.52, y, y + 0.85]) });
   KINDS.forEach(([theme, seed], i) =>
     P.copies(
       'stall ' + theme,
