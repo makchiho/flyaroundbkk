@@ -22,7 +22,6 @@ import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
 import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
-import { carless } from './th/roadside/carless.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
 export let count = 0;
@@ -53,9 +52,9 @@ function park(cell, small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
       at = [ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z];
-    if (carless(...at)) continue;
-    const there = mixOf(...at),
-      p = L.c < 5.5 ? 0.5 : 0.3,
+    const there = mixOf(...at);
+    if (there?.only === 'none') continue; // an island where nothing drives
+    const p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
       // out of Bangkok there is a verge: in a lane a car stands on that, one here and one there
       verge = !!there && L.w < 7,
@@ -85,6 +84,7 @@ function park(cell, small) {
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
             o = kerb(x, y, -dy / l, dx / l, side, side * (moto ? half - 0.2 : by), moto ? 0.7 : 1.15);
+          if (there?.only === 'bikes' && !moto) continue;
           if (o === null || cleared(x - (dy / l) * o, y + (dx / l) * o)) continue;
           // now and then a street kitchen on its side-car, drawn up along the kerb
           const stall = moto && r() < 0.12;
