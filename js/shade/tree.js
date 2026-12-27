@@ -4,6 +4,7 @@
 // The blue code of a leaf texel: 0 to .2 wood, .25 to .6 leaf, .65 to 1 petal, dark to light.
 import { slotOf } from '../species.js';
 import { WIND_GLSL } from './wind.js';
+import { CUT_GLSL } from './cut.js';
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -322,6 +323,8 @@ uniform float uFar, uCount;  // all trees stand out to uFar; beyond, only the la
 uniform vec3 uFace;
 uniform vec2 uTreePx;
 uniform vec3 uSize[32];  // of each model: crown radius, height, nothing
+uniform float uDig;  // 1: it goes down and up with the ground a road or a railway is cut into
+${CUT_GLSL}
 ${WIND}
 ${LEAN}
 ${FADE}
@@ -334,11 +337,16 @@ flat varying vec4 vG;   // share of picture b, how a view from above is turned (
 flat varying float vS;  // kind
 flat varying float vRoot;
 void main() {
-  vRoot = aY;
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
+  if (uDig > .5) {
+    vec4 dug = cutAt(o.xz, 0.);
+    o.y += dug.x;
+    if (dug.y > .9 && dug.x < -1.5) th = 0.;  // it stood where the way itself runs now, or over the mouth of a tunnel
+  }
+  vRoot = o.y;
   float h = th / 7., k = h / z3.y;
   vec3 c = o + vec3(0., h * .5, 0.);
   float ds = length(c - uEye), sun = step(.5, length(uFace));
@@ -362,7 +370,7 @@ void main() {
   // looking up from the street keeps the trunk upright
   y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
-  p += (sway(o, max(p.y - aY, 0.), h, s) + lean(sl, lamp, s, max(p.y - aY, 0.), h)) * keep;
+  p += (sway(o, max(p.y - vRoot, 0.), h, s) + lean(sl, lamp, s, max(p.y - vRoot, 0.), h)) * keep;
   vX = x;
   vY = y;
   vZ = f;

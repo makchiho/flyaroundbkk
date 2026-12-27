@@ -1978,7 +1978,7 @@ function farSheet(L, name, m, ro, x, z) {
 // x, z: where their 0, 0 lies in the country (east, south). wild: they are not Bangkok's, and the ground there need not be level
 export function farRoads(o, x = 0, z = 0, wild = false) {
   const sheets = [],
-    u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
+    u = { uCell: ZERO, uPh: wild ? v(new V4(RAILS, 0, 0, -1)) : noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
@@ -1995,6 +1995,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
   for (const k in o) if (files.get(k)?.cells) far(k, false);
   return sheets;
 }
+const RAILS = 1400; // js/th/transit lays its tracks round the eye a little further than this
 let big = null; // the wide water under all of Bangkok's rivers
 const soils = [];
 // sharper pictures for the same ground

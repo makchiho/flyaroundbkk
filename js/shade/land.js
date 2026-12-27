@@ -293,6 +293,9 @@ void main() {
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
+    // what was dug for a road or a railway shows the country's earth, and by degrees: its slope changes from one triangle to the next
+    float dug = smoothstep(.02, .12, way_.y) * step(.05, abs(way_.x));
+    if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
