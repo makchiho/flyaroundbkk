@@ -227,6 +227,8 @@ function columns(line, a, b, top, ground, S, at) {
   }
   for (const [p, q] of bored(line)) {
     if (p >= a && p < b) here(p, () => mouth(S));
+    lid(S, line, p, 1, a, b, top, ground, at);
+    lid(S, line, q, -1, a, b, top, ground, at);
     if (q >= a && q < b) here(q, () => S.put(0, 0, 0, Math.PI, () => mouth(S)));
   }
   for (const [p, q] of line.trestles || []) {
@@ -243,6 +245,37 @@ function columns(line, a, b, top, ground, S, at) {
         Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * 6.2832) * x, y, -Math.sin((i / 12) * 6.2832) * z]);
       S.loft([ring(g, 0.9, 1.1), ring(-4.2, 0.9, 1.1), ring(-2.3, 1.0, 1.9)]);
     });
+  }
+}
+// The ground lies open for the first metres behind a mouth, or it would hang into the bore (bed.js): here the hill closes over them again, as high as it was,
+// rising from the top of the wall. way: 1 into the hill along the line, -1 against it
+const OPEN = 34,
+  LEDGE = 6.9;
+function lid(S, line, m, way, a, b, top, ground, at) {
+  const cols = [-26, -17, -9, -4, 0, 4, 9, 17, 26],
+    raw = (s, o) => {
+      const [x, y] = Math.abs(o) > 9 ? [Math.sign(o) * 9, Math.sign(o) * 26] : [0, Math.sign(o || 1) * 9],
+        t = (Math.abs(o) - Math.abs(x)) / (Math.abs(y) - Math.abs(x));
+      return ground(s, x) + (ground(s, y) - ground(s, x)) * t;
+    },
+    point = (d, o) => {
+      const s = m + way * d,
+        hill = raw(s, o) - top(s),
+        // never into the bore, and at the edges just under the land that is there
+        low = Math.abs(o) < 9 ? 5.7 : -2,
+        y = Math.max(low, Math.min(hill, LEDGE + d * 1.5 + Math.max(0, Math.abs(o) - 7) * 1.1)) - (Math.abs(o) > 20 ? 0.5 : 0);
+      return at(s, o, y);
+    };
+  S.ink(K.earth, 0x4e5a34);
+  for (let d = 0.4; d < OPEN; d += 4.2) {
+    // each piece belongs to the stretch it begins in
+    const s = m + way * d;
+    if (s < a || s >= b) continue;
+    for (let k = 0; k + 1 < cols.length; k++) {
+      const q = [point(d, cols[k]), point(d, cols[k + 1]), point(d + 4.2, cols[k + 1]), point(d + 4.2, cols[k])],
+        uv = [[d, cols[k]], [d, cols[k + 1]], [d + 4.2, cols[k + 1]], [d + 4.2, cols[k]]]; // prettier-ignore
+      way > 0 ? S.face(q.reverse(), uv.reverse()) : S.face(q, uv);
+    }
   }
 }
 // the mouth of a tunnel, seen by who comes along +x: a wall of dressed stone with a horseshoe in it, a ledge on top and wings into the slope

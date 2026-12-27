@@ -24,7 +24,7 @@ const RULES = {
   nongkhai: { H: 900, order: turns(['ordinary', 'special', 'ordinary', 'rapid', 'freight', 'railcar'], 1), phase: 0 },
   south: { H: 900, order: trunk, phase: 100 },
   namtok: { H: 1800, order: ['ordinary', 'local', 'railcar'], phase: 450 }, // twice the beat of the south, on whose rails it leaves Bangkok
-  padang: { H: 1500, order: ['railcar', 'freight'], phase: 500 },
+  padang: { H: 1500, ends: 90, order: ['railcar', 'freight'], phase: 425 },
   buayai: { H: 1500, order: ['railcar', 'freight', 'ordinary'], phase: 300 },
   kantang: { H: 1500, order: ['railcar'], phase: 700 },
   nakhonsi: { H: 1200, order: ['railcar', 'ordinary'], phase: 400 },
@@ -58,6 +58,10 @@ const HANDS = {
 // Where lines lie on the very same rails beyond what the file says (`shares`): from, to, whose rails they are, how many metres further on it
 // that is. Checked by tools/test/transit-same.mjs.
 const SAME = {
+  // the first metres at Hua Lamphong, Hat Yai and Thung Song
+  south: [[0, 200, 'north', 0]],
+  padang: [[0, 480, 'south', 936486.1]],
+  kantang: [[0, 300, 'south', 764885.6]],
   nongkhai: [[171450, 171700, 'ubon', 0], [172600, 260100, 'ubon', 1.95]],
   buayai: [[1000, 11000, 'ubon', 105487.2]],
   namtok: [[6300, 62750, 'south', 9169.3]],
@@ -254,5 +258,7 @@ export async function readLines(read) {
   }
   // this one is walked from Saraburi, but its trains begin where it leaves the line to Ubon
   if (by.buayai) by.buayai.from = by.buayai.stations.find((q) => /แก่งคอย/.test(q.th))?.s ?? 0;
+  // and at Thung Song the railcar to Kantang waits on its own rails, just beyond the points, or it would stand in the way of the south
+  if (by.kantang) ((by.kantang.from = 470), (by.kantang.stations[0].rank = 9));
   return L;
 }

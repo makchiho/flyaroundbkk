@@ -145,13 +145,13 @@ function heights(line, a, b) {
     from = a - 20,
     n = Math.ceil((b - a + 40) / step) + 2,
     top = new Float32Array(n),
-    L = [new Float32Array(n), new Float32Array(n), new Float32Array(n)],
+    L = [-9, 0, 9, -26, 26].map(() => new Float32Array(n)), // the outer two only for the hill over a tunnel
     Q = [0, 0, 0, 0, 0];
   for (let i = 0; i < n; i++) {
     const s = from + i * step;
     top[i] = railTop(line, s);
     line.course.at(s, Q);
-    [-9, 0, 9].forEach((o, k) => (L[k][i] = land.at(Q[0] - Q[3] * o - O.x, -(Q[1] + Q[2] * o) - O.z)));
+    [-9, 0, 9, -26, 26].forEach((o, k) => (L[k][i] = land.at(Q[0] - Q[3] * o - O.x, -(Q[1] + Q[2] * o) - O.z)));
   }
   return { from, step, top, land: L };
 }
