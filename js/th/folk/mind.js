@@ -222,7 +222,8 @@ export class Minds {
     if (me.on === 'ride') clear(p, bx, bz, me);
     p.x = bx + p.off[0];
     p.z = bz + p.off[1];
-    p.y = p.fresh || !w.height ? by : w.height(p.x, p.z, by);
+    // (on a seat they stay as high as it is: a bar stool is higher than a chair, the feet then hang over the floor)
+    p.y = p.fresh || !w.height || (p.mode > 2.5 && p.mode < 3.5) ? by : w.height(p.x, p.z, by);
 
     // ---- which way they face, and their steps ----
     if (dt > 0) {

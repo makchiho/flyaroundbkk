@@ -207,4 +207,15 @@ test('who has fallen behind catches up, and goes back to sleep where the crowd w
   assert.equal(w.up.size, 0);
   assert.ok(REACH < 20);
 });
+test('whoever sits high stays on the seat, whoever stands is on the floor', () => {
+  const w = town(40, 7, 1),
+    a = w.rows();
+  w.height = () => 0;
+  for (let i = 0; i < a.length; i += 24) ((a[i + 1] = a[i + 5] = 0.5), (a[i + 10] = (i / 24) % 2 ? 3 : 2));
+  const M = new Minds(w, 40);
+  run(M, w, 3);
+  const all = [...M];
+  assert.ok(all.some((p) => p.mode === 3) && all.some((p) => p.mode === 2));
+  for (const p of all) assert.equal(p.y, p.mode === 3 ? 0.5 : 0);
+});
 console.log(n, 'groups of checks passed');
