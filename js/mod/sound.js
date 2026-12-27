@@ -38,6 +38,8 @@ import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Masts } from '../sound/masts.js';
+import { Beach } from '../sound/beach.js';
+import { RailMarket } from '../sound/railmarket.js';
 import { roofsAt } from '../sound/roofs.js';
 import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
@@ -93,6 +95,7 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    beach.shift();
     given = [];
     for (const s of spots) if (s.at) s.at = null;
   });
@@ -477,12 +480,16 @@ const passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
   platform = new Platform(desk, toScene),
-  masts = new Masts(desk, toScene);
+  masts = new Masts(desk, toScene),
+  railmarket = new RailMarket(desk),
+  barRadio = new Radio(desk, () => playing),
+  beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
 probe.passers = passers;
 probe.houses = houses;
 let transit = null,
   waiting = null,
-  roadside = null;
+  roadside = null,
+  sands = null; // js/th/beach
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
@@ -493,16 +500,20 @@ function others(ear) {
   lid = carriage();
   if (world?.rain > 0 || mods?.weather?.now?.rain > 0) above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
+  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
+  railmarket.look(ear, standing.get('maeklong'), clock.time());
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
-  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
+  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level);
 }
 // how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
 // what the rain lands on: the roof over the head, the cloth or the steel one sits under (js/sound/roofs.js)
 const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0 },
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
+  AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
   NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile']); // right above the head: no wall and no lid before it
 function above(ear) {
@@ -514,6 +525,9 @@ function above(ear) {
     rides = !!game.ride && game.mode !== 'map';
   cover.umbrella = game.mode === 'foot' ? (game.hero?.self?.()?.mover?.brolly?.open ?? 0) : 0;
   cover.cloth = rides && CLOTH.has(kind) ? 1 : 0;
+  // the awning of a stall, the cloths over the rails at Maeklong
+  if (!rides && !cover.over)
+    cover.cloth = max(hooks.stalls?.near(ear.x, ear.z, 2.4).some((s) => AWNING.has(s.kind)) ? 0.9 : 0, railmarket.cloth);
   // from behind the car one hears less of it than at the wheel
   cover.car = lid ? 0.8 : rides && !cover.cloth && !BARE.has(kind) ? max(0.55, closed) : 0;
   cover.speed = game.ride?.speed ?? 0;
@@ -662,6 +676,7 @@ export function update(dt, eye) {
   desk.cover(max(closed, lid), under);
   desk.mix();
   radio.update(passed);
+  barRadio.update(passed);
   score.update(radio);
 }
 let world = null;
@@ -706,7 +721,8 @@ function survey(now, up, under) {
   const a = ambience(world);
   world.calls = a.calls;
   // those who talk behind walls are few where the street itself is full of people
-  for (const k of ['talk.woman', 'talk.man', 'laugh.woman']) world.calls[k] *= crowd.n > 0.5 ? 0.25 : 0.5;
+  for (const k of ['talk.woman', 'talk.man', 'laugh.woman'])
+    world.calls[k] *= (crowd.n > 0.5 ? 0.25 : 0.5) * min(1, railmarket.level);
   // up on the map the city is a murmur
   const far = game.mode === 'map' && up > 500 ? ss(9000, 700, up) : 1;
   for (const name in a.beds) {
@@ -762,7 +778,7 @@ function famous(ear, now) {
       d = hypot(x - ear.x, z - ear.z);
     if (d > r * 3) return;
     sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
-      const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet),
+      const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet) * (id === 'maeklong' ? railmarket.level : 1),
         key = `${id},${i},${j}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {
