@@ -4,13 +4,26 @@ import { t, dress, onTongue } from './say.js';
 import { kept } from './save.js';
 let box = null,
   can = null, // what the words do, once the game is there
+  there = {}, // of those that need more than that: is it there yet? { story, drive } -> () => boolean
   wish = null; // the button that was pressed before
+const LATE = ['story', 'drive'];
+// a slow machine: whoever has waited four seconds reads under the word what is being done for them
+const PATIENCE = 4000;
+let slow = 0;
+function press(b) {
+  clearTimeout(slow);
+  for (const o of box.querySelectorAll('button')) {
+    o.classList.toggle('chosen', o === b);
+    delete o.dataset.says;
+  }
+  if (b) slow = setTimeout(() => (b.dataset.says = t('wait_' + b.dataset.t)), PATIENCE);
+}
 export function early() {
   if (box) return box;
   box = document.createElement('div');
   box.id = 'go';
   box.setAttribute('role', 'group');
-  const words = ['walk', 'drive', 'fly', 'anywhere'];
+  const words = ['story', 'walk', 'drive', 'fly', 'anywhere'];
   if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000) words.push('go_on');
   for (const word of words) {
     const b = document.createElement('button');
@@ -18,11 +31,12 @@ export function early() {
     b.dataset.t = word;
     b.textContent = t(word);
     if (word === 'go_on') b.className = 'small';
+    if (LATE.includes(word)) b.classList.add('later'); // in its place from the first picture on, dim until it can be had
     b.onclick = () => {
       b.blur();
-      for (const o of box.querySelectorAll('button')) o.classList.toggle('chosen', o === b);
-      if (can) go(b);
-      else wish = b;
+      press(b);
+      wish = can && !b.classList.contains('later') ? null : b;
+      if (!wish) go(b);
     };
     box.append(b);
   }
@@ -32,23 +46,29 @@ export function early() {
   return box;
 }
 // on the way there; afterwards they are all alike again, for whoever comes back to the view from above
-const go = (b) => Promise.resolve(can[b.dataset.t]()).finally(() => setTimeout(() => b.classList.remove('chosen'), 1500));
-/** does: { walk, drive, fly, anywhere, go_on } -> what each word does; wheels(): is there something to drive? */
-export function start(does, wheels) {
+const go = (b) =>
+  Promise.resolve(can[b.dataset.t]()).finally(() => setTimeout(() => b.classList.contains('chosen') && press(null), 1500));
+/** does: { story, walk, drive, fly, anywhere, go_on } -> what each word does; ready: { story, drive } -> () => is it there yet? */
+export function start(does, ready) {
   early();
   can = does;
-  // no word for driving where there is nothing to drive
-  const drive = box.querySelector('[data-t=drive]'),
-    there = () => {
-      drive.hidden = !wheels();
-      if (drive.hidden) return void setTimeout(there, 500);
-      if (wish === drive) ((wish = null), go(drive));
-    };
-  if (wish && wish !== drive) {
+  there = ready;
+  look();
+  return box;
+}
+function look() {
+  let open = 0;
+  for (const word of LATE) {
+    const b = box.querySelector(`[data-t=${word}]`),
+      late = !there[word]?.();
+    b.classList.toggle('later', late);
+    open += late;
+  }
+  // what was pressed before it could be had is done now
+  if (wish && !wish.classList.contains('later')) {
     const b = wish;
     wish = null;
     go(b);
   }
-  there();
-  return box;
+  if (open) setTimeout(look, 300);
 }

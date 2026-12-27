@@ -194,6 +194,8 @@ process.on('SIGINT', () => process.exit(1));
   const files = [];
   const shoot = async (name) => {
     await p.evaluate(() => T.settle(60));
+    // what is only made while frames are drawn (the lamps' light on people, js/th/lamplight.js) is there in the first picture too
+    if (!files.length) await p.evaluate(() => { for (let k = 0; k < 3; k++) (T.draw(1), T.step(1 / 30)); }); // prettier-ignore
     const cost = await p.evaluate((n) => T.draw(n), +o.n),
       f = out.replace(/\.png$/, '') + `.p${files.length}.png`;
     await p.screenshot({ path: f });

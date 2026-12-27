@@ -25,7 +25,9 @@ export function build(P) {
       if (r?.next) yield* r;
       g.pop();
     });
-  on('great serpent', { near: 260, close: 20 }, GREAT, great);
+  on('great serpent', { near: 260, close: 12 }, GREAT, great);
+  // the Buddha and the heads begin seven metres up: whoever stands below never comes near enough for their finest level
+  on('great heads', { near: 260, close: 4 }, GREAT, heads);
   on('god of many arms', {}, [27, -46, 10], many);
   on('god of four faces', {}, [4, 8, -130], four);
   on('elephant-headed god', {}, [2, -36, 25], tusked);
@@ -39,7 +41,7 @@ export function build(P) {
   });
   on('serpents of the gate', { near: 120 }, [-60, 2, -90], keepers);
   on('wheel', { near: 160, close: 9 }, [...WHEEL, 0], wheel);
-  on('sleeping buddha', {}, [-44, -21, 0], sleeping);
+  on('sleeping buddha', { close: 14 }, [-44, -21, 0], sleeping);
   hall(P, -45, 20, 52);
   gate(P, -74, 1, -80);
   // the pack of dogs that barks at the elephant, who walks on
@@ -168,7 +170,10 @@ function* great(g) {
       { lid: true },
     ),
   );
-  yield;
+}
+/** the Buddha in the hood of the serpent */
+function* heads(g) {
+  const ink = cement(1, 0.85);
   // the Buddha, more than eight metres high with his flame
   g.push().move(0, 6.95, 0.5);
   buddha(g, 6.4, { pose: 'meditation', skin: cement(2, 0.6), manner: 'sukhothai', flame: 2.6, eyes: true });

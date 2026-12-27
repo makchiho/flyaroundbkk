@@ -1,6 +1,7 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
 import fs from 'node:fs';
 import assert from 'node:assert';
+import { dice } from '../../js/sound/dsp.js';
 import { BANK, render } from '../../js/sound/bank/index.js';
 import { ambience, due, CALLS, Lasting, region, surroundings } from '../../js/sound/place.js';
 import { ROOMS, echo } from '../../js/sound/rooms.js';
@@ -18,6 +19,9 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { engineOf } from '../../js/sound/underway.js';
+import { starts } from '../../js/sound/hall.js';
+import { TIME } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
@@ -62,7 +66,7 @@ const noon = ambience({ ...base, hour: 12.5, trees: 0.8, town: 0.5 }),
   street = ambience({ ...base, hour: 8, town: 1, road: 1 });
 assert(noon.beds['cicada.noon'] > 0.3 && !noon.beds.cricket);
 assert(field.beds['frog.paddy'] > 0.6 && field.beds['frog.bull'] > 0.6 && field.beds['cicada.noon'] < 0.01);
-assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 20);
+assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 8 && street.calls['horn.far'] < 40);
 // a park in the middle of it all: birds and leaves, the streets behind them
 const park = ambience({ ...base, hour: 8, town: 1, road: 0, trees: 0.85, park: 1 });
 assert(park.beds['city.wash'] < 0.35 && park.calls['bird.koel'] > 10 && park.calls.tv < 3);
@@ -254,25 +258,60 @@ assert(whole.length > 18 && whole.length < 26);
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
   assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
-  // a motorbike grows louder the faster it turns: no hole in the middle, where one rides
-  {
-    const loud = (rpm) => {
-      const e = new Engine('bigbike', 32000, 3),
+  // every engine grows louder the faster it turns: no hole in the middle, where one drives (turns: idle and flat out)
+  for (const [kind, from, to] of [
+    ['scooter', 1500, 9000],
+    ['bigbike', 1200, 10500],
+    ['tuktuk', 1100, 6000],
+    ['car', 750, 6500],
+    ['taxi', 750, 6000],
+    ['sports', 900, 7500],
+    ['suv', 750, 4500],
+    ['pickup', 750, 4400],
+    ['songthaew', 750, 4000],
+    ['van', 650, 3500],
+    ['bus', 550, 2600],
+    ['truck', 550, 2600],
+    ['longtail', 700, 3600],
+    ['speedboat', 700, 6000],
+    ['jetski', 1300, 8000],
+    ['ferry', 350, 900],
+    ['loco', 350, 1000],
+  ]) {
+    // prettier-ignore
+    let top = -99;
+    for (let j = 0; j <= 16; j++) {
+      const rpm = from + ((to - from) * j) / 16,
+        e = new Engine(kind, 32000, 3),
         o = new Float32Array(128);
       let sum = 0;
-      for (let i = 0; i < 700; i++) {
-        e.run(o.fill(0), 128, { rpm, load: 0.3, speed: 10, slip: 0, inside: 0, surface: 'asphalt' });
+      for (let i = 0; i < 800; i++) {
+        e.run(o.fill(0), 128, { rpm, load: 0.4, speed: 10, slip: 0, inside: 0, surface: 'asphalt' });
         if (i > 200) for (const v of o) sum += v * v;
       }
-      return 10 * Math.log10(sum);
-    };
-    let top = -99;
-    for (let rpm = 1200; rpm <= 9000; rpm += 400) {
-      const now = loud(rpm);
-      assert(now > top - 2.5, `at ${rpm} turns it is ${(top - now).toFixed(1)} dB quieter than before`);
+      const now = 10 * Math.log10(sum);
+      assert(now > top - 2, `${kind}: at ${rpm.toFixed(0)} turns ${(top - now).toFixed(1)} dB quieter than before`);
       top = Math.max(top, now);
     }
   }
+  // the six dances: every piece comes out even with the dancers' steps, and sets in on a footfall at the beginning of the dance
+  for (const [id, { beat, beats, step, land }] of Object.entries(TIME)) {
+    const long = (beat * beats) / step;
+    assert(Math.abs(long - Math.round(long)) < 1e-9, id + ' does not come out even');
+    const piece = BANK['dance.' + id].make(24000, dice(4), 0);
+    assert(Math.abs(piece.length / 24000 - beat * beats) < 1e-4);
+    for (const begins of [3e7 + 8, 3e7 + 152, 3e7 + 4988.3]) {
+      const at = starts(id, begins),
+        foot = ((at % 5000) + 15) / step - land;
+      assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
+    }
+  }
+  // boats under way have an engine, their wakes and oars and those at anchor have none
+  for (const n of ['long-tail 1', 'taxi 2', 'boat under way 1', 'boat of the trip 0', 'ferry 1', 'longtail'])
+    assert(engineOf(n) === 'longtail', n);
+  assert(engineOf('speedboat') === 'speedboat');
+  for (const n of ['wake 1', 'taxi 1 wake', 'at anchor 2', 'yacht 1', 'kayak 0', 'raft', 'lion head', 'green flash', 'parachute'])
+    assert(!engineOf(n), n);
   // a low canopy under a high vault is dry, whichever of the two is named first
   {
     const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
