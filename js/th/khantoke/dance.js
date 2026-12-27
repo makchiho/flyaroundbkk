@@ -301,6 +301,8 @@ export function on(time) {
     u = t - no * T - REST;
   return { no, dance: DANCES[no], u };
 }
+/** how much of their light the lamps give: a fifth while they dance with candles, which looks like a third once the eye is used to it */
+export const dusk = ({ dance, u }) => (dance.id === 'tian' ? 1 - 0.8 * ss(-7, -1, u) * (1 - ss(LONG - 5, LONG, u)) : 1);
 // ---- who stands where; the stage: x to the wall behind it, z along it, 0, 0 its middle. Guests sit towards -x ----
 const FRONT = -90; // the way to the guests, in degrees of the place
 const lines = (i, n, apart = 1.35) => {
