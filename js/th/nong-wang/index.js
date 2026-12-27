@@ -21,11 +21,13 @@ export function build(P) {
   P.flood(0xffe2b0, 1.6, 95);
   P.part('terrace', { near: 300, close: 16 }, terrace);
   for (let i = 0; i < 9; i++) {
-    P.part('storey ' + (i + 1), { near: i < 3 ? 260 : 320, close: i < 2 ? 16 : 14 }, (g) => storey(g, i));
+    P.part('storey ' + (i + 1), { near: i < 3 ? 260 : 320, close: 11 }, (g) => storey(g, i));
     if (i < 8) P.part('stair ' + (i + 1), { near: 60, close: 10, far: 90 }, (g) => (g.level ? flight(g, i) : g));
   }
-  P.part('rooms below', { near: 60, close: 10 }, (g) => rooms(g, 0, 2));
-  P.part('rooms above', { near: 60, close: 10 }, (g) => rooms(g, 2, 9));
+  P.part('rooms below', { near: 60, close: 7 }, (g) => rooms(g, 0, 2));
+  P.part('rooms above', { near: 60, close: 7 }, (g) => rooms(g, 2, 9));
+  // an image on every floor, each a part of its own: what stands behind a floor or a wall costs nothing
+  for (let i = 0; i < 9; i++) P.part('image ' + (i + 1), { near: A[i] + 3, close: i ? 3.2 : 5 }, (g) => shrine(g, i));
   P.part('body', { near: 460, close: 30 }, function* (g) { g.push().move(0, Y[9] + 0.5 - Y3, 0); yield* body(g); g.pop(); }); // prettier-ignore
   P.part('court', { near: 180, close: 0 }, (g) => court(P, g));
   P.copies('small towers', { near: 140, close: 14, far: 1500, solid: true }, corner, [[-32.4, 0, -33.3], [32.3, 0, -34], [32.3, 0, 33.4], [-32.5, 0, 33.1]].map((r, i) => [...r, i * 90, 1])); // prettier-ignore
@@ -40,7 +42,12 @@ function* terrace(g) {
   balustrade(g, 23.9, 3.4, h);
   yield;
   // stairs between nagas on all four sides, the widest to the lake
-  for (const [t, d] of [[0, 23.8], [90, 24.3], [180, 23.8], [-90, 24.3]]) {
+  for (const [t, d] of [
+    [0, 23.8],
+    [90, 24.3],
+    [180, 23.8],
+    [-90, 24.3],
+  ]) {
     // they begin before the moulding of the terrace, which swells out over them; a landing leads across it
     g.push().turn(t).move(0, 0, d);
     const n = 13, out = 0.75, w = t ? 4 : 6; // prettier-ignore
@@ -198,12 +205,9 @@ function* rooms(g, i0, i1) {
     ceiling(g, b, Y[i + 1] - 0.3, i < 8 ? holeOf(i) : null, i);
     g.ink('cloth', 0x9a2a1c, { age: 0.1 }).box(0, y, (b + 3.4) / 2 + 0.2, i ? 1.6 : 2.6, 0.015, b - 3.8);
     // before the stairs a screen with an image: every storey is a room to sit down in
-    const w = i ? min(6.4, b * 1.1) : 9, k = i ? min(h * 0.4, 1.75) : 3.1; // prettier-ignore
+    const w = i ? min(6.4, b * 1.1) : 9;
     g.ink('lacquer', 0x5a1410, { age: 0.1 }).box(0, y, -1.62, w, h - 0.9, 0.16);
     if (g.fine) { g.ink('kanok', undefined, { age: 0.1, glow: 0.4 }).box(0, y + h * 0.12, -1.53, w * 0.86, h * 0.56, 0.05); gold(g, { glow: 0.4 }).box(0, y + h - 0.95, -1.62, w + 0.3, 0.12, 0.3, { under: true }); } // prettier-ignore
-    g.at(0, y, -0.75, 0, 1, (g) =>
-      altar(g, w * 0.7, k, { manner: 'lanna', pose: i % 3 === 1 ? 'meditation' : 'earth', attend: i < 1, rug: i < 4 }),
-    );
     // columns of lacquer and gold where the room is wide
     if (i < 4) for (const x of i ? [b * 0.62] : [6.8, 13.4]) for (const z of i ? [b * 0.62, -b * 0.62] : [13.4, 6.8, -6.8, -13.4]) g.both((g) => g.at(x, y, z, 0, 1, (g) => column(g, i ? 0.26 : 0.36, h - 0.3, { mat: 'stencil', colour: RED, kind: 'round' }))); // prettier-ignore
     // glass cases along the walls of the lower rooms: the old things of the villages
@@ -211,6 +215,11 @@ function* rooms(g, i0, i1) {
     if (g.fine && !i) for (const x of [-16, 16]) g.at(x, y, 4, x > 0 ? -90 : 90, 1, (g) => (g.ink('lacquer', RED).box(0, 0, 0, 5, 0.8, 0.9), offerings(g.push().move(0, 0.8, 0), 4.4), g.pop())); // prettier-ignore
     yield;
   }
+}
+function shrine(g, i) {
+  if (!g.level) return g;
+  const w = i ? min(6.4, (A[i] - T) * 1.1) : 9, k = i ? min(H[i] * 0.4, 1.75) : 3.1; // prettier-ignore
+  return g.at(0, Y[i], -0.75, 0, 1, (g) => altar(g, w * 0.7, k, { manner: 'lanna', pose: i % 3 === 1 ? 'meditation' : 'earth', attend: i < 1, rug: i < 4 })); // prettier-ignore
 }
 // ---------------------------------------------------------------- the court ----
 function corner(g) {
