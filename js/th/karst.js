@@ -144,7 +144,7 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
         let Y = y;
         for (let t = 0; t < 8 && F.f(X, Y, Z) > 0; t++) Y -= 0.3;
         for (let t = 0; t < 8 && F.f(X, Y + 0.3, Z) < 0; t++) Y += 0.3;
-        if (F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y)) continue;
+        if (!(l > 0.05) || F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y)) continue;
         S[floor(r * 3)].push([X, Y + 0.3, Z, r * 3600, [w, l, w]]);
       }
     }

@@ -6,6 +6,11 @@ import { coverOf } from './cover.js';
 import { glowOf } from './glow.js';
 import { Paper, finish, gridded } from './paper.js';
 import { CHUNKS } from './chunks.js';
+/** what is hard of a part or a copy. solid: all of it, 'floor': it carries but stops nobody, false: only its paving carries */
+export function hitsOf(g, solid, stands) {
+  if (solid === 'floor') g.tread = [[0, g.i]];
+  return (solid && solid !== 'floor') || g.tread.length ? solids(g, stands, !solid || solid === 'floor') : null;
+}
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
     this.P = new Paper(spec, { ground: gridded(grid), small, flat, files });
@@ -66,7 +71,7 @@ export class Smith {
     await finish(p.f(g));
     while (g.st.length) g.pop();
     let hits = null;
-    if (level === 1 && p.solid && g.i) hits = solids(g, this.stands);
+    if (level === 1 && g.i) hits = hitsOf(g, p.solid, this.stands);
     if (hits && !hits.walls.length && !hits.floors.length) hits = null;
     return this.out(g, { hits });
   }
@@ -75,7 +80,7 @@ export class Smith {
       g = new Shape(level, c.small?.[level]);
     g.part = CHUNKS + k;
     await finish(c.model(g));
-    return this.out(g, { hits: level === 1 && c.solid ? solids(g) : null });
+    return this.out(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
   }
   async mover(k) {
     const g = new Shape(1);

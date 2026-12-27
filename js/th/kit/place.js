@@ -128,7 +128,8 @@ export class Place {
   /** height of the ground there, pads included, over the zero of the place */
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
-  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
+  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into,
+   *  only what P.paving() and P.path() lay still carries; 'floor' = all of it carries and nothing stops one;
    *  cast: false = throws no shadow (water, mist, what lies flat or stands far out), which saves a mesh. The same for copies and moves */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
@@ -150,6 +151,8 @@ export class Place {
     return p;
   }
   /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1;
+   *  solid: true = one stands on them and bumps into them; a number: only on so many of the first rows, those that never move; 'floor': it carries but stops
+   *  nobody. Without it they are HOLLOW: tools/test/floors.mjs asks after every floor and wall that is;
    *  rock: they are boats at anchor and rock on the water for whoever is within so many metres */
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
@@ -721,7 +724,7 @@ export class Place {
     const W = [], F = [], K = []; // prettier-ignore
     for (const {
       v: [x, y, z, a, sx, sy, sz],
-    } of c.a) {
+    } of typeof c.solid === 'number' ? c.a.slice(0, c.solid) : c.a) {
       // prettier-ignore
       const q = Math.cos(a), r = Math.sin(a), at = (X, Z) => [x + X * sx * q + Z * sz * r, z + Z * sz * q - X * sx * r]; // prettier-ignore
       for (let i = 0; i < walls.length; i += 6)

@@ -11,7 +11,7 @@ import { own } from '../border.js';
 import { toCountry } from '../land/frame.js';
 import { avenuesUnder, places, steps } from '../lightmap.js';
 import { toHalf } from './kit/cover.js';
-const { min, max, ceil, floor, hypot, abs, round } = Math;
+const { min, max, ceil, floor, sqrt, abs, round } = Math;
 const N = 512,
   CELL = 0.75, // metres to a dot: 384 m a side, and what lies within sight of a face is in it
   HALF = (N * CELL) / 2,
@@ -21,7 +21,9 @@ const N = 512,
   COARSE = 8; // dots of ours to one of the avenues'
 const sets = new Map(),
   mid = { x: 0, y: 0 };
-let on = false,
+let a = null, // colour, how high the floor is times how strong, how strong; kept, since it is made again at every fifty metres
+  out = null,
+  on = false,
   busy = false,
   news = false,
   when = 0;
@@ -34,8 +36,11 @@ const near = (l, x, y, d) => max(abs(l.E - x), abs(l.N - y)) < d + l.r * 1.6;
 function* build(X, Y) {
   const x0 = X - HALF,
     y1 = Y + HALF,
-    a = new Float32Array(N * N * 5), // colour, how high the floor is times how strong, how strong
     from = [...sets.values()].flat().filter((l) => near(l, X, Y, HALF));
+  a ??= new Float32Array(N * N * 5);
+  out ??= new Uint16Array(N * N * 4);
+  yield;
+  a.fill(0);
   let work = 0;
   for (const { E, N: M, y, r, s, c } of from) {
     const R = r * 1.6,
@@ -43,7 +48,9 @@ function* build(X, Y) {
       j1 = min(N - 1, floor((y1 - M + R) / CELL));
     for (let j = max(0, floor((y1 - M - R) / CELL)); j <= j1; j++)
       for (let i = max(0, floor((E - R - x0) / CELL)); i <= i1; i++) {
-        const d = hypot(x0 + (i + 0.5) * CELL - E, y1 - (j + 0.5) * CELL - M) / r,
+        const dx = x0 + (i + 0.5) * CELL - E,
+          dy = y1 - (j + 0.5) * CELL - M,
+          d = sqrt(dx * dx + dy * dy) / r,
           e = max(0, 1 - d / 1.6),
           f = ((e * e) / (0.35 + d * d * 2.2)) * (0.5 + s), // as in js/th/kit/glow.js
           k = (j * N + i) * 5;
@@ -53,14 +60,13 @@ function* build(X, Y) {
         a[k + 3] += y * f;
         a[k + 4] += f;
       }
-    if ((work += (R / CELL) ** 2) > 6000) {
+    if ((work += (R / CELL) ** 2) > 4000) {
       work = 0;
       yield;
     }
   }
   const n = N / COARSE + 1,
     city = avenuesUnder(x0 - (COARSE * CELL) / 2, y1 + (COARSE * CELL) / 2, COARSE * CELL, n, n),
-    out = new Uint16Array(N * N * 4),
     v = [0, 0, 0, 0];
   yield;
   for (let j = 0, k = 0, o = 0; j < N; j++) {
@@ -88,7 +94,7 @@ function* build(X, Y) {
       }
       for (let c = 0; c < 4; c++) out[o + c] = v[c] ? toHalf(v[c]) : 0;
     }
-    if (j % 24 === 23) yield;
+    if (j % 16 === 15) yield;
   }
   yield* places({ x: x0, y: y1, cell: CELL, w: N, h: N }, out);
 }

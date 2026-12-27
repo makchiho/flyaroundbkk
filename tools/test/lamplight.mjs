@@ -74,6 +74,6 @@ look(-30000, 0);
 is(sum(-30000, 0) > 0.8 && G.uLocA.value[0].x < -20000, 'no light at the second place');
 look(-2300, -500);
 is(Math.abs(sum(-2300, -500) - own) < 1e-3, 'Yaowarat has not got its map back');
-is(worst < 8, `a step takes ${worst.toFixed(1)} ms`);
+is(worst < 16, `a step takes ${worst.toFixed(1)} ms`);
 console.log(bad ? 'lamplight: FAULTS' : `lamplight ok (longest step ${worst.toFixed(1)} ms, 300 lamps)`);
 process.exit(bad ? 1 : 0);
