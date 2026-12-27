@@ -17,6 +17,7 @@ import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -411,7 +412,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
     }
     play.read?.(dt);
     return;

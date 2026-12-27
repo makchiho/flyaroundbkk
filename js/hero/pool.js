@@ -5,7 +5,7 @@ import { mat, here, scene, shadowScene, shadowsDirty } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { SOLID_VS, SOLID_FS } from './solid.js';
 import { v } from './util.js';
-import { ahead, stale, version } from '../sector.js';
+import { ahead, stale, version, waits } from '../sector.js';
 export const lights = { uLP: v([]), uLC: v([]) };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export class Pool {
@@ -145,6 +145,7 @@ export class Field {
   }
   // refill after the eye has moved; ms limits how long new sites may take to make
   update(eye, ms = 2) {
+    if (this.at && waits(2)) return;
     if (this.at && !this.todo && !stale(this.ver, 2) && this.at.distanceTo(eye) < Math.max(6, eye.y * 0.04)) return;
     this.ver = version();
     this.at = (this.at || new THREE.Vector3()).copy(eye);
