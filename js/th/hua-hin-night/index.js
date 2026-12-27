@@ -116,7 +116,7 @@ export function build(P) {
   }
   let was = null, air = null, all = null; // prettier-ignore
   if (P.look && typeof document !== 'undefined') {
-    import('../market/smoke.js').then((m) => P.state !== 'gone' && ((air = m.smoke(P, fires)), (was = null))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
+    import('../market/smoke.js').then((m) => P.state !== 'gone' && ((air = m.smoke(P, fires, { bulbs: [0.62, 0.42, 0.24] })), (was = null))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
   }
   P.tick((dt, eye, time, hour) => {
     const open = hour >= OPEN[0] && hour < OPEN[1];
