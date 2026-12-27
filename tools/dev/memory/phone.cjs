@@ -12,9 +12,9 @@ async function again() {
   const b = await chromium.launch({ args: ARGS });
   const c = await b.newContext(phone);
   for (const [light, last] of [
-    [0, "was closed after 41 s (foot)"],
-    [1, "lost the graphics card after 12 s (loading 60%)"],
-    [2, "was closed after 9 s (loading 20%)"],
+    [0, "was closed after 41 s (walking)"],
+    [1, "lost the graphics card after 12 s (while loading 60%)"],
+    [2, "was closed after 9 s (while loading 20%)"],
   ]) {
     const p = await c.newPage();
     let loads = 0;
