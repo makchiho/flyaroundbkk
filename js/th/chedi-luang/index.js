@@ -243,7 +243,7 @@ function portal(g, side) {
 // ---- the halls ----
 function halls(P) {
   // the great hall, seen first from the gate: 21 by 65 m under its roofs
-  P.part('great hall', { near: 230, close: 16 }, function* (g) {
+  P.part('great hall', { near: 230, close: 12 }, function* (g) {
     g.push().move(0.6, 0, 80.6);
     const o = { w: 17.6, l: 62, floor: 1.4, wall: 7.4, bays: 13, porch: [2, 1], front: 3, back: 1, steps: 0, altar: false, walls: WHITE, inner: ['wash', 0xf0e6d2, { age: 0.12 }], columns: { r: 0.46, mat: 'stencil', colour: 0x2a1410 }, windows: { w: 1.6, h: 3.2, y: 1.4 }, doors: { w: 2.3, h: 4.4 }, brow: 1.5, frame: { crown: 'flame', skin: 'gold' }, floorMat: ['granite', 0xb8a894, { age: 0.1 }] }; // prettier-ignore
     vihara(g, { ...o, roof: { h: 10.6, front: 2, back: 1, field: 0xa04e2c, board: 'gold', comb: 0.7, gable: 'gable', ground: 0x5c1712, head: 6.5, bands: 4, age: 0.35, chofaHeight: 3, capColour: 0xf0e8d8 } }); // prettier-ignore

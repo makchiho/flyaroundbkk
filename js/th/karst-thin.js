@@ -1,7 +1,7 @@
 // Fewer triangles for the same rock: corners that lie in a nearly flat stretch are drawn into a neighbour, those at brows and ribs stay (after the
 // error quadrics of Garland and Heckbert). Corners at the rim of the mesh do not move, so that parts side by side still meet. Pure sums.
-//   thin({ n, P, N, O, H, I }, off) -> the same, with only the corners still in use. off: metres the skin may move at most, about
-const { abs, sqrt, hypot, max } = Math;
+//   thin({ n, P, N, I }, off) -> the same, with only the corners still in use. off: metres the skin may move at most, about
+const { sqrt, hypot, max } = Math;
 export function thin(m, off) {
   const { n, P, N } = m;
   let I = Uint32Array.from(m.I), T = I.length / 3; // prettier-ignore
@@ -65,9 +65,9 @@ export function thin(m, off) {
       ]) {
         if (lock[s]) continue;
         const x = P[d * 3], y = P[d * 3 + 1], z = P[d * 3 + 2], w = A[s] + A[d]; // prettier-ignore
-        // a corner whose light and lean differ much from its neighbour's is worth keeping
+        // a corner that leans much differently from its neighbour is worth keeping
         const turn = 1 - (N[s * 3] * N[d * 3] + N[s * 3 + 1] * N[d * 3 + 1] + N[s * 3 + 2] * N[d * 3 + 2]),
-          c = max(0, far(s * 10, x, y, z) + far(d * 10, x, y, z)) / w + limit * (turn * 0.9 + 0.35 * abs(m.O[s] - m.O[d]));
+          c = max(0, far(s * 10, x, y, z) + far(d * 10, x, y, z)) / w + limit * turn * 1.1;
         if (c < best) ((best = c), (u = s), (v = d));
       }
       if (best < limit) (from.push(u), into.push(v), cost.push(best));
@@ -126,15 +126,13 @@ export function thin(m, off) {
   }
   // only the corners still in use
   const id = new Int32Array(n).fill(-1),
-    out = { n: 0, P: [], N: [], O: [], H: [], I: new Array(I.length) };
+    out = { n: 0, P: [], N: [], I: new Array(I.length) };
   for (let k = 0; k < I.length; k++) {
     const i = I[k];
     if (id[i] < 0) {
       id[i] = out.n++;
       out.P.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
       out.N.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
-      out.O.push(m.O[i]);
-      out.H.push(m.H[i]);
     }
     out.I[k] = id[i];
   }
