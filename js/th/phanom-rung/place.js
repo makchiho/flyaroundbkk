@@ -26,6 +26,8 @@ export const place = {
     [[-37, -32], [32, -32], [32, 90], [-37, 90]],
     { poly: [[-14, 88], [16, 88], [16, 350], [-14, 350]], roads: true },
     [[14, 294], [84, 294], [84, 350], [14, 350]],
+    // the axis is open to the west: the evening sun reaches the temple over the slope
+    { poly: [[-44, -110], [44, -110], [40, -30], [-46, -30]], grass: true },
   ], // prettier-ignore
   replaces: ['Phanom Rung', 'ปราสาทพนมรุ้ง', 'Prasat Phanom Rung'],
   about:

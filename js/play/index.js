@@ -17,6 +17,7 @@ import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { old } from '../border.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -92,7 +93,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   stand();
   play.tell('place', play.me);
@@ -442,6 +443,7 @@ let deep = null;
 const floor = {};
 function submerge(v, dt) {
   const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
+  if (ctx.E.swims) ctx.E.swims.on = wet;
   if (wet && !deep) {
     deep = {};
     import('./deep.js').then(
@@ -451,7 +453,9 @@ function submerge(v, dt) {
   }
   if (!deep?.under) return;
   const top = wet ? body.water : null;
-  deep.under(top !== null && v.y < top ? top : null, !home(), solid.ground(v.x, v.z, v.y - 1.2, floor).y);
+  // only the old map of Bangkok has rivers without a bed; the country's land goes on under water
+  const bare = old(...toCountry(v.x, v.z));
+  deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
   deep.breathe(
@@ -478,6 +482,12 @@ function pilot(dt) {
   C.d = Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
+}
+/** After everybody is set up: the page may have taken off already, behind the loading screen */
+export function notice() {
+  if (play.mode !== 'map' || !mods.bird.flying?.()) return;
+  play.mode = 'fly';
+  play.tell('mode', 'fly', 'map');
 }
 export async function init(c) {
   ctx = c;
@@ -513,6 +523,7 @@ export async function init(c) {
       around?.update('map');
       if (ctx.C.pilot === pilot) ctx.C.pilot = null;
       ctx.E.camera.closest = undefined;
+      if (ctx.E.swims) ctx.E.swims.on = false;
       deep?.under?.(null);
       mods.lens?.focusOn?.(null);
       mods.lens?.preset?.(mods.lens.current);
