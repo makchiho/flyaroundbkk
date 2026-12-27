@@ -53,7 +53,7 @@ vec3 room(vec2 f, vec3 d, vec3 sz, float s, out float depth) {
   return c;
 }
 ${ROOF_FN}${LOW_FN}${HIGH_FN}
-vec3 building() {
+vec3 surface() {
   float k = vI.x, s = vI.y, L = vS.x, W = vS.y, H = vS.z;
   vec3 N = normalize(vN), P = vP, Vd = uCam - P;
   float dist = length(Vd);
@@ -145,10 +145,13 @@ ${PLANT}
     // lamps are switched on under a black sky too, where they show far less
     vec3 E = lc * litw * roomE * max(uNight, uRain * .30) * (k < 2.5 ? .38 : k < 3.5 ? .27 : k < 4.5 ? .31 : .32) * (1. + .3 * uNight);
     if (k < 2.5) E *= .5 + 1.1 * h11(floor(u / 3.4) * 3.7 + floor(v / 3.2) * 11.3 + s * 50.);
-    vec3 wl2 = lit(alb, N, P, rough, metal, f0, ao);
-    return mix(wl2, G, gl) + E * gl + emis;
+    return later(alb, N, P, rough, metal, f0, ao, gl) + (G + E) * gl + emis;
   }
-  return lit(alb, N, P, rough, metal, f0, ao) + emis;
+  return later(alb, N, P, rough, metal, f0, ao, 0.) + emis;
+}
+vec3 building() {
+  vec3 c = surface();
+  return gLate > .5 ? c + late() : c;
 }
 `;
 

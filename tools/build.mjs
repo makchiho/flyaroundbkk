@@ -230,7 +230,7 @@ for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true }))
         throw new Error(`js/${f} asks for ${to}, which was not packed`);
 // files that the code reads beside itself
 for (const f of fs.readdirSync(js, { recursive: true }))
-  if (/(^|[\\/])data[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
+  if (/(^|[\\/])(data|files)[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
 // the browser fetches at once what js/main.js needs from the start
 const first = plan.start;
 const ahead = first
