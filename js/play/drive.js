@@ -21,6 +21,7 @@ import { view as eye, cut } from './camera.js';
 import { hooks, later } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { now as weather } from '../mod/weather.js';
+import { seam, greeted } from '../traffic/express.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, PI } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
@@ -280,6 +281,7 @@ function step(dt) {
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
+  if (rig.wheels) seams(fast);
   safety(dt, i, v, fast);
   if (!on) return;
   where(v);
@@ -364,6 +366,24 @@ function back() {
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
+}
+// the joints of an expressway knock under one axle after the other; the gate there beeps when it knows you
+function seams(fast) {
+  const { rig, S } = on;
+  let front = null,
+    hit = false;
+  for (const w of rig.wheels) {
+    const [x, y, z] = w.P;
+    if (w.x !== front) hit = w.on && fast > 1 && w.was !== undefined && seam(w.was, w.wasZ, x, z, y);
+    if (hit) {
+      w.jolt = 0.028;
+      if (w.x !== front) horn.joint(fast, S, w.P, view === 'inside');
+    }
+    front = w.x;
+    w.was = x;
+    w.wasZ = z;
+  }
+  if (greeted()) horn.beep(rig.body.p);
 }
 // ---- what the physics has to tell ----
 function happened({ kind, power, at }) {

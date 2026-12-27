@@ -65,6 +65,8 @@ const FACE = `
 uniform vec4 uFleck, uBrow;  // from x to x, from y to y; the forehead there, z = x + y * X * X + z * Y; w: 0 there is none
 uniform vec4 uMouth, uChin;  // the line between the lips: its height, half as wide, how much higher its corners are, how strong; the chin: height, z, radius, 0: as it is
 uniform vec4 uCollar;        // its colour; 1: a neck in an open collar, whose edge is painted ragged on both
+uniform vec4 uLapel;         // where a jacket begins on a white shirt: height y0, there so far from the middle, x = that + z * dy + w * dy * dy; its colour: uCollar
+uniform vec4 uSpeck;         // a spot of paint: its place, how large
 vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
   // whatever is dark on the forehead itself; the strand hangs some millimetres before it, and the back of the head lies behind it too
@@ -82,6 +84,13 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   float cloth = smoothstep(-.0008 - px, .0008 + px, off);
   a = mix(a, uCollar.rgb, neck * cloth * max(smoothstep(.15, .5, mask.g) * (1. - smoothstep(.012, .016, off)), 1. - smoothstep(.004, .008, off)));
   a = mix(a, skin * .95, neck * (1. - cloth) * (1. - smoothstep(.5, .85, mask.g)));
+  // a jacket over a shirt: a hand's breadth of ragged white between them becomes one line
+  float dy = vB.y - uLapel.x, out_ = abs(vB.x) - uLapel.y - uLapel.z * dy - (dy < 0. ? uLapel.w : -7.5) * dy * dy, lum = dot(a, EYE);
+  float hemmed = step(.001, uLapel.y) * step(uSuit.x, .5) * (1. - smoothstep(.011, .014, abs(out_))) * smoothstep(-.004, .004, vB.z) * smoothstep(-.13, -.11, dy) * (1. - smoothstep(.028, .034, dy)) * (1. - smoothstep(.3, .6, mask.g));
+  float over_ = smoothstep(-px, px, out_);
+  a = mix(a, uCollar.rgb, hemmed * over_ * smoothstep(.05, .12, lum));
+  a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)));
+  a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
   // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
   plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
   return a;
@@ -95,20 +104,27 @@ varying vec3 vB;
 varying vec2 vSuit;           // metres inside the shirt; how much of an arm; see swimwear()
 uniform vec4 uSuit;           // swimming clothes (swim.js): on (2: with short hair), height of the waist, of the hem of the shorts, up to where shoes stay on
 uniform vec3 uRash, uShorts;
+uniform vec4 uRuff;           // where the swimming shirt ends round a neck that has an old collar on it: height, lower by y * z and, in front, z * z * z more; 0: at its edge
 float gLeg = 0.;              // skin where the picture has trousers
 ${FACE}
 /** the picture's colours under them; plain: how much of its folds is gone */
 vec3 suited(vec3 a, vec3 mask, inout float plain) {
   float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
   // short hair ends above the collar: whatever is dark there belongs to the old shirt; in front the chin is near
-  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, step(.02, vB.z)), vSuit.x) * step(vSuit.y, .5);
+  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, smoothstep(-.02, .0, vB.z)), vSuit.x) * step(vSuit.y, .5);
   hair *= 1. - nape;
+  // under a chin some of the beard is marked as cloth; that far in front of the throat there is none
+  float beard = step(1.5, uSuit.x) * step(.055, vB.z) * step(vSuit.x, -.016) * (1. - mask.g) * step(abs(vB.x), .1);
+  hair = max(hair, beard);
   float cloth = max(mask.b * (1. - mask.r), step(-.05, vSuit.x) * (1. - max(mask.r, mask.b))) * (1. - mask.g);  // what is left of a collar or a cuff beyond its edge
   cloth = max(cloth, nape * step(mask.g, .6));
   // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
-  float wrist = step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
+  float wrist = step(.2, abs(vB.x)) * step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
   cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
   float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
+  // a stand-up collar: below one clean line everything is the shirt, neck and old collar alike
+  float rim = vB.y - uRuff.x + uRuff.y * vB.z + uRuff.z * max(vB.z, 0.) * max(vB.z, 0.), stands = step(.001, uRuff.x) * step(1.5, uSuit.x) * step(-.075, vSuit.x) * step(vSuit.y, .5) * (1. - beard);
+  shirt = mix(shirt, 1. - smoothstep(-e * .5, e * .5, rim), stands * step(-.0015, vB.y - uRuff.x + .06));
   float body = 1. - smoothstep(.45, .55, vSuit.y), low = (1. - smoothstep(uSuit.y - e, uSuit.y + e, vB.y)) * body;
   float leg = 1. - smoothstep(uSuit.z - e, uSuit.z + e, vB.y), boot = 1. - smoothstep(uSuit.w - e, uSuit.w + e, vB.y);
   // a seam along every edge

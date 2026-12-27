@@ -5,6 +5,7 @@ import { Mesh } from './mesh.js';
 import { CARS, car, trimOf, lampsOf } from './cars.js';
 import { taxiSign, load } from './extras.js';
 import { moto, scoot, cart, tuk } from './bikes.js';
+import { frog, FRONT, BACK, R as ROUND } from './frog.js';
 import { bus, truck, BUS, LORRY, STYLES } from './big.js';
 import { SPORTS, OFFROAD, wing, expedition, roadster, bicycle, samlor } from '../play/garage/shapes.js';
 import { etan, peddler } from './farm.js';
@@ -64,6 +65,13 @@ export const MODELS = {
     axles: [1.27, -0.95, 0.57],
     low: [1.3, -1.42, 0.6, 0.95],
     high: [1.05, -1.42, 0.7, 1.9],
+  }),
+  // Ayutthaya's; the simulation knows it as a tuk-tuk (js/traffic/region.js)
+  frog: open(frog, [3.1, 1.44, 1.72], ROUND, [1.46, 0.7, 0.42, -1.5, 0.74, 0.56], {
+    max: [8, 30, 90],
+    axles: [FRONT, BACK, 0.57],
+    low: [1.3, -1.5, 0.62, 0.95],
+    high: [0.95, -1.5, 0.66, 1.68],
   }),
   moto: open(moto, [1.9, 0.7, 1.62], 0.285, [0.52, 0.985, 0, -0.88, 0.715, 0], { max: [40, 220, 1600] }),
   scoot: open(scoot, [1.9, 0.7, 1.62], 0.25, [0.6, 0.72, 0.07, -0.92, 0.76, 0], { max: [40, 220, 600], share: { far: 'moto' } }), // prettier-ignore

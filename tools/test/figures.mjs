@@ -51,6 +51,24 @@ for (const [name, F] of Object.entries(FIGURES)) {
   // ---- swimming clothes: drawn in and never out by much, and what is no skin of a foot stays under the shirt or the shorts ----
   {
     const s = swimwear(A, () => [0, 0, 1]);
+    // corners in one place stay together whatever each of them is marked as: hair, skin or cloth
+    {
+      const kinds = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], // prettier-ignore
+        q = swimwear(A, (u, v) => kinds[(Math.floor(u * 97) + Math.floor(v * 89) * 2 + 300) % 3]),
+        from = A.bind[BONE.neck][1] + 0.022,
+        seen = new Map();
+      let most = 0;
+      for (let i = 0; i < A.pos.length / 3; i++) {
+        const p = [...A.pos.subarray(i * 3, i * 3 + 3)];
+        if (p[1] < from || Math.abs(p[0]) > 0.2) continue;
+        const key = p.map((v) => Math.round(v * 5000)).join(),
+          to = [...q.pos.subarray(i * 3, i * 3 + 3)];
+        if (!seen.has(key)) seen.set(key, to);
+        else most = Math.max(most, Math.hypot(...to.map((v, e) => v - seen.get(key)[e])));
+      }
+      assert.ok(most < 0.002, `${name}: hair and skin part by ${(most * 1000).toFixed(1)} mm in swimming clothes`);
+    }
+    assert.ok(s.index.length / 3 < 40000, `${name}: ${s.index.length / 3} triangles in swimming clothes`);
     assert.ok(s.pos.every(Number.isFinite) && s.normal.every(Number.isFinite), name + ': the swimming clothes have holes');
     assert.ok(s.hem < s.waist - 0.12, name + ': shorts that are none');
     let far = 0;
