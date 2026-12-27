@@ -132,7 +132,7 @@ export function build(P) {
   });
 
   // ---- by the street: wall, gate posts, a pavilion for the flower sellers, a long one for resting ----
-  P.part('street wall', { near: 150 }, (g) => {
+  P.part('street wall', { near: 150, close: 14 }, (g) => {
     const wall = (line) => precinct(P, g, line, { h: 1.35, t: 0.4, posts: 4.6, coping: 'round', cap: 'bud', ink: { age: 0.25 } });
     wall([
       [8.6, 60.6],
