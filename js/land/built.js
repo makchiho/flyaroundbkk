@@ -3,6 +3,7 @@
 import { mapIndex, mapTile, has } from './mapfiles.js';
 import * as H from './height.js';
 import { strip } from '../th/houses/strip.js';
+import { kept, covers, soil } from '../th/pads.js';
 const { WEST, SOUTH } = H;
 export const NEAR = 1, // twenty steps from a house: whatever the map says, no jungle
   YARD = 2,
@@ -213,7 +214,10 @@ export async function built(E0, N0, E1, N1) {
       a = Math.floor(x / SIDE),
       b = Math.floor(y / SIDE),
       t = a >= 0 && a < w && b >= 0 ? T[b * w + a] : null;
-    return t ? t[Math.floor((y - b * SIDE) * Q) * N + Math.floor((x - a * SIDE) * Q)] : 0;
+    if (!t) return 0;
+    const v = t[Math.floor((y - b * SIDE) * Q) * N + Math.floor((x - a * SIDE) * Q)];
+    // where a place has taken the map's roads away nothing of them stays, and no yard where it says what its ground is
+    return v > NEAR && !kept(E, N_, 'road') && ((v >= VERGE && v <= ROAD) || covers(E, N_) || soil(E, N_)) ? 0 : v;
   };
   at.trees = (E, N_) => {
     const i = Math.floor((E - WEST) / CELL) - a0 * 4,

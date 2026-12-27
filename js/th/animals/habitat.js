@@ -102,6 +102,8 @@ export const KIND = {
   jelly: { p: (s, x) => (x.sea && s.water > 0.7 ? 0.12 : 0), n: [3, 9], dive: true, v: 0.08, R: 9, deep: [0.3, 2.4], sight: 60 },
   // house swifts: a pack races round the roofs in the morning and before dark
   swift: { p: (s) => 0.42 * ss(0.1, 0.5, s.town) + 0.2 * s.dense, n: [10, 26], air: 'race', up: [7, 30], sight: 320, seen: (h, x) => (from(h, 5.8, 8) > 0.3 || from(h, 16.4, 18.6) > 0.3) && x.rain < 0.4 },
+  // half-grown reef sharks: only where sites.js has them
+  blacktip: { p: () => 0, n: [3, 5], dive: true, v: 0.75, R: 18, deep: [-0.5, -0.9], sight: 70 },
 }; // prettier-ignore
 export const names = Object.keys(KIND);
 names.forEach((k, i) => (KIND[k].no = i + 1));
@@ -163,13 +165,16 @@ export function settle(i, j, w) {
     Object.assign(swallows, { throng: 140 + floor(220 * dice(swallows.seed, 9) ** 2), K: { ...swallows.K, sight: 330 } });
   company(out, x, i, j, s);
   for (const q of w.sites) {
-    if (q.turtle && floor(q.E / SIDE) === i && floor(q.N / SIDE) === j) {
-      const [e, u, a, b, deep] = q.turtle;
-      out.push({ id: 'turtle', key: `rock,${i},${j},t`, seed: 9103 + i * 31 + j, E: q.E + e, N: q.N + u, n: 1, K: { ...KIND.turtle, deep }, track: { a, b } }); // prettier-ignore
-    }
+    if (floor(q.E / SIDE) === i && floor(q.N / SIDE) === j)
+      for (const id of ['turtle', 'whaleshark', 'blacktip']) {
+        // one that is always there and keeps to its round
+        if (!q[id]) continue;
+        const [e, u, a, b, deep, n = 1] = q[id];
+        out.push({ id, key: `rock,${i},${j},${id}`, seed: 9103 + i * 31 + j, E: q.E + e, N: q.N + u, n, K: { ...KIND[id], deep }, track: { a, b } }); // prettier-ignore
+      }
     if (q.schools && floor(q.E / SIDE) === i && floor(q.N / SIDE) === j)
       q.schools.forEach(([look, n, [e, u, y], a, b, tall, thick, share], k) => {
-        const size = { snapper: 0.28, fusilier: 0.24, barracuda: 0.9 }[look],
+        const size = { snapper: 0.28, sergeant: 0.17, fusilier: 0.24, barracuda: 0.9 }[look],
           h = { id: 'school', key: `rock,${i},${j},${k}`, seed: 7001 + k * 977 + i * 31 + j, E: q.E + e, N: q.N + u, n };
         out.push({
           ...h,

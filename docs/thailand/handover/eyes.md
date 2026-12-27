@@ -1,0 +1,23 @@
+# Handover: the rounds through the whole game
+
+Pictures of every round lie in `docs/thailand/shots/eyes-rN-*`. What was found and repaired is in the texts of the commits.
+
+## Tests
+
+- `node tools/test/station-ways.mjs [part of a name]` (about 2 minutes, half a minute of it for the page): the five stations made by hand round Siam
+  (`js/rail/station.js`). From both ends and the middle of every edge of every platform to the street, and from the street up to each of them, on
+  squares of 0.25 m, with the step, width and height of the player (`js/play/walk.js`), through all that is solid in the whole page.
+  Run it after any change to `js/rail/station.js`, `js/mod/skywalk.js`, `data/hero-ground.json` or `js/play/solid.js`.
+  It does not see holes beside the way.
+- `node tools/test/walkway-edge.mjs` (about a minute): the elevated walkway round Siam (`js/mod/skywalk.js`). Every half metre of its edge: does one fall
+  into the street? And can every stair be walked down? With `--write` it writes the balustrades the map does not have to `js/hero/edges.js`: run it so
+  after a change to `data/hero-ground.json` or when a new building touches the walkway, then once more without. Known: the stairs at x -149, z 171
+  and x 142, z -176 end in the front of a building.
+- `node tools/test/transit-halls.mjs` (seconds): the same question for the 138 stations built from the map (`js/th/transit/halls.js`), shape by shape,
+  without the page round them.
+
+Run by name before a push that touches any of this: `station-ways walkway-edge transit-halls transit-city solid walk play page`.
+
+## Tools
+
+- `HOUR=11 tools/dev/eyes/ordinary.sh NAME [place ...]`: walks through ordinary streets, not the famous ones; pictures in `$THAI/shots/ordinary`.

@@ -9,7 +9,7 @@ export const TOWERS = [
   [-15, -21, 5, 5, 0, -13],
 ];
 export const { box, height, part, water, shoulder, sand, kind, tint } = pinnacle({
-  box: [-210, -210, 210, 210],
+  box: [-460, -460, 460, 460],
   floor: -30,
   seed: 71,
   towers: TOWERS,

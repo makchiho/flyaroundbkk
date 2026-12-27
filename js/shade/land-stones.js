@@ -10,7 +10,7 @@ export const STONE_VS = `
 precision highp float;
 precision highp int;
 uniform sampler2D tNoise;
-uniform vec3 uCam, uEarth;
+uniform vec3 uCam, uEarth, uStone;
 ${LAND_GLSL}
 ${COVER_GLSL}
 ${CUT_GLSL}
@@ -66,7 +66,7 @@ void main() {
   N.xz = R * N.xz;
   vP = vec3(p.x, g.x + size * .18, p.y) + v;
   vN = N;
-  vC = mix(vec3(.20, .19, .17), k == 13. ? vec3(.33, .31, .28) : uEarth * 1.1, k == 13. ? .8 : .35) * (.75 + .5 * b.y);
+  vC = mix(vec3(.20, .19, .17), k == 13. ? uStone * .84 : uEarth * 1.1, k == 13. ? .8 : .35) * (.75 + .5 * b.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;

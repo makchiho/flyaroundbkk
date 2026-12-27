@@ -21,7 +21,8 @@ import * as stalls from './stalls.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
-import { KINDS } from './catalog.js';
+import { KINDS, PAVE, TOWN } from './catalog.js';
+import { now } from '../../mod/weather.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
   REACH = () => (Q.near < 2000 ? 420 : 900), // metres from the edge of a cell at which it is furnished
@@ -72,10 +73,11 @@ const SLAB = KINDS.findIndex((k) => k.name === 'slab'),
   RAMP = KINDS.findIndex((k) => k.name === 'ramp');
 // What nobody lays or sets on a bank: how steep the ground may be under it. On steeper ground it goes far below, out of sight and out of the way
 const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
-  BANK = KINDS.map((k) => STEEP[k.name] || 9),
+  BANK = KINDS.map((k) => STEEP[k.name.replace(/^laundry.*/, 'laundry')] || 9),
   GONE = -1000;
 // nothing grows through concrete
-function floor(key, K, rows) {
+function floor(cell, K, rows, { roads, homes }) {
+  const { key } = cell;
   const spots = [];
   K.forEach((k, i) => {
     if (k !== SLAB) return;
@@ -83,7 +85,26 @@ function floor(key, K, rows) {
     if (y < GONE / 2) return;
     spots.push(...toCountry(x, z), Math.cos(turn), Math.sin(turn), l * 2, w * 2);
   });
+  pavements(cell, roads, homes, spots);
   if (spots.length) pave('@road ' + key, Float64Array.from(spots));
+}
+// the pavements that js/mod/citystreets.js draws beside the streets of a town, by the same rule
+function pavements({ mid }, roads, homes, spots) {
+  for (const l of roads) {
+    const w = PAVE[Math.round(l.c)];
+    if (!w || l.f & (4 | 8 | 64 | 128 | 256) || (homes < TOWN && l.c > 3.5)) continue;
+    for (let i = 1; i < l.x.length; i++) {
+      const dx = l.x[i] - l.x[i - 1],
+        dy = l.y[i] - l.y[i - 1],
+        d = Math.hypot(dx, dy);
+      if (d < 0.1) continue;
+      for (const side of [1, -1]) {
+        const o = (side * (l.w + w)) / 2,
+          [E, N] = toCountry(mid.x + (l.x[i] + l.x[i - 1]) / 2 - (dy / d) * o, mid.z - (l.y[i] + l.y[i - 1]) / 2 - (dx / d) * o);
+        spots.push(E, N, dx / d, dy / d, d / 2, w / 2 - 0.3);
+      }
+    }
+  }
 }
 // The country's trees grow without knowing where a village has its hall and a school its gate: they are told, and keep clear of them and of the
 // view from the road. Kind -> how far from its middle, and how far that lies towards the road, a circle each
@@ -102,6 +123,9 @@ hooks.cut.push((eye) => ready && pile.update(eye, alt()));
 export function update(eye) {
   if (!ready) return;
   const up = alt();
+  // the first drops send people out for their washing, one house after another; it hangs again when the ground is drying
+  if (now.rain > 0.03) pile.indoors(now.rain * 4);
+  else if (now.wet < 0.3) pile.indoors(0);
   pile.update(eye, up);
   signs.update(eye, up);
   signals.update(eye);
@@ -220,7 +244,7 @@ async function furnish(cell, D) {
     }
   if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
-  if (cell.wild) (room(key, K, rows), floor(key, K, rows));
+  if (cell.wild) (room(key, K, rows), floor(cell, K, rows, what));
   pile.set(key, { kinds: K, rows, blocks });
   later(() => {
     if (!there(cell)) return;

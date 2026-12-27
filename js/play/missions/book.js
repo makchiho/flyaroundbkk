@@ -77,7 +77,7 @@ export class Book {
       first = !d.n,
       best = !d.best || time < d.best;
     d.n++;
-    if (best) d.best = Math.round(time);
+    if (best) d.best = Math.floor(time); // the card cuts the seconds off too: both have to read alike
     this.s.at = null;
     if (this.s.track === m.id) this.s.track = m.then ?? null;
     if (first) {

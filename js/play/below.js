@@ -35,11 +35,46 @@ export function slice(g, ms) {
   }
 }
 export const now = (g) => slice(g, Infinity).value;
+// The streets the cars really drive on, round the place that is looked at: a wide road is one line on the map and two carriageways on the ground,
+// and solid.street() knows the line only
+let edges = new Map(), // js/traffic/net.js' streets and its on()
+  on = null,
+  ways = [];
+export const traffic = (net) => ({ edges, on } = net);
+function* gather({ x, z }) {
+  const L = [],
+    r = FAR + 24;
+  for (const list of edges.values()) {
+    for (const e of list) {
+      if (e.over && max(...e.over) > 2.5) continue; // up on a viaduct
+      const n = e.X.length - 1;
+      for (let i = 0; i < n; i++)
+        if (
+          max(
+            min(e.X[i], e.X[i + 1]) - x,
+            x - max(e.X[i], e.X[i + 1]),
+            min(e.Y[i], e.Y[i + 1]) + z,
+            -z - max(e.Y[i], e.Y[i + 1]),
+          ) < r
+        ) {
+          L.push(e);
+          break;
+        }
+    }
+    yield;
+  }
+  ways = L;
+}
 // how much of a road it is there: 2 among cars that drive, 1 in the middle of a small lane, where people walk but motorbikes come too, else 0
 const road = (x, z, kind) => {
   if (kind !== 'asphalt') return 0;
+  for (const e of ways) {
+    const q = e.c < 5 && on(e, x, -z);
+    if (q && abs(q.o) < e.w / 2 + 0.4) return 2;
+  }
   const s = solid.street(x, z, 12);
-  return !s || s.off > s.half + 0.2 ? 0 : s.class < 5 ? 2 : s.off < s.half - 0.5 ? 1 : 0;
+  // (asphalt beside every street that is known: perhaps a car park, but rather the pavement)
+  return !s || s.off > s.half + 0.2 ? 0.4 : s.class < 5 ? 2 : s.off < s.half - 0.5 ? 1 : 0;
 };
 // nothing of a temple but its courts
 const sacred = (x, z, y) => y > solid.bare(x, z) + 1.5 && solid.isHoly(x, z);
@@ -64,9 +99,12 @@ export function at(p, v, q, { T, brake, lift }, k) {
 // close: it was in the middle of a tree or under wires already: then only what is really in the way counts, not its own width
 function* free(p, v, q, way, close) {
   let was = [p.x, p.y, p.z];
+  // brushing against leaves or a girder just now: out of that it may
+  const caught = close && solid.inside(p.x, p.z, 0.8, p.y - 0.8, 1.6).length > 0;
   for (let k = 0.1; k < 0.99; k += 0.1) {
     const n = at(p, v, q, way, k);
-    if (n[1] < solid.bare(n[0], n[2]) + 0.6 || solid.ray(...was, ...n, close ? 0.6 : 0.2, true) < 1) return false;
+    if (n[1] < solid.bare(n[0], n[2]) + 0.6 || (!(caught && k < 0.35) && solid.ray(...was, ...n, close ? 0.6 : 0.2, true) < 1))
+      return false;
     // (its own width, as long as it is not down between the things beside its place)
     if (!close && k < 0.85 && solid.inside(n[0], n[2], 1, n[1] - 0.6, 1.6).length) return false;
     was = n;
@@ -90,19 +128,22 @@ function* way(p, v, q, close) {
   }
   return null;
 }
-// how much of the tuk-tuk is in the way of the first picture, 0 to 1: the eye is a good three metres behind whoever stands at x, z looking along a
+// how much of the tuk-tuk is in the way of the first picture, about 0 to 1: the eye is a good three metres behind whoever stands at x, z looking along a
+const EDGE = [[1.55, 0.78], [1.55, -0.78], [0, 0.78], [0, -0.78], [-1.55, 0.78], [-1.55, -0.78], [0.8, 0], [-0.8, 0]]; // prettier-ignore
 function crowds(t, x, z, a) {
-  const ex = x - sin(a) * 3.2 + cos(a) * 0.4,
-    ez = z + cos(a) * 3.2 + sin(a) * 0.4;
+  const ex = x - sin(a) * 2.9 + cos(a) * 0.42,
+    ez = z + cos(a) * 2.9 + sin(a) * 0.42;
   let n = 0;
-  for (const u of [-1.5, -0.5, 0.5, 1.5]) {
-    const dx = t.x + sin(t.yaw) * u - ex,
-      dz = t.z - cos(t.yaw) * u - ez,
+  for (const [u, w] of EDGE) {
+    const dx = t.x + sin(t.yaw) * u + cos(t.yaw) * w - ex,
+      dz = t.z - cos(t.yaw) * u + sin(t.yaw) * w - ez,
       d = hypot(dx, dz),
       ahead = dx * sin(a) - dz * cos(a);
-    if (d < 1.5 || (d < 7 && ahead > d * 0.66)) n += d < 4.5 ? 0.25 : 0.12;
+    // (behind the edge of the picture it does no harm, but the lens is not to graze it)
+    if (d < 1.1) n += 0.4;
+    else if (ahead > d * 0.72) n += min(0.3, 0.9 / (d * d));
   }
-  return n;
+  return min(1.5, n);
 }
 // can one stand there beside it?
 function room(t, r, a) {
@@ -162,6 +203,7 @@ export function* look({ x, y, z }, yaw, { x: vx, y: vy, z: vz } = { x: 0, y: 0, 
     z0 = p.z + max(-12, min(12, v.z * 0.45)),
     list = [];
   let sea = null;
+  yield* gather(p);
   for (let r = 0; r <= FAR; r += r < 12 ? 3 : 4.5) {
     const n = r ? (r < 7 ? 8 : 14) : 1;
     for (let i = 0; i < n; i++) {
