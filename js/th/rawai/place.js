@@ -4,6 +4,7 @@ export const place = {
   local: 'หาดราไวย์',
   lon: 98.3275,
   lat: 7.773,
+  arrive: { x: 9, z: -219, y: 3.1, yaw: 159 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1500,
   pads: [],

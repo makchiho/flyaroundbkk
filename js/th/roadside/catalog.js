@@ -211,4 +211,7 @@ export const KINDS = [
   K('swimRings', 280, 60, { wide: 1.5 }),
   // the shelter a village has built itself
   K('salaWood', 460, 110, { wide: 3 }),
+  // the edge of a forecourt that runs down on the pavement; a lit box on a post (seafront.js)
+  K('ramp', 300, 0, { wide: 3 }),
+  K('lightBox', 420, 50),
 ];

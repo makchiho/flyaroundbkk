@@ -65,7 +65,7 @@ export const outside = (dx, dz, turn, w, l) => {
   return hypot(max(abs(dx * cos(a) - dz * sin(a)) - w / 2, 0), max(abs(dx * sin(a) + dz * cos(a)) - l / 2, 0));
 };
 export function madeRoofs(out, list) {
-  out.hall = 0;
+  out.hall = out.far = 0;
   for (const { d, y, area, of } of list) {
     if (d > REACH) continue;
     // what the houses gave is a share already: the two add up like chances
@@ -74,6 +74,7 @@ export function madeRoofs(out, list) {
       out.over = of;
       out.floors = 0;
       // (under the vault of a great station it is a long way up)
+      out.far = ss(5, 13, y);
       out.hall = of === 'tin' ? ss(20, 250, area) * (1 - ss(7, 18, y)) : 0;
     }
   }
@@ -82,7 +83,7 @@ export function madeRoofs(out, list) {
 export function rainOn(
   rain,
   wet,
-  { tin = 0, tile = 0, over = null, floors = 0, umbrella = 0, cloth = 0, car = 0, speed = 0, hall = 0 } = {},
+  { tin = 0, tile = 0, over = null, floors = 0, umbrella = 0, cloth = 0, car = 0, speed = 0, hall = 0, far = 0 } = {},
 ) {
   const much = ss(0.12, 0.6, rain), // from single drops to a drumming
     few = rain ** 0.45 * (1 - 0.75 * much),
@@ -93,9 +94,9 @@ export function rainOn(
     after = max(wet - rain, 0);
   return {
     // a thin sheet over a market hall, with no ceiling under it, is the loudest of all: one has to shout
-    'rain.roof': many * is('tin') * (1 + 0.5 * hall),
+    'rain.roof': many * is('tin') * (1 + 0.5 * hall) * (1 - 0.55 * far),
     'rain.plink': few * is('tin') + 0.12 * after * is('tin'),
-    'rain.tile': (many + 0.6 * few) * is('tile'),
+    'rain.tile': (many + 0.6 * few) * is('tile') * (1 - 0.55 * far),
     // (a shop with a storey above it is open towards the street, and the water comes down right before its front)
     // a street of iron roofs is heard from the street, and through the open front of a house
     'rain.roofs': rain ** 0.8 * tin * (1 - 0.65 * under) * (1 - 0.8 * car),

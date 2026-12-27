@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Eight places made by hand. All eight have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..11.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..13.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -67,7 +67,10 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
+- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
+
 ## Known faults, worst first
+0. Erawan, level 3: at the foot of the pool's rim, about (-9, 24), the rim of rock hangs hollow over the slope; one can get under it and sees it from below.
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
 2. The brook between the levels is a flat ribbon (`stream()` in `rock.js`) that only ever falls; where it is steep there are no rapids.
 3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.

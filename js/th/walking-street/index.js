@@ -160,6 +160,7 @@ export function market(
     for (let k = 0; k < 3; k++) { const [x2, z2] = on2(-1.6 + k * 1.6, -0.62); seat(of(x), [x2, Y + 0.24, z2, a]); } // prettier-ignore
     const [hx, hz] = on2(0, 3);
     folk(of(x), 'crowd', hx, hz, 7, 1.5, { turn: a + 180 });
+    P.sound('northern band', X, Y + 0.6, Z, { r: 40 }); // salo, sueng and two small drums
   }
   for (const [x, k] of rests) if (k === 'massage') for (const d of [-5, 0, 5]) { const [X, y, Z] = put(x + d, 0); P.lamp(X, y + 2, Z, 0.26, 0xffc080, { spark: false, r: 6 }); } // prettier-ignore
   // ---- the cooks in the yards of the temples ----

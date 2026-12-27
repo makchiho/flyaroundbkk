@@ -960,21 +960,24 @@ export function enter(cell, small) {
   addCell(cell, small);
   link();
 }
-// A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone.
+// A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone. So is
+// every street that comes in half-way along it, also where it goes on at the other side: there is a barrier on both, and people between them.
 function still() {
   const all = [...edges.values()].flat(),
     was = all.map((e) => !!e.still),
     shut = all.filter((e) => e.shut);
   for (const e of all) e.still = false;
+  const within = (n) => new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => e.shut)).size > 1;
   let ends = new Set(shut.flatMap((e) => [e.a, e.b]));
   while (ends.size) {
     const next = new Set();
     for (const n of ends) {
       const open = new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => !e.shut && !e.still));
-      if (open.size !== 1) continue;
-      const [e] = open;
-      e.still = true;
-      next.add(e.a === n ? e.b : e.a);
+      if (open.size !== 1 && !within(n)) continue;
+      for (const e of open) {
+        e.still = true;
+        next.add(e.a === n ? e.b : e.a);
+      }
     }
     ends = next;
   }
