@@ -834,6 +834,13 @@
 "off": 2,
 "info": ""
 },
+"ayu-chai-bank": {
+"E": 898,
+"N": 66192,
+"kind": "field",
+"area": "ayutthaya",
+"yaw": 268
+},
 "ayu-chai-wall": {
 "E": 690.3,
 "N": 66265.1,

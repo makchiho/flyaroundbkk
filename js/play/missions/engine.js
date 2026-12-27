@@ -325,7 +325,7 @@ export class Run {
       me = this.W.me;
     if (g) {
       const near = Math.hypot(g[0] - me.E, g[1] - me.N);
-      if (near < 6) this.through = at;
+      if (near < 4) this.through = at;
       else if (near > 120 && this.through === at) this.through = null;
       if (this.through !== at)
         return void this.ui.marks.push({ E: g[0], N: g[1], h: 0, r: 5, kind, at, name: name ?? THE_WAY_IN });

@@ -82,7 +82,11 @@ export function auto(id, o = {}) {
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
-            r.W.move({ E: p.E, N: p.N, up: K.h || 40, yaw }, { ride: me.ride?.name ?? null });
+            // on wheels one is put into the nearest street, on foot exactly there
+            r.W.move(
+              { E: p.E, N: p.N, up: K.h || 40, yaw },
+              { ride: s.do === 'find' && [s.by].flat().includes('foot') ? null : (me.ride?.name ?? null) },
+            );
           }
         } else if (s.do === 'off') H.use = true;
       }

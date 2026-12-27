@@ -56,7 +56,7 @@ export default [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],
       ] }), // prettier-ignore
-      leap('ayu-chai-water', { by: 'longtail' }),
+      leap('ayu-chai-bank', { by: 'foot', title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
         goal: ['เดินผ่านหมาเจ้าถิ่น เบา ๆ', 'Past the local dogs, softly'],

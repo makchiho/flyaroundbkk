@@ -106,6 +106,7 @@ export default {
   'ayu-wall-thammikarat': [2914.7, 68026.8, 'path', 352],
   'ayu-pier-water': [1633.9, 66262.7, 'water'],
   'ayu-chai-water': [953.4, 66162.2, 'water'],
+  'ayu-chai-bank': [898, 66192, 'field', 268],
   'ayu-chai-wall': [690.3, 66265.1, 'path', 340],
   'ayu-dog-1': [832.9, 66193.5, 'field'],
   'ayu-dog-2': [789.3, 66259.6, 'field'],

@@ -24,8 +24,9 @@ export default {
   'sukho-pond': 'sa-si/islet',
 };
 
-// Goals behind a wall whose opening one does not see from the street: [E, N] of the way in. The mark stands there until one has come through.
+// Goals behind a wall whose opening one does not see from the street: [E, N] of the way in. A few metres inside: the mark
+// stands there until one has come through.
 // Found by walking: tools/dev/missions/reach.mjs PART --way
 export const WAY_IN = {
-  'ayu-wall-mahathat': [3634, 67774],
+  'ayu-wall-mahathat': [3629, 67772],
 };
