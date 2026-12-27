@@ -246,7 +246,7 @@ async function boot() {
   E.Q.jobs = 60; // nothing is drawn yet, so nearly all the time can go into building
   E.Q.early = true; // and the line is kept free for what the first picture needs
   let best = 0,
-    high = 0,
+    high = window.sofar || 0, // how far index.html has brought the bar
     gain = 0, // when the bar last moved
     stood = 0, // when everything the first picture needs was in place
     since = {}; // and each part of it
