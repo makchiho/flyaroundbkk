@@ -102,7 +102,10 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   stay.cjs running. It showed at once what no picture had: shorts through the shirt when braking, legs crossed when turning (`docs/thailand/shots/hero-film.jpg`).
 - Hands with things: `docs/thailand/shots/hero-hands.jpg`. An umbrella is clasped like a handlebar (`clasped`, `TUBE` in limbs.js).
 - manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
-  person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
+  person in 40 s; not with an umbrella up, not walking, not in a scene). In a conversation they turn to the other one, greet, nod, smile with the mood
+  of what is said, move lips and one hand while they speak (`play.tell('say', { you: true })`). While `play.lens` is there (photo mode) they turn to the
+  camera, smile and pose, another pose after each picture; at a temple only a wai. The game is paused then: js/play/index.js gives time only to the pose
+  of somebody who stands still. Pictures: `docs/thailand/shots/hero-talk.jpg`, `hero-photo.jpg`. `uGrin` draws the folds of a smile. It is a gesture of the body alone: players online do not see it.
 - The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
 - The bright window in the eyes is laid in by hand (shade.js, "wet"); the clear part over the iris bulges only for the light.
 - `mover.load`: the side a shoulder bag hangs on; that arm hangs outside it and swings less.

@@ -282,7 +282,7 @@ export function hair(C, STUFF, SLOT) {
       let p = r0,
         nn = out(p),
         d = flow(p, nn);
-      const tilt = (rnd() - 0.5) * 0.35;
+      const tilt = (rnd() - 0.5) * (st.falls ? 0.35 : 0.2); // more, and short hair looks woven
       d = unit(mad(d, cross(nn, d), tilt));
       const under = rnd(); // some lie deeper than others
       for (let i = 0; i <= m; i++) {
