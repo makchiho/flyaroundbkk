@@ -128,7 +128,7 @@ sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan,
 
 ## Streets and tracks
 `js/worker.js` (`onRails`) cuts a street of the map where it lies on the tracks for more than about 40 m; before, 25 on 14 tiles did, most by the Maeklong line. `node tools/test/transit-streets.mjs
-[a_b ...]` checks it, and that crossings keep their street: 10 of 103 have none, 8 of them paths of 1.4 m or lanes by Chumphon, and two of a main road at Lampang (`north` s 637520), not looked into.
+[a_b ...]` checks it, and that crossings keep their street: 8 of 101 have none, paths of 1.4 m or lanes by Chumphon. (Two of a main road at Lampang were taken out: the map has no such road there, `NOT` in transit_cross.py.)
 
 Riding the bus street at Si Phraya in play: 2.0 M triangles and 317 calls a frame, 3.05 M and 467 with the river's mirror (`tris.mjs --drive 25`). The worst frames come to about 4.2 M.
 
