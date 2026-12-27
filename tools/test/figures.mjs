@@ -49,7 +49,7 @@ for (const [name, F] of Object.entries(FIGURES)) {
     assert.ok(worst < 0.004, `${name}, ${clip}: ${worst.toFixed(3)} m off what was recorded`);
   }
   // ---- on foot: a sole that carries stays where it is, at the height of the floor ----
-  for (const v of [0, 0.9, 1.5, 3, 4.5]) {
+  for (const v of [0, 0.9, 1.5, 2, 2.5, 3, 4.5, 6]) {
     const m = new Mover(A.rest, A.body),
       fr = new Frame(A.rest),
       was = {},
