@@ -48,6 +48,7 @@ export const w = {
   region,
   scene,
   ground,
+  bare: (x, z) => land.at(x, z),
   water,
   get month() {
     return clock.date().month;

@@ -1,7 +1,7 @@
 // What stays in the air or in the water: paths that are a function of the common clock and nothing else, so everybody sees the same swallow in
 // the same place. Swallows on their wires at dusk, kites, hornbills, butterflies, dragonflies, fireflies, bats out of a cave, schools of fish.
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
-//   stream(site, c, put)     the bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
+//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
@@ -96,23 +96,23 @@ export function fly(h, c, put, glow) {
     t = c.T,
     way = WAY[K.air];
   if (K.air === 'glow') {
-    // each tree of fireflies keeps its own time, and all in it flash together
-    for (let m = 0; m < h.n; m++) {
+    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall]
+    const L = h.trees;
+    if (!L?.length) return;
+    for (let m = 0; m < min(h.n, L.length * 36); m++) {
       const s = seed + m * 31,
-        tree = floor(m / 14),
-        a = dice(seed, tree, 1) * TAU,
-        d = 5 + 26 * dice(seed, tree, 2),
-        // index.js has looked for the trees on the bank: [x, height, z] from the middle
-        at = h.trees ? h.trees[tree % Math.max(1, h.trees.length)] : [cos(a) * d, 0, sin(a) * d],
+        tree = m % L.length,
+        at = L[tree],
         b = dice(s, 3) * TAU,
-        r = 2.6 * Math.sqrt(dice(s, 4)),
+        up = 0.3 + 0.58 * dice(s, 8), // from the lowest leaves to near the top
+        r = at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
-        on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
-      if (on < 0.02 || !at) continue;
+        on = ss(0, 0.07, u) * ss(lost ? 0.75 : 0.55, 0.06, u);
+      if (on < 0.02) continue;
       glow(
         h.x + at[0] + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),
-        h.y + at[1] + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8),
+        at[1] + (lost ? 1.2 + 2 * dice(s, 8) : at[3] * up),
         h.z + at[2] + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0),
         on * (0.5 + 0.7 * dice(s, 9)) * h.show,
       );
@@ -143,7 +143,8 @@ export function fly(h, c, put, glow) {
       look = looks ? looks[floor(dice(s, 11) * looks.length)] : h.id,
       size = 0.88 + 0.24 * dice(s, 12);
     if (sit && dice(s, 13) < sit) {
-      perch(h.wires, s, dice(s, 14), h.x, h.z, t, put, size);
+      const w = h.wires[floor(dice(s, 14) * h.wires.length)];
+      perch(w, floor(dice(s, 21) * seats(w)), s, h.x, h.z, t, put, size);
       continue;
     }
     way(s, t, h, A);
@@ -189,13 +190,12 @@ export function along(w, k, o) {
   o[2] = az + (bz - az) * k - ((bx - ax) / l) * off;
   return o;
 }
-const seat = [0, 0, 0];
-// one bird on a wire: `u` runs along all wires of the list; wires: as world.js gives them, places from ox, oz
-function perch(W, s, u, ox, oz, t, put, size) {
-  const w = W[floor(u * W.length * 0.9999)],
-    // they keep the distance of a beak from one another
-    n = max(3, floor((w[7] - 1.5) / 0.13)),
-    k = (0.75 + floor(dice(s, 21) * n) * 0.13 + 0.03 * dice(s, 22)) / w[7],
+const seat = [0, 0, 0],
+  BEAK = 0.13, // they keep the distance of a beak from one another
+  seats = (w) => max(3, floor((w[7] - 1.5) / BEAK));
+// one bird on a wire, on its seat `i`; wires: as world.js gives them, places from ox, oz
+function perch(w, i, s, ox, oz, t, put, size) {
+  const k = (0.75 + i * BEAK + 0.03 * dice(s, 22)) / w[7],
     p = along(w, k, seat),
     x = ox + p[0],
     z = oz + p[2],
@@ -204,20 +204,44 @@ function perch(W, s, u, ox, oz, t, put, size) {
     fuss = dice(s, floor(t / 3), 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
   put('swallow', x, y, z, side, 0.62, 0, fuss, abs(fuss) > 0 ? 0.5 : 0, dice(s, 17), size, 0);
 }
+// Thousands do not spread over the quarter, they crowd on the wires round one pole: the nearest to the middle, as many as they need when every
+// second seat is taken. -> [[wire, seats before it], ...], and how many seats
+function crowd(site, most) {
+  if (site.from === site.wires) return site.rows;
+  const near = site.wires.map((w) => [hypot((w[0] + w[3]) / 2, (w[2] + w[5]) / 2), w]).sort((a, b) => a[0] - b[0]),
+    [x, z] = [(near[0][1][0] + near[0][1][3]) / 2, (near[0][1][2] + near[0][1][5]) / 2],
+    rows = [];
+  let n = 0;
+  for (const [, w] of near.map(([, w]) => [hypot((w[0] + w[3]) / 2 - x, (w[2] + w[5]) / 2 - z), w]).sort((a, b) => a[0] - b[0])) {
+    if (n >= most * 2) break;
+    rows.push([w, n]);
+    n += seats(w);
+  }
+  rows.n = n;
+  // a step that comes by every seat once and leaves no two neighbours in a row
+  rows.step = floor(n * 0.618) | 1;
+  for (const gcd = (a, b) => (b ? gcd(b, a % b) : a); gcd(rows.step, n) > 1;) rows.step += 2;
+  site.from = site.wires;
+  return (site.rows = rows);
+}
 // the roost: every bird has its minute of coming in, till then it is part of the cloud over the street
 export function roost(site, c, put, most) {
   const { hour, T: t } = c;
   if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return;
-  const n = min(most, floor(site.wires.reduce((a, w) => a + w[7], 0) * 2.6)),
+  const rows = crowd(site, most),
+    n = min(most, rows.n >> 1),
     sit = perched(hour),
     air = hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour),
     h = { K: { up: [14, 60] }, x: site.x, y: site.y, z: site.z };
   for (let m = 0; m < n; m++) {
     const s = 90001 + m * 7919,
-      when = dice(s, 13),
+      when = 0.005 + 0.99 * dice(s, 13),
       u = ss(when - 0.004, when + 0.004, sit); // a few seconds from the cloud down to the wire
-    if (u >= 1) perch(site.wires, s, dice(s, 14), site.x, site.z, t, put, 0.94 + 0.12 * dice(s, 12));
-    else if (dice(s, 15) < air) {
+    if (u >= 1) {
+      const i = (m * rows.step) % rows.n,
+        [w, first] = rows.findLast((r) => r[1] <= i);
+      perch(w, i - first, s, site.x, site.z, t, put, 0.94 + 0.12 * dice(s, 12));
+    } else if (dice(s, 15) < air) {
       WAY.chase(s, t * 1.2, h, A);
       WAY.chase(s, t * 1.2 + 0.06, h, B);
       const yaw = atan2(-(B[2] - A[2]), B[0] - A[0]);
@@ -237,16 +261,19 @@ export function roost(site, c, put, most) {
     }
   }
 }
-// Bats leave the cave in one long ribbon that winds over the hills; every bat is a number that runs along it
+// Bats leave the cave in one long ribbon that winds over the hills (smoke.js); these are the ones with bodies, on its first metres
+export const leaving = (hour) => from(hour, 17.95, 18.75, 0.12);
 export function stream(site, c, put, most) {
   const { hour, T: t } = c,
-    on = from(hour, 17.95, 18.75, 0.12);
+    on = leaving(hour);
   if (on <= 0) return;
   const V = 11,
-    LONG = 1900,
+    LONG = 1250,
+    FIRST = 260,
     n = floor(most * on),
-    dx = cos(site.toward),
-    dz = -sin(site.toward);
+    toward = site.out ?? site.toward, // out of the hill, not through it
+    dx = cos(toward),
+    dz = -sin(toward);
   const line = (d, o) => {
     const k = d / LONG;
     o[0] = dx * d + dz * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
@@ -255,7 +282,7 @@ export function stream(site, c, put, most) {
   };
   for (let m = 0; m < n; m++) {
     const s = m * 7919 + 17,
-      d = (dice(s, 1) * LONG + t * V) % LONG,
+      d = (dice(s, 1) * FIRST + t * V) % FIRST,
       r = 2 + 5 * ss(0, 900, d);
     line(d, A);
     line(d + 3, B);
