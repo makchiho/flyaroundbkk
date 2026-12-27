@@ -322,10 +322,10 @@ export class Mover {
       shut = max(b, this.shut),
       glad = ss(0.4, 1, this.grin ?? 0), // a smile that is meant reaches the eyes
       narrow = max(this.squint ?? 0, glad * 0.8),
-      lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + narrow * 0.12;
+      lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + narrow * 0.035;
     for (const s of SIDES) {
-      set(p, 'lid' + s, spin([1, 0, 0], lid));
-      set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.1 + g.eye[1] * 0.25));
+      set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
+      set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
@@ -336,9 +336,9 @@ export class Mover {
       set(
         p,
         'smile' + s,
-        qmul(spin([1, 0, 0], -0.12 * smile - 0.09 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
+        qmul(spin([1, 0, 0], -0.06 * smile - 0.03 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
       );
-    set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.05 * ss(0.65, 0.9, smile)))); // and shows some teeth
+    set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.03 * ss(0.55, 0.9, smile)))); // and shows some teeth
     this.jaw = 0;
   }
 
