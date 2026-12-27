@@ -581,11 +581,7 @@ function ours(L, ox, oy, rails) {
   for (let i = 1; i < L.x.length; i++) {
     const m = Math.ceil(Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]) / 12) || 1;
     for (let k = 0; k <= m; k++, n++)
-      on += !rails.free(
-        ox + L.x[i - 1] + ((L.x[i] - L.x[i - 1]) * k) / m,
-        oy + L.y[i - 1] + ((L.y[i] - L.y[i - 1]) * k) / m,
-        'wall',
-      );
+      on += rails.laid(ox + L.x[i - 1] + ((L.x[i] - L.x[i - 1]) * k) / m, oy + L.y[i - 1] + ((L.y[i] - L.y[i - 1]) * k) / m);
   }
   return on > n * 0.6;
 }

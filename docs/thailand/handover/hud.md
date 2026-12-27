@@ -53,6 +53,10 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
+  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look }]`; then the page shows those, however many. js/play/index.js calls `dress()` before the
+  body is first made. tools/test/who.mjs. A ponytail cannot be told from short hair in a portrait, hence the bob.
+- The loading picture: `land` and `begin` in js/city.js, or the place of ?at= or #place (js/page.js); `#loadNote` below is empty and hidden, for a sentence and a link of the release's own.
 - The first words (`early()` in start.js) are called by js/ui.js the moment the city is shown, not by the interface, which comes later (30 s on a machine without a graphics card). What is pressed before that stays lit and is done when `start()` brings the deeds.
 - A picture taken right after pressing Drive can show the blink: all black. Look at a row of pictures before it is pushed.
 - The menu was read as by somebody who has never played, and its unclear words changed. "Real weather" was tried and is untrue: the weather is worked out from place, season and hour. An offer without a word in say.js shows the words it brings along.

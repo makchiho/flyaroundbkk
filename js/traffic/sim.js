@@ -772,10 +772,11 @@ const thick = (w) =>
     ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
     : EMPTY(w.e));
 const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
-const want = (w, dens) => (w.e.shut ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
+const want = (w, dens) =>
+  (w.e.shut || w.e.still ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {
-  if (w.len < 26 || w.e.shut) return; // the inside of a junction fills by itself
+  if (w.len < 26 || w.e.shut || w.e.still) return; // the inside of a junction fills by itself
   const red = redFor(w, clock);
   for (const lane of w.lanes) {
     const rate = (lane.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w);
@@ -834,7 +835,7 @@ export function focus(x, y, R, dens) {
       for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
-  gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.from.in.some((q) => q.on && q.e !== w.e));
+  gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
 }
 // Whoever sits at the wheel, if anybody: { x, y (north), an, v }, from js/play/vehicles.js. A jam is part of the city, but only for a while: from
@@ -959,6 +960,26 @@ export function enter(cell, small) {
   addCell(cell, small);
   link();
 }
+// A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone.
+function still() {
+  const all = [...edges.values()].flat(),
+    was = all.map((e) => !!e.still),
+    shut = all.filter((e) => e.shut);
+  for (const e of all) e.still = false;
+  let ends = new Set(shut.flatMap((e) => [e.a, e.b]));
+  while (ends.size) {
+    const next = new Set();
+    for (const n of ends) {
+      const open = new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => !e.shut && !e.still));
+      if (open.size !== 1) continue;
+      const [e] = open;
+      e.still = true;
+      next.add(e.a === n ? e.b : e.a);
+    }
+    ends = next;
+  }
+  return all.some((e, i) => !!e.still !== was[i]);
+}
 /** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
  * Gives the streets that have changed, or null */
 export function close(test) {
@@ -968,20 +989,21 @@ export function close(test) {
       const on = !!test(e);
       if (on !== !!e.shut) ((e.shut = on), changed.push(e));
     }
+  if (still()) forget();
   if (!changed.length) return null;
   forget();
   for (const v of cars) {
-    if (v.lane.way.e.shut) {
+    if (v.lane.way.e.shut || v.lane.way.e.still) {
       if (!v.quit && !v.own) ((v.quit = 0.01), quits.add(v));
       continue;
     }
-    const k = v.path.findIndex((l) => l.way.e.shut);
+    const k = v.path.findIndex((l) => l.way.e.shut || l.way.e.still);
     if (k < 0) continue;
     v.path.length = k;
     v.picked = null;
     route(v);
   }
-  gates = gates.filter((w) => !w.e.shut);
+  gates = gates.filter((w) => !w.e.shut && !w.e.still);
   return changed;
 }
 export function exit(k) {

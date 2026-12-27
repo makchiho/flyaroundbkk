@@ -71,7 +71,7 @@ export class Way {
   options() {
     if (this.next) return this.next;
     let o = this.to.out
-      .filter((w) => w.e !== this.e && (!w.e.shut || this.e.shut))
+      .filter((w) => w.e !== this.e && (!(w.e.shut || w.e.still) || this.e.shut))
       .map((w) => ({ w, turn: wrap(w.a0 - this.a1) }));
     const ok = o.filter((q) => Math.abs(q.turn) < 2.5);
     if (ok.length) o = ok;

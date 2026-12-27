@@ -1,7 +1,8 @@
 // node tools/test/handover.mjs [NAME ...] : does everything a place hands over arrive? A place is written down in the worker, where there is no
 // document, and the page plays the notes back and runs build() again only as far as it was told to. Here build() runs once in one piece, as if
 // there were no worker, and once that way; both have to come to the same list: trees, lamps, people, sounds, points, festival, skins, ticks,
-// moving things, what is written onto P (P.rides) and every import().
+// moving things, what is written onto P (P.rides) and every import(). And what a place says of its people (hours, snap ...) has to come to where
+// they are made, each option: one that kit/place.js does not know would be lost without a word.
 import './shell.mjs';
 // the clock stands still: who looks towards the sun would turn a hair between the two
 const Then = Date,
@@ -43,6 +44,8 @@ const listen = (P) => {
   for (const k of [...NOTED, 'tick', 'moves', 'copies']) {
     const f = P[k];
     P[k] = (...a) => {
+      if (!inside && ['crowd', 'seat'].includes(k) && a.length > 1 && a.at(-1)?.constructor === Object)
+        options.push([k, a.at(-1)]);
       if (!inside && k !== 'copies') log.push(k === 'moves' ? `moves ${a[0]}` : k === 'tick' ? 'tick' : said(k, a));
       if (k === 'moves') return { o: {}, ...a[1], name: a[0] };
       if (['tick', 'skin', 'smoke'].includes(k)) return undefined;
@@ -56,7 +59,8 @@ const listen = (P) => {
   }
   return P;
 };
-let bad = 0;
+let bad = 0,
+  options = []; // [crowd or seat, what the place said of it]
 for (const name of names.length ? names : all) {
   const { place, build } = await import(root + `js/th/${name}/index.js`),
     real = new Place(place, { flat: false }),
@@ -65,6 +69,7 @@ for (const name of names.length ? names : all) {
   // in one piece
   inPage(true);
   log = [];
+  options = [];
   const whole = listen(new Paper(place, how)),
     own = new Set(Object.keys(whole)),
     written = [];
@@ -98,6 +103,11 @@ for (const name of names.length ? names : all) {
     lost = [...a].filter(([q, n]) => (b.get(q) || 0) < n).map(([q]) => q),
     more = [...b].filter(([q, n]) => (a.get(q) || 0) < n).map(([q]) => q);
   for (const k of written) if (real[k] === undefined) lost.push('P.' + k);
+  // from the notes to js/mod/people.js itself
+  for (const [what, o] of options) {
+    const q = real.rows.people.find((p) => p.is === what && Object.keys(o).every((k) => o[k] === undefined || text(p[k] ?? p.how?.[k]) === text(o[k]))); // prettier-ignore
+    if (!q) lost.push(`${what} ${text(o)}: an option on its way to the people`);
+  }
   const kinds = [...count(lists[0].map((q) => q.split(' ')[0]))].map(([k, n]) => `${k} ${n}`).join(', ');
   if (lost.length || more.length) {
     bad++;
