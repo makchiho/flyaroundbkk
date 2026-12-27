@@ -463,8 +463,9 @@ export function pier(o) {
   const uv = o.uv,
     w = 3.2,
     h = w / uv[4];
-  for (const f of [1, -1]) {
-    S.put(0, 2.62, f > 0 ? D - 0.1 : 1.15, f > 0 ? 0 : Math.PI, () => {
+  // over each side of the pier one board to be read from both its faces
+  for (const [z, f] of [[D - 0.1, 1], [D - 0.1, -1], [1.15, 1], [1.15, -1]]) {
+    S.put(0, 2.62, z + f * 0.015, f > 0 ? 0 : Math.PI, () => {
       S.ink(K.text, 0xffffff, { more: 1 }).face([[-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0]], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]); // prettier-ignore
     });
   }
