@@ -154,6 +154,7 @@ function hut(g, P) {
     P.sign(g, ['กาแฟ โจ๊ก ไข่ลวก', 'COFFEE BEFORE SUNRISE'], 3.6, 0.5, { back: 0x2f4a3a, ink: 0xf4e8c8, night: 0.9 }),
   );
   if (!g.fine) return;
+  g.solid(false);
   // the urn, the cloth filter, glasses, eggs, jars, a gas ring with its pot, the blackboard
   g.ink('steel', 0xc4c8ca).round([[0, 1.08], [0.24, 1.08], [0.25, 1.5], [0.2, 1.58], [0.05, 1.62], [0, 1.64]], 16, { at: [2.4, -1.9] }).round([[0, 1.08], [0.2, 1.08], [0.22, 1.32], [0.23, 1.33], [0, 1.31]], 16, { at: [2.35, 1.9] }); // prettier-ignore
   for (let i = 0; i < 14; i++) g.ink('glass', 0xcfe0dc).round([[0.03, 1.08], [0.036, 1.19]], 8, { at: [2.25 + 0.1 * (i % 2), -1.3 + 0.1 * i] }); // prettier-ignore
@@ -165,6 +166,7 @@ function hut(g, P) {
   );
   g.ink('lamp', 0xffd090, { p: 1 });
   for (const z of [-1.8, 0, 1.8]) g.ball(1.2, 2.3, z, 0.07, 0.1, 0.07, 8);
+  g.solid(true);
 }
 export function build(P) {
   shuttle(P);
