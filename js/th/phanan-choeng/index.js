@@ -7,6 +7,7 @@ import { bargeboard, roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost, lantern, precinct } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
+import { alms } from '../ayutthaya/alms.js';
 import { bread, drape, lives } from './day.js';
 import { feed, quay } from './quay.js';
 export { place } from './place.js';
@@ -212,6 +213,9 @@ export function build(P) {
   feed(P);
   bread(P);
   lives(P, inBig, F);
+  // before breakfast the monks go out by the gate of the river, and others pass those who kneel in the court
+  alms(P, [[-5, 0.1, 12.6, 0]]);
+  P.file([3.8, 0.12, 15.4], [3.8, 0.12, 45], 7, { hours: [5.6, 7.1], who: 'monk', gap: 1.7, pace: 0.7 });
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['bodhi', -61, 14, 13], ['bodhi', 27, 10, 12], ['frangipani', 28, -14, 5], ['frangipani', 28, -4, 5.4], ['frangipani', -60, -14, 5], ['mango', -76, 12, 9], ['mango', -76, -16, 9], ['rain', -76, -32, 13], ['frangipani', -8, 24, 5], ['coconut', 40, 44, 11], ['coconut', 64, 46, 12], ['coconut', -34, 42, 11]]) P.tree(k, x, z, h); // prettier-ignore
   const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -8], [-72, 1], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
