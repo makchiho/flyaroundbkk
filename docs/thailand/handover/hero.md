@@ -193,8 +193,15 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - At night `settled()` in shade-whole.js takes a part of the lamps' tint off skin (most) and cloth, or skin beside strong lamps is flat orange.
   The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
 - `swim.js`: swimming clothes without a file: the corners of a whole figure drawn in to a body, painted by `suited()` in shade-whole.js (colours: `suit` in
-  figures.js). `change()` in index.js: on when somebody swims in the sea (water at sea level, outside the old map of Bangkok), off 20 s after coming out,
-  in a temple or by the wardrobe. A river takes one as one is. Made in small steps near the shore (`sew()`), 90 ms in all.
+  figures.js). `change()` in index.js: on when somebody swims in the sea, off 20 s after coming out, in a temple or by the wardrobe. Sea is water at
+  sea level that goes on in 5 of 12 directions at 250 m, outside the old map of Bangkok; a river takes one as one is. One ducks under with the first
+  stroke (`duck`) and has changed when the head comes up. Made in small steps near the shore (`sew()`), about 350 ms in all, 45 ms the longest.
+  Its first step divides wide triangles (`dividing()` in mend.js), so the swimming body has corners, bones and an index of its own.
+  Whether a dark place is hair or a fold of the old collar the mask does not know: see `scrap` in swim.js and `nape` in shade-whole.js.
+  Weak: a faint line at the woman's ankle, small notches in her hem, a nick where the men's chest meets the arm.
+- `mend.js` `wrists()`: the hands were set into the arms with a step; on bare arms it lies up to 11 cm before the joint (`wrist` in figures.js).
+- Handlebars at full lock: the trunk leans and turns, the shoulder comes forward, at last the hand slides along the bar (arms in modes.js).
+- Fins only for whoever has feet: the businessman keeps his shoes on.
 - `snorkel.js`: mask, snorkel and fins, cut to each whole figure from its corners; put on with the first dip in the sea within a reef of
   js/th/animals/sites.js (`masked` in index.js), off on land; at rest under water the body hangs nearly level (`drift` in modes.js); no mask through one's own eyes. The pane has no glass (hero-dive.jpg).
 - For passers-by out of files, ready to take over (skin that stays skin under strong lamps): in js/th/humans/shade.js put `TINT` of shade-whole.js before

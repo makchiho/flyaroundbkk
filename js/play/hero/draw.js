@@ -215,6 +215,8 @@ export class Figure {
     // a figure with feet of its own: the same corners with other triangles, see paint()
     this.soles = A.whole?.barefoot && { shod: index, bare: attr(A.whole.barefoot, 1), off: false };
     this.A = A;
+    this.shod = index;
+    this.dry = A.whole && at;
     this.swims = false;
     this.painted?.[2].uSuit.value.set(0, 0, 0, 0);
   }
@@ -277,6 +279,7 @@ export class Figure {
     u.uSocks.value.w = unshod && !s && !this.swims ? 1 : 0;
     if (!s || s.off === !!unshod) return;
     s.off = !!unshod;
+    if (this.swims) return; // they have triangles of their own
     const index = s.off ? s.bare : s.shod;
     for (const { geometry: g } of this.meshes) (g.setIndex(index), g.setDrawRange(0, index.count));
   }
@@ -295,11 +298,24 @@ export class Figure {
     if (on) while (!this.sew());
     const s = on && A.whole.swim;
     this.swims = !!on;
-    this.painted[2].uSuit.value.set(on ? 1 : 0, s ? s.waist : 0, s ? s.hem : 0, s ? s.ankle : 0);
-    const at = on
-      ? (s.at ??= { position: attr(s.pos, 3), aN: attr(s.normal, 4), aSuit: attr(s.inside, 2) })
-      : { position: attr(A.pos, 3), aN: attr(A.whole.normal, 4) };
-    for (const { geometry: g } of this.meshes) for (const k in at) g.setAttribute(k, at[k]);
+    this.painted[2].uSuit.value.set(on ? (A.body.fem ? 1 : 2) : 0, s ? s.waist : 0, s ? s.hem : 0, s ? s.ankle : 0);
+    const all = on
+      ? (s.at ??= {
+          position: attr(s.pos, 3),
+          uv: attr(s.uv, 2),
+          aN: attr(s.normal, 4),
+          aT: attr(s.tangent, 4),
+          aBones: attr(s.bones, 4),
+          aShares: attr(s.shares, 4, true),
+          aSuit: attr(s.inside, 2),
+        })
+      : this.dry;
+    if (on) s.all ??= attr(s.index, 1);
+    const index = on ? s.all : this.soles?.off ? this.soles.bare : this.shod;
+    for (const { geometry: g } of this.meshes) {
+      for (const k in all) g.setAttribute(k, all[k]);
+      (g.setIndex(index), g.setDrawRange(0, index.count));
+    }
   }
   /** a helmet for a whole figure, whose hair has to go into it */
   helmet(on) {
