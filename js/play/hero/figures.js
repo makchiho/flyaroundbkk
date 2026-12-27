@@ -7,7 +7,7 @@ import { light, tones } from '../../th/humans/looks.js';
 import { Pace, Skeleton } from './bones.js';
 import { BONE, COUNT } from './rig.js';
 
-// one man in three sets of clothes
+// one man in three sets of clothes, one woman in two
 const HIM = {
   moves: 'moves-all-m',
   fem: 0,
@@ -18,6 +18,17 @@ const HIM = {
   lid: 0xe59d7f,
   shoe: [0.127, 0.32],
   socks: 0x555a62,
+};
+const HER = {
+  moves: 'moves-all-f',
+  fem: 1,
+  hair: 0x14110f,
+  skin: 0xdaa27c,
+  arms: 0,
+  eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
+  lid: 0xf6bc9c,
+  shoe: [0.135, 0],
+  socks: 0x8d8288,
 };
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
@@ -30,20 +41,7 @@ const HIM = {
  */
 export const FIGURES = {
   man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man' },
-  woman: {
-    en: 'Woman',
-    th: 'ผู้หญิง',
-    file: 'st-woman',
-    moves: 'moves-all-f',
-    fem: 1,
-    hair: 0x14110f,
-    skin: 0xdaa27c,
-    arms: 0,
-    eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
-    lid: 0xf6bc9c,
-    shoe: [0.135, 0],
-    socks: 0x8d8288,
-  },
+  woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman' },
   office: {
     en: 'Businessman',
     th: 'นักธุรกิจ',
@@ -60,6 +58,7 @@ export const FIGURES = {
   },
   shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
   blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
+  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' }, // in no menu yet
 };
 /**
  * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
