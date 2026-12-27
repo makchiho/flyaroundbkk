@@ -614,6 +614,25 @@ for (const kind of ['dog', 'cat', 'hen']) {
       ground = (x, z) => rock.height(x, z),
       w = { water: (x, z) => (ground(x, z) < 0 ? 0 : null), ground };
     ok(site?.schools.length === 3, `${id} has its schools`);
+    {
+      const { dive } = await import('../../js/th/animals/swimmers.js'),
+        [e, u, a, b, deep] = site.turtle,
+        h = { id: 'turtle', x: e, z: -u, n: 1, seed: 9103, K: { ...KIND.turtle, deep }, track: { a, b } };
+      let low = 1e9, near = 1e9, leap = 0, air = -99, was = null; // prettier-ignore
+      for (let T = 0; T < 1200; T += 0.5) {
+        const o = dive(h, 0, { T, w, me: { x: 1e4, y: 0, z: 0 } });
+        low = Math.min(low, o ? o.y - ground(o.x, o.z) : -1);
+        air = max(air, o.y);
+        for (let q = 0; q < 8; q++)
+          if (ground(o.x + 6 * cos(q * 0.785), o.z + 6 * sin(q * 0.785)) > o.y) near = Math.min(near, T);
+        if (was) leap = max(leap, hypot(o.x - was[0], o.y - was[1], o.z - was[2]) / 0.5);
+        was = [o.x, o.y, o.z];
+      }
+      console.log(
+        `${id}, turtle: ${low.toFixed(1)} m over the ground, by the wall at ${near} s, ${leap.toFixed(1)} m/s, breathes at ${air.toFixed(2)}`,
+      );
+      ok(low > 1 && near < 200 && leap < 1.5 && air > -0.3, `${id}: the turtle keeps to the wall and comes up for air`);
+    }
     for (const [k, [look, n, [e, u, y], a, b, tall, thick, share]] of site.schools.entries()) {
       const h = { x: e, z: -u, n, seed: 7001 + k * 977, fish: { look, size: 0.3 }, ring: { a, b, y, tall, thick, share } },
         at = (T) => {
