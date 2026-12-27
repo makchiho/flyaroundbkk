@@ -57,6 +57,7 @@ const HER = {
     brow: [0.8745, -6.5, -0.479],
     bare: true,
     lapel: [1.385, 0.0485, -0.07, 0],
+    jaw: true,
   },
   shoe: [0.135, 0],
   socks: 0x8d8288,

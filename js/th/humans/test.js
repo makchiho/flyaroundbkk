@@ -70,7 +70,7 @@ varying vec3 vP, vE, vN; varying vec4 vT; varying vec2 vUv; varying float vB; un
 void main() { mat4 m = bones(); vec3 p = (uTurn * vec4((vec4(position, 1.) * m).xyz, 1.)).xyz; vP = p; vE = p - uCam; vN = mat3(uTurn) * (aN.xyz * mat3(m)); vT = vec4(mat3(uTurn) * (aT.xyz * mat3(m)), aT.w); vUv = uv; vB = aN.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const made = new Map();
-/** 'st-woman!' is st-woman with bare feet */
+/** 'st-blouse!' is st-blouse with bare feet */
 async function person(who) {
   if (made.has(who)) return made.get(who);
   const name = who.replace('!', ''),
