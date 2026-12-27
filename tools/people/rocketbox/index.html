@@ -1,0 +1,26 @@
+<!doctype html><body style="margin:0;background:#aebccb"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><script type="module">
+import * as THREE from 'three';import {FBXLoader} from './node_modules/three/examples/jsm/loaders/FBXLoader.js';import {RoomEnvironment} from './node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);document.body.append(R.domElement);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=.92;
+const S=new THREE.Scene();S.background=new THREE.Color(0xb8c6d2);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const sun=new THREE.DirectionalLight(0xfff0dc,2.6);sun.position.set(2.5,4.2,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-3;sun.shadow.camera.right=3;sun.shadow.camera.top=3;sun.shadow.camera.bottom=-2;sun.shadow.normalBias=.012;sun.shadow.radius=3;S.add(sun);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x9a958c,roughness:.95}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;S.add(g);
+const T=(n,c)=>{const t=new THREE.TextureLoader().load('tex/'+n);if(c)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const mgr=new THREE.LoadingManager();mgr.setURLModifier(u=>/\.(tga|png|jpg|bmp)$/i.test(u)?'data:image/gif;base64,R0lGODlhAQABAAAAACw=':u);const L=new FBXLoader(mgr);
+const people=JSON.parse(q.get('p'));window.info=[];
+for(const [i,p] of people.entries()){
+  const o=await L.loadAsync('../repo/Assets/Avatars/'+p.f),box=new THREE.Box3().setFromObject(o),k=1/100;
+  o.scale.multiplyScalar(k);const b2=new THREE.Box3().setFromObject(o);let tri=0;const mats=new Set();
+  o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;tri+=m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3;
+    const f=(s)=>{mats.add(s.name);const n=s.name.toLowerCase(),k=/opac|hair/.test(n)?'opacity':/head/.test(n)?'head':'body';
+      return k==='opacity'?new THREE.MeshStandardMaterial({map:T(p.t+'_opacity_color.png',1),alphaTest:.35,side:THREE.DoubleSide,color:0x8a8078,roughness:.9,envMapIntensity:.3,alphaToCoverage:true}):new THREE.MeshStandardMaterial({map:T(p.t+'_'+k+'_color.jpg',1),normalMap:T(p.t+'_'+k+'_normal.jpg'),roughness:k==='head'?.62:.8,envMapIntensity:.8})};
+    m.material=Array.isArray(m.material)?m.material.map(f):f(m.material)});
+  if(p.a){const a=await L.loadAsync('../repo/Assets/Animations/all_animations_max_'+p.a+'.max.fbx');const c=a.animations[0];const mx=new THREE.AnimationMixer(o);mx.clipAction(c).play();mx.setTime(p.s||1);window.info.push([c.name,c.duration,c.tracks.length])}
+  o.updateMatrixWorld(true);const hd=o.getObjectByName('Bip01_Head')||o.getObjectByName('Bip01 Head');const P=new THREE.Vector3();hd.getWorldPosition(P);
+  const gr=new THREE.Group();gr.add(o);S.add(gr);const base=new THREE.Vector3();(o.getObjectByName('Bip01_Pelvis')||o.getObjectByName('Bip01 Pelvis')).getWorldPosition(base);
+  gr.rotation.y=(p.y||0)*Math.PI/180;const off=new THREE.Vector3(base.x,0,base.z).applyAxisAngle(new THREE.Vector3(0,1,0),gr.rotation.y);gr.position.set((p.x||0)-off.x,0,(p.z||0)-off.z);gr.updateMatrixWorld(true);hd.getWorldPosition(P);p.h=P.toArray();
+  window.info.push([p.f,'tri',tri,'head',P.toArray().map(v=>+v.toFixed(2)),[...mats].join(),b2.max.y.toFixed(2)]);
+}
+const C=new THREE.PerspectiveCamera(+(q.get('fov')||28),W/H,.05,100);window.cam=(e,t,f)=>{C.fov=f||28;C.updateProjectionMatrix();C.position.set(...e);C.lookAt(...t);R.render(S,C)};window.heads=people.map(p=>p.h);
+await new Promise(r=>THREE.DefaultLoadingManager.onLoad?r():setTimeout(r,2500));cam([0,1.5,4.2],[0,1,0]);window.ready=true;
+</script>
