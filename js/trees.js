@@ -420,6 +420,16 @@ export function plant(key, rows, { ground, far } = {}) {
   }
   const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground);
   planted.set(key, o);
+  // and nobody walks through them (js/play/solid.js)
+  const y =
+    ground?.t ||
+    (typeof ground === 'function'
+      ? Float32Array.from(
+          { length: t.length / 4 },
+          (_, i) => ground(x0 + (t[i * 4] / 65535) * S, z1 - (t[i * 4 + 1] / 65535) * S) || 0,
+        )
+      : new Float32Array(t.length / 4));
+  for (const f of hooks.wild) f('planted ' + key, { x: x0 + O.x, z: z1 + O.z, side: S, t, y });
   E.shadowsDirty();
 }
 export function uproot(key) {
@@ -427,6 +437,7 @@ export function uproot(key) {
   if (!o) return;
   E.kill(o);
   planted.delete(key);
+  for (const f of hooks.wild) f('planted ' + key, null);
   fell(key);
 }
 
