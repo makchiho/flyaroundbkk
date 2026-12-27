@@ -170,7 +170,7 @@ export const wild = {
   } },
   // the wings of a great hornbill that crosses overhead: no other bird is heard so far by its feathers alone, a slow heavy breath like a steam engine
   // a million bats on their way out: leathery wings, each a flutter, all together a rushing that swells and thins
-  'bats.wings': { loop: true, level: -31, ref: 32, reach: 420, make(sr, r) {
+  'bats.wings': { loop: true, level: -29, ref: 32, reach: 420, make(sr, r) {
     const sec = 9, n = sec * sr, d = new Float32Array(n), far = filter(white(n, r), sr, 'band', 900, 0.5);
     const p = [r() * TAU, r() * TAU, r() * TAU];
     for (let i = 0; i < n; i++) {

@@ -193,6 +193,7 @@ export function build(P) {
   P.crowd(5.5, -10.4, 3, 0.6, { y: Y, hours: [6.6, 19], turn: -90 });
   P.crowd(5.2, 6.2, 3, 0.7, { y: Y, hours: [8, 19.5], turn: -90 });
   P.sound('water', 9.4, -2, 0, { r: 26, gain: 0.5 });
+  P.sound('noodle shop', KITCHEN[0], Y + 1, KITCHEN[1], { r: 14 });
   // the monks come down the street before the first noodles are sold
   alms(P, [[-1.6, 0.052, -2.9, 0]]);
   P.point({ id: 'roti-sai-mai', name: 'Roti sai mai', local: 'โรตีสายไหม', x: 4.6, y: Y, z: 5.8, r: 2.6, kind: 'food', about: 'A thin pancake, green from pandan leaves, and a tuft of spun sugar rolled up in it. The families of Ayutthaya who make it came from the south.' }); // prettier-ignore
