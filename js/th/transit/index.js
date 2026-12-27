@@ -686,7 +686,7 @@ export async function init() {
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
   halls = new Still(150000, 80000, { name: 'transit halls' });
-  farHalls = new Still(270000, 135000, { name: 'transit far halls' });
+  farHalls = new Still(270000, 135000, { shade: false, name: 'transit far halls' });
   noise.init({ near, railTop });
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
   signal.init({ near, owns, graded, railTop, poolFor, small });
