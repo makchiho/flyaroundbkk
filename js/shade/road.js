@@ -231,6 +231,9 @@ void main() {
     al *= 1. - smoothstep(130., 420., d);
   else
     al *= mix(.94, .55, smoothstep(1500., 6000., d));
+  // the far view of the country: up to uPh.x metres js/th/transit lays the track itself, in cuttings and tunnels, where this one would hang in the air
+  if (uPh.w < -.5 && vK.x > 7.5) al *= smoothstep(.85, 1., d / uPh.x);
+  if (al <= 0.) discard;
   gStreet = 0.;
   vec3 c = vK.x > 7.5 ? lit(vec3(.13, .115, .10) + .25 * pulse(vR.y / .7, 0., .35, fwidth(vR.y) / .7) *
                                                        step(abs(vR.x), 1.3) * (1. - smoothstep(60., 160., d)),
