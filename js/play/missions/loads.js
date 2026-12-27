@@ -46,13 +46,17 @@ export const LOADS = {
     for (const x of [-2.1, -1.35]) rope(g, x, FLOOR + 0.97);
   },
   jar(g) {
-    // straw between them, a rope round all
-    g.ink('thatch', 0xc8a860).box(-1.75, FLOOR - 0.02, 0, 1.5, 0.12, 1.3);
-    for (const [x, z, t] of [[-2.12, -0.32, 20], [-2.1, 0.33, 160], [-1.42, -0.31, 250], [-1.4, 0.33, 70]]) { g.push().move(x, FLOOR + 0.05, z).turn(t); dragonJar(g, 0.78); g.pop(); } // prettier-ignore
+    // the one jar, eleven years late, bedded in straw and tied to all four corners
+    g.ink('thatch', 0xc8a860).box(-1.75, FLOOR - 0.02, 0, 1.5, 0.16, 1.3);
+    g.push()
+      .move(-1.75, FLOOR + 0.1, 0)
+      .turn(-70);
+    dragonJar(g, 1.12);
+    g.pop();
     g.ink('rope', 0xb89a62);
-    const p = [[-2.46, -0.36], [-2.14, -0.65], [-1.38, -0.64], [-1.07, -0.3], [-1.07, 0.34], [-1.38, 0.66], [-2.12, 0.66], [-2.45, 0.34], [-2.46, -0.36]]; // prettier-ignore
+    for (const x of [-2.5, -1]) for (const z of [-0.74, 0.74]) g.tube([[x, 1.08, z, 0.013], [-1.75 + Math.sign(x + 1.75) * 0.24, FLOOR + 1.02, z * 0.32, 0.013]], 5); // prettier-ignore
     g.tube(
-      p.map(([x, z]) => [x, FLOOR + 0.52, z, 0.013]),
+      Array.from({ length: 17 }, (_, k) => [-1.75 + 0.34 * cos((k * PI) / 8), FLOOR + 1.02, 0.34 * sin((k * PI) / 8), 0.015]),
       6,
     );
   },

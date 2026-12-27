@@ -96,7 +96,7 @@ export const W = {
     const r = play.ride;
     if (play.mode !== 'drive' || r?.id !== 'pickup' || !things.loads(what)) return;
     things.load(what, r.matrix, harm);
-    hauled = 9;
+    hauled = 3;
   },
   cue(name, where) {
     if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
@@ -1030,8 +1030,8 @@ let hauled = 0;
 /** before the mission's step */
 export function read(dt) {
   sense(dt);
-  // a load lies in the back for as long as the step says so in every picture
-  if (hauled && !(hauled = Math.max(0, hauled - 1))) things.load(null);
+  // a load lies in the back for as long as the step says so; while time stands still nobody says anything
+  if (dt > 0 && hauled && !--hauled) things.load(null);
   // whoever was set down for a scene gets a camera of their own a moment later: the scene keeps the picture
   if (W.stage && play.mode !== 'map' && ctx.C.pilot !== shoot) ((before_ = ctx.C.pilot), (ctx.C.pilot = shoot));
   Object.assign(W, pressed, { shot, horn: !!play.input.horn });
