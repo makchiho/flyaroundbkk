@@ -303,7 +303,7 @@ export function update(dt) {
   follow(me, me.by, dt, now);
   if (me.out && !hud.story && !first.on) (todo.jobs.tick(dt), todo.finds.tick(me, dt));
   const marks = hud.story ? board.marks(hud.story) : null;
-  line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
+  line?.draw(way, me, dt, marks?.find((m) => !m.peak) ?? todo.ring(), me.out);
   side = board.draw(hud.story);
   shown(hud.story?.ui?.route);
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {

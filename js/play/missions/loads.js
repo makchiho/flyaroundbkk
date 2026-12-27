@@ -2,6 +2,7 @@
 // The bed goes from x -2.55 to -0.95, its sides stand at z ±0.7. What is drawn last is lost first: things.load() draws less of it with every knock.
 import { dragonJar } from '../../th/jar-landing/jar.js';
 import { drum } from '../../th/kit/parts.js';
+import { boat } from '../../th/kit/town.js';
 import { cabbage } from '../../th/kit/cabbage.js';
 const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
@@ -20,6 +21,11 @@ function heap(r, layers, f) {
 }
 // a rope from side to side over what stands there
 const rope = (g, x, y) => g.ink('rope', 0xb89a62).tube([[x, 1.1, -0.8, 0.012], [x + 0.02, y, -0.4, 0.012], [x, y + 0.02, 0, 0.012], [x + 0.02, y, 0.4, 0.012], [x, 1.1, 0.8, 0.012]], 5); // prettier-ignore
+// open, with an engine on its long pole; bow to z, y 0 the water
+function classboat(g, colour) {
+  boat(g, 6.8, { kind: 'paddle', colour, wood: 0x6a4a30 });
+  g.ink('metal', 0x5a6064, { age: 0.4 }).box(0, 0.42, -2.75, 0.3, 0.3, 0.44).ink('steel', 0x8a8e90).tube([[0, 0.62, -2.9, 0.026], [0, -0.3, -5.1, 0.02]], 6).tube([[0.02, 0.66, -2.6, 0.016], [0.1, 0.74, -1.5, 0.014]], 5); // prettier-ignore
+}
 export const LOADS = {
   cabbage(g) {
     heap(0.135, 5, (x, y, z, i) => {
@@ -165,6 +171,10 @@ export const LOADS = {
     });
     g.pop();
   },
+  /** small boats of the lake, for the class of 1986 */
+  classboat: (g) => classboat(g, 0x2a6a9a),
+  classboat2: (g) => classboat(g, 0xb8412c),
+  classboat3: (g) => classboat(g, 0x3a8a58),
   /** a squid boat of the Gulf, bow to z, y 0 the water: booms to both sides with rows of green lamps (SQUID says where they hang) */
   squidboat(g) {
     const l = 15, w = 4.1, hull = 0x1f7a86, line = 0xc8402c, white = 0xe8e2d2; // prettier-ignore

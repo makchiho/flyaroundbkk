@@ -30,7 +30,7 @@ export function body(id, look = {}) {
     child = look.body === 'girl' || look.body === 'boy',
     she = look.body === 'girl' || look.body === 'woman',
     old = !child && (look.age ?? 40) > 60,
-    pickOf = (a, k) => a[(h >> k) % a.length],
+    pickOf = (a, k) => a[(h >>> k) % a.length],
     hair = look.hair ?? [she ? (old ? 'curly' : pickOf(['ponytail', 'long', 'bun'], 3)) : 'short', old ? '9a9691' : '1c1614'],
     top = look.top ?? [
       she ? 'blouse' : pickOf(['tee', 'shirt'], 5),
@@ -50,7 +50,7 @@ export function body(id, look = {}) {
     waist = skirt !== 'seat' && !monk ? ({ tee: 'slipped', loose: 'slipped', blouse: 'bodice', open: 'tucked', singlet: 'bodice' }[trunk] ?? trunk) : trunk, // prettier-ignore
     tall = (look.tall ?? (she ? 1.58 : 1.68)) / 1.7,
     fat = max(-1, min(1, (look.belly ?? 0.2) * 1.4 - 0.3)),
-    years = child ? round(1 + 6 * max(0, min(1, (0.95 - tall) / 0.35))) : old ? 11 + ((h >> 4) % 3) : 8,
+    years = child ? round(1 + 6 * max(0, min(1, (0.95 - tall) / 0.35))) : old ? 11 + ((h >>> 4) % 3) : 8,
     q = (x, m) => max(0, min(m, round(x))),
     gear = apron ? 'apron' : bag ? 'pack' : null,
     trim = wear.find((w) => /^[0-9a-f]{6}$/.test(w[1] ?? ''))?.[1] ?? 'c9a35a';

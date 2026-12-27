@@ -188,6 +188,8 @@ export const high = (e, n, y = null) => {
   return y === null && g.water !== null && g.water > g.y + 1.1 ? solid.ground(x, z, g.water + 1.2, G).y : g.y;
 };
 
+// the ground, or the water over it, for a camera that is not to dive
+const dry = (e, n, y) => max(high(e, n, y), solid.wet(...toScene(e, n)) ?? -1e9);
 /** the ground itself, and the top of whatever stands on it */
 export const bare = (e, n) => solid.bare(...toScene(e, n)),
   // how high one stands on a roof or terrace, if it is built yet
@@ -393,6 +395,15 @@ function furry(a, C) {
 }
 const person = (id) => actors.get(id)?.api?.person ?? null;
 // somebody comes along: on foot a step behind, else in the seat
+// the boat one has just been taken out of does not stay beside the one one sits in
+function lonely(id) {
+  const sweep = () => {
+    for (const s of [...(veh?.stands ?? [])])
+      if (s.mine && s.id === id && s !== play.ride?.stand && hypot(s.x - play.me.x, s.z - play.me.z) < 90) gone(s);
+  };
+  sweep();
+  setTimeout(sweep, 400);
+}
 function company(id, on) {
   const a = actors.get(id);
   if (!on) {
@@ -801,6 +812,8 @@ function helm(m, key) {
 // turned, what they do, from this step on], ...] } of a mission. Whoever plays a part in a scene just now is not up there
 const band = new Map();
 let truck = null; // where it was when it was last driven
+/** the crowd of js/th/folk, once it is there */
+export const people = () => folk;
 export function onDeck(D, i) {
   if (!D) {
     for (const b of band.values()) b.api?.remove();
@@ -884,9 +897,9 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
+    return { ...p, y: p.kind !== 'roof' ? dry(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
-  high,
+  high: dry,
   up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
@@ -933,7 +946,10 @@ function scene(spec, run) {
   if (at && spec.you) {
     const q = put(spec.you);
     if (at.kind === 'water') {
-      if (hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60)) move(q, { ride: me.ride?.name });
+      // a place that says which way one looks there turns the boat as well
+      const turned = P[spec.at]?.[3] !== undefined && (abs(turn(q.yaw - me.yaw)) > 0.12 || hypot(q.E - me.E, q.N - me.N) > 1.5);
+      if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
+        (move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined }), lonely(play.ride?.id));
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
@@ -942,8 +958,13 @@ function scene(spec, run) {
     const c = spec.cast[id];
     if (!c || id === 'you') continue;
     if (at) {
-      const q = put(c),
-        a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
+      const q = put(c);
+      // on open water nobody stands beside the boat, which would be on the bed of the lake: they are in it
+      if (at.kind === 'water' && c[3] !== 'row' && c[3] !== 'floor' && (!me.ride || SPECS[RIDES[me.ride.name]?.ids[0]]?.water)) {
+        if (!actors.get(id)?.with) company(id, true);
+        continue;
+      }
+      const a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
       if (a) ((a.extra = true), (a.on = at.point ? at : null));
     }
   }

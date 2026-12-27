@@ -135,3 +135,10 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - The fourth word of a scene's `you` now moves the player too: `kneel`, `sit`, `floor`, `drum` (the last three sit on the floor), `lamp`, `mud`.
 - A story whose last point is of kind `path` may still lie in open water: look at the end of every story in the page, Node does not see it.
 - With something breakable in the hands (`carry`) walking is safe and running is not; the robot runs.
+
+## Lately: the bell over the lake
+
+- `tune` takes `peaks: [[E, N, height, th, en], [...]]`: two summits to be brought into line instead of a signal to be found. Both are marked, the bar says "In line".
+- `pupils: { step, line, near, from, way, yaw, level }` of a mission (`js/play/missions/pupils.js`): twenty boats with somebody in each come out from behind a rock at that line and draw up before the player at the next. Low mist hides whatever lies flat on the water from about 90 m on: film such boats from nearer.
+- A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. The boat is put exactly on the place when the place says which way one looks.
+- A camera of the stage never goes below the water.
