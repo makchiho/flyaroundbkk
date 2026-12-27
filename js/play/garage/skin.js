@@ -245,6 +245,28 @@ void main() {
     a = mix(a, vec3(.012), cov(y + 1.02, w) * .8);
     a *= 1. + .25 * (n1.b - .5) * near_;
     ro = .6;
+  } else if (m == 14) { // the dashboard: dark and grained above, lighter below, with the gaps between its parts, and dust
+    float y = uCabB.z + .012 - L.y, w = fwidth(L.y) + fwidth(L.z) + .0004, front = smoothstep(.35, .7, -n.x), up_ = smoothstep(.55, .85, n.y);
+    a = mix(vC * .8 + .012, vC * 1.9 + .02, smoothstep(.148, .152, y));
+    a *= 1. + .35 * (ns(L.zy * 60. + L.x * 40.).b - .5) * near_;
+    // glove box: a rounded lid, its handle
+    vec2 g = abs(vec2(L.z + uCabB.x * .60, y - .245)) - vec2(uCabB.x * .27, .055);
+    float box = length(max(g, 0.)) + min(max(g.x, g.y), 0.) - .012, line = cov(abs(box) - .0011, w);
+    vec2 h = abs(vec2(L.z + uCabB.x * .60, y - .205)) - vec2(.035, .007);
+    line = max(line, .8 * cov(length(max(h, 0.)) - .004, w));
+    line = max(line, cov(abs(y - .150) - .0012, w));
+    a *= 1. - .85 * line * front;
+    // above: the slots that keep the windscreen clear, the lid over the air bag
+    float v = uCabA.x - L.x, wx = fwidth(L.x) + fwidth(L.z) + .0004;
+    float slot = cov(abs(v - .13) - .011, wx) * step(abs(L.z), uCabB.x * .72) * mix(.6, smoothstep(.25, .45, abs(fract(L.z * 70.) - .5)), smoothstep(.012, .004, fwidth(L.z)));
+    vec2 b = abs(vec2(L.z + uCabB.x * .56, v - .215)) - vec2(.15, .045);
+    float bag = length(max(b, 0.)) + min(max(b.x, b.y), 0.) - .012;
+    a *= 1. - .85 * max(slot, .7 * cov(abs(bag) - .0011, wx)) * up_;
+    // it lies on what faces up, and was once wiped in a hurry
+    float dust = smoothstep(.35, .8, ns(L.xz * vec2(1.7, 2.3)).r * .6 + ns(vec2(L.x * 14. + L.z * 3., L.z * 1.5)).g * .5);
+    a = mix(a, vec3(.27, .235, .19), up_ * (.035 + .12 * dust));
+    ro = .72;
+    f0 = .025;
   } else if (m == 13) { // needles, lit from within after dark
     e = vC * mix(.25 * (uSkyCol.g * .3 + .02), 1.9, uLit);
     a = vC * .6;
@@ -252,8 +274,10 @@ void main() {
   // light: what the windows let in, less the deeper you look
   float belt = uCabB.z, deep = smoothstep(.30, belt + .25, L.y), side = abs(n.z) * .35 + abs(n.x) * .25;
   vec3 amb = (uSkyCol * .30 + uGndCol * .10 + uSunCol * max(uSun.y, 0.) * .028) * .8 + uNight * vec3(.020, .017, .014);
+  // it has been round the cabin before it gets here, and lost the blue of the sky
+  amb = mix(amb, dot(amb, vec3(.3, .55, .15)) * vec3(1.08, 1., .90), .65) * mix(1.7, 1., uNight);
   if (uNight > .02) amb += localLight(vP, vec3(0., 1., 0.)) * .32;
-  vec3 c = a * (1. - me) * amb * (.45 + .55 * n.y + side) * (.18 + .9 * deep);
+  vec3 c = a * (1. - me) * amb * (.45 + .55 * n.y + side) * (.30 + .78 * deep);
   float nl = dot(N, uSun);
   if (nl > 0. && uSunCol.r + uSunCol.b > 1e-3) {
     float in_ = through(L + n * .02, uSun * uAx);
@@ -261,7 +285,9 @@ void main() {
   }
   vec3 R = reflect(-V, N), F = mix(vec3(f0), a, me);
   F += (max(vec3(1. - ro), F) - F) * pow(1. - max(dot(N, V), 0.), 5.) * .5;
-  c += envMap(vec3(R.x, abs(R.y) * .6 + .1, R.z), ro) * F * (.12 + .5 * deep) * .5;
+  // the sky shows in it only where the way there goes through a window; else it is the cabin that shows
+  float sees = through(L + n * .02, R * uAx);
+  c += mix(amb * .22, envMap(vec3(R.x, abs(R.y) * .6 + .1, R.z), ro), sees) * F * (.12 + .5 * deep) * .5 * mix(1., .6, sees * step(me, .5));
   // signs and lamps outside lie on everything that looks up
   if (uNight > .02) c += localLight(vP, vec3(0., 1., 0.)) * (.006 + a * .3) * (.25 + .75 * max(n.y, 0.)) * deep;
   // the instruments light the hands and the wheel a little
