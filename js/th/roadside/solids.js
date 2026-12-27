@@ -7,6 +7,9 @@ const P = (r, h) => ({ posts: [0, 0, r, 0, h] }),
     posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [(s * l) / 2, (t * w) / 2, 0.06, 0, 2.3])),
     boxes: more,
   });
+// a light roof one can stand on, in three strips from its back to its front: half its length and width, its height in the middle, how it rises to +z
+const pitched = (hl, hw, y, rise) =>
+  [-1, 0, 1].flatMap((k) => [0, (k * hw * 2) / 3, hl, hw / 3, y + (rise * k * hw * 2) / 3 - 0.09, y + (rise * k * hw * 2) / 3]);
 const SHAPES = {
   pole: P(0.17, 11),
   poleOpen: P(0.16, 11),
@@ -83,7 +86,14 @@ const SHAPES = {
   shelter: { posts: [-2.2, -0.7, 0.06, 0, 2.6, 0, -0.7, 0.06, 0, 2.6, 2.2, -0.7, 0.06, 0, 2.6], boxes: [0, -0.42, 1.95, 0.18, 0, 0.55] },
   police: B(1.1, 1.0, 2.6),
   // the left end of the bench is left out: the rider who sits there would be pushed off it
-  winStand: { boxes: [0.425, -0.4, 0.875, 0.22, 0, 0.45] },
+  winStand: {
+    posts: [-1.5, 1.5].flatMap((x) => [x, -0.6, 0.04, 0, 2.2, x, 0.6, 0.04, 0, 2.35]),
+    boxes: [0.425, -0.4, 0.875, 0.22, 0, 0.45, ...pitched(1.75, 0.95, 2.33, 0.11)],
+  },
+  carport: {
+    posts: [-2.6, 0, 2.6].flatMap((x) => [x, -1.35, 0.06, 0, 2.6, x, 1.35, 0.06, 0, 2.3]),
+    boxes: pitched(2.9, 1.62, 2.57, -0.12),
+  },
   forecourt: { boxes: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 6, t * 2.6, 0.3, 0.3, 0, 5])) },
   pump: B(0.52, 0.27, 2),
   crabTraps: B(1.3, 0.5, 1.2),
@@ -190,7 +200,7 @@ export function shapes(names, kinds, rows, ROW) {
     if (s.boxes)
       for (let k = 0; k < s.boxes.length; k += 6) {
         const [u, w, hl, hw, low, top] = s.boxes.slice(k, k + 6);
-        boxes.push(px(u, w), pz(u, w), a, hl * Math.abs(sx), hw * sz, low - 0.3, top * h);
+        boxes.push(px(u, w), pz(u, w), a, hl * Math.abs(sx), hw * sz, low > 0 ? low * h : -0.3, top * h);
         boxOf.push(i);
       }
   }

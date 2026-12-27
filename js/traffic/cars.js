@@ -1,7 +1,7 @@
 // Cars, pickups and vans. A body is one skin: stations run round the car from the middle of the front to the middle of the rear, and at
 // every station a line climbs from the sill over the shoulder to the centre of the bonnet or boot. The cabin is a second skin on top.
 // Lamps, grilles, doors and everything behind the glass are painted by shade.js from the measurements in trim().
-import { mix, ss, curve } from './mesh.js';
+import { mix, ss, curve } from './kit.js';
 import { K } from './kinds.js';
 const UP = [1, 1, 1], // upper colour of a two-tone car
   LOW = [1, 1, 0.5], // body colour

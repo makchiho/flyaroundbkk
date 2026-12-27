@@ -6,6 +6,9 @@
 - **Boards that find no room on the sheet of a place are named by tools/test/place.mjs, and that is a fault now** (kit, signs.js). The sheet is packed closer, so Patong and Pattaya, which had boards with the words of others, have all of theirs. Very large boards are a little coarser.
 - **Light round the feet comes first at night** (kit, lamplight.js): after a jump the 120 m round the visitor are lit after 8 steps of work instead of 56, the rest follows.
 - **js/shade/land-forest.js is made from the text of TREE_VS** in js/shade/tree.js by replacing lines. Whoever changes a line it looks for stops the whole page ("TREE_VS has changed at"); `play.js` without `--log` then only waits. `node tools/test/shaders.mjs` finds it.
+- **The modelling kit of the vehicles works in a worker** (`roadside`): js/traffic/kit.js has no three.js, js/traffic/mesh.js adds `geo()`. Nothing changes for who imports mesh.js.
+- **`copyTextureToTexture()` stops the main thread** (`roadside`): it asks the card for its state several times. For uploads that happen while one walks, write with `gl.texSubImage2D`
+  through `renderer.state.bindTexture`, as js/th/roadside/pile.js does.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
