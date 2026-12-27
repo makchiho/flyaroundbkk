@@ -53,7 +53,8 @@ void main() {
   vec2 p = vP.xz, vh = normalize(-V.xz + 1e-5), sd = vec2(-vh.y, vh.x);
   float t = uTime, foot = max(length(dFdx(p)), length(dFdy(p)));
   // how open the water is here: 0 a narrow canal, 1 the middle of the river; edge: right beside a wall
-  vec2 mu = (p - uMask.xy) * uMask.z;
+  // (at the border of Bangkok's map as a little way inside it: beyond it the picture knows no water, and the sea ended in a dark strip)
+  vec2 mu = (clamp(p, uOld.xy + 160., uOld.zw - 160.) - uMask.xy) * uMask.z;
   float in_ = uMask.w * step(max(abs(mu.x - .5), abs(mu.y - .5)), .495);
   float open = in_ > .5 ? smoothstep(.16, .72, textureLod(tMask, mu, 5.).r) : .75;
   float edge = in_ > .5 ? smoothstep(.98, .55, textureLod(tMask, mu, 1.6).r) : 0.;
@@ -61,7 +62,9 @@ void main() {
   bool park = ${within(CITY.lakes)};
   if (park) open = min(open, .17);
   // wind chop, in patches where gusts touch down
-  float gust = smoothstep(.36, .70, ns(p * .0031 + t * vec2(.0011, .0007)).b * .7 + ns(p * .011 - t * .002).r * .3);
+  float gust = ns(p * .0031 + t * vec2(.0011, .0007)).b * .7 + ns(p * .011 - t * .002).r * .3;
+  // out on the Gulf one saw from high above that this repeats every 320 m: there as in js/shade/land-water.js
+  gust = smoothstep(.36, .70, mix(gust, ns(mat2(4., 8., -8., 4.) * (p + uO) / 9600. + t * vec2(.0005, -.0004)).r * .5 + ns(mat2(2., 1., -1., 2.) * (p + uO) / 9600. + t * .00015).g * .5, smoothstep(1500., 5000., length(uCam - vP))));
 ${CITY.water ? '' : SEA}  float sA = mix(.012, .060, open) * (.62 + .75 * gust) * (1. + 1.0 * uRain) * (1. - .5 * edge),
         sB = mix(.022, .092, open) * (.40 + 1.05 * gust) * (1. + .5 * uRain);
   float still = mix(1., .58, uNight * (1. - uRain));  // the air drops after dark
