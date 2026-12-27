@@ -22,7 +22,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -235,7 +235,7 @@ export function kept(E, N, what) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
     for (const c of q.clear)
-      if ((what !== 'road' || c.roads) && !(what === 'blade' && c.grass) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0)
+      if ((what !== 'road' || c.roads) && !(what === 'blade' && c.grass) && (what !== 'parked' || c.parked) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0)
         return false;
   }
   return true;

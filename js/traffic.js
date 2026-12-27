@@ -2,6 +2,7 @@
 //   sim.js decides who is where on the streets around the eye; net.js is the street graph; models.js, shade.js and fleet.js draw the vehicles;
 //   lights.js throws their light on the road; flow.js carries the streams in the distance; river.js is everything afloat.
 import { cleared } from './extras/ground.js';
+import { kept } from './th/pads.js';
 import * as THREE from 'three';
 import { G, alt, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from './engine.js';
 import { COMMON } from './glsl.js';
@@ -103,7 +104,7 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
-          if (closed.on(x + O.x, y - O.z)) out.pop(); // only now: the dice of all the others must not change
+          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked')) out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }
