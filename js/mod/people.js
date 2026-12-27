@@ -25,7 +25,7 @@ import { hero, heroReady, plots, plotsReady, zebras, banks } from '../traffic/he
 import { minor, junctions, edges, on as alongside } from '../traffic/net.js';
 import { figures } from '../traffic/figure.js';
 import { VS, FS, SHADE_VS, SHADE_FS } from '../traffic/gait.js';
-import { dress, ACT } from '../traffic/wardrobe.js';
+import { dress, under, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
 import { land } from '../land/index.js';
@@ -338,11 +338,13 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
   put(key, o);
 }
 // people on stools: rows of [x, y, height of the ground, facing]
-export function seat(key, rows, { hall = false } = {}) {
+/** hall: they kneel in rows before an image; dry: they sit under a roof and open no umbrella when it rains */
+export function seat(key, rows, { hall = false, dry = false } = {}) {
   const r = dice(seedOf(key, ...rows[0])),
     o = rowsFor(key, ...rows[0]);
   if (hall) return (kneelers(o, r, rows), put(key, o));
   for (const [x, y, h, facing] of rows) stander(o, r, x, y, h, facing, 'stand', true);
+  if (dry) for (let i = 14; i < o.length; i += W) o[i] = under(o[i]);
   put(key, o);
 }
 /** The people of one key walk off, each from where they are now, as others do: under the key `as`, in their own clothes.
