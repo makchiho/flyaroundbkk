@@ -20,7 +20,6 @@ let ctx = null,
   run = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
-  quietly = 0, // seconds since a card was read
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
@@ -64,6 +63,12 @@ export const story = {
     show();
     play.tell('story', 'start', id);
     return true;
+  },
+  /** The word on the start screen: on with what was left, else the next one that is open */
+  begin() {
+    if (run) return true;
+    const id = book.s.at?.id ?? book.next()[0]?.id;
+    return !!id && story.start(id);
   },
   quit() {
     if (!run) return;
@@ -113,7 +118,6 @@ function read(r) {
   if (r !== run) return;
   const m = r.mission;
   end();
-  quietly = 0;
   if (m.then && !book.done[m.then]) story.start(m.then);
 }
 // the mission is over: what it brings, with the names of things on the card
@@ -161,11 +165,13 @@ function known() {
 }
 // whoever stands at the beginning of a story: walk up to them and it begins
 let next = [],
-  asked = 0;
+  asked = 0,
+  idle = 0, // seconds on foot without a story
+  told = false;
 function board(dt) {
   if ((asked -= dt) > 0) return;
   asked = 1;
-  if (play.mode !== 'fly') world.life(known(), clock.hour());
+  if (play.mode !== 'fly') world.life(known(), clock.hour(), Object.fromEntries(next.filter((m) => W.at(m.at).kind !== 'water' && who(m.who)?.look).map((m) => [m.who, m.at]))); // prettier-ignore
   const old = next;
   next = play.mode === 'map' ? [] : book.next().filter((m) => !m.self && far(m) < 4000).slice(0, 6); // prettier-ignore
   for (const m of old) if (!next.includes(m)) (play.spot('story/' + m.id), drop(m));
@@ -175,6 +181,16 @@ function board(dt) {
     play.spot('story/' + m.id, { E: p.E, N: p.N, r: 4, id: 'talk', say: words([`เริ่ม "${m.name[0]}"`, `Begin “${m.name[1]}”`]), go: () => story.start(m.id) }); // prettier-ignore
     hud.marks.push({ E: p.E, N: p.N, kind: 'job', story: m.id, label: words(m.name) });
   }
+  // the nearest who has something to tell; and whoever has walked about for a minute without a story hears of it, once
+  const m = next.toSorted((a, b) => far(a) - far(b))[0],
+    p = m && W.at(m.at);
+  story.giver = m ? { E: p.E, N: p.N, label: words(m.name), id: m.id } : null;
+  idle = play.mode === 'foot' ? idle + 1 : idle;
+  if (idle < 60 || told || play.mode !== 'foot' || !m || far(m) > 700) return;
+  told = true;
+  const name = who(m.who)?.name,
+    d = Math.max(10, Math.round(far(m) / 10) * 10);
+  play.tell('hint', { th: `อีก ${d} ม. ${name?.[0] ?? 'มีคน'} กำลังโบกมือเรียกคุณ`, en: `${name?.[1] ?? 'Somebody'} is waving at you, ${d} m from here` }, 7); // prettier-ignore
 }
 const drop = (m) => {
   const i = hud.marks.findIndex((q) => q.story === m.id);
@@ -211,12 +227,19 @@ function step(dt) {
   world.read(dt);
   const bird = play.mode === 'fly';
   if (!run) {
-    quietly += dt;
     board(dt);
     return;
   }
-  // whoever chooses to walk away from the opening goes for a walk; the story waits at the station
-  if (run.mission.self && run.i < 4 && !bird && !run.over) return void story.quit();
+  // whoever gets off in the middle of the opening flight goes for a walk: it waits, unseen, until they fly again
+  if (run.mission.self && run.i < 4 && !bird && !run.over) {
+    if (hud.story) {
+      hud.story = null;
+      lanterns?.clear();
+      document.body.classList.remove('telling', 'story');
+    }
+    return void board(dt);
+  }
+  if (!hud.story) hud.story = panel;
   world.ease(run, dt);
   // from far off one arrives in the dark, and nothing begins before the place stands
   if (arrive) {

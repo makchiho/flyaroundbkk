@@ -5,8 +5,8 @@ export const place = {
   local: 'งานวัด',
   lon: 100.505213,
   lat: 13.752992,
-  arrive: { x: -5.5, z: 3, yaw: 12 }, // where a visitor stands first, and which way they look
   yaw: -90,
+  arrive: { x: 1.5, z: 4, y: 0.02, yaw: 357 }, // where a visitor stands first, and which way they look
   reach: 900,
   pads: [{ poly: [[-12, -29], [12, -29], [12, 40], [-12, 40]], y: 0, soft: 5 }], // prettier-ignore
   clear: [[[-13, -30], [13, -30], [13, 41], [-13, 41]]], // prettier-ignore

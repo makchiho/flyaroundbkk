@@ -25,7 +25,7 @@ export default [
       go('khaoyai-elephants', {
         by: 'pickup',
         r: 30,
-        goal: ['ขับขึ้นเขาใหญ่ ช้า ๆ', 'Drive up into Khao Yai, slowly'],
+        goal: ['ขับเข้าเขาใหญ่ ช้า ๆ', 'Drive into Khao Yai, slowly'],
         hour: 17.7,
         music: 'forest',
         talk: [

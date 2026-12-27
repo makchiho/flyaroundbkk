@@ -72,6 +72,7 @@ export default [
   }),
   side({
     id: 'side/saensaep',
+    after: [], // one of the three that are open from the beginning
     name: ['เรือหรือวิน', 'Boat or Bike'],
     about: ['เรือคลองแสนแสบกับวินมอเตอร์ไซค์เถียงกันมาเก้าปี ว่าใครเร็วกว่า', 'Canal boat or motorcycle taxi? A nine-year argument.'],
     at: 'saensaep-win',

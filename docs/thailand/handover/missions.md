@@ -60,11 +60,22 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - `go` knows `lane` (narrow, one may fall off), `way: 'place'` (a path no street map knows, drawn as the ordinary route), `open: true` (open ground, no route at all), `hour` with `quick`
 - The robot follows the drawn route and, when stuck, is lifted 30 m along it. It drives badly in traffic: that it loses a load says nothing about a player
 
+- `play.story.begin()` goes on with what was left, else begins the next open story. Whoever gets off in the middle of the opening flight finds it
+  waiting in the air. Three stories are open from the start: `bkk/sit`, `side/saensaep`, `side/phetchabun`. `play.story.giver` is the nearest
+  who has one to tell; they stand at its beginning and wave (`W.life`, third argument), and after a minute on foot one line says so.
+- Loads at the wheel: bends and braking cost nothing up to 5.5 m/s2 (99 % of a calm drive is below that), a knock counts once (`sore`), a full
+  crash costs about a fifth. Clocks with a load run a quarter longer. The robot of `auto.js` keeps its distance now, brakes too late now and then.
+- A sitting dog's head is higher than a standing one's: `eyes` of an animal come from its rig. Named by `look`, whoever stands turns their body.
+- `tools/test/missions-slopes.mjs`: a drive that says up or down does so. `stage.mjs`: heads of those a shot is named after stay in the picture
+  (it knows no walls and not the pose, so it did not know of the headless dog). `missions.mjs` refuses a name given twice in `cast.js`.
+- **`node tools/dev/missions/lacking.mjs`** names the places whose land tile this workshop does not have (25 tiles on 27 December, Khanom, Betong,
+  Tha Rae among them): a field without a road there is the workshop's fault, and nothing seen or measured there counts.
+
 ## Known faults, worst first
-1. Watched from start to card (the long drives only in part): `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}`. Opening or ending only: `side/{songkhla,nakhonsi}`. First minutes only: `side/{phitsanulok,sukhothai,phetchabun}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**, most of them because their part of the map is not on this machine
-   - `side/phetchabun` was turned round: it used to climb 120 m with a load to be brought *down*. Now 4.2 km and 420 m down, from `cabbage-hill` to `cabbage-yard`; opening, first 300 m and ending seen, the hairpins in between not. Check the heights of other mountain drives the same way
+1. **33 of 88 watched from start to card**, the long drives only in part (the robot is lifted on where it gets stuck): `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}` (seas: its first beach has no land here), `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}`, and in two or three pieces `side/{songkhla,phetchabun}`. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
+   - `end/pass` said "down the mountain" at Betong and climbs: the words are changed. Its heights came from the coarse squares, look again where the land is there
    - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
-2. Long drives with a load have not been judged by a human hand; the one down from Doi Suthep (`north/shoe`) looks too hard
+2. Long drives with a load have not been judged by a human hand; the robot, which still hits things, brings drum, dumplings and cabbages home with the new rule, though not at the first try every time
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
 4. `north/mailbag` rides in the dark at 06:36; a pickup tips over on slopes; in `side/kret` a pillar of a house stands close to the path
 5. The hall of the station is 113 meshes where 40 are wanted; Tok has not been seen in it

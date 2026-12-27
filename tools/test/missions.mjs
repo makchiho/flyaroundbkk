@@ -23,6 +23,16 @@ const LEGS = JSON.parse(readFileSync(new URL('./missions-legs.json', import.meta
   dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
 
 // ---- what is written ----
+// a name given twice in cast.js: the later one silently takes the place of the first, and the object cannot tell
+{
+  const text = readFileSync(new URL('../../js/play/missions/cast.js', import.meta.url), 'utf8'),
+    seen = new Set();
+  for (const [, id] of text.matchAll(/^  (\w+): (?:\{|one\()/gm)) {
+    if (seen.has(id)) bad('cast', id, 'is written twice');
+    seen.add(id);
+  }
+  if (seen.size < 100) bad('cast', 'only', seen.size, 'names found: does the test still read the file rightly?');
+}
 const THAI = 66, // letters that fit two rows of a phone, without the vowels above and below
   ENGLISH = 80;
 const KNOWN = new Set([...Object.keys(CAST), ...Object.keys(GUESTS), 'you', 'radio', 'crowd']);
