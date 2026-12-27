@@ -101,6 +101,8 @@ export function mask(pen, s, fine = 1) {
     return [sin(a) * w, 0.02 - 0.42 * d, cos(a) * w * (a > 1.9 && a < 4.4 ? 1.02 : 1) - 0.01];
   }, few(22, 10), few(5)); // prettier-ignore
 }
+/** top and trousers of the eight dancers */
+export const CLOTH = [[0xc62a22, 0x2456a0], [0xe9b32c, 0x7c2f86], [0x2a8a56, 0xc62a22], [0xe2701e, 0x1f4a86], [0xd85a8a, 0x2a8a56], [0x2456a0, 0xe9b32c], [0xf0e8d6, 0xc62a22], [0x7c2f86, 0xe2701e]]; // prettier-ignore
 const RAG = [0xc62a22, 0xe9b32c, 0x2456a0, 0xf0e8d6, 0x2a8a56, 0xe2701e, 0x7c2f86, 0x1d1b22, 0xd85a8a];
 /** a smock of rags from under the arms to the knee, with strips along its hem and three bells behind. Measured from the ground a body of 1.7 m stands on */
 export function rags(pen, seed = 0, fine = 1) {

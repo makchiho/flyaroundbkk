@@ -174,11 +174,14 @@ else if (L) {
     Object.assign(world, { fine: false, known: false, rise: 0, wave: 2 });
     if (market) {
       // while cars drive there is no market in the street
+      const feast = market.only;
+      if (feast) market.only = () => false;
       closed.tick(12, 1);
       world.known = true;
       await turn(far, 40);
       assert.ok(!get(), p.id + ' stands in a street that is open to traffic');
       world.known = false;
+      if (feast) market.only = () => true;
       closed.tick(market.from + 3, market.days[0]);
       setHour(market.from + 3);
       await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
@@ -204,6 +207,7 @@ else if (L) {
     await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
     assert.equal(L.standing.size, 0);
     assert.equal(rough.meshes.size + rough.pool.pages.length, 0, p.id + ' left something behind');
+    if (market?.only) market.only = () => false;
     closed.tick(12, 1);
     setHour(12);
   }

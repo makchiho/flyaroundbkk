@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Places for one feast** (`isan`): a street in js/traffic/closed.js may have `only: () => is it today?`; a place with that `street` stands only then and costs nothing on other days. Example: js/th/dan-sai-feast. Many who move: people near the eye, doubles by `P.copies().set()` further off.
 - **Things only your place needs** (`isan`, js/th/folk/more.js): `await bring({ name: () => shape })` in `P.here` instead of a line in js/th/folk/shapes.js, which everybody pays for at the start. When it is done, `folk.put({ prop: ['name', 'R'] })` can hold them. Example: js/th/dan-sai.
 - **`clear` with `grass: true` keeps the blades** (it is easily read the other way round), and an avenue's pad with a wide `soft` can bury the stairs at its end: walk up to your place from the road once. The lower stairs of Phanom Rung lay under earth.
 - **Flowers with petals** (kit, js/th/kit/flowers.js): `bloom(g, x, y, z, r, colour, 'mum' | 'rose' | 'leaf')` instead of a ball, for whatever has flowers by the hundred. And `china` is broken porcelain set in plaster: for plates and cups take `g.ink('glaze', 0xf4f1e6)`.

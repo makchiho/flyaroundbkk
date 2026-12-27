@@ -39,6 +39,7 @@ for (const c of closed.CLOSED) {
     ? await tile(at.map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000)).join('_'))
     : (await country(...lonlat(...at))).cells;
   for (const [q, d] of cells) sim.enter({ ...q, wild: d.wild, key: q.cx + '_' + q.cy, cars: d.cars || [] }, net.minor(d));
+  if (c.only) c.only = () => true; // on a day of the feast
   closed.tick(c.from + 0.5, c.days[0]);
   sim.close((e) => [0, e.X.length >> 1, e.X.length - 1].every((i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z)));
   mouths.place();
@@ -83,7 +84,9 @@ for (const c of closed.CLOSED) {
   all += list.length;
   if (loud)
     console.log(`${c.name[0]}: ${list.length} barriers, out through ${out}, ${shut} shut again behind, ${kept} let nobody in`);
-  assert(list.length >= 2, c.id + ' has barriers at both ends');
+  // a ring round a temple has no ends, and its lanes are too narrow for the traffic: a barrier where a wider street comes in will do
+  const ring = c.line[0] === c.line.at(-2) && c.line[1] === c.line.at(-1);
+  assert(list.length >= (ring ? 1 : 2), c.id + ' has barriers at both ends');
   assert.equal(out, list.length, c.id + ': somebody is locked in');
   assert.equal(shut, list.length, c.id + ': stays open');
   assert.equal(kept, list.length, c.id + ': one can drive in');
