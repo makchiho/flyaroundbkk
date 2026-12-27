@@ -486,10 +486,11 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       a *= 1. - .5 * pulse(bd, 0., .10, w.y / .17) * mix(.35, 1., fine);
     }
     a = weather(a, u, v, H, s, 0., 1.15);
-    vec2 cw = vec2(rear ? bw : 3.7, fh), c = vec2((u + wl * .5) / cw.x, (v - (rear ? g0 - fh : 1.)) / fh), ci = floor(c), cf = fract(c) * cw;
+    float fl = rear && fh <= 2.2 ? g0 : fh;  // from floor to floor: of one storey lay() gives a strip of wall for the upper one
+    vec2 cw = vec2(rear ? bw : 3.7, fl), c = vec2((u + wl * .5) / cw.x, (v - (rear ? g0 - fl : 1.)) / fl), ci = floor(c), cf = fract(c) * cw;
     float cr = h21(ci + s * 37.);
     vec4 r = rear ? vec4(.5, 1., bw * .56, 2.1) : vec4(1.4, .5, 2.25, 1.5);
-    if (rear && v < H - .8 && fh > 2.2) {  // the louvre of the bathroom
+    if (rear && v < H - .8) {  // the louvre of the bathroom
       float lv = rect(cf, vec4(bw - 1.15, 1.75, bw - .55, 2.25), w);
       a = mix(a, vec3(.10, .11, .11) * (.7 + .6 * pulse(cf.y / .1, 0., .5, w.y / .1)), lv);
       a *= 1. - .35 * span(cf.x, bw - 1.2, bw - .5, .12) * step(cf.y, 1.75) * smoothstep(.1, 1.75, cf.y);

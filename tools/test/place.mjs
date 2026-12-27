@@ -150,6 +150,12 @@ for (const name of only ? [] : names.length ? names : all) {
     assert.equal(work(), here.id, `phone in ${name}: the place a kilometre away is to be made, the one at eleven waits`);
     apart.reach = Infinity;
     assert.equal(work(), here.id + ',' + there.id);
+    // the rough shape of a place, to be seen from afar, does not wait
+    apart.reach = 2600;
+    done.length = 0;
+    const far = new Place({ id: name + 'far', name: '', lon, lat: lat + 0.1, reach: 6000 }, { flat: true, rough: true });
+    from(far.id, () => later(() => done.push(far.id)));
+    assert.equal(work(), far.id, `phone in ${name}: the rough shape of a place far off is to be made`);
   }
   apart.reach = Infinity;
   Object.assign(O, was);
