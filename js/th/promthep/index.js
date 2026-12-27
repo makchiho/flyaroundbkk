@@ -2,8 +2,8 @@
 // Relied on: outlines, paths and heights of the open map and the open height model; the published height of the lighthouse (50 feet) and year (1996).
 // Worked out or guessed: the lighthouse's openings and ornament, the tiers of the shrine, where each palm and boulder stands.
 import { hall, stair, tower, museum, ROOF, LANTERN, FLOOR, LONG, HIGH } from './lighthouse.js';
-import { sugarPalm, boulder, crag, brahma, telescope, yacht, rough } from './things.js';
-import { shore, cliff, fallen, SKIN } from './cliffs.js';
+import { sugarPalm, boulder, crag, brahma, telescope, minibus, yacht, rough } from './things.js';
+import { shore, cliff, fallen, outcrops, standing, SKIN } from './cliffs.js';
 import { column } from '../kit/halls.js';
 import { pyramid } from '../kit/roof.js';
 import { elephant } from '../kit/figures.js';
@@ -36,6 +36,7 @@ const EDGE = [
 const inside = (P, x, z) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if (b > z !== d > z && x < a + ((z - b) / (d - b)) * (c - a)) on = !on; } return on; }; // prettier-ignore
 const toLine = ([a, b], [c, d], x, z) => { const u = c - a, v = d - b, t = max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); return hypot(x - a - u * t, z - b - v * t); }; // prettier-ignore
 
+const offTrail = (x, z) => { let d = 99; for (let i = 1; i < TRAIL.length; i++) d = Math.min(d, toLine(TRAIL[i - 1], TRAIL[i], x, z)); return d; }; // prettier-ignore
 export function build(P) {
   const y = P.ground, sea = (x, z) => y(x, z) < SEA + 0.35; // prettier-ignore
   P.skin(SKIN);
@@ -151,6 +152,8 @@ export function build(P) {
       lift: 0.09,
       ink: { age: 0.5 },
     };
+    // the car park: worn concrete round its lane, drains across it
+    P.paving(g, [[73.4, -76], [79.2, -96.4], [114, -101], [108, -66], [95.6, -18], [84, -20], [77.4, -40]], { mat: 'concrete', colour: 0x8c8982, ink: { age: 0.8 }, lift: 0.07, cell: 3 }); // prettier-ignore
     P.path(g, [[1.7, -13.5], [1.6, -4], [1.4, 7.2], [3.4, 24], [6, 42], [9, 56], [9.6, 69]], 3, { ...o, smooth: 2 }); // prettier-ignore
     P.path(g, [[-15, 10], [-14.6, 30], [-14.8, 48], [-14.4, 62.5]], 3.4, o); // prettier-ignore
     P.path(g, [[-15, 10], [-18.6, -4.4], [-23.8, -14.8], [-23.8, -19.3], [-21.8, -52.4]], 3.4, o); // prettier-ignore
@@ -160,9 +163,10 @@ export function build(P) {
     P.path(g, TRAIL, 1.5, {
       mat: 'mud',
       colour: 0xa8845c,
-      lift: 0.07,
-      smooth: g.fine ? 2 : 0,
-      step: g.fine ? 3 : 6,
+      // the land is drawn in larger triangles than the way: with less lift it comes up through it in shards
+      lift: 0.16,
+      smooth: g.fine ? 4 : 0,
+      step: g.fine ? 1.5 : 6,
     });
   });
   // a rail along the way on the western edge
@@ -180,10 +184,10 @@ export function build(P) {
 
   // ---- the cape: palms along its back, rock where it meets the sea, the last crags ----
   const palms = [], back = [[-50, 100], [-20, 104], [-14, 130], [-34, 180], [-50, 240], [-90, 300], [-140, 345], [-190, 400], [-250, 432], [-280, 420], [-180, 345], [-140, 300], [-128, 250], [-100, 200], [-92, 150]]; // prettier-ignore
-  P.scatter(back, 8.5, (x, z, q, r) => palms.push([x, y(x, z), z, r() * 360, 0.62 + 0.6 * r()]), { seed: 5, keep: (x, z) => y(x, z) > SEA + 9 && rough(x * 0.035 + 3, z * 0.035) > 0.44 && TRAIL.every(([a, b]) => hypot(a - x, b - z) > 2.4) }); // prettier-ignore
+  P.scatter(back, 8.5, (x, z, q, r) => palms.push([x, y(x, z), z, r() * 360, 0.62 + 0.6 * r()]), { seed: 5, keep: (x, z) => y(x, z) > SEA + 9 && rough(x * 0.035 + 3, z * 0.035) > 0.44 && offTrail(x, z) > 2.4 }); // prettier-ignore
   for (const [x, z, s] of [[-24, 86, 1.05], [-27, 70, 0.9], [34, 88, 1], [37, 79, 0.85], [31, 70, 1.1], [-30, 44, 0.9], [-28, 20, 1], [22, 60, 0.95], [-33, 92, 0.8], [-38, 110, 1.1], [-31, 121, 0.7], [-52, 128, 0.95], [-46, 98, 1.15]]) palms.push([x, y(x, z), z, x * 31, s]); // prettier-ignore
   // tall grass, gold in the dry months, over the back and down the western side; the trail is trodden into it
-  const FIELD = place.ground[0].poly,
+  const FIELD = place.ground.find((q) => q.kind === 3).poly,
     TOP = place.pads[3].poly;
   P.part('meadow', { near: 420, close: 0, solid: false, cast: false }, (g) => {
     const s = g.fine ? 3 : 11, lift = g.fine ? 0.8 : 1.6, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
@@ -203,7 +207,7 @@ export function build(P) {
   // bushes in the grass, thicker towards the wind's lee in the east
   const BUSH = [[-60, 100], [40, 104], [54, 150], [0, 180], [-60, 250], [-110, 310], [-190, 396], [-260, 424], [-190, 350], [-130, 250], [-110, 150]]; // prettier-ignore
   let bush = 0;
-  P.scatter(BUSH, 15, (x, z, q, r) => P.tree(q > 0.86 ? 'tamarind' : 'shrub', x, z, q > 0.86 ? 4 + 2 * r() : 0.9 + 1.5 * r(), { turn: bush++ * 61, wide: 5 }), { seed: 8, keep: (x, z) => y(x, z) > SEA + 8 && rough(x * 0.03 + 9, z * 0.03) + (x > -20 ? 0.12 : 0) > 0.52 && hypot(x + 4, z - 90) > 28 && TRAIL.every(([a, b]) => hypot(a - x, b - z) > 3) }); // prettier-ignore
+  P.scatter(BUSH, 15, (x, z, q, r) => P.tree(q > 0.86 ? 'tamarind' : 'shrub', x, z, q > 0.86 ? 4 + 2 * r() : 0.9 + 1.5 * r(), { turn: bush++ * 61, wide: 5 }), { seed: 8, keep: (x, z) => y(x, z) > SEA + 8 && rough(x * 0.03 + 9, z * 0.03) + (x > -20 ? 0.12 : 0) > 0.52 && hypot(x + 4, z - 90) > 28 && offTrail(x, z) > 3 }); // prettier-ignore
   let line = null; // the shore, found once and only where models are worked out
   const foot = () => (line ??= shore(y, SEA, [-315, -65, 75, 475]));
   const HALVES = [[0, 0.5], [0.5, 1]]; // prettier-ignore
@@ -220,6 +224,8 @@ export function build(P) {
       crag(g, [-8, 196], [24, 226], [13, 6], [8, 2.4], SEA, 14);
     }),
   );
+  // rock that stands up out of the western shore, in three stretches
+  for (const k of [0, 1, 2]) P.part('outcrops ' + (k + 1), { near: 260, close: 0 }, function* (g) { const all = outcrops(foot()), n = Math.ceil(all.length / 3); yield* standing(g, SEA, all.slice(k * n, k * n + n)); }); // prettier-ignore
   // the green flash: a screen far out in the west that shows nothing for all but a few seconds of the day
   P.moves('green flash', { at: [0, SEA, 0], far: 3000, cast: false }, (g) => { const R = 1500; g.ink('plain', 0xffffff, { p: 1, q: 1 }); for (let a = 230; a < 310; a += 10) { const [p, q] = [a, a + 10].map((d) => [R * sin((d * PI) / 180), -R * cos((d * PI) / 180)]); g.quad([p[0], -20, p[1]], [q[0], -20, q[1]], [q[0], 140, q[1]], [p[0], 140, p[1]], { E: false }); } }, () => {}); // prettier-ignore
 
@@ -242,11 +248,15 @@ export function build(P) {
     ],
     { width: 1.6, perMetre: 0.06 },
   );
-  // Everybody waits for the sun, a hundred of them: in a row on the wall, two and three deep behind it, and out on the grass. It goes down
+  // the car park below, on its real outline: minibuses with their noses to the hedge, waiting for the sun to go down
+  const VAN = [0xf2f0ea, 0xd8dadb, 0xf2f0ea, 0x9aa2a8, 0xf4f2ec, 0xe8e2d2, 0x2c3440]; // prettier-ignore
+  P.copies('minibus', { near: 45, close: 0, far: 420, solid: true }, (g) => minibus(g, COPY), Array.from({ length: 11 }, (_, i) => i).filter((i) => i !== 6).map((i) => { const z = -90 + i * 3.4, x = 5.9 + 0.5 * rough(i, 3) + (z < -77 ? 80 - ((z + 94) * 5) / 17 : z < -65 ? 75 + (z + 77) / 6 : 77 + (z + 65) * 0.4); return [x, y(x, z) + 0.02, z, -90 + 4 * (rough(i, 5) - 0.5), 1, VAN[i % 7]]; })); // prettier-ignore
+  // Everybody waits for the sun, two hundred of them: in a row on the wall, two and three deep behind it, and out on the grass. It goes down
   // between 246 and 294 degrees from north, by the season
   const day = (Date.now() / 864e5 + 10) % 365.25, set = 270 - 23.6 * cos((day / 365.25) * 2 * PI), west = 180 - set; // prettier-ignore
-  P.seat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean))); // prettier-ignore
-  for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2]]) P.crowd(x, z, n, r, { y: up, turn: west }); // prettier-ignore
+  const SNAP = { share: 0.5, hours: [17.5, 18.8] }; // so many of them hold up a phone towards the sun now and then, as soon as kit/place.js hands it on
+  P.seat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean)), { snap: SNAP }); // prettier-ignore
+  for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2], [-12, 80, 7, 1.7], [-8.5, 84.6, 7, 1.7], [-5.4, 88, 6, 1.5], [-1.6, 91, 7, 1.6], [4.6, 93, 7, 1.7], [7.6, 90, 6, 1.6], [12.6, 92.8, 7, 1.6], [19.4, 90, 6, 1.6], [24, 86.6, 6, 1.5], [25.6, 82.4, 5, 1.5], [-13, 67, 4, 1.4]]) P.crowd(x, z, n, r, { y: up, turn: west, snap: SNAP }); // prettier-ignore
   // friends who sit on the warm tiles
   P.seat([[-9, 74], [-8.1, 74.7], [-7.4, 75.6], [4.2, 90], [5.1, 90.4], [6.1, 90.5], [13.2, 88.6], [14.1, 88.4]].map(([x, z], i) => [x, up + 0.12, z, west + 26 * (rough(i, 2) - 0.5)])); // prettier-ignore
   for (const [x, z, n, r] of [

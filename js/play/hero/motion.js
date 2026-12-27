@@ -320,10 +320,12 @@ export class Mover {
     if (g.blink < -0.2) g.blink = 1.6 + this.rnd() * 3.8;
     const b = g.blink < 0 ? ss(0, 0.06, -g.blink) * ss(0.2, 0.1, -g.blink) : 0,
       shut = max(b, this.shut),
-      lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + (this.squint ?? 0) * 0.12;
+      glad = ss(0.4, 1, this.grin ?? 0), // a smile that is meant reaches the eyes
+      narrow = max(this.squint ?? 0, glad * 0.8),
+      lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + narrow * 0.035;
     for (const s of SIDES) {
-      set(p, 'lid' + s, spin([1, 0, 0], lid));
-      set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - (this.squint ?? 0) * 0.1 + g.eye[1] * 0.25));
+      set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
+      set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
@@ -331,8 +333,12 @@ export class Mover {
       smile = (this.grin = mix(this.grin ?? wish, wish, ease(5, this.dt || 0.016)));
     this.smile = undefined;
     for (const s of SIDES)
-      set(p, 'smile' + s, qmul(spin([1, 0, 0], -0.12 * smile), spin([0, 1, 0], (s === 'L' ? 0.07 : -0.07) * smile)));
-    set(p, 'jaw', spin([1, 0, 0], this.jaw ?? 0));
+      set(
+        p,
+        'smile' + s,
+        qmul(spin([1, 0, 0], -0.06 * smile - 0.03 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
+      );
+    set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.03 * ss(0.55, 0.9, smile)))); // and shows some teeth
     this.jaw = 0;
   }
 

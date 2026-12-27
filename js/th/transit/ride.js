@@ -554,7 +554,7 @@ play.mode_('aboard', {
       heading = PI / 2 - at.a;
     if (outside) {
       const long = me.trip.back ?? (me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1));
-      return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5 }; // prettier-ignore
+      return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5, ...me.trip.outside }; // prettier-ignore
     }
     // at the window or in the door one leans out a little when one looks that way
     const off = view.yaw - heading,

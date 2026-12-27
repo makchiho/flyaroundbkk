@@ -14,6 +14,7 @@ import * as solid from './solid.js';
 import { stat as shapes, update as shown } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
+import * as descent from './descent.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -25,6 +26,7 @@ const modes = new Map(),
   spots = new Map();
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
+  blind = false, // and before the houses
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
@@ -74,11 +76,26 @@ const { body } = walk,
   EYE = 1.6,
   mine = (name) => name !== 'map' && name !== 'fly'; // modes whose camera is moved from here
 
+// A step of the game is .1 s at most, and a slow machine takes a second or more for one: what somebody waits for goes by the clock on the
+// wall. (Tests run faster than that: then a step is a step.)
+const clock = (most) => {
+  let was = 0;
+  return (dt) => {
+    const now = performance.now(),
+      d = Math.min(most, (now - was) / 1000);
+    was = now;
+    return Math.max(dt, d);
+  };
+};
+const passed = clock(1.5),
+  drawn = clock(0.5);
+
 // ---- on foot ----
-let waiting = null, // { x, z, how, since }: until the ground there has arrived
+let waiting = null, // { x, z, how, since, there }: until the ground there has arrived, since when it waits and has the houses, in seconds
   going = null, // on the way to a door: { x, z, yaw, then, t }
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
-  aloft = false; // it takes the player up
+  aloft = false, // it takes the player up
+  hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
@@ -107,6 +124,16 @@ function stand() {
 // lets the player walk somewhere by itself, then calls back; whoever steers meanwhile calls it off
 export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
+// the picture stays in the air over there until play.enter() is called, however long that takes
+play.hover = (x, z) => {
+  if (!ctx || ctx.still) return;
+  hover = { x, z };
+  descent.begin(ctx.E.camera, x, z);
+  drawn(0);
+  ctx.C.stop?.();
+  ctx.C.hold?.(0);
+  ctx.C.pilot = pilot;
+};
 play.mode_('foot', {
   start(how, was) {
     if (was === 'fly') {
@@ -119,8 +146,16 @@ play.mode_('foot', {
     wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
-    else {
-      waiting = { x, z, how, since: 0 };
+    else if (how.firm && solid.ready(x, z, 30)) {
+      // put down in a blink of dark: the street carries already, what is built by hand beside it may come later
+      early = !mods?.places?.stands?.(x, z);
+      arrive({ x, z, how });
+    } else {
+      waiting = { x, z, how, since: 0, there: 0, told: 3 };
+      passed(0);
+      drawn(0);
+      ctx?.C.hold?.(0); // the page's own way over there goes through everything
+      if (ctx) descent.begin(ctx.E.camera, x, z);
       play.me.x = x;
       play.me.y = solid.bare(x, z);
       play.me.z = z;
@@ -128,15 +163,26 @@ play.mode_('foot', {
   },
   stop() {
     waiting = going = null;
+    descent.end();
     hero?.hide?.();
   },
   step(dt) {
     const i = play.input;
     if (waiting) {
-      waiting.since += dt;
+      const d = passed(dt);
+      solid.hurry(waiting.x, waiting.z, 32, Math.min(60, Math.max(2, d * 60)));
+      const come = solid.ready(waiting.x, waiting.z, 30);
+      waiting.since += d;
+      if (come) waiting.there += d;
+      if (waiting.since > waiting.told) {
+        waiting.told += 3;
+        play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+      }
       const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
-      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) {
+      // (where no houses come at all it does not wait for ever)
+      if ((come && (made || waiting.there > 8)) || waiting.since > 45) {
         early = !made;
+        blind = !come;
         arrive(waiting);
       } else return;
     }
@@ -145,6 +191,11 @@ play.mode_('foot', {
       early = false;
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
+    }
+    // a house has come where the player stands: out of it, on to the nearest pavement
+    if ((blind || early) && !aloft && body.mode === 'foot' && solid.ready(body.x, body.z)) {
+      blind = false;
+      if (solid.inside(body.x, body.z, 0.1, body.y + 0.6, 0.9).length) arrive({ x: body.x, z: body.z, how: {} });
     }
     if (aloft) return hero?.hide?.();
     const tuk = whistle.at();
@@ -191,15 +242,6 @@ play.mode_('foot', {
     const low =
         body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
       e = hero?.points?.eyes;
-    if (waiting)
-      return {
-        at: [waiting.x, solid.bare(waiting.x, waiting.z) + 18, waiting.z],
-        yaw: camera.view.yaw,
-        back: 26,
-        up: 6,
-        view: 'over',
-        pitch: -0.6,
-      };
     if (aloft) {
       const p = whistle.seat();
       return { at: [p.x, p.y + 0.9, p.z], yaw: body.yaw, back: 7.2, up: 1.1, fov: 54, view: 'over' };
@@ -288,8 +330,9 @@ function pose(dt) {
   const b = body;
   if (hero) {
     hero.show?.();
+    if (b.mode === 'foot' && b.speed < 0.1 && !b.act && !play.input.still) b.yaw += hero.faces(dt);
     hero.place(b.x, b.y, b.z, b.yaw);
-    hero.head?.(!camera.view.eyes);
+    hero.head?.(!camera.view.eyes || !!play.lens);
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
@@ -300,6 +343,7 @@ function pose(dt) {
     }
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
+    if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -334,12 +378,15 @@ play.use('vehicle', (me, reach) => {
     busy: v.busy,
     d: Math.hypot(x - me.x, z - me.z),
     go() {
+      const { still } = play.vehicles;
+      if (still && !still(v)) return;
       play.vehicles.hail?.(v.ride);
       const way = [...(v.way || [])], // round its corners
         next = () =>
           way.length
             ? walkTo(...way.shift(), undefined, next)
             : walkTo(x, z, v.yaw, () => {
+                if (still && !still(v)) return; // its driver has lost patience
                 walk.act('open', 0.6);
                 play.enter('drive', { ride: v.ride });
               });
@@ -441,7 +488,8 @@ export function update(dt) {
     }
     offers(dt);
     keep(dt);
-  } else pose(0);
+    // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
+  } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
@@ -469,10 +517,26 @@ function submerge(v, dt) {
     body.water ?? 0,
   );
 }
+function turnTo(c, p) {
+  c.position.set(p.x, p.y, p.z);
+  c.rotation.order = 'YXZ';
+  c.rotation.set(p.rx, -p.ry, 0);
+  c.fov = p.fov;
+}
 // the picture: called by js/controls.js in the place of its own movement
 function pilot(dt) {
-  const { E, C } = ctx,
-    m = modes.get(play.mode),
+  const { E, C } = ctx;
+  const over = waiting ?? hover;
+  if (over && descent.active()) {
+    const { x, z } = over,
+      p = descent.hang(drawn(dt));
+    turnTo(E.camera, p);
+    C.t.set(x, solid.bare(x, z), z);
+    C.d = Math.hypot(p.x - x, p.y - C.t.y, p.z - z);
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
+    return;
+  }
+  const m = modes.get(play.mode),
     w = m?.camera?.(dt);
   if (!w) {
     if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
@@ -480,6 +544,8 @@ function pilot(dt) {
   }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
+  const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
+  if (ctx.still) descent.end();
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
@@ -500,11 +566,15 @@ function pilot(dt) {
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
+  if (down) turnTo(c, down);
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
-  C.d = Math.max(v.back, 2);
+  C.d = down ? Math.hypot(down.x - v.at[0], down.y - v.at[1], down.z - v.at[2]) : Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
-  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
+  mods?.lens?.set?.({
+    focus: Math.max(4, down ? C.d : v.back * 2.2),
+    dof: down || mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12,
+  });
 }
 /** After everybody is set up: the page may have taken off already, behind the loading screen */
 export function notice() {
@@ -557,6 +627,8 @@ export async function init(c) {
     // on foot it is whistled for first; whoever asks twice does not want to wait
     if (name === 'fly' && was === 'foot' && !how?.sudden && !how?.from && !wanted && !ctx.still && play.whistle()) return true;
     nested = true;
+    hover = null;
+    if (name !== 'foot') descent.end();
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
@@ -598,8 +670,9 @@ export async function init(c) {
 hooks.shift.push((dx, dz) => {
   walk.shift(dx, dz);
   camera.shift(dx, dz);
+  descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover]) if (o) ((o.x += dx), (o.z += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };

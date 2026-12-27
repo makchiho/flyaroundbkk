@@ -13,6 +13,10 @@ import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
+import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
+import { form, seedOf } from '../../js/th/houses/rules.js';
+import { hoots, talk } from '../../js/sound/railmarket.js';
+import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -113,6 +117,77 @@ assert(whole.length > 18 && whole.length < 26);
   assert(said[1][2] - said[0][2] > 0.9, 'what is further away comes later');
   for (let t = 880; t < 960; t += 0.5) m.look({}, 0, 0, t, 12, one);
   assert.equal(said.length, 15, 'silent at noon');
+}
+
+// ---- rain on roofs ----
+{
+  // one house of sheets and one of tiles, 60 m apart, in a cell of 1250 m; found by trying seeds
+  const S = 1250,
+    made = { tin: null, tile: null };
+  for (let i = 0; i < 400 && !(made.tin && made.tile); i++) {
+    const row = [20000 + i, 30000, 500, 400],
+      f = form(1, 0, seedOf(row[0], row[1], 0), 10, 8, 4);
+    made[madeOf(1, 0, seedOf(row[0], row[1], 0), f)] ??= row;
+  }
+  for (const what of ['tin', 'tile']) {
+    const D = { a: made[what], b: [0, 80, 0, 1] },
+      E = (made[what][0] / 65535) * S,
+      N = (made[what][1] / 65535) * S,
+      cells = [{ west: 0, north: -S, D }],
+      q = roofsAt(cells, E, N, 1.6, S);
+    assert.equal(q.over, what);
+    assert.equal(q.floors, 0);
+    assert(q[what] > 0.4);
+    assert.equal(roofsAt(cells, E + 12, N, 1.6, S).over, null, 'beside it one stands in the open');
+    assert.equal(roofsAt(cells, E, N, 9, S).over, null, 'and on top of it too');
+  }
+  const loud = (o, rain = 0.8) => rainOn(rain, 1, o);
+  assert(
+    loud({ over: 'tin' })['rain.roof'] > 0.8 && !loud({ over: 'tile' })['rain.roof'] && !loud({ over: 'slab' })['rain.roof'],
+  );
+  assert(loud({ over: 'tin', floors: 2 })['rain.roof'] < 0.2, 'two storeys take most of it away');
+  assert(loud({ over: 'tin' }, 0.08)['rain.plink'] > loud({ over: 'tin' }, 0.08)['rain.roof'], 'a thin rain is single drops');
+  assert(loud({ umbrella: 1 })['rain.cloth'] > 0.8 && loud({ car: 1 })['rain.car'] > 0.8);
+  for (const [k, v] of Object.entries(rainOn(0, 0, { over: 'tin', umbrella: 1, car: 1, tin: 1 })))
+    assert(v < 1e-9 && BANK[k].loop, k);
+}
+
+// ---- the market on the rails ----
+{
+  // a train of 63 m comes in at 4 m/s, towards falling u; the ear is at 10
+  const at = (nose) => talk([[nose, nose + 63, 4, -1]], 10);
+  assert(at(200) === 1 && at(50) < 0.75 && at(20) < 0.1 && at(0) < 0.1, 'it falls silent before the train');
+  assert(at(-60) < 0.1 && at(-95) > 1 && at(-300) === 1, 'and talks the more behind it');
+  assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
+  assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
+  assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
+}
+
+// ---- the beach ----
+{
+  let some = 0;
+  for (let t = 0; t < 170 * 40; t += 170) {
+    const p = passing('3_4', t + 60, 12);
+    if (!p) continue;
+    some++;
+    assert(p.off > 200 && p.off < 500 && Math.abs(p.along) < 1);
+    assert(Math.abs(passing('3_4', t + 1, 12).along) > 450, 'it comes from afar');
+  }
+  assert(some > 12 && some < 36);
+  assert.equal(passing('3_4', 60, 23), null, 'not at night');
+  // one walks from the square with the boat into the next one: the boat goes on where it was
+  const heard = [],
+    nothing = { shot() {}, Loop: class {}, Motor: class { set(q) { heard.push(q.z); } stop() { heard.push(null); } } }, // prettier-ignore
+    b = new Beach(nothing, (E, N) => [E, -N], { off() {} }),
+    square = (n) => ({ list: [], edge: [[-200000, n, 1, 0, 20]] }),
+    both = new Map([['3_4', square(-700000)], ['3_5', square(-699904)]]); // prettier-ignore
+  let t = 60;
+  while (!passing('3_4', t, 12)) t += 170;
+  for (let k = 0; k < 20; k++) b.look({ x: 0, y: 0, z: 0 }, -199990, -700000 + k * 10, t + k * 2, 12, both, false);
+  assert(
+    heard.length === 20 && heard.every((z, k) => !k || Math.abs(Math.abs(z - heard[k - 1]) - 17) < 0.01),
+    'a boat does not jump',
+  );
 }
 
 // ---- the radio ----

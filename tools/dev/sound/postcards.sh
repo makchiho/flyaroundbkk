@@ -18,7 +18,11 @@ S[aeroplane]="$(grep '^S\[plane\]' tools/dev/sound/scenes.sh | sed "s/^S\[plane\
 S[pier]="$(grep '^S\[boat\]' tools/dev/sound/scenes.sh | sed "s/^S\[boat\]='//; s/'\$//")"
 S[into-the-sea]='{"at":[98.2950,7.8960],"hour":17.3,"sec":30,"warm":25,"do":[[1,""],[14,"w yaw=270"],[14,"w run yaw=270"],[5,""]]}'
 S[six-oclock-village]="$(grep '^S\[mast\]' tools/dev/sound/scenes.sh | sed "s/^S\[mast\]='//; s/'\$//; s/\"sec\":62/\"sec\":40/")"
-A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village) B=(yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi) # the weather last
+S[rain-on-roofs]="$(grep '^S\[roofs\]' tools/dev/sound/scenes.sh | sed "s/^S\[roofs\]='//; s/'\$//")"
+S[rain-in-the-car]="$(grep '^S\[raincar\]' tools/dev/sound/scenes.sh | sed "s/^S\[raincar\]='//; s/'\$//")"
+S[market-on-the-rails]="$(grep '^S\[maeklong\]' tools/dev/sound/scenes.sh | sed "s/^S\[maeklong\]='//; s/'\$//; s/\"sec\":90/\"sec\":72/")"
+S[beach-bar]="$(grep '^S\[beachbar\]' tools/dev/sound/scenes.sh | sed "s/^S\[beachbar\]='//; s/'\$//; s/\"sec\":60/\"sec\":45/")"
+A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village market-on-the-rails) B=(beach-bar yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi rain-in-the-car rain-on-roofs) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {
@@ -26,7 +30,7 @@ run() {
   for n in "$@"; do
     node tools/dev/sound/live.mjs "$n" "${S[$n]}" "$port" >"$W/live-$n.log" 2>&1
     # to one loudness, as a record would be: places that whisper would be lost on a telephone. What it really was: report.py
-    ffmpeg -v error -y -i "$W/live-$n.wav" -af "loudnorm=I=-22:TP=-2:LRA=20,afade=t=in:d=0.6,areverse,afade=t=in:d=1.5,areverse" -ar 44100 -b:a 112k "docs/thailand/sounds/$n.mp3"
+    ffmpeg -v error -y -i "$W/live-$n.wav" -af "loudnorm=I=-22:TP=-2:LRA=20,afade=t=in:d=0.6,areverse,afade=t=in:d=1.5,areverse" -ar 44100 -b:a 96k "docs/thailand/sounds/$n.mp3"
   done
 }
 run 8811 "${A[@]}" & run 8812 "${B[@]}" & wait

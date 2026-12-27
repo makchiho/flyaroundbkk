@@ -139,6 +139,14 @@ export function grip(pose, s, c, { spread = 0, oppose = 0.3, tips = 1, w = 1 } =
     }
   });
 }
+/** the thumb laid over the folded ring finger, as in a V sign; the angles bring its tip to within half a centimetre of the finger's back */
+export function tuck(pose, s, w = 1) {
+  const hinge = unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 + HANDS.c[k] * 0.35));
+  [qmul(spin(HANDS.b, -0.2), spin(HANDS.c, -1.4)), spin(hinge, 0.6), spin(hinge, 0.36)].forEach((q, j) => {
+    const n = 'thumb' + j + s;
+    set(pose, n, slerp(get(pose, n), sided(s, q), w));
+  });
+}
 /**
  * A hand closed round a tube of 16 mm: a steering wheel, a handlebar, a rail. Worked out from the lengths of the fingers, so that every joint
  * lies on it and the thumb comes over the other side. TUBE: where its middle runs through the hand (towards the fingers, out of the palm,
@@ -161,11 +169,16 @@ export function clasp(pose, s, w = 1, tight = 1) {
     }
   });
 }
-/** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points. -> { wrist, palm, along } */
-export function clasped(s, at, dir, ahead) {
+/** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points; roll: how far the palm comes round
+ *  the tube towards the body, so that the fingertips end behind it. -> { wrist, palm, along } */
+export function clasped(s, at, dir, ahead, roll = 0) {
   const e = s === 'L' ? 1 : -1,
-    A = square(ahead, dir),
-    N = cross(A, dir).map((o) => o * e),
+    A0 = square(ahead, dir),
+    N0 = cross(A0, dir).map((o) => o * e),
+    c = Math.cos(roll),
+    d = Math.sin(roll),
+    A = A0.map((o, k) => o * c - N0[k] * d),
+    N = N0.map((o, k) => o * c + A0[k] * d),
     l = Math.hypot(1, TUBE[2]),
     along = [0, 1, 2].map((k) => (A[k] + dir[k] * TUBE[2]) / l);
   return { wrist: at.map((o, k) => o - along[k] * TUBE[0] - N[k] * TUBE[1]), palm: N, along };

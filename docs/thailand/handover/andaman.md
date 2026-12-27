@@ -87,6 +87,16 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 - On foot over water `firm()` in js/play/walk.js looks up to 3 m above the sea: else one began under the planks of Ko Panyee, swimming.
 
+## Life (js/th/andaman-life.js, js/th/andaman-acts.js)
+- `taxi()`: a long-tail that comes in, sets five people down in the shallows, takes four aboard and leaves; about every 7 minutes each, two at Railay West, one at Phra Nang. All of it is
+  a function of the shared clock, so all players see the same. `climbers()`, `paddlers()`, `raft()` (football of Ko Panyi), `guests()` (people of js/th/folk by hour and distance),
+  `bathers()` (crowds on sand that is not level). `bulbs()` in js/th/andaman.js: strings of lights over a lane.
+- The gestures climb, hang and belay and the scene `raft` are added to the tables of js/th/folk from outside; nothing in js/th/folk is changed. Climbers are there from 42 m on.
+- To see a boat land at once: set `clock.time` of js/play/online/clock.js in the page to the moment you want.
+- After changing pads in a place.js run `node tools/places.mjs`, or the game keeps the old land.
+- Weak: the wake of a taxi cannot be made out from the beach; passengers have no luggage; large flat facets remain on some slabs (Thaiwand overhang); the wet sand under the feet is still
+  plain; the light of the shops at Ko Panyi's back lanes is very low at midnight.
+
 ## Beaches of the whole country (js/th/beach)
 - `lay.js`: squares of 96 m; finds the edge of the sea, the way to the land and the width of the sand, then puts there what fits the coast (`andaman()`: west or Gulf) and how much
   of a town lies behind (`busy`): loungers, bar, kayaks, swing palm, net, flag, boats; on a lonely beach driftwood and the line of the tide only. Same dice for everybody, no three.js.
@@ -95,6 +105,12 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - Tall things need level ground and keep off the coconuts: `trunk()` throws the same dice as js/land/woods.js. Whoever changes that rule there changes it here.
 - `node tools/test/beach.mjs [lon,lat ...]`. Seen in the game: Khao Lak by day and night, Hua Hin, Patong's south end, the cove in the north of Phi Phi.
 - Weak: boats at anchor do not bob; nobody lies down; squares of a creek or lagoon count as sea when it is wide.
+- Weak: squares of a creek or lagoon count as sea when it is wide; things may stand on visibly steep sand.
+- People: `lay()` also returns `folk` (who is where), `life.js` tells js/th/folk when the eye is within 70 m, `acts.js` has the gestures lounge, wade and swim and the scene `sandball`.
+  Loungers 8:30 to 18:12, bathers and swimmers from early morning, football from 16:00; nobody in the rain. js/th/folk shows them within 42 m.
+- Whoever stands on something solid gets the height of its top from js/th/folk: give `y` for somebody who lies on a thing.
+- Anchored boats rock in the shader of the pile (js/th/roadside/shade.js): slope gx = 100 means afloat. No shadow or solid follows, the movement is a few centimetres.
+- `trunk()` assumes the highest chance js/land/woods.js can give a tree (0.54 behind the sand, 0.05 on it): it may avoid a tree that is not there, never the other way round.
 
 ## Waiting for each other
 - From us: `limestone()` has been seen and looks right (`dry` goes in, `leaf` comes out). Macaques are at tiger-cave (js/th/animals/sites.js and the points `perch`).

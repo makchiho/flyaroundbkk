@@ -32,23 +32,7 @@ function* vihara(g) {
     columns: { r: 0.3, mat: 'enamel', kind: 'round', colour: 0x1238a8, o: NEW }, frame: { skin: 'gold', age: 0.08, door: 'lacquer', doorColour: 0x10308c, leaves: null },
     windows: { w: 1.3, h: 3, y: 1.2 }, doors: { w: 2.8, h: 4.6 }, beam: ['lacquer', 0x12389c], ceiling: false,
     roof: { ...TILES, laps: 3, front: 3, back: 2, h: 8.4, y: 7.9, over: 1, drop: 0.07, thin: 0.06, boardHeight: 0.34, chofaHeight: 2.6 },
-    altar: (g) => {
-      // the great white image on a throne of blue and gold
-      g.move(0, 0, 0.6);
-      enamel(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
-      gilt(g).push().move(0, 0.75, 0).courses(square(5.7, 3.7), lotus(0.6, 0.16)).pop();
-      g.at(0, 1.35, 0, 0, 1, (g) => buddha(g, 6.1, { skin: 'white', manner: 'lanna', pose: 'earth', o: { glow: 1.1, age: 0.02 } }));
-      if (!g.fine) return;
-      g.both((g) => {
-        enamel(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
-        buddha(g, 1.5, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.12, eyes: false });
-        g.pop();
-      });
-      g.ink('lacquer', DEEP).box(0, 0.35, 3.6, 3.4, 0.42, 0.7, { under: true }).both((g) => g.box(1.5, 0, 3.6, 0.14, 0.35, 0.5));
-      offerings(g.push().move(0, 0.77, 3.6), 3.2);
-      g.pop();
-      g.ink('cloth', 0x24469c, { age: 0.1 }).box(0, 0, 7.4, 4.2, 0.015, 5.6);
-    },
+    altar: () => {}, // a part of its own, see below
   }); // prettier-ignore
   yield;
   // pilasters with golden capitals between the windows, a band of gold under the eaves
@@ -74,6 +58,27 @@ function* vihara(g) {
       if (g.fine) g.both((g) => g.plate([[1.75, 0.5], [2.4, 0.5], [2.6, 2.2], [2.2, 3.6], [2.5, 4.6], [1.9, 5.5], [0.9, 6.1], [0, 7.4], [0, 6.2], [1, 5.3], [1.7, 4.7]], 0.12, 0.12)); // prettier-ignore
     });
   return R;
+}
+// the great image, on the floor before the back wall: a part of its own, so that it is drawn in full only for those who stand before it
+const ALTAR = -30.6 / 2 + 30.6 / 8 + 0.3 + 0.45 + 13 * 0.17; // as kit/halls.js reckons it
+function throne(g) {
+  // the great white image on a throne of blue and gold
+  g.move(0, 0, 0.6);
+  enamel(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
+  gilt(g).push().move(0, 0.75, 0).courses(square(5.7, 3.7), lotus(0.6, 0.16)).pop();
+  g.at(0, 1.35, 0, 0, 1, (g) => buddha(g, 6.1, { skin: 'white', manner: 'lanna', pose: 'earth', o: { glow: 1.1, age: 0.02 } }));
+  if (!g.fine) return;
+  g.both((g) => {
+    enamel(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
+    buddha(g, 1.5, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.12, eyes: false });
+    g.pop();
+  });
+  g.ink('lacquer', DEEP)
+    .box(0, 0.35, 3.6, 3.4, 0.42, 0.7, { under: true })
+    .both((g) => g.box(1.5, 0, 3.6, 0.14, 0.35, 0.5));
+  offerings(g.push().move(0, 0.77, 3.6), 3.2);
+  g.pop();
+  g.ink('cloth', 0x24469c, { age: 0.1 }).box(0, 0, 7.4, 4.2, 0.015, 5.6);
 }
 // the standing image behind the hall, its back to the gable, on its own flight of steps
 function standing(g) {
@@ -120,11 +125,13 @@ function fountain(g) {
 export function build(P) {
   P.flood(0xe6e4ff, 0.5, 12);
   P.part('hall', { near: 320, close: 14 }, vihara);
+  P.part('great image', { near: 60, close: 9 }, (g) => g.at(0, F, ALTAR, 0, 1, throne));
   P.part('stairs', { near: 200, close: 14 }, (g) => {
     g.push().move(0, 0, 22.4);
     const n = 12, W = 5, rise = F / n, tread = 0.55, wall = 0.55, r = 0.42; // prettier-ignore
     g.ink('marble', 0xdfe4ee, { age: 0.2 });
-    if (g.fine) for (let i = 0; i < n; i++) g.quad([-W / 2, i * rise, -i * tread], [W / 2, i * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [-W / 2, (i + 1) * rise, -i * tread]).quad([-W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -(i + 1) * tread], [-W / 2, (i + 1) * rise, -(i + 1) * tread]); // prettier-ignore
+    if (g.fine)
+      for (let i = 0; i < n; i++) g.quad([-W / 2, i * rise, -i * tread], [W / 2, i * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [-W / 2, (i + 1) * rise, -i * tread]).quad([-W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -(i + 1) * tread], [-W / 2, (i + 1) * rise, -(i + 1) * tread]); // prettier-ignore
     else g.quad([-W / 2, 0, 0], [W / 2, 0, 0], [W / 2, F, -n * tread], [-W / 2, F, -n * tread]);
     // the two nagas on their walls
     g.both((g) => {
@@ -144,7 +151,7 @@ export function build(P) {
     g.ink('marble', 0xdfe4ee, { age: 0.15 });
     for (let i = 0; i < 5; i++) g.box(0, 0, -19.4 - (5 - i) * 0.2, 2, 0.17 * (i + 1), (5 - i) * 0.4, { no: 'Z' });
   });
-  P.part('standing image', { near: 260 }, standing);
+  P.part('standing image', { near: 260, close: 12 }, standing);
   P.part('chedi', { near: 300, close: 14 }, function* (g) {
     g.push().move(0.2, 0, -43.1);
     yield* chedi(g);

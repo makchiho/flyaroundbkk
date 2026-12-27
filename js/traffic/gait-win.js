@@ -466,7 +466,7 @@ void main() {
   }
   vO = vec3(sun, crease, gBust);
   p = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q);
-  vR = p + (P - cameraPosition);  // from the eye, see gait.js
+  vE = p + (P - cameraPosition);  // from the eye, see gait.js
   p += P;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
   vP = p;
@@ -482,6 +482,6 @@ void main() {
   if (key > 11.5) vC = key < 12.5 ? vec3(.62, .62, .60) : vec3(.50, .48, .44);
   vK = vec4(key, iC.x, pat, flags);
   vU = vec4(uv, si == 1 && hat ? min(B.w, (1.668 - vL.y) * 60.) : B.w, ao);  // no hair where the hat sits
-  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vR, 1.);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
   }
 }`;

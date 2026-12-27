@@ -75,7 +75,8 @@ function piece(g, U, what, n, other) {
   if (what === 'photo') (photo(g.push().roll((n % 5) - 2), 1 + 0.25 * (n % 2), 0.78, n), g.pop());
   else if (what === 'trio')
     for (let i = 0; i < 3; i++) g.at((i - 1) * 0.52, 0.12 * ((i + n) % 2), 0, 0, 1, (g) => photo(g, 0.38, 0.46, n + i)); // prettier-ignore
-  else if (what === 'menu') g.at(0, -0.1, 0.03, 0, 1, (g) => U.write(g, MENUS[n % MENUS.length], 0.95, 1.15));
+  // written large and hung small, for more points on the sheet: it is read from an arm's length
+  else if (what === 'menu') g.at(0, -0.1, 0.03, 0, 0.5, (g) => U.write(g, MENUS[n % MENUS.length], 1.9, 2.3));
   else if (what === 'neon')
     g.at(0, 0.05, 0, 0, 1, (g) => neon(g, ['palm', 'glass', 'sun', 'fish', 'note', 'cone'][n % 6], 0.95)), g.solid(false); // prettier-ignore
   else if (what === 'surf') {

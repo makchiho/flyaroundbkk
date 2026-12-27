@@ -153,13 +153,17 @@ export function near(x, y, z, r = 4) {
     far = r;
   for (const b of solids(x, z, r + 2)) {
     const { ride } = b;
-    if (!ride.id || ride.v?.led || abs(b.v) > 1.3 || y < b.y0 - 2 || y > b.y1 + 1) continue;
+    // only what stands or nearly stands, not whoever drives by
+    if (!ride.id || ride.v?.led || abs(b.v) > 0.5 || y < b.y0 - 2 || y > b.y1 + 1) continue;
     const dx = x - b.x,
       dz = z - b.z,
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
       w = max(0, abs(dx * sin(b.yaw) + dz * cos(b.yaw)) - b.hw),
       d = hypot(u, w);
-    if (d < far) ((far = d), (best = b));
+    if (d >= r) continue;
+    // your own goes before those of strangers
+    const first = d - (ride.from === 'stand' && ride.v.mine ? r : 0);
+    if (first < far) ((far = first), (best = b));
   }
   if (!best) return null;
   const { ride } = best,
@@ -168,6 +172,16 @@ export function near(x, y, z, r = 4) {
   return { ride, ...d, way: roundTo(best, x, z, d.door[0], d.door[2]), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), busy: false }; // prettier-ignore
 }
 
+/** Is what near() has offered still where its door was? Else it has driven on */
+export function still({ ride, door: [x, , z] }) {
+  const { v } = ride,
+    [px, pz] = ride.from === 'traffic' ? [(v.x + v.rx) / 2, -(v.y + v.ry) / 2] : [v.x, v.z];
+  return (
+    !v.driven &&
+    (ride.from === 'traffic' ? Tr.sim.cars.has(v) : ride.from !== 'stand' || stands.includes(v)) &&
+    hypot(px - x, pz - z) < SPECS[ride.id].size[0] / 2 + 2
+  );
+}
 // ---- taking one ----
 /** Makes a stand of it, whatever it was: from now on it belongs to nobody but the player. */
 export function take(ride) {
@@ -511,6 +525,27 @@ export function room(id, x, z, yaw = null, me = null) {
       }
       return true;
     };
+  // set right on an elevated road it stays up there, whatever street runs below
+  const up = level(x, z);
+  if (yaw !== null && up - land.at(x, z) >= 4) {
+    const a = PI / 2 - yaw,
+      c = cos(a),
+      s = sin(a),
+      floor = (px, pz, y) => solid.ground(px, pz, y, { fixed: true }).y;
+    for (const along of [0, -7, 7, -14, 14, -22, 22, 32])
+      for (const side of [0, 1.5, -1.5, 3, -3, 5, -5]) {
+        const px = x + c * along + s * side,
+          pz = z - s * along + c * side,
+          y = floor(px, pz, up + abs(along) * 0.1);
+        if (abs(y - up) > 0.5 + abs(along) * 0.12) continue;
+        const l = S.size[0] / 2,
+          b = S.size[1] / 2;
+        // all four corners on the road
+        if ([l, -l].some((u) => [b, -b].some((w) => abs(floor(px + c * u + s * w, pz - s * u + c * w, y + 0.6) - y) > 0.8)))
+          continue;
+        if (free(px, pz, a, y)) return { x: px, z: pz, y, a };
+      }
+  }
   if (q) {
     const to = yaw === null ? 1 : sign(q.dx * sin(yaw) - q.dz * cos(yaw)) || 1,
       ux = q.dx * to,
@@ -611,6 +646,6 @@ export function start(ctx) {
   Tr = ctx.Tr;
   import('../mods.js').then((m) => (crowd = m.mods.people));
   Tr.strays.push(draw);
-  play.vehicles = { near, hail, solids, list, bring, stands, piers };
+  play.vehicles = { near, still, hail, solids, list, bring, stands, piers };
 }
 export { others };

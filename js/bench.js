@@ -30,6 +30,40 @@ export function card(gl) {
   const x = gl.getExtension('WEBGL_debug_renderer_info');
   return String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown');
 }
+/** What somebody sits at, in few words, from what the browser says of itself. hints: navigator.userAgentData's own, where there are any */
+export function machine(agent, hints = {}, touches = 0) {
+  const v = (re) => (re.exec(agent)?.[1] || '').replace(/_/g, '.'),
+    android = /Android/.test(agent),
+    pad = /iPad/.test(agent) || (/Macintosh/.test(agent) && touches > 1), // an iPad calls itself a Mac
+    model = hints.model || (/Android [\d.]+; ([^;)]+)/.exec(agent)?.[1] ?? '').replace(/ Build.*/, '').replace(/^K$/, '');
+  const what = /iPhone/.test(agent)
+    ? `iPhone, iOS ${v(/iPhone OS ([\d_]+)/)}`
+    : pad
+      ? `iPad ${v(/CPU OS ([\d_]+)/)}`
+      : android
+        ? `${model || 'Android phone'}, Android ${parseInt(hints.platformVersion) || v(/Android ([\d.]+)/)}`
+        : /Windows/.test(agent)
+          ? `Windows ${hints.platformVersion ? (parseInt(hints.platformVersion) >= 13 ? 11 : 10) : '10 or 11'}`
+          : /CrOS/.test(agent)
+            ? 'Chromebook'
+            : /Macintosh/.test(agent)
+              ? 'Mac'
+              : /Linux/.test(agent)
+                ? 'Linux'
+                : 'unknown';
+  const name = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/([\d.]+).*Safari/]].find(([, re]) => re.test(agent)); // prettier-ignore
+  return what.trim() + (name ? `, ${name[0]} ${v(name[1])}` : '');
+}
+/** Everything in one line, to be sent by hand: r as bench() gives it back */
+export const oneLine = (r) =>
+  [
+    `Fly around Thailand, speed test ${r.day}`,
+    r.machine,
+    r.card.replace(/\s*\|\s*/g, ' '),
+    `${r.all.mid.toFixed(0)} fps (slowest ${r.all.low.toFixed(0)})`,
+    r.rows.map((q) => `${q.name.split(', ').pop()} ${q.mid.toFixed(0)}/${q.low.toFixed(0)}${q.there ? '' : '*'}`).join(', '),
+    `drawn ${r.size.join('x')} at ${r.rows.map((q) => q.scale.toFixed(2)).join(' ')}${r.fixed ? ' fixed' : ''}`,
+  ].join(' | ');
 /** B: what js/main.js puts together. gov: the governor of sharpness. Resolves with what the screen shows */
 export async function bench({ E, C, mods, gov }, fixed) {
   const stands = await import('./th/index.js').then(
@@ -115,17 +149,42 @@ export async function bench({ E, C, mods, gov }, fixed) {
       size: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       ratio: devicePixelRatio,
       agent: navigator.userAgent,
+      day: new Date().toISOString().slice(0, 10),
+      fixed: !!fixed,
     };
+  const hints = await navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
+  out.machine = machine(out.agent, hints || {}, navigator.maxTouchPoints);
+  out.line = oneLine(out);
   box.style.background = 'rgba(8, 12, 18, .92)';
   line('h2', `${all.mid.toFixed(0)} frames a second, slowest hundredth ${all.low.toFixed(0)}`).style.margin = '0 0 4px';
   line('p', out.card).style.margin = 0;
+  // one line to send to whoever asked for it: a button copies it, a long press or the mouse marks it
+  const words = line('p', out.line),
+    copy = line('button', 'Copy this line');
+  words.style.cssText =
+    'margin:14px 0 8px;max-width:760px;padding:10px 12px;border:1px solid #ffffff55;border-radius:6px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all';
+  copy.type = 'button';
+  copy.style.cssText =
+    'height:48px;padding:0 20px;border-radius:6px;background:#fff;color:#10141a;font:500 17px system-ui,sans-serif';
+  copy.onclick = async () => {
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(out.line);
+      done = true;
+    } catch {
+      // a browser that does not let pages near the clipboard: marked, and copied the old way
+      getSelection().selectAllChildren(words);
+      done = document.execCommand('copy');
+    }
+    copy.textContent = done ? 'Copied' : 'Marked: copy it by hand';
+  };
   const table = line('table', '');
   Object.assign(table.style, {
     borderCollapse: 'collapse',
     margin: '12px 0',
     width: '100%',
     maxWidth: '760px',
-    fontSize: '14px',
+    fontSize: innerWidth < 600 ? '11.5px' : '14px', // seven columns on a phone
   });
   const row = (cells, tag) => {
     const tr = line('tr', '', table);

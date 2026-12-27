@@ -29,6 +29,20 @@ export const FACE = {
   old: 0,
 };
 const N2 = (a, b) => exp(-a * a - b * b);
+/** Nobody's face is the same on both sides: nose and mouth a millimetre to the left, the chin to the right, one corner of the mouth and one brow
+ * higher. Moves the corners P in place; uneven() in shade.js is its twin */
+export function uneven(P) {
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i],
+      y = P[i + 1] - HEAD[1],
+      front = ss(0.03, 0.06, P[i + 2]);
+    P[i] += front * (0.0009 * ss(0, -0.03, y) - 0.0021 * ss(-0.066, -0.092, y) * ss(-0.13, -0.112, y));
+    P[i + 1] +=
+      front *
+      (0.0009 * clamp(x / 0.026, -1, 1) * N2((y + 0.072) / 0.016, 0) +
+        0.0012 * ss(-0.004, 0.02, x) * N2((y - 0.024) / 0.0085, 0));
+  }
+}
 
 export function face(f) {
   const j = f.jaw * mix(1, 0.86, f.fem),
@@ -41,7 +55,8 @@ export function face(f) {
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
     wide = 0.0139 * f.eye * mix(1, 1.04, f.fem), // half the opening of the eye
-    open = 0.0046 * f.eye * mix(1, 1.15, f.fem) * (1 - 0.16 * old),
+    // passers-by (plain) keep narrower eyes: the wider ones have only been looked at on the player
+    open = (f.plain ? 0.0046 : 0.0056) * f.eye * mix(1, 1.15, f.fem) * (1 - 0.16 * old),
     tilt = 0.075 + 0.1 * f.tilt,
     mw = 0.0252 * f.mouth * mix(1, 0.95, f.fem); // half the mouth
   const cran = (x, y, z) => {
@@ -61,7 +76,7 @@ export function face(f) {
     const t = min(abs(x) / mw, 1),
       k = max(0, 1 - t ** 2.4) ** 0.72;
     return [
-      -0.0722 - 0.0011 * N2(x / 0.0052, 0) + 0.0005 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0011 * ss(0.45, 1, t),
+      -0.0722 - 0.0007 * N2(x / 0.0052, 0) + 0.0004 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0004 * ss(0.45, 1, t),
       0.0082 * lp * k * (1 - 0.17 * N2(x / 0.0034, 0) + 0.1 * N2((abs(x) - 0.0066) / 0.0045, 0)) * (1 - 0.18 * t),
       0.0101 * lp * k * (1 - 0.12 * t),
     ];
@@ -330,12 +345,12 @@ export function inside(F) {
         y = line + 0.014 - 0.034 * v,
         rim = max(abs(u), abs(v * 2 - 1)) ** 4;
       return [x, y + H, front(x * 0.9, line) - mix(0.034, 0.012, rim)];
-    }, () => 0.1), // prettier-ignore
+    }, () => 0.4), // prettier-ignore
     teeth: grid(32, 3, (u, v) => {
-      const x = u * F.mw * 0.8,
-        gap = abs(sin(u * 4 * PI)) ** 0.4;
-      return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0012 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
-    }, (i, j) => (i % 4 ? 1 : 0.45) * [0.25, 0.6, 0.8, 0.75][j]), // prettier-ignore
+      const x = u * F.mw * 0.9,
+        gap = abs(sin(u * 4 * PI)) ** 0.25;
+      return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0003 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
+    }, (i, j) => (i % 4 ? 1 : 0.86) * [0.7, 1, 1, 1][j] * (1 - 0.35 * abs(i / 16 - 1) ** 3)), // prettier-ignore
   };
 }
 /** is a point of the skin covered by the strips? */

@@ -53,8 +53,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 2. 38 places on lanes round Yaowarat are still blocked (`drive-blocked.json`): 21 piers of an elevated road, 12 at edges, 3 ramps, a tree, a house
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
    Bangkok's old tiles are not raised at all
-4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
-5. From the seat, tips of the fingers show as loose bits under the rim of the wheel
+4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside.
+5. The windscreen pillar is wide from the seat; the little map on the screens is made up, not the real streets
 6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
@@ -64,7 +64,16 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   narrower than 2.2 m have no lanes for cars (`way.slim`), 62.6 of 933 km round Yaowarat
 - In lanes oncoming cars get past a player with two wheels on the verge (`around()` in js/traffic/sim.js). To test it, send cars on purpose and clear the stands
   between two tries: old wrecks of the test looked like a fault of the traffic twice
+- Whatever looks for vehicles, streets or crossings by x and z alone finds the street under an elevated road too. Cars on expressways braked for the cars below
+  (`mind()` in js/traffic/sim.js, test `decks.mjs`), trains stopped the motorway above them (js/th/transit/crossing.js), and "set right" put a car down on the
+  street 14 m lower (`room()` in js/play/vehicles.js). Ask for the height as well
+- The ten minutes from the expressway at -1251, 794: along the deck at 80 km/h, down the ramp and 2 km through the city, 3.2 km in all. In the city the pilot
+  waits in the queues, cuts corners and touches posts
 - Houses that reach into main streets are set back to the kerb, those in the middle of the road left out (js/aside.js)
+- Headlights on the ground multiply what is under them (`LIGHT` in js/traffic/lights.js: new = old x (1 + k)). `there` in the shader is a guess of the light that
+  is on the ground already; where it guesses too low the ground glows orange, so k is held down softly. Bikes have one narrow yellowish beam
+- "Get in" only belongs to what stands (under 0.5 m/s), your own car first, and is asked again at the door (`still()` in js/play/vehicles.js)
+- Parked cars out of Bangkok stand on the verge, one side of a lane only; `hooks.stuff` tells js/traffic.js where poles and stalls are, and a car in one is not there
 - Headlights on the ground fade to 30 % from 50 to 320 m (js/traffic/lights.js), or a town from above looks full of searchlights
 - js/land/built.js knows the roads that run over from the next tile; without that a jungle grew on route 1095
 - Hands: `clasp()` and `clasped()` in js/play/hero/limbs.js lay fingers on a tube of 16 mm; the numbers were fitted once to the bones of the hand. If a hand
@@ -98,7 +107,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavement, on one side), `js/traffic/shade.js` (mirrors `behind`, chrome, leathercloth),
 `js/traffic/shade-car.js` (ceiling light in cabins), `js/play/hero/modes.js` (grip of the hands), `tools/dev/play.js` (runs queued jobs).
 
-And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`).
+And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
 
 ## Who waits for whom
@@ -117,4 +126,4 @@ New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its n
 5. The good benches for parked tuk-tuks close by
 
 Postcards: a long-tail at speed against the evening sun, spray lit from behind, Wat Arun in the haze (golden hour); the taxi's windscreen in Yaowarat in rain, neon in
-the drops, needles glowing, wipers half way (night); a tuk-tuk's chrome, stitched seat and hanging garland an arm's length away, the street blurred behind (close). Also: the taxi's cockpit at dusk with real mirrors (drive-6).
+the drops, needles glowing, wipers half way (night); a tuk-tuk's chrome, stitched seat and hanging garland an arm's length away, the street blurred behind (close). Also: the taxi's cockpit at dusk with real mirrors (drive-6); the expressway in the evening (drive-7).
