@@ -27,8 +27,8 @@ Object.assign(G, {
   uHeroBox: v(new THREE.Vector4()),
   uHeroP: v(Array.from({ length: 32 }, () => new THREE.Vector2())),
 });
-// phones and tablets get half the range; the quick test renders (?lite, which loads less) keep it all
-export const small = () => Q.near < 2000 && Q.load > 2000;
+// phones and tablets get half the range; the quick test renders (?lite) keep it all
+export const small = () => Q.slim;
 export const DECK_Y = 6.6; // top of the elevated walkway
 export const RAISED = 0.15;
 export const lanes = [],

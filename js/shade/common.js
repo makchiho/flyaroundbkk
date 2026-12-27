@@ -5,9 +5,16 @@
 // their stride, and a graphics process that hangs that long is shut down. Shaders have a slim version for it, under #ifdef WIN.
 // Phones and tablets get it too, for their compilers are slow and their memory is short, and so does a machine where the full city has
 // failed before (LIGHT). ?win=1 and ?win=0 choose by hand.
+// city-up is there while the page is looked at and goes when somebody leaves. Is it still there at the start, then the system has closed the
+// page for want of memory and opened it again: the count goes up here, before anything is made, so that this start is the lighter one already.
 export const LIGHT = (() => {
   try {
-    return +sessionStorage.getItem('city-light') || 0; // how often it has failed since this tab was opened
+    let n = +sessionStorage.getItem('city-light') || 0; // how often it has failed since this tab was opened
+    if (typeof document !== 'undefined' && sessionStorage.getItem('city-up') === '1') {
+      sessionStorage.setItem('city-light', ++n);
+      sessionStorage.removeItem('city-up');
+    }
+    return n;
   } catch {
     return 0;
   }

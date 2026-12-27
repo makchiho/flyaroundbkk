@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, making } from './hooks.js';
+import { sheets, waiting, queue, hold, making, apart } from './hooks.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -29,7 +29,7 @@ async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
   // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
-  if (coarse) E.hands(1);
+  if (coarse) (E.hands(1), (apart.reach = LIGHT ? 1500 : 2600));
   if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {
@@ -438,16 +438,26 @@ const note = (k, v) => {
   } catch {} // some browsers inside other apps keep nothing
 };
 if (!still) {
-  let died = false;
+  // how far this run has come: the next one can say where the last one ended
+  const t0 = performance.now();
+  let last = null;
   try {
-    died = sessionStorage.getItem('city-up') === '1';
+    last = sessionStorage.getItem('city-step');
   } catch {}
-  if (died && LIGHT < 2) {
-    // the last run never got to say goodbye
-    note('city-light', LIGHT + 1);
-    note('city-up', null);
-    location.reload();
+  if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
+  const step = (how = 'was closed') => {
+    const { play } = window.B?.mods?.play || {},
+      at = $('#load').classList.contains('done') ? play?.mode || 'map' : 'loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+    note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
+  };
+  setInterval(() => gone || document.hidden || step(), 2000);
+  cv.addEventListener('webglcontextlost', () => gone || step('lost the graphics card'));
+  if (LIGHT > 2) {
+    // three times is enough: better a page that stands still than one that begins again and again
     gone = true;
+    note('city-light', 2);
+    $('#loadText').textContent = 'This device cannot hold the city. Tap here to try again, or open it on a computer.';
+    $('#load').addEventListener('click', () => location.reload(), { once: true });
   }
   const up = () => note('city-up', document.hidden ? null : '1');
   if (!gone) up();
@@ -458,7 +468,9 @@ if (!still) {
   }); // tabs in the background are closed without it being our fault
   addEventListener('pagehide', () => {
     note('city-up', null);
-    if (!gone) again.forget(); // leaving, not lost
+    if (gone) return;
+    note('city-step', null);
+    again.forget(); // leaving, not lost
   });
   addEventListener('pageshow', () => !gone && up());
 }
@@ -482,7 +494,7 @@ cv.addEventListener('webglcontextlost', (e) => {
     words.textContent = 'Starting again';
     return void setTimeout(anew, 100);
   }
-  note('city-light', LIGHT + 1);
+  note('city-light', Math.min(2, LIGHT + 1));
   mark('lost');
   if (LIGHT < 2) {
     words.textContent = 'Too much for this graphics card. Starting a lighter city';
