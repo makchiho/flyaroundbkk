@@ -275,9 +275,9 @@ void main() {
     lf = length(f * vec2(1., vD.z > .5 ? 5. : 2.3));
     if (lf > .49 || ed > 1. - .35 * h21(i)) discard;
     a *= (.45 + 1.05 * h21(i + 3.)) * (.6 + .7 * q.y);
-    N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .2);
+    N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .7);  // never turned away from the eye: at the edge of view leaves shone white
     e = a * vec3(1.1, 1.2, .4) * uSunCol * .07 * step(0., uSun.y) * sky;
-    ro = .55;
+    ro = .75;
   }
   if (m == ${M.goods}) {
     a = goodsAt(vD.xy, fract(q), gx, gy) * a;

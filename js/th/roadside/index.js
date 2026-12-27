@@ -6,7 +6,7 @@
 import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
-import { O } from '../../land/frame.js';
+import { O, toCountry } from '../../land/frame.js';
 import { cutLand } from '../../cut.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import * as solid from '../../play/solid.js';
@@ -28,6 +28,9 @@ const { ROW } = pile,
 let ready = false,
   wanted = true, // a cell near the eye still waits
   busy = 0;
+/** the masts with the loudspeakers of the villages: key of the cell -> [{ E, N, y: height of the horns above the sea }], for js/sound/masts.js */
+export const masts = new Map();
+const LOUD = KINDS.findIndex((k) => k.name === 'loud');
 export const stats = { cells: 0, ms: 0, worker: 0 };
 
 export function init() {
@@ -52,6 +55,7 @@ export function init() {
 }
 function clear(key) {
   done.delete(key);
+  masts.delete(key);
   pile.drop(key);
   signs.drop(key);
   stalls.drop(key);
@@ -59,6 +63,20 @@ function clear(key) {
   dropLamps('@road ' + key);
   glow.drop(key);
   solid.remove('@road ' + key);
+  for (const f of hooks.room) f('@road ' + key, null);
+}
+// The country's trees grow without knowing where a village has its hall and a school its gate: they are told, and keep clear of them and of the
+// view from the road. Kind -> how far from its middle, and how far that lies towards the road, a circle each
+const ROOM = { hall: [[9.5, 0], [6, 9]], school: [[7.5, 0], [6, 7]] }; // prettier-ignore
+const CLEAR = KINDS.map((k) => ROOM[k.name]);
+function room(key, K, rows) {
+  const spots = [];
+  K.forEach((k, i) => {
+    if (!CLEAR[k]) return;
+    const [x, , z, turn] = rows.subarray(i * ROW, i * ROW + 4);
+    for (const [r, v] of CLEAR[k]) spots.push(...toCountry(x + Math.sin(turn) * v, z + Math.cos(turn) * v), r);
+  });
+  if (spots.length) for (const f of hooks.room) f('@road ' + key, Float64Array.from(spots));
 }
 export function update(eye) {
   if (!ready) return;
@@ -154,7 +172,16 @@ async function furnish(cell, D) {
   }
   const key = cell.key,
     name = '@road ' + key;
+  const horns = [];
+  for (let i = 0; i < n; i++)
+    if (K[i] === LOUD) {
+      const [x, y, z] = rows.subarray(i * ROW, i * ROW + 3),
+        [E, N] = toCountry(x, z);
+      horns.push({ E, N, y: y + 11 });
+    }
+  if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
+  if (cell.wild) room(key, K, rows);
   pile.set(key, { kinds: K, rows, blocks });
   later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp

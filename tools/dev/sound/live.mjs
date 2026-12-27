@@ -4,6 +4,7 @@
 //   node tools/dev/sound/live.mjs NAME '{...}' [port]           records one scene to $W/live-NAME.wav and prints what was heard
 //   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 25 s      ... stack [port]   where the page is busy
 //   node tools/dev/sound/live.mjs trace [port]                  which audio nodes take how much of a core
+//   PHONE=1 before 'open'  the desk of a phone (fewer voices) instead of that of a laptop
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
 // A scene: { at: [lon, lat, yaw] or en: [E, N, yaw], mode: 'foot', how: {}, hour: 21, sec: 25, warm: 8, js: 'code before the tape runs',
 //   free: true for a boat, which wants no lane;   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
@@ -16,7 +17,7 @@ const W = (process.env.THAI || process.env.HOME + '/thai') + '/work/sound',
   port = +(rest.find((a) => /^\d{4,5}$/.test(a)) || 8811);
 
 // ---- what runs in the page ----
-async function prepare() {
+async function prepare(PHONE) {
   const get = (p) => import(new URL(p, document.baseURI).href),
     m = await get('js/play/index.js'),
     [{ updateMods }, sound, desk, frame, { clock }] = await Promise.all(
@@ -154,7 +155,12 @@ async function prepare() {
   };
   setInterval(step, 25);
   // the tape
-  if (!(await sound.on())) throw Error('no sound: ' + sound.failed);
+  // the page is a light one, for a phone; the desk shall be that of a laptop all the same, unless PHONE=1 says otherwise
+  const near = E.Q.near;
+  if (!PHONE) E.Q.near = 3200;
+  const does = await sound.on();
+  E.Q.near = near;
+  if (!does) throw Error('no sound: ' + sound.failed);
   const code = `registerProcessor('tape',class extends AudioWorkletProcessor{constructor(){super();this.b=[];this.on=false;this.port.onmessage=(e)=>{this.on=e.data}}
     process([i],[o]){if(this.on){const n=o[0].length;const l=i[0]||new Float32Array(n),r=i[1]||l;this.b.push(l.slice(),r.slice());if(this.b.length>=64){this.port.postMessage(this.b);this.b=[]}}return true}})`;
   await desk.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
@@ -426,7 +432,12 @@ if (what === 'open') {
     const t = Date.now();
     await p.goto(`http://localhost:8800/sound/index.html?still&n=1&lite${more}&at=${at},160,0,25`);
     await p.waitForFunction(() => document.title === 'ready');
-    console.log('city up after', Math.round((Date.now() - t) / 1000), 's', JSON.stringify(await p.evaluate(prepare)));
+    console.log(
+      'city up after',
+      Math.round((Date.now() - t) / 1000),
+      's',
+      JSON.stringify(await p.evaluate(prepare, !!process.env.PHONE)),
+    );
   };
   let ready = load().catch((e) => (console.log('FAIL', e.message.slice(0, 500)), process.exit(1)));
   http
