@@ -20,7 +20,8 @@ const seated = new Map(), // id -> { p, part, seat, trip }
 let trip = null,
   due = 0,
   seller = null;
-export const share = (kind) => ({ road: 0, bus: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
+export const share = (kind) =>
+  ({ road: 0, bus: 0.5, cool: 0.5, volt: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
   let h = 7;
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
@@ -28,7 +29,7 @@ const hash = (s) => {
 };
 /** is that seat of a train somebody else's? */
 export const taken = (key, part, i, kind) =>
-  ((kind === 'bus' || kind === 'coach') && i === 0) || dice(hash(key), part, i, 11) < share(kind);
+  (['bus', 'coach', 'cool', 'volt'].includes(kind) && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);
@@ -102,7 +103,7 @@ function fill(eye, w) {
     if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + FAR) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
-      if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
+      if ((!s.crew && !taken(T.key, i, n, p.name)) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
       if (play.online?.taken(...q)) return; // a friend sits there
@@ -119,7 +120,7 @@ function fill(eye, w) {
     const seed = hash(T.key) + part * 977 + n * 31,
       role = ROLES[floor(dice(seed, 1) * ROLES.length)],
       p = person(id, seed, role, true);
-    p.base = DOES[floor(dice(seed, 2) * DOES.length)];
+    p.base = seat.crew ? 'steer' : DOES[floor(dice(seed, 2) * DOES.length)];
     p.seat = seat.hip[1] - 0.09 - T.parts[part].model.floor;
     seated.set(id, { p, part, seat, seed });
   }
@@ -184,7 +185,11 @@ function step(dt, eye) {
     // now and then out of the window, at the seller, or at whoever has just sat down opposite
     const g = floor(t / 7 + dice(seed, 8) * 7),
       r = dice(seed, 9, g);
-    if (r < 0.55) {
+    if (seat.crew) {
+      // whoever steers looks ahead
+      p.eyes = placeIn(at, seat.hip[0] + 40, 1.6, (dice(seed, 10, g) - 0.5) * 16).slice(0, 3);
+      p.eyesFor = 1;
+    } else if (r < 0.55) {
       const o = placeIn(at, seat.hip[0] + (dice(seed, 10, g) - 0.3) * 18 * (seat.f || 1), 1.4, Math.sign(seat.hip[2]) * 14);
       p.eyes = [o[0], o[1], o[2]];
       p.eyesFor = 1;
