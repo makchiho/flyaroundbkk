@@ -97,14 +97,15 @@ function park(cell, small) {
 // ---- set-up and streaming ----
 const small = new Map(); // decoded minor streets, by cell, folded into one array each: the city has some fifty thousand of them
 const fold = (list) => {
-  const size = (L) => 6 + L.x.length * (L.g ? 3 : 2),
+  const size = (L) => 7 + L.x.length * (L.g ? 3 : 2) + (L.room?.length || 0),
     a = new Float32Array(list.reduce((n, L) => n + size(L), 0));
   let o = 0;
   for (const L of list) {
-    a.set([L.x.length, L.w, L.c, L.f, L.cf, L.g ? 1 : 0], o);
-    a.set(L.x, o + 6);
-    a.set(L.y, o + 6 + L.x.length);
-    if (L.g) a.set(L.g, o + 6 + L.x.length * 2);
+    a.set([L.x.length, L.w, L.c, L.f, L.cf, L.g ? 1 : 0, L.room?.length || 0], o);
+    a.set(L.x, o + 7);
+    a.set(L.y, o + 7 + L.x.length);
+    if (L.g) a.set(L.g, o + 7 + L.x.length * 2);
+    if (L.room) a.set(L.room, o + size(L) - L.room.length);
     o += size(L);
   }
   return a;
@@ -112,11 +113,12 @@ const fold = (list) => {
 const unfold = (a) => {
   const out = [];
   for (let o = 0; o < a.length;) {
-    const [n, w, c, f, cf, hilly] = a.subarray(o, o + 6);
-    o += 6;
+    const [n, w, c, f, cf, hilly, free] = a.subarray(o, o + 7);
+    o += 7;
     const row = (k) => Array.from(a.subarray(o + k * n, o + k * n + n));
     out.push({ x: row(0), y: row(1), w, c, f, cf, ...(hilly && { g: row(2) }) });
     o += (hilly ? 3 : 2) * n;
+    if (free) out.at(-1).room = a.slice(o, (o += free));
   }
   return out;
 };

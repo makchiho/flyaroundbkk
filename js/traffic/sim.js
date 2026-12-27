@@ -232,7 +232,8 @@ function pickLane(v) {
 function route(v) {
   while (v.path.length < 3) {
     const last = v.path.length ? v.path[v.path.length - 1] : v.lane,
-      o = last.way.options();
+      all = last.way.options(),
+      o = v.lane.moto ? all : all.filter((q) => !q.w.slim); // cars keep out of what is too narrow for them
     if (!o.length) return;
     let s = 0;
     for (const q of o) s += q.p;

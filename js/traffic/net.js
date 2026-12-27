@@ -91,7 +91,8 @@ class Lane {
   }
 }
 // h: metres above the ground, if it is a bridge; g: the height of the ground under it, where that is not level
-function edge(x, y, h, w, c, f, cell, g) {
+// room: how far houses leave it free on either side, see js/soi.js
+function edge(x, y, h, w, c, f, cell, g, room) {
   // streets meet where the map says they do, whatever their measured shape
   let A = [x[0], y[0]],
     B = [x[x.length - 1], y[y.length - 1]];
@@ -108,7 +109,7 @@ function edge(x, y, h, w, c, f, cell, g) {
   if (len < 0.8) return null;
   const over = h ? [h[0], h[h.length - 1]] : null; // how far above the ground its ends are
   if (g) h = Float32Array.from(g, (v, i) => v + (h ? h[i] : 0));
-  const e = { X: x, Y: y, h, over, D, len, w, c, f, cell, ways: [] };
+  const e = { X: x, Y: y, h, over, D, len, w, c, f, cell, ways: [], free: room && !real ? eased(room, len) : null };
   e.a = nodeAt(...A);
   e.b = nodeAt(...B);
   const one = (f & 2) > 0,
@@ -135,14 +136,47 @@ function edge(x, y, h, w, c, f, cell, g) {
       const kerb = L[0].o + v.dir * KEEP * (lw * 0.5 - 0.15);
       L.push(new Lane(v, kerb, true));
       for (let i = 1; i < v.cars; i++) L.push(new Lane(v, (L[i].o + L[i - 1].o) / 2, true));
+      // too narrow for a car between the houses of a soi: only motorbikes go there
+      if (c > 4.5 && e.free?.narrow < SLIM) {
+        L.splice(0, v.cars);
+        v.cars = 0;
+        v.slim = true;
+      }
     }
   }
   return e;
 }
-// small streets come only as ribbons: pairs of kerb points, x z about the cell centre
+const SLIM = 2.2, // the width of a car and 0.2 m on either side
+  BESIDE = 1.1; // so far from a wall runs the middle of a lane
+// nobody swerves within a metre: towards a house the free room narrows by 0.2 m a metre
+function eased(room, len) {
+  const n = room.length / 2,
+    lo = new Float32Array(n),
+    hi = new Float32Array(n),
+    step = len / (n - 1),
+    d = 0.2 * step;
+  let narrow = 1e3;
+  for (let i = 0; i < n; i++) {
+    lo[i] = room[i * 2];
+    hi[i] = room[i * 2 + 1];
+    narrow = Math.min(narrow, hi[i] - lo[i]);
+  }
+  for (let i = 1; i < n; i++) ((lo[i] = Math.max(lo[i], lo[i - 1] - d)), (hi[i] = Math.min(hi[i], hi[i - 1] + d)));
+  for (let i = n - 2; i >= 0; i--) ((lo[i] = Math.max(lo[i], lo[i + 1] - d)), (hi[i] = Math.min(hi[i], hi[i + 1] + d)));
+  return { lo, hi, step, narrow };
+}
+// a lane keeps clear of the houses, and takes the middle where there is no room for that
+function clear(F, s, o) {
+  const u = Math.max(0, Math.min(F.lo.length - 1.001, s / F.step)),
+    i = Math.floor(u),
+    t = u - i,
+    lo = F.lo[i] + (F.lo[i + 1] - F.lo[i]) * t + BESIDE,
+    hi = F.hi[i] + (F.hi[i + 1] - F.hi[i]) * t - BESIDE;
+  return lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
+}
+// small streets come as lines too, and from old files as ribbons: pairs of kerb points, x z about the cell centre
 export function minor(D) {
-  // in the country they come as lines too, with their heights
-  if (D.wild)
+  if (D.wild || D.lanes)
     return (D.lanes || []).filter((L) => L.c > 4.5 && L.c < 6.5 && !(L.f & 64)).map((L) => ({ ...L, cf: L.c + L.f * 16 }));
   const g = D.g,
     out = [];
@@ -203,6 +237,7 @@ export function addCell(cell, small) {
       L.f,
       cell,
       L.g,
+      L.room,
     );
     if (e) list.push(e);
   }
@@ -217,6 +252,7 @@ export function addCell(cell, small) {
       L.f,
       cell,
       L.g,
+      L.room,
     );
     if (e) list.push(e);
   }
@@ -419,6 +455,7 @@ export function at(w, p, o, out = P) {
     tx = (e.X[b] - e.X[a]) / l,
     ty = (e.Y[b] - e.Y[a]) / l,
     c = t < 0 ? 0 : t > 1 ? 1 : t;
+  if (e.free) o = clear(e.free, s, o);
   out[0] = e.X[a] + tx * t * l - ty * o;
   out[1] = e.Y[a] + ty * t * l + tx * o;
   out[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
