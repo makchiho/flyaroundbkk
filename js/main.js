@@ -65,6 +65,7 @@ async function boot() {
   await E.init(cv, still && !P.has('hq'), () => {
     if (still || location.hash) return;
     const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    E.Q.early = true; // all hands
     E.fetchAhead(x, -y);
   });
   C = new Controls(E.camera, cv);
