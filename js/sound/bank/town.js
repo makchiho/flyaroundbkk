@@ -81,20 +81,20 @@ export const town = {
     return o;
   } },
   // a big town behind the horizon
-  'city.far': { loop: true, level: -38, sr: 24000, make: (sr, r) => both(() => { const p = r() * 9; return slow(noiseLoop(sr, r, 14, brown, ['low', 210, 0.6], ['high', 38]), (t) => 1 + 0.2 * sin((TAU * 2 * t) / 14 + p) + 0.12 * sin((TAU * 5 * t) / 14 + p * 3), sr); }) },
+  'city.far': { loop: true, level: -38, sr: 32000, make: (sr, r) => both(() => { const p = r() * 9; return slow(noiseLoop(sr, r, 14, brown, ['low', 210, 0.6], ['high', 38]), (t) => 1 + 0.2 * sin((TAU * 2 * t) / 14 + p) + 0.12 * sin((TAU * 5 * t) / 14 + p * 3), sr); }) },
   // tyres on the road beside you, for whole streams of cars
   'road.tyres': { loop: true, level: -31, make: (sr, r) => both(() => noiseLoop(sr, r, 9, pink, ['band', 950, 0.42], ['high', 170])) },
   'road.wet': { loop: true, level: -33, make: (sr, r) => both(() => noiseLoop(sr, r, 7, white, ['band', 4200, 0.5], ['high', 1200])) },
 
   // ---- people ----
-  'crowd.market': { loop: true, level: -31, ref: 5, reach: 160, sr: VOICE, make: (sr, r) => {
+  'crowd.market': { loop: true, level: -31, ref: 5, reach: 160, sr: 32000, make: (sr, r) => {
     const o = chatter(sr, r, 15, 15, ['man', 'woman', 'woman', 'woman', 'child'], { mood: 0.65 });
     return o.map((d) => add(gain(d, 1), noiseLoop(sr, r, 15, pink, ['band', 700, 0.6]), 0, 0.012));
   } },
-  'crowd.night': { loop: true, level: -32, ref: 5, reach: 160, sr: VOICE, make: (sr, r) => chatter(sr, r, 14, 13, ['man', 'woman', 'man', 'woman'], { mood: 0.8, say: 2.2 }) },
-  'crowd.hall': { loop: true, level: -34, ref: 6, reach: 120, sr: VOICE, make: (sr, r) => chatter(sr, r, 13, 15, ['man', 'woman'], { mood: 0.4, dull: 0.7 }) },
+  'crowd.night': { loop: true, level: -32, ref: 5, reach: 160, sr: 32000, make: (sr, r) => chatter(sr, r, 14, 13, ['man', 'woman', 'man', 'woman'], { mood: 0.8, say: 2.2 }) },
+  'crowd.hall': { loop: true, level: -34, ref: 6, reach: 120, sr: 32000, make: (sr, r) => chatter(sr, r, 13, 15, ['man', 'woman'], { mood: 0.4, dull: 0.7 }) },
   // the break: everybody shouts at once
-  'crowd.school': { loop: true, level: -33, ref: 15, reach: 260, sr: VOICE, make: (sr, r) => round(sr, 13, 17, (k, put) => {
+  'crowd.school': { loop: true, level: -33, ref: 15, reach: 260, sr: 32000, make: (sr, r) => round(sr, 13, 17, (k, put) => {
     for (let t = r() * 13, end = t + 12; t < end;) {
       const s = r.to(0.3, 1), f = r.to(330, 560), a = r.to(0.2, 1) ** 1.6 + 0.05;
       const v = r.is(0.22)
@@ -140,7 +140,7 @@ export const town = {
 
   // ---- the soi ----
   // a television behind a shutter: somebody explains something with great feeling
-  tv: { n: 3, loop: true, level: -37, ref: 2, reach: 35, sr: VOICE, make: (sr, r) => tele(sr, r, 14) },
+  tv: { n: 3, loop: true, level: -37, ref: 2, reach: 35, sr: 32000, make: (sr, r) => tele(sr, r, 14) },
   // oil in a wok
   fry: { loop: true, level: -34, ref: 2, reach: 32, make: (sr, r) => {
     const g = round(sr, 7, 12, (k, put) => {
@@ -182,7 +182,7 @@ export const town = {
     for (let i = 0; i < 4; i++) L.push([i * r.to(0.62, 0.72), shape(filter(white(0.4 * sr, r), sr, 'band', 2600, 0.6), (t) => ss(0, 0.12, t) * ss(0.4, 0.2, t) * (0.7 + 0.3 * sin(TAU * 60 * t)), sr)]);
     return series(sr, 2.9, L);
   } },
-  'aircon': { loop: true, level: -38, ref: 2, reach: 25, sr: 24000, make: (sr, r) => {
+  'aircon': { loop: true, level: -38, ref: 2, reach: 25, sr: 32000, make: (sr, r) => {
     const d = noiseLoop(sr, r, 6, pink, ['low', 700, 0.5], ['peak', 230, 2, 6]);
     return add(d, harmonics(6, sr, () => 50, [0.1, 1, 0.12, 0.5, 0.05, 0.22, 0.03, 0.1], (t) => 1 + 0.08 * sin(TAU * t)).subarray(0, d.length), 0, 0.05);
   } },
@@ -214,7 +214,7 @@ export const town = {
     for (let j = 0; j < 4; j++) { let t = r() * 17; for (let i = 0, m = r.int(1, 6); i < m; i++, t += r.to(0.09, 0.4)) put(b, t, r() ** 1.5 * 0.9 + 0.05); }
   }) },
   // the evening chant, all on one note but for small steps, one breathing while the others go on; syllables, never a word
-  'temple.chant': { loop: true, level: -33, ref: 12, reach: 330, sr: VOICE, make(sr, r) {
+  'temple.chant': { loop: true, level: -33, ref: 12, reach: 330, sr: 32000, make(sr, r) {
     const sec = 21, f = 116, beat = 0.27, plan = [];
     // what they sing together: long and short syllables, now and then a tone up or a third down
     for (let t = 0; t < sec - 0.2;) { const long = r.is(0.35), end = plan.length % 13 === 12, d = beat * (end ? 4 : long ? 2 : 1); plan.push([t, min(d, sec - t), end ? 0 : r.weigh([[0, 7], [2, 2.2], [-3, 1.4]]), r.pick('aaaiuoeOA'.split(''))]); t += d; }
@@ -269,7 +269,7 @@ export const town = {
     }
     return o;
   } },
-  'rail.fans': { loop: true, level: -40, sr: 24000, make: (sr, r) => {
+  'rail.fans': { loop: true, level: -40, sr: 32000, make: (sr, r) => {
     const d = noiseLoop(sr, r, 6, pink, ['band', 520, 0.5]);
     return slow(d, (t) => 1 + 0.22 * sin(TAU * (32 / 6) * t) + 0.12 * sin(TAU * (45 / 6) * t), sr);
   } },
@@ -289,8 +289,41 @@ export const town = {
   'crossing.bell': { loop: true, level: -26, ref: 6, reach: 350, make: (sr, r) => { const d = secs(1.2, sr), b = [modes(1, sr, [[940, 0.8, 0.8], [2210, 0.5, 0.4], [3900, 0.2, 0.2]]), modes(1, sr, [[890, 0.8, 0.7], [2100, 0.5, 0.35], [3700, 0.2, 0.2]])]; for (let i = 0; i < 4; i++) addLoop(d, b[i % 2], i * 0.3 * sr); return d; } },
   'station.chime': { n: 1, level: -30, ref: 6, reach: 160, make: (sr) => series(sr, 3.4, [[0, glock(sr, 523)], [0.36, glock(sr, 784)], [0.72, glock(sr, 698)], [1.08, glock(sr, 1047)]]) },
   'station.speaker': { n: 4, level: -31, ref: 6, reach: 130, sr: VOICE, make: (sr, r) => small(talk(sr, r, { who: 'woman', sec: 5, mood: 0.35, polite: 1, pace: 0.9 }), sr, 380, 3600, 1) },
+  // a train at the platform (js/sound/platform.js): the brakes let go of their air, doors of steel, the guard's whistle with a pea in it, and
+  // the pull that runs from coupling to coupling when it leaves
+  'rail.hiss': { n: 3, level: -25, ref: 5, reach: 180, make(sr, r) {
+    const sec = r.to(1.1, 1.7), d = shape(filter(white(sec * sr, r), sr, 'high', 1500, 0.6), (t) => ss(0, 0.012, t) * (exp(-t * 2.4) + 0.12) * ss(sec, sec - 0.12, t), sr);
+    return add(filter(d, sr, 'low', 7600, 0.6), knock(sr, r, 0.12, [[310, 0.05, 0.7], [1150, 0.03, 0.4]], 0.5), (sec - 0.13) * sr, 0.35);
+  } },
+  'rail.door': { n: 5, level: -25, ref: 3, reach: 120, make(sr, r) {
+    const d = secs(1.1, sr), at = r.to(0.22, 0.42);
+    add(d, shape(filter(pink(at * sr, r), sr, 'band', r.to(500, 900), 0.8), (t) => ss(0, 0.06, t) * (0.6 + 0.4 * sin(TAU * 23 * t)), sr), 0, 0.5);
+    add(d, knock(sr, r, 0.6, [[r.to(84, 104), 0.22, 1], [r.to(205, 240), 0.16, 0.8], [r.to(430, 520), 0.12, 0.45], [r.to(980, 1300), 0.07, 0.25], [r.to(2100, 2700), 0.03, 0.12]], 0.6), at * sr, 1);
+    return add(d, knock(sr, r, 0.12, [[1700, 0.04, 0.4], [2900, 0.03, 0.3]], 0.4), (at + r.to(0.05, 0.09)) * sr, 0.3); // the latch
+  } },
+  'rail.jerk': { n: 4, level: -25, ref: 5, reach: 260, make(sr, r) {
+    const d = secs(1, sr);
+    for (const [t, g] of [[0, 0.5], [r.to(0.05, 0.1), 1], [r.to(0.2, 0.3), 0.25]])
+      add(d, knock(sr, r, 0.7, [[r.to(120, 160), 0.2, 0.9], [r.to(330, 420), 0.24, 0.7], [r.to(760, 960), 0.2, 0.45], [r.to(1500, 1900), 0.12, 0.25], [r.to(2700, 3400), 0.05, 0.1]], 0.6), t * sr, g);
+    return d;
+  } },
+  'whistle.guard': { n: 3, level: -22, ref: 3, reach: 320, make(sr, r) {
+    const f = r.to(2350, 2700), hz = r.to(34, 42), long = r.to(0.75, 1.05), blow = (sec) => {
+      const d = whistle(sr, [[0, f * 0.93], [0.05, f], [sec - 0.06, f * 1.01], [sec, f * 0.9]], { env: [0.02, 0.05], bright: 0.16, trill: [hz, 0.035] });
+      shape(d, (t) => 0.62 + 0.38 * sin(TAU * hz * t), sr);
+      return add(d, shape(filter(white(d.length, r), sr, 'band', f * 1.1, 1.2), (t) => ss(0, 0.02, t) * ss(sec, sec - 0.05, t), sr), 0, 0.12);
+    };
+    return series(sr, long + 0.45, [[0, blow(0.22), 0.8], [0.34, blow(long)]]);
+  } },
+  // the voice under the roof: nobody understands it, as everywhere; horns along the platform say the same a little later
+  'station.announce': { n: 6, level: -24, ref: 7, reach: 190, sr: VOICE, make(sr, r) {
+    const said = series(sr, 8.4, [[0, talk(sr, r, { who: 'woman', sec: r.to(3.4, 4.2), mood: 0.3, polite: 0, pace: 0.88 })], [r.to(4.3, 4.6), talk(sr, r, { who: 'woman', sec: r.to(2.6, 3.4), mood: 0.35, polite: 1, pace: 0.86 })]]),
+      horn = small(said, sr, 430, 3500, 1.3), d = secs(9.2, sr);
+    for (const [t, g] of [[0, 1], [0.17, 0.4], [0.36, 0.22], [0.58, 0.1]]) add(d, horn, t * sr, g);
+    return d;
+  } },
   'doors.slide': { n: 2, level: -32, ref: 3, reach: 40, make(sr, r) { const d = shape(filter(pink(1.1 * sr, r), sr, 'band', 900, 0.8), (t) => ss(0, 0.1, t) * ss(1, 0.8, t), sr); return add(d, knock(sr, r, 0.2, [[140, 0.12, 1], [520, 0.05, 0.3]], 0.4), 0.88 * sr, 0.8); } },
-  'plane.jet': { loop: true, level: -20, ref: 60, reach: 6000, make(sr, r) {
+  'plane.jet': { loop: true, level: -15, ref: 60, reach: 6000, make(sr, r) {
     return both(() => { const d = noiseLoop(sr, r, 8, pink, ['low', 1500, 0.5], ['peak', 210, 0.7, 6]), p = r() * 9; add(d, noiseLoop(sr, r, 8, white, ['band', 2900, 9]), 0, 0.12); return slow(d, (t) => 1 + 0.16 * sin((TAU * 3 * t) / 8 + p) + 0.1 * sin((TAU * 7 * t) / 8 + p), sr); });
   } },
   'plane.prop': { loop: true, level: -24, ref: 25, reach: 2500, make: (sr, r) => { const d = noiseLoop(sr, r, 5, pink, ['low', 1300]); return add(gain(d, 0.3), harmonics(5, sr, () => 84, REED, (t) => 0.8 + 0.2 * sin(TAU * 1.4 * t)).subarray(0, d.length), 0, 0.2); } },

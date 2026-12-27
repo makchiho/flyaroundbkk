@@ -24,6 +24,9 @@ const VOICE = {
   }),
   plane: (at, line, w) => ({ loops: [[w.kind === 'p' ? 'plane.prop' : 'plane.jet', { ...at, gain: 0 }]] }),
 };
+// which way a train points, also while it stands: [x, z] of its head's direction in the scene
+const A = [0, 0, 0, 0, 0];
+const points = (line, s, way) => (line.course.at(s, A), [A[2] * way, -A[3] * way]);
 export class Passers {
   constructor(desk, toCountry, toScene) {
     Object.assign(this, { desk, toCountry, toScene, here: new Map() });
@@ -38,7 +41,8 @@ export class Passers {
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
         key = `${what}:${line?.id ?? ''}:${no}:${way}${what === 'train' && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
-      if (d < RANGE[what]) near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, x, y, z, w: { ...w } });
+      if (d < RANGE[what])
+        near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, way, x, y, z, w: { ...w } });
     });
     const keep = new Set();
     for (const what in near)
@@ -83,9 +87,12 @@ export class Passers {
     const a = dt > 0.05 ? (v - h.v) / dt : 0;
     Object.assign(h, at, { x0: x, y0: y, z0: z, t });
     if (q.what === 'train') {
+      h.head = points(q.line, w.s, q.way);
       h.motor.set({ rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8), load: cl(0.15 + a * 1.6 + v / 60), speed: 0 }); // its wheels are the loops
       h.loops[0].set({ gain: cl(v / 16) ** 0.7, pitch: cl(v / 17, 0.35, 1.7) });
-      h.loops[1].set({ gain: (a < -0.15 && v > 0.4 && v < 7 ? 0.7 : 0) * (h.own ? 0.25 : 1) });
+      // the brakes: a scrape, and only in the last metres the squeal, which swells, sinks and breaks off
+      const press = a < -0.15 && v > 0.15 ? cl((4.2 - v) / 2.4) : 0;
+      h.loops[1].set({ gain: press * (0.45 + 0.35 * Math.sin(v * 5.1) + 0.2 * Math.sin(v * 13.7)) * (h.own ? 0.25 : 0.8), pitch: 0.78 + 0.07 * v + 0.015 * Math.sin(v * 9) }); // prettier-ignore
     } else if (q.what === 'boat') {
       const top = q.line.trade?.top ?? 10,
         run = cl(v / top);
@@ -103,9 +110,8 @@ export class Passers {
       h.z += h.vz * dt;
       // a train is a line: its wheels are heard where it is nearest, its engine at the head of it
       const v = hypot(h.vx, h.vz),
-        half = v > 0.3 ? h.long / 2 : 0,
-        ux = h.vx / (v || 1),
-        uz = h.vz / (v || 1),
+        half = h.head ? h.long / 2 : 0,
+        [ux, uz] = h.head ?? [h.vx / (v || 1), h.vz / (v || 1)],
         { ear } = this.desk,
         s = cl((ear.x - h.x) * ux + (ear.z - h.z) * uz, -half, half);
       h.motor?.set({ x: h.x + ux * half, y: h.y, z: h.z + uz * half });
