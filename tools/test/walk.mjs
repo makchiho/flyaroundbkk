@@ -236,4 +236,9 @@ solid.add('way', { x: X, y: 0, z: Z + 300, yaw: 0, floors: [-6, 0.7, -6, -6, 0.7
 solid.load(X, Z + 300);
 near(walk.pavement(X, Z + 300).y, 0.7, 0.01, 'arriving on a raised way');
 near(walk.pavement(X, Z + 340).y, 0, 0.01, 'arriving on open ground');
+// and nobody arrives in the closed hollow of a terrace, however high it is
+solid.add('hollow', { x: X, y: 0, z: Z + 380, yaw: 0, walls: [-6, -6, 6, -6, 0, 2.3, 6, -6, 6, 6, 0, 2.3, 6, 6, -6, 6, 0, 2.3, -6, 6, -6, -6, 0, 2.3], floors: [-6, 2.3, -6, -6, 2.3, 6, 6, 2.3, 6, -6, 2.3, -6, 6, 2.3, 6, 6, 2.3, -6] }); // prettier-ignore
+solid.load(X, Z + 380);
+const out = walk.pavement(X, Z + 380);
+assert(Math.max(Math.abs(out.x - X), Math.abs(out.z - Z - 380)) > 6 || out.y > 2, 'arriving in a closed hollow');
 console.log('walk ok');

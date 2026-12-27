@@ -164,6 +164,7 @@ class Person {
   }
   pose(S = {}, dt = 0) {
     if (!this.at) return;
+    if (this.figure) this.figure.rides = !!this.deck;
     const { x, y, z, yaw } = this.at,
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
@@ -190,6 +191,7 @@ class Person {
   }
   /** in or on a vehicle; place: which seat, 0 the driver's; doing: { act, t, look }, a gesture meanwhile and a point of the scene to look at */
   sit(ride, dt = 0, place = 0, doing = null) {
+    if (this.figure) this.figure.rides = true;
     const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
     // the vehicle looks along x with z to the right, the body along z with x to the left
     const two = s.style === 'bike' || s.style === 'cycle',
