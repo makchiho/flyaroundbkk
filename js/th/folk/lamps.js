@@ -50,6 +50,7 @@ class Lamps {
   constructor() {
     this.list = [];
     this.key = '';
+    this.held = []; // lanterns in people's hands: [x, y, z, floor, strong], put here by js/th/lanna/yipeng.js
     this.floor = { value: new THREE.Vector3(...TARMAC) };
   }
   make() {
@@ -87,6 +88,7 @@ class Lamps {
     this.list.push({ x, y, z, height, strong });
   }
   end() {
+    for (const [x, y, z, floor, strong] of this.held) this.at(x, y, z, () => floor, strong);
     const night = E.G.uNight?.value > 0.02,
       eye = E.camera.position,
       d = (q) => Math.hypot(q.x - eye.x, q.z - eye.z),

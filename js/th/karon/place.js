@@ -4,10 +4,11 @@ export const place = {
   local: 'หาดกะรน',
   lon: 98.2935,
   lat: 7.84,
-  arrive: { x: 104, z: 704, yaw: 335 }, // where a visitor stands first, and which way they look
+  arrive: { x: 106, z: 676, yaw: 8 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1700,
   pads: [],
+  ground: [{ poly: [[80, 535], [119, 535], [119, 1000], [80, 1000]], kind: 8 }], // sand: the map has strips of grass in the open beach // prettier-ignore
   // huts of the map on the open sand, where our stands are
   clear: [
     // the sand and the shallows: what lies there is ours, not the ordinary beach of the map
