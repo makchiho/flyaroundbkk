@@ -37,6 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { kept } from '../th/pads.js';
 import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Underway } from '../sound/underway.js';
+import { ghostly } from '../sound/bank/pace.js';
 import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
@@ -937,7 +938,9 @@ function famous(ear, now) {
           (id === 'maeklong' ? railmarket.level : 1) *
           (TALK.test(s.name) ? talk : 1) *
           (s.name.startsWith('bird') ? 1 - 0.5 * (now.mist ?? 0) : 1),
-        key = `${id},${i},${j}`,
+        ghost = q.kind.startsWith('ghost'),
+        // (the people begin to count anew every 5000 seconds)
+        key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
@@ -946,7 +949,16 @@ function famous(ear, now) {
         if (s.name === 'band.north') hush = min(hush, 0.72 + 0.28 * ss(14, 24, d));
         const l = steady.get(key);
         if (l) l.set(at);
-        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));
+        else
+          steady.set(
+            key,
+            loop(s.name, {
+              ...at,
+              k: i,
+              rise: 1.5,
+              time: s.name.startsWith('band') ? clock.time : ghost ? () => ghostly(clock.time()) : undefined,
+            }),
+          );
       }
     });
   };
