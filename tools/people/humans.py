@@ -97,7 +97,7 @@ def pictures(name, body=1024, head=1024):
         if part == 'head' and o.get('brows'):  # [left, top, right, bottom, how much more the hairs stand out from the skin], 0..1 of the picture
             from scipy import ndimage as nd
             a = np.array(c).astype(float); x0, y0, x1, y1, k = o['brows']; m = np.zeros((n, n)); m[int(y0 * n):int(y1 * n), int(x0 * n):int(x1 * n)] = 1; m = nd.gaussian_filter(m, n * .004)[..., None]
-            G = np.log(a + 4); d = np.minimum(G - nd.gaussian_filter(G, (n * .018, n * .018, 0)), 0); c = Image.fromarray(np.clip(np.exp(G + d * m * k) - 4, 0, 255).astype('u1'))
+            G = np.log(a + 4); dark = np.minimum(G - nd.gaussian_filter(G, (n * .018, n * .018, 0)), 0); c = Image.fromarray(np.clip(np.exp(G + dark * m * k) - 4, 0, 255).astype('u1'))
         p = OUT + f'{name}-{part}.webp'; c.save(p, quality=o.get('q', 84), method=6); total += os.path.getsize(p)
         m = np.array(Image.open(find(part + '_normal')).convert('RGB').resize((n, n), Image.BOX)); s = np.array(Image.open(find(part + '_specular')).convert('L').resize((n, n), Image.BOX)); m[..., 2] = s
         p = OUT + f'{name}-{part}-n.webp'; Image.fromarray(m).save(p, quality=80, method=6); total += os.path.getsize(p)
