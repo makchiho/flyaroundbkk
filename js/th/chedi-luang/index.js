@@ -93,7 +93,12 @@ function chedi(P) {
             if (whole && !g.fine)
               g.ink(i === 7 ? 'brick' : 'wash', 0xb9b0a0, { age: 0.8 }).box(0, 0.35, 0.7, 2.1, 3.1, 1.9, { top: 0.8 }).box(0, 1.6, 2, 0.9, 2.2, 1.3); // prettier-ignore
             else if (whole)
-              g.at(0, 0.35, 0.2, 0, 1, (g) => elephant(g, 3.25, { half: true, skin: i === 7 ? 'brick' : 'wash', colour: i === 7 ? 0xa8785a : 0xb9b0a0, o: i === 7 ? { p: 0.8, q: 0.1, age: 0.8 } : { age: 0.75 } })); // prettier-ignore
+              g.at(0, 0.35, 0.2, 0, 1, (g) => {
+                // it comes out of the wall: the body goes on into the brick
+                const skin = i === 7 ? 'brick' : 'wash', colour = i === 7 ? 0xa8785a : 0xb9b0a0, o = i === 7 ? { p: 0.42, q: 0.1, age: 0.8 } : { age: 0.75 }; // prettier-ignore
+                g.ink(skin, colour, { glow: 0.7, ...o }).tube([[0, 2.24, -1.4, 1.02], [0, 2.24, -0.4, 1.02], [0, 2.26, 0.7, 0.98]], 12, { smooth: 2 }); // prettier-ignore
+                elephant(g, 3.25, { half: true, skin, colour, o });
+              });
             else stub(g, r);
           }),
         );

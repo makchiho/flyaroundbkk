@@ -5,7 +5,7 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
-import { housings, skin, stone } from '../ayutthaya/index.js';
+import { housings, swifts, skin, stone } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
   Z = 0.25; // the line they stand on
@@ -89,9 +89,11 @@ function* corridor(g, l, seed) {
 }
 // floodlights: each tower from in front and behind, the brick hall, both ends: [x, y, z, turn, strength, metres they carry, tilt]
 const LIGHTS = [[-13.2, 0, 13.9, 0, 1.25, 12, 46], [12.6, 0, 13.9, 0, 1.25, 12, 46], [-13.2, 0, -14.8, 180, 1.25, 12, 46], [12.6, 0, -14.8, 180, 1.25, 12, 46], [-0.3, 0, -14.8, 180, 1.25, 12, 46], [0, 0, 27, 0, 1.25, 12, 46], [25.4, 0, 0, 90, 1.25, 12, 46], [-25.8, 0, 0, -90, 1.25, 12, 46]]; // prettier-ignore
+// the walk of brick round the platform; earth and straw spread from it into the lawn (../ayutthaya/skin.js)
+const WALK = [[-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -13]]; // prettier-ignore
 export function* build(P) {
-  P.skin(skin(LIGHTS));
-  P.flood(0xffb060, 1.25, 20);
+  P.skin(skin(LIGHTS, [[WALK, 2.6]]));
+  P.flood(0xffc07c, 1, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {
     P.paving(g, lawn, { mat: 'lawn', colour: 0x647c36, ink: { p: 0.22, age: 0.35 }, lift: 0.03, cell: 14 }); // prettier-ignore
@@ -105,7 +107,7 @@ export function* build(P) {
       3,
       o,
     );
-    P.path(g, [[-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -13]], 2.6, o); // prettier-ignore
+    P.path(g, WALK, 2.6, o); // prettier-ignore
   });
   // ---- the platform all three stand on, its outline that of the map ----
   P.part('platform', { near: 240, close: 24 }, function* (g) {
@@ -251,12 +253,14 @@ export function* build(P) {
     posts.map(([x, z]) => [x, 0, z]),
   );
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.5);
-  for (const [x, z, s] of [[-13.2, 12.5, 0.8], [12.6, 12.5, 0.8], [-13.2, -13, 0.7], [-0.3, -13, 0.8], [12.6, -13, 0.7], [0, 24, 0.7]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[-13.2, 12.5, 0.45], [12.6, 12.5, 0.45], [-13.2, -13, 0.4], [-0.3, -13, 0.45], [12.6, -13, 0.4], [0, 24, 0.4]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
   for (const [x, y, z, s] of [[-13.2, F + 2.6, Z + 1, 0.3], [-0.35, F + 2.6, Z + 1.2, 0.35], [12.6, F + 2.6, Z + 1, 0.3], [-0.35, 3.4, 13.5, 0.35]]) P.lamp(x, y, z, s, 0xffc890, { spark: false }); // prettier-ignore
 
   // ---- trees: the map shows none; the lawn is open, a few stand at its corners ----
   for (const [k, x, z, h] of [['tamarind', -33, -27, 10], ['rain', 32, -27, 12], ['tamarind', -32, 39, 11], ['flame', 38, 18, 8], ['flame', -34, 18, 8], ['tamarind', 8, 32, 9]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
   for (const [x, z] of [[-20, 30], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
+
+  swifts(P, [[-0.35, 0.25, 9, 12, 24], [0, 0, 19, 8, 19]], 28);
 
   // ---- people ----
   P.crowd(-33, -2.8, 4, 1.6, { turn: 90 });
@@ -268,6 +272,6 @@ export function* build(P) {
   P.sound('birds', 30, 8, -24, { r: 60 });
   P.point({ id: 'towers', name: 'The three towers', local: 'ปรางค์สามองค์', x: 0, z: 25, r: 5, kind: 'view', about: 'In the 13th century they stood for the Buddha in the middle, with Avalokiteshvara and Prajnaparamita beside him. Low corridors lead from one to the next.' }); // prettier-ignore
   P.point({ id: 'macaques', name: 'The macaques', local: 'ลิงลพบุรี', x: -24, z: 6, r: 5, kind: 'view', about: 'Long-tailed macaques live all round the towers. Since 1989 the town has laid out a feast of fruit for them once a year.' }); // prettier-ignore
-  // where a macaque may sit: x, height, z
-  for (const [i, [x, y, z]] of [[9.3, F, 5.4], [3.2, F, 6.6], [-4, F, 6.6], [-9.9, F, 7], [-16.4, F, 7], [16, F, 7], [18.2, F, 3], [-18.8, F, 3], [18.2, F, -2.7], [-18.8, F, -2.7], [8.9, F, -4.1], [-9.2, F, -4.1], [-4, F, -7.3], [3.3, F, -7.3], [-26.4, 0.5, 6], [26, 0.5, 4], [9.9, 0.5, 20], [-39, 0.36, -7], [-39, 0.36, 8], [-10, 0.36, 40.7], [12, 0.36, 34.4], [6, 0, 9.5], [-6.6, 0, 10], [-14, 0, -20.6]].entries()) P.point({ id: `perch-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch' }); // prettier-ignore
+  // where a macaque may sit: x, height of the floor, z. The animals look for the solid floor themselves and add y to it, so y is 0
+  for (const [i, [x, , z]] of [[9.3, F, 5.4], [3.2, F, 6.6], [-4, F, 6.6], [-9.9, F, 7], [-16.4, F, 7], [16, F, 7], [18.2, F, 3], [-18.8, F, 3], [18.2, F, -2.7], [-18.8, F, -2.7], [8.9, F, -4.1], [-9.2, F, -4.1], [-4, F, -7.3], [3.3, F, -7.3], [-26.4, 0.5, 6], [26, 0.5, 4], [9.9, 0.5, 20], [-39, 0.36, -7], [-39, 0.36, 8], [-10, 0.36, 40.7], [12, 0.36, 34.4], [6, 0, 9.5], [-6.6, 0, 10], [-14, 0, -20.6]].entries()) P.point({ id: `perch-${i}`, name: '', local: '', x, y: 0, z, r: 0.6, kind: 'perch' }); // prettier-ignore
 }

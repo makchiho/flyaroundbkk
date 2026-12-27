@@ -1,6 +1,5 @@
 // What stands and lies between the towers: halls without roofs, walls round a temple, grass at their feet.
 import { lotus, square } from '../kit/outline.js';
-import { rubble } from '../kit/ruins.js';
 import { image } from './images.js';
 import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
 const { max, min, round, hypot, abs } = Math;
@@ -107,9 +106,43 @@ export function tufts(lines, every = 1.1, seed = 810) {
     }
   return rows;
 }
+/** short grass along both edges of walks, for P.copies(…, tuft, rows): [line, width] each; not: (x, z) => true where none grows */
+export function verge(ways, not = () => false, every = 0.55, seed = 820) {
+  const q = dice(seed), rows = []; // prettier-ignore
+  for (const [L, w] of ways)
+    for (let i = 1; i < L.length; i++) {
+      const [a, b] = [L[i - 1], L[i]], l = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; // prettier-ignore
+      for (let d = 0; d < l; d += every * (0.3 + 1.4 * q())) {
+        const s = (q() < 0.5 ? -1 : 1) * (w / 2 + 0.02 + 0.5 * q() ** 2), x = a[0] + u[0] * d - u[1] * s, z = a[1] + u[1] * d + u[0] * s; // prettier-ignore
+        // none on another walk
+        const on = ways.some(([M, v]) => M.some((c, k) => { if (!k) return false; const e = M[k - 1], m = hypot(c[0] - e[0], c[1] - e[1]), t = min(1, max(0, ((x - e[0]) * (c[0] - e[0]) + (z - e[1]) * (c[1] - e[1])) / m / m)); return hypot(x - e[0] - (c[0] - e[0]) * t, z - e[1] - (c[1] - e[1]) * t) < v / 2; })); // prettier-ignore
+        const r = 0.22 + 0.3 * q(), y = q() * 360; // prettier-ignore
+        if (!on && !not(x, z)) rows.push([x, 0.02, z, y, r]);
+      }
+    }
+  return rows;
+}
 /** heaps of fallen bricks: [[x, z, how wide], ...] */
 export const heaps = (g, list, seed = 800) => {
-  for (const [x, z, q] of list) g.at(x, 0, z, 360 * noise(x, z, seed), 1, (g) => rubble(g, q, 18, { seed: round(x * 3 + z + seed) })); // prettier-ignore
+  if (!g.fine) return;
+  g.push().solid(false);
+  for (const [x, z, q] of list) {
+    const r = dice(round(x * 31 + z * 7 + seed)), n = g.level > 1 ? 34 : 16; // prettier-ignore
+    g.push().move(x, 0, z);
+    // two or three lumps that still hold together, and round them single bricks, the more the nearer
+    for (let i = 0; i < 3; i++) {
+      const a = r() * 6.28, d = r() * q * 0.45, s = 0.32 + 0.3 * r(); // prettier-ignore
+      old(g, 0.12, 0.7, 0.9);
+      g.at(Math.cos(a) * d, -0.06, Math.sin(a) * d, r() * 360, 1, (g) => g.tilt(r() * 24 - 12).roll(r() * 30 - 15).box(0, 0, 0, s * 1.5, s * 0.75, s)); // prettier-ignore
+    }
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.28, d = q * (0.12 + 0.9 * r() ** 1.3); // prettier-ignore
+      old(g, 0, 0.3 + 0.4 * r(), 0.8);
+      g.at(Math.cos(a) * d, r() < 0.3 && d < q * 0.5 ? 0.05 : -0.015, Math.sin(a) * d, r() * 360, 1, (g) => g.tilt(r() * 20 - 10).roll(r() * 24 - 12).box(0, 0, 0, r() < 0.4 ? 0.17 : 0.31, 0.065, 0.155)); // prettier-ignore
+    }
+    g.pop();
+  }
+  g.pop();
 };
 /** a square of points round 0, 0 for lines */
 export const around = (a, b = a, x = 0, z = 0) => [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; // prettier-ignore

@@ -236,8 +236,12 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  // (not its bank, which the map calls water too: level like a mirror, it would show the white sky in teeth along the shore)
-  bool river = near <= 0. && N.y > .97 && (k == 24. || (k == 9. && level.y < -400.));
+  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
+    // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
+    river = false;
+    a = uEarth * .55;
+  }
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space

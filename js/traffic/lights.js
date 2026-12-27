@@ -211,10 +211,11 @@ void main() {
   vec3 l = front ? LF[k] : LR[k];
   float sg = (i == 0 || i == 2) ? 1. : -1.;
   vec3 P = put(vec3(l.x, l.y, l.z * sg));
-  float y = iA.y + l.x * iD.z + .06, H = max(uEye.y - y, .3), h = l.y;
   vec2 to = uEye.xz - P.xz;
   float D = length(to);
   to /= max(D, .01);
+  // it lies in the plane of the road that the vehicle stands on, uphill or down; from below that plane nothing of it is seen
+  float up = dot(to, fwd().xz) * iD.z, y = iA.y + l.x * iD.z + .06, over = uEye.y - y - up * D, H = max(over, .3), h = l.y;
   float t0 = D * h / (H + h), a0 = t0 * .12, a1 = t0 + min((D - t0) * .62, 3.5 + t0 * 2.2);
   float w = .16 + .0045 * D + (SM[k] > .5 ? 0. : .05);
   vec2 sd = vec2(-to.y, to.x);
@@ -222,12 +223,12 @@ void main() {
   float al = mix(a0, a1, q);
   w *= (1. + .3 * q) * clamp((D - al) / max(D - t0, .5), .25, 1.6);  // as wide to the eye at its near end as at its far one
   vec2 xz = P.xz + to * al + sd * position.x * w;
-  vP = vec3(xz.x, y, xz.y);
+  vP = vec3(xz.x, y + up * al, xz.y);
   vQ = vec2(position.x, al);
   vT = t0;
   float face = dot(fwd().xz, to) * (front ? 1. : -1.);
   float fr = .03 + .97 * pow(1. - H / sqrt(D * D + H * H), 5.);
-  float I = uWet * uLights * fr * min(iD.w, 1.) * smoothstep(-.05, .55, face) * (on(8.) ? 1. : 0.);
+  float I = uWet * uLights * fr * min(iD.w, 1.) * smoothstep(-.05, .55, face) * (on(8.) ? 1. : 0.) * smoothstep(.15, .7, over);
   vec3 c = front ? beamCol(fract(iD.y)) * (3.4 + 7. * pow(max(face, 0.), 6.)) : vec3(1., .035, .012) * (on(1.) ? 4.6 : 1.7);
   if (l.z < .01 && sg < 0.) I = 0.;
   vC2 = vec4(c * I, a1);

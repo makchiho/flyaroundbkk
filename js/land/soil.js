@@ -11,7 +11,8 @@ const LAYERS = 16;
 export async function loadSoil(renderer, phone) {
   const r = await grab(phone ? 'th/soils.webp' : 'th/soil.webp');
   if (!r.ok) throw new Error('soil ' + r.status);
-  const b = await r.blob(),
+  // unpacked once: cut straight from the file it would be unpacked anew for each of the sixteen
+  const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
     n = phone ? 256 : 512,
     io = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
     t = new THREE.DataArrayTexture(null, n, n, LAYERS),
@@ -34,6 +35,7 @@ export async function loadSoil(renderer, phone) {
     if (i === LAYERS - 1) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     p.close();
   }
+  b.close();
   soil.tSoil.value = t;
 }
 // Grey clay round the Gulf, red laterite and pale sand on the Isan plateau, red-brown hills in the north and west, yellow-red in the south
