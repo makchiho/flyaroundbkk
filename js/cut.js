@@ -5,6 +5,8 @@
 //   lay(key, P)     more ways than those of the map, a railway perhaps: seven numbers for every piece, east, north and height of its two
 //                   ends in country metres, and half its width. lay(key) takes them away
 //
+//   spare(key, mid, L)  no grass on these: four corners each, x and z in turn, from mid, a place of the scene. spare(key) takes them away
+//
 // In Bangkok's old area everything is level and the answer is 0 at once.
 import * as THREE from 'three';
 import { GX, GY, S, cells, mat, renderer } from './engine.js';
@@ -252,6 +254,7 @@ void main() {
     },
     ...{ blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor },
   },
+  SPARE_VS = 'void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
   ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
   // houses only add to the last number
   ADD = {
@@ -324,6 +327,28 @@ function roofs(cell, m) {
     }
   return m.roofs;
 }
+// ground without grass that is neither road nor house: pools (js/th/houses/halls.js)
+const spared = new Map(); // key -> corners in country metres, east and south in turn
+let plot = null;
+export function spare(key, mid, L) {
+  if (!L?.length) return void (spared.delete(key) && version++);
+  const P = Float64Array.from(L, (q, i) => q + (i & 1 ? mid.z + O.z : mid.x + O.x)),
+    was = spared.get(key);
+  if (was?.length === P.length && was.every((q, i) => Math.abs(q - P[i]) < 0.01)) return; // the same square in more detail
+  spared.set(key, P);
+  version++;
+}
+function lawns(cam) {
+  if (!spared.size) return;
+  const p = [];
+  for (const P of spared.values())
+    for (let i = 0; i < P.length; i += 8)
+      for (const k of [0, 2, 4, 0, 4, 6]) p.push(P[i + k] - O.x, 0, P[i + k + 1] - O.z);
+  plot ??= Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), mat(SPARE_VS, ROOF_FS, {}, ADD)), { frustumCulled: false, matrixAutoUpdate: false });
+  plot.geometry.dispose();
+  plot.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
+  renderer.render(plot, cam);
+}
 const clear = new THREE.Color();
 let landed = false;
 export const stat = { draws: 0, ms: 0 };
@@ -388,6 +413,7 @@ function paint(s, u, L, x, z) {
     if (m.way) r.render(m.glow, cam);
     if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.a.geometry), r.render(o, cam));
   }
+  if (s.houses) lawns(cam);
   r.setRenderTarget(was);
   r.setClearColor(clear, alpha);
   r.autoClear = auto;

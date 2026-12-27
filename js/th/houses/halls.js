@@ -211,6 +211,7 @@ function guests(m, b, fine) {
   // the pool: a terrace of pale tiles, a rim, water, and loungers along it
   facing(m.push(), b, back);
   const y1 = 0.12;
+  m.tread(-5.2, 5.2, 0, 7.5);
   m.ink([0.6, 0.55, 0.46], M.tile, s * 255, 40, 25, 50).box(-4.8, 4.8, -b.drop - 0.4, y1, 0.9, 7.1, 'd').solid(-4.8, 4.8, 0.9, 7.1, -b.drop - 0.4, y1, 2);
   m.ink([0.7, 0.7, 0.66], M.plain, 9, 60);
   for (const [x0, x1, z0, z1] of [[-3.5, 3.5, 3.2, 3.5], [-3.5, 3.5, 6.4, 6.7], [-3.5, -3.2, 3.5, 6.4], [3.2, 3.5, 3.5, 6.4]]) m.box(x0, x1, y1, y1 + 0.08, z0, z1, 'd'); // prettier-ignore

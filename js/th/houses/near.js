@@ -12,6 +12,7 @@ import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
 import * as solid from '../../play/solid.js';
+import { spare } from '../../cut.js';
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
@@ -128,6 +129,7 @@ function forget(key) {
   const v = surveys.get(key);
   if (!v) return;
   for (const s of v.squares.values()) (drop(s.o), drop(s.old));
+  for (const q of v.squares.keys()) spare(key + ' ' + q);
   for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
@@ -224,6 +226,7 @@ function arrived(v, key, q, s, r, env, detail) {
   s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
+  if (v.cell.wild) spare(key + ' ' + q, v.cell.mid, r.bare);
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -235,6 +238,7 @@ function arrived(v, key, q, s, r, env, detail) {
 }
 function leave(v, key, q, s) {
   tell(v, q, null);
+  spare(key + ' ' + q);
   v.squares.delete(q);
   if (!s.o) return;
   drop(s.old);
