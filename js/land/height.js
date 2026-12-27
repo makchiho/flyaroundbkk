@@ -597,6 +597,10 @@ const bank = (t, E, N, d, x, y, h, w, rock) => {
     earth = w + Math.min(0.9, 0.05 + d * 0.5),
     low = mix(earth, beach, sand),
     k = smooth(mix(9, 46, sand), mix(2, 16, sand), d);
+  // A high bank of a river is a slope of earth, not a wall: about 30 degrees, steeper and flatter in turns. The sea has its cliffs, and rock stands
+  const river = smooth(0.3, 1.5, Math.abs(w)) * (1 - rock),
+    top = w + 0.6 + d * (0.6 + 0.16 * noise(E / 41, N / 41, 43));
+  if (river > 0 && h > top) h = mix(h, top, river);
   return Math.max(mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand)), w + 0.03 + d * 0.02);
 };
 // Cliffs: the height between foot and top is pushed towards either end, which leaves the steep part three times as steep

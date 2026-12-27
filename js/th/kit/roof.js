@@ -68,7 +68,7 @@ export function hanghong(g, s, heads = 1, mat = 'gold', o = {}) {
   ink(g, mat, { glow: 0.7, ...o });
   if (!g.shows(s * 0.35)) return g;
   const one = (k, lean) => g.at(0, 0, lean * s * 0.16, 0, k, (g) => {
-    g.tube([[-0.25, 0.02, 0, 0.13], [0.12, -0.03, 0, 0.16], [0.42, 0.16, 0, 0.16], [0.5, 0.46, 0, 0.13], [0.38, 0.74, 0, 0.12], [0.44, 0.94, 0, 0.08], [0.62, 1.2, 0, 0.03], [0.6, 1.45, 0, 0]].map((p) => p.map((q) => q * s)), 6, { smooth: 2, flat: 0.6 });
+    g.tube([[-0.25, 0.02, 0, 0.13], [0.12, -0.03, 0, 0.16], [0.42, 0.16, 0, 0.16], [0.5, 0.46, 0, 0.13], [0.38, 0.74, 0, 0.12], [0.44, 0.94, 0, 0.08], [0.62, 1.2, 0, 0.03], [0.6, 1.45, 0, 0]].map((p) => p.map((q) => q * s)), 5, { smooth: g.close ? 2 : 1, flat: 0.6 });
     if (g.shows(s * 0.12)) g.tube([[0.42, 0.78, 0, 0.09], [0.64, 0.74, 0, 0.055], [0.78, 0.82, 0, 0]].map((p) => p.map((q) => q * s)), 5, { flat: 0.7 }); // the snout
   }); // prettier-ignore
   one(1, 0);
@@ -102,7 +102,7 @@ export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads 
         e = [u[0] / l, u[1] / l],
         f = [-e[1], e[0]]; // up the slope, and out of it
       const Q = (s, k) => [b[0] + e[0] * s * l + abs(f[0]) * k * h, b[1] + e[1] * s * l + abs(f[1]) * k * h + w * 0.5];
-      const out = g.close ? [Q(0, 0), Q(1, 0), Q(1.02, 0.3), Q(1.12, 0.62), Q(1.34, 1.02), Q(0.86, 0.72), Q(0.4, 0.42), Q(0.1, 0.18)] : [Q(0, 0), Q(1, 0), Q(1.3, 1), Q(0.45, 0.46)]; // prettier-ignore
+      const out = g.close ? [Q(0, 0), Q(1, 0), Q(1.08, 0.5), Q(1.34, 1.02), Q(0.86, 0.72), Q(0.3, 0.34)] : [Q(0, 0), Q(1, 0), Q(1.3, 1), Q(0.45, 0.46)]; // prettier-ignore
       g.plate(out, z, g.close ? w * 0.16 : 0, { back: true });
     }
   }
@@ -112,12 +112,13 @@ export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads 
 // the lacquer that shows between the carving
 const GROUND = { gable: 0x6a1812, kanok: 0x5a1c12 };
 /** the wall in a gable: from the ridge down along the laps to the height foot, at the frame's z = 0, facing +z.
- *  art: tendrils that grow out of a wheel instead of the repeated pattern (as a rule for the materials of GROUND); bands: rails of a panelled gable, where there is no art */
+ *  art: tendrils that grow out of a wheel instead of the repeated pattern (as a rule for the materials of GROUND); bands: rails of a panelled gable, where there is no art;
+ *  behind: most of it is hidden by a lower roof before it */
 export function pediment(
   g,
   T,
   foot,
-  { mat = 'gable', colour, glow = 0.8, p, age = 0.2, frame = 'gold', bands = 0, art = mat in GROUND } = {},
+  { mat = 'gable', colour, glow = 0.8, p, age = 0.2, frame = 'gold', bands = 0, art = mat in GROUND, behind = false } = {},
 ) {
   const P = [];
   // along the underside of the slopes, which hang a little
@@ -144,7 +145,7 @@ export function pediment(
       g.tri([-c, d, 0], [c, d, 0], [0, b, 0], { E: false, U: [[-c, d - foot], [c, d - foot], [0, b - foot]] }); // prettier-ignore
     else g.quad([-c, d, 0], [c, d, 0], [a, b, 0], [-a, b, 0], o);
   }
-  if (grown) (g.ink('gilt', undefined, { glow, age }), tendrils(g, P, foot + tall * 0.03, tall * 0.97));
+  if (grown) (g.ink('gilt', undefined, { glow, age }), tendrils(g, P, foot + tall * 0.03, tall * 0.97, g.close && !behind));
   if (frame && g.fine) {
     // posts and rails, as in the panelled gables of the north
     ink(g, frame, { glow, age });
@@ -257,7 +258,7 @@ export function roof(g, o) {
         g.both((g) => T.forEach((t, i) => bargeboard(g, t, bh, { mat: S.board, comb: S.comb, heads: S.heads ?? (S.style === 'lanna' ? 1 : 1), end: S.comb > 0 || S.style === 'lanna', o: { colour: S.boardColour, age: S.age * 0.6 } }))); // prettier-ignore
       g.push().move(0, 0, -max(0.25, bh * 1.2));
       if (S.gable)
-        pediment(g, T, foot, { mat: S.gable, colour: S.ground, age: S.age * 0.6, frame: S.frame === undefined ? (S.board === 'mosaic' ? 'gold' : S.board) : S.frame, bands: S.bands ?? (S.style === 'lanna' ? 3 : 0) }); // prettier-ignore
+        pediment(g, T, foot, { behind: !last, mat: S.gable, colour: S.ground, age: S.age * 0.6, frame: S.frame === undefined ? (S.board === 'mosaic' ? 'gold' : S.board) : S.frame, bands: S.bands ?? (S.style === 'lanna' ? 3 : 0) }); // prettier-ignore
       g.pop();
       if (S.chofa)
         g.at(0, T[0][1] + bh * 0.4, 0, 0, 1, (g) =>

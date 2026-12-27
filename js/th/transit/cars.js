@@ -131,8 +131,9 @@ function shell(b, o, lod) {
     f([[g, SOLE], [g, FLOOR], [-g, FLOOR], [-g, SOLE]], o.end); // prettier-ignore
     // bellows, half of the way to the next car, and the plate one walks on
     b.ink(K.gear, 0x23211f, { light: 0.5 });
-    const x0 = Math.min(x - s * 0.06, x + s * 0.42),
-      x1 = Math.max(x - s * 0.06, x + s * 0.42);
+    // from between the two skins of the wall: in the plane of the inner one they would flicker
+    const x0 = Math.min(x - s * 0.04, x + s * 0.42),
+      x1 = Math.max(x - s * 0.04, x + s * 0.42);
     for (const m of [1, -1])
       b.box(x0, FLOOR - 0.06, Math.min(m * g, m * (g + 0.13)), x1, top + 0.12, Math.max(m * g, m * (g + 0.13)));
     b.box(x0, top, -g, x1, top + 0.12, g);

@@ -161,6 +161,34 @@ export class Field {
         ];
     this.round = this.slots.length * this.beat;
   }
+  /** its height, slope and bend from what the land says (at: E, N -> metres) at 41 places along the main runway, by least squares */
+  survey(at) {
+    const r = this.runs[0],
+      A = [0, 1, 2].map(() => [0, 0, 0]),
+      b = [0, 0, 0];
+    for (let n = 0; n <= 40; n++) {
+      const s = (n / 40) * r.len,
+        E = r.a[0] + r.ux * s,
+        N = r.a[1] + r.uy * s,
+        u = ((E - this.E) * r.ux + (N - this.N) * r.uy) / 1000,
+        w = n < 3 || n > 37 ? 12 : 1, // the ends count for more: there a runway that lies too deep or too high shows
+        h = at(E, N);
+      for (let i = 0; i < 3; i++) {
+        b[i] += w * h * u ** i;
+        for (let j = 0; j < 3; j++) A[i][j] += w * u ** (i + j);
+      }
+    }
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++) {
+        if (j === i) continue;
+        const k = A[j][i] / A[i][i];
+        for (let q = 0; q < 3; q++) A[j][q] -= k * A[i][q];
+        b[j] -= k * b[i];
+      }
+    const h = b.map((v, i) => v / A[i][i]);
+    // no runway is steeper than one in eighty
+    return [h[0], Math.max(-12, Math.min(12, h[1])), Math.max(-3, Math.min(3, h[2]))].map((v) => +v.toFixed(3));
+  }
   /** height of the field above the sea: it slopes only along its main runway */
   top(E, N) {
     const r = this.runs[0],
