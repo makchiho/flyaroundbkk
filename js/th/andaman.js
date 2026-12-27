@@ -98,12 +98,14 @@ export const longtail = (g) => boat(g, 11, { kind: 'longtail', colour: COPY, woo
 export function speedboat(g, l = 10) {
   const w = l * 0.27, n = g.sides(12, 6), up = 1.05; // prettier-ignore
   const half = (t) => (w / 2) * (t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) ** 2.2), sheer = (t) => up + 0.35 * t * t, keel = (t) => -0.35 + 1.1 * max(0, (t - 0.7) / 0.3) ** 2; // prettier-ignore
-  const side = (s) => (u, v) => {
-    const t = s > 0 ? 1 - u : u, y = keel(t) + (sheer(t) - keel(t)) * v; // prettier-ignore
+  // v from a to b of the height: blue against weed as far as the water reaches, white above
+  const side = (s, a, b) => (u, q) => {
+    const v = a + (b - a) * q, t = s > 0 ? 1 - u : u, y = keel(t) + (sheer(t) - keel(t)) * v; // prettier-ignore
     return [s * half(t) * (0.35 + 0.65 * min(1, v * 1.7)), y, (t - 0.5) * l];
   };
-  g.push().ink('glaze', 0xf4f4f0);
-  g.sheet(side(1), n, 3).sheet(side(-1), n, 3);
+  g.push().ink('glaze', 0x24506e).sheet(side(1, 0, 0.32), n, 1).sheet(side(-1, 0, 0.32), n, 1);
+  g.quad(...[1, -1].flatMap((s) => [[s * half(0) * 0.35, -0.35, -l / 2], [s * half(0.7) * 0.35, -0.35, l * 0.2]]).sort((a, b) => a[2] - b[2] || a[0] * (a[2] < 0 ? 1 : -1) - b[0] * (b[2] < 0 ? 1 : -1))); // prettier-ignore
+  g.ink('glaze', 0xf4f4f0).sheet(side(1, 0.32, 1), n, 2).sheet(side(-1, 0.32, 1), n, 2);
   g.quad([-w / 2, sheer(0), -l / 2], [w / 2, sheer(0), -l / 2], [w * 0.18, -0.35, -l / 2], [-w * 0.18, -0.35, -l / 2]);
   g.ink('plain', 0xd8d4c8).flat([...Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 0.96, (i / n - 0.5) * l]), ...Array.from({ length: n + 1 }, (_, i) => [-half(1 - i / n) * 0.96, (0.5 - i / n) * l])], 0.75); // prettier-ignore
   g.ink('glaze', COPY).both((g) => g.tube(Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 1.0, sheer(i / n) - 0.14, (i / n - 0.5) * l, 0.07]), 5)); // prettier-ignore
