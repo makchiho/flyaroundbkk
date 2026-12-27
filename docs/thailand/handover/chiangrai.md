@@ -30,7 +30,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - After adding or changing a `place.js`: `node tools/places.mjs`. Its `js/th/list.js` was never committed from here; it is written again on the main branch.
 
 ## Own pieces worth knowing
-- `white-temple/glitter.js`, `flame.js`, `lilies.js` (lilies also used at Mae Hong Son); `blue-temple/serpent.js` (nagas: also Phumin's two and the ship's prow at Sop Ruak); `mae-hong-son/breath.js` (sheet of mist over a lake at dawn, a `P.skin` with `after`), `reeds.js`.
+- `white-temple/lawn.js` (mown stripes, blades, fallen leaves, stains at the feet of white walls), `glitter.js`, `flame.js`, `lilies.js` (lilies also used at Mae Hong Son); `blue-temple/serpent.js` (nagas: also Phumin's two and the ship's prow at Sop Ruak); `mae-hong-son/breath.js` (sheet of mist over a lake at dawn, a `P.skin` with `after`), `reeds.js`.
 - `P.skin({ after })` runs when everything is lit, water too, and may change gl_FragColor. The uniform `uDay` is the true direction of the sun; `uSun` is the moon after dark.
 - The sea of cloud below Inthanon is in `js/sky/mist.js`: in mist it deepens for whoever stands high. It acts on every high mountain; Doi Suthep was not looked at.
 - With a warm page: `node tools/dev/chiangrai/bench.cjs` (first lines say how), triangles part by part: `node tools/dev/chiangrai/cost.mjs ID`.

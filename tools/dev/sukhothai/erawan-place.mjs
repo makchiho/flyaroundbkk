@@ -13,7 +13,7 @@ for (let i = 0; i + 1 < DOWN.length; i++) {
     P.push({ poly: [[p + a, q + b], [r + a, s + b], [r - a, s - b], [p - a, q - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +(h + ((m - h) * (k + 0.5)) / n).toFixed(2), soft: 2.6 }); // prettier-ignore
   }
 }
-// The trail, nowhere steeper than one can walk (50 degrees; we take 33). trail-erawan.json: x, z and the height of the ground every metre along each
+// The trail, nowhere steeper than one can walk (50 degrees; we take 33). trail-erawan.json: x, z, the height of the ground and how much it leans across the way, every metre along each
 // line of TRAIL, measured on the stage with P.ground() before these pads were there: measure it anew without them when a line or a step moves
 const STEEP = 0.65,
   LANDING = 2.6, // level ground before a bridge: its deck lies 12 cm higher
@@ -38,7 +38,11 @@ for (const L of lines) {
   const G = H.map((_, i) => (Math.max(...H.map((h, k) => h - STEEP * Math.abs(far[k] - far[i]))) + Math.min(...H.map((h, k) => h + STEEP * Math.abs(far[k] - far[i])))) / 2); // prettier-ignore
   L.forEach((p, i) => fixed.push([p[0], p[1], G[i]]));
   for (let i = 0; i + 1 < L.length; i++) {
-    if (Math.max(...[i - 1, i, i + 1, i + 2].map((k) => (L[k] ? Math.abs(G[k] - L[k][2]) : 0))) < 0.12) continue;
+    if (
+      Math.max(...[i - 1, i, i + 1, i + 2].map((k) => (L[k] ? Math.abs(G[k] - L[k][2]) : 0))) < 0.12 &&
+      !(Math.abs(L[i][3]) > 0.5)
+    )
+      continue;
     const [p, q] = [L[i], L[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, a = (1.5 * (q[1] - p[1])) / l, b = (-1.5 * (q[0] - p[0])) / l; // prettier-ignore
     P.push({ poly: [[p[0] + a, p[1] + b], [q[0] + a, q[1] + b], [q[0] - a, q[1] - b], [p[0] - a, p[1] - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +((G[i] + G[i + 1]) / 2).toFixed(2), soft: 1.6 }); // prettier-ignore
   }
