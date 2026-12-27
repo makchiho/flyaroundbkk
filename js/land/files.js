@@ -104,11 +104,11 @@ export function cover(T) {
   return o;
 }
 
-// Shores of the whole region at the points of its heights: metres to the shore in steps of 80, positive on water, no more than 10 km;
+// Shores of the whole region at the points of its heights: steps of 80 metres to the shore, positive on water, no more than 10 km;
 // and 1 where the water is the sea.
 export function farShore(T) {
   const d = unfold(T.d, T.c.cols, new Uint8Array(T.d.length));
-  return { d: Int16Array.from(d, (v) => (v - 128) * 80), sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
+  return { d: Int8Array.from(d, (v) => v - 128), sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
 }
 
 // Metres to the shore in decimetres, positive on water, worked out from the outlines themselves: exact within 120 m of the shore whatever the

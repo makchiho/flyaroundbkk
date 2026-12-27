@@ -29,7 +29,7 @@ const RIVER = -1.6; // the water in Bangkok: WL of engine.js
 // ---- tiles ----
 const tiles = new Map(), // 'A_B' -> tile, or a promise of it
   lru = [];
-export const keep = { most: 7 }; // how many tiles to hold on to
+export const keep = { most: 7, wide: 9 }; // how many tiles to hold on to, and how many squares of 80 km, 5 MB each
 const wanted = new Map(); // name -> when it was last asked for
 /** Lets go of the tiles that nobody has asked for in that time (ms), 14 MB each. Only for workers, that ask before every piece of work: need() */
 export function tidy(idle) {
@@ -133,6 +133,7 @@ function make(A, B, raw) {
   t.round = GRANITE.has(name(A, B));
   t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
+  if (raw.s) t.s = squared(raw.s, raw.ns, t.sUnit);
   return t;
 }
 // Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
@@ -447,7 +448,7 @@ export const loadMid = (a, b, sure = false) => {
     mids.delete(k);
     mids.set(k, was);
   } else {
-    for (const old of mids.keys()) if (mids.size >= 9) mids.delete(old);
+    for (const old of mids.keys()) if (mids.size >= keep.wide) mids.delete(old);
     const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
     p.catch(() => mids.get(k) === p && mids.delete(k));
     mids.set(k, p);
@@ -501,24 +502,28 @@ const lights = new Map();
 export const loadLight = async (A, B) => {
   const k = name(A, B);
   if (tile(A, B) || lights.has(k)) return false;
+  // what was left behind goes; js/land/stream.js forgets it sooner, and asks again
+  for (const l of lights.keys()) {
+    const [a, b] = l.split('_');
+    if (Math.max(Math.abs(a - A), Math.abs(b - B)) > 5) lights.delete(l);
+  }
   lights.set(k, null);
   const h = await files.heights(A, B);
   if (h) lights.set(k, h);
   return !!h;
 };
-export const dropLight = (A, B) => lights.delete(name(A, B));
 /** heights 78 m apart, for five to twenty kilometres away: the surveyed ones, a little smoothed */
 export function middling(E, N) {
   if (old(E, N)) return 0;
   const [A, B] = tileOf(E, N),
-    h = lights.get(name(A, B));
-  if (!h) {
+    s = lights.get(name(A, B));
+  if (!s) {
     const t = tile(A, B);
     return t ? lifted(t, E, N) : distant(E, N);
   }
   const i = Math.round((E - WEST - A * SIDE) / STEP),
     j = Math.round((N - SOUTH - B * SIDE) / STEP),
-    g = (x, y) => h[clamp(j + y, 0, M) * 513 + clamp(i + x, 0, M)];
+    g = (x, y) => Math.fround(s.base + s.unit * s.h[clamp(j + y, 0, M) * 513 + clamp(i + x, 0, M)]);
   const m = g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
   return m > 0 ? m * rise(E, N) : m;
 }
@@ -574,18 +579,56 @@ const lerp = (a, w, c, x, y) => {
 // metres to the shore, positive on water
 export const shore = (t, E, N) => {
   if (!t.s) return -300;
-  const n = t.ns,
+  const { n, at, d } = t.s,
     q = (n - 1) / SIDE,
-    x = (E - t.e) * q,
-    y = (N - t.n) * q,
+    x = Math.max(0, (E - t.e) * q),
+    y = Math.max(0, (N - t.n) * q),
     i = Math.min(n - 2, Math.floor(x)),
     j = Math.min(n - 2, Math.floor(y)),
-    u = x - i,
+    o = at[(j >> 5) * ((n - 1) >> 5) + (i >> 5)];
+  let u = x - i,
     v = y - j,
-    a = j * n + i,
-    s = t.s;
-  return ((s[a] * (1 - u) + s[a + 1] * u) * (1 - v) + (s[a + n] * (1 - u) + s[a + n + 1] * u) * v) * t.sUnit;
+    c = i & 31,
+    r = j & 31,
+    w = 33,
+    a = o;
+  if (o < 0) {
+    // no water near: every fourth point
+    u = (u + (c & 3)) / 4;
+    v = (v + (r & 3)) / 4;
+    c >>= 2;
+    r >>= 2;
+    w = 9;
+    a = -1 - o;
+  }
+  a += r * w + c;
+  return ((d[a] * (1 - u) + d[a + 1] * u) * (1 - v) + (d[a + w] * (1 - u) + d[a + w + 1] * u) * v) * t.sUnit;
 };
+// The metres to the shore, n x n, are the largest table of a tile, and mostly say "far from any water". In squares of 32 steps, their edges
+// included: whole where something is within 250 m, elsewhere every fourth point. at: where a square begins in d, or -1 - that for a coarse one
+function squared(s, n, unit) {
+  if ((n - 1) & 31) throw new Error('shore: ' + n);
+  const m = (n - 1) >> 5,
+    at = new Int32Array(m * m),
+    far = 250 / unit;
+  let size = 0;
+  for (let j = 0, k = 0; j < m; j++)
+    for (let i = 0; i < m; i++, k++) {
+      const a = j * 32 * n + i * 32;
+      let close = false;
+      for (let r = 0; r < 33 && !close; r++) for (let c = 0; c < 33; c++) if (Math.abs(s[a + r * n + c]) < far) close = true;
+      at[k] = close ? size : -1 - size;
+      size += close ? 33 * 33 : 81;
+    }
+  const d = new s.constructor(size);
+  for (let j = 0, k = 0, p = 0; j < m; j++)
+    for (let i = 0; i < m; i++, k++) {
+      const a = j * 32 * n + i * 32,
+        z = at[k] < 0 ? 4 : 1;
+      for (let r = 0; r < 33; r += z) for (let c = 0; c < 33; c += z) d[p++] = s[a + r * n + c];
+    }
+  return { n, at, d };
+}
 const surface = (t, E, N) => (t.w ? lerp(t.w, 1, 0, (E - t.e) / STEP, (N - t.n) / STEP) : 0);
 // what the last call of sample() found besides the height
 export const S = { water: null, near: null, shore: -300, field: null, terrace: 0 };

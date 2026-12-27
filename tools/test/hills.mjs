@@ -1,61 +1,53 @@
-// node tools/test/hills.mjs : on foot where the ground is not level: up the road to Doi Suthep, over the slope beside it, through Chiang Mai
-import assert from 'node:assert/strict';
-import * as solid from '../../js/play/solid.js';
-import * as walk from '../../js/play/walk.js';
-import { land } from '../../js/land/index.js';
-import { country } from './city.mjs';
-const dt = 1 / 30,
-  b = walk.body;
-let seed = 11;
-const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
-for (const [name, lon, lat] of [
-  ['Doi Suthep', 98.9216, 18.8049],
-  ['Doi Inthanon', 98.4867, 18.5885],
-  ['Chiang Mai', 98.9931, 18.787],
-]) {
-  const { x, z, cells } = await country(lon, lat);
-  for (const [c, D] of cells) solid.cell(c, D);
-  solid.load(x, z, 250);
-  const s = walk.pavement(x, z, 200),
-    seen = {};
-  assert(Math.hypot(s.x - x, s.z - z) < 210, 'a place to stand near by');
-  walk.put(s.x, s.z, s.yaw, s.y);
-  let yaw = s.yaw,
-    gone = 0,
-    deep = 0,
-    under = 0,
-    jumps = 0,
-    [low, high] = [1e9, -1e9];
-  for (let k = 0; k < 30 * 150; k++) {
-    if (k % 25 === 0) yaw += (dice() - 0.5) * 1.8;
-    // back towards the middle when it gets too far for the heights that are loaded
-    if (Math.hypot(b.x - x, b.z - z) > 260) yaw = Math.atan2(x - b.x, b.z - z);
-    if (k % 60 === 0) solid.load(b.x, b.z, 80);
-    const [px, py, pz] = [b.x, b.y, b.z];
-    for (const n of walk.step(dt, { move: [0, 1], run: k % 300 > 200 }, yaw)) seen[n] = (seen[n] || 0) + 1;
-    gone += Math.hypot(b.x - px, b.z - pz);
-    if (b.mode !== 'foot') continue;
-    const p = solid.push(b.x, b.z, 0.24, b.y + 0.5, 1.2);
-    deep = Math.max(deep, Math.hypot(p[0], p[1]));
-    if (Math.abs(b.y - py) > 0.55) jumps++;
-    // a road may lie in a cutting, but not deeper than its banks
-    if (b.y < land.at(b.x, b.z) - 6) under++;
-    low = Math.min(low, b.y);
-    high = Math.max(high, b.y);
-  }
-  console.log(
-    `${name}: from ${s.y.toFixed(1)} m, walked ${gone.toFixed(0)} m between ${low.toFixed(1)} and ${high.toFixed(1)} m; deepest in a wall ${deep.toFixed(3)} m, ${jumps} jolts, ${under} under the ground`,
-    seen,
+// node tools/test/hills.mjs: the small hills that were given back (js/land/hills.js): the files are whole and small, neighbouring tiles agree
+// along their common edge, coarse and fine heights agree, and Bangkok's own ground has none
+import assert from 'node:assert';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+globalThis.fetch = async (u) => new Response(readFileSync(fileURLToPath(String(u))));
+const { raise, raiseWide } = await import('../../js/land/hills.js'),
+  { squares } = await import('../../js/land/hills/list.js'),
+  dir = fileURLToPath(new URL('../../js/land/hills/', import.meta.url)),
+  files = readdirSync(dir).filter((f) => f.endsWith('.png'));
+assert.deepEqual(files.map((f) => f.slice(0, -4)).sort(), [...squares].sort());
+const size = files.reduce((s, f) => s + statSync(dir + f).size, 0);
+assert(size < 1e6, 'at most a megabyte: ' + size);
+let most = 0,
+  points = 0;
+const near = (a, b, what) => assert(Math.abs(a - b) < 1e-3, what);
+for (const k of [...squares].filter((_, i) => i % 6 === 0 || squares.size < 9)) {
+  const [a, b] = k.split('_').map(Number),
+    wide = await raiseWide(new Float32Array(513 * 513), 513, a, b),
+    fine = new Map();
+  for (let B = 0; B < 4; B++)
+    for (let A = 0; A < 4; A++) {
+      const h = await raise(new Float32Array(1025 * 1025), 1025, 4 * a + A, 4 * b + B),
+        c = await raise(new Float32Array(513 * 513), 513, 4 * a + A, 4 * b + B),
+        w = fine.get(A - 1 + '_' + B),
+        s = fine.get(A + '_' + (B - 1));
+      fine.set(A + '_' + B, h);
+      for (let j = 0; j < 513; j++)
+        for (let i = 0; i < 513; i++) {
+          const v = c[j * 513 + i];
+          near(v, h[2 * j * 1025 + 2 * i], 'the finer heights pass through the others');
+          if (!(i % 4) && !(j % 4)) near(v, wide[(j / 4 + 128 * B) * 513 + i / 4 + 128 * A], 'the wide square');
+          most = Math.max(most, v);
+          points += v > 0;
+        }
+      for (let i = 0; i < 1025; i++) {
+        if (w) near(h[i * 1025], w[i * 1025 + 1024], 'the edge in the west');
+        if (s) near(h[i], s[1024 * 1025 + i], 'the edge in the south');
+      }
+    }
+}
+assert(points > 500 && most > 30 && most < 200, `${points} points, ${most} m`);
+// across the border of two squares of 80 km
+const pair = [...squares].map((k) => k.split('_').map(Number)).find(([a, b]) => squares.has(a + 1 + '_' + b));
+for (let B = 0; B < 4; B++) {
+  const [l, r] = await Promise.all(
+    [4 * pair[0] + 3, 4 * pair[0] + 4].map((A) => raise(new Float32Array(1025 * 1025), 1025, A, 4 * pair[1] + B)),
   );
-  assert(deep < 0.1 && !under && jumps < 5 && gone > 250);
+  for (let i = 0; i < 1025; i++) near(l[i * 1025 + 1024], r[i * 1025], 'the edge of a square');
 }
-// where a place made by hand has taken the map's streets away one arrives at the very spot, not on the next street of the map
-{
-  const { x, z, cells } = await country(98.29645, 7.89366);
-  for (const [c, D] of cells) solid.cell(c, D);
-  solid.load(x, z, 250);
-  const s = walk.pavement(x, z);
-  console.log(`Bangla Road: asked for, and put down ${Math.hypot(s.x - x, s.z - z).toFixed(1)} m away`);
-  assert(Math.hypot(s.x - x, s.z - z) < 5);
-}
-console.log('hills ok');
+for (let B = 0; B < 2; B++)
+  for (let A = 1; A < 3; A++) assert(!(await raise(new Float32Array(513 * 513), 513, A, B)).some(Boolean), 'Bangkok');
+console.log('hills ok:', files.length, 'files,', Math.round(size / 1e3), 'kB, the highest gets', most, 'm');

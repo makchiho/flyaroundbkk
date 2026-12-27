@@ -9,7 +9,7 @@ let base = 'th/map/';
 let index = null,
   wait = null;
 const packs = new Map(); // address -> { data, head, at }: files of several tiles, kept for a while
-const KEEP = 24;
+export const keep = { most: 24 };
 const mod = (v, n) => ((v % n) + n) % n;
 const Q = 'abcd';
 
@@ -54,7 +54,7 @@ async function pack(file) {
     packs.delete(file); // the one used last goes to the end
     packs.set(file, p);
   }
-  while (packs.size > KEEP) packs.delete(packs.keys().next().value);
+  while (packs.size > keep.most) packs.delete(packs.keys().next().value);
   return p;
 }
 export async function mapTile(a, b) {
