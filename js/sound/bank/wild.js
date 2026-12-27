@@ -142,6 +142,17 @@ export const wild = {
       L.push([t, cry(sr, r, [[0, 390], [0.06, 520], [0.25, 430]], { form: [[900, 3, 1], [1700, 3, 0.8], [2900, 4, 0.3]], rough: [60, 0.35], noise: 0.12 }), r.to(0.6, 1)]);
     return series(sr, t + 0.1, L);
   } },
+  // the flame in the mouth of a paper lantern: a soft flutter of hot air, and the paper that fills
+  'flame.breath': { n: 5, level: -36, ref: 1.2, reach: 14, make(sr, r) {
+    const sec = r.to(2.8, 3.8), n = sr * sec, w = r.to(7, 11), a = r.to(0, TAU), b = r.to(0, TAU);
+    const low = filter(filter(white(n, r), sr, 'low', 420, 0.6), sr, 'high', 70, 0.7),
+      d = shape(low, (t) => (0.6 + 0.4 * sin(TAU * w * t + a + 2 * sin(TAU * 1.3 * t + b))) * sin(PI * cl(t / sec)) ** 0.8, sr);
+    for (let i = 0; i < 9; i++) {
+      const s = r.to(0.03, 0.09);
+      add(d, shape(filter(white(sr * s, r), sr, 'band', r.to(1800, 4200), 0.9), (t) => sin(PI * cl(t / s)), sr), sr * r.to(0.2, sec - 0.3), r.to(0.03, 0.12));
+    }
+    return d;
+  } },
   // the wings of a great hornbill that crosses overhead: no other bird is heard so far by its feathers alone, a slow heavy breath like a steam engine
   'bird.wings': { n: 2, level: -28, ref: 12, reach: 320, make(sr, r) {
     const L = [], every = r.to(0.4, 0.46), n = 17;

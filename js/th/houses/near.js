@@ -4,7 +4,7 @@
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
 import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
-import { hooks, later, spent } from '../../hooks.js';
+import { hooks, spent, unseen } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
@@ -50,7 +50,8 @@ function paint() {
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
-  list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
+  // what lies on a shelf is seen from a few steps away, not in the first picture
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {
   if (!data) return;
@@ -75,10 +76,15 @@ export async function init(ctx = {}) {
       got(a);
     };
   } else {
-    const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
-    worker.onerror = (e) => console.error('houses', e.message);
-    worker.onmessage = ({ data }) => got(data);
-    send = (m) => worker.postMessage(m);
+    let worker = null; // it gets up when there is something to build
+    send = (m) => {
+      if (!worker) {
+        worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
+        worker.onerror = (e) => console.error('houses', e.message);
+        worker.onmessage = ({ data }) => got(data);
+      }
+      worker.postMessage(m);
+    };
   }
   // never seen: with these in the scene the engine has the programs made before the first house needs them
   for (const [where, m] of [
@@ -350,10 +356,10 @@ function choose(eye) {
     if (waiting.size > 1) break;
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
-      const { a, b, ag, poly, cars, lanes } = v.D,
+      const { a, b, ag, poly, cars, lanes, dine } = v.D,
         lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
-      send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
+      send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, dine, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
     }
     // a house on a slope is built when the heights are there; if they do not come within four seconds, without them

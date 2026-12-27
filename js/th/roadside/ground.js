@@ -65,6 +65,18 @@ export class Ground {
       else if (out < yard && !(this.plan[k] & 9)) this.plan[k] |= 4;
     });
   }
+  // nothing within r metres of these walls either: steps, chairs, a board (the road keeps what belongs to it)
+  apart(x, y, L, W, a, r) {
+    const c = Math.cos(a),
+      s = Math.sin(a),
+      far = Math.hypot(L, W) / 2 + r;
+    this.each(x - far, y - far, x + far, y + far, (k, px, py) => {
+      const u = px - x,
+        v = py - y;
+      if (Math.max(Math.abs(u * c + v * s) - L / 2, Math.abs(v * c - u * s) - W / 2) < r && !(this.plan[k] & 9))
+        this.plan[k] |= 2;
+    });
+  }
   wall(ax, ay, bx, by) {
     const n = Math.ceil(Math.hypot(bx - ax, by - ay));
     for (let i = 0; i <= n; i++) {

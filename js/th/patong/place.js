@@ -22,6 +22,11 @@ export const place = {
     // hotels and restaurants beside the road, built anew on their outlines
     [[17, 40], [47, 51], [56, 25], [27, 14.5]], [[48, 54], [17, 41], [6.5, 67], [38, 80]], [[33, 79], [0, 62], [-7.5, 77], [25, 93]], [[22, 103], [5, 140], [42, 157], [59, 120]], [[-28, 120], [-46, 155], [-3.5, 177], [14.5, 142]], [[38, -35], [6, -52], [-5.5, -31], [25, -15.5]], [[62, -73], [22.5, -92], [17, -80], [57, -62]], [[55, -61], [17.5, -79], [10.5, -63], [48, -46]],
   ],
+  // under the paving of the forecourt and of the street nothing grows
+  ground: [
+    { kind: 17, poly: [[29.4, -28.5], [47.2, -23.8], [44.5, 8.5], [31.1, 16.4], [21.3, 13.8]] }, // prettier-ignore
+    { kind: 17, poly: [[39.1, -10.4], [36, 5.3], [60.8, 12.9], [118, 31.3], [165.8, 46], [200.1, 57.2], [330.8, 95.1], [335.7, 76.7], [285.2, 64.3], [205, 38.9], [159.5, 30.9], [120.9, 20.6], [73.6, 3.9]] }, // prettier-ignore
+  ],
   about:
     'Three kilometres of sand under green hills. A century ago Patong was a bay of rice fields and coconuts that could be reached only over the ridge; now Bangla Road closes to cars every evening and becomes one long promenade of music and light.',
 };
