@@ -111,15 +111,16 @@ export function update(dt, eye) {
     if (o.idle) swap(id, o);
   }
 }
-/** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it */
-export const stands = (x, z) =>
+/** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it.
+ *  far: ask for places whose middle is so many metres away */
+export const stands = (x, z, far = 0) =>
   list.every((p) => {
     if (!open(p)) return true;
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
     const o = here.get(p.id);
     // 260 m round its middle, further where one arrives further out (a pier: `start` in place.js)
-    const wide = Math.max(260, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60));
+    const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60));
     return d > Math.min(p.reach, wide) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
 const scene = (p) => {

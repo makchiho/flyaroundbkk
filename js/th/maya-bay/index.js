@@ -144,9 +144,7 @@ export function* build(P) {
     { y: beach, h: [7, 13], seed: 6 },
   );
   // ---- life ----
-  P.crowd(-66, 242, 6, 3);
-  P.crowd(-10, 212, 16, 14);
-  P.crowd(40, 172, 10, 9);
+  // (those on the sand: `guests` in place.js)
   P.crowd(38, 512, 8, 5, { y: 0.62 });
   P.crowd(-1, 408, 6, 4, { y: 3.4 });
   P.walk(WALK, { width: 1.4, perMetre: 0.13 });
