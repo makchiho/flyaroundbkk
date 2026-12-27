@@ -8,6 +8,7 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { piers, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
+import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
@@ -1014,6 +1015,7 @@ if (self.name !== 'static')
               ...(cell.lanes || []),
               ...(cell.beside || beside((own ??= mapped(T)), k, S)),
             ]), // (a cell can have trees and no street)
+            astray = new Set(W ? [] : LANES[id]),
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
@@ -1023,7 +1025,8 @@ if (self.name !== 'static')
             if (
               !BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) &&
               !hero.at(wx, wy, 0) &&
-              !onAsphalt(x - S / 2, y - S / 2)
+              !onAsphalt(x - S / 2, y - S / 2) &&
+              !astray.has(Math.round((k % 4) * S + x) * 10000 + Math.round((k >> 2) * S + y))
             )
               spots.push([x, y, T.th[ti] / 7]);
           }
