@@ -377,6 +377,7 @@ export function seaside(E, N, landKind, known) {
   return yes;
 }
 // ... and is there sand before the door
+const SHORE = 7; // metres above the sea: higher up is no beach, however near the sand lies on the map
 const TALL = 2.9; // with the floor at 1.15 m that is a post of four metres: on steeper ground nobody sets a hut
 function strand(E, N, landKind) {
   for (let d = 0; d <= 70; d += 14)
@@ -601,7 +602,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const deep = landKind ? ((o.ring ? poly.ag : cell.ag)?.[(o.ring ? o.ring[0] : o.i / 4) * 2 + 1] ?? 0) : 0; // how far the ground falls away below the floor
     let hut = 0;
     if (landKind && !o.ring && deep < TALL && (reg === REGION.SOUTH || reg === REGION.EAST) && (o.k === 1 || o.k === 2 || o.k === 5) && (!o.use || o.use === USE.HOME || o.use === USE.RESORT || o.use === USE.SHOP) && area > 12 && area < 300 && o.L < 24 && o.H < 6.5 && !(sells && near > 9 && cls < 7) && q(28) < (o.use === USE.RESORT ? 0.5 : 0.34) && seaside(E, N, landKind, beach)) {
-      hut = area > 20 && area < 130 && o.L < 2.4 * o.W && r(29) < 0.22 && strand(E, N, landKind) ? S1.BAR : area > 200 && o.L < 14 ? 0 : S1.HUT;
+      hut = area > 20 && area < 130 && o.L < 2.4 * o.W && r(29) < 0.22 && !(cell.ag?.[o.i / 2] > SHORE) && strand(E, N, landKind) ? S1.BAR : area > 200 && o.L < 14 ? 0 : S1.HUT;
       if (hut) {
         ((o.k = 1), (o.H = hut === S1.BAR ? 3.6 : 4.4), (o.low = true));
         // one veranda, towards the street or where there is most room; a bar turns to the sea
