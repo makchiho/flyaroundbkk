@@ -114,6 +114,7 @@ export const W = {
   pose,
   scene,
   spoken,
+  wet: (e, n) => solid.wet(...toScene(e, n)),
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,
@@ -607,7 +608,7 @@ function whereCar(name) {
   const c = cars.get(name) ?? [...cars.values()].reverse().find((c) => c.ride === name);
   if (!c) return null;
   if (c.stand) [c.E, c.N] = toCountry(c.stand.x, c.stand.z);
-  return { E: c.E, N: c.N, h: 0 };
+  return { E: c.E, N: c.N, h: 0, yaw: c.stand ? PI / 2 - c.stand.a : (c.yaw ?? 0) };
 }
 // they are put there once the ground is
 function park() {

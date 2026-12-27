@@ -160,7 +160,7 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
 - `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
 - Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
-- Weak: grass grows through the edge of a pool; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+- Weak: grass grows through the edge of a pool; no pool from the air beyond 110 m.
 
 ### Names, beds, and the eye in motion
 
@@ -275,4 +275,9 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
 - `OLD_PORTS` in rules.js had wrong places for all five towns, so the rule for merchants' houses never held there. Now the old quarters of Phuket, Takua Pa,
   Songkhla, Trang and Ranong have them, fading out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
+- Maeklong: `js/th/maeklong/ends.js` draws the free ends of its rows (frame, windows, side door, tin, crates). Ordinary rows of timber have boards at the
+  ends and the back as well, near (`side()`) and painted (`shopWall()`).
+
+![Nan, Korat, Maeklong: before on the left, after on the right](../shots/houses-doors.jpg)
+
 - Weak: a porch appears at 42 m at once; no numbers on the doors; the tube of a porch lights the porch but not the ground before it.

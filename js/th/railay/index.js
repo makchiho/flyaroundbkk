@@ -2,7 +2,7 @@
 // what the survey from space has, which rounds off everything steep (about 130 m for the headland of Phra Nang and 115 m for the western one).
 import { karst, rocks, stone } from '../karst.js';
 import { sand, foam, fleet, lane, palms, walkway, kayak, bulbs, keepers } from '../andaman.js';
-import { wares } from '../andaman-wares.js';
+import { wares, backs } from '../andaman-wares.js';
 import { taxi, bathers, climbers, paddlers, guests, country, lounge } from '../andaman-life.js';
 import { spiritHouse, lampPost, bench } from '../kit/parts.js';
 import { boat } from '../kit/town.js';
@@ -61,6 +61,7 @@ export function* build(P) {
     P.path(g, [[336, 47], [323, 104], [317, 168], [324, 231], [364, 283], [361, 314], [336, 346], [318, 362], [310, 394], [262, 455], [246, 500], [250, 548], [244, 575]], 2, { mat: 'concrete', smooth: 2 }); // prettier-ignore
   });
   const shops = lane(P, 'street', STREET, { off: 3.2, seed: 4, skip: [[0, 8]] });
+  backs(P, shops);
   keepers(P, shops, { every: 2 });
   // bars of palm leaves behind the sand, their fronts to the sunset, and low tables before them
   const bars = lane(P, 'beach bars', BARS, { off: 3, sides: [-1], seed: 17, w: [7, 10], d: 5.5, gap: 5, fill: 0.92, piece: 120 });

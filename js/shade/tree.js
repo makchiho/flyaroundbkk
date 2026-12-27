@@ -110,9 +110,9 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   c += thr * (uSkyCol + uSunCol * .10 * max(uSun.y, 0.)) * (1. - wood) * (.20 + .55 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .35);
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
   c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * mix(.10, .15, fine), wood) * (1.15 - ao);
-  // street lamps: warm light from below, strongest around the lantern height
+  // street lamps: warm light from below, strongest around the lantern height and gone some six metres over it
   float y = P.y - vRoot;
-  float lp = uNight * lamp * exp(-abs(y - 4.5) / 4.2) * (.55 - .45 * N.y) * (.35 + .9 * n.r) * (.5 + .7 * t + .4 * wood);
+  float lp = uNight * lamp * exp(-abs(y - 4.5) / (y > 4.5 ? 2.4 : 4.2)) * (.55 - .45 * N.y) * (.35 + .9 * n.r) * (.5 + .7 * t + .4 * wood);
   c += (a * mix(1., .5, petal) + thr * .5 * (1. - wood) * (1. - petal * .6)) * vec3(1.45, .86, .40) * lp * 1.5;
   // windows and the glow of the city reach every tree a little
   float up = .5 + .5 * N.y;

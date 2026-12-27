@@ -149,6 +149,11 @@ export function morning(P, at) {
       g.ink('plain', 0x8a7a50);
       for (let i = 0; i < 3; i++) g.beam([0, -0.03, 0], [0.27 * sin(i * 2.1), -0.6, 0.27 * cos(i * 2.1)], 0.012);
       g.at(0, -0.9, 0, 0, 1, basket);
+      // a checked cloth folded on the shoulder under each end of it
+      [-1, 1].forEach((e) => {
+        g.ink('cloth', e < 0 ? 0xb8483a : 0x3f6f86, { p: 0.35, age: 0.5 });
+        g.sheet((u, v) => { const x = (u - 0.5) * 0.44, r = Math.abs(x) / 0.22; return [x, -0.012 - 0.2 * r ** 2.2 + 0.012 * sin(u * 19 + v * 5), e * (POLE / 2) + (v - 0.5) * 0.27 * (1 - 0.18 * r) + 0.02 * x]; }, g.fine ? 12 : 4, g.fine ? 5 : 2, { E: false }); // prettier-ignore
+      });
     }, bar); // prettier-ignore
     P.moves('catch on the pole ' + (k + 1), { ...small, cast: false }, (g) => {
       for (let i = 0; i < (g.fine ? 9 : 4); i++) fish(g, 0.1 * sin(i * 2.4), -0.68 + 0.012 * i, 0.1 * cos(i * 2.4), i * 67, 0.34, SILVER[i % 5]);
