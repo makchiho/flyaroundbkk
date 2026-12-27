@@ -165,7 +165,7 @@ const main = /* glsl */ `
     ro = .6;
     slope = (f2.rg - .5) * .8;
   }
-  if (dusk > .001) {
+  if (dusk > .001 && vX.z > .01) { // what moves is drawn round its own zero and would stand in the middle of the beams: lit(0) keeps it dark
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
     vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);
     for (int i = 0; i < ${BEAMS}; i++) {
