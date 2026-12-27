@@ -128,6 +128,7 @@ function make(A, B, raw) {
     sUnit: raw.sUnit ?? 0.1,
   };
   t.mix = shares(t);
+  t.town = towns(t);
   walls(t);
   t.round = GRANITE.has(name(A, B));
   t.rock = t.round ? null : cliffs(t);
@@ -599,7 +600,7 @@ export function sample(E, N, step = 0, padded = true) {
   let h = smoothAt(t, E, N);
   const rock = lerp(m, 4, ROCK, x, y) / 255,
     hill = lerp(m, 4, HILL, x, y) / 255;
-  if (t.s && h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
+  if (t.s && h > 4 && h < 60 && rock < 0.4) h = crowns(t, E, N, waterfront(t, E, N, h, rock), rock);
   if (t.rock && rock > 0.02) h = upright(t, x, y, E, N, h, rock, step);
   if (hill > 0.05 && step < 20) h += gullies(t, E, N, x, y, step) * hill * (1 - rock);
   const wet = lerp(m, 4, WETF, x, y) / 255;
@@ -646,11 +647,106 @@ export function sample(E, N, step = 0, padded = true) {
   }
   return g;
 }
+// A town by the sea does not stand on a wall. In the survey some do: Nathon on Samui lay 30 m up right behind its pier, with land of 14 m behind it,
+// and the guest houses of Ko Samet on the crowns of their trees. Where the low ground within some 300 m, 90 m and more from the sea, is low, the
+// town goes up to it as a ramp. Where that is a hill as well the houses really stand on its slope.
+// towns(): for every 78 m of a tile and PAD squares beyond it, what this tile alone adds to six sums round there: town, land, land
+// by the sea and not by a river, land 90 m from it, and the heights of that (the lower the heavier) with their weight.
+// waterfront() adds up what the tiles about say, so that no edge between them shows, whoever came first
+const PAD = 10,
+  FEW = 256,
+  WIDE = FEW + 2 * PAD,
+  SUMS = 6;
+function towns({ h, k, nk, s, ns, w, sUnit }) {
+  if (!k || !s || !w) return null;
+  const q = nk / FEW,
+    z = (ns - 1) / FEW,
+    a = new Float32Array(WIDE * WIDE * SUMS);
+  let sea = false,
+    land = false;
+  for (let j = 0; j < FEW; j++)
+    for (let i = 0; i < FEW; i++) {
+      const d = -s[Math.round((j + 0.5) * z) * ns + Math.round((i + 0.5) * z)] * sUnit,
+        flat = Math.abs(w[(2 * j + 1) * 513 + 2 * i + 1]) < 0.05,
+        c = ((j + PAD) * WIDE + i + PAD) * SUMS;
+      if (d <= 0) {
+        sea ||= flat;
+        continue;
+      }
+      if (d > 1200) continue;
+      land = true;
+      a[c + 1] = 1;
+      if (flat) a[c + 2] = 1;
+      if (d > 90) {
+        const g = Math.max(2.5, h[(4 * j + 3) * P + 4 * i + 3]);
+        a[c + 3] = 1;
+        a[c + 5] = Math.exp(-g / 3);
+        a[c + 4] = g * a[c + 5];
+      }
+      for (let y = Math.floor(j * q); y < (j + 1) * q; y++)
+        for (let x = Math.floor(i * q); x < (i + 1) * q; x++) {
+          const m = k[y * nk + x];
+          if (m === 6 || m === 25 || m === 26) a[c] += 1 / (q * q);
+        }
+    }
+  if (!sea || !land) return null;
+  // three times a mean of five along the rows and along the columns: a hill of weights that begins at nothing, 470 m from its top
+  let from = a;
+  for (const step of [1, 1, 1, WIDE, WIDE, WIDE]) {
+    const to = new Float32Array(from.length);
+    for (let c = 0; c < to.length; c++)
+      for (let e = -2; e <= 2; e++) {
+        const o = c + e * step * SUMS;
+        if (o >= 0 && o < to.length) to[c] += from[o] / 5;
+      }
+    from = to;
+  }
+  return from;
+}
+const round = new Float64Array(SUMS);
+function waterfront(t, E, N, h, rock) {
+  if (!t.town) return h;
+  const s = shore(t, E, N);
+  if (s >= 0 || s < -440) return h;
+  round.fill(0);
+  const side = SIDE / FEW,
+    far = PAD * side,
+    [a0, b0] = tileOf(E - far, N - far),
+    [a1, b1] = tileOf(E + far, N + far);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      const q = a === t.A && b === t.B ? t : tile(a, b); // need() has loaded them all
+      if (!q?.town) continue;
+      const x = (E - WEST - a * SIDE) / side + PAD - 0.5,
+        y = (N - SOUTH - b * SIDE) / side + PAD - 0.5,
+        i = Math.floor(x),
+        j = Math.floor(y);
+      if (i < 0 || j < 0 || i > WIDE - 2 || j > WIDE - 2) continue;
+      const c = (j * WIDE + i) * SUMS,
+        r = WIDE * SUMS,
+        v = q.town;
+      for (let e = 0; e < SUMS; e++)
+        round[e] += mix(mix(v[c + e], v[c + e + SUMS], x - i), mix(v[c + e + r], v[c + e + r + SUMS], x - i), y - j);
+    }
+  const [town, land, bySea, deep, sum, weight] = round;
+  if (land < 1e-3 || deep < 0.02 * land) return h;
+  const back = sum / weight,
+    over = h - mix(2.5, back, clamp(-s / 260)),
+    k =
+      smooth(0.08, 0.28, town / land) *
+      smooth(0.02, 0.15, deep / land) *
+      smooth(0.1, 0.4, bySea / land) *
+      smooth(27, 17, back) *
+      smooth(0.4, 0.15, rock) *
+      smooth(-440, -260, s);
+  return over > 0 ? h - over * k * smooth(1.5, 6, over) : h;
+}
 // The heights were measured from above, and a wood behind a beach counts as ground there: a dune as tall as its trees, with lower land behind it.
 // So the last 150 m before the sea are asked what the ground is 170 m inland, and what stands above that no higher than a tree is taken away.
 // Not on a cape, which has no inland. Every place is asked of its own tile, so that two tiles say the same at their common edge
 const INLAND = 170;
 function crowns(t, E, N, h, rock) {
+  if (h <= 5 || h >= 28) return h;
   const s = shore(t, E, N);
   if (s >= 0 || s < -150 || Math.abs(surface(t, E, N)) > 0.05) return h;
   const by = (e, n) => tile(...tileOf(e, n)) || t, // need() has loaded them all
@@ -665,10 +761,7 @@ function crowns(t, E, N, h, rock) {
     deep = smooth(-110, -145, sea(e, n)),
     over = h - Math.max(2.5, smoothAt(by(e, n), e, n));
   if (deep <= 0 || over <= 0) return h;
-  return (
-    h -
-    over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(12, 26, l)
-  );
+  return h - over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(12, 26, l);
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {
@@ -821,7 +914,7 @@ export function even(E, N) {
     const x = (E - t.e) / STEP,
       y = (N - t.n) / STEP,
       rock = lerp(t.mix, 4, ROCK, x, y) / 255;
-    if (h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
+    if (h > 4 && h < 60 && rock < 0.4) h = crowns(t, E, N, waterfront(t, E, N, h, rock), rock);
     if (s > -60 && !dry(E, N)) {
       h = bank(t, E, N, Math.max(0, -s), x, y, h, 0, rock);
       if (s > 0) h = mix(h, Math.min(h, 2.5), smooth(0, 12, s)); // what stands there in the survey are masts and mangroves

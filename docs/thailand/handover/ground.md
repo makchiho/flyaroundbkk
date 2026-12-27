@@ -150,7 +150,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Walls of rock from afar (a dot wider than 0.3 m) take the photograph of the cliff at 160 m instead of 9 m (`big` in js/shade/land.js), same reads.
 - Hills in still water are not in the mirror's picture (js/engine.js leaves the land out), the water looks for them: `hillsIn()`, 16 steps of one read. Only
   in the water's own program does it find the exact place and give walls the colour of rock (`WALLS`). Its ray must tilt as little as `mirrored()`
-  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones do not look at all (`uHills` 0): there the trees still float.
+  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones have neither this search nor any mirror picture; only `?lite` has the picture without the search, so there trees float: a test view, no device.
 - Compile times scatter by a tenth and by the hour: compare in turns, six rounds, never with yesterday's number.
 - Never let the height of a step change with the place when steps are counted from the sea (`stair()`): 500 m up it tilts every terrace. And never average two
   level things: between wide steps and terraces there is a bank (`steep`).
