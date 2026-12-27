@@ -131,12 +131,12 @@ vec3 street(vec3 R, vec3 P, float h, float r) {
     vec3 wall = grey * mix(vec3(.62, .60, .58), vec3(1.25, 1.2, 1.12), b);
     float wu = fract(u / 2.1), wy = fract(y / 3.2), win = smoothstep(.20, .32, wu) * smoothstep(1., .94, wu) * smoothstep(.36, .46, wy) * smoothstep(1., .95, wy), fine = clamp(1.4 - soft * .7, 0., 1.) * (1. - far_);
     wall *= 1. - .42 * win * fine;
-    wall += uNight * vec3(1., .72, .40) * win * step(.62, h21(vec2(floor(u / 2.1), floor(y / 3.2)) + side * 3.)) * .20 * fine;
+    wall += uHere.x * uNight * vec3(1., .72, .40) * win * step(.62, h21(vec2(floor(u / 2.1), floor(y / 3.2)) + side * 3.)) * .20 * fine;
     // shops at the foot
     float shop = smoothstep(4.2 + soft, 3.2 - soft * .4, y);
     vec3 sc = .55 + .45 * cos(6.283 * (a * 2.3 + vec3(0., .33, .67)));
     wall = mix(wall, grey * mix(vec3(.35), sc, .35), shop * .75);
-    wall += uNight * shop * mix(vec3(1., .74, .42), sc * vec3(1., .75, .8), .35) * (.10 + .55 * step(.45, b)) * (1. - .5 * far_);
+    wall += uHere.x * uNight * shop * mix(vec3(1., .74, .42), sc * vec3(1., .75, .8), .35) * (.10 + .55 * step(.45, b)) * (1. - .5 * far_);
     wall = mix(wall, grey * 1.1, far_ * .6);
     if (uNight > .02) {
       // the quarter's own signs, from the map of its light
@@ -165,7 +165,7 @@ vec3 street(vec3 R, vec3 P, float h, float r) {
   }
   if (el < .05 + r * .3) {
     float dn = h / max(-el, .015);
-    vec3 road = (uSkyCol * .30 + uSunCol * sunUp * .16) * vec3(.125, .122, .118) + uNight * vec3(1., .80, .55) * .075;
+    vec3 road = (uSkyCol * .30 + uSunCol * sunUp * .16) * vec3(.125, .122, .118) + uHere.x * uNight * vec3(1., .80, .55) * .075;
     vec2 at_ = P.xz + R.xz * min(dn, 14.);
     if (uNight > .02) road += localLight(vec3(at_.x, P.y - h, at_.y), vec3(0., 1., 0.)) * .11;
     road *= mix(.22, 1., smoothstep(.10, 1.3, dn));
@@ -229,7 +229,7 @@ vec3 glow(Skin s, vec3 N, vec3 G, vec3 V, float h, vec3 refl) {
   nl = max(dot(N, uSun), 0.);
   vec3 F0 = mix(vec3(s.f0), s.a, s.me), dif = s.a * (1. - s.me), sun = uSunCol * nl * sh;
   vec3 c = dif * (sun + mix(uGndCol, uSkyCol, N.y * .5 + .5) * s.ao);
-  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * s.ao *
+  c += dif * uHere.x * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * s.ao *
        (.35 + 1.5 * smoothstep(.42, .72, texture2D(tNoise, vP.xz * .0061).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   if (uNight > .02) {
     vec3 l = localLight(vP, N) * s.ao;

@@ -32,7 +32,7 @@ export function build(P) {
   }, st); // prettier-ignore
   const cups = [];
   for (const z of ROWS) for (let i = 0; i < 16; i++) for (const s of [-1, 1]) cups.push([-8.4 + i * 0.92, 0.777, z + s * 0.44, noise(i) * 90, 1, [0xe8e4da, 0x7fa8b8, 0xe8e4da, 0xc86a4a][(i + (s > 0 ? 1 : 0)) % 4]]); // prettier-ignore
-  P.copies('cups', { near: 30, close: 8, far: 60 }, (g) => { g.ink('china', COPY).round([[0.022, 0], [0.036, 0.045], [0.04, 0.05], [0.034, 0.045], [0, 0.03]], g.close ? 14 : 7).push().move(0.16, 0, 0).round([[0.05, 0], [0.085, 0.014], [0.08, 0.018], [0, 0.008]], g.close ? 18 : 8).pop(); }, cups); // prettier-ignore
+  P.copies('cups', { near: 30, close: 8, far: 60 }, (g) => { g.ink('glaze', COPY).round([[0.022, 0], [0.036, 0.045], [0.04, 0.05], [0.034, 0.045], [0, 0.03]], g.close ? 14 : 7).push().move(0.16, 0, 0).round([[0.05, 0], [0.085, 0.014], [0.08, 0.018], [0, 0.008]], g.close ? 18 : 8).pop(); }, cups); // prettier-ignore
   const chairs = [];
   for (const z of ROWS) for (let i = 0; i < 12; i++) for (const s of [-1, 1]) chairs.push([-8 + i * 1.18, 0, z + s * 0.95, s > 0 ? 0 : 180, 1, [0xc8342c, 0x2c6ab0, 0xc8342c, 0x3a8a5a][i % 4]]); // prettier-ignore
   P.copies('stools', { near: 40, close: 9, far: 120, solid: true }, (g) => { g.ink('enamel', COPY).box(0, 0.4, 0, 0.32, 0.04, 0.32); for (const x of [-1, 1]) for (const z of [-1, 1]) g.beam([x * 0.17, 0, z * 0.17], [x * 0.13, 0.4, z * 0.13], 0.045); }, chairs); // prettier-ignore

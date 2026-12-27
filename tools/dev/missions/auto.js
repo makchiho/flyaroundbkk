@@ -1,5 +1,7 @@
 // the way the page draws on the road: a player follows that, not the light behind the houses
-let guide = null;
+let guide = null,
+  toScene = (E, N) => [E, -N];
+import(new URL('js/land/frame.js', document.baseURI).href).then((m) => (toScene = m.toScene));
 import(new URL('js/play/hud/way.js', document.baseURI).href).then((m) => (guide = m.way));
 // plays a mission in the page for S/tools/play.js: globalThis.auto(id) starts it, T.step is wrapped so that the hands go where the marks are
 export function auto(id, o = {}) {
@@ -10,7 +12,8 @@ export function auto(id, o = {}) {
   let was = -1,
     still = 0,
     last = null,
-    stuck = 0;
+    stuck = 0,
+    queue = 0;
   if (id) story.start(id, { again: true });
   const turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
   globalThis.AUTO = { log, shots: [] };
@@ -64,7 +67,8 @@ export function auto(id, o = {}) {
             H.move = [Math.max(-1, Math.min(1, off * 1.4)), Math.max(-1, Math.min(1, want))];
             H.run = me.up > 30 && Math.abs(off) < 0.2;
           } else if (play.mode === 'foot') {
-            if (K.kind === 'ride' && d < 3 && ['in', 'fly'].includes(play.offer?.id)) H.use = true;
+            if ((queue -= dt) > 0 && K.kind === 'ride'); // on the way to its door: a step now would call that off
+            else if (K.kind === 'ride' && d < 3 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
@@ -76,13 +80,17 @@ export function auto(id, o = {}) {
               far = !s.lane && s.do !== 'race' && street(r, me, 16 + me.v * 1.6),
               bend = far ? Math.abs(turn(Math.atan2(far.E - me.E, far.N - me.N) - me.yaw)) : 0;
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
-            const v = me.v;
+            const v = me.v,
+              room = clear(me);
             H.gas =
               v <
               (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.max(Math.abs(off), bend) > 0.5 ? 4 : bend > 0.25 ? 7 : 11)
                 ? 0.8
                 : 0;
+            // as a person would: never closer to whoever drives ahead than one can stop
+            if (s.do !== 'race' && room < 6 + v * 1.6) H.gas = 0;
             H.brake =
+              (s.do !== 'race' && v > 0.6 && room < 3 + v * 1.25) ||
               (bend > 0.5 && v > 6) ||
               (s.do !== 'race' && Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N) < 14 && v > (s.lane ? 4.6 : 3));
           }
@@ -90,6 +98,9 @@ export function auto(id, o = {}) {
           const q = [me.E, me.N];
           if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
           else stuck = Math.max(0, stuck - dt);
+          if (play.mode === 'drive' && clear(me) < 5)
+            stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
+          else queue = 0;
           last = q;
           if (
             stuck > 4 ||
@@ -125,6 +136,19 @@ export function auto(id, o = {}) {
     }
     step(dt);
   };
+}
+// metres of free road in front of the bonnet, up to 30
+function clear(me) {
+  const [x, z] = toScene(me.E, me.N),
+    [ux, uz] = [Math.sin(me.yaw), -Math.cos(me.yaw)];
+  let room = 30;
+  for (const b of play.vehicles?.solids?.(x, z, 34, []) ?? []) {
+    const [dx, dz] = [b.x - x, b.z - z],
+      ahead = dx * ux + dz * uz,
+      side = Math.abs(dx * uz - dz * ux);
+    if (ahead > 1.5 && side < 1.1 + (b.hw ?? 0.9)) room = Math.min(room, ahead - 2.6 - (b.hl ?? 2));
+  }
+  return room;
 }
 // on a narrow way the hands follow the way itself, five metres ahead, not the light further on
 function along(r, me) {

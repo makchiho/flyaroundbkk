@@ -2,16 +2,60 @@
 // Runs in the worker and reads the tiles of the country itself. What the page knows depends on where the viewer came from: fine near the eye,
 // rough further off, and where nothing has come yet a village on a flat island passes for sea.
 import * as H from '../../land/height.js';
+import { resort } from './fishing.js';
 const S = 1250, // the side of a cell
   SEA = 26, // squares along the side of the map of the sea
   COVER = 32, // squares along the side of a cell
   ROUND = 550, // metres round it where the sea still counts
   STEP = 4.8828125, // nothing finer than this
   HIGH = 0.6; // metres of foundation at which nobody drives up to the door any more
-H.keep.most = 4; // 14 MB each
+// A tile is some 9 MB. Half the cells need one, most others two, one in sixteen lies at a corner and needs four: those go as soon as it is done
+H.keep.most = 4;
+const REST = 10000; // ms without work after which the last ones go as well
+let rest = 0;
 /** cell: as collect.js sends it, with metres of the country in `mid`; adds cover, sea, high, and left and right of the roads */
 export async function survey(cell) {
   if (cell.old) return;
+  clearTimeout(rest);
+  const from = Date.now();
+  try {
+    await look(cell);
+  } finally {
+    const reach = S / 2 + ROUND + 1500, // as need() has it
+      [E, N] = cell.mid,
+      [a, b] = H.tileOf(E - reach, N - reach),
+      [c, d] = H.tileOf(E + reach, N + reach);
+    H.tidy((c - a + 1) * (d - b + 1) > 2 ? -1 : Date.now() - from);
+    rest = setTimeout(H.tidy, REST, -1);
+    rest.unref?.(); // (a test ends without waiting for it)
+  }
+}
+// where lamps may stand along the upper edge of the sand: [x, y, direction of the sea], some 20 m apart
+const UP = 19, // metres from the water
+  APART = 20;
+function lamps(ME, MN) {
+  const all = [],
+    e = S / 2 - APART / 2,
+    d = (x, y) => -H.shoreAt(ME + x, MN + y);
+  for (let y = -e; y <= e; y += 3)
+    for (let x = -e; x <= e; x += 3) {
+      const off = d(x, y);
+      if (Math.abs(off - UP) > 2 || H.kind(ME + x, MN + y) !== 8 || H.waterKind(ME + x, MN + y) > 1) continue;
+      if (H.sample(ME + x, MN + y, STEP) < 3.6) all.push([x, y, Math.abs(off - UP)]);
+    }
+  // from one to the next that is far enough away
+  const out = [];
+  let l = all;
+  while (l.length) {
+    const p = out[out.length - 1] || l[0],
+      far = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]) + q[2];
+    const [x, y] = l.reduce((a, b) => (far(b) < far(a) ? b : a));
+    out.push([x, y, Math.atan2(d(x, y - 2) - d(x, y + 2), d(x - 2, y) - d(x + 2, y))]);
+    l = l.filter((q) => Math.hypot(q[0] - x, q[1] - y) >= APART);
+  }
+  return out;
+}
+async function look(cell) {
   const [ME, MN] = cell.mid,
     far = S / 2 + ROUND;
   await H.need(ME - far, MN - far, ME + far, MN + far);
@@ -40,6 +84,7 @@ export async function survey(cell) {
       return y !== null && y < 0.8 ? 1 : 0;
     }),
   };
+  if (cell.bars?.length > 1 || resort(ME, MN)) cell.beach = lamps(ME, MN);
   // which of the four sides of a house stand on a foundation higher than a step or three, one bit each in the order of forecourt.js
   cell.high = new Uint8Array(boxes.length / 7);
   if (floors)
