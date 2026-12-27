@@ -236,7 +236,8 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  // (not its bank, which the map calls water too: level like a mirror, it would show the white sky in teeth along the shore)
+  bool river = near <= 0. && N.y > .97 && (k == 24. || (k == 9. && level.y < -400.));
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space
