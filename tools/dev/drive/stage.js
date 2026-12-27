@@ -140,7 +140,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
         for (const d of [8, 25, 60, 140, 300]) {
           const s = P(q, min(q.len - 0.5, d)),
             c = toCountry(s[0], -s[1]);
-          sum += beside(c[0], c[1], ri, 1500)[0];
+          sum += beside(c[0], c[1], ri, 6000)[0];
         }
         return sum;
       };
