@@ -38,3 +38,13 @@ export function ways(E, N) {
   }
   return ANY;
 }
+export const WALKED = 256; // flag of a road that only feet and handcarts wear, after those listed in js/worker.js
+const WIDE = [3.4, 2.6, 1.8]; // metres of a lane, an alley and a path there; the map has them as wide as if cars met on them
+/** a road of the map as it lies on such an island: narrower, of paving blocks, concrete or sand (js/shade/road.js). Others come back as they are */
+export function trodden(L) {
+  if (L.c < 3.5 || L.c > 7.5 || L.h) return L;
+  const i = L.x.length >> 1,
+    way = ways(L.ox + L.x[i], L.oy + L.y[i]);
+  if (way.cars || way.trucks) return L;
+  return { ...L, f: L.f | WALKED, w: Math.min(L.w, WIDE[L.f & 64 ? 2 : L.c < 5.5 ? 0 : 1]) };
+}

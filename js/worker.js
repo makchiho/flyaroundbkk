@@ -15,6 +15,7 @@ import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
+import { trodden } from './traffic/isles.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
 import { fold, feet, viaducts } from './th/transit/city.js';
@@ -542,7 +543,8 @@ function lanes(T, tx, ty, W, pins) {
       if (m < 2 || f & TUNNEL) continue;
       if (ours({ x, y, h, c: T.rc[ri] }, ox, oy, W.rails)) continue;
       const name = T.rq[ri] ? T.names[T.rq[ri] - 1] : null; // [English, Thai, number], for the signs along it
-      L.push(...gaps(soi({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, houses, k), W));
+      const lane = trodden({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name });
+      L.push(...gaps(soi(lane, houses, k), W));
     }
     cells.push(L);
   }
