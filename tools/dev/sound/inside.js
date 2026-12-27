@@ -155,7 +155,9 @@ export async function feast() {
     [x, z] = p.toScene(a[0] + ((b[1] - a[1]) / l) * 4, a[1] - ((b[0] - a[0]) / l) * 4);
   play.enter('foot', { x, z });
   await wait(20);
-  const log = [];
+  const { loops } = await get('js/sound/mixer.js'),
+    log = [];
+  setInterval(() => log.push([...loops].filter((l) => l.real && l.v?.loud > 0.001).map((l) => `${l.name} ${Math.round(20 * Math.log10(l.v.loud))}`).join(' ')), 5000); // prettier-ignore
   setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
   return log;
 }

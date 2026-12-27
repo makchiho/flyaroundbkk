@@ -304,7 +304,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `hand.bell` n 3, -31 at 4 m, to 150 m
 
 ## broom
-- `broom.stroke` n 6, -38 at 2 m, to 30 m
+- `broom.stroke` n 6, -33 at 2 m, to 30 m
 
 ## stool
 - `stool.drag` n 5, -35 at 2 m, to 34 m
@@ -432,7 +432,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `step.wood` n 7, -34 at 1.6 m, to 26 m
 - `step.wet` n 7, -38 at 1.6 m, to 26 m
 - `step.bamboo` n 7, -36 at 1.6 m, to 26 m
-- `step.plank` n 7, -33 at 1.6 m, to 26 m
+- `step.plank` n 7, -35 at 1.6 m, to 26 m
 - `step.metal` n 7, -34 at 1.6 m, to 26 m
 - `step.earth` n 7, -38 at 1.6 m, to 26 m
 - `step.gravel` n 7, -34 at 1.6 m, to 26 m

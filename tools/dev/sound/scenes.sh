@@ -230,6 +230,12 @@ S[o-bua-tong]='{"at":[99.079439,19.067986],"hour":9,"sec":50,"warm":0,"js":"retu
 S[o-hot]='{"at":[99.2042,7.9313],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hot-waterfall\",\"clear\",[37.4,22.6,0.8])"}'
 S[o-pony]='{"at":[99.499987,18.291953],"hour":9,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).pony(\"kad-kong-ta\")"}'
 S[o-kiln]='{"at":[99.75537,17.47629],"hour":18.3,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sangkhalok\",\"clear\",[-13.2,23,0.3])"}'
+# high on the planks of Phu Thok, its sweeping monk, boat noodles by the Pa Sak, the bridge of the monks at six
+S[p-planks]='{"at":[103.88186,18.13461],"hour":9,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"phu-thok\",[[101.1,-105.9,5],[99.2,-115.9],[97,-123.6],[95.7,-131.5],[94.3,-139.5,20]],{rain:\"clear\",used:15,y:9.3})"}'
+S[p-broom]='{"at":[103.88186,18.13461],"hour":16.8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-thok\",\"clear\",[60,-170,0.3])"}'
+S[p-noodles]='{"at":[100.5804539,14.35801],"hour":11,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chao-phrom\",\"clear\",[5.6,-5.9,0.4])"}'
+S[p-six]='{"at":[97.953853,19.388848],"hour":6.0,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"su-tong-pae\",[[0,0,6],[24,-11.9,30]],{rain:\"clear\",used:15,y:1.2})"}'
+S[p-later]='{"at":[97.953853,19.388848],"hour":6.36,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"su-tong-pae\",[[0,0,6],[24,-11.9,60]],{rain:\"clear\",used:15,y:1.2})"}'
 S[o-bats]='{"at":[99.7728,13.7187],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'

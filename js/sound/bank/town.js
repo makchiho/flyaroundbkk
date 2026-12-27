@@ -241,7 +241,7 @@ export const town = {
     return series(sr, 2.4, L);
   } },
   // one stroke of a broom of palm ribs
-  'broom.stroke': { n: 6, level: -38, ref: 2, reach: 30, make: (sr, r) =>
+  'broom.stroke': { n: 6, level: -33, ref: 2, reach: 30, make: (sr, r) =>
     shape(filter(white(0.75 * sr, r), sr, 'band', r.to(2200, 3000), 0.6), (t) => ss(0, 0.28, t) * ss(0.72, 0.4, t) * (0.7 + 0.3 * sin(TAU * r.to(52, 66) * t)), sr) },
   // a stool of plastic pushed back over stone: it stutters, then stands
   'stool.drag': { n: 5, level: -35, ref: 2, reach: 34, make(sr, r) {

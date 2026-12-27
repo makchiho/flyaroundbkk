@@ -59,7 +59,7 @@ export const hand = {
   } },
   'step.bamboo': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[118, 3, 0.7], [255, 4, 0.8], [470, 5, 0.5]], hard: 0.014, long: 0.16, rub: [1900, 0.6, 0.16, 0.06, 0.02], grit: [16, 1500, 0.55, 0.16] }) },
   // an old plank over nothing: it knocks on its nails and complains
-  'step.plank': { ...STEP, level: -33, make: (sr, r) => {
+  'step.plank': { ...STEP, level: -35, make: (sr, r) => {
     const d = tread(sr, r, { body: [[96, 4, 0.9], [215, 5, 0.9], [520, 4, 0.5], [1100, 2, 0.2]], hard: 0.008, long: 0.26, rub: [1400, 0.8, 0.1, 0.03, 0.006] });
     if (r() < 0.6) { // stick and slip, a tone that climbs a little
       const f = r.to(330, 560), sec = r.to(0.16, 0.34), o = harmonics(sec, sr, (t) => f * (1 + (0.25 * t) / sec) * (1 + 0.02 * r.to(-1, 1)), [1, 0.7, 0.5, 0.3, 0.2], (t) => ss(0, 0.03, t) * ss(sec, sec * 0.6, t));
