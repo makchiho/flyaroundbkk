@@ -483,6 +483,12 @@ function pilot(dt) {
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
 }
+/** After everybody is set up: the page may have taken off already, behind the loading screen */
+export function notice() {
+  if (play.mode !== 'map' || !mods.bird.flying?.()) return;
+  play.mode = 'fly';
+  play.tell('mode', 'fly', 'map');
+}
 export async function init(c) {
   ctx = c;
   play.ctx = c;
