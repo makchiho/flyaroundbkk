@@ -94,9 +94,9 @@ export function rainOn(
     after = max(wet - rain, 0);
   return {
     // a thin sheet over a market hall, with no ceiling under it, is the loudest of all: one has to shout
-    'rain.roof': many * is('tin') * (1 + 0.5 * hall) * (1 - 0.55 * far),
+    'rain.roof': many * is('tin') * (1 + 0.5 * hall) * (1 - 0.68 * far),
     'rain.plink': few * is('tin') + 0.12 * after * is('tin'),
-    'rain.tile': (many + 0.6 * few) * is('tile') * (1 - 0.55 * far),
+    'rain.tile': (many + 0.6 * few) * is('tile') * (1 - 0.68 * far),
     // (a shop with a storey above it is open towards the street, and the water comes down right before its front)
     // a street of iron roofs is heard from the street, and through the open front of a house
     'rain.roofs': rain ** 0.8 * tin * (1 - 0.65 * under) * (1 - 0.8 * car),
