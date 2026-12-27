@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { BANK, render } from '../../js/sound/bank/index.js';
-import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
+import { ambience, due, CALLS, Lasting, region, surroundings } from '../../js/sound/place.js';
 import { ROOMS, echo } from '../../js/sound/rooms.js';
 import { KINDS, Engine } from '../../js/sound/engine.js';
 import { list, dial } from '../../js/play/radio/list.js';
@@ -222,10 +222,25 @@ assert(whole.length > 18 && whole.length < 26);
             );
           }
   assert.equal(roofsOf({ rank: 3, m: 1, plain: true }).length, 0);
+  // the echo does not flip in a doorway: what does not last is not believed, what lasts comes after a second and a half
+  {
+    const e = new Lasting(),
+      say = (list, t0) => list.map((q, i) => e.tell(q, t0 + i * 0.5));
+    assert.equal(e.tell('street', 0), 'street');
+    assert.deepEqual(say(['hall', 'street', 'hall', 'street'], 1), Array(4).fill('street'));
+    assert.deepEqual(say(['hall', 'hall', 'hall', 'hall'], 10), ['street', 'street', 'street', 'hall']);
+    assert.equal(e.tell('cave', 20, true), 'cave');
+    assert(
+      say([...'abababababab'], 30).some((q) => q === 'a' || q === 'b'),
+      'among ever new ones it stays with the first',
+    );
+    assert.equal(new Lasting().tell(null, 0), null);
+  }
   // a shop with an open front is a room, not a hall
   assert.equal(surroundings({ walls: [2, 2, 4, 3, 2, 30, 25, 28], roof: 3 }), 'room');
   // a closed hall is a hall however high it is, a square under a high bridge is not
   assert.equal(surroundings({ walls: [20, 20, 30, 20, 20, 30, 20, 20], roof: 25 }), 'hall');
+  assert.equal(surroundings({ walls: [9, 9, 12, 60, 9, 9, 60, 60], roof: 25, lid: true }), 'under', 'no street in a shed');
   assert.notEqual(surroundings({ walls: [20, 20, Infinity, Infinity, 20, Infinity, 20, 20], roof: 25 }), 'hall');
 }
 

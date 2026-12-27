@@ -464,8 +464,8 @@ export const BEACH = {
     if (f.q > 1) return;
     for (let i = 0; i < 10; i++) {
       const s = i % 2 ? 1 : -1, x = -3.1 + i * 0.68, z = s * 0.1 + 0.12 * sin(i * 0.5); // prettier-ignore
-      stain(f, x, z, 0.24, 0.13, 0x4a3a26);
-      stain(f, x + 0.13, z - s * 0.01, 0.13, 0.12, 0x4a3a26);
+      stain(f, x, z, 0.24, 0.13, 0x7a6648);
+      stain(f, x + 0.13, z - s * 0.01, 0.13, 0.12, 0x7a6648);
     }
   },
   // the flag of the guards and a ring on a post
