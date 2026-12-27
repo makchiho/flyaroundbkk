@@ -428,7 +428,11 @@ void main() {
     if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1, w2;
-    wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? 1. / 9. : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
+    // From some hundred metres off its cracks have run into one grey, and walls hung there like curtains: then the same look takes the rock
+    // in the large, ledges and hollows of twenty metres. Between the two sizes it says nothing for a moment
+    float big = rock && px > .3 ? smoothstep(.3, .6, px) : 0., small_ = px > .3 && rock ? 0. : rock ? smoothstep(.3, .15, px) : 1.;
+    wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? (px > .3 ? 1. / 160. : 1. / 9.) : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
+    w1 = mix(vec4(1., 1., 1., .5), w1, big + small_);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
     // rain has drawn dark and rust-red streaks down the limestone
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
@@ -436,7 +440,7 @@ void main() {
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
-    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
+    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn + .35 * big) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
@@ -449,9 +453,9 @@ void main() {
     leaf *= 1. - worn;
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
-    H = mix(H, w1.a * .12 + w2.a * .5, steep);
+    H = mix(H, w1.a * (.12 + 5. * big) + w2.a * .5, steep);
     dH *= 1. - steep;
-    ao = mix(ao, .55 + .5 * w2.a, steep);
+    ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;

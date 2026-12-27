@@ -147,6 +147,11 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - What lies loose near the feet has its slope worked out for every dot (`grainH()`, `dH` in js/shade/land.js): `dFdx` of the height goes in blocks of
   2 x 2 dots, and low light made squares of them, on lawns a woven carpet. Use `dH` for anything new. A woven pattern in half-shadow is only the
   shadow's dither: take n:24. Lawns: `hue_` (dry and lush patches), `way_.y` in `m` (the trodden strip along roads).
+- Walls of rock from afar (a dot wider than 0.3 m) take the photograph of the cliff at 160 m instead of 9 m (`big` in js/shade/land.js), same reads.
+- Hills in still water are not in the mirror's picture (js/engine.js leaves the land out), the water looks for them: `hillsIn()`, 16 steps of one read. Only
+  in the water's own program does it find the exact place and give walls the colour of rock (`WALLS`). Its ray must tilt as little as `mirrored()`
+  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones do not look at all (`uHills` 0): there the trees still float.
+- Compile times scatter by a tenth and by the hour: compare in turns, six rounds, never with yesterday's number.
 - The photographs are shares of their own mean: brown earth in a green one is pink (`pale`, for SPROUTS).
 - A program asked for only at some places never comes by in tools/test/shaders.mjs: make it there by hand (`atOnce()` of js/land/patch.js).
   `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
