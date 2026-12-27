@@ -145,7 +145,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(how.from === 'drive' ? null : body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
   waiting = null;
   landed = { x: body.x, z: body.z };
   late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
@@ -559,7 +559,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z, true);
     }
     play.read?.(dt);
     return;
