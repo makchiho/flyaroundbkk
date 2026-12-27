@@ -95,9 +95,7 @@ export const ROOF = `
     }
     if (k > 6.5 && k < 7.5) {
       float e = min(L * .5 - abs(q.x), W * .5 - abs(q.y));
-      alb = templeTiles(s3, e, q);
-      rough = .55;
-      f0 = .05;
+      alb = templeRoof(vT.w, s3, e + .9, q.x, fw, rough, f0);
     }
     if (P.y - vFloor < 27. && k < 8.5)
       lowRoof(P, q, k, s, vS, vI.z, !flatR, vS.w > 0. || abs(L - 40.) + abs(W - 40.) > .01, dist, rc, alb, N, rough, f0);

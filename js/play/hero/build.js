@@ -321,7 +321,11 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   }
   const out = (p) => (abs(p[0]) - S[0]) * 0.75 + (p[1] - S[1]) * 0.66,
     region = (p) => {
-      const arm = g.kind === 'top' && (abs(p[0]) - S[0]) * 0.66 - (p[1] - S[1]) * 0.75 > 0.012 && out(p) > -0.1,
+      const arm =
+          g.kind === 'top' &&
+          (abs(p[0]) - S[0]) * 0.66 - (p[1] - S[1]) * 0.75 > 0.012 &&
+          out(p) > -0.1 &&
+          abs(p[0]) > S[0] - 0.06,
         leg = g.kind === 'legs' && p[1] < 0.86;
       return arm || leg ? (p[0] > 0 ? 1 : 2) : 0;
     },
@@ -365,7 +369,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
     hem: () => 0,
     loose: (i) => loose(g, P3(e.P, i)),
     folds,
-    ao: (i) => (i < k ? 0.62 : [0.6, 0.35, 0.12][(i - k) % 3]),
+    ao: (i) => (i < k ? 0.62 : [0.62, 0.46, 0.34][(i - k) % 3]),
   });
 }
 

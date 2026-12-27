@@ -19,7 +19,8 @@ export const SHOULDER = 1.2, // metres beside the asphalt that are as high as th
   WIDEST = 16; // and no wider than this
 const G = 32, // metres: squares by which the pieces of road of a cell are found
   N = Math.ceil(S / G) + 2;
-// cell -> { P: pieces, seven numbers each: ax, ay, ah, bx, by, bh, half; K: what each is made of; at: square -> pieces }, from the cell's middle
+// cell -> { P: pieces, seven numbers each: ax, ay, ah, bx, by, bh, half; K: what each is made of; of: the pieces in square q, from[q] to
+// from[q + 1] }, from the cell's middle
 const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
 let version = 0; // counts what has changed for the map
@@ -30,20 +31,27 @@ export function lay(key, P) {
 }
 hooks.cell.push((cell) => cell.wild && version++);
 hooks.drop.push((cell) => cell.wild && version++);
+// Everything in flat arrays: a list for each square, grown one by one, took ten milliseconds in a dense cell
 function sort(cell) {
-  const P = [],
-    K = [],
-    at = [],
-    square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)),
-    put = (ax, ay, ah, bx, by, bh, half, kind) => {
-      const k = K.length,
-        R = half + WIDEST;
-      P.push(ax, ay, ah, bx, by, bh, half);
-      K.push(kind);
-      for (let j = square(Math.min(ay, by) - R), j1 = square(Math.max(ay, by) + R); j <= j1; j++)
-        for (let q = square(Math.min(ax, bx) - R), q1 = square(Math.max(ax, bx) + R); q <= q1; q++)
-          (at[j * N + q] ??= []).push(k);
-    };
+  let n = 0,
+    P = new Float64Array(7 * 1024),
+    K = new Float32Array(1024);
+  const put = (ax, ay, ah, bx, by, bh, half, kind) => {
+    if (n === K.length) {
+      const [p, k] = [P, K];
+      (P = new Float64Array(p.length * 2)).set(p);
+      (K = new Float32Array(k.length * 2)).set(k);
+    }
+    const i = n * 7;
+    P[i] = ax;
+    P[i + 1] = ay;
+    P[i + 2] = ah;
+    P[i + 3] = bx;
+    P[i + 4] = by;
+    P[i + 5] = bh;
+    P[i + 6] = half;
+    K[n++] = kind;
+  };
   for (const L of [...(cell.plan.cars || []), ...(cell.plan.lanes || [])]) {
     if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
     if (L.h) {
@@ -62,33 +70,54 @@ function sort(cell) {
     out = S / 2 + WIDEST;
   for (const Q of more.values())
     for (let i = 0; i < Q.length; i += 7) {
-      const [ax, ay, ah, bx, by, bh, half] = Q.slice(i, i + 7);
-      if (Math.max(ax, bx) < E - out || Math.min(ax, bx) > E + out || Math.max(ay, by) < M - out || Math.min(ay, by) > M + out)
-        continue;
-      put(ax - E, ay - M, ah, bx - E, by - M, bh, half, 0);
+      const ax = Q[i] - E,
+        ay = Q[i + 1] - M,
+        bx = Q[i + 3] - E,
+        by = Q[i + 4] - M;
+      if (Math.max(ax, bx) < -out || Math.min(ax, bx) > out || Math.max(ay, by) < -out || Math.min(ay, by) > out) continue;
+      put(ax, ay, Q[i + 2], bx, by, Q[i + 5], Q[i + 6], 0);
     }
-  const o = { P: Float64Array.from(P), K, at };
+  P = P.slice(0, n * 7);
+  // which pieces reach into a square: counted first, then written one square after the other
+  const from = new Uint32Array(N * N + 1),
+    square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)),
+    each = (f) => {
+      for (let k = 0; k < n; k++) {
+        const i = k * 7,
+          R = P[i + 6] + WIDEST,
+          q0 = square(Math.min(P[i], P[i + 3]) - R),
+          q1 = square(Math.max(P[i], P[i + 3]) + R),
+          j1 = square(Math.max(P[i + 1], P[i + 4]) + R);
+        for (let j = square(Math.min(P[i + 1], P[i + 4]) - R); j <= j1; j++) for (let q = q0; q <= q1; q++) f(j * N + q, k);
+      }
+    };
+  each((q) => from[q + 1]++);
+  for (let q = 0; q < N * N; q++) from[q + 1] += from[q];
+  const next = from.slice(),
+    of = new Uint32Array(from[N * N]);
+  each((q, k) => (of[next[q]++] = k));
+  const o = { P, K: K.slice(0, n), from, of };
   beds.set(cell, o);
   return o;
 }
 let best = 0,
   bed = 0;
 function look(cell, x, y, raw) {
-  const { P, K, at } = beds.get(cell) || sort(cell),
-    here = at[(Math.floor((y + S / 2) / G) + 1) * N + Math.floor((x + S / 2) / G) + 1];
-  if (here)
-    for (const k of here) {
-      const i = k * 7,
-        dx = P[i + 3] - P[i],
-        dy = P[i + 4] - P[i + 1],
-        t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (y - P[i + 1]) * dy) / (dx * dx + dy * dy || 1))),
-        d = Math.hypot(P[i] + dx * t - x, P[i + 1] + dy * t - y) - P[i + 6];
-      if (d > WIDEST) continue;
-      const h = P[i + 2] + (P[i + 5] - P[i + 2]) * t;
-      if (K[k] < 0 && h > raw) continue;
-      const w = d <= 0 ? 1 - d * 1e-3 : 1 - d / Math.min(WIDEST, Math.max(1.5, Math.abs(h - raw) * BANK)); // the nearer of two roads
-      if (w > best) [best, bed] = [w, h];
-    }
+  const { P, K, from, of } = beds.get(cell) || sort(cell),
+    q = (Math.floor((y + S / 2) / G) + 1) * N + Math.floor((x + S / 2) / G) + 1;
+  for (let e = from[q], end = from[q + 1]; e < end; e++) {
+    const k = of[e],
+      i = k * 7,
+      dx = P[i + 3] - P[i],
+      dy = P[i + 4] - P[i + 1],
+      t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (y - P[i + 1]) * dy) / (dx * dx + dy * dy || 1))),
+      d = Math.hypot(P[i] + dx * t - x, P[i + 1] + dy * t - y) - P[i + 6];
+    if (d > WIDEST) continue;
+    const h = P[i + 2] + (P[i + 5] - P[i + 2]) * t;
+    if (K[k] < 0 && h > raw) continue;
+    const w = d <= 0 ? 1 - d * 1e-3 : 1 - d / Math.min(WIDEST, Math.max(1.5, Math.abs(h - raw) * BANK)); // the nearer of two roads
+    if (w > best) [best, bed] = [w, h];
+  }
 }
 export function cutLand(x, z) {
   const raw = land.at(x, z),

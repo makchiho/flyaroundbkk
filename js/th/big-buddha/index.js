@@ -157,7 +157,7 @@ export function build(P) {
 
   // ---- the statue ----
   let top = 12.1;
-  P.part('lotus base', { near: 700, close: 34 }, (g) => g.at(CX, 0, CZ, EAST, 1, (g) => (top = base(g))));
+  P.part('lotus base', { near: 700, close: 20 }, (g) => g.at(CX, 0, CZ, EAST, 1, (g) => (top = base(g))));
   P.part('shrine within', { near: 50, close: 9 }, (g) => {
     g.at(CX, 0, CZ, EAST, 1, (g) => {
       g.ink('lacquer', 0x7a1f18).round([[2.6, 0.6], [2.6, 0.95], [2.2, 0.95], [2.2, 1.3], [0, 1.3]], 16); // prettier-ignore
@@ -182,7 +182,7 @@ export function build(P) {
       g.at(0, 0.95, 2.4, 0, 1, (g) => offerings(g, 2));
     });
   });
-  P.part('statue', { near: 1500, close: 90 }, (g) => {
+  P.part('statue', { near: 1500, close: 60 }, (g) => {
     g.at(CX, top, CZ, EAST, 1, (g) => g.at(0, 0, -2.2, 0, 1, (g) => buddha(g, 26.6, { pose: 'earth', skin: stone, flame: 3, shoulder: 1.12 }))); // prettier-ignore
   });
 
@@ -224,7 +224,7 @@ export function build(P) {
   });
 
   // ---- the golden image and the marble slabs with names, on the southern terrace ----
-  P.part('golden image', { near: 170, close: 20 }, (g) => {
+  P.part('golden image', { near: 170, close: 12 }, (g) => {
     const Y = y(4, 30);
     P.paving(g, Array.from({ length: 24 }, (_, i) => [4 + 8.6 * cos((i / 24) * 2 * PI), 30 + 8.6 * sin((i / 24) * 2 * PI)]), { mat: 'marble', colour: 0xd8d2c4, lift: 0.1, y: Y }); // prettier-ignore
     g.at(4, Y + 0.08, 32, EAST, 1, (g) => {
@@ -250,7 +250,7 @@ export function build(P) {
   });
 
   // ---- halls: the open one to the east, three pavilions to the north, the shop to the west ----
-  P.part('assembly hall', { near: 240, close: 24 }, function* (g) {
+  P.part('assembly hall', { near: 240, close: 12 }, function* (g) {
     // across the slope as the map draws it
     const a = -14.4, Y = y(72, 25); // prettier-ignore
     g.at(72.5, Y, 25.3, 90 - a, 1, (g) => {
@@ -270,7 +270,7 @@ export function build(P) {
     });
   });
   const pav = [[14.8, -26.5, 62.5, 11.5, 17], [-1.0, -30.8, 62.5, 10.5, 17], [-14.6, -30.2, 62.5, 10, 15]]; // prettier-ignore
-  P.part('pavilions', { near: 200, close: 22 }, (g) => {
+  P.part('pavilions', { near: 200, close: 12 }, (g) => {
     pav.forEach(([x, z, a, w, l], i) =>
       g.at(x, y(x, z) + 0.2, z, a - 90, 1, (g) => {
         shed(g, w, l, {
@@ -285,7 +285,7 @@ export function build(P) {
       }),
     );
   });
-  P.part('shop', { near: 200, close: 22 }, (g) => {
+  P.part('shop', { near: 200, close: 12 }, (g) => {
     g.at(-31.9, y(-31.9, -6.7), -6.7, 61.4 - 90, 1, (g) => {
       shed(g, 11.4, 24, { h: 3.8, rise: 2.7, roof: 0x7a4a38, bays: 6 });
       g.ink('paint', 0xefe6d0, { age: 0.3 }).box(-3.6, 0.3, 0, 0.2, 3.4, 23).box(0.4, 0.3, -11.6, 8, 3.4, 0.2);
@@ -308,16 +308,17 @@ export function build(P) {
       for (let k = 0; k < n; k++) if (wide(on(k)) && wide(on(k + 1))) P.paving(g, [on(k), on(k + 1), rim(on(k + 1)), rim(on(k))], o); // prettier-ignore
     });
   });
-  P.part('beds', { near: 110, close: 18, solid: false }, (g) => {
-    // low hedges with flowers behind them on both sides of the stair, terraces of stone that hold the slope
-    for (const s of [-1, 1])
-      for (let i = 0; i < 6; i++) {
-        const x = 24 + i * 5.6, z = -5.2 + s * 6.1, n = g.fine ? 5 : 1; // prettier-ignore
-        g.ink('rock', 0x9a9284, { q: 0.4, age: 0.5 });
-        for (let k = 0; k < 3; k++) { const Z = z + s * (-0.6 + k * 3), X = x + 2.8, Y = y(X, Z); g.box(X, Y - 0.6, Z, 0.45, 0.6 + 0.32 + 0.06 * ((i + k) % 3), 3.06); } // prettier-ignore
-        for (let k = 0; k < n; k++) for (let j = 0; j < (g.fine ? 3 : 1); j++) { const X = x + (k * 5) / n, Z = z + s * (0.4 + j * 2.2), f = (i * 3 + j) % 4; g.ink('leaf', [0x3f6a2c, 0x4a7434, 0x355a2a, 0x54783a][f], { q: j ? [0.75, 0, 0.9, 0.55][f] : 0 }).ball(X, y(X, Z) + (j ? 0.35 : 0.4), Z, g.fine ? 0.75 : 2.6, j ? 0.55 : 0.5, j ? 0.9 : 0.55, g.sides(9, 5)); } // prettier-ignore
-      }
-  });
+  for (const s of [-1, 1])
+    for (const from of [0, 2, 4])
+      P.part(`beds ${s} ${from}`, { near: 110, close: 5, solid: false }, (g) => {
+        // low hedges with flowers behind them on both sides of the stair, terraces of stone that hold the slope
+        for (let i = from; i < from + 2; i++) {
+          const x = 24 + i * 5.6, z = -5.2 + s * 6.1, n = g.fine ? 5 : 1; // prettier-ignore
+          g.ink('rock', 0x9a9284, { q: 0.4, age: 0.5 });
+          for (let k = 0; k < 3; k++) { const Z = z + s * (-0.6 + k * 3), X = x + 2.8, Y = y(X, Z); g.box(X, Y - 0.6, Z, 0.45, 0.6 + 0.32 + 0.06 * ((i + k) % 3), 3.06); } // prettier-ignore
+          for (let k = 0; k < n; k++) for (let j = 0; j < (g.fine ? 3 : 1); j++) { const X = x + (k * 5) / n, Z = z + s * (0.4 + j * 2.2), f = (i * 3 + j) % 4; g.ink('leaf', [0x3f6a2c, 0x4a7434, 0x355a2a, 0x54783a][f], { q: j ? [0.75, 0, 0.9, 0.55][f] : 0 }).ball(X, y(X, Z) + (j ? 0.35 : 0.4), Z, g.fine ? 0.75 : 2.6, j ? 0.55 : 0.5, j ? 0.9 : 0.55, g.sides(9, 5)); } // prettier-ignore
+        }
+      });
 
   // ---- ways ----
   P.part('ways', { near: 220, solid: false, cast: false }, (g) => {

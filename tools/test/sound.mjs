@@ -12,6 +12,7 @@ import { BAND } from '../../js/play/radio/inst.js';
 import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
+import { Masts } from '../../js/sound/masts.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -100,6 +101,19 @@ const whole = strikes(77, 9, 1000, 1200),
   parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();
 assert.deepEqual(whole, parts);
 assert(whole.length > 18 && whole.length < 26);
+
+// ---- the masts of the villages ----
+{
+  const said = [],
+    m = new Masts({ shot: (name, how) => said.push([name, how.k, how.delay, how.x]) }, (e, n) => [e, -n]),
+    one = new Map([['a', [{ E: 100, N: 0, y: 11 }]]]);
+  for (let t = 800; t < 880; t += 0.5) m.look({}, 0, 0, t, 6.05, one);
+  assert.equal(said.length, 15, 'a tune and four times the headman, from three masts each, none twice');
+  assert(said.every(([n, k]) => BANK[n] && k < BANK[n].n));
+  assert(said[1][2] - said[0][2] > 0.9, 'what is further away comes later');
+  for (let t = 880; t < 960; t += 0.5) m.look({}, 0, 0, t, 12, one);
+  assert.equal(said.length, 15, 'silent at noon');
+}
 
 // ---- the radio ----
 // a song fits its slot and leaves room for a word; whoever tunes in later hears what the others hear

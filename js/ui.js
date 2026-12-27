@@ -8,12 +8,13 @@ import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
 import { O } from './land/frame.js';
+import { welcome } from './sky/welcome.js';
 const $ = (i) => document.getElementById(i),
   R = Math.PI / 180,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
   coarse = matchMedia('(pointer: coarse)').matches,
   body = document.body.classList;
-export function ui(C) {
+export function ui(C, still = false) {
   const { bird, weather, lens, sound } = mods;
   const view = (s) => ({
     x: s[3] - O.x,
@@ -29,6 +30,12 @@ export function ui(C) {
     names = true,
     own = false, // the visitor has set the clock, so landmarks leave it alone
     ownSky = false; // and the same for the weather
+  let memory = null;
+  try {
+    memory = localStorage;
+  } catch {}
+  const guest = welcome(memory, Date.now()), // fair weather and an afternoon for whoever sees this for the first time
+    byClock = () => E.followClock(true, guest.hour(Date.now()));
 
   // ---- clock ----
   const fmt = (h) => {
@@ -60,10 +67,12 @@ export function ui(C) {
     hour(Math.min(23.99, +e.target.value));
   });
   $('now').onclick = () => {
+    guest.wake();
     own = true;
     if (run) toggleRun();
     toHour(localTime(), 2);
-    setTimeout(() => hourAnim || run || E.followClock(), calm ? 0 : 2300);
+    // once the sun has got there, however long that takes a slow machine, it goes with the clock
+    hourAnim ? (hourAnim.then = () => E.followClock()) : E.followClock();
   };
   const toggleRun = () => {
     run = !run;
@@ -89,12 +98,13 @@ export function ui(C) {
   for (const b of skies)
     b.onclick = () => {
       ownSky = true;
+      if (b.dataset.k === 'live') guest.end();
       sky(b.dataset.k, 7);
     };
   // out in the country it is the hour it is, with the weather of the place, the same for all players, unless the visitor has chosen
   mods.play?.play?.on('mode', (mode, was) => {
     if (mode === 'map' || mode === 'fly' || (was !== 'map' && was !== 'fly')) return;
-    if (!own) E.followClock();
+    if (!own) byClock();
     if (!ownSky) sky('live', 6);
   });
   $('sky').addEventListener('keydown', (e) => {
@@ -588,8 +598,9 @@ export function ui(C) {
     // nightfall over the middle of town. A tuk-tuk is already in the air; the first press or key takes it over
     const s = SPOTS.find((q) => q[0] === first.spot);
     s ? say(s[1], s[2], s[10]) : say(first.name || CITY.name, first.name ? first.local : CITY.local, first.fact);
-    hour(DUSK);
-    sky(first.weather || 'clear', 0);
+    // (not for pictures made by a tool: they show what the city's settings say)
+    hour(guest.first && !still ? guest.hour(Date.now()) : DUSK);
+    sky(still ? first.weather || 'clear' : 'clear', 0);
     if (calm || !bird.enter) {
       if (s) mark(s);
       const { still: q, d = 2600, yaw = 0.35, pit = 0.34 } = first;
@@ -619,14 +630,27 @@ export function ui(C) {
         9,
       );
   };
+  let asked = 0;
   const step = (dt) => {
     const now = performance.now();
+    if (now - asked > 500) {
+      asked = now;
+      // friends who are together see the same sky and the same hour
+      if (mods.play?.play?.online?.room && guest.on) {
+        guest.end();
+        if (!own && E.following()) E.followClock();
+      }
+      weather.fairer(guest.fair(Date.now(), opening));
+    }
     if (hourAnim) {
       const a = hourAnim;
       a.t += dt / a.T;
       const t = Math.min(1, a.t);
       hour(a.a + a.d * (t * t * (3 - 2 * t)));
-      if (t >= 1) hourAnim = null;
+      if (t >= 1) {
+        if (hourAnim === a) hourAnim = null;
+        a.then?.();
+      }
     } else if (run) hour(E.hour + dt * 0.32);
     const up = bird.flying?.();
     // Start on a gamepad takes off and comes back
