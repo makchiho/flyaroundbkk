@@ -117,6 +117,7 @@ export class Mover {
         );
       } else if (mode === 'foot') this.feet.stand(W, ground);
       this.modeT = 0;
+      this.leapt = mode === 'air' && vy > 0.5; // jumped, or only stepped off something
     }
     this.mode = mode;
     this.modeT = (this.modeT ?? 0) + dt;

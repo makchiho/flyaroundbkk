@@ -152,7 +152,10 @@ const air = (m, p) => {
     rise = ss(0.3, 3.2, vy),
     fall = ss(-1, -6, vy),
     long = ss(0.7, 1.6, m.modeT) * ss(-6, -10, vy), // a real fall: arms beat about
-    top = 1 - max(rise, fall),
+    // only a step off something, or set down a little too high: arms stay by the sides and knees nearly straight until it becomes a fall
+    calm = m.leapt ? 0 : 1 - ss(0.3, 0.8, m.modeT),
+    wide = fall * (1 - calm),
+    top = (1 - max(rise, fall)) * (1 - 0.8 * calm),
     go = ss(1, 4, m.sp),
     t = m.time;
   m.free = true;
@@ -173,12 +176,12 @@ const air = (m, p) => {
     set(p, 'toe' + s, spin(X, 0.1 * rise));
     m.c.arm(p, s, {
       flex: 0.35 - k * 0.55 + 0.55 * rise + 0.25 * top - 0.1 * fall + long * 0.7 * sin(t * 9 + q),
-      out: 0.25 + 0.35 * top + 0.75 * fall + long * 0.3 * cos(t * 9 + q),
+      out: 0.25 - 0.13 * calm + 0.35 * top + 0.55 * wide + long * 0.3 * cos(t * 9 + q),
       roll: 0.2,
-      elbow: 0.75 - 0.25 * fall,
+      elbow: 0.75 - 0.25 * wide - 0.4 * calm,
     }); // prettier-ignore
-    set(p, 'clav' + s, spin(Z, q * (0.08 + 0.1 * fall)));
-    grip(p, s, 0.18 + 0.1 * top, { spread: 0.5 * fall });
+    set(p, 'clav' + s, spin(Z, q * (0.08 * (1 - calm) + 0.1 * wide)));
+    grip(p, s, 0.18 + 0.1 * top, { spread: 0.35 * wide });
   }
 };
 
