@@ -424,6 +424,28 @@ const off = () => {
   return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
 };
 function ways() {
+  // at the bars of the flying tuk-tuk sits whoever one is
+  const S = { bars: { at: [0.98, 1.08, 0], w: 0.3 } }, // prettier-ignore
+    ride = { id: 'flytuk', S, matrix: null, seat: { style: 'tuk', hip: [0.27, 0.91, 0], lean: 0.04 }, grips: [[0, 0, 0], [0, 0, 0]], gripDir: [[0, 0, -1], [0, 0, 1]], free: [0, 0], pedals: [[0.74, 0.33, -0.2], [0.74, 0.33, 0.2]], look: [0, 0], g: [0, 0, 0], speed: 0, steer: 0, lean: 0 }; // prettier-ignore
+  mods.bird.ways.seat = (matrix, steer, dt) => {
+    if (play.mode !== 'fly' || !hero?.sit) return false;
+    dress?.();
+    ride.matrix = matrix;
+    ride.steer = steer;
+    ride.speed = mods.bird.state.v;
+    const c = Math.cos(steer),
+      s = Math.sin(steer);
+    for (const n of [0, 1]) {
+      const z = n ? 0.3 : -0.3,
+        x = -0.095;
+      ride.grips[n] = [0.98 + x * c + z * s, 1.13, z * c - x * s];
+      ride.gripDir[n] = [Math.sign(z) * s, 0, Math.sign(z) * c];
+    }
+    hero.show?.();
+    hero.head?.(true);
+    hero.sit(ride, dt, 0, play.online?.doing);
+    return !!hero.self?.()?.posed;
+  };
   mods.bird.ways.off = () => (off(), true);
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
@@ -915,7 +937,10 @@ export async function init(c) {
       if (!how.quiet) bird.enter?.(how);
       if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
     },
-    stop: () => bird.flying?.() && bird.leave(),
+    stop() {
+      hero?.hide?.();
+      return bird.flying?.() && bird.leave();
+    },
   });
   let nested = false;
   const enter = play.enter,
