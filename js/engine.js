@@ -1421,6 +1421,7 @@ export { loadTex };
 // some tiles are packed four to an image: q{column pair}_{row pair}, north at the top
 const quad = new Set(),
   photoFile = (k) => {
+    if (k[0] === 'o' && Q.photo < 2048 && CITY.country) return [`${CITY.country}half/${k}.webp`]; // tools/half.py
     if (!quad.has(k)) return [`data/${k[0] === 'o' ? k : (syn.has(k) ? 's' : 'p') + k}.webp`];
     const [a, b] = k.split('_').map(Number);
     return [`data/q${a >> 1}_${b >> 1}.webp`, [(a & 1) * 2048, (1 - (b & 1)) * 2048, 2048, 2048]];
@@ -1463,7 +1464,12 @@ function photoStream(px, pz, eye) {
     ptex.set(k, h);
     pbusy++;
     const [url, crop] = photoFile(k);
-    loadPhoto(url, crop, Q.photo < 2048 ? [Q.photo, Q.photo] : null, w)
+    const size = Q.photo < 2048 ? [Q.photo, Q.photo] : null;
+    loadPhoto(url, crop, size, w)
+      .catch((e) => {
+        if (!url.includes('half/')) throw e;
+        return loadPhoto(`data/${k}.webp`, null, size); // whoever has not made the small ones
+      })
       .then((t) => new Promise((ok) => later(() => ok((renderer.initTexture(t), t))))) // one a frame or so
       .then((t) => {
         const [x, z, sz] = photoAt(k);

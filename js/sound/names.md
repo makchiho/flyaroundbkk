@@ -551,14 +551,14 @@ quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, be
 
 ## radio
 
-- `molam` เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
-- `lukthung` ลูกทุ่งรวงทอง (Luk Thung Ruang Thong), 95.2: country songs
-- `citypop` กรุงเทพราตรี (Bangkok After Dark), 98.6: city pop
-- `reggae` คลื่นเกาะ (Island Wave), 101.3: soi reggae
-- `piphat` ลานระนาด (The Ranat Court), 92.8: classical piphat
-- `lofi` ฝนตกตอนดึก (Late Rain), 104.7: lo-fi for the night
-- `southern` กลองใต้ (Southern Drums), 89.9: nora and rong ngeng
-- `news` ข่าวด่วนทันทาง (Roads and News), 106.1: news and traffic
+- `molam` เพลงหมอลำ (Northeast Folk), 91.4: molam and lam sing
+- `lukthung` เพลงลูกทุ่ง (Thai Country), 95.2: country songs
+- `citypop` เพลงป๊อปกรุงเทพ (Bangkok Pop), 98.6: city pop
+- `reggae` เร็กเก้เกาะ (Island Reggae), 101.3: soi reggae
+- `piphat` ดนตรีไทยเดิม (Thai Classical), 92.8: classical piphat
+- `lofi` เพลงฟังสบาย (Calm Music), 104.7: lo-fi for the night
+- `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: nora and rong ngeng
+- `news` ข่าวและจราจร (News and Traffic), 106.1: news and traffic
 - `77.7` คลื่น 77.7 (77.7), 77.7: lost things, read at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
 - `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: gibbons at dawn, and what answers. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
 - `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: lam sing, live and without a break. A gift of a story: on the dial once `sound.radio.given(ids)` has its id

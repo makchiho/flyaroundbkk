@@ -295,8 +295,8 @@ export default [
   side({
     id: 'side/phetchabun',
     after: [], // one of the three that are open from the beginning
-    name: ['กะหล่ำไม่มีเบรก', 'Cabbages Have No Brakes'],
-    about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
+    name: ['รถกะหล่ำลงเขา', 'Mountain Truck Run'],
+    about: ['ขับรถบรรทุกกะหล่ำสองตันลงจากภูทับเบิกให้ถึงตลาด', 'Drive two tonnes of cabbage down Phu Thap Boek without losing the load.'],
     at: 'thapboek-rows',
     who: 'jai',
     minutes: 7,

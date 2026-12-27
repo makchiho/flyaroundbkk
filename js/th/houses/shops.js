@@ -2,6 +2,7 @@
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
 import { NINE, WIDES } from '../../mod/boardgrid.js';
 import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HIGH, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { SHEET_INK } from './rules.js';
 import * as T from './things.js';
 import { terrace } from './terrace.js';
 import { room } from './rooms.js';
@@ -465,6 +466,33 @@ function clutter(m, b, B, L, w, r) {
   if ((ty === 4 || ty === 6) && r(8) < 0.7) m.place(0.6, 0.35, 0, (m) => T.gas(m));
 }
 
+// Behind low rows in the country every second owner has put a roof of sheets on posts against the wall: there one cooks and washes
+function kitchens(m, b, w, R, H, fine) {
+  for (let i = 0; i < R.n; i++) {
+    const key = unitKey(b.s, w.l, w.face, i),
+      r = (n) => rnd(key, n);
+    if (r(70) > 0.55) continue;
+    const x0 = -w.l / 2 + i * R.bw + 0.12,
+      x1 = x0 + R.bw - 0.24,
+      z = 1.7 + 0.7 * r(71),
+      y = Math.min(H - 0.12, 2.75),
+      e = y - 0.16 * z;
+    if (Math.abs(m.ground(x0, z)) > 0.6 || Math.abs(m.ground(x1, z)) > 0.6) continue;
+    iron(m, SHEET_INK[Math.floor(r(72) * 5.99)], r(73), 60 + 190 * r(74));
+    m.quad([x0 - 0.1, e, z + 0.2], [x1 + 0.1, e, z + 0.2], [x1 + 0.1, y, 0.02], [x0 - 0.1, y, 0.02], [0, 0, x1 - x0 + 0.2, z + 0.2], true);
+    m.ink([0.24, 0.17, 0.11], M.wood, 40, 10, 160);
+    for (const x of [x0, x1]) m.box(x - 0.04, x + 0.04, Math.min(0, m.ground(x, z)) - 0.1, e + 0.02, z - 0.04, z + 0.04, 'ud');
+    m.box(x0 - 0.08, x1 + 0.08, e - 0.05, e + 0.02, z - 0.03, z + 0.03);
+    if (!fine) continue;
+    // a wall of sheets on one side, the hearth, the jar, the line with the washing
+    if (r(75) < 0.5) {
+      iron(m, SHEET_INK[Math.floor(r(76) * 5.99)], r(77), 90 + 160 * r(78));
+      m.quad([x1, 0.05, z], [x1, 0.05, 0], [x1, 1.5, 0], [x1, 1.5, z], [0, 0, z, 1.45], true).solid(x1 - 0.04, x1 + 0.04, 0, z, 0, 1.5);
+    }
+    m.put(x1 - 0.55, 0, 0.6, 0, (m) => (r(79) < 0.5 ? T.gas(m) : T.jar(m, 0.95)));
+    if (r(80) < 0.6) T.washing(m, x0 + 0.1, x1 - 0.1, e - 0.12, z - 0.12, (q) => r(q + 90));
+  }
+}
 // a side or a back: bare render, brick where it has gone, now and then a window; the row's back doors
 export function side(m, b, w, detail) {
   const H = b.f.wt,
@@ -478,11 +506,13 @@ export function side(m, b, w, detail) {
   if (b.drop > 0.1) plinth(m, b, w, 0.02);
   // the back of a row: every owner has a kitchen and a bathroom window on each floor
   const R = lay(w.l, H),
-    rear = w.rear && fh > 2.2,
+    low = fh <= 2.2, // one storey: lay() has a strip of wall for its upper floor
+    rear = w.rear,
+    up = low ? g : fh, // from floor to floor
     baths = [];
   if (rear)
     for (let i = 0; i < R.n; i++)
-      for (let j = 0, y = g - fh; y + 0.8 < H - 1.4; j++, y += fh) {
+      for (let j = 0, y = g - up; y + 0.8 < H - 1.4; j++, y += up) {
         const cr = h21(i + s * 37, j + s * 37),
           x = -w.l / 2 + i * R.bw;
         if (cr > 0.12) holes.push([x + 0.5, x + R.bw * 0.56, y + 1, Math.min(y + 2.1, H - 0.4), cr]);
@@ -505,6 +535,12 @@ export function side(m, b, w, detail) {
     for (let i = doors.length; i--; ) if (Math.abs(doors[i][0] - at) < 3) doors.splice(i, 1);
     doors.push([at - WAY / 2, at + WAY / 2, FLOOR, FLOOR + 2.15, -1]);
   }
+  // a wall of one storey has no other window for a kitchen with a door: a narrow one beside it
+  if (rear && low)
+    for (const h of holes) {
+      const d = doors.find((d) => d[0] < h[1] && d[1] > h[0]);
+      if (d && d[1] + 0.3 < h[1]) h[0] = d[1] + 0.25;
+    }
   const open = [...doors, ...holes.filter((h) => !doors.some((d) => d[0] < h[1] && d[1] > h[0] && h[2] < 2.1))];
   if (rear) {
     const same = h11(s * 19.3 + 4) < 0.45;
@@ -551,6 +587,7 @@ export function side(m, b, w, detail) {
       if (fine && h[4] > 0.86) bars(m, h[0], h[1], h[2], h[3], -0.01, Math.floor(h[4] * 9999), false);
     }
   }
+  if (rear && low && b.reg > 0 && at === null && w.free > 3.4 && H > 2.7) kitchens(m, b, w, R, H, fine);
   if (at !== null) entrance(m, b, w, at, detail);
   m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
   if (w.free > 1.5 && w.l > 5 && at === null && h11(s * 5.3 + w.face) < 0.3) {
