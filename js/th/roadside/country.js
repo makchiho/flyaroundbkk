@@ -22,7 +22,8 @@ export function country(C, boxes, schools) {
           const [x, y, a] = l.beside(s, side, l.half + 3.4),
             d = Math.hypot(x - X, y - Y);
           // its back to the school
-          if (d < 130 && (X - x) * -Math.sin(a) + (Y - y) * Math.cos(a) > 0) spots.push([d + (g.wood(x, y) ? 90 : 0), x, y, a, l, s]);
+          if (d < 130 && (X - x) * -Math.sin(a) + (Y - y) * Math.cos(a) > 0)
+            spots.push([d + (g.wood(x, y) ? 90 : 0), x, y, a, l, s]);
         }
     spots.sort((a, b) => a[0] - b[0]);
     for (const [, x, y, a, l, s] of spots.slice(0, 40)) {
