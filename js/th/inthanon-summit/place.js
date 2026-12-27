@@ -5,6 +5,7 @@ export const place = {
   lon: 98.486567,
   lat: 18.588148,
   yaw: 0,
+  level: 2566.2, // the zero the game finds here by itself; a pool has to know it
   reach: 900,
   // the land of the game has the wood taken off its heights: a gentle back, not the 30 m down to the bog that a radar sees over the trees
   pads: [
@@ -13,6 +14,7 @@ export const place = {
     { x: -51.6, z: -27.2, r: 7, y: -1.2, soft: 7 },
     { x: 80, z: -52, r: 9, y: 1.8, soft: 9 },
     { x: -141, z: -90, r: 8, y: -3.3, soft: 9 }, // the bog
+    { x: -139, z: -91.5, r: 1.8, y: -3.85, soft: 1.8, dry: true, pool: -3.22 }, // its open water, to the knee
   ],
   clear: [
     [[-11, -8], [12, -8], [14, 14], [-14, 20], [-28, 17], [-28, 0]], // prettier-ignore
