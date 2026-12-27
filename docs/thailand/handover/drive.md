@@ -143,8 +143,17 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   the pieces of streets next door that houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
   country's squares ask their neighbours in js/worker.js instead, which are there anyway); railings of canal bridges across side roads, and a guard rail across the Asian Highway
   (`meets()` in js/th/roadside/along.js); the shadow of the driver on the road, through the roof of the car (`uShut` in js/play/hero/draw.js).
-- tools/test/standing-player.mjs has no fixed dice: a long bus round a corner brushes the player by up to 0.1 m about once in 2,000 passes, before and
-  after the looking about in halves alike. The test allows three of them, none deeper than 0.15 m.
+- tools/test/standing-player.mjs has no fixed dice: a long bus brushed the player about once in 2,000 passes. Not at a corner, as we thought: it pulled
+  out round the player and its tail cut in. Now it stops further back and swings wider (`see`, `around` in js/traffic/sim.js): 0 in 27,708 passes. The
+  test allows one, none deeper than 0.15 m.
+- Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
+  boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
+  `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
+  109 of 163 gates and 457 kilometre plates stand; the others lie beside our roads or have no room (28 gates: a street or a house, 12: the way up starts
+  too steep). Judged by rule, not by a survey: kilometres count from where a name begins on the map, not as on the real plates; a wall stands where twelve
+  houses are near; every way up has a gate, although some real ones may cost nothing (not checked); the real big toll plazas across
+  all lanes are missing. A line belongs to one cell and runs on into the next, hence `taken` and the look at the cells round about.
+  The arm is two models: copies of the roadside pile can slope or lean but not turn, and a leaning one that lies flat is as thin as paper.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
@@ -201,6 +210,8 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 
 And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
+
+js/th/roadside/catalog.js, models/index.js (seven kinds along the expressways), js/main.js (hands the lights to `express.lit`).
 
 js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 

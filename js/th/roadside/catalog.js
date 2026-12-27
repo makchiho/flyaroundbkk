@@ -214,4 +214,13 @@ export const KINDS = [
   // the edge of a forecourt that runs down on the pavement; a lit box on a post (seafront.js)
   K('ramp', 300, 0, { wide: 3 }),
   K('lightBox', 420, 50),
+  // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
+  K('deckLamp', 1100, 160, POLE),
+  K('overhead', 900, 190, { wide: 10, keen: 1.8 }),
+  K('soundWall', 700, 150, { wide: 2.2 }),
+  K('kmPlate', 260, 40),
+  K('tollRoof', 900, 180, { wide: 7 }),
+  K('tollBooth', 500, 120, { wide: 1.5 }),
+  K('tollArm', 420, 90, { wide: 4, keen: 2 }),
+  K('tollArmUp', 420, 90, { wide: 4, keen: 2 }),
 ];
