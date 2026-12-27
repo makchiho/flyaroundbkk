@@ -198,3 +198,10 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Why the head in the roots was an egg at first**: the kit orders all models of level 1 within reach by distance and only then those of level 2 (`update()` in kit/place.js), and the face was in level 2 alone. After a jump from Lopburi it came as model 105 of 107. Now `headInRoots()` draws its finest shape at level 1 already (`close: 0`, 8k triangles more within 70 m): model 48 of 106. The order goes by the distance to the eye, which still hangs high above during a jump.
 - `whole: true` in Mahathat's place.js: a jump ends only when what stands within 8 m is there at level 1 (or after the patience of js/play/index.js).
 - `tools/dev/ayutthaya/first.mjs` counts it: `watch(id)` before a jump from far away, `seen(name)` after it.
+
+## Eighteenth round
+
+- **Sam Yot, the troop at the fruit**: one arrives 4.6 m before it, the towers fill the upper half. `FRUIT`, `ROUND` and `late` in its index.js are the nests: six at the cloth, others on the bench, the cheeks of the steps, the terrace, the porch, the ridge, the wall and the kiosk's roof. From 15:30 to 17:48 ridge and wall are given up for three more at the fruit. Counted at 16:36 with `--full`: 34 in the troop, 20 within 5 m of the fruit, 29 within 25 m.
+- js/th/animals reads the places anew when the **number** of points changes, and then the whole troop is at once where it belongs. So the tick changes them only while the eye is 130 m away: who stays from noon on does not see more come. The two sets must differ in number.
+- **play.js shows a phone's share of the animals** (six in ten) unless it is given `--full`. `tools/dev/ayutthaya/troop.mjs` counts and lists them.
+- **Tracks without bricks**: a line in the list of `skin(LIGHTS, [[line, width], ...])` without a `P.path()` is trodden earth in the lawn (`TRACKS` in Sam Yot).
