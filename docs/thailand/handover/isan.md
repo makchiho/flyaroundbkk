@@ -212,3 +212,19 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.
+
+## Phones
+
+Measured on 27 December on the emulated page of a phone (393 x 660, touch), 14 s after arriving at the dearest spots, with `tools/dev/isan/held.mjs`; no real phone. Buffers on the card in MB:
+
+| | the places | everything else |
+| --- | --- | --- |
+| Pha Sorn Kaew, in the hall | 28 | 157 |
+| That Phanom, before the tower | 26 (32 before its small halls became parts of their own) | 156 |
+| Sala Kaeo Ku | 24 | 155 |
+| Phanom Rung, at the tower | 21 | 152 |
+| Phu Thok, at the foot | 16 | 137 |
+| Thung Si Mueang | 9 | 168 |
+| Lotus lake, among the flowers | 3 | 140 |
+
+The kit already draws half as fine there and lets the finest go sooner; nothing else was taken away, for it would be seen. Several things that stand far apart must not share one part: all of them are made at their finest for whoever stands at one. `held.mjs` has `parts()`: which part lies on the card with how many triangles; `stuck.mjs`: why a place does not get on.
