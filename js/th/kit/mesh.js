@@ -21,6 +21,8 @@ const away = (p, a, b) => {
   return hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t, p[2] - a[2] - dz * t);
 };
 const FIT = Object.values(TABLE).map((t) => t.fit);
+// metres after which the picture of a material begins again: round a column it goes a whole number of times, or it breaks off at the seam
+const LONG = Object.values(TABLE).map((t) => (t.fit || !t.u ? 0 : t.u));
 // one stick of timber out of the picture of planks (reliefs.js), whose ten columns of two boards are .16 m wide and 1.6 m long: how far each column is shifted
 const chance = (a, b = 0, c = 0) => {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 912783421);
@@ -462,7 +464,7 @@ export class Shape {
     if (trunk) this.x = [keep[0], 0];
     for (let k = 0; k + 1 < Q.length; k++) {
       if (!slope(k)) continue;
-      const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), T = (t1 - t0) * R, base = this.n; // prettier-ignore
+      const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), turns = full ? ((t1 - t0) * R) / (LONG[this.c[3]] || 1e9) : 0, T = (t1 - t0) * R * (turns > 0.72 ? round(turns) / turns : 1), base = this.n; // prettier-ignore
       for (const [j, s] of [
         [k, lo],
         [k + 1, hi],
