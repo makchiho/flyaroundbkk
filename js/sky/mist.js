@@ -28,7 +28,7 @@ uniform sampler3D tVol;
 uniform vec3 uR, uU, uF, uCam, uSun, uSunCol, uSkyCol, uTown, uHzC, uNear;
 uniform vec2 uNF, uGrid, uEdge;
 uniform vec4 uHaz, uLow, uFog, uHill;  // uLow: corner of the map, 1 / width ; uFog: per metre, softness, highest top, share ; uHill: per metre, foot, how broken, highest top
-uniform float uFrame, uTime, uLay, uFloor, uNight;
+uniform float uFrame, uTime, uLay, uFloor, uNight, uLook;
 uniform sampler2D tPond;  // red: height of the water times green: how much of the place is water or close beside it
 uniform vec4 uPond, uPondY;  // corner of that map, 1 / width, how much mist (0: none) ; the height it counts from, lowest and highest water there
 ${SKYUV}
@@ -99,7 +99,7 @@ void main() {
   vec3 D = uF + uR * (vUv.x * 2. - 1.) + uU * (vUv.y * 2. - 1.);
   float k = length(D), end = zb >= .9999999 ? 60000. : min(zl * k, 60000.);
   D /= k;
-  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 16.), vec2(.06711056, .00583715))));
+  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame + uLook, 16.), vec2(.06711056, .00583715))));
   float roof = max(uFog.x > 0. ? uFog.z : -9e3, uHill.x > 0. ? uHill.w : -9e3), t = 0.;
   if (uCam.y > roof) t = D.y < -1e-4 ? (uCam.y - roof) / -D.y : 1e9;
   else if (D.y > 1e-4) end = min(end, (roof - uCam.y) / D.y);
@@ -179,13 +179,20 @@ void main() {
   gl_FragColor = vec4(thin.rgb + L * thin.a, T * thin.a);
 }
 `;
-let M, target, air, map, cells;
+let M,
+  target,
+  air,
+  map,
+  cells,
+  fresh = 0, // frames since the eye came here
+  was = false; // there was mist in the last frame
 const own = {
   tLow: v(null),
   uLow: v(new V4()),
   uFog: v(new V4()),
   uHill: v(new V4()),
   uGrid: v(new V2()),
+  uLook: v(0), // which of several looks in one frame, see stepMist
   tPond: v(null),
   uPond: v(new V4()),
   uPondY: v(new V4()),
@@ -392,7 +399,10 @@ export function stepMist(c, u) {
     steam = (w.steam || 0) * ss(120, 500, here.relief), // rags that rise from wet forest when the rain is over
     hill = Math.max(w.hill || 0, 0) * ss(300, 900, Math.max(here.relief, here.hills)),
     low =
-      lowMist(here.lat, here.day, hour, here.lon) * (1 - (w.cover || 0)) * (1 - ss(0, 0.1, w.rain || 0)) * (1 - ss(0.1, 0.5, w.ahead || 0));
+      lowMist(here.lat, here.day, hour, here.lon) *
+      (1 - (w.cover || 0)) *
+      (1 - ss(0, 0.1, w.rain || 0)) *
+      (1 - ss(0.1, 0.5, w.ahead || 0));
   if (low > 0.01) {
     if (!ponds) newPonds();
     sound(!c.dt);
@@ -401,7 +411,7 @@ export function stepMist(c, u) {
     on = fog > 0.02 || hill > 0.05 || steam > 0.05 || thin;
   mist.on = on;
   air.uMisty.value = +on;
-  if (!on) return void (mist.sunk = 0);
+  if (!on) return void ((mist.sunk = 0), (was = false));
   if (!M) {
     newMap();
     own.tVol = sky.tVol;
@@ -409,6 +419,10 @@ export function stepMist(c, u) {
     // phones take fewer and longer steps
     M = post(Q.mirror ? FS : FS.replace('STEPS 44', 'STEPS 28').replace('COARSE 1.', 'COARSE 1.5'), { ...u, ...own });
     M.name = 'mist';
+    // each look counts for as much as the ones before it
+    M.blending = THREE.CustomBlending;
+    M.blendSrc = M.blendSrcAlpha = THREE.ConstantAlphaFactor;
+    M.blendDst = M.blendDstAlpha = THREE.OneMinusConstantAlphaFactor;
   }
   // the map follows the eye
   if (Math.hypot(here.E - map.E, -here.N - map.S) > 6000 || !map.S) {
@@ -461,5 +475,14 @@ export function stepMist(c, u) {
       mist.sunk,
       0.9 * ss(0.15, 0.6, both) * ss(foot - 60, foot + 200, y) * (1 - ss(-40, 260, y - here.ground)),
     );
-  pass(M, target);
+  // Its grain needs some sixteen frames to melt away. After a jump there are none, and the cloud was a grid of dots: until there are, several
+  // looks go into one frame
+  fresh = c.cut || !was ? 0 : fresh + 1;
+  was = true;
+  const looks = fresh < 3 ? 8 : fresh < 12 ? 4 : fresh < 40 ? 2 : 1;
+  for (let i = 0; i < looks; i++) {
+    own.uLook.value = i * (16 / looks);
+    M.blendAlpha = 1 / (i + 1);
+    pass(M, target);
+  }
 }

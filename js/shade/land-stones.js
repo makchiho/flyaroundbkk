@@ -16,7 +16,7 @@ ${COVER_GLSL}
 ${CUT_GLSL}
 ${PLACE_GLSL}
 attribute vec4 iP;  // place in the scene, side of its square; BIG: place in the scene, size, number
-attribute vec4 iQ;  // four numbers of its own; BIG: height and depth to a width of 1, turn, 1: moss grows on it
+attribute vec4 iQ;  // four numbers of its own; BIG: height and depth to a width of 1, turn, 1: moss grows on it, -1: washed by the sea
 uniform vec2 uCorner;
 varying vec3 vP, vN, vO, vC;
 varying float vMoss;
@@ -33,6 +33,7 @@ void main() {
   float k = groundInfo(p).x, size = iP.z, turn = iQ.z;
   vec3 s = vec3(1., iQ.xy);
   vMoss = iQ.w;
+  if (iQ.w < 0.) k = 13.;
 #else
   vec2 a = iQ.xy, b = iQ.zw, p = iP.xy, q = p - uCorner;
   float d = length(vec3(p.x - uCam.x, 0., p.y - uCam.z)), big = pow(b.x, 9.);
@@ -82,8 +83,9 @@ void main() {
   vec3 a = vC * t.rgb;
   // moss in cushions on top, lichen in pale spots; the stone shows between them
   vec4 n = texture2D(tNoise, vO.xz * .21 + vO.y * .13), m = texture2D(tNoise, vO.xz * .9 + vO.y * .5);
-  float moss = vMoss * smoothstep(.48, .62, n.r * .5 + n.g * .2 + m.b * .2 + (vN.y - .45) * .28 + (t.a - .5) * .25 + .06);
+  float moss = max(vMoss, 0.) * smoothstep(.48, .62, n.r * .5 + n.g * .2 + m.b * .2 + (vN.y - .45) * .28 + (t.a - .5) * .25 + .06);
   a *= mix(vec3(1.), vec3(1.5, 1.55, 1.35), smoothstep(.62, .70, m.g * .6 + n.b * .4) * .6);
+  if (vMoss < 0.) a *= mix(vec3(.34, .33, .30), vec3(1.), smoothstep(.05, .55, vP.y + (m.g - .5) * .5));  // wet, and dark with weed, as high as the waves come
   a = mix(a, mix(vec3(.028, .040, .010), vec3(.075, .095, .022), m.r) * (.35 + 1.1 * t.a), moss);
   gl_FragColor = vec4(lit(a, N, vP, .9, 0., .03, .45 + .55 * smoothstep(-.6, .5, vN.y)), 1.);
 }

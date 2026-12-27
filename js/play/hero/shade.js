@@ -182,6 +182,17 @@ vec3 press(vec3 N, float h) {
   float l = length(g);
   return normalize(N - sign(d) * g * min(1., .9 / max(l, 1e-6)) * smoothstep(3., 1.3, l));
 }
+// mud out of a wet field: thick on shins, hands and knees, splashes further up; q: the place on the body. What it leaves dry has a paler edge
+uniform float uMud;
+float muddy(vec3 q, inout vec3 a) {
+  if (uMud < .01) return 0.;
+  vec2 u = vec2(q.x + q.z * .7, q.y - q.z * .3);
+  float n = textureLod(tNoise, u * 1.7, 0.).r * .55 + textureLod(tNoise, u * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, u * 19., 0.).r * .15,
+    low = 1. - smoothstep(.25, 1.75, q.y), on = n - .74 + uMud * (.2 + .34 * low), m = smoothstep(-.01, .035, on);
+  vec3 earth = mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(.0, .13, on)) * (.8 + .5 * textureLod(tNoise, u * 31., 0.).r);
+  a = mix(a, earth, m * .95);
+  return m * smoothstep(.02, .15, on);
+}
 float noise(vec2 p, float px) { return textureLod(tNoise, p, max(log2(max(px, 1e-6) * 512.), 0.)).r - .5; }
 // folds: soft ridges that follow the zero lines of the noise, 0..1
 float swell(vec2 p) {
@@ -428,6 +439,8 @@ void main() {
   }
   vec3 M = press(N, relief);
   if (eye) M = N;
+  float dirt = eye ? 0. : muddy(vQ, alb);
+  if (uMud > .01 && !eye) rough = mix(rough, .34, dirt);
   // ---- light ----
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0., self = own(vE, N, .0055);
   if (eye && vUv.x > 5.) self = mix(self, 1., .6);  // what falls in between the lips is thrown about in there
@@ -784,6 +797,7 @@ void main() {
 #endif
   alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.5 + .5 * film));
   rough = mix(rough, mix(.62, .33, film), wet);
+  if (uMud > .01) rough = mix(rough, .4, muddy(vQ, alb));
   f0 = mix(f0, .065, film);
   vec3 M = press(N, back ? -h : h);
   M = normalize(M + V * max(.03 - dot(M, V), 0.));
@@ -855,6 +869,7 @@ void main() {
   // black hair is a very dark brown, and a little lighter and redder where the sun has been at its tips
   vec3 alb = vCol * 2.0 * (1. + .8 * strand) * (1. - deep) * mix(vec3(.75), vec3(1.30, 1.12, 1.), smoothstep(0., 1., kind > .5 ? v : .3));
   alb = mix(alb, alb * .45, uSoaked);
+  muddy(vQ + strand * .01, alb);
   float ao = clamp(vI.x, 0., 1.) * (1. - deep * .8) * (.8 + .4 * one), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   // measured a finger's breadth out: a lock throws no hard shade on the one it lies on, only the head, a hat or a hand does
   float self = own(vE + N * .010 + uSun * .008, N, .016);

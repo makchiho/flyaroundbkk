@@ -558,6 +558,15 @@ dialog :focus-visible {
 #loadText {
   margin-top: 10px;
 }
+/* why it begins once more, if it does (js/main.js) */
+#load #loadWhy {
+  min-height: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+#loadWhy:empty {
+  display: none;
+}
 #load i {
   display: block;
   height: 2px;

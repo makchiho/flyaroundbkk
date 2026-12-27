@@ -201,12 +201,16 @@ let whereDue = 0,
   told = '',
   toldRoad = '',
   roadAt = 0;
+let whereAt = null; // where that was asked last: whoever stands still need not ask again, and the helper can go
 async function look(now) {
   whereDue = now + 900;
+  if (whereAt && Math.hypot(me.E - whereAt[0], me.N - whereAt[1]) < 12) return;
+  whereAt = [me.E, me.N];
   let w;
   try {
     w = await desk.where(me.E, me.N);
   } catch {
+    whereAt = null;
     whereDue = now + 8000;
     return;
   }
@@ -402,6 +406,10 @@ function words(now) {
   );
   if (me.speed > 1.5) S.moving(now); // they have found out
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
+  S.root.classList.toggle('cloudy', covered());
+  // the lamps are offered when there is a use for them
+  const h = ctx.E?.hour ?? 12;
+  S.root.classList.toggle('bright', h > 6.7 && h < 17.7 && (ctx.mods?.weather?.word?.() || 'clear') === 'clear');
   // what the third button would do
   const o = settled(now) && allowed(play.offer) ? play.offer : null,
     verb =

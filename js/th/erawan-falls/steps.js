@@ -89,7 +89,7 @@ export function pads() {
       1,
       { pool: q.y }, // deep enough to swim in
     );
-    add(box(q, -W - 2, W + 2, -15, q.drop > 3 ? -5.5 : -3.2), q.y + q.drop + 0.1, 2);
+    add(box(q, -W - 2, W + 2, -15, q.drop > 3 ? -5.5 : -3.2), q.y + q.drop + (q.fed === 'pool' ? 0.1 : 0.34), 2);
   }
   // behind a sill over which one pool runs into the next the land stays under water: its bank would look out between the veils in dark points
   for (const q of STEPS) if (q.fed === 'pool') add(box(q, -q.w * 0.46, q.w * 0.46, -2.6, -0.3), q.y + q.drop - 0.3, 0.8);
@@ -101,6 +101,13 @@ export function pads() {
       const [s, t] = [(l * i) / n, (l * (i + 1)) / n], c = (d, w) => [a[0] + u * d - v * w, a[1] + v * d + u * w].map((v) => +v.toFixed(1)); // prettier-ignore
       add([c(s, -2.4), c(t, -2.4), c(t, 2.4), c(s, 2.4)], y0 + ((y1 - y0) * (i + 0.5)) / n, 4);
     }
+    // where the brook spreads out over the terrace towards the lip its bed lies under water, in the shape of feeder(): level with it, the land would
+    // look through in patches
+    for (const q of STEPS)
+      if (q.fed !== 'pool') {
+        const a = (q.veils[0][0] - 0.5) * q.w, b = (q.veils.at(-1)[1] - 0.5) * q.w, m = (a + b) / 2, t = (b - a) * 0.14; // prettier-ignore
+        add(to(q, [[a, -2], [b, -2], [b, -5], [m + t + 0.6, -12], [m + t, -14.5], [m - t, -14.5], [m - t - 0.6, -12], [a, -5]]), q.y + q.drop - 0.2, 1.3); // prettier-ignore
+      }
   }
   // seats for the hut of the park and for the benches and stalls below it
   P.push({ x: -176, z: 197, r: 8, y: -16.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -14.9, soft: 6 });

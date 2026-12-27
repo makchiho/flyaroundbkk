@@ -189,3 +189,63 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - `js/th/transit/ride.js`, `hoist.js`: `cabin.outside` { up, pitch, swing } for the view from outside.
 - `js/th/transit/hoist.js`: `cabin.sit`: whoever gets on sits down at once and looks ahead (agreed through the lead).
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.
+
+## Bua Tong, the sticky waterfall (`js/th/bua-tong`)
+
+One walks up the falling water: three levels of pale lime, 8, 10 and 7 m high, with a pool under each. `rock.js` is the shape. The land, the feet
+and the mesh all read it: `form` is the smooth gully, `surface` adds the lobes one steps on, `crust` is what lies between the land's height and the
+drawn rock, `film` is how deep the water over it is (7 cm on the slopes, more in the pools). `water.js` is the look. The slopes stay under what
+`walk` allows, and as there is water everywhere on them nobody slides.
+
+**From the open map:** where the falls, the car park, its two huts, the loop road and the spring lie, and the heights of the land all round (the gully
+really falls from 508 to 476 m there).
+
+**Guessed, because no open source says it:** the exact shape, height and width of the levels and pools; the course of the brook from the spring and
+below the falls (it follows the land downhill); the stairs on the west bank and the paths; ropes, mats, stalls, the roof and the sign; which trees
+stand there. That there are three levels, ropes, stairs, picnic places and a spring that feeds the falls is told by several travel pages.
+
+**Small lines in files of others:** `js/th/pads.js` hands on `crust` and `film` of a place's rock; `js/land/patch.js` lets feet stand on ground +
+crust and gives the film as water; `tools/test/floors.mjs` measures feet against that same sum; `js/play/hud/thailand.js` lists the falls among the famous places.
+
+`js/play/hero/index.js`: where `rock.js` of a place says `barefoot(x, z)` the shoes come off (and are carried along, not left at a door).
+
+**Looked at (9, 10.30, 16.30, 20.30 and 21 h, dry weather, desktop):** the climb by holding one key from the lowest pool over all three levels to
+the brook above, feet on the rock to the centimetre; each level from below, the stairs climbed from the middle to the top, bare feet in the water,
+the picnic mats, the stalls from 20 m, the brook above and below, the spring. **Never looked at:** rain, a phone, the way down by foot, other players.
+**Weak:** one climbs upright as on a road, without a hand on the rope (a pose for steep ground is the hero's); other visitors keep their shoes on
+and stand in the pools with bags; the brook below ends in the wood after 50 m; the lime is soft when seen from less than two metres.
+
+## Lampang: Kad Kong Ta (`js/th/kad-kong-ta`, `js/th/kad-kong-ta-street`)
+The old market street on the Wang, 250 m of it, x along the street, the river towards -z.
+- `plan.js` where the houses stand (`ROWS`: kinds in their order, each row stretched to fill its gap), `house.js` nine kinds, `fret.js` the fretwork
+  (`lace`, `spandrel`, `fan`, `rail`, `barge`: cut hole by hole from near, a strip of the kit's `lattice` further off; use it elsewhere),
+  `bridge.js` the White Bridge, `ways.js` the carriages.
+- The carriages run on `js/th/lanna/round.js`, made out of `lampang-luang/round.js`: `carriages(P, { id, line, halts, stops, other })`. `other` is a second way with
+  the same timetable, here the river road while the market stands. A carriage changes over only outside the part in which the two ways differ.
+- The market is a place of its own, open while `kongta` in `js/traffic/closed.js` is closed: Saturday and Sunday, 17 to 22 h.
+- **From the open map:** line of the street and its lanes, both bridges with width and height of the deck, the river road, the other bank.
+- **Published:** the street was the market of the teak trade, Burmese, Chinese, northern and European manners side by side; the bridge was finished in 1917,
+  has four bows and white cockerels at its heads.
+- **Guessed:** every single house, its place and colours; the height of the bows, parapets, piers, lamps of the bridge; where the carriages halt; what is
+  sold. The bridge bears other emblems as well, which are left out on purpose; it is called by its popular name only.
+- The deck that carries people is the map's; `bridge.js` lays a roadway of its own a finger over it (the map's has a gap where the bank falls away) and
+  dresses it with parapets, girders, bows and piers.
+- **Looked at in the game:** the street at 9 h and 18.6 h, the market on a Saturday, the bridge on foot, getting on in the street and on the river road, the
+  ride over the bridge and on the other bank. Pictures of the carriages need the clock held still: it is the real clock, and a slow picture misses them.
+- **Weak:** in a narrow lane the outside view behind the carriage comes so close that one's own shirt fills the lower half; the houses of the other bank are
+  the map's plain ones.
+
+## Lamphun: Wat Phra That Hariphunchai (`js/th/hariphunchai`)
+The chedi at 0, 0, the front with gate and lions towards the river (+z), north is +x.
+- `index.js` court, hall, chedi, lanterns, life; `stepped.js` the Suwanna chedi (its 60 images are copies, `images()` says where); `scripture.js` the
+  scripture hall; `gong.js` the tower and the gong, which one can strike (`play.use`, offered 2.4 m before it; it swings and sounds for the player alone).
+- **From the open map:** outlines of the chedi's fence (29 x 29 m), the great hall, all lesser halls, the 5 x 5 m tower, the lanes round the court.
+- **Published:** the chedi's 46 m (other sources differ), the stepped chedi's 21 m, the gong of 1860, the scripture hall left of the great hall, lions at the gate.
+- **Guessed:** that the 16 x 16 m outline in the north-west is the Suwanna chedi and the 5 x 5 m one the gong tower; place and look of the gate; colour of the
+  lions; heights of the halls; the shrines at the corners of the chedi; what the halls in the west are; how many lanterns hang and where.
+- **Looked at in the game, 18.6 h:** arrival, gate, lantern field, the chedi from its corner, the gong (offered, struck, then at rest). In the viewer by day and
+  at 19 h: hall with its image, gong tower, Suwanna chedi, the court from above.
+- **Never heard or seen:** the sound of the gong, and its swing in motion (pictures stand still); the inside of the lesser halls; a phone.
+- **Weak:** the open ground beside the forecourt is bare earth of the map; the great hall hides most of the chedi from the gate, as the plan has it;
+  friends online do not hear one's stroke on the gong.
+- Postcards: `chiangmai-6.jpg` Kad Kong Ta, `chiangmai-7.jpg` Hariphunchai.

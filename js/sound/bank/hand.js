@@ -50,6 +50,23 @@ export const hand = {
   'step.concrete': { ...STEP, level: -37, make: (sr, r) => tread(sr, r, { body: [[190, 1, 0.75], [640, 0.9, 0.7], [1800, 0.8, 0.4]], hard: 0.0045, rub: [2400, 0.8, 0.2, 0.035, 0.005], grit: [5, 4200, 0.25, 0.1], flap: 0.4 }) },
   'step.tile': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[230, 1.1, 0.6], [900, 1, 0.8], [2300, 0.9, 0.55]], hard: 0.003, long: 0.09, rub: [3200, 0.9, 0.1, 0.02, 0.004], ring: [[1250, 0.045, 0.07], [2700, 0.03, 0.05]], flap: 0.6 }) },
   'step.wood': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[135, 4, 0.8], [290, 5, 0.9], [610, 4.5, 0.55], [1250, 2, 0.25]], hard: 0.007, long: 0.2, rub: [1500, 0.8, 0.1, 0.03, 0.005], flap: 0.25 }) },
+  // a mat of split bamboo on canes: soft, hollow, and it gives with a crackle
+  // a bare foot on rock with water running over it: a soft pat, no heel, a little water pressed aside
+  'step.wet': { ...STEP, level: -38, make: (sr, r) => {
+    const d = tread(sr, r, { body: [[140, 0.9, 0.7], [420, 0.8, 0.6], [1100, 0.8, 0.25]], hard: 0.012, rub: [2300, 0.5, 0.22, 0.07, 0.015] });
+    for (let i = 0; i < 7; i++) add(d, bubble(sr, r, r.to(900, 2600), r.to(0.01, 0.025)), r.to(0.03, 0.25) * sr, 0.16 * r() ** 1.2);
+    return d;
+  } },
+  'step.bamboo': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[118, 3, 0.7], [255, 4, 0.8], [470, 5, 0.5]], hard: 0.014, long: 0.16, rub: [1900, 0.6, 0.16, 0.06, 0.02], grit: [16, 1500, 0.55, 0.16] }) },
+  // an old plank over nothing: it knocks on its nails and complains
+  'step.plank': { ...STEP, level: -35, make: (sr, r) => {
+    const d = tread(sr, r, { body: [[96, 4, 0.9], [215, 5, 0.9], [520, 4, 0.5], [1100, 2, 0.2]], hard: 0.008, long: 0.26, rub: [1400, 0.8, 0.1, 0.03, 0.006] });
+    if (r() < 0.6) { // stick and slip, a tone that climbs a little
+      const f = r.to(330, 560), sec = r.to(0.16, 0.34), o = harmonics(sec, sr, (t) => f * (1 + (0.25 * t) / sec) * (1 + 0.02 * r.to(-1, 1)), [1, 0.7, 0.5, 0.3, 0.2], (t) => ss(0, 0.03, t) * ss(sec, sec * 0.6, t));
+      const e = new Float32Array(Math.max(d.length, ((0.1 + sec) * sr) | 0) + 1); e.set(d); return add(e, o, 0.07 * sr, r.to(0.05, 0.14));
+    }
+    return d;
+  } },
   'step.metal': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[160, 1.4, 0.5], [480, 1.4, 0.6], [1500, 1, 0.3]], hard: 0.004, rub: [2100, 0.9, 0.1, 0.02, 0.004], ring: [[430, 0.35, 0.14], [1130, 0.4, 0.1], [2060, 0.3, 0.07], [3420, 0.18, 0.04]] }) },
   'step.earth': { ...STEP, level: -38, make: (sr, r) => tread(sr, r, { body: [[115, 0.9, 0.7], [310, 0.8, 0.9], [760, 0.7, 0.3]], hard: 0.013, rub: [1100, 0.5, 0.3, 0.05, 0.014], grit: [14, 2100, 0.3, 0.17] }) },
   'step.gravel': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[130, 0.9, 0.35], [420, 0.8, 0.4]], hard: 0.01, rub: [1900, 0.5, 0.3, 0.07, 0.012], grit: [70, 2700, 1, 0.24] }) },
