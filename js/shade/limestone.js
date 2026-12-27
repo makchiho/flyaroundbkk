@@ -72,7 +72,7 @@ export const LIME_MAIN = `
       ro = .8;
     } else {
       float wet = 1. - smoothstep(.25, .75, t);
-      alb = mix(vec3(.60, .52, .40), vec3(.52, .44, .33), smoothstep(.4, .7, n2.r)) * (.86 + .28 * R.b) * (vC.rgb * .55 + .45);
+      alb = mix(vec3(.80, .66, .46), vec3(.70, .57, .39), smoothstep(.4, .7, n2.r)) * (.86 + .28 * R.b) * (vC.rgb * .55 + .45);
       alb *= mix(1., .50, wet);
       ro = mix(.95, .34, wet * smoothstep(-.3, .1, t));
       f0 = mix(f0, .03, wet);
@@ -83,6 +83,8 @@ export const LIME_MAIN = `
       alb *= mix(1., (.88 + .24 * g0.b) * (.87 + .26 * smoothstep(.3, .7, dent)), dry) * (.90 + .20 * g1.g) * vec3(1.04, 1., .93) * mix(1., .72 + .56 * grit, smoothstep(.006, .002, px));
       alb = mix(alb, vec3(.10, .080, .050), line * .7);
       alb = mix(alb, vec3(.74, .70, .62), shell * .8 * (1. - wet));
+      // the sunny part of a beach throws warm light into the shade beside it, or sand there looks like concrete
+      glow = alb * vec3(1., .74, .46) * uSunCol * max(uSun.y, 0.) * .085;
       slope = slope * mix(.3, .8, dry) + (vec2(ns((vL.xz + vec2(.09, 0.)) * .62).g, ns((vL.xz + vec2(0., .09)) * .62).g) - ns(vL.xz * .62).g) * 2.4 * dry * smoothstep(.05, .012, px);
     }
     age = 0.;
@@ -126,7 +128,10 @@ export const LIME_MAIN = `
     Nr = normalize(mix(Nr, normalize(N * .6 + vec3(0., .5, 0.) - lump), leaf * .85));
     // the tide: black with algae, a pale crust of oysters above it, wet below
     float t = h + (n2.g - .5) * .9;
-    alb = mix(alb, mix(vec3(.30, .285, .25), vec3(.16, .15, .125), n4.r), smoothstep(2.1, 1.3, t) * .75);
+    alb = mix(alb, vec3(.045, .046, .040), smoothstep(3.3, 2.5, t) * (.35 + .5 * n2.b));
+    vec4 shells = textureLod(tNoise, qg * 1.3, max(log2(px * 512. * 1.3), 0.));
+    float crust = smoothstep(2.3, 1.9, t) * smoothstep(.40, .56, n2.r * .3 + c0.r * .3 + shells.r * .4);
+    alb = mix(alb, mix(vec3(.17, .155, .125), vec3(.50, .47, .40), smoothstep(.38, .62, shells.g)), crust * .8);
     alb = mix(alb, vec3(.030, .032, .024) + n4.g * .02, smoothstep(.95, .45, t));
     ro = mix(.93, .5, smoothstep(.8, .2, t));
     ao *= mix(mix(.25, 1.08, sky) * (.6 + .5 * deep), .55 + .6 * tuft, leaf);

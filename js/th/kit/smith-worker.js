@@ -4,6 +4,7 @@ const open = new Map();
 let line = Promise.resolve();
 async function job({ id, what, a }) {
   if (what === 'close') return void open.delete(id);
+  if (what === 'fetch') return void (await import(`../${id}/index.js`));
   if (what === 'open') {
     const m = await import(`../${a[0]}/index.js`),
       s = new Smith(m.place, a[1]);
@@ -14,6 +15,7 @@ async function job({ id, what, a }) {
   return s ? s[what](...a) : null; // it was closed meanwhile
 }
 onmessage = ({ data }) => {
+  open.get(data.id)?.ahead(data.what, ...data.a);
   line = line.then(async () => {
     try {
       const o = await job(data);

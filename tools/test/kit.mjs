@@ -11,6 +11,7 @@ import * as F from '../../js/th/kit/figures.js';
 import * as U from '../../js/th/kit/houses.js';
 import * as T from '../../js/th/kit/town.js';
 import { roof } from '../../js/th/kit/roof.js';
+import { templeRoof, TEMPLE_ROOF, TEMPLE_ROOFS } from '../../js/th/kit/roofs.js';
 let bad = 0;
 const check = (ok, ...what) => {
   if (!ok) bad++;
@@ -100,11 +101,56 @@ check(hits(s, 0, 14, 0, 0, 0.45, 1.7), 'a chedi is solid');
 s = of('naga stair', (g) => K.nagaStair(g, 40, 4));
 check(hits(s, 0, -4, 5, -4, 2.45, 3.2), 'the rail of a stair holds');
 for (const k of ['prang', 'lanna', 'srivijaya']) of(k, (g) => C[k](g, 22));
+// a step with the posts of a rail at its ends: they do not make a wall of it
+s = of('a step between posts', (g) => {
+  g.box(0, 0, 0, 1.2, 0.3, 0.25);
+  for (const x of [-0.63, 0.63]) g.box(x, 0, 0, 0.045, 0.92, 0.25);
+});
+check(hits(s, 0, -1, 0, 1, 0.05, 0.25) && !hits(s, 0, -1, 0, 1, 0.32, 1.7), 'a step with a post beside it is a step');
 // ---- where it stands ----
 for (const yaw of [0, 33, 90, 270]) {
   const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore
   check(Math.hypot(x - 12, z + 30) < 1e-6, 'there and back', yaw);
   check(Math.hypot(E1 - q.E - 10 * Math.sin(a), N1 - q.N - 10 * Math.cos(a)) < 1e-6, 'yaw is a compass bearing', yaw);
+}
+// ---- the roofs of ordinary temple halls: the shares are whole, and numbers and shader choose alike ----
+{
+  const up = TEMPLE_ROOF.match(/TR_UPTO\[\d+\] = float\[\d+\]\(([^)]*)\)/)[1]
+      .split(',')
+      .map(Number),
+    n = TEMPLE_ROOFS.length;
+  for (let g = 0; g < 7; g++) {
+    check(TEMPLE_ROOFS.reduce((q, r) => q + r.share[g], 0) === 100, 'shares of roofs in region', g);
+    let same = true;
+    for (let r = 0.0005; r < 1; r += 0.001) {
+      let i = 0;
+      for (let k = 0; k < n - 1; k++) i += r < up[g * n + k] ? 0 : 1;
+      same &&= TEMPLE_ROOFS[i].name === templeRoof(g, r).name && TEMPLE_ROOFS[i].share[g] > 0;
+    }
+    check(same, 'the same roof near by and from afar in region', g);
+  }
+}
+{
+  // a piece of rock comes out of its file as it went in: every triangle in its order, places within half a step
+  const { pack, unpack, STEP } = await import('../../js/th/karst-tiles.js'), { hew } = await import('../../js/th/karst.js'), { field } = await import('../../js/th/karst-field.js'); // prettier-ignore
+  const F = field({ plan: [[-9, -7], [8, -8], [9, 8], [-8, 9]], h: 18, seed: 5 }), b = F.box; // prettier-ignore
+  for (const level of [0, 1]) {
+    const m = hew(F, [-18, b[1], -18, 18, b[4], 18], [6, 1.5][level], 6, level), q = unpack(pack(m, level), level); // prettier-ignore
+    let far = 0, turn = 0; // prettier-ignore
+    m.I.forEach((k, i) => {
+      for (let a = 0; a < 3; a++) {
+        far = Math.max(far, Math.abs(m.P[k * 3 + a] - q.P[q.I[i] * 3 + a]));
+        turn = Math.max(turn, Math.abs(m.N[k * 3 + a] - q.N[q.I[i] * 3 + a]));
+      }
+    });
+    check(
+      m.I.length > 90 && q.I.length === m.I.length && far <= STEP[level] / 2 + 1e-4 && turn < 0.005,
+      'rock from a file at level',
+      level,
+      far,
+      turn,
+    );
+  }
 }
 console.log(bad ? bad + ' faults' : 'all well');
 process.exit(bad ? 1 : 0);

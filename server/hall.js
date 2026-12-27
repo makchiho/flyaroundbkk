@@ -2,9 +2,9 @@
 // one as long as there are few players. It has no timers: it only runs when a message comes in and may sleep in between without anybody
 // losing the connection. What it has to know after waking is kept with each connection; nothing about players is ever stored.
 import { DurableObject } from 'cloudflare:workers';
-import { M, BYE, MODE, MODES, OPS, GAMES, VERSION, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
+import { M, BYE, MODE, MODES, OPS, GAMES, VERSION, HIDDEN, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
 import { FIRST, SECOND, goodNumber, PHRASES, ACTS } from '../js/play/online/words.js';
-import { limits, today, midnight, RATES, LONG, PATIENCE, SIGHT, LOST, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
+import { limits, today, midnight, RATES, LONG, PATIENCE, SIGHT, HIGH, EDGE, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
 const VEHICLES = new Set([MODE.drive, MODE.boat, MODE.fly]),
   SEATS = 7; // beside the driver
 // a short name for a page that lasts as long as its tab: the page keeps a secret of 16 bytes, everybody sees this number made from it
@@ -17,6 +17,36 @@ const tagOf = (b) => {
   }
   return (h ^ (g >>> 13) ^ g) >>> 0;
 };
+// Whom somebody has hidden is remembered on that device only, as a mark made of both devices' secrets (HalfSipHash-2-4, the hidden one's is the
+// key). It says nothing to anybody, differs for everyone who hides the same person, and only here, where both are connected, can it be told whose it is
+export function markOf(mine, theirs) {
+  const u = (b, i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24),
+    rot = (x, n) => (x << n) | (x >>> (32 - n)),
+    [k0, k1] = [u(theirs, 0), u(theirs, 4)];
+  let [a, b, c, d] = [k0, k1, 0x6c796765 ^ k0, 0x74656462 ^ k1];
+  const round = (n) => {
+    while (n--) {
+      a = (a + b) | 0;
+      b = rot(b, 5) ^ a;
+      a = rot(a, 16);
+      c = (c + d) | 0;
+      d = rot(d, 8) ^ c;
+      a = (a + d) | 0;
+      d = rot(d, 7) ^ a;
+      c = (c + b) | 0;
+      b = rot(b, 13) ^ c;
+      c = rot(c, 16);
+    }
+  };
+  for (const m of [u(mine, 0), u(mine, 4), 8 << 24]) {
+    d ^= m;
+    round(2);
+    a ^= m;
+  }
+  c ^= 0xff;
+  round(4);
+  return (b ^ d) >>> 0;
+}
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 class Bucket {
   constructor([burst, rate]) {
@@ -34,6 +64,7 @@ class Player {
   slot = 0; // its number in this hall, 0 until it has said hello
   tag = 0;
   key = null; // its secret
+  dev = null; // that of its device, which nobody else is ever told: only for markOf
   look = null; // as it came in: name, clothes, vehicle (wire.js, writeLook)
   riders = 0;
   body = null; // its last movement, as it came in
@@ -48,7 +79,8 @@ class Player {
   bits = 0;
   host = 0; // on whose seat, and which
   seat = 0;
-  no = []; // tags of those it does not want to meet
+  no = []; // marks of those it does not want to meet
+  apart = new WeakMap(); // player -> have I hidden them; worked out once
   known = new Map(); // whom its page has been told about: player -> when last
   faults = 0;
   fault = 0;
@@ -74,7 +106,7 @@ class Player {
     }
   }
 }
-const KEEP = ['slot', 'tag', 'key', 'look', 'riders', 'body', 'E', 'N', 'y', 'vE', 'vN', 't', 'mode', 'act', 'bits', 'host', 'seat', 'no', 'msgs', 'sum', 'awake', 'hall', 'code', 'open', 'area', 'from', 'since']; // prettier-ignore
+const KEEP = ['slot', 'tag', 'key', 'dev', 'look', 'riders', 'body', 'E', 'N', 'y', 'vE', 'vN', 't', 'mode', 'act', 'bits', 'host', 'seat', 'no', 'msgs', 'sum', 'awake', 'hall', 'code', 'open', 'area', 'from', 'since']; // prettier-ignore
 export class Hall extends DurableObject {
   all = new Map(); // connection -> Player
   slots = [];
@@ -110,6 +142,18 @@ export class Hall extends DurableObject {
     this.last = now;
     if (p) p.awake += s;
     else this.spare.awake += s;
+  }
+  // has one of them hidden the other?
+  hid(p, q) {
+    if (!p.no.length) return false;
+    let h = p.apart.get(q);
+    if (h === undefined) p.apart.set(q, (h = p.no.includes(markOf(p.dev, q.dev))));
+    return h;
+  }
+  apart = (p, q) => this.hid(p, q) || this.hid(q, p);
+  // how far away strangers are told of somebody
+  sight(p) {
+    return (p.host ? this.slots[p.host]?.mode : p.mode) === MODE.fly ? HIGH : SIGHT;
   }
   *here(world) {
     for (const p of this.all.values()) if (p.slot && p.world === world) yield p;
@@ -261,6 +305,7 @@ export class Hall extends DurableObject {
     const now = Date.now(),
       p = this.all.get(ws);
     if (!p) return ws.close(BYE.idle);
+    if (this.env.OPEN === 'no') return this.bye(p, BYE.day, String(now + 3600e3)); // closed by hand: those inside go as well
     this.passed(p, now);
     p.msgs++;
     p.sum++;
@@ -292,6 +337,22 @@ export class Hall extends DurableObject {
       return o && o !== p && o.world === p.world ? o : null;
     };
     if (what === M.MOVE) return this.move(p, b.subarray(1), now);
+    if (what === M.HIDE) {
+      if (r.left % 4 || p.body) return this.fault(p, now, 4); // only at the very beginning, before it is anywhere
+      while (r.left) p.no.push(r.u32());
+      p.no = p.no.slice(-HIDDEN);
+      p.apart = new WeakMap();
+      return this.save(p, now);
+    }
+    if (what === M.VISIT) {
+      // only within a room: not even the question reaches a stranger
+      const o = q(),
+        w = r.u8();
+      if (w > 2 || r.left) return this.fault(p, now, 2);
+      if (o && p.may('visit', now) && p.code && p.code === o.code && !this.apart(p, o))
+        o.send(new Out(4).u8(M.VISIT).u8(p.slot).u8(w));
+      return;
+    }
     if (what === M.TIME) return p.send(new Out(16).u8(M.TIME).u32(r.u32()).f64(now));
     if (what === M.LOOK) return p.may('look', now) && this.look(p, r, now);
     if (what === M.SAY) {
@@ -320,7 +381,7 @@ export class Hall extends DurableObject {
       const a = this.where(p, now),
         c = this.where(o, now);
       // only whoever is really there and moves can push, and never hard
-      if (Math.hypot(a.E - c.E, a.N - c.N) > 25 || o.no.includes(p.tag) || Math.hypot(x, z) > 60) return;
+      if (Math.hypot(a.E - c.E, a.N - c.N) > 25 || this.apart(p, o) || Math.hypot(x, z) > 60) return;
       return o.send(new Out(4).u8(M.BUMP).u8(p.slot).i8(x).i8(z));
     }
     if (what === M.PLAY) {
@@ -332,7 +393,7 @@ export class Hall extends DurableObject {
     if (what === M.BLOCK) {
       const all = b[1] === 0,
         o = q();
-      if (all) ((p.no = []), p.body && this.spread(p, true, now), this.save(p, now));
+      if (all) ((p.no = []), (p.apart = new WeakMap()), p.body && this.spread(p, true, now), this.save(p, now));
       else if (o) this.block(p, o, now);
       return;
     }
@@ -341,6 +402,7 @@ export class Hall extends DurableObject {
   hello(p, r, now) {
     const version = r.u8(),
       key = r.bytes(16),
+      dev = r.bytes(8),
       look = r.b.subarray(r.n);
     if (version !== VERSION) return this.bye(p, BYE.version);
     this.dress(p, new In(look));
@@ -355,10 +417,10 @@ export class Hall extends DurableObject {
     while (this.slots[slot]) slot++;
     if (slot > 250) return this.bye(p, BYE.full);
     const [a, b] = p.area.split(',').map(Number);
-    Object.assign(p, { key, tag, slot, E: (a + 0.5) * AREA, N: (b + 0.5) * AREA });
+    Object.assign(p, { key, dev, tag, slot, E: (a + 0.5) * AREA, N: (b + 0.5) * AREA });
     this.slots[slot] = p;
     this.players = Math.max(this.players, this.all.size);
-    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1))); // prettier-ignore
+    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1)).u8(this.env.WORLD === 'yes' ? 1 : 0)); // prettier-ignore
     this.save(p, now);
   }
   dress(p, r) {
@@ -432,13 +494,13 @@ export class Hall extends DurableObject {
       const c = this.where(q, now),
         d = Math.hypot(a.E - c.E, a.N - c.N),
         friends = !!p.code && p.code === q.code,
-        since = q.known.get(p);
-      if ((!friends && d > (since === undefined ? SIGHT : LOST)) || p.no.includes(q.tag) || q.no.includes(p.tag)) {
-        this.lose(q, p);
-        this.lose(p, q);
-        continue;
-      }
-      if (since === undefined) this.meet(q, p, now, mine);
+        since = q.known.get(p),
+        apart = this.apart(p, q),
+        // may a be told of b? Each way by itself: a plane is seen from further away than whoever walks below it
+        sees = (a, b) => !apart && (friends || d < this.sight(b) * (a.known.has(b) ? EDGE : 1));
+      if (!sees(p, q)) this.lose(p, q);
+      if (!sees(q, p)) this.lose(q, p);
+      else if (since === undefined) this.meet(q, p, now, mine);
       else {
         const wait = friends && d > 3000 ? FRIENDS : OFTEN.find((o) => d < o[0])[1];
         if (now - since >= wait || (news && d < 3000) || p.body[0] & (FLAG.REST | FLAG.JUMP)) {
@@ -446,7 +508,7 @@ export class Hall extends DurableObject {
           q.send(mine);
         }
       }
-      if (!p.known.has(q)) {
+      if (!p.known.has(q) && sees(p, q)) {
         p.known.set(q, now);
         p.send(this.lookOf(q));
         if (back.n + q.body.length > 4000) continue;
@@ -470,7 +532,7 @@ export class Hall extends DurableObject {
     const now = Date.now(),
       a = this.where(p, now);
     for (const q of this.here(p.world)) {
-      if (q === p || p.no.includes(q.tag) || q.no.includes(p.tag)) continue;
+      if (q === p || this.apart(p, q)) continue;
       const c = this.where(q, now);
       if (!(p.code && p.code === q.code) && Math.hypot(a.E - c.E, a.N - c.N) > within) continue;
       if (!q.known.has(p)) {
@@ -481,7 +543,10 @@ export class Hall extends DurableObject {
     }
   }
   block(p, q, now) {
-    p.no = [...p.no.filter((t) => t !== q.tag), q.tag].slice(-64);
+    const mark = markOf(p.dev, q.dev);
+    p.no = [...p.no.filter((t) => t !== mark), mark].slice(-HIDDEN);
+    p.apart = new WeakMap();
+    p.send(new Out(8).u8(M.HIDE).u32(mark)); // for the device to remember
     if (q.host === p.slot) this.free(q, true);
     if (p.host === q.slot) this.free(p, true);
     this.lose(p, q);
@@ -498,7 +563,7 @@ export class Hall extends DurableObject {
           .u8(h?.slot ?? 0)
           .u8(why),
       );
-    if (!h || h.no.includes(p.tag) || !h.body) return no(4);
+    if (!h || this.apart(p, h) || !h.body) return no(4);
     const a = this.where(p, now),
       c = this.where(h, now);
     if (!VEHICLES.has(h.mode) || h.host || seat < 1 || seat > SEATS) return no(1);

@@ -155,7 +155,7 @@ export function trunk(g, r, h) {
   );
   carved(g, PALE).round([[r * 0.9, h - r * 4.4], [r * 1.08, h - r * 4.1], [r * 0.95, h - r * 3.6], [r * 1.0, h - r * 1.6], [r * 1.5, h - r * 0.3], [r * 1.5, h]], 14); // prettier-ignore
   // brackets to four sides, like open wings
-  if (g.shows(r * 0.4)) for (let i = 0; i < 4; i++) g.push().turn(i * 90).at(0, h - r * 4, r * 0.8, 0, 1, (g) => g.tube([[0, 0, 0, r * 0.32], [0, r * 1.3, r * 0.5, r * 0.36], [0, r * 2.4, r * 1.6, r * 0.28], [0, r * 3.8, r * 2.2, r * 0.1]], 6, { smooth: 2, flat: 0.5 })).pop(); // prettier-ignore
+  if (g.shows(r * 0.4)) for (let i = 0; i < 4; i++) g.push().turn(i * 90).at(0, h - r * 4, r * 0.8, 0, 1, (g) => g.tube([[0, 0, 0, r * 0.32], [0, r * 1.3, r * 0.5, r * 0.36], [0, r * 2.4, r * 1.6, r * 0.28], [0, r * 3.8, r * 2.2, r * 0.1]], 5, { smooth: 2, flat: 0.5 })).pop(); // prettier-ignore
 }
 /** a flat ceiling of coffers with a lotus in each: w by l, its face at y looking down */
 export function coffers(g, w, l, y, size = 2.6) {
@@ -167,5 +167,5 @@ export function coffers(g, w, l, y, size = 2.6) {
   plain(g, PALE);
   for (let i = 0; i <= n; i++) g.box((i / n - 0.5) * w, y - 0.16, 0, 0.18, 0.16, l, { under: true });
   for (let i = 0; i <= m; i++) g.box(0, y - 0.15, (i / m - 0.5) * l, w, 0.15, 0.18, { under: true });
-  if (g.close) for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) carved(g, PALE).at(((i + 0.5) / n - 0.5) * w, y - 0.12, ((k + 0.5) / m - 0.5) * l, 0, 1, (g) => g.push().tilt(180).round([[0.55, 0], [0.4, 0.05], [0.16, 0.04], [0.05, 0.16], [0, 0.17]], 10).pop()); // prettier-ignore
+  if (g.close) for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) carved(g, PALE).at(((i + 0.5) / n - 0.5) * w, y - 0.12, ((k + 0.5) / m - 0.5) * l, 0, 1, (g) => g.push().tilt(180).round([[0.55, 0], [0.4, 0.05], [0.16, 0.04], [0, 0.17]], 8).pop()); // prettier-ignore
 }

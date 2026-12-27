@@ -15,6 +15,8 @@ const ROWS = 12, // people at most
   SHEET = 2048, // the shadows of all: a big square for the first, small ones for the others
   sheet = {
     bones: new Float32Array(COUNT * 3 * ROWS * 4),
+    last: new Float32Array(COUNT * 3 * ROWS * 4), // the bones of the last picture
+    was: null,
     tex: null,
     map: null,
     rows: new Array(ROWS).fill(null),
@@ -29,10 +31,14 @@ function start() {
   if (sheet.tex) return;
   sheet.tex = new THREE.DataTexture(sheet.bones, COUNT * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
   sheet.tex.needsUpdate = true;
+  sheet.was = new THREE.DataTexture(sheet.last.slice(), COUNT * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
   const d = new THREE.DepthTexture(SHEET, SHEET, THREE.UnsignedIntType);
   d.compareFunction = THREE.LessEqualCompare;
   d.minFilter = d.magFilter = THREE.LinearFilter;
   sheet.map = new THREE.WebGLRenderTarget(SHEET, SHEET, { depthTexture: d, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); // prettier-ignore
+  hooks.shift.push((dx, dz) => {
+    for (const f of everyone) ((f.past.elements[12] += dx), (f.past.elements[14] += dz));
+  });
   hooks.pass.fogged.push({ on: () => [...everyone].some((f) => f.shown), run: ground });
 }
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
@@ -50,12 +56,20 @@ export class Figure {
     sheet.rows[this.row] = this;
     this.bones = sheet.bones.subarray(this.row * COUNT * 12, (this.row + 1) * COUNT * 12);
     this.root = new M4();
+    this.past = new M4(); // where it stood in the last picture
+    this.rides = false; // sits in something the engine follows as E.ride, which then is all the antialiasing needs
+    this.known = false; // whether it was in the last picture at all
     this.shown = false;
     this.mine = first; // travels with the camera
     this.meshes = [];
     const spot = SPOTS[this.row];
     this.u = {
       tBones: v(sheet.tex),
+      tWas: v(sheet.was),
+      uWasRoot: v(new M4()),
+      uWasVP: v(new M4()),
+      uGo: v(0),
+      uSize: v(new THREE.Vector2(1, 1)),
       uRow: v(this.row),
       uRoot: v(new M4()),
       uFold: v(new V4()),
@@ -77,6 +91,7 @@ export class Figure {
       uStride: v(new THREE.Vector2()),
       uSwirl: v(0),
       uTwist: v(0),
+      uReach: v(new THREE.Vector2()),
       uBow: v(0),
       uSoaked: v(0),
       uBare: v(0),
@@ -89,11 +104,22 @@ export class Figure {
     this.marked = (m) => {
       kind(m).fragmentShader = m.fragmentShader.replace(
         /gl_FragColor\.a=\.9[68];}$/,
-        `gl_FragColor.a=${first ? '.95' : '.975'};}`,
+        E.MARK
+          ? `gl_FragColor.a = uGo > .5 ? mark(vWas, vNow, uSize) : ${first ? '.95' : '.975'};}`
+          : `gl_FragColor.a=${first ? '.95' : '.975'};}`,
       );
+      if (E.MARK)
+        m.fragmentShader = m.fragmentShader.replace(
+          'void main()',
+          `varying vec3 vWas, vNow;\nuniform vec2 uSize;\nuniform float uGo;\n${E.MARK}void main()`,
+        );
       return m;
     };
     this.mats = [SKIN_FS, CLOTH_FS, HAIR_FS].map((f, i) => this.marked(E.mat(VS, f, this.u, i ? two : {})));
+    this.sized = (r) => {
+      const t = r.getRenderTarget();
+      if (t) this.u.uSize.value.set(t.width, t.height);
+    };
     this.goods = new Goods(this, stage, this.row);
     this.dark = new THREE.ShaderMaterial({
       vertexShader: CAST_VS,
@@ -132,6 +158,7 @@ export class Figure {
         o.matrixAutoUpdate = false;
         o.visible = false;
         o.name = 'person';
+        o.onBeforeRender = this.sized;
         to.add(o);
         this.meshes.push(o);
         return o;
@@ -167,14 +194,34 @@ const at = new V3(),
   dir = new V3(),
   T = new M4(),
   bias = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+/** what the antialiasing has to know of the last picture; farther than some metres is a jump, and no way */
+function came(f, eye) {
+  const { u, past, root } = f,
+    a = past.elements,
+    b = root.elements;
+  const went = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
+  u.uGo.value = E.MARK && f.known && went < 5 && !(f.mine && f.rides) ? 1 : 0;
+  const e = u.uWasRoot.value.copy(past).elements;
+  e[12] -= eye.x;
+  e[13] -= eye.y;
+  e[14] -= eye.z;
+  if (E.MARK) u.uWasVP.value.copy(E.wasVP).multiply(T.makeTranslation(eye.x, eye.y, eye.z)); // from the eye: far from 0, 0 it would tremble
+  past.copy(root);
+  f.known = true;
+  f.goods.came();
+}
 /** Once a frame, when all are posed and the camera stands: matrices from the eye, bones to the card, shadows from the sun */
 export function ready() {
   const list = [...everyone].filter((f) => f.shown);
+  for (const f of everyone) if (!f.shown) f.known = false;
   if (!list.length) return;
   const eye = E.camera.position,
     sun = E.G.uSun.value,
     r = E.renderer;
   sheet.tex.needsUpdate = true;
+  sheet.was.image.data.set(sheet.last);
+  sheet.last.set(sheet.bones);
+  sheet.was.needsUpdate = true;
   const was = r.getRenderTarget(),
     auto = r.autoClear;
   r.autoClear = false;
@@ -186,6 +233,7 @@ export function ready() {
     e[12] -= eye.x;
     e[13] -= eye.y;
     e[14] -= eye.z;
+    came(f, eye);
     // the light looks at the middle of the body
     const h = BONE.spine2 * 12,
       b = f.bones;
@@ -248,7 +296,8 @@ void main() {
   b = dot(b, b) < dot(b2, b2) ? b : b2;
   vec3 N = normalize(cross(a, b) + 1e-12);
   if (dot(N, q) > 0.) N = -N;
-  bool own_ = (mark > .945 && mark < .955) || (mark > .97 && mark < .978);
+  // 2 and more: whoever tells the way it came, this body or one of the crowd; which of them cannot be told
+  bool own_ = (mark > .945 && mark < .955) || (mark > .97 && mark < .978) || mark > 1.5;
   vec3 u = (uOwn * vec4(q + N * .006, 1.)).xyz;
   float nl = dot(N, uSun), lit_ = 1., low = max(-dot(q - uMid, uSun), 0.);
   if (u.x > .005 && u.y > .005 && u.x < .995 && u.y < .995 && nl > 0.) {

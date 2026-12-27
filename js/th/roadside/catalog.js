@@ -3,6 +3,8 @@
 const K = (name, range, shade = 0, more = {}) => ({ name, range, shade, ...more });
 const POLE = { wide: 3 },
   STALL = { wide: 2 };
+/** Houses in a cell of 1,250 m: from here on it is a town, with pavements and gutters; below, a village */
+export const TOWN = 1000;
 export const KINDS = [
   K('pole', 700, 160, POLE),
   K('poleOpen', 900, 160, POLE),
@@ -158,4 +160,30 @@ export const KINDS = [
   K('carport', 340, 100, { wide: 3 }),
   K('washLine', 240, 55, { wide: 2 }),
   K('firewood', 200, 45),
+  // between the houses of a village (models/country.js)
+  K('fenceBamboo', 260, 50, { wide: 1.3 }),
+  K('fencePost', 260, 50, { wide: 1.3 }),
+  K('rainJars', 380, 100, { wide: 2.6 }),
+  K('tractor', 320, 80, { wide: 3 }),
+  K('tyreBin', 200, 45),
+  K('straw', 340, 90, { wide: 2 }),
+  K('loud', 900, 90, { wide: 3 }),
+  K('coinPump', 340, 80),
+  K('hall', 900, 170, { wide: 6 }),
+  K('school', 700, 150, { wide: 7 }),
+  K('creeper', 200, 40),
+  // on the beaches (models/beach.js, put there by js/th/beach)
+  K('longtail', 900, 150, { wide: 7 }),
+  K('gulfBoat', 700, 120, { wide: 5 }),
+  K('squidBoat', 1400, 120, { wide: 9 }),
+  K('loungers', 420, 100, { wide: 2 }),
+  K('loungersShut', 300, 70, { wide: 2 }),
+  K('beachBar', 700, 140, { wide: 4 }),
+  K('swingPalm', 900, 170, { wide: 9, keen: 1.8 }),
+  K('volley', 380, 90, { wide: 7 }),
+  K('kayaks', 380, 80, { wide: 2 }),
+  K('driftwood', 280, 60, { wide: 2 }),
+  K('tideLine', 90, 0, { wide: 3 }),
+  K('footprints', 45, 0, { wide: 4 }),
+  K('beachFlag', 420, 70),
 ];

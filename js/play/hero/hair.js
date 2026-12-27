@@ -31,11 +31,17 @@ import { ball, melt } from './shapes.js';
 const H = HEAD[1],
   MID = [0, H + 0.018, -0.02]; // the middle of the skull
 // height of the hairline round the head, from the forehead (0) past the ear to the nape (pi)
-const LINE = curve([[0, 0.0645], [0.45, 0.063], [0.72, 0.054], [0.93, 0.04], [1.08, 0.01], [1.2, -0.02], [1.34, -0.024], [1.44, 0.024], [1.62, 0.031], [1.82, 0.026], [2.0, -0.022], [2.2, -0.058], [2.6, -0.078], [3.15, -0.082]], 200); // prettier-ignore
+const LINE = curve([[0, 0.0645], [0.45, 0.063], [0.72, 0.054], [0.93, 0.04], [1.08, 0.01], [1.2, -0.02], [1.34, -0.024], [1.44, 0.024], [1.62, 0.031], [1.82, 0.026], [2.0, -0.022], [2.2, -0.046], [2.6, -0.06], [3.15, -0.063]], 200); // prettier-ignore
 /** metres above the hairline (roughly), negative on bare skin */
 export const above = (x, y, z, fem = 0) => {
   const a = atan2(abs(x), z);
   return (y - H - LINE(a) + 0.003 * fem * ss(1, 0, a) - 0.006 * (1 - fem) * Math.exp(-(((a - 0.72) / 0.2) ** 2))) * 0.8;
+};
+/** metres from the hairline, square to it: beside the ear it runs steeply, and straight up is a long way round */
+const inside = (x, y, z, fem) => {
+  const a = atan2(abs(x), z),
+    steep = (LINE(a + 0.03) - LINE(a - 0.03)) / 0.06 / 0.088;
+  return above(x, y, z, fem) / hypot(1, steep);
 };
 // ways to lay strands out flat: from or to a point on the skull, or away from a parting
 const polar = (k, girth = 0.075, twist = 0) => {
@@ -55,9 +61,9 @@ export const STYLES = {
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
     locks: 340,
-    long: (r, y, z) => mix(0.028, 0.056, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
-    lift: 0.55,
-    width: 0.0145,
+    long: (r, y, z) => mix(0.034, 0.058, ss(0.02, 0.08, y)) * (0.65 + 0.7 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
+    lift: 0.75,
+    width: 0.0125,
     // over the forehead it falls to one side
     way: (d, p) => mad(d, [0.55, 0.15, 0.25], ss(0.02, 0.08, p[2]) * ss(0.03, 0.07, p[1] - H)),
   },
@@ -112,13 +118,25 @@ export function hair(C, STUFF, SLOT) {
       return min(t, mix(0.03, 0.0035, ss(hat - 0.034, hat - 0.006, y - H)));
     },
     soft = [],
-    skull = (x, y, z) => fc.skull(x, y, z);
+    skull = (x, y, z) => fc.skull(x, y, z),
+    // as in head() of build.js
+    bare = (x, y, z) =>
+      y < 1.61
+        ? melt(fc.skin(x, y, z), C.F.neck(abs(x), y, z) + 0.05 * min(1, max(0, (y - 1.56) / 0.05)) ** 2, 0.02)
+        : fc.skin(x, y, z);
   // the direction in which hair runs at p on the skull with normal n
   const flow = (p, n) => {
     let d;
     if (st.part !== undefined) {
-      const side = p[0] > st.part ? 1 : -1;
-      d = [side * (0.25 + ss(0.03, 0.09, p[1] - H)), -0.35 - 1.1 * ss(0.07, 0.02, p[1] - H), -0.35 * ss(-0.02, 0.08, p[2])];
+      // the parting ends at the crown: behind it the hair fans out and falls straight over the nape, or it would gape there
+      const back = ss(-0.03, -0.075, p[2]),
+        side = back ? clamp((p[0] - st.part * (1 - back)) / (0.001 + 0.11 * back), -1, 1) : p[0] > st.part ? 1 : -1,
+        low = ss(0.07, 0.02, p[1] - H);
+      d = [
+        side * (0.25 + ss(0.03, 0.09, p[1] - H)) * (1 - 0.5 * back),
+        -0.35 - 1.1 * max(low, back),
+        -0.35 * ss(-0.02, 0.08, p[2]) - 0.5 * back * ss(0.06, 0.1, p[1] - H),
+      ];
     } else {
       d = mad(k, unit(sub(p, MID)), -dot(k, unit(sub(p, MID)))).map((q) => -q * sign);
       if (st.twist) d = mad(d, cross(n, d), st.twist);
@@ -134,14 +152,22 @@ export function hair(C, STUFF, SLOT) {
   // ---- the cap ----
   const g = (st.falls ? 0.013 : 0.0115) * s, // it hardly shows below the locks
     lid = net(
-      (x, y, z) => skull(x, y, z) - thick(x, y, z) * 0.82,
+      (x, y, z) => {
+        const s = skull(x, y, z) - thick(x, y, z) * 0.82,
+          e = above(x, y, z, fem);
+        // at its edge it stays a hair's breadth above the skin until it has thinned out: where it dived under, the skin would cut it off
+        return e > 0.03 || e < -0.03 ? s : min(s, bare(x, y, z) - 0.0013 * ss(-0.012, -0.006, e));
+      },
       lines(-0.105, 0.105, g),
       lines(H - 0.1, H + 0.14, g),
       lines(-0.14, 0.12, g),
       {
-        keep: (x, y, z) => above(x, y, z, fem) > -0.004,
+        keep: (x, y, z) => above(x, y, z, fem) > -0.008,
       },
     );
+  // a parting runs straight, and there the hair lies to neither side
+  if (st.part !== undefined)
+    for (let i = 0; i < lid.P.length; i += 3) if (lid.P[i + 1] > MID[1] && abs(lid.P[i] - st.part) < g * 0.5) lid.P[i] = st.part;
   const flat =
       st.part !== undefined
         ? (r, p) => [atan2(p[2] + 0.02, p[1] - MID[1]) * 0.09, abs(p[0] - st.part) + max(0, MID[1] - p[1]), 0.09]
@@ -155,11 +181,15 @@ export function hair(C, STUFF, SLOT) {
   for (let i = 0; i < n; i++) lid.shares[i * 4] = 1;
   const cap = chart(lid, () => 0, flat),
     at = (A, i) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]],
-    ways = cap.from1.map((_, i) => flow(at(cap.P, i), at(cap.N, i)));
+    ways = cap.from1.map((_, i) => {
+      const p = at(cap.P, i),
+        n = at(cap.N, i);
+      return st.part !== undefined && abs(p[0] - st.part) < 1e-5 ? square([0, 0, -1], n) : flow(p, n);
+    });
   R.hang(cap, STUFF.hair, SLOT.hair, {
     uv: (i) => cap.uvs[i],
     way: (i) => ways[i],
-    hem: (i) => max(0, above(...at(cap.P, i), fem) + 0.004),
+    hem: (i) => max(0, inside(...at(cap.P, i), fem) + 0.004),
     extra: () => 0,
     ao: (i) => 0.55 + 0.35 * ss(0, 0.02, above(...at(cap.P, i), fem)),
   });
@@ -245,7 +275,8 @@ export function hair(C, STUFF, SLOT) {
   if (few && st.locks)
     for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
-        L = st.long(r, r0[1] - H, r0[2]),
+        edge = st.falls || st.to ? 1 : ss(0.001, 0.02, inside(...r0, fem)), // at the temples and the nape hair grows finer and shorter
+        L = st.long(r, r0[1] - H, r0[2]) * mix(0.55, 1, edge),
         m = max(3, Math.round((st.falls ? 9 : st.to ? 7 : 3.4) * steps)),
         pts = [];
       let p = r0,
@@ -256,14 +287,15 @@ export function hair(C, STUFF, SLOT) {
       const under = rnd(); // some lie deeper than others
       for (let i = 0; i <= m; i++) {
         const t = i / m,
+          // a lock comes out from under the others: along a parting its root would stand up as a ledge
+          rise = st.part !== undefined ? mix(0.55, 1, ss(0, 0.3, t)) : 1,
           high =
-            thick(...p) * mix(0.55, 1.08, under) +
-            0.0015 +
+            (thick(...p) * mix(0.55, 1.08, under) + 0.0015) * rise +
             L * st.lift * 0.3 * t * t * (0.5 + r) * mix(0.3, 1, ss(0.01, 0.07, p[1] - H));
         const place = p;
         nn = out(p);
         const free = st.falls ? ss(H - 0.02, H - 0.07, p[1]) : 0;
-        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, st.falls ? 0.85 : 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
+        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, st.falls ? 0.85 : 0.55, t ** 3) * (0.8 + 0.5 * r) * mix(0.5, 1, edge), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
         if (i === m) break;
         const l = L / m;
         let w = flow(p, nn);
@@ -278,8 +310,10 @@ export function hair(C, STUFF, SLOT) {
         d = unit(mad(mul_(d, 0.35), w, 0.65));
         p = mad(p, d, l);
         // back on to the skull, or clear of the neck once below it
-        const e = skull(...p);
-        if (free < 1) p = mad(p, out(p), -e * (1 - free));
+        const e = skull(...p),
+          // behind the ears it falls straight from the widest part of the head: pressed to the skull it would be waisted there
+          plumb = st.falls ? ss(-0.03, -0.065, p[2]) * ss(H + 0.035, H + 0.005, p[1]) : 0;
+        if (free < 1) p = mad(p, out(p), -e * (1 - free) * (e > 0 ? 1 - plumb : 1));
         if (free > 0) {
           const [cx, cz] = [0, -0.02],
             q = hypot(p[0] - cx, p[2] - cz),

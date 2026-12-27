@@ -1,16 +1,16 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; `samui` also in the whole game, where the player walked round the hall, over the court, up the stair and round the image.
+Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
 | --- | --- | --- |
 | `maeklong` | 16k / 204k (484k in the viewer with the train) | morning and late afternoon, without a train, train coming, train a few metres away |
-| `floating-market` | 15k / 101k | half past seven and eight, from boats and from the bridge |
-| `pattaya` | 18k / 266k in Walking Street (the test stands on the far shore and says 2k) | rain at night, arch and letters at dusk, bay, beach |
-| `sanctuary` | 20k / 503k: 3k over | morning from the hill, lagoon, from the sea, inside; not at night |
-| `hua-hin` | 7k / 131k | station, platforms, beach at sunrise; not at night |
-| `samui` | 6k / 284k | sunrise, dusk, night, from the sea |
+| `floating-market` | 16k / 116k | half past seven and eight, from boats and from the bridge |
+| `pattaya` | 18k / 266k in Walking Street (the test stands on the far shore and says 2k) | rain at night, arch, branch road and letters after dark, bay, beach |
+| `sanctuary` | 20k / 498k | morning from the hill, lagoon, from the sea, inside; night from court, deck and inside |
+| `hua-hin` | 6k / 186k | station, platforms, beach at sunrise; station at night |
+| `samui` | 6k / 459k | sunrise, dusk, night, from the sea |
 | `plai-laem` | 8k / 150k | morning, dusk, night |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "all well".
@@ -24,11 +24,19 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 ## How to look
 - `tools/dev/gulf/page.sh open PLACE [--train]`, then `page.sh shot out.png "await hour(8); await eye(x,y,z, tx,ty,tz, fov)" ...`, `again` after a change, `close`. `PORT=8812` for a second page; not more than two. **Write `await`**, else the picture is black.
 - `--train` brings the real train to Maeklong: `await trainAt(4, -1)` stops the clock with its front 4 m from the middle, coming in; `trainAt(null)` nobody near.
+- `tools/dev/gulf/walk.sh PLACE x,z,yaw HOUR "put=x,z,yaw,height; 5 w; shot=name"` walks in the whole game and says where the player stood in metres of the place. `put=` sets the player down exactly, `play.js` alone moves a start to the nearest way of the map.
+- `train=20` in walk.sh turns the shared clock on to the next arriving train of the timetable whose front is 20 m along the rail of Maeklong; from then on time runs with the steps. The best spot for the player is `put=-12,-1.85,100`: north of the rail, between the baskets and the train.
+- `tools/dev/gulf/above.sh PLACE HOUR x,z,distance ...` looks straight down on a place in the whole game: the quickest way to see what of the map stands where it should not.
 - A white floor in a picture means the eye is under the ground: the town of Pattaya lies 2.6 m above the zero of its place.
 - `js/th/list.js` must be made again (`page.sh` does it) before the workers know changed pads. It is not committed.
 
 ## Decisions and dead ends
 - `level` belongs in every place by water. Without it the zero of the floating market was the bed of the canal, and the water of the map stood over the boats.
+- `pool: -0.7` at a pad of `place.js` says how high the water stands that a place draws itself (needs `level`): only then does one fall in and swim. Used by the floating market, Plai Laem and the Sanctuary; the moats of `sukhothai-mahathat`, `sa-si` and the pond of `white-temple` do not have it yet, there one still walks on the bed.
+- Maeklong's rails are those of js/th/transit. The last 100 m of every line had none until `level()` in transit/index.js asked for the last knot of the heights.
+- The awnings, struts, carts and people of Maeklong follow the train of the timetable (`drawnBack` in train.js): they fold some 20 m before its front and are let down again within 9 m behind its end.
+- The iron roofs of Maeklong rust sheet by sheet (`js/th/maeklong/rust.js`, a skin of 0.76 x 2.4 m sheets; `age` of the ink sets how far it has gone). Any place can take it over with `P.skin(RUST)`.
+- What looked like a tree in the sky (Samui, Maya Bay) was a flock of sixty pigeons on 16 m, each drawn larger with the distance (js/mod/air.js). They fly looser now and have no homes over water.
 - Everything that moves is a function of `clock.time()`; no random numbers.
 - Maeklong asks js/th/transit for the timetable; the train, track and timetable are theirs.
 - `roof()` closes both gables. A wing one looks through from inside needs `wing()` in `sanctuary/wood.js`.
@@ -39,17 +47,15 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 - `js/shade/mirror.js`: a ripple that points just past the rim of the picture takes the colour at the rim; before, bright rags of sky stood along it.
 
 ## Known faults, worst first
-1. People within about 3 m of the eye have dark specks, in the viewer (js/people or js/th/folk, not ours); in the game at Samui there were none.
+1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
 2. Some houses of the map near Plai Laem and Pattaya have flat black or white openings on the ground floor.
-3. Sanctuary 503k with the eye in it.
-4. In one picture of the whole game a tree top hung in the sky east of Samui.
-5. Pattaya: a long shed of the map stands left of the arch; Walking Street ends hard where the modelled houses stop.
-6. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly; the train at the platform and the raised stones have not been looked at again.
-7. Maeklong: traffic does not stop for the train at the crossing.
-8. Only Samui was walked through by the player; nothing was seen on a phone.
+3. Pattaya: the lawn before the arch is bare earth in places; Walking Street ends hard where the modelled houses stop. The sheet of signs is full there, a few boards repeat others.
+4. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly.
+5. Maeklong: traffic does not stop for the train at the crossing.
+6. The bare twigs at the ends of frangipani boughs hang down like hooks when one stands under the tree (js/trees.js, not ours).
+7. The beach of Hua Hin was not walked; nothing was seen on a phone.
 
 ## Next
-1. Walk the other six in the game (`play.js`; a start is moved to the nearest way of the map, so read `play.me` first): bridges of Plai Laem, planks of the floating market.
-2. Hua Hin and the Sanctuary at night. 3. Fish that crowd round the bridges of Plai Laem.
+1. Hua Hin's beach on foot. 2. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, `gulf-3.jpg` Guanyin at dusk.
+Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk.

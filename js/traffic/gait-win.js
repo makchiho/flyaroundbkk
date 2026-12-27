@@ -344,6 +344,7 @@ void main() {
   int si = clamp(int(slot + .5), 0, 16);
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
   if (uThin > 0.) vT.y *= smoothstep(seen, seen * .8, h1(iC.x * 517.));
+  vT.y *= unveiled(P);
   if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);
   vec3 k3 = PACK[si];
   float side = aV.w, kind = bits(k3.x < .5 ? iD.x : k3.x < 1.5 ? iD.y : iD.z, k3.y, k3.z), umb = gUmb ? 1. : 0.;

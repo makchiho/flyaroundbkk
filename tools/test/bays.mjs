@@ -34,4 +34,28 @@ for (const [name, lon, lat, R] of [
   console.log(`${name}: ${sea} points of sea, ${cut} of them land on the map, ${land} on land`);
   assert(sea > 100 && cut > 20 && land > 20);
 }
+// the coarse land takes a place on by the mesh: a wide hill nearly whole, a small terrace hardly, and nothing sinks below the sea
+{
+  const spot = (r, y) => use([{ id: 'test', lon: 98.95, lat: 18.79, yaw: 0, level: 300, pads: [{ x: 0, z: 0, r, y, soft: 5 }] }]),
+    [E, N] = geo(98.95, 18.79),
+    up = (step) => H.levelled(E, N, 300, step) - 300;
+  spot(400, 100);
+  assert(Math.abs(up(312.5) - 100) < 1, 'a wide hill');
+  spot(20, 100);
+  assert(up(312.5) > 0 && up(312.5) < 12, 'a small terrace is no pyramid: ' + up(312.5));
+  spot(400, -900);
+  assert(H.levelled(E, N, 300, 78) > 0.05, 'dry land stays dry');
+  use([]);
+  assert.equal(H.levelled(E, N, 300, 312.5), 300);
+}
+// high ground behind a beach comes down to the water as a slope, at Promthep: no wall in the wash of the waves
+{
+  const [E, N] = [-242050, -662126];
+  await H.need(E - 200, N - 200, E + 200, N + 200);
+  for (let n = N; n < N + 12; n += 2) {
+    const h = H.sample(E, n, 0, false),
+      s = -H.S.shore;
+    assert(s < 0.5 || h < 0.4 + s * 0.6, `a wall by the water: ${h.toFixed(1)} m high, ${s.toFixed(1)} m from it`);
+  }
+}
 console.log('bays ok');

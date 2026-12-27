@@ -1,6 +1,8 @@
 // Worker: grows one model of every kind of tree. Limbs reach for pads of foliage, twigs carry sprays of leaves (data/trees2.webp), and every spray
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
-import { SPECIES, WILD } from './species.js';
+import { SPECIES } from './species.js';
+import { KINDS } from './tree/kinds.js';
+import { COLS, ROWS, lighten } from './tree/mesh.js';
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -123,7 +125,8 @@ function limbs(T, root, dirRoot, targets, o) {
       j = K.length ? K[0] : -1;
     }
     // from there on it thins to a twig, or it would end like a sawn beam
-    for (let j = fork + 1; j < R.length; j++) R[j] = Math.max(o.tip * 0.5, R[j] * (1 - (0.85 * (j - fork)) / (R.length - 1 - fork)));
+    for (let j = fork + 1; j < R.length; j++)
+      R[j] = Math.max(o.tip * 0.5, R[j] * (1 - (0.85 * (j - fork)) / (R.length - 1 - fork)));
     if (P.length > 1)
       T.tube(P, R, { sides: R[0] > 0.16 ? 8 : R[0] > 0.07 ? 5 : 4, near: R[0] < 0.05, flex: Math.min(1, start / (T.H * 0.7)) });
   };
@@ -283,12 +286,16 @@ function frond(T, base, az, el, L, W, tile, o = {}) {
     }
   }
 }
-const tile = (i, w = 1) => [
-  ((i % 4) + 0.004) / 4,
-  (Math.floor(i / 4) + 0.004) / 4,
-  ((i % 4) + w - 0.004) / 4,
-  (Math.floor(i / 4) + 0.996) / 4,
-];
+const OLD = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 24, 25, 26, 27]; // places of the old sheet of leaves on the new one
+const tile = (i, w = 1) => (
+  (i = OLD[i]),
+  [
+    ((i % COLS) + 0.004) / COLS,
+    (Math.floor(i / COLS) + 0.004) / ROWS,
+    ((i % COLS) + w - 0.004) / COLS,
+    (Math.floor(i / COLS) + 0.996) / ROWS,
+  ]
+);
 function palm(T, o) {
   const H = T.H,
     h = H - o.top,
@@ -865,9 +872,10 @@ function pack(T, light, near, B) {
     l = [],
     k = [],
     I = [];
+  let rank = 1;
   const vert = (q, N, uv, L, K) => {
     p.push(q[0], q[1], q[2]);
-    n.push(s8(N[0]), s8(N[1]), s8(N[2]), 0);
+    n.push(s8(N[0]), s8(N[1]), s8(N[2]), s8(rank));
     u.push(c16(uv[0]), c16(uv[1]));
     l.push(c8(L[1] * 0.5 + 0.5), c8(L[2] * 0.5 + 0.5), c8(L[3] * 0.5 + 0.5), c8(L[0]));
     k.push(...K);
@@ -897,7 +905,7 @@ function pack(T, light, near, B) {
           N = add(mul(X, Math.cos(a)), Y, Math.sin(a)),
           // big trunks are fluted near the ground
           f = t.bark === 1 && i < 4 ? 1 + 0.16 * Math.sin(a * 5 + 1) * (1 - i / 4) : 1;
-        vert(add(P[i], N, t.R[i] * f), N, [j / S, Math.min(1, along / 32)], L, [
+        vert(add(P[i], N, t.R[i] * f), N, [j / S / 16, along / 0.8 / 256], L, [
           128,
           c8(t.flex * (i / (m - 1)) * 0.6 + t.flex * 0.4),
           40 + 20 * (t.bark || 0),
@@ -913,6 +921,7 @@ function pack(T, light, near, B) {
   }
   const wood = I.length / 3;
   T.cards.forEach((c, i) => {
+    rank = ((i * 0.6180339) % 1) * 0.98;
     if (!near && (i * 5) % 13 > 4) return;
     const s = near ? 1 : 1.42,
       [u0, v0, u1, v1] = tile(c.tile),
@@ -928,6 +937,7 @@ function pack(T, light, near, B) {
       vert(add(add(c.c, c.X, x * s), c.Y, y * s), c.N, [uu, vv], L, K);
     I.push(b, b + 1, b + 2, b, b + 2, b + 3);
   });
+  rank = 1;
   for (const q of T.quads) {
     if (!near && q.near) continue;
     const m = mul(add(add(q.p[0], q.p[1]), add(q.p[2], q.p[3])), 0.25),
@@ -947,6 +957,10 @@ function pack(T, light, near, B) {
   };
 }
 export function grow(slot, s = SPECIES[slot]) {
+  if (KINDS[s.id]) {
+    const { r, y, arm, near, mid } = KINDS[s.id](slot * 31 + 5);
+    return { slot, r, y, arm, near, mid };
+  }
   const T = new Tree(slot * 31 + 5, s.H);
   GROW[s.id](T);
   const B = { r: 0, y: 0 };
@@ -964,18 +978,31 @@ export function grow(slot, s = SPECIES[slot]) {
       see(add(add(c.c, c.X, x), c.Y, y));
   for (const q of T.quads) q.p.forEach(see);
   const L = lightField(T, B);
-  return { slot, r: B.r, y: B.y, near: pack(T, L, true, B), mid: pack(T, L, false, B) };
+  return { slot, r: B.r, y: B.y, arm: pack(T, L, true, B), near: pack(T, L, true, B), mid: pack(T, L, false, B) };
 }
 if (typeof self !== 'undefined' && self.name === 'grow')
-  self.onmessage = (e) => {
-    // all of them, or only the places named, as they are at home or out in the country
-    for (const i of e.data?.slots ?? SPECIES.keys())
+  self.onmessage = async (e) => {
+    if (e.data.small) lighten();
+    if (e.data.bark) {
+      // the sheets of bark, unpacked here because it takes a while
       try {
-        const g = grow(i, e.data?.wild ? WILD[i] : SPECIES[i]),
-          tr = [];
-        for (const m of [g.near, g.mid]) for (const k in m) if (m[k].buffer) tr.push(m[k].buffer);
-        self.postMessage(g, tr);
-      } catch (e) {
-        self.postMessage({ slot: i, err: String(e.stack || e) });
+        const b = await createImageBitmap(await (await fetch(e.data.bark)).blob(), { colorSpaceConversion: 'none' }),
+          c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true });
+        c.drawImage(b, 0, 0);
+        const d = new Uint8Array(c.getImageData(0, 0, b.width, b.height).data.buffer);
+        self.postMessage({ bark: d, w: b.width, h: b.height }, [d.buffer]);
+      } catch (err) {
+        self.postMessage({ bark: null, err: String(err) });
       }
+      return;
+    }
+    const slot = e.data.slot;
+    try {
+      const g = grow(slot),
+        tr = new Set();
+      for (const m of [g.arm, g.near, g.mid]) for (const k in m) if (m[k].buffer) tr.add(m[k].buffer);
+      self.postMessage(g, [...tr]);
+    } catch (e) {
+      self.postMessage({ slot, err: String(e.stack || e) });
+    }
   };

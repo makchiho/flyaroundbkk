@@ -178,6 +178,9 @@ float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
 bool water(vec2 u, out vec3 p, out vec3 n, out vec3 V, out float ro, out float pud, out float w, out float d) {
   float zb = textureLod(tD, u, 0.).r;
   if (zb >= .9999999) return false;
+  // people are no road: an arm held level would get dark facets. Their marks for the antialiasing tell them: .95, .975, or 2 and more
+  float who = textureLod(tC, u, 0.).a;
+  if (abs(who - .95) < .004 || abs(who - .975) < .003 || who > 1.5) return false;
   float z = lin(zb);
   p = ray(u) * z;
   d = length(p);
@@ -612,6 +615,7 @@ const BOLT_VS = `
 attribute vec4 iA, iB;
 uniform mat4 uVP;
 uniform vec2 uRes;
+uniform float uThin;
 varying vec2 vQ;
 varying float vA, vZ;
 void main() {
@@ -621,23 +625,27 @@ void main() {
   vec2 s = normalize((b.xy / b.w - a.xy / a.w) * uRes + 1e-4);
   vec4 c = mix(a, b, position.y);
   float g = mix(iA.w, iB.w, position.y);  // 1 on the main channel, less on branches
-  float w = 4. + 19. * g;
+  // far out over the sea it is a thread with hardly a branch: at full width the many ribbons would run together into a lantern
+  float k = clamp(3500. * uThin / c.w, .13, 1.);
+  g *= mix(smoothstep(.45, 1., g), 1., smoothstep(.13, .7, k));
+  float w = (4. + 19. * g * mix(.25, 1., uThin)) * k;
   c.xy += (vec2(-s.y, s.x) * position.x + s * (position.y - .5) * .12) * w * uRes.y / 900. / uRes * 2. * c.w;
   gl_Position = c;
   vQ = vec2(position.x, g);
   vZ = c.w;
+  vA = mix(.3, 1., k);
 }
 `;
 const BOLT_FS = `
 varying vec2 vQ;
 varying float vA, vZ;
-uniform float uGlow, uAir;
+uniform float uGlow, uAir, uThin;
 ${VIEW}
 void main() {
   float z = Z(gl_FragCoord.xy * uPx), x = abs(vQ.x);
   if (z < vZ) discard;
-  float core = exp(-x * x * mix(26., 90., vQ.y)), halo = exp(-x * 4.5) * (1. - x);  // side branches are far fainter than the channel
-  gl_FragColor = vec4((vec3(.80, .86, 1.25) * core * 46. * vQ.y * sqrt(vQ.y) + vec3(.34, .42, 1.) * halo * 2.4 * vQ.y * vQ.y) * uGlow * exp(-vZ * uAir * .35), 0.);
+  float core = exp(-x * x * mix(26., 90., vQ.y)), halo = exp(-x * mix(12., 4.5, uThin)) * (1. - x);  // side branches are far fainter than the channel
+  gl_FragColor = vec4((vec3(.80, .86, 1.25) * core * 46. * vQ.y * sqrt(vQ.y) + vec3(.34, .42, 1.) * halo * 1.7 * vQ.y * vQ.y) * uGlow * vA * exp(-vZ * uAir * .35), 0.);
 }
 `;
 
@@ -653,6 +661,7 @@ const U = {
   uNF: v(new V2()),
   uRes: v(new V2()),
   uVP: v(new M4()),
+  uThin: v(1),
   uAir: v(1e-4),
   uAlt: v(1),
   uHigh: v(0),
@@ -1041,7 +1050,8 @@ export const rainPass = {
 };
 /** the materials and shared uniforms, for tuning from the console */
 export const parts = () => ({ M, U, own });
-export const setGlow = (x) => (U.uGlow.value = x);
+/** how bright the stroke burns, and how thin it is drawn, 0..1 */
+export const setGlow = (x, thin = 1) => ((U.uGlow.value = x), (U.uThin.value = thin));
 export const setWind = (x, z, dt) => {
   U.uWind.value.set(x, z);
   U.uFall.value.set(x, -8.6, z);
@@ -1082,7 +1092,9 @@ export function growBolt(x, z, top = 1250) {
     n++;
   };
   const R = () => Math.random() - 0.5;
-  // walk downwards in uneven steps, changing its mind; throw off weaker branches that die in the air
+  // walk downwards in uneven steps, changing its mind; throw off weaker branches that die in the air. The branches wait until the channel
+  // itself has reached the ground, or they would use up all the pieces there are
+  const later = [];
   const walk = (p, dx, dz, w, floor, depth) => {
     let kx = R() * 0.7,
       kz = R() * 0.7;
@@ -1097,20 +1109,21 @@ export function growBolt(x, z, top = 1250) {
       if (depth < 3 && Math.random() < (depth ? 0.1 : 0.17)) {
         const a = Math.random() * 6.283,
           f = 0.45 + Math.random() * 0.75;
-        walk(
+        later.push([
           q,
           Math.cos(a) * f,
           Math.sin(a) * f,
           w * (0.35 + Math.random() * 0.3),
           q[1] * (0.35 + Math.random() * 0.5),
           depth + 1,
-        );
+        ]);
       }
       if (depth) w *= 0.965;
       p = q;
     }
   };
   walk([x + R() * 500, top, z + R() * 500], 0, 0, 1, land.at(x, z) + 1, 0);
+  for (let i = 0; i < later.length && n < BOLTS; i++) walk(...later[i]);
   strokes.n = n;
   M.bolt.g.instanceCount = n;
   for (const a of [A, B]) {

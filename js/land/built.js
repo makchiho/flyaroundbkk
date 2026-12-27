@@ -10,7 +10,8 @@ export const YARD = 1,
 const SIDE = 5000,
   N = 2048,
   Q = N / SIDE,
-  CELL = SIDE / 4;
+  CELL = SIDE / 4,
+  FAR = 700; // so far a road may reach into the next tile
 const tables = new Map(),
   KEEP = 5;
 let ready = null;
@@ -41,11 +42,9 @@ function draw(T) {
   let b = 0,
     p = 0,
     ring = 0,
-    v = 0,
-    road = 0,
-    rv = 0;
+    v = 0;
   for (let k = 0; k < 16; k++) {
-    const [c0, c1, c2, np, , nr, , trees] = T.c[k],
+    const [c0, c1, c2, np, , , , trees] = T.c[k],
       X = (k % 4) * CELL,
       Y = (k >> 2) * CELL;
     if (trees) o.trees |= 1 << k;
@@ -75,25 +74,86 @@ function draw(T) {
         }
         v += n;
       }
-    for (let i = 0; i < nr; i++, road++) {
+  }
+  roads(o, T, 0, 0);
+  return o;
+}
+// the roads of a tile that lies dx, dy metres further east and north, as far as they reach into this one: many run on across the border
+function roads(o, T, dx, dy) {
+  let road = 0,
+    rv = 0;
+  for (let k = 0; k < 16; k++) {
+    const X = (k % 4) * CELL + CELL / 2 + dx,
+      Y = (k >> 2) * CELL + CELL / 2 + dy;
+    for (let i = 0; i < T.c[k][5]; i++, road++) {
       const n = T.rn[road],
         f = T.rf[road],
         r = T.rw[road] / 20;
       if (!(f & (4 | 16 | 32)))
         for (let j = rv; j < rv + n - 1; j++) {
-          const [ax, ay, bx, by] = [T.rx[j], T.ry[j], T.rx[j + 1], T.ry[j + 1]].map((c) => c / 10 + CELL / 2);
-          line(o, X + ax, Y + ay, X + bx, Y + by, r + 1.4, VERGE);
-          line(o, X + ax, Y + ay, X + bx, Y + by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
+          const ax = X + T.rx[j] / 10,
+            ay = Y + T.ry[j] / 10,
+            bx = X + T.rx[j + 1] / 10,
+            by = Y + T.ry[j + 1] / 10;
+          if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > SIDE + 20 || Math.max(ay, by) < -20 || Math.min(ay, by) > SIDE + 20)
+            continue;
+          line(o, ax, ay, bx, by, r + 1.4, VERGE);
+          line(o, ax, ay, bx, by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
         }
       rv += n;
     }
   }
+}
+// A road lies whole in the tile of its middle, up to some hundred metres of it in the next one, which knows nothing of it: the pieces that leave
+// tile a_b, as [ax, ay, bx, by (metres from its corner), half its width, flags]
+const leaving = new Map();
+function edges(a, b) {
+  const k = a + '_' + b;
+  let t = leaving.get(k);
+  if (!t) {
+    t = has(a, b) ? mapTile(a, b).then((T) => (T ? over(T) : [])) : Promise.resolve([]);
+    t.catch(() => leaving.delete(k));
+  }
+  leaving.delete(k);
+  leaving.set(k, t);
+  while (leaving.size > 40) leaving.delete(leaving.keys().next().value);
+  return t;
+}
+function over(T) {
+  const out = [];
+  for (let k = 0, road = 0, rv = 0; k < 16; k++)
+    for (let i = 0; i < T.c[k][5]; i++, road++) {
+      const n = T.rn[road],
+        f = T.rf[road],
+        r = T.rw[road] / 20,
+        X = ((k % 4) + 0.5) * CELL,
+        Y = ((k >> 2) + 0.5) * CELL;
+      if (!(f & (4 | 16 | 32)))
+        for (let j = rv; j < rv + n - 1; j++) {
+          const p = [X + T.rx[j] / 10, Y + T.ry[j] / 10, X + T.rx[j + 1] / 10, Y + T.ry[j + 1] / 10];
+          if (Math.min(...p) < r + 1.4 || Math.max(...p) > SIDE - r - 1.4) out.push([...p, r, f]);
+        }
+      rv += n;
+    }
+  return out;
+}
+async function whole(a, b) {
+  const T = await mapTile(a, b);
+  if (!T) return T;
+  const o = draw(T),
+    next = [];
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) next.push([i * SIDE, j * SIDE, edges(a + i, b + j)]);
+  for (const [X, Y, e] of next)
+    for (const [ax, ay, bx, by, r, f] of await e.catch(() => [])) {
+      line(o, X + ax, Y + ay, X + bx, Y + by, r + 1.4, VERGE);
+      line(o, X + ax, Y + ay, X + bx, Y + by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
+    }
   return o;
 }
 function table(a, b) {
   const k = a + '_' + b;
   let t = tables.get(k);
-  if (t === undefined) t = has(a, b) ? mapTile(a, b).then((T) => T && draw(T)) : null;
+  if (t === undefined) t = has(a, b) ? whole(a, b) : null;
   tables.delete(k);
   tables.set(k, t);
   while (tables.size > KEEP) tables.delete(tables.keys().next().value);
@@ -118,6 +178,25 @@ export async function built(E0, N0, E1, N1) {
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(table(a, b));
   const T = await Promise.all(all.map((p) => Promise.resolve(p).catch(() => null)));
   if (!T.some(Boolean)) return null;
+  // what comes over from the tiles next door, where the box is near enough to them for that
+  await Promise.all(
+    T.map(async (t, i) => {
+      if (!t) return;
+      const a = a0 + (i % w),
+        b = b0 + Math.floor(i / w);
+      t.next ??= new Map();
+      for (let v = -1; v < 2; v++)
+        for (let u = -1; u < 2; u++) {
+          if ((!u && !v) || !has(a + u, b + v)) continue;
+          const x0 = WEST + (a + u) * SIDE,
+            y0 = SOUTH + (b + v) * SIDE;
+          if (E1 < x0 - FAR || E0 > x0 + SIDE + FAR || N1 < y0 - FAR || N0 > y0 + SIDE + FAR) continue;
+          const k = u + '_' + v;
+          if (!t.next.has(k)) t.next.set(k, mapTile(a + u, b + v).then((q) => q && roads(t, q, u * SIDE, v * SIDE), () => {})); // prettier-ignore
+          await t.next.get(k);
+        }
+    }),
+  );
   const at = (E, N_) => {
     const x = E - WEST - a0 * SIDE,
       y = N_ - SOUTH - b0 * SIDE,

@@ -14,10 +14,25 @@ import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
-const PLACE = { big: { v: 26000, i: 126000, detail: 0.35 }, small: { v: 9800, i: 48000, detail: 0.22 } },
+const PLACE = {
+    big: { v: 26000, i: 126000, detail: 0.35 },
+    small: { v: 9800, i: 48000, detail: 0.22 },
+  },
   OWN = COUNT * 3, // the first texel of a row after the bones
   // texels of a row from there on
-  T = { fold: 0, sway: 1, part: 2, gaze: 3, sheet: 4, face: 36, face2: 37, iris: 38, brow: 39, lip: 40, wet: 41 }, // sheet: 32 colours
+  T = {
+    fold: 0,
+    sway: 1,
+    part: 2,
+    gaze: 3,
+    sheet: 4,
+    face: 36,
+    face2: 37,
+    iris: 38,
+    brow: 39,
+    lip: 40,
+    wet: 41,
+  }, // sheet: 32 colours
   WIDE = OWN + 42,
   FADE = 0.35; // seconds
 // ---- shaders: the player's own, with a table instead of uniforms ----
@@ -53,6 +68,17 @@ export function shared(src) {
       return `c += alb * (stall(vP, ${n}) + WHO(${T.part}).w * uNight * uNight * vec3(1., .95, .84) * (.52 + .34 * ${n}.y)); ${all}`;
     })
     .replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
+  // closed hair (mane.js) shows strands of a few millimetres where the finest ones have run together
+  s = s.replace(
+    /one = clamp\(\.5 \+ lump \* 1\.1 \+/,
+    (
+      all,
+    ) => `float t_ = u.x * 330. + noise(u * 3.1, 0.) * 7., w_ = 1. - smoothstep(.3, 1., px * 330.), g_ = h11(mod(floor(t_), 997.)) - .5, e_ = abs(fract(t_) - .5) * 2.;
+    lump += w_ * (g_ * .42 - .16 * e_ * e_) + (1. - smoothstep(.3, 1., px * 90.)) * .10 * sin(u.x * 520. + 3. * noise(u * 2., 0.));
+    ${all}`,
+  );
+  // bare feet: between the toes and under them it is dark, or a light line parts them from the road
+  s = s.replace('vec3 a3 = pow(', 'ao *= mix(.12, 1., smoothstep(-.004, .042, vQ.y));\n  vec3 a3 = pow(');
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
@@ -67,15 +93,23 @@ attribute vec4 aN, aBones, aShares, aInfo, aFoldA, aFoldB, aTurnA, aTurnB;
 attribute float aRow;
 uniform vec3 uCam, uFrom;  // uFrom: the point the bones are measured from
 uniform float uBeat;
-varying vec3 vP, vN, vQ, vNb, vT;
+varying vec3 vP, vN, vQ, vNb, vT, vE;
 varying vec2 vUv;
 varying vec4 vI;
 flat varying int vStuff, vSlot;
 flat varying vec3 vCol, vAlt;
 flat varying float vPat;
 ${LOOKUP}
+uniform highp sampler2D tWas;
+uniform mat4 uWasVP;
+uniform vec3 uWasFrom;
+uniform float uGo;
+varying vec3 vWas, vNow;
 mat4 bone(int k) {
   return mat4(texelFetch(tBones, ivec2(k, vRow), 0), texelFetch(tBones, ivec2(k + 1, vRow), 0), texelFetch(tBones, ivec2(k + 2, vRow), 0), vec4(0., 0., 0., 1.));
+}
+mat4 boneWas(int k) {
+  return mat4(texelFetch(tWas, ivec2(k, vRow), 0), texelFetch(tWas, ivec2(k + 1, vRow), 0), texelFetch(tWas, ivec2(k + 2, vRow), 0), vec4(0., 0., 0., 1.));
 }
 void main() {
   vRow = int(aRow + .5);
@@ -86,11 +120,15 @@ void main() {
   vec3 p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5, n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
   float loose = aFoldA.w / 1000.;
   vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
+  // where it was in the last picture, by the one bone that holds it most: enough for the antialiasing to find it again
+  int most = aShares.x >= max(aShares.y, max(aShares.z, aShares.w)) ? b.x : aShares.y >= max(aShares.z, aShares.w) ? b.y : aShares.z >= aShares.w ? b.z : b.w;
+  vec3 came = uGo > .5 ? (vec4(p, 1.) * boneWas(most)).xyz - (vec4(p, 1.) * bone(most)).xyz + uWasFrom : vec3(0.);
   p = (vec4(p, 1.) * m).xyz + (sway.xyz + wave * sway.w * .011) * loose * loose;
   mat3 R = mat3(m);
   vN = n * R;
   p += uFrom - uCam;
   vP = p + uCam;
+  vE = p;
   vQ = position;
   vNb = aN.xyz;
   vUv = uv;
@@ -103,6 +141,8 @@ void main() {
   vAlt = WHO(${T.sheet + 16} + vSlot).rgb;
   // R holds rows: a vector times R goes from the body to the scene, R times a vector back again. It is a little larger or smaller than a turn
   vT = vStuff == 13 ? aTurnA.xyz * R : R * -normalize(p);
+  vNow = (uWasVP * vec4(p, 1.)).xyw;
+  vWas = (uWasVP * vec4(p + came, 1.)).xyw;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
 }
 `;
@@ -121,7 +161,15 @@ export class Close {
     this.places = places;
     this.big = big;
     this.most = big + small;
-    this.stats = { people: 0, tris: 0, waiting: 0, ms: 0, faults: 0, made: 0, sewing: 0 };
+    this.stats = {
+      people: 0,
+      tris: 0,
+      waiting: 0,
+      ms: 0,
+      faults: 0,
+      made: 0,
+      sewing: 0,
+    };
     // ---- one buffer for all ----
     const g = (this.g = new THREE.BufferGeometry()),
       A = (name, array, n, normalized = false) => {
@@ -149,10 +197,23 @@ export class Close {
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
     this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
-    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 }, ...KEY };
+    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 },
+      // the last picture: its bones, the point they were measured from (from the present one), and whether there is any way to tell
+      tWas: { value: null }, uWasFrom: { value: new THREE.Vector3() }, uWasVP: { value: new THREE.Matrix4() }, uGo: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, ...KEY }; // prettier-ignore
+    this.was = new THREE.DataTexture(this.data.slice(), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    this.uni.tWas.value = this.was;
+    this.eye = new THREE.Vector3();
+    this.drawn = 0; // the picture that these bones have been drawn in, 0 not yet
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
-      const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
+      const m = new THREE.Mesh(
+        g,
+        moving(
+          E.mat(VS, shared(fs), this.uni, {
+            side: kind ? THREE.DoubleSide : THREE.FrontSide,
+          }),
+        ),
+      );
       Object.assign(m, {
         isBatchedMesh: true, // for the renderer: many pieces of one buffer in one call
         _multiDrawStarts: new Int32Array(this.most), _multiDrawCounts: new Int32Array(this.most), _multiDrawCount: 0,
@@ -162,8 +223,18 @@ export class Close {
       // who sits in the player's own train is as still as its walls for the antialiasing (alpha .96, see riding() in js/engine.js)
       m.material.fragmentShader = m.material.fragmentShader.replace(
         'gl_FragColor.a=.98;',
-        `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : .98;`,
-      );
+        `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : mark(vWas, vNow, uSize);`,
+      ).replace('void main()', `varying vec3 vWas, vNow;\nuniform vec2 uSize;\n${E.MARK}void main()`); // prettier-ignore
+      m.onBeforeRender = (r, _, cam) => {
+        const e = cam.matrixWorld.elements,
+          t = r.getRenderTarget();
+        this.uni.uWasVP.value.copy(E.wasVP).multiply(shift.makeTranslation(e[12], e[13], e[14])); // measured from the eye, or far from 0, 0 it would tremble
+        if (t) this.uni.uSize.value.set(t.width, t.height);
+        // the same bones drawn again, as in a picture that stands: nobody has moved
+        const now = E.G.uFrame.value;
+        if (!this.drawn) this.drawn = now;
+        else if (this.drawn !== now) this.uni.uGo.value = 0;
+      };
       E.scene.add(ashore(m));
       return m;
     });
@@ -187,7 +258,10 @@ export class Close {
     };
     // a second pair of hands where there are cores to spare
     this.workers = Array.from({ length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 }, () => {
-      const w = new Worker(new URL('./tailor.js', import.meta.url), { type: 'module', name: 'tailor' });
+      const w = new Worker(new URL('./tailor.js', import.meta.url), {
+        type: 'module',
+        name: 'tailor',
+      });
       w.onmessage = done;
       w.onerror = (e) => (this.stats.faults++, console.warn('tailor:', e.message));
       return w;
@@ -273,6 +347,7 @@ export class Close {
         continue;
       }
       free.who = p;
+      free.fresh = true;
       // under a finer body that is there already it need not fade in
       free.t = kind === 'small' && p.places.big ? 1 : 0;
       p.places[kind] = free;
@@ -294,6 +369,16 @@ export class Close {
       if (!up && q.t <= 0) this.quit(q);
     }
     // ---- the table ----
+    // what has been drawn becomes the last picture; what has not is simply forgotten
+    const U = this.uni,
+      was = this.was.image.data;
+    if (this.drawn) {
+      was.set(data);
+      this.eye.copy(U.uFrom.value);
+    }
+    this.drawn = 0;
+    U.uWasFrom.value.copy(this.eye).sub(eye);
+    U.uGo.value = U.uWasFrom.value.length() < 30 ? 1 : 0; // farther: the scene is measured from another point, or somebody has jumped
     const from = this.uni.uFrom.value.copy(eye);
     let people = 0,
       tris = 0;
@@ -323,9 +408,10 @@ export class Close {
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;
       data[w + T.wet * 4 + 1] = p.soaked ?? 0;
+      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
       if (q.t > 0) (people++, (tris += q.tris));
     }
-    this.table.needsUpdate = people > 0;
+    this.table.needsUpdate = this.was.needsUpdate = people > 0;
     this.meshes.forEach((m, kind) => {
       let n = 0;
       for (const q of places) {
@@ -360,4 +446,5 @@ export function lengths(soft = []) {
     return { bone, k: [0.12, 0.55, 0.75, 0.85][Math.min(n, 3)] };
   });
 }
-const NONE = [0, 0, 0, 0];
+const NONE = [0, 0, 0, 0],
+  shift = new THREE.Matrix4();

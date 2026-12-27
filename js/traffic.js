@@ -16,7 +16,8 @@ import * as lights from './traffic/lights.js';
 import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
 import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
-import { home } from './land/frame.js';
+import { home, O } from './land/frame.js';
+import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
 export let count = 0;
@@ -46,6 +47,7 @@ function park(cell, small) {
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
+      there = mixOf(ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z),
       p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
       by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
@@ -62,7 +64,7 @@ function park(cell, small) {
           next += 5.6 + r() * 1.2 + (r() < 0.25 ? 14 * r() : 0);
           if (r() > p || t < 4 || l - t < 4) continue;
           const moto = r() < 0.22,
-            f = sim.outfit(5, moto, true),
+            f = sim.outfit(5, moto, true, there),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
             o = kerb(x, y, -dy / l, dx / l, side, side * (moto ? half - 0.2 : by), moto ? 0.7 : 1.15);
@@ -97,14 +99,15 @@ function park(cell, small) {
 // ---- set-up and streaming ----
 const small = new Map(); // decoded minor streets, by cell, folded into one array each: the city has some fifty thousand of them
 const fold = (list) => {
-  const size = (L) => 6 + L.x.length * (L.g ? 3 : 2),
+  const size = (L) => 7 + L.x.length * (L.g ? 3 : 2) + (L.room?.length || 0),
     a = new Float32Array(list.reduce((n, L) => n + size(L), 0));
   let o = 0;
   for (const L of list) {
-    a.set([L.x.length, L.w, L.c, L.f, L.cf, L.g ? 1 : 0], o);
-    a.set(L.x, o + 6);
-    a.set(L.y, o + 6 + L.x.length);
-    if (L.g) a.set(L.g, o + 6 + L.x.length * 2);
+    a.set([L.x.length, L.w, L.c, L.f, L.cf, L.g ? 1 : 0, L.room?.length || 0], o);
+    a.set(L.x, o + 7);
+    a.set(L.y, o + 7 + L.x.length);
+    if (L.g) a.set(L.g, o + 7 + L.x.length * 2);
+    if (L.room) a.set(L.room, o + size(L) - L.room.length);
     o += size(L);
   }
   return a;
@@ -112,11 +115,12 @@ const fold = (list) => {
 const unfold = (a) => {
   const out = [];
   for (let o = 0; o < a.length;) {
-    const [n, w, c, f, cf, hilly] = a.subarray(o, o + 6);
-    o += 6;
+    const [n, w, c, f, cf, hilly, free] = a.subarray(o, o + 7);
+    o += 7;
     const row = (k) => Array.from(a.subarray(o + k * n, o + k * n + n));
     out.push({ x: row(0), y: row(1), w, c, f, cf, ...(hilly && { g: row(2) }) });
     o += (hilly ? 3 : 2) * n;
+    if (free) out.at(-1).room = a.slice(o, (o += free));
   }
   return out;
 };

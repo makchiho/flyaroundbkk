@@ -9,6 +9,8 @@ wardrobe, moved by code alone. The game already uses it: `js/play/index.js` impo
 - `form.js` the solid of the trunk and limbs; `face.js` the solid of head and ears, strips round lids and lips, `FACE` = numbers of a face.
 - `mesh.js` surface nets (`net`, `lines` with uneven steps), cut, mirror; `chart.js` flat coordinates with seams.
 - `build.js` `make(look, detail, own)`: everything together -> typed arrays. detail 1 near, 0.5 friends, 0.35 and 0.2 passers-by (js/th/folk uses it).
+- `thin.js` takes triangles away where the surface is flat, in all three poses of the cloth at once, until 35,000 are left (`MOST` in build.js);
+  seams, borders, face, hands and ears are spared.
 - `garments.js` cuts, `cloth.js` tailor -> hold -> follow -> drape -> follow -> takeBack, `falls.js` the three poses the cloth is dropped in (standing,
   arms raised, sitting). The differences are kept per corner as foldA and foldB, so folds change with the pose at no cost.
 - `shoes.js`, `gear.js` (hats, bags, helmet, glasses, life jacket), `hair.js` (a close cap, locks over it, chains of soft bones, lashes).
@@ -35,6 +37,7 @@ Browser, a page that stays open, so that a picture takes seconds (pictures in `~
 - In the country: `stay.cjs 8812 &`, `PORT=8812 PAGE='index.html?still&n=1&at=98.774,7.74'`, and `take({...})` from `tools/dev/hero/city.js`.
   A place is brought in only while time passes: read `on` in the answer ("water" on a pier means it is not there yet) and take it again.
 - If a picture does not change, look at its time first: a page whose body failed to build waits for ever and the old picture stays.
+- `inout.js` in the country: into a car and out again, played by the game's own keys, as a row of pictures; the recipe is at its head.
 - `swing.mjs OUTFIT SPEED` how far hanging hair leaves its place. `count.mjs 1 day,market` triangles by part.
 
 ## What has really been seen, and what never
@@ -44,19 +47,21 @@ tuk-tuk; stairs and slopes up and down (the steps themselves not drawn); standin
 Climbing a ledge of 1.5 m; waving and a wai from the back seat of a tuk-tuk (`sit(ride, dt, seat, { act, look })`); the scooter in Yaowarat;
 getting into all seven cars by the right door, one by the left (test page, single phases); eating, drinking, phone and photo with the things in the hands;
 an umbrella coming out by itself in the rain in Yaowarat; old man and old woman (`look({ ..., old: 1 })`).
-**Never seen:** the car doors in the whole game and at full speed; the umbrella through one's own eyes; climbing and stairs in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
+Into the saloon by either door and out by the right one, in the whole game in Yaowarat, at its own pace (single pictures of it).
+Jogging up and down the steep stairs of a teak house in Chiang Mai (`x:-6905.9, z:2562`).
+**Never seen:** getting out by the left door in the whole game; the umbrella through one's own eyes; climbing in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
 never been measured.** `tools/test/heroglsl.mjs` compiles all six
 programs, also in the variant for Windows, and forbids derivatives in branches (`apt-get install glslang-tools`). That proves the language, not Direct3D.
 
-Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,900 triangles for five outfits
-(counted again after the last merge: day 41,196, market 43,891), wanted 40,000. An umbrella adds about 1,500.
+Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 35,000 triangles in every outfit
+(five counted; about 44,000 before thinning, side by side no difference was seen). An umbrella adds 600.
 
 Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in Yaowarat, full quality).
 
 ## Known faults, worst first
-1. **Cost** on a graphics card is unknown; 2 ms is a goal. 1,000 to 3,900 triangles too many: hair up to 8,000, hands up to 8,500 with bare arms.
-2. **Hair**: sideburns and the hair behind the ears end in blunt flat blades; tips of long hair are ragged from behind and it parts at the nape; no
-   flyaway hair. A bob shows a step along its parting.
+1. **Cost** on a graphics card is unknown; 2 ms is a goal.
+2. **Hair**: tips of long hair are ragged from behind and it parts at the nape; no flyaway hair. (The hairline thins out now, because the cap stays
+   above the skin until it has gone: `bare` in hair.js.)
 3. **Points of light through straw** are in the shadow map (CAST_FS) but could not be made out in any picture: the holes are about as small as its grain.
 4. Face: calm and alive (a faint smile that moves, blinking, glances), but the face is perfectly even.
 5. Wet cloth was too much like latex and is rougher now; look at it at every lamp. Long hair wet is only darker, it does not cling.
@@ -81,6 +86,29 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - Shadow of the body: the city's map is too coarse and is kept between frames, hence the map in draw.js.
 - A flat-shaded Node picture makes any face look like a mask. Judge faces with lit.mjs or in the browser only.
 
+- Antialiasing: once js/engine.js has `MARK`, every point writes where it was in the last picture (`came()` in draw.js, `WAS` in shade.js). Without it
+  the old marks stay, so the warnings of tools/links.sh about MARK and wasVP mean only that it is not there yet. On foot `E.ride` is the body itself:
+  ask `figure.rides`, not `E.ride.on`, whether somebody sits in something.
+- Dark single facets on arms in the rain came from js/shade/rain.js, not from the skin: it takes whatever lies level for wet road. It now leaves out
+  pixels that carry the mark of a person.
+- From behind: `uReach` (how far each upper arm points forwards) and `uTwist` draw the folds of the back in CLOTH_FS; the trunk uses its place on the
+  resting body, not the flat pattern, which is torn down the middle of the back. `heat` in index.js (sun, running, less in shade, rain and water) sweats the
+  shirt through and makes one wipe the forehead. At rest: `hip` and `clasp` in acts.js; a hand in the pocket went through every shirt that hangs over it.
+  Before and after in Yaowarat at 9:00, 17:30, 21:00: `docs/thailand/shots/hero-back.jpg`. The first six of OUTFITS differ from afar.
+- Shaders: slopes come from `vE` (place as seen from the eye), never from `vP`, which has steps of millimetres 40 km from the middle of the scene: black
+  specks. Whoever uses SKIN_FS, CLOTH_FS or HAIR_FS with a vertex shader of their own (js/th/folk/close.js) has to set it.
+- The sleeve's flat pattern ends beside the armpit: `region()` in build.js and `seam` in CLOTH_FS know the same line; change both or a sawtooth shows.
+- Hands with things: `docs/thailand/shots/hero-hands.jpg`. An umbrella is clasped like a handlebar (`clasped`, `TUBE` in limbs.js).
+- manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
+  person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
+- The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
+- The bright window in the eyes is laid in by hand (shade.js, "wet"); the clear part over the iris bulges only for the light.
+- `mover.load`: the side a shoulder bag hangs on; that arm hangs outside it and swings less.
+- Steep stairs: the next spot lies far above the body, so `tame()` in gait.js holds the foot to the body's height, from the first stair on; in motion.js
+  the hips follow a foot that has just landed only little by little. Measure with `node tools/dev/hero/steep.mjs`; test.js draws stairs (`hill: 'steep'`).
+- Ground at height 0 in Chiang Mai means old samples of the country: run tools/dev/setup.sh again.
+- A test of getting in needs a body: without `play.hero` a mistake in the call of `sit()` stays hidden (it did; tools/test/getin.mjs has a stand-in).
+
 ## Who waits for what
 - walk (js/play/index.js): nothing to change there. Needs to know that `play.act(name, seconds)` takes the names of ACTS.
 - drive: `hero.sit(ride, dt)` with their seats, grips and pedals; agreed in js/play/garage/SEAMS.md. For the doors: `ride.hinge` (from the garage), `ride.way`, `ride.side`; getting
@@ -93,7 +121,6 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   left a dry patch round its wearer); `draw: []` in js/hooks.js; in js/engine.js the call of `hooks.draw` after the camera is fixed, and `camera.closest`.
 
 ## The next steps
-1. Read the milliseconds on a real graphics card and on a phone. 2. Car doors in the whole game; climbing and stairs in the country.
-3. Hair at temples, nape and tips. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
-5. Triangles to 40,000 without a coarser neckline or ear: both were tried (steps of 16.5 mm and 4.6 mm) and show at once.
-6. Menu pictures.
+1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing in the country.
+3. Tips of long hair. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
+5. Menu pictures.

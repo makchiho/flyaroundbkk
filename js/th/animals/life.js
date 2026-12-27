@@ -1,7 +1,7 @@
 // One animal: follows what habitat.js says it should be doing, step by step on its own feet, and answers to what happens round it: a player who
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
-import { where, KIND, wash } from './habitat.js';
+import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
@@ -18,6 +18,7 @@ const T = {
   hen: { shy: [1.3, 4], run: 3, size: [0.9, 1.1], can: ['feed', 'photo'], turn: 6, voice: ['bird.hen', 12] },
   buffalo: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.1, voice: ['buffalo', 2] },
   cow: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.2, voice: ['cow', 3] },
+  pony: { shy: [0, 0], run: 4, size: [1, 1], can: ['pet', 'photo'], turn: 1.5 },
   goat: { shy: [1.2, 5], run: 5, size: [0.85, 1.1], can: ['pet', 'feed', 'photo'], turn: 4, voice: ['goat', 8] },
   elephant: { shy: [5, 14], run: 3.4, size: [0.78, 1.1], can: ['feed', 'photo'], turn: 0.7, voice: ['elephant.rumble', 6] },
   macaque: { shy: [1.0, 5], run: 6, size: [0.75, 1.1], can: ['feed', 'photo'], turn: 7, voice: ['monkey.chatter', 9] },
@@ -76,7 +77,7 @@ export class Beast {
     this.kind = bodyOf(h, m);
     this.B = KINDS[this.kind];
     const d = (k) => dice(s, k),
-      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : 1;
+      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : child(h, m) ? 0.6 : 1;
     this.scale = (t.size[0] + d(60) * (t.size[1] - t.size[0])) * young;
     this.set = floor(d(62) * COATS[this.kind].length);
     // herds of cattle look alike, dogs do not
@@ -140,7 +141,8 @@ export class Beast {
     const { h, t, I, s } = this,
       { K } = h,
       { w, dt, me } = c;
-    where(h, this.m, c.T, c.hour, c.x, I);
+    if (h.lead) h.lead(c, I);
+    else where(h, this.m, c.T, c.hour, c.x, I);
     const [tx, tz] = w.scene(I.E, I.N);
     this.gone = I.gone;
     // back in its place at once only where nobody sees it
@@ -164,6 +166,8 @@ export class Beast {
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
+    } else if (h.lead) {
+      // sent by a story: neither afraid nor distracted
     } else if (
       d < shy &&
       this.mode !== 'flee' &&
@@ -232,8 +236,10 @@ export class Beast {
       if (this.mode === 'eat' && !f && now > this.fed) this.mode = 'come';
     } else {
       const e = hypot(tx - this.x, tz - this.z);
-      want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
+      if (h.lead) want = I.v;
+      else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
+      if (h.lead && !want && I.act === 'go') act = 'stand';
       if (!want && !LOW.has(I.act)) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
@@ -250,14 +256,14 @@ export class Beast {
   // How high it is at a place. The perches of a troop are heights over the bare ground, the plinth below them included: at rest it sits just there,
   // on the way it keeps to what is firm under the line from one to the next
   level(x, z, I, w) {
-    if (!this.h.jumps) return w.ground(x, z) + (I.h || 0);
+    if (!this.h.jumps) return w.ground(x, z, this.h.lead ? (this.here ? this.y + 0.3 : this.floorY) : undefined) + (I.h || 0);
     const line = (w.bare ?? w.ground)(x, z) + (I.h || 0);
     return I.v ? w.ground(x, z, line - 1) : line;
   }
   place(x, z, I, w) {
     this.x = x;
     this.z = z;
-    this.y = this.level(x, z, I, w);
+    this.y = I.top ?? this.level(x, z, I, w);
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
@@ -338,7 +344,7 @@ export class Beast {
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
       y =
-        high && I.top !== undefined
+        (high || this.mode === 'calm') && I.top !== undefined
           ? I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
@@ -430,11 +436,14 @@ export class Beast {
         (this.nextLook = now + 1.5 + 4 * dice(this.s, 81, floor(now))));
     const me = c.me,
       watch = act !== 'sleep' && act !== 'graze' && act !== 'peck' && this.d < max(7, t.shy[1] * 1.6);
-    const at = watch
-      ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
-      : this.v > 0.3
-        ? this.gaze * 0.3
-        : this.gaze;
+    const eyes = this.eyes && this.eyes !== 'me' ? c.w.scene(...this.eyes) : null;
+    const at = eyes
+      ? cl(turnTo(atan2(-(eyes[1] - this.z), eyes[0] - this.x) - this.yaw), -1.2, 1.2)
+      : watch || (this.eyes && act !== 'sleep')
+        ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
+        : this.v > 0.3
+          ? this.gaze * 0.3
+          : this.gaze;
     this.look += (at - this.look) * min(1, dt * (watch ? 4 : 2.2));
     q[P.look] += this.look * calm;
     // eyelids
@@ -453,8 +462,9 @@ export class Beast {
     const id = this.h.id;
     if (id === 'dog') {
       const glad =
-        this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0;
-      this.glad = (this.glad || 0) + (glad - (this.glad || 0)) * min(1, dt * 4);
+          this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0,
+        happy = max(glad, act === 'sleep' ? 0 : this.wags || 0);
+      this.glad = (this.glad || 0) + (happy - (this.glad || 0)) * min(1, dt * 4);
       q[P.side] += this.glad * 0.75 * sin(now * 19);
       q[P.bend] += this.glad * 0.09 * sin(now * 19 + 0.6);
       q[P.ear] += this.glad * 0.5;

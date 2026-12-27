@@ -8,7 +8,7 @@ import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-import { CHUNKS } from './smith.js';
+import { CHUNKS } from './chunks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
@@ -106,6 +106,7 @@ void main() {
   vX = vec4(aX.xyz / 255., aN.w);
   vW = aW;
   vE = aE / 500.;
+  vC.a += .25 * mod(aE.x, 2.);
   vG = vec3(foot, age, seed);
 #ifdef SHADE
   const bool on = true;
@@ -121,7 +122,7 @@ const FS =
 precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
 uniform sampler2D tMat, tSign, tPool, tCap;
-uniform mat4 modelMatrix;
+uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
@@ -140,12 +141,25 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
+  if (id == ${M.cloth} && veiled(vP)) discard;
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
   vec3 N = normalize(vN);
   if (gl_FrontFacing == uTurned > .5) N = -N;
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
+  // nothing made by hand ends in a line without width: the last millimetres of a box or beam bend over to its next side
+  float rub = 0.;
+  if (fract(vC.a) > .1 && px < .008) {
+    vec3 ex = dFdx(vL), ey = dFdy(vL), rx = cross(ey, N), ry = cross(N, ex);
+    vec3 S = rx * dFdx(vE.x) + ry * dFdy(vE.x), Z = rx * dFdx(vE.z) + ry * dFdy(vE.z);
+    S *= inversesqrt(max(dot(S, S), 1e-20)); Z *= inversesqrt(max(dot(Z, Z), 1e-20));
+    float b = min(.004 + .005 * texture2D(tNoise, vL.xy * .9 + vL.z).g, .12 * min(vE.x + vE.y, vE.z + vE.w));
+    vec4 r = clamp(1. - vE / max(b, 1e-4), 0., 1.);
+    r *= r * (1. - smoothstep(.002, .008, px));
+    N = normalize(N + (r.y - r.x) * S + (r.w - r.z) * Z);
+    rub = max(max(r.x, r.y), max(r.z, r.w));
+  }
   // ---- where on the pattern ----
   vec2 uv = vW;
   if (IS(${KIND.wood}.) && vX.y > .5) uv = uv.yx;
@@ -193,8 +207,11 @@ void main() {
   const vec3 GOLD = vec3(1., .62, .165);
   vec3 gilt = mix(GOLD, vec3(.70, .38, .10), age * (.25 + .6 * n1.g));
   // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
-  vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
-  float under = smoothstep(.55, 1.7, lid.r - vL.y) * step(1e-6, uCap.z), deep = under * (1. - smoothstep(.0, .75, lid.g));
+  bool housed = uHome[3][3] > .5;
+  mat3 home = housed ? mat3(uHome) : transpose(mat3(modelMatrix));
+  vec3 spot = housed ? (uHome * vec4(vP, 1.)).xyz : vL;
+  vec2 lid = textureLod(tCap, (spot.xz + (home * (mat3(modelMatrix) * N)).xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
+  float under = smoothstep(.55, 1.7, lid.r - spot.y) * step(1e-6, uCap.z), deep = under * (1. - smoothstep(.0, .75, lid.g));
   ao = min(ao, mix(1., .42 + .58 * lid.g, under));
   if (IS(${KIND.gold}.)) {
     bool own = vX.x > .5 && id != ${M.gold};
@@ -342,6 +359,7 @@ void main() {
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
     rise = -.004 * smoothstep(-.006, .006, k - t) * step(.2, age);
   }
+  alb *= 1. + rub * .22; // and hands and feet keep it clean
   alb *= 1. + grit * .5 * step(me, .5) * step(.5, ro);
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
@@ -450,17 +468,18 @@ void main() {
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(3.)), vec2(.80, .24)) * me);
     c += (dif + spe) * uFlood.rgb * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
-    vec4 pool = textureLod(tPool, (vL.xz + n.xz * .6 - uPool.xy) * uPool.zw, 0.);
-    float y = vL.y - pool.a, reach = exp(-max(y - 1., 0.) * .45) * exp(-max(-y - 5., 0.) * .16);
+    vec3 np = home * Nw;
+    vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
+    float y = spot.y - pool.a, reach = exp(-max(y - 1., 0.) * .45) * exp(-max(-y - 5., 0.) * .16);
     // they hang where the map grows brighter, a little over head height: that gives them a side, and things a shaded one
-    vec2 at = (vL.xz - uPool.xy) * uPool.zw;
+    vec2 map = (spot.xz - uPool.xy) * uPool.zw;
     const vec3 LUM = vec3(.3, .5, .2);
-    float p0 = dot(textureLod(tPool, at, 0.).rgb, LUM);
-    vec2 g = vec2(dot(textureLod(tPool, at + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, at + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
-    vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = turn * L;
+    float p0 = dot(textureLod(tPool, map, 0.).rgb, LUM);
+    vec2 g = vec2(dot(textureLod(tPool, map + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, map + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
+    vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
     vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * dusk * reach;  // the eye gets used to a bright room
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
-    c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(n, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 + 1.5 * pow(gl, 3.))) * ao);
+    c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 + 1.5 * pow(gl, 3.))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);
 }
@@ -512,6 +531,7 @@ export function materials() {
     tCap: v(blank.pool),
     uCap: v(new THREE.Vector4(0, 0, 0, 0)),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
+    uHome: v(new THREE.Matrix4().multiplyScalar(0)),
     ...mirror,
     uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves
   };

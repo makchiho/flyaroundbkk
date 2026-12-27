@@ -9,6 +9,7 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
 import { hedge, incense, lanternStrings, parasol, relic, vihara } from '../lanna/index.js';
+import { carriage } from '../lanna/carriage.js';
 import { leaves, relaid, trodden } from '../lanna/wear.js';
 export { place } from './place.js';
 const { abs, cos, hypot, sin, PI } = Math;
@@ -52,7 +53,6 @@ function ground(P) {
     path(-11.7, -5.6, 11.1, -3.6);
     path(-11.7, 36.6, 11.1, 39);
     path(-39.4, -12.4, -14.2, -10);
-    path(-2, 57.6, 2, 69);
   });
   // the walls: brick on a sloping foot, high from outside, low within
   P.part('walls', { near: 220 }, (g) => {
@@ -105,7 +105,6 @@ function greatHall(P) {
     yield;
     // the golden tower at its end, in it the image of the Lan Thong
     g.at(0, 0.95, -13.4, 0, 1, (g) => tower(g, 7.4));
-    if (g.fine) for (const s of [-1, 1]) g.at(s * 4.6, 0.95, -14.4, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }));
     if (g.fine) g.at(0, 0.95, -9.9, 0, 1, (g) => (g.ink('door', 0x5a1410, { age: 0.3 }).box(0, 0, 0, 3.4, 0.7, 0.7), g.at(0, 0.7, 0, 0, 1, (g) => offerings(g, 3)))); // prettier-ignore
     // a pulpit of gilded wood between the columns
     g.at(4.2, 0.95, -4, -90, 1, (g) => {
@@ -115,6 +114,8 @@ function greatHall(P) {
     });
     g.pop();
   });
+  // the altars are parts of their own: nobody sees every lotus of them from the other end of the hall
+  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 4.6, 0.95, 3, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }))); // prettier-ignore
   for (const z of [6, 16, 26]) for (const s of [-1, 1]) P.lamp(s * 3.4, 3.7, z, 0.45, 0xffc478, { spark: false });
   P.lamp(0, 3.4, 8, 0.8, 0xffb458, { spark: false });
 }
@@ -184,19 +185,20 @@ function chedi(P) {
 
 // ---- the lesser halls: to the north the open Nam Taem hall, to the south the closed hall of the Buddha, the others behind and before ----
 function halls(P) {
-  const at = (name, x, z, turn, o, inside, near = 70) =>
+  const at = (name, x, z, turn, o, inside, near = 70, more) => {
     P.part(name, { near, close: 5 }, function* (g) {
       g.push().move(x, 0, z).turn(turn);
       const H = vihara(g, { floor: 0.7, porch: [1, 0], front: 1, steps: 2, altar: false, dress: null, brow: 0.7, walls: OLD, ...o, columns: { r: 0.22, ...POST }, roof: { ...ROOF, front: 1, back: 1, chofaHeight: 1.6, ...o.roof } }); // prettier-ignore
       yield;
-      inside?.(g, H, o);
+      more?.(g, H, o);
       g.pop();
     });
+    P.part('altar of the ' + name, { near: 34, close: 2.5 }, (g) => g.at(x, 0, z, turn, 1, (g) => inside(g, null, o)));
+  };
   const image = (h, w = h * 2.2) => (g, H, o) => g.at(0, o.floor ?? 0.7, -o.l / 2 + 2.4, 0, 1, (g) => altar(g, w, h, { manner: 'lanna' })); // prettier-ignore
-  at('Nam Taem hall', 21.7, -13.7, 0, { w: 8.8, l: 21.4, wall: 2.9, bays: 6, aisles: 2, open: true, roof: { h: 5.6, front: 2, head: 3.2 } }, (g, H, o) => {
+  at('Nam Taem hall', 21.7, -13.7, 0, { w: 8.8, l: 21.4, wall: 2.9, bays: 6, aisles: 2, open: true, roof: { h: 5.6, front: 2, head: 3.2 } }, image(1.7), 70, (g) => {
     // painted boards under the eaves, the oldest that are left in the north
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) g.at(s * 4.2, 0.7, -8.9 + i * 3.56, s * 90, 1, (g) => (g.ink('mural', 0x94784e, { age: 0.7 }).box(0, 1.75, 0, 3.4, 0.95, 0.06), g.ink('teak', 0x4a2a1c, { age: 0.6 }).box(0, 1.65, 0, 3.4, 0.1, 0.12, { under: true }))); // prettier-ignore
-    image(1.7)(g, H, o);
   }); // prettier-ignore
   at('hall of the Buddha', -20.3, -17.9, 0, { w: 8.8, l: 24, wall: 4.2, bays: 7, aisles: 2, windows: { w: 0.6, h: 1.5, y: 1.3 }, dress: 0x5a1610, roof: { h: 6, front: 2, head: 3.5 } }, image(3.1, 5.4)); // prettier-ignore
   at('hall behind the chedi', 2.1, -42.7, 0, { w: 6.6, l: 13, wall: 3.3, bays: 4, aisles: 0, windows: { w: 0.6, h: 1.3, y: 0.9 }, roof: { h: 4.2, head: 2.9 } }, image(1.6, 3.6), 45); // prettier-ignore
@@ -204,7 +206,7 @@ function halls(P) {
   at('Ton Kaeo hall', 22.5, 17.9, 0, { w: 6.2, l: 14.6, wall: 2.8, bays: 4, aisles: 0, open: 'half', roof: { h: 4, head: 2.8 } }, image(1.5, 3.4), 45); // prettier-ignore
   at('south hall', -22.2, 14.8, -2.5, { w: 6.2, l: 15.2, wall: 2.9, bays: 4, aisles: 0, open: 'half', roof: { h: 4, head: 2.8 } }, image(1.5, 3.4), 45); // prettier-ignore
   // the shrine of the footprint: a white cube under a steep roof, in whose dark the chedi appears upside down on a cloth
-  P.part('shrine of the footprint', { near: 90 }, (g) => {
+  P.part('shrine of the footprint', { near: 90, close: 12 }, (g) => {
     g.push().move(-20, 0, -45.1).turn(3);
     g.ink('stucco', 0xe2d8c2, STUCCO).courses(square(4.8, 4.2), lotus(1.6, 0.26));
     hall(g.push().move(0, 1.6, 0), { style: 'lanna', w: 4, l: 3.6, floor: 0.05, wall: 2.6, bays: 1, porch: [0, 0], aisles: 0, front: 1, windows: false, steps: 0, altar: false, walls: OLD, roof: { ...ROOF, h: 3, front: 0, back: 0, chofaHeight: 1.1 } }); // prettier-ignore
@@ -214,7 +216,7 @@ function halls(P) {
     g.pop();
   });
   // the pavilion of the drum
-  P.part('drum pavilion', { near: 80 }, (g) => {
+  P.part('drum pavilion', { near: 80, close: 12 }, (g) => {
     g.at(-30.2, 0, 3.1, 90, 1, (g) => {
       sala(g, { style: 'lanna', w: 4, l: 5.6, floor: 0.5, wall: 2.7, roof: { ...ROOF, h: 2.4, board: 'teak' } });
       g.at(0, 0.5, 0.6, 90, 1, (g) => drum(g, 1.1));
@@ -257,6 +259,18 @@ function around(P) {
   const posts = [[-15.6, 32], [14.8, 32], [-15.4, 4], [15.2, 6], [-15.4, -34.8], [14.8, -34.8], [-28, -10], [-8, -52], [22, -47], [-37, 20], [-6.4, 61, FOOT], [7, 62, FOOT]]; // prettier-ignore
   for (const [x, z, y = 0] of posts) P.lamp(x, y + 3, z, 0.5, 0xffc888);
   P.copies('lamp posts', { near: 60, far: 400 }, (g) => lampPost(g, 3.1, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([x, z, y = 0]) => [x, y, z])); // prettier-ignore
+  // the forecourt down to the road of the village, and the carriages that wait there for guests
+  P.part('forecourt', { near: 160, solid: false }, (g) => {
+    P.paving(g, [[-17, 57.8], [17, 57.8], [17, 69.8], [8, 71.9], [-17, 75.9]], { mat: 'sand', colour: 0xbfa884, ink: { age: 0.5 }, lift: 0.05 }); // prettier-ignore
+    P.paving(g, [[-6.6, 57.7], [6.6, 57.7], [6.6, 72], [-6.6, 74.1]], { mat: 'bricks', colour: 0xa86a50, ink: { age: 0.6 }, lift: 0.07 }); // prettier-ignore
+  });
+  for (const [i, [x, z, a, o]] of [
+    [-10.2, 66.6, 78, { trim: 0xd8a020 }],
+    [-10.6, 70, 82, { body: 0x5a1416, trim: 0xf0e0b0, pony: { coat: 0x8a5a34, rest: true } }],
+    [13.6, 63.4, 168, { body: 0x16302a, trim: 0xe0b040, seat: 0x2a4a3a, pony: { coat: 0x3a2418, rest: true } }],
+  ].entries())
+    // prettier-ignore
+    P.part('carriage ' + i, { near: 70, close: 7 }, (g) => g.level > 0 && g.at(x, FOOT, z, a, 1, (g) => carriage(g, o)));
   P.part('stalls', { near: 80 }, (g) => {
     for (const [x, z, a, k] of [[9.4, 61.4, -90, 'flowers'], [9.4, 64.8, -90, 'food'], [9.4, 68, -90, 'cloth'], [-8.4, 60, 90, 'fruit']]) g.at(x, FOOT, z, a, 1, (g) => stall(g, 2.2, { goods: k, seed: z | 0 })); // prettier-ignore
   });
@@ -269,7 +283,8 @@ function life(P) {
   P.crowd(-1, -4.6, 3, 1.6, { turn: 180 });
   P.crowd(21.7, -6, 3, 2, { y: 0.7, turn: 180 });
   P.crowd(-52, 24, 3, 2.4);
-  P.crowd(3, 65, 7, 4, { y: FOOT });
+  P.crowd(1, 65, 7, 3.4, { y: FOOT });
+  P.crowd(-13.4, 68, 3, 1.4, { y: FOOT, turn: 90 }); // the drivers
   P.walk([[-12.9, 37], [-12.9, -34.4], [12.4, -34.4], [12.4, 37], [-12.9, 37]], { width: 1.4, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', -52, 8, 18, { r: 50 });
   P.sound('bell', -30, 2, 3, { r: 30, every: 17 });
@@ -277,5 +292,6 @@ function life(P) {
   P.point({ id: 'chedi', name: 'The great chedi', local: 'พระธาตุลำปางหลวง', x: 0, z: -4.4, r: 4, kind: 'shrine', about: { en: 'It stands 45 metres high, brick under sheets of copper and gold. In the bronze fence there is a hole that is told to come from a shot of the 1730s, when a hunter of the town drove out an army that had taken the temple.', th: 'สูง 45 เมตร ก่ออิฐหุ้มแผ่นทองแดงและทอง ที่รั้วสำริดมีรูซึ่งเล่ากันว่าเป็นรอยกระสุนในคริสต์ทศวรรษ 1730 เมื่อพรานชาวเมืองขับไล่ทัพที่ยึดวัดไว้' } }); // prettier-ignore
   P.point({ id: 'nam-taem', name: 'Viharn Nam Taem', local: 'วิหารน้ำแต้ม', x: 21.7, z: -1.4, r: 4, kind: 'shrine', about: { en: 'The painted hall of the early 16th century. What is left on its boards is among the oldest painting of the north.', th: 'วิหารภาพเขียนจากต้นคริสต์ศตวรรษที่ 16 ภาพที่เหลืออยู่บนแผงไม้นับเป็นจิตรกรรมเก่าแก่ที่สุดกลุ่มหนึ่งของภาคเหนือ' } }); // prettier-ignore
   P.point({ id: 'shadow', name: 'Shrine of the footprint', local: 'หอพระพุทธบาท', x: -20, z: -40.5, r: 4, kind: 'shrine', about: { en: 'Light falls through a small hole into the dark room and throws the chedi upside down on a white cloth.', th: 'แสงลอดรูเล็ก ๆ เข้าไปในห้องมืด ทำให้เห็นเงาพระธาตุกลับหัวบนผืนผ้าขาว' } }); // prettier-ignore
+  P.point({ id: 'carriages', name: 'Horse carriages', local: 'รถม้าลำปาง', x: -7, y: FOOT, z: 68, r: 4, kind: 'view', about: { en: 'Lampang is the town of horse carriages. They came with the railway, to take guests from the station into town, and have never quite gone away.', th: 'ลำปางเป็นเมืองรถม้า รถม้ามาพร้อมกับรถไฟเพื่อรับแขกจากสถานีเข้าเมือง และไม่เคยหายไปจากเมืองนี้' } }); // prettier-ignore
   P.point({ id: 'bodhi', name: 'The bodhi tree on its props', local: 'ไม้ค้ำโพธิ์', x: -52, z: 18, r: 5, kind: 'view', about: { en: 'People of the north bring a carved pole to hold up an old bodhi tree, and with it, so they hope, their own long life.', th: 'ชาวเหนือนำไม้ค้ำแกะสลักมาค้ำต้นโพธิ์เก่าแก่ ด้วยหวังให้ชีวิตของตนยืนยาวตามไปด้วย' } }); // prettier-ignore
 }

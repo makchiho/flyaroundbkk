@@ -369,7 +369,7 @@ export class Mason {
         this.side(h[0], z - deep, z, h[2], h[3], 1);
         this.side(h[1], z - deep, z, h[2], h[3], -1);
         this.under(h[0], h[1], z - deep, z, h[3]);
-        if (h[2] > y0 + 0.02) this.top(h[0], h[1], z - deep, z, h[2]);
+        if (h[2] > y0 + 0.02 || (y0 > 0.5 && h[2] > y0 - 0.01)) this.top(h[0], h[1], z - deep, z, h[2]);
       }
       this.sky = sky;
       [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3] = was;
