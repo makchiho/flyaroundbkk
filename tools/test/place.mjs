@@ -188,8 +188,8 @@ else if (L) {
     world.known = true;
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    // (a street market is made of copies only, and tally.far does not count those)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market), p.id + ' shows nothing from afar');
+    // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
+    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
