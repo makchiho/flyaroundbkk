@@ -494,7 +494,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       a = mix(a, vec3(.10, .11, .11) * (.7 + .6 * pulse(cf.y / .1, 0., .5, w.y / .1)), lv);
       a *= 1. - .35 * span(cf.x, bw - 1.2, bw - .5, .12) * step(cf.y, 1.75) * smoothstep(.1, 1.75, cf.y);
     }
-    if (cr > (rear ? .12 : .72) && v < H - (rear ? .8 : 1.2) && ci.y > -.5) {
+    if (cr > (rear ? .12 : .72) && (rear || fh > 1.7 || mod(ci.y, 2.) < .5) && v < H - (rear ? .8 : 1.2) && ci.y > -.5) {
       float win = rect(cf, r, w), fr = win - rect(cf, r + vec4(.06, .06, -.06, -.06), w);
       vec3 inn = upstairs((cf - r.xy) / (r.zw - r.xy), vec3(d, 1.), cr, sunny) * (.72 + .28 * pulse(cf.y / .1, 0., .7, w.y / .1));
       o.gl = win - fr;

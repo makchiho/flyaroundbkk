@@ -582,6 +582,20 @@ export const tube = (m, x, y, z, l = 1.2, warm = false) => {
     .box(x - 0.015, x + 0.015, y - 0.06, y - 0.032, z - l / 2 + 0.03, z + l / 2 - 0.03, 'u');
 };
 export const bulb = (m, x, y, z, k = 90, c = 0xffd08a) => m.ink(c, lamp, k).lathe([[0.001, y - 0.05], [0.035, y - 0.01], [0.012, y + 0.05]], 6, x, 0, z); // prettier-ignore
+// the blue plate with the number of the house, i of 32: the next house has the next one; y: its middle, w: how wide
+export const number = (m, i, y, w = 0.2) => {
+  const [a, b] = [(i & 3) / 4, 1 - ((i >> 2) & 7) / 8],
+    h = w / 4;
+  return m
+    .ink(0xffffff, poster, 91)
+    .quad(
+      [-w / 2, y - h, 0.012],
+      [w / 2, y - h, 0.012],
+      [w / 2, y + h, 0.012],
+      [-w / 2, y + h, 0.012],
+      [a, b - 1 / 8, a + 1 / 4, b],
+    );
+};
 // electricity meter: round glass on its base, with the wires that come and go
 export const meter = (m, y = 1.75) => {
   m.ink(0x55585a, plain, 0, 60).block(0, y, 0.03, 0.17, 0.24, 0.06, 'b').ink(0xd5d8d6, plain, 0, 240);
