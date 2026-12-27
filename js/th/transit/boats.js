@@ -465,7 +465,10 @@ export function pier(o) {
     h = w / uv[4];
   for (const f of [1, -1]) {
     S.put(0, 2.62, f > 0 ? D - 0.1 : 1.15, f > 0 ? 0 : Math.PI, () => {
-      S.ink(K.text, 0xffffff, { more: 1 }).face([[-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0]], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]); // prettier-ignore
+      // written on both sides, or it would read backwards from under the roof and from the land
+      S.ink(K.gear, 0x44584f).box(-w / 2 - 0.05, -0.05, -0.03, w / 2 + 0.05, h + 0.05, 0.03);
+      S.ink(K.text, 0xffffff, { more: 1 });
+      for (const k of [1, -1]) S.face([[(-k * w) / 2, 0, k * 0.04], [(k * w) / 2, 0, k * 0.04], [(k * w) / 2, h, k * 0.04], [(-k * w) / 2, h, k * 0.04]], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]); // prettier-ignore
     });
   }
   S.ink(K.lamp, 0xfff2d8, { light: 0.7, seed: 3 });

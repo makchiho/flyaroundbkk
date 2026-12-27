@@ -14,6 +14,8 @@ ALL=(
   "people|1280x720|$B|$PEOPLE $MENU('wardrobe')|1500"
   "peoplesmall|360x640@2|$J|$PEOPLE $MENU('wardrobe');await new Promise(r=>setTimeout(r,300));document.querySelectorAll('.people button')[5].click()|1500"
   "peopleth|360x640@2|$J&lang=th|$PEOPLE $MENU('wardrobe');await new Promise(r=>setTimeout(r,300));document.querySelectorAll('.people button')[6].click();const m=document.querySelector('.m-page');m.scrollTop=1e6;document.title=[T.play.hero.drawn,JSON.stringify(T.play.hero.looked),m.scrollWidth-m.clientWidth].join(' ')|1500"
+  "peoplefirst|360x640@2|$J|$STUBS $PEOPLE T.play.online.met=false;$MENU('together')|1500"
+  "peoplefirstwide|1280x720|$B|$STUBS $PEOPLE T.play.online.met=false;$MENU('together')|1500"
   "peopleside|844x390@2|$J|$PEOPLE $MENU('wardrobe')|1500"
   "pass|1280x720|$B|$STUBS $MENU('passport')|2500"
   "passphone|390x844@2|$J|$STUBS $MENU('passport')|2500"
