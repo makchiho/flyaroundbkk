@@ -15,7 +15,7 @@ import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
 import { ashore } from '../traffic/moving.js';
-import { hooks, later, spent } from '../hooks.js';
+import { given, hooks, later, spent } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
 
@@ -817,9 +817,7 @@ function bake(D, foot) {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
-  t.onUpdate = () => (t.image.data = null); // the card has it
-  t.needsUpdate = true;
-  lampUniforms.tLamp.value = t;
+  lampUniforms.tLamp.value = given(t);
 }
 
 // ---- signals ----

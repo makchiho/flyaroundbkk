@@ -12,7 +12,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -178,8 +178,7 @@ function noiseTex() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
+  return given(t);
 }
 
 // ---- full-screen passes ----
@@ -1936,6 +1935,8 @@ let low = false,
   lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
+  // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
+  for (const q of L) q.D = null;
   if (name === 'far deck') {
     all.g.computeVertexNormals();
     all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([all.g.attributes.normal.array, 3, false], 'normal')));
@@ -1980,6 +1981,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
       if (!o[k][s]) continue;
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
+      o[k][s] = null;
     }
   const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });

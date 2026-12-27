@@ -458,7 +458,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z, true);
     }
     play.read?.(dt);
     return;

@@ -26,6 +26,7 @@ const SIDE = 8, // of a square
   STEP_UP = 1.2,
   RANGE = 300, // metres round the player where everything is there
   KEEP = 480, // and beyond which it goes
+  ALOFT = 150, // the same for who flies over it
   WL = -1.6, // the water of Bangkok
   BED = -3.6,
   TARMAC = 0.04; // streets are drawn so high above the ground
@@ -173,13 +174,15 @@ let here = null,
   fresh = true;
 let seen = 0,
   share = 2; // milliseconds a turn may take: two of a picture, and of a slow machine's long pictures a sixteenth
-export function near(x, z) {
+// aloft: nobody stands there, only who might step out is asked for, and the walkers below plan their rounds 120 m far (js/mod/rounds.js)
+export function near(x, z, aloft = false) {
   const now = performance.now();
   share = Math.min(40, Math.max(2, (now - seen) / 16));
   seen = now;
   const X = x + O.x,
     Z = z + O.z,
-    r = RANGE * tune.range;
+    r = aloft ? ALOFT : RANGE * tune.range,
+    keep = aloft ? ALOFT * 1.6 : KEEP * tune.range;
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
     idle = 0;
@@ -187,7 +190,7 @@ export function near(x, z) {
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
-        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > KEEP * tune.range) {
+        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > keep) {
           clear(b);
           s.blocks.delete(k);
         }

@@ -42,6 +42,17 @@ export function spent(t) {
   t.needsUpdate = true;
   return t;
 }
+// The same for a picture made of numbers that is not written to again: the card has it, so its numbers go. (A lost card begins the page anew.)
+// The function is nobody's own: one made beside the sums that painted the picture would hold on to all of them, 4 MB for the lamps of Siam
+export const given = (t) => {
+  t.onUpdate = empty;
+  t.needsUpdate = true;
+  return t;
+};
+function empty(t) {
+  t.onUpdate = null;
+  t.image.data = null;
+}
 // Wraps the per-frame work of the parts: a fault in one is told once and never holds up the others (or the queue below).
 export const guard = (kind, f) => {
   const told = new Set();

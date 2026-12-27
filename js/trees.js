@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { SPECIES, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
-import { hooks, later } from './hooks.js';
+import { given, hooks, later } from './hooks.js';
 import { O } from './land/frame.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
@@ -137,8 +137,8 @@ function bark({ bark: d, w, h, err }) {
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
-  t.onUpdate = () => (t.image.data = null); // read by nothing but the card
-  t.needsUpdate = true;
+  // to the card at once: it may be long before a tree is seen from so near, and until then the page would keep the 8 MB
+  E.renderer.initTexture(given(t));
   U.tBark.value.dispose();
   U.tBark.value = t;
 }

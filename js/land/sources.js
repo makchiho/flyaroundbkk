@@ -62,15 +62,20 @@ export async function far() {
   if (!i) return made.far();
   const T = await farSheet();
   if (!T) return null;
-  const { e, n, step, cols, pe, pn, pstep, pcols } = T.c;
+  const { e, n, step, cols, pe, pn, pstep, pcols } = T.c,
+    shores = files.farShore(T),
+    h = metres(files.heights(T)),
+    k = T.k ? files.cover(T) : null;
+  // asked for once (js/land/height.js keeps it): only T.c is wanted again, for the picture
+  T.h = T.k = T.d = T.s = null;
   return {
-    ...files.farShore(T),
+    ...shores,
     e,
     n,
     step,
     w: cols,
-    h: metres(files.heights(T)),
-    k: T.k ? files.cover(T) : null,
+    h,
+    k,
     pe,
     pn,
     pstep,
