@@ -132,7 +132,14 @@ void main() {
   float d = length(uCam - vP), px = max(length(gx), length(gy));
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
   vec4 way_ = cutAt(vP.xz, 0.);
-  if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
+  if (way_.y > 0.) {
+    // the bank beside a road, from its finished heights: the slope of the triangles themselves showed each of them, sharp as folded paper
+    vec2 o = vec2(max(1.2, px), 0.), q_ = abs(vP.xz - uCut[0].xy - .5 / uCut[0].z) * uCut[0].z;
+    o.x = mix(o.x, max(o.x, 5.), smoothstep(.44, .5, max(q_.x, q_.y)));  // the wide sheet has 5 m to a dot
+    float e0 = cutAt(vP.xz - o.xy, landH(vP.xz - o.xy)).x, e1 = cutAt(vP.xz + o.xy, landH(vP.xz + o.xy)).x;
+    float e2 = cutAt(vP.xz - o.yx, landH(vP.xz - o.yx)).x, e3 = cutAt(vP.xz + o.yx, landH(vP.xz + o.yx)).x;
+    N = normalize(mix(N, normalize(vec3(e0 - e1, 2. * o.x, e2 - e3)), min(1., way_.y * 4.)));
+  }
   // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   vec2 dH = vec2(0.);  // what is known of the slope of H from dot to dot
