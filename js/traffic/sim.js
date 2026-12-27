@@ -558,7 +558,8 @@ export const told = { hoot: null };
 const near = [0, 0, 0, 0];
 // How far along its own path v comes upon u, metres, or a lot; and whether a small step aside (v.shy) does it. The driver rolls on in thought: the
 // front along the lane, the tail drawn after it, as they will really go. Straight ahead of a bend may lie the other kerb, and a bus cuts the corner
-function meets(v, u, far) {
+// soon: u walks (vx, vy), and is where its legs will have taken it by the time v is there
+function meets(v, u, far, soon = false) {
   let way = v.lane.way,
     o = v.lane.o + v.j,
     gone = 0,
@@ -571,7 +572,8 @@ function meets(v, u, far) {
     comes = 1e3;
   const off = v.off || 0,
     wb = Math.max(v.wb, 0.5),
-    need = v.W * 0.5 + u.r + 0.1;
+    need = v.W * 0.5 + u.r + (soon ? 0.6 : 0.1),
+    pace = Math.max(v.v, 2.5);
   for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
     while (v.p + d - gone > way.len) {
       const n = v.path[k++];
@@ -588,9 +590,12 @@ function meets(v, u, far) {
       s = y / l;
     rx = near[0] - c * wb;
     ry = near[1] - s * wb;
-    const along = (u.x - near[0]) * c + (u.y - near[1]) * s;
+    const t = soon ? Math.min(3, Math.max(0, d + v.nose) / pace) : 0,
+      ux = t ? u.x + u.vx * t : u.x,
+      uy = t ? u.y + u.vy * t : u.y,
+      along = (ux - near[0]) * c + (uy - near[1]) * s;
     if (along > v.nose + u.r || along < v.nose - v.L - u.r) continue;
-    const left = (u.y - near[1]) * c - (u.x - near[0]) * s,
+    const left = (uy - near[1]) * c - (ux - near[0]) * s,
       short = need - Math.abs(left);
     if (short > most) {
       most = short;
@@ -599,6 +604,7 @@ function meets(v, u, far) {
     }
     if (short > 0 && comes > 99) comes = Math.max(d + v.nose - 0.4, 0.05);
   }
+  if (soon) return comes;
   // whoever stands at the edge is passed a little further out
   if (most > -0.25 && most < 0.7 && room > 0) v.shy = off - side * (most + 0.25);
   else if (most > -0.7 && off) v.shy = off;
@@ -622,6 +628,7 @@ function giveWay() {
       if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
         v.give = Math.min(v.give, Math.max(a, 0.05));
       v.give = Math.min(v.give, meets(v, u, far));
+      if (u.vx * u.vx + u.vy * u.vy > 0.16) v.give = Math.min(v.give, meets(v, u, far, true));
     }
   }
 }
@@ -792,7 +799,7 @@ export function step(dt) {
           ds = s0 + v.v * v.f + (v.v * (v.v - lv)) / (2 * Math.sqrt(v.a * 2.4)),
           r = v.v / Math.max(v0, 0.5);
         let a = v.a * (1 - r * r * r * r - (gap < 200 ? (Math.max(ds, s0) / Math.max(gap, 0.12)) ** 2 : 0));
-        a = Math.max(-7, Math.min(a, v.a));
+        a = Math.max(v.give < 1e3 && gap === v.give ? -8.5 : -7, Math.min(a, v.a)); // with somebody before the bonnet the foot goes right down
         if (v.held > 0 || v.daze > 0) ((a = -6), (v.held -= dt), (v.daze -= dt)); // somebody wants to get in, or it has just been hit
         // nobody waits for ever inside a junction
         v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : Math.min(0, v.wait);
