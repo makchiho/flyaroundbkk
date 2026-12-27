@@ -27,7 +27,7 @@ const AIRY = [
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
   [
-    /(sunday-street|saturday-street|thalang-market)\//,
+    /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
     'packed away at night: js/th/walking-street sets floors and walls by itself, section by section',
   ],
   [/hua-hin-night\/(goods|grills)/, 'packed away in the morning; the stands under them are solid'],
