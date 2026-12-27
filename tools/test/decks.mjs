@@ -43,10 +43,13 @@ let deck = 0,
   n = 0,
   m = 0,
   crossing = 0;
+let shut = false;
 for (let k = 0; k < 30 * 90; k++) {
   // on both sides of the crossing somebody stands across the street below, so it is full of cars that do not move
   sim.foreign.length = 0;
-  for (const d of [-7, 7]) sim.foreign.push({ x: ox, y: oy + d, h: 0, an: 0, hl: 5, hw: 1, v: 0 });
+  // (from the moment on when there is one under the bridge: else it was chance whether anybody got caught there)
+  shut ||= [...sim.cars].some((v) => !v.lane.moto && !(v.h > 10) && Math.abs(v.y - oy) < 3);
+  if (shut) for (const d of [-7, 7]) sim.foreign.push({ x: ox, y: oy + d, h: 0, an: 0, hl: 5, hw: 1, v: 0 });
   sim.regulate(1, () => false, false, 1 / 30);
   sim.step(1 / 30);
   if (k < 30 * 30) continue;

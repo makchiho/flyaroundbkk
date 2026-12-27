@@ -296,30 +296,51 @@ export default [
     id: 'side/phetchabun',
     name: ['กะหล่ำไม่มีเบรก', 'Cabbages Have No Brakes'],
     about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
-    at: 'thapboek-field',
+    at: 'thapboek-rows',
     who: 'jai',
     minutes: 7,
     items: ['phetchabun'],
     gives: { baht: 700, stamp: 'thap-boek' },
     steps: [
-      meet('jai', 'thapboek-field', ['คืนกุญแจรถให้จ่ายบนภูทับเบิก', 'Return the truck keys to Jai on Phu Thap Boek'], [
+      meet('jai', 'thapboek-rows', ['คืนกุญแจรถให้จ่ายบนภูทับเบิก', 'Return the truck keys to Jai on Phu Thap Boek'], [
         ['jai', 'กุญแจ! ...ผมสตาร์ตรถด้วยไขควงมาสามปี', 'My keys! ...I’ve been starting it with a screwdriver for three years.', { act: 'take' }],
-        ['jai', 'กะหล่ำต้องลงไปก่อนหมอกหมด ช่วยขับที ผมจะนั่งจับกะหล่ำ', 'These must be down before the fog lifts. You drive, I’ll hold the cabbages.'],
+        ['jai', 'หกพันหัว ปลูกทีละหัว ปู่จำได้ทุกหัว', 'Six thousand heads, planted one by one. My grandad knows them all.', { act: 'point' }],
+        ['jai', 'ต้องลงไปก่อนหมอกหมด พี่ขับ ผมจับกะหล่ำ', 'They must be down before the fog lifts. You drive, I’ll hold the cabbages.'],
         ['jai', 'ใช้เกียร์ต่ำ เบรกไหม้มันกลิ่นเหมือนกะหล่ำผัด', 'Low gear. Burning brakes smell just like fried cabbage.'],
-      ], { scene: { hour: 6.6, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { at: 'thapboek-rows', hour: 7.1, sky: 'haze', cast: { jai: [0.75, 0.9, 235] }, you: [-0.75, 0.5, 60], shots: {
+        0: ['spot', [-4.2, -5.6, 2.9], [1, 9, 0.2], 54, 0.5], 1: ['spot', [-8, 8, 2.8], [6, 40, -9], 50, 2.2], 2: ['two', 'jai', 'you'], 3: ['close', 'jai'],
+      } } }), // prettier-ignore
       ride('pickup', 'thapboek-field', { as: 'cabbage', with: 'jai' }),
       go('thapboek-down', { by: 'pickup', carry: 'cabbage', r: 16, whole: 0.6, goal: ['พากะหล่ำลงเขา', 'Bring the cabbages down'], music: 'mountain', talk: [
-        [['jai', 'หล่นหนึ่งหัว! ...ไม่เป็นไร หมูเพื่อนบ้านรออยู่ตรงนั้นทุกวัน', 'One gone! ...Never mind. The neighbour’s pig waits there every day.', { at: 0.15 }]],
+        [['jai', 'หล่นหนึ่งหัว! ...ไม่เป็นไร แพะเพื่อนบ้านรออยู่ตรงนั้นทุกวัน', 'One gone! ...Never mind. The neighbour’s goat waits there every day.', { at: 0.15 }]],
         [
           ['jai', 'ปู่ขึ้นเขานี้มาด้วยม้าสองตัว ผมเรียนจบกลับมาพร้อมโดรนหนึ่งลำ', 'My grandad came with two horses. I came back with a degree and a drone.', { at: 0.45 }],
           ['jai', 'ปู่ถามว่าโดรนกินอะไร', 'He asked what it eats.'],
         ],
         [['jai', 'โค้งนี้ห้ามเบรก! ...โอเค เบรกได้! เบรก!', 'Don’t brake on this one! ...Okay, brake! BRAKE!', { at: 0.75 }]],
       ], oops: { spill: ['กะหล่ำกลิ้งนำหน้าเราไปแล้ว', 'The cabbages have overtaken us.'] } }), // prettier-ignore
-      say(
-        ['jai', 'ครบ! ขาดสี่หัว ...ขาดห้า พี่ถืออยู่หัวหนึ่ง', 'All here! Four short. ...Five. You’re holding one.'],
-        ['jai', 'เอาไปเถอะ มีชื่อแล้ว ชื่อบุญรอด', 'Keep it. It has a name now. Survivor.'],
-      ),
+      scene(
+        {
+          at: 'thapboek-scale',
+          cast: { jai: [0.8, 0.9, 225], billy: [-3.6, 2.4, 160, 'graze'] },
+          you: [-0.6, 0.4, 50],
+          sky: 'haze',
+          shots: {
+            0: ['spot', [-3.4, 6.2, 2.0], [1.2, -3.5, 1.2], 58, 0.5],
+            1: ['two', 'jai', 'you'],
+            2: ['spot', [-0.9, 0.2, 0.95], [-3.6, 2.1, 0.45], 42, 0.3],
+            3: ['close', 'jai'],
+            4: ['insert', 'survivor'],
+            5: ['spot', [-2.6, -5.2, 2.3], [2, 14, 0.2], 54, 1.2],
+          },
+        },
+        ['jai', 'ครบ! ...ขาดสามหัว ขาดสี่', 'All here! ...Three short. Four.', { act: 'count' }],
+        ['jai', 'ขาดห้า พี่ถืออยู่หัวหนึ่ง', 'Five. You’re holding one.', { wait: 2.2 }],
+        ['jai', 'แล้วตัวนั้น ...มันลงมาก่อนเราได้ยังไง', 'And him. ...How did he get down here before us?', { wait: 3.4 }],
+        ['jai', 'หัวนั้นตกสองรอบ ยังไม่แตก พี่เอาไปเถอะ', 'That one fell off twice and never split. Keep it.', { mood: 'soft' }],
+        ['jai', 'มีชื่อแล้วด้วย ชื่อบุญรอด', 'It even has a name. Survivor.', { wait: 3 }],
+        ['jai', 'ปู่จะถามว่าขายได้กี่หัว ผมจะบอกว่า มีหัวหนึ่งไปเที่ยวต่อ', 'Grandad will ask. I’ll tell him one of them went travelling.', { wait: 3.4 }],
+      ), // prettier-ignore
     ],
   }),
 ];

@@ -268,7 +268,8 @@ class Person {
   }
   /** in or on a vehicle; place: which seat, 0 the driver's; doing: { act, t, look }, a gesture meanwhile and a point of the scene to look at */
   sit(ride, dt = 0, place = 0, doing = null) {
-    if (this.figure) this.figure.rides = true;
+    // under a roof and behind doors the sun lays the body's shadow on the seat, not through the metal onto the road
+    if (this.figure) ((this.figure.rides = true), (this.figure.shut = !!ride.hinge && !(ride.way < 1)));
     const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
     // the vehicle looks along x with z to the right, the body along z with x to the left
     const two = s.style === 'bike' || s.style === 'cycle',

@@ -257,17 +257,31 @@ export function hall(g, o) {
     g.push().move(0, F, z);
     typeof S.altar === 'function'
       ? S.altar(g)
-      : altar(g, S.w * 0.42, min(S.wall * 0.62, S.w * 0.34), { manner: lan ? 'lanna' : 'sukhothai' });
+      : altar(g, S.w * 0.42, min(S.wall * 0.62, S.w * 0.34), {
+          manner: lan ? 'lanna' : 'sukhothai',
+          posts: rows.flatMap(([pz, xs]) => (abs(pz - z) < S.w * 0.4 ? xs.map((x) => [x, pz - z, C.r * 1.15]) : [])),
+          room: S.open ? S.w / 2 : bw / 2 - t,
+        });
     g.pop();
   }
   return { floor: F, eaves: eave, ridge: eave + rise, front: S.l / 2, walls: { x: bw / 2, z0: in0, z1: in1 }, roof: RO, under };
 }
-/** An altar: a throne in tiers with an image on it, smaller images at its sides, vases of lotus, candles, a rug before it. w: width, h: height of the image to its crown */
+/** An altar: a throne in tiers with an image on it, smaller images at its sides, vases of lotus, candles, a rug before it. w: width, h: height of the image to its crown
+ *  attend: false, or where the small ones stand ([x, z] in the frame of the altar); posts: columns near it, [x, z, radius]: the small ones step out of their way, as far as room metres from the middle */
 export function altar(
   g,
   w,
   h,
-  { skin = 'gold', manner = 'sukhothai', pose = 'earth', attend = true, robe = 0xd9781a, rug = true } = {},
+  {
+    skin = 'gold',
+    manner = 'sukhothai',
+    pose = 'earth',
+    attend = true,
+    robe = 0xd9781a,
+    rug = true,
+    posts = [],
+    room = 1e9,
+  } = {},
 ) {
   const b = h * 0.42;
   g.push();
@@ -275,13 +289,20 @@ export function altar(
   g.at(0, b, 0, 0, 1, (g) => buddha(g, h, { skin, manner, pose, robe, base: 0.14, o: { glow: 0.7 } }));
   if (!g.fine) return g.pop();
   const f = h * 0.62;
-  if (attend)
+  if (attend) {
+    let [ax, az] = attend.length ? attend : [w * 0.42, h * 0.1];
+    const free = (x, z) => !posts.some(([px, pz, r]) => abs(x - abs(px)) < r + h * 0.22 && abs(z - pz) < r + h * 0.19);
+    // best outside of the columns, where one sees them from the middle; in a narrow hall a little back or forth between two columns
+    if (!free(ax, az)) {
+      const out = max(...posts.map(([x, , r]) => abs(x) + r)) + h * 0.24;
+      if (out + h * 0.22 < room) ax = out;
+      else [ax, az] = [0.1, -0.1, 0.2, -0.2, 0.3, -0.3].map((d) => [ax, az + d * h]).find((q) => free(...q)) ?? [ax, az];
+    }
     g.both((g) => {
-      g.push().move(w * 0.42, 0, h * 0.1).ink('gold', undefined, { age: 0.3 }).courses(square(h * 0.4, h * 0.34), lotus(b * 0.7, h * 0.025)).pop(); // prettier-ignore
-      g.at(w * 0.42, b * 0.7, h * 0.1, 0, 1, (g) =>
-        buddha(g, h * 0.42, { skin: 'bronze', manner, pose: 'earth', base: 0.12, eyes: false }),
-      );
+      g.push().move(ax, 0, az).ink('gold', undefined, { age: 0.3 }).courses(square(h * 0.4, h * 0.34), lotus(b * 0.7, h * 0.025)).pop(); // prettier-ignore
+      g.at(ax, b * 0.7, az, 0, 1, (g) => buddha(g, h * 0.42, { skin: 'bronze', manner, pose: 'earth', base: 0.12, eyes: false }));
     });
+  }
   // the table of offerings
   const z = f + h * 0.25, tw = min(w * 0.8, h * 1.6); // prettier-ignore
   g.ink('door', 0x5a1410, { age: 0.2 }).box(0, 0.32, z, tw, 0.4, 0.55, { under: true });
@@ -303,8 +324,8 @@ export const flow = (P, k = 3) => {
   return out.map(([r, y]) => [max(0, r), y]);
 };
 /** candles, a bowl of incense, vases of lotus, along w metres on a table at y = 0 */
-export function offerings(g, w) {
-  if (!g.fine) return g;
+export const offerings = (g, w) => (g.fine ? g.nook((g) => laid(g, w), 2) : g);
+function laid(g, w) {
   g.solid(false);
   g.both((g) => {
     vase(g.push().move(w * 0.42, 0, 0), 0.24);
@@ -319,16 +340,21 @@ export function offerings(g, w) {
 export function incense(g, r) {
   g.push().size(r / 0.11);
   g.ink('bronze', undefined, { age: 0.3 });
-  if (!g.close)
-    g.round([[0.05, 0], [0.09, 0.02], [0.11, 0.09], [0.1, 0.1], [0.085, 0.09]], 12); // prettier-ignore
-  else {
+  if (!g.close) {
+    g.round([[0.05, 0], [0.09, 0.02], [0.11, 0.09], [0.1, 0.1], [0.092, 0.09]], 14, { least: g.fine ? 14 : 5 }); // prettier-ignore
+    if (g.fine) g.ink('plain', 0xa79f92).round([[0.093, 0.09], [0, 0.098]], 10, { least: 10 }); // prettier-ignore
+  } else {
     for (let i = 0; i < 3; i++) g.at(0, 0, 0, i * 120 + 30, 1, (g) => g.round(flow([[0, 0], [0.012, 0.002], [0.013, 0.014], [0.02, 0.03], [0, 0.034]], 2), 8, { at: [0, 0.062] })); // prettier-ignore
     g.round([...flow([[0.03, 0.02], [0.075, 0.028], [0.1, 0.055], [0.104, 0.08], [0.096, 0.098]]), [0.108, 0.104], [0.11, 0.109], [0.107, 0.112], [0.094, 0.111], [0.091, 0.09]], 20, { least: 28, full: true }); // prettier-ignore
     g.ink('plain', 0xa79f92).round([[0.093, 0.094], [0.06, 0.099], [0.03, 0.097], [0, 0.101]], 16, { full: true }); // prettier-ignore
   }
-  for (let i = 0; i < (g.close ? 17 : 0); i++) {
+  for (let i = 0; i < (g.close ? 17 : g.fine ? 7 : 0); i++) {
     const a = i * 2.4, q = 0.012 + 0.066 * sqrt(i / 17), x = q * sin(a), z = q * cos(a), k = (i * 0.618) % 1, h = k < 0.3 ? 0.035 + 0.05 * k : 0.06 + 0.2 * k; // prettier-ignore
     const on = (t) => [x * (1 + t * 2.2 * (0.4 + k)), 0.092 + t, z * (1 + t * 2.2 * (0.4 + k))];
+    if (!g.close) {
+      g.ink('plain', 0x7a5c3a).tube([[...on(0), 0.0018], [...on(h), 0.0018]], 3); // prettier-ignore
+      continue;
+    }
     g.ink('plain', 0xb03030).tube([[...on(0), 0.0011], [...on(min(h, 0.06)), 0.0011]], 4); // prettier-ignore
     if (h < 0.06) continue;
     g.ink('plain', [0x7a5c3a, 0x86683f, 0x6e5236][i % 3]).tube([[...on(0.052), 0.0012], [...on(0.056), 0.002], [...on(h), 0.0019]], 5); // prettier-ignore
@@ -345,7 +371,7 @@ export function candle(g, h) {
   }
   // a turned foot, a dish that catches the wax
   const foot = [[0.05, 0], [0.051, 0.006], [0.046, 0.011], [0.03, 0.017], [0.015, 0.027], [0.012, 0.036], [0.017, 0.044], [0.012, 0.052], [0.011, 0.072], [0.016, 0.084], [0.035, 0.094], [0.037, 0.099], [0.034, 0.1], [0.012, 0.094]]; // prettier-ignore
-  g.round(flow(foot, 2), 16, { least: 20, full: true });
+  g.round(flow(foot, 2), 14, { least: 14, full: true });
   // the wax: its rim stands a little higher than the pool round the wick, and some has run down
   const y = 0.096 + h;
   g.ink('plain', 0xeebf48, { glow: 0.6 }).round([[0.0145, 0.094], [0.0135, y - 0.05], [0.0132, y - 0.004], [0.0118, y], [0.0095, y - 0.003], [0, y - 0.005]], 14, { least: 14, full: true }); // prettier-ignore
@@ -356,14 +382,17 @@ export function candle(g, h) {
 /** A bud of the lotus that stands at its foot in the frame, h: its height. The outer petals are greener and end lower */
 export function bud(g, h, colour = 0xf0a8bc) {
   const body = (t) => 0.27 * pow(sin(PI * pow(t, 0.72)), 0.8) * (1 - 0.25 * t) + 0.012;
-  if (!g.shows(h * 0.12)) return g.ink('petal', colour, { p: 1, glow: 0.4 }).round([[0.02, 0], [0.24, 0.28], [0.21, 0.6], [0, 1]].map(([r, y]) => [r * h, y * h]), 6); // prettier-ignore
-  g.ink('plain', colour, { glow: 0.5 }).round(Array.from({ length: 7 }, (_, i) => [body(i / 6) * h * 0.93 * (i < 6 ? 1 : 0), (i / 6) * h * 0.97]), 9, { full: true }); // prettier-ignore
+  if (!g.fine) return g.ink('petal', colour, { p: 1, glow: 0.4 }).round([[0.02, 0], [0.24, 0.28], [0.21, 0.6], [0, 1]].map(([r, y]) => [r * h, y * h]), 6); // prettier-ignore
+  // a few steps back: a smooth bud
+  if (!g.close)
+    return g.ink('plain', tint(colour, 0xffffff, 0.12), { glow: 0.5 }).round(Array.from({ length: 6 }, (_, i) => [(i < 5 ? body(i / 5) + 0.015 : 0) * h, (i / 5) * h]), 8, { least: 8, full: true }); // prettier-ignore
+  g.ink('plain', colour, { glow: 0.5 }).round(Array.from({ length: 7 }, (_, i) => [body(i / 6) * h * 0.93 * (i < 6 ? 1 : 0), (i / 6) * h * 0.97]), g.thrift ? 5 : 7, { full: true }); // prettier-ignore
   for (let i = 0; i < 8; i++) {
     const out = i > 4, top = out ? 0.62 + 0.06 * (i % 2) : 0.93 + 0.03 * (i % 3), a = (out ? i / 3 : i / 5) * 2 * PI + (out ? 0.5 : 0), half = out ? 0.95 : 0.88; // prettier-ignore
     g.ink('plain', out ? tint(colour, 0xdfe6b4, 0.5) : tint(colour, 0xffffff, 0.12 * (i % 3)), { glow: 0.5 }).sheet((u, v) => {
       const t = v * top, wide = half * pow(max(0, 1 - pow(v, 3.2)), 0.7), b = a + (u * 2 - 1) * wide, r = (body(t) + (out ? 0.026 : 0.012) + 0.016 * v * (1 - abs(u * 2 - 1))) * h; // prettier-ignore
       return [r * sin(b), t * h, r * cos(b)];
-    }, 4, 5); // prettier-ignore
+    }, g.thrift ? 2 : 4, g.thrift ? 3.5 : 4); // prettier-ignore
   }
   return g;
 }
@@ -386,16 +415,17 @@ export function vase(g, h, colour = 0xf0a8bc) {
   const up = (P) => P.map(([r, y]) => [r * h, y * h]);
   g.ink('glaze', 0x2a5a8a);
   if (!g.close)
-    g.round(up([[0.3, 0], [0.34, 0.06], [0.42, 0.35], [0.36, 0.62], [0.16, 0.82], [0.24, 1]]), 12); // prettier-ignore
+    g.round(up((g.fine ? (P) => flow(P, 2) : (P) => P)([[0.3, 0], [0.34, 0.06], [0.42, 0.35], [0.36, 0.62], [0.16, 0.82], [0.24, 1]])), g.fine ? 16 : 12, { least: g.fine ? 16 : 5, full: true }); // prettier-ignore
   else {
-    g.round(up([...flow([[0.23, 0], [0.25, 0.03], [0.24, 0.07], [0.37, 0.25], [0.42, 0.45], [0.36, 0.64], [0.2, 0.78], [0.155, 0.86], [0.18, 0.95], [0.245, 1]]), [0.235, 1.012], [0.17, 0.95], [0.13, 0.84]]), 20, { least: 30, full: true }); // prettier-ignore
+    g.round(up([...flow([[0.23, 0], [0.25, 0.03], [0.24, 0.07], [0.37, 0.25], [0.42, 0.45], [0.36, 0.64], [0.2, 0.78], [0.155, 0.86], [0.18, 0.95], [0.245, 1]]), [0.235, 1.012], [0.17, 0.95], [0.13, 0.84]]), 20, { least: 26, full: true }); // prettier-ignore
     // a line of gold at the foot, the shoulder and the lip
     g.ink('gold', undefined, { age: 0.2 });
-    for (const [r, y] of [[0.247, 0.035], [0.297, 0.7], [0.243, 1.004]]) g.round(up([[r, y - 0.012], [r + 0.012, y], [r, y + 0.012]]), 20, { least: 30, full: true }); // prettier-ignore
+    for (const [r, y] of [[0.247, 0.035], [0.297, 0.7], [0.243, 1.004]]) g.round(up([[r, y - 0.012], [r + 0.012, y], [r, y + 0.012]]), 20, { least: 26, full: true }); // prettier-ignore
   }
   for (let i = 0; i < 7; i++) {
     const a = i * 2.4, r = 0.1 + 0.35 * ((i % 3) / 2), x = sin(a) * r * h, z = cos(a) * r * h, y = h * (2.3 - r * 0.9 + (i % 2) * 0.25); // prettier-ignore
-    if (g.shows(h * 0.08)) g.ink('plain', 0x5a7d3c).tube([[x * 0.12, h * 0.8, z * 0.12, h * 0.022], [x * 0.4, h * 1.35, z * 0.4, h * 0.02], [x, y - h * 0.04, z, h * 0.02]], 5, { smooth: 3 }); // prettier-ignore
+    if (!g.shows(h * 0.08)) g.ink('plain', 0x5a7d3c).tube([[x * 0.1, h * 0.8, z * 0.1, h * 0.025], [x, y, z, h * 0.025]], 3); // prettier-ignore
+    else g.ink('plain', 0x5a7d3c).tube([[x * 0.12, h * 0.8, z * 0.12, h * 0.022], [x * 0.4, h * 1.35, z * 0.4, h * 0.02], [x, y - h * 0.04, z, h * 0.02]], 5, { smooth: 3 }); // prettier-ignore
     g.at(x, y - h * 0.08, z, 180 - (a * 180) / PI, 1, (g) => bud(g.tilt(r * 38), h * 0.56, i % 4 === 2 ? 0xf2e6e0 : colour));
   }
   return g;

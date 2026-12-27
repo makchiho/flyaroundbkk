@@ -17,6 +17,13 @@ and says what is guessed.
 - `js/th/patong/` Bangla Road, beach road, sand. `street.js` a venue with an open front; `things.js` neon shapes, tuk-tuk, umbrellas, letters.
 - `js/th/chalong/` Wat Chalong. `pagoda.js` the great chedi: shell, spire, small corner spires; rooms and stairs in `index.js`.
 - `js/th/promthep/` terrace, lighthouse with a small museum, Brahma among 94 elephants, the sugar palms of the map (`P.tree`), trail, last rocks. `lighthouse.js`, `things.js`.
+- `js/th/phuket-old-town/shrine.js` the Shrine of the Serene Light off the side lane (x -148, z 68; outline from the map, that it looks to the lane and its carving are worked out, not
+  measured), `devout.js` how one prays before the urn, `cafe.js` the room of every coffee house (`seatsOf` says where guests sit), `vine.js` bougainvillea out of folded bracts.
+  Each vine is a part of its own, and the lanterns have no `close`: their boxes reach over the whole lane. 497 is near the limit: what is added to the lane needs something taken away.
+- Chalong: bells, stalls and the fruit stall are parts of their own, so that they switch to the finest level only near by.
+- Patong: the paving of the street and the forecourt lies in a part without solids, so thin floors (`P.bump({ floors })` in index.js) lie on it: only they keep the grass away, `ground` alone is
+  written over beside houses. They come a few seconds after the rest. The musicians have `star` in band.js: in a crowd only the nearest have whole bodies and things in their hands.
+- Promthep: three small pads after RIDGE take away a lump of the height model at (-16, 136); the paving of the terrace follows EDGE, the line of the wall.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.
 
@@ -47,7 +54,7 @@ sea on a phone and would not be offered to somebody on the island. At the deares
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
-The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 480, Promthep 325, Sarasin 171, Rawai 141,
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 492, Patong 490, Big Buddha 393, old town 497, Promthep 325, Sarasin 171, Rawai 141,
 Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
 Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
 
@@ -243,8 +250,13 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - Checking arrivals: tools that step the game's clock (48 s in 2 s of the wall) run past the 14 and 20 seconds of js/play/index.js, and one stands under the deck of Sarasin,
   Rawai or Samet Nangshe. Use `HOW=foot:LON,LAT LAG=0 node tools/dev/walk/farjump.cjs` (real time). There, on a very slow machine: Sarasin and Rawai out of the cloud on
   to the deck. Samet Nangshe: under the deck for one picture, then on it, since the cloud lifts after some 25 s and the fine land was not there yet.
-- Guests on the ground: js/th/kata/sand.js has the act `mat sand` (`l`, `r`: the friend sits on that side) for `folk.put` with `sit: 0.05`; two mats before each bar, 17 to 23.9.
+- Guests on the ground: js/th/kata/sand.js has the acts `mat sand` + ` l`, ` r` (cross-legged, the friend on that side), ` back` (leaning on both hands), ` side l/r` (lying,
+  the head to that side, a cushion 0.38 high under the elbow), ` lean l/r` (head on the friend's shoulder) and ` rest l/r` (the friend), for `folk.put` with `sit: 0.05`. `PAIRS` and
+  `WAYS` in coast.js say who does what on the two mats of each bar, 17 to 23.9. Mats are `carpet`, not `cloth`: only what one can stand on keeps the plants away.
   On the edge of the lower deck of Samet Nangshe they sit with `sit: 0.42`, their feet 0.42 below the boards, legs under the rail (dawn and evening).
+- Patong at night: js/th/patong/band.js has the street musicians (a trio before the painted wall by the arch, one alone before the ring, 18 to 24) with their listeners, and the cooks
+  of the food stalls (16 to 24). The pools of light in the street are paler than the signs and of like strength (`pale`, `even` in index.js), or green swallows the faces.
+  `P.sound('street music', ...)` is silent until js/sound plays it (asked of `sound`). Patong stands at 488k triangles at its fullest spot: nothing more near x 121, z 5.
 - `P.sound('beach bar', x, y, z)`: the radio and the bottles of a bar, played by js/sound/beach.js (`sound`): the bars of Kata and Karon, and in Bangla Road one bar to every
   fifty metres.
 - Karon: the map has strips of grass in the open sand; `ground` with `kind: 8` in place.js says it is sand. `grass: true` in `clear` KEEPS the grass of the map. One arrives at

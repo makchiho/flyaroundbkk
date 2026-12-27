@@ -445,6 +445,7 @@ uniform mat4 uOwn;
 uniform vec4 uOwnAt;
 uniform vec3 uR, uU, uF, uFeet[2], uMid;
 uniform vec2 uNF;
+uniform float uShut;
 varying vec2 vUv;
 vec3 stood(vec2 u) {
   float z = textureLod(tD, u, 0.).r;
@@ -471,7 +472,7 @@ void main() {
       vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / 12.) * soft;
       s += textureLod(tOwn, vec3(uOwnAt.xy + clamp(u.xy + o, .003, .997) * uOwnAt.z, min(u.z, .9999) - .001), 0.);
     }
-    lit_ = s / 12.;
+    lit_ = max(s / 12., uShut * smoothstep(.6, .85, low));
   }
   vec3 w = vec3(.3, .6, .1), P = q + uCam;
   float sun = 0.;
@@ -496,7 +497,7 @@ let pass = null,
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 function ground(c, src) {
   if (!pass) {
-    const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
+    const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uShut: v(0), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
     pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
       depthTest: false,
       depthWrite: false,
@@ -526,6 +527,7 @@ function ground(c, src) {
     u.uOwn.value.copy(f.u.uOwn.value);
     u.uOwnAt.value.copy(f.u.uOwnAt.value);
     u.uMid.value.copy(at);
+    u.uShut.value = f.rides && f.shut ? 1 : 0;
     if (f.low) u.uMid.value.y -= 99; // a pair of shoes: there is no body over them
     'LR'.split('').forEach((s, i) => joint(f, 'foot' + s, u.uFeet.value[i], [0, -0.075, 0.06]));
     r.setRenderTarget(src);

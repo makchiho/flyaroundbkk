@@ -487,6 +487,7 @@ void main() {
     float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35) * (1. - .85 * fresh(level.y));
     // a diver has only the way down in this light: the way to the eye is drawn with the water (js/th/animals/deep.js), and sees ripples in the sand
     float dive = uCam.y < level.y ? 1. - fresh(level.y) : 0.;
+    vec3 rock = a;
     a *= bedLight(vP.xz, depth * (1. - .72 * dive), level.y) * (1. + 1.3 * net);
     rough = 1.;
     f0 = 0.;
@@ -496,6 +497,32 @@ void main() {
       float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9.6, 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
       H += .016 * w * dive;
       a *= 1. + (.34 * w - .12) * dive;
+      // no rock in the warm sea is bare: crusts of pink, brown and ochre, dark sponge between them, and in the Andaman Sea the soft purple ones
+      // gardens on the sand, where the corals are planted: the ground between them is broken coral and low growth, further than single corals are drawn
+      float bed = 0.;
+      if (uRich > 0. && depth < 14.5) {
+        vec2 en = vec2(vP.x, -vP.z);
+        float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
+        bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
+        bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
+      }
+      float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
+        stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
+      if (stony > 0.) {
+        vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
+        vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
+        float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
+        rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
+        rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
+        rock = mix(rock, vec3(.42, .24, .05), smoothstep(.62, .66, by) * mix(.8, .22, bed));
+        rock = mix(rock, vec3(.10, .085, .05), bed * .65 * smoothstep(.42, .6, e1.r * .5 + e2.b * .5));
+        rock = mix(rock, vec3(.035, .035, .045), smoothstep(.60, .68, e1.b * .5 + e3.b * .5) * .7);
+        rock = mix(rock, mix(vec3(.26, .055, .24), vec3(.46, .15, .47), smoothstep(.3, .7, e3.g)), smoothstep(.48, .58, e1.g * .35 + e2.r * .4 + e3.b * .25) * smoothstep(.9, .6, N.y) * mix(.25, .9, andaman(vP.xz)));
+        rock = mix(rock, vec3(.17, .125, .13), .8 * smoothstep(8., 38., d)); // far off they are one dark colour, or the blue water makes a carpet of them
+        rock *= (.55 + .9 * e3.r) * mix(vec3(1.), vec3(1.9, .88, 1.12), smoothstep(3., 15., d)); // the red that far water takes: as on the corals (reef.js)
+        a = mix(a, rock * (1. + 1.1 * net * max(N.y, 0.)), stony);
+        H += (.05 * e2.r + .02 * e3.r) * stony;
+      }
     }
   }
   // small bumps, from the height of the pattern
