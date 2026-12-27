@@ -461,7 +461,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: row ? 4 : cls }, q);
+    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (o.ring) {
       const { a: A } = poly;
       for (let v = o.ring[0]; v < o.ring[2]; v++) {

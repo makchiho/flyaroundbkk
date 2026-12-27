@@ -335,6 +335,8 @@ function inside(m, b, fine) {
         for (let e = 0; e < 8; e++) m.rod([Math.cos(e * 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785) * 0.23], [Math.cos(e * 0.785 + 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785 + 0.785) * 0.23], 0.012, 3); // prettier-ignore
       });
   } else if (st === S5.MARKET && fine) {
+    // tubes under the roof, over the aisles
+    for (let i = 0; i < Math.min(5, Math.floor(L / 6)); i++) for (const q of [-1, 1]) T.tube(m, (i - (Math.min(5, Math.floor(L / 6)) - 1) / 2) * 6, Math.min(3.1, b.f.wt - 0.4), q * Math.min(3.4, W / 4), 1.2);
     // tiled slabs in rows, some with their goods laid out, some empty under a cloth
     const nx = Math.min(8, Math.floor(L / 3)),
       nz = Math.min(4, Math.floor(W / 3.4));
