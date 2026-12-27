@@ -72,7 +72,8 @@ function table(profile) {
     ['with all they call', whole],
   ]) {
     console.log(`milliseconds, ${t}:`);
-    for (const [k, v] of [...m].sort((x, y) => y[1] - x[1]).slice(0, 45)) console.log(`${v.toFixed(0).padStart(8)}  ${k}`);
+    for (const [k, v] of [...m].sort((x, y) => y[1] - x[1]).slice(0, +opt('lines', 45)))
+      console.log(`${v.toFixed(0).padStart(8)}  ${k}`);
   }
 }
 (async () => {
