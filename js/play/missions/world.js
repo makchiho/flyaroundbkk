@@ -127,6 +127,8 @@ export const W = {
     if (goal?.point) point(goal, [goal.E, goal.N]);
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
       return false;
+    // and until it bears
+    if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
@@ -141,7 +143,8 @@ function point(s, p) {
   const [place, id] = s.point.split('/'),
     o = standing.get(place),
     q = o?.rows.points.find((q) => q.id === id);
-  if (!q) return;
+  // from afar it stands as a rough one, on coarser land: a height taken from that is metres out
+  if (!q || o.rough) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
   if (hypot(E - p[0], N - p[1]) < 700) {
     ((s.E = E), (s.N = N));
@@ -249,7 +252,7 @@ function move(to, o = {}) {
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
     // in the air again, where one was
-    if (play.mode !== 'fly') play.enter('fly', {});
+    if (play.mode !== 'fly') play.enter('fly', { sudden: true }); // without this it only whistles for it
     const b = mods.bird;
     b.steer?.();
     const v = b.state.p.clone().set(x, high(p.E, p.N) + max(p.up ?? 60, 25), z);
@@ -257,7 +260,7 @@ function move(to, o = {}) {
     return sense(0);
   }
   const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
-  named = id ? o.ride : null;
+  named = lent = id ? o.ride : null;
   soared = 0;
   if (o.ride === 'paramotor' && wings) {
     // under the wing: up there where one was, or with both feet on the grass
@@ -265,6 +268,14 @@ function move(to, o = {}) {
       y = p.up > 6 ? g + max(p.up, 40) : g;
     play.enter('wing', { kind: 'paramotor', again: true, x, y, z, yaw, speed: p.up > 6 ? 10 : 0, power: p.up > 6 ? 0.5 : 0 });
     return sense(0);
+  }
+  // just here and nowhere else, where the next street would be the wrong place: on a stand of its own
+  if (p.exact && id && veh && solid.ready(x, z)) {
+    const stand = veh.leave({ id, x, z, y: high(p.E, p.N), a: PI / 2 - yaw, mine: true, look: PAINT[o.ride] });
+    if (play.mode === 'drive') play.enter('foot', { x, z, y: stand.y, yaw, sudden: true, again: true });
+    play.enter('drive', { ride: { from: 'stand', v: stand, id }, sudden: true, again: true });
+    [me.E, me.N] = [p.E, p.N];
+    return;
   }
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
@@ -315,6 +326,7 @@ W.beasts = (steps) => {
   const t = JSON.stringify(steps);
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
   if (t.includes('"glasses"') && t.includes('"monkey"')) setTimeout(() => things.wear('glasses', null, true), 1500);
   if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
@@ -495,6 +507,7 @@ function stools() {
 }
 
 // ---- vehicles that wait, and those that drive ahead ----
+let lent = null; // what one was put into, until it is known as the one of the story
 const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
   movers = new Map();
 function vehicle(name, ride, place) {
@@ -529,6 +542,15 @@ function whereCar(name) {
 // they are put there once the ground is
 function park() {
   if (!veh) return;
+  // put into the seat of a new one: that is the one of the story now, and the old one does not stay behind in the ditch
+  if (lent && play.mode === 'drive' && play.ride?.stand) {
+    const c = [...cars.values()].reverse().find((c) => c.ride === lent && !c.wing);
+    if (c && c.stand !== play.ride.stand) {
+      if (c.stand) gone(c.stand);
+      c.stand = play.ride.stand;
+    }
+    lent = null;
+  }
   for (const c of cars.values()) {
     if (c.wing) {
       if (!wings) wing_();
@@ -991,7 +1013,7 @@ export function read(dt) {
     else if (play.mode !== 'foot');
     else if (
       solid.ready(x, z) &&
-      !(pin.of.point && pin.kind === 'roof' && pin.t < 20) &&
+      !(pin.of.point && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
     ) {
       const { E, N, yaw } = pin,

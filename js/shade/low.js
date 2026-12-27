@@ -30,6 +30,13 @@ export const unitKey = (seed, l, face, i) =>
     Math.imul(face, 83492791) ^
     Math.imul(i, 0x9e3779b1)) >>>
   0;
+// Two shops side by side with one owner: one trade, and one board over both of them. More of them in the high rows, which stand along the main
+// streets. -> the number of the first bay, or -1. The same as owner() below
+export const owner = (seed, l, face, i, n, H) => {
+  const a = i & ~1;
+  return H > 6.2 && a + 1 < n && rnd(unitKey(seed, l, face, a), 50) < (H > 9.5 ? 0.33 : 0.2) ? a : -1;
+};
+export const HIGH = 1.9; // metres: such a board
 export function lay(l, H) {
   const n = Math.max(1, Math.floor(l / 4.1 + 0.5)),
     g = H < 5.2 ? Math.max(H - 0.5, 2.6) : 3.9,
@@ -123,20 +130,18 @@ bool onYaowarat(vec2 p, vec2 n) {
 // neon light spilling from there on to the walls that face it
 vec3 neonSpill(vec3 P, vec3 N) {
   if (uAway > .5 || uNight < .02 || P.x < ${f(BOX[0] - 50)} || P.x > ${f(BOX[1] + 50)} || P.z < ${f(BOX[2] - 50)} || P.z > ${f(BOX[3] + 50)}) return vec3(0.);
-  float best = 1e9, along = 0., run = 0.;
-  vec2 to = vec2(1., 0.);
+  float run = 0.;
+  vec4 near = vec4(1., 0., 1e9, 0.);  // the way to the street, how far, how far along it
   for (int i = 0; i < ${YAOWARAT.length - 1}; i++) {
     vec2 e = YAO[i + 1] - YAO[i], q = P.xz - YAO[i];
     float l = length(e), t = clamp(dot(q, e) / (l * l), 0., 1.);
     vec2 g = e * t - q;
     float d = length(g);
-    if (d < best) {
-      best = d;
-      to = g / max(d, .01);
-      along = run + t * l;
-    }
+    near = d < near.z ? vec4(g, d, run + t * l) : near;
     run += l;
   }
+  float best = near.z, along = near.w;
+  vec2 to = near.xy / max(best, .01);
   float n = ns(vec2(along * .013, .37)).r, m = ns(vec2(along * .031, .71 + P.y * .004)).g;
   vec3 c = mix(vec3(1., .10, .05), vec3(1., .56, .12), smoothstep(.38, .62, n));
   c = mix(c, vec3(.12, .95, .42), smoothstep(.60, .72, m) * .7);
@@ -145,9 +150,10 @@ vec3 neonSpill(vec3 P, vec3 N) {
 }`
   : `bool onYaowarat(vec2 p, vec2 n) { return false; }
 vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
-export const IN_TOWN = `uniform float uAway;
+export const TOWN_FN = `uniform float uAway;
 bool inTown(vec2 p) { return uAway < .5 && length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }
-// the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
+`;
+export const IN_TOWN = `${TOWN_FN}// the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
 ${TEMPLE_ROOF}
 vec3 templeTiles(float s3, float e, vec2 q) {
   vec3 a = s3 < .45 ? vec3(.27, .11, .055) : s3 < .75 ? vec3(.22, .088, .05) : vec3(.18, .155, .11);
@@ -173,6 +179,10 @@ uint unitKey(float seed, float l, float face, float i) {
          (uint(max(i, 0.)) * 0x9e3779b1U);
 }
 // units along the wall, their width, ground floor height, upper floor height
+float owner(float seed, float l, float face, float i, float n, float H) {
+  float a = floor(i * .5) * 2.;
+  return H > 6.2 && a + 1.5 < n && uf(unitKey(seed, l, face, a), 50U) < (H > 9.5 ? .33 : .2) ? a : -1.;
+}
 vec4 lay(float l, float H) {
   float n = max(1., floor(l / 4.1 + .5)), g = H < 5.2 ? max(H - .5, 2.6) : 3.9, m = floor((H - g) / 3.25 + .5);
   return vec4(n, l / n, g, m < 1. ? max(H - g, .5) : (H - g) / m);
@@ -508,6 +518,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   int style = upperStyle(uf(key, 3U), town, H, st);
   if (same && uf(key, 4U) < .7) style = upperStyle(uf(unitKey(s, wl, face, 0.), 3U), town, H, st);
   bool home = abs(st - 3.) < .5 || st > 5.5;  // nothing is sold here
+  float first = home ? -1. : owner(s, wl, face, i, L.x, H);
   vec2 p = vec2(X, Y);
   vec3 wall = paint;
   float tr = uf(key, 5U);
@@ -727,11 +738,12 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     if (j > .5) o.ao *= 1. - .25 * span(Y, -.1, .06, .04);
   } else {
     // ---- ground floor: shutter, shop or glass front ----
-    float hs = uf(key, 21U), ty = floor(uf(key, 22U) * 16.), jt = uf(key, 23U);
+    uint own = first < 0. ? key : unitKey(s, wl, face, first);
+    float hs = uf(own, 21U), ty = floor(uf(own, 22U) * 16.), jt = uf(own, 23U);
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
     float share = mix(.70, .22 + .60 * uLitP, uNight);
     // 1 open, 0 shut, a few caught half-way; the board says that it is to let: shut
-    float opn = home || (abs(ty - 8.) < .5 && uf(key, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
+    float opn = home || (abs(ty - 8.) < .5 && uf(own, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
     float top = min(2.95, g0 - .45);
     vec4 O = vec4(.17, 0., bw - .17, top);
     float in_ = rect(p, O, w);
@@ -792,18 +804,21 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   }
   // fascia sign, lit from inside when the shop is open
   {
-    float hs = uf(key, 21U), ty = floor(uf(key, 22U) * 16.), jt = uf(key, 23U), sr = uf(key, 24U);
+    bool wide = first >= 0.;
+    uint own = wide ? unitKey(s, wl, face, first) : key;
+    float hs = uf(own, 21U), ty = floor(uf(own, 22U) * 16.), jt = uf(own, 23U), sr = uf(own, 24U) * (wide ? .8 : 1.);
+    float bw2 = wide ? bw * 2. : bw, X2 = wide ? X + bw * (i - first) : X;
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
-    float sh = min((bw - .16) * .235, .98), y0 = g0 < 3.8 ? g0 - .42 : 3.02;
-    vec4 R = vec4(.08, y0, bw - .08, y0 + sh);
-    float m = rect(vec2(X, v), R, w);
+    float sh = min((bw2 - .16) * .235, wide ? ${HIGH.toFixed(2)} : .98), y0 = g0 < 3.8 ? g0 - .42 : 3.02;
+    vec4 R = vec4(.08, y0, bw2 - .08, y0 + sh);
+    float m = rect(vec2(X2, v), R, w);
     if (home) sr = 1.;
     if (sr < .82 && m > .001 && H > 3.4) {
-      vec2 q = (vec2(X, v) - R.xy) / (R.zw - R.xy);
-      vec3 t = signCell(ty * ${NINE}. + floor(uf(key, 25U) * ${NINE}.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
+      vec2 q = (vec2(X2, v) - R.xy) / (R.zw - R.xy);
+      vec3 t = signCell(ty * ${NINE}. + floor(uf(own, 25U) * ${NINE}.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
       float on = step(sr, .60) * step(hs, .25 + uLitP * .75);
       vec3 fade = mix(t, vec3(dot(t, vec3(.33))) * 1.1 + .04, .35 * uf(key, 26U)) * (.75 + .35 * ns(vec2(u * .4, v * .4)).r);
-      float rim = 1. - rect(vec2(X, v), R + vec4(.045, .045, -.045, -.045), w);
+      float rim = 1. - rect(vec2(X2, v), R + vec4(.045, .045, -.045, -.045), w);
       o.alb = mix(o.alb, mix(fade * .82, vec3(.34), rim), m);
       o.N = mix(o.N, N, m);
       o.rough = mix(o.rough, .30, m);

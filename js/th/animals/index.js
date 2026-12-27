@@ -263,7 +263,7 @@ function body(b, px, dt) {
     air = (b.act === 'fly' && b.h.K.flies) || b.swims;
   pose.set(b.q);
   if (feet && !air) {
-    const ground = big && !(b.I.h > 0.05) ? (x, z) => b.floor(x, z, w) : b.plane();
+    const ground = big && !(b.I.h > 0.05) && !b.aboard ? (x, z) => b.floor(x, z, w) : b.plane();
     if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, ground); // each foot on its own piece of ground
     feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
     if (big && b.kind !== 'chick')
@@ -289,7 +289,7 @@ function body(b, px, dt) {
   A.marks = b.marks;
   A.girth = b.girth;
   A.level = undefined;
-  A.lift = b.act === 'fly' ? b.y - w.ground(b.x, b.z, b.y) : 0;
+  A.lift = b.act === 'fly' || b.aboard ? b.y - w.ground(b.x, b.z, b.y) : 0;
   A.gx = tan(b.slope) * cos(b.yaw);
   A.gz = -tan(b.slope) * sin(b.yaw);
   A.low = b.up > 0.5 ? 0.55 : 1;
@@ -712,7 +712,10 @@ export function update(dt, eye) {
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
-    if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 600 : 1800);
+    if (s.kind === 'roost' && s.d < 700) {
+      const r = flocks.roost(s, c, phone() ? 900 : 2400);
+      if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
+    }
   }
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);

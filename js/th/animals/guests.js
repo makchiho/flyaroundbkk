@@ -23,7 +23,8 @@ const AMONG = { rooster: 'hen', chick: 'hen', stag: 'deer' };
 export function guest(o, country) {
   const kind = AMONG[o.kind] ?? o.kind,
     K = KIND[kind];
-  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || K.swim) throw new Error('no animal to be placed by hand: ' + o.kind);
+  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || (K.swim && !K.where))
+    throw new Error('no animal to be placed by hand: ' + o.kind);
   const id = o.id ?? `guest ${++count}`,
     h = { id: kind, body: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead },
     b = new Beast(h, 0),

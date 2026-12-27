@@ -9,13 +9,23 @@ import { KINDS } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
 import { STANDS } from '../../js/th/roadside/stands.js';
 import { GOODS } from '../../js/th/roadside/goods.js';
+import { shapes } from '../../js/th/roadside/solids.js';
 import { Ground } from '../../js/th/roadside/ground.js';
 
+const NAMES = KINDS.map((k) => k.name),
+  ROW = 16;
 for (const k of KINDS) assert(MODELS[k.name], 'no model: ' + k.name);
 for (const [k, s] of Object.entries(STANDS)) {
   assert(KINDS.some((q) => q.name === k), 'stand without a model: ' + k); // prettier-ignore
   assert(GOODS[s.goods]?.length, 'nothing to sell: ' + k);
   assert(s.boards.length, 'no board: ' + k);
+  // whoever minds it: with their feet on the ground, or on a seat that does not push them off (0.3: half a person, js/th/folk/mind.js)
+  const { boxes } = shapes(NAMES, [NAMES.indexOf(k)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW);
+  for (let i = 0; i < boxes.length; i += 7) {
+    const [x, z, , l, w] = boxes.slice(i, i + 5),
+      room = s.sit ? 0.3 : 0;
+    assert(Math.abs(s.keeper[0] - x) > l + room || Math.abs(s.keeper[1] - z) > w + room, 'the keeper is in the way of: ' + k);
+  }
 }
 const args = process.argv.slice(2),
   root = args[0] && !args[0].includes(',') ? args.shift() : new URL('../../th', import.meta.url).pathname;
@@ -80,6 +90,7 @@ function cells(T, a, b) {
 const total = {},
   dump = [];
 let most = 0,
+  spared = 0,
   shored = false;
 for (const [lon, lat] of places) {
   const [a, b] = geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000));
@@ -112,6 +123,16 @@ for (const [lon, lat] of places) {
     }
     assert(bad <= o.K.length * 0.002, `${bad} things on the road in ${cell.mid}`);
     for (const s of o.stalls) assert(STANDS[s.kind]);
+    if (!cell.old) {
+      // the same streets on an island without cars: nothing with a motor or for drivers, and stands and signs still know their things
+      const f = furnish({ ...cell, mid: [-190400, -664400] }),
+        kind = (r) => KINDS[f.K[r]].name;
+      for (const k of f.K) assert(!/^(pickup|fruitTruck|caneTruck|tractor|carport|scooter|winStand|sign[RWSGB]|signal|pump)/.test(KINDS[k].name), 'on an island without cars: ' + KINDS[k].name); // prettier-ignore
+      for (const s of f.stalls) assert.equal(kind(s.row), s.kind);
+      for (const s of f.signs) assert(s.row < f.K.length);
+      assert(f.lampOf.length * 4 === f.lamps.length && f.lampOf.every((i) => i < f.stalls.length));
+      spared += o.K.length - f.K.length;
+    }
     if (!cell.old && cell.boxes.length > 700 && !shored) {
       // the same village by the sea: nets, traps and squid, and none without it
       const n = 26,
@@ -140,6 +161,7 @@ for (const [lon, lat] of places) {
   }
   console.log(`${lon}, ${lat}: tile ${a}_${b}: ${n} things, ${stalls} stands, ${signs} signs`);
 }
+assert(spared > 0, 'nothing was taken out where there are no cars');
 console.log('longest cell', most.toFixed(0), 'ms');
 if (process.env.LIST) console.log(Object.entries(total).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')); // prettier-ignore
 if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));

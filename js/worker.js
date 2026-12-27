@@ -11,10 +11,12 @@ import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
-import { raise } from './flyover.js';
+import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
+import { mend } from './seam.js';
+import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet } from './th/transit/city.js';
+import { fold, feet, viaducts } from './th/transit/city.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -105,7 +107,7 @@ function under(own, round, more) {
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
-        for (const M of l) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
+        for (const M of l) if (M.w) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
       });
   return f;
 }
@@ -741,6 +743,7 @@ if (self.name !== 'static')
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
+      if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
       aside(T);
       const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
@@ -783,6 +786,7 @@ if (self.name !== 'static')
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
+        gentle(T);
         houses = standing(T);
         // the streets next door, where an elevated line of this tile runs on over them
         const want = new Set();
@@ -1064,7 +1068,7 @@ if (self.name !== 'static')
             const line = soi({ x, y, h, w: T.rw[ri] / 10, c, f }, houses, k);
             const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
               oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
-            if (ours(line, ox, oy, await tracks)) continue;
+            if (!line.w || ours(line, ox, oy, await tracks)) continue;
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {
@@ -1074,6 +1078,9 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
+          if (!W)
+            for (const L of viaducts(id, k))
+              draw.push([L, GX + (tx * 4 + (k % 4) + 0.5) * S, GY + (ty * 4 + (k >> 2) + 0.5) * S]);
           if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;

@@ -283,7 +283,7 @@ export function* build(P) {
   P.crowd(-352, 214, 16, 6, { y: DECK });
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
-  P.crowd(438, -640, 9, 5, { y: V.y + 1.6, turn: 225 });
+  P.crowd(438, -640, 6, 2.2, { y: V.y + 2.2, turn: 225 });
   P.crowd(310, -262, 5, 4, { y: LOW.y + 0.15, turn: 225 });
   for (const [x, z] of [
     [-420, 4],
@@ -291,8 +291,8 @@ export function* build(P) {
     [-160, -190],
     [-70, -296],
   ])
-    P.crowd(x, z, 8, 9, { y: north(x, z) });
-  P.crowd(-190, 196, 6, 7, { y: 1.8 });
+    P.crowd(x, z, 8, 9, { y: north(x, z), who: 'beach' });
+  P.crowd(-190, 196, 6, 7, { y: 1.8, who: 'beach' });
   P.walk(QUAY, { width: 3.4, perMetre: 0.12 });
   for (const L of LANES) P.walk(L, { width: 2.2, perMetre: 0.12 });
   P.walk(
@@ -302,7 +302,7 @@ export function* build(P) {
       [-215, 1.8, -124],
       [-60, 1.8, -296],
     ],
-    { width: 8, perMetre: 0.05 },
+    { width: 8, perMetre: 0.05, who: 'beach' },
   );
   P.walk(PIER, { width: 4, perMetre: 0.16 });
   P.walk(RIDGE, { width: 1, perMetre: 0.02 });

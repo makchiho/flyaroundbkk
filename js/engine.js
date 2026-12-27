@@ -3,7 +3,7 @@ import * as ME from './engine.js'; // this file as others see it
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
-import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
+import { COMMON, BOX_VS, POLY_VS, FACADE, FAR_HOUSE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
 export { AIR, dateHere, exposure, followClock, following, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
@@ -451,7 +451,7 @@ const plain = (q, sph) => {
   return g;
 };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}',
-  FS = COMMON + FACADE + 'void main(){gl_FragColor=vec4(building(),1.);}';
+  FS = FAR_HOUSE + COMMON + FACADE + 'void main(){gl_FragColor=vec4(building(),1.);}';
 const LOD = v(new V4()),
   noPh = v(new V4(0, 0, 0, 0)),
   noTex = v(null),

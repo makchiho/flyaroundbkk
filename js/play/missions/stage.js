@@ -268,7 +268,8 @@ export class Stage {
     const k = this.w.clear(at, eye),
       q = k < 0.98 ? max(0.22, k * 0.92) : 1,
       e = [mix(at[0], eye[0], q), mix(at[1], eye[1], q), mix(at[2], eye[2], q)],
-      g = this.w.high(e[0], e[1], e[2]) + 0.25;
+      // what one could step up to counts as ground (solid.js), and that must not be the eave overhead
+      g = this.w.high(e[0], e[1], e[2] - 1.1) + 0.25;
     if (e[2] < g) e[2] = g;
     const s = this.t,
       sway = 0.006;

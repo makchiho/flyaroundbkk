@@ -503,6 +503,19 @@ function trees(P) {
   });
   const TREES = [['fig', -38, -24, 13], ['frangipani', -37.8, 34, 5], ['frangipani', 38, 34.6, 5.2], ['frangipani', 38, -34, 5], ['mango', 14, -62, 10], ['tamarind', 18, -72, 12], ['mango', -8.6, -60, 9], ['angsana', -40, -76, 13], ['rain', -23, 72, 14, 5], ['mango', -24, 84, 10], ['frangipani', -20, 94, 5], ['frangipani', -14.5, 121, 4.8], ['frangipani', 16, 122, 5], ['shower', 26, 118, 8], ['tamarind', 26, 131, 11], ['mango', -33, 116, 9], ['frangipani', 80, 113, 4.6], ['tamarind', 95, 113.5, 9, 2]]; // prettier-ignore
   for (const [k, x, z, h, wide = 4] of TREES) P.tree(k, x, z, h, { wide });
+  // an avenue along the lane east of the hall, where the map has bare shelters; every one a little out of line
+  const KINDS = [['rain', 11, 5], ['tamarind', 10, 4], ['mango', 8.5, 4], ['shower', 8, 4], ['tamarind', 11.5, 4], ['frangipani', 5, 4]]; // prettier-ignore
+  for (let i = 0; i < 15; i++) {
+    const east = i % 2, [k, h, wide] = KINDS[(i * 5 + (east ? 2 : 0)) % KINDS.length]; // prettier-ignore
+    P.tree(
+      k,
+      (east ? 57.4 : 39.6) + 1.2 * sin(i * 5.3),
+      58 + i * 6.1 + 1.4 * sin(i * 2.9),
+      h * (0.92 + 0.12 * abs(sin(i * 1.7))),
+      { wide },
+    );
+  }
+  for (const [k, x, z, h] of [['mango', 66, 70, 9], ['tamarind', 69, 88, 10], ['rain', 66, 134, 11]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
   leaves(P, TREES, (x, z) => (z < -41.5 ? 0.045 : abs(x) < 34.6 && abs(z) < 34.6 ? 0.095 : x > -28 && x < -17 && z > 62 && z < 104 ? 0.115 : z > 41.5 && hypot(x + 28, z - 144.6) > 6.5 && hypot(x - 20, z - 143) > 6 ? 0.055 : 0.125)); // prettier-ignore
 }
 

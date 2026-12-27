@@ -1,7 +1,8 @@
 // node tools/test/rides.mjs [place ...] : what a place lets one ride in (P.rides, js/th/transit/hoist.js), in the whole page with the notes of the
 // worker played back as in the game. From each stop of each ride: is it offered, does the key let one in, does it carry one to the other stop, and
-// does one stand there on firm ground afterwards? Without names: every place whose index.js or a file beside it says P.rides. Says `rides ok`. ONCE=1: with a single press, in
-// the moment in which one is set down anew.
+// does one stand there on firm ground afterwards? Without names: every place whose index.js or a file beside it says P.rides. Says `rides ok`.
+// ONCE=1: with a single press, in the moment in which one is set down anew.
+// FULL=1: a place without its land tiles (NOT JUDGED) is a fault too; for machines that have them all.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ if (names.length !== 1) {
     open = all.filter((_, i) => how[i] === 2);
   if (open.length) console.log('rides: NOT JUDGED for want of their land tiles: ' + open.join(', '));
   console.log(bad.length ? 'rides: FAULTS in ' + bad.join(', ') : 'rides ok: ' + all.filter((n) => !open.includes(n)).join(', '));
-  process.exit(bad.length ? 1 : 0);
+  process.exit(bad.length || (open.length && process.env.FULL) ? 1 : 0); // FULL=1: on a machine that should have every tile a missing one is a fault
 }
 await import('./dummy/files.mjs');
 const { open, said } = await import('./dummy/page.mjs'),
