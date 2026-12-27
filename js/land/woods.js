@@ -162,7 +162,8 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             far = Math.floor(9.99 * hash(i, j, 110) * smooth(60, 9, inland)); // those in front lean most (js/shade/tree.js)
           if (palm)
             put(E, N, q < 0.1 ? 5 + 3 * r2 : 9 + 9 * r2, s.beachpalm, 0.9 + 0.2 * r2, (far + ((sea / 6.28318 + 1) % 1)) / 10, 1);
-          else put(E, N, 5 + 7 * r2, k === 8 || q < 0.68 ? s.fig : s.hibiscus, 0.9 + 0.2 * r2, hash(i, j, 110));
+          else if (k === 8 || q < 0.68) put(E, N, 5 + 7 * r2, s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
+          else put(E, N, 3 + 3 * r2, s.hibiscus, 0.9 + 0.2 * r2, hash(i, j, 110));
         }
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
