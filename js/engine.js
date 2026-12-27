@@ -24,7 +24,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
-import { GRID, flat } from './border.js';
+import { GRID, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -219,8 +219,13 @@ const keep = (o, S) => {
   renderer.compile(o, camera, S);
   o.material = m;
 };
+// What the first picture can do without when it is taken well inside Bangkok: the country beyond, and people close enough to touch. Their
+// programs are made right after it, and they stay hidden until then.
+const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
+  const { x, z } = camera.position,
+    city = Q.early && !Q.keen && home() && within(x - 8000, -z - 8000, 16000);
   for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
   queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
@@ -237,7 +242,7 @@ function warm(most = 1) {
         if (w && o.layers.mask) (w.push([o, o.layers.mask]), (o.layers.mask = 0));
         continue;
       }
-      if (n >= most) {
+      if (n >= most || (city && BEYOND.test(o.name))) {
         if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
         continue;
       }
