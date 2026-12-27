@@ -348,6 +348,9 @@ async function drive({ city, country, brief, skins, mains }) {
       (await import('/js/land/patch.js')).atOnce(); // the fine sheet of rock, else only near the places that have one
       new Line(E);
       new Lanterns(E);
+      const { Parade } = await import('/js/play/missions/parade.js');
+      const stars = new Parade(E, { mover() {}, pose() {} }, { from: [0, 0], to: [90, 0] }, [[0, 0], [90, 0]]); // prettier-ignore
+      stars.draw({ E: 0, N: 0 }, 0.02, () => 0);
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);

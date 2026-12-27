@@ -445,7 +445,7 @@ function holds() {
   const { S, car } = on,
     r = play.ride;
   if (S.tiller) {
-    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = [0.95, 0.05, 0]));
+    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = S.holds?.[n] ?? [0.95, 0.05, 0]));
   } else if (S.bars && !S.bars.r) {
     const { at, w } = S.bars;
     for (const n of [0, 1]) {
@@ -587,6 +587,12 @@ function pose(dt, v, fast) {
   r.look[0] +=
     ((view === 'chase' ? cl(rig.steer * 0.7 + off * 0.25, -0.8, 0.8) : cl(off, -1.2, 1.2)) - r.look[0]) * min(1, dt * 6);
   r.look[1] = view === 'chase' ? 0 : eye.pitch;
+  if (S.paddle) {
+    // stroke by stroke; let go it lies across the knees
+    const pull = abs(rig.gas) > 0.05 || abs(rig.steer) > 0.2 ? 1 : 0;
+    on.effort = (on.effort || 0) + (pull - (on.effort || 0)) * min(1, dt * 3);
+    on.crank = (on.crank || 0) + dt * S.paddle * (rig.gas < -0.05 ? -1 : 1) * on.effort;
+  }
   on.crank = (on.crank || 0) + (S.cranks ? (rig.gas > 0.02 ? (abs(v) / (S.wheels[1].r * E1.gear)) * dt : 0) : 0);
   // ---- the model ----
   if (S.wheels)
@@ -600,7 +606,7 @@ function pose(dt, v, fast) {
   // dirt from soft ground, washed off by rain
   const soft = rig.wheels?.reduce((n, w) => n + (w.on ? SURFACE[w.kind]?.dust || 0 : 0), 0) / (rig.wheels?.length || 1) || 0;
   s.dirt = cl((s.dirt || 0) + dt * (soft * min(1, fast / 12) * 0.012 - E.G.uRain.value * 0.006 - (rig.wading > 0.3 ? 0.03 : 0)));
-  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
+  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, effort: on.effort, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
   rear.sit(view === 'inside' && !S.water ? car.group : null, r.matrix);

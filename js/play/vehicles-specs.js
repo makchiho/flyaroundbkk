@@ -603,8 +603,105 @@ export const SPECS = {
     sound: 'scooter',
     horn: 'horn.scooter',
   },
+  // ---- what the stories go by (garage/story.js) ----
+  etan: {
+    label: { en: 'Farm truck', th: 'รถอีแต๋น' },
+    kind: 'cart',
+    price: 3500,
+    size: [4.66, 1.84, 2.2],
+    mass: 980,
+    cg: [0.1, 0.62, 0],
+    lock: 0.62,
+    peak: 0.17,
+    grip: 0.72,
+    brake: 5200, // no brakes to speak of
+    area: 2.1,
+    centre: 0.35,
+    bar: 0.35,
+    quick: 0.95,
+    wheels: auto(1.5, -1.3, 0.68, 0.72, 0.35, { both: { sag: 0.07, bump: 0.08, climb: 0.4, w: 0.17 }, rear: { drive: 1, r: 0.4, w: 0.21, brake: 0.4 }, front: { brake: 0.1 } }), // prettier-ignore
+    engine: { kind: 'gears', idle: 650, max: 2500, pull: 1200, torque: [[0, 50], [700, 92], [1500, 104], [2100, 92], [2500, 60]], gears: [6.2, 3.6, 2.2, 1.45], final: 4.7, back: 6, shift: 0.4, drag: 0.3, brisk: 8 }, // prettier-ignore
+    shell: { low: 0.4, belt: 1.2, tx: 0.8, tz: 0.95 },
+    feet: [
+      [0.66, 0.66, 0.24],
+      [0.7, 0.66, 0.46],
+    ],
+    view: { chase: [7.2, 2.7, 1.5, 57], bonnet: [1.05, 1.62, 0], eye: [0.12, 1.72, 0.36], look: 0.16 },
+    seats: [
+      { style: 'car', hip: [0.02, 1.08, 0.36], lean: 0.06 },
+      { style: 'car', hip: [0.02, 1.08, -0.36], lean: 0.1 },
+      { style: 'boat', hip: [-1.0, 0.92, 0.5], lean: 0.1 },
+      { style: 'boat', hip: [-1.0, 0.92, -0.5], lean: 0.1 },
+    ],
+    bars: hold([0.62, 1.32, 0.36], 0.75, 0.2),
+    sound: 'etan',
+    horn: 'horn.scooter',
+  },
+  soundtruck: {
+    label: { en: 'Sound truck', th: 'รถแห่' },
+    kind: 'bus',
+    price: 32000,
+    size: [7.3, 2.36, 4.42],
+    mass: 8200,
+    cg: [0.0, 1.15, 0],
+    lock: 0.66,
+    peak: 0.17,
+    grip: 0.78,
+    brake: 56000,
+    area: 5.2,
+    centre: 0.5,
+    quick: 0.72,
+    wheels: auto(2.62, -1.85, 0.92, 0.8, 0.42, { both: { sag: 0.1, bump: 0.1, climb: 0.42, w: 0.26 }, rear: { drive: 1, brake: 0.25, w: 0.5 }, front: { brake: 0.25 } }), // prettier-ignore
+    engine: { kind: 'gears', idle: 600, max: 2700, pull: 1400, torque: [[0, 220], [800, 460], [1400, 640], [2000, 610], [2700, 430]], gears: [6.7, 4, 2.5, 1.6, 1.15, 0.85], final: 5.1, back: 6.2, shift: 0.45, drag: 0.32, brisk: 7 }, // prettier-ignore
+    shell: { low: 0.42, belt: 2.4, tx: 0.97, tz: 0.97 },
+    well: 0.48,
+    view: { chase: [13, 5.3, 2.7, 55], bonnet: [3.3, 2.35, 0], eye: [2.42, 2.12, 0.6], look: 0.2 },
+    seats: [
+      { style: 'car', hip: [2.34, 1.46, 0.6], lean: 0.12 },
+      { style: 'car', hip: [2.34, 1.46, -0.6], lean: 0.14 },
+    ],
+    bars: hold([2.86, 1.76, 0.6], 0.95, 0.23),
+    sound: 'truck',
+    horn: 'horn.truck',
+  },
+  rowboat: {
+    label: { en: 'Rowing boat', th: 'เรือพาย' },
+    kind: 'boat',
+    price: 900,
+    water: true,
+    size: [5.6, 1.0, 0.75],
+    mass: 190,
+    cg: [-0.3, 0.2, 0],
+    draught: 0.13,
+    hull: { flat: 0.6, bow: 0.5, rise: 0.5, plane: 7, lift: 0.1, keel: 0.4 },
+    thrust: 150,
+    top: 2.5,
+    turn: 0.75,
+    engine: { idle: 0, max: 60, brisk: 3 },
+    paddle: 0.62, // strokes a second
+    feet: [
+      [-1.38, 0.03, -0.13],
+      [-1.32, 0.03, 0.14],
+    ],
+    tiller: [
+      [-1.52, 1.02, 0.12],
+      [-1.4, 0.66, 0.42],
+    ],
+    holds: [
+      [0, 0.1, 1],
+      [0.1, 0.9, -0.3],
+    ],
+    view: { chase: [6.4, 2.3, 0.9, 56], bonnet: [2.0, 0.9, 0], eye: [-1.8, 1.05, 0], look: 0.14 },
+    seats: [
+      { style: 'boat', hip: [-1.93, 0.36, 0], lean: 0.02 },
+      { style: 'boat', hip: [0.2, 0.32, 0], lean: 0.1 },
+      { style: 'boat', hip: [1.4, 0.32, 0], lean: 0.1 },
+    ],
+    sound: 'rowboat',
+    horn: 'horn.bell',
+  },
 };
-export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped']; // prettier-ignore
+export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped', 'etan', 'soundtruck', 'rowboat']; // prettier-ignore
 for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;
