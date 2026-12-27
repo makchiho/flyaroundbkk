@@ -1,8 +1,11 @@
 // What answers what in the country. A cock crows, and the next farms take it up one after the other until it has run across the fields; a
 // motorbike is kicked to life behind the houses, warms up and rides to work; the cicadas of a wood swell tree after tree and stop at one
 // blow, and near a tree that is walked up to it goes quiet first. All of it from the clock alone, the same for all players.
-//   cocks(t0, t1, E, N, much)   -> [{ E, N, at, k, d }]   who crows between two seconds of the clock; much 0..1: how eager they are
+//   cocks(t0, t1, E, N, much, from)   -> [{ E, N, at, k, d }]   who crows between two seconds of the clock; much 0..1: how eager they are;
+//                               none nearer than `from` metres: there it is the cocks one sees that crow
+//   turns(t0, t1, e, n, much, a, b)   -> [seconds]   the same for one cock at e, n; a, b: its number
 //   swell(i, j, t)              0..1  how loud the tree in square i, j sings
+//   trees(E, N)                 [{ i, j, e, n, d }]   the trees that sing, nearest first
 //   ride(i, j, t)               { x, z: metres from its yard, v: m/s, up: 0..1 how far the throttle is open } or null
 //   new Fields(desk, toScene)   .look(ear, E, N, t, w, pace)   twice a second; w: the world of js/mod/sound.js, pace: how fast the player walks
 //                               .shift()                    the scene has a new origin
@@ -16,8 +19,23 @@ const AHEAD = 0.6,
 const FARM = 150, // metres from one cock to the next
   ROUND = 27, // seconds from one who begins to the next who begins
   RUNS = 85, // m/s: so fast it goes from farm to farm, they have to hear it first
-  EARSHOT = 650;
-export function cocks(t0, t1, E, N, much) {
+  EARSHOT = 650,
+  SEEN = 60; // metres: nearer than that only those crow that are drawn
+export function turns(t0, t1, e, n, much, a, b) {
+  const out = [],
+    // who begins sits somewhere else every time, one for every two kilometres of country
+    i = floor(e / 2000),
+    j = floor(n / 2000);
+  for (let q = floor(t0 / ROUND) - 1; q <= floor(t1 / ROUND); q++) {
+    if (dice(704, a, b, q) > much) continue;
+    const x = (i + dice(705, i, j, q)) * 2000,
+      y = (j + dice(706, i, j, q)) * 2000,
+      at = q * ROUND + hypot(e - x, n - y) / RUNS + 2.4 * dice(707, a, b, q);
+    if (at >= t0 && at < t1) out.push(at);
+  }
+  return out;
+}
+export function cocks(t0, t1, E, N, much, from = 0) {
   const out = [],
     r = Math.ceil(EARSHOT / FARM);
   for (let i = floor(E / FARM) - r; i <= floor(E / FARM) + r; i++)
@@ -26,15 +44,8 @@ export function cocks(t0, t1, E, N, much) {
       const e = (i + dice(702, i, j)) * FARM,
         n = (j + dice(703, i, j)) * FARM,
         d = hypot(e - E, n - N);
-      if (d > EARSHOT) continue;
-      for (let q = floor(t0 / ROUND) - 1; q <= floor(t1 / ROUND); q++) {
-        if (dice(704, i, j, q) > much) continue;
-        // who begins sits somewhere else every time, one for every two kilometres of country
-        const a = (floor(e / 2000) + dice(705, floor(e / 2000), floor(n / 2000), q)) * 2000,
-          b = (floor(n / 2000) + dice(706, floor(e / 2000), floor(n / 2000), q)) * 2000,
-          at = q * ROUND + hypot(e - a, n - b) / RUNS + 2.4 * dice(707, i, j, q);
-        if (at >= t0 && at < t1) out.push({ E: e, N: n, at, d, k: floor(dice(708, i, j) * 997) }); // everybody has a voice of their own
-      }
+      if (d > EARSHOT || d < from) continue;
+      for (const at of turns(t0, t1, e, n, much, i, j)) out.push({ E: e, N: n, at, d, k: floor(dice(708, i, j) * 997) }); // everybody has a voice of their own
     }
   return out;
 }
@@ -42,6 +53,20 @@ export function cocks(t0, t1, E, N, much) {
 // ---- cicadas ----
 const WOOD = 48, // metres from one singing tree to the next
   SONG = 58; // seconds from swell to swell
+// the singing trees round E, N, nearest first
+export function trees(E, N) {
+  const I = floor(E / WOOD),
+    J = floor(N / WOOD),
+    L = [];
+  for (let i = I - 3; i <= I + 3; i++)
+    for (let j = J - 3; j <= J + 3; j++) {
+      if (dice(726, i, j) > 0.42) continue;
+      const e = (i + dice(727, i, j)) * WOOD,
+        n = (j + dice(728, i, j)) * WOOD;
+      L.push({ i, j, e, n, d: hypot(e - E, n - N) });
+    }
+  return L.sort((a, b) => a.d - b.d);
+}
 export function swell(i, j, t) {
   // a patch of the wood sings together, the next one at another time
   const p = floor(i / 5),
@@ -74,43 +99,50 @@ export function ride(i, j, t) {
 }
 
 export class Fields {
-  constructor(desk, toScene) {
-    Object.assign(this, { desk, toScene, from: null, trees: new Map(), hush: new Map(), bike: null });
+  constructor(desk, toScene, { places = () => 5 } = {}) {
+    Object.assign(this, { desk, toScene, places, from: null, trees: new Map(), hush: new Map(), bike: null });
   }
-  look(ear, E, N, t, w, pace = 0) {
+  // beasts: js/th/animals, once it is there
+  look(ear, E, N, t, w, pace = 0, beasts = null) {
     const from = this.from ?? t;
     this.from = t + AHEAD;
     if (!w || w.under || w.up > 160) return this.silence();
-    if (abs(t + AHEAD - from) < 4) this.crow(from, t, E, N, w);
+    if (abs(t + AHEAD - from) < 4) this.crow(from, t, E, N, w, ear, beasts);
     this.sing(E, N, t, w, pace);
     this.start(E, N, t, w);
   }
-  crow(from, t, E, N, w) {
+  crow(from, t, E, N, w, ear, beasts) {
     // place.js knows where there are cocks and when; as long as they are eager they answer each other, by day one alone calls now and then
     const much = min(1, (w.calls['bird.rooster'] || 0) / 60);
     if (much < 0.3) return;
     delete w.calls['bird.rooster'];
-    for (const c of cocks(from, t + AHEAD, E, N, 0.5 * much)) {
+    for (const c of cocks(from, t + AHEAD, E, N, 0.5 * much, beasts ? SEEN : 0)) {
       const [x, z] = this.toScene(c.E, c.N);
       this.desk.shot('bird.rooster', { x, y: this.desk.ground(x, z) + 1, z, k: c.k, reach: 750, gain: 1.3, vary: 0.03, patience: 2, delay: c.at - t + c.d / AIR }); // prettier-ignore
+    }
+    // the cock one sees takes its turn in the round like all others, and opens its beak for it
+    for (const b of beasts?.choir(ear.x, ear.z, SEEN) ?? []) {
+      const { E: e, N: n, no } = b;
+      for (const at of turns(from, t + AHEAD, e, n, 0.8 * much, no, 0)) {
+        beasts.crow(b.id, at - t);
+        this.desk.shot('bird.rooster', {
+          x: b.x,
+          y: b.y + 0.4,
+          z: b.z,
+          k: no,
+          gain: 1.1,
+          vary: 0.03,
+          patience: 2,
+          delay: at - t + b.d / AIR,
+        });
+      }
     }
   }
   sing(E, N, t, w, pace) {
     const much = w.cicadas ?? 0,
       all = new Map();
     if (much > 0.05) {
-      const I = floor(E / WOOD),
-        J = floor(N / WOOD),
-        L = [];
-      for (let i = I - 3; i <= I + 3; i++)
-        for (let j = J - 3; j <= J + 3; j++) {
-          if (dice(726, i, j) > 0.42) continue;
-          const e = (i + dice(727, i, j)) * WOOD,
-            n = (j + dice(728, i, j)) * WOOD;
-          L.push({ i, j, e, n, d: hypot(e - E, n - N) });
-        }
-      L.sort((a, b) => a.d - b.d);
-      for (const { i, j, e, n, d } of L.slice(0, 5)) {
+      for (const { i, j, e, n, d } of trees(E, N).slice(0, this.places())) {
         const key = `${i},${j}`;
         // somebody walks past underneath: not a sound for a quarter of a minute
         if (d < 9 && pace > 0.5) this.hush.set(key, t + 15);

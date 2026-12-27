@@ -1,7 +1,7 @@
 // The land in the picture: sets everything up, follows the eye, and hands the renderer the squares of ground that can be seen.
 import * as THREE from 'three';
 import { O } from './frame.js';
-import { land, uniforms, C } from './index.js';
+import { land, uniforms, levels, C } from './index.js';
 import * as cover from './cover.js';
 import * as stream from './stream.js';
 import * as plants from './plants.js';
@@ -196,14 +196,21 @@ export function draw({ camera }) {
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   look.value.set(e.x, e.z, up, K);
+  G.uStand.value = Math.min(levels[4].reach, cover.layers[4].reach);
   G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   near.value.set(Math.round((e.x + O.x) / 480) * 480 - O.x, Math.round(e.y / 64) * 64, Math.round((e.z + O.z) / 480) * 480 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const sees = sight(pv);
+  const sees = sight(pv),
+    there = G.uStand.value,
+    // What has not arrived would be drawn as deep sea. Near Bangkok the plate round the city stands in for it (soils in js/engine.js);
+    // further out its picture is drawn out into stripes, and open sea is better
+    bare =
+      there < 45000 && Math.hypot(Math.max(0, OLD.west - C.E, C.E - OLD.east), Math.max(0, OLD.south - C.N, C.N - OLD.north)) < 15000;
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
+    if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
     const i = level ? 1 : 0;
     if (k[i] >= MOST) return;
     const far = l < 2 && m[0] < 200 ? 0 : 1;
