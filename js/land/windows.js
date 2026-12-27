@@ -19,6 +19,14 @@ export class Window {
     if (this.empty()) return 0;
     return Math.max(0, Math.min(this.ci - this.i0, this.i1 - 1 - this.ci, this.cj - this.j0, this.j1 - 1 - this.cj)) * this.step;
   }
+  /** How much of what a place needs round it is there, 0 to 1. Any place, also one the eye has yet to go to */
+  share(E, N) {
+    const { step, n } = this,
+      i = (E - WEST) / step,
+      j = (N - SOUTH) / step;
+    if (this.empty()) return 0;
+    return Math.max(0, Math.min(1, Math.min(i - this.i0, this.i1 - 1 - i, j - this.j0, this.j1 - 1 - j) / (n * 0.2)));
+  }
   clear() {
     this.i0 = this.i1 = this.j0 = this.j1 = 0;
     this.dirty.length = 0;
