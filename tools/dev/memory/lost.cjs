@@ -82,10 +82,18 @@ const RUNS = {
     const now = await where();
     await p.screenshot({ path: `${dir}/${name}-1.png` });
     const off = Math.round(Math.hypot(was.E - now.E, was.N - now.N)),
-      // a tuk-tuk in the air has flown on meanwhile
-      ok = name === "left" ? now.mode === "fly" && now.auto : loads === n + 1 && now.mode === was.mode && off < (mode === "fly" ? 3000 : 60) && Math.abs(now.hour - was.hour) < 0.2 && !bad.length;
+      // what must hold; a tuk-tuk in the air has flown on meanwhile, whoever walks stands exactly where they stood
+      must = name === "left" ? { "the opening flight": now.mode === "fly" && now.auto } : {
+        "loaded once": loads === n + 1,
+        "the same mode": now.mode === was.mode,
+        "the same place": off < (mode === "fly" ? 3000 : mode === "foot" ? 3 : 60),
+        "the same hour": Math.abs(now.hour - was.hour) < 0.2,
+        "no error": !bad.length,
+      },
+      broken = Object.keys(must).filter((k) => !must[k]),
+      ok = !broken.length;
     if (!ok) faults++;
-    console.log(name, ok ? "ok" : "FAULT", `${off} m off, loaded ${loads - n} time(s)`, "\n  was", JSON.stringify(was), "\n  now", JSON.stringify(now), bad.slice(0, 3).join(" | "));
+    console.log(name, ok ? "ok" : "FAULT, not " + broken.join(", not "), `${off} m off, loaded ${loads - n} time(s)`, "\n  was", JSON.stringify(was), "\n  now", JSON.stringify(now), bad.slice(0, 3).join(" | "));
     await c.close();
   }
   await b.close();
