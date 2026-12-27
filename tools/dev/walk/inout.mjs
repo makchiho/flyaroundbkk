@@ -25,7 +25,7 @@ globalThis.inout = async () => {
     }
     return `largest step ${far.toFixed(2)} m at ${when}, largest turn ${wide.toFixed(1)} degrees a frame; ${state()}`;
   };
-  for (let k = ['chase', 'bonnet', 'inside'].indexOf(look); k > 0; k--) await go(0.3, { view: true });
+  for (let k = ['chase', 'bonnet', 'inside'].indexOf(look); k > 0; k--) (await go(1 / 30, { view: true }), await go(0.3));
   console.log(`out of ${ride}, ${look}: ${await press('use')}`);
   console.log(`in again: ${await press('use')}`);
 };

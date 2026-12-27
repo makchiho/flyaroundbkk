@@ -50,7 +50,7 @@ P.go({ mode: 'foot', E: 0, N: 0 });
 frames(2);
 await new Promise((r) => setTimeout(r, 20));
 const w = lines[0];
-w.give(new Out(32).u8(M.WELCOME).u8(VERSION).u8(1).u32(99).f64(Date.now()).u16(7).u8(100).u16(0));
+w.give(new Out(32).u8(M.WELCOME).u8(VERSION).u8(1).u32(99).f64(Date.now()).u16(7).u8(100).u16(0).u8(1));
 assert(P.online.on, 'the page is not in');
 // words that must not come through, as they would be hidden in bytes
 const EVIL = ['call me 0812345678', '<img src=x onerror=alert(1)>', 'EVILWORD', 'ไอ้บ้า'],

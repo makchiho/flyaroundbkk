@@ -77,12 +77,17 @@ export const w = {
     }
     return false;
   }, // prettier-ignore
+  soaked(E, N, K) {
+    return !K.bath && !K.wade && !K.shore && !K.flies && land.flood?.(...scene(E, N)) != null;
+  },
   // free ground of radius r: no wall, no steep slope, no street
   ok(E, N, r, K) {
     const [x, z] = scene(E, N),
       y = under(x, z).y;
     if (G.kind === 'asphalt' && !K.where.includes('road')) return false;
     if (G.water !== null && G.water - y > 0.9) return false;
+    // a flooded field is for buffalo, herons and frogs; the others keep their feet dry
+    if (this.soaked(E, N, K)) return false;
     if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2)
       return false;
     if (y < 1 && (wares(x, z, r + 0.6) || cluttered(E, N, r))) return false;

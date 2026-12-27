@@ -18,8 +18,6 @@ import { seek, book } from './karst-seek.js';
 import { thin } from './karst-thin.js';
 import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
 export { field };
-// only the page plants trees; the worker that makes the models need not look for places for them
-const smith = typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope;
 const { max, min, ceil, floor, round } = Math;
 export const ROCK = 0x8f8a7e;
 /** one box of rock, drawn into the clay */
@@ -42,7 +40,7 @@ export function draw(g, F, box, cell, o = {}) {
 }
 /** A rock as parts of the place P. -> its body: f(x, y, z), top(x, z) ... Say `yield* karst(P, ...)` in `function* build(P)` */
 export function* karst(P, name, rock) {
-  if (!smith) yield book(P.spec.id);
+  yield book(P.spec.id);
   const { near = 320, close = 34, tile = 48, cells = [tile / 8, tile / 26, tile / 64], trees = 6.5, tall = [5, 11], keep, colour, green, age, solid = true, fine = [], ...body } = rock, // prettier-ignore
     F = yield* fielding(body),
     [x0, y0, z0, x1, y1, z1] = F.box;
@@ -67,7 +65,7 @@ export function* karst(P, name, rock) {
     const c = cells[0], x = floor(x0 / c) * c, z = floor(z0 / c) * c; // prettier-ignore
     piece(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
   } else squares(x0, z0, x1, z1, tile, cells, true);
-  if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
+  if (trees && !P.brief) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
   yield* hang(P, body, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep, cells[1] * 0.45, cells[0]);
   return F;
 }
@@ -110,14 +108,13 @@ const vine = (k) => (g) => {
 const HUNG = new WeakMap();
 function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6) {
   const S = [[], [], []], V = [[], []]; // prettier-ignore
-  // the worker makes only the models, it need not know where they hang
-  if (every && !smith) {
+  // brief: build() runs in the page, which has been told of every tree and every row already
+  if (every && !P.brief) {
     const { roofs, lips } = yield* seek(P.spec.id, 'edges', body, F, every, seed, 2.5, rock);
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
     let n = 0;
     for (const [x, y, z, air] of roofs) {
-      // the page has a few milliseconds a picture for this
       if (++n % 6 === 0) yield;
       for (let i = 0, n = 2 + 3 * dice(); i < n; i++) {
         const l = Math.min(air * 0.5, 0.5 + 3.4 * dice() ** 2.2), w = l ** 0.72 * (0.8 + 0.5 * dice()), X = x + (dice() - 0.5) * every * 0.9, Z = z + (dice() - 0.5) * every * 0.9, r = dice(); // prettier-ignore
@@ -156,12 +153,12 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
 }
 /** Many small rocks as one part of the place: [rock, ...]. -> their bodies */
 export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2, 0.6], colour, green, age } = {}) {
-  if (!smith) yield book(P.spec.id);
+  yield book(P.spec.id);
   const all = [];
   for (const { trees = 0, tall = [2, 4], keep, ...body } of list) {
     const F = yield* fielding(body);
     all.push(F);
-    if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
+    if (trees && !P.brief) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
   }
   P.part(name, { near, close }, (g) => {
     const c = cells[g.level], a = (x) => floor(x / c) * c; // prettier-ignore

@@ -18,8 +18,9 @@ export class Together {
   games = new Map();
   me = { E: 1e9, N: 1e9 }; // where I am
   heard = new Map(); // from whom the last offer came, and when
-  constructor({ net, clock, tell }) {
-    Object.assign(this, { net, clock, tell });
+  // fits(o): may they take me somewhere? Asked when somebody wants to be my taxi
+  constructor({ net, clock, tell, fits = () => true }) {
+    Object.assign(this, { net, clock, tell, fits });
     net.on('play', (o, p) => this.hear(o, p));
     net.on('leave', (o) => this.gone(o));
   }
@@ -87,7 +88,7 @@ export class Together {
       g = own?.game === game ? own : [...this.games.values()].find((q) => q.id === p.id && q.game === game && (q.by === 'me' || p.x === q.by.tag || q.with.has(o))); // prettier-ignore
     if (!g || g.state === 'over') return;
     if (op === 'join') {
-      if (g.game === 'taxi' && g.by === 'me' && g.driver) return; // somebody else was faster
+      if (g.game === 'taxi' && g.by === 'me' && (g.driver || !this.fits(o))) return; // somebody else was faster, or it is a stranger
       if (g.with.has(o)) return;
       g.with.add(o);
       // told once, however often somebody comes and goes

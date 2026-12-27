@@ -247,7 +247,7 @@ void main() {
   }
   if (m == ${M.sign}) {
     vec3 t = signCell(vD.x, q, gx, gy).rgb;
-    float on = vD.y / 255.;
+    float on = step(.5, vD.y);
     a = mix(t, vec3(dot(t, vec3(.33))) * 1.1 + .04, .18) * .84 * (.80 + .3 * n1.r);
     e = t * (1.9 / (.75 + dot(t, vec3(.4, .5, .3)))) * (.8 + .35 * (1. - abs(q.y - .5) * 1.6)) * on * uNight;
     ro = .32;
@@ -349,9 +349,10 @@ void main() {
     float r = h21(i + s * 9.);
     a = mix(a, vC * vec3(.5, 1.2, 1.1), step(.86, r) * (1. - smoothstep(.3, 1., fw.x / .045)));
     N = normalize(N + (T * (r - .5) + vec3(0., h11(r * 9.) - .5, 0.)) * .35 * (1. - smoothstep(.3, 1.2, fw.x / .045)));
-    a *= .8 + .4 * n1.r;
+    float web = vD.y > 1. ? tendrils(q, vD.y / 12., fw.x) : 1.;  // a carved gable
+    a = mix(vD.z < 1. ? vec3(.24, .035, .025) : vec3(.03, .12, .07), a * (.8 + .4 * n1.r), web);
     ro = .30;
-    me = .75;
+    me = .75 * web;
   }
   if (m == ${M.mesh}) {
     float g = max(vD.x, 1.) * .001;
