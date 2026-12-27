@@ -218,3 +218,6 @@ Wat Arun beyond.
   which filled up to a third of the picture. Leaving the flight puts the camera back over the map, so `play.enter` keeps where it was (`eye`). In and out of
   vehicles the glide in js/play/camera.js takes a bow as well (`bow()`). Measure: `node tools/dev/walk/swing.mjs lon,lat metres headings`. Picture: walk-20.jpg.
 - Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
+- **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
+  Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
+  (spot.js) never stand on asphalt and were not affected. Whoever asks solid.street "is this a road?" should know it.

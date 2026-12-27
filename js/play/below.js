@@ -14,6 +14,7 @@
 //   way               for js/bird/flight.js: { T: seconds, brake: how much of its speed it takes along, lift: metres it hops up on the way }
 import * as solid from './solid.js';
 import * as camera from './camera.js';
+import { edges, on } from '../traffic/net.js';
 const { sin, cos, hypot, PI, max, min, abs } = Math;
 export const DEEP = 50,
   WORDS = {
@@ -35,11 +36,43 @@ export function slice(g, ms) {
   }
 }
 export const now = (g) => slice(g, Infinity).value;
+// The streets the cars really drive on, round the place that is looked at: a wide road is one line on the map and two carriageways on the ground,
+// and solid.street() knows the line only
+let ways = [];
+function* gather({ x, z }) {
+  const L = [],
+    r = FAR + 24;
+  for (const list of edges.values()) {
+    for (const e of list) {
+      if (e.over && max(...e.over) > 2.5) continue; // up on a viaduct
+      const n = e.X.length - 1;
+      for (let i = 0; i < n; i++)
+        if (
+          max(
+            min(e.X[i], e.X[i + 1]) - x,
+            x - max(e.X[i], e.X[i + 1]),
+            min(e.Y[i], e.Y[i + 1]) + z,
+            -z - max(e.Y[i], e.Y[i + 1]),
+          ) < r
+        ) {
+          L.push(e);
+          break;
+        }
+    }
+    yield;
+  }
+  ways = L;
+}
 // how much of a road it is there: 2 among cars that drive, 1 in the middle of a small lane, where people walk but motorbikes come too, else 0
 const road = (x, z, kind) => {
   if (kind !== 'asphalt') return 0;
+  for (const e of ways) {
+    const q = e.c < 5 && on(e, x, -z);
+    if (q && abs(q.o) < e.w / 2 + 0.4) return 2;
+  }
   const s = solid.street(x, z, 12);
-  return !s || s.off > s.half + 0.2 ? 0 : s.class < 5 ? 2 : s.off < s.half - 0.5 ? 1 : 0;
+  // (asphalt beside every street that is known: perhaps a car park, but rather the pavement)
+  return !s || s.off > s.half + 0.2 ? 0.4 : s.class < 5 ? 2 : s.off < s.half - 0.5 ? 1 : 0;
 };
 // nothing of a temple but its courts
 const sacred = (x, z, y) => y > solid.bare(x, z) + 1.5 && solid.isHoly(x, z);
@@ -168,6 +201,7 @@ export function* look({ x, y, z }, yaw, { x: vx, y: vy, z: vz } = { x: 0, y: 0, 
     z0 = p.z + max(-12, min(12, v.z * 0.45)),
     list = [];
   let sea = null;
+  yield* gather(p);
   for (let r = 0; r <= FAR; r += r < 12 ? 3 : 4.5) {
     const n = r ? (r < 7 ? 8 : 14) : 1;
     for (let i = 0; i < n; i++) {
