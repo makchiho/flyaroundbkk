@@ -405,7 +405,7 @@ export function build(P) {
   P.walk([[10, -10], [13, -24], c(-13, 0), c(-12.6, 14), c(0, 15.6), c(12.6, 14), c(12.8, 0)], { width: 2.4, perMetre: 0.11 });
   P.walk([v(-15, 19), v(0, 16.5), v(14, 18), [16, -14], [40, 12], [68, 6]], { width: 2.4, perMetre: 0.1 });
   for (const [[x, z], n, a] of [[v(0, 18), 6, TURN + 180], [c(0, 18.6), 5, TURN + 180], [v(10, 22), 4, 120], [[20, -1], 4], [q(0, 14), 3]]) P.crowd(x, z, n, 2, { turn: a }); // prettier-ignore
-  P.seat([[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; })); // prettier-ignore
+  P.seat([[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; }), { hall: true }); // prettier-ignore
   P.sound('chant', ...[VIHARN[0], 2, VIHARN[1]], { r: 30, gain: 0.45 });
   P.sound('bell', c(-14.4, 5)[0], 1.5, c(-14.4, 5)[1], { r: 40, gain: 0.35 });
   P.sound('birds', 30, 8, -30, { r: 60, gain: 0.4 });

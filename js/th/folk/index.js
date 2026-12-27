@@ -12,6 +12,7 @@ import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
 import { whoIs, dressFor } from './cast.js';
+import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
 import { lamps } from './lamps.js';
@@ -186,6 +187,7 @@ const outdoors = {
   me,
   eye: null,
   region: () => spot(me.x, me.z).region,
+  crowded: (x, z) => people.standing(x, z, 4),
   roofed: (x, z) => roofed(x, outdoors.height(x, z), z),
   height: (x, z, y = null) => (y === null ? solid.ground(x, z, land.at(x, z) + 1, G).y : height(x, z, y)),
   clear: (x, z, r) => {
@@ -303,7 +305,8 @@ function step(dt) {
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
       p.look,
-      sit ? (p.seat && p.seat < 0.2 ? 3 : 7) : 0, // on a mat, or on a seat
+      // on a mat, on a seat, on their knees
+      sit ? (p.seat && p.seat < 0.2 ? 3 : 7) : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap')) ? KNEELS : 0,
       p.shown || 0,
     );
   }
@@ -332,7 +335,7 @@ const roofed = (x, y, z) => solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1,
   inHall = ({ x, y, z }) => solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && roofed(x, y, z);
 // a body for somebody who has just woken up
 function ready(p) {
-  p.fit = p.who.close ? fit(p.look, 0, p.who, inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
+  p.fit = p.who.close ? fit(p.look, 0, p.who, p.kneels || p.indoors || inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
   if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   p.under ??= p.a && p.mode > 2.5 && p.mode < 3.5 && roofed(p.x, p.y, p.z); // sits in a hall

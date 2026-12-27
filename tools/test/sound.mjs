@@ -18,6 +18,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
@@ -253,6 +254,29 @@ assert(whole.length > 18 && whole.length < 26);
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
   assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
+  // a low canopy under a high vault is dry, whichever of the two is named first
+  {
+    const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
+      far = (list) => madeRoofs({ tin: 0, tile: 0, over: null, floors: 0 }, list).far;
+    assert.equal(far(two), 1);
+    assert.equal(far(two.reverse()), 1);
+  }
+  // the note of the city trains climbs and falls back, never out of what an ear likes, and each call at a platform is given once
+  {
+    let falls = 0;
+    for (let v = 0.1, was = sings(0); v < 24; was = sings(v), v += 0.1)
+      (assert(sings(v) > 400 && sings(v) < 850), (falls += sings(v) < was - 100));
+    assert.equal(falls, 3);
+    const said = [],
+      M = new Metro({ shot: (name, q) => said.push([name, q.k]), ear: { x: 10, y: 0, z: 5 }, Loop: class { set() {} stop() {} } }); // prettier-ignore
+    for (let t = 0; t < 60; t += 0.5) {
+      const until = 20.2 - t,
+        q = { id: 'A3', x: 0, y: 0, z: 0, v: until > 0 ? 5 : 0, half: 43, dwell: 20, at: [0, 0, 0] };
+      M.look({ x: 10, y: 0, z: 5 }, t < 40 ? [{ ...q, ...(until > 0 ? { due: until } : { since: -until }) }] : [], t);
+    }
+    assert.deepEqual(said.map(([name]) => name), ['metro.chime', 'station.speaker', 'metro.tone', 'doors.slide', 'metro.tone', 'doors.slide']); // prettier-ignore
+    assert(said.every(([, k]) => Number.isInteger(k)));
+  }
   // the cock one sees takes its turn, with one cry for each opening of the beak, and nobody crows beside it unseen
   {
     const cries = [],
