@@ -10,7 +10,8 @@ export const YARD = 1,
 const SIDE = 5000,
   N = 2048,
   Q = N / SIDE,
-  CELL = SIDE / 4;
+  CELL = SIDE / 4,
+  FAR = 700; // so far a road may reach into the next tile
 const tables = new Map(),
   KEEP = 5;
 let ready = null;
@@ -41,11 +42,9 @@ function draw(T) {
   let b = 0,
     p = 0,
     ring = 0,
-    v = 0,
-    road = 0,
-    rv = 0;
+    v = 0;
   for (let k = 0; k < 16; k++) {
-    const [c0, c1, c2, np, , nr, , trees] = T.c[k],
+    const [c0, c1, c2, np, , , , trees] = T.c[k],
       X = (k % 4) * CELL,
       Y = (k >> 2) * CELL;
     if (trees) o.trees |= 1 << k;
@@ -75,20 +74,35 @@ function draw(T) {
         }
         v += n;
       }
-    for (let i = 0; i < nr; i++, road++) {
+  }
+  roads(o, T, 0, 0);
+  return o;
+}
+// the roads of a tile that lies dx, dy metres further east and north, as far as they reach into this one: many run on across the border
+function roads(o, T, dx, dy) {
+  let road = 0,
+    rv = 0;
+  for (let k = 0; k < 16; k++) {
+    const X = (k % 4) * CELL + CELL / 2 + dx,
+      Y = (k >> 2) * CELL + CELL / 2 + dy;
+    for (let i = 0; i < T.c[k][5]; i++, road++) {
       const n = T.rn[road],
         f = T.rf[road],
         r = T.rw[road] / 20;
       if (!(f & (4 | 16 | 32)))
         for (let j = rv; j < rv + n - 1; j++) {
-          const [ax, ay, bx, by] = [T.rx[j], T.ry[j], T.rx[j + 1], T.ry[j + 1]].map((c) => c / 10 + CELL / 2);
-          line(o, X + ax, Y + ay, X + bx, Y + by, r + 1.4, VERGE);
-          line(o, X + ax, Y + ay, X + bx, Y + by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
+          const ax = X + T.rx[j] / 10,
+            ay = Y + T.ry[j] / 10,
+            bx = X + T.rx[j + 1] / 10,
+            by = Y + T.ry[j + 1] / 10;
+          if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > SIDE + 20 || Math.max(ay, by) < -20 || Math.min(ay, by) > SIDE + 20)
+            continue;
+          line(o, ax, ay, bx, by, r + 1.4, VERGE);
+          line(o, ax, ay, bx, by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
         }
       rv += n;
     }
   }
-  return o;
 }
 function table(a, b) {
   const k = a + '_' + b;
@@ -118,6 +132,25 @@ export async function built(E0, N0, E1, N1) {
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(table(a, b));
   const T = await Promise.all(all.map((p) => Promise.resolve(p).catch(() => null)));
   if (!T.some(Boolean)) return null;
+  // what comes over from the tiles next door, where the box is near enough to them for that
+  await Promise.all(
+    T.map(async (t, i) => {
+      if (!t) return;
+      const a = a0 + (i % w),
+        b = b0 + Math.floor(i / w);
+      t.next ??= new Map();
+      for (let v = -1; v < 2; v++)
+        for (let u = -1; u < 2; u++) {
+          if ((!u && !v) || !has(a + u, b + v)) continue;
+          const x0 = WEST + (a + u) * SIDE,
+            y0 = SOUTH + (b + v) * SIDE;
+          if (E1 < x0 - FAR || E0 > x0 + SIDE + FAR || N1 < y0 - FAR || N0 > y0 + SIDE + FAR) continue;
+          const k = u + '_' + v;
+          if (!t.next.has(k)) t.next.set(k, mapTile(a + u, b + v).then((q) => q && roads(t, q, u * SIDE, v * SIDE), () => {})); // prettier-ignore
+          await t.next.get(k);
+        }
+    }),
+  );
   const at = (E, N_) => {
     const x = E - WEST - a0 * SIDE,
       y = N_ - SOUTH - b0 * SIDE,
