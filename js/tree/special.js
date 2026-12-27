@@ -195,9 +195,9 @@ function bamboo(seed) {
           [0],
         );
       }
-    const put = (count, size, w) => {
+    const put = (count, size, w, low = 0.24, top = 1) => {
       for (let j = 0; j < count; j++) {
-        const s = lerp(0.24, 1, Math.pow(T.r(), 0.8)),
+        const s = lerp(low, top, Math.pow(T.r(), 0.8)),
           p = at(s),
           d = T.r() * TAU,
           Y = unit([Math.cos(d), T.u(-0.45, 0.35), Math.sin(d)]),
@@ -222,6 +222,12 @@ function bamboo(seed) {
     put(52, 0.95, 0);
     put(26, 1.3, 1);
     put(9, 2.0, 2);
+    // young shoots round the foot: without them a clump ends in a straight edge, seen from the air
+    if (i > 14) {
+      put(9, 0.75, 0, 0.01, 0.2);
+      put(5, 1.0, 1, 0.01, 0.2);
+      put(3, 1.4, 2, 0.02, 0.2);
+    }
   }
   return M.finish();
 }
@@ -335,6 +341,95 @@ function frangipani(seed) {
       };
       M.card(c, j < 4 ? [0, 1, 2] : [0, 1]);
     }
+  return M.finish();
+}
+
+// screw pine, on the last sand: a short grey stem on props, forked arms, and at the end of each a spiral of sword leaves that break and hang
+function pandan(seed) {
+  const M = new Model(5, seed),
+    T = M.T,
+    ends = [];
+  const go = (p, d, l, r, k) => {
+    const e = add(p, d, l),
+      m = add(mix(p, e, 0.5), [T.u(-0.06, 0.06), -0.07 * l, T.u(-0.06, 0.06)]);
+    M.tube(
+      way2([add(p, d, -r * 0.5), p, m, e], [r, r, r * 0.88, r * 0.94]),
+      { bark: 5, sides: k < 1 ? 10 : 7 },
+      k < 3 ? [0, 1, 2] : [0, 1],
+    );
+    if (k >= 3 || (k === 2 && T.r() < 0.4)) return ends.push([e, d]);
+    const n = k ? 2 : 3,
+      a = T.r() * TAU;
+    for (let i = 0; i < n; i++) {
+      const b = a + (i / n) * TAU + T.u(-0.35, 0.35);
+      go(e, unit(add(add(mul(d, 0.6), [Math.cos(b), 0, Math.sin(b)], 0.8), UP, 0.35)), l * T.u(0.62, 0.95), r * 0.76, k + 1);
+    }
+  };
+  M.tube(way2([[0, -0.4, 0], [0, 0.3, 0], [0.06, 1.0, 0.03]], [0.08, 0.1, 0.13]), { bark: 5 }); // prettier-ignore
+  go([0.06, 0.95, 0.03], unit([0.22, 1, 0.1]), 0.95, 0.13, 0);
+  // the props: straight, as thick as a wrist, from the stem slantwise into the sand
+  for (let i = 0; i < 13; i++) {
+    const a = i * GOLD,
+      y = 0.35 + 0.75 * (i / 13),
+      x = 0.3 + 0.55 * y * T.u(0.8, 1.2),
+      u = [Math.cos(a), 0, Math.sin(a)];
+    M.tube(way2([add([0.04, y, 0.02], u, 0.04), add([0, y * 0.5, 0], u, x * 0.62), add([0, -0.25, 0], u, x)], [0.04, 0.036, 0.04]), { bark: 1, sides: 5 }, i % 2 ? [0, 1] : [0, 1, 2]); // prettier-ignore
+  }
+  const [u0, v0, u1, v1] = tile(23);
+  for (const [e, d] of ends)
+    for (const [n, w, bits, W] of [
+      [40, 0, 5, 0.05],
+      [26, 1, 3, 0.085],
+      [13, 2, 2, 0.16],
+    ])
+      for (let i = 0; i < n; i++) {
+        const q = (i + 0.5) / n,
+          a = i * GOLD + T.u(-0.1, 0.1),
+          L = T.u(0.95, 1.3) * (0.65 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.25 + q))),
+          side = [-Math.sin(a), 0, Math.cos(a)];
+        let el = lerp(1.35, -0.35, q),
+          p = add(add(e, d, 0.16 * (1 - q)), [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05]);
+        // many are kinked half way and the tip hangs straight down
+        const kink = T.r() < 0.45 ? T.u(0.45, 0.7) : 2;
+        const P = [];
+        for (let j = 0; j <= bits; j++) {
+          const t = j / bits,
+            D = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)],
+            U = cross(side, D),
+            up = U[1] < 0 ? mul(U, -1) : U;
+          P.push({ p, N: unit(add(up, UP, 0.25)), w: W * (1 - 0.75 * t * t), t });
+          p = add(p, D, L / bits);
+          el = Math.max(-1.5, el - 1.15 / bits - (t < kink && t + 1 / bits >= kink ? 0.9 : 0));
+        }
+        for (let j = 0; j < bits; j++) {
+          const A = P[j],
+            B = P[j + 1],
+            va = lerp(v1, v0, 0.12 + 0.6 * A.t),
+            vb = lerp(v1, v0, 0.12 + 0.6 * B.t);
+          M.quad(
+            {
+              p: [add(A.p, side, -A.w), add(B.p, side, -B.w), add(B.p, side, B.w), add(A.p, side, A.w)],
+              uv: [
+                [lerp(u0, u1, 0.28), va],
+                [lerp(u0, u1, 0.28), vb],
+                [lerp(u0, u1, 0.72), vb],
+                [lerp(u0, u1, 0.72), va],
+              ],
+              Ns: [A.N, B.N, B.N, A.N],
+              N: A.N,
+              tone: T.u(0.3, 0.75),
+              flex: 0.3 + 0.5 * A.t,
+              dry: q > 0.88 ? 0.85 : 0,
+            },
+            [w],
+          );
+        }
+      }
+  // a fruit like a wooden pineapple here and there
+  for (let k = 0; k < Math.min(3, ends.length); k++) {
+    const p = add(ends[k][0], [0.12, -0.28, 0.1]);
+    M.tube(way2([add(p, UP, 0.12), add(p, UP, 0.05), add(p, UP, -0.06), add(p, UP, -0.14)], [0.03, 0.09, 0.09, 0.02]), { skin: { tone: 0.9, dry: 0.35 }, sides: 7 }, [0, 1]); // prettier-ignore
+  }
   return M.finish();
 }
 
@@ -601,6 +696,7 @@ export const SPECIAL = {
   mast,
   frangipani,
   shrub,
+  pandan,
   // on the beach: a loose, feathery cone, the twiglets hang and sigh in the wind
   casuarina: leader({
     H: 17,

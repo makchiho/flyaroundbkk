@@ -238,6 +238,11 @@ export function incense(g) {
 }
 
 // ---- small things ----
+/** a paper lantern on a bent cane stuck in the ground, h metres high, hanging out towards +z */
+export function caneLantern(g, h = 1.7, d = 0.34, colour = 0xf6e2b4) {
+  g.ink('bamboo', 0x9a8448, { age: 0.4 }).tube([[0, -0.1, 0, 0.024], [0, h * 0.6, -0.05, 0.02], [0, h, 0.12, 0.014], [0, h + 0.03, 0.42, 0.009]], g.sides(6, 4), { smooth: g.fine ? 2 : 0 }); // prettier-ignore
+  return g.at(0, h + 0.02, 0.4, 0, 1, (g) => lantern(g, d, colour));
+}
 /** strings of paper lanterns between posts or eaves. lines: [[x, y, z], [x, y, z]] each; every so many metres a lantern; sag: how far a string hangs. Colours in turn */
 export function lanternStrings(
   P,

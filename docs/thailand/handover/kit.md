@@ -96,3 +96,5 @@ The 45 places of the eight builders (as their branches were that evening) were s
 10. Merge `thailand`, run all places through `tools/test/place.mjs` once more, and thin what costs more than 500k near or 25k far.
 
 Three postcards to aim for: the village wat at 18:05 from inside the gate, naga stairs leading in and the last sun on the gable; the brick prang in rain at dusk, its floodlit foot mirrored in wet laterite; the hand of the image touching the earth, close, gold leaf and dust in a shaft of light from a side door.
+
+Skins that do not compile: `listen()` in shade.js hears it from the renderer and gives every material with that text the plain shader; `tools/test/skinsglsl.mjs` breaks one on purpose to see that. Whoever makes a material beside the kit's in a place's folder is told by that test to add it there (`OWN`).

@@ -35,7 +35,7 @@ export function build(P) {
       P.still(Math.min(...xs), Math.min(...zs), max(...xs), max(...zs), q.y);
     }
     const q = own.at(-1), [x, z] = out(q, 0, q.drop > 5 ? 2 : 1); // prettier-ignore
-    P.sound('water', x, q.y + 1, z, { r: 45 + q.drop * 2 });
+    P.sound('waterfall', x, q.y + 1, z, { r: 45 + q.drop * 2 });
   }
   // the brook between them over its bed of lime
   P.part('brook', { near: 400, solid: false }, (g) => {

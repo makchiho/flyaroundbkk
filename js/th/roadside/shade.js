@@ -37,6 +37,10 @@ void main() {
     m = ${LOOSE.map((k, i) => (i < LOOSE.length - 1 ? `i == ${i} ? ${k}. : ` : k + '.')).join('')};
   }
   vS.y *= vS.y * 4.;
+  if (iB.w > 99.) {  // a slab beside a lit street: metres from its near edge to the lamps, + 100
+    float far = (iB.w - 100. + (2. - p.z) * iB.z) / 8.;
+    vS.y = .27 / (1. + far * far);
+  }
   vW = m > 31.5 && m < 43.5 ? vec2(float(t.w & 65535u), float(t.w >> 16)) / 65535. : vec2(float(s16(t.w)), float(int(t.w) >> 16)) * .001;
   vC = ink == 65535u ? iC.rgb : pow(vec3(float(ink >> 11) / 31., float((ink >> 5) & 63u) / 63., float(ink & 31u) / 31.), vec3(2.2));
   vM = vec3(m, iB.w, iC.w);
@@ -45,7 +49,13 @@ void main() {
   n = normalize(n / max(z, vec3(1e-4)));
   if (iB.x < 0.) p.x = -p.x, n.x = -n.x;     // the other way round, as in a mirror
   float q = cos(iA.w), r = sin(iA.w);
-  if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
+  if (iD.x > 50.) {
+    // afloat: it rides on the swell, rolls (x is its length) and swings at its anchor
+    float t = uTime * .9 + iC.w * 40.;
+    p.y += .055 * sin(t) + .03 * sin(t * 1.9 + 1.) + p.z * .045 * sin(t * 1.27 + 2.) + p.x * .008 * sin(t * .83);
+    float yaw = .05 * sin(t * .31) + .03 * sin(t * .17 + 1.);
+    q = cos(iA.w + yaw); r = sin(iA.w + yaw);
+  } else if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright
   vP = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + iA.xyz;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);

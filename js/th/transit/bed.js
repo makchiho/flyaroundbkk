@@ -13,7 +13,7 @@ export const BANK = 0, // earth with ballast on it: heights are those of the ear
   DECK = 1, // carried: nothing changes on the ground, one walks on it
   YARD = 2; // level ground beside a station
 export const BELOW = 0.74, // the earth below the top of the rails
-  SHOULDER = 1.55; // from the edge of the ballast to that of the earth
+  SHOULDER = 2.4; // from the edge of the ballast to that of the earth; a metre wider than need be, for the drawn land is coarser than this
 const G = 32, // metres of a square
   REACH = 16,
   sets = new Map(), // key -> { P, K }
@@ -96,7 +96,7 @@ layers.push((x, z, y) => {
     if (w <= best) continue;
     best = w;
     // the ballast lies on the earth, level between the shoulders
-    const up = what === BANK ? 0.55 * Math.max(0, Math.min(1, (-d - 0.8) / 0.7)) : 0;
+    const up = what === BANK ? 0.55 * Math.max(0, Math.min(1, (-d - SHOULDER + 0.75) / 0.7)) : 0;
     top = raw + (h - raw) * Math.min(1, w) + up;
     out.kind = up > 0.05 ? 'gravel' : 'earth';
   }
