@@ -495,7 +495,8 @@ let lid = 0;
 const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 };
 function carriage() {
   const [id, no] = transit?.transit?.mine?.split(':') ?? [],
-    line = id && transit.transit.lines.find((l) => l.id === id);
+    line = id && !id.startsWith('fly ') && transit.transit.lines.find((l) => l.id === id);
+  if (id?.startsWith('fly ')) return 0.92;
   return !line ? 0 : line.city ? 0.8 : (WINDOWS[line.kindOf?.(+no)] ?? 0.3);
 }
 // and on the river the nearest boat that has one
