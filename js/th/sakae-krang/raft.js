@@ -270,3 +270,8 @@ export function cages(g) {
 }
 /** a small boat of the house, in the colour of its copy */
 export const skiff = (g) => boat(g, 5, { kind: 'paddle', colour: COPY, wood: 0x6a5040 });
+/** the narrow boat of whoever goes from house to house, as those of the markets (../market/boats.js) but by itself, so with a colour of its own */
+export function punt(g, colour) {
+  boat(g, 6.4, { kind: 'paddle', colour, wood: 0x6a4a34 });
+  if (g.fine) g.push().solid(false).ink('teak', 0x7a5a40, { q: 1, age: 0.6 }).box(0, 0.03, 0.2, 0.5, 0.03, 3.3).box(0, 0.17, -2.1, 0.6, 0.03, 0.8, { under: true }).pop(); // prettier-ignore
+}

@@ -1,10 +1,10 @@
 // The houses afloat on the Sakae Krang at Uthai Thani, with the temple on the one bank and the morning market on the other. Banks, footbridge and the
 // buildings of the temple stand where the open map has them (OpenStreetMap by way of Overture Maps, ODbL); the river's height is that of the land data.
-import { cages, DECK, DEEP, green, ladder, pandan, raft, skiff } from './raft.js';
+import { cages, DECK, DEEP, green, ladder, pandan, punt, raft, skiff } from './raft.js';
 import { temple } from './temple.js';
 import { FIRES, OPEN, SELLERS, landing, quay, town } from './town.js';
 import { trip } from './trip.js';
-import { cargo, hull, paddle, SEAT, SEAT_Y } from '../market/boats.js';
+import { cargo, paddle, SEAT, SEAT_Y } from '../market/boats.js';
 import { dice } from '../kit/ruins.js';
 import { DEG, EAST, KINDS, LONG, WATER, WEST, line, rafts } from './lay.js';
 export { place } from './place.js';
@@ -115,7 +115,7 @@ function life(P, T) {
       o.position.set(p[0], WATER + 0.02 * sin((time % 1000) * 1.3), p[1]);
       o.rotation.set(0, p[2] / DEG, 0.02 * sin((time % 1000) * 1.1));
     };
-    b.set = P.moves(b.name, { at: [180, WATER, 150], far: 500 }, (g) => (hull(g.ink('teak', b.colour)), b.kind && g.shows(0.2) && cargo(g, b.kind, 2, { tags: P })), move); // prettier-ignore
+    b.set = P.moves(b.name, { at: [180, WATER, 150], far: 500 }, (g) => (punt(g, b.colour), b.kind && g.shows(0.2) && cargo(g, b.kind, 2, { tags: P })), move); // prettier-ignore
     b.oar = P.moves(b.name + ', paddle', { at: [180, WATER, 150], far: 90 }, (g) => paddle(g), (o) => {
       const p = b.at();
       if (!p) return void o.position.set(...HIDDEN);
@@ -126,7 +126,7 @@ function life(P, T) {
   }
   if (P.look && typeof document !== 'undefined') {
     import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('people afloat', e.message));
-    import('../../traffic/wardrobe.js').then((m) => (monk = m.dress(dice(77), 'bench', null, 'monk'))).catch((e) => console.error('monk', e.message)); // prettier-ignore
+    import('../../traffic/wardrobe.js').then((m) => (monk = m.dress(dice(77), 'mat', null, 'monk'))).catch((e) => console.error('monk', e.message)); // prettier-ignore
   }
   P.tick((dt, eye, t, hour) => {
     time = t;
@@ -138,8 +138,9 @@ function life(P, T) {
       for (const m of [b.set, b.oar]) if (m) m.at = [p[0], WATER, p[1]];
       if (hypot(p[0] - eye.x, p[1] - eye.z) > 220) return;
       const s = sin(p[2] / DEG), c = cos(p[2] / DEG); // prettier-ignore
-      if (i || monk)
-        folk.sit(P, p[0] + s * SEAT, WATER + SEAT_Y, p[1] + c * SEAT, p[2], 600 + i, i ? folk.seller(600 + i) : monk);
+      const sit = (y, who, pose) => folk.sit(P, p[0] + s * SEAT, WATER + y, p[1] + c * SEAT, p[2], 600 + i, who, pose);
+      if (i) sit(SEAT_Y, folk.seller(600 + i));
+      else if (monk) sit(0.21, monk, 3); // cross-legged on the board
     });
     if (now > 5.5 && now < 21) for (const [x, z, turn, k] of sitters) if (hypot(x - eye.x, z - eye.z) < 130) folk.sit(P, x, WATER + DECK, z, turn, 700 + k, folk.guest(700 + k)); // prettier-ignore
     if (now > OPEN[0] && now < OPEN[1] + 6) SELLERS.forEach(([x, y, z, turn], i) => (now < OPEN[1] || i % 3 === 0) && hypot(x - eye.x, z - eye.z) < 110 && folk.sit(P, x, y, z, turn, 800 + i, folk.seller(800 + i))); // prettier-ignore

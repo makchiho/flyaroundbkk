@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Eight places made by hand. All eight have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..8.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..9.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
