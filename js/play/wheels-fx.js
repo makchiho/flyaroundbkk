@@ -14,7 +14,7 @@ const { abs, hypot, min, max, sin, cos, random, sqrt } = Math,
   over = { transparent: true, depthWrite: false, side: 2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // prettier-ignore
 
 // ---- puffs: squares that face the eye, moved on the graphics card from where and how fast they began ----
-const PUFFS = 420,
+const PUFFS = 560,
   GLOW = 4, // kinds: 0 dust, 1 spray, 2 smoke, 3 drops, 4 sparks
   PUFF_VS = `
 attribute vec4 iA, iB, iC, iD;  // place and time of birth; speed and life; size at first and last, kind, density; colour, seed
@@ -77,6 +77,7 @@ void main() {
   else if (vK.x > .5 && vK.x < 1.5 || vK.x > 2.5)   // water is white all through, and lights up against the sun
     c *= uSkyCol * 1.05 + uGndCol * .25 + uSunCol * (.10 + .30 * max(uSun.y, 0.) + .62 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 5.)) * step(0., uSun.y) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .7 + uNight * .014;
   else c *= uSkyCol * .5 + uGndCol * .3 + uSunCol * (max(uSun.y, .2) * .32 + .16 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 5.)) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .55 + uNight * .012;
+  if (vK.x < .5) c *= 1.6;   // dust hangs in the light and passes it on from grain to grain: brighter than the ground it was
   gl_FragColor = vec4(c * a, vK.x > 3.5 ? 0. : a);
 }`;
 let puffs = null,
@@ -269,7 +270,7 @@ function initLamp() {
 }
 
 // ---- every frame ----
-const EARTH = { earth: [0.3, 0.2, 0.12], sand: [0.52, 0.44, 0.32], gravel: [0.36, 0.33, 0.29], rock: [0.34, 0.32, 0.3], grass: [0.24, 0.22, 0.12] }, // prettier-ignore
+const EARTH = { earth: [0.42, 0.25, 0.135], sand: [0.52, 0.44, 0.32], gravel: [0.36, 0.33, 0.29], rock: [0.34, 0.32, 0.3], grass: [0.36, 0.28, 0.16] }, // prettier-ignore
   WHITE = [0.75, 0.78, 0.8],
   RUBBER = [0.62, 0.62, 0.63],
   owed = {}; // parts of a puff not yet given out
@@ -311,8 +312,11 @@ function wheels(dt, rig, S, m, world) {
     else lift(key);
     // dust, or the water that the tyres throw up
     if (soft > 0.05 && world.wet < 0.3) {
-      for (let k = due(key + 'd', soft * few * (min(fast, 25) * 0.9 + slid * 16), dt); k-- > 0;)
-        puff(p[0], p[1] + 0.15, p[2], v[0] * 0.25 + wide(1.6), 0.5 + random() * 0.9, v[2] * 0.25 + wide(1.6), 1.6 + random() * 2.2, 0.5, 2.2 * big + 1.5 * random(), 0, 0.5 * soft, EARTH[w.kind] || EARTH.earth); // prettier-ignore
+      // the faster, the higher and the longer it hangs: behind a pick-up on a dry track one sees nothing for fifty metres
+      const wild = min(fast, 22) / 22,
+        dense = min(0.95, (0.4 + 0.8 * wild + 0.3 * slid) * Math.sqrt(soft)) * (few < 1 ? 1.2 : 1);
+      for (let k = due(key + 'd', Math.sqrt(soft) * few * (min(fast, 25) * 0.85 + slid * 16), dt); k-- > 0;)
+        puff(p[0], p[1] + 0.15, p[2], v[0] * 0.3 + wide(1.8), 0.4 + random() * (0.7 + 1.5 * wild), v[2] * 0.3 + wide(1.8), 1.8 + random() * (1.8 + 3.4 * wild), 0.7, (2 + 1.6 * wild) * big + 1.8 * random(), 0, dense, EARTH[w.kind] || EARTH.earth); // prettier-ignore
     } else if (world.wet > 0.35 && fast > 5 && (hard || w.kind === 'water')) {
       for (let k = due(key + 's', world.wet * few * (fast - 4) * 0.75, dt); k-- > 0;)
         puff(p[0] - m[0] * w.r, p[1] + 0.12, p[2] - m[2] * w.r, v[0] * 0.45 + wide(1.2), 0.5 + random() * fast * 0.045, v[2] * 0.45 + wide(1.2), 0.5 + random() * 0.6, 0.3, 0.9 * big + fast * 0.04, 1, 0.34, WHITE); // prettier-ignore

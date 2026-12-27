@@ -171,7 +171,12 @@ let here = null,
   busy = false,
   todo = [],
   fresh = true;
+let seen = 0,
+  share = 2; // milliseconds a turn may take: two of a picture, and of a slow machine's long pictures a sixteenth
 export function near(x, z) {
+  const now = performance.now();
+  share = Math.min(40, Math.max(2, (now - seen) / 16));
+  seen = now;
   const X = x + O.x,
     Z = z + O.z,
     r = RANGE * tune.range;
@@ -197,7 +202,7 @@ export function near(x, z) {
     busy = false;
     const t = performance.now();
     // one after the other, the nearest first
-    while (todo.length && performance.now() - t < 2) {
+    while (todo.length && performance.now() - t < share) {
       const [, s, i, j] = todo.pop();
       if (!s.alive) continue; // taken away in the meantime
       if (!s.sorted) {
@@ -206,6 +211,10 @@ export function near(x, z) {
       } else if (s.ready && s.bins.has(j * s.n + i) && !s.blocks.has(j * s.n + i)) build(s, i, j);
     }
   });
+}
+/** for somebody who waits to be put down there: for so many milliseconds what is within r metres */
+export function hurry(x, z, r, ms) {
+  for (const t = performance.now(); performance.now() - t < ms && work(x + O.x, z + O.z, r););
 }
 // everything at once: for tests, and before the first step in a new place
 export function load(x, z, r = 60) {
@@ -763,6 +772,38 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
     if (h < 0 && was >= 0) best = Math.min(best, (k - 1 + was / (was - h)) / n);
     was = h;
   }
+  return best;
+}
+// Cloth and the like: nobody bumps into it, but the camera should not stand in it. id -> rows [x, z, yaw as three.js turns it, half length,
+// half depth, bottom, top] in scene metres, which whoever sets them keeps up to date (js/th/maeklong). veiled(): the free share of the way, as ray()
+export const veils = new Map();
+export function veiled(ax, ay, az, bx, by, bz) {
+  let best = 1;
+  for (const rows of veils.values())
+    for (const [x, z, yaw, l, w, y0, y1] of rows) {
+      if (Math.abs(ax - x) > 12 || Math.abs(az - z) > 12) continue;
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw),
+        at = (X, Z) => [(X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c],
+        [p, q] = at(ax, az),
+        [u, v] = at(bx, bz);
+      let t0 = 0,
+        t1 = 1;
+      for (const [a, b, lo, hi] of [
+        [p, u, -l, l],
+        [q, v, -w, w],
+        [ay, by, y0, y1],
+      ]) {
+        const d = b - a;
+        if (Math.abs(d) < 1e-6) {
+          if (a < lo || a > hi) t0 = 2;
+          continue;
+        }
+        t0 = Math.max(t0, Math.min((lo - a) / d, (hi - a) / d));
+        t1 = Math.min(t1, Math.max((lo - a) / d, (hi - a) / d));
+      }
+      if (t0 > 0 && t0 < t1) best = Math.min(best, t0); // whoever stands in it already may look out
+    }
   return best;
 }
 // the surface of the water at a place, or null on dry land

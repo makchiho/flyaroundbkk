@@ -29,12 +29,14 @@ const LOOP = (() => {
 export function theBeach(P) {
   const y = (x, z) => (P.flat ? 0 : P.ground(x, z)),
     on = (u, v, up = 0) => { const [x, z] = beach(u, v); return [x, y(x, z) + up, z]; }; // prettier-ignore
-  for (let a = 0; a < END; a += 110)
-    P.part('sand ' + a, { near: 160, close: 0, solid: false }, (g) => {
-      const L = [];
-      for (let u = a; u <= Math.min(END, a + 110) + 0.1; u += 10) L.push(beach(u, 10));
-      P.path(g, L, 32, { mat: 'sand', colour: 0xd4c098, ink: { age: 0.2 }, lift: 0.03, step: 3, edge: 0 });
-    });
+  // the land has its own sand there (`ground` in place.js); only the viewer without land needs some
+  if (P.flat)
+    for (let a = 0; a < END; a += 110)
+      P.part('sand ' + a, { near: 160, close: 0, solid: false }, (g) => {
+        const L = [];
+        for (let u = a; u <= Math.min(END, a + 110) + 0.1; u += 10) L.push(beach(u, 10));
+        P.path(g, L, 32, { mat: 'sand', colour: 0xd4c098, ink: { age: 0.2 }, lift: 0.03, step: 3, edge: 0 });
+      });
   // casuarinas in a loose row
   const trees = [];
   for (let u = 6, i = 0; u < END; u += 5.4, i++) {
@@ -103,10 +105,11 @@ export function theBeach(P) {
   const PACE = 1.05,
     CYCLE = 1.02; // metres in a second, metres in one round of the four legs // prettier-ignore
   const where = (i) => { const s = (((clock.time() * PACE) / LOOP.length + led[i]) % 1) * LOOP.length, p = LOOP.at(s); return { s, x: p.x, z: p.z, dx: p.dx, dz: p.dz, a: atan2(p.dx, p.dz) }; }; // prettier-ignore
+  const heres = led.map((_, i) => [...on(80 + i * 60, 20)]); // where each pony is: its legs are seen from there, not from where it set out
   led.forEach((_, i) =>
     LEGS.forEach(
       ([lx, lz, h, phase], k) =>
-      P.moves(`leg ${i} ${k}`, { at: [...on(80 + i * 60, 20)], far: 90 }, (g) => leg(g.ink('paint', COATS[i], { age: 0.2 }), h, k > 1), (o) => {
+      P.moves(`leg ${i} ${k}`, { at: heres[i], far: 90 }, (g) => leg(g.ink('paint', COATS[i], { age: 0.2 }), h, k > 1), (o) => {
         const w = where(i), t = ((w.s / CYCLE + phase) % 1) * 2 * PI, c = cos(w.a), s = sin(w.a); // prettier-ignore
         const x = w.x + c * lx + s * lz, z = w.z - s * lx + c * lz; // prettier-ignore
         o.position.set(x, y(w.x, w.z) + h + 0.05 * Math.max(0, cos(t)), z);
@@ -121,6 +124,7 @@ export function theBeach(P) {
     led.forEach((_, i) => {
       const w = where(i), h = y(w.x, w.z), c = cos(w.a), s = sin(w.a); // prettier-ignore
       walkers.set(i, [w.x, h + 0.015 * sin((w.s / CYCLE) * 4 * PI), w.z, w.a * DEG, 1, COATS[i]]);
+      [heres[i][0], heres[i][1], heres[i][2]] = [w.x, h, w.z];
       if (!people) return;
       const seed = 0.137 + i * 0.211, who = (guides[i] ??= people.outfitOf(seed)), x = w.x - c * 0.75 + s * 0.75, z = w.z + s * 0.75 + c * 0.75, [X, Z] = P.toScene(x, z), a = w.a + P.site.turn; // prettier-ignore
       people.lead(X, h + P.y0, Z, atan2(-cos(a), sin(a)), 1, w.s / people.strideOf(PACE, seed, who), PACE, 0, seed, who);

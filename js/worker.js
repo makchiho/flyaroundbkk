@@ -6,7 +6,9 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { typify, purpose } from './th/houses/rules.js';
+import { piers, PART } from './piers.js';
+import { typify, purpose, beside, mapped } from './th/houses/rules.js';
+import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
 import { aside } from './aside.js';
@@ -56,15 +58,35 @@ function worth({ x, y, h, g }, off, up) {
   return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
-// ox, oy: where 0, 0 lies in the city
+// ox, oy: where 0, 0 lies in the city;   o.all: every line of the cell, for the piers to keep clear of
 export function ribbons(L, o, ox = 0, oy = 0) {
   if (L.h && !L.cut && !L.g) {
     const P = pieces(L, ox, oy); // where a modelled bridge brings its own deck, this one stops
-    if (!P[0].whole) return P.forEach((p) => p.name || ribbons({ ...L, ...p, cut: true }, o));
+    if (!P[0].whole) {
+      const all = P.filter((p) => !p.name).map((p) => ({ ...L, ...p, cut: true }));
+      for (const p of all) ribbons(p, o);
+      L.piers = Float32Array.from(all.flatMap((p) => [...(p.piers || [])]));
+      return;
+    }
   }
   if (!tidy(L)) return;
+  if (L.h) L.piers = piers(L, o.all || []);
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
+}
+// the streets of a tile of the old city as they lie in the file, for what has to know those of the next cell
+function rough(T) {
+  const out = [];
+  for (let k = 0, r = 0, v = 0; k < 16; k++) {
+    out.push([]);
+    for (let i = 0; i < T.c[k][5]; i++, r++) {
+      const m = T.rn[r],
+        f = (a) => Float32Array.from({ length: m }, (_, j) => a[v + j] / 10);
+      out[k].push({ x: f(T.rx), y: f(T.ry), h: T.rf[r] & 4 ? true : null, w: T.rw[r] / 10, c: T.rc[r], f: T.rf[r] });
+      v += m;
+    }
+  }
+  return out;
 }
 // drops doubled points, in place
 function tidy(L) {
@@ -216,41 +238,27 @@ function ribbon(L, o, plain) {
     prev = b;
   }
   // piers
-  const every = rail ? 28 : 34;
-  for (let s = every * 0.5; s < D[n - 1]; s += every) {
-    let i = 1;
-    while (i < n - 1 && D[i] < s) i++;
-    const t = (s - D[i - 1]) / Math.max(D[i] - D[i - 1], 0.01),
-      above = up(i - 1) * (1 - t) + up(i) * t,
-      foot = bed(i - 1) * (1 - t) + bed(i) * t,
-      y = above + foot;
-    if (above < 4.2) continue;
-    const x = L.x[i - 1] * (1 - t) + L.x[i] * t,
-      z = -(L.y[i - 1] * (1 - t) + L.y[i] * t),
-      a = Math.atan2(-ny[i], nx[i]),
-      r = rail ? 0.95 : Math.min(1.5, 0.7 + L.w * 0.05);
-    const box = (hx, hz, y0, y1) => {
-      const c = Math.cos(a),
-        q = Math.sin(a),
-        v = (X, Y, Z, N, M) => {
-          Q.p.push(x + X * c - Z * q, Y, z + X * q + Z * c);
-          Q.n.push(N * c - M * q, 0, N * q + M * c);
-          Q.a.push(9, s, L.w, 32 + L.c);
-        };
-      for (const [N, M] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        const b = Q.p.length / 3;
-        for (const u of [-1, 1])
-          for (const Y of [y0, y1]) v(N ? N * hx : u * hx * (M > 0 ? -1 : 1), Y, M ? M * hz : u * hz * (N > 0 ? 1 : -1), N, M);
-        Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-      }
-    };
-    box(r, r * 0.8, L.g ? foot - 2 : 0, y - th);
-    if (L.w > 8 && !plain) box(Math.min(w2 * 0.85, 5), r * 0.7, y - th - 1.3, y - th * 0.5);
+  for (let k = 0; k < (L.piers?.length || 0); k += PART) {
+    const [x, yy, a, hx, hz, y0, y1, fine] = L.piers.subarray(k, k + PART);
+    if (fine && plain) continue;
+    const c = Math.cos(a),
+      q = Math.sin(a),
+      v = (X, Y, Z, N, M) => {
+        Q.p.push(x + X * c - Z * q, Y, -yy + X * q + Z * c);
+        Q.n.push(N * c - M * q, 0, N * q + M * c);
+        Q.a.push(9, k, L.w, 32 + L.c);
+      };
+    for (const [N, M] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const b = Q.p.length / 3;
+      for (const u of [-1, 1])
+        for (const Y of [y0, y1]) v(N ? N * hx : u * hx * (M > 0 ? -1 : 1), Y, M ? M * hz : u * hz * (N > 0 ? 1 : -1), N, M);
+      Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    }
   }
 }
 const soup = () => ({ p: [], n: [], a: [], i: [] });
@@ -677,6 +685,7 @@ if (self.name !== 'static')
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       aside(T);
+      const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
@@ -705,7 +714,15 @@ if (self.name !== 'static')
         // where they cross a railway they come up to its rails
         const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
         raise(T);
+        strip(T, west, south, W);
         roads = lanes(T, tx, ty, W, pins);
+        await Promise.all(
+          [...Array(9).keys()].map(async (i) => {
+            const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1],
+              t = i !== 4 && (await W.mapTile(tx + u, ty + v).catch(() => null)); // without it the houses at this edge see no street there
+            if (t) round.set(u + '_' + v, mapped(t));
+          }),
+        );
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
@@ -730,6 +747,7 @@ if (self.name !== 'static')
         rh = 0,
         ti = 0,
         si = 0;
+      let raw = null;
       for (let k = 0; k < 16; k++) {
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
           ox = GX + (tx * 4 + (k % 4)) * S,
@@ -935,14 +953,15 @@ if (self.name !== 'static')
           }
         }
         if (nr) {
-          const o = { g: soup(), d: soup(), e: soup() };
+          const o = { g: soup(), d: soup(), e: soup() },
+            draw = []; // all lines first, for a pier must know what runs under its bridge
           cell.cars = [];
           const lit = [],
             [fx, fy] = id.split('_').map(Number),
             midX = GX + (fx * 4 + (k % 4) + 0.5) * S,
             midY = GY + (fy * 4 + (k >> 2) + 0.5) * S;
           for (const L of roads?.[k] ?? []) {
-            ribbons(L, o);
+            draw.push([L]);
             if (L.c < 7 && !L.h && !(L.f & UNLIT)) street(L, midX, midY, lit);
             if (L.c < 5 || L.c === 9 || L.c === 10 || (L.c === 8 && L.h)) cell.cars.push(L);
             else if (L.c < 8 && !L.h) (cell.lanes ??= []).push(L);
@@ -968,11 +987,13 @@ if (self.name !== 'static')
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {
               if (!el && c > 0.5 && c < 6 && m > 1) L.room = room(L, houses, ((k % 4) + 0.5) * S, ((k >> 2) + 0.5) * S);
-              ribbons(L, o, ox, oy);
+              draw.push([L, ox, oy]);
               if ((c < 5 && m > 1) || c === 9 || c === 10 || (c === 8 && el)) cell.cars.push(L);
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
+          o.all = [...cell.cars, ...(cell.lanes || []), ...beside(roads || (raw ??= rough(T)), k, S, round, 20)];
+          for (const [L, x, y] of draw) ribbons(L, o, x, y);
           cell.lamps = new Float32Array(lit);
           tr.push(cell.lamps.buffer);
           for (const k of ['g', 'd', 'e'])
@@ -1017,7 +1038,8 @@ if (self.name !== 'static')
             for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
           }
         }
-        typify(cell, ox, oy, S, W?.kind);
+        if (roads) cell.beside = beside(roads, k, S, round); // for js/th/roadside as well
+        typify(cell, ox, oy, S, W?.kind, cell.beside);
         if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],

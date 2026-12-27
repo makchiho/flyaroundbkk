@@ -6,6 +6,7 @@ export const HOURS = [16.5, 22];
 // the walls of the lane, x for a given z
 const WEST = [[-106, -4.2], [-94, -4.2], [-73, -4.9], [-52, -5.9], [-34.5, -6.6], [-18, -7.4], [-14, -7.2]], EAST = [[-106, 4.2], [-91, 3.7], [-77, 3.4], [-62, 3.5], [-59, 1.6], [-29, -0.6], [-26, -0.9]]; // prettier-ignore
 const wall = (L, z) => { let i = 1; while (i < L.length - 1 && L[i][0] < z) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]); }; // prettier-ignore
+export const west = (z) => wall(WEST, z), east = (z) => wall(EAST, z); // prettier-ignore
 const KINDS = ['grill', 'sweets', 'shirts', 'fruit', 'lamps', 'beads', 'ice', 'toys'];
 const CLOTH = [0xb8322a, 0x2a6a8a, 0xe0a030, 0x3a8a5a, 0x8a3a7a, 0xe8dcc0, 0xd86a3a, 0x3a4a8a];
 /** [z, side] of every stand; the lane is broad enough for two rows only north of the bend */

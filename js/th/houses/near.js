@@ -8,8 +8,9 @@ import { hooks, later, spent } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
-import { sheetJobs } from './sheet.js';
+import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
+import { share } from './share.js';
 import * as solid from '../../play/solid.js';
 const SIDE = S / 25,
   N = 25,
@@ -22,7 +23,7 @@ let reach = 110,
   shared = null, // the material of all squares that are fully there
   shade = null,
   thought = 1e9; // seconds since the list of squares was last gone through
-const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), firm: squares one bumps into, t: Uint8Array, tex }
+const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), cost: Map(q -> [triangles plain, full]), firm: squares one bumps into, t: Uint8Array, tex }
   waiting = new Map(), // number of a question -> what to do with the answer
   going = new Set(); // what is fading in or out: { o: its meshes, v: its cell, out, age, then }
 export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
@@ -33,7 +34,7 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
+  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
@@ -42,7 +43,7 @@ function paint() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   const g = c.getContext('2d');
   g.fillStyle = '#8a8274';
-  g.fillRect(0, 0, 2048, 2048);
+  g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
@@ -97,7 +98,7 @@ export async function init(ctx = {}) {
     for (const ag of [D.ag, D.poly?.ag])
       for (let i = 0; i < (ag?.length || 0); i += 2) ((lo = Math.min(lo, ag[i])), (hi = Math.max(hi, ag[i])));
     if (lo > hi) lo = hi = 0;
-    surveys.set(key, { key, cell, D, lo, hi, told: false, squares: new Map(), firm: new Set(), t: null, tex: null });
+    surveys.set(key, { key, cell, D, lo, hi, told: false, squares: new Map(), cost: new Map(), firm: new Set(), t: null, tex: null });
   });
   hooks.drop.push((cell) => forget(cell.cx + '_' + cell.cy));
   hooks.shift.push((dx, dz) => {
@@ -209,17 +210,19 @@ function fade(o, v, out, then) {
 const halt = (o) => {
   for (const g of going) if (g.o === o) going.delete(g);
 };
-function arrived(v, key, q, s, r, env) {
+function arrived(v, key, q, s, r, env, detail) {
   s.asked = 0;
   if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
   s.env = env;
-  s.has = s.want;
+  s.has = detail;
   if (!r) return (s.none = true);
   // what stood here until now stays until the new one is all there; what it took the place of itself goes at once
   if (s.old) drop(s.old);
   if (s.o) halt(s.o);
   s.old = s.o;
   s.o = mesh(v, r);
+  s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
+  v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
@@ -272,6 +275,7 @@ const neon = YAOWARAT.length
 const special = (x, z) => neon && home() && x > neon[0][0] && x < neon[0][1] && -z > neon[1][0] && -z < neon[1][1];
 function choose(eye) {
   const want = [],
+    seen = [],
     env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5);
   for (const [key, v] of surveys) {
     const { cell } = v,
@@ -300,13 +304,19 @@ function choose(eye) {
           d = far(q);
         if (d > reach) continue;
         let s = v.squares.get(q);
-        if (!s) v.squares.set(q, (s = { want: 0, has: 0, asked: 0 }));
+        if (!s) v.squares.set(q, (s = { want: 0, has: 0, asked: 0, c1: v.cost.get(q)?.[0] || 0, c2: v.cost.get(q)?.[1] || 0 }));
         if (s.none) continue;
-        s.want = d < fine || (s.has === 2 && d < fine * 1.35) ? 2 : 1;
-        // built again when shops have opened or shut since
-        const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2);
-        if (!s.asked && (s.has !== s.want || stale)) want.push({ d: d + (s.has ? 30 : 0), v, key, q, s });
+        s.d = d;
+        seen.push(s);
+        s.of = [v, key, q];
       }
+  }
+  for (const s of share(seen, fine)) {
+    // built again when shops have opened or shut since
+    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2),
+      [v, key, q] = s.of;
+    if (!s.want) leave(v, key, q, s);
+    else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
   want.sort((a, b) => a.d - b.d);
   let sent = 0;
@@ -322,8 +332,9 @@ function choose(eye) {
     }
     const id = ++asks;
     s.asked = id;
-    waiting.set(id, (g) => arrived(v, key, q, s, g, env));
-    send({ build: key, q, detail: s.want, env, id });
+    const detail = s.want;
+    waiting.set(id, (g) => arrived(v, key, q, s, g, env, detail));
+    send({ build: key, q, detail, env, id });
     sent++;
   }
   return still ? sent : want.length;

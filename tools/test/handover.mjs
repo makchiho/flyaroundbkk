@@ -3,6 +3,15 @@
 // there were no worker, and once that way; both have to come to the same list: trees, lamps, people, sounds, points, festival, skins, ticks,
 // moving things, what is written onto P (P.rides) and every import().
 import './shell.mjs';
+// the clock stands still: who looks towards the sun would turn a hair between the two
+const Then = Date,
+  now = Date.now();
+globalThis.Date = class extends Then {
+  constructor(...a) {
+    super(...(a.length ? a : [now]));
+  }
+  static now = () => now;
+};
 import { existsSync, readdirSync } from 'node:fs';
 const root = new URL('../../', import.meta.url).href,
   { Place } = await import(root + 'js/th/kit/place.js'),
@@ -60,6 +69,7 @@ for (const name of names.length ? names : all) {
     own = new Set(Object.keys(whole)),
     written = [];
   Object.defineProperty(whole, 'look', { value: {} });
+  Object.defineProperty(whole, 'ticks', { value: [] }); // by this a place knows that somebody will call its ticks
   whole.here = (f) => f(whole);
   await quiet(() => finish(build(new Proxy(whole, { set: (t, k, v) => (own.has(k) || written.push(k), (t[k] = v), true) }))));
   lists.push(log);

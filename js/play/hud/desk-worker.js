@@ -33,7 +33,7 @@ const around = (E, N, r = 700) => {
   return [...S];
 };
 const doing = {
-  async route({ from, to, by, heading }) {
+  async route({ from, to, by, heading, shut }) {
     // the whole network, where it is there: the files round both ends, as one if they share any or lie side by side
     const a = lands(...from, 1500).split(' '),
       b = lands(...to, 1500).split(' '),
@@ -41,7 +41,7 @@ const doing = {
       F = await Promise.all((far < 2 ? [[...new Set([...a, ...b])].sort().join(' ')] : [a.join(' '), b.join(' ')]).map((k) => streets(k).catch(() => null))); // prettier-ignore
     if (F.every(Boolean)) {
       const m = far < 2 && Math.hypot(from[0] - to[0], from[1] - to[1]) < 4000 ? null : await bigNet(0).catch(() => null);
-      return find({ main: m, fine: F }, from, to, { by, heading });
+      return find({ main: m, fine: F }, from, to, { by, heading, shut });
     }
     const keys = [...new Set([...around(...from), ...around(...to)])].sort(),
       close = Math.hypot(from[0] - to[0], from[1] - to[1]) < 6000,
@@ -57,7 +57,7 @@ const doing = {
               .join(' '),
           ],
       [m, ...fine] = await Promise.all([bigNet(0).catch(() => null), ...sets.map((k) => town(k).catch(() => null))]);
-    const r = find({ main: m, fine: fine.filter(Boolean) }, from, to, { by, heading });
+    const r = find({ main: m, fine: fine.filter(Boolean) }, from, to, { by, heading, shut });
     return r;
   },
   async snap({ E, N, by = 'car' }) {

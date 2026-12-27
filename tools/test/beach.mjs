@@ -18,6 +18,7 @@ const sc = (E, N) => [E - O.x, -N - O.z],
   };
 assert(andaman(...geo(98.3, 7.9)) && andaman(...geo(98.24, 8.65)) && andaman(...geo(99.3, 6.5)) && andaman(...geo(98.6, 9.9)));
 for (const p of [[99.96, 12.57], [100.0, 9.5], [100.6, 7.2], [100.88, 12.93], [99.9, 8.6], [99.2, 10.5], [102.4, 12.0]]) assert(!andaman(...geo(...p)), 'the Gulf: ' + p); // prettier-ignore
+const toLL = (E, N) => { let [a, b] = [100, 10]; for (let k = 0; k < 8; k++) { const [e, n] = geo(a, b); a += (E - e) / 109000; b += (N - n) / 110600; } return a.toFixed(5) + ',' + b.toFixed(5); }; // prettier-ignore
 let found = 0;
 for (const [lon, lat] of WHERE) {
   await country(lon, lat);
@@ -39,7 +40,19 @@ for (const [lon, lat] of WHERE) {
       assert.deepEqual(made.list, lay(i, j, w).list);
       beaches++;
       themes[made.theme] = (themes[made.theme] || 0) + 1;
-      if (asked.length) made.list.forEach((q) => /Line|foot/.test(q.name) || console.log(' ', q.name, (q.E - E).toFixed(0), (q.N - N).toFixed(0), made.busy.toFixed(2)));
+      if (asked.length)
+        made.list.forEach(
+          (q) =>
+            /Line|foot/.test(q.name) ||
+            console.log(' ', q.name, (q.E - E).toFixed(0), (q.N - N).toFixed(0), made.busy.toFixed(2)),
+        );
+      for (const q of made.folk) {
+        names['~' + q.as] = (names['~' + q.as] || 0) + 1;
+        if (asked.length) console.log('  ~' + q.as, toLL(q.E, q.N), 'looking', ((q.a * 180) / Math.PI).toFixed(0));
+        const wet = w.wet(q.E, q.N);
+        if (q.as === 'wade' || q.as === 'swim') assert(wet !== null && wet - w.at(q.E, q.N) > 0.8, q.as + ' on dry land');
+        else assert(wet === null, q.as + ' in the water');
+      }
       for (const q of made.list) {
         names[q.name] = (names[q.name] || 0) + 1;
         const wet = w.wet(q.E, q.N);
@@ -48,7 +61,15 @@ for (const [lon, lat] of WHERE) {
       }
     }
   found += beaches;
-  console.log(lon, lat, beaches, 'squares of beach', JSON.stringify(themes), JSON.stringify(names), ms.toFixed(0) + ' ms, longest ' + worst.toFixed(1));
+  console.log(
+    lon,
+    lat,
+    beaches,
+    'squares of beach',
+    JSON.stringify(themes),
+    JSON.stringify(names),
+    ms.toFixed(0) + ' ms, longest ' + worst.toFixed(1),
+  );
 }
 assert(found > 3, 'no beach found');
 console.log('beach ok');

@@ -101,11 +101,17 @@ export class Mesh {
     const Q = [];
     fine ??= rMax > 0.1 ? Math.max(W.fine, rMax * 0.95) : 9;
     const drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? 0.5 : 0; // lighter models leave out nodes that lie close together
-    let since = 0;
+    let since = 0,
+      last = null; // the way the limb went at the last node that was kept
     for (let i = 0; i < m; i++) {
       if (i) since += len(add(P[i].p, P[i - 1].p, -1));
-      if (i && i < m - 1 && since < drop && !(P.mother && i < 4 && !this.weight && rMax > 0.03)) continue;
+      const next = i < m - 1 ? unit(add(P[i + 1].p, P[i].p, -1)) : null,
+        turn = last && next ? dot(last, next) : 1;
+      // a node may go where the limb runs straight; where it bends it stays, or the bend becomes a corner
+      if (i && next && !(P.mother && i < 4 && !this.weight && rMax > 0.03))
+        if (since < drop * (turn > 0.97 ? 2.2 : turn > 0.88 || rMax < 0.025 ? 1 : 0.45)) continue;
       since = 0;
+      last = next;
       Q.push(P[i]);
       if (i === m - 1) break;
       const l = len(add(P[i + 1].p, P[i].p, -1)),

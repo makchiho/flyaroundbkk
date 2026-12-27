@@ -294,7 +294,7 @@ varying vec2 vQ;
 varying float vI;
 void main() {
   vec3 e = iA.xyz + uAt - cameraPosition;
-  float d = length(e), r = max(.045, d * uPx * 2.2);
+  float d = length(e), r = max(.045, d * uPx * 4.2); // the bright heart is a fifth of it: about a pixel, however far
   vQ = position.xy;
   vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
   gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));
@@ -399,9 +399,18 @@ export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear 
   if (fish.n >= fish.max) return;
   const o = fish.n++ * 4,
     [A, B, C] = fish.a;
-  A.array.set([x - eye.x, y - eye.y, z - eye.z, long / FISH[look].long], o);
-  B.array.set([yaw, pitch, phase % 6.2831853, strong], o);
-  C.array.set([fishAt[look], seed, level - eye.y, clear], o);
+  A.array[o] = x - eye.x;
+  A.array[o + 1] = y - eye.y;
+  A.array[o + 2] = z - eye.z;
+  A.array[o + 3] = long / FISH[look].long;
+  B.array[o] = yaw;
+  B.array[o + 1] = pitch;
+  B.array[o + 2] = phase % 6.2831853;
+  B.array[o + 3] = strong;
+  C.array[o] = fishAt[look];
+  C.array[o + 1] = seed;
+  C.array[o + 2] = level - eye.y;
+  C.array[o + 3] = clear;
 }
 export function glow(x, y, z, strength) {
   if (glows.n < glows.max) glows.a[0].array.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);

@@ -27,7 +27,7 @@ const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 // my name of each model of the traffic, and the other way round
-const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter' }, // prettier-ignore
+const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor' }, // prettier-ignore
   MODEL = { tuktuk: 'tuk', scooter: 'scoot', moped: 'moto', motorbike: 'roadster', songthaew: 'pickup', lorry: 'truck' }, // the rest are called the same
   SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
@@ -153,13 +153,17 @@ export function near(x, y, z, r = 4) {
     far = r;
   for (const b of solids(x, z, r + 2)) {
     const { ride } = b;
-    if (!ride.id || ride.v?.led || abs(b.v) > 1.3 || y < b.y0 - 2 || y > b.y1 + 1) continue;
+    // only what stands or nearly stands, not whoever drives by
+    if (!ride.id || ride.v?.led || abs(b.v) > 0.5 || y < b.y0 - 2 || y > b.y1 + 1) continue;
     const dx = x - b.x,
       dz = z - b.z,
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
       w = max(0, abs(dx * sin(b.yaw) + dz * cos(b.yaw)) - b.hw),
       d = hypot(u, w);
-    if (d < far) ((far = d), (best = b));
+    if (d >= r) continue;
+    // your own goes before those of strangers
+    const first = d - (ride.from === 'stand' && ride.v.mine ? r : 0);
+    if (first < far) ((far = first), (best = b));
   }
   if (!best) return null;
   const { ride } = best,
@@ -168,6 +172,16 @@ export function near(x, y, z, r = 4) {
   return { ride, ...d, way: roundTo(best, x, z, d.door[0], d.door[2]), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), busy: false }; // prettier-ignore
 }
 
+/** Is what near() has offered still where its door was? Else it has driven on */
+export function still({ ride, door: [x, , z] }) {
+  const { v } = ride,
+    [px, pz] = ride.from === 'traffic' ? [(v.x + v.rx) / 2, -(v.y + v.ry) / 2] : [v.x, v.z];
+  return (
+    !v.driven &&
+    (ride.from === 'traffic' ? Tr.sim.cars.has(v) : ride.from !== 'stand' || stands.includes(v)) &&
+    hypot(px - x, pz - z) < SPECS[ride.id].size[0] / 2 + 2
+  );
+}
 // ---- taking one ----
 /** Makes a stand of it, whatever it was: from now on it belongs to nobody but the player. */
 export function take(ride) {
@@ -612,6 +626,7 @@ function tellTraffic() {
   const { foreign } = Tr.sim;
   foreign.length = 0;
   const put = (x, z, h, an, hl, hw, v) => foreign.push({ x, y: -z, h, an, hl, hw, v });
+  if (Tr.sim.driver) Tr.sim.driver.at = own && !own.S.water ? { x: own.x, y: -own.z, an: own.a, v: own.v } : null;
   if (own && !own.S.water) put(own.x, own.z, own.y, own.a, own.S.size[0] / 2, own.S.size[1] / 2, own.v);
   for (const s of stands)
     if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : 0); // prettier-ignore
@@ -632,6 +647,6 @@ export function start(ctx) {
   Tr = ctx.Tr;
   import('../mods.js').then((m) => (crowd = m.mods.people));
   Tr.strays.push(draw);
-  play.vehicles = { near, hail, solids, list, bring, stands, piers };
+  play.vehicles = { near, still, hail, solids, list, bring, stands, piers };
 }
 export { others };

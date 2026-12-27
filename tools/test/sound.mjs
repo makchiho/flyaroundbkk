@@ -13,8 +13,11 @@ import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
-import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
+import { madeOf, madeRoofs, outside, rainOn, roofsAt, stationRoofs } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
+import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { cocks, ride, swell } from '../../js/sound/fields.js';
+import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -148,6 +151,96 @@ assert(whole.length > 18 && whole.length < 26);
   assert(loud({ umbrella: 1 })['rain.cloth'] > 0.8 && loud({ car: 1 })['rain.car'] > 0.8);
   for (const [k, v] of Object.entries(rainOn(0, 0, { over: 'tin', umbrella: 1, car: 1, tin: 1 })))
     assert(v < 1e-9 && BANK[k].loop, k);
+}
+
+// ---- the market on the rails ----
+{
+  // a train of 63 m comes in at 4 m/s, towards falling u; the ear is at 10
+  const at = (nose) => talk([[nose, nose + 63, 4, -1]], 10);
+  assert(at(200) === 1 && at(50) < 0.75 && at(20) < 0.1 && at(0) < 0.1, 'it falls silent before the train');
+  assert(at(-60) < 0.1 && at(-95) > 1 && at(-300) === 1, 'and talks the more behind it');
+  assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
+  assert(warned(206, 204) && warned(-71, -70) && !warned(150, 148) && !warned(100, 104), 'the bell comes first');
+  assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
+  assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
+}
+
+// ---- roofs of places and stations ----
+{
+  assert(outside(0, 16, 0, 7, 34) === 0 && outside(16, 0, 0, 7, 34) > 12 && outside(16, 0, 90, 7, 34) < 1e-9);
+  const none = () => ({ tin: 0, tile: 0, over: null, floors: 0 }),
+    hall = madeRoofs(none(), [{ d: 0, y: 2.5, area: 600, of: 'tin' }]),
+    under = rainOn(0.9, 1, hall),
+    house = rainOn(0.9, 1, { ...none(), tin: 0.6, over: 'tin' }),
+    street = rainOn(0.9, 1, madeRoofs(none(), [{ d: 6, y: 2.5, area: 600, of: 'tin' }]));
+  assert(hall.over === 'tin' && under['rain.roof'] > 1.3 * house['rain.roof'], 'a market hall is the loudest');
+  assert(!street['rain.roof'] && street['rain.roofs'] > 0.3, 'and is heard from the street');
+  assert.equal(madeRoofs(none(), [{ d: 0, y: -4, area: 600, of: 'tin' }]).over, null, 'who stands on the roof is not under it');
+  assert(
+    stationRoofs({ rank: 1, front: 1 }, true, false).length === 3 &&
+      stationRoofs({ rank: 5, front: -1 }, false, false)[0].m === -1,
+  );
+}
+
+// ---- what answers what in the country ----
+{
+  // the same whether one asks once or in small steps
+  const once = cocks(1000, 1100, 5000, 5000, 0.8);
+  let steps = 0;
+  for (let t = 1000; t < 1100; t += 0.5) steps += cocks(t, t + 0.5, 5000, 5000, 0.8).length;
+  assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
+  assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
+  let loud = 0,
+    still = 0,
+    fall = 0,
+    rise = 0,
+    was = 0;
+  for (let t = 0; t < 3000; t += 0.5) {
+    const g = swell(12, 7, t);
+    loud += g > 0.8;
+    still += g === 0;
+    rise = Math.max(rise, g - was);
+    fall = Math.max(fall, was - g);
+    was = g;
+  }
+  assert(loud > 900 && still > 900, 'cicadas sing and are silent');
+  assert(fall > 3 * rise, 'they swell slowly and stop at one blow');
+  let last = null,
+    rides = 0;
+  for (let t = 0; t < 4000; t += 0.5) {
+    const q = ride(3, 4, t);
+    if (q && last?.n === q.n) assert(Math.hypot(q.x - last.x, q.z - last.z) < 4.6, 'the motorbike does not jump');
+    if (q && last?.n !== q.n) (rides++, assert(q.v === 0, 'it stands when it is started'));
+    last = q;
+  }
+  assert(rides > 3);
+}
+
+// ---- the beach ----
+{
+  let some = 0;
+  for (let t = 0; t < 170 * 40; t += 170) {
+    const p = passing('3_4', t + 60, 12);
+    if (!p) continue;
+    some++;
+    assert(p.off > 200 && p.off < 500 && Math.abs(p.along) < 1);
+    assert(Math.abs(passing('3_4', t + 1, 12).along) > 450, 'it comes from afar');
+  }
+  assert(some > 12 && some < 36);
+  assert.equal(passing('3_4', 60, 23), null, 'not at night');
+  // one walks from the square with the boat into the next one: the boat goes on where it was
+  const heard = [],
+    nothing = { shot() {}, Loop: class {}, Motor: class { set(q) { heard.push(q.z); } stop() { heard.push(null); } } }, // prettier-ignore
+    b = new Beach(nothing, (E, N) => [E, -N], { off() {} }),
+    square = (n) => ({ list: [], edge: [[-200000, n, 1, 0, 20]] }),
+    both = new Map([['3_4', square(-700000)], ['3_5', square(-699904)]]); // prettier-ignore
+  let t = 60;
+  while (!passing('3_4', t, 12)) t += 170;
+  for (let k = 0; k < 20; k++) b.look({ x: 0, y: 0, z: 0 }, -199990, -700000 + k * 10, t + k * 2, 12, both, false);
+  assert(
+    heard.length === 20 && heard.every((z, k) => !k || Math.abs(Math.abs(z - heard[k - 1]) - 17) < 0.01),
+    'a boat does not jump',
+  );
 }
 
 // ---- the radio ----

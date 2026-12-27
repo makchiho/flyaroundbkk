@@ -17,6 +17,9 @@ import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
 import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
 import { home, O } from './land/frame.js';
+import * as closed from './traffic/closed.js';
+import * as mouths from './traffic/mouths.js';
+import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
@@ -50,7 +53,17 @@ function park(cell, small) {
       there = mixOf(ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z),
       p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
-      by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+      // out of Bangkok there is a verge: in a lane a car stands on that, one here and one there
+      verge = !!there && L.w < 7,
+      // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+      by = verge ? Math.max(half + 0.45, 3.5 - half) : Math.max(half - 0.55, 3.4 - half),
+      long = L.room ? L.x.reduce((s, x, i) => (i ? s + Math.hypot(x - L.x[i - 1], L.y[i] - L.y[i - 1]) : 0), 0) : 0,
+      // how far to that side the next house stands, `at` metres along; js/soi.js looks 1.3 m past the edge of the road and no further
+      open = (side, at) => {
+        if (!L.room) return 99;
+        const k = Math.min(L.room.length / 2 - 1, Math.round((at / (long || 1)) * (L.room.length / 2 - 1)));
+        return side > 0 ? L.room[k * 2 + 1] : -L.room[k * 2];
+      };
     let taken = 0; // the side where cars stand: on both only where a third one fits between them
     for (const side of [1, -1]) {
       if (r() > (L.c < 5.5 ? 0.75 : 0.5)) continue;
@@ -63,7 +76,7 @@ function park(cell, small) {
           const t = next - d;
           next += 5.6 + r() * 1.2 + (r() < 0.25 ? 14 * r() : 0);
           if (r() > p || t < 4 || l - t < 4) continue;
-          const moto = r() < 0.22,
+          const moto = r() < (verge ? 0.5 : 0.22),
             f = sim.outfit(5, moto, true, there),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
@@ -72,8 +85,10 @@ function park(cell, small) {
           // now and then a street kitchen on its side-car, drawn up along the kerb
           const stall = moto && r() < 0.12;
           if (!moto) {
-            if (by > half + 0.2 || (taken === -side && L.w < 6.2)) continue;
+            if ((!verge && by > half + 0.2) || (taken === -side && (verge || L.w < 6.2))) continue;
+            if (verge && open(side, d + t) < half + 1.2) continue;
             taken ||= side;
+            if (verge) next += 12 + r() * 30;
           }
           out.push({
             ...f,
@@ -88,12 +103,61 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
+          if (closed.on(x + O.x, y - O.z)) out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }
     }
   }
   parked.set(cell.key, out);
+  apart(cell.key);
+}
+// Poles, stalls and signs come on their own (js/th/roadside), before the cars or after them: whoever would stand in one is not there.
+const stuff = new Map(); // key -> [x, z, radius, ...] in country metres
+function apart(key) {
+  const P = parked.get(key),
+    all = stuff.get(key);
+  if (!P || !all) return;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const v = P[i],
+      c = Math.cos(v.a),
+      s = Math.sin(v.a),
+      [hl, hw] = v.k === 'moto' ? [1.1, 0.5] : [2.75, 1.1];
+    for (let k = 0; k < all.length; k += 3) {
+      const dx = all[k] - v.x - O.x,
+        dz = all[k + 1] - v.z - O.z;
+      if (Math.abs(dx * c - dz * s) > hl + all[k + 2] || Math.abs(dx * s + dz * c) > hw + all[k + 2]) continue;
+      P.splice(i, 1);
+      break;
+    }
+  }
+}
+hooks.stuff.push((key, { posts, boxes }) => {
+  const all = [];
+  for (let k = 0; k < posts.length; k += 5) all.push(posts[k] + O.x, posts[k + 1] + O.z, posts[k + 2]);
+  // a box counts as round, of its middle size: a rail along the road does not clear the whole of it
+  for (let k = 0; k < boxes.length; k += 7) all.push(boxes[k] + O.x, boxes[k + 1] + O.z, (boxes[k + 2] + boxes[k + 3]) / 2);
+  stuff.set(key, all);
+  apart(key);
+});
+
+// ---- streets closed to traffic at certain hours ----
+// a street is closed when its whole length lies on the line: both ends and the middle
+const isShut = (e) => [0, e.X.length >> 1, e.X.length - 1].every((i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z));
+closed.onChange.push(() => {
+  const changed = sim.close(isShut);
+  if (!changed) return;
+  mouths.place();
+  // nobody stays parked there, and in the morning they are back, each where it was
+  for (const e of changed) if (!e.shut) parked.delete(e.cell.key);
+  for (const P of parked.values())
+    for (let i = P.length - 1; i >= 0; i--) if (closed.on(P[i].x + O.x, -P[i].z - O.z, 9)) P.splice(i, 1);
+});
+let asked = 0;
+function hours(dt) {
+  if ((asked -= dt) > 0) return;
+  asked = 1.5;
+  closed.tick(hour, clock.date().weekday);
 }
 
 // ---- set-up and streaming ----
@@ -143,6 +207,7 @@ export function init() {
   hooks.drop.push((c) => {
     small.delete(c.key);
     parked.delete(c.key);
+    stuff.delete(c.key);
     flow.drop(c.key);
     sim.exit(c.key);
   });
@@ -173,6 +238,7 @@ function stream(eye, dens) {
       change = true;
     }
   }
+  if (change && (sim.close(isShut) || closed.lines().length)) mouths.place();
   // cars are parked along the kerbs, so those have to be there first
   if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys()) if (!parked.has(k)) park(cells.get(k), unfold(small.get(k)));
@@ -215,6 +281,7 @@ export function update(dt, eye) {
     fresh = stream(eye, dens) > sim.alive() * 0.15;
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
   if (fresh && leapt) sim.settle();
+  hours(dt);
   if (seen === null || Math.abs(dens - seen) > 0.08) {
     if (!fresh) sim.regulate(dens, null, true);
     seen = dens;
@@ -275,7 +342,7 @@ export function update(dt, eye) {
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
-        gone = v.fade ? Math.round(v.fade * 15) : 0, // where another player is, see js/play/online/apart.js
+        gone = v.fade || v.quit ? Math.round(Math.max(v.fade || 0, v.quit || 0) * 15) : 0, // where another player is, see js/play/online/apart.js, or it dissolves in a jam
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
       if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside

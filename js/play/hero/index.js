@@ -1,5 +1,6 @@
 // The person you play, and the few others who are drawn as finely (friends online, whoever a mission brings close). What others need to
 // know stands in SEAMS.md. Bodies are made in a worker; until the first one is there nothing shows and nothing fails.
+import { KEY } from './key.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
@@ -170,7 +171,7 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
-    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0 };
+    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0, holy: S.holy ?? this.holy };
     this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
@@ -379,7 +380,14 @@ class Person {
           : this.seated?.seat.style === 'tuk'
             ? 0.25
             : 1;
+      this.holy = !!solid_?.isHoly(x, z);
+      this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
     }
+    // in the hall of a temple the lamps burn at night
+    const lit = (this.hall ?? 0) * E.G.uNight.value,
+      room = KEY.uRoom.value;
+    this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
+    room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
     const rain = (air?.rain ?? 0) * this.open,
       water = S.mode === 'swim' || S.mode === 'dive';
     this.rained = water

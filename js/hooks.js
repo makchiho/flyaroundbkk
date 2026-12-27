@@ -6,6 +6,7 @@ export const hooks = {
   drop: [], //   (cell) => {}      the cell is leaving
   wild: [], //   (id, { x, z, side, t, y } or null) => {}  trees outside the city stand in a square (js/land/forest.js), or go: x, z its south-west corner in country metres, z minus north; t, y as woods.js in the worker gives them; or { x, z, side, stones } for boulders (js/land/boulders.js)
   room: [], //   (id, spots or null) => {}  where no tree outside the city may stand: E, N, radius, country metres, three numbers each (js/th/roadside)
+  stuff: [], //  (key, { posts, boxes }) => {}  what stands along the roads of a cell and is hard, as for add() of js/play/solid.js (js/th/roadside)
   water: [], //  ({ top, bank, quay }) => {}  the water of Bangkok as js/static.js makes it, once
   shape: [], //  (geometry, name, { flat, mesh }) => {}  a shape modelled for Bangkok whose corners are still in memory; flat: it is only ground
   props: [], //  (props, key, rows or null, frame the rows are measured from) => {}  the many of one kind in a cell (js/props.js), null when they go

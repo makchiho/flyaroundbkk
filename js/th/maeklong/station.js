@@ -20,16 +20,23 @@ export function tracks(P, ground) {
     ground(g);
     if (P.flat) rails(g, END, 180);
     else rails(g, END, S_LAST);
-    // gravel trodden hard between the sleepers
-    const N = 40;
+    // gravel trodden hard: between the rails nearly as high as the sleepers, outside them in a low bank that hides most of their ends
+    const N = 80, any = (i, k) => { const q = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); }; // prettier-ignore
+    const at = (i, lz, y) => { const [x, , z] = beside(END - 2 + (i * 240) / N, -1, 0, 0, lz); return [x, y, z]; }; // prettier-ignore
+    g.ink('gravel', 0x8a8070, { age: 0.8 });
     for (let i = 0; i < N; i++) {
-      const a = END - 2 + (i * 240) / N, b = END - 2 + ((i + 1) * 240) / N, w = a < -72 || a > 86 ? 1.5 : 0.64, p = (u, lz) => { const [x, , z] = beside(u, -1, 0, 0, lz); return [x, 0.03, z]; }; // prettier-ignore
-      g.ink('gravel', 0x8a8070, { age: 0.8 }).quad(p(a, w), p(b, w), p(b, -w), p(a, -w), { E: false });
+      const wide = (k) => { const u = END - 2 + (k * 240) / N; return (u < -72 || u > 86 ? 1.5 : 1.12) + 0.2 * any(k, 1); }; // prettier-ignore
+      const top = (k, s) => 0.052 + 0.016 * any(k, 2 + s);
+      g.quad(at(i, 0.5, 0.036), at(i + 1, 0.5, 0.036), at(i + 1, -0.5, 0.036), at(i, -0.5, 0.036), { E: false });
+      for (const s of [1, -1]) {
+        const q = [at(i, s * 0.5, 0.036), at(i + 1, s * 0.5, 0.036), at(i + 1, s * 0.84, top(i + 1, s)), at(i, s * 0.84, top(i, s)), at(i + 1, s * wide(i + 1), 0.012), at(i, s * wide(i), 0.012)]; // prettier-ignore
+        s < 0 ? g.quad(q[0], q[1], q[2], q[3], { E: false }).quad(q[3], q[2], q[4], q[5], { E: false }) : g.quad(q[1], q[0], q[3], q[2], { E: false }).quad(q[2], q[3], q[5], q[4], { E: false }); // prettier-ignore
+      }
     }
     if (g.fine)
       for (let u = END + 0.6; u < 130; u += 0.66) {
         const [x, , z] = beside(u, -1);
-        g.ink('teak', (u * 3.7) % 1 < 0.4 ? 0x6a6258 : 0x57493c, { age: 0.9 }).at(x, -0.02, z, track(u)[2] + ((u * 7.3) % 1) * 3 - 1.5, 1, (g) => g.box(0, 0, 0, 0.22, 0.066, 1.9)); // prettier-ignore
+        g.ink('teak', (u * 3.7) % 1 < 0.4 ? 0x5c5248 : 0x4c4035, { age: 0.9 }).at(x, -0.05, z, track(u)[2] + ((u * 7.3) % 1) * 3 - 1.5, 1, (g) => g.box(0, 0, 0, 0.22, 0.094 + 0.008 * any(u, 5), 1.9)); // prettier-ignore
       }
     // the buffer: two bent rails and a beam in red and white
     byRail(g, END + 1.2, -1, (g) => {
@@ -86,6 +93,14 @@ export function station(P) {
       g.pop();
     });
   };
+  for (const [a, b, side, wide, mid] of [
+    [-131, -78, -1, 6.4, -5.2],
+    [-98, -77, 1, 4.6, -3.7],
+  ]) {
+    // prettier-ignore
+    const [x, , z, turn] = beside((a + b) / 2, side, 0, 0, mid);
+    P.roof(x, z, turn + 90, wide, b - a, TOP + 3.45);
+  }
   // the house: a hall to wait in, open to the platform, and the office with its two windows
   P.part('station', { near: 150, close: 10 }, function* (g) {
     things(g);

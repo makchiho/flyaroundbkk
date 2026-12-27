@@ -1,12 +1,15 @@
 // Where people have built: roads and houses of the country's map tiles (js/land/mapfiles.js) drawn into a table of 2.44 m, for the worker that says
 // what grows where. Nothing grows on a road or in a house, and round a house the earth is trodden.
 import { mapIndex, mapTile, has } from './mapfiles.js';
-import { WEST, SOUTH } from './height.js';
-export const YARD = 1,
-  VERGE = 2, // the first step beside a road
-  TRACK = 3,
-  ROAD = 4,
-  HOUSE = 5;
+import * as H from './height.js';
+import { strip } from '../th/houses/strip.js';
+const { WEST, SOUTH } = H;
+export const NEAR = 1, // twenty steps from a house: whatever the map says, no jungle
+  YARD = 2,
+  VERGE = 3, // the first step beside a road
+  TRACK = 4,
+  ROAD = 5,
+  HOUSE = 6;
 const SIDE = 5000,
   N = 2048,
   Q = N / SIDE,
@@ -60,6 +63,7 @@ function draw(T) {
         t = l >= w ? a : a + Math.PI / 2,
         ux = Math.cos(t) * s,
         uy = Math.sin(t) * s;
+      line(o, x - ux, y - uy, x + ux, y + uy, wide / 2 + 17, NEAR);
       line(o, x - ux, y - uy, x + ux, y + uy, wide / 2 + 5, YARD);
       line(o, x - ux, y - uy, x + ux, y + uy, wide * 0.6 + 0.6, HOUSE);
     }
@@ -69,6 +73,7 @@ function draw(T) {
         for (let j = 0; j < n; j++) {
           const m = v + ((j + 1) % n),
             [ax, ay, bx, by] = [T.px[v + j], T.py[v + j], T.px[m], T.py[m]].map((c) => c / 20 + CELL / 2);
+          line(o, X + ax, Y + ay, X + bx, Y + by, 17, NEAR);
           line(o, X + ax, Y + ay, X + bx, Y + by, 5, YARD);
           line(o, X + ax, Y + ay, X + bx, Y + by, 1.5, HOUSE);
         }
@@ -140,6 +145,11 @@ function over(T) {
 async function whole(a, b) {
   const T = await mapTile(a, b);
   if (!T) return T;
+  // the shops and guest houses that js/worker.js puts along the streets behind a beach stand on made ground too
+  const w = WEST + a * SIDE,
+    s = SOUTH + b * SIDE;
+  await H.need(w - 1000, s - 1000, w + SIDE + 1000, s + SIDE + 1000);
+  strip(T, w, s, { at: H.at, kind: H.kind });
   const o = draw(T),
     next = [];
   for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) next.push([i * SIDE, j * SIDE, edges(a + i, b + j)]);

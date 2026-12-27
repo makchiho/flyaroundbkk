@@ -92,6 +92,7 @@ export async function collect(cell, D, rest) {
       old: !cell.wild,
       month: clock.date().month,
       roads,
+      next: cell.wild ? D.beside || [] : [],
       boxes: keep(Float32Array.from(B)),
       floors: D.ag ? Y : null,
       fronts: F,
