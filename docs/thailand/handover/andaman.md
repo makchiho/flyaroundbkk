@@ -181,7 +181,7 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-lipe-sunrise | Ko Lipe, Sunrise Beach from 25 m up at x 685, z -150; to Ko Adang and Ko Kra in the north-east (40) | 17:12 |
 | andaman-similan-water | Similan, a swimmer at x -106, z -53.5, half under water; to the Sail Rock (60) | 12:00 |
 | andaman-similan-under | Similan, diving at x -122, z -32, 2.4 m down; to the sunken blocks (50) | 12:00 |
-| andaman-phi-phi-fire | Phi Phi, Ton Sai beach, on foot at x -214, z 192; to the fire show and the pier (208) | 20:30 |
+| andaman-phi-phi-fire | Phi Phi, Ton Sai beach, on foot at x -214, z 192; to the fire show and the pier (200) | 20:30 |
 | andaman-railay-dusk | Railay, West Beach, on foot at x -4, z -92; along the beach bars to the cliff (170) | 18:27 |
 | andaman-maya-morning | Maya Bay, the pier at the back, on foot at x 13.4, z 479.6; to Ko Sa Ma and the sunrise (128); start 98.766, 7.6785 | 7:00 |
 | andaman-maya-wood | Maya Bay, on the boardwalk at x 24, z 306; to the beach (5) | 11:00 |
