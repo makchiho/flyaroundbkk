@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **A buffalo wallow by the road** (`animals`, js/th/buffalo-wallow): buffalo in the mud from ten to four, egrets on their backs. Whoever builds a village with a mud hole: a site `buffalo` with `one` and `mire` in js/th/animals/sites.js brings the herd.
 - **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,

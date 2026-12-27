@@ -55,6 +55,8 @@ export const SITES = [
   // wild ones on the grassland and the road
   S('elephant', 101.371, 14.4205, 900, { n: 4, wild: true }),
   S('elephant', 101.3597, 14.454, 700, { n: 3, wild: true }), // the salt lick at Nong Phak Chi
+  // a mud hole by a country road (js/th/buffalo-wallow); mire: how far from its middle they lie, metres
+  S('buffalo', 99.123408, 18.798855, 20, { n: 6, one: true, mire: 3.4 }),
   S('deer', 101.362, 14.452, 700, { n: 6 }),
   S('elephant', 99.62, 12.06, 1200, { n: 7, wild: true }),
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
