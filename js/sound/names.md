@@ -66,6 +66,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bird.nightjar` n 3, -34 at 14 m, to 260 m
 - `bird.owl` n 3, -35 at 15 m, to 260 m
 - `bird.hornbill` n 3, -28 at 25 m, to 500 m
+
+## flame
+- `flame.breath` n 5, -40 at 1.2 m, to 14 m
+
+## bird
 - `bird.wings` n 2, -28 at 12 m, to 320 m
 - `bird.rooster` n 5, -24 at 12 m, to 420 m
 - `bird.hen` n 5, -35 at 4 m, to 40 m
@@ -429,7 +434,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `band.north` goes on, -24 at 4 m, to 130 m
 
 ## dance
-- `dance.ghosts` goes on, -21 at 7 m, to 260 m
+- `dance.ghosts` goes on, -23 at 7 m, to 260 m
 - `dance.bells` goes on, -27 at 5 m, to 150 m
 - `dance.lep` goes on, -24 at 6 m, to 130 m
 - `dance.dap` goes on, -23 at 6 m, to 130 m
