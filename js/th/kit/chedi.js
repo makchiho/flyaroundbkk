@@ -58,7 +58,8 @@ export function niche(g, w, h, d, { skin = 'wash', o, inside, arch = 'leaf', bac
   const out = [[w * 0.5, 0], ...F, ...F.slice(0, -1).reverse().map(([x, y]) => [-x, y]), [-w * 0.5, 0]]; // prettier-ignore
   ink(g, 'niche');
   g.plate(out, d / 2, d, { holes: [hole], back: false });
-  g.ink('plain', back, { age: 0.8 }).quad([-a, y0, 0.03], [a, y0, 0.03], [a, h * 0.74, 0.03], [-a, h * 0.74, 0.03], { ao: 0.5 }); // prettier-ignore
+  const far = min(0.03, d * 0.2); // behind the arch, however shallow or small the frame
+  g.ink('plain', back, { age: 0.8 }).quad([-a, y0, far], [a, y0, far], [a, h * 0.74, far], [-a, h * 0.74, far], { ao: 0.5 }); // prettier-ignore
   ink(g, 'niche');
   g.box(0, 0, d * 0.5, w * 1.08, y0, d * 1.25);
   if (g.fine) {
