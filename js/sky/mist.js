@@ -392,7 +392,7 @@ export function stepMist(c, u) {
     steam = (w.steam || 0) * ss(120, 500, here.relief), // rags that rise from wet forest when the rain is over
     hill = Math.max(w.hill || 0, 0) * ss(300, 900, Math.max(here.relief, here.hills)),
     low =
-      lowMist(here.lat, here.day, hour) * (1 - (w.cover || 0)) * (1 - ss(0, 0.1, w.rain || 0)) * (1 - ss(0.1, 0.5, w.ahead || 0));
+      lowMist(here.lat, here.day, hour, here.lon) * (1 - (w.cover || 0)) * (1 - ss(0, 0.1, w.rain || 0)) * (1 - ss(0.1, 0.5, w.ahead || 0));
   if (low > 0.01) {
     if (!ponds) newPonds();
     sound(!c.dt);

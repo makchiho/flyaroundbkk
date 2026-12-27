@@ -5,6 +5,7 @@
 //   const Y = new Company(world);  Y.step(dt, now);  Y.things(T)    world: { minds, me, height, clear(x, z, r), spotAt(x, z), now() }
 import { clock, dice } from '../../play/online/clock.js';
 import { toCountry, toScene } from '../../land/frame.js';
+import { under } from '../../traffic/wardrobe.js';
 import { Person } from './mind.js';
 import { dressFor, redress, whoIs } from './cast.js';
 import { modest } from './temple.js';
@@ -104,6 +105,7 @@ export class Company {
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
     row[8] = dice(n, 2);
+    if (o.dry) row[14] = under(row[14]);
     row[10] = o.sit ? 3 : 2;
     row[7] = PI / 2 - q.yaw;
     const [x, z] = toScene(q.E, q.N),
@@ -112,7 +114,7 @@ export class Company {
       p = new Person(q.id, row, 0, who, [x, y, z]);
     if (o.hat) who.hat = o.hat;
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
-    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
+    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
     p.steps = p.seed;
     q.p = p;
     this.w.minds.guests.set(q.id, p);

@@ -36,7 +36,7 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 
 ## How to look
 ```
-node tools/test/animals.mjs            # 25 s, 1,480 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
+node tools/test/animals.mjs            # 25 s, 1,483 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
 node tools/test/animalsglsl.mjs        # 10 s, 47 shaders through glslangValidator (apt: glslang-tools)
 tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms
@@ -66,9 +66,10 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 - **Flying foxes** at Wat Pho Bang Khla: by day in bunches in the six tallest trees, wrapped in their wings and fanning; from 18.3 h for a quarter of an hour they wheel over the trees and leave (`animals-foxes.jpg`). The second place, Phanat Nikhom, was looked at by day only: six tall trees, most of the bats hidden in thick leaves.
 - **Ponies before the carriages** of Lampang Luang: a clean trot at 2.8 m/s in diagonal pairs, hooves stay where they are put. For pictures the clock has to run with the frames: `eye_` lets the animals go on while the carriage stands, and the pony then leans into its legs.
 - **Temple dogs:** every temple of the list (`list.js`: Wat ..., That Phanom, Pathom Chedi) has a pack of up to four. They are given their places only once the temple stands (`p.firm`, not `p.rough`), and those that lie down look for shade first: `w.shade` in `world.js` casts rays to the sun of eleven and of half past two. Better one dog in the shade than six in the sun. Looked at in Lampang Luang, Phra Singh and Chaiwatthanaram (`animals-temple.jpg`). Whoever walks up within 2.4 m wakes them (`rouse` in `life.js`): up, a look of two seconds, a few steps aside, down again; whoever stands still is greeted. Street dogs do so every second time.
-- **Squirrels on cables** of Lampang: sitting, running and leaping (`animals-squirrel.jpg`); the tail is bushy now. **House geckos** are pale, as they are under a lamp.
+- **Squirrels on cables** of Lampang: sitting, running and leaping (`animals-squirrel.jpg`); the tail is bushy now. Four coats, as Finlayson's squirrel has them in Thailand: olive brown, cream, dark red, grey with a rusty belly; sun makes fur much brighter, so the numbers are dark. **House geckos** are pale, as they are under a lamp.
 - **Swallows:** at Si Lom and Nakhon Sawan (Sawanwithi Road; it stood in the river before) a cloud over the occupied wires in the last light, then rows on the wires, fluffed up (`animals-swallows.jpg`, `animals-roost.jpg`). Far birds are never drawn thinner than a pixel, or they flicker and vanish. Nakhon Sawan has no wires in the small set of data here: seen at Si Lom only.
 - **Whale sharks:** one each at Chumphon Pinnacle, Sail Rock and Richelieu Rock, going round 1.6 to 4 m under the surface; the first looked at from all sides (`animals-whaleshark.jpg`). Blunt head, dots in loose rows, dark fins. Before, 17 of them went round one rock; the pods of dolphins off Khanom and Bang Pakong are down to a few as well. Whatever swims has no light at the edge of its coat any more: it made the back of every fin white.
+- **Buffalo in the evening** in a harvested field of Isan (103.456, 14.928): four of five herds have two to five egrets with them. Each keeps a step from the flank of a buffalo of its own (`place` in `habitat.js`), the first rides on a back about half of the time (`ride` in `life.js`, `back` in `kinds/buffalo.js`), hops down when the beast runs or bathes (`animals-buffalo.jpg`). All that fly up from the ground now rise and land gently.
 - **Sam Yot** in the late afternoon: a troop on the wall of the brick hall (`animals-lopburi.jpg`). **Phi Phi:** turtle, rays, jellyfish off Maya Bay (`animals-turtle.jpg`).
 - **Not seen in the world:** hens and cats running for cover (only in the test in Node), sponges close by, a real phone, a real graphics card.
 
@@ -77,10 +78,9 @@ On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to
 
 Without a graphics card, 1,200 steps each: a village at dawn or a town in the evening and at night under 0.3 ms; the flying foxes 0.6 ms by day, 1.4 on average and 2 at the 95th percentile in the quarter hour they leave, 40,000 to 60,000 triangles.
 
-The hour of the swallows at Si Lom is the dearest: 1,800 birds in the air 1.7 ms on average, 1.4 in the middle, 4.3 at the 95th percentile; the full wires 0.8, 0.6 and 2.2. While they fly each works out its path only in every fourth frame (`course` in `flocks.js`) and goes straight on in between, at most 9 cm beside it.
+The swallows of Si Lom, 2,400 of them, are moved by the graphics card (`CLOUD_VS` in `swarm.js`): it gets once what each is like (`roost`, `phases` in `flocks.js`) and then only the time. Only those on a wire within 22 m of the eye are put one by one, for the finer body (`sitters`). On the processor 0.03 ms at most; the whole part takes 1.3 ms on average there at dusk, 0.7 at noon.
 
 ## Known faults, worst first
-0. The cloud of swallows over Si Lom is a little over the budget of 1.5 ms on average (see Cost), for half an hour a day.
 1. Under water nearly the whole budget is spent on corals and fish: a whale shark or turtle beside them may pass it. Not measured on a phone (there it has 0.45 of the corals).
 2. Khao Chong Phran is flat in the ground data, so its bats rise from among the trees. The coordinate is right by the open map.
 3. An animal over a new level (stairs, plinth) looks for its height through `life.level`; only Sam Yot has been checked.
@@ -115,4 +115,4 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 
 **Sand under water** is coloured in `js/shade/land.js` (`dive`): seen from above it has the way of the light down and up in it, for a diver only the way down, and ripples.
 
-**Postcards:** `animals-reef.jpg` is the reef as it is now; `animals-dawn.jpg` the cock on the scooter before sunrise; `animals-foxes.jpg` flying foxes over their tree at Bang Khla; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. `animals-temple.jpg`, `-squirrel`, `-swallows`, `-roost`, `-whaleshark`, `-lopburi` and `-turtle` are told of above. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky.
+**Postcards:** `animals-reef.jpg` is the reef as it is now; `animals-dawn.jpg` the cock on the scooter before sunrise; `animals-foxes.jpg` flying foxes over their tree at Bang Khla; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. `animals-temple.jpg`, `-squirrel`, `-swallows`, `-roost`, `-whaleshark`, `-lopburi`, `-turtle` and `-buffalo` are told of above. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky.

@@ -341,7 +341,7 @@ export function build(P) {
     P.tree('frangipani', x, z, 4.8);
 
   // ---- people ----
-  P.crowd(-2, 172, 6, 3, { turn: 180 });
+  P.crowd(-2, 177, 6, 3, { turn: 180 });
   P.crowd(22, 18, 4, 2.4, { turn: 270 });
   P.crowd(-22, -18, 3, 2, { turn: 90 });
   P.crowd(0, 139, 4, 2.5, { turn: 180 });
