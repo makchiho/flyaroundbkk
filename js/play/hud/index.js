@@ -2,6 +2,7 @@
 // screen.js, touch.js, play.css. js/mods.js calls init(ctx) and update(dt).
 import { play } from '../index.js';
 import * as input from '../input.js';
+import { inner } from '../camera.js';
 import { hands, onHand, buzz } from '../input.js';
 import { toCountry, toScene, O } from '../../land/frame.js';
 import { screen } from './screen.js';
@@ -342,7 +343,7 @@ export const hourWords = (h) => {
   const m = round(h * 60) % 1440;
   return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
-// how to get out: always until somebody has done it once, later when it has stood for two seconds
+// how to get out: always until somebody has done it once, later when it has gone no faster than one walks for two seconds: let go, it rolls on for long
 let stood = 0,
   sat = false;
 function wayOut(now) {
@@ -352,7 +353,7 @@ function wayOut(now) {
   }
   sat = true;
   if (play.ride.way < 1) return ''; // still at the door: a press would do nothing
-  if (me.speed > 0.6) stood = 0;
+  if (me.speed > 2) stood = 0;
   else stood ||= now;
   return !kept.told.out || (stood && now - stood > 2000) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
@@ -398,10 +399,12 @@ function words(now) {
           : WORDS[o.id]
             ? t(o.id)
             : own(o); // whoever offers something new brings its words along
-  const leave = o ? '' : wayOut(now);
+  const out = wayOut(now), // asked always: it takes note of who has got out
+    leave = o ? '' : out;
   S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
   pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb || leave);
   S.root.classList.toggle('facing', !!hud.facing);
+  if (hud.facing) S.root.classList.toggle('mirror', inner().hand < 0); // over the left shoulder: the player stands on the right
   S.hush = climbing(now);
   // the next corner
   const n = way.now;

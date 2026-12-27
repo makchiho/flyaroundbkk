@@ -2024,12 +2024,6 @@ body:has(#go) #fly {
     top: calc(var(--t) + var(--mini) + 100px);
   }
 }
-/* on a wide screen the player stands on the left in a talk: the words keep off that arm */
-@media (min-width: 900px) {
-  #hud:not([data-hand='touch']).facing > .h-talk {
-    left: calc(50% + 7.5vw);
-  }
-}
 /* in a talk the thumbs have nothing to do: the answers get their place at the foot of the picture, the two faces the rest */
 #hud[data-hand='touch'].facing > :is(.stick, .pads) {
   opacity: 0;
@@ -2037,6 +2031,36 @@ body:has(#go) #fly {
 }
 #hud[data-hand='touch'].facing > .h-talk {
   bottom: calc(var(--b) + 10px);
+}
+/* on a wide picture the words stand in the free half, beside whom one talks with: the player's shoulder fills the other one */
+@media (orientation: landscape) and (min-width: 640px) {
+  #hud[data-hand].facing > .h-talk {
+    left: calc(50% + 14vh);
+    bottom: calc(var(--b) + 4vh);
+    width: min(440px, calc(50vw - 14vh - var(--r)));
+    transform: none;
+    text-align: left;
+  }
+  #hud[data-hand].facing .answers {
+    align-items: flex-start;
+  }
+  #hud[data-hand].facing .answers button {
+    padding-left: 0;
+    text-align: left;
+  }
+  #hud[data-hand].facing.mirror > .h-talk {
+    left: auto;
+    right: calc(50% + 14vh);
+    width: min(440px, calc(50vw - 14vh - var(--l) - var(--mini) - 20px));
+    text-align: right;
+  }
+  #hud[data-hand].facing.mirror .answers {
+    align-items: flex-end;
+  }
+  #hud[data-hand].facing.mirror .answers button {
+    padding-right: 0;
+    text-align: right;
+  }
 }
 @media (max-height: 480px) {
   #hud[data-hand='touch'] .h-talk {

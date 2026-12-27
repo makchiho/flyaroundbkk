@@ -128,6 +128,11 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
   pressed on both (`hud-three-minutes.jpg` still shows the older, longer line). The line about a story was seen on the test page only, the gamepad never.
 - In the air on a phone the button for landing says what is below, in the words of js/play/below.js, pink when one can come down. `words()` in js/play/hud/index.js writes it,
   not js/ui.js; it stands over Map, Dive, Boost, so that nothing moves when its words change.
+- In a talk on a wide picture (from 640 px, held sideways) the words stand in the free half beside the other person; `mirror` turns that round when the camera looks over the left
+  shoulder (`inner().hand` in js/play/camera.js). Seen in the running game with a posed person at 1280 x 720 and 844 x 390; the turned-round place only with the class set by hand.
+  A real passer-by still walks off within seconds on a machine this slow, so nobody has seen a whole talk with one here.
+- "Get out" on a phone: always until somebody has done it once, later after two seconds at no more than walking pace (2 m/s); a tuk-tuk that is let go rolls on for long.
+  Touch buttons are gone as soon as a key is pressed (`data-hand`): a script that drives with `w` must touch the picture before it looks for them.
 - Passing lines, offers and place names lie on a soft dark without an edge (`::before` in play.css), because a hint stood unreadable over a shop sign.
 - The words after sleeping belong to js/play/sleep.js. It does not speak of mist: at Samet Nangshe the sky had none that morning (`mist.on` in js/sky/mist.js was false).
 - A new stamp is small and lies at the upper left edge (on a phone under the small map) for 3 s, never while somebody talks, climbs or walks up stairs (`S.hush`). The desk
