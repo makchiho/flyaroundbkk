@@ -120,7 +120,9 @@ void main() {
 s = swap(
   s,
   'float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;',
-  'float th = tall * 7. * (1. + .22 * step(12., gap) + .3 * step(24., gap)), lamp = 0.;',
+  // on open land a far crown stands for a clump of trees: it grows upwards as well, not only in width
+  `bool loose = kind == 2. || kind == 3. || kind == 0.;
+  float th = tall * 7. * (1. + .22 * step(12., gap) + .3 * step(24., gap)) * (loose ? 1. + .3 * step(12., gap) : 1.), lamp = 0.;`,
 );
 s = swap(s, 'float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;', 'float s = r1.y;');
 s = swap(
@@ -131,7 +133,7 @@ s = swap(
 s = swap(
   s,
   'float h = th / 7., k = h / z3.y;',
-  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), tall < 4.6 ? 1.6 : 9.));  // a bush is no pancake',
+  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), loose ? 2. : tall < 4.6 ? 1.6 : 9.));  // only a closed wood is a roof: a bush or a grove on open land is no pancake',
 );
 s = swap(s, 'float share = pow(uFar / max(ds, 1.), 2.2), rank = (float(gl_InstanceID) + .5) / uCount;', '');
 s = swap(
