@@ -16,6 +16,8 @@ export const place = {
   arrive: { of: 'similan', x: -8, z: 14, yaw: 340 }, // on the sand, looking up to the Sail Rock
   // the headland: the survey sees the sea on three sides of it and makes it a flat tongue
   pads: [
+    // a hollow in the floor of the bay, deep enough to dive between what has rolled into it
+    { poly: [[-128, -52], [-112, -57], [-94, -55], [-85, -46], [-85, -35], [-100, -29], [-126, -32]], y: -4.4, soft: 13 }, // prettier-ignore
     { poly: [[-120, -168], [-40, -146], [30, -132], [80, -124], [80, -120], [28, -122], [-44, -130]], y: 7, soft: 30, soil: 6 }, // prettier-ignore
     { x: 8, z: -106, r: 12, y: 15, soft: 40, soil: 6 },
     // no height, only leaves on the ground of the wood
