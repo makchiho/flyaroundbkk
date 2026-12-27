@@ -7,11 +7,13 @@ export const place = {
   yaw: 250,
   arrive: { x: 14, z: 21, yaw: 326, pitch: 0.45 }, // where a visitor stands first, and which way they look
   reach: 1800,
+  whole: true, // the bank slopes: the way from the pier wants the true height of the land
   level: 3.56, // the zero the land gave it, said so that it stays there
   pads: [{ poly: [[-43, -83], [42, -85.5], [44.5, -18], [50, 107], [-42, 107]], y: 0, soft: 7 }],
   clear: [
     [[-43, -83], [42, -85.5], [44.5, -18], [50, 107], [-42, 107]],
     [[44, -30], [60, -30], [65.5, 12], [65.5, 17], [62, 24], [47, 24]],
+    { poly: [[8, -124], [13, -124], [14.4, -86], [9.4, -86]], grass: true }, // the way to the gate in the west
   ],
   replaces: [],
   about: {

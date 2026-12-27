@@ -237,7 +237,7 @@ export function build(P) {
   P.file([3.8, 0.12, 15.4], [3.8, 0.12, 45], 7, { hours: [5.6, 7.1], who: 'monk', gap: 1.7, pace: 0.7 });
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['bodhi', -61, 14, 13], ['bodhi', 27, 10, 12], ['frangipani', 28, -14, 5], ['frangipani', 28, -4, 5.4], ['frangipani', -60, -14, 5], ['mango', -76, 12, 9], ['mango', -76, -16, 9], ['rain', -76, -32, 13], ['frangipani', -8, 24, 5], ['coconut', 40, 44, 11], ['coconut', 64, 46, 12], ['coconut', -34, 42, 11]]) P.tree(k, x, z, h); // prettier-ignore
-  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -8], [-72, 1], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
+  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -6.5], [-72, -0.7], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
   P.copies('lamp post', { near: 60, far: 400 }, (g) => lampPost(g, 3.2), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3.2, z, 0.6);
   P.part('incense', { near: 90, close: 10 }, (g) => {
