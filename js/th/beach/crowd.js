@@ -58,7 +58,8 @@ void main() {
     P += (R * q.x * m.x + U * q.y * m.y) + (k > 4.5 ? vec3(0., -.12, 0.) : vec3(0.));
     vQ = q * (k > 4.5 ? vec2(.42, .5) : k > 1.5 ? vec2(.5, .98) : vec2(.5, 1.75));
   }
-  float on = smoothstep(330., 285., far) * step(22., far);
+  // (who swims, sits or lies has no other figure until the finer body is there: life.js, LOW)
+  float on = smoothstep(330., 285., far) * (k > 1.5 ? 1. : step(22., far));
   if (vS > .5 && (k > 4.5 || iB.z > 0.)) on = 0.;
   vK = vec4(k, s, iB.z, on);
   vP = P;

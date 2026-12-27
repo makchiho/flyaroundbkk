@@ -281,6 +281,28 @@
   text-wrap: balance;
   opacity: 0;
 }
+/* a passing word may stand before a lit sign or a white wall: a soft dark lies behind it, without an edge, and behind the names of places too */
+:is(.h-line, .h-ask, .h-caption)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px -56px;
+  background: radial-gradient(
+    closest-side,
+    rgba(5, 8, 12, 0.46),
+    rgba(5, 8, 12, 0.38) 35%,
+    rgba(5, 8, 12, 0.18) 65%,
+    rgba(5, 8, 12, 0.05) 85%,
+    transparent
+  );
+  pointer-events: none;
+}
+.h-line:empty::before {
+  content: none;
+}
+:is(.h-line, .h-ask, .h-caption) {
+  isolation: isolate;
+}
 .h-keys {
   left: 50%;
   bottom: var(--b);
@@ -1367,6 +1389,9 @@
   opacity: 0;
   pointer-events: none;
 }
+#photo .sheet-close {
+  z-index: 1;
+}
 .f-print {
   position: absolute;
   inset: 0;
@@ -1375,7 +1400,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: 24px;
+  padding: calc(var(--t) + 34px) 24px 24px; /* the way out stays free above the picture */
   background: rgba(8, 11, 16, 0.78);
   cursor: default;
 }

@@ -3,7 +3,7 @@ import { bench } from '../kit/parts.js';
 const { hypot, atan2, PI, sin, cos, ceil, floor } = Math;
 const LINE = [[-92, 38.6], [-54, 47], [4, 50.4], [37, 51.7], [81, 53.4], [128, 53.2]], WIDE = 3.7; // prettier-ignore
 export const WATER = -2.04; // the river, over the zero of the place
-const FEED = [22, 61.4]; // the middle of the crowd of fish
+export const FEED = [22, 61.4]; // the middle of the crowd of fish
 // height of the boards: level with the court in the middle, down with the bank towards both ends, a hand's breadth from bay to bay
 const DECK = [[-92, -0.6], [-54, -1], [-18, 0.05], [44, 0.05], [84, -0.65], [128, -1.6]], deck = (x) => { // prettier-ignore
   const i = Math.max(1, DECK.findIndex(([q]) => q >= x)), [[a, p], [b, q]] = [DECK[i - 1], DECK[i]]; // prettier-ignore
@@ -86,7 +86,6 @@ export function feed(P) {
       set.set(i, [p[0], p[1], p[2], (atan2(q[0] - p[0], q[2] - p[2]) * 180) / PI + 9 * sin(t * 7 + i), 0.8 + 0.5 * ((i * 0.53) % 1)]);
     }
   });
-  P.crowd(FEED[0], 51.6, 7, 2, { turn: 0, y: 0.05, hours: [7, 18.5] });
   P.sound('water', FEED[0], WATER, FEED[1], { r: 24, gain: 0.6 });
   P.point({ id: 'fish', name: 'The fish of the quay', local: 'ให้อาหารปลา', x: FEED[0], y: 0.05, z: 51.6, r: 4, about: 'Nobody may catch fish before a temple. They know it, and come by the hundred for bread.' }); // prettier-ignore
 }
