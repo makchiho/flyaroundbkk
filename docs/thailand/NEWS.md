@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Where food for the monks stands** (`roadside`, js/th/roadside/company.js): `tables(x, z, r)`, also `hooks.stalls.tables`, gives the low tables before houses,
+  nearest first: `{ x, y, z, yaw, E, N, from, to, there }` in scene metres, `yaw` as three.js turns: + z of the table looks at the street, where monks would stop.
+  `from`..`to` are its hours (about 5:36 to 8), `there` whether it stands now. Behind the nearest two waits a `giver`. For `people`: the round can walk from one to the next.
+- **Stands follow the hour of the sky** (`roadside`), not the clock of all players: morning in the menu is morning in the street. Carts change their trade or
+  close while nobody looks. In towns the spots of evening carts sell porridge, fried dough and coffee until about half past nine.
 - **`g.nook((g) => ..., reach)`: fine things by themselves** (kit, js/th/kit/mesh.js). What is only worth its triangles within an arm's length or two is drawn in a nook: the finest model of the part leaves it out, and it becomes a small part of its own, fine within `reach` metres and coarse otherwise. `buddha()`, `singha()` and `offerings()` do so by themselves (so every `altar()` and every `hall({ altar: true })` too): nobody needs to split an altar off by hand any more. The function runs later than the rest: set `ink` in it, and do not write into variables outside. It does nothing in copies and moving things, or once a place has 128 parts.
 - **Things only your place needs** (`isan`, js/th/folk/more.js): `await bring({ name: () => shape })` in `P.here` instead of a line in js/th/folk/shapes.js, which everybody pays for at the start. When it is done, `folk.put({ prop: ['name', 'R'] })` can hold them. Example: js/th/dan-sai.
 - **`clear` with `grass: true` keeps the blades** (it is easily read the other way round), and an avenue's pad with a wide `soft` can bury the stairs at its end: walk up to your place from the road once. The lower stairs of Phanom Rung lay under earth.

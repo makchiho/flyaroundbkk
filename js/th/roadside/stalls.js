@@ -10,12 +10,13 @@
 //                             'fuel' at a pump, 'taxi' at a stand of motorbike taxis
 // "use" offers one ware after the other by itself (play.use); behind each counter stands somebody of js/th/folk/ who can be talked to.
 import { toCountry } from '../../land/frame.js';
-import { hour } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
+import { camera, hour } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
 import { hooks } from '../../hooks.js';
 import { play } from '../../play/index.js';
 import { STANDS, EARLY, shut } from './stands.js';
 import { GOODS, BOARDS } from './goods.js';
 import { ROW, turn, print } from './pile.js';
+import * as company from './company.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
   told = new Map(), // key -> what to call when a stand there opens or shuts
@@ -95,33 +96,48 @@ export const near = (x, z, r = 30) =>
     .filter((q) => q[0] < r)
     .sort((a, b) => a[0] - b[0])
     .map((q) => q[1]);
-export function isOpen(s) {
-  const h = hour;
-  return h >= s.open[0] && h < s.open[1];
+const timely = (s) => hour >= s.open[0] && hour < s.open[1];
+export const isOpen = (s) => (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
+// carts change their goods or go under their sheets while nobody looks: not in the picture, or too far away to see it
+const ahead = { x: 0, z: 0 };
+function watched(s) {
+  const dx = s.x - camera.position.x,
+    dz = s.z - camera.position.z,
+    d = Math.hypot(dx, dz),
+    m = camera.matrixWorld.elements;
+  ahead.x = -m[8];
+  ahead.z = -m[10];
+  const f = Math.hypot(ahead.x, ahead.z) || 1;
+  return d < 70 && (d < 3 || (dx * ahead.x + dz * ahead.z) / d / f > 0.45);
 }
 // carts go under their sheets when the hour has come; a few cells at a time, as each change costs a new list for the card
-let looked = 0;
+let looked = 0,
+  waiting = false;
 function hours() {
-  const h = hour;
-  if (Math.abs(h - looked) < 0.02) return;
-  looked = h;
-  for (const [key, list] of sets) dress(key, list);
+  const d = Math.abs(hour - looked);
+  if (d < 0.02 && !waiting) return;
+  looked = hour;
+  waiting = false;
+  for (const [key, list] of sets) dress(key, list, d < 0.2); // whoever picks another time of day sees it at once
 }
-function dress(key, list) {
+function dress(key, list, shy = false) {
   let n = 0;
   for (const s of list) {
-    let other = false;
-    if (s.trades.length > 1) {
-      // the first trade of the day goes on until its hour is over
-      const early = hour < STANDS[s.trades[1][0]].open[1] ? 1 : 0;
-      if (early !== s.n) {
-        dismiss(s);
-        trade(s, early);
-        print(key, s.row, s.trades[early][1]);
-        other = true;
-      }
+    // the first trade of the day goes on until its hour is over
+    const early = s.trades.length > 1 && hour < STANDS[s.trades[1][0]].open[1] ? 1 : 0,
+      other = early !== s.n;
+    s.late = false;
+    if (!other && timely(s) === s.shown) continue;
+    if (shy && watched(s)) {
+      s.late = waiting = true;
+      continue;
     }
-    const now = isOpen(s),
+    if (other) {
+      dismiss(s);
+      trade(s, early);
+      print(key, s.row, s.trades[early][1]);
+    }
+    const now = timely(s),
       sheet = shut(s.kind);
     if (now === s.shown && !other) continue;
     s.shown = now;
@@ -228,5 +244,6 @@ export function update() {
   const { me } = play;
   round = play.mode === 'map' ? [] : near(me.x, me.z, SERVED + 12);
   staff();
+  company.update(round.filter(isOpen));
 }
-hooks.stalls = { near, all, byKind, isOpen, buy };
+hooks.stalls = { tables: company.tables, near, all, byKind, isOpen, buy };

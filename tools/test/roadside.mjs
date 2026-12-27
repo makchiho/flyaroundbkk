@@ -36,6 +36,11 @@ for (const [day, early] of Object.entries(EARLY)) {
   const [a, b] = [day, early].map((k) => shapes(NAMES, [NAMES.indexOf(k)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW));
   assert.deepEqual([...a.boxes], [...b.boxes], early);
 }
+// nothing at the kerb reaches over the edge of a place made by hand, where its wall may stand
+{
+  const g = new Ground(40, null, (x) => x > 5);
+  assert(!g.free(4.6, 0, 0.6) && g.free(4.2, 0, 0.6), 'over the edge of a plot');
+}
 // nobody runs into what is only there at certain hours
 for (const k of KINDS.filter((q) => q.hours)) {
   const { boxes } = shapes(NAMES, [NAMES.indexOf(k.name)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW);

@@ -166,9 +166,9 @@ export const FRONT = {
       f.ink(0x5f8a3a, M.leaf).rod([x, h + 0.012, z + 0.2], [x, h + 0.03, z], 0.006, undefined, 5);
       f.ink(i === 1 ? 0xf6e4ea : 0xe88ab0, M.flower).ball(x, h + 0.035, z - 0.035, 0.022, 0.022, 0.045, 8);
     }
-    // whoever gives takes off their shoes: a mat, a pair of slippers beside it
-    f.ink(0xb58a4a, M.weave).box(0, 0.004, 0.66, 0.9, 0.008, 0.5);
-    for (const s of [-1, 1]) f.ink(0x2f5a8a, M.plastic).box(0.62 + s * 0.055, 0.004, 0.62 + s * 0.02, 0.085, 0.02, 0.24, { r: 0.008 });
+    // whoever gives takes off their shoes: a mat behind the table, a pair of slippers beside it
+    f.ink(0xb58a4a, M.weave).box(0, 0.004, -0.56, 0.9, 0.008, 0.46);
+    for (const s of [-1, 1]) f.ink(0x2f5a8a, M.plastic).box(0.6 + s * 0.055, 0.004, -0.5 + s * 0.02, 0.085, 0.02, 0.24, { r: 0.008 });
   }, // prettier-ignore
 
   // the green before every other door

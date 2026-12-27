@@ -1,5 +1,6 @@
 // What a village shares: its hall with the loudspeakers beside it, the gate of its school. And the fences of its plots. Pure sums, as rules.js.
 import { dice, from, LINK, BRIDGE } from './lines.js';
+import { PAINT } from './colours.js';
 import { villageName } from './names.js';
 export function country(C, boxes, schools) {
   const { ground: g } = C,
@@ -36,8 +37,15 @@ export function country(C, boxes, schools) {
       for (const w of [1, -1])
         for (const t of [-9, 9, -11.5, 11.5]) {
           const [u, v, b] = l.beside(s + t, w, l.half + 0.75);
-          if (!g.claim(u, v, 0.45, 0.8)) continue;
+          if (!g.claim(u, v, 0.6, 0.8)) continue;
+          const D = dice(C.ME + u, C.MN + v, 93);
           C.put('schoolKerb', u, v, b);
+          // parents stop beside it
+          for (let k = 0, q = s + t + Math.sign(t) * 2.6; k < 3; k++, q += Math.sign(t) * D.in(1.0, 1.7)) {
+            const [px, py, c] = l.beside(q, w, l.half + 1.05);
+            if (g.claim(px, py, 0.9, 0.4))
+              C.put('schoolRide', px, py, c + Math.PI / 2 + D.in(-0.25, 0.25), { col: D.pick(PAINT) });
+          }
           break;
         }
       break;

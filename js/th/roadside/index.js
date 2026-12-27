@@ -18,6 +18,7 @@ import * as sheet from './sheet.js';
 import * as signs from './signs.js';
 import * as signals from './signals.js';
 import * as stalls from './stalls.js';
+import * as company from './company.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
@@ -46,6 +47,7 @@ export function init() {
   hooks.shift.push((dx, dz) => {
     signs.shift(dx, dz);
     stalls.shift(dx, dz);
+    company.shift(dx, dz);
   });
   sheet.init(unseen).then(() => {
     pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
@@ -62,6 +64,7 @@ function clear(key) {
   pile.drop(key);
   signs.drop(key);
   stalls.drop(key);
+  company.drop(key);
   cables.drop('@road ' + key);
   dropLamps('@road ' + key);
   glow.drop(key);
@@ -72,7 +75,7 @@ function clear(key) {
 const SLAB = KINDS.findIndex((k) => k.name === 'slab'),
   RAMP = KINDS.findIndex((k) => k.name === 'ramp');
 // What nobody lays or sets on a bank: how steep the ground may be under it. On steeper ground it goes far below, out of sight and out of the way
-const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
+const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, schoolRide: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
   BANK = KINDS.map((k) => STEEP[k.name.replace(/^laundry.*/, 'laundry')] || 9),
   GONE = -1000;
 // nothing grows through concrete
@@ -126,7 +129,7 @@ export function update(eye) {
   // the first drops send people out for their washing, one house after another; it hangs again when the ground is drying
   if (now.rain > 0.03) pile.indoors(now.rain * 4);
   else if (now.wet < 0.3) pile.indoors(0);
-  pile.hour(hour);
+  pile.hour(hour, company.school());
   pile.update(eye, up);
   signs.update(eye, up);
   signals.update(eye);
@@ -283,6 +286,7 @@ async function furnish(cell, D) {
     glow.light(key, Float32Array.from(pools));
   };
   stalls.set(key, stands, rows, light);
+  company.set(key, K, rows);
   light(stalls.at(key));
   await string(cell, wires);
   stats.cells = done.size;

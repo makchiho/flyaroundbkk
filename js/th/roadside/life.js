@@ -248,6 +248,10 @@ export function cooks(C, l) {
         const [px, py, b] = l.beside(u, side, off + 0.15);
         if (g.claim(px, py, 0.62, 0.95)) C.put('tables', px, py, b + D.in(-0.12, 0.12));
       }
+      // somebody only stopped for a bag to take along
+      const [mx, my, ma] = l.beside(t - 3.4, side, off + 0.1);
+      if (D.is(0.7) && g.claim(mx, my, 0.6, 0.8))
+        C.put(D.pick(['scooter', 'scooterBasket']), mx, my, ma + D.in(-0.2, 0.2), { col: D.pick(PAINT) });
       const [wx, wy, wa] = l.beside(t - 2, side, off + 0.3);
       if (g.claim(wx, wy, 0.5, 0.6)) C.put(D.pick(['stools', 'icebox', 'jugs']), wx, wy, wa, { col: D.pick(CLOTH) });
       s = u;

@@ -17,6 +17,7 @@ export const MODELS = {
   ...SHRINES,
   ...PLACES,
   ...THINGS,
+  schoolRide: THINGS.scooter,
   ...FRONT,
   ...VILLAGE,
   ...YARDS,
