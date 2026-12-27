@@ -240,5 +240,6 @@ export function draw({ camera }) {
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
+export const planted = forest.planted;
 export const shown = (x, z) => stream.shown(x, z) && dressed();
 export const share = (x, z) => stream.share(x, z) * (dressed() ? 1 : 0.8);

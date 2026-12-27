@@ -161,6 +161,7 @@ export class Close {
       } // prettier-ignore
     this.places = places;
     this.big = big;
+    this.small = small;
     this.most = big + small;
     this.stats = {
       people: 0,
@@ -324,12 +325,18 @@ export class Close {
     let loads = dt ? 1 : 99; // one body a frame; in still pictures all at once
     // who should be here, and who of them at the finer level
     const here = new Map(); // person -> wants the finer body
-    let waiting = 0;
+    let waiting = 0,
+      fines = 0;
     for (const p of persons) {
       p.shown = 0;
       if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
-      here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
+      // the two kinds are counted apart: whoever is too far off for a finer body must find one of the coarser places, else the first of all
+      // would wait for good behind others who keep theirs
+      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7);
+      if (!fine && here.size - fines >= this.small) continue;
+      if (fine) fines++;
+      here.set(p, fine);
     }
     for (const [p, fine] of here) {
       const want = fine ? 'big' : 'small';

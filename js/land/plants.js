@@ -6,6 +6,7 @@ import { land, cover, KIND } from './index.js';
 import { WEST, SOUTH, old } from './height.js';
 import { ring } from './ring.js';
 import { kept } from '../th/pads.js';
+import * as floors from './floors.js';
 import { PLANT_VS, PLANT_FS } from '../shade/land-plants.js';
 import { COMMON } from '../shade/common.js';
 const v = (value) => ({ value });
@@ -75,6 +76,7 @@ export function init({ E, own, phone, lite }) {
           uHill: v(new THREE.Vector4(ring.side / ring.hills, ring.blades, ring.broad, 0.001)),
           uLandY: up,
           uSouth: south,
+          ...floors.uniforms,
         },
         { side: 2 },
       ),
@@ -104,6 +106,7 @@ export function draw({ camera, high, sees, px }) {
   up.value = camera.position.y - high;
   south.value = Math.max(0, Math.min(1, (-160000 + camera.position.z + O.z) / 120000));
   stat.squares = stat.tris = 0;
+  floors.step(camera.position);
   for (const r of rings) {
     const s = r.side,
       list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {

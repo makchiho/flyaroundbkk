@@ -4,6 +4,7 @@ export const place = {
   local: 'วัดพระธาตุดอยสุเทพราชวรวิหาร',
   lon: 98.92157,
   lat: 18.804954,
+  arrive: { of: 'doi-suthep', x: 8.5, z: 11, yaw: 318 }, // where a visitor stands first, and which way they look
   yaw: 237.6,
   reach: 5200,
   pads: [

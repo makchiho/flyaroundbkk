@@ -291,8 +291,8 @@ function bridges(P) {
         const o = { E: false };
         s > 0 ? g.quad([a, Y(a) - 0.22, 0.8], [b, Y(b) - 0.22, 0.8], [b, Y(b), 0.8], [a, Y(a), 0.8], o) : g.quad([b, Y(b) - 0.22, -0.8], [a, Y(a) - 0.22, -0.8], [a, Y(a), -0.8], [b, Y(b), -0.8], o); // prettier-ignore
         g.ink('paint', 0x3a7a6a, { age: 0.4 });
-        for (const h of [0.5, 0.95]) g.beam([a, Y(a) + h, s * 0.76], [b, Y(b) + h, s * 0.76], 0.05, 0.06);
-        g.box(a, Y(a), s * 0.76, 0.06, 1, 0.06);
+        for (const h of [0.5, 0.95]) g.beam([a, Y(a) + h, s * 0.76], [b, Y(b) + h, s * 0.76], 0.075, 0.075);
+        g.box(a, Y(a), s * 0.76, 0.08, 1, 0.08);
         g.ink('concrete', 0xb0a894, { age: 0.5 });
       }
     }
@@ -306,10 +306,10 @@ function bridges(P) {
     for (const [a, b] of [[-0.65, z - 0.65], [0.65, z - 0.65], [-0.65, z + 0.6], [0.65, z + 0.6]]) g.box(a, -2.4, b, 0.2, UP + 2.2, 0.2); // prettier-ignore
     g.ink('paint', 0x3a7a6a, { age: 0.4 });
     g.both((g) => {
-      for (const h of [0.5, 0.95]) g.beam([0.72, QUAY + h, 0], [0.72, UP + h, -N * TREAD], 0.05, 0.06);
-      for (let i = 0; i <= N; i += 3) g.box(0.72, QUAY + i * RISE, -i * TREAD, 0.05, 1, 0.05);
+      for (const h of [0.5, 0.95]) g.beam([0.72, QUAY + h, 0], [0.72, UP + h, -N * TREAD], 0.075, 0.075);
+      for (let i = 0; i <= N; i += 3) g.box(0.72, QUAY + i * RISE, -i * TREAD, 0.08, 1, 0.08);
     });
-    for (const h of [0.5, 0.95]) g.beam([-0.72, UP + h, z - 0.78], [0.72, UP + h, z - 0.78], 0.05, 0.06);
+    for (const h of [0.5, 0.95]) g.beam([-0.72, UP + h, z - 0.78], [0.72, UP + h, z - 0.78], 0.075, 0.075);
   };
   P.part('bridges', { near: 200, close: 0 }, (g) => {
     BRIDGES.forEach((z) => {
@@ -325,7 +325,7 @@ function bridges(P) {
       for (const s of [-1, 1])
         g.at(s * 5.8, 0, 0, s * 90, 1, (g) => {
           for (let i = 0; i < N; i++) g.ink('concrete', 0xa8a090, { age: 0.6 }).box(0, i ? QUAY + (N - i - 1) * RISE - 0.2 : UP - 0.3, (i + 0.5) * TREAD, 1.5, RISE + 0.2, TREAD, { under: true }); // prettier-ignore
-          g.ink('paint', 0x3a7a6a, { age: 0.4 }).both((g) => { for (const h of [0.5, 0.95]) g.beam([0.72, QUAY + h, N * TREAD], [0.72, UP + h, 0], 0.05, 0.06); for (let i = 0; i <= N; i += 3) g.box(0.72, UP - i * RISE, i * TREAD, 0.05, 1, 0.05); }); // prettier-ignore
+          g.ink('paint', 0x3a7a6a, { age: 0.4 }).both((g) => { for (const h of [0.5, 0.95]) g.beam([0.72, QUAY + h, N * TREAD], [0.72, UP + h, 0], 0.075, 0.075); for (let i = 0; i <= N; i += 3) g.box(0.72, UP - i * RISE, i * TREAD, 0.08, 1, 0.08); }); // prettier-ignore
           g.ink('concrete', 0xa8a090, { age: 0.6 }).box(-0.6, -2.5, 0.3, 0.22, UP + 2.3, 0.22).box(0.6, -2.5, 0.3, 0.22, UP + 2.3, 0.22); // prettier-ignore
         });
     });

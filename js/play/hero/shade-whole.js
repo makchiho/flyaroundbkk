@@ -45,8 +45,17 @@ vec3 over(vec3 a, vec3 mask, float far, out float plain) {
 }
 `;
 const PLAIN = 'vec2 g = R.rg * 2. - 1.;';
+const DAMP = 'alb *= mix(1., .6, uSoaked); rough = mix(rough, .3, uSoaked * .7);';
+/** rain begins in spots, on shoulders and hair first; cloth goes dark and dull-glossy, skin keeps its colour and shines, hair does both. It stays opaque */
+const WET = `
+  vec3 mk = texture2D(tMask, uv).rgb;
+  float up = N.y * .5 + .5, spots = textureLod(tNoise, vB.xy * 2.3 + vB.z * 1.7, 0.).r * .7 + textureLod(tNoise, vB.xy * 9. - vB.z * 7., 0.).r * .3;
+  float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = mk.g * (1. - plain), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
+  alb *= mix(1., mix(.46, .86, skinny), wet);
+  rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
+`;
 /** the light of the crowd's figures with that in between */
-export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + 'vec3 styledLight(').replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
+export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + 'vec3 styledLight(').replace(DAMP, WET).replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
 
 const BONES = `
 attribute vec4 aBones, aShares;
