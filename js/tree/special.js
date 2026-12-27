@@ -195,9 +195,9 @@ function bamboo(seed) {
           [0],
         );
       }
-    const put = (count, size, w) => {
+    const put = (count, size, w, low = 0.24, top = 1) => {
       for (let j = 0; j < count; j++) {
-        const s = lerp(0.24, 1, Math.pow(T.r(), 0.8)),
+        const s = lerp(low, top, Math.pow(T.r(), 0.8)),
           p = at(s),
           d = T.r() * TAU,
           Y = unit([Math.cos(d), T.u(-0.45, 0.35), Math.sin(d)]),
@@ -222,6 +222,12 @@ function bamboo(seed) {
     put(52, 0.95, 0);
     put(26, 1.3, 1);
     put(9, 2.0, 2);
+    // young shoots round the foot: without them a clump ends in a straight edge, seen from the air
+    if (i > 14) {
+      put(9, 0.75, 0, 0.01, 0.2);
+      put(5, 1.0, 1, 0.01, 0.2);
+      put(3, 1.4, 2, 0.02, 0.2);
+    }
   }
   return M.finish();
 }

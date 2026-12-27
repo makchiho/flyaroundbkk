@@ -137,4 +137,9 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - `uneven()` stands twice, in face.js (shape) and in shade.js (paint): change both. `dim` in SKIN_FS is the painted shade of nose, brow and lip.
 - A dark line that shows in every term of a shader is not the shader: it was the picture's own shading at the step where the neck lay on the chest.
 - The head's net is laid out from the middle outwards; from ear to ear it covered half of one eye of the passers-by.
-- Open: inside a temple at night the body is nearly black before bright walls, whose lamps only js/th/kit/shade.js knows.
+- Inside a temple at night the lamps are known only to js/th/kit/shade.js; `uRoom` (key.js, set in weather() of index.js) gives their light to the
+  player and to passers-by close to them. It is one even warm light, not the lamps' real places, and stays off in other lit rooms.
+- `S.holy`: on the ground of a temple no hand on the hip and no stretching, also without a camera.
+- Lips stay closed in every smile; the jaw opens for talking and for a laugh (`smile` above .88). Teeth are drawn with the eyes, marked by uv 9.
+- The fifth lamp of `lamplight` leans towards whoever looks, so that a face in the dark has form: a liberty, not where the lamp stands.
+- Open: a small dark hole in long hair at the parting while cheering; skin showing as spikes through the hairline of passers-by.

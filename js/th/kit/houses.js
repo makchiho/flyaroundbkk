@@ -88,7 +88,7 @@ export function kalae(g, h = 1.2, colour = 0x6b4226) {
   return g;
 }
 /** One shophouse, w wide (4 to 6 m), d deep. style: 'sino' (Sino-Portuguese: arcade, arches, stucco, louvred shutters), 'wood' (old wooden row), 'modern' (concrete, folding doors)
- *  floors, colour, shutter: colours; sign: f(g, w) draws over the arcade; seed varies the details. Rows: put them side by side at w */
+ *  back: true draws a rear side, for rows one can walk behind. floors, colour, shutter: colours; sign: f(g, w) draws over the arcade; seed varies the details. Rows: put them side by side at w */
 export function shophouse(
   g,
   {
@@ -106,6 +106,7 @@ export function shophouse(
     roofColour = 0xa8553a,
     goods = true,
     plain = false,
+    back = false,
   } = {},
 ) {
   const h0 = style === 'modern' ? 3.6 : 4.0, h1 = style === 'wood' ? 2.9 : 3.5, H = h0 + h1 * (floors - 1), pick = (n) => (seed * 7 + n * 13) % 5; // prettier-ignore
@@ -114,6 +115,7 @@ export function shophouse(
   // sides and back
   if (!plain) g.box(0, 0, -d / 2, w, H, d, { no: 'ZY' });
   else g.box(0, 0, -d / 2, w, H, d, { no: 'ZYxX' });
+  if (back) g.at(0, 0, -d, 180, 1, (g) => rear(g, w, h0, h1, floors, style === 'wood', W, shutter, seed));
   g.ink('slabs', 0x9a9284, { age: 0.5 }).box(0, 0, arcade / 2, w, 0.16, arcade, { no: 'z' });
   // ground floor: set back behind the arcade
   const a = arcade;
@@ -224,6 +226,45 @@ export function shophouse(
   }
   if (sign) g.at(0, h0 - 0.1, a + 0.12, 0, 1, (g) => sign(g, w));
   return { h: H, front: a };
+}
+// the side a shophouse turns to the yard: windows with bars, a door under a lean-to of iron, what comes down in pipes
+function rear(g, w, h0, h1, floors, wood, W, shutter, seed) {
+  const r = (n) => ((seed * 37 + n * 61) % 97) / 97,
+    side = seed % 2 ? 1 : -1;
+  const hole = (X, y, ww, hh, n) => {
+    g.push().move(X, 0, 0);
+    const lit = r(n) < 0.35;
+    if (wood) g.ink('teak', shutter, { p: 1, age: 0.6 });
+    else g.ink('glass', undefined, { p: 1, seed: r(n + 5) });
+    g.quad([-ww / 2, y, 0.03], [ww / 2, y, 0.03], [ww / 2, y + hh, 0.03], [-ww / 2, y + hh, 0.03]);
+    g.ink(wood ? 'teak' : 'concrete', wood ? W[1] : undefined, { age: 0.6 });
+    g.box(0, y - 0.08, 0.06, ww + 0.2, 0.08, 0.14, { under: true, no: 'z' }).box(0, y + hh, 0.06, ww + 0.2, 0.08, wood ? 0.12 : 0.4, { under: true, no: 'z' });
+    if (!g.fine) return g.pop();
+    g.both((g) => g.box(ww / 2 + 0.04, y, 0.05, 0.08, hh, 0.09, { no: 'zyY' })).box(0, y, 0.05, 0.05, hh, 0.06, { no: 'zyY' });
+    if (!wood && lit) for (let i = 1; i < 6; i++) g.ink('steel').box(-ww / 2 + (ww * i) / 6, y, 0.12, 0.018, hh, 0.018, { no: 'zyY' });
+    g.pop();
+  };
+  // the frame of posts and floors shows through the thin walls between
+  if (!wood) {
+    g.ink('concrete', undefined, { age: 0.7 }).both((g) => g.box(w / 2 - 0.1, 0, 0.03, 0.2, h0 + h1 * (floors - 1), 0.08, { no: 'zy' }));
+    for (let f = 1; f <= floors; f++) g.box(0, h0 + h1 * (f - 1) - 0.3, 0.03, w, 0.28, 0.07, { under: true, no: 'zxX' });
+  }
+  for (let f = 1; f < floors; f++) {
+    const y = h0 + h1 * (f - 1) + 0.95,
+      two = r(f) < 0.6;
+    if (two) for (const x of [-1, 1]) hole((x * w) / 4, y, 1.1, 1.2, f * 3 + x);
+    else hole((side * w) / 7, y, 1.9, 1.2, f * 3);
+  }
+  // below: a door, a small high window, the kitchen's lean-to
+  g.ink(wood ? 'teak' : 'metal', wood ? shutter : 0x6f7f86, { p: 1, age: 0.6 }).quad([side * 1.1 - 0.45, 0, 0.035], [side * 1.1 + 0.45, 0, 0.035], [side * 1.1 + 0.45, 2.05, 0.035], [side * 1.1 - 0.45, 2.05, 0.035]); // prettier-ignore
+  hole(-side * 0.95, 1.5, 1, 0.7, 11);
+  if (r(12) < 0.7) {
+    g.ink('iron', 0xa8a49c, { age: 0.5 + 0.4 * r(13) }).quad([-w / 2 + 0.1, 2.5, 1.7], [w / 2 - 0.1, 2.5, 1.7], [w / 2 - 0.1, 2.95, 0], [-w / 2 + 0.1, 2.95, 0]).quad([w / 2 - 0.1, 2.48, 1.7], [-w / 2 + 0.1, 2.48, 1.7], [-w / 2 + 0.1, 2.93, 0], [w / 2 - 0.1, 2.93, 0]); // prettier-ignore
+    g.ink('teak', 0x6a5444, { age: 0.6 }).both((g) => g.box(w / 2 - 0.2, 0, 1.6, 0.09, 2.5, 0.09, { no: 'yY' }));
+  }
+  if (!g.fine) return;
+  g.ink('plain', 0x8fa0a8).box(-side * (w / 2 - 0.35), 0, 0.12, 0.1, h0 + h1 * (floors - 1), 0.1, { no: 'zy' });
+  if (floors > 1 && r(14) < 0.6) g.ink('plain', 0xd8d6cc).box(side * (w / 2 - 0.8), h0 + 0.15, 0.24, 0.8, 0.55, 0.32, { under: true }).ink('plain', 0x2a2c2e).box(side * (w / 2 - 0.9), h0 + 0.2, 0.41, 0.44, 0.44, 0.02); // prettier-ignore
 }
 function louvre(g, s, w, h, colour) {
   g.ink('teak', colour, { age: 0.35, q: 1 });

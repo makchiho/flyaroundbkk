@@ -709,9 +709,11 @@ class Cell {
     const on = cone.intersectsBox(this.space),
       d = this.d,
       // away from the banks only tall buildings can show in the water
-      inland = mirror && !(this.bank ??= byRiver(this));
+      // and in a pond only what rises a degree over the land, or stands near
+      low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
+      inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      this.box.a.visible = on;
+      this.box.a.visible = on && !low;
       this.box.g.instanceCount = this.n[inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank];
     }
     if (this.poly) this.poly.a.visible = on && !inland;
@@ -1427,13 +1429,16 @@ function clipBelow(cam, y) {
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank
-function lost(o, e) {
-  if (o.name === 'far deck' || o.name === 'roadside' || o.across < 3) return true;
+function lost(o, e, pond) {
+  if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true;
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
   if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
-  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - WL,
+  const top =
+      (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) +
+      m[13] -
+      (pond ? pond.y : WL),
     off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
   return off > 600 && top < off * 0.02;
 }
@@ -1489,11 +1494,11 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || (!pond && lost(o, e)))) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, pond))) {
       o.visible = false;
       hid.push(o);
     }
-  posed(mcam, true);
+  posed(mcam, pond || true);
   mirrorTrees(true);
   // seen from below everything is turned inside out
   for (const { material: m, visible, renderOrder } of scene.children)
