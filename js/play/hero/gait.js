@@ -35,7 +35,7 @@ export class Feet {
     this.phase = 0;
     this.go = false;
     this.speed = 0;
-    this.steep = 0;
+    this.steep = this.rise = this.way = 0; // how steep it goes: metres up or down, metres on, both of late
     this.heard = []; // footfalls of this frame
     this.L = {
       s: 'L',
@@ -124,7 +124,11 @@ export class Feet {
     const v = hypot(vx, vz),
       was = this.speed;
     // how steep the way has been over the last half second or so
-    this.steep += (min(1, abs(W.y - (this.level ?? W.y)) / max(v * W.k * dt, 0.003)) - this.steep) * ease(3, dt);
+    // (rise and way each by themselves: a stair may come as one jump between many level pictures)
+    const e = ease(3, dt);
+    this.rise += (min(0.4, abs(W.y - (this.level ?? W.y))) - this.rise) * e;
+    this.way += (v * W.k * dt - this.way) * e;
+    this.steep = min(1, this.rise / max(this.way, 0.003));
     this.level = W.y;
     this.speed += (v - this.speed) * ease(v > this.speed ? 14 : 18, dt);
     if (!this.go && v > 0.16) {
@@ -177,12 +181,14 @@ export class Feet {
         f.u = max(f.u, u);
         f.long = (1 - duty) * T;
         let to = spot(left + ahead);
-        // rather a short step than one over two stairs
-        if (sp < 3 && abs(ground(to.x, to.z, W.y).y - W.y) > 0.21 * W.k) to = spot(left + ahead * 0.35);
+        // rather a short step than one over two stairs, or three when running
+        const most = mix(0.21, 0.42, ss(2.6, 4, sp)) * W.k;
+        for (const part of [0.65, 0.35]) if (abs(ground(to.x, to.z, W.y).y - W.y) > most) to = spot(left + ahead * part);
         // late in the swing the spot no longer wanders much
         const k = f.to ? ease(mix(60, 6, ss(0.55, 0.95, f.u)), dt) : 1;
         this.point(f, to, k, ground, W);
         this.swing(f, sp, along);
+        this.tame(f, W, ground, dt);
       } else {
         // heel first, then flat, then over the ball of the foot
         const q = p / duty,
@@ -234,6 +240,21 @@ export class Feet {
       mix(from.pitch, 0, ss(0, 0.55, u)) +
       mix(0.12, 0.75, run) * sin(PI * clamp(u * 1.35)) +
       mix(-0.32, 0.02, run) * ss(0.55, 1, u) * max(along, 0);
+  }
+  /** On steep stairs the next spot lies high above the body, which still has to climb there: the foot goes up with the body, not ahead of it
+   * into the back, and yet over the edges of the stairs */
+  tame(f, W, ground, dt) {
+    const steep = ss(0.2, 0.45, this.steep);
+    if (!steep) return void (f.edge = undefined);
+    const soft = (y, a, b) => (y < a ? y : a + ((y - a) * b) / (y - a + b)), // from a on it grows ever more slowly, to a + b at most
+      up = (f.y - W.y) / W.k,
+      edge = (ground(f.x, f.z, W.y).y - W.y) / W.k;
+    // a stair comes as a jump, the foot gets over it in a few pictures
+    f.edge = f.edge === undefined || edge < f.edge ? edge : f.edge + (edge - f.edge) * ease(30, dt);
+    const h = max(soft(up, 0.12, 0.3), min(f.edge, 0.42)),
+      all = max(soft(h + f.lift, 0.22, 0.22), h + 0.02 * sin(PI * f.u));
+    f.y = mix(f.y, W.y + h * W.k, steep);
+    f.lift = mix(f.lift, all - h, steep);
   }
   /** sends a foot to a spot on its own time */
   aim(f, W, to, long, ground) {
