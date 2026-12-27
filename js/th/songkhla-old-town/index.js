@@ -375,7 +375,7 @@ function life(P, H, at) {
   P.crowd(-26, -28.2, 5, 2.5, { y: 0.06, turn: 0, hours: [9, 20.5] }); // before the photographs
   P.crowd(-12.6, -4, 4, 1.3, { y: 0.04, turn: 0, snap: { share: 0.6 }, hours: [8.5, 20] }); // before the painting
   P.crowd(-45, -32, 5, 1.1, { y: 0.05, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] }); // the sun goes down
-  P.crowd(END - 5, PIER, 5, 1.6, { y: 0.08, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] });
+  P.crowd(END - 4.3, PIER, 5, 1.5, { y: 0.08, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] });
   P.seat([[-8.6, 0.5, -4.6, 14]], { hours: [8, 18] }); // draws the cat
   P.seat(NOODLES.flatMap(([x, z], i) => [[x - 0.3, 0.45, z - 0.75, 0], [x + 0.3, 0.45, z + 0.75, 180], [x + 0.3, 0.45, z - 0.75, 0]].slice(0, 3 - (i & 1))), { hours: [7, 21] }); // prettier-ignore
   P.crowd(-29, -8.4, 2, 0.8, { y: 0.03, turn: 0, hours: [9, 21] });

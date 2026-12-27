@@ -189,6 +189,7 @@ void main() {
        q = texture2D(tNoise, vS * .11 + sd * .37);
   float fine = clamp(1.4 - px * 12., 0., 1.);
   if (k == ${K.gone}) discard;
+  int none = 0;  // one long chain of else is too deep for the compilers of old Windows machines: four short ones, and in how many k was not found
   if (k == ${K.paint}) {
     // enamel: a skin of dust that thickens downwards, runs of rain from the gutter, brake dust along the sill
     float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y)) * (1. - li);
@@ -296,7 +297,8 @@ void main() {
     } else a = mix(a, c.rgb * c.rgb, c.a);
     if (vK.w > .5 && vK.w < 1.5) e = a * (.04 + .85 * uNight);
     ro = .42;
-  } else if (k == ${K.concrete}) {
+  } else none++;
+  if (k == ${K.concrete}) {
     vec4 b = texture2D(tNoise, vP.xz * .037 + vP.y * .05);
     a *= .74 + .4 * b.r;
     a *= 1. - .30 * smoothstep(.5, .75, texture2D(tNoise, vec2((vP.x + vP.z) * .45, vP.y * .06)).g) * (1. - abs(N.y));
@@ -356,7 +358,8 @@ void main() {
     a *= .8 + .35 * n.r;
     me = .85;
     ro = .25 + .2 * n.g;
-  } else if (k == ${K.net}) {  // seen through from both sides: cloth of a sail, wing or balloon
+  } else none++;
+  if (k == ${K.net}) {  // seen through from both sides: cloth of a sail, wing or balloon
     a *= .9 + .15 * n.r;
     ro = .7;
     f0 = .025;
@@ -397,7 +400,8 @@ void main() {
     N = normalize(mix(N1, N2, grass));
     ro = .95;
     f0 = .025;
-  } else if (k == ${K.hull}) {
+  } else none++;
+  if (k == ${K.hull}) {
     // clean enamel over riveted sheets; w: height of the row of windows, 1/20 m, 0 for none
     float seam = max(pulse(vL.x / 2.65, 0., .006, fwidth(vL.x) / 2.65), pulse(vL.x / 2.65 + .5, 0., .003, fwidth(vL.x) / 2.65));
     a *= (.95 + .08 * n.r) * (1. - .35 * seam * fine);
@@ -439,7 +443,7 @@ void main() {
     ro = .88;
   } else if (k == ${K.neon}) {
     e = a * a * li * 5. * mix(.15, 1., uNight);
-  } else {
+  } else if (none == 3) {
     a *= .9 + .2 * n.r;
   }
   if (back && k != ${K.net}) ao *= .8;

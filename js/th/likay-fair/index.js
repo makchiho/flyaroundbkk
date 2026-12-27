@@ -1,4 +1,4 @@
-// A temple fair on an empty ground behind a temple in the old town, set up for three nights: a likay stage with a painted palace, plastic chairs, stalls, a small
+// A temple fair in the yard at the foot of the Golden Mount, set up for three nights: a likay stage with a painted palace, plastic chairs, stalls, a small
 // wheel, and bulbs over everything. The company, its name and its palace are made up.
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
@@ -7,7 +7,9 @@ const { sin, cos, PI } = Math;
 const FLOOR = 1.2, // of the stage
   W = 11.4, // its width, and how deep it is
   D = 7,
-  Z = -23.5, // its middle
+  Z = -24, // its middle
+  WHEEL = [-23, -20.5], // x and z of the wheel, in the lane beside the hall
+  GATE = 10.2, // z of the arch, where the street is
   EDGE = Z + D / 2,
   TOP = 5.4; // the beam over it, above the ground
 const BULB = [0xffd48a, 0xff5a4a, 0x7ae08a, 0x6ab8ff, 0xffa030];
@@ -21,7 +23,7 @@ export function build(P) {
   // the wheel turns by the clock everybody shares: a turn in forty seconds
   P.moves(
     'wheel',
-    { at: [7.4, 6.4, 27], far: 900 },
+    { at: [WHEEL[0], 6.4, WHEEL[1]], far: 900 },
     (g) => {
       const N = 10,
         R = 5.1;
@@ -58,11 +60,12 @@ export function build(P) {
     },
   );
   P.part('wheel frame', { near: 160, far: 900 }, (g) => {
+    const [X, V] = WHEEL;
     g.ink('steel', 0x2f62a8);
-    for (const s of [-1.05, 1.05]) for (const k of [-1, 1]) g.beam([7.4 + k * 2.6, 0, 27 + s], [7.4, 6.4, 27 + s], 0.14);
-    g.beam([7.4, 6.4, 25.9], [7.4, 6.4, 28.1], 0.16);
-    g.ink('teak', 0x8a6a48, { age: 0.6 }).box(7.4, 0, 27, 4.4, 0.5, 2.6);
-    g.at(7.4, 0.5, 28.3, 0, 1, (g) => P.sign(g, ['ชิงช้าสวรรค์ ๒๐ บาท', 'WHEEL · 20 BAHT'], 2.4, 0.6, { back: 0xf0b828, ink: 0x8a1f1a, night: true })); // prettier-ignore
+    for (const s of [-1.05, 1.05]) for (const k of [-1, 1]) g.beam([X + k * 2.6, 0, V + s], [X, 6.4, V + s], 0.14);
+    g.beam([X, 6.4, V - 1.1], [X, 6.4, V + 1.1], 0.16);
+    g.ink('teak', 0x8a6a48, { age: 0.6 }).box(X, 0, V, 4.4, 0.5, 2.6);
+    g.at(X, 0.5, V + 1.3, 0, 1, (g) => P.sign(g, ['ชิงช้าสวรรค์ ๒๐ บาท', 'WHEEL · 20 BAHT'], 2.4, 0.6, { back: 0xf0b828, ink: 0x8a1f1a, night: true })); // prettier-ignore
   });
 
   P.part('stage', { near: 220, close: 34 }, (g) => {
@@ -88,6 +91,9 @@ export function build(P) {
     }
     g.ink('plain', 0x7a1f4a).box(0, TOP - 0.55, F, W + 1.3, 1.5, 0.06);
     g.at(0, TOP - 0.4, F + 0.05, 0, 1, (g) => P.sign(g, ['ลิเกคณะโตดาวลอย', 'LIKAY · TOH AND THE DRIFTING STARS'], W - 0.6, 1.15, { back: 0xb8264a, ink: 0xffe08a, night: true })); // prettier-ignore
+    // cloth at the sides, so that no street looks in behind the players
+    for (const s of [-1, 1])
+      for (let i = 0; i < 6; i++) g.ink('cloth', i % 2 ? 0x5a2a6a : 0x6a3480).box(s * (W / 2 + 0.03 * (i % 2)), FLOOR, Z - D / 2 + 0.6 + i * 1.02, 0.03, TOP - FLOOR + 0.1, 1.04); // prettier-ignore
     // curtains, gathered at the sides
     for (const s of [-1, 1])
       for (let i = 0; i < 5; i++) g.ink('cloth', i % 2 ? 0xa8203a : 0xc02c48).at(s * (W / 2 - 0.5 - i * 0.2), FLOOR, EDGE - 0.5, 0, 1, (g) => g.round([[0.13, 0], [0.1, 1.5], [0.15, TOP - FLOOR - 0.5]], 8)); // prettier-ignore
@@ -120,8 +126,8 @@ export function build(P) {
   }, SEATS.map(([x, z, a, i]) => [x, 0, z, a, 1, CHAIR[(i * 7) % 4]])); // prettier-ignore
   // it fills from the front, where the aunts sit who come every year
   ROWS.forEach((_, r) => P.seat(SEATS.filter(([, , , i]) => ((i / 12) | 0) === r && (i * 5 + r) % 7 !== 0).map(([x, z, a]) => [x, 0.46, z, a]), { hours: [HOURS[0] + r * 0.2, HOURS[1] - 0.1 * r], snap: { share: 0.15, hours: HOURS } })); // prettier-ignore
-  P.crowd(0, 6, 14, 6, { hours: HOURS });
-  P.crowd(2, 22, 10, 7, { hours: HOURS });
+  P.crowd(0, 1.5, 14, 6, { hours: HOURS });
+  P.crowd(-15, -16, 9, 4, { hours: HOURS });
 
   // stalls along both sides
   const S = [['food', 0xd84a3a], ['fruit', 0x2f8a5a], ['cloth', 0xf0b828], ['food', 0x2f62a8], ['flowers', 0xe07aa0]]; // prettier-ignore
@@ -129,7 +135,7 @@ export function build(P) {
     S.forEach(([goods, colour], i) => {
       const x = s * 9.4,
         z = -3 + i * 4.6 + (s > 0 ? 0 : 1.4);
-      if (s > 0 && z > 14) return; // there the wheel stands
+      if (z > 7.8) return; // there the street begins
       P.part(`stall ${s} ${i}`, { near: 80, far: 240 }, (g) => {
         g.at(x, 0, z, s * -90, 1, (g) => stall(g, 2.6, { goods, cover: 'awning', colour, seed: i * 3 + s }));
         g.solid(false)
@@ -140,9 +146,9 @@ export function build(P) {
     });
 
   // bulbs on strings, from post to post and across
-  const POLES = [[-7.2, -13], [-7.2, 0], [-7.2, 13], [-7.2, 26], [7.2, -13], [7.2, 0], [7.2, 13], [-3.4, 36], [3.4, 36]], // prettier-ignore
+  const POLES = [[-7.2, -13], [-7.2, -1.5], [-3.4, GATE], [7.2, -13], [7.2, -1.5], [3.4, GATE], [-15, -13.6], [-15.5, -27], [-30, -13.6], [-30, -27.5]], // prettier-ignore
     H = 4.7,
-    LINES = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [0, 4], [1, 5], [2, 6], [3, 7], [7, 8]], // prettier-ignore
+    LINES = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5], [0, 6], [6, 8], [6, 7], [7, 9]], // prettier-ignore
     bulbs = [];
   LINES.forEach(([a, b], l) => {
     const [A, B] = [POLES[a], POLES[b]],
@@ -164,12 +170,12 @@ export function build(P) {
   P.copies('poles', { near: 60, far: 200 }, (g) => g.ink('bamboo').tube([[0, 0, 0, 0.05], [0, H + 0.2, 0, 0.035]], 7), POLES.map(([x, z]) => [x, 0, z])); // prettier-ignore
   P.part('arch', { near: 160, far: 500 }, (g) => {
     g.ink('bamboo');
-    for (const s of [-1, 1]) for (const d of [0, 0.5]) g.tube([[s * (3.4 + d), 0, 36.2, 0.06], [s * (3.4 + d), 4.4, 36.2, 0.05]], 7); // prettier-ignore
-    g.box(0, 4.25, 36.2, 8, 0.08, 0.08);
-    g.at(0, 3.3, 36.3, 0, 1, (g) => P.sign(g, ['งานวัดประจำปี ๓ วัน ๓ คืน', 'TEMPLE FAIR · 3 DAYS 3 NIGHTS'], 6.6, 0.95, { back: 0xf0b828, ink: 0x8a1f1a, night: true })); // prettier-ignore
-    for (let i = 0; i < 9; i++) g.ink('cloth', [0xe8b84a, 0xc8322c, 0xf4efe2][i % 3]).at(-3 + i * 0.75, 4.95, 36.2, 0, 1, (g) => g.tri([-0.28, 0, 0], [0.28, 0, 0], [0, 0.5, 0])); // prettier-ignore
+    for (const s of [-1, 1]) for (const d of [0, 0.5]) g.tube([[s * (3.4 + d), 0, GATE, 0.06], [s * (3.4 + d), 4.4, GATE, 0.05]], 7); // prettier-ignore
+    g.box(0, 4.25, GATE, 8, 0.08, 0.08);
+    g.at(0, 3.3, GATE + 0.1, 0, 1, (g) => P.sign(g, ['งานวัดประจำปี ๓ วัน ๓ คืน', 'TEMPLE FAIR · 3 DAYS 3 NIGHTS'], 6.6, 0.95, { back: 0xf0b828, ink: 0x8a1f1a, night: true })); // prettier-ignore
+    for (let i = 0; i < 9; i++) g.ink('cloth', [0xe8b84a, 0xc8322c, 0xf4efe2][i % 3]).at(-3 + i * 0.75, 4.95, GATE, 0, 1, (g) => g.tri([-0.28, 0, 0], [0.28, 0, 0], [0, 0.5, 0])); // prettier-ignore
   });
-  for (const [x, y, z, s, c] of [[-3, 4.6, Z + 2.2, 0.9, 0xffc890], [3, 4.6, Z + 2.2, 0.9, 0xffb0c8], [0, 4.6, Z, 0.9, 0xffe0b0], [0, 4, -9, 0.4, 0xffd090], [0, 4, 3, 0.45, 0xffd090], [0, 4, 15, 0.45, 0xffd090], [0, 3, 34, 0.5, 0xffd890], [7, 4, 27, 0.7, 0xff9a80]]) P.lamp(x, y, z, s, c, { spark: false }); // prettier-ignore
+  for (const [x, y, z, s, c] of [[-3, 4.6, Z + 2.2, 0.9, 0xffc890], [3, 4.6, Z + 2.2, 0.9, 0xffb0c8], [0, 4.6, Z, 0.9, 0xffe0b0], [0, 4, -10, 0.4, 0xffd090], [0, 4, 0, 0.45, 0xffd090], [0, 3, 9.4, 0.5, 0xffd890], [-15, 4, -20, 0.45, 0xffd090], [WHEEL[0], 4, WHEEL[1], 0.7, 0xff9a80]]) P.lamp(x, y, z, s, c, { spark: false }); // prettier-ignore
   P.smoke([
     [-9.4, 1.1, -1.6, 0.5, 'steam'],
     [9.4, 1.1, -3, 0.5, 'steam'],
