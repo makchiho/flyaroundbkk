@@ -15,7 +15,7 @@ import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt, stationRoofs } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
-import { hoots, talk } from '../../js/sound/railmarket.js';
+import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
@@ -159,6 +159,7 @@ assert(whole.length > 18 && whole.length < 26);
   assert(at(200) === 1 && at(50) < 0.75 && at(20) < 0.1 && at(0) < 0.1, 'it falls silent before the train');
   assert(at(-60) < 0.1 && at(-95) > 1 && at(-300) === 1, 'and talks the more behind it');
   assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
+  assert(warned(206, 204) && warned(-71, -70) && !warned(150, 148) && !warned(100, 104), 'the bell comes first');
   assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
   assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
 }
