@@ -233,3 +233,12 @@ without motorcycles are massage shops; from afar the painted sign may still show
 Stairs of raised houses (`meets()` in `parts.js`) end where the slope meets them, not at the lowest ground under the house.
 Looked at in the form for Windows (`&win=1`), day, night and rain: Dinso, Chiang Mai's temples, Yaowarat, the huts of Ao Nang: sound. `oldtown.mjs`
 after the shorter programs, th/frames and the huts: every view within 0.1 of what it was. Ko Kret is in `js/traffic/isles.js`, as strips.
+
+### Names, cliffs, garages (27 December, midday)
+- Beach bars have names: `BARS` in `names.js`, 48, never the same one twice within 300 m, by the rule of the guest houses; on planks or on an
+  old surfboard, `nameboard()` in `beach.js`. The sheet of goods has 11 rows now (`GOODS` in `shade.js`, `SIZE` in `sheet.js`).
+- A bar turns its front to the sea (`outlook()` in `rules.js`), and has steps where the sand falls away.
+- No hut where the ground falls more than `TALL` (2.9 m) under it, so no post is longer than four metres; stilt houses there get walls below.
+- Where no motorbike goes no shop mends one: `trades.js` moves the seed of such a house by a few centimetres, called once from `js/worker.js`,
+  so paint, built front, sign and wares agree without a line in the shader. `bays.js` holds the sums of bays and lots, without any shader.
+- Samet: the samples (fb80dd8) hold no map there, neither land tile 6_-6 nor 6_-5 is in `map/index.json`. Not counted, not looked at.

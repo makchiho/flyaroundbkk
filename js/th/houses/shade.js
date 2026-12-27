@@ -82,7 +82,7 @@ varying vec2 vU;
 varying float vSky;
 flat varying float vM;
 flat varying vec4 vD;
-const vec2 GOODS = vec2(8., 10.);
+const vec2 GOODS = vec2(8., 11.);
 vec3 goodsAt(vec2 cell, vec2 q, vec2 gx, vec2 gy) {
   q = clamp(vec2(q.x, 1. - q.y), .008, .992);
   return pow(textureGrad(tGoods, (cell + q) / GOODS, gx / GOODS, gy / GOODS).rgb, vec3(2.2));
@@ -408,7 +408,7 @@ void main() {
     }
     pane = lit(a, N, P, ro, me, f0, sky);
   }
-  e += a * vec3(1.10, .74, .38) * eve * (.7 + .3 * N.y);
+  e += a * vec3(1.10, .74, .38) * eve * (.44 + .24 * max(N.y, 0.)) * (.45 + 1.2 * textureLod(tNoise, vP.xz * .05, 2.).r);  // pools under the lamps
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
