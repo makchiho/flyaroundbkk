@@ -196,7 +196,8 @@ const inks = (skin, robe, o = {}) => {
  *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
  *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder.
  *  shoulder: 0.85 to 1.25, how much wider than usual the shoulders of a seated image are */
-export const buddha = solid(function (
+export const buddha = (g, h, o) => g.nook((g) => image(g, h, o), 1.5 + 0.8 * min(5, h * g.scale));
+const image = solid(function (
   g,
   h,
   { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, shoulder, o } = {},
@@ -539,7 +540,8 @@ function paw(g, x, z) {
     for (let i = 0; i < 4; i++) g.ball(x - 0.039 + i * 0.026, 0.024, z + 0.052 - abs(i - 1.5) * 0.008, 0.0165, 0.026, 0.028, 7);
 }
 /** A singha, the lion before the temples of the north: seated on its haunches, mouth open, chest out. h: height */
-export const singha = solid(function (g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
+export const singha = (g, h, o) => g.nook((g) => lion(g, h, o), 1.5 + 0.8 * min(5, h * g.scale));
+const lion = solid(function (g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
   const c = { glow: 0.7, age: 0.35, ...o }, body = () => g.ink(skin, colour, c), gilt = () => g.ink(trim, trim === 'gold' ? undefined : colour, c); // prettier-ignore
   g.push().size(h);
   body();

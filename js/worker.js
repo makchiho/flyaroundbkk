@@ -14,12 +14,13 @@ import { strip } from './th/houses/strip.js'; // shops and guest houses along th
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
+import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet, viaducts } from './th/transit/city.js';
+import { fold, feet, viaducts, ahead } from './th/transit/city.js';
 const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
@@ -260,17 +261,19 @@ function ribbon(L, o, plain) {
   // piers
   for (let k = 0; k < (L.piers?.length || 0); k += PART) {
     const [x, yy, a, hx, hz, y0, y1, what] = L.piers.subarray(k, k + PART);
-    if (what === 1 && plain) continue;
+    if (what % 2 && plain) continue;
     const c = Math.cos(a),
       q = Math.sin(a),
       v = (X, Y, Z, N, M) => {
         Q.p.push(x + X * c - Z * q, Y, -yy + X * q + Z * c);
         Q.n.push(N * c - M * q, 0, N * q + M * c);
-        Q.a.push(9, k, L.w, 32 + L.c);
+        Q.a.push(what === 3 ? 99 : 9, what === 3 ? Z : k, L.w, 32 + L.c); // (the island is painted along its length)
       };
     // columns with their corners taken off, from near
     const e = what || plain ? 0 : Math.min(hx, hz) * 0.32,
-      P = e
+      P = what === 3
+        ? [[hx, 0.9 - hz], [hx, hz - 0.9], [0.12, hz], [-0.12, hz], [-hx, hz - 0.9], [-hx, 0.9 - hz], [-0.12, -hz], [0.12, -hz]] // prettier-ignore
+        : e
         ? [[hx, e - hz], [hx, hz - e], [hx - e, hz], [e - hx, hz], [-hx, hz - e], [-hx, e - hz], [e - hx, -hz], [hx - e, -hz]] // prettier-ignore
         : [[hx, -hz], [hx, hz], [-hx, hz], [-hx, -hz]]; // prettier-ignore
     P.forEach(([X, Z], i) => {
@@ -280,7 +283,11 @@ function ribbon(L, o, plain) {
       for (const [m, o] of [[X, Z], [U, V]]) for (const Y of [y0, y1]) v(m, Y, o, (V - Z) / l, (X - U) / l); // prettier-ignore
       Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
     });
-    if (what) {
+    if (what === 3) {
+      const b = Q.p.length / 3;
+      for (const [X, Z] of P) (v(X, y1, Z, 0, 0), (Q.n[Q.n.length - 2] = 1));
+      for (let i = 2; i < P.length; i++) Q.i.push(b, b + i, b + i - 1);
+    } else if (what) {
       // a beam is seen from below
       const b = Q.p.length / 3;
       for (const [X, Z] of P) (v(X, y0, Z, 0, 0), (Q.n[Q.n.length - 2] = -1));
@@ -326,13 +333,15 @@ function street(L, x0, y0, out) {
     d += l;
   }
 }
-// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids
+// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids, which the next cell uses again
+let rooms = null,
+  kerbs = null;
+const frame = new Float32Array((S / 2.5 + 2) ** 2);
 function reach(T, b, n, cell) {
   const G = 2.5,
     N = S / G,
-    grid = () => new Float32Array(N * N).fill(1e3),
-    B = grid(),
-    R = grid(),
+    B = (rooms ??= new Float32Array(N * N)).fill(1e3),
+    R = (kerbs ??= new Float32Array(N * N)).fill(1e3),
     put = (g, x, y, d) => {
       const i = Math.floor(x / G),
         j = Math.floor(y / G);
@@ -368,30 +377,38 @@ function reach(T, b, n, cell) {
     if (r.c < 6 && !(r.f & 4))
       for (let i = 1; i < r.x.length; i++)
         line(R, r.x[i - 1] + S / 2, r.y[i - 1] + S / 2, r.x[i] + S / 2, r.y[i] + S / 2, -r.w / 2 + (r.c > 3 ? 4 : 0));
+  // from each square to its neighbours, there and back; a frame of large numbers round the grid saves asking where it ends. Everything is
+  // rounded to what the grid can hold at once, or the machine would go back and forth between two kinds of numbers at every step
+  const D = G * 1.4142,
+    M = N + 2,
+    f = frame,
+    r32 = Math.fround;
   for (const g of [B, R]) {
-    const D = G * 1.4142;
-    for (let j = 0, k = 0; j < N; j++)
-      for (let i = 0; i < N; i++, k++) {
-        let v = g[k];
-        if (i) v = Math.min(v, g[k - 1] + G);
-        if (j) {
-          v = Math.min(v, g[k - N] + G);
-          if (i) v = Math.min(v, g[k - N - 1] + D);
-          if (i < N - 1) v = Math.min(v, g[k - N + 1] + D);
+    f.fill(1e9);
+    for (let j = 0; j < N; j++) f.set(g.subarray(j * N, j * N + N), (j + 1) * M + 1);
+    for (const way of [1, -1])
+      for (let j = way > 0 ? 1 : N, n = 0; n < N; n++, j += way) {
+        let k = j * M + (way > 0 ? 1 : N),
+          last = f[k - way], // the one before in this row, and three of the row before
+          a = f[k - way * M - way],
+          b = f[k - way * M];
+        for (let i = 0; i < N; i++, k += way) {
+          const c = f[k - way * M + way];
+          let v = f[k],
+            q = r32(last + 2.5);
+          if (q < v) v = q;
+          q = r32(b + 2.5);
+          if (q < v) v = q;
+          q = r32(a + D);
+          if (q < v) v = q;
+          q = r32(c + D);
+          if (q < v) v = q;
+          f[k] = last = v;
+          a = b;
+          b = c;
         }
-        g[k] = v;
       }
-    for (let j = N - 1, k = N * N - 1; j >= 0; j--)
-      for (let i = N - 1; i >= 0; i--, k--) {
-        let v = g[k];
-        if (i < N - 1) v = Math.min(v, g[k + 1] + G);
-        if (j < N - 1) {
-          v = Math.min(v, g[k + N] + G);
-          if (i < N - 1) v = Math.min(v, g[k + N + 1] + D);
-          if (i) v = Math.min(v, g[k + N - 1] + D);
-        }
-        g[k] = v;
-      }
+    for (let j = 0; j < N; j++) g.set(f.subarray((j + 1) * M + 1, (j + 1) * M + 1 + N), j * N);
   }
   return (x, y) => {
     const k = Math.min(N - 1, Math.floor(y / G)) * N + Math.min(N - 1, Math.floor(x / G));
@@ -712,6 +729,7 @@ function floor(W, pts, H) {
 function ready(id) {
   const [E, N] = id.split('_').map((q, i) => [GX, GY][i] + q * 5000);
   next(id);
+  ahead();
   surveyed.then(replaced).catch(() => 0);
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }
@@ -735,7 +753,7 @@ if (self.name !== 'static')
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
-      aside(T);
+      aside(T, W ? [] : DOOR[id]);
       let round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {

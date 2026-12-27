@@ -15,6 +15,11 @@ const SAIL = [
   ['fusilier', 150, [0, 0, -9], 44, 37, 2, 1.8, 0.16],
   ['snapper', 100, [9, 21, -14], 5, 3.2, 2.6, 1.5, 1],
 ];
+// a stream of fusiliers and a cloud of snappers over a garden: east, north and height of its middle
+const OVER = (y) => [
+  ['fusilier', 110, [0, 0, y], 13, 9, 0.9, 1.1, 0.45],
+  ['snapper', 60, [3, -4, y - 0.7], 3.2, 2.4, 1, 0.8, 1],
+];
 export const SITES = [
   // forests under protection
   S('park', 101.38, 14.42, 24000, { wild: true, big: true }), // Khao Yai
@@ -83,7 +88,11 @@ export const SITES = [
   S('reef', 98.0235, 9.3645, 150, { rich: 1.15, wall: 'soft', schools: RICHELIEU, turtle: [0, -12, 28, 18, [4, 8.5]] }), // Richelieu Rock, all purple; js/th/richelieu
   S('reef', 99.9885, 9.9445, 130, { rich: 1, wall: 'mixed', schools: SAIL, turtle: [-8, -32, 16, 18, [4, 8]] }), // Sail Rock; js/th/sail-rock
   S('reef', 98.77, 7.74, 3500, { rich: 0.9 }), // Phi Phi
-  S('reef', 99.3, 6.53, 3500, { rich: 1 }), // Lipe, Adang
+  S('reef', 99.3, 6.53, 3500, { rich: 1 }), // Adang
+  S('shoal', 97.64777, 8.66931, 60, { schools: OVER(-5) }), // Similan, off the bay below the Sail Rock
+  S('shoal', 99.30129, 6.48479, 60, { schools: OVER(-2.4) }), // Lipe, off Pattaya Beach
+  S('shoal', 99.81543, 10.1164, 60, { schools: OVER(-3.4) }), // Ko Nang Yuan, off the eastern beach
+  S('reef', 99.303, 6.487, 1900, { rich: 0.8 }), // Lipe, all round
   S('reef', 98.37, 7.6, 2500, { rich: 0.8 }), // Racha
   S('reef', 102.4, 11.97, 6000, { rich: 0.7 }), // Ko Chang, Ko Rang
   S('reef', 99.98, 9.6, 9000, { rich: 0.6 }), // Samui
