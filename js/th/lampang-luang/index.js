@@ -290,7 +290,7 @@ function around(P) {
 }
 
 function life(P) {
-  P.crowd(0, 33.5, 4, 2);
+  P.crowd(0.2, 25, 5, 2.4, { y: 0.95, turn: 180, hall: true });
   P.crowd(0.2, 14, 6, 3, { y: 0.95, turn: 180, hall: true });
   P.crowd(13, -20, 4, 2, { turn: -90 });
   P.crowd(-1, -4.6, 3, 1.6, { turn: 180 });
