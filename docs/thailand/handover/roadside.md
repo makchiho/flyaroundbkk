@@ -73,6 +73,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
+- `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
+  motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
+  `tools/test/siam.mjs` finds whatever stands in something, on the road, or leaves less than 1.6 m to walk; run it after moving anything.
+  Cost: 0 to 2 draw calls and 20,000 to 35,000 triangles in a view, people not counted. Seen in the game on foot at 16:30 in two places and at
+  19:30 before the way in to the garages; the flower sellers by the temple, the north side further east and rain were not.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
 ## How to look at it

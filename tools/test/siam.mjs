@@ -10,8 +10,8 @@ const solid = await import('../../js/play/solid.js'),
   SOFT = { cone: 0.2, stools: 0.5, planter: 0.45, aboard: 0.4 }; // half their width, where nobody bumps into them
 const load = async (x, z) => {
   for (let i = 0, k = 0; i < 3000 && k < 40; i++) {
-    solid.load(x, z, 45);
     window.tick(1 / 30);
+    solid.load(x, z, 45); // after the tick: that clears what is far from whoever flies
     if (solid.ready(x, z, 45) && hooks.groundY) k++;
     await new Promise((r) => setTimeout(r, 3));
   }
@@ -69,6 +69,14 @@ for (let i = 0; i < g.a.length; i += 24) {
   for (let j = 0; j < i; j += 24) assert(Math.hypot(g.a[j] - x, g.a[j + 2] - z) > 0.5, `two people at ${x},${z}`);
   await load(x, z);
   const s = solid.inside(x, z, 0.15, 0.4, 1.6)[0];
+  for (const m of mine) {
+    if (m.name === 'tent') continue;
+    const dx = x + O.x - m.x,
+      dz = z + O.z - m.z,
+      u = dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw),
+      v = dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw);
+    if (Math.abs(u) < 1.1 && Math.abs(v) < 0.65) (wrong++, console.log('someone at', x, z, 'in', m.name));
+  }
   if (s) (wrong++, console.log('someone at', x, z, 'in', s.kind));
 }
 assert.equal(wrong, 0, wrong + ' stand wrong');

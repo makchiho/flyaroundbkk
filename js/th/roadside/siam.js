@@ -15,7 +15,7 @@ export const KERB = {
     north: [[220, 162], [318, 144], [345, 139.4], [400, 128.7], [462, 118], [480, 115], [500, 110.6], [520, 106.5], [532, 105], [595, 98]],
   }; // prettier-ignore
 // two rows of awnings that look at each other
-const MARKET = [[367.5, 'clothStand'], [367.9, 'trinkets'], [371.6, 'trinkets'], [372, 'crafts'], [375.7, 'clothStand'], [376.1, 'clothStand'], [379.8, 'crafts'], [380.2, 'trinkets']]; // prettier-ignore
+const MARKET = [[367.5, 'clothStand'], [367.9, 'trinkets'], [371.6, 'trinkets'], [372, 'clothStand'], [375.7, 'clothStand'], [376.1, 'clothStand'], [379.8, 'trinkets'], [380.2, 'clothStand']]; // prettier-ignore
 // side, east, metres from the kerb, what, which way it looks (road, wall, east, west), more
 export const THINGS = [
   // by the bus shelter: who is on the way home buys a garland, a ticket, something to eat
@@ -42,7 +42,7 @@ export const THINGS = [
   // the open place before the next block: bags, clothes and trinkets for those who come from school
   ...MARKET.flatMap(([e, kind], i) => [
     ['south', e, 4.4 + (i % 2) * 6.6, kind, i % 2 ? 'road' : 'wall'],
-    ...(kind === 'crafts' ? [] : [['south', e, 4.4 + (i % 2) * 6.6, 'tent', 'road']]), // that one has a roof
+    ['south', e, 4.4 + (i % 2) * 6.6, 'tent', 'road'],
   ]),
   ['south', 387, 1, 'cartRoti', 'wall'],
   ['south', 390.5, 1, 'cartFruit', 'wall'],
