@@ -8,10 +8,28 @@ const S = 1250, // the side of a cell
   ROUND = 550, // metres round it where the sea still counts
   STEP = 4.8828125, // nothing finer than this
   HIGH = 0.6; // metres of foundation at which nobody drives up to the door any more
-H.keep.most = 4; // 14 MB each
+// A tile is some 9 MB. Half the cells need one, most others two, one in sixteen lies at a corner and needs four: those go as soon as it is done
+H.keep.most = 4;
+const REST = 10000; // ms without work after which the last ones go as well
+let rest = 0;
 /** cell: as collect.js sends it, with metres of the country in `mid`; adds cover, sea, high, and left and right of the roads */
 export async function survey(cell) {
   if (cell.old) return;
+  clearTimeout(rest);
+  const from = Date.now();
+  try {
+    await look(cell);
+  } finally {
+    const reach = S / 2 + ROUND + 1500, // as need() has it
+      [E, N] = cell.mid,
+      [a, b] = H.tileOf(E - reach, N - reach),
+      [c, d] = H.tileOf(E + reach, N + reach);
+    H.tidy((c - a + 1) * (d - b + 1) > 2 ? -1 : Date.now() - from);
+    rest = setTimeout(H.tidy, REST, -1);
+    rest.unref?.(); // (a test ends without waiting for it)
+  }
+}
+async function look(cell) {
   const [ME, MN] = cell.mid,
     far = S / 2 + ROUND;
   await H.need(ME - far, MN - far, ME + far, MN + far);
