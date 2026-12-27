@@ -24,9 +24,26 @@ const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
 let version = 0; // counts what has changed for the map
 export function lay(key, P) {
+  // only the cells are sorted anew in which something has changed: with many pieces that takes several milliseconds each
+  const old = more.get(key);
   P ? more.set(key, P) : more.delete(key);
-  for (const c of cells.values()) if (c.wild) beds.delete(c);
+  for (const c of cells.values()) if (c.wild && beds.has(c) && mark(old, c) !== mark(P, c)) beds.delete(c);
   version++;
+}
+// the middle of a cell in country metres, and whether a piece of lay() reaches into it
+const midE = (c) => GX + O.x + (c.cx + 0.5) * S,
+  midN = (c) => GY - O.z + (c.cy + 0.5) * S,
+  into = (Q, i, E, M) => {
+    const out = S / 2 + WIDEST;
+    return !(Math.max(Q[i], Q[i + 3]) < E - out || Math.min(Q[i], Q[i + 3]) > E + out || Math.max(Q[i + 1], Q[i + 4]) < M - out || Math.min(Q[i + 1], Q[i + 4]) > M + out); // prettier-ignore
+  };
+// a number for the pieces in a cell, whatever their order
+function mark(Q, c) {
+  let m = 0;
+  if (Q)
+    for (let i = 0, E = midE(c), M = midN(c); i < Q.length; i += 7)
+      if (into(Q, i, E, M)) m += 1 + Math.abs(Math.sin(Q[i] * 1.7 + Q[i + 1] * 2.3 + Q[i + 2] * 5.1 + Q[i + 3] * 3.7 + Q[i + 4] * 4.9 + Q[i + 5] * 7.3 + Q[i + 6])); // prettier-ignore
+  return m;
 }
 hooks.cell.push((cell) => cell.wild && version++);
 hooks.drop.push((cell) => cell.wild && version++);
@@ -57,16 +74,11 @@ function sort(cell) {
     for (let i = 1; i < L.x.length; i++)
       put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & 8 ? 0.5 : 1);
   }
-  const E = GX + O.x + (cell.cx + 0.5) * S,
-    M = GY - O.z + (cell.cy + 0.5) * S,
-    out = S / 2 + WIDEST;
+  const E = midE(cell),
+    M = midN(cell);
   for (const Q of more.values())
-    for (let i = 0; i < Q.length; i += 7) {
-      const [ax, ay, ah, bx, by, bh, half] = Q.slice(i, i + 7);
-      if (Math.max(ax, bx) < E - out || Math.min(ax, bx) > E + out || Math.max(ay, by) < M - out || Math.min(ay, by) > M + out)
-        continue;
-      put(ax - E, ay - M, ah, bx - E, by - M, bh, half, 0);
-    }
+    for (let i = 0; i < Q.length; i += 7)
+      if (into(Q, i, E, M)) put(Q[i] - E, Q[i + 1] - M, Q[i + 2], Q[i + 3] - E, Q[i + 4] - M, Q[i + 5], Q[i + 6], 0);
   const o = { P: Float64Array.from(P), K, at };
   beds.set(cell, o);
   return o;

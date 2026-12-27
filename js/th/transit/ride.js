@@ -147,7 +147,13 @@ export function drawFlight(T, t, own) {
     w = Object.assign(LOOK, T.when(t));
   if (!p || !T.when(t)) return;
   const [liv, seed] = look('j', T.no),
-    flags = 1 + (own ? 4 : 0) + 8 + (w.h < w.field.top(w.E, w.N) + 700 ? 2 : 0) + (w.gear ? 0 : 32);
+    // the lamps of the cabin go out for the take-off and the landing, as everywhere after dark
+    flags =
+      (w.stage === 'over' || w.stage === 'there' ? 1 : 0) +
+      (own ? 4 : 0) +
+      8 +
+      (w.h < w.field.top(w.E, w.N) + 700 ? 2 : 0) +
+      (w.gear ? 0 : 32);
   emit(p, w.E - O.x, w.h, -w.N - O.z, w.a, w.pitch, w.roll, liv, flags, seed, Math.round(w.flap * 100) + 1000 * Math.round(w.brake * 100), (t * 13) % 6.2832); // prettier-ignore
 }
 /** draws what the player flies in, and the clouds it goes through; once a frame */
@@ -392,11 +398,11 @@ function curtain(dark) {
   if (cloth) cloth.style.opacity = dark ? 1 : 0;
 }
 /** closes the eyes, does something, and opens them again when everything there has arrived */
-//   until: asked in every frame whether one may open them; after 25 s one does anyway
+//   until: asked in every frame whether one may open them; after half a minute one does anyway
 export function doze(then, words, until = null) {
   if (asleep) return;
   curtain(true);
-  asleep = { t: 0, then, words, until };
+  asleep = { t: 0, then, words, until, at: performance.now() };
 }
 function dream(dt) {
   if (!asleep) return;
@@ -407,7 +413,7 @@ function dream(dt) {
     f();
   }
   if (asleep.until && !asleep.then) {
-    if (asleep.t < 25 && !asleep.until()) return;
+    if (performance.now() - asleep.at < 30000 && !asleep.until()) return; // files take their time, not that of the game
     asleep.until = null;
     asleep.t = 1;
   }

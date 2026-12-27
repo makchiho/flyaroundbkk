@@ -1,7 +1,7 @@
 // Songthaews, tuk-tuks and the old open buses of the street, to wave down and ride along in: they drive where the traffic takes them (js/traffic/sim.js), and stop
 // when one asks. While the player sits in one, the traffic moves on before the camera is set, not after it, so that
 // nothing trembles.
-import { play } from '../../play/index.js';
+import { play, camera } from '../../play/index.js';
 import { SPECS } from '../../play/vehicles-specs.js';
 import { O, geo } from '../../land/frame.js';
 import { transit, poolFor } from './index.js';
@@ -77,6 +77,7 @@ function trip(v) {
     line: { id: 'road', stations: [], en: k.label.en, th: k.label.th },
     no: count,
     way: 1,
+    side: tour ? -1 : 0, // away from the traffic
     label: k.label,
     to: tour?.to ?? NOWHERE,
     parts: [{ name: k.name ?? 'road', model, at: 0, turned: false }],
@@ -149,6 +150,8 @@ export function take(v) {
   off_ = false;
   v.held = 0;
   if (!aboard(trip(v), { part: 0, seat: true })) mine = null;
+  // out of the window at once
+  else if (v.vr === 4) camera.cut(PI / 2 - v.an - 1.05);
   go(v);
 }
 // ---- between two cities ----
@@ -168,8 +171,8 @@ function board(E, N, E1, N1) {
   if (!w) return null;
   const lanes = w.lanes.filter((l) => !l.moto),
     lane = lanes[0] ?? w.lanes[0],
-    v = Tr.sim.place(lane, min(26, w.len * 0.5), { k: 'bus', col: [0.7, 0.68, 0.66], vr: 4, tone: 0, sd: 0.37 });
-  v.v0 = max(v.v0 * 1.2, 15);
+    v = Tr.sim.place(lane, min(26, w.len * 0.5), { k: 'bus', col: [0.7, 0.68, 0.66], vr: 4, tone: 0, sd: 0.37 }, 160);
+  v.v0 = max(v.v0 * 1.3, 21);
   v.v = v.v0 * 0.85;
   take(v);
   return mine;
@@ -198,17 +201,22 @@ function cross(j) {
   );
 }
 const arrived = (E, N) => land.ready(E - O.x, -N - O.z) && poolFor('coach', 0) && Tr.sim.alive() > 0;
-/** gets on the coach to one of CITIES, at the nearest big road */
+/** gets on the coach to one of CITIES */
 export function tour(to) {
-  const E = play.me.x + O.x,
-    N = -(play.me.z + O.z),
-    j = { from: townHere(), to, t: 0, there: false };
+  const from = townHere(),
+    j = { from, to, t: 0, there: false };
+  if (!from) return;
   poolFor('coach', 0);
-  doze(null, { en: `To ${to.en}`, th: `ไป${to.th}` }, () => {
-    if (!arrived(E, N)) return false;
-    journey = j;
-    return !!board(E, N, to.E, to.N);
-  });
+  // the streets of the town are left out: it begins where the road is open
+  doze(
+    () => play.enter('foot', { x: from.E1 - O.x, z: -from.N1 - O.z }),
+    { en: `To ${to.en}`, th: `ไป${to.th}` },
+    () => {
+      if (!arrived(from.E1, from.N1)) return false;
+      journey = j;
+      return !!board(from.E1, from.N1, to.E, to.N);
+    },
+  );
 }
 /** what one can choose from: the coaches out of the town one is in */
 export function tours() {
@@ -281,7 +289,7 @@ function near(m, most) {
 }
 export async function init() {
   Tr = await import('../../traffic.js');
-  lay(geo);
+  transit.towns = lay(geo);
   transit.tours = tours;
   transit.tour = tour;
   folk = (await import('../folk/index.js')).folk;

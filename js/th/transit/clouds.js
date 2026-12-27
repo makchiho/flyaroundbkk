@@ -21,7 +21,7 @@ float heaps(vec2 p, float w) {
   vec2 q = p + (a.gb - .5) * 900.;
   float g = textureLod(tVol, vec3(q / 3600., .37 + big * .1), max(l + k - 11.8, 0.)).g, m = textureLod(tVol, vec3(q / 1200., .11 + g * .2), max(l + k - 10.2, 0.)).b,
         f = textureLod(tVol, vec3(q / 400., .73 + m * .2), max(l + k - 8.6, 0.)).b;
-  return 95. * big + (60. + 85. * big) * ball(g) + 38. * ball(m) * (.4 + .6 * g) + 15. * ball(f) * (.35 + .65 * m);
+  return 110. * big + (95. + 150. * big) * ball(g) * g + 75. * ball(m) * m * (.35 + .65 * g) + 22. * ball(f) * (.3 + .7 * m);
 }
 `;
 const VS = `
@@ -32,7 +32,7 @@ ${RELIEF}
 void main() {
   vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
   float w = length(position.xz) * .075;
-  p.y = uTop - 240. + heaps(p.xz + uO, w);
+  p.y = uTop - 330. + heaps(p.xz + uO, w);
   vP = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
@@ -53,12 +53,12 @@ void main() {
     float r = 30. * pow(2.1, float(i));
     up = max(up, (heaps(q + s * r, max(px, r * .2)) - h) / r - low / sqrt(1. - low * low + .02) * .8);
   }
-  float open = exp(-max(up, 0.) * 5.5), y = clamp(h / 260., 0., 1.);
+  float open = exp(-max(up, 0.) * 5.5), y = clamp(h / 360., 0., 1.);
   float n = dot(N, uSun), w = clamp(n * .5 + .5, 0., 1.);
   float mu = max(dot(-V, uSun), 0.), rim = pow(1. - max(dot(N, V), 0.), 2.5);
-  vec3 c = uSunCol * .47 * (w * mix(.16, 1., open) * smoothstep(-.06, .06, uSun.y + .02));
+  vec3 c = uSunCol * .38 * (w * mix(.16, 1., open) * smoothstep(-.06, .06, uSun.y + .02));
   c += uSunCol * open * (.10 * pow(mu, 3.) + .55 * rim * pow(mu, 9.));  // edges towards the sun shine
-  c += uSkyCol * mix(.42, 1.05, y) * (.72 + .28 * N.y) + uGndCol * .12 * (1. - N.y);
+  c += uSkyCol * mix(.34, 1.0, y) * (.72 + .28 * N.y) + uGndCol * .12 * (1. - N.y);
   // towns below glow through the thin places at night
   c += vec3(1., .62, .30) * uNight * .035 * smoothstep(.45, .1, y);
   gl_FragColor = vec4(c, 1.);

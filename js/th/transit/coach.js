@@ -52,17 +52,17 @@ export const COACH = {
 
 function seat(b, x, s, i, lod) {
   const Y = FLOOR,
-    cloth = [K.curtain, i % 5 === 2 ? 0x4b2a63 : 0x58306f, { light: 0.7, seed: i * 3 + (s > 0 ? 1 : 0) }],
+    cloth = [K.curtain, i % 5 === 2 ? 0x4a4258 : 0x514a61, { light: 0.7, seed: i * 3 + (s > 0 ? 1 : 0) }],
     dark = [K.gear, 0x2b2a2e, { light: 0.6 }];
   for (const z of [0.93, 0.47]) {
     b.ink(...cloth).put(x + 0.2, Y + 0.46, s * z, 0, () => b.box(-0.45, -0.12, -0.215, 0.05, 0, 0.215), 0.08);
     // the back, laid back a little: wings at the head, a white cloth over it
     b.put(x - 0.23, Y + 0.42, s * z, 0, () => {
-      b.ink(...cloth).box(-0.05, 0, -0.215, 0.075, 0.82, 0.215);
+      b.ink(...cloth).box(-0.05, 0, -0.215, 0.075, 0.78, 0.215);
       if (lod) return;
       b.box(0.075, 0.05, -0.215, 0.115, 0.55, -0.15).box(0.075, 0.05, 0.15, 0.115, 0.55, 0.215);
-      b.box(0.075, 0.56, -0.215, 0.14, 0.8, -0.17).box(0.075, 0.56, 0.17, 0.14, 0.8, 0.215);
-      b.ink(K.hull, 0xe8e3d8, { light: 0.75 }).box(-0.057, 0.6, -0.16, 0.084, 0.832, 0.16);
+      b.box(0.075, 0.56, -0.215, 0.14, 0.76, -0.17).box(0.075, 0.56, 0.17, 0.14, 0.76, 0.215);
+      b.ink(K.hull, 0xe8e3d8, { light: 0.75 }).box(-0.056, 0.63, -0.17, 0.083, 0.79, 0.17);
       // a pocket of net with a bottle of water and a snack, a handle to hold on to
       b.ink(K.curtain, 0x2a2030, { light: 0.6 }).box(-0.1, 0.08, -0.17, -0.05, 0.27, 0.17);
       b.ink(K.pane, 0xbfd8e6, { more: 90 }).rod([-0.085, 0.16, -0.08], [-0.085, 0.36, -0.08], 0.03, { n: 8, cap: true });
@@ -87,7 +87,7 @@ function curtain(b, x0, x1, s, seed) {
     M.push([waist, SILL + 0.36, z]);
     Q.push([x0 + (x1 - x0) * f, SILL - 0.04, z]);
   }
-  b.ink(K.curtain, 0xb79ad0, { light: 0.6, seed });
+  b.ink(K.curtain, 0xb9aec4, { light: 0.6, seed });
   for (const [A, C] of [
     [P, M],
     [M, Q],
@@ -105,7 +105,7 @@ export function coach(lod, text) {
     paint = [K.paint, WHITE],
     lilac = [K.paint, LILAC],
     inner = [K.paint, INNER, { light: 0.8 }],
-    low = [K.curtain, 0x6d5a80, { light: 0.7 }],
+    low = [K.curtain, 0x6a6472, { light: 0.7 }],
     steel = [K.steel, 0xc8c6c2, { light: 0.6 }],
     dark = [K.gear, 0x1f1e1f],
     arches = AXLES.map((x) => [x - 0.64, SOLE, x + 0.64, 1.08]),

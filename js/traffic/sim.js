@@ -489,9 +489,9 @@ export function join(v) {
   v.v = 0;
   cars.add(v);
 }
-/** puts one of our own there, fit as outfit() gives it, and takes away who is in its place */
-export function place(lane, p, fit) {
-  for (const u of [...lane.q]) if (u.p > p - 22 && u.p - u.L < p + 22) leave(u);
+/** puts one of our own there, fit as outfit() gives it, and takes away who is in its place or within so many metres ahead */
+export function place(lane, p, fit, ahead = 22) {
+  for (const u of [...lane.q]) if (u.p > p - 22 && u.p - u.L < p + ahead) leave(u);
   let i = lane.q.length;
   while (i > 0 && lane.q[i - 1].p < p) i--;
   return add(lane, p, i, fit);

@@ -420,14 +420,18 @@ T.flight = async (from, to, s, o = {}) => {
 };
 // on a coach out of the town one is in; s: seconds on the road, there: already near the other one; right, pit: where one looks
 T.coach = async (from, to, there, s, o = {}) => {
-  const { CITIES } = await import(new URL('js/th/transit/cities.js', document.baseURI).href),
-    [a, b] = [from, to].map((id) => CITIES.find((c) => c.id === id)),
-    j = there ? b : a;
   while (!index.transit.tour) await nap(50);
+  const [a, b] = [from, to].map((id) => index.transit.towns.find((c) => c.id === id)),
+    j = there ? b : a;
   if (play.mode === 'aboard') play.enter('foot', {});
-  await T.goto(j.E1, j.N1, o);
+  await T.goto(j.E1, j.N1, 0);
+  const [x, z] = frame.toScene(j.E1, j.N1);
+  play.enter('foot', { x, z });
+  await T.run(1);
   index.transit.tour(b);
-  for (let k = 0; k < 400 && play.mode !== 'aboard'; k++) await T.run(0.1, 0.1);
+  for (let k = 0; k < 300 && play.mode !== 'aboard'; k++) await T.run(0.1, 0.1);
+  if (play.mode !== 'aboard')
+    return { mode: play.mode, alive: B.E.stat, me: [play.me.x, play.me.z], town: index.transit.tours().length };
   await T.run(s, 0.05);
   await T.inside(o.right ?? -70, o.pit ?? -4);
   const { now, trip } = index.transit.riding() ?? {};

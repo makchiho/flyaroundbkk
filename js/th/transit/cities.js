@@ -1,22 +1,22 @@
-// Where the long-distance coaches go. in: a point on the main road some kilometres outside, where one wakes up; at: where the coaches stop in the town;
-// lon, lat. No coach has a timetable: it leaves when somebody gets on. No drawing here, runs in Node.
+// Where the long-distance coaches go. in: where a long stretch of trunk road outside begins, on which one leaves and wakes up again, country metres
+// (found by tools/dev/transit/entries.mjs); at: where the coaches stop in the town, lon and lat. No coach has a timetable: it leaves when somebody gets on. No drawing here, runs in Node.
 export const CITIES = [
-  { id: 'bangkok', en: 'Bangkok', th: 'กรุงเทพฯ', at: [100.5475, 13.8135], in: [100.6025, 13.884] },
-  { id: 'chiangmai', en: 'Chiang Mai', th: 'เชียงใหม่', at: [99.0177, 18.8006], in: [99.042, 18.738] },
-  { id: 'chiangrai', en: 'Chiang Rai', th: 'เชียงราย', at: [99.834, 19.9052], in: [99.7755, 19.835] },
-  { id: 'sukhothai', en: 'Sukhothai', th: 'สุโขทัย', at: [99.822, 17.024], in: [99.735, 17.015] },
-  { id: 'ayutthaya', en: 'Ayutthaya', th: 'อยุธยา', at: [100.564, 14.351], in: [100.604, 14.341] },
-  { id: 'kanchanaburi', en: 'Kanchanaburi', th: 'กาญจนบุรี', at: [99.5385, 14.0178], in: [99.5735, 13.985] },
-  { id: 'huahin', en: 'Hua Hin', th: 'หัวหิน', at: [99.956, 12.571], in: [99.955, 12.61] },
-  { id: 'pattaya', en: 'Pattaya', th: 'พัทยา', at: [100.8985, 12.95], in: [100.922, 12.985] },
-  { id: 'korat', en: 'Nakhon Ratchasima', th: 'นครราชสีมา', at: [102.098, 14.988], in: [102.05, 14.966] },
-  { id: 'phuket', en: 'Phuket', th: 'ภูเก็ต', at: [98.3965, 7.8838], in: [98.372, 7.925] },
-  { id: 'krabi', en: 'Krabi', th: 'กระบี่', at: [98.918, 8.104], in: [98.888, 8.118] },
-  { id: 'hatyai', en: 'Hat Yai', th: 'หาดใหญ่', at: [100.474, 7.008], in: [100.485, 7.05] },
+  { id: 'bangkok', en: 'Bangkok', th: 'กรุงเทพฯ', at: [100.5475, 13.8135], in: [2900, 10672] },
+  { id: 'chiangmai', en: 'Chiang Mai', th: 'เชียงใหม่', at: [99.0177, 18.8006], in: [-162323, 554175] },
+  { id: 'chiangrai', en: 'Chiang Rai', th: 'เชียงราย', at: [99.834, 19.9052], in: [-83324, 676377] },
+  { id: 'sukhothai', en: 'Sukhothai', th: 'สุโขทัย', at: [99.822, 17.024], in: [-85852, 366447] },
+  { id: 'ayutthaya', en: 'Ayutthaya', th: 'อยุธยา', at: [100.564, 14.351], in: [1260, 69641] },
+  { id: 'kanchanaburi', en: 'Kanchanaburi', th: 'กาญจนบุรี', at: [99.5385, 14.0178], in: [-99013, 31474] },
+  { id: 'huahin', en: 'Hua Hin', th: 'หัวหิน', at: [99.956, 12.571], in: [-62270, -125172] },
+  { id: 'pattaya', en: 'Pattaya', th: 'พัทยา', at: [100.8985, 12.95], in: [46324, -87469] },
+  { id: 'korat', en: 'Nakhon Ratchasima', th: 'นครราชสีมา', at: [102.098, 14.988], in: [159971, 138299] },
+  { id: 'phuket', en: 'Phuket', th: 'ภูเก็ต', at: [98.3965, 7.8838], in: [-232201, -642274] },
+  { id: 'krabi', en: 'Krabi', th: 'กระบี่', at: [98.918, 8.104], in: [-171830, -623879] },
+  { id: 'hatyai', en: 'Hat Yai', th: 'หาดใหญ่', at: [100.474, 7.008], in: [549, -749612] },
 ];
 /** gives each its places in country metres: metres(lon, lat) -> [E, N] */
 export function lay(metres) {
-  for (const c of CITIES) if (!c.E) [[c.E, c.N], [c.E1, c.N1]] = [metres(...c.at), metres(...c.in)];
+  for (const c of CITIES) if (!c.E) [[c.E, c.N], [c.E1, c.N1]] = [metres(...c.at), c.in];
   return CITIES;
 }
 /** the town one is in or near, or null */

@@ -238,12 +238,12 @@ export function cabin(lod, text) {
     }
     S.ink(K.hull, 0xe9e5dc, { light: 0.75 }).box(x - 0.01, 4.95, -0.31, x + 0.01, 5.3, 0.31);
     const c = [[x + d * 0.03, FLOOR + 0.05, 0.31], [x + d * 0.03, FLOOR + 0.05, -0.31], [x + d * 0.03, 4.96, -0.31], [x + d * 0.03, 4.96, 0.31]]; // prettier-ignore
-    S.ink(K.curtain, 0xffffff, { slot: 4, light: 0.7 }).face(d < 0 ? c.reverse() : c, [[0, 0], [0.62, 0], [0.62, 2], [0, 2]]); // prettier-ignore
+    S.ink(K.curtain, 0x2f4157, { light: 0.6 }).face(d < 0 ? c.reverse() : c, [[0, 0], [0.62, 0], [0.62, 2], [0, 2]]); // prettier-ignore
   }
   S.seats = SEATS;
   S.half = 19;
   return S;
 }
 export const CABIN = {
-  cabin: { make: cabin, half: 11, side: 1.9, floor: FLOOR, seats: SEATS, walk: WALK, doors: null, door: [DOOR, 1.8], peep: 0.09 },
+  cabin: { make: cabin, half: 11, side: 1.9, floor: FLOOR, seats: SEATS, walk: WALK, doors: null, door: [DOOR, 1.8], peep: 0.13 },
 };
