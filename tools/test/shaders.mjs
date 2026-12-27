@@ -305,7 +305,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('skins', async () => {
       const { places: all } = await import('/js/th/index.js'),
         { materials } = await import('/js/th/kit/shade.js'),
-        { Paper, finish } = await import('/js/th/kit/paper.js');
+        { Paper, finish } = await import('/js/th/kit/paper.js'),
+        { SORTS } = await import('/js/th/kit/apart.js');
       for (const { id } of all.filter((p) => skins.includes(p.id))) {
         const { place, build } = await import(`/js/th/${id}/index.js`),
           P = new Paper(place, { files: '/th/' }),
@@ -318,7 +319,7 @@ async function drive({ city, country, brief, skins, mains }) {
         }
         const look = materials(id);
         for (const o of got) look.skin(o);
-        if (got.length) for (const [cast, alone] of [[false, false], [true, false], [false, true], [true, true]]) look.mat(cast, alone, {}, 'own'); // prettier-ignore
+        if (got.length) for (const [cast, alone] of [[false, false], [true, false], [false, true], [true, true]]) for (const s of SORTS) look.mat(cast, alone, {}, 'own', s); // prettier-ignore
         gather();
       }
     });
