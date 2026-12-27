@@ -120,7 +120,6 @@ function survey(E0, N0) {
       l.asked ??= ask('line', { line: l.id }).then((d) => {
         l.take(d);
         // what takes some milliseconds once for each line, one after the other
-        later(() => l.course.near(E0, N0, 10));
         later(() => (posts(l), (near.E = 1e9)));
       }, tell);
       continue;

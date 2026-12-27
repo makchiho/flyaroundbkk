@@ -110,6 +110,14 @@ function open(E0, N0) {
 }
 // at an airport: on the apron, as far from the airliners as it goes
 export function club(f) {
+  const g = seek(f);
+  for (;;) {
+    const q = g.next();
+    if (q.done) return q.value;
+  }
+}
+// in small steps: a great airport takes 30 ms
+function* seek(f) {
   let best = null;
   const near = (E1, N1) => {
     let d = 1e9;
@@ -123,7 +131,8 @@ export function club(f) {
     const X = A.map((p) => p[0]),
       Y = A.map((p) => p[1]),
       step = max(12, hypot(max(...X) - min(...X), max(...Y) - min(...Y)) / 60);
-    for (let e = min(...X); e < max(...X); e += step)
+    for (let e = min(...X); e < max(...X); e += step) {
+      yield;
       for (let n = min(...Y); n < max(...Y); n += step) {
         let inside = false,
           rim = 1e9;
@@ -137,6 +146,7 @@ export function club(f) {
         const w = min(near(e, n), 45) - rim * 0.06;
         if (!best || w > best.w) best = { w, E: e, N: n };
       }
+    }
   }
   if (!best || best.w < 4) {
     const r = f.runs[0],
@@ -152,15 +162,28 @@ const seg = (x, y, a, b) => {
   return hypot(a[0] + dx * t - x, a[1] + dy * t - y);
 };
 let fieldTurn = 0;
+let looking = null; // { f, g }
 function clubs(E0, N0) {
   const F = transit.fields;
   if (!F?.length) return;
+  if (looking) {
+    const t = performance.now();
+    while (performance.now() - t < 1.5) {
+      const q = looking.g.next();
+      if (!q.done) continue;
+      looking.f.club ??= q.value;
+      looking = null;
+      break;
+    }
+    return;
+  }
   const f = F[fieldTurn++ % F.length],
     d = hypot(f.E - E0, f.N - N0),
     id = 'club ' + f.id;
   if (d > 7000) return parked.has(id) && !parked.get(id).taken && (parked.delete(id), parked.delete(id + ' heli'));
   if (parked.has(id) || !f.pieces) return;
-  const c = (f.club ??= club(f)),
+  if (!f.club) return void (looking = { f, g: seek(f) });
+  const c = f.club,
     r = f.runs[0],
     a = Math.atan2(r.uy, r.ux) + PI / 2,
     q = [c.E + r.ux * 17, c.N + r.uy * 17];

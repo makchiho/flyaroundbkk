@@ -160,10 +160,17 @@ let journey = null; // { from, to, t, there }
 const LEG = 32;
 const townHere = () => townAt(play.me.x + O.x, -(play.me.z + O.z));
 function travel(j, dt) {
-  j.t += dt;
-  if (off_ || !mine) return;
-  if (!j.there && j.t > LEG) cross(j);
-  else if (j.there && j.t > LEG) off_ = true; // it draws in at the side
+  if (!mine) return;
+  // a red light is not the journey: that time counts for a third
+  j.t += mine.v < 2 ? dt / 3 : dt;
+  if (off_) {
+    // it stands: whoever does not get up is woken
+    j.rest = mine.v < 0.25 ? (j.rest ?? 0) + dt : 0;
+    if (j.there && j.rest > 5 && !j.asleep) {
+      j.asleep = true;
+      doze(() => mine && transit.riding()?.trip.end(), { en: `Welcome to ${j.to.en}`, th: `ยินดีต้อนรับสู่${j.to.th}` });
+    }
+  } else if (j.t > LEG) j.there ? (off_ = true) : cross(j); // there it draws in at the side
 }
 // a coach of the traffic on a big road near that point (country metres) that leads towards another; null as long as there is none
 function board(E, N, E1, N1) {

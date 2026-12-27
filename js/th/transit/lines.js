@@ -108,6 +108,7 @@ export class Line {
   // takes over what a worker has read and worked out: { E, N, s, h, plan }, stations by their number
   take(d) {
     this.course = new Course(d.E, d.N, d.s, d.h);
+    if (d.grid) this.course.grid = d.grid;
     const st = (i) => (i === null ? null : this.stations[i]);
     this.plan = d.plan;
     for (const m of d.plan.meets) m.station = st(m.station);

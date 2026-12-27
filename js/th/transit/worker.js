@@ -54,7 +54,7 @@ const does = {
       ...t,
       stops: t.stops.map((q) => ({ ...q, station: q.station ? q.station.i : null })),
     }));
-    return [{ E, N, s, h, plan }, []];
+    return [{ E, N, s, h, plan, grid: l.course.grid || l.course.index() }, []];
   },
   // heights of the land under a line at its knots, see grade.js
   async grade({ line, from, to }) {
