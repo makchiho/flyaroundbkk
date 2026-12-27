@@ -16,9 +16,10 @@ export const of = (q, x, z) => [
   q.z - x * sin(q.turn / DEG) + z * cos(q.turn / DEG),
 ];
 export function build(P) {
-  houses(P);
+  const smoke = houses(P);
   const T = temple(P);
   town(P);
+  P.smoke([...smoke, ...FIRES]); // the market's fires are known only now
   const q = quay(landing, -15.7),
     o = quay(landing, -13.4),
     [bx, bz] = T.put(0, 15.4),
@@ -88,7 +89,7 @@ function houses(P) {
   P.copies('green afloat', { near: 40, close: 9, far: 700, solid: false }, green, leaves);
   P.copies('fish cages', { near: 60, close: 0, far: 600, solid: true }, cages, nets);
   P.copies('skiffs', { near: 40, close: 0, far: 400, rock: 140 }, skiff, boats);
-  P.smoke([...smoke, ...FIRES]);
+  return smoke;
 }
 function life(P, T) {
   // who sits on the edge of a raft with the feet over the water, who stands about on it
