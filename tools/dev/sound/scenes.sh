@@ -141,6 +141,42 @@ S[s-white]='{"at":[99.76322,19.82424],"hour":15,"sec":45,"warm":0,"js":"return (
 S[s-lipe]='{"at":[99.304,6.488],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-lipe\", \"storm\")"}'
 S[s-yaowarat]='{"en":[-2292,-458,60],"hour":20.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(null, \"storm\")"}'
 S[s-isan]='{"en":[216458,170591,60],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(null, \"storm\")"}'
+# on foot up Bangla Road; at Karon between the surf and a bar; narrow bays; the lanterns over the Ping
+S[p-bangla]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"patong\", [[27.6, 3.2, 4], [37.9, -1.9, 0], [71.8, 10.5, 0], [109.9, 23.1, 0], [157.8, 37.3, 0], [206.0, 50.5, 0]], { rain: \"clear\", y: 0.2, used: 20 })"}'
+S[p-karon]='{"at":[98.2935,7.84],"hour":19,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"karon\", \"clear\", [112, 632, 1])"}'
+S[p-bangla-stand]='{"at":[98.295,7.894],"hour":21,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"patong\", \"clear\", [90, 17, 0.8])"}'
+S[w-maya]='{"at":[98.766,7.6785],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"maya-bay\")"}'
+S[w-nangyuan]='{"at":[99.8142,10.1185],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"nang-yuan\", \"clear\", [0, 60])"}'
+S[w-phiphi]='{"at":[98.774,7.74],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phi-phi\")"}'
+S[w-railay]='{"at":[98.838,8.01],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
+S[y-ping]='{"at":[99.004123,18.787238],"hour":19.5,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).yipeng([17, 2, -4.5])"}'
+# the guitars of Bangla Road: the three by the arch from where one arrives, the one alone from before
+S[g-three]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars()"}'
+S[g-one]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars([224.5, 59.1, 4.2], true)"}'
+# ten more places, where one arrives
+S[e-erawan-falls]='{"at":[99.143212,14.367397],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"erawan-falls\")"}'
+S[e-floating-market]='{"at":[99.95941,13.519457],"hour":8.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"floating-market\")"}'
+S[e-hua-lamphong]='{"at":[100.516714,13.7387],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-lamphong\")"}'
+S[e-ko-panyee]='{"at":[98.503,8.3355],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-panyee\")"}'
+S[e-phuket-old-town]='{"at":[98.3892,7.885],"hour":18.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phuket-old-town\")"}'
+S[e-pai-springs]='{"at":[98.476008,19.307405],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"pai-springs\")"}'
+S[e-sala-kaeo-ku]='{"at":[102.7825449,17.8873677],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sala-kaeo-ku\")"}'
+S[e-sam-phan-bok]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\")"}'
+S[e-sanctuary]='{"at":[100.88913,12.97277],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sanctuary\")"}'
+S[e-hua-hin-night]='{"at":[99.955852,12.571233],"hour":20,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-hin-night\")"}'
+S[f-flowers-4]='{"at":[100.496468,13.74105],"hour":4,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"flower-market\")"}'
+S[f-phanom-rung]='{"at":[102.940256,14.531904],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[f-railay-noon]='{"at":[98.838,8.01],"hour":12,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
+S[f-mae-salong]='{"at":[99.625942,20.166008],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-salong-market\")"}'
+S[f-inthanon-dawn]='{"at":[98.4797,18.5533],"hour":6,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"inthanon\")"}'
+S[f-amphawa-boats]='{"at":[99.954975,13.425059],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"amphawa\")"}'
+# in the hall of Hua Lamphong, and under the bats of a cave by Khao Yai at dusk
+S[f-hall]='{"at":[100.516714,13.7387],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-lamphong\",undefined,[0,-30,1])"}'
+S[f-bats]='{"at":[101.361,14.5274],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
+# by the water at Sam Phan Bok, where the boats land
+S[f-narrows]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\",undefined,[50,-30])"}'
+# before a glass lift of an elevated station
+S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'

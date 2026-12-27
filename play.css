@@ -337,6 +337,43 @@
   stroke-linejoin: round;
   filter: drop-shadow(0 0 3px rgba(5, 8, 12, 0.7));
 }
+/* the tuk-tuk one could send for: once, for six seconds, at the edge of the picture */
+.h-tuk {
+  right: calc(var(--r) - 8px);
+  top: calc(var(--t) + 54px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 64px;
+  min-height: 64px;
+  padding: 0;
+  border-radius: 32px;
+  background: rgba(217, 19, 110, 0.82);
+  opacity: 0;
+  visibility: hidden;
+}
+.h-tuk.on {
+  opacity: 1;
+  visibility: visible;
+}
+.h-tuk svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.h-tuk kbd {
+  position: absolute;
+  right: calc(100% + 8px);
+}
+#hud[data-hand='touch'] .h-tuk {
+  top: calc(var(--t) + 100px);
+}
 .h-menu {
   display: none;
   right: calc(var(--r) - 8px);
@@ -565,8 +602,11 @@
 }
 #hud[data-hand='touch'] .h-caption {
   left: var(--l);
-  top: calc(var(--t) + var(--mini) + 16px);
+  top: calc(var(--t) + var(--mini) + 10px);
   max-width: calc(100vw - 2 * var(--l));
+}
+#hud[data-hand='touch'] .h-caption b {
+  font-size: clamp(22px, min(6.2vw, 6.4vh), 40px);
 }
 #hud[data-hand='touch'] .h-now {
   display: none;
@@ -604,7 +644,10 @@
 @media (max-width: 599px) and (orientation: portrait) {
   #hud[data-hand='touch'] > .h-line {
     bottom: auto;
-    top: calc(var(--t) + var(--mini) + 20px);
+    top: calc(var(--t) + var(--mini) + 12px);
+    max-width: calc(100vw - 28px);
+    font-size: 15px;
+    line-height: 1.35;
     transition:
       opacity 0.35s,
       visibility 0.35s,
@@ -653,7 +696,7 @@
   #hud[data-hand='touch'] .h-caption,
   #hud[data-hand='touch'].led .h-caption {
     top: calc(var(--t) + var(--mini) + 8px);
-    max-width: 50vw;
+    max-width: calc(33.3vw - var(--l) - 4px);
   }
   #hud[data-hand='touch'] .h-line {
     bottom: calc(var(--b) + 6px);
@@ -877,6 +920,37 @@
 }
 .a-line:empty {
   display: none;
+}
+/* a night that waits for whoever wants it */
+.a-eve {
+  margin-top: 8px !important;
+}
+.a-eve button {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  color: #ffd27a;
+  font-size: 18px;
+  text-align: left;
+}
+.a-eve button::before,
+.a-wish b.lit::before {
+  content: '';
+  display: inline-block;
+  width: 13px;
+  height: 17px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  background: linear-gradient(#ffd27a 62%, #ff8a3c);
+  border-radius: 7px 7px 2px 2px;
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
+  filter: drop-shadow(0 0 6px #ffb347);
+}
+.a-eve small {
+  display: block;
+  margin: -6px 0 4px 22px;
+  color: #b9c0c9;
+  font-size: 14px;
 }
 .a-line.big {
   font-size: 22px;
@@ -1328,6 +1402,9 @@
     min-height: 44px;
     font-size: 21px;
   }
+  .a-card:not([hidden]) ~ .a-been {
+    display: none;
+  }
   .a-card {
     bottom: var(--b);
     padding: 14px 18px 8px;
@@ -1667,13 +1744,40 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 @media (max-width: 760px) {
   .h-slip {
-    top: calc(var(--t) + 190px);
+    width: min(290px, calc(33.3vw - var(--r) - 4px));
   }
 }
+/* on a phone the pay lies between the small map and the corner with the menu, in the place of the street's name and the speed */
+#hud[data-hand='touch'] .h-slip {
+  top: var(--t);
+  right: calc(var(--r) + 56px);
+  width: min(210px, calc(100vw - var(--l) - var(--mini) - 18px - var(--r) - 56px));
+  font-size: 14px;
+}
+#hud[data-hand='touch'] .h-slip h3 {
+  font-size: 19px;
+}
+#hud[data-hand='touch'] .h-slip p {
+  line-height: 1.45;
+}
+#hud[data-hand='touch'] .h-slip .sum {
+  font-size: 16px;
+  line-height: 1.8;
+}
+#hud[data-hand='touch']:has(.h-slip.on) :is(.h-road, .h-dial, .h-turn, .h-task, .h-money, .h-say) {
+  opacity: 0;
+}
 @media (max-height: 480px) {
-  .h-slip {
-    top: calc(var(--t) + 44px);
-    right: calc(var(--r) + 210px);
+  #hud[data-hand='touch'] .h-slip {
+    right: calc(var(--r) + 116px);
+    width: 180px;
+  }
+  #hud[data-hand='touch'] .h-slip h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  #hud[data-hand='touch'] .h-slip p {
+    line-height: 1.3;
   }
 }
 
@@ -1850,32 +1954,36 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   opacity: 0;
   pointer-events: none;
 }
+/* the title of a mission or of a scene: over the upper third, which it has to itself for its four seconds, so that the scene is seen under it */
 .h-title {
   left: 50%;
-  top: 30%;
+  top: calc(var(--t) + 3vh);
   transform: translateX(-50%);
-  width: min(760px, 88vw);
+  width: min(900px, 90vw);
   text-align: center;
   opacity: 0;
-}
-#hud > .h-title {
-  transition-duration: 0.9s;
 }
 .h-title b {
   display: block;
   font-weight: 300;
-  font-size: clamp(38px, 6vw, 76px);
-  line-height: 1.08;
+  font-size: clamp(27px, min(4.8vw, 7.4vh), 72px);
+  line-height: 1.1;
   text-wrap: balance;
 }
 .h-title span {
   display: block;
-  font-size: 24px;
+  font-size: clamp(16px, 3vh, 24px);
 }
 .h-title small {
   display: block;
-  margin-top: 6px;
+  margin-top: 0.4vh;
   font-size: 14px;
+}
+#hud:has(.h-title.on) > :is(.h-mini, .h-road, .h-caption, .h-turn, .h-task, .h-top, .h-stamp, .h-tuk) {
+  opacity: 0;
+}
+#hud[data-hand='touch']:has(.h-title.on) > :is(.h-dial, .h-line) {
+  opacity: 0;
 }
 .h-again {
   left: 50%;
@@ -2024,12 +2132,6 @@ body:has(#go) #fly {
     top: calc(var(--t) + var(--mini) + 100px);
   }
 }
-/* on a wide screen the player stands on the left in a talk: the words keep off that arm */
-@media (min-width: 900px) {
-  #hud:not([data-hand='touch']).facing > .h-talk {
-    left: calc(50% + 7.5vw);
-  }
-}
 /* in a talk the thumbs have nothing to do: the answers get their place at the foot of the picture, the two faces the rest */
 #hud[data-hand='touch'].facing > :is(.stick, .pads) {
   opacity: 0;
@@ -2037,6 +2139,36 @@ body:has(#go) #fly {
 }
 #hud[data-hand='touch'].facing > .h-talk {
   bottom: calc(var(--b) + 10px);
+}
+/* on a wide picture the words stand in the free half, beside whom one talks with: the player's shoulder fills the other one */
+@media (orientation: landscape) and (min-width: 640px) {
+  #hud[data-hand].facing > .h-talk {
+    left: calc(50% + 14vh);
+    bottom: calc(var(--b) + 4vh);
+    width: min(440px, calc(50vw - 14vh - var(--r)));
+    transform: none;
+    text-align: left;
+  }
+  #hud[data-hand].facing .answers {
+    align-items: flex-start;
+  }
+  #hud[data-hand].facing .answers button {
+    padding-left: 0;
+    text-align: left;
+  }
+  #hud[data-hand].facing.mirror > .h-talk {
+    left: auto;
+    right: calc(50% + 14vh);
+    width: min(440px, calc(50vw - 14vh - var(--l) - var(--mini) - 20px));
+    text-align: right;
+  }
+  #hud[data-hand].facing.mirror .answers {
+    align-items: flex-end;
+  }
+  #hud[data-hand].facing.mirror .answers button {
+    padding-right: 0;
+    text-align: right;
+  }
 }
 @media (max-height: 480px) {
   #hud[data-hand='touch'] .h-talk {
@@ -2049,9 +2181,6 @@ body:has(#go) #fly {
   #hud[data-hand='touch'] .h-beat {
     bottom: 96px;
     width: calc(100vw - 460px);
-  }
-  .h-title {
-    top: 18%;
   }
   .h-card {
     padding: 14px 22px 12px;
@@ -2839,9 +2968,9 @@ body:has(#go .chosen) {
     transform: none;
   }
 }
-/* a passing word stands above what is offered, which has its place to itself */
-#hud:not([data-hand='touch']):has(.h-ask.on) > .h-line {
-  bottom: calc(max(24%, var(--b) + 88px) + 44px);
+/* a passing word stays where it is, at the foot: what is offered makes room above it (tools/dev/hud/middle.mjs: no words in the middle) */
+#hud:not([data-hand='touch']):has(.h-line.on) > .h-ask {
+  bottom: max(24%, calc(var(--b) + 128px));
 }
 /* a low window: everything a size smaller, the keys in one row at the very foot */
 @media (max-height: 560px) {
@@ -2902,8 +3031,10 @@ body:has(#go .chosen) {
   #hud:not([data-hand='touch']).driving .h-ask {
     bottom: calc(var(--b) + var(--mini) + 50px);
   }
-  #hud:not([data-hand='touch']) > .h-line,
-  #hud:not([data-hand='touch']):has(.h-ask.on) > .h-line {
-    bottom: calc(var(--b) + var(--mini) + 94px);
+  #hud:not([data-hand='touch']) > .h-line {
+    bottom: calc(var(--b) + var(--mini) + 34px);
+  }
+  #hud:not([data-hand='touch']):has(.h-line.on) > .h-ask {
+    bottom: calc(var(--b) + var(--mini) + 100px);
   }
 }

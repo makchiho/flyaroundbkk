@@ -128,5 +128,17 @@ through the roof of the cloister and light gold like paint. Tried and good: `alb
 against. In a browser it is an ordinary address.
 
 Altars: the small images at the sides step out of the way of columns when `hall()` sets the altar itself. An altar in a part of its own does not know its hall: say
-`attend: [x, z]` there. At Wat Phra Singh they still stand in the columns; `attend: [4.65, 0.4]` was tried and is right (the file is Chiang Mai's). The others with
-an altar of their own (Doi Suthep, Lampang, Chedi Luang) have not been looked at for this. On phones (`g.thrift`) a lotus bud has 43 % of its triangles.
+`attend: [x, z]` there. At Wat Phra Singh they still stand in the columns; `attend: [4.65, 0.4]` was tried and is right (the file is Chiang Mai's). Doi Suthep (the two
+halls by the chedi) and Chedi Luang are free of it; at Lampang a column stands before both altars of the great hall (told to Chiang Mai, with the line that mends it). On phones (`g.thrift`) a lotus bud has 43 % of its triangles.
+
+Triangles: images, lions and tables of offerings are nooks (`Shape.nook()`, `Smith.split()`, `split()` and `inner()` in place.js): parts that exist only while the
+finest model of their part is there. That model waits until its nooks have come, so nothing is missing in between. `tools/dev/worst.mjs` counts them so. Compared
+in the viewer, all finest against by distance, at Chedi Luang (1.8 to 5 m), Phumin, Doi Suthep and Phra Singh; walking up to
+the altar of Phra Singh in the game, nine pictures through the change, nothing was missing or jumped; the same good in an emulated phone (not a real one).
+
+Gold by lamplight (shade.js, `foil`): each leaf lies a little askew, more only for lamps. Seen in the game at 19:30 at Wat Phra Singh and round the chedi of Doi Suthep; a
+stronger tilt looked like peeling skin on an image, so do not raise it. Floodlight falls off as exp(-height / (0.27 uFlood.w)) and gold leaves lie askew in it as under lamps; looked at in the game at Doi Suthep and Chedi Luang at 19:30, not at the other floodlit places. The warm pools of candles come from `g.flames` (halls.js, kept in the far model) through glow.js; people and the town's light map do not know them. `grow()` in mesh.js keeps the measure of masonry; flesh.js measures in real metres by itself and divides by `g.big`. Own figures of some places still use `size()` on masonry: sala-kaeo-ku/cement.js, pha-sorn-kaew, plai-laem/figures.js, si-satchanalai and sukhothai-mahathat. Flames: `p` 0.9 is 229 in the buffer;
+seen to move in the viewer, whose clock runs slowly, not timed in the game.
+
+Lawn (shade.js, `KIND.grass`): the relief has too few dots for one blade from near, so two finer layers of it lie over it below 9 mm a pixel. Seen in the viewer at Chedi Luang
+from 0.5 m to 40 m, sun and shade. Round columns: `LONG` in mesh.js makes a pattern go a whole number of times round; the foot of a column (`courses`) still has its seam.

@@ -2,7 +2,7 @@
 //   n: how many different ones there are, loop: goes on without a seam, level: how loud (LUFS) at `ref` metres, reach: metres
 import { TAU, cl, mix, ss, white, filter, shape, add, harmonics, drive } from '../dsp.js';
 import { whistle, cry, series, round } from './tools.js';
-const { sin, exp, PI, pow, min, abs, floor } = Math;
+const { sin, exp, PI, pow, min, max, abs, floor } = Math;
 // a voice among trees: the air takes the high notes, trunks and leaves send the rest back late and in pieces
 function smear(d, sr, r, far) {
   const o = new Float32Array(d.length + sr * 0.9);
@@ -142,7 +142,36 @@ export const wild = {
       L.push([t, cry(sr, r, [[0, 390], [0.06, 520], [0.25, 430]], { form: [[900, 3, 1], [1700, 3, 0.8], [2900, 4, 0.3]], rough: [60, 0.35], noise: 0.12 }), r.to(0.6, 1)]);
     return series(sr, t + 0.1, L);
   } },
+  // the flame in the mouth of a paper lantern: a soft flutter of hot air, and the paper that fills
+  'flame.breath': { n: 5, level: -36, ref: 1.2, reach: 14, make(sr, r) {
+    const sec = r.to(2.8, 3.8), n = sr * sec, w = r.to(7, 11), a = r.to(0, TAU), b = r.to(0, TAU);
+    const low = filter(filter(white(n, r), sr, 'low', 420, 0.6), sr, 'high', 70, 0.7),
+      d = shape(low, (t) => (0.6 + 0.4 * sin(TAU * w * t + a + 2 * sin(TAU * 1.3 * t + b))) * sin(PI * cl(t / sec)) ** 0.8, sr);
+    for (let i = 0; i < 9; i++) {
+      const s = r.to(0.03, 0.09);
+      add(d, shape(filter(white(sr * s, r), sr, 'band', r.to(1800, 4200), 0.9), (t) => sin(PI * cl(t / s)), sr), sr * r.to(0.2, sec - 0.3), r.to(0.03, 0.12));
+    }
+    return d;
+  } },
   // the wings of a great hornbill that crosses overhead: no other bird is heard so far by its feathers alone, a slow heavy breath like a steam engine
+  // a million bats on their way out: leathery wings, each a flutter, all together a rushing that swells and thins
+  'bats.wings': { loop: true, level: -31, ref: 32, reach: 420, make(sr, r) {
+    const sec = 9, n = sec * sr, d = new Float32Array(n), far = filter(white(n, r), sr, 'band', 900, 0.5);
+    const p = [r() * TAU, r() * TAU, r() * TAU];
+    for (let i = 0; i < n; i++) {
+      const u = (TAU * i) / n;
+      d[i] = far[i] * (0.55 + 0.2 * sin(3 * u + p[0]) + 0.15 * sin(7 * u + p[1]) + 0.1 * sin(17 * u + p[2]));
+    }
+    for (let k = 0; k < 520; k++) { // single ones near by, some eleven strokes a second
+      const at = floor(r() * n), rate = r.to(9, 13), f = r.to(700, 1900), len = floor(r.to(0.25, 0.6) * sr), a = r.to(0.15, 0.6), b = filter(white(len, r), sr, 'band', f, 1.1);
+      for (let i = 0; i < len; i++) d[(at + i) % n] += a * b[i] * sin((PI * i) / len) * max(0, sin((TAU * rate * i) / sr)) ** 3;
+    }
+    const edge = floor(0.2 * sr); // the seam of the noise underneath
+    for (let i = 0; i < edge; i++) { const q = i / edge; d[i] = d[i] * q + d[n - edge + i] * (1 - q); }
+    return d.subarray(0, n - edge);
+  } },
+  // what of their calls people hear: dry, high, over at once, two or three in a row
+  'bats.call': { n: 6, level: -43, ref: 10, reach: 80, make: (sr, r) => series(sr, 0.3, Array.from({ length: r.int(1, 3) }, (_, i) => [0.05 * i + 0.01 * r(), harmonics(0.02, sr, ((f) => (t) => f - 90000 * t)(r.to(8200, 10500)), [1, 0.1], (t) => ss(0, 0.002, t) * ss(0.02, 0.008, t)), r.to(0.4, 1)])) },
   'bird.wings': { n: 2, level: -28, ref: 12, reach: 320, make(sr, r) {
     const L = [], every = r.to(0.4, 0.46), n = 17;
     for (let i = 0; i < n; i++) {

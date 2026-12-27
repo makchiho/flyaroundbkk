@@ -9,7 +9,7 @@
 //     trees: x, y of each trunk
 //     floors: how high above the sea each house stands, where the land is not level
 //     sea: { n, step, a }: n x n squares of step metres round the middle of the cell, 1: open sea
-//     homes: how many houses the cell has in all;   schools: x, y of each
+//     homes: how many houses the cell has in all;   schools: x, y of each;   bars: numbers of the beach bars in boxes
 //     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
@@ -22,6 +22,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
+import { lanterns } from './seafront.js';
 import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -33,6 +34,7 @@ import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
 import { highway, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
+const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
 const NAMES = KINDS.map((k) => k.name),
   NO = Object.fromEntries(NAMES.map((k, i) => [k, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
@@ -54,6 +56,8 @@ export function furnish({
   high = [],
   homes = boxes.length / 7,
   schools = [],
+  bars = [],
+  beach = [],
   walls = [],
   trees = [],
   cover,
@@ -95,6 +99,8 @@ export function furnish({
     g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 6] === 1 ? 5 : 0);
     if (boxes[b + 6] === 7) C.temples.push([boxes[b], boxes[b + 1]]);
   }
+  C.bars = bars.map((i) => [...boxes.subarray(i * 7, i * 7 + 5)]);
+  for (const b of C.bars) g.apart(...b, BAR_ROOM);
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
   for (let k = 0; k < trees.length; k += 2) g.tree(trees[k], trees[k + 1]);
   C.houses = homes;
@@ -180,7 +186,22 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
+  if (!old)
+    (entrances(C), forecourts(C, boxes, fronts, high), lanterns(C, beach, boxes), fishing(C, boxes), yards(C, boxes, fronts));
+  // no two households in sight of each other have the same washing out
+  const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
+    out = [];
+  K.forEach((k, i) => {
+    if (k !== wash[0]) return;
+    const x = R[i * 16],
+      z = R[i * 16 + 2],
+      near = [0, 1, 2, 3].map((v) =>
+        Math.min(...out.map(([p, q, w]) => (w === v ? Math.hypot(p - x, q - z) : 1e9)), 1e9 - hash(ME + x, MN - z, v)),
+      );
+    const v = near.indexOf(Math.max(...near));
+    out.push([x, z, v]);
+    K[i] = wash[v];
+  });
   let all = { K, R, stalls: C.stalls, signs: C.signs, lamps: C.lamps, lampOf: C.lampOf };
   if (carless(ME, MN)) all = without(all, 16, ME, MN);
   return {

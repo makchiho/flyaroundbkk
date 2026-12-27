@@ -4,6 +4,8 @@
 import { scooter } from '../patong/grime.js';
 import { market } from './market.js';
 import { morning } from './morning.js';
+import { shrine } from './shrine.js';
+import { benchOf, seatsOf } from './cafe.js';
 import { bougainvillea } from './vine.js';
 import { ROWS } from './plan.js';
 import { house, swag, WAY } from './house.js';
@@ -107,6 +109,7 @@ export function build(P) {
     y = (h) => P.ground(h.x, h.z);
   for (const h of H) h.y = y(h);
   for (const h of H) h.sign = boards(P, h);
+  for (const h of H) if (h.shop.trade === 'cafe') h.menu = (g) => P.sign(g, ['โกปี๊ · โอเลี้ยง · เค้ก', 'KOPI · ICED COFFEE · CAKE'], 1.35, 0.62, { back: 0x1c2622, ink: 0xf0ead8, night: 0.4, thick: 0.03 }); // prettier-ignore
   const out = (h, x, z) => [h.x + h.r[0] * x + h.f[0] * z, h.z + h.r[1] * x + h.f[1] * z]; // a point in the frame of a house
 
   // ---- the houses, those that face each other together in a part ----
@@ -116,7 +119,7 @@ export function build(P) {
       n = rows.length > 1 ? 5 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
-      P.part(`${name} ${i / n + 1}`, { near: 62, close: 8 }, function* (g) {
+      P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             house(g, h);
@@ -138,6 +141,8 @@ export function build(P) {
       lift: 0.05,
       ink: { age: 0.3 },
     });
+    // the passage beside the oyster house: worn slabs instead of the lawn of the map
+    P.paving(g, [[-0.95, -29.3], [11, -29.3], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
   });
 
   // ---- the crossing of Phang Nga and Phuket Road ----
@@ -223,9 +228,9 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, close: 9, solid: false, cast: false }, (g) => {
+  P.part('lanterns', { near: 70, solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
-      const n = g.close ? 12 : g.fine ? 9 : 4;
+      const n = g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
       g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.2, -0.44], [0.27, -0.28], [0.2, -0.12], [0.1, -0.06]], n);
       g.ink('gold').round([[0.11, -0.08], [0.11, -0.03], [0, -0.03]], n - 2).round([[0.1, -0.56], [0.11, -0.5]], n - 2).ink('cloth', 0xd8a020, { p: 0.2 }).box(0, -0.86, 0, 0.05, 0.3, 0.05);
@@ -262,9 +267,16 @@ function furnish(P, H, out) {
       [2.0, -73.9, 70],
     ])
       g.at(x, P.ground(x, z), z, a, 1, (g) => table(g, 0x2f5a50));
-    // bougainvillea in tubs that has climbed the wall
-    for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12); bougainvillea(g, z); }); // prettier-ignore
   });
+  // bougainvillea in tubs that has climbed the wall
+  for (const [x, z, s] of [
+    [-0.55, -37.2, 1],
+    [3.9, -61.2, 1.15],
+    [-7.0, -16, 0.9],
+  ])
+    P.part(`vine ${s}`, { near: 45, close: 7 }, (g) => {
+      g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12); bougainvillea(g, z); }); // prettier-ignore
+    });
   // ---- people ----
   // two or three who talk in the covered way, out of the sun and the rain
   for (const h of H) if (h.seed % 6 === 1) { const [x, z] = out(h, -h.w * 0.12, -1.5); P.crowd(x, z, 2 + (h.seed % 2), 0.55, { y: h.y + 0.2 }); } // prettier-ignore
@@ -279,6 +291,16 @@ function furnish(P, H, out) {
     }
     if (rows.length) P.seat(rows);
   }
+  // and those in the coffee houses, with somebody behind the counter
+  for (const h of H) {
+    if (h.shop.trade !== 'cafe' || h.shop.live || !['open', 'glass'].includes(h.shop.front)) continue;
+    const w = h.w - 0.2, sit = seatsOf(h, w).filter((_, i) => (h.seed + i) % 4).map(([x, y, z, a]) => { const [X, Z] = out(h, x, z - 2.5); return [X, h.y + 0.2 + y, Z, h.turn + a]; }); // prettier-ignore
+    P.seat(sit, { hours: [8, 22.5] });
+    const [X, Z] = out(h, -benchOf(h) * w * 0.12, -2.5 - 5.2), [lx, lz] = out(h, 0, -5.4); // prettier-ignore
+    P.crowd(X, Z, 1, 0.1, { y: h.y + 0.2, turn: h.turn });
+    P.lamp(lx, h.y + 2.6, lz, 0.55, 0xffc484, { spark: false });
+  }
+  shrine(P, [-148.2, 68.5], -94.9);
   // on both pavements, never in the road itself, where the cars drive
   for (const e of [-3.75, 3.75]) P.walk([-182, -100, -7, 60, 165].map((x) => [x, road(x) + e]), { width: 0.9, perMetre: 0.2 }); // prettier-ignore
   P.walk(
@@ -300,7 +322,7 @@ function furnish(P, H, out) {
     ],
     { width: 1.2, perMetre: 0.05 },
   );
-  for (const [x, z, n, turn] of [[-4.5, -30, 3], [0.4, -60, 4], [1.0, -82, 3, 90], [-2.6, 21, 3], [-90, 19.2, 3], [44, 30.4, 3], [172, 156, 3, 200]]) P.crowd(x, z, n, 1.6, { turn }); // prettier-ignore
+  for (const [x, z, n, turn] of [[-6, -9, 3], [0.4, -60, 4], [1.0, -82, 3, 90], [-2.6, 21, 3], [-90, 19.2, 3], [44, 30.4, 3], [172, 156, 3, 200]]) P.crowd(x, z, n, 1.6, { turn }); // prettier-ignore
   P.sound('market', 0, 2, -50, { r: 45, gain: 0.5 });
   P.sound('market', -90, 2, 18, { r: 60, gain: 0.4 });
   P.point({ id: 'romanee', name: 'Soi Romanee', local: 'ซอยรมณีย์', x: -3, z: -50, r: 6, kind: 'view', about: 'The short lane between Thalang and Dibuk Road, a house to every five metres, each in a colour of its own. The best light comes early.' }); // prettier-ignore

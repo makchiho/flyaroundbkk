@@ -180,6 +180,17 @@ export function places(name) {
       if (K[i] === n) out.push([rows[i * ROW], rows[i * ROW + 2], rows[i * ROW + 3], rows[i * ROW + 1]]);
   return out;
 }
+// washing that people have taken in: which share of the racks stand empty
+const DRYING = new Set(KINDS.flatMap((k, i) => (/^laundry\d?$/.test(k.name) ? [i] : []))),
+  EMPTY = KINDS.findIndex((k) => k.name === 'laundryRack');
+let inside = 0;
+/** share: 0 all of it hangs outside, 1 none */
+export function indoors(share) {
+  share = Math.min(1, Math.ceil(share * 8) / 8);
+  if (share === inside) return;
+  inside = share;
+  dirty = true;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -213,7 +224,8 @@ function fill(eye, up) {
     const R = c.rows;
     for (let j = b.from; j < b.to; j++) {
       const i = j * ROW,
-        k = kinds[c.kinds[j]],
+        no = inside && DRYING.has(c.kinds[j]) && R[i + 11] <= inside ? EMPTY : c.kinds[j],
+        k = kinds[no],
         x = R[i] - eye.x,
         y = R[i + 1] - eye.y,
         z = R[i + 2] - eye.z,
@@ -221,7 +233,7 @@ function fill(eye, up) {
         range = k.range * far;
       if (d > range) continue;
       if (!k.levels) {
-        want(k, c.kinds[j]);
+        want(k, no);
         continue;
       }
       const s = far * ease * (k.keen || 1),

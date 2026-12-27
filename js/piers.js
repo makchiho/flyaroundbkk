@@ -10,7 +10,7 @@ const ALONG = [0, 3, -3, 6, -6, 9, -9, 12, -12], // metres it may move
   ROOM = 1.6, // what is less than this below the deck runs beside it or into it
   PASS = 3.4; // room for whoever drives below a crosshead
 /** numbers for each part: x, y north, angle of its first side, half its sides, from, to (heights), what: 0 a leg, 1 a crosshead only seen near,
- *  2 a beam, and how the pier stands: 0 in the middle, 1 beside it, 2 on two legs; 4 more where tracks share it */
+ *  2 a beam, 3 the kerbed island round the foot of a leg that touches the asphalt, only to be seen; and how the pier stands: 0 in the middle, 1 beside it, 2 on two legs; 4 more where tracks share it */
 export const PART = 9;
 const G = 30, // side of the squares in which streets are looked up
   NEAR = 2, // a leg and the gap beside it at most
@@ -147,6 +147,16 @@ export function piers(L, all, X = 0, Y = 0) {
       }
       return true;
     },
+    // is there asphalt where a leg stands, or right beside it
+    bare = (x, y, hx) => {
+      ((x += X), (y += Y));
+      return field.at(x, y).some(([ax, ay, dx, dy, w, h0, h1, track]) => {
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+        return !track && h0 + (h1 - h0) * t < 0.6 && Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + hx + 0.5;
+      });
+    },
+    island = (p, o, hx, hz) =>
+      bare(p.x + p.nx * o, p.y + p.ny * o, hx) && part(p, o, hx + 0.16, hz + 1.5, p.foot - 0.3, p.foot + 0.2, 3, 0),
     part = (p, o, hx, hz, y0, y1, what, how) =>
       out.push(p.x + p.nx * o, p.y + p.ny * o, Math.atan2(-p.ny, p.nx), hx, hz, y0, y1, what, how);
   for (let s = every / 2; s < D[n - 1]; s += every) {
@@ -209,6 +219,7 @@ export function piers(L, all, X = 0, Y = 0) {
         top = p.foot + p.up;
       if (!o && !shared) {
         part(p, 0, hx, hz, p.foot + low, top - th, 0, 0);
+        island(p, 0, hx, hz);
         const reach = [Math.min(half * 0.85, 5), hx * 1.4].find((q) => open(p, -q, q, p.up - th - 1.3, p.up - th * 0.5));
         if (L.w > 8 && reach) part(p, 0, reach, r * 0.7, top - th - 1.3, top - th * 0.5, 1, 0);
         continue;
@@ -216,6 +227,7 @@ export function piers(L, all, X = 0, Y = 0) {
       const how = (o ? 1 : 0) + shared,
         [a, b] = span(p, o, hx);
       part(p, mid + o, hx, hz, p.foot + low, top - th - 0.2, 0, how);
+      island(p, mid + o, hx, hz);
       part(p, (a + b) / 2, (b - a) / 2, r * 0.75, top - th - 1.5, top - th * 0.55, 2, how);
       continue;
     }

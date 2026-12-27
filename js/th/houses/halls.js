@@ -8,6 +8,7 @@ import * as T from './things.js';
 import { terrace } from './terrace.js';
 import { yard, garden } from './yard.js';
 import { look } from './homes.js';
+import { stair, shop, tower, firstFlight, letShop, doorPaint } from './entry.js';
 
 // ---- flats, offices, schools ----
 export function block(m, b, env, detail) {
@@ -22,7 +23,9 @@ export function block(m, b, env, detail) {
     H = b.f.wt,
     floors = Math.max(1, Math.floor(H / (flats ? 2.95 : 3.5) + 0.4)),
     fh = H / floors,
-    render = (m) => plaster(m, b, paint, hotel ? 0.12 : 0.75);
+    render = (m) => plaster(m, b, paint, hotel ? 0.12 : 0.75),
+    lived = flats && !hotel, // stairs and shops: entry.js
+    leaf = lived && b.reg > 0 ? doorPaint(s, paint) : woodPaint(h11(s * 7.7));
   for (const w of b.walls) {
     const n = Math.max(1, Math.floor(w.l / (school ? 4 : 3.6) + 0.5)),
       bw = w.l / n,
@@ -45,7 +48,7 @@ export function block(m, b, env, detail) {
           const x = -w.l / 2 + i * bw,
             key = unitKey(s, w.l, w.face, i + 16 * j);
           holes.push([x + 0.13, x + bw - 0.13, y, y + top]);
-          rooms.push({ x, key });
+          rooms.push({ x, key, way: lived && stair(b, i, n), sells: lived && shop(b, i, j, n) });
         }
         render(m).pierced(-w.l / 2, w.l / 2, y, y + fh, 0, holes, 0.2);
         if (school) m.ink(trim, M.plain, 9, 20).wall(-w.l / 2, w.l / 2, y + fh - 0.3, y + fh - 0.06, 0.012);
@@ -57,13 +60,15 @@ export function block(m, b, env, detail) {
             .wall(-w.l / 2, w.l / 2, 0, FLOOR, 0.012)
             .solid(-w.l / 2, w.l / 2, -dp, 0, -0.3, FLOOR, 2);
         m.ink([0.62, 0.61, 0.57], M.plain, 9, 10).under(-w.l / 2, w.l / 2, -dp, -0.2, y + top + 0.02);
-        const back = rooms.flatMap(({ x }) => [[x + 0.35, x + 1.2, y, y + 2.05], [x + 1.5, x + bw - 0.35, y + 0.95, y + 2.1]]); // prettier-ignore
+        const back = rooms.flatMap(({ x, way, sells }) => way ? (ground && fine ? [[x + bw / 2 - 0.65, x + bw / 2 + 0.65, y, y + 2.25]] : []) : sells ? [[x + 0.3, x + bw - 0.3, y, 2.45]] : [[x + 0.35, x + 1.2, y, y + 2.05], [x + 1.5, x + bw - 0.35, y + 0.95, y + 2.1]]); // prettier-ignore
         render(m).pierced(-w.l / 2, w.l / 2, y, y + top + 0.02, -dp, back, fine ? 0.08 : 0);
         if (school) m.ink(dim(trim, 0.75), M.plain, 9, 30).wall(-w.l / 2, w.l / 2, yf, yf + 0.11, -dp + 0.01);
-        rooms.forEach(({ x, key }, i) => {
+        rooms.forEach(({ x, key, way, sells }, i) => {
+          if (way) return void (ground && fine && firstFlight(m, x, bw, FLOOR, -dp));
+          if (sells) return void letShop(m, b, w, x, bw, i, dp, near);
           const z = -dp - (fine ? 0.08 : -0.014);
           m.put(x + 0.35, y, 0, 0, (m) =>
-            door(m, 0, 0.85, 2.05, z, school ? woodPaint(h11(s * 7.7)) : woodPaint(h11(s * 7.7)), {
+            door(m, 0, 0.85, 2.05, z, leaf, {
               r: rnd(key, 3),
               fine: near && j < 3,
             }),
@@ -146,6 +151,8 @@ export function block(m, b, env, detail) {
         else if (j) m.ink(dim(paint, 0.95), M.plain, 9, 10).box(-w.l / 2, w.l / 2, y - 0.06, y + 0.06, 0, 0.05, 'blr');
       }
     }
+    if (open && lived)
+      for (let i = 0; i < n; i++) if (stair(b, i, n)) tower(m, b, w, -w.l / 2 + i * bw, bw, fh, floors, paint, near && !high);
     if (!open) m.solid(-w.l / 2, w.l / 2, -0.12, 0, -b.drop - 0.4, H);
     if (b.f.par > 0) render(m).wall(-w.l / 2, w.l / 2, H, H + b.f.par, 0);
     if (fine)

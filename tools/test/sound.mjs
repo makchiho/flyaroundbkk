@@ -22,9 +22,14 @@ import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
-import { GHOSTS, TIME, ghostly } from '../../js/sound/bank/pace.js';
+import { BUSK, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
+import { Bats } from '../../js/sound/bats.js';
+import { Paddles } from '../../js/sound/paddles.js';
+import { Lifts } from '../../js/sound/lifts.js';
+import { lift } from '../../js/th/transit/elevator.js';
+import { Buskers } from '../../js/sound/buskers.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
@@ -109,7 +114,7 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
+        ['still', 'wild', 'beach bar', 'street music'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
 // the strokes are the same however the time is cut up
@@ -435,7 +440,7 @@ assert(whole.length > 18 && whole.length < 26);
   // one walks from the square with the boat into the next one: the boat goes on where it was
   const heard = [],
     nothing = { shot() {}, Loop: class {}, Motor: class { set(q) { heard.push(q.z); } stop() { heard.push(null); } } }, // prettier-ignore
-    b = new Beach(nothing, (E, N) => [E, -N], { off() {} }),
+    b = new Beach(nothing, (E, N) => [E, -N], []),
     square = (n) => ({ list: [], edge: [[-200000, n, 1, 0, 20]] }),
     both = new Map([['3_4', square(-700000)], ['3_5', square(-699904)]]); // prettier-ignore
   let t = 60;
@@ -445,6 +450,108 @@ assert(whole.length > 18 && whole.length < 26);
     heard.length === 20 && heard.every((z, k) => !k || Math.abs(Math.abs(z - heard[k - 1]) - 17) < 0.01),
     'a boat does not jump',
   );
+}
+
+// a walk along five bars: two radios at most, each stays at its bar while it is heard, none goes on or off near by, and no two play the same tape
+{
+  const set = () => ({
+      chain: null,
+      tune(id) { this.id = id; },
+      on(_, at) { Object.assign(this, { at, playing: true }); },
+      off() { this.playing = false; events.push(Math.abs(this.at.x - ear.x)); },
+    }), // prettier-ignore
+    events = [],
+    radios = [set(), set(), set()],
+    ear = { x: 0, y: 0, z: 0 },
+    b = new Beach({ shot() {}, limits: () => ({ loops: 8 }) }, (E, N) => [E, -N], radios),
+    bars = [20, 71, 123, 174, 226];
+  let was = new Set();
+  for (let k = 0; k < 480; k++) {
+    ear.x = k * 0.7;
+    const inns = bars
+      .map((x, i) => ({ id: 'patong,' + i, d: Math.abs(x - ear.x), at: { x, y: 1, z: 0 } }))
+      .filter((q) => q.d < 95);
+    b.look(ear, 0, 0, k * 0.5, 21, null, false, inns);
+    const now = new Set(radios.filter((r) => r.playing).map((r) => r.at.x));
+    assert(now.size <= 2 && now.size === Math.min(2, inns.length));
+    if (k) for (const x of now) assert(was.has(x) || Math.abs(x - ear.x) > 40, `a radio begins ${Math.abs(x - ear.x)} m away`);
+    assert(new Set([...b.on.values()].map((r) => r.id + r.shift)).size === b.on.size);
+    was = now;
+  }
+  assert(events.length >= 3 && events.every((d) => d > 40), 'one stops near by: ' + events);
+}
+
+// music in the street: it begins and ends in a silence, on the strokes of the hand, claps follow once, and the bar near by steps back
+{
+  const heard = [],
+    at = { x: 0, y: 0, z: 0 },
+    loops = [],
+    t0 = 3e7 - (3e7 % 5000) + 4000;
+  let t = t0;
+  const b = new Buskers({
+    clock: () => t,
+    shot: (n) => heard.push([t, n]),
+    Loop: class {
+      constructor(n, how) { loops.push(this); Object.assign(this, { n, at: how.time(), from: t }); }
+      set() {}
+      stop() { this.to = t; }
+    },
+  }); // prettier-ignore
+  for (; t < t0 + 2000; t += 0.5) b.look(at, [{ id: 'a', d: 3, at, n: 3 }], t, 20);
+  for (const l of loops.slice(1, -1)) {
+    assert(l.at > BUSK.long - 0.75 || l.at < 0.05, 'begins at ' + l.at);
+    assert(l.to - l.from > 2 * BUSK.long - 0.5 && l.to - l.from < 2 * BUSK.long + 0.8);
+    const into = (l.at + l.to - l.from) % BUSK.long;
+    assert(into > BUSK.long - 0.45 || into < 0.15, 'ends at ' + into);
+  }
+  assert(loops.length > 13 && Math.abs(heard.length - 3 * loops.length) <= 3);
+  assert(b.on.size === 0 || b.soft < 0.3);
+  assert(Math.abs(5000 / BUSK.cycle - 35) < 1e-9);
+  const d = BANK['street.trio'].make(24000, dice(4), 0);
+  const loud = (a, z) => Math.sqrt(d.subarray(a * 24000, z * 24000).reduce((s, v) => s + v * v, 0) / ((z - a) * 24000));
+  assert(loud(BUSK.long - 0.6, BUSK.long) < 0.08 * loud(0, 10), 'the last bar dies away');
+}
+
+// a glass lift: a hum from end to end, two notes at each, and quiet when nobody is near
+{
+  const heard = [],
+    on = new Set(),
+    desk = { shot: (n) => heard.push(n), Loop: class { constructor(n) { on.add(this); } set() {} stop() { on.delete(this); } } }, // prettier-ignore
+    shaft = { id: 'a', no: 3, rise: 6, o: { E: 0, N: 0 } },
+    lifts = { all: () => [shaft], place: (s, t, o) => ((q) => Object.assign(o, { E: 0, N: 0, h: q.up * 6, stop: q.stop }))(lift(t, s.rise, s.no)) }, // prettier-ignore
+    l = new Lifts(desk),
+    same = (x, z) => [x, -z];
+  for (let t = 1000; t < 1200; t += 0.5) {
+    l.look({ x: 3, y: 0, z: 0 }, lifts, t, same, same);
+    assert.equal(on.size, lift(t, 6, 3).stop < 0 ? 1 : 0);
+  }
+  const dings = heard.filter((n) => n === 'lift.ding').length;
+  assert(dings >= 10 && dings <= 13 && Math.abs(heard.length - 3 * dings) <= 2);
+  l.look({ x: 60, y: 0, z: 0 }, lifts, 1200, same, same);
+  assert(!on.size && !l.here.size);
+}
+
+// paddles: every dip once, whatever the looks do, and at the lowest point of what is drawn
+{
+  const at = [],
+    desk = { t: 0, shot(n, q) { at.push(this.t + q.delay); } }, // prettier-ignore
+    p = new Paddles(desk),
+    boat = { x: 3, z: 0, rate: 2.1, from: 4 },
+    places = new Map([['m', { at: [0, 0], y0: 0, toScene: (x, z) => [x, z], strokes: () => [boat, { ...boat, x: 90 }] }]]);
+  for (desk.t = 500; desk.t < 560; desk.t += 0.4 + 0.2 * Math.sin(desk.t)) p.look({ x: 0, y: 1, z: 0 }, places, desk.t);
+  assert(at.length >= 19 && at.length <= 21, `${at.length} dips in a minute`);
+  at.forEach((t, i) => assert(Math.cos(t * 2.1 + 4) < -0.999 && (!i || Math.abs(t - at[i - 1] - (2 * Math.PI) / 2.1) < 1e-6)));
+}
+// the bats: heard where their ribbon is nearest, gone when they are all out
+{
+  const on = new Set(),
+    desk = { shot() {}, Loop: class { constructor(n, q) { Object.assign(this, q); on.add(this); } set(q) { Object.assign(this, q); } stop() { on.delete(this); } } }, // prettier-ignore
+    b = new Bats(desk),
+    cave = { id: 1, on: 1, at: (d) => [d, 40, 0] };
+  b.look({ x: 92, y: 0, z: 0 }, [cave]);
+  assert.equal([...on][0].x, 90);
+  b.look({ x: 92, y: 0, z: 0 }, [{ ...cave, on: 0 }]);
+  assert.equal(on.size, 0);
 }
 
 // ---- the radio ----

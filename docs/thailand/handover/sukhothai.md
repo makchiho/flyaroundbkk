@@ -141,6 +141,19 @@ hill shows a white void, not a fault.
 - The worn images (`core()` in `stone.js`) are sheets with hollows; their `U` lays the laterite on in metres, without it the holes are drawn out into streaks.
 - The temples in the forest north of the city (Wat Chang Rob, Si Iriyabot) are only points in the open map: not built.
 
+- **Shaders that look at rock from above and from the side: mix what is read, never the coordinates.** `mix(p.xz, p.xy, steep)` draws contour lines on every bend.
+- Anything thin that is scattered in dots (`<= g0`) stays dots before moving water: its alpha .98 gives the antialiasing two or three frames of memory. Spray and air of Erawan are
+  therefore left out where one looks through them into the pool. A still picture of 6 frames (js/th/view.html) shows dots on rock too; `snap(12)` settles them.
+- Light shafts at Erawan: sheets of dots turned to the sun were tried and showed nothing. The pass for it is `SHAFT_FS` (js/shade/sky.js); it lacks a pocket of damp air.
+- The note of `pads.mjs` on Sa Si (20 % of the pool out of its water) is right and meant: those are the two islands.
+
+- **Bricks at their real size** (`grown` in `sukhothai-mahathat/forms.js`): `g.size(h)` enlarges the pattern of a material and the worn edges along with the body, so a bell 7 m high
+  had bricks 7 times too large. What is drawn in a frame of height 1 goes through `grown(g, h, f)` instead. Used by the bell chedi, the lotus tower, the niche tower and the side towers,
+  hence also at Sa Si, Si Chum, Si Satchanalai and Kamphaeng Phet. The weathered images and elephants still use `size` with `U` of their own.
+- **Images in every niche of the eight towers** (`relief`, about 250 triangles; the full image only near by). The back wall of `kit/chedi.js` `niche` lay before the image in small frames.
+- **The pavilions east of the way in** (x -38, z 176 to 216) are by eye: the map has one roof of 41 x 28 m without a name there, which the game had made a warehouse with cars before it.
+- Both walking lines of Mahathat were walked in the whole game at 6:30 and 18:30, nowhere stuck; the visitors' line had led through a small chedi and along a chapel, and goes round them now.
+
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,
@@ -148,6 +161,6 @@ hill shows a white void, not a fault.
 
 ## Next steps
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
-2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
+2. Shafts of light at Erawan (by `SHAFT_FS`, with `sky`), and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. People who step into the bays when the train whistles (`transit` knows when it comes).

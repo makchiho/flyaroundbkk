@@ -1,6 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH, FOOT } from '../species.js';
+import { GIRTH, FOOT, kindOf } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -45,9 +45,9 @@ export class WildSource {
   make(i, j, put) {
     for (const k of this.bins.get(j * this.n + i) || []) {
       const h = (this.t[k + 2] & 255) / 7,
-        r = GIRTH[(this.t[k + 2] >> 8) & 31] * h,
+        r = GIRTH[kindOf(this.t[k + 2])] * h,
         y = this.y[k / 4];
-      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[(this.t[k + 2] >> 8) & 31]);
+      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[kindOf(this.t[k + 2])]);
     }
   }
 }
@@ -106,13 +106,13 @@ export class CellSource {
       for (let i = 0; i < D.a.length; i += 4) this.at(x0 + (D.a[i] / 65535) * S, z0 + S - (D.a[i + 1] / 65535) * S).box.push(i);
     if (this.step === 2 && D.poly) this.rings(D.poly);
     if (this.step === 3)
-      for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+      for (const L of [...(D.cars || []), ...(D.lanes || []), ...(D.decks || [])]) {
         for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
-        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] !== 1) this.stands(L.piers, k);
+        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] % 2 === 0) this.stands(L.piers, k);
       }
     if (this.step === 3)
       for (const { piers: P } of D.halls || [])
-        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] !== 1) this.stands(P, k);
+        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] % 2 === 0) this.stands(P, k);
     if (this.step === 4 && D.t)
       for (let i = 0; i < D.t.length; i += 4) this.at(x0 + (D.t[i] / 65535) * S, z0 + S - (D.t[i + 1] / 65535) * S).tree.push(i);
     return this.step >= 4;
@@ -361,11 +361,11 @@ export class CellSource {
   tree(i, put) {
     const { t } = this.D,
       h = (t[i + 2] & 255) / 7,
-      r = GIRTH[(t[i + 2] >> 8) & 31] * h;
+      r = GIRTH[kindOf(t[i + 2])] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,
       y = this.foot(x, z);
-    stem(put, x, z, y, h, r, FOOT[(t[i + 2] >> 8) & 31]);
+    stem(put, x, z, y, h, r, FOOT[kindOf(t[i + 2])]);
   }
 }

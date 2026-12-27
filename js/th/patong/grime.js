@@ -91,10 +91,31 @@ export function flank(g, U, s, low, big) {
     .turn(s * 90);
   const at = (d, y, z, f) => g.at(s * d, y, z, 0, 1, f); // d metres back from the street
   const front = big ? min(D * 0.62, 11.5) : 0;
-  if (big && low < 1) at(0.35 + front / 2, H > 6 ? 2.6 : 1.3, 0.005, (g) => mural(g, front, H - (H > 6 ? 3.1 : 1.7), k));
+  // the painting goes down to a plinth at the foot of the wall and has a pale border
+  if (big && low < 1) {
+    const h = H - 1.05;
+    at(0.35 + front / 2, 0.55, 0.005, (g) => {
+      mural(g, front, h, k);
+      if (!g.fine) return;
+      g.solid(false).ink('paint', 0xe6dcc4, { age: 0.9, glow: 0.2 });
+      for (const y of [0, h - 0.12]) g.box(0, y, 0.1, front, 0.12, 0.2, { no: 'z', under: true });
+      for (const x of [-1, 1]) g.box(x * (front / 2 - 0.06), 0, 0.1, 0.12, h, 0.2, { no: 'z' });
+      g.ink('paint', 0x4a4644, { age: 0.9 }).box(0, -0.55, 0.03, front, 0.55, 0.06, { no: 'z' }).solid(true);
+    });
+  }
   if (!g.fine) return g.pop();
   // where the plaster has come off, brick
-  for (let i = 0; i < 4; i++) { const d = front + 1 + any(k, i) * (D - front - 2.4), y = low + 0.4 + any(k, i + 9) * (H - low - 2), r = 0.35 + 0.5 * any(k, i + 4); if (d < D - 1) at(d, y, 0, (g) => g.ink('brick', 0x9a5a42, { p: 0.15 }).plate(Array.from({ length: 9 }, (_, j) => [cos((j / 9) * 2 * PI) * r * (0.6 + 0.6 * any(k + j, i)), sin((j / 9) * 2 * PI) * r * 0.8 * (0.5 + 0.7 * any(k + j, i + 3))]), 0.012, 0)); } // prettier-ignore
+  for (let i = 0; i < 4; i++) {
+    const d = front + 2.4 + any(k, i) * (D - front - 3.8), y = low + 0.3 + any(k, i + 9) * (H - low - 2.4), n = 5 + floor(any(k, i + 4) * 5), l = 0.35 + 0.4 * any(k, i + 6); // prettier-ignore
+    if (d > D - 1.2) continue;
+    // its edge follows the bricks: every course ends somewhere else, by halves of a brick
+    const L = [], R = []; // prettier-ignore
+    for (let r = 0; r < n; r++) {
+      const w = l * (0.45 + 0.75 * sin(((r + 0.7) / (n + 0.4)) * PI)), a = -floor((w * (0.7 + 0.6 * any(k + r, i))) / 0.11) * 0.11 - 0.055 * (r % 2), b = floor((w * (0.7 + 0.6 * any(k + r, i + 3))) / 0.11) * 0.11 + 0.055 * (r % 2); // prettier-ignore
+      L.push([a, r * 0.15], [a, (r + 1) * 0.15]), R.push([b + 0.11, r * 0.15], [b + 0.11, (r + 1) * 0.15]); // prettier-ignore
+    }
+    at(d, y, 0, (g) => g.ink('brick', 0x8a5a48, { p: 0.15, age: 0.6 }).plate([...R, ...L.reverse()], 0.012, 0));
+  }
   // small windows with bars, a light in some, and the machines under them
   for (let f = 0; f <= floors; f++)
     for (let d = front + 2.2; d < D - 1.4; d += 3.4) {

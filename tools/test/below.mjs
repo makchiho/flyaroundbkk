@@ -1,5 +1,6 @@
 // E in the air: down to whatever one can stand on and off, from 7, 20 and 35 m over places of all kinds. Is there always something, is the way down
 // free and without a jump, does one stand where one can stand (not in the traffic, not in a wall), and did the hint say what then happened?
+// Once more from 20 m, and while it comes down a hall is put where it stood the time before: then it has to go elsewhere.
 //   node tools/test/below.mjs [region ...]   LOUD=1: every landing      a region whose land is not in this workshop is NOT JUDGED
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -41,7 +42,9 @@ const B = await open(`?still&n=1&lite&at=${lon},${lat},160,0,25,8`),
   { play, walk, solid } = await import('../../js/play/index.js'),
   { updateMods } = await import('../../js/mods.js'),
   { Vector3 } = await import('three'),
+  net = await import('../../js/traffic/net.js'),
   bird = await import('../../js/mod/bird.js'),
+  { stands } = await import('../../js/th/index.js'), // what is made by hand there comes later
   wait = (ms) => new Promise((r) => setTimeout(r, ms)),
   f = (v) => +v.toFixed(1),
   S = bird.state;
@@ -57,10 +60,12 @@ const step = (dt) => {
 };
 for (let k = 0; k < 6000 && !(play.ctx && bird.ways.down); k++) (updateMods(0, E.camera.position), await wait(5));
 const [X, Z] = B.ll(lon, lat);
-let bad = 0, n = 0, longest = 0, slow = 0; // prettier-ignore
+let bad = 0, n = 0, longest = 0, slow = 0, last = null; // prettier-ignore
 const what = {};
 for (let i = 0; i < many; i++)
-  for (const high of [7, 20, 35]) {
+  for (const [high, late] of [[7], [20], [20, true], [35]]) {
+    // prettier-ignore
+    if (late && (!last || last.i !== i)) continue; // it jumped into the water there
     const r = 28 * Math.sqrt(i) * 1.6,
       x = X + Math.sin(i * 2.4) * r,
       z = Z - Math.cos(i * 2.4) * r,
@@ -72,7 +77,7 @@ for (let i = 0; i < many; i++)
       updateMods(0, E.camera.position);
       E.stream(E.camera.position, C.t);
       solid.load(x, z, 70);
-      if (k > (n ? 5 : 60) && !E.stat.want && E.idle() && solid.ready(x, z, 60)) break;
+      if (k > (n ? 5 : 60) && !E.stat.want && E.idle() && solid.ready(x, z, 60) && stands(x, z)) break;
       await wait(3);
     }
     // so high over whatever is there, a roof too, and not in the side of a tower
@@ -87,7 +92,7 @@ for (let i = 0; i < many; i++)
     S.auto = false;
     for (let k = 0; k < 24; k++) (step(k < 10 ? 0 : 1 / 30), await wait(8)); // (the hint looks twice a second)
     const hint = play.offer?.say?.en,
-      name = `${names[0]} ${i} at ${f(x)},${f(z)} ${high} m up`,
+      name = `${names[0]} ${i} at ${f(x)},${f(z)} ${high} m up${late ? ', a hall comes' : ''}`,
       t = performance.now();
     bird.land();
     slow = Math.max(slow, performance.now() - t);
@@ -103,7 +108,9 @@ for (let i = 0; i < many; i++)
     else {
       let p = S.p.clone(),
         c = E.camera.position.clone();
-      for (; s < 3 && play.mode === 'fly'; s += 1 / 30) {
+      for (; s < 4 && play.mode === 'fly'; s += 1 / 30) {
+        if (late && Math.abs(s - 0.4) < 0.01)
+          solid.add('late', { x: last.x, y: last.y, z: last.z, boxes: [0, 0, 0, 4, 4, -1, 2.4] });
         step(1 / 30);
         await wait(1);
         if (play.mode !== 'fly') break;
@@ -121,11 +128,13 @@ for (let i = 0; i < many; i++)
         b = walk.body,
         g = solid.ground(b.x, b.z, b.y + 0.3),
         st = solid.street(b.x, b.z, 25);
-      longest = Math.max(longest, s);
+      if (!late) longest = Math.max(longest, s);
       if (play.mode !== 'foot') wrong.push('still ' + play.mode);
       else if (!['foot', 'swim'].includes(b.mode)) wrong.push('is ' + b.mode);
       if (hint !== 'Jump into the water' && Math.hypot(site.x - b.x, site.z - b.z) > 0.3) wrong.push('is pushed about');
-      if (s > 2.3) wrong.push(`took ${f(s)} s`);
+      if (late && Math.max(Math.abs(S.p.x - last.x), Math.abs(S.p.z - last.z)) < 4.5 && S.p.y < last.y + 2)
+        wrong.push('stands in the hall');
+      if (s > (late ? 3.2 : 2.3)) wrong.push(`took ${f(s)} s`);
       if (far > 75) wrong.push(`as fast as ${f(far)} m/s`);
       if (cut) wrong.push('through something at ' + cut);
       if (eye > 2.5) wrong.push(`the picture jumps ${f(eye)} m`);
@@ -135,10 +144,17 @@ for (let i = 0; i < many; i++)
           `run over or fallen, from ${[site.x, site.y, site.z].map(f)} street class ${st?.class} off ${f(st?.off)} half ${f(st?.half)}`,
         );
       if (b.mode === 'foot' && g.kind === 'asphalt' && st?.class < 5 && st.off < st.half) wrong.push('in the traffic');
+      if (b.mode === 'foot' && g.kind === 'asphalt')
+        for (const e of [...net.edges.values()].flat()) {
+          const q = e.c < 5 && !(e.over?.[0] > 2.5) && net.on(e, b.x, -b.z);
+          if (q && Math.abs(q.o) < e.w / 2) wrong.push(`where cars drive, ${f(q.o)} m off the middle of ${f(e.w)}`);
+        }
       if (solid.inside(b.x, b.z, 0.25, b.y + 0.6, 0.9).length) wrong.push('inside something');
       if ((b.mode === 'swim') !== (hint === 'Jump into the water')) wrong.push(`said "${hint}" and it is ${b.mode} on ${g.kind}`);
       if (!hint) wrong.push('no hint');
     }
+    if (hint !== 'Jump into the water' && S.mode === 'perch' && !late) last = { i, x: S.p.x, y: S.p.y - 0.92, z: S.p.z };
+    solid.remove('late');
     what[hint] = (what[hint] || 0) + 1;
     if (wrong.length) bad++;
     if (wrong.length || process.env.LOUD)
