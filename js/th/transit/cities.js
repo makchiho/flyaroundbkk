@@ -1,0 +1,49 @@
+// Where the long-distance coaches go. in: a point on the main road some kilometres outside, where one wakes up; at: where the coaches stop in the town;
+// lon, lat. No coach has a timetable: it leaves when somebody gets on. No drawing here, runs in Node.
+export const CITIES = [
+  { id: 'bangkok', en: 'Bangkok', th: 'กรุงเทพฯ', at: [100.5475, 13.8135], in: [100.6025, 13.884] },
+  { id: 'chiangmai', en: 'Chiang Mai', th: 'เชียงใหม่', at: [99.0177, 18.8006], in: [99.042, 18.738] },
+  { id: 'chiangrai', en: 'Chiang Rai', th: 'เชียงราย', at: [99.834, 19.9052], in: [99.7755, 19.835] },
+  { id: 'sukhothai', en: 'Sukhothai', th: 'สุโขทัย', at: [99.822, 17.024], in: [99.735, 17.015] },
+  { id: 'ayutthaya', en: 'Ayutthaya', th: 'อยุธยา', at: [100.564, 14.351], in: [100.604, 14.341] },
+  { id: 'kanchanaburi', en: 'Kanchanaburi', th: 'กาญจนบุรี', at: [99.5385, 14.0178], in: [99.5735, 13.985] },
+  { id: 'huahin', en: 'Hua Hin', th: 'หัวหิน', at: [99.956, 12.571], in: [99.955, 12.61] },
+  { id: 'pattaya', en: 'Pattaya', th: 'พัทยา', at: [100.8985, 12.95], in: [100.922, 12.985] },
+  { id: 'korat', en: 'Nakhon Ratchasima', th: 'นครราชสีมา', at: [102.098, 14.988], in: [102.05, 14.966] },
+  { id: 'phuket', en: 'Phuket', th: 'ภูเก็ต', at: [98.3965, 7.8838], in: [98.372, 7.925] },
+  { id: 'krabi', en: 'Krabi', th: 'กระบี่', at: [98.918, 8.104], in: [98.888, 8.118] },
+  { id: 'hatyai', en: 'Hat Yai', th: 'หาดใหญ่', at: [100.474, 7.008], in: [100.485, 7.05] },
+];
+/** gives each its places in country metres: metres(lon, lat) -> [E, N] */
+export function lay(metres) {
+  for (const c of CITIES) if (!c.E) [[c.E, c.N], [c.E1, c.N1]] = [metres(...c.at), metres(...c.in)];
+  return CITIES;
+}
+/** the town one is in or near, or null */
+export const townAt = (E, N) =>
+  CITIES.map((c) => ({ c, d: Math.min(Math.hypot(c.E - E, c.N - N), Math.hypot(c.E1 - E, c.N1 - N)) })).sort((a, b) => a.d - b.d).find((q) => q.d < 14000)?.c ?? null; // prettier-ignore
+/** where the coach with that number (0 .. 1) goes from there: every other one to or from the capital */
+export function bound(from, sd) {
+  const L = CITIES.filter((c) => c !== from),
+    k = Math.floor(((sd * 97.31) % 1) * L.length * 2);
+  if (k >= L.length) return from?.id === 'bangkok' ? CITIES[1] : CITIES[0];
+  return L[k];
+}
+/** the roads a coach may begin on, best first: ways of js/traffic/net.js that lead towards `to` and are long and wide */
+export function ways(edges, x, y, tx, ty) {
+  const L = [];
+  for (const list of edges.values())
+    for (const e of list) {
+      if (!e.on || e.c > 3.5 || e.len < 45) continue;
+      const m = e.X.length >> 1,
+        d = Math.hypot(e.X[m] - x, e.Y[m] - y);
+      for (const w of e.ways) {
+        if (!w.cars) continue;
+        const a = w.a0,
+          far = Math.hypot(tx - e.X[m], ty - e.Y[m]) || 1,
+          to = (Math.cos(a) * (tx - e.X[m]) + Math.sin(a) * (ty - e.Y[m])) / far;
+        L.push({ w, cost: d * 0.5 + Math.max(0, e.c - 0.6) * 130 - Math.min(e.len, 400) * 0.4 - to * 220 });
+      }
+    }
+  return L.sort((a, b) => a.cost - b.cost).map((q) => q.w);
+}

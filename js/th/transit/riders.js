@@ -27,7 +27,8 @@ const hash = (s) => {
   return h;
 };
 /** is that seat of a train somebody else's? */
-export const taken = (key, part, i, kind) => (kind === 'bus' && i === 0) || dice(hash(key), part, i, 11) < share(kind);
+export const taken = (key, part, i, kind) =>
+  ((kind === 'bus' || kind === 'coach') && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);

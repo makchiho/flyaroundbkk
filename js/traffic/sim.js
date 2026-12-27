@@ -153,9 +153,8 @@ const SPEED = (c) => (c < 0.5 ? 23 : c < 1.5 ? 18 : c < 2.5 ? 13 : c < 3.5 ? 11.
 const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5 ? 0.066 : c < 4.5 ? 0.048 : 0.007),
   LOADM = (c) => (c < 1.5 ? 0.006 : c < 4.5 ? 0.042 : 0.008) * BIKES;
 const pose = [0, 0, 0, 0];
-function add(lane, p, i) {
+function add(lane, p, i, fit = outfit(lane.way.c, lane.moto)) {
   const w = lane.way,
-    fit = outfit(w.c, lane.moto),
     size = TYPES[fit.k].size,
     m = lane.moto,
     big = fit.k === 'bus' || fit.k === 'truck',
@@ -489,6 +488,13 @@ export function join(v) {
   q.splice(i, 0, v);
   v.v = 0;
   cars.add(v);
+}
+/** puts one of our own there, fit as outfit() gives it, and takes away who is in its place */
+export function place(lane, p, fit) {
+  for (const u of [...lane.q]) if (u.p > p - 22 && u.p - u.L < p + 22) leave(u);
+  let i = lane.q.length;
+  while (i > 0 && lane.q[i - 1].p < p) i--;
+  return add(lane, p, i, fit);
 }
 const onTime = () => (clock = world.time());
 world.onJump.push(onTime);

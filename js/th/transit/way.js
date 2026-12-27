@@ -5,6 +5,7 @@
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
 import { bored } from './grade.js';
+import { furnish, timbers, shared } from './points.js';
 export const TIE = 0.62; // metres from sleeper to sleeper
 const RAIL = 0.535; // from the middle of a track to that of a rail, metre gauge
 const DECK = 3.4; // from this height above the ground a line runs on a viaduct and not on a bank
@@ -149,11 +150,16 @@ export function stretch(line, a, b, top, ground) {
     const d = line.apart(s);
     c.at(s, Q);
     for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {
-      const left = k * d,
-        long = d > 0 && d < 1.05 ? 1 + d : 1; // under points the sleepers reach beneath both tracks
+      const left = k * d;
+      if (shared(line, s, left)) continue;
+      const long = d > 0 && d < 1.05 ? 1 + d : 1; // under points the sleepers reach beneath both tracks
       ties.push(Q[0] - Q[3] * left, Q[1] + Q[2] * left, top(s), Math.atan2(Q[3], Q[2]), long);
     }
   }
+  timbers(line, a, b, TIE, (p, left, long, s) =>
+    ties.push(p[0] - p[3] * left, p[1] + p[2] * left, top(s) + 0.006, Math.atan2(p[3], p[2]), long),
+  );
+  furnish(S, line, a, b, at);
   columns(line, a, b, top, ground, S, at);
   return { shape: S, E: E0, N: N0, h: h0, ties };
 }

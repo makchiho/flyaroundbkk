@@ -392,10 +392,11 @@ function curtain(dark) {
   if (cloth) cloth.style.opacity = dark ? 1 : 0;
 }
 /** closes the eyes, does something, and opens them again when everything there has arrived */
-export function doze(then, words) {
+//   until: asked in every frame whether one may open them; after 25 s one does anyway
+export function doze(then, words, until = null) {
   if (asleep) return;
   curtain(true);
-  asleep = { t: 0, then, words };
+  asleep = { t: 0, then, words, until };
 }
 function dream(dt) {
   if (!asleep) return;
@@ -404,6 +405,11 @@ function dream(dt) {
     const f = asleep.then;
     asleep.then = null;
     f();
+  }
+  if (asleep.until && !asleep.then) {
+    if (asleep.t < 25 && !asleep.until()) return;
+    asleep.until = null;
+    asleep.t = 1;
   }
   const { x, z } = play.me;
   if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'aboard' || seats().length || !part().model.walk))) {
@@ -709,6 +715,7 @@ function menu() {
       list = [];
     if (h) list.push({ label: { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` }, use: () => leave() });
     list.push(me.seat ? { label: { en: 'Stand up', th: 'ลุกขึ้น' }, use: up } : { label: { en: 'Find a seat by the window', th: 'หาที่นั่งริมหน้าต่าง' }, use: () => (me.want = true) }); // prettier-ignore
+    list.push(...(T.naps ?? []));
     const A = T.ahead(t)
         .map((a) => a.station)
         .filter(Boolean),
@@ -726,8 +733,9 @@ function menu() {
       .slice(0, 8)
       .map((b) => ({ label: { en: `Fly to ${b.en}`, th: `บินไป${b.th}` }, use: () => fly(f, b) }));
   }
-  const [s] = around(play.me.x, play.me.z, 350);
-  if (!s) return [];
+  const [s] = around(play.me.x, play.me.z, 350),
+    coaches = transit.tours?.().slice(0, s ? 5 : 11) ?? [];
+  if (!s) return coaches;
   const seen = new Set();
   return departures(s.id, 8)
     .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
@@ -735,7 +743,8 @@ function menu() {
     .map((q) => ({
       label: { en: `Do not wait: to ${q.to.en} at once`, th: `ไม่รอ ไป${q.to.th}เลย` },
       use: () => straight(q.p, q.d.way),
-    }));
+    }))
+    .concat(coaches);
 }
 Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;

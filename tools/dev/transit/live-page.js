@@ -418,3 +418,18 @@ T.flight = async (from, to, s, o = {}) => {
     f = now.field;
   return { s: now.s, stage: now.stage, up: Math.round(at.h - f.top(at.E, at.N)), land: Math.round(at.h - land.at(at.E - frame.O.x, -at.N - frame.O.z)), seat: transit.me.seat?.hip }; // prettier-ignore
 };
+// on a coach out of the town one is in; s: seconds on the road, there: already near the other one; right, pit: where one looks
+T.coach = async (from, to, there, s, o = {}) => {
+  const { CITIES } = await import(new URL('js/th/transit/cities.js', document.baseURI).href),
+    [a, b] = [from, to].map((id) => CITIES.find((c) => c.id === id)),
+    j = there ? b : a;
+  while (!index.transit.tour) await nap(50);
+  if (play.mode === 'aboard') play.enter('foot', {});
+  await T.goto(j.E1, j.N1, o);
+  index.transit.tour(b);
+  for (let k = 0; k < 400 && play.mode !== 'aboard'; k++) await T.run(0.1, 0.1);
+  await T.run(s, 0.05);
+  await T.inside(o.right ?? -70, o.pit ?? -4);
+  const { now, trip } = index.transit.riding() ?? {};
+  return { mode: play.mode, v: now?.v, key: trip?.key, to: trip?.to.en, seat: index.transit.me.seat?.hip };
+};

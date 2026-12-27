@@ -18,6 +18,10 @@ const VOICE = {
     motor: ['loco', { ...at, ref: 9, reach: 1300, own: false, gain: 0.6 }],
     loops: [['rail.aboard', { bus: 'own', gain: 0 }], ['rail.squeal', { bus: 'own', gain: 0 }], ['rail.fans', { bus: 'own', gain: 0.8 }], ['crowd.hall', { bus: 'own', gain: 0.25 }]], // prettier-ignore
   }),
+  // at a window behind the wing: the engine through the wall, the wheels on the runway, the air of the cabin
+  cabin: () => ({
+    loops: [['plane.jet', { bus: 'own', gain: 0 }], ['rail.aboard', { bus: 'own', gain: 0 }], ['rail.fans', { bus: 'own', gain: 0.5 }], ['crowd.hall', { bus: 'own', gain: 0.12 }]], // prettier-ignore
+  }),
   boat: (at, line) => ({
     motor: [line.trade?.model === 'speed' ? 'speedboat' : 'ferry', { ...at, ref: 7, reach: 520, own: false }],
     loops: [],
@@ -37,7 +41,7 @@ export class Passers {
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
-        key = `${what}:${line?.id ?? ''}:${no}:${way}${what === 'train' && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
+        key = `${what}:${line?.id ?? ''}:${no}:${way}${what !== 'boat' && line && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
       if (d < RANGE[what]) near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, x, y, z, w: { ...w } });
     });
     const keep = new Set();
@@ -60,7 +64,7 @@ export class Passers {
       v = Math.abs(w.v ?? 0);
     let h = this.here.get(q.key);
     if (!h) {
-      const { motor, loops } = VOICE[q.key.endsWith(':mine') ? 'mine' : q.what](at, q.line, w);
+      const { motor, loops } = VOICE[q.key.endsWith(':mine') ? (q.what === 'plane' ? 'cabin' : 'mine') : q.what](at, q.line, w);
       h = {
         ...at,
         vx: 0,
@@ -92,6 +96,12 @@ export class Passers {
       h.motor.set(q.line.trade?.model === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water' } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water' }); // prettier-ignore
       if (h.v < 0.25 && v >= 0.25)
         desk.shot(top > 6 && top < 15 ? 'horn.ship' : 'horn.boat', { ...at, last: 1.8, patience: 2, gain: 0.5 });
+    } else if (h.own) {
+      const run = cl(w.run ?? 0.6),
+        rolls = abs(h.vy) < 0.3 && w.gear ? cl(v / 40) : 0;
+      h.loops[0].set({ gain: 0.25 + 0.5 * run + 0.25 * cl(w.brake ?? 0), pitch: 0.62 + 0.3 * run });
+      h.loops[1].set({ gain: 0.8 * rolls ** 0.7, pitch: 0.5 + 0.8 * rolls });
+      h.loops[2].set({ gain: 0.45 + 0.4 * cl(v / 80), pitch: 0.8 });
     } else h.loops[0].set({ gain: 0.12 + 0.88 * cl(w.run ?? 0.6), pitch: 0.8 + 0.3 * cl(w.run ?? 0.6) });
     h.v = v;
     this.move(0);
