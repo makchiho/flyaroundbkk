@@ -206,6 +206,7 @@ export function begin(P, o) {
           gone.push({ x: p[0], y: p[1], z: p[2], vx: (0.3 * d[0]) / l, vz: (0.3 * d[1]) / l, a: next++ * 2.4, age: 0 });
         }
         play.tell('splash', 0.05);
+        play.tell('afloat', { id: 'sa-si', n: next }); // for the stories: how many it has been this visit
         play.tell('hint', { en: 'Thanks to the water, and pardon for what we took from it', th: 'ขอบคุณและขอขมาพระแม่คงคา' }, 6);
       } else if (t > RISE[1] - 0.05) busy = false;
     }

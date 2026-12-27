@@ -312,7 +312,7 @@ for (const cut of [
     for (let t = 0; t < seconds; t += dt) {
       const r = m.step(dt, at, S, folk);
       if (r.tell) m.telling = false;
-      for (const k in n) n[k] += k === 'turn' ? Math.abs(r.turn ?? 0) * dt : r[k] ? 1 : 0;
+      for (const k in n) n[k] += k === 'turn' ? Math.abs(r.turn ?? 0) * dt : r[k] > (k === 'jaw' ? 0.01 : 0) ? 1 : 0;
     }
     return n;
   };
@@ -323,9 +323,35 @@ for (const cut of [
   other.speak = 0;
   m.speaks(2);
   n = count(m, 3);
-  assert(n.wai === 0 && n.tell === 1 && n.jaw > 20, `speaking: ${JSON.stringify(n)}`);
+  assert(n.wai === 0 && n.tell === 1 && n.jaw > 1.5 / dt, `speaking: ${JSON.stringify(n)}`);
   n = count(new Manners(() => 0.5), 3, { still: true });
   assert(!n.wai && !n.nod && !n.turn, 'on stage only the eyes move');
+  // with a monk: first a step back, then the deep wai, folded hands and none that talk, and once more a wai on parting
+  {
+    const a = { ...at, yaw: 0 },
+      monk = { ...other, z: -1, who: { role: 'monk' }, mood: 'laugh', with: true },
+      two = { minds: [monk] },
+      q = new Manners(() => 0.5),
+      seen = [];
+    q.speaks(4);
+    const run = (seconds) => {
+      for (let t = 0; t < seconds; t += dt) {
+        const r = q.step(dt, a, {}, two);
+        if (r.back) a.z += 0.45 * dt;
+        if (r.wai) seen.push([r.deep, Math.hypot(a.x - monk.x, a.z - monk.z)]);
+        assert(!r.tell && !(r.smile > 0.6), 'calm before a monk');
+        if (r.pose) seen.fold = r.pose;
+      }
+    };
+    run(8);
+    assert(
+      seen.length === 1 && seen[0][0] && seen[0][1] > 1.7 && seen.fold === 'fold',
+      'greeting a monk: ' + JSON.stringify(seen),
+    );
+    monk.with = false;
+    run(4);
+    assert(seen.length === 2 && seen[1][0], 'and parting from him');
+  }
   // before a camera: it is looked at and posed for, not when it stands behind, nobody poses with two fingers at a temple
   folk.minds = [];
   const poses = (S) => {
