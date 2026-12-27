@@ -2,7 +2,7 @@
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
 import { where, KIND, wash, child } from './habitat.js';
-import { posture, newPose, blend, P, LEAN } from './rig.js';
+import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { dice } from '../../play/online/clock.js';
@@ -138,6 +138,7 @@ export class Beast {
     this.z += dz;
     this.goal[0] += dx;
     this.goal[1] += dz;
+    if (this.post) ((this.post.x += dx), (this.post.u += dx), (this.post.z += dz), (this.post.v += dz));
     this.body?.feet?.shift(dx / this.scale, dz / this.scale);
   }
   // c: { T, dt, hour, x: {rain, wet}, me: { x, y, z, v, still, drive }, cars, w, say(name, beast, gain), calm }
@@ -174,6 +175,7 @@ export class Beast {
     )
       return this.place(tx, tz, I, w);
     if (K.flies) return this.bird(c, tx, tz, far);
+    if (this.kind === 'rooster' && this.fence(c)) return;
     const now = c.T,
       dx = me.x - this.x,
       dz = me.z - this.z,
@@ -274,6 +276,62 @@ export class Beast {
     this.sound(c, act);
     this.pose(c, act, far);
   }
+  // before sunrise the cock flutters up on something, a wall or a cart by the house, crows from there, and comes down when the day has begun
+  fence(c) {
+    const { w, dt, me, hour } = c,
+      dawn = hour > 4.6 && hour < 7 && !this.I.gone && !this.den && this.mode === 'calm' && !this.h.lead;
+    if (dawn && this.post === undefined) {
+      const q = this.h.way?.[0],
+        [u, v] = q ? w.scene(q[0], q[1]) : [this.x, this.z],
+        o = w.rail?.(u, v, w.ground(u, v), this.s);
+      // where it stands before it goes up, and which way it looks from there: to the open
+      this.post = o ? { x: o[0], z: o[1], y: o[2], u: o[0] - cos(o[3]) * 0.9, v: o[1] + sin(o[3]) * 0.9, yaw: o[3] + PI } : null;
+    }
+    const o = this.post,
+      up = this.high || 0,
+      came = this.came;
+    this.came = false;
+    if (!o) return false;
+    const d = hypot(me.x - o.x, me.z - o.z),
+      stay = dawn && d > (me.v > 2.4 ? 4 : 1.1);
+    if (stay && !up && (came || !(this.near > 5)))
+      this.high = 1; // nobody saw it go up
+    else if (stay && !up) {
+      // on foot to the place below it
+      const far = hypot(o.u - this.x, o.v - this.z);
+      if (far > 16) return false;
+      // only where nothing stands between; asked for now and then
+      if (!(c.T < this.path)) ((this.path = c.T + 4), (this.clear = far < 0.5 || w.way(this.x, this.y, this.z, o.u, o.v) > 0.97));
+      if (!this.clear) return false;
+      if (far > 0.35) {
+        this.steer(c, o.u, o.v, this.h.K.v * 2, null, false);
+        this.act = 'go';
+        this.d = d;
+        this.pose(c, 'go', false);
+        return true;
+      }
+      this.high = 0.01;
+      this.up = 0;
+    } else this.high = cl(up + (stay ? dt : -dt) / 0.7);
+    if (!this.high) return false;
+    const k = this.high,
+      e = k * k * (3 - 2 * k),
+      y0 = w.ground(o.u, o.v, this.y);
+    this.x = o.u + (o.x - o.u) * e;
+    this.z = o.v + (o.z - o.v) * e;
+    this.y = y0 + (o.y - y0) * sin((min(1, k * 1.25) * PI) / 2) + 0.12 * sin(PI * k);
+    this.yaw = turnTo(
+      this.yaw + turnTo((k < 0.95 && stay ? o.yaw + PI : o.yaw + 0.5 * (this.seed - 0.5)) - this.yaw) * min(1, dt * 7),
+    );
+    this.v = this.w = this.slope = this.lean = this.up = 0;
+    this.beats = k < 0.98 ? 1 : 0;
+    this.d = d;
+    this.act = 'stand';
+    this.sound(c, 'stand');
+    this.pose(c, 'stand', false);
+    this.body?.feet?.put(this.x / this.scale, this.y / this.scale, this.z / this.scale, this.yaw, () => this.y / this.scale);
+    return true;
+  }
   // How high it is at a place. The perches of a troop are heights over the bare ground, the plinth below them included: at rest it sits just there,
   // on the way it keeps to what is firm under the line from one to the next
   level(x, z, I, w) {
@@ -288,9 +346,10 @@ export class Beast {
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
-    this.here = true;
+    this.here = this.came = true;
     this.mode = 'calm';
     this.fresh = true;
+    this.high = 0;
     this.shift = [0, 0];
     this.old = [0, 0];
     this.up = LOW.has(I.act) ? 1 : 0;
@@ -430,12 +489,15 @@ export class Beast {
   }
   sound(c, act) {
     const V = this.t.voice;
-    if (!V || this.d > 60 || act === 'sleep') return;
+    const cock = this.kind === 'rooster',
+      dawn = cock && c.hour > 4.4 && c.hour < 7.2 ? 30 : 1; // every half minute or so, before the sun is up
+    if (cock && c.choir > c.T) return; // it waits for its turn, see choir() in index.js
+    if (!V || this.d > (cock ? 150 : 60) || (act === 'sleep' && dawn === 1)) return;
     const n = floor(c.T / 4);
     if (n === this.last) return;
     this.last = n;
-    if (dice(this.s, 77, n) < (V[1] * 4) / 3600 / (this.kind === 'chick' ? 3 : 1))
-      (c.say(this.kind === 'rooster' ? 'bird.rooster' : V[0], this, 0.9), (this.jaw = 1));
+    if (dice(this.s, 77, n) < (V[1] * dawn * 4) / 3600 / (this.kind === 'chick' ? 3 : 1))
+      (c.say(cock ? 'bird.rooster' : V[0], this, 0.9), (this.jaw = 1), (this.crowed = c.T));
   }
   // ---- posture: the one that belongs to what it does, and on it everything that is never still ----
   pose(c, act, far) {
@@ -463,6 +525,7 @@ export class Beast {
     const calm = act === 'sleep' ? 0.35 : 1,
       br = sin(now * (1.1 / B.height ** 0.25) * 2 + this.s);
     q[P.arch] += 0.012 * br;
+    if (this.chin) q[P.nod] += this.chin; // holds its head higher, for a story
     // the head turns to whoever is near, or here and there
     if (now > this.nextLook)
       ((this.gaze = act === 'sleep' ? 0 : (dice(this.s, 80, floor(now)) - 0.5) * 1.5),
@@ -526,8 +589,21 @@ export class Beast {
     else if (id === 'cat') ((q[P.side] += 0.3 * sin(now * 0.7 + this.s)), (q[P.wave] = 0.12), (q[P.beat] = now * 1.3));
     else if (id === 'monitor')
       ((q[P.wave] = this.swims ? 0.42 : 0.12 * cl(this.v)), (q[P.beat] = this.beat * (this.swims ? 5 : 4)));
-    else if (id === 'hen') this.pecks(q, act, now);
-    else if (id === 'snake')
+    else if (id === 'hen') {
+      this.pecks(q, act, now);
+      // the crow: it stretches, throws its head up and holds it there
+      const u = now - (this.crowed ?? -9);
+      if (this.kind === 'rooster' && u >= 0.15 && u < 1.7) q[P.jaw] += 0.35;
+      if (this.kind === 'rooster' && u >= 0 && u < 2.3) blend(q, q, poseOf(B, 'crow'), cl(u * 5) * cl((2.3 - u) * 3));
+      // whoever runs for it uses its wings, and so does whoever goes up on a wall
+      const run = this.beats || ((this.mode === 'flee' || this.mode === 'dodge') && this.v > 0.8) ? 1 : 0;
+      this.air += (run - this.air) * min(1, dt * (run ? 14 : 5));
+      if (this.air > 0.02)
+        ((q[P.open] = this.air),
+          (q[P.flap] = (0.35 + 0.75 * sin(now * 41 + this.s)) * this.air),
+          (q[P.neck] -= 0.25 * this.air),
+          (q[P.pitch] -= 0.12 * this.air));
+    } else if (id === 'snake')
       ((this.crawl = (this.crawl || this.seed * 6) + (this.v * dt) / this.scale / 0.114),
         (q[P.beat] = this.crawl),
         (q[P.wave] = 1),
@@ -555,6 +631,22 @@ export class Beast {
   }
   pecks(q, act, now) {
     if (act !== 'peck' && act !== 'hunt') return;
+    // hens rake the ground, left, right, left, look at what has come up, and only then peck
+    if (this.h.id === 'hen' && this.kind !== 'chick' && this.v < 0.05) {
+      const f = (now / 7 + this.seed * 5) % 1;
+      if (f < 0.3) {
+        const k = cl(f * 25) * cl((0.3 - f) * 25),
+          n = f / 0.075,
+          leg = n % 2 < 1 ? 2 : 3,
+          g = n % 1;
+        blend(q, poseOf(this.B, 'stand'), poseOf(this.B, 'scratch'), k);
+        // forward in the air, back along the ground
+        q[foot(leg)] += k * (g < 0.45 ? 0.16 * sin((g / 0.45) * PI * 0.5) : 0.16 - 0.36 * ((g - 0.45) / 0.55));
+        q[foot(leg) + 1] += k * 0.16 * max(0, sin(min(1, g / 0.5) * PI));
+        q[P.roll] += k * (leg === 2 ? 0.07 : -0.07);
+        return;
+      }
+    }
     // four or five quick pecks, then the head comes up
     const u = (now * 0.33 + this.seed * 3) % 1,
       down = poseOf(this.B, act),

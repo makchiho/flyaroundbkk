@@ -574,7 +574,9 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
       by = 0.0032 * (y < 1.475 ? max(ss(1.468, 1.457, y), ss(0.076, 0.087, round(x, z))) : 0);
     for (let q = 0; q < 3; q++) m.P[i + q] -= m.N[i + q] * by;
   }
-  hang(attach(m), STUFF.skin, SLOT.face, { ao: (i) => ao[i] });
+  // a shaved head is not bare skin: the roots of the hair darken it from the hairline up
+  const roots = look.hair?.shaved && ((i) => 130 * ss(-0.003, 0.012, above(...P3(m.P, i), b.fem)));
+  hang(attach(m), STUFF.skin, SLOT.face, { ao: (i) => ao[i], ...(roots && { extra: roots }) });
   const lid = eyelid(fc, detail),
     ml = mirror(lid),
     // where the lashes grow the edge of the lid is dark, the upper one far more than the lower
@@ -600,8 +602,10 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
   }
   if (!look.covered) {
     const e = 0.004 * s * (detail > 0.7 ? 0.62 : 1), // the rolled rim is thin: a coarser net leaves teeth in it
+      // without hair round them one sees how far they stand off
+      off = look.hair?.shaved ? 0.56 : 0.36,
       ear = net(fc.ear, lines(-0.012, 0.02, e), lines(-0.046, 0.034, e), lines(-0.026, 0.024, e), {
-        frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
+        frame: { o: [EAR, H - 0.01, -0.004], x: [cos(off), 0, Math.sin(off)], y: [0, 1, 0], z: [-Math.sin(off), 0, cos(off)] },
         polish: detail > 0.7 ? 1 : 3,
         keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
       });
@@ -724,4 +728,22 @@ function feet({ R, F, at, look, s, detail }) {
     );
     twice(R, b, stuff, SLOT.shoe, { uv: (i) => b.uvs[i] });
   }
+}
+const SHOE = new Set([SLOT.shoe, SLOT.lining, SLOT.sole, SLOT.lace]);
+
+/** what of a made body A belongs to its shoes, moved together to stand as a pair */
+export function pairOf(A) {
+  const is = (i) => SHOE.has(A.info[i * 4 + 1]) && A.pos[i * 3 + 1] < 0.25,
+    index = [],
+    groups = [];
+  for (const g of A.groups) {
+    const start = index.length;
+    for (let i = g.start; i < g.start + g.count; i += 3)
+      if (is(A.index[i])) index.push(A.index[i], A.index[i + 1], A.index[i + 2]);
+    if (index.length > start) groups.push({ kind: g.kind, start, count: index.length - start });
+  }
+  if (!groups.length) return null;
+  const pos = A.pos.slice();
+  for (let i = 0; i < pos.length; i += 3) pos[i] -= Math.sign(pos[i]) * 0.03;
+  return { ...A, pos, index: Uint32Array.from(index), groups };
 }

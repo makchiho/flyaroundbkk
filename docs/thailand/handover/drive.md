@@ -50,7 +50,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 
 ## Known faults, worst first
 1. Nobody has driven it with keys, sound and a real card. All drives were done by the pilot in `tools/dev/drive/stage.js`
-2. 34 places on lanes round Yaowarat are still blocked (`blocked.mjs`): 21 piers of an elevated road (`transit` has the list), 9 at edges, 3 ramps, a building
+2. 14 places on lanes round Yaowarat are still blocked (`blocked.mjs`, 453 at first): 9 at edges, 3 ramps, a pier, a building
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
    Bangkok's old tiles are not raised at all
 4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside.
@@ -72,7 +72,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Houses that reach into main streets are set back to the kerb, those in the middle of the road left out (js/aside.js). Large buildings (over 400 m2) too: they
   keep at least a third or go. One stood across Phaya Thai Road and the railway
 - js/th/roadside knows only the streets of its own cell of 1,250 m: lamps and water machines stood on the lanes of the next one (Victory Monument). `look()` in
-  its ground.js now takes 7 m along the edge for road. Our own `tarmac()` for trees still has that gap: a free strip would show as a line through a wood
+  its ground.js now takes 7 m along the edge for road. Trees ask for the streets of the next cells too (`near()` in js/worker.js)
 - Streets closed at certain hours: js/traffic/closed.js is the list and a function of the clock, `sim.close(test)` empties and refills, js/traffic/mouths.js puts
   up the barriers, `closes()` in js/play/route.js makes them 25 times slower for a car, not forbidden, so that a door in one can still be reached. The lines run
   along th/net from junction to junction; test `closed.mjs`. The markets themselves belong to whoever owns the place: ask `open(id)`
@@ -96,7 +96,23 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
   touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
-- Trees on car streets are not planted (`tarmac()` in js/worker.js); a few whose street belongs to the next square of the map remain
+- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). Order: single in the
+  middle, single up to 7 m beside it with an arm (so it finds the median), for rails a slim one (1.3 x 2.2 m) in a narrow median, and only then two legs with a beam.
+  Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
+  gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
+  model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
+  (`mid`: streets between houses are narrowed). What it touches all the same never moves the player (`soft` in js/play/wheels-thing.js). tools/test/standing-player.mjs: twelve places, ten minutes each.
+- Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
+- Motorbikes keep 0.6 m inside the asphalt (`kerb` in js/traffic/net.js); tools/test/bikes.mjs
+- Those four tests need `node --import ./tools/dev/drive/hook-game.mjs`. Long drives in the browser run from a frozen git worktree: a page that loads its worker after an edit
+  mixes old and new code, which once put invisible walls on the road
+- Level crossings: tools/dev/drive/barriers.mjs measures how long each stays shut; the one at Phaya Thai station (334,1366) up to 288 s, told to `transit`.
+- Skytrain stations over a street (js/aside.js marks them in `T.up`) hang 6.4 m up, kind 9; standing on the ground they were walls across the main roads
+- js/play/between.js: a vehicle of the traffic between the lens and your own is drawn thin (`v.thin`, picture only); parked ones and what you left are not
+- Queues: whoever waits longer than 14 s sees cars of the queue in front dissolve from 75 m on (`ease()` in js/traffic/sim.js). `queue.mjs` measures it: about a quarter further in
+  four minutes; the longest single wait did not clearly get shorter. `hold.mjs E N` tells what the first of a queue waits for
+- Trees on car streets are not planted (`tarmac()` in js/worker.js); those of the next cell count too, only over the edge of a whole tile (5 km) not
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
   streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else
@@ -132,7 +148,7 @@ New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its n
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
 2. Wheel arches from near
-3. Dust on dirt roads, looked at in the sun
+3. Dust: done in the sun on dry earth at 56 km/h (`wheels-fx.js`); not yet looked at from the seat and at dusk
 4. Phones, and Windows
 5. The good benches for parked tuk-tuks close by
 

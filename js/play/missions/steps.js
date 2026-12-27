@@ -52,8 +52,16 @@ export const hold = (sec, o = {}) => ({ do: 'hold', sec, ...o });
 export const say = (...lines) => ({ do: 'say', lines });
 /** Walk up to somebody and talk */
 export const meet = (who, at, goal, lines, o = {}) => ({ do: 'meet', who, at, goal, lines, ...o });
-/** A cutscene. spec: { at, cast: { who: [right, ahead, turn, pose] }, you: [...], shots: { line: [kind, ...] }, hour, sky, music } */
-export const scene = (spec, ...lines) => ({ do: 'scene', spec, lines, hour: spec.hour, sky: spec.sky, music: spec.music });
+/** A cutscene. spec: { at, cast: { who: [right, ahead, turn, pose] }, you: [...], shots: { line: [kind, ...] }, hour, quick (seconds the light takes to get there), sky, music } */
+export const scene = (spec, ...lines) => ({
+  do: 'scene',
+  spec,
+  lines,
+  hour: spec.hour,
+  quick: spec.quick,
+  sky: spec.sky,
+  music: spec.music,
+});
 /** The player answers: ask = a line, of = [['ไทย', 'English', { to: label, set: { ... }, if }], ...] */
 export const choose = (ask, ...of) => ({ do: 'choose', ask, of });
 export const title = (th, en, sub) => ({ do: 'title', th, en, sub });

@@ -215,7 +215,7 @@ void main() {
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
     vec2 sea = landW(vP.xz);
-    float under = k == 9. && abs(sea.y) < .3 ? 1. : 0.;
+    float under = k == 9. && abs(sea.y) < .3 && I.y < .24 ? 1. : 0.;  // (more than .24: a river or canal in reach of the tide, whose bed is mud)
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
@@ -363,6 +363,9 @@ void main() {
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
+    // what was dug for a road or a railway shows the country's earth, and by degrees: its slope changes from one triangle to the next
+    float dug = smoothstep(.02, .12, way_.y) * step(.05, abs(way_.x));
+    if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
@@ -446,8 +449,11 @@ void main() {
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
-  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
-    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
+    float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
+    vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
+    leafy = .25 * (float(wooded(groundKind(at_ + vec2(9., 4.)))) + float(wooded(groundKind(at_ + vec2(-4., 9.)))) + float(wooded(groundKind(at_ - vec2(9., 4.)))) + float(wooded(groundKind(at_ - vec2(-4., 9.)))));
+  }
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through

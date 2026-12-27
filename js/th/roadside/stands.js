@@ -1,6 +1,6 @@
 // The stands as places to use: what each kind sells, where its lamps hang, where one stands to buy, sits to eat, and who minds it.
 // All places in the stand's own metres: u along its front, v towards the road, where the customers are.
-import { BOARDS } from './goods.js';
+import { BOARDS, STORES } from './goods.js';
 const at = (...t) => t.map((s) => BOARDS.findIndex((b) => b[0].startsWith(s))).filter((i) => i >= 0);
 const S = (goods, boards, more = {}) => ({
   goods,
@@ -44,7 +44,7 @@ export const STANDS = {
   trinkets: S('trinkets', at('ของฝาก'), { stand: [0, 1.1], lamps: [[0, 0.65, 1.9, 0.44]] }),
   coffee: S('coffee', at('บ้านกาแฟ'), { stand: [-0.2, 1.55], keeper: [-0.2, 0.2], open: [6, 20], seats: [[-1.38, 2.1], [-0.42, 2.1], [0.42, 2.1], [1.38, 2.1]], lamps: [[0, 1.2, 2.4, 0.4]] }),
   shop: S('shop', at('ร้านสะดวก'), { stand: [0, 5.2], keeper: [4.4, 1.5], open: [0, 24], lamps: [[-3, 5, 3, 0.4], [3, 5, 3, 0.4]] }),
-  grocer: S('grocer', at('ร้านชำ'), { stand: [0.7, 2.1], keeper: [0.75, 0.25], open: [6, 21], seats: [[-1.9, 2.65], [-1.3, 2.65]], lamps: [[0, 2.4, 2.2, 0.5]] }),
+  grocer: S('grocer', BOARDS.map((_, i) => i).slice(STORES), { stand: [0.7, 2.1], keeper: [0.75, 0.25], open: [6, 21], seats: [[-1.9, 2.65], [-1.3, 2.65]], lamps: [[0, 2.4, 2.2, 0.5]] }),
   pump: S('pump', at('นกแก้ว'), { stand: [0, 1.0], keeper: [0.9, 0.7], open: [0, 24], lamps: [] }),
   winStand: S('taxi', at('วินมอ'), { stand: [0, 1.2], keeper: [-0.8, -0.3], seats: [[-0.9, -0.35], [0, -0.35], [0.7, -0.35]], open: [5, 24], lamps: [[0, 0.2, 2.1, 0.2]] }),
 };

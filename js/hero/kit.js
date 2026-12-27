@@ -15,6 +15,7 @@ import { lights } from './pool.js';
 import * as U from './util.js';
 import { washMesh } from './wash.js';
 import { roof, plant } from './roof.js';
+import { plant as wood } from '../trees.js';
 import { auto } from './auto.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export { H, U };
@@ -109,6 +110,7 @@ export class Kit {
     this.ledges = { pools: sys.field.pools, site: (o) => this.sites.push(o) };
     this.pending = 0;
     this.made = 0;
+    this.grove = []; // trees and palms: they stand up as the city's own (js/trees.js), not as small models
     this.rnd = U.rnd(name.length * 7.1 + name.charCodeAt(0));
   }
   // ---- records ----
@@ -723,6 +725,7 @@ export class Kit {
   }
   // ---- finishing: called by index.js when the block's work is through ----
   finish() {
+    wood('hero ' + this.name, this.grove);
     wallM ??= mat(WALL_VS, COMMON + WALL_FS, {
       tStyle: this.sys.styles.u,
       tSign: this.sys.signs.atlas.uT,

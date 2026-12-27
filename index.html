@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bangkok in 3D</title>
-<meta name="description" content="A realistic 3D model of all of Bangkok that you fly through in the browser. About three million real building footprints with surveyed heights, real roads, canals, trains and river, hand-modelled places such as Wat Arun, the Grand Palace, neon Chinatown and Lumphini Park, and the Siam to Ploenchit district modelled building by building.">
+<title>Thailand in 3D</title>
+<meta name="description" content="Fly, drive and walk around Thailand in the browser, from Bangkok to the islands and the mountains of the north.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -15,17 +15,17 @@
 <link rel="modulepreload" href="js/main.js">
 </head>
 <body>
-<canvas id="c" aria-label="3D view of Bangkok" tabindex="0"></canvas>
+<canvas id="c" aria-label="3D view of Thailand" tabindex="0"></canvas>
 <div id="names" aria-hidden="true"></div>
 
 <header>
-  <h1 data-city="name">Bangkok</h1>
+  <h1 data-city="land">Thailand</h1>
   <p id="where"><span id="whereName"></span> <span id="whereTh" lang="th"></span></p>
   <p id="fact"></p>
 </header>
 
 <div id="find">
-  <input id="q" type="search" placeholder="Find a place" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a place in Bangkok">
+  <input id="q" type="search" placeholder="Find a place" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a place in Thailand">
   <ul id="hits" role="listbox" aria-label="Places" hidden></ul>
 </div>
 
@@ -37,7 +37,7 @@
     <div id="day" role="group" aria-label="Time of day">
       <label id="clock" for="time"><output id="hm" for="time">18:42</output></label>
       <input id="time" type="range" min="0" max="24" step="0.05" value="18.7" aria-label="Time of day">
-      <button id="now" type="button">Now</button>
+      <button id="now" type="button" data-t="now">Real time</button>
       <button id="run" type="button" aria-pressed="false">Run the day</button>
     </div>
     <div id="sky" role="radiogroup" aria-label="Weather">
@@ -45,7 +45,7 @@
       <button type="button" role="radio" data-k="haze" aria-checked="false" tabindex="-1">Haze</button>
       <button type="button" role="radio" data-k="rain" aria-checked="true" tabindex="0">Rain</button>
       <button type="button" role="radio" data-k="storm" aria-checked="false" tabindex="-1">Storm</button>
-      <button type="button" role="radio" data-k="live" aria-checked="false" tabindex="-1">As it is</button>
+      <button type="button" role="radio" data-k="live" data-t="live" aria-checked="false" tabindex="-1">By season</button>
     </div>
     <div id="look" role="group" aria-label="Picture and sound">
       <button id="film" type="button" aria-pressed="true">Film look</button>
@@ -82,7 +82,7 @@
   <form method="dialog"><button>Close</button></form>
 </dialog>
 
-<div id="load" role="status"><img src="load.jpg" alt=""><b data-city="name">Bangkok</b><span id="loadText">Starting</span><i><em id="loadBar"></em></i></div>
+<div id="load" role="status"><img src="load.jpg" alt=""><b data-city="land">Thailand</b><small data-city="begin">You begin in Bangkok</small><p id="loadNote"></p><span id="loadText">Starting</span><i><em id="loadBar"></em></i></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

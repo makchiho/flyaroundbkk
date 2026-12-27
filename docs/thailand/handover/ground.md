@@ -111,6 +111,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - The photographs of stone have burnt-out lichen; `soilTex()` turns it into pale spots.
 - A field leaves the ground by at most 0.4 m; on a slope it is parted into terraces (`paddies()`); edges.mjs keeps watch near Pai.
 - Brown stripes in the sea at Pattaya were the plate round Bangkok (`ground()` in js/engine.js), 60 km wider than the city and at height 0. `besideOld()` ends it at the border now. If something will not change its colour with land.js, it is not the land.
+- The first seconds: `tools/dev/ground/late.cjs` holds the land's files back and shows what one sees until they come. `uStand` says how far round the eye the coarsest tables are there. Up to 15 km from Bangkok the plate stands in for the rest, further out it is deep sea.
+- Rivers and canals in reach of the tide stand as low as the sea, so their level does not tell them from it. The water asks the table of the ground (24, `inland()` in js/shade/land-water.js), the bed asks the near table for the kind of water (second number, `waterKind` * 40), and sand on their banks becomes grass or mud (`silty()` in js/land/paint.js). Paknam's water is Bangkok's own.
+- Woods in the mirror (`hillsIn()`) were tried and taken out: six more reads, and no picture showed a gain.
 - `new THREE.Vector4()` has w = 1. A uniform whose w means "it is here" was on everywhere that way, and tore whole triangles out of the shallow sea.
 - Where no fine tile is, `sample()` answers from the coarse table, with the pads of the places.
 - The ground must have the same height whoever asks, in whatever order: never average two tiles, never keep what the first question found, never cut a

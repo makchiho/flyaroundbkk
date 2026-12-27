@@ -5,6 +5,7 @@ export const place = {
   lon: 99.954975,
   lat: 13.425059,
   yaw: 19.5, // z runs down the canal, towards the Mae Klong
+  arrive: { of: 'amphawa', x: 1, z: 0.1, y: 2.95, yaw: 180 }, // where a visitor stands first, and which way they look
   reach: 1000,
   level: 2.4, // the boards of the banks
   pads: [

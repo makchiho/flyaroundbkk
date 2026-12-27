@@ -67,9 +67,18 @@ function scarves(g, l, seed) {
 }
 const MAKE = {
   lanterns(g) {
-    for (let i = 0; i < 7; i++) g.at(-0.84 + i * 0.28, RAIL - (i % 2) * 0.24, BACK + 0.06, 0, 1, (g) => lantern(g, 0.21 + 0.03 * (i % 3), PAPER[i % PAPER.length])); // prettier-ignore
-    for (let i = 0; i < 6; i++)
-      g.at(-0.75 + i * 0.3, 0.36, (i % 2) * 0.3 - 0.1, 0, 1, (g) => lantern(g, 0.2, PAPER[(i * 3 + 1) % PAPER.length]));
+    for (let i = 0; i < 7; i++) {
+      const x = -0.84 + i * 0.28, y = RAIL - 0.02 - (i % 2) * 0.24; // prettier-ignore
+      g.ink('plain', 0x4a4038).tube([[x, RAIL, BACK, 0.003], [x, RAIL - 0.01, BACK + 0.06, 0.003], [x, y, BACK + 0.06, 0.003]], 3); // prettier-ignore
+      g.at(x, y, BACK + 0.06, 0, 1, (g) => lantern(g, 0.21 + 0.03 * (i % 3), PAPER[i % PAPER.length]));
+    }
+    // small ones on two rods of bamboo over the table
+    g.ink('bamboo', 0xa8905a);
+    for (const z of [-0.12, 0.2]) {
+      g.tube([[-0.93, 0.47, z, 0.009], [0.93, 0.47, z, 0.009]], 5); // prettier-ignore
+      for (const s of [-1, 1]) g.tube([[s * 0.9, 0, z - 0.07, 0.009], [s * 0.9, 0.5, z + 0.01, 0.008]], 5).tube([[s * 0.9, 0, z + 0.07, 0.009], [s * 0.9, 0.5, z - 0.01, 0.008]], 5); // prettier-ignore
+    }
+    for (let i = 0; i < 6; i++) g.at(-0.75 + i * 0.3, 0.468, i % 2 ? 0.2 : -0.12, 0, 1, (g) => lantern(g, 0.19, PAPER[(i * 3 + 1) % PAPER.length])); // prettier-ignore
   },
   umbrellas(g) {
     const C = [0xc8382c, 0xe0a82c, 0x2f6a8a, 0xd87a9a, 0x3a7a4a]; // prettier-ignore
@@ -77,11 +86,37 @@ const MAKE = {
     [-0.5, 0.35].forEach((x, i) => g.at(x, RAIL + 0.28, BACK, 0, 1, (g) => umbrella(g.tilt(62), 0.4, C[3 + i], 0xf0e4c8)));
     for (let i = 0; i < 6; i++) g.ink('cloth', C[i % 5]).tube([[-0.8 + i * 0.32, 0.03, 0.24, 0.012], [-0.72 + i * 0.32, 0.03, 0.34, 0.03], [-0.62 + i * 0.32, 0.03, 0.3, 0.008]], 6); // prettier-ignore
   },
-  silver(g) {
-    for (let i = 0; i < 9; i++) g.ink(i % 4 === 3 ? 'gold' : 'steel', i % 4 === 3 ? undefined : 0xe4e6ea, { age: 0.05 }).at(-0.8 + (i % 5) * 0.4, 0, i < 5 ? 0.18 : -0.08, 0, 1, (g) => bowl(g, 0.1 + 0.03 * (i % 3), 0.09 + 0.03 * ((i * 2) % 3))); // prettier-ignore
-    // chased plates on stands behind them
-    for (let i = 0; i < 4; i++) g.at(-0.72 + i * 0.48, 0.24, -0.28, 0, 1, (g) => { g.tilt(76).ink('steel', 0xdcdfe4, { age: 0.1 }).round([[0.2, 0], [0.19, 0.014], [0.13, 0.002], [0.12, 0.012], [0.05, 0.004], [0.04, 0.016], [0, 0.018]], g.close ? 24 : 10); if (g.close) for (let k = 0; k < 12; k++) g.ball(sin((k * PI) / 6) * 0.158, 0.008, cos((k * PI) / 6) * 0.158, 0.017, 0.007, 0.017, 6); }); // prettier-ignore
-    g.at(0, RAIL, BACK, 0, 1, (g) => { for (let i = 0; i < 9; i++) { const x = -0.8 + i * 0.2, d = 0.3 + 0.05 * (i % 3), n = g.close ? 10 : 6, L = []; for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; L.push([x + 0.062 * u * (1.35 - 0.35 * u * u), -d * (1 - u ** 4), 0.03, 0.005 + 0.008 * (1 - u * u)]); } g.ink('steel', 0xe4e6ea).tube(L, 5).ball(x, -d - 0.02, 0.035, 0.028, 0.028, 0.01, g.close ? 12 : 6); } }); // prettier-ignore
+  // bowls for offerings, boxes, cups on a foot, bangles; no two stalls of a street lay out the same (v)
+  silver(g, P, i, v = 0) {
+    const r = dice(v * 37 + 11), metal = (gold) => g.ink(gold ? 'gold' : 'steel', gold ? undefined : [0xe4e6ea, 0xd6d9de, 0xeceef0][(r() * 3) | 0], { age: 0.05 + 0.12 * r() }); // prettier-ignore
+    for (let k = 0; k < 18; k++) {
+      const x = -0.86 + (k % 9) * 0.215 + 0.03 * (r() - 0.5), z = k < 9 ? 0.27 : 0.05 + 0.03 * (r() - 0.5), what = r(), q = 0.055 + 0.04 * r(); // prettier-ignore
+      metal(r() < 0.14).at(x, 0, z, 0, 1, (g) => {
+        const n = g.sides(16, 8);
+        if (what < 0.42) bowl(g, q, q * (0.8 + 0.4 * r()));
+        else if (what < 0.62) g.round([[q * 0.8, 0], [q * 0.85, q * 0.7], [q * 0.8, q * 0.75], [q * 0.4, q * 1.15], [q * 0.12, q * 1.25], [0, q * 1.5]], n); // prettier-ignore
+        else if (what < 0.8) g.round([[q * 0.6, 0], [q * 0.2, q * 0.25], [q * 0.2, q * 0.7], [q * 0.85, q * 1.2], [q, q * 1.8], [q * 0.92, q * 1.8], [0, q * 1.1]], n); // prettier-ignore
+        else for (let b = 0; b < 3; b++) g.round([[0.036, b * 0.013], [0.04, b * 0.013 + 0.006], [0.036, b * 0.013 + 0.012], [0.031, b * 0.013 + 0.006]], n); // prettier-ignore
+      });
+    }
+    // chased plates on stands behind them, a hand's length across or two
+    for (let k = 0; k < 5; k++) {
+      const R = 0.1 + 0.055 * r();
+      metal(false).at(-0.76 + k * 0.38 + 0.06 * (r() - 0.5), R + 0.02, -0.26, 0, 1, (g) => { g.tilt(76).round([[1, 0], [0.95, 0.07], [0.65, 0.01], [0.6, 0.06], [0.25, 0.02], [0.2, 0.08], [0, 0.09]].map(([a, b]) => [a * R, b * R]), g.sides(22, 9)); if (g.close) for (let b = 0; b < 12; b++) g.ball(sin((b * PI) / 6) * 0.79 * R, 0.05 * R, cos((b * PI) / 6) * 0.79 * R, 0.09 * R, 0.05 * R, 0.09 * R, 6); }); // prettier-ignore
+    }
+    // from the rail: dippers for water, a good span long, neck rings, fine chains
+    for (let k = 0; k < 11; k++) {
+      const x = -0.85 + k * 0.17, what = (k * 5 + v * 3) % 7; // prettier-ignore
+      metal(false).at(x, RAIL, BACK + 0.025, 0, 1, (g) => {
+        if (what < 3) {
+          const l = 0.19 + 0.05 * r();
+          g.tube([[0, 0.01, -0.02, 0.003], [0, -0.02, 0.012, 0.005], [0, -l + 0.03, 0.004, 0.0045]], 5).at(0, -l, 0.012, 0, 1, (g) => g.tilt(78).round([[0, -0.026], [0.024, -0.02], [0.04, 0], [0.037, 0], [0, -0.018]], g.sides(12, 7))); // prettier-ignore
+        } else if (what < 5) {
+          const R = 0.07 + 0.012 * r(), L = Array.from({ length: g.close ? 19 : 13 }, (_, b, n = g.close ? 18 : 12) => { const a = 0.35 + (b / n) * 5.58; return [sin(a) * R, -R + cos(a) * R, 0.008, 0.004 + 0.003 * sin((b / n) * PI)]; }); // prettier-ignore
+          g.tube(L, 5);
+        } else for (const w of [0.03, 0.045]) g.tube(Array.from({ length: 7 }, (_, b) => { const u = b / 3 - 1; return [w * u, -(w * 4.2) * (1 - u ** 4), 0.01, 0.0028]; }), 4); // prettier-ignore
+      });
+    }
   },
   lacquer(g) {
     // black and red with gold: bowls, boxes with lids, a tray on edge
@@ -119,6 +154,8 @@ const MAKE = {
 };
 const food = (theme) => (g, P, i) => spread(g, theme, 1.9, 0.76, i + 2, { R: 0.19, step: 0.04, tags: P });
 for (const k of ['sweets', 'food', 'snacks', 'fruit', 'flowers', 'gifts']) MAKE[k] = food(k);
+/** of these there are so many different tables */
+export const VARIANTS = { silver: 3 };
 /** kinds: what a row of stalls may sell; dab: its colour from afar; cloth: over its table */
 export const KINDS = {
   lanterns: { dab: 0xe8b060, cloth: 0x3a2420, lit: 0xffbe78 }, umbrellas: { dab: 0xd0603a, cloth: 0xe0d8c4 }, silver: { dab: 0xc8ccd0, cloth: 0x2a1c3a, lit: 0xfff0dc },
@@ -127,13 +164,13 @@ export const KINDS = {
   sweets: { dab: 0xd8a860, cloth: 0xd8d2c0 }, food: { dab: 0xa8622c, cloth: 0xc8483a, hot: true }, snacks: { dab: 0xc87a4a, cloth: 0x3f8a5a }, fruit: { dab: 0xd8902c, cloth: 0x3f8a5a }, flowers: { dab: 0xd87a90, cloth: 0xe8e2d4 }, gifts: { dab: 0xb89a70, cloth: 0x5a7a9a },
 }; // prettier-ignore
 /** all that lies on a table and hangs over it */
-export function wares(P, g, is, i) {
+export function wares(P, g, is, i, v = 0) {
   if (!g.fine) return g.ink('plain', KINDS[is].dab).box(0, 0, 0, 1.8, 0.14, 0.7, { no: 'y' });
   g.solid(false);
-  MAKE[is](g, P, i);
+  MAKE[is](g, P, i, v);
   return g;
 }
-/** table, cloth in the colour of its copy, the rail behind it and two bulbs; y = 0 is the street */
+/** table, cloth in the colour of its copy, the rail behind it; y = 0 is the street */
 export function stall(g) {
   const W = 1.95, h = 0.78, top = h + RAIL, D = 0.4; // prettier-ignore
   g.ink('cloth', COPY, { p: 0.02 });
@@ -148,12 +185,18 @@ export function stall(g) {
   g.solid(true).ink('steel', 0x8a8e90, { age: 0.4 });
   for (const s of [-1, 1]) g.box((s * W) / 2, 0, BACK, 0.03, top, 0.03, { no: 'Y' });
   g.solid(false).beam([-W / 2, top, BACK], [W / 2, top, BACK], 0.026, 0.026);
+  return g;
+}
+/** what lights a stall: taken down first when it is packed away */
+export function lamps(g) {
+  if (!g.fine) return;
+  const top = 0.78 + RAIL;
+  g.solid(false);
   // a bent arm over the goods with a bare bulb at either end
   for (const s of [-1, 1]) {
     g.ink('steel', 0x8a8e90).tube([[s * 0.6, top, BACK, 0.009], [s * 0.6, top + 0.12, BACK + 0.2, 0.009], [s * 0.6, top + 0.04, BACK + 0.42, 0.009]], 4, { smooth: g.close ? 2 : 0 }); // prettier-ignore
     g.ink('plain', 0x1a1a1a).box(s * 0.6, top - 0.04, BACK + 0.42, 0.035, 0.07, 0.035).ink('lamp', 0xffe2b0).ball(s * 0.6, top - 0.08, BACK + 0.42, 0.04, 0.05, 0.04, g.close ? 12 : 6); // prettier-ignore
   }
-  return g;
 }
 /** four posts and a canvas over one stall, in the colour of its copy */
 export function canopy(g) {

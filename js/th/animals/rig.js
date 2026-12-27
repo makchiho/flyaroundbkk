@@ -17,7 +17,7 @@ export const P = Object.fromEntries('x y pitch roll arch bend neck nod look tilt
 const N0 = Object.keys(P).length;
 export const F = { x: 0, y: 1, z: 2, toe: 3, can: 4, out: 5 },
   FEET = ['rf', 'lf', 'rh', 'lh'],
-  foot = (i) => N0 + i * 6,
+  foot = (i) => N0 + i * 6, // where the numbers of foot i begin: x, y, z, toe, can, out
   POSE = N0 + 24;
 export const newPose = () => new Float64Array(POSE);
 // { y: -.5, rf: { x: .1 }, fore: {...}, hind: {...}, all: {...} } -> numbers

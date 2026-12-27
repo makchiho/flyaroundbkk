@@ -1,14 +1,27 @@
 // Puts the city's own words into the page (index.html is written for Bangkok; tools/html.mjs does the same beforehand, for the first
 // moment and for search engines).
 import { CITY } from './city.js';
-import { DUSK } from './place.js';
+import { DUSK, ll, isLonLat } from './place.js';
 const all = (q, f) => document.querySelectorAll(q).forEach(f);
 document.title = CITY.title || CITY.name;
 document.querySelector('meta[name=description]').content =
   CITY.about || `${CITY.name} as a 3D model that you fly through in the browser.`;
-all('[data-city]', (e) => (e.textContent = CITY[e.dataset.city] || ''));
-document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.name}`);
-document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.name}`);
+all('[data-city]', (e) => (e.textContent = CITY[e.dataset.city] || (e.dataset.city === 'land' ? CITY.name : '')));
+// whoever follows a link to a place reads its name there
+const begin = document.querySelector('#load small'),
+  spot = [...(CITY.spots || []), ...(CITY.more || [])].find((q) => '#' + q[0] === location.hash),
+  at = (new URLSearchParams(location.search).get('at') || '').split(',').map(Number);
+if (begin && at.length > 1 && at.every(Number.isFinite)) {
+  const [x, z] = isLonLat(at[0], at[1]) ? ll(at[0], at[1]) : at;
+  begin.textContent = '';
+  if (CITY.country)
+    import('./play/hud/desk.js')
+      .then(({ desk }) => desk.where(x, -z))
+      .then((w) => (begin.textContent = [w?.district?.[0], w?.province?.[0]].filter(Boolean).join(', ')))
+      .catch(() => {}); // then without a name
+} else if (begin && spot) begin.textContent = spot[1];
+document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.land || CITY.name}`);
+document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.land || CITY.name}`);
 document.getElementById('whereTh').lang = CITY.lang || '';
 document.getElementById('time').value = DUSK;
 // paragraphs about hand-made parts, and those for a city without them

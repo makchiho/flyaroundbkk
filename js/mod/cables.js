@@ -13,7 +13,7 @@ import { lampUniforms } from '../hero/ground.js';
 const SEG = 10,
   MAX = 5200,
   FEW = 1500; // on phones: 30,000 triangles
-const VS = `
+const VS = (sky) => `
 attribute vec2 position2;
 attribute vec4 iA, iB;  // ends: xyz; how far it hangs (iA.w), how thick (iB.w)
 attribute float iS;
@@ -41,6 +41,9 @@ void main() {
   vK = vec3(position2.y * w, r, h);
   vX = px;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+#if ${sky}
+  gl_Position.z = gl_Position.w;  // as far as the sky: said here and not in the other shader, so that dots before a house are never worked out
+#endif
 }
 `;
 // A strand thinner than a dot of the picture becomes pale; it never falls into dots of its own.
@@ -69,7 +72,6 @@ void main() {
   vec3 c = lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7;
 #if ${part} == 1
   c -= textureLod(tSky, skyUv(normalize(vec3(-V.x, max(-V.y, .004), -V.z))), 0.).rgb;
-  gl_FragDepth = 1.;
 #endif
   gl_FragColor = vec4(c, cover);
 }
@@ -86,7 +88,15 @@ const OVER = {
   BIT = { stencilWrite: true, stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }, // says: the sky was here
   PARTS = [
     { side: 2 },
-    { ...OVER, ...BIT, depthFunc: THREE.EqualDepth, stencilZPass: THREE.ReplaceStencilOp },
+    // the offset rounds up what comes out a hair short of the far end
+    {
+      ...OVER,
+      ...BIT,
+      polygonOffset: true,
+      polygonOffsetUnits: 4,
+      depthFunc: THREE.EqualDepth,
+      stencilZPass: THREE.ReplaceStencilOp,
+    },
     { ...OVER, ...BIT, stencilFunc: THREE.NotEqualStencilFunc },
     { side: 2 },
   ];
@@ -146,7 +156,7 @@ function start() {
   for (const k in g.attributes) near.setAttribute(k, g.attributes[k]);
   camera.layers.enable(2);
   parts = PARTS.map((o, i) => {
-    const m = new THREE.Mesh(i % 3 ? g : near, mat(VS, COMMON + FS(i), { ...lampUniforms, uPxl: pxl }, o));
+    const m = new THREE.Mesh(i % 3 ? g : near, mat(VS(+(i === 1)), COMMON + FS(i), { ...lampUniforms, uPxl: pxl }, o));
     m.name = 'road cables ' + i;
     m.matrixAutoUpdate = false;
     m.renderOrder = i % 3 ? 3.5 + i * 0.01 : 1; // after the sea

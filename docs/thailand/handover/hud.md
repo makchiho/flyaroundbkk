@@ -53,6 +53,14 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
+  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look, picture, outfits }]` (who.js says what each is); then the page shows those, however many. `outfits: false`: no clothes to
+  choose, only portraits; `picture`: an image made beforehand, nothing is drawn. Pictures: `shots.sh OUT people peoplesmall peopleth peopleside`. js/play/index.js calls `dress()` before the
+  body is first made. tools/test/who.mjs. A ponytail cannot be told from short hair in a portrait, hence the bob.
+- The loading picture: `land` and `begin` in js/city.js, or the place of ?at= or #place (js/page.js); `#loadNote` below is empty and hidden, for a sentence and a link of the release's own.
+- The first words (`early()` in start.js) are called by js/ui.js the moment the city is shown, not by the interface, which comes later (30 s on a machine without a graphics card). What is pressed before that stays lit and is done when `start()` brings the deeds.
+- A picture taken right after pressing Drive can show the blink: all black. Look at a row of pictures before it is pushed.
+- The menu was read as by somebody who has never played, and its unclear words changed. "Real weather" was tried and is untrue: the weather is worked out from place, season and hour. An offer without a word in say.js shows the words it brings along.
 - Drive from the start screen begins in a lane chosen by hand (`LANE` in panels.js, open sky, sun on the houses ahead); within 700 m of it only. On foot the way down is `js/play/descent.js`; the search for a pavement that used to be here is gone.
 - Once in about eight visits the player was set down among the cars at Siam; why is not proven. Two ways it could happen are closed in js/play/index.js (the first is the likelier; the kerbs are normally drawn after 9 s): `roomy()` took a place further along although there was no pavement within reach there, and the ground round Siam answers before its kerbs are drawn, all asphalt (`measured()` in places.js waits for `built`; whoever is set down before it all the same and has not moved is put on the pavement once it is there). `tools/dev/walk/landing.mjs` cannot show it: without a canvas there are no kerbs at Siam at all, and it always lands in the lane there.
 - While the blink is shut nothing may be asked of the worker (`found` skips the look-up): on a slow machine that answer alone kept it dark for many seconds.
