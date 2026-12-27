@@ -4,6 +4,7 @@
 
 import { TEMPLE_ROOF } from '../th/kit/roofs.js';
 import { CITY } from '../city.js';
+import { NINE, ACROSS, DOWN, WIDES } from '../mod/boardgrid.js';
 import { SHEETS, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
 import { ROOF_FORM } from './box.js';
 
@@ -309,8 +310,8 @@ vec3 shopIn(vec2 p, vec3 sz, vec2 d, float ty, float r, vec2 gx, vec2 gy) {
   vec3 o = col * (uSkyCol * .40 * exp(-z * .26) + lc * mix(.21, .95, uNight));
   return o + lc * tube * mix(.8, 4., uNight);
 }
-vec4 signCell(float n, vec2 q, vec2 gx, vec2 gy) {  // the 48 wide signs, 4 to a row
-  vec2 c = vec2(mod(n, 4.), floor(n / 4.)), k = vec2(4., 16.);
+vec4 signCell(float n, vec2 q, vec2 gx, vec2 gy) {  // the wide signs of js/mod/shopart.js
+  vec2 c = vec2(mod(n, ${ACROSS}.), floor(n / ${ACROSS}. + .001)), k = vec2(${ACROSS}., ${DOWN}.);
   q = clamp(q, .004, .996);
   vec3 t = textureGrad(tBoard, (c + vec2(q.x, 1. - q.y)) / k, gx / k, gy / k).rgb;
   return vec4(pow(t, vec3(2.2)), 1.);
@@ -467,7 +468,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       vec4 r = vec4(-wl * .5 + 1., H - 1.2 - (wl - 2.) * .25, wl * .5 - 1., H - 1.2);
       vec2 q = (vec2(u, v) - r.xy) / (r.zw - r.xy);
       if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.)
-        a = mix(a, signCell(floor(h11(s * 7.) * 48.), q, gx / (r.zw - r.xy), gy / (r.zw - r.xy)).rgb * .8, .72 * smoothstep(.62, .42, ns(vec2(u, v) * .12).r));
+        a = mix(a, signCell(floor(h11(s * 7.) * ${WIDES}.), q, gx / (r.zw - r.xy), gy / (r.zw - r.xy)).rgb * .8, .72 * smoothstep(.62, .42, ns(vec2(u, v) * .12).r));
     }
     a = weather(a, u, v, H, s, 0., 1.15);
     vec2 cw = vec2(rear ? bw : 3.7, fh), c = vec2((u + wl * .5) / cw.x, (v - (rear ? g0 - fh : 1.)) / fh), ci = floor(c), cf = fract(c) * cw;
@@ -694,7 +695,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
           vec4 R = vec4(.28, fh * .32, bw - .28, fh * .32 + (bw - .56) * .27);
           float m = rect(q, R, w), kd = floor(uf(key, 22U) * 16.);
           vec2 z = (q - R.xy) / (R.zw - R.xy);
-          vec3 t = signCell(kd * 3. + floor(uf(key, 28U) * 3.), z, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
+          vec3 t = signCell(kd * ${NINE}. + floor(uf(key, 28U) * ${NINE}.), z, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
           a = mix(a, t * .85, m);
           emis = t * (1.4 / (.8 + dot(t, vec3(.4, .5, .3)))) * m * uNight * step(uf(key, 28U), .7);
         }
@@ -799,7 +800,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     if (home) sr = 1.;
     if (sr < .82 && m > .001 && H > 3.4) {
       vec2 q = (vec2(X, v) - R.xy) / (R.zw - R.xy);
-      vec3 t = signCell(ty * 3. + floor(uf(key, 25U) * 3.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
+      vec3 t = signCell(ty * ${NINE}. + floor(uf(key, 25U) * ${NINE}.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
       float on = step(sr, .60) * step(hs, .25 + uLitP * .75);
       vec3 fade = mix(t, vec3(dot(t, vec3(.33))) * 1.1 + .04, .35 * uf(key, 26U)) * (.75 + .35 * ns(vec2(u * .4, v * .4)).r);
       float rim = 1. - rect(vec2(X, v), R + vec4(.045, .045, -.045, -.045), w);

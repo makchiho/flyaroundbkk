@@ -27,6 +27,8 @@ let small = false,
   wets = {},
   lid,
   outside,
+  yonder, // what has no place of its own, the air of the town and the rain: walls keep it out, see walled()
+  indoors = 0,
   hark, // how far the ear has got used to the place
   meter,
   wet,
@@ -160,6 +162,8 @@ async function build(phone) {
   lid = lowpass(20000, hark);
   outside = G(1, lid);
   for (const k in SHARE) bus[k] = G(SHARE[k], /world|vehicles|voices/.test(k) ? outside : main);
+  yonder = lowpass(20000, bus.world);
+  bus.air = G(1, yonder);
   const bright = ctx.createBiquadFilter(); // the ear takes little notice of what rumbles
   bright.type = 'highpass';
   bright.frequency.value = 200;
@@ -194,8 +198,8 @@ function listen() {
   let e = 0;
   // less half of the sample before: what chirps at 4 kHz counts 3 dB more than a voice, as it does for the ear
   for (let i = 1; i < wave.length; i++) e += (2 * wave[i] - wave[i - 1]) ** 2;
-  // (a closed window is no quiet place)
-  const now = 10 * Math.log10(e / wave.length + 1e-12) - 20 * Math.log10(outside.gain.goal ?? 1),
+  // (a closed window is no quiet place, nor is a room with the door shut: both have to stay softer than the street)
+  const now = 10 * Math.log10(e / wave.length + 1e-12) - 20 * Math.log10((outside.gain.goal ?? 1) * (1 - 0.45 * indoors)),
     dt = min(0.5, ctx.currentTime - used.at);
   used.at = ctx.currentTime;
   if (now < -80) return; // nothing is on yet
@@ -344,8 +348,9 @@ const describe = (name, how, m = meta[name] || {}) => ({
   x: how.x,
   y: how.y ?? (how.x === undefined ? undefined : ear.y),
   z: how.z,
-  gain: how.gain ?? 1,
-  pitch: how.pitch ?? 1,
+  // a caller who worked out nonsense gets the plain sound, not an error in the middle of its own frame
+  gain: Number.isFinite(how.gain) ? how.gain : 1,
+  pitch: how.pitch > 0 && how.pitch < 100 ? how.pitch : 1,
   bus: how.bus || (/^(talk|greet|laugh|shout|vendor|crowd)/.test(name) ? 'voices' : /^(horn|door|rail|plane|skid|bump|starter|heli|crossing)/.test(name) ? 'vehicles' : /^(ui|phone)/.test(name) ? 'interface' : 'world'), // prettier-ignore
   cut: how.cut,
   base: loud(m.level ?? -30), // how loud it is at `ref` metres, for comparing; scale: what its samples have to be multiplied by for that
@@ -446,6 +451,7 @@ function drop(s, sec) {
 
 // ---- what goes on ----
 export const loops = new Set();
+export const limits = () => CAP;
 export class Loop {
   constructor(name, how = {}) {
     this.name = name;
@@ -507,7 +513,13 @@ export class Loop {
       src.connect(line.g);
       count.tell?.(this.name, this.v.loud);
       // at a whole sample, or every one of them has to be mixed from two
-      src.start(0, this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate);
+      const now = this.how.time?.(); // music is at the same bar for everybody
+      src.start(
+        0,
+        now !== undefined
+          ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
+          : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
+      );
       b.busy++;
       this.real = { line, src, b };
       this.weigh();
@@ -771,6 +783,12 @@ const unduck = () => {
       delete ducked[b];
     }
 };
+/** k 0..1: how much of what is around are walls under a roof. What has a place of its own is stopped by the walls themselves (hear()) */
+export function walled(k) {
+  indoors = k;
+  to(yonder.frequency, min(20000 * pow(0.08, k), top()), 0.15);
+  to(bus.air.gain, 1 - 0.45 * k, 0.15);
+}
 // 0 open, 1 closed; water: the head is under
 export function cover(k, water) {
   to(lid.frequency, water ? 420 : min(20000 * pow(0.11, k), top()), 0.08);

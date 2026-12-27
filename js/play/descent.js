@@ -19,6 +19,8 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
   stuck = (x, y, z, r = 0.6) => solid.inside(x, z, r, y - r, 2 * r).length > 0 || y < solid.bare(x, z) + 1.2;
 export const active = () => on;
 export const landing = () => !!way;
+/** the picture has to be shut: it is about to jump under a deck, or has just done so */
+export const dark = () => !!way && way.wait !== undefined && way.seen < 2;
 export function end() {
   on = false;
   way = null;
@@ -147,7 +149,8 @@ function find(v) {
   // no way from up there (a deck lies over the street): it begins again as far up as one can see from the player
   for (const [, { c }] of L.sort((x, y) => y[1].c.y - x[1].c.y || x[0] - y[0])) {
     const w = { a: c, b: mid(c, v, 0.33), c: mid(c, v, 0.67) };
-    if (!stuck(c.x, c.y, c.z) && clears(w, v)) return w;
+    // (that is a jump: it happens in the dark, see dark())
+    if (!stuck(c.x, c.y, c.z) && clears(w, v)) return Object.assign(w, { wait: 0.35, seen: 0 });
   }
   return null;
 }
@@ -158,8 +161,18 @@ export function land(dt, v) {
     if (!way) return (end(), null);
     way.T = cl(Math.hypot(way.a.x - v.x, way.a.y - v.y, way.a.z - v.z) / 20, 1, 3);
     way.t = 0;
-    Object.assign(p, way.a);
+    if (!way.wait) Object.assign(p, way.a);
   }
+  if (way.wait > 0) {
+    way.wait -= Math.min(dt, 0.2); // two pictures at least, or it would jump before the eye is shut
+    if (way.wait <= 0) {
+      Object.assign(p, way.a);
+      aim(1, ...v.at);
+    }
+    return { ...p };
+  }
+  // one picture from the new place is drawn before the eye opens
+  if (way.seen < 2 && way.seen++ < 1) return { ...p };
   const from = smooth(way.t);
   way.t += Math.min(dt / way.T, 0.16); // seven pictures at least, however slow
   if (way.t >= 1) return (end(), null);

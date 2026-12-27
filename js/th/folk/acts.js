@@ -231,6 +231,26 @@ export const ACTS = {
     to(P, 'head', k, 0.3, 0, 0);
     face(P, k, 0.05, 0, 0, 0.35, 0, 0.6);
   },
+  lap(P, k, t, w) {
+    // a monk who sits: legs crossed, one hand in the other in his lap, the eyes lowered
+    tailor(P, k, 0.02 + 0.01 * slow(t * 0.5 + w.seed));
+    // the feet drawn in under the robe
+    to(P, 'footL', k, -0.12, 0.07, 0.1, -0.5, 1.1);
+    to(P, 'footR', k, 0.12, 0.07, 0.17, -0.5, 1.1);
+    hand(P, 'L', k, [0.075, -0.4, 0.17], [-0.9, -0.05, 0.35], [0, 0.95, 0.25], 'easy', 0.3);
+    hand(P, 'R', k, [0.075, -0.375, 0.185], [-0.9, -0.05, 0.35], [0, 0.95, 0.25], 'easy', 0.3);
+    to(P, 'head', k, 0.12, 0, 0);
+    face(P, k, 0.1, 0, 0, 0.35, 0, 0.5);
+  },
+  pray(P, k, t, w) {
+    // before them: on the knees, palms together, and now and then a bow
+    const u = ss(0.86, 0.9, (t * 0.05 + w.seed) % 1) * (1 - ss(0.94, 0.99, (t * 0.05 + w.seed) % 1));
+    kneel(P, k, 0.1 + 0.3 * u);
+    for (const s of ['L', 'R'])
+      hand(P, s, k, [0.013, -0.09 + 0.09 * u, 0.2], [0, 0.93, 0.32], [-1, 0, 0], [0.12, 0, 0, 0, 0], 0.28);
+    to(P, 'head', k, 0.15 + 0.3 * u, 0, 0);
+    face(P, k, 0.15, 0, 0, 0.3 + 0.5 * u, 0, 0.35);
+  },
   give(P, k, t, w) {
     kneel(P, k, 0.16);
     // the bowl is raised to the forehead with a wish, and then held out
@@ -617,5 +637,5 @@ export const PROP = {
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+  'give lap pray sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
 );

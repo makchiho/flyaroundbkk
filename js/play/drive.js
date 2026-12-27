@@ -83,7 +83,7 @@ function look(x, z) {
   for (const b of near) {
     if (b.id === on.stand || !Number.isFinite(b.x + b.z + b.yaw + b.v)) continue; // somebody else's slip must not become ours
     const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
-    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
+    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, soft: b.ride?.from === 'traffic', hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
   }
 }
 

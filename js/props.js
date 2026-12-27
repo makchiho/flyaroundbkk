@@ -192,6 +192,7 @@ hooks.shift.push(() => all.forEach((p) => (p.at = null)));
 export const updateProps = (eye) => {
   for (const p of all) p.update(eye);
 };
+hooks.cut.push(updateProps);
 // The ordinary buildings of a cell, decoded from D: centre x,z, length L (along ang), width W, height H, base, kind, seed (as in shade/box.js), detail rank.
 // World direction of the length axis is (cos ang, -sin ang) in (x, z); of the width axis (sin ang, cos ang).
 // kind: 0 shophouse, 1 house, 2 small block, 3 condominium, 4 glass office, 5 warehouse, 6 mall or big block, 7 temple hall, 8 canopy, 9 bridge building, 10 rooftop plant

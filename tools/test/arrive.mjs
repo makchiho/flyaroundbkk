@@ -1,0 +1,29 @@
+// node tools/test/arrive.mjs : whoever goes to a famous place arrives where its place.js says; whoever goes elsewhere is left alone. Needs js/th/list.js
+import './shell.mjs';
+import assert from 'node:assert/strict';
+const root = new URL('../../', import.meta.url).href,
+  { places, arrival } = await import(root + 'js/th/index.js'),
+  { site } = await import(root + 'js/th/site.js'),
+  { geo } = await import(root + 'js/land/frame.js'),
+  { FAMOUS } = await import(root + 'js/play/hud/thailand.js'),
+  spots = FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
+let n = 0;
+for (const p of places.filter((p) => p.arrive)) {
+  const { of, x, z, yaw } = p.arrive,
+    s = site(p),
+    want = s.toCountry(x, z);
+  assert.ok([x, z, yaw].every(Number.isFinite), p.id);
+  const f = of && spots.find((q) => q[0] === of);
+  assert.ok(!of || f, `${p.id}: nothing famous is called ${of}`);
+  for (const [e, m] of [[s.E, s.N], ...(f ? [f.slice(1)] : [])]) {
+    const a = arrival(e, m, spots);
+    assert.equal(a?.id, p.id, p.id);
+    assert.ok(Math.hypot(a.E - want[0], a.N - want[1]) < 0.01);
+  }
+  // yaw 0 looks along -z of the place, which is its bearing on the map
+  const b = arrival(s.E, s.N).yaw * (180 / Math.PI) - yaw - (p.yaw || 0);
+  assert.ok(Math.abs(b) < 1e-6);
+  n++;
+}
+assert.equal(arrival(0, 0, spots), null);
+console.log(`arrive ok, ${n} places`);

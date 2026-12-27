@@ -217,8 +217,10 @@ function shelter(C, l, s, side, v) {
     [x, y, a] = l.beside(s, side, l.half + (town ? 1.5 : 3.0));
   if (!g.free(x, y, town ? 0.9 : 1.5) || !g.free(...from(x, y, a, 2.2, 0), 0.8) || !g.free(...from(x, y, a, -2.6, 0), 0.8))
     return;
+  if (!town && g.home(x, y, a, 9)) return; // not across somebody's door
+  if (!town && [-1.4, 0, 1.4].some((u) => !g.alone(...from(x, y, a, u, -1.9), 0.5))) return; // no pole before it
   g.take(x, y, 3.2);
-  C.put(town ? 'shelter' : 'sala', x, y, a, { v: town ? v : 33 });
+  C.put(town ? 'shelter' : v % 2 ? 'salaWood' : 'sala', x, y, a, { v: town ? v : 33 });
   if (!town) C.plate(l, s - side * 9, side, 'signSquare', 44);
 }
 // a walk from the left pavement over all carriageways to the far side

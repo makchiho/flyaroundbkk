@@ -179,4 +179,64 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
   );
   assert(!solid.inside(me.x, me.z, 0.2, me.y + 0.5, 1).length);
 }
+// a wide deck over the place and the picture above it: no way leads down, so it jumps under the deck, and only in the dark
+{
+  const { dark, landing } = await import('../../js/play/descent.js');
+  const [X, Z] = [me.x + 90, me.z];
+  solid.add('deck', { x: X, z: Z, boxes: [0, 0, 0, 160, 160, 14, 15], box: [-160, 14, -160, 160, 15, 160] });
+  play.enter('map');
+  camera.position.set(X - 20, 45, Z + 10);
+  solid.load(X, Z, 60);
+  let was = null,
+    shut = 0,
+    most = 0,
+    jump = 0,
+    n = 0;
+  const c = camera.position;
+  play.enter('foot', { x: X, z: Z, again: true });
+  go(40, {}, () => {
+    const d = was ? Math.hypot(c.x - was[0], c.y - was[1], c.z - was[2]) : 0;
+    if (dark()) (shut++, (jump = Math.max(jump, d)));
+    else if (was && landing()) most = Math.max(most, d);
+    was = [c.x, c.y, c.z];
+    n++;
+    return !!poses[0] && !landing() && Math.hypot(c.x - me.x, c.z - me.z) < 5 && c.y < 5;
+  });
+  assert(shut >= 3 && jump > 15, `it jumps in the dark: ${shut} pictures, ${jump} m`);
+  assert(most < 4, 'and never in the light: ' + most);
+  assert(c.y < 13, 'under the deck: ' + c.y);
+}
+// over the edge of a cliff and up again: a slab 40 m high, whose place says where they stand afterwards
+{
+  const { add, dark } = await import('../../js/play/brink.js'),
+    { geo } = await import('../../js/land/frame.js'),
+    walk = await import('../../js/play/walk.js');
+  const [X, Z] = [me.x + 300, me.z];
+  solid.add('cliff', { x: X, z: Z, boxes: [0, 0, 0, 20, 20, 0, 40], box: [-20, 0, -20, 20, 40, 20] });
+  let [lon, lat] = [100.5, 13.75];
+  for (let k = 0; k < 8; k++) {
+    const [e, n] = geo(lon, lat);
+    lon += (X + O.x - e) / 108000;
+    lat += (-(Z + O.z) - n) / 110600;
+  }
+  const ring = [[-60, -60], [60, -60], [60, 60], [-60, 60]]; // prettier-ignore
+  add({ lon, lat, yaw: 0, level: solid.bare(X, Z) + 40, back: [{ poly: ring, below: -12, to: [5, 3, 270] }] });
+  solid.load(X, Z, 60);
+  const up = () => Math.abs(me.x - X - 5) < 0.3 && Math.abs(me.z - Z - 3) < 0.3 && me.y > solid.bare(X, Z) + 39;
+  // who stands at the foot without having fallen stays there
+  play.enter('foot', { x: X + 30, z: Z, y: solid.ground(X + 30, Z, 5).y, yaw: 0, again: true });
+  go(5);
+  assert(!up() && Math.abs(me.x - X - 30) < 1, 'left alone at the foot');
+  play.enter('foot', { x: X + 18, z: Z, y: solid.bare(X, Z) + 40, yaw: Math.PI / 2, again: true });
+  let low = 1e9,
+    shut = 0;
+  walk.put(X + 21, Z, Math.PI / 2, solid.bare(X, Z) + 40);
+  const t = go(20, {}, () => ((low = Math.min(low, me.y)), dark() && shut++, up()));
+  assert(low < solid.bare(X, Z) + 2, 'the fall goes to the ground: ' + low);
+  assert(up() && t < 9, `up again after ${t} s, at ${me.x - X}, ${me.y}, ${me.z - Z}`);
+  assert(shut > 5 && !dark(), 'in the dark: ' + shut);
+  assert(Math.abs(Math.sin(me.yaw) + 1) < 0.01, 'looking west: ' + me.yaw);
+  go(3);
+  assert(up(), 'and stays');
+}
 console.log('play ok:', news.join(' '));
