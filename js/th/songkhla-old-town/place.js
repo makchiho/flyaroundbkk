@@ -5,7 +5,8 @@ export const place = {
   lon: 100.588723,
   lat: 7.197889,
   yaw: 348.9, // z runs down Nakhon Nok Road, the lake lies to the left (-x)
-  arrive: { x: -5.6, z: -9.2, yaw: 188, pitch: 0.02 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'songkhla-town', x: -5.6, z: -9.2, yaw: 188, pitch: 0.02 }, // where a visitor stands first, and which way they look
+  views: [{ of: 'songkhla-pier', x: -86, z: -7.2, y: 0.1, yaw: 268 }], // the pier, where the sun goes down behind the roof at its end
   reach: 1300,
   level: 1.9, // the street over the lake
   pads: [
