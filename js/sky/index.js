@@ -836,7 +836,10 @@ function relight() {
   );
   // a bow needs a low sun behind the eye and rain in front of it
   AIR.uBow.value = day * ss(0.665, 0.58, sy) * (1 - shut) * (1 - 0.6 * smog);
-  AIR.uDisc.value.set(...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * Math.max(q, 0.002) ** 0.6 * (1 - shut)));
+  // low in the haze the sun must still outshine the sky round it, or it stands there like a stain on the lens
+  AIR.uDisc.value.set(
+    ...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * (1 + [2, 2.5, 3][k] * gold) * Math.max(q, 0.002) ** 0.6 * (1 - shut)),
+  );
   AIR.uGlare.value.set(0.1 + 0.3 * gold, day * (0.55 + 0.3 * gold) * (1 - shut), (1 - 0.7 * smog) * (1 - sheet), 2.2);
 
   // exposure: a bright noon, a dusk that is allowed to be dark, and weather that takes light away
