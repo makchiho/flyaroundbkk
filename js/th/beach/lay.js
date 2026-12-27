@@ -5,7 +5,7 @@ import { hash } from '../../land/noise.js';
 export const SIDE = 96; // of a square
 const SAND = 8,
   WATER = 9,
-  { min, max, hypot, atan2, sin, cos, round, floor, PI } = Math;
+  { min, max, hypot, atan2, sin, cos, round, floor, abs, PI } = Math;
 // The coast that looks at the Andaman Sea: west of this line through the peninsula, [north, east] in country metres
 const DIVIDE = [[-330000, -165000], [-600000, -140000], [-690000, -95000], [-800000, -35000]]; // prettier-ignore
 export function andaman(E, N) {
@@ -18,6 +18,18 @@ export function andaman(E, N) {
 }
 const PAINT = [[0.03, 0.2, 0.42], [0.5, 0.035, 0.025], [0.02, 0.27, 0.13], [0.6, 0.27, 0.015], [0.22, 0.05, 0.25], [0.02, 0.3, 0.34], [0.55, 0.52, 0.44]], // prettier-ignore
   CLOTH = [[0.02, 0.16, 0.42], [0.55, 0.05, 0.035], [0.6, 0.3, 0.02], [0.02, 0.26, 0.24], [0.5, 0.16, 0.02]]; // prettier-ignore
+// Where js/land/woods.js may have a tree behind the beach: the same grid and the same dice, without asking what else it asks
+export function trunk(E, N, R) {
+  const G = 6;
+  for (let j = floor((N - R) / G) - 1; j <= (N + R) / G; j++)
+    for (let i = floor((E - R) / G) - 1; i <= (E + R) / G; i++)
+      if (
+        hash(i, j, 101) < 0.16 &&
+        hypot((i + 0.05 + 0.9 * hash(i, j, 102)) * G - E, (j + 0.05 + 0.9 * hash(i, j, 103)) * G - N) < R
+      )
+        return true;
+  return false;
+}
 /** w: the land by country metres: at(E, N) height, kind(E, N) of ground, wet(E, N) height of the water or null, free(E, N, r) nothing built or
  *  laid there. -> the things of square i, j: [{ name, E, N, a (its +z looks that way, 0 north, clockwise), y (set: afloat, else on the ground),
  *  s, paint, turn }], busy: how much of a town lies behind, 0..1; null: no beach here */
@@ -94,7 +106,19 @@ export function lay(i, j, w) {
     at = edge[floor(r(0) * edge.length)],
     q = r(1),
     colour = (l, k) => l[floor(hash(i, j, 730 + k) * l.length)],
-    clear = (E, N, R) => w.free(E, N, R);
+    clear = (E, N, R) => w.free(E, N, R),
+    steep = (E, N) => hypot(w.at(E + 1.5, N) - w.at(E - 1.5, N), w.at(E, N + 1.5) - w.at(E, N - 1.5)) / 3;
+  // the first level spot without a tree for something R metres round: q metres up the beach, else a little along it or nearer to the sea
+  const level = (e, q, R, most = 0.17) => {
+    for (const nearer of [0, 3, 6])
+      for (const t of [0, 5, -5, 10, -10, 15, -15]) {
+        const [E, N] = spot(e, max(R + 2, q - nearer), t),
+          y = w.at(E, N);
+        if (!dryish(E, N) || y < 0.35 || !clear(E, N, R) || trunk(E, N, R + 0.6)) continue;
+        if ([[R, 0], [-R, 0], [0, R], [0, -R]].every(([a, b]) => dryish(E + a, N + b) && abs(w.at(E + a, N + b) - y) < R * most)) return [E, N]; // prettier-ignore
+      }
+    return null;
+  };
   const boat = (e, k) => {
     // pulled up with the bow to the land, or at anchor before the beach
     const name = west ? 'longtail' : 'gulfBoat',
@@ -102,7 +126,7 @@ export function lay(i, j, w) {
       paint = colour(PAINT, k);
     if (r(k + 1) < 0.55) {
       const [E, N] = spot(e, west ? 5 : 4.5, t);
-      if (dryish(E, N) && clear(E, N, 4))
+      if (dryish(E, N) && clear(E, N, 4) && !trunk(E, N, 2))
         put(name, E, N, out(e) + PI / 2 + PI + (r(k + 2) - 0.5) * 0.7, { paint, sink: 0.1, bow: true });
     } else {
       const far = 14 + 22 * r(k + 3),
@@ -120,22 +144,24 @@ export function lay(i, j, w) {
       up = min(at[4] - 5, 10 + 6 * r(5));
     for (let k = 0; k < n; k++) {
       const [E, N] = spot(at, up + 0.5 * (hash(i, j, 740 + k) - 0.5), (k - (n - 1) / 2) * 3.9);
-      if (dryish(E, N) && clear(E, N, 1.6))
+      if (dryish(E, N) && clear(E, N, 1.6) && !trunk(E, N, 1.7) && steep(E, N) < 0.22)
         put('loungers', E, N, out(at) + 0.12 * (hash(i, j, 750 + k) - 0.5), { paint, night: 'loungersShut' });
     }
   } else if ((theme === 'town' && q < 0.62) || (theme === 'village' && q < 0.14)) {
-    const [E, N] = spot(at, max(8, min(at[4] - 3, 20)));
-    if (at[4] > 12 && dryish(E, N) && clear(E, N, 3)) put('beachBar', E, N, out(at));
-    if (r(6) < 0.5) {
-      const [a, b] = spot(at, 8, 9);
-      if (dryish(a, b) && clear(a, b, 2)) put('kayaks', a, b, out(at) + 0.2, { paint: colour(PAINT, 6) });
+    const p = level(at, max(8, min(at[4] - 4, 18)), 3);
+    if (p) {
+      put('beachBar', ...p, out(at));
+      const [a, b] = [p[0] - at[3] * 7 - at[2] * 2, p[1] + at[2] * 7 - at[3] * 2];
+      if (r(6) < 0.5 && dryish(a, b) && clear(a, b, 2) && !trunk(a, b, 2))
+        put('kayaks', a, b, out(at) + 0.2, { paint: colour(PAINT, 6) });
     }
   } else if ((theme === 'town' && q < 0.72) || (theme === 'village' && q < 0.3)) {
     const [E, N] = spot(at, max(7, min(at[4] - 1, 16)));
-    if (dryish(E, N) && clear(E, N, 1.5)) put('swingPalm', E, N, out(at) + 0.5 * (r(7) - 0.5), { s: 0.9 + 0.25 * r(8) });
+    if (dryish(E, N) && clear(E, N, 1.5) && !trunk(E, N, 1.5) && steep(E, N) < 0.3)
+      put('swingPalm', E, N, out(at) + 0.5 * (r(7) - 0.5), { s: 0.9 + 0.25 * r(8) });
   } else if (theme === 'town' && q < 0.8 && at[4] > 20) {
-    const [E, N] = spot(at, 13);
-    if (dryish(E, N) && clear(E, N, 6)) put('volley', E, N, out(at));
+    const p = level(at, 13, 6, 0.09);
+    if (p) put('volley', ...p, out(at));
   } else if (theme !== 'lonely' && q < 0.92) {
     for (let k = 0; k < 1 + floor(r(9) * 2.6); k++) boat(edge[floor(hash(i, j, 760 + k) * edge.length)], 10 + 5 * k);
   } else if (theme === 'lonely' && q < 0.07) boat(at, 10);

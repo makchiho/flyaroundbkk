@@ -264,7 +264,6 @@ export const BEACH = {
     // a coconut to drink
     f.ink(0x6f9a3c, M.fruit).ball(0.05, 0.47, 0.05, 0.085, 0.09, 0.085, 8).ink(0xf2ecd8, M.fruit).disc(0.05, 0.553, 0.05, 0.045, 0, 8, 'y');
     f.ink(0xe84a7a, M.plastic).rod([0.05, 0.52, 0.05], [0.1, 0.68, 0.06], 0.005, undefined, 3);
-    stain(f, 0, 0.1, 2.6, 2.6, 0x8a7350);
   },
   // the same place out of season or at night: chairs stacked, the parasol shut
   loungersShut: (f) => {
@@ -279,12 +278,12 @@ export const BEACH = {
     const R = rnd(9),
       BAM = 0xb8945a;
     f.ink(BAM, M.weave);
-    for (const x of [-2.1, 2.1]) for (const z of [-1.2, 1.2]) f.ink(BAM, M.wood).rod([x, 0, z], [x, 2.35, z], 0.055, undefined, f.q > 1 ? 4 : 7);
+    for (const x of [-2.1, 2.1]) for (const z of [-1.2, 1.2]) f.ink(BAM, M.wood).rod([x, -0.6, z], [x, 2.35, z], 0.055, undefined, f.q > 1 ? 4 : 7);
     // counter and its front of split bamboo
     f.ink(0x7a5230, M.wood).box(0, 1.02, 1.05, 4.5, 0.07, 0.55, { r: f.q ? 0 : 0.015 });
-    if (f.q > 1) f.ink(BAM, M.wood).box(0, 0, 1.1, 4.2, 1.02, 0.08);
-    else for (let i = 0; i < 40; i++) f.ink([0xb8945a, 0xa8844c, 0xc4a468][i % 3], M.wood).rod([-2.06 + i * 0.1055, 0, 1.12], [-2.06 + i * 0.1055, 1.02, 1.12], 0.05, undefined, f.q ? 3 : 5);
-    f.ink(0x8a6438, M.wood).box(0, 0, -1.2, 4.2, 1.9, 0.06);
+    if (f.q > 1) f.ink(BAM, M.wood).box(0, -0.5, 1.1, 4.2, 1.52, 0.08);
+    else for (let i = 0; i < 40; i++) f.ink([0xb8945a, 0xa8844c, 0xc4a468][i % 3], M.wood).rod([-2.06 + i * 0.1055, -0.5, 1.12], [-2.06 + i * 0.1055, 1.02, 1.12], 0.05, undefined, f.q ? 3 : 5);
+    f.ink(0x8a6438, M.wood).box(0, -0.6, -1.2, 4.2, 2.5, 0.06);
     // the roof: two slopes of leaves in rows, ragged at the edge
     f.always(() => {
       const rows = [9, 6, 3, 1][f.q],
@@ -412,7 +411,6 @@ export const BEACH = {
     }
     f.tube([[-0.9, 0.22, 0], [-1.15, 0.5, 0.3], [-1.2, 0.62, 0.7]], [0.07, 0.045, 0.015], f.q ? 4 : 6);
     f.ink(0x9a8e7a, M.bark).tube([[-0.6, 0.04, 0.9], [0.2, 0.07, 0.75], [1, 0.05, 1]], [0.02, 0.04, 0.015], 5).tube([[0.2, 0.07, 0.75], [0.55, 0.12, 0.45]], [0.025, 0.01], 4);
-    stain(f, 0, 0.1, 3.8, 0.9, 0x7a6a50);
   }, // prettier-ignore
   // six metres of the line where the last tide turned: dry weed, shells, bits of coral, twigs, a coconut
   tideLine: (f) => {
