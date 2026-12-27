@@ -49,7 +49,7 @@ export function init(ctx) {
     const m = E.mat(
         FOREST_VS,
         COMMON + TREE_FS,
-        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row) },
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row), uDig: v(0) }, // far crowns stand on the land as the sheet of heights has it
         { side: 2 },
       ),
       o = new THREE.Mesh(g, m);
