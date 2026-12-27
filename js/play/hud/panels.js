@@ -106,7 +106,7 @@ export function panels({ me, S, ctx, hud }) {
     if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
   play.jump = jump; // the missions go by it too
-  play.dive = dive;
+  play.dive = (...a) => (showMap(), dive(...a)); // for checks (tools/dev/frames/load.cjs)
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];
