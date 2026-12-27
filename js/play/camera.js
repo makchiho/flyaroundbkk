@@ -41,7 +41,7 @@ let arm = 3, // the length it has now, shorter in front of a wall
   t = 0;
 // to a new place at once; without a direction (in or out of a vehicle) it glides there within a second, and looks where it looked
 export const cut = (yaw = null) => {
-  glide = yaw === null && !fresh && !view.eyes ? { x: view.x, y: view.y, z: view.z, rx: view.rx, ry: view.ry, t: 0 } : null;
+  glide = yaw === null && !fresh ? { x: view.x, y: view.y, z: view.z, rx: view.rx, ry: view.ry, t: 0 } : null;
   fresh = true;
   gap = 0;
   hand = 1;

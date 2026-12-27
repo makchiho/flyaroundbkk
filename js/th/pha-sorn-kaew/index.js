@@ -271,7 +271,7 @@ function* within(g) {
 function* stairs(g) {
   for (const [y0, h, x0, x1, z, w] of [
     [F, H1, 13.2, 2.2, HZ + 17.6 + 1.35, 2.5],
-    [F + H1, H2 - H1, 7.8, 1.6, HZ + 12.8 + 1.1, 2],
+    [F + H1, H2 - H1, 6.2, 1.4, HZ + 12.8 + 0.95, 1.7], // short enough to walk round its foot inside the rail
   ]) {
     // prettier-ignore
     const n = round(h / 0.17), t = (x0 - x1) / n; // prettier-ignore

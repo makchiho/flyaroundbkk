@@ -340,11 +340,20 @@ async function boot() {
       // the landmarks outside that district are last in the queue: wait a moment for them, or they would be seen half built
       if (placed) stood ||= now;
       window.B.load = { spent, stood, ready };
-      first ||=
-        !document.hidden &&
-        (ready === 1 || (fine && stood && now - stood > 3000) || now > 240000) &&
-        ((placed && (!waiting(E.camera.position, 2000) || now - stood > 1500)) ||
-          (got >= 3 && laid && now > 40000 && (now - gain > 12000 || now > 120000)));
+      // something that never comes must not keep anybody out: when nothing has moved for a while it is shown without
+      const enough = now > 40000 && (now - gain > 12000 || now > 120000);
+      if (!first && !document.hidden) {
+        first =
+          enough ||
+          ((ready === 1 || (fine && stood && now - stood > 3000)) &&
+            placed &&
+            (!waiting(E.camera.position, 2000) || now - stood > 1500));
+        if (first && !(placed && ready === 1))
+          console.warn(
+            'shown without waiting any longer:',
+            JSON.stringify({ seconds: Math.round(now / 1000), layers: `${got} of 3`, ground: laid, squares: E.stat, landmarks: LQ.length, district: up, dressed: E.dressed(), shaders: ready, queue: queue().left }), // prettier-ignore
+          );
+      }
       if (drawn) {
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
