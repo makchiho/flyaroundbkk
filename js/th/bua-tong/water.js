@@ -22,7 +22,11 @@ export const skin = () => ({
     vec3 c = mix(vec3(.36, .27, .155), vec3(.70, .62, .47), smoothstep(.22, .72, lobe));
     c = mix(c, vec3(.56, .43, .25), smoothstep(.50, .70, big.b) * .5);
     c *= (.74 + .46 * fine.b) * mix(.74, 1.08, smoothstep(.28, .66, grit.r)) * mix(.52, 1.06, smoothstep(.0, .42, back));
+    // from close by: pores and a fine grain, gone before one could see them repeat
+    float near = smoothstep(.012, .002, px), pore = near > 0. ? nz(mat2(.8, .6, -.6, .8) * u * 2.7, lod + 1.5).r * .5 + nz(mat2(.5, -.87, .87, .5) * u * 3.7, lod + 1.5).b * .5 : .5;
+    c *= 1. + near * (smoothstep(.34, .64, pore) - .6) * .32;
     slope = slope * .1 + (mid.rg - .5) * .25 + (fine.rg - .5) * .85 + (grit.rg - .5) * .8;
+    slope += near * vec2(pore - .5, .5 - pore) * .8;
     // out of the water it goes grey, and moss and algae have it
     float dry = 1. - smoothstep(.08, .75, wet + (fine.r - .5) * .5);
     vec3 old = mix(vec3(.135, .125, .10), vec3(.34, .31, .245), lobe);
@@ -35,14 +39,14 @@ export const skin = () => ({
     float a = nz(vec2(side * .55, u.y * .045 - t * v * .045), lod).r, b = nz(vec2(side * 1.6 + .4, u.y * .11 - t * v * .11), lod).g,
           d = nz(vec2(side * 3.6, u.y * .42 - t * v * .42), lod + .5).b;
     float thread = a * .36 + b * .38 + d * .26 + (back - .45) * .10;
-    float white = smoothstep(.545 - .035 * fall, .69 - .02 * fall, thread) * smoothstep(.35, .9, wet) * (.10 + .90 * smoothstep(.02, .45, fall));
+    float white = smoothstep(.545 - .035 * fall, .69 - .02 * fall, thread) * smoothstep(.35, .9, wet) * (.24 + .76 * smoothstep(.02, .45, fall));
     white *= 1. - smoothstep(.25, .6, deep);
     c *= mix(1., .62, wet);
     c = mix(c, vec3(.80, .85, .84), white * .80);
-    slope = mix(slope, slope * mix(.18, .55, fall) + vec2(b - .5, d - .5) * mix(.45, 1.3, fall), wet * .85);
+    slope = mix(slope, slope * mix(.25, .55, fall) + vec2(b - .5, d - .5) * mix(.75, 1.3, fall), wet * .85);
     ao = mix(.62, 1., smoothstep(0., .5, back));
     alb = mix(alb, c, .96);
-    ro = mix(mix(.93, mix(.24, .13, fall), wet), .5, white);
+    ro = mix(mix(.93, mix(.15, .13, fall), wet), .5, white);
     f0 = mix(.03, .02, wet);
     age = 0.;
   } else ${theirs.main.slice(cut)}`,

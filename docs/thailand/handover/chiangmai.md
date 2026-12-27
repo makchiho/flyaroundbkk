@@ -207,7 +207,10 @@ stand there. That there are three levels, ropes, stairs, picnic places and a spr
 **Small lines in files of others:** `js/th/pads.js` hands on `crust` and `film` of a place's rock; `js/land/patch.js` lets feet stand on ground +
 crust and gives the film as water; `tools/test/floors.mjs` measures feet against that same sum; `js/play/hud/thailand.js` lists the falls among the famous places.
 
-**Looked at (day only, 9 and 10.30 h):** the climb by holding one key from the lowest pool over all three levels to the brook above; the foot, the
-second and third level from below, the stairs climbed from the middle to the top, the picnic mats, the brook and the spring. **Never looked at:** the
-night, the rain, a phone, the car park with its stalls from near, the brook below the falls. **Weak:** the visitor wears shoes in the water, and climbs
-upright as on a road, without a hand on the rope.
+`js/play/hero/index.js`: where `rock.js` of a place says `barefoot(x, z)` the shoes come off (and are carried along, not left at a door).
+
+**Looked at (9, 10.30, 16.30, 20.30 and 21 h, dry weather, desktop):** the climb by holding one key from the lowest pool over all three levels to
+the brook above, feet on the rock to the centimetre; each level from below, the stairs climbed from the middle to the top, bare feet in the water,
+the picnic mats, the stalls from 20 m, the brook above and below, the spring. **Never looked at:** rain, a phone, the way down by foot, other players.
+**Weak:** one climbs upright as on a road, without a hand on the rope (a pose for steep ground is the hero's); other visitors keep their shoes on
+and stand in the pools with bags; the brook below ends in the wood after 50 m; the lime is soft when seen from less than two metres.

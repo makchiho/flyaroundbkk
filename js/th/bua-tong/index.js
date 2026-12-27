@@ -1,7 +1,7 @@
 // Bua Tong, the sticky waterfall: three levels of pale lime over which a thin skin of water runs, and one walks up in it.
 // The shape is in rock.js, which the land and the feet read as well; the look in water.js. Falls, spring, car park and roads lie where the open map has
 // them. The three levels, the brook, the stairs, the ropes and the stalls are arranged as such places are, not surveyed.
-import { boulder, fern, grid } from '../erawan-falls/rock.js';
+import { boulder, grid } from '../erawan-falls/rock.js';
 import { bench } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
 import { shed, stall } from '../kit/houses.js';
@@ -187,13 +187,29 @@ function spring(P) {
   });
   P.still(x - r, z - r, x + r, z + r, y);
 }
+// a fern as they stand on wet lime: fronds that rise, arch over and hang, each folded a little along its rib
+function fern(g) {
+  g.solid(false).ink('plain', 0x47702c, { age: 0.2 });
+  const n = g.close ? 13 : g.fine ? 9 : 5, m = g.close ? 6 : g.fine ? 4 : 2; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const q = 0.5 + 0.5 * sin(i * 5.3), long = 0.5 + 0.35 * q, up = 0.5 - 0.3 * ((i * 0.618) % 1); // prettier-ignore
+    g.at(0, 0, 0, i * 137.5, 1, (g) => {
+      const at = (t) => [0.02 + up * sin(t * 2.5) + 0.02, long * t ** 0.9, 0.085 * sin(PI * min(1, 0.12 + t * 0.92)) ** 0.7 * (1 - 0.35 * t)]; // prettier-ignore
+      for (let j = 0; j < m; j++) {
+        const [y, z, w] = at(j / m), [Y, Z, W] = at((j + 1) / m); // prettier-ignore
+        g.quad([-w, y + w * 0.35, z], [0, y, z], [0, Y, Z], [-W, Y + W * 0.35, Z], { E: false });
+        g.quad([0, y, z], [w, y + w * 0.35, z], [W, Y + W * 0.35, Z], [0, Y, Z], { E: false });
+      }
+    });
+  }
+}
 // the edge of the forest leans over the water; under it ferns, creepers and blocks of old rock
 function woods(P) {
   const r = dice(77), KIND = ['fig', 'angsana', 'tamarind', 'rain', 'angsana', 'fig', 'bamboo']; // prettier-ignore
   for (let i = 0; i < 34; i++) {
     const s = i & 1 ? 1 : -1, z = -74 + 4.1 * i + r() * 3, o = 4.6 + r() * 4.2, x = middle(z) + s * (width(z) + o), kind = KIND[(r() * 7) | 0]; // prettier-ignore
     if (s < 0 && abs(x - stairsAt(z)) < (kind === 'bamboo' ? 5.5 : 3.8)) continue;
-    P.tree(kind, x, z, kind === 'bamboo' ? 9 + r() * 4 : 13 + r() * 9, { wide: 7 + r() * 4 });
+    P.tree(kind, x, z, kind === 'bamboo' ? 9 + r() * 4 : 13 + r() * 9, { wide: 7 + r() * 4, lamp: 0 });
   }
   const ferns = [], blocks = []; // prettier-ignore
   for (let i = 0; i < 420; i++) {

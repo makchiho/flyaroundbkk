@@ -52,12 +52,13 @@ function form(x, z) {
     h += (i + smooth(0.35, 0.95, t - i) - t) * 0.62 * 0.42 * s;
   }
   // it is hollow where the water runs and comes up at both sides, and from there on up to the forest floor
-  const o = abs(X) - w;
+  const o = abs(X) - w,
+    low = 1 - smooth(44, 74, z); // below the falls the banks sink away
   return (
     h +
     0.14 * smooth(-1.6, 0.4, o) +
-    (0.35 + 0.5 * max(0, noise(x / 2.2, z / 2.6, 8))) * smooth(0.2, 2.6, o) +
-    0.32 * max(0, o - 1.8)
+    low * (0.35 + 0.5 * max(0, noise(x / 2.2, z / 2.6, 8))) * smooth(0.2, 2.6, o) +
+    0.32 * low * max(0, o - 1.8)
   );
 }
 // how the lime stands out: great backs like those of elephants, on them lobes, on those knobs a foot can hold on to. 0 in the creases
@@ -100,6 +101,8 @@ const under = (x, z) => UNDER * smooth(EDGE - 0.1, EDGE - 1.6, abs(x - middle(z)
 export const height = (x, z) => form(x, z) - under(x, z);
 export const crust = (x, z) => (under(x, z) > 0 ? surface(x, z) - height(x, z) : 0);
 export const water = (x, z) => -999; // none that the land would have to draw
+/** where one takes the shoes off (js/play/hero): on all of the lime */
+export const barefoot = (x, z) => under(x, z) > 0;
 export const sand = () => 0;
 export const shoulder = () => 0;
 /** what covers it: bare rock beside the water, then the floor of the forest */
