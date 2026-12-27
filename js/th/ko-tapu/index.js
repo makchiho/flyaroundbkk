@@ -33,7 +33,7 @@ export function* build(P) {
   const beach = sand(P, 'sand', BEACH, { y: 1.9, soft: 22, land: true }),
     second = sand(P, 'western sand', WESTERN, { y: 1.7, soft: 22, land: true });
   const land = (x, z) => Math.max(east.f(x, 0, z), west.f(x, 0, z), nail.f(x, 0, z), north.f(x, 0, z), beach(x, z), second(x, z));
-  foam(P, 'foam', land, [-215, -185, 115, 145]);
+  foam(P, 'foam', land, [-215, -185, 115, 145], { sand: (x, z) => Math.max(beach(x, z), second(x, z)) });
   // ---- what people have put there ----
   P.part('way', { near: 160 }, (g) =>
     walkway(g, WAY, { w: 1.7, colour: 0xb8b2a4, down: (x, z) => Math.max(-2.5, second(x, z), beach(x, z)), piles: 2.6 }),
