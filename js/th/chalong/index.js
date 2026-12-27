@@ -175,10 +175,10 @@ export function build(P) {
               [0, 1.1],
             ]);
             g.ink('gold').loft([[0.8, 1.1], [0.8, 1.25], [0.6, 1.35]], square(2)).loft([[0.62, 2.3], [0.7, 2.4], [0.5, 2.6], [0.3, 2.9], [0.12, 3.3], [0, 4]], indented(2, 2, 0.13)); // prettier-ignore
-            g.ink('glass', 0xb0c8c8, { p: 0.6 })
-              .box(0, 1.35, 0, 1, 0.95, 1, { no: 'yY' })
-              .ink('gold')
-              .at(0, 1.35, 0, 0, 0.75, corner);
+            // an open case: four gilded posts, two rails, and in it on a cushion the small chedi that holds the relic
+            g.ink('gold').both((g) => { for (const z of [-0.48, 0.48]) g.box(0.48, 1.35, z, 0.07, 0.97, 0.07, { no: 'yY' }); }); // prettier-ignore
+            g.ring(4, (g) => g.box(0, 2.2, 0.48, 1, 0.1, 0.05, { under: true }).box(0, 1.35, 0.48, 1, 0.05, 0.05));
+            g.ink('cloth', 0x9a2a20).box(0, 1.35, 0, 0.55, 0.1, 0.55).ink('gold').at(0, 1.45, 0, 0, 0.72, corner);
           });
       });
     });
@@ -264,9 +264,9 @@ export function build(P) {
   });
   // what stands on the altars, more than half of all the triangles of a hall: drawn only for those who come to its door
   for (const [name, x, z, turn, w, wall, floor, back, near] of [
-    ['ubosot', UBOSOT[0], UBOSOT[1], TURN, 15, 5.2, 1.2, -2.63, 24],
-    ['great sala', -26.2, -66.1, TURN + 91.5, 18.4, 5, 0.8, -9.147, 32],
-    ['old viharn', 42.4, 5.4, TURN - 90, 7.4, 3.4, 0.7, -2.842, 18],
+    ['ubosot', UBOSOT[0], UBOSOT[1], TURN, 15, 5.2, 1.2, -2.63, 34],
+    ['great sala', -26.2, -66.1, TURN + 91.5, 18.4, 5, 0.8, -9.147, 42],
+    ['old viharn', 42.4, 5.4, TURN - 90, 7.4, 3.4, 0.7, -2.842, 24],
   ])
     P.part(`altar, ${name}`, { near, close: 5 }, (g) => {
       if (g.fine)
@@ -395,7 +395,7 @@ export function build(P) {
       for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
     });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
-  const inside = [[...c(0, 3), BASE + 4.4, 0.2], [...c(-5, 1), BASE + 3.4, 0.12], [...c(5, 1), BASE + 3.4, 0.12], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.5], [...c(0, 0.6), STOREYS[2][1] + 3.8, 0.45], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
+  const inside = [[...c(0, 3), BASE + 4.4, 0.2], [...c(-5, 1), BASE + 3.4, 0.12], [...c(5, 1), BASE + 3.4, 0.12], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.5], [...c(0, 0.6), STOREYS[2][1] + 3.8, 1.2], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6], [-29.9, -67.6, 4.6, 0.8], [-20.6, -63.9, 4.6, 0.5]]; // prettier-ignore
   // the storeys of the chedi lie over one another in the map of lamps and add up there: their lamps are of a dimmer colour
   inside.forEach(([x, z, h, s], i) => P.lamp(x, y(x, z) + h, z, s, i < 5 ? 0x7a5a34 : 0xffc070, { spark: false, r: 10 }));
 
