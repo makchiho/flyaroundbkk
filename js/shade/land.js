@@ -248,18 +248,7 @@ void main() {
       }
     }
     a = mix(ca, cb, m);
-    float crumb = .035 * (1. - .6 * swept) * mix(.3, 1., smoothstep(.0004, .004, px)), by_ = 1. - smoothstep(.02, .04, px);  // (magnified, its dots would be walls)
-    H = mix(A.a, B.a, m) * crumb;
-    if (by_ > 0.) {
-      // near the feet the slope of every dot by itself, as in the sand below: from dFdx(H), one for each four, bare earth fell into squares
-      // (all six from the bare photograph: soilTex() rounds the place it reads, and A.a against its neighbours would lean)
-      float f_ = max(1., 3.6 / float(textureSize(tSoil, 0).x) / px);
-      vec2 qx = qn + gx * f_, qy = qn + gy * f_, ga = gx / 2.4, gb = gy / 2.4, ha = gx / 3.2, hb = gy / 3.2;
-      vec2 sa = vec2(textureGrad(tSoil, vec3(qx / 2.4, S.a), ga, gb).a, textureGrad(tSoil, vec3(qy / 2.4, S.a), ga, gb).a) - textureGrad(tSoil, vec3(qn / 2.4, S.a), ga, gb).a;
-      vec2 sb = vec2(textureGrad(tSoil, vec3(qx / 3.2, S.b), ha, hb).a, textureGrad(tSoil, vec3(qy / 3.2, S.b), ha, hb).a) - textureGrad(tSoil, vec3(qn / 3.2, S.b), ha, hb).a;
-      dH = mix(sa, sb, m) * crumb / f_ * by_;
-      H *= 1. - by_;
-    }
+    H = mix(A.a, B.a, m) * .035 * (1. - .6 * swept) * mix(.3, 1., smoothstep(.0004, .004, px));  // (magnified, its dots would be walls)
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2) * (1. - swept), tint);
@@ -269,7 +258,6 @@ void main() {
     lawn.w *= smoothstep(2., 14., d);
     a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
-    dH *= 1. - lawn.w * .7;
     // where a beach ends its sand has blown over the soil, and soil has washed down on the sand
     if (under < .5 && k != 9. && k < 24.5) {
       float s = shareOf(8., vP.xz + fray(n1, n2) * .8);
@@ -296,7 +284,6 @@ void main() {
       a = mix(a, a * .45 + vec3(.012, .012, .006), flood);
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
-      dH *= 1. - flood;
     }
     if (k == 11.) {
       // the last tide has left puddles between the roots, and the mud shines
@@ -304,7 +291,6 @@ void main() {
       a = mix(a * 1.15, a * .5 + vec3(.010, .011, .007), flood);
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
-      dH *= 1. - flood;
       rough = .86;
       f0 = .012;
     }
