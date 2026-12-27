@@ -1041,7 +1041,7 @@ void lowRoof(vec3 P, vec2 q, float k, float s, vec4 dim, float face, bool pitche
       c = mix(c, m * (.60 + 1.15 * lum), .52);
       float id = floor(a / .76), lp = e / 2.5 + .35 * h11(id * .37 + s * 3.), row = floor(lp), t = h21(vec2(id + 41., row) + s * 57.);
       float ws = max(w.x / .76, w.y / 2.5), sheet = 1. - smoothstep(.35, 1.1, ws);
-      c *= mix(1., .80 + .36 * t, sheet);
+      c *= mix(1., .74 + .46 * t, sheet);
       c = mix(c, vec3(.60, .61, .61), step(.965, t) * sheet * .8);                                 // a new one
       c = mix(c, vec3(.44, .52, .47), step(t, .022) * sheet * .7);                                 // clear plastic, for light
       float lap = fract(lp) * 2.5, run = ns(vec2(a * .33 + s, e * .045)).g,
