@@ -7,6 +7,8 @@
   places on the true heights of the land, in a minute; `--cost` says what `solid: true` would add. What is hollow on purpose goes on its list, with the reason.
   New: `solid: 'floor'` carries and stops nobody, `solid: 5` stands for the first five copies only. Paving carries even in a part with `solid: false`.
 - **Rain is heard on every roof of iron or tiles by itself** (kit/rain.js); `P.roof()` is only needed for others.
+- **`parasol(g, { r, h, colour, foot })` and `awning(g, w, { colour })`** (kit/houses.js): cloth that hangs between ribs and rails, with a hem in bows. Every
+  `stall()` has them already; places with parasols of their own may take them.
 - **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
   place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
   Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes

@@ -63,7 +63,7 @@ Pads count from the untouched land at the origin (or from `level`), later ones w
 - `chedi.js`: `chedi` (bell), `lanna`, `lotusBud` (Sukhothai), `prang` (slim 0 Khmer … 1 Bangkok), `that` (north-east), `srivijaya`, `niche rings bellShape chattra`; `skin`: 'gold' 'wash' 'brick' 'carved' 'china' … or a function
 - `figures.js`: `buddha(g, h, { pose: 'earth'|'meditation'|'standing'|'walking'|'reclining', skin, manner, robe, base })`, `naga singha elephant yaksha throne head`
 - `parts.js`: `precinct` (walls that follow the land), `gate`, `nagaStair`, `sema bell bells drum belfry lantern tung flag lampPost jar pot bench spiritHouse`
-- `houses.js`: `stilt` (four regions), `shophouse` ('sino'|'wood'|'modern'), `shed stall barn kalae`; `town.js`: `clockTower dial truss rails pillar jetty boat pedestal`
+- `houses.js`: `stilt` (four regions), `shophouse` ('sino'|'wood'|'modern'), `shed stall parasol awning barn kalae`; `town.js`: `clockTower dial truss rails pillar jetty boat pedestal`
 - `ruins.js`: `ruinWall` (broken top, openings), `stump rubble base`, `dice(seed)`, and `round4(g, w, n, f)`, which sets something n times along each side of a square: `round4(g, 14, 5, (g) => elephant(g, 2, { half: true, skin: 'stucco' }))` is a base borne by elephants, with `niche` or `buddha` a wall of images
 - `outline.js`: plans (`square octagon polygon indented cross`) and mouldings (`lotus lion step stack`) for `g.courses(plan, profile)`
 
