@@ -20,6 +20,7 @@ import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
 import { Pool, Sheet } from './pool.js';
+import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
@@ -128,7 +129,8 @@ export class Place {
   /** height of the ground there, pads included, over the zero of the place */
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
-  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
+  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into,
+   *  only what P.paving() and P.path() lay still carries; 'floor' = all of it carries and nothing stops one;
    *  cast: false = throws no shadow (water, mist, what lies flat or stands far out), which saves a mesh. The same for copies and moves */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
@@ -150,6 +152,8 @@ export class Place {
     return p;
   }
   /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1;
+   *  solid: true = one stands on them and bumps into them; a number: only on so many of the first rows, those that never move; 'floor': it carries but stops
+   *  nobody. Without it they are HOLLOW: tools/test/floors.mjs asks after every floor and wall that is;
    *  rock: they are boats at anchor and rock on the water for whoever is within so many metres */
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
@@ -231,7 +235,8 @@ export class Place {
     this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
-   *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight */
+   *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
+   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them */
   crowd(x, z, n, radius = 3, { y, turn, hours, ...how } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, hours, how });
   }
@@ -273,8 +278,8 @@ export class Place {
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
     this.rows.sounds.push({ kind, x, y, z, r, gain, every });
   }
-  /** a roof the rain is heard on: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
-   *  loudest) or 'tile'. Nothing is drawn. Said here and not by shed() itself, which runs in the worker */
+  /** a roof the rain is heard on. Iron and tiles over a head are found by themselves (rain.js), a hall of another stuff may be said: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
+   *  loudest) or 'tile'. Nothing is drawn, and what is said here is not looked for again */
   roof(x, z, turn, w, l, y = 3, of = 'tin') {
     this.rows.roofs.push({ x, z, turn, w, l, y, of });
   }
@@ -509,6 +514,7 @@ export class Place {
     }
     this.lay();
     this.tally.parts = this.parts.length;
+    if (!this.rough) for (const r of o.roofs) this.roof(...r);
     if (o.glow) {
       // the light of the lamps: see glow.js
       const { at, w, h, a } = o.glow, t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.HalfFloatType); // prettier-ignore
@@ -516,6 +522,9 @@ export class Place {
       t.needsUpdate = true;
       this.look.u.tPool.value = t;
       this.look.u.uPool.value.set(...at);
+      // and on all that is not ours: see js/th/lamplight.js
+      const put = (l) => (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.c }))(this.site.toCountry(l.x, l.z));
+      shine(this.id, o.glow.spots.map(put)); // prettier-ignore
     }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
@@ -734,7 +743,7 @@ export class Place {
     const W = [], F = [], K = []; // prettier-ignore
     for (const {
       v: [x, y, z, a, sx, sy, sz],
-    } of c.a) {
+    } of typeof c.solid === 'number' ? c.a.slice(0, c.solid) : c.a) {
       // prettier-ignore
       const q = Math.cos(a), r = Math.sin(a), at = (X, Z) => [x + X * sx * q + Z * sz * r, z + Z * sz * q - X * sx * r]; // prettier-ignore
       for (let i = 0; i < walls.length; i += 6)
@@ -880,6 +889,7 @@ export class Place {
     this.mirrors(false);
     forge.close(this.tag);
     dropLamps(this.id);
+    shine(this.id, null);
     uproot(this.id);
     people.remove(this.id);
     this.unfile();

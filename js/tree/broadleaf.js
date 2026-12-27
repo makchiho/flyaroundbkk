@@ -147,53 +147,64 @@ export function skeleton(o, seed) {
   for (const q of N) if (q.up >= 0) q.d = unit(add(q.p, N[q.up].p, -1));
   return { N, T, C, stem: n };
 }
-/** the foot of a trunk: r(angle, height above the ground, radius there) */
+/** the foot of a trunk: r(angle, height above the ground, radius there); r.crowd(angle): where a ring needs its corners */
 export function rootSwell(T, o) {
   const f = o.root || {},
     n = f.n ?? 6,
-    K = Array.from({ length: n }, (_, i) => ({ a: ((i + T.u(-0.3, 0.3)) / n) * TAU, s: T.u(0.6, 1.25), h: T.u(0.75, 1.3) })),
+    // lobes of very unequal reach, none quite where the next would expect it
+    K = Array.from({ length: n }, (_, i) => ({
+      a: ((i + T.u(-0.36, 0.36)) / n) * TAU,
+      s: [1.3, 0.75, 1.05, 0.6][i % 4] * T.u(0.85, 1.2),
+      h: T.u(0.7, 1.35),
+    })),
     high = f.high ?? 0.5,
     wide = f.wide ?? 0.8,
-    sharp = f.sharp ?? 6;
+    sharp = f.sharp ?? 14,
+    toe = 0.05 + 0.1 * high;
+  const lobe = (a, q, k) => {
+    const c = Math.cos((a - q.a) / 2);
+    return Math.pow(c * c, k);
+  };
   const f2 = (a, y, r) => {
-    const u = Math.max(y, -0.15);
-    let k = 1 + (f.cone ?? 0.3) * wide * Math.exp(-u / (high * 0.45)) + 0.04 * wide * Math.exp(-Math.max(u, 0) / 0.07);
+    const u = Math.max(y, 0),
+      under = 1 + 2.2 * clamp(-y / 0.3) * 0.3; // under the ground they go on spreading: the line where they meet it is never a cut edge
+    let k = 1 + (f.cone ?? 0.16) * wide * Math.exp(-u / (high * 0.4));
     for (const q of K) {
-      const c = Math.cos((a - q.a) / 2),
-        e = Math.pow(c * c, sharp);
-      // a flute runs on up the trunk, long after the root itself has ended
+      // a back that falls steeply and then runs out flat; wider toward the ground; a flute runs on up the trunk, long after the root has ended
+      const low = Math.exp(-u / (high * q.h * 0.55)),
+        flat = Math.exp(-u / toe);
       k +=
-        e *
         q.s *
-        (wide * Math.exp(-Math.max(u, 0) / (high * q.h * 0.62)) +
-          0.25 * wide * Math.exp(-Math.max(u, 0) / 0.08) +
-          (f.flute ?? 0.07) * Math.exp(-Math.max(u, 0) / (high * 6)));
+        (lobe(a, q, sharp) * wide * 0.72 * low * under +
+          lobe(a, q, sharp * 1.7) * wide * 0.75 * flat * under +
+          lobe(a, q, sharp * 0.7) * (f.flute ?? 0.07) * Math.exp(-u / (high * 6)));
     }
     return r * k;
   };
   f2.K = K;
+  f2.crowd = (a) => K.reduce((m, q) => m + 2.4 * lobe(a, q, sharp * 0.8), 1);
   return f2;
 }
-// roots that run on over the ground before they go under
+// roots that run on over the ground before they go under, each out of the toe of its lobe
 function surfaceRoots(T, o, swell) {
   const f = o.root || {},
     out = [];
   if (!f.run) return out;
   for (const q of swell.K) {
-    if (q.s < 0.75) continue;
-    const l = f.run * q.s * T.u(0.55, 0.95),
-      r0 = o.trunk * 0.3 * q.s,
-      n = 12;
+    const l = f.run * q.s * T.u(0.5, 1),
+      r0 = o.trunk * 0.24 * Math.min(1.2, q.s),
+      n = 12,
+      from = o.trunk * (0.9 + (f.wide ?? 0.8) * q.s * 1.12);
     let a = q.a,
-      x = Math.cos(a) * o.trunk * 1.3,
-      z = Math.sin(a) * o.trunk * 1.3;
+      x = Math.cos(a) * from,
+      z = Math.sin(a) * from;
     const P = [];
     for (let i = 0; i <= n; i++) {
       const s = i / n,
         r = r0 * (1 - 0.97 * Math.pow(s, 0.8));
       // only its back shows, now more, now less; and it goes under soon, or it would hang in the air where the ground falls away
       P.push({
-        p: [x, -r * lerp(0.25, 1.05, s) - 0.38 * l * s * s + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
+        p: [x, -r * lerp(0.35, 1.05, s) - 0.26 * l * s * s + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
         r: r * (1 + 0.12 * Math.sin(i * 2.3 + q.a)),
       });
       a += T.u(-0.28, 0.28);
@@ -203,6 +214,27 @@ function surfaceRoots(T, o, swell) {
     out.push(P);
   }
   return out;
+}
+// what has fallen lies in the hollows between the roots, over the line where bark meets the ground
+function litter(T, o, swell, tile) {
+  return Array.from({ length: 22 }, (_, i) => {
+    const a = i * 2.39996 + T.u(-0.3, 0.3),
+      r = swell(a, 0, o.trunk) + T.u(-0.06, 0.4),
+      b = T.r() * TAU,
+      s = T.u(0.26, 0.48),
+      Y = [Math.cos(b) * s, T.u(-0.02, 0.05), Math.sin(b) * s];
+    return {
+      foot: add([Math.cos(a) * r, 0.03 + 0.004 * (i % 5), Math.sin(a) * r], Y, -0.5),
+      Y,
+      X: [-Math.sin(b) * s * 0.45, 0.02, Math.cos(b) * s * 0.45],
+      N: UP,
+      tile,
+      tone: T.u(0.2, 0.7),
+      dry: 1,
+      flex: 0,
+      rank: T.r() * 0.6,
+    };
+  });
 }
 // a banyan lets roots down from its limbs: most are strings in the air, some have reached the ground and carry the limb like a post
 function hangingRoots(T, o, N, stem) {
@@ -392,10 +424,10 @@ export function broadleaf(o, seed) {
         // down into the ground, with rings close together where the roots begin
         const Q = [{ p: [P[0].p[0], -0.7, P[0].p[2]], r: P[0].r }];
         for (const y of w === 0
-          ? [-0.12, 0.05, 0.16, 0.3, 0.48, 0.7, 1, 1.4, 1.9]
+          ? [-0.28, 0, 0.05, 0.12, 0.22, 0.36, 0.54, 0.78, 1.1, 1.5, 2]
           : w === 1
-            ? [0, 0.14, 0.4, 0.9, 1.6]
-            : [0, 0.25, 0.8])
+            ? [-0.28, 0, 0.1, 0.28, 0.6, 1.1, 1.8]
+            : [-0.2, 0.05, 0.3, 0.9])
           if (y < P[Math.min(P.length - 1, stem)].p[1] * 0.9) {
             let i = 0;
             while (i < stem - 1 && P[i + 1].p[1] < y) i++;
@@ -404,8 +436,11 @@ export function broadleaf(o, seed) {
           }
         const last = Q[Q.length - 1].p[1];
         for (const q of P) if (q.p[1] > last + (w ? 0.4 : 0.2)) Q.push(q);
-        // sharp buttresses need more sides than a round trunk, or they run together into a cone
-        M.tube(Q, { bark: o.bark, swell, sides: o.root?.cone && w < 2 ? (w || M.w.slim ? 28 : 44) : undefined });
+        // roots need more sides than a round trunk, or they run together into a cone; where there are too few sides they spread less
+        const spread = [1, 0.8, 0.5][w],
+          foot = (a, y, r0) => r0 + (swell(a, y, r0) - r0) * spread;
+        foot.crowd = swell.crowd;
+        M.tube(Q, { bark: o.bark, swell: foot, sides: o.root?.high > 0.15 ? [M.w.slim ? 28 : 48, 28, 14][w] : undefined });
       } else
         M.tube(P, { bark: o.bark, flex: clamp(1 - r / 0.12) * 0.6, rank: r > 0.06 ? 1 : clamp(0.35 + r * 9 + T.u(-0.1, 0.1)) });
     }
@@ -425,6 +460,7 @@ export function broadleaf(o, seed) {
             { bark: o.bark, sides: 3 },
           ),
       );
+    if (o.root?.high > 0.15 && w < 2) litter(T, o, swell, sets[w][0].tile).forEach((c, i) => (w ? i % 3 : 1) && M.card(c));
     // on phones one leaf in five stays away
     sets[w].forEach((c, i) => (w || !M.w.slim || i % 5) && M.card(c));
     return M.done();

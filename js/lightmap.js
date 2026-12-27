@@ -3,7 +3,7 @@
 // one (Yaowarat, Siam to Ploenchit, Asok), else the coarse one of the avenues of the whole city. See localLight() in js/shade/common.js;
 // the haze reads the same sheet (SHAFT_FS in js/shade/sky.js), so the wet air over a bright street glows in its colours.
 import * as THREE from 'three';
-import { G } from './engine.js';
+import { G, renderer } from './engine.js';
 import { hooks, later } from './hooks.js';
 import { O } from './land/frame.js';
 const SHEET = { w: 1024, h: 888 },
@@ -11,7 +11,15 @@ const SHEET = { w: 1024, h: 888 },
   half = THREE.DataUtils.toHalfFloat,
   whole = THREE.DataUtils.fromHalfFloat;
 let sheet = null;
-function show() {
+// only the piece that has changed goes to the graphics card; the whole sheet is seven megabytes
+function show(at, w, h, bit) {
+  if (sheet && bit && renderer) {
+    const t = new THREE.DataTexture(bit, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.needsUpdate = true;
+    renderer.copyTextureToTexture(t, sheet, null, new THREE.Vector2(...at));
+    t.dispose();
+    return;
+  }
   if (!sheet) {
     sheet = new THREE.DataTexture(data, SHEET.w, SHEET.h, THREE.RGBAFormat, THREE.HalfFloatType);
     sheet.magFilter = sheet.minFilter = THREE.LinearFilter;
@@ -29,18 +37,19 @@ export const steps = (it, done) => {
 };
 // (the height is that above the sea, so in the hills it holds the ground as well)
 // Puts a finished map on the sheet. slot: which uniforms it takes, finest maps first; x, y: its north-west corner in plan metres;
-// cell: metres to a dot; at: its corner on the sheet; map: r, g, b, height / 32 for every dot
+// cell: metres to a dot; at: its corner on the sheet; map: r, g, b, height / 32 for every dot, as numbers or as half floats already
 function* lay({ slot, x, y, cell, w, h, at }, map) {
+  const bit = map instanceof Uint16Array ? map : new Uint16Array(w * h * 4);
   for (let j = 0; j < h; j++) {
-    const k = j * w * 4,
-      o = ((at[1] + j) * SHEET.w + at[0]) * 4;
-    for (let i = 0; i < w * 4; i++) data[o + i] = map[k + i] ? half(map[k + i]) : 0;
-    if (j % 100 === 99) yield;
+    const k = j * w * 4;
+    if (bit !== map) for (let i = 0; i < w * 4; i++) bit[k + i] = map[k + i] ? half(map[k + i]) : 0;
+    data.set(bit.subarray(k, k + w * 4), ((at[1] + j) * SHEET.w + at[0]) * 4);
+    if (j % 100 === 99 && bit !== map) yield;
   }
   // from the middle of the first dot to the middle of the last, so that the next map on the sheet never shines in
   G.uLocA.value[slot].set(x + cell / 2 - O.x, -y + cell / 2 - O.z, 1 / ((w - 1) * cell), 1 / ((h - 1) * cell));
   G.uLocB.value[slot].set((at[0] + 0.5) / SHEET.w, (at[1] + 0.5) / SHEET.h, (w - 1) / SHEET.w, (h - 1) / SHEET.h);
-  show();
+  show(at, w, h, bit);
 }
 
 hooks.shift.push((dx, dz) => {
@@ -160,6 +169,10 @@ export class LightMap {
       }
       if (j % 48 === 47) yield;
     }
+    if (!this.slot) {
+      quarter = [this, out];
+      if (guest) return top;
+    }
     yield* lay(this, out);
     return top;
   }
@@ -174,6 +187,41 @@ let laid = null; // the avenues of Bangkok, to be put back
 /** The slot of the avenues for a town elsewhere, as for lay(); without one Bangkok's come back. The steps of a generator, for steps() */
 export const elsewhere = (place, map) =>
   place ? lay({ ...place, slot: 3, at: [0, 0] }, map) : laid ? lay(...laid) : [][Symbol.iterator]();
+// The finest slot belongs to Yaowarat; far from it the lamps of the hand-made places of the country take it (js/th/lamplight.js)
+let quarter = null,
+  guest = false;
+/** The lamps of places round the eye, as for lay(), or null when none are near. The steps of a generator, for steps() */
+export function* places(place, map) {
+  guest = !!place;
+  G.uFine.value = place ? 0.5 : 1; // single lamps under a dark sky: the air between them glows less than over a street full of signs
+  if (place) yield* lay({ ...place, slot: 0, at: [512, 0] }, map);
+  else if (quarter) yield* lay(...quarter);
+  else G.uLocA.value[0].set(1e6, 0, 1, 1);
+}
+/** What the avenues shed, for a map to be laid over them: a square of n dots a side from the north-west corner x, y, cell metres to a dot */
+export function avenuesUnder(x, y, cell, w, h) {
+  const A = G.uLocA.value[3],
+    B = G.uLocB.value[3],
+    W = Math.round(B.z * SHEET.w) + 1,
+    H = Math.round(B.w * SHEET.h) + 1,
+    out = new Float32Array(w * h * 4);
+  if (!B.z) return out;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const u = (x + (i + 0.5) * cell - O.x - A.x) * A.z * (W - 1),
+        v = (-y + (j + 0.5) * cell - O.z - A.y) * A.w * (H - 1);
+      if (!(u >= 0 && v >= 0 && u < W - 1 && v < H - 1)) continue;
+      const a = Math.floor(u),
+        b = Math.floor(v),
+        k = (b * SHEET.w + a) * 4;
+      for (let c = 0; c < 4; c++) {
+        const p = whole(data[k + c]) * (1 - u + a) + whole(data[k + 4 + c]) * (u - a),
+          q = whole(data[k + SHEET.w * 4 + c]) * (1 - u + a) + whole(data[k + SHEET.w * 4 + 4 + c]) * (u - a);
+        out[(j * w + i) * 4 + c] = p * (1 - v + b) + q * (v - b);
+      }
+    }
+  return out;
+}
 export function setAvenues({ x, y, cell, w, h, map }) {
   laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
   steps(lay(...laid));

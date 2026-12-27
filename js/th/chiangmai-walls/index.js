@@ -28,7 +28,7 @@ export function build(P) {
   fort('Ku Hueang', KU_HUEANG, -1.8, 4.9, { seed: 8, teeth: 0.85, o: { q: 0.2, age: 0.6 } });
   fort('Hua Lin', HUA_LIN, 3.3, 3.8, { seed: 11, teeth: 0.6 });
   fort('Hua Lin wall', HUA_LIN_WALL, 3.3, 2.1, { seed: 13, teeth: 0.3, o: { q: 0.55 } });
-  P.part('fallen bricks', { near: 80, solid: false }, (g) => litter(g, [[742, -2, -733, 2.6, 1], [744, -2, -708, 2, 2], [706, -2, -739, 2, 3], [650, -3, 779, 2.4, 4], [636, -3, 789, 2, 5], [-888, -1.8, 738, 2, 6], [-829, 3.3, -776, 2.2, 7], [-700, 3.3, -784, 2.4, 8]])); // prettier-ignore
+  P.part('fallen bricks', { near: 80 }, (g) => litter(g, [[742, -2, -733, 2.6, 1], [744, -2, -708, 2, 2], [706, -2, -739, 2, 3], [650, -3, 779, 2.4, 4], [636, -3, 789, 2, 5], [-888, -1.8, 738, 2, 6], [-829, 3.3, -776, 2.2, 7], [-700, 3.3, -784, 2.4, 8]])); // prettier-ignore
 
   // ---- the gates: two stretches of wall and the road between them, each stretch closed by a low tower at the road ----
   // each from its far end to the road; a wall drawn the other way round shows its other side to the moat

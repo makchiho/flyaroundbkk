@@ -301,6 +301,25 @@ export const town = {
     for (const [m, a] of [[1, 1], [2, 0.6], [5, 0.28], [7, 0.1]]) add(d, harmonics(sec, sr, () => 290 * m, [1, 0, 0.11]).subarray(0, d.length), 0, a * 0.05);
     return d;
   } },
+  // the trains of the city (js/sound/metro.js): the note of the inverter at 510 hertz, pressed and a little rough, with the hum of the coils
+  // under it; and steel on steel over a hollow bridge of concrete, without a joint
+  'metro.whine': { loop: true, level: -32, ref: 7, reach: 320, make(sr, r) {
+    const sec = 4, d = secs(sec, sr);
+    for (const [f, a] of [[510, 1], [507.5, 0.35], [512.5, 0.35], [1020, 0.42], [1530, 0.2], [2040, 0.16], [2550, 0.06], [255, 0.3]]) { const p = r() * TAU; for (let i = 0; i < d.length; i++) d[i] += a * sin((TAU * f * i) / sr + p); }
+    return add(gain(d, 0.2), noiseLoop(sr, r, sec, pink, ['band', 510, 9]), 0, 0.25);
+  } },
+  'metro.wheels': { loop: true, level: -25, ref: 8, reach: 420, make(sr, r) {
+    const sec = 7, d = noiseLoop(sr, r, sec, brown, ['low', 260, 0.6], ['high', 38]);
+    add(gain(d, 0.9), noiseLoop(sr, r, sec, pink, ['band', 820, 0.8]), 0, 0.55);
+    add(d, noiseLoop(sr, r, sec, pink, ['band', 2400, 1.2]), 0, 0.16);
+    return slow(d, (t) => 1 + 0.12 * sin(TAU * (9 / 7) * t) + 0.08 * sin(TAU * (16 / 7) * t), sr);
+  } },
+  // two notes as the doors open, and a row of short ones before they shut; four notes before a train comes, going down
+  'metro.tone': { n: 2, level: -30, ref: 3.5, reach: 70, make(sr, r, k) {
+    const beep = (f, sec) => shape(harmonics(sec, sr, () => f, [1, 0.22, 0.12]), (t) => ss(0, 0.008, t) * ss(sec, sec - 0.05, t), sr);
+    return k % 2 ? series(sr, 2.4, [0, 1, 2, 3, 4, 5].map((i) => [0.02 + i * 0.38, beep(i % 2 ? 1175 : 1480, 0.17)])) : series(sr, 1.1, [[0.02, beep(1397, 0.36)], [0.44, beep(1047, 0.5)]]);
+  } },
+  'metro.chime': { n: 1, level: -28, ref: 6, reach: 160, make: (sr) => series(sr, 3.2, [[0, glock(sr, 988)], [0.3, glock(sr, 784)], [0.6, glock(sr, 880)], [0.9, glock(sr, 587)]]) },
   'crossing.bell': { loop: true, level: -26, ref: 6, reach: 350, make: (sr, r) => { const d = secs(1.2, sr), b = [modes(1, sr, [[940, 0.8, 0.8], [2210, 0.5, 0.4], [3900, 0.2, 0.2]]), modes(1, sr, [[890, 0.8, 0.7], [2100, 0.5, 0.35], [3700, 0.2, 0.2]])]; for (let i = 0; i < 4; i++) addLoop(d, b[i % 2], i * 0.3 * sr); return d; } },
   'station.chime': { n: 1, level: -30, ref: 6, reach: 160, make: (sr) => series(sr, 3.4, [[0, glock(sr, 523)], [0.36, glock(sr, 784)], [0.72, glock(sr, 698)], [1.08, glock(sr, 1047)]]) },
   'station.speaker': { n: 4, level: -31, ref: 6, reach: 130, sr: VOICE, make: (sr, r) => small(talk(sr, r, { who: 'woman', sec: 5, mood: 0.35, polite: 1, pace: 0.9 }), sr, 380, 3600, 1) },

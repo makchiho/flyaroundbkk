@@ -1,7 +1,7 @@
 // Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
 // turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
 import { christen } from './names.js';
-import { S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
+import { S1, S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
 export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
 const FAR = 9; // how far we look for the next house
 const lin = (v) => v ** 2.2;
@@ -158,6 +158,11 @@ export class Survey {
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
       h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
+      // the garden before a guest house ends where the street comes nearest, which may be at a corner of the house
+      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BUNGALOW)) {
+        const { x, z, nx, nz, l } = h.main;
+        h.garden = Math.min(...[-0.55, -0.3, 0, 0.3, 0.55].map((t) => this.roads.from(x + nz * l * t, z - nx * l * t, nx, nz)[0]));
+      }
     }
     return out;
   }

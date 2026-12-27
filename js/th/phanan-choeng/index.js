@@ -140,7 +140,7 @@ export function build(P) {
     precinct(P, g, [[6, 18.7], [32.1, 18.4], [34.1, -40.7], [-67.7, -38.4], [-66.9, -6.2]], o); // prettier-ignore
     precinct(P, g, [[-66.8, -1.4], [-66.4, 19.7], [1.6, 18.8]], o); // prettier-ignore
   });
-  P.part('gates', { near: 180, close: 24 }, (g) => {
+  P.part('gates', { near: 180, close: 9 }, (g) => {
     for (const [x, z, a, w] of [[3.8, 18.8, 0, 3.6], [-66.9, -3.8, -90, 4]]) // prettier-ignore
       g.at(x, 0, z, a, 1, (g) => {
         g.ink('wash', undefined, { age: 0.25 }).both((g) => g.box(w / 2 + 0.4, -0.3, 0, 0.8, 4.3, 1.4)).box(0, 3.5, 0, w + 1.6, 0.5, 1.2, { under: true }); // prettier-ignore
@@ -185,13 +185,10 @@ export function build(P) {
   for (const q of hang) P.lamp(...inBig(...q), 0.8, 0xffb060, { spark: false });
   for (const [x, y, z, s] of [[-5, 14, 2, 1.3], [5, 14, 2, 1.3], [0, 7, 3, 0.7]]) P.lamp(...inBig(x, F + y, z), s, 0xffd090, { spark: false }); // prettier-ignore
   // ---- the ordination hall and the vihara before it, side by side; long halls in the south ----
-  P.part('two halls', { near: 260, close: 20 }, function* (g) {
-    for (const z of [4.6, -14.2]) {
-      g.at(-41.8, 0, z, -90, 1, (g) => hall(g, { style: 'central', w: 11, l: 21.8, floor: 1, wall: 5.4, bays: 6, porch: [1, 1], aisles: 2, front: 2, back: 0, steps: 4, altar: true, walls: W, roof: { ...TILES, front: 2, back: 1 } })); // prettier-ignore
-      yield;
-    }
-  });
-  P.part('long halls', { near: 200, close: 18 }, function* (g) {
+  [4.6, -14.2].forEach((z, i) =>
+    P.part(`hall ${i}`, { near: 260, close: 14 }, (g) =>
+      g.at(-41.8, 0, z, -90, 1, (g) => hall(g, { style: 'central', w: 11, l: 21.8, floor: 1, wall: 5.4, bays: 6, porch: [1, 1], aisles: 2, front: 2, back: 0, steps: 4, altar: true, walls: W, roof: { ...TILES, front: 2, back: 1 } })))); // prettier-ignore
+  P.part('long halls', { near: 200, close: 10 }, function* (g) {
     for (const [x, l] of [[-42, 46], [8.4, 46]]) { // prettier-ignore
       g.at(x, 0, -31.2, 90, 1, (g) => hall(g, { style: 'central', w: 11.6, l, floor: 0.5, wall: 4.2, bays: 11, porch: [0, 0], aisles: 0, open: true, steps: 0, altar: false, columns: { r: 0.26, kind: 'square' }, floorMat: ['tiles', 0x9a6a52, { age: 0.3 }], roof: { ...TILES, laps: 2, front: 1, back: 1, h: 4.6 } })); // prettier-ignore
       yield;

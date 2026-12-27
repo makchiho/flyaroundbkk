@@ -104,7 +104,9 @@ export function lay(i, j, w) {
         asked++;
         if (w.town(E, N)) built++;
       }
-  const busy = min(1, (built / asked) * 2.2),
+  // a place made by hand has its own boats, bars and loungers: only its guests are laid here, as many as it says
+  const own = edge.map((e) => w.own?.(...spot(e, 8))).find(Boolean) ?? null,
+    busy = own ? own.guests : min(1, (built / asked) * 2.2),
     west = andaman(E0, N0),
     at = edge[floor(r(0) * edge.length)],
     q = r(1),
@@ -139,7 +141,7 @@ export function lay(i, j, w) {
         put(name, E, N, r(k + 2) * 0.6 - 0.3 + (west ? 2.4 : 0.6), { y: y - (west ? 0.24 : 0.2), paint });
     }
   };
-  const theme = busy > 0.3 ? 'town' : busy > 0.05 ? 'village' : 'lonely';
+  const theme = own ? 'place' : busy > 0.3 ? 'town' : busy > 0.05 ? 'village' : 'lonely';
   if (theme === 'town' && q < 0.42 && at[4] > 13) {
     // loungers in a row along the beach, all of one colour, looking at the sea
     const n = 4 + floor(r(3) * 5),
@@ -165,25 +167,25 @@ export function lay(i, j, w) {
   } else if (theme === 'town' && q < 0.8 && at[4] > 20) {
     const p = level(at, 13, 6, 0.09);
     if (p) put('volley', ...p, out(at));
-  } else if (theme !== 'lonely' && q < 0.92) {
+  } else if (!own && theme !== 'lonely' && q < 0.92) {
     for (let k = 0; k < 1 + floor(r(9) * 2.6); k++) boat(edge[floor(hash(i, j, 760 + k) * edge.length)], 10 + 5 * k);
   } else if (theme === 'lonely' && q < 0.07) boat(at, 10);
   if (theme === 'town' && r(31) < 0.3) {
     const [E, N] = spot(edge[floor(r(32) * edge.length)], 7);
     if (dryish(E, N) && clear(E, N, 1)) put('beachFlag', E, N, out(at));
   }
-  if (!west && theme !== 'lonely' && r(33) < 0.2) {
+  if (!own && !west && theme !== 'lonely' && r(33) < 0.2) {
     const [E, N] = spot(at, -70 - 90 * r(34)),
       y = w.wet(E, N);
     if (y !== null && y - w.at(E, N) > 1) put('squidBoat', E, N, 0.6 + 0.5 * r(35), { y, paint: colour(PAINT, 36) });
   }
   // guests who have brought their own towel, some with a parasol, scattered over the dry sand
   if (theme !== 'lonely')
-    for (let k = 0, n = round(12 * busy * (0.35 + 0.65 * r(50))); k < n; k++) {
+    for (let k = 0, n = round((own ? 18 : 12) * busy * (0.35 + 0.65 * r(50))); k < n; k++) {
       const h = (m) => hash(i * 64 + k, j, 850 + m),
         e = edge[floor(h(0) * edge.length)],
         two = h(1) < 0.55,
-        [E, N] = spot(e, 6 + max(0, min(e[4] - 8, 15)) * h(2), (h(3) - 0.5) * 11),
+        [E, N] = spot(e, 6 + max(0, min(e[4] - 8, own ? 26 : 15)) * h(2), (h(3) - 0.5) * 11),
         room = { loungers: 3.4, beachBar: 6, volley: 9, swingPalm: 5, towels: 3.6, towel: 3 };
       if (!dryish(E, N) || !clear(E, N, 1.6) || tree(E, N, 1.7) || steep(E, N) > 0.16 || w.at(E, N) < 0.45) continue;
       if (list.some((t) => hypot(t.E - E, t.N - N) < (room[t.name] ?? 4))) continue;
@@ -239,7 +241,7 @@ export function lay(i, j, w) {
           });
       }
     }
-    const n = round(1 + 6 * busy * r(41));
+    const n = own?.shallow ? 0 : round(1 + 6 * busy * r(41));
     for (let k = 0; k < n; k++) {
       const e = edge[floor(hash(i, j, 800 + k) * edge.length)];
       // out from the edge until the water reaches the chest
@@ -254,7 +256,7 @@ export function lay(i, j, w) {
         }
       }
     }
-    if (busy > 0.15 && r(42) < 0.5) {
+    if (busy > 0.15 && !own?.shallow && r(42) < 0.5) {
       const e = edge[floor(r(43) * edge.length)],
         [E, N] = spot(e, -26 - 14 * r(44)),
         y = w.wet(E, N),

@@ -94,6 +94,11 @@ export class Over {
         if (e.note !== note) e.i.textContent = e.note = note;
         const cls = `${o.kind || 'name'}${o.edge ? ' edge' : ''}${o.you ? ' you' : ''} on`;
         if (e.cls !== cls) e.className = e.cls = cls;
+        // a goal at the edge keeps its name inside the picture; it is measured only when its words are new
+        if (o.kind === 'go') {
+          if (e.sized !== words + note.length) ((e.sized = words + note.length), (e.half = e.offsetWidth / 2 + 6));
+          o.sx = max(e.half, min(innerWidth - e.half, o.sx));
+        }
         const size = o.kind === 'go' ? 1 : min(1, max(0.72, 9 / max(o.d, 1)));
         e.style.transform = `translate(${round(o.sx)}px,${round(o.sy)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`;
         e.style.zIndex = MOST - n;

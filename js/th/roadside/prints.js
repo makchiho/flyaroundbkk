@@ -153,6 +153,8 @@ export const TOURS = [
   offer('#fff7dc', '#7a2b0c', 'BREAKFAST', '120.-', 'กาแฟ ไข่ ขนมปัง', '#1b6d3a'),
   offer('#f07a12', '#111', 'TAXI', 'AIRPORT', 'รถตู้ รถรับจ้าง', '#fff'),
   offer('#1c7a3a', '#fff', 'COLD', 'มะพร้าว', 'COCONUT 50.-'),
+  offer('#1a1030', '#ff8fd0', 'LIVE MUSIC', 'BAR', 'เปิด 18.00', '#fff'),
+  offer('#06283a', '#7fe6ff', 'COCKTAILS', '2 for 1', 'ดนตรีสด', '#fff'),
 ]; // prettier-ignore
 // ---- big advert boards, 512 x 256 ----
 export const BILLS = [

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { BANK, render } from '../../js/sound/bank/index.js';
-import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
+import { ambience, due, CALLS, Lasting, region, surroundings } from '../../js/sound/place.js';
 import { ROOMS, echo } from '../../js/sound/rooms.js';
 import { KINDS, Engine } from '../../js/sound/engine.js';
 import { list, dial } from '../../js/play/radio/list.js';
@@ -18,6 +18,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
@@ -222,10 +223,25 @@ assert(whole.length > 18 && whole.length < 26);
             );
           }
   assert.equal(roofsOf({ rank: 3, m: 1, plain: true }).length, 0);
+  // the echo does not flip in a doorway: what does not last is not believed, what lasts comes after a second and a half
+  {
+    const e = new Lasting(),
+      say = (list, t0) => list.map((q, i) => e.tell(q, t0 + i * 0.5));
+    assert.equal(e.tell('street', 0), 'street');
+    assert.deepEqual(say(['hall', 'street', 'hall', 'street'], 1), Array(4).fill('street'));
+    assert.deepEqual(say(['hall', 'hall', 'hall', 'hall'], 10), ['street', 'street', 'street', 'hall']);
+    assert.equal(e.tell('cave', 20, true), 'cave');
+    assert(
+      say([...'abababababab'], 30).some((q) => q === 'a' || q === 'b'),
+      'among ever new ones it stays with the first',
+    );
+    assert.equal(new Lasting().tell(null, 0), null);
+  }
   // a shop with an open front is a room, not a hall
   assert.equal(surroundings({ walls: [2, 2, 4, 3, 2, 30, 25, 28], roof: 3 }), 'room');
   // a closed hall is a hall however high it is, a square under a high bridge is not
   assert.equal(surroundings({ walls: [20, 20, 30, 20, 20, 30, 20, 20], roof: 25 }), 'hall');
+  assert.equal(surroundings({ walls: [9, 9, 12, 60, 9, 9, 60, 60], roof: 25, lid: true }), 'under', 'no street in a shed');
   assert.notEqual(surroundings({ walls: [20, 20, Infinity, Infinity, 20, Infinity, 20, 20], roof: 25 }), 'hall');
 }
 
@@ -238,6 +254,29 @@ assert(whole.length > 18 && whole.length < 26);
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
   assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
+  // a low canopy under a high vault is dry, whichever of the two is named first
+  {
+    const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
+      far = (list) => madeRoofs({ tin: 0, tile: 0, over: null, floors: 0 }, list).far;
+    assert.equal(far(two), 1);
+    assert.equal(far(two.reverse()), 1);
+  }
+  // the note of the city trains climbs and falls back, never out of what an ear likes, and each call at a platform is given once
+  {
+    let falls = 0;
+    for (let v = 0.1, was = sings(0); v < 24; was = sings(v), v += 0.1)
+      (assert(sings(v) > 400 && sings(v) < 850), (falls += sings(v) < was - 100));
+    assert.equal(falls, 3);
+    const said = [],
+      M = new Metro({ shot: (name, q) => said.push([name, q.k]), ear: { x: 10, y: 0, z: 5 }, Loop: class { set() {} stop() {} } }); // prettier-ignore
+    for (let t = 0; t < 60; t += 0.5) {
+      const until = 20.2 - t,
+        q = { id: 'A3', x: 0, y: 0, z: 0, v: until > 0 ? 5 : 0, half: 43, dwell: 20, at: [0, 0, 0] };
+      M.look({ x: 10, y: 0, z: 5 }, t < 40 ? [{ ...q, ...(until > 0 ? { due: until } : { since: -until }) }] : [], t);
+    }
+    assert.deepEqual(said.map(([name]) => name), ['metro.chime', 'station.speaker', 'metro.tone', 'doors.slide', 'metro.tone', 'doors.slide']); // prettier-ignore
+    assert(said.every(([, k]) => Number.isInteger(k)));
+  }
   // the cock one sees takes its turn, with one cry for each opening of the beak, and nobody crows beside it unseen
   {
     const cries = [],

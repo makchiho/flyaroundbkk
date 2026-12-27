@@ -7,6 +7,7 @@ export const place = {
   lon: 105.40207,
   lat: 15.793,
   yaw: 0,
+  arrive: { of: 'sam-phan-bok', x: 61, z: 11, y: 2.4, yaw: 286 }, // where a visitor stands first, and which way they look
   level: 112,
   reach: 3000,
   gates: [[-1359, -2077]], // the northern landing: whoever comes from there finds the boats as well // prettier-ignore

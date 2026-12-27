@@ -53,6 +53,8 @@ export class Mover {
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
     this.feet.shift(dx, dz);
+    for (const o of [this.record?.L, this.record?.R])
+      for (const q of [o?.touch?.heel, o?.touch?.ball, o?.seen?.at]) if (q) ((q[0] += dx), (q[1] += dz));
   }
   step(dt, at, S = {}, ground = FLAT) {
     dt = clamp(dt, 0, 0.1);
@@ -175,7 +177,7 @@ export class Mover {
       p.at = p.at.map((q, i) => q + this.offAt[i] * w);
     }
     // ---- legs last ----
-    if (this.solid) {
+    if (this.solid && !this.free) {
       for (const s of SIDES)
         this.c.step(p, s, this.solid[s].p, { pole: this.solid[s].pole ?? [0.15, 0.2, 1], foot: this.solid[s].q ?? ONE });
       for (const s of SIDES) if (this.toes[s]) set(p, 'toe' + s, spin([1, 0, 0], -this.toes[s]));
@@ -329,6 +331,7 @@ export class Mover {
       set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
+    this.closed = shut; // for eyes that are only painted, see shade-whole.js
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
     const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),
