@@ -1,6 +1,6 @@
 # People out of files
 
-The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman; adults only). Nothing in the game uses this folder yet.
+The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman, nurse, chef, mechanic, farmer-woman, female-athlete; adults only). Nothing in the game uses this folder yet.
 
 | In `files/` | What | Size |
 |---|---|---|
@@ -27,6 +27,23 @@ Sensible distances: near file up to about 6 m, far file 3,000 up to 12 m, 700 up
 | `test.html`, `tools/people/see.sh` | the stage and pictures of it |
 
 The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Names of bones are those of `js/play/hero/rig.js`.
+
+## Who
+| name | from | hints for stylized.py | colours that can change |
+|---|---|---|---|
+| st-man, st-woman, st-office | man, woman, businessman | | hair, skin, top, trousers |
+| st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
+| st-athlete | female-athlete | | hair, skin, top, trousers |
+| st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |
+| st-field | farmer-woman | `"hat":1,"keep":1,"braid":[0.05,1.02]` | hair, skin |
+
+Heights: man 1.78, woman 1.68, office 1.74, nurse 1.64, chef 1.72 with his hat, mechanic 1.71, field 1.62, athlete 1.67 m; women need `"sex":"f"`.
+
+## Sitting
+`sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once. In `sitdown` and `standup` hands may still sink into a leg.
+
+## Shadows of a crowd
+After sort(): `crowd.shadows(camera, planes, 15, 60)` fills `crowd.cast` (draw them from the sun with the 150 triangles and `CROWD_GLSL(2)`) and `crowd.spots` (one draw of flat squares with SPOT_VERT and SPOT_FRAG). Both ways are shown in test.js.
 
 ## Colours
 `looks.js`: palettes for hair (nearly black), skin (light to dark brown), tops and trousers; `looks(random)` gives one person's four. A colour replaces the mean of its region (`tones` in the file), so folds, strands and blush stay. Near: uniforms `uHair`, `uSkin`, `uTop`, `uLegs` (`light(colour)`, 1). Crowd: the last argument of `set()`; -1 leaves a region as painted.

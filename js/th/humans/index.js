@@ -146,6 +146,7 @@ export function sample(h, moves, clip, t, P, way = false, raw = false) {
       x = (f / last) * 16,
       j = Math.min(Math.floor(x), 15);
     P.t[1] += u[j] + (u[j + 1] - u[j]) * (x - j);
+    if (LAP[clip]) lay(h, P, LAP[clip]);
   }
   return P;
 }
@@ -174,6 +175,85 @@ function lifts(h, moves, clip) {
     out[k] = -low;
   }
   return out;
+}
+// seated with the hands on the legs: how far towards the knee the palm lies, 0 hip to 1 knee
+const LAP = { sit: 0.55, sit2: 0.86 };
+const v = { sub: (a, b) => a.map((q, i) => q - b[i]), add: (a, b, k = 1) => a.map((q, i) => q + b[i] * k), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit: (a) => a.map((q) => q / Math.hypot(...a)), cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }; // prettier-ignore
+/** lays both hands on the legs of this very person: legs, skirts and aprons are of different thickness, so their upper side is measured once at eleven places between hip and knee */
+function lay(h, P, wanted) {
+  const { W, M } = matrices(h, P),
+    at = (b) => h.bones.indexOf(b) * 12,
+    place = (b) => [W[at(b) + 3], W[at(b) + 7], W[at(b) + 11]];
+  if (!h.lap) {
+    const p = h.get('p'), b = h.get('bones'), s = h.get('shares'), leg = h.bones.map((n) => /^(hips|spine1|(thigh|shin)[LR])$/.test(n)); // prettier-ignore
+    h.lap = { L: new Float32Array(11), R: new Float32Array(11) };
+    for (let i = 0; i < h.corners; i++) {
+      let x = 0, y = 0, z = 0, mine = 0; // prettier-ignore
+      for (let e = 0; e < 4; e++) {
+        const w = s[i * 4 + e] / 255,
+          j = b[i * 4 + e] * 12,
+          c = (r) => (M[j + r] * p[i * 3] + M[j + r + 1] * p[i * 3 + 1] + M[j + r + 2] * p[i * 3 + 2]) * h.unit + M[j + r + 3];
+        if (!w) continue;
+        if (leg[b[i * 4 + e]]) mine += w;
+        ((x += w * c(0)), (y += w * c(4)), (z += w * c(8)));
+      }
+      if (mine < 0.7) continue;
+      for (const k of 'LR') {
+        const A = place('thigh' + k),
+          D = v.sub(place('shin' + k), A);
+        for (let e = 0; e < 11; e++) {
+          const q = v.add(A, D, e / 10);
+          if (Math.hypot(x - q[0], z - q[2]) < 0.05) h.lap[k][e] = Math.max(h.lap[k][e], y - q[1]);
+        }
+      }
+    }
+  }
+  for (const k of 'LR') {
+    const side = k === 'L' ? 1 : -1, A = place('thigh' + k), D = v.sub(place('shin' + k), A), along = v.unit(D), S = place('arm' + k), E = place('fore' + k), H = place('hand' + k), l1 = Math.hypot(...v.sub(E, S)), l2 = Math.hypot(...v.sub(H, E)); // prettier-ignore
+    let goal, u, r;
+    for (let at = wanted; at > 0.2; at -= 0.03) {
+      const e = Math.min(Math.floor(at * 10), 9),
+        up = h.lap[k][e] + (h.lap[k][e + 1] - h.lap[k][e]) * (at * 10 - e);
+      goal = v.add(v.add(v.add(A, D, at), along, -0.085), [0, up + 0.02, 0]);
+      u = v.sub(goal, S);
+      r = Math.hypot(...u);
+      if (r < (l1 + l2) * 0.98) break; // too far for these arms: the hand lies nearer to the body
+    }
+    r = Math.min(r, (l1 + l2) * 0.98);
+    u = v.unit(u);
+    goal = v.add(S, u, r);
+    const n = (l1 * l1 - l2 * l2 + r * r) / (2 * r),
+      out = [0.75 * side, -0.35, -0.5],
+      elbow = v.add(v.add(S, u, n), v.unit(v.add(out, u, -v.dot(out, u))), Math.sqrt(Math.max(l1 * l1 - n * n, 0)));
+    // rows of a bone's turn that runs along d with the palm down; then as a turn in its parent
+    let up = at(h.bones[h.parent[at('arm' + k) / 12]]);
+    let R = [0, 4, 8].map((e) => [W[up + e], W[up + e + 1], W[up + e + 2]]);
+    for (const [b, d] of [
+      ['arm', v.unit(v.sub(elbow, S))],
+      ['fore', v.unit(v.sub(goal, elbow))],
+      ['hand', along],
+    ]) {
+      // prettier-ignore
+      const x = d.map((q) => q * side), y = v.unit(v.add([0, 1, 0], x, -x[1])), z = v.cross(x, y), T = [0, 1, 2].map((e) => [x[e], y[e], z[e]]); // prettier-ignore
+      const L = [0, 1, 2].map((i) => [0, 1, 2].map((j) => R[0][i] * T[0][j] + R[1][i] * T[1][j] + R[2][i] * T[2][j]));
+      P.q.set(turned(L), (at(b + k) / 12) * 4);
+      R = T;
+    }
+  }
+}
+/** rows of a turn as x, y, z, w */
+function turned(m) {
+  const t = m[0][0] + m[1][1] + m[2][2];
+  if (t > 0) {
+    const s = 2 * Math.sqrt(t + 1);
+    return [(m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s, s / 4];
+  }
+  const i = m[0][0] > m[1][1] && m[0][0] > m[2][2] ? 0 : m[1][1] > m[2][2] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, s = 2 * Math.sqrt(1 + m[i][i] - m[j][j] - m[k][k]), q = []; // prettier-ignore
+  q[i] = s / 4;
+  q[j] = (m[j][i] + m[i][j]) / s;
+  q[k] = (m[k][i] + m[i][k]) / s;
+  q[3] = (m[k][j] - m[j][k]) / s;
+  return q;
 }
 /** P goes over into Q by w, 0..1; only: numbers of the bones it is about, all if left out */
 export function blend(P, Q, w, only) {

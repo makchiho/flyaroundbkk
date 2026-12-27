@@ -176,7 +176,7 @@ def ours(o, tall=None, turned=0):
 def prune(o, names):
     """the hips become the first bone: what is above them and bones that carry nothing (helpers, ends) go; whoever hung there hangs on the next one that stays"""
     n = len(names); hip = names.index('hips') if 'hips' in names else 0; way = lambda i: [i] + (way(o.parent[i]) if o.parent[i] >= 0 else []); above = set(way(hip)[1:]); known = set(KNOWN.values()); need = set()
-    used = set(np.unique(o.J[o.W > 1e-4]).tolist())
+    used = {i for i in np.unique(o.J[o.W > 1e-4]).tolist() if names[i] not in ('headfront', 'head_end')}  # some faces hang a little on such ends: they go to the head
     for i in range(n):
         if i in used or (names[i] in known and i not in above): need |= set(way(i))
     keep = [hip] + [i for i in range(n) if i in need and i not in above and i != hip]; to = {}
@@ -254,6 +254,7 @@ def moves(o, names, path, want, sex='m', shared=False):
         if not takes: print('no movement for', c); continue
         P, R = world(q, takes[s.get('take') or next(iter(takes))])
         if q is not o: k = [qn.index(n) for n in names]; P = P[k] * (rest[0, 1] / q.L2[0, 1, 3]); R = R[k]  # another figure's movement, only for the common pose
+        if s.get('pose'): P, R = s['pose'](names, P.copy(), R.copy())
         N = P.shape[1]; fps = s.get('fps', 20); secs = min((N - 1) / 30, s.get('most', 1e9)); k = max(int(round(secs * fps)), 1); fps = k / secs if secs else fps
         way = stride(P, names) * (secs if s.get('loop', 1) else 0)
         T = [P[0]]; Q = [quats(R[0])]

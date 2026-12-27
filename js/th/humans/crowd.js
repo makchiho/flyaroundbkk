@@ -91,7 +91,29 @@ export class Crowd {
     }
     return this;
   }
+  /** after sort(): who throws a real shadow (all round the camera up to `near` + 2 m, also those behind it) and who has a round patch (in sight, from `near` - 2 m to `far`) */
+  shadows(cam, planes, near = 15, far = 60) {
+    const d = this.all, [ox, oy, oz] = this.origin; // prettier-ignore
+    const cast = (this.cast ??= { n: 0, data: new Float32Array(d.length) }), spots = (this.spots ??= { n: 0, data: new Float32Array(d.length) }); // prettier-ignore
+    cast.n = spots.n = 0;
+    next: for (let i = 0; i < this.n; i++) {
+      const o = i * 12;
+      if (!(d[o + 7] > 0)) continue;
+      const x = d[o] + ox, y = d[o + 1] + oy, z = d[o + 2] + oz, away = Math.hypot(x - cam[0], y - cam[1], z - cam[2]); // prettier-ignore
+      if (away < near + 2) cast.data.set(d.subarray(o, o + 12), cast.n++ * 12);
+      if (away < near - 2 || away > far) continue;
+      if (planes) for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -1) continue next;
+      spots.data.set(d.subarray(o, o + 12), spots.n++ * 12);
+    }
+    return this;
+  }
 }
+/** the round patch under one person: a flat square from -1 to 1 (x, z), iA and iB for everybody; uReach: near, far. Drawn see-through and without writing depth */
+export const SPOT_VERT = `attribute vec4 iA, iB; uniform vec3 uAway; uniform vec2 uReach; varying vec3 vS;
+void main() { vec3 c = iA.xyz + uAway, p = c + vec3(position.x, 0., position.z) * .5 * iB.w; float d = length(c); p.y += .012 + d * .0008;
+  vS = vec3(position.xz, smoothstep(uReach.x - 2., uReach.x + 2., d) * (1. - smoothstep(uReach.y * .75, uReach.y, d))); gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(p, 1.); }`;
+export const SPOT_FRAG = `varying vec3 vS; uniform float uDark;
+void main() { float r = max(1. - dot(vS.xy, vS.xy), 0.); gl_FragColor = vec4(0., 0., 0., r * r * vS.z * uDark); }`;
 /**
  * for the corners: `Folk f = folk(position, normal);` gives .p against uOrigin, .n, and .turn for whatever else has a direction. SHARES: bones a corner listens to, 4 near, 2 far.
  * attributes aB (numbers of the bones), aS (shares, 0..1), and for every person iA, iB, iC; uniforms tMoves, and uOrigin minus the camera as uAway

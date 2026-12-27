@@ -106,11 +106,13 @@ def shell(P, cell=.008):
 def lab(c):
     c = np.asarray(c, float); l = np.where(c > .04045, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4, c / 12.92); x = l @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / [.9505, 1, 1.089]; f = np.where(x > .008856, np.cbrt(x), 7.787 * x + 16 / 116); return np.c_[116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])]
 def linear(c): return np.where(c > .04045, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4, c / 12.92)
+HINT = {}  # 'one': 1 and 'keep': 1 see below; 'hat': 1 when something covers the top of the head: hair is then the dark of the head beside and behind the face
 def regions(p, c, bone, names, face):
     """what is hair, skin, top, trousers at places p with colours c, 0..1 each, and the mean colour of each: told by colour, and by the bone it hangs on"""
     q = lab(c); n = np.array([x.rstrip('LR') if x[-1] in 'LR' else x for x in names])[bone]; on = lambda *w: np.isin(n, w); d = p - face; r = np.linalg.norm(d, axis=1); head = on('head', 'neck'); hand = on('hand') | np.char.startswith(n.astype(str), ('thumb')) | np.char.startswith(n.astype(str), ('index')) | np.char.startswith(n.astype(str), ('middle')) | np.char.startswith(n.astype(str), ('ring')) | np.char.startswith(n.astype(str), ('little'))
     soft = lambda x, a, b: np.clip((b - x) / (b - a), 0, 1); mid = lambda w: np.median(q[w], 0) if w.any() else np.array([50., 0, 0]); far = lambda m, k=.45: np.sqrt((k * (q[:, 0] - m[0])) ** 2 + (q[:, 1] - m[1]) ** 2 + (q[:, 2] - m[2]) ** 2)
     near = head & (r < .055); bright = near & (q[:, 0] > np.percentile(q[near, 0], 45)); s = mid(bright); hue = np.degrees(np.arctan2(q[:, 2], q[:, 1])); top_ = head & (p[:, 1] > np.percentile(p[head, 1], 99.9) - .05); h = mid(top_)
+    if HINT.get('hat'): h = mid(head & (p[:, 1] < face[1] + .05) & (p[:, 1] > face[1] - .08) & (p[:, 2] < face[2] - .06) & (q[:, 0] < 38))
     chroma = np.hypot(q[:, 1], q[:, 2]); body = on('clav', 'chest', 'spine2', 'spine1', 'arm', 'neck'); ds, dh = far(s, .3), far(h, .5); a = mid(on('arm', 'fore') & (np.minimum(ds, dh) > 12)); b = mid(on('shin') & (ds > 12) & (p[:, 1] > .2)); da, db = far(a, .5), far(b, .5); low = on('thigh', 'shin', 'hips'); same = np.linalg.norm(a - b) < 14
     # the head has no clothes: what is not hair and has colour is skin, lips too; elsewhere a place belongs to what its colour is nearest to
     hair = np.where(on('head'), np.clip((ds - dh * .75) / 5, 0, 1) * soft(dh, 34, 44) * (q[:, 0] < s[0] - 8), (body & (dh < da * .9) & (dh < ds)) * soft(dh, 14, 24)) * (p[:, 1] > face[1] - .42) * ~hand
@@ -118,8 +120,13 @@ def regions(p, c, bone, names, face):
     skin = np.where(lips, 1, np.where(on('head'), soft(ds, 26, 38) * (q[:, 0] > h[0] + 14), np.where(hand | on('neck'), soft(ds, 20, 28), soft(ds, 15, 22)) * (ds < np.minimum(da, db)) * (hand | body | on('fore', 'shin', 'foot', 'toe')))) * (chroma > 9) * (1 - hair)
     cloth = (1 - np.maximum(skin, hair)) * ~hand * ~on('head') * (np.minimum(da, db) < np.minimum(ds, dh))
     top = cloth * soft(da, 16, 24) * np.where(same, ~low, da < db) * ~on('foot', 'toe'); legs = cloth * soft(db, 16, 24) * np.where(same, low, (da >= db) & on('thigh', 'shin', 'hips', 'spine1')) * ~(on('foot', 'toe') & (p[:, 1] < .09))
+    if HINT.get('hat'):  # neither a white nor a straw hat is skin
+        off = on('head') & ((p[:, 1] > face[1] + .075) | (np.hypot(d[:, 0], d[:, 2] + .09) > .135)); skin = skin * ~off; hair = hair * ~(off & (q[:, 0] > 45))
+    if HINT.get('braid'): x, y = HINT['braid']; hair = np.where(on('head'), hair, hair * (p[:, 0] > x) * (p[:, 1] > y) * soft(dh, 26, 40))  # a red braid beside a red shirt: only where the braid hangs
+    if HINT.get('one'): legs = cloth * soft(db, 16, 24) * (db <= da); top = cloth * soft(da, 16, 24) * (da < db) * ~on('foot', 'toe')  # top and trousers of one colour, sleeves of another
+    if HINT.get('keep'): top = legs = top * 0  # aprons, checks: clothes stay as painted
     M = np.c_[hair, skin, top, legs]; L = linear(c); return M, {k: [round(float(x), 4) for x in (L * M[:, i:i + 1]).sum(0) / max(M[:, i].sum(), 1e-6)] for i, k in enumerate(('hair', 'skin', 'top', 'legs'))}
 def packed(M): return np.c_[np.maximum(M[:, 0], M[:, 3]), M[:, 1], np.maximum(M[:, 2], M[:, 3])]  # three rows for four things: trousers are where hair and top both are
 def xatlas_(P, I, px=1024):
     a = xatlas.Atlas(); a.add_mesh(P.astype('f4'), I.astype('u4')); c = xatlas.ChartOptions(); c.max_iterations = 2; k = xatlas.PackOptions(); k.resolution = px; k.padding = 3 if px > 600 else 2; k.bilinear = True; k.create_image = False; a.generate(c, k); v, i, uv = a[0]; print('  charts', a.chart_count, 'used', round(float(a.utilization), 2) if np.isscalar(a.utilization) else a.utilization); return v.astype(int), i.astype(int), uv.astype(float)
-if __name__ == '__main__': run(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else {})
+if __name__ == '__main__': HINT.update(json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}); run(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else {})
