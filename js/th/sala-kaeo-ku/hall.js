@@ -24,7 +24,7 @@ const dome = (g, r, k = 1) => {
 };
 export function hall(P, x, z, turn) {
   const y = P.ground(x, z) + 0.9;
-  P.part('hall', { near: 220, close: 30 }, (g) => {
+  P.part('hall', { near: 220, close: 14 }, (g) => {
     g.push().move(x, y, z).turn(turn);
     g.ink('wash', W2, { age: 0.5 }).box(0, -1.9, 0, 2 * S + 3, 1.9, 2 * S + 3);
     g.ink('tiles', 0xa9694c).box(0, 0, 0, 2 * S + 2.6, 0.03, 2 * S + 2.6);
