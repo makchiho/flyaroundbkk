@@ -96,6 +96,12 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)) * (1. - uChin.w));
   a = mix(a, skin * .93, hemmed * (1. - over_) * (1. - smoothstep(.7, .95, mask.g) * smoothstep(.6, .85, lum / dot(skin, EYE))) * uChin.w);
   a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
+  // the hair before the ears of who has no beard: cut straight in the picture, here it thins out into stubble
+  float down = clamp((1.588 - vB.y) / .034, 0., 1.), temple = step(.001, uSpeck.w) * step(.045, abs(vB.x)) * smoothstep(-.004, -.001, vB.z) * step(vB.z, .03) * step(1.545, vB.y);
+  float burn = (1. - down) * (1. - smoothstep(-.004, .004, vB.z - .0125 + .006 * down));
+  // skin first, then as dark as the eye wants it: by shares of the light, or it would be gone after a third of the way
+  vec3 stubble = mix(skin * .8, a, smoothstep(.6, .95, mask.g)) * pow(vec3(.05, .04, .04), vec3(burn));
+  a = mix(a, stubble, temple * smoothstep(0., .1, down));
   // cheeks have the slopes of smoothed() in mend.js, without the old relief
   plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
   // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
