@@ -115,6 +115,45 @@ export async function way(p, a, b, wide = 110) {
   for (let q = hit; q; q = from.get(`${q[0]},${q[1]}`)) L.unshift(q);
   return L.filter((_, i) => i % 3 === 0 || i === L.length - 1);
 }
+/** by the water at Sam Phan Bok when a boat comes in: 35 seconds before it lies still */
+export async function landing() {
+  const { standing } = await get('js/th/index.js'),
+    { timetable, LOW } = await get('js/th/sam-phan-bok/boat.js'),
+    plan = timetable();
+  for (let k = 0; k < 90 && !standing.get('sam-phan-bok')?.at; k++) await wait(1);
+  const p = standing.get('sam-phan-bok'),
+    [x, z] = p.toScene(LOW.out[0] - 8, LOW.out[1] + 6);
+  play.enter('foot', { x, z });
+  await wait(12);
+  const third = plan.LAP / 3,
+    left = third - (clock.time() % third);
+  clock.set(clock.now() + (left - 47) * 1000, 0, 'page');
+  await wait(12);
+  const log = [];
+  setInterval(() => {
+    const [X, Z] = p.toScene(...((b) => [b.x, b.z])([0, 1, 2].map((i) => plan.where(clock.time(), i, {})).sort((a, b) => Math.hypot(a.x - LOW.x, a.z - LOW.z) - Math.hypot(b.x - LOW.x, b.z - LOW.z))[0])); // prettier-ignore
+    log.push(Math.round(Math.hypot(X - play.me.x, Z - play.me.z)));
+  }, 5000);
+  return log;
+}
+/** beside the procession of Dan Sai, on any day; the place needs P.moving */
+export async function feast() {
+  (await get('js/th/dan-sai/feast.js')).force.on = true;
+  const { standing } = await get('js/th/index.js');
+  for (let k = 0; k < 90 && !standing.get('dan-sai-feast')?.at; k++) await wait(1);
+  const p = standing.get('dan-sai-feast');
+  if (!p?.at) return 'no feast';
+  await wait(10);
+  // where its middle will be in a while, four metres beside it
+  const [, a, b] = p.moving[0].at(clock.time() + 60),
+    l = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    [x, z] = p.toScene(a[0] + ((b[1] - a[1]) / l) * 4, a[1] - ((b[0] - a[0]) / l) * 4);
+  play.enter('foot', { x, z });
+  await wait(20);
+  const log = [];
+  setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
+  return log;
+}
 /** a minute's walk: from the street before the shop houses into the yard of the shrine, and there one stays */
 export async function shrine() {
   const { standing } = await get('js/th/index.js'),
