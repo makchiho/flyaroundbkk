@@ -60,15 +60,25 @@ void main() {
   vec2 s0 = a.xy / a.z, ds = e.xy / e.z - s0;
   vec2 lim = (sign(ds) * .999 - s0) / (ds + step(abs(ds), vec2(1e-6)) * 1e-6);
   float on = min(1., min(lim.x, lim.y)), k0 = 1. / a.z, k1 = 1. / e.z;
-  float j = ign(), pz = a.z, ps = 0., s = 0., hit = 0.;
+  float j = ign(), pz = a.z, ps = 0., s = 0., hit = 0., hid = 0.;  // hid: how far off the ray was when it went behind something
   for (int i = 0; i < STEPS; i++) {
     float q = (float(i) + .15 + .85 * j) / float(STEPS);
     s = on * q * mix(q, 1., .35);
-    float zr = 1. / mix(k0, k1, s), dz = zr - Z((s0 + ds * s) * .5 + .5);
-    if (dz > .01 + zr * .0006 && dz < abs(zr - pz) * 1.4 + .5 + zr * .004) {
-      hit = 1.;
-      break;
-    }
+    float zr = 1. / mix(k0, k1, s), zs = Z((s0 + ds * s) * .5 + .5), dz = zr - zs;
+    if (dz > .01 + zr * .0006) {
+      if (dz < abs(zr - pz) * 1.4 + .5 + zr * .004) {
+        hit = 1.;
+        break;
+      }
+      // it comes out from behind a passer-by and is already deep in the house beyond: it met the wall unseen. Without this it would
+      // go on to the bright sky, and pale shards the shape of legs would lie on the road
+      if (hid > 0. && zs > hid) {
+        hit = 1.;
+        ps = s;
+        break;
+      }
+      if (hid <= 0.) hid = pz;
+    } else hid = 0.;
     pz = zr;
     ps = s;
   }
@@ -93,6 +103,7 @@ void main() {
   } else if (on >= 1.)
     // nothing in the way: open sky plus any lamps drawn over it, or the best guess at what hides behind
     c = textureLod(tD, u, 0.).r >= .9999999 ? sky + q : mix(sky, q, .6);
+  if (hit < .5 && hid > 0.) c = mix(sky, q, .85);  // still hidden at the end
   float w = clamp(t / (d + t), .02, 1.);
   gl_FragColor = vec4(c * w, w);
 }
@@ -163,14 +174,20 @@ float grass(vec3 c) {
   vec3 day = max(c - uSkyCol * (.8 * c.b / max(uSkyCol.b, 1e-4)), 0.);
   return max(leafy(c), max(leafy(day) * (1. - uNight), leafy(c * vec3(.68, 1., 1.6)) * uNight)) * (1. - smoothstep(1., 3., max(c.r, c.g)));
 }
+// people carry marks for the antialiasing: .95, .975, or 2 and more
+bool someone(float a) { return abs(a - .95) < .004 || abs(a - .975) < .003 || a > 1.5; }
 // grass does not mirror, nor do the bare patches in it: ask what grows within a stride or two as well
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
   vec2 r = clamp(1.7 * vec2(1., max(V.y, .15)) / (dot(p, uF) * 2. * vec2(length(uR), length(uU))), 4. * uPx, vec2(.12));
+  float low = mix(.09, .5, smoothstep(12., 60., dot(p, uF)));
   for (int i = 0; i < 4; i++) {
     vec2 q = u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r;
-    // only what lies as low as the ground here: a green shirt is no lawn
-    g = max(g, .9 * grass(textureLod(tC, q, 0.).rgb) * step(abs(ray(q).y * Z(q) - p.y), .5));
+    // only what lies as low as the ground here, and nobody's shins: a green shirt or a plant in a pot is no lawn, and its outline would
+    // stay behind on the road as a dry, pale shard
+    vec4 t = textureLod(tC, q, 0.);
+    if (someone(t.a)) continue;
+    g = max(g, .9 * grass(t.rgb) * step(abs(ray(q).y * Z(q) - p.y), low));
   }
   return g;
 }
@@ -178,9 +195,7 @@ float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
 bool water(vec2 u, out vec3 p, out vec3 n, out vec3 V, out float ro, out float pud, out float w, out float d) {
   float zb = textureLod(tD, u, 0.).r;
   if (zb >= .9999999) return false;
-  // people are no road: an arm held level would get dark facets. Their marks for the antialiasing tell them: .95, .975, or 2 and more
-  float who = textureLod(tC, u, 0.).a;
-  if (abs(who - .95) < .004 || abs(who - .975) < .003 || who > 1.5) return false;
+  if (someone(textureLod(tC, u, 0.).a)) return false;  // people are no road: an arm held level would get dark facets
   float z = lin(zb);
   p = ray(u) * z;
   d = length(p);
