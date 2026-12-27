@@ -137,19 +137,22 @@ function mouth(s) {
     }
   const [dx, dz, out] = at ?? [0, 0, s.toward];
   s.to = { dx, dz, out, up: at ? 4 : 11, y: land.at(s.x + dx, s.z + dz) };
+  if (s.out === undefined || s.d > 4000) Object.assign(s, s.to);
   rooted(s);
 }
-// finer ground may show the mouth elsewhere: the ribbon in the sky wanders there within some seconds and does not jump
-function rooted(s) {
+const rooted = (s) => ((s.x += s.dx), (s.z += s.dz));
+// finer ground may show the mouth elsewhere: the ribbon in the sky wanders there within some ten seconds and does not jump
+function wander(s, dt) {
   const { to } = s,
-    k = s.out === undefined || s.d > 4000 ? 1 : 0.012;
-  if (k === 1) Object.assign(s, to);
-  else {
-    for (const q of ['dx', 'dz', 'up', 'y']) s[q] += (to[q] - s[q]) * k;
-    s.out += Math.atan2(sin(to.out - s.out), cos(to.out - s.out)) * k;
-  }
-  s.x += s.dx;
-  s.z += s.dz;
+    k = 1 - Math.exp(-dt / 3.5),
+    x = (to.dx - s.dx) * k,
+    z = (to.dz - s.dz) * k;
+  s.dx += x;
+  s.dz += z;
+  s.x += x;
+  s.z += z;
+  for (const q of ['up', 'y']) s[q] += (to[q] - s[q]) * k;
+  s.out += atan2(sin(to.out - s.out), cos(to.out - s.out)) * k;
 }
 let spots = null;
 // no branches there for a flying fox to hang from
@@ -741,6 +744,7 @@ export function update(dt, eye) {
   smoke.begin();
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
+      if (s.to) wander(s, min(dt, 0.1));
       smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }

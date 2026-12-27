@@ -259,6 +259,30 @@ for (const kind of ['dog', 'cat', 'hen']) {
   run(0.1);
   ok(!b.gone, kind + ' does not come back');
 }
+// one of a family that finds no wall runs with the one that has found one, not off into the open
+{
+  const h = { ...herds.find((h) => h.id === 'hen' && (h.way?.length || (plan(h, w) && h.way.length))), seed: 5, shelter: null },
+    x = { rain: 0, wet: 0 },
+    me = { x: 0, y: 0, z: 0, v: 0, still: 0 },
+    L = [0, 1].map((m) => new Beast(h, m));
+  let T = 900000;
+  const step = (s) => {
+    for (let i = 0; i < s * 30; i++) {
+      T += 1 / 30;
+      L.forEach((b, m) => {
+        const refuge = (x, y, z) => (m ? [L[0].x + 6, L[0].z, PI, true] : [x - 60, z, 0, false]);
+        b.near = 80;
+        b.step({ dt: 1 / 30, T, hour: 10, x, me, cars: [], w: { ...W, refuge }, say() {} }, false);
+      });
+    }
+  };
+  step(1);
+  ((me.x = L[0].x), (me.z = L[0].z + 14));
+  x.rain = 0.6;
+  step(40);
+  const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
+  ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {
