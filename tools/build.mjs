@@ -116,10 +116,10 @@ async function gather({ metafile: meta, outputFiles }, soon) {
   const point = (code, self) => {
     const once = new Set();
     return code
-      .replace(/\bimport\("(\.\/(?:c\/)?)([\w-]+\.js)"\)/g, (all, dir, f) =>
+      .replace(/\bimport\("((?:\.\.?\/)+(?:c\/)?)([\w-]+\.js)"\)/g, (all, dir, f) =>
         of.has(f) ? `import("${dir}${of.get(f)[0]}").then(m=>m._${of.get(f)[1]})` : all,
       )
-      .replace(/\bimport(?:\{([^{}]*)\}from)?"(\.\/(?:c\/)?)([\w-]+\.js)";?/g, (all, names, dir, f) => {
+      .replace(/\bimport(?:\{([^{}]*)\}from)?"((?:\.\.?\/)+(?:c\/)?)([\w-]+\.js)";?/g, (all, names, dir, f) => {
         if (!of.has(f) || of.get(f)[0] === self) return all;
         const [to, i] = of.get(f);
         if (names)
@@ -220,6 +220,14 @@ for (let more = true; more;) {
         throw new Error(`${within(w)} would load three.js through ${e}`);
   }
 }
+// a file that asks for one that is not there does nothing at all, and says so only in the browser
+for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true }))
+  if (f.endsWith('.js'))
+    for (const [, to] of fs
+      .readFileSync(path.join(out, 'js', f), 'utf8')
+      .matchAll(/(?:\b(?:import|export)(?:[\w$*]|\s|\{[^{}]*\})*?(?:from)?|\bimport\()"(\.\.?\/[\w./-]+\.js)"/g))
+      if (!fs.existsSync(path.join(out, 'js', path.dirname(f), to)))
+        throw new Error(`js/${f} asks for ${to}, which was not packed`);
 // files that the code reads beside itself
 for (const f of fs.readdirSync(js, { recursive: true }))
   if (/(^|[\\/])data[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
@@ -239,7 +247,8 @@ for (const f of ['style.css', 'play.css']) fs.copyFileSync(path.join(root, f), p
 fs.copyFileSync(path.join(root, 'lib/three.module.min.js'), path.join(out, 'lib/three.module.min.js'));
 // leaves and bark, the same in every city (tools/leaves.py, tools/bark.py)
 fs.mkdirSync(path.join(out, 'js/tree'), { recursive: true });
-for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp']) fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
+for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp'])
+  fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
 if (city.cover) {
   const near = path.join(path.dirname(cityFile), city.cover); // next to the city's own file, or in the repository
   fs.copyFileSync(fs.existsSync(near) ? near : path.join(root, city.cover), path.join(out, city.cover));
