@@ -131,6 +131,8 @@ round them as well (`yards`).
 `js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
 that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
 
+- The great serpent is two parts, `great serpent` (coils) and `great heads` (from seven metres up), so that nobody on the ground pays for the finest level of what
+  is far over them.
 - **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
 - **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
   cradle to coffin), the serpent of some 25 m, grey cement.
