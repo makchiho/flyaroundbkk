@@ -29,6 +29,20 @@ const chance = (a, b = 0, c = 0) => {
 };
 const COLS = [['P', Float32Array, 3], ['N', Int8Array, 4], ['C', Uint8Array, 4], ['X', Uint8Array, 4], ['W', Float32Array, 2], ['E', Uint16Array, 4], ['G', Int16Array, 2]]; // prettier-ignore
 export const ATTR = { P: 'position', N: 'aN', C: 'aC', X: 'aX', W: 'aW', E: 'aE', G: 'aG' };
+// the knots of a bamboo cane, a hand and a half apart
+function knots(pts, r, scale) {
+  const Q = [], w = 0.011 / scale; // prettier-ignore
+  pts.forEach((a, i) => {
+    const b = pts[i + 1], q = [a[0], a[1], a[2], a[3] ?? r]; // prettier-ignore
+    Q.push(q);
+    if (!b) return;
+    const l = hypot(...sub(b, a)), n = floor((l * scale) / 0.34), e = b[3] ?? r; // prettier-ignore
+    if (q[3] * scale < 0.012) return;
+    for (let k = 1; k < n; k++)
+      for (const [d, f] of [[-w, 1], [0, 1.16], [w, 1]]) { const t = k / n + d / l; Q.push([0, 1, 2].map((m) => a[m] + (b[m] - a[m]) * t).concat((q[3] + (e - q[3]) * t) * f)); } // prettier-ignore
+  });
+  return Q;
+}
 export class Shape {
   // level 0 far, 1 near, 2 very near; small: the size in metres below which detail may be left out at this level
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
@@ -47,6 +61,7 @@ export class Shape {
     this.age = 0.35;
     this.glow = 0;
     this.hard = true; // you bump into it
+    this.whole = false; // a figure is being drawn
     this.soft = []; // ranges of triangles you do not bump into
     this.ink('plain');
   }
@@ -89,8 +104,11 @@ export class Shape {
   }
   /** f draws a figure or another solid thing: what lies beneath its shoulders is not indoors, as it would be under a roof (cover.js) */
   figure(f) {
+    const whole = this.whole;
+    this.whole = true;
     const from = this.i;
     f(this);
+    this.whole = whole;
     this.bare.push([from, this.i]);
     return this;
   }
@@ -217,6 +235,9 @@ export class Shape {
       this.C[b + i] = this.c[i];
       this.E[b + i] = 2 * min(32767, round(max(0, e[i] * 250))) + this.edge; // odd: an edge one could run a finger along
     }
+    // the second is odd for cloth and where nothing stops anyone: the camera goes through it too, so the shader leaves it out when it hides the
+    // player. Never a part of a figure: no image of the Buddha comes apart before anybody
+    this.E[b + 1] = (this.E[b + 1] & 65534) + ((this.hard && this.c[3] !== M.cloth) || this.whole ? 0 : 1);
     this.X[b] = own === undefined ? this.x[0] : 255 * own;
     this.X[b + 1] = this.x[1];
     this.X[b + 2] = 255 * max(0, min(1, this.glow));
@@ -259,7 +280,19 @@ export class Shape {
   // ---- faces ----
   // corners as seen from outside: lower left, lower right, upper right, upper left. o: N four normals, U four [along, up], E four edge
   // distances or false for none, s: added to the four distances (a face that goes on beyond its edge), ao: one number or four, p: four
+  // f draws something thin of bamboo: one cane, for the picture of bamboo is a woven mat
+  cane(f) {
+    const c = this.c;
+    this.c = [c[0], c[1], c[2], M.plain];
+    f();
+    this.c = c;
+    return this;
+  }
   quad(a, b, c, d, o = {}) {
+    if (this.c[3] === M.bamboo && !o.U) {
+      const l = hypot(...sub(b, a)) || hypot(...sub(c, d)), h = hypot(...sub(d, a)) || hypot(...sub(c, b)); // prettier-ignore
+      if (min(l, h) * this.scale < 0.12 && max(l, h) > min(l, h) * 2.2) return this.cane(() => this.quad(a, b, c, d, o));
+    }
     if (this.c[3] === M.teak && this.level && !o.U && !o.stick && o.u === undefined) {
       // squared timber and single boards are one piece: the grain runs along them and there is no joint in them
       const l = hypot(...sub(b, a)) || hypot(...sub(c, d)), h = hypot(...sub(d, a)), s = this.scale, short = min(l, h), long = max(l, h); // prettier-ignore
@@ -389,6 +422,10 @@ export class Shape {
   // Round body: prof = [[radius, height], ...] from below upwards. seg: sides at 20 m; o.arc: [from, to] degrees (0 looks right, 90 at you);
   // o.sx, o.sz: squash. Gentle bends are shaded smooth, sharp ones stay sharp
   round(prof, seg = 16, o = {}) {
+    if (this.c[3] === M.bamboo) {
+      const r = max(...prof.map((p) => p[0])), y = prof.map((p) => p[1]); // prettier-ignore
+      if (r * this.scale < 0.1 && max(...y) - min(...y) > r * 4) return this.cane(() => this.round(prof, seg, o));
+    }
     const n = this.round_(seg, max(...prof.map((p) => p[0])), o.least ?? 5), [t0, t1] = (o.arc || [0, 360]).map((q) => q * RAD), sx = o.sx ?? 1, sz = o.sz ?? 1, full = !o.arc; // prettier-ignore
     let Q = lean(prof, (this.small * (this.level ? 0.12 : 0.6)) / this.scale);
     if (this.close && !o.full && !FIT[this.c[3]] && max(...prof.map((p) => p[0])) * this.scale < 0.8) Q = turned(Q, this.scale);
@@ -482,6 +519,7 @@ export class Shape {
   }
   // Rod along points [[x, y, z, radius], ...]. o.smooth: how many steps to round each piece into a curve; o.flat: squash across; o.caps
   tube(pts, seg = 6, o = {}) {
+    if (this.c[3] === M.bamboo && max(...pts.map((p) => p[3] ?? o.r ?? 0.05)) * this.scale < 0.1) return this.cane(() => this.tube(this.close && !o.smooth ? knots(pts, o.r ?? 0.05, this.scale) : pts, seg, o)); // prettier-ignore
     let P = pts.map((p) => [p[0], p[1], p[2], p[3] ?? o.r ?? 0.05]);
     if (o.smooth) P = curve(P, max(1, round(o.smooth * [0.5, 1, 1.5][this.level])), o.closed);
     const m = P.length, n = max(3, min(round(seg * [0.6, 1, 1.5][this.level]), this.round_(seg * 2, max(...P.map((p) => p[3])), 3))), base = this.n, sq = o.flat ?? 1; // prettier-ignore

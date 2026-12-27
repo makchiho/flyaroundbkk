@@ -106,7 +106,7 @@ void main() {
   vX = vec4(aX.xyz / 255., aN.w);
   vW = aW;
   vE = aE / 500.;
-  vC.a += .25 * mod(aE.x, 2.);
+  vC.a += .25 * mod(aE.x, 2.) + .125 * mod(aE.y, 2.);
   vG = vec3(foot, age, seed);
 #ifdef SHADE
   const bool on = true;
@@ -141,7 +141,7 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
-  if (id == ${M.cloth} && veiled(vP)) discard;
+  if (fract(vC.a * 4.) > .4 && veiled(vP)) discard; // cloth and all that stops nobody (v() in mesh.js)
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
@@ -150,7 +150,7 @@ void main() {
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
   // nothing made by hand ends in a line without width: the last millimetres of a box or beam bend over to its next side
   float rub = 0.;
-  if (fract(vC.a) > .1 && px < .008) {
+  if (fract(vC.a) > .2 && px < .008) {
     vec3 ex = dFdx(vL), ey = dFdy(vL), rx = cross(ey, N), ry = cross(N, ex);
     vec3 S = rx * dFdx(vE.x) + ry * dFdy(vE.x), Z = rx * dFdx(vE.z) + ry * dFdy(vE.z);
     S *= inversesqrt(max(dot(S, S), 1e-20)); Z *= inversesqrt(max(dot(Z, Z), 1e-20));

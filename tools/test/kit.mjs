@@ -107,6 +107,15 @@ s = of('a step between posts', (g) => {
   for (const x of [-0.63, 0.63]) g.box(x, 0, 0, 0.045, 0.92, 0.25);
 });
 check(hits(s, 0, -1, 0, 1, 0.05, 0.25) && !hits(s, 0, -1, 0, 1, 0.32, 1.7), 'a step with a post beside it is a step');
+// ---- what the shader may leave out before the camera (veiled): cloth and loose things, never a part of a figure ----
+for (const pose of ['earth', 'meditation', 'standing', 'walking', 'reclining']) {
+  const g = new Shape(2);
+  buddha(g, 1.6, { pose, robe: 0xd98026 });
+  g.ink('cloth', 0xc83428).box(3, 0, 0, 1, 2, 0.02);
+  const odd = (from, to) => { let n = 0; for (let i = from; i < to; i++) n += g.E[i * 4 + 1] & 1; return n; }; // prettier-ignore
+  check(odd(0, g.n - 24) === 0, 'no part of an image comes apart:', pose);
+  check(odd(g.n - 24, g.n) === 24, 'a cloth beside it does');
+}
 // ---- where it stands ----
 for (const yaw of [0, 33, 90, 270]) {
   const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore
