@@ -1,6 +1,7 @@
 // The road network for finding the way (th/net/, layout in th/FORMAT.md) as plain arrays, for the page, workers and Node.
 import { bytes } from '../data.js';
 import { unpack } from './mapfiles.js';
+import { branded, plain } from './brands.js';
 
 // url of a file of th/net/ -> { nodes, edges, x, y, from, to, cls, flags, kmh, name, ref, first, px, py, long, names, refs }
 //   x, y       places of the nodes in whole decimetres of country metres (Int32Array): the same numbers in every file
@@ -54,6 +55,10 @@ export function graph(t) {
     long[e] = l / 10;
   }
   const lines = (b) => ['', ...(b?.length ? new TextDecoder().decode(b).split('\n') : [])];
+  const names = lines(t.names8).map((s) => (s ? s.split('|') : ['', ''])),
+    name = ints(t.ek, m, false),
+    bare = names.map((s) => branded(...s));
+  for (let e = 0; e < m; e++) if (bare[name[e]]) name[e] = 0;
   return {
     nodes: n,
     edges: m,
@@ -64,13 +69,13 @@ export function graph(t) {
     cls: t.ec,
     flags: t.ef,
     kmh: t.ev,
-    name: ints(t.ek, m, false),
+    name,
     ref: ints(t.er, m, false),
     first,
     px,
     py,
     long,
-    names: lines(t.names8).map((s) => (s ? s.split('|') : ['', ''])),
+    names: names.map(plain),
     refs: lines(t.refs8),
   };
 }
