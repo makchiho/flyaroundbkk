@@ -314,7 +314,10 @@ play.mode_('foot', {
       const p = whistle.seat();
       return { at: [p.x, p.y + 0.9, p.z], yaw: body.yaw, back: 7.2, up: 1.1, fov: 54, view: 'over' };
     }
+    // in a talk: close over the shoulder, the other one's face in the upper half, room for the answers below
+    const other = !play.story?.run && body.speed < 0.5 ? play.folk?.with?.p : null;
     return {
+      face: other ? [other.x, other.y + 1.52 - (other.seat || 0), other.z] : null,
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),

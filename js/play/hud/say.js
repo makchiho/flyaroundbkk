@@ -21,6 +21,7 @@ export const WORDS = {
   in_name: ['Get in: {name}', 'ขึ้น{name}'],
   on_name: ['Get on: {name}', 'ขึ้นขี่{name}'],
   out: ['Get out', 'ลงรถ'],
+  get_off: ['Get off', 'ลงจากรถ'],
   sit: ['Sit down', 'นั่ง'],
   stand: ['Stand up', 'ลุกขึ้น'],
   boat: ['Take the boat', 'ลงเรือ'],
