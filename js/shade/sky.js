@@ -109,8 +109,9 @@ void main() {
 `;
 
 // For Windows (see WIN in common.js) the same clouds are written so that each density function stands in the program once: the look at a place and
-// the looks from there toward the sun are turns of one loop, and the sunlight at the heights of the five kinds is worked out in another.
-export const SKY_FS = `${WIN ? '\n#define WIN 1' : ''}
+// the looks from there toward the sun are turns of one loop, and the sunlight at the heights of the four kinds is worked out in another.
+// The far towers have a program of their own (FAR_FS), drawn first: together they took that compiler too long.
+const PAINT = `${WIN ? '\n#define WIN 1' : ''}
 precision highp float;
 precision highp sampler3D;
 varying vec2 vUv;
@@ -150,7 +151,7 @@ vec3 sunAt(float h) {
   return max(t, t.r * vec3(1., .36, .10)) * 20.;
 }
 #ifdef WIN
-vec3 gSt[5];  // sunlight at 1.2, 2.2, 4.3, 9 and 10 km
+vec3 gSt[3];  // sunlight at 2.2, 4.3 and 10 km
 #endif
 // flat noise with the right blur for how much of it one texel covers
 vec4 fl(vec2 p, float foot) { return textureLod(tNoise, p, max(0., log2(foot * 512.))); }
@@ -204,7 +205,7 @@ float cuLow(vec3 p) {
 void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
   // every ray steps on the same shells around the eye, so neighbours agree about small clouds
   float t0 = CB / d.y, t1 = min((CB + CT) / d.y, t0 + 24.), t = shell(t0, .018), dc = t * .018, df = dc / 5., lo = t, at = 0., B = 1.;
-  vec3 st = gSt[1], C = vec3(0.), sd = normalize(uSun + vec3(0., .03, 0.));
+  vec3 st = gSt[0], C = vec3(0.), sd = normalize(uSun + vec3(0., .03, 0.));
   bool in_ = false;
   int gap = 0;
   for (int i = 0; i < 170; i++) {
@@ -288,8 +289,10 @@ float tower(vec3 p, vec4 a, vec4 b, bool fine) {
   }
   return sat(den * 3.6);
 }
-void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
+void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
   vec3 film = mix(vec3(1.), mix(vec3(.72, .59, .44), vec3(.60), smoothstep(.15, .36, uSun.y)), smoothstep(0., .10, uSun.y));  // held back in the sun, or the bright side would burn out and lose its billows
+  vec3 sun2[2];
+  for (int i = 0; i < 2; i++) sun2[i] = sunAt(i == 0 ? 1.2 : 9.);
   vec3 sd = normalize(uSun + vec3(0., .03, 0.));
   for (int i = 0; i < 7; i++) {
     vec4 a = uTwA[i], b = uTwB[i];
@@ -321,7 +324,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(gSt[0], gSt[3], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -335,7 +338,8 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
         B = mix(1., B, b.z * uCl.z);
         C *= b.z * uCl.z;
         float f = exp(-uDk.z * .42 * min(length(a.xy), 1.5 / max(d.y, .012)) - .0022 * length(a.xy));
-        S += A * mix(L * (1. - B), C * film, f);
+        S += A * f * C * film;
+        bare += A * (1. - f) * (1. - B);
         A *= B;
       }
     }
@@ -426,9 +430,8 @@ float tower(vec3 p, int i, bool fine) {
   }
   return sat(den * 3.6);
 }
-void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
+void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
   vec3 film = mix(vec3(1.), mix(vec3(.72, .59, .44), vec3(.60), smoothstep(.15, .36, uSun.y)), smoothstep(0., .10, uSun.y));  // held back in the sun, or the bright side would burn out and lose its billows
-  if (uCl.z < .01) return;
   vec3 sLo = sunAt(1.2), sHi = sunAt(9.),
        sd = normalize(uSun + vec3(0., .03, 0.));
   for (int i = 0; i < 7; i++) {
@@ -472,8 +475,8 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     B = mix(1., B, b.z * uCl.z);
     C *= b.z * uCl.z * film;
     float f = exp(-uDk.z * .42 * min(length(a.xy), 1.5 / max(d.y, .012)) - .0022 * length(a.xy));
-    C = mix(L * (1. - B), C, f);
-    S += A * C;
+    S += A * f * C;
+    bare += A * (1. - f) * (1. - B);
     A *= B;
   }
 }
@@ -515,7 +518,7 @@ void altocumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     if (k == 0) D = x;
     if (D < .004) break;
   }
-  vec3 st = gSt[2];
+  vec3 st = gSt[1];
 #else
   float D = acAt(q, foot);
   if (D < .004) return;
@@ -546,7 +549,7 @@ void cirrus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
             fl(q * vec2(.07, .52) + w * vec2(.4, 1.6), foot * .3).g * .15;
   float D = smoothstep(.40, .74, m) * smoothstep(.30, .80, s) * uCl.w;
 #ifdef WIN
-  vec3 st = gSt[4];
+  vec3 st = gSt[2];
 #else
   if (D < .004) return;
   vec3 st = sunAt(10.);
@@ -621,16 +624,17 @@ vec3 milky(vec3 d) {
   return c;
 }
 
-void main() {
-  float az = (vUv.x - .5) * 6.2831853, y = vUv.y * vUv.y, c = sqrt(max(0., 1. - y * y));
-  vec3 d = vec3(sin(az) * c, y, -cos(az) * c), T;
-  vec3 L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
-  float town = .72 + .56 * fl(vec2(vUv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
+`;
+// the clear sky in the direction of one texel of the panorama: what stands behind the clouds
+const AIM = `  float az = (uv.x - .5) * 6.2831853, y = uv.y * uv.y, c = sqrt(max(0., 1. - y * y));
+  vec3 d = vec3(sin(az) * c, y, -cos(az) * c);
+`,
+  BARE = (stars) => `  vec3 T, L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
+  float town = .72 + .56 * fl(vec2(uv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
   L += uNight * uDark * (.45 + .55 * d.y);
   vec2 dh = normalize(d.xz + 1e-5);
   L += uBlue * (.62 + .38 * dot(dh, normalize(uSun.xz))) * (1.15 - .55 * d.y) + uBlue * pow(max(dot(dh, normalize(uSun.xz)), 0.), 3.) * exp(-d.y * 10.) * vec3(9.5, 2.9, .3);
-  if (uMilky > .0001) L += milky(d) * T * uMilky;
-  // town light: a warm band along the horizon, thinning out fast into the dark
+${stars}  // town light: a warm band along the horizon, thinning out fast into the dark
   L += uCity * town * (vec3(1.75, 1.45, 1.02) * exp(-d.y * 19.) + .50 * exp(-d.y * 5.) + .10 * exp(-d.y * 1.5));
   // towns beyond the horizon, each a dome of light over its place
   for (int i = 0; i < 5; i++)
@@ -641,7 +645,27 @@ void main() {
   // smog takes the blue out of the sky and leaves it milky
   float grey = dot(L, vec3(.3, .55, .15));
   L = mix(L, grey * vec3(1.05, 1., .92), uDk.w * .72 * exp(-d.y * 1.1));
-  float mu = dot(d, uSun), mm = max(dot(d, uMoon), 0.), nm = uNight * (1. - smoothstep(.0, .12, uSun.y));
+`;
+// what the far towers send to the eye, over nothing, and what they let through
+export const FAR_FS = `${PAINT}
+uniform vec4 uPart;  // the strip being painted: where it begins, how wide it is (shares of the panorama), where it begins in texels, 1: there are towers
+void main() {
+  vec2 uv = vec2(uPart.x + vUv.x * uPart.y, vUv.y);
+${AIM}  vec3 S = vec3(0.);
+  float A = 1., bare = 0.;  // bare: how much of the clear sky the haze before them shows
+  towers(d, dot(d, uSun), S, A, bare);
+  if (bare > 0.) {
+${BARE('')}  S += bare * L;
+  }
+  gl_FragColor = vec4(S, A);
+}
+`;
+export const SKY_FS = `${PAINT}
+uniform vec4 uPart;
+uniform sampler2D tFar;
+void main() {
+  vec2 uv = vUv;
+${AIM}${BARE('  if (uMilky > .0001) L += milky(d) * T * uMilky;\n')}  float mu = dot(d, uSun), mm = max(dot(d, uMoon), 0.), nm = uNight * (1. - smoothstep(.0, .12, uSun.y));
   L += nm * T * vec3(.75, .85, 1.) * (pow(mm, 900.) * .10 + pow(mm, 60.) * .012) * uMoonlit;
   // the last purple light: for a quarter of an hour after sunset the upper air glows rosy over the place where the sun went down
   float af = smoothstep(-.02, -.055, uSun.y) * smoothstep(-.13, -.075, uSun.y);
@@ -656,15 +680,23 @@ void main() {
   }
   if (A > .01) {
 #ifdef WIN
-    for (int i = 0; i < 5; i++) gSt[i] = sunAt(i == 0 ? 1.2 : i == 1 ? 2.2 : i == 2 ? 4.3 : i == 3 ? 9. : 10.);
+    for (int i = 0; i < 3; i++) gSt[i] = sunAt(i == 0 ? 2.2 : i == 1 ? 4.3 : 10.);
     if (uCl.x >= .02 && d.y >= .024) cumulus(d, mu, S, A, L);
     if (uCl.y >= .02) altocumulus(d, mu, S, A, L);
-    if (uCl.z >= .01) towers(d, mu, S, A, L);
+    if (uPart.w > 0.) {
+      vec4 F = texelFetch(tFar, ivec2(gl_FragCoord.xy) - ivec2(uPart.z, 0), 0);
+      S += A * F.rgb;
+      A *= F.a;
+    }
     if (uCl.w >= .02) cirrus(d, mu, S, A, L);
 #else
     cumulus(d, mu, S, A, L);
     altocumulus(d, mu, S, A, L);
-    towers(d, mu, S, A, L);
+    if (uPart.w > 0.) {
+      vec4 F = texelFetch(tFar, ivec2(gl_FragCoord.xy) - ivec2(uPart.z, 0), 0);
+      S += A * F.rgb;
+      A *= F.a;
+    }
     cirrus(d, mu, S, A, L);
 #endif
   }
@@ -893,7 +925,9 @@ float pillars(vec3 D, float d, out float far) {
     // streaks: nearer curtains hang in front of further ones
     float n = textureLod(tNoise, vec2(az * 1.9 + float(i) * .37 + D.y * .3, D.y * .35 - uTime * .0006), 1.).r * .6 +
               textureLod(tNoise, vec2(az * 7. + D.y * 1.2, D.y * .8 - uTime * .002), 1.).g * .4;
-    float w = uShaft[i].w * (t1 - t0) * (.30 + 1.4 * smoothstep(.3, .72, n));
+    // and it thins out to the sides, streak by streak, or it would stand there with straight edges like a box
+    float side = sqrt(max(1. - h * h / (a * r * r), 0.));
+    float w = uShaft[i].w * (t1 - t0) * (.30 + 1.4 * smoothstep(.3, .72, n)) * smoothstep(1., .45, side + (.5 - n) * .7 * side);
     od += w;
     far += w * mix(t0, t1, .25);
     s += w;

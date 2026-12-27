@@ -57,6 +57,7 @@ let skyLo,
   skyHi = [],
   book = skyHi, // the set being painted
   skyMat,
+  farMat, // the far towers, which are drawn first: a program of their own, both compile in half the time
   front = null, // what is on show, and what it is dissolving from
   prev = null,
   mixT = 1,
@@ -174,8 +175,12 @@ export function initSky(small) {
   const u = {},
     copy = (q) => (q?.isTexture ? q : Array.isArray(q) ? q.map(copy) : (q?.clone?.() ?? q ?? 0));
   for (const k in sky) u[k] = { value: copy(sky[k].value) };
+  u.uPart = v(new V4());
+  u.tFar = v(null);
   skyMat = post(X.SKY_FS, u);
   skyMat.name = 'sky';
+  farMat = post(X.FAR_FS, u);
+  farMat.name = 'far towers';
   skyLo = small ? rt(2048, 512, o) : rt(1024, 192, o);
   if (!small) {
     skyMid = [0, 1, 2].map(() => (phone ? rt(1024, 192, o) : rt(2048, 384, o)));
@@ -186,7 +191,7 @@ export function initSky(small) {
 export async function skyReady() {
   // read late, so that the weather may itself lean on the engine
   here.weather = weather = await import('../mod/weather.js').then((m) => m.now).catch(() => null);
-  await pass.ready(skyMat, skyLo);
+  await Promise.all([pass.ready(farMat, skyLo), pass.ready(skyMat, skyLo)]);
 }
 const show = (t, seconds) => {
   prev = seconds ? front : t;
@@ -253,11 +258,30 @@ function freeze() {
     else a.value = b;
   }
 }
+const slips = new Map(); // by height of the panorama: where the towers of one strip are drawn
+function far(t) {
+  const u = skyMat.uniforms,
+    x = t.scissorTest ? t.scissor.x : 0,
+    w = t.scissorTest ? t.scissor.z : t.width,
+    // under a closed deck nobody sees them
+    some = u.uCl.value.z >= 0.01 && u.uDk.value.x < 0.95 && u.uTwB.value.some((b) => b.z >= 0.01);
+  u.uPart.value.set(x / t.width, w / t.width, x, some ? 1 : 0);
+  if (!some) return;
+  let slip = slips.get(t.height);
+  if (slip?.width !== w) {
+    slip?.dispose();
+    slips.set(t.height, (slip = rt(w, t.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })));
+  }
+  u.tFar.value = null; // not read while it is being drawn
+  pass(farMat, slip);
+  u.tFar.value = slip.texture;
+}
 function paint(t) {
   skyMat.uniforms.uTexel.value.set(6.2832 / t.width, 0.62 / t.height);
   t.at = skyMat.uniforms.uAt.value.clone();
   t.from = new V2(here.E / 1000, -here.N / 1000);
   t.high = skyMat.uniforms.uEye.value;
+  far(t);
   pass(skyMat, t);
 }
 function begin(set, n) {
