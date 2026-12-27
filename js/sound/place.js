@@ -76,7 +76,8 @@ export function ambience(w) {
     // traffic
     // it comes over the roofs everywhere, and it is twice as loud where a street is near
     'city.wash': cl(1.1 * city * busy + 0.25 * village * busy) * (0.35 + 0.65 * mid) * exp(-up / 1500) * (0.5 + 0.5 * ss(0, 0.3, road)) * (1 - 0.4 * park),
-    'city.far': cl(town * 1.3 + 0.12) * (0.4 + 0.6 * busy) * ss(3, 40, up + 40 * (1 - city)) * exp(-up / 3500),
+    // a village has no murmur of its own, and the hills none at all
+    'city.far': cl(town * 1.3 * ss(0.1, 0.5, town) + 0.02) * (0.4 + 0.6 * busy) * ss(3, 40, up + 40 * (1 - city)) * exp(-up / 3500),
     'road.tyres': cl(road) * busy * mid * (1 - 0.35 * wet),
     'road.wet': cl(road) * busy * wet * low,
     // all the birds that are too far away or too many to tell apart, and the insects of the forest that never stop
@@ -93,7 +94,7 @@ export function ambience(w) {
     'wind.leaves': leafy * ss(0.1, 0.9, wind) * exp(-up / 60) * fair,
     'wind.palm': cl(1.6 * (n.sand || 0) + (where === 'south' ? 0.7 : 0.25) * (n.orchard || 0)) * ss(0.12, 0.8, wind) * low * fair,
     'wind.high': cl(ss(500, 1700, high) * (1 - 0.75 * forest) + 0.8 * ss(25, 260, up)) * (0.25 + 0.75 * wind) * fair,
-    'wind.low': cl(0.12 + 0.8 * wind) * (0.35 + 0.65 * ss(5, 120, up + 60 * (n.water || 0) + 40 * fields)) * (1 - 0.7 * roof),
+    'wind.low': cl(0.03 + 0.95 * wind ** 1.3) * (0.35 + 0.65 * ss(5, 120, up + 60 * (n.water || 0) + 40 * fields)) * (1 - 0.7 * roof),
     // water
     'sea.far': exp(-max(0, sea - 20) / 420) * (0.55 + 0.45 * wind) * exp(-up / 260),
     'water.stream': near(w.stream, 7, 90) * low, 'water.fall': near(w.fall, 18, 900) * exp(-up / 300),
@@ -121,7 +122,8 @@ export function ambience(w) {
     'gecko.tokay': cl(village + 0.5 * leafy * (1 - forest) + 0.7 * forest + 0.15 * city * trees) * night * 16, 'gecko.house': cl(town * 1.3) * night * 46, 'frog.tree': cl(green) * night * max(wet, 0.4 * s.wet) * 60,
     'dog.bark': cl(town * 1.2) * (0.45 + 0.7 * night) * 20, 'dog.howl': cl(village + 0.4 * city) * about(h, 1.5, 3.5) * 6, buffalo: cl(fields) * (where === 'isan' || where === 'north' || where === 'south' ? 1 : 0.5) * day * 5, cow: cl(fields) * day * 6,
     // streets
-    'horn.far': city * busy * 130, 'vendor.truck': village * from(h, 7, 17) * 6 + city * from(h, 8, 17) * 2.5, 'vendor.call': cl(town) * from(h, 6.5, 19) * 9,
+    'horn.far': city * busy * 26, // (people here seldom hoot)
+     'vendor.truck': village * from(h, 7, 17) * 6 + city * from(h, 8, 17) * 2.5, 'vendor.call': cl(town) * from(h, 6.5, 19) * 9,
     'hand.bell': cl(town) * from(h, 12.5, 17) * 5, 'bamboo.clack': cl(town) * from(h, 19, 23) * 5, broom: cl(village + 0.5 * city) * about(h, 6.4, 1.2) * 40, 'wok.clank': city * from(h, 16.5, 22) * 26 + city * about(h, 12, 1) * 20,
     mortar: cl(town) * cl(about(h, 11.7, 1.8) + about(h, 18, 1.8)) * (where === 'isan' ? 32 : 14), 'talk.woman': cl(town * 1.2) * day * 70, 'talk.man': cl(town * 1.2) * (day + 0.3 * from(h, 18, 22)) * 60, 'laugh.woman': city * from(h, 16, 22) * 16,
     // these go on for a while where they are: a television behind a shutter, a wok, an air conditioner, a schoolyard, an evening service

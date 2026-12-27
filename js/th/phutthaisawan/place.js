@@ -5,6 +5,7 @@ export const place = {
   lon: 100.558745,
   lat: 14.33981,
   yaw: 250,
+  arrive: { x: 14, z: 21, yaw: 326 }, // where a visitor stands first, and which way they look
   reach: 1800,
   level: 3.56, // the zero the land gave it, said so that it stays there
   pads: [{ poly: [[-43, -83], [42, -85.5], [44.5, -18], [50, 107], [-42, 107]], y: 0, soft: 7 }],
