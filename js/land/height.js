@@ -337,7 +337,17 @@ function join(t, q, i, j) {
       if (xs && ys) break;
     }
   }
-  const even = (a, b, n) => {
+  // Mangroves and low shores are evened out tile by tile, so the edge itself can have two heights: the lower one holds. Always the smaller or
+  // the larger, never the middle: whoever loads the tiles in another order, or one of them twice, must get the same land
+  for (let m = 1; m < P - 1; m++) {
+    const x = i ? (i > 0 ? P - 2 : 1) : m,
+      y = j ? (j > 0 ? P - 2 : 1) : m,
+      p = y * P + x,
+      o = (y - j * T) * P + x - i * T;
+    t.h[p] = q.h[o] = Math.min(t.h[p], q.h[o]);
+    if (i && j) break;
+  }
+  const even = (a, b, best) => {
     if (!a || !b) return;
     const w = a.length / (513 * 513);
     for (let m = 0; m < 513; m++) {
@@ -345,13 +355,13 @@ function join(t, q, i, j) {
         y = j ? (j > 0 ? M : 0) : m,
         p = (y * 513 + x) * w,
         q = ((y - j * M) * 513 + x - i * M) * w;
-      for (let c = 0; c < w; c++) a[p + c] = b[q + c] = (a[p + c] + b[q + c]) / 2;
+      for (let c = 0; c < w; c++) a[p + c] = b[q + c] = best(a[p + c], b[q + c]);
       if (i && j) break;
     }
   };
-  even(t.mix, q.mix);
-  even(t.rock?.lo, q.rock?.lo);
-  even(t.rock?.hi, q.rock?.hi);
+  even(t.mix, q.mix, Math.max);
+  even(t.rock?.lo, q.rock?.lo, Math.min);
+  even(t.rock?.hi, q.rock?.hi, Math.max);
 }
 
 // ---- the whole country at once, coarse ----
@@ -597,26 +607,26 @@ export function sample(E, N, step = 0, padded = true) {
 }
 // The heights were measured from above, and a wood behind a beach counts as ground there: a dune as tall as its trees, with lower land behind it.
 // So the last 150 m before the sea are asked what the ground is 170 m inland, and what stands above that no higher than a tree is taken away.
-// Not on a cape, which has no inland, and not within reach of a tile's edge: both tiles must say the same there
+// Not on a cape, which has no inland. Every place is asked of its own tile, so that two tiles say the same at their common edge
 const INLAND = 170;
 function crowns(t, E, N, h, rock) {
   const s = shore(t, E, N);
   if (s >= 0 || s < -150 || Math.abs(surface(t, E, N)) > 0.05) return h;
-  const rim = Math.min(E - t.e, t.e + SIDE - E, N - t.n, t.n + SIDE - N) - INLAND - 25;
-  if (rim <= 0) return h;
-  const dx = shore(t, E + 20, N) - shore(t, E - 20, N),
-    dy = shore(t, E, N + 20) - shore(t, E, N - 20),
+  const by = (e, n) => tile(...tileOf(e, n)) || t, // need() has loaded them all
+    sea = (e, n) => shore(by(e, n), e, n),
+    dx = sea(E + 20, N) - sea(E - 20, N),
+    dy = sea(E, N + 20) - sea(E, N - 20),
     l = Math.hypot(dx, dy);
   if (l < 12) return h;
   const far = INLAND + s,
     e = E - (dx / l) * far,
     n = N - (dy / l) * far,
-    deep = smooth(-110, -145, shore(t, e, n)),
-    over = h - Math.max(2.5, smoothAt(t, e, n));
+    deep = smooth(-110, -145, sea(e, n)),
+    over = h - Math.max(2.5, smoothAt(by(e, n), e, n));
   if (deep <= 0 || over <= 0) return h;
   return (
     h -
-    over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(0, 120, rim) * smooth(12, 26, l)
+    over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(12, 26, l)
   );
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
@@ -670,7 +680,12 @@ function gullies(t, E, N, x, y, step) {
     j = Math.min(T - 1, Math.floor(y * 2)),
     q = (j + 1) * P + i + 1,
     h = t.h,
-    slope = Math.hypot(h[q + 1] - h[q - 1], h[q + P] - h[q - P]) / (2 * D),
+    // the slope between the posts, not that of the nearest one: held over a whole square it cut the hills along every line of the grid
+    u = x * 2 - i,
+    v = y * 2 - j,
+    ex = (r) => mix(h[r + 1] - h[r - 1], h[r + 2] - h[r], u),
+    ny = (r) => mix(h[r + P] - h[r - P], h[r + P + 1] - h[r - P + 1], u),
+    slope = Math.hypot(mix(ex(q), ex(q + P), v), mix(ny(q), ny(q + P), v)) / (2 * D),
     a = Math.min(1, slope * 2.2);
   if (a < 0.02) return 0.1 * noise(E / 17, N / 17, 61);
   let g = 5.5 * (0.45 - Math.abs(noise(E / 58, N / 58, 62)));
@@ -686,8 +701,9 @@ function paddies(t, E, N, h, wet, step) {
     inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
   S.field = f;
   const k = smooth(0.25, 0.5, wet),
-    gx = smoothAt(t, Math.min(E + 20, t.e + SIDE - 0.01), N) - h,
-    gy = smoothAt(t, E, Math.min(N + 20, t.n + SIDE - 0.01)) - h,
+    there = (e, n) => smoothAt(e < t.e + SIDE && n < t.n + SIDE ? t : tile(...tileOf(e, n)) || t, e, n),
+    gx = there(E + 20, N) - h,
+    gy = there(E, N + 20) - h,
     steep = smooth(0.035, 0.07, Math.hypot(gx, gy) / 20);
   let flat = h;
   if (steep < 1) {
@@ -696,10 +712,10 @@ function paddies(t, E, N, h, wet, step) {
       last = f.id;
       const g = inside ? t : find(f.e, f.n) || t;
       lastH = smoothAt(g, clamp(f.e, g.e, g.e + SIDE - 0.01), clamp(f.n, g.n, g.n + SIDE - 0.01));
-      if (Math.abs(lastH - h) > 3) lastH = h;
       near = t;
     }
-    flat = lastH + (step < 3 ? bund(f.edge, f.lane) : 0);
+    // (a field whose middle lies much higher or lower follows the ground: asked at each place, or the first to ask would decide for all)
+    flat = mix(lastH, h, smooth(1.5, 3, Math.abs(lastH - h))) + (step < 3 ? bund(f.edge, f.lane) : 0);
   }
   if (steep > 0) {
     const rise = 0.9 + 0.5 * noise(E / 700, N / 700, 71),
