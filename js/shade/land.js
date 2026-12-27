@@ -288,7 +288,7 @@ void main() {
   }
   if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
-  float steep = smoothstep(.80, .58, N.y);
+  float steep = k == 4. || k == 5. ? smoothstep(.58, .42, N.y) : smoothstep(.80, .58, N.y);  // the bank of a field is earth and grass, no rock
   wetness *= smoothstep(.90, .965, N.y);  // water lies level: on the steps of a terrace, not on the walls between them
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
