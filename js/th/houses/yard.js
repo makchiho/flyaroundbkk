@@ -10,7 +10,7 @@ export function garden(m, b, x, z0, w, hedged = true) {
   const v = b.main,
     g = (x, z) => m.ground(x, z), // above -b.drop, where the ground lies lowest
     r = (n) => rnd(Math.floor(b.s * 1e6), n + 900),
-    end = Math.min(v.free - 0.5, b.garden - 1.2, 9),
+    end = Math.min(v.free - (b.k === 1 ? 3.5 : 0.5), b.garden - 1.2, 9), // bungalows stand face to face, each with steps of its own
     X = v.l / 2 + 0.3;
   if (end - z0 < 1.2 || b.drop > 0.9) return;
   m.push().move(0, -b.drop, 0).tread(x - w / 2 - 0.3, x + w / 2 + 0.3, z0, end + 0.6);
