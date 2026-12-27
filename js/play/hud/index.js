@@ -69,7 +69,7 @@ export async function init(c) {
   onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
   onWay((w) => {
     S.root.classList.toggle('led', !!way.goal);
-    if (w === 'none') S.line(t('no_way'), 6);
+    if (w === 'none' && !way.goal?.hold) S.line(t('no_way'), 6);
     if (w === 'there' && !way.last?.why) (S.turn(null), S.caption(way.last.name || t('arrive'), t('arrive'), 4));
   });
   onTongue(() => (pads.words(), (told = ''), (S.root.lang = lang())));

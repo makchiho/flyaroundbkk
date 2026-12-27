@@ -756,10 +756,16 @@ export const DO = {
     },
   },
   hold: {
+    start(run, s) {
+      if (s.herd) run.W.herd?.(s.herd);
+    },
     step(run, s, m, dt) {
       const { W, ui } = run,
         ok = (!s.at || gap(W.me, W.at(s.at)) < (s.r ?? 5)) && (!s.still || W.me.v < 0.7) && (!s.key || W.held?.[s.key]);
-      if (s.at) run.mark(W.at(s.at), 'go', s.r ?? 5, s.at);
+      // once it is the right place and one is still, nothing stands in the picture
+      if (s.at && !(ok && s.still)) run.mark(W.at(s.at), 'go', s.r ?? 5, s.at);
+      if (ok && s.herd && !m.went) ((m.went = true), (run.staged = !!s.shots), W.herd?.go(s.shots));
+      if (m.went && s.shots) ui.wide = true;
       m.held = cl((m.held ?? 0) + (ok ? dt / s.sec : -dt / (s.sec * 1.5)));
       m.p = m.held;
       if (s.bar) ui.meters.push({ id: 'hold', th: s.bar[0], en: s.bar[1], v: m.held });

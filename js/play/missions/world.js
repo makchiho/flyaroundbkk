@@ -1,5 +1,6 @@
 // The world as a mission sees it (the contract is at the top of engine.js), made of the parts of the game: the player and what they ride
 // (js/play), the flying tuk-tuk (js/mod/bird.js), people (js/th/folk), hour, weather and sound. Whatever is missing is done without.
+import * as traffic from '../../traffic/sim.js';
 import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
@@ -337,6 +338,92 @@ function walkers(dt) {
     }
   }
 }
+
+// ---- animals with a part to play ----
+/** list: [{ kind, scale, from, to: [right, ahead], v, after, halt: [right, ahead, seconds, pose] }], metres from the player at the moment of
+ *  herd.go(). Until then they wait somewhere aside, so that their bodies are ready; they are gone when far away.
+ *  shots: [[second, which, [right, ahead, up], fov, height it looks at], ...]: the camera stands there and keeps its eye on that one */
+let beasts = [];
+function herd(list) {
+  for (const b of beasts.splice(0)) b.g?.remove();
+  list?.forEach((q, i) => {
+    const [e, n] = side(me.yaw, 70, 40 + i * 6);
+    beasts.push({ ...q, i, at: [me.E + e, me.N + n], yaw: 0, t: null, k: 0 });
+  });
+}
+const beast = (b) => play.animals?.put?.({ kind: b.kind, id: 'story/beast' + b.i, E: b.at[0], N: b.at[1], yaw: b.yaw, scale: b.scale, seed: 40 + b.i * 7 }); // prettier-ignore
+// while the camera is on them the traffic waits behind the player and on the far side, and whoever was just between is out of the picture
+let waits = [];
+function halt(at) {
+  for (const g of waits.splice(0)) traffic.guests.splice(traffic.guests.indexOf(g), 1);
+  if (!at) return;
+  const spot = (q) => {
+      const p = at(q),
+        [x, z] = toScene(...p);
+      return { x, y: -z, h: high(...p) };
+    },
+    mid = spot([0, 13]);
+  for (const v of [...traffic.cars]) if (hypot(v.x - mid.x, v.y - mid.y) < 24) traffic.leave(v);
+  waits = [-3, 34].map((a) => ({ ...spot([0, a]), r: 7 }));
+  traffic.guests.push(...waits);
+}
+function beastly(dt) {
+  if (waits.length && !W.stage) halt(null);
+  for (let i = beasts.length - 1; i >= 0; i--) {
+    const b = beasts[i];
+    b.g ??= beast(b);
+    if (!b.g || b.t === null) continue;
+    b.t += dt;
+    if (b.k === 0 && b.t > (b.after ?? 0)) {
+      b.k = 1;
+      b.g.walk([b.way[0]], { v: b.v ?? 1.3, then: b.halt?.[3] ?? 'stand' }, () => ((b.k = b.halt ? 2 : 4), (b.t = 0)));
+      if (b.halt) b.g.look('me');
+    } else if (b.k === 2 && b.t > b.halt[2]) {
+      b.k = 3;
+      b.g.look(null).walk([b.way[1]], { v: b.v ?? 1.3, then: 'eat' }, () => (b.k = 4));
+    }
+    if (hypot(b.g.E - me.E, b.g.N - me.N) > 160) (b.g.remove(), beasts.splice(i, 1));
+  }
+}
+herd.go = (shots) => {
+  const o = { E: me.E, N: me.N, yaw: me.yaw },
+    at = ([r, a]) => {
+      const [e, n] = side(o.yaw, r, a);
+      return [o.E + e, o.N + n];
+    };
+  for (const b of beasts) {
+    b.g?.remove();
+    b.at = at(b.from);
+    b.way = [b.halt && at(b.halt), at(b.to)].filter(Boolean);
+    b.yaw = PI / 2 - atan2(b.way[0][0] - b.at[0], b.way[0][1] - b.at[1]);
+    b.t = 0;
+    b.g = beast(b);
+  }
+  if (!shots || !beasts.length || play.mode === 'map') return;
+  halt(at);
+  const all = [...beasts],
+    st = { cast: [], shot: 0, t: 0, eyes: null, line() {}, cut() {} };
+  st.frame = (dt) => {
+    st.t += dt;
+    st.shot = max(
+      0,
+      shots.findLastIndex((q) => q[0] <= st.t),
+    );
+    const [, who, [r, a, up], fov, h] = shots[st.shot],
+      [E, N] = at([r, a]),
+      b = all[who],
+      to = [b.g?.E ?? b.at[0], b.g?.N ?? b.at[1]],
+      want = [...to, high(...to) + h];
+    // slowly after it, as a hand turns a camera
+    st.eyes = st.eyes?.shot === st.shot ? st.eyes : Object.assign(want.slice(), { shot: st.shot });
+    for (let i = 0; i < 3; i++) st.eyes[i] += (want[i] - st.eyes[i]) * min(1, dt * 2.5);
+    return { eye: [E, N, high(E, N) + up], at: st.eyes, fov, dof: 0.35 };
+  };
+  W.stage = st;
+  if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
+  ctx.C.pilot = shoot;
+};
+W.herd = herd;
 
 // whoever sits has a stool to sit on, unless on the floor or in a boat
 function stools() {
@@ -702,6 +789,7 @@ export function read(dt) {
   if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore
   park();
   walkers(dt);
+  beastly(dt);
   stools();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
@@ -732,6 +820,7 @@ export function hands(input, still) {
 export function clear() {
   for (const id of [...actors.keys()]) actor(id, null);
   for (const k of [...movers.keys()]) mover(k, null);
+  herd(null);
   for (const c of cars.values()) if (c.stand && play.ride?.stand !== c.stand) gone(c.stand);
   cars.clear();
   leaving.length = 0;

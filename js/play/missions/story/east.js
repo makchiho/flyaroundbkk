@@ -20,13 +20,13 @@ export default [
         ['you', '(ยื่นเทป)', '(holds out a cassette)', { act: 'give', wait: 1.6, shot: ['insert', 'tape'] }],
         ['chanida', 'แม่ทองคำ! ...ฉันอัดไว้ปี 2541 แล้วลืมบนรถไฟ', 'Mother Gold! ...I recorded her in 1998 and left her on a train.', { mood: 'soft' }],
         ['chanida', 'ชะนีคู่ร้องเพลงด้วยกันทุกเช้า ตัวเมียขึ้นต้น ตัวผู้ตอบ', 'A gibbon pair sings together at dawn. She begins, he answers.'],
-      ], { scene: { hour: 17.8, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { hour: 17.2, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'khaoyai-gate', { as: 'ranger', with: 'chanida' }),
       go('khaoyai-elephants', {
         by: 'pickup',
         r: 30,
         goal: ['ขับขึ้นเขาใหญ่ ช้า ๆ', 'Drive up into Khao Yai, slowly'],
-        hour: 18.4,
+        hour: 17.7,
         music: 'forest',
         talk: [
           [['chanida', 'หรี่ไฟหน่อยค่ะ เขานอนกันตรงนี้', 'Dip the lights. People live here.', { at: 0.1 }]],
@@ -36,9 +36,22 @@ export default [
           ],
         ],
       }),
-      hold(16, {
+      hold(24, {
         at: 'khaoyai-elephants',
         r: 45,
+        // mother, two aunts and the little one out of the trees, over the road; she stops in the middle and looks
+        herd: [
+          { kind: 'elephant', scale: 1.08, from: [-9, 13], halt: [0.5, 11.5, 7, 'raise'], to: [22, 15], v: 1.4 },
+          { kind: 'elephant', scale: 0.92, from: [-15, 16], to: [15, 17], v: 1.35, after: 3 },
+          { kind: 'elephant', scale: 0.5, from: [-17, 13.5], to: [13, 14.5], v: 1.4, after: 5.5 },
+          { kind: 'elephant', scale: 0.98, from: [-21, 17], to: [9, 18], v: 1.35, after: 6 },
+        ],
+        shots: [
+          [0, 0, [2.4, -4.2, 1.9], 40, 1.6],
+          [8, 0, [-1.1, 3.6, 1.35], 34, 2],
+          [14, 2, [3.4, 2.5, 1], 30, 0.9],
+          [21, 0, [-2.6, -5.5, 2.3], 44, 1.4],
+        ],
         still: true,
         goal: ['หยุดรถ ดับไฟ รอ', 'Stop. Lights off. Wait.'],
         bar: ['ช้างกำลังข้าม', 'Elephants crossing'],
@@ -69,7 +82,7 @@ export default [
       ),
       go('khaoyai-camp', { by: 'pickup', r: 18, until: 0.45, goal: ['ไปที่พักกลางป่า', 'On to the camp in the forest'] }),
       leap('khaoyai-camp', { by: 'pickup' }),
-      until(5.6, { goal: ['พักจนฟ้าสาง', 'Rest until first light'] }),
+      until(6.6, { goal: ['พักจนฟ้าสาง', 'Rest until first light'] }),
       off(),
       sneak('khaoyai-listen', {
         past: ['khaoyai-roost', 'khaoyai-roost-2'],
@@ -86,7 +99,7 @@ export default [
           shots: {
             0: ['insert', 'tape'],
             1: ['close', 'chanida'],
-            3: ['crane', 'chanida', 'khaoyai-roost', 1.5, 28],
+            3: ['toward', 'khaoyai-roost', 5.5, 0.12],
             5: ['two', 'chanida', 'you'],
           },
         },
