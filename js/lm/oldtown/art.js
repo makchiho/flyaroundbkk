@@ -1,6 +1,7 @@
 // Ornament sheets: carved scrolls, lacquer, lotus petals, a frieze of figures. Drawn once on a canvas as height maps; the shader (mat.js) turns them
 // into relief, gold and glass. Eight square layers that repeat in both directions; red = height, green = what the gold or the solid part covers.
 import * as THREE from 'three';
+import { given } from '../../hooks.js';
 const S = 512,
   PI = Math.PI;
 export const SHEET = { gable: 0, scroll: 1, lacquer: 2, lotus: 3, frieze: 4, flower: 5, chinese: 6, fret: 7 };
@@ -279,6 +280,5 @@ export function* sheets(done) {
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
-  t.needsUpdate = true;
-  done(t);
+  done(given(t));
 }

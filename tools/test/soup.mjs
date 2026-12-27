@@ -1,6 +1,6 @@
 // Shapes read as walls and floors: a table, a house with a door, a slope. node tools/test/soup.mjs
 import assert from 'node:assert/strict';
-import { Soup } from '../../js/play/soup.js';
+import { Soup, pack } from '../../js/play/soup.js';
 const P = [],
   I = [];
 const quad = (...q) => {
@@ -35,6 +35,11 @@ r = read([0, 0, 0, 0, 6, 6, 6, 6], { soft: new Set([6]) });
 assert.equal(r.floors.length, 18);
 assert.equal(r.walls.length, 0);
 assert.deepEqual(r.box, [0, 5, 0, 3, 5, 3]);
+// packed for keeping: the same places again within a centimetre
+const small = pack(r),
+  back = (v, i) => v * small.step + small.from[i % 3];
+assert.ok(small.floors instanceof Int16Array);
+r.floors.forEach((v, i) => assert.ok(Math.abs(back(small.floors[i], i) - v) < 0.01));
 console.log('soup ok');
 import { blocks } from '../../js/play/soup.js';
 const box = (x0, y0, z0, x1, y1, z1) => {

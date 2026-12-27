@@ -58,6 +58,7 @@ export function mist() {
     P.push(x, 34, -y, 105);
     C.push(...tone.map((v) => v * 0.03));
   }
+  map.wide = null; // nobody else asks for it, and the map is kept (js/lightmap.js)
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
