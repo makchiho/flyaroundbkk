@@ -110,7 +110,7 @@ function limbs(T, root, dirRoot, targets, o) {
     } else {
       // rooted inside the trunk, so that no gap shows where the two meet
       P.push(add(root, dirRoot, -2 * N[0].r));
-      R.push(N[0].r * 0.98);
+      R.push(N[0].r * 0.7);
     }
     const start = N[i].l;
     let fork = 0; // where the last side limb leaves
