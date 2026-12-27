@@ -27,7 +27,8 @@ globalThis.Worker = class {
 };
 globalThis.onmessage = null;
 await import('../../js/th/folk/tailor.js');
-const { Close } = await import('../../js/th/folk/close.js'),
+const { sortOf } = await import('../../js/play/hero/shade.js'),
+  { Close } = await import('../../js/th/folk/close.js'),
   { dressFor, whoIs } = await import('../../js/th/folk/cast.js'),
   { fit } = await import('../../js/th/folk/fit.js'),
   { Stir } = await import('../../js/th/folk/stir.js'),
@@ -77,6 +78,12 @@ for (const m of C.meshes)
       row = rows[I[from]];
     assert.ok(n > 0 && n % 3 === 0 && from + n <= I.length);
     for (let i = from; i < from + n; i++) assert.equal(rows[I[i]], row, 'a triangle between two people');
+    // each with the shader that knows what it is made of
+    const kind = C.meshes.indexOf(m),
+      info = C.g.attributes.aInfo.array;
+    if (kind % 2)
+      for (let i = from + 2; i < from + n; i += 3)
+        assert.equal(sortOf(info[I[i] * 4], info[I[i] * 4 + 1]), kind === 1 ? 1 : 2, 'cloth drawn as something else');
   }
 // bones in the right place: the head some 1.5 m above the ground and near its owner
 const { BONE } = await import('../../js/play/hero/rig.js');
@@ -134,7 +141,12 @@ for (const p of people) {
       sides++;
       let own = 0;
       for (let k = 0; k < 4; k++)
-        if (['thigh', 'thighT', 'midThigh', 'midKnee', 'shin', 'foot', 'toe'].some((b) => BONE[b + (x > 0 ? 'L' : 'R')] === M.bones[i * 4 + k])) own += M.shares[i * 4 + k];
+        if (
+          ['thigh', 'thighT', 'midThigh', 'midKnee', 'shin', 'foot', 'toe'].some(
+            (b) => BONE[b + (x > 0 ? 'L' : 'R')] === M.bones[i * 4 + k],
+          )
+        )
+          own += M.shares[i * 4 + k];
       assert.ok(own > 245, `cloth at ${x.toFixed(2)} ${y.toFixed(2)} hangs on something else than its leg: ${own}`);
     }
     assert.ok(sides > 100, 'trousers: ' + sides);
