@@ -46,7 +46,7 @@ vec3 landN(vec2 xz, float px) {
   for (int i = 0; i < 4; i++) if (l == i && (d > uLand[i].w * .9 || px * uLand[i].z > 1.2)) l = i + 1;
   float e = 1. / uLand[l].z;
   vec2 s = vec2(0.);
-  for (int i = 0, n = turns(4); i < n; i++) {
+  for (int i = 0; i < 4; i++) {
     vec2 o = side4(i);
     s -= o * landL(l, xz + o * e).x;
   }
@@ -120,7 +120,7 @@ vec3 cropAt(float s) { return s < .3 ? mix(uEarth, vec3(.20, .155, .10), .4) : s
 // hills between the sun and a place far outside the shadow maps: along the ray, in steps that grow
 float hillSun(vec3 P) {
   float v = 1., a = 80.;
-  for (int i = 0, n = turns(6); i < n; i++) {
+  for (int i = 0; i < 6; i++) {
     vec3 q = P + uSun * a;
     v = min(v, (q.y - landR(q.xz) + 3.) / (a * .05) + .6);
     a *= 2.2;
@@ -132,7 +132,7 @@ void wall(float l, float m, vec2 s, vec3 P, vec3 N, vec3 gx, vec3 gy, out vec4 a
   vec2 w = abs(N.xz);
   float k = smoothstep(.35, .65, w.x / (w.x + w.y + 1e-4));
   a = b = vec4(0.);
-  for (int i = 0, n = turns(4); i < n; i++) {
+  for (int i = 0; i < 4; i++) {
     bool x = (i & 1) == 0;
     vec4 t = soilTex(i < 2 ? l : m, x ? P.xy : P.zy, i < 2 ? s.x : s.y, x ? gx.xy : gx.zy, x ? gy.xy : gy.zy) * (x ? 1. - k : k);
     if (i < 2) a += t;
@@ -162,7 +162,7 @@ void main() {
     vec2 s_ = vec2(0.), q_ = abs(vP.xz - uCut[0].xy - .5 / uCut[0].z) * uCut[0].z;
     float o_ = max(1.2, px);
     o_ = mix(o_, max(o_, 5.), smoothstep(.44, .5, max(q_.x, q_.y)));  // the wide sheet has 5 m to a dot
-    for (int i = 0, n = turns(4); i < n; i++) {
+    for (int i = 0; i < 4; i++) {
       vec2 to = side4(i), at = vP.xz + to * o_;
       s_ -= to * cutAt(at, landH(at)).x;
     }
@@ -256,7 +256,7 @@ void main() {
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
     vec4 A = vec4(0.), A2 = A, B = A;
-    for (int i = 0, n = turns(3); i < n; i++) {
+    for (int i = 0; i < 3; i++) {
       vec4 t = soilTex(i < 2 ? S.a : S.b, i == 1 ? qn.yx : qn, i == 0 ? 1. / 2.4 : i == 1 ? 1. / 10. : 1. / 3.2, i == 1 ? gx.yx : gx, i == 1 ? gy.yx : gy);
       if (i == 0) A = t;
       else if (i == 1) A2 = t;
@@ -338,7 +338,7 @@ void main() {
       float dent = .10 * dry * (1. - smoothstep(.05, .2, px)), s0 = 0.;
       // (and over more than a dot of the photograph, whose own grid would show otherwise)
       float far_ = max(1., 3.6 / float(textureSize(tSoil, 0).x) / max(px, 1e-4));
-      for (int i = 0, n = turns(3); i < n; i++) {
+      for (int i = 0; i < 3; i++) {
         float h_ = sandH(S.a, qn + (i == 0 ? vec2(0.) : i == 1 ? gx : gy) * far_, dent, px, lp, gx, gy);
         if (i == 0) s0 = h_;
         else dH += (i == 1 ? vec2(1., 0.) : vec2(0., 1.)) * (h_ - s0) / far_;
@@ -377,7 +377,7 @@ void main() {
     // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
     if (k == 8. && d < 26. && uStep[0].w > 0.) {
       float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
-      for (int i = 1, n = turns(28); i < n; i++) {
+      for (int i = 1; i < 28; i++) {
         if (uStep[i].w <= 0.) continue;
         vec2 o = vR.xz - uStep[i].xy;
         if (dot(o, o) > .06) continue;
@@ -500,7 +500,7 @@ void main() {
   if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
     float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
     vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
-    for (int i = 0, n = turns(4); i < n; i++) leafy += .25 * float(wooded(groundKind(at_ + (i < 2 ? vec2(9., 4.) : vec2(-4., 9.)) * ((i & 1) == 0 ? 1. : -1.))));
+    for (int i = 0; i < 4; i++) leafy += .25 * float(wooded(groundKind(at_ + (i < 2 ? vec2(9., 4.) : vec2(-4., 9.)) * ((i & 1) == 0 ? 1. : -1.))));
   }
 #endif
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));

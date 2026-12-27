@@ -18,11 +18,11 @@ struct Parcel { vec2 mid; float seed; float edge; float lane; float turn; float 
 float cutI(int c, int r, int b) { return float(c) + (hashI(c, r, b) - .5) * .5; }
 Parcel parcel(vec2 p) {  // east, north in metres of the country
   vec2 q = p, b = vec2(0.);
-  for (int i = 0, n = turns(4); i < n; i++) q += (noiseI(p / (i < 2 ? 37. : 210.), 21 + i) * (i < 2 ? 2.2 : 14.)) * ((i & 1) == 0 ? vec2(1., 0.) : vec2(0., 1.));
+  for (int i = 0; i < 4; i++) q += (noiseI(p / (i < 2 ? 37. : 210.), 21 + i) * (i < 2 ? 2.2 : 14.)) * ((i & 1) == 0 ? vec2(1., 0.) : vec2(0., 1.));
   ivec2 I = ivec2(floor(q / 420.)), B = I;
   float d1 = 1e12, lane = 1e9;
   // the nearest of nine blocks, and once more round how far it is to the line between it and each of the others
-  for (int i = 0, n = turns(18); i < n; i++) {
+  for (int i = 0; i < 18; i++) {
     ivec2 J = I + ivec2(i % 3, (i % 9) / 3) - 1;
     vec2 m = blockAt(J.x, J.y), d = q - m;
     if (i < 9) {

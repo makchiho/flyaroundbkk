@@ -28,7 +28,7 @@ export const HILLS_GLSL = `
 vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg, float pit) {
   vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
   float a = mix(4. + 14. * ign(), .5 + .9 * ign(), pit), more = mix(2.4, 3.1, pit), least = mix(.8, .15, pit), hit = 0., y = 0.;
-  for (int i = 0, n = turns(6); i < n; i++) {
+  for (int i = 0; i < 6; i++) {
     vec3 p = P + q * a;
     float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
     if (hit < .5 && up > p.y && gr > P.y + least) { hit = a; y = gr; }

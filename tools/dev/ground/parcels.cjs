@@ -22,7 +22,7 @@ const { chromium } = require('playwright'),
     const P = g.createProgram();
     for (const [t, s] of [
       [g.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0.,1.);}'],
-      [g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;precision highp int;\nout vec4 o;int turns(int n){return n;}' + PARCEL_GLSL + 'void main(){vec2 i=floor(gl_FragCoord.xy);Parcel f=parcel(vec2(20000.+i.x*397.3,-29000.+i.y*853.7));o=vec4(f.seed,f.edge,f.lane,f.turn);}'], // prettier-ignore
+      [g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;precision highp int;\nout vec4 o;' + PARCEL_GLSL + 'void main(){vec2 i=floor(gl_FragCoord.xy);Parcel f=parcel(vec2(20000.+i.x*397.3,-29000.+i.y*853.7));o=vec4(f.seed,f.edge,f.lane,f.turn);}'], // prettier-ignore
     ]) {
       const S = g.createShader(t);
       g.shaderSource(S, s);

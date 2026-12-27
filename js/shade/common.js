@@ -167,9 +167,6 @@ precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uCam, uSun, uSunCol, uSkyCol, uGndCol;
 uniform float uNight, uTime, uLitP, uFrame;
-// n, as a number the compiler cannot know: a loop up to turns(n) stays a loop. One up to a plain number is written out turn by turn by the
-// compiler of Windows, and what stands in it is then worked on as often: seconds before a program is there
-int turns(int n) { return uTime < -1. ? 0 : n; }
 uniform float uWet, uRain, uFlash;  // weather, all 0..1: standing water, falling rain, lightning
 uniform vec3 uStrike;  // direction to the last lightning stroke
 uniform sampler2D tSky, tNoise;
