@@ -88,6 +88,8 @@ The swallows of Si Lom, 2,400 of them, are moved by the graphics card (`CLOUD_VS
 
 **Khao Chong Phran** (`js/th/khao-chong-phran`, only pads): the height data level this ridge of 40 m, so the bats rose out of a field; now it stands there again (`animals-chong-phran.jpg`). Other small hills in the plain may be missing the same way.
 
+**Phanat Nikhom:** the foxes set out over Wat Luang Phrommawat (`animals-phanat-nikhom.jpg`), whose position is right, but the open map has no outline of its buildings: they fly over a meadow until somebody builds the temple.
+
 **Single ones that belong to a spot** are a line in `PETS` (`sites.js`): Songkhla's cat before the painted fish (`animals-songkhla-cat.jpg`) and one asleep on the quay bench. They are away in the rain.
 
 **The two rocks:** `pinnacle.js` leans three shoulders on every large tower and a crown on those under water; from above, corals on them vanish as soon as their rock does (`uSteep` in `reef.js`); what stands further off than 13 m is paler (`deep.js`).
