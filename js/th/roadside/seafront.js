@@ -40,14 +40,15 @@ export function seafront(C, D, guests, P, a, long, deep, own = false) {
         set('scooter', u + i * 0.8, Math.min(deep - 1.6, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
     };
   if (guests) {
-    D.is(0.5) ? box('room', -end + 0.4, deep - 0.8) : board('room', -end + 0.4);
-    if (deep > 3.5) bulbs(0, Math.min(deep - 0.7, 4.2));
+    // js/th/houses grows a hedge 1.3 to 1.8 m from the kerb: the box stands before it, all else behind
+    D.is(0.5) ? box('room', -end + 0.4, deep - 0.6) : board('room', -end + 0.4);
+    if (deep > 5) bulbs(0, Math.min(deep - 2.4, 4.2));
     const last = own ? end - 4.2 : end; // where its own begin
     if (!own) row(D.in(-end + 1.6, 0), 2 + Math.floor(D() * 3));
     for (let u = own ? -end + 2 : 1.5; u < last; u += 3.4)
       if (D.is(0.5)) set(D.is(0.6) ? 'planter' : 'pots', u, 1.9, 0.5, { col: D.pick(BLOOM) });
     if (D.is(0.6)) set('laundry', last - 0.6, 2.1, 0.7);
-    if (deep > 5 && D.is(0.5) && set('tables', last - 2.6, 3.6, 0.8))
+    if (deep > 6.4 && D.is(0.5) && set('tables', last - 2.6, 3.6, 0.8))
       put('umbrella', ...P(last - 2.6, 3.6), a, { col: D.pick(CLOTH) });
     return;
   }
@@ -95,6 +96,8 @@ export function evening(C, l, beach) {
       const [x, y, a] = l.beside(s, side, off),
         D = dice(C.ME + x, C.MN + y, 117);
       if (!l.clear(s, l.half + 5) || !beach(x, y) || !D.is(0.6)) continue;
+      // not before a hall, a school or whatever else has its lot there
+      if (![-3, 0, 3].every((u) => [3, 6, 9].every((v) => g.alone(...from(x, y, a, u, v), 1)))) continue;
       const strung = D.is(0.6);
       if (!(strung ? [-2.6, 0, 2.6] : [0]).every((u) => g.free(...from(x, y, a, u, 0), 0.4))) continue;
       if (strung) {

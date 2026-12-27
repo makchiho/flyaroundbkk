@@ -12,6 +12,7 @@ const STEEL = [150, 152, 156],
   STRAW = [168, 128, 66],
   GREEN = [40, 84, 18],
   TINT = [255, 255, 255, 255],
+  CREAM = [240, 232, 212],
   RED = [150, 14, 10],
   SHINE = [255, 196, 120, 128]; // a bulb: gives light after dark (lamps.js)
 export class Shape {
@@ -501,8 +502,22 @@ export const SHAPES = {
   board,
   basket: () => S().lathe([[0, 0], [0.15, 0], [0.24, 0.22], [0.245, 0.25], [0.23, 0.25], [0.2, 0.17, GREEN], [0.1, 0.24, [60, 100, 24]], [0, 0.26, [80, 120, 30]]], 16, STRAW),
   mat: () => S().to(0, 0.012, 0).box(1.7, 0.014, 0.9, TINT),
-  towel: () => S().to(0, 0.014, 0).box(0.85, 0.016, 1.85, TINT),
-  sunshade: () => S().tube([[0, 0, 0], [0, 2.25, 0]], 0.02, 7, PALE).lathe([[1.15, 1.8], [0.8, 2.02], [0.4, 2.17], [0, 2.25]], 16, TINT).lathe([[0, 2.23], [0.4, 2.15], [0.8, 2], [1.145, 1.785]], 16, TINT),
+  // striped cloth, a little uneven on the sand
+  towel: () => {
+    const s = S();
+    for (let i = 0; i < 7; i++) s.to(0, 0.014 + 0.003 * (i % 3), (i - 3) * 0.262).box(0.86, 0.016, 0.263, i % 2 ? CREAM : TINT);
+    return s;
+  },
+  // eight fields, every other one pale, with a rim that hangs down
+  sunshade: () => {
+    const s = S().tube([[0, -0.2, 0], [0, 2.25, 0]], 0.02, 7, PALE); // prettier-ignore
+    for (let i = 0; i < 8; i++) {
+      const c = i % 2 ? CREAM : TINT,
+        part = { from: (i * TAU) / 8, all: TAU / 8 };
+      s.lathe([[1.16, 1.66], [1.15, 1.8], [0.8, 2.02], [0.4, 2.17], [0, 2.25]], 2, c, part).lathe([[0, 2.23], [0.4, 2.15], [0.8, 2], [1.14, 1.785], [1.15, 1.66]], 2, c, part); // prettier-ignore
+    }
+    return s;
+  },
   surfboard,
   tank: () => S().lathe([[0, 0.02], [0.08, 0.02], [0.092, 0.05], [0.092, 0.5], [0.07, 0.57], [0.025, 0.6], [0.025, 0.66], [0, 0.665]], 14, TINT),
   football,

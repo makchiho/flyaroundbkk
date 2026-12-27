@@ -75,6 +75,23 @@ window.begin = async (lon, lat, yaw = 0) => {
 
 // Somebody who can drive: follows the lanes for so many seconds and writes down whatever does not go well. Traffic is met as it comes.
 window.pilot = async (seconds, kmh = 45, o = {}) => {
+  // o.route: a line of the route planner, country metres east and north: at every junction the way that keeps to it
+  const { toCountry } = await import(new URL('js/land/frame.js', document.baseURI).href),
+    R = o.route;
+  let ri = o.ri || 0; // where on it a ride goes on
+  const beside = (E, N, from, reach) => {
+    let best = [1e9, from];
+    for (let i = from, l = 0; i + 3 < R.length && l < reach; i += 2) {
+      const dx = R[i + 2] - R[i],
+        dy = R[i + 3] - R[i + 1],
+        L = hypot(dx, dy) || 1e-3,
+        t = max(0, min(1, ((E - R[i]) * dx + (N - R[i + 1]) * dy) / L / L)),
+        d = hypot(R[i] + dx * t - E, R[i + 1] + dy * t - N);
+      if (d < best[0]) best = [d, i];
+      l += L;
+    }
+    return best;
+  };
   const net = await import(new URL('js/traffic/net.js', document.baseURI).href),
     { state_ } = await import(new URL('js/play/drive.js', document.baseURI).href),
     { hypot, atan2, min, max, PI } = Math,
@@ -99,7 +116,17 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
               const q = P(w, s),
                 n = P(w, s + 1.5),
                 d = hypot(q[0] - play.me.x, q[1] + play.me.z) + 6 * Math.abs(wrap(atan2(n[0] - q[0], n[1] - q[1]) - play.me.yaw)) + 4 * Math.abs(q[2] - play.me.y); // prettier-ignore
-              if (d < best) ((best = d), (out = [w, s]));
+              // with a route only a lane that keeps to it, not the next side street
+              if (d < best) {
+                let far = 0;
+                if (o.route)
+                  for (const u of [0, 25, 60]) {
+                    const t = P(w, min(w.len - 0.2, s + u)),
+                      c = toCountry(t[0], -t[1]);
+                    far += beside(c[0], c[1], max(0, ri - 6), 3000)[0];
+                  }
+                if (d + far < best) ((best = d + far), (out = [w, s]));
+              }
             }
           }
       return out;
@@ -115,37 +142,20 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     swerve = 0,
     slid = 0;
   if (!at) return 'no lane';
-  // o.route: a line of the route planner, country metres east and north: at every junction the way that keeps to it
-  const { toCountry } = await import(new URL('js/land/frame.js', document.baseURI).href),
-    R = o.route;
-  let ri = o.ri || 0; // where on it a ride goes on
-  const beside = (E, N, from, reach) => {
-      let best = [1e9, from];
-      for (let i = from, l = 0; i + 3 < R.length && l < reach; i += 2) {
-        const dx = R[i + 2] - R[i],
-          dy = R[i + 3] - R[i + 1],
-          L = hypot(dx, dy) || 1e-3,
-          t = max(0, min(1, ((E - R[i]) * dx + (N - R[i + 1]) * dy) / L / L)),
-          d = hypot(R[i] + dx * t - E, R[i + 1] + dy * t - N);
-        if (d < best[0]) best = [d, i];
-        l += L;
+  const along = (l) => {
+    const a = toCountry(play.me.x, play.me.z);
+    ri = beside(a[0], a[1], max(0, ri - 4), 6000)[1];
+    const far = (q) => {
+      let sum = 0;
+      for (const d of [8, 25, 60, 140, 300]) {
+        const s = P(q, min(q.len - 0.5, d)),
+          c = toCountry(s[0], -s[1]);
+        sum += beside(c[0], c[1], ri, 6000)[0];
       }
-      return best;
-    },
-    along = (l) => {
-      const a = toCountry(play.me.x, play.me.z);
-      ri = beside(a[0], a[1], max(0, ri - 4), 6000)[1];
-      const far = (q) => {
-        let sum = 0;
-        for (const d of [8, 25, 60, 140, 300]) {
-          const s = P(q, min(q.len - 0.5, d)),
-            c = toCountry(s[0], -s[1]);
-          sum += beside(c[0], c[1], ri, 6000)[0];
-        }
-        return sum;
-      };
-      return l.map((q) => [far(q), q]).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+      return sum;
     };
+    return l.map((q) => [far(q), q]).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+  };
   const pick = (w) => {
       if (R) return along((w.to.out || []).filter((q) => q.e !== w.e && fits(q)));
       const l = (w.to.out || []).filter((q) => q.e !== w.e && fits(q)),
@@ -198,7 +208,8 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
           side = ((b.x - A[0]) * (A[1] - Q[1]) - (-b.z - A[1]) * (A[0] - Q[0])) / l,
           front = (b.x - me.x) * c + (b.z - me.z) * s,
           room = b.hw + (bike ? 0.4 : 0.95) + 0.35 - Math.abs(side);
-        if (front > -b.hl - 1 && front < b.hl + max(9, v * 1.8) && room > 0) past = Math.abs(past) > room ? past : -Math.sign(side) * room;
+        if (front > -b.hl - 1 && front < b.hl + max(9, v * 1.8) && room > 0)
+          past = Math.abs(past) > room ? past : -Math.sign(side) * room;
         if (room < 0.9) continue;
       }
       const u = (b.x - me.x) * c + (b.z - me.z) * s,
@@ -252,8 +263,7 @@ window.onLane = async (id, cls = 2.5, look) => {
         }
       }
   if (!q) return 'no lane';
-  for (const s of [...play.vehicles.stands])
-    if (!s.driven) play.vehicles.stands.splice(play.vehicles.stands.indexOf(s), 1); // what earlier rides left on the road
+  for (const s of [...play.vehicles.stands]) if (!s.driven) play.vehicles.stands.splice(play.vehicles.stands.indexOf(s), 1); // what earlier rides left on the road
   play.enter('drive', { ride: id, x: q.x, z: q.z, y: q.y, yaw: q.yaw, look, again: true });
   await go(0.6);
   return [q.c, q.w, Math.round(best)];

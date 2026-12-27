@@ -118,7 +118,7 @@ async function open() {
         out = [],
         end = Date.now() + 1000 * (q.real ?? 100);
       if (id !== '-') {
-        await p.evaluate(({ id, pick, from }) => { if (id === 'bkk/sit') play.enter('fly', { auto: true, fresh: true }); if (T.plain) T.step = T.plain; T.shown = 0; auto(id, { pick }); if (from) { B.mods.bird.steer?.(); story.adopt({ id, i: from }); } }, { id, pick: +(q.pick ?? 0), from: +(q.from ?? 0) }); // prettier-ignore
+        await p.evaluate(({ id, pick, from }) => { if (id === 'bkk/sit') play.enter('fly', { auto: true, fresh: true }); if (T.plain) T.step = T.plain; T.shown = 0; auto(from ? null : id, { pick }); if (from) { B.mods.bird.steer?.(); story.adopt({ id, i: from }); } }, { id, pick: +(q.pick ?? 0), from: +(q.from ?? 0) }); // prettier-ignore
         DO.k = 0;
       }
       for (;;) {

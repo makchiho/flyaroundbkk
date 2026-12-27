@@ -75,7 +75,7 @@ export async function shop({ rain = 'storm' } = {}) {
   })();
   return log;
 }
-export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, hop = false } = {}) {
+export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, hop = false, train = 0 } = {}) {
   const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get));
   for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
   const p = standing.get(id),
@@ -94,6 +94,26 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
   };
   await stand(...points[0]);
   await wait(used);
+  if (train) {
+    // the clock is put so that the next train stops `train` seconds from now
+    const { transit } = await get('js/th/transit/index.js'),
+      t = clock.time(),
+      E0 = frame.toCountry(play.me.x, play.me.z),
+      // (goods trains are not announced, and their doors stay shut)
+      next = transit.lines
+        .filter((l) => !l.city && l.plan && l.course)
+        .flatMap((l) =>
+          l.stations
+            .filter((q) => Math.hypot(q.E - E0[0], q.N - E0[1]) < 220)
+            .flatMap((q) => l.arrivals(q, t + train + 30, 9))
+            .filter((a) => l.kindOf(a.no) !== 'freight'),
+        )
+        .sort((a, b) => a.in - b.in)[0];
+    if (!next) return 'no train';
+    clock.set(clock.now() + (next.in + 30) * 1000, 0, 'page');
+    log.push('train ' + next.no);
+    await wait(2);
+  }
   const t0 = performance.now(),
     say = setInterval(() => {
       const w = sound.probe.world;
@@ -110,10 +130,10 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
     }, 1000);
   (async () => {
     await wait(2 + (points[0][2] ?? 6));
-    for (const [a, b, stay = 6] of points.slice(1)) {
+    for (const [a, b, stay = 6, run = false] of points.slice(1)) {
       const [x, z] = p.toScene(a, b);
       for (let k = 0; !hop && k < 400 && Math.hypot(x - play.me.x, z - play.me.z) > 0.6; k++) {
-        L.hands('w');
+        L.hands(run ? 'w run' : 'w');
         camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
         await wait(0.05);
       }
@@ -246,5 +266,51 @@ export async function cock() {
       if (b.kind === 'rooster' && b.crowed > (last.get(b) ?? 0) + 0.5)
         (last.set(b, b.crowed), log.push([Math.round(b.d) + ' m', Math.round(clock.time() % 1000)]));
   }, 100);
+  return log;
+}
+// Before and under a roof that a place has told of (P.roof, its k-th), in heavy rain, 18 seconds each, then before it again. Nobody walks:
+// some lie on water or up a stair. The y of the roof says on which floor one has to stand
+export async function roof(id, k = 0) {
+  const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get)),
+    log = [];
+  for (let n = 0; n < 90 && !standing.get(id)?.at; n++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return 'no ' + id;
+  await wait(6);
+  mods.weather.set('storm', 0);
+  const q = p.rows.roofs[k],
+    on = async (x, z) => {
+      await stand(...p.toScene(x, z), p.y0 + q.y - 1.9);
+      await wait(1.5);
+    },
+    a = (q.turn * Math.PI) / 180,
+    far = q.w / 2 + 7,
+    out = () => on(q.x + Math.cos(a) * far, q.z - Math.sin(a) * far),
+    say = (n) => {
+      const w = sound.probe.world,
+        rain = Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03);
+      log.push(
+        [
+          n,
+          'y ' + (play.me.y - p.y0).toFixed(1),
+          w.room,
+          w.cover.over,
+          ...rain.map(([k, v]) => k.slice(5) + ' ' + v.toFixed(2)),
+        ].join(' '),
+      );
+    };
+  await out();
+  await wait(12);
+  (async () => {
+    await wait(17);
+    say('before');
+    await on(q.x, q.z);
+    await wait(16);
+    say('under');
+    await out();
+    await wait(14);
+    say('before');
+  })();
+  log.push(p.rows.roofs.length + ' roofs', JSON.stringify(q));
   return log;
 }

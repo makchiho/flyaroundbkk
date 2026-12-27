@@ -33,6 +33,12 @@ water (`sheet()` in the shader, `sound()` for the map of water, `lowMist()` in `
 14.5 degrees, densest 5:45 to 6:45, gone by eight; cloud, rain and storms take it away. A place's own ponds count by themselves through
 `P.basin()`; `P.still(x0, z0, x1, z1, y, plan)` takes an outline. It lies in the weather "clear" too, for the date the city shows is in February.
 
+**An arriving storm** (`squall` in `relight()`, `js/sky/index.js`): under a single storm, from the first cold gust to the end of its rain, sky and
+picture are darker than on a grey day; before, it grew lighter as the rain came. A good one to look at: 12 September 2026, 16:36 to 16:46,
+103.4409, 14.9297, looking south-west, with `clock.time` set to 2496600 s + the seconds since 15:45. Open: small smooth white "eggs" beside
+its tower at 16:31 (not the closed floor of the small clouds, that was tried); the far bank hardly vanishes in the rain. Seen as single moments;
+in motion only the brightness was followed, in steps of 3 s. Where painting a sky takes long, the change to it now takes longer as well.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).
