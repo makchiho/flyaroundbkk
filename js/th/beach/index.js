@@ -11,6 +11,8 @@ import { stands } from '../index.js';
 import * as people from '../../mod/people.js';
 import * as solid from '../../play/solid.js';
 import * as pile from '../roadside/pile.js';
+import * as glow from '../roadside/glow.js';
+import { addLamps, dropLamps } from '../../lights.js';
 import { shapes, lift } from '../roadside/solids.js';
 import { KINDS } from '../roadside/catalog.js';
 import { hash } from '../../land/noise.js';
@@ -77,7 +79,8 @@ function set(key, made) {
       gz = 0;
     if (afloat) gx = 100;
     else {
-      const upright = t.name === 'beachBar' || t.name === 'swingPalm' || t.name === 'volley' || t.name === 'beachFlag';
+      const upright =
+        t.name === 'beachBar' || t.name === 'swingPalm' || t.name === 'volley' || t.name === 'beachFlag' || t.name === 'bulbs';
       const L = h(-reach, 0),
         R = h(reach, 0),
         A = h(0, -reach),
@@ -91,6 +94,10 @@ function set(key, made) {
     rows.set([x, y, z, yaw, t.s, t.s, t.s, 0, ...t.paint, t.seed, gx, gz, 0, 0], i * ROW);
   });
   pile.set('@beach ' + key, { kinds, rows });
+  // what the strings of bulbs throw on the sand (small pools: it bends), and how they look from far away
+  const bulbs = list.flatMap((t, i) => (t.name === 'bulbs' ? [-1.6, 0, 1.6].map((s) => [rows[i * ROW] + s * Math.cos(t.a), H[i], rows[i * ROW + 2] + s * Math.sin(t.a)]) : [])); // prettier-ignore
+  if (bulbs.length) glow.light('@beach ' + key, Float32Array.from(bulbs.flatMap(([x, y, z]) => [x, y + 1.3, z, 0.4, y])));
+  if (bulbs.length) addLamps('@beach ' + key, Float32Array.from(bulbs.flatMap(([x, y, z]) => [x, y + 2.4, z, 0.3])));
   visit(key, made, list, H);
   const [x, z] = sc((+key.split('_')[0] + 0.5) * SIDE, (+key.split('_')[1] + 0.5) * SIDE);
   // shapes() counts from the ground, lift() moves by x, z: the rows are where they belong already
@@ -144,6 +151,8 @@ const drop = (key) => {
   people.remove('@beach ' + key);
   life.drop(key);
   pile.drop('@beach ' + key);
+  glow.drop('@beach ' + key);
+  dropLamps('@beach ' + key);
   solid.remove('@beach ' + key);
 };
 export function update(eye, dt = 0) {

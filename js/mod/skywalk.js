@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, mat, here, scene, shadowScene, Q } from '../engine.js';
 import { hooks, later } from '../hooks.js';
+import EDGES from '../hero/edges.js';
 import { COMMON } from '../shade/common.js';
 import { HERO_VS, LAMPLIGHT } from '../shade/ground.js';
 import { Sheet, fill, walkLine, along, lengthOf, swell, lampUniforms, DECK_Y, RAISED, ready, addPool } from '../hero/ground.js';
@@ -387,7 +388,7 @@ export async function init() {
     });
   });
   later(() => {
-    for (const [k, l] of D.rail) {
+    for (const [k, l] of [...D.rail, ...EDGES.map((l) => [0, l])]) {
       const L = walkLine(l),
         o = R.at,
         base = k === 0 ? DECK_Y : k === 3 ? 0.42 : k === 2 ? 0.1 : RAISED,
@@ -399,13 +400,11 @@ export async function init() {
       }
       for (let i = 0; i + 1 < L.length; i++) {
         const a = o + i * 2,
-          open = k === 0 && D.stair.map((s) => mouth(s, L[i], L[i + 1])).find((m) => m);
-        if (!open) R.i.push(a, a + 2, a + 3, a, a + 3, a + 1);
+          // one piece may pass the heads of several stairs
+          open = k ? [] : D.stair.map((s) => mouth(s, L[i], L[i + 1])).filter((m) => m).sort((m, n) => m[0] - n[0]); // prettier-ignore
+        if (!open.length) R.i.push(a, a + 2, a + 3, a, a + 3, a + 1);
         else
-          for (const [from, to] of [
-            [0, open[0]],
-            [open[1], 1],
-          ]) {
+          for (const [from, to] of [0, ...open.map((m) => m[1])].map((t, j) => [t, open[j]?.[0] ?? 1])) {
             if (to - from < 0.01) continue;
             const e = R.at;
             for (const t of [from, to]) {

@@ -46,22 +46,24 @@ export function yard(m, b, A, env, door) {
   const side = door > 0 ? -1 : 1, // the wider half of the front
     { st } = A;
   if (st === S1.BUNGALOW || st === S1.HUT)
-    (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(st === S1.HUT ? 1.9 : 2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
+    (m.push().move(0, b.drop, 0),
+      garden(m, b, door, Math.min(st === S1.HUT ? 1.9 : 2.5, room), 1.1, !w.front || w.kerb > 11),
+      m.pop());
   if (room > 1) {
-    m.put(side * (X - 0.7), 0, 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
-    if (r(1) < 0.6) m.put(-side * (X - 0.4), 0, 0.45, 0, (m) => T.plant(m, r, 1.2));
+    m.place(side * (X - 0.7), 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
+    if (r(1) < 0.6) m.place(-side * (X - 0.4), 0.45, 0, (m) => T.plant(m, r, 1.2));
     if (b.reg !== REGION.BANGKOK && r(2) < 0.65)
-      m.put(-side * (X - 1.2), 0, 0.6, 0, (m) => (T.jar(m, 1.15), m.move(-side * -1, 0, 0), r(3) < 0.6 && T.jar(m, 1.0)));
-    if (r(4) < 0.35) m.put(side * (X - 1.7), 0, 0.5, 0, (m) => T.bowls(m)); // the dog's
+      m.place(-side * (X - 1.2), 0.6, 0, (m) => (T.jar(m, 1.15), m.move(-side * -1, 0, 0), r(3) < 0.6 && T.jar(m, 1.0)));
+    if (r(4) < 0.35) m.place(side * (X - 1.7), 0.5, 0, (m) => T.bowls(m)); // the dog's
   }
   if (room > 2.6) {
-    if (r(5) < 0.75) m.put(side * (X - 1.1), 0, 1.7, r(6) * 0.8 - 0.4, (m) => T.scooter(m, r));
+    if (r(5) < 0.75) m.place(side * (X - 1.1), 1.7, r(6) * 0.8 - 0.4, (m) => T.scooter(m, r));
     if (st !== S1.STILT && st !== S1.POLES && r(7) < 0.35 && (T.here.ways.cars || T.here.ways.trucks))
-      m.put(-side * (X - 1), 0, 1.7, r(8), (m) => (r(9) < 0.5 ? T.marble(m, r) : T.platform(m, 1.8, 1.2)));
+      m.place(-side * (X - 1), 1.7, r(8), (m) => (r(9) < 0.5 ? T.marble(m, r) : T.platform(m, 1.8, 1.2)));
   }
   // the spirit house in the corner of the lot, away from the shadow of the house
   if (room > 3.2 && st !== S1.SHACK && st !== S1.GRANARY && r(10) < 0.5)
-    m.put(side * (X + 0.2), 0, room - 0.7, 0, (m) => T.spirits(m, r));
+    m.place(side * (X + 0.2), room - 0.7, 0, (m) => T.spirits(m, r));
   // a roof for the car: sheets on four thin posts
   const shed =
     (st === S1.TWO || st === S1.LOW || st === S1.VILLA || st === S1.HALF || st === S1.CUBE) &&
@@ -74,8 +76,10 @@ export function yard(m, b, A, env, door) {
       d = Math.min(room - 0.1, 5.2),
       h = Math.min(2.7, b.f.wt - 0.3) + b.drop,
       c = pick([[0.45, 0.46, 0.45], [0.16, 0.29, 0.38], [0.2, 0.33, 0.25], [0.4, 0.2, 0.13]], r(12)); // prettier-ignore
-    if (Math.abs(x - door) > l / 2 + 0.3) {
-      concrete(m, [0.46, 0.44, 0.41]).box(x - l / 2, x + l / 2, -0.3, 0.03, 0.05, d, 'db');
+    const lie = [0.1, d].flatMap((z) => [m.ground(x - l / 2, z), m.ground(x + l / 2, z)]),
+      low = Math.min(...lie, 0); // on a slope its floor stands on a wall, but not on a high one
+    if (Math.abs(x - door) > l / 2 + 0.3 && low > -0.9 && Math.max(...lie) < 0.6) {
+      concrete(m, [0.46, 0.44, 0.41]).box(x - l / 2, x + l / 2, low - 0.3, 0.03, 0.05, d, 'db');
       iron(m, c, b.s, 70, 19).quad(
         [x - l / 2 - 0.15, h - 0.25, d + 0.2],
         [x + l / 2 + 0.15, h - 0.25, d + 0.2],
@@ -99,7 +103,15 @@ export function yard(m, b, A, env, door) {
   }
   m.pop();
   // a bed of flowers along the ends of the house
-  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && st !== S1.HUT && r(40) < 0.5)
+  if (
+    b.reg !== REGION.BANGKOK &&
+    st !== S1.SHACK &&
+    st !== S1.STILT &&
+    st !== S1.POLES &&
+    st !== S1.GRANARY &&
+    st !== S1.HUT &&
+    r(40) < 0.5
+  )
     for (const q of b.walls)
       if (q !== w && q.l > 4 && q.free > 2 && Math.abs(q.nx * w.nx + q.nz * w.nz) < 0.5) {
         facing(m.push(), b, q);
@@ -111,17 +123,17 @@ export function yard(m, b, A, env, door) {
   if (!back) return;
   facing(m.push(), b, back).move(0, y, 0);
   const l = Math.min(back.l - 0.8, 4);
-  if (back.free > 2.4 && r(15) < 0.7) {
+  if (back.free > 2.4 && r(15) < 0.7 && Math.abs(m.ground(-l / 2, 1.6)) < 0.8 && Math.abs(m.ground(l / 2, 1.6)) < 0.8) {
     m.ink([0.5, 0.5, 0.48], M.steel)
-      .rod([-l / 2, 0, 1.6], [-l / 2, 1.85, 1.6], 0.022, 5)
-      .rod([l / 2, 0, 1.6], [l / 2, 1.85, 1.6], 0.022, 5);
+      .rod([-l / 2, Math.min(0, m.ground(-l / 2, 1.6)), 1.6], [-l / 2, 1.85, 1.6], 0.022, 5)
+      .rod([l / 2, Math.min(0, m.ground(l / 2, 1.6)), 1.6], [l / 2, 1.85, 1.6], 0.022, 5);
     T.washing(m, -l / 2, l / 2, 1.8, 1.6, (n) => r(n + 60));
   }
   // the tank at the end that is farther from the street, and never where another street runs past
   const g = back.nz * w.nx - back.nx * w.nz > 0 ? -1 : 1;
   if (r(16) < 0.6 && !A.y0 && back.street > 4)
-    m.put(g * (back.l / 2 - 0.7), 0, 0.62, 0, (m) => (T.tank(m), m.move(-0.95 * g, 0, 0), T.pump(m)));
-  if (r(17) < 0.4) m.put(-back.l / 2 + 0.4, 0, 0.3, 0, (m) => T.gas(m));
-  if (r(18) < 0.3) m.put(-back.l / 2 + 1.2, 0, 0.3, 0, (m) => (T.bucket(m), m.move(0.45, 0, 0), T.broom(m)));
+    m.place(g * (back.l / 2 - 0.7), 0.62, 0, (m) => (T.tank(m), m.move(-0.95 * g, 0, 0), T.pump(m)));
+  if (r(17) < 0.4) m.place(-back.l / 2 + 0.4, 0.3, 0, (m) => T.gas(m));
+  if (r(18) < 0.3) m.place(-back.l / 2 + 1.2, 0.3, 0, (m) => (T.bucket(m), m.move(0.45, 0, 0), T.broom(m)));
   m.pop();
 }

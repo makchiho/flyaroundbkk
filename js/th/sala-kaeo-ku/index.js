@@ -69,7 +69,7 @@ export function build(P) {
   // kneeling ones in rows before the great serpent, and small standing gods along the paths
   const pray = []; // prettier-ignore
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) pray.push([68 - (i >> 1) * 2.2, P.ground(68, -25), -25 + s * (3.4 + (i % 2) * 1.9), 90, 1]); // prettier-ignore
-  P.copies('kneeling ones', { near: 42, close: 6, solid: true }, (g) => {
+  P.copies('kneeling ones', { near: 26, close: 5, solid: true }, (g) => {
     cement(1)(g, 'skin').box(0, -0.3, 0, 1.1, 0.75, 1.1);
     g.push().move(0, 0.45, 0);
     folk(g, 1.75, { key: 'pray', pose: 'kneel', arms: [[0.16, 0.24, 0.07], [0.015, 0.31, 0.15]] });
@@ -81,13 +81,13 @@ export function build(P) {
     if (WAYS.some((v) => far(v, X, Z) < 2.4) || hypot(X - 107, Z - 4) < 17 || hypot(X - 77, Z + 25) < 11 || hypot(X - 12, Z + 5) < 9 || hypot(X + 45, Z - 20) < 13 || hypot(X - 14, Z + 21) < 9 || hypot(X + 44, Z + 21) < 10.5 || [[27, -46], [4, 8], [2, -36], [55, -53], [32, -6], [-22, -18], [52, -9], [-60, 2]].some(([a, b]) => hypot(X - a, Z - b) < 5)) return; // prettier-ignore
     row.push([X, P.ground(X, Z), Z, atan2(-dz * s, dx * s) * deg, 0.9 + 0.25 * hash(i, 7)]);
   }); // prettier-ignore
-  P.copies('small gods', { near: 28, close: 4, solid: true }, (g) => {
+  P.copies('small gods', { near: 24, close: 3.5, solid: true }, (g) => {
     plinth(g, 0.55, 0.9, 8);
     g.push().move(0, 0.9, 0);
     idol(g, 2.3, { key: 'small', arms: [[[0.19, 0.64, 0.02], [0.13, 0.7, 0.12]], [[0.22, 0.78, 0], [0.24, 0.92, 0.05]]], k: 3, spire: 1.9 });
     g.pop();
   }, row.filter((_, i) => i % 2)); // prettier-ignore
-  P.copies('small buddhas', { near: 28, close: 4, solid: true }, (g) => {
+  P.copies('small buddhas', { near: 20, close: 3.5, solid: true }, (g) => {
     plinth(g, 0.75, 1.1, 8);
     g.push().move(0, 1.1, 0);
     buddha(g, 1.5, { pose: 'meditation', skin: cement(1), manner: 'sukhothai' });

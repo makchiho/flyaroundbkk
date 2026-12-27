@@ -15,7 +15,6 @@ export const place = {
     { x: -51.6, z: -27.2, r: 7, y: -1.2, soft: 7 },
     { x: 80, z: -52, r: 9, y: 1.8, soft: 9 },
     { x: -141, z: -90, r: 8, y: -3.3, soft: 9 }, // the bog
-    { x: -139, z: -91.5, r: 1.8, y: -3.85, soft: 1.8, dry: true, pool: -3.22 }, // its open water, to the knee
   ],
   clear: [
     [[-11, -8], [12, -8], [14, 14], [-14, 20], [-28, 17], [-28, 0]], // prettier-ignore

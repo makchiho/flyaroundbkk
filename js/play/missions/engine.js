@@ -342,14 +342,16 @@ export class Run {
     }
     // what may go wrong in any step
     if (s.time) {
-      const of = s.time * (1 + 0.2 * min(this.tries, 4));
+      const of = s.time * (s.carry ? 1.25 : 1) * (1 + 0.2 * min(this.tries, 4));
       ui.clock = { left: max(0, of - this.t), of };
       if (this.t > of) return s.late ? this.next(s.late) : this.fail('time');
     }
-    if (s.whole !== undefined && (W.me.ride?.damage ?? 0) > s.whole + 0.15 * this.tries) return this.fail('broke');
+    if (s.whole !== undefined && (W.me.ride?.damage ?? 0) > (s.carry ? (1 + s.whole) / 2 : s.whole) + 0.15 * this.tries)
+      return this.fail('broke');
     if (s.carry) {
       const load = (m.load ??= { v: 0 }),
-        limit = 3.1 + 0.4 * min(this.tries, 5),
+        // at the wheel a bend at 50 costs nothing, a hard brake a cabbage or two, and only a crash or falling over the rest
+        [limit, cost] = W.me.ride ? [5.5 + 0.4 * min(this.tries, 5), 0.03] : [3.1 + 0.4 * min(this.tries, 5), 0.085],
         felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 4.4 ? 5.4 : 0; // walking is safe, running is not (js/play/walk.js: 3.4 with a key held, 6.4 at a run)
       if (
         s.do === 'go' &&
@@ -371,10 +373,11 @@ export class Run {
           t: this.t,
           d0: m.d0,
         };
-      // one knock never costs all of it, and less each time one has had to begin again
-      load.v = cl(
-        load.v + max(0, felt - limit) * 0.085 * dt + min(0.6, (W.me.bump ?? 0) * 0.35) / (1 + 0.3 * min(this.tries, 5)),
-      );
+      // one knock counts once, however long one scrapes along the wall after it, and never costs all; a touch at a walk costs nothing
+      const hit = W.me.bump ?? 0,
+        fresh = max(0, hit - max(0.2, this.sore ?? 0));
+      this.sore = max(hit, (this.sore ?? 0) - dt * 0.4);
+      load.v = cl(load.v + max(0, felt - limit) * cost * dt + (fresh * 0.25) / (1 + 0.3 * min(this.tries, 5)));
       W.cargo?.(s.carry, load.v);
       ui.meters.push({ id: 'spill', ...(HARM[s.carry] ?? HARM.any), v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');

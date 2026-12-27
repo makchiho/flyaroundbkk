@@ -23,6 +23,8 @@ export const place = {
   clear: [
     [[-112, -118], [126, -120], [140, 148], [-114, 150]],
     { poly: [[-94, -103], [103, -106], [120, 98], [122, 147], [-97, 149]], roads: true },
+    [[-52, 176], [-2, 176], [-2, 216], [-52, 216]], // a big roof without a name, east of the way in: it became a warehouse. The pavilions of index.js stand there
+    { poly: [[-60, 158], [6, 158], [6, 218], [-60, 218]], parked: true },
   ],
   replaces: ['วัดมหาธาตุ', 'พระเจดีย์ประธาน', 'Chedi Hayod', 'pra Ubosot'],
   about:
