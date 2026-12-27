@@ -50,6 +50,7 @@ const KMH = 3.6;
 // what each should do: top speed km/h [least, most], seconds to 40 km/h at most, metres to stop from 40 at most, g in a bend [least, most]
 const WANT = {
   tuktuk: [58, 85, 8, 14, 0.45, 0.85],
+  frog: [55, 85, 8, 14, 0.45, 0.85],
   scooter: [75, 105, 6, 12, 0.45, 0.95],
   motorbike: [150, 225, 3, 11, 0.6, 1.1],
   sedan: [160, 215, 5, 10, 0.65, 1],

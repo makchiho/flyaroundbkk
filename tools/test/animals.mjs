@@ -259,6 +259,30 @@ for (const kind of ['dog', 'cat', 'hen']) {
   run(0.1);
   ok(!b.gone, kind + ' does not come back');
 }
+// one of a family that finds no wall runs with the one that has found one, not off into the open
+{
+  const h = { ...herds.find((h) => h.id === 'hen' && (h.way?.length || (plan(h, w) && h.way.length))), seed: 5, shelter: null },
+    x = { rain: 0, wet: 0 },
+    me = { x: 0, y: 0, z: 0, v: 0, still: 0 },
+    L = [0, 1].map((m) => new Beast(h, m));
+  let T = 900000;
+  const step = (s) => {
+    for (let i = 0; i < s * 30; i++) {
+      T += 1 / 30;
+      L.forEach((b, m) => {
+        const refuge = (x, y, z) => (m ? [L[0].x + 6, L[0].z, PI, true] : [x - 60, z, 0, false]);
+        b.near = 80;
+        b.step({ dt: 1 / 30, T, hour: 10, x, me, cars: [], w: { ...W, refuge }, say() {} }, false);
+      });
+    }
+  };
+  step(1);
+  ((me.x = L[0].x), (me.z = L[0].z + 14));
+  x.rain = 0.6;
+  step(40);
+  const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
+  ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {
@@ -603,6 +627,18 @@ for (const kind of ['dog', 'cat', 'hen']) {
   for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
+// the single ones set by hand: kinds that may be, poses that there are
+{
+  const { PETS } = await import('../../js/th/animals/sites.js');
+  for (const [kind, lon, lat, y, yaw, pose, more] of PETS) {
+    const g = guest({ ...more, kind, E: 0, N: 0, y, yaw, pose }, (x, z) => [x, -z]);
+    ok(
+      lon > 97 && lon < 106 && lat > 5 && lat < 21 && y > -3 && KIND[kind].day.some(([, p]) => p === pose),
+      kind + ' set by hand',
+    );
+    ok(g.beast.kind === kind, kind + ' has its body');
+  }
+}
 // the schools at the rocks in the open sea: never in the rock, out of the water or anywhere by a leap, and heads first
 {
   const { ring } = await import('../../js/th/animals/flocks.js'),
@@ -664,6 +700,24 @@ for (const kind of ['dog', 'cat', 'hen']) {
       ok(gone < n * 0.05 && low > 0.3 && top < -0.3 && leap < 8 && ahead > all * 0.9, `${id}: ${look} swim in open water`);
     }
   }
+}
+// ---- a garden with its bommies: planted the same every time, nothing out of the water, and the large heads are there ----
+{
+  const { plant } = await import('../../js/th/animals/garden.js');
+  const plot = { kind: 'garden', E: 1008, N: 1008, r: 45, bommies: [[2, 3, 1.6]] },
+    sea = { sites: [plot], waterAt: () => 0, at: () => -4 },
+    grow = () => plant(63, 63, { rich: 1 }, sea),
+    L = grow();
+  ok(JSON.stringify(L) === JSON.stringify(grow()), 'a garden planted twice is the same');
+  ok(
+    L.every((c) => c.every(Number.isFinite)),
+    'every coral has a place and a size',
+  );
+  ok(Math.max(...L.filter((c) => c[4] < 2).map((c) => c[2] + 0.8 * c[5])) > -2.2, 'a bommie stands two metres high');
+  ok(
+    L.every((c) => c[2] + 0.6 * c[5] < 0),
+    'no coral out of the water',
+  );
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);
