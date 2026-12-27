@@ -52,10 +52,10 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 - **Not seen in the world:** geckos on walls, squirrels on cables, egrets with buffalo, a herd on a slope, whale shark at its site, anything in rain, a real phone, a real graphics card.
 
 ## Cost
-On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 165,000 over a reef. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
+On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 281,000 over the thickest reef of Ko Tao in full quality. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
 
 ## Known faults, worst first
-1. The reef passes half the budget on a full machine and has not been measured on a phone (there it has 0.45 of the corals).
+1. Under water nearly the whole budget is spent on corals and fish: a whale shark or turtle beside them may pass it. Not measured on a phone (there it has 0.45 of the corals).
 2. Khao Chong Phran is flat in the ground data, so its bats rise from among the trees. The coordinate is right by the open map.
 3. An animal over a new level (stairs, plinth) looks for its height through `life.level`; only Sam Yot has been checked.
 4. In Bangkok animals live only within 300 m, where `solid` is ready. Plans made far off in the country are made again when houses arrive, so an animal may change place at about 300 m.

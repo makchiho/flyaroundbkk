@@ -228,7 +228,7 @@ export function init() {
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
-    [make(sheet(20, 11), Math.round(90 * k), round), make(sheet(11, 4), Math.round(1500 * k), round)],
+    [make(sheet(20, 11), Math.round(75 * k), round), make(sheet(11, 4), Math.round(1500 * k), round)],
     [make(bush(7, 7), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(420 * k), twigs)],
   ];
 }
@@ -368,7 +368,7 @@ export function update(eye, T, sites, w, swim) {
       for (const c of list ?? []) {
         const d = hypot(c[0] - E, c[1] - N);
         // the far small ones would be a point or two in the haze of the water
-        if (d < R && c[5] > 0.019 * (d - 14)) seen.push([d, c]);
+        if (d < R && c[5] > 0.023 * (d - 14)) seen.push([d, c]);
       }
     }
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
