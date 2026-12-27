@@ -62,7 +62,7 @@ export async function look(o) {
     await wait(15);
     still = E.idle() ? still + 1 : 0;
   }
-  for (let i = 0; i < (o.n || 6); i++) {
+  for (let i = 0; i < (o.n ?? 6); i++) {
     dist = pose();
     camera?.weather.update(i ? 0 : 0.016, E.camera.position);
     E.frame(i ? 0 : 0.016, focus, dist);
