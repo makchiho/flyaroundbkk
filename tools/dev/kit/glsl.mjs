@@ -2,16 +2,29 @@
 // --win: the slim version for Windows; --skin: with a skin of a place's own put in
 import { registerHooks } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 const root = new URL('../../../', import.meta.url).href;
 const T = root + 'lib/three.module.min.js';
+// a stand-in for the engine: every name that any file asks of it is something that can be called, read and built; only mat() answers with the shader
+const names = new Set();
+for (const f of readdirSync(new URL('js', root), { recursive: true }))
+  if (f.endsWith('.js'))
+    for (const [, l] of readFileSync(new URL('js/' + f, root), 'utf8').matchAll(/import \{([^}]*)\} from '[^']*\/engine\.js'/g))
+      for (const n of l.split(',')) names.add(n.trim().split(' ')[0]);
+names.delete('');
+const ENGINE = `const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? undefined : any), apply: () => any, construct: () => any, set: () => true });
+export const mat = (vs, fs, u, o) => ({ vs, fs, u, dispose() {} });
+${[...names].filter((n) => n !== 'mat').map((n) => `export const ${n} = any;`).join('\n')}`; // prettier-ignore
 registerHooks({
   resolve: (n, c, next) =>
     n === 'three'
       ? { url: T, shortCircuit: true }
       : n.endsWith('/engine.js')
-        ? { url: 'data:text/javascript,export const mat=(vs,fs,u,o)=>({vs,fs,u,dispose(){}});', shortCircuit: true }
+        ? {
+            url: 'data:text/javascript,' + encodeURIComponent(ENGINE),
+            shortCircuit: true,
+          }
         : next(n, c),
 });
 globalThis.matchMedia = () => ({ matches: false });

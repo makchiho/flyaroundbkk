@@ -1,5 +1,6 @@
 // How skin, eyes, hair and cloth take the light of the page. Three programs (skin with the eyes, cloth with everything worn, hair), one
 // vertex shader. Corners are worked out from the eye, not from the middle of the scene, so nothing trembles far from its origin.
+import { KEY_GLSL } from './key.js';
 import { COMMON as PLAIN } from '../../shade/common.js';
 import { HEAD } from './face.js';
 import { handFrame } from './rig.js';
@@ -141,6 +142,7 @@ flat varying int vStuff, vSlot;
 flat varying vec3 vCol, vAlt;
 flat varying float vPat;
 ${OWN}
+${KEY_GLSL}
 // a small relief, h in metres, pressed into the surface
 vec3 press(vec3 N, float h) {
   vec3 a = dFdx(vP), b = dFdy(vP), r = cross(b, N), s = cross(N, a);
@@ -360,6 +362,7 @@ void main() {
     float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
     c += envMap(reflect(-V, N), .12) * fr * lid * lid * vI.x * .8;
   }
+  c += key(alb, eye ? N : M, V) * (eye ? lid : ao);
   gl_FragColor = vec4(c, 1.);
 }
 `;
@@ -621,6 +624,7 @@ void main() {
   float nv = max(dot(M, V), 0.);
   c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vP - uCam + uSun * .05, uSun, .02));
+  c += key(alb, M, V) * ao;
   gl_FragColor = vec4(c, 1.);
 }
 `;
@@ -688,6 +692,7 @@ void main() {
   c += sky * pow(max(1. - tu * tu, 0.), 9.) * smoothstep(-.1, .8, N.y + .25 * N.z * 0.) * ao * (1. - deep) * (.030 + .045 * uSoaked) * (.15 + 1.7 * one * one);
   // light from behind sets the rim on fire
   c += (alb * 1.6 + .006) * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 5.) * mix(.15, 1., self) * (1. - deep);
+  c += key(alb, N, V) * ao;
   gl_FragColor = vec4(c, 1.);
 }
 `;

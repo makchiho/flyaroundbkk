@@ -157,7 +157,7 @@ void main() {
     G = vec2((fine - .5) * .06, (fine - .5) * .45 + (gr - .5) * .4);
   } else if (m == 5) {
     // cloth: folds and weave; the light behind it shines through
-    float w = near * smoothstep(5., 1.5, d) * .5;
+    float w = near * smoothstep(1.6, .6, d) * .5; // finer than the picture from further off
     a *= .84 + .26 * n.r;
     a *= 1. - w * .5 * step(.5, fract((u.x + u.y) * 210.));
     a = mix(a, a * .72, dirt * .35);

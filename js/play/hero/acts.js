@@ -296,15 +296,17 @@ export const ACTS = {
       bow(p, -0.17 * top, 0, 0.1 * sin(t * 1.7) * top);
       m.nod = -0.2 * top;
       m.shut = 0.9 * top;
-      const c = chest(m, p);
+      const c = chest(m, p),
+        a = mix(-1.1, 1.5, top); // of the arm, from low beside the body to straight up
       p.at[1] += 0.004 * top;
+      // up and down in a wide bow past the sides: straight up, the fists would pass before the face
       for (const s of SIDES) {
         const q = s === 'L' ? 1 : -1;
         add_(p, 'clav' + s, Z, 0.3 * q * w);
-        m.c.reach(p, s, c.at(0.05 * q, mix(1.55, 1.93, top), mix(0.2, 0.03, top)), {
-          pole: c.way(1 * q, 0.1, 0.2),
-          palm: c.way(0.0, 1, 0.1),
-          along: c.way(-1 * q, 0.1, 0.1),
+        m.c.reach(p, s, c.at((0.17 + 0.5 * Math.cos(a) - 0.1 * top * top) * q, 1.42 + 0.5 * sin(a), mix(0.12, 0.03, top)), {
+          pole: c.way(mix(0.3, 1, top) * q, 0.1 - 1.1 * (1 - top), 0.2 - 0.7 * (1 - top)),
+          palm: c.way(0.5 * q * (1 - top), top, 0.1 + 0.6 * (1 - top)),
+          along: c.way(mix(0.8, -1, top) * q, mix(0.4, 0.1, top) + 2 * top * (1 - top), 0.1),
           w,
         });
         grip(p, s, 0.55, { w });

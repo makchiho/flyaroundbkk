@@ -51,7 +51,7 @@ export function build(P) {
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
   P.part('trail', { near: 260, solid: false }, (g) => {
     for (const line of TRAIL) {
-      P.path(g, line, 1.7, { mat: 'mud', colour: 0x8a6e50, lift: 0.09, step: 2.5, smooth: 3 });
+      P.path(g, line, 1.7, { mat: 'mud', colour: 0x8a6e50, lift: 0.05, step: 1 });
       if (g.fine) logs(P, g, line);
     }
   });

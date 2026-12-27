@@ -42,4 +42,4 @@ otherwise), the first `pose()` after a `sit()` glides back (0.8 s). A seat with 
 
 ## Bodies for others (js/th/folk)
 `make(look, detail, own)` of build.js, `cut` and `paint` of wardrobe.js, SKINNING and the three fragment shaders of shade.js. The names of the
-uniforms stay as they are. `own`: more cuts, found by `look.top.kind`.
+uniforms stay as they are. `own`: more cuts, found by `look.top.kind`, and `own.hair(C, STUFF, SLOT)` in place of `hair()` of hair.js.

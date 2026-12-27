@@ -185,6 +185,20 @@ for (const id of LIST) {
   check(id, 'holds on a slope', Math.abs(r.body.p[0] - parked) < 0.1, `${(r.body.p[0] - parked).toFixed(3)} m`);
   run(r, hill, 8, I);
   check(id, 'climbs', r.speed > 1, `${(r.speed * KMH).toFixed(0)} km/h up ${(steep * 100).toFixed(0)} %`);
+  if (SPECS[id].engine.gears) {
+    // down a mountain without a foot on anything: the gearbox stays low and the engine holds it back
+    const w = along((x) => -x * 0.1);
+    r = start(id);
+    run(r, w, 30, (t, r) => ({ back: r.speed * KMH > 40 ? 0.5 : 0, gas: r.speed * KMH < 30 && t < 12 ? 0.5 : 0 }));
+    const from = r.speed;
+    run(r, w, 15, {});
+    check(
+      id,
+      'does not run away downhill',
+      r.speed < from + 9,
+      `${(from * KMH).toFixed(0)} to ${(r.speed * KMH).toFixed(0)} km/h`,
+    );
+  }
   // over a kerb of 15 cm
   const kerb = along((x) => (x > 20 ? 0.15 : 0));
   kerb.ground = (x) => ({ y: x > 20 ? 0.15 : 0, nx: 0, ny: 1, nz: 0, kind: 'paving' });

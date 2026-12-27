@@ -14,6 +14,7 @@ const near = (x, y) => hypot((x - FACE[0]) / FACE[2], (y - FACE[1]) / FACE[3]);
 function strand(r, a, y0, w, l) {
   const P = [], n = 15, wave = r() * 6, drift = (r() - 0.5) * 1.1, f = 1.1 + r(); // prettier-ignore
   let side = 0;
+  const out = 0.3 + 0.1 * r();
   const at = (s) => {
     const y = y0 * (1 - s) ** 1.12, b = a + drift * s + 0.1 * sin(wave + s * 8 * f), R = girth(b, y) + w * 0.15 - 0.06 * (1 - bump(0, 0.2, s)); // prettier-ignore
     return [C[0] + sin(b) * R, y, C[1] + cos(b) * R, w * lerp(0.7, 1.12, s) * (1 + 0.16 * sin(wave * 3 + s * 17)) * bump(-0.1, 0.16, s)]; // it grows out of the trunk
@@ -29,7 +30,7 @@ function strand(r, a, y0, w, l) {
       const e = 1.04 + (d / 1.7) * 0.66 + (w / FACE[2]) * 1.15, x = max(0.12, (side * (p[0] - FACE[0])) / FACE[2]), y = (p[1] - FACE[1]) / FACE[3], k = e / hypot(x, y); // prettier-ignore
       p[0] = FACE[0] + side * x * k * FACE[2];
       p[1] = max(0.02, FACE[1] + y * k * FACE[3]);
-      p[2] = lerp(max(p[2], 0.3 + 0.1 * r()), p[2], bump(1.25, 1.7, d));
+      p[2] = lerp(max(p[2], out), p[2], bump(1.25, 1.7, d));
     }
     P.push(p);
   }
@@ -42,6 +43,8 @@ function strand(r, a, y0, w, l) {
     z += (sin(b) * l) / m;
     P.push([x, 0.035 * (1 - i / m) - 0.1 * (i / m) ** 3 + 0.02 * sin(wave + i * 2), z, w * lerp(1.05, 0.3, i / m)]);
   }
+  // no corners: wood grows round things
+  for (let k = 0; k < 2; k++) for (let i = 1, b = P[0]; i < P.length - 1; i++) { const a = b; b = P[i]; P[i] = b.map((v, j) => v * 0.5 + (a[j] + P[i + 1][j]) * 0.25); } // prettier-ignore
   return P;
 }
 /** the trunk with its roots; the limbs at its top reach into the crown of the tree of the world planted on the same spot */
@@ -49,14 +52,14 @@ export function* bodhiRoots(g, seed = 4) {
   const r = dice(seed), [X, Y] = FACE; // prettier-ignore
   g.ink('bark', 0x8f8070, { age: 0.35, glow: 0.12 });
   // the core, drawn back behind the head
-  g.sheet((u, v) => { const a = (u * 2 - 1) * PI, y = -0.1 + (TOP + 0.1) * v ** 1.35, R = girth(a, y) - 0.05, x = C[0] + sin(a) * R; let z = C[1] + cos(a) * R; if (z > -0.2 && near(x, y) < 1.5) z = min(z, lerp(HEAD.z - 0.24, z, bump(0.9, 1.5, near(x, y)))); return [x, y, z]; }, 30, 20, { U: (u, v) => [u * 4.4, v * 4.4], ao: () => 0.5 }); // prettier-ignore
+  g.sheet((u, v) => { const a = (u * 2 - 1) * PI, y = -0.1 + (TOP + 0.1) * v ** 1.35, R = (girth(a, y) - 0.05) * (1 - 0.8 * bump(3.3, TOP, y)), x = C[0] + sin(a) * R; let z = C[1] + cos(a) * R; if (z > -0.2 && near(x, y) < 1.5) z = min(z, lerp(HEAD.z - 0.24, z, bump(0.9, 1.5, near(x, y)))); return [x, y, z]; }, 30, 20, { U: (u, v) => [u * 4.4, v * 4.4], ao: () => 0.5 }); // prettier-ignore
   yield;
   // thick ones first, then thin ones laid over them; all round, more of them in front
   const n = [12, 40, 62][g.level];
   for (let i = 0; i < n; i++) {
     const thick = i % 5 === 0, t = (i * 0.618034 + r() * 0.03) % 1, q = t * 2 - 1, a = q * PI * (0.55 + 0.45 * abs(q)); // prettier-ignore
     const w = thick ? 0.09 + 0.06 * r() : 0.022 + 0.045 * r() ** 1.5, y0 = thick ? 2.6 + 1.7 * r() : 0.9 + 3 * r();
-    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? 7 : 4, { smooth: g.level > 1 && thick ? 2 : 0, caps: false }); // prettier-ignore
+    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (g.level > 1 ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
     if (i % 8 === 7) yield;
   }
   // those that hold the face itself: a thick one down one side, thin ones down the other, some crossing under the chin
@@ -72,7 +75,7 @@ export function* bodhiRoots(g, seed = 4) {
   // the limbs that carry the crown
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05 + 0.4, l = 2.4 + 1.6 * r(), h = 2.6 + 1.6 * r(); // prettier-ignore
-    g.tube([[C[0], 2.9, C[1], 0.34], [C[0] + cos(a) * 0.22, TOP, C[1] + sin(a) * 0.22, 0.3], [C[0] + cos(a) * l * 0.4, TOP + h * 0.42, C[1] + sin(a) * l * 0.4, 0.2], [C[0] + cos(a + 0.2) * l, TOP + h, C[1] + sin(a + 0.2) * l, 0.09], [C[0] + cos(a + 0.1) * l * 1.5, TOP + h * 1.3, C[1] + sin(a + 0.1) * l * 1.5, 0.03]], 8, { smooth: 2, caps: false }); // prettier-ignore
+    g.tube([[C[0], 2.4, C[1], 0.4], [C[0] + cos(a) * 0.26, 3.7, C[1] + sin(a) * 0.26, 0.38], [C[0] + cos(a) * l * 0.4, TOP + h * 0.42, C[1] + sin(a) * l * 0.4, 0.21], [C[0] + cos(a + 0.2) * l, TOP + h, C[1] + sin(a + 0.2) * l, 0.09], [C[0] + cos(a + 0.1) * l * 1.5, TOP + h * 1.3, C[1] + sin(a + 0.1) * l * 1.5, 0.03]], 8, { smooth: 2, caps: false }); // prettier-ignore
     // roots of the air that have not reached the ground
     if (g.level) for (let k = 0; k < 3; k++) { const q = 0.4 + 0.25 * k, x = C[0] + cos(a) * l * q, z = C[1] + sin(a) * l * q, y = TOP + h * q; g.tube([[x, y, z, 0.018], [x + 0.05, y - 0.8, z, 0.014], [x, y - 1.5 - r(), z + 0.04, 0.003]], 4, { caps: false }); } // prettier-ignore
   }

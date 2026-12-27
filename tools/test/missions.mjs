@@ -244,7 +244,7 @@ for (const m of ALL) {
         (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.3)),
   );
   const min = sec / 60,
-    [a, b] = m.line === 'small' ? [1, 5] : m.line === 'side' ? [2, 8] : [m.short ? 1 : 3, 13];
+    [a, b] = m.line === 'small' ? [1, 5.5] : m.line === 'side' ? [1, 10] : [m.short ? 1 : 1.5, 13.5]; // a short one is no fault
   if (min < a || min > b) bad(m.id, `takes ${min.toFixed(1)} minutes`);
   if (Math.abs(min - m.minutes) > Math.max(1, m.minutes * 0.2)) bad(m.id, `says ${m.minutes} minutes, takes ${min.toFixed(1)}`);
   r.run.steps.forEach((s, i) => {

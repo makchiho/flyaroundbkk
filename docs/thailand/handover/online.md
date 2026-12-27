@@ -42,6 +42,7 @@ All pass with the messages as they are now, after the last merge of `thailand` (
   both sides, taxi with pay, photo, convoy, race, hide, play alone, room by link, two in one running train (within 6 cm of their places)
 - `online-gone`: the world full, closed, silent, forbidden, of another version, or gone while one sits on a back seat: the game goes on alone, no
   word, no error. It found that an outdated page asked at every picture
+- `online-stride`: nobody does the splits after a pause of the page or at three pictures a second (it was up to 3.9 m between the feet)
 - `online-apart`: which cars fade and which stay. In the whole game (Yaowarat, a friend in the road, one crossing, one driving against the traffic)
   335 pictures had a car of mine where a friend was, and in none of them was it to be seen
 - `online-words`, `online-track`, `online-aboard`, `online-bodies` (225,000 frames, 20 kinds of vehicles in every make), `online-same` with and without `map`
@@ -84,6 +85,8 @@ Thalang Road in Phuket from the pillion of a scooter, from behind and through th
 ## Lines of ours in files of others
 `js/traffic.js`, `js/traffic/shade.js`, `shade-win.js` (`car.fade`: flags from 32 on), `js/play/vehicles.js`, `js/mod/sound.js`, `js/th/folk/aboard.js` (a car that
 has faded is not solid, not heard and carries nobody);
+`js/play/hero/motion.js`, `gait.js` (`carry`: the feet come along when the body has gone further than the legs had time for);
+`js/play/hud/rooms.js`, `say.js`, `play.css` (`first`: what the others see of me, once, `kept.told.together`);
 `js/mods.js` (entry); `js/mod/people.js` (`settle()`: seed from country metres); `js/traffic/net.js` (phase of the lights from country metres);
 `js/traffic/sim.js` and `js/traffic.js` (`settle()`, `onTime`, jumps of the clock); `js/mod/weather.js` (`spot`, `cut` after a jump, how wet the streets
 already are); `js/play/drive.js` (`play.online?.doing` to `hero.sit`); `js/play/hero/index.js` (`sit` with a gesture, `aboard`), `motion.js` (looped
