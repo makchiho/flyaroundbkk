@@ -4,6 +4,20 @@
 //   tNear, uNear: 25 x 25 squares of 50 m in a cell; where the texel is 1 real geometry stands in for the low houses (js/th/houses/near.js)
 // The style of a low house, its fronts and its part of the country are worked out in js/th/houses/rules.js.
 import { HOUSES } from '../th/houses/rules.js';
+import { TEMPLE_PICK } from '../th/kit/roofs.js';
+import { WIN } from './common.js';
+// the roofs of temple halls for the slim FACADE; the full one looks them up itself. r: s3 of facade.js
+const TEMPLES = WIN
+    ? `${TEMPLE_PICK}
+float h11(float p) {
+  p = fract(p * .1031);
+  p *= p + 33.33;
+  p *= p + p;
+  return fract(p);
+}
+`
+    : '',
+  PICK = WIN ? 'templePick(vT.w, h11(vI.y * 57.3 + 3.));' : '';
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x));
 const FLOOR = `
 attribute vec2 aG;
@@ -79,7 +93,7 @@ flat varying vec4 vS;
 flat varying vec4 vI;
 flat varying vec3 vC;
 flat varying vec4 vT;  // style (towers 1 to 7, see massing.js), a number that differs from box to box, 1 for a front, .4 for the wall behind one (-1: nobody knows), region
-${ROOF_FORM}
+${ROOF_FORM}${TEMPLES}
 void main() {
   float L = aA.z / 50., W = aA.w / 50., H = aB.y / 20., ang = aB.x / 65535. * 3.14159265, lo = mod(aB.w, 256.), k = mod(lo, 16.), foot = floor(aB.w / 256.),
         base = k > 8.5 ? foot * .25 : 0.;
@@ -167,6 +181,7 @@ void main() {
   vT = vec4(st, fract(own + aB.y * .0173), typed && aF < 3.5 ? max(mod(floor(foot / exp2(fc) + .001), 2.), .4 * mod(floor(foot / exp2(fc + 1. - 2. * mod(fc, 2.)) + .001), 2.)) : -1., typed ? mod(floor(foot / 16.), 8.) : 0.);
   vFloor = aG.x;
   vI = vec4(k, seed, fc, base);
+  ${PICK}
   float q = aB.z;
   vC = vec3(floor(q / 2048.) / 31., mod(floor(q / 32.), 64.) / 63., mod(q, 32.) / 31.);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
@@ -185,7 +200,7 @@ flat varying vec4 vS;
 flat varying vec4 vI;
 flat varying vec3 vC;
 flat varying vec4 vT;
-void main() {
+${TEMPLES}void main() {
   bool r = normal.y > .5;
   float square = floor(aG.y / 64.), y = position.y > .01 ? position.y : square * 64. - aG.y;
   vec3 w = vec3(position.x + uCell.x + uCell.z * .5, y + aG.x, position.z + uCell.y - uCell.z * .5);
@@ -198,6 +213,7 @@ void main() {
   vI = vec4(k, fract(aQ1.x), r ? 4. : 0., 0.);
   vT = vec4(typed ? mod(floor(q1 / 16.), 16.) : 0., fract(fract(aQ1.x) * 7.31), typed && !r ? mod(floor(q1 / 256.), 2.) : -1., typed ? mod(floor(q1 / 512.), 8.) : 0.);
   vFloor = aG.x;
+  ${PICK}
   float q = aQ0.z;
   vC = vec3(floor(q / 2048.) / 31., mod(floor(q / 32.), 64.) / 63., mod(q, 32.) / 31.);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);

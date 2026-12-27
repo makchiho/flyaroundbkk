@@ -406,5 +406,6 @@ void main() {
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
-export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + WEAR + BODY;
+export const nearFS = (fading) =>
+  (fading ? '#define FADING 1\n' : '') + (WIN ? '#define HOUSE 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + WEAR + BODY;
 export { WIN };

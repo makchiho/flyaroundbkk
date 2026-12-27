@@ -345,8 +345,12 @@ export function climate(E, N, day, hour, sec) {
       ss(1.5, 5.4, hour) * (1 - ss(7.6, 9.9, hour)) +
       0.35 * ss(23, 24, hour) +
       0.35 * (1 - ss(0, 1.5, hour)) * (hour < 1.5 ? 1 : 0),
-    mist =
-      sat(S.mist * night * (1 - 0.8 * cover) * (0.55 + 0.75 * field(35, x / 150, y / 150, day / 1.3))) * (1 - ss(0.1, 0.4, rain)),
+    // over the mangroves at the head of Phang Nga bay thin fog lies at almost every dawn, until the sun stands clear of the hills of Krabi
+    creeks = ss(18, 9, Math.hypot(x + 224, y + 609)) * ss(3.5, 5.6, hour) * (1 - ss(7.1, 8.6, hour)),
+    mist = max(
+      sat(S.mist * night * (1 - 0.8 * cover) * (0.55 + 0.75 * field(35, x / 150, y / 150, day / 1.3))),
+      0.4 * creeks * (1 - 0.6 * cover),
+    ) * (1 - ss(0.1, 0.4, rain)),
     hill = sat(ss(0.25, 0.75, S.wet) * (0.55 + 0.45 * pulse) + 0.7 * grey + 0.5 * cover - 0.35 * (1 - S.wet));
   return {
     cover: sat(cover),

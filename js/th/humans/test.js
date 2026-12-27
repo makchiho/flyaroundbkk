@@ -70,8 +70,11 @@ varying vec3 vP, vE, vN; varying vec4 vT; varying vec2 vUv; varying float vB; un
 void main() { mat4 m = bones(); vec3 p = (uTurn * vec4((vec4(position, 1.) * m).xyz, 1.)).xyz; vP = p; vE = p - uCam; vN = mat3(uTurn) * (aN.xyz * mat3(m)); vT = vec4(mat3(uTurn) * (aT.xyz * mat3(m)), aT.w); vUv = uv; vB = aN.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const made = new Map();
-async function person(name) {
-  if (made.has(name)) return made.get(name);
+/** 'st-woman!' is st-woman with bare feet */
+async function person(who) {
+  if (made.has(who)) return made.get(who);
+  const name = who.replace('!', ''),
+    bare = who !== name;
   const h = await H.file(name), c = H.corners(h), n = h.parent.length, moves = await H.file((h.common ? 'moves-all-' : 'moves-') + h.sex), A = (a, k, u) => new THREE.BufferAttribute(a, k, u); // prettier-ignore
   const data = new Float32Array(n * 12),
     tBones = new THREE.DataTexture(data, n * 3, 1, THREE.RGBAFormat, THREE.FloatType);
@@ -109,12 +112,12 @@ async function person(name) {
   }
   h.levels.forEach((L, l) => {
     const both = [new THREE.Group(), new THREE.Group()],
-      index = A(l ? h.get('index' + l) : c.index, 1);
+      index = A((bare && H.barefoot(h, l)) || (l ? h.get('index' + l) : c.index), 1);
     for (const [part, start, count] of L) {
       const g = new THREE.BufferGeometry();
       Object.assign(g.attributes, base.attributes);
       g.setIndex(index);
-      g.setDrawRange(start, count);
+      g.setDrawRange(start, bare ? index.count : count);
       const nm = name.replace(/-far$/, '') + (h.common ? '' : ['-body', '-head', '-hair'][part]);
       q.pics[part] ??= [picture(nm + small), part < 2 ? picture(nm + '-n' + small) : null];
       const U = { ...KEY, ...OWN, ...M, tColour: { value: q.pics[part][0] }, tRelief: { value: q.pics[part][1] },  uSkin: v3(h.look?.skin ?? [1, 1, 1]), uHair: v3(h.look?.hair ?? [1, 1, 1]), uCloth: v3([1, 1, 1]), uSoaked: { value: 0 }, ...(h.common ? q.dress : {}) }; // prettier-ignore
@@ -131,7 +134,7 @@ async function person(name) {
   });
   if (h.pictures) q.small = ['', '-m'].map((k) => picture(name.replace(/-far$/, '') + k + h.pictures[1]));
   while (![q.mask, ...(q.small ?? []), ...q.pics.flat()].every((t) => !t || t.done)) await wait(20);
-  made.set(name, q);
+  made.set(who, q);
   return q;
 }
 const LIGHTS = { sun: { h: 9.2, off: 35 }, side: { h: 16, off: 80 }, back: { h: 16.5, off: 165 }, shade: { h: 12, off: 30, shade: 1 }, lamp: { h: 19.5, off: 0, lamp: 1 } }; // prettier-ignore

@@ -186,6 +186,10 @@ void main() {
   vec3 N = normalize(vN), V = (uCam - vP) / d;
   int m = int(vE.z + .5);
   bool under = false;
+  // for the compiler of Windows: derivatives outside of branches, and ground() called in one place, at the end
+  vec3 dPx = dFdx(vP), dPy = dFdy(vP), lamp0 = vec3(0.);
+  vec2 dWx = dFdx(vW), dWy = dFdy(vW), at0 = vec2(0.), way0 = vec2(0.);
+  float hall0 = 0.;  // how much of the ground floor is seen: from at0, along way0, by the light of lamp0
   if (dot(N, V) < 0.) {
     under = m == 1 && N.y > .05;
     N = -N;
@@ -230,14 +234,22 @@ void main() {
     // a hall lies behind the glass: its storeys and lamps move against the frames as the eye goes by
     float hall_ = m == 2 ? step(4., S.y) : 0., deep = m == 2 ? 2.5 : 5., nz = max(dot(V, N), .12);
     vec3 U = normalize(vec3(-N.z, 0., N.x) + vec3(1e-5, 0., 0.));
-    float rx = dot(-V, U) * (dot(dFdx(vP), U) * dFdx(vW.x) + dot(dFdy(vP), U) * dFdy(vW.x) < 0. ? -1. : 1.);
+    float rx = dot(-V, U) * (dot(dPx, U) * dWx.x + dot(dPy, U) * dWy.x < 0. ? -1. : 1.);
     vec2 h = vW + vec2(rx, -V.y) / nz * deep;
     float st = m == 2 ? S.y : 4., wx = fw.x / 13.5;
     float z = mix(h21(floor(vec2(h.x / 13.5, h.y / st)) + 3.), .5, smoothstep(.3, .8, wx));
     float lamps = pulse(h.y / st, .80, .90, max(fw.y / st, .02)) * (.2 + .8 * pulse(h.x / 4.5, .12, .88, fw.x / 4.5)) * (.35 + 1.1 * z);
     float post = pulse(h.x / 13.5, .47, .53, max(wx, .004));
     vec3 in_ = vD.rgb * (m == 2 ? .30 + 1.2 * lamps : .30 + 2.2 * lamps) * (.75 + .5 * z) * (1. - .55 * post);
-    if (hall_ > .5) in_ = vP.y < 7.6 ? ground(vec2(vW.x, vP.y - .3), vec2(rx, -V.y) / nz, fw, vD.rgb) : within(vec2(vW.x, vP.y), vec2(rx, -V.y) / nz, fw, vD.rgb);
+    if (hall_ > .5) {
+      if (vP.y < 7.6) {
+        at0 = vec2(vW.x, vP.y - .3);
+        way0 = vec2(rx, -V.y) / nz;
+        lamp0 = vD.rgb;
+        hall0 = (uNight * 1.35 + .05) * (1. - .75 * fr);
+        in_ = vec3(0.);
+      } else in_ = within(vec2(vW.x, vP.y), vec2(rx, -V.y) / nz, fw, vD.rgb);
+    }
     e = in_ * (uNight * 1.35 + .05) * (1. - .75 * fr);
     vec3 tint = a * (.85 + .3 * mix(h21(floor(q)), .5, smoothstep(.3, .8, max(w.x, w.y))));
     a = mix(tint, vec3(.60, .62, .63), fr);
@@ -326,11 +338,16 @@ void main() {
     float tube = r.y > 0. && tt == ty ? pulse(h.x / 3., .42, .58, max(.02, fw.x)) * pulse(h.z / 4., .1, .8, .03) : 0.;
     e = wall * (uSkyCol * .20 * in_ + vD.rgb * (.30 + .75 * uNight)) * (1. - .4 * col) + COOL * tube * (1. + 1.4 * uNight);
     if (shop > .5) {
-      float turn = dot(dFdx(vP), U) * dFdx(vW.x) + dot(dFdy(vP), U) * dFdy(vW.x) < 0. ? -1. : 1.;
-      e = ground(vW, vec2(r.x * turn, r.y) / max(r.z, .12), fw, mix(vec3(.80, .86, .92), vD.rgb, .35 + .65 * uNight)) * (.13 + 1.25 * uNight);
+      float turn = dot(dPx, U) * dWx.x + dot(dPy, U) * dWy.x < 0. ? -1. : 1.;
+      at0 = vW;
+      way0 = vec2(r.x * turn, r.y) / max(r.z, .12);
+      lamp0 = mix(vec3(.80, .86, .92), vD.rgb, .35 + .65 * uNight);
+      hall0 = (.13 + 1.25 * uNight) * .85;
+      e = vec3(0.);
     }
     float bar = max(pulse(vW.x / 1.6 + .5, .48, .52, fw.x / 1.6), pulse(vW.y / 3.3, .0, .035, fw.y / 3.3)) * shop;  // frames of the glass in front
     e *= .85 * (1. - .85 * bar);
+    hall0 *= 1. - .85 * bar;
     a = mix(vec3(.01), vec3(.42, .43, .44), bar);
     ro = mix(.06, .4, bar);
     f0 = .06;
@@ -358,7 +375,7 @@ void main() {
   } else if (m == 13) {  // departures: a heading and four lines of the timetable, a new page now and then
     float l = (1.15 - vW.y) / .23, row = floor(l), k = row < .5 ? 0. : 1. + mod(row - 1. + S.x + 4. * floor(uTime * .06 + S.x * .37), ${f3(TIMES.length - 1)});
     vec2 q = vec2(vW.x / 4.8 * .5, 1. - (${PAGE}. + (k + clamp(l - row, .02, .98)) * 48.) / ${SHEET_H}.), s = vec2(.5 / 4.8, 48. / .23 / ${SHEET_H}.);
-    float t = textureGrad(tText, q, dFdx(vW) * s, dFdy(vW) * s).r;
+    float t = textureGrad(tText, q, dWx * s, dWy * s).r;
     vec3 c = row < .5 ? vec3(.62, .70, .82) : vW.x < .62 ? vec3(1., .66, .14) : vW.x > 3.72 && vW.x < 4.05 ? vec3(.35, .85, 1.) : vW.x > 4.05 ? vec3(.40, 1., .50) : vec3(.92, .95, 1.);
     a = row < .5 ? vec3(.010, .022, .060) : vec3(.008);
     e = (c * t * 1.25 + a * .8 + vec3(.010, .012, .016) * mod(row, 2.)) * (.75 + .5 * uNight);
@@ -481,6 +498,7 @@ void main() {
     a *= (.55 + .9 * mix(b.g, .5, smoothstep(40., 200., d))) * (.75 + .5 * n.r);
     ro = .95;
   }
+  if (hall0 > 0.) e += ground(at0, way0, fw, lamp0) * hall0;
   // no blue sky under the roof: less of it on the floors, and what comes in has been over pale walls
   ro = mix(max(ro, .7), ro, vD.a);
   a *= mix(vec3(1.14, 1.01, .86), vec3(1.), vD.a);
