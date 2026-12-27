@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const dummy = {
   'js/engine.js': `import { Vector3, Matrix4, Euler } from 'three';
     export const G = { uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Vector3(1, 1, 1) }, uNight: { value: 0 } }, Q = {},
-      camera = { position: new Vector3(0, 60, 0), rotation: new Euler(), aspect: 1.6, fov: 50 }, ride = { on: false, matrix: new Matrix4() };`,
+      camera = { position: new Vector3(0, 60, 0), rotation: new Euler(), aspect: 1.6, fov: 50 }, ride = { on: false, matrix: new Matrix4() }, cells = new Map(), S = 1250;`,
   'js/bird/draw.js': `import { Matrix4, Vector3, Vector4, Vector2 } from 'three';
     export const bird = { on: false, matrix: new Matrix4(), centre: new Vector3(), foot: new Vector4(), way: new Vector2() };
     export const setPose = () => {}, mark = () => {};`,
@@ -149,10 +149,17 @@ assert(Math.abs(me.x - x + 1000) < 0.1 && Math.abs(me.z - z - 500) < 0.1, 'still
 play.movers.push((x, z, r, out) => out.push({ x: x - 2, z, y0: 0, y1: 1.5, yaw: 0, hl: 2.2, hw: 0.9, v: 9, id: 'car' }));
 let bump = 0;
 play.on('bump', (v) => (bump = v));
+let line = '';
+play.on('hint', (h) => (line = h?.en || line));
+play.newcomer.set(20);
+go(0.2);
+assert(!bump && poses[0].mode === 'foot', 'nobody runs over somebody who is new here');
+play.newcomer.set(1e3);
 go(0.2);
 play.movers.pop();
 assert(bump > 0.5 && poses[0].mode === 'down', 'knocked over');
 assert(go(8, {}, () => poses[0].mode === 'foot') < 6, 'gets up');
+assert.equal(line, 'A car. Look right first.');
 go(5);
 assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the place');
 // put down where nothing has come yet: after 20 seconds on the bare ground, and beside the house once that arrives

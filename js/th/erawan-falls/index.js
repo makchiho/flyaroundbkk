@@ -9,7 +9,22 @@ import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
 import { footbridge } from './bridge.js';
 import { cascade } from './brook.js';
-import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
+import {
+  GREY,
+  LIME,
+  boulder,
+  brook,
+  creeper,
+  falling,
+  feeder,
+  fern,
+  ferny,
+  hanging,
+  pool,
+  rock,
+  stream,
+  strikes,
+} from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
@@ -25,12 +40,20 @@ export function build(P) {
   // its water, the lime and the fish are drawn by a shader of their own: water.js
   const swarm = new Float32Array(SHOAL * 4);
   P.skin(skin(swarm));
+  // the air before the higher falls is damp, and early in the day it glows a little against the sun
+  for (const q of STEPS) if (q.drop > 3) P.damp(...spot(q, 0, outlet(q) * 0.55, 4), q.pool[0] * 1.3, 6, { k: 0.35 });
+  // spray at the feet of the falls, and the damp in which the sun stands
+  P.here((P) => {
+    const spray = STEPS.flatMap((q) => { const c = cos((q.turn * PI) / 180), s = sin((q.turn * PI) / 180); return strikes(q).map(([x, z, k]) => [...spot(q, x, z, 0), k, s, c]); }), // prettier-ignore
+      damp = STEPS.filter((q) => q.drop > 3).flatMap((q) => [-0.7, 0, 0.7].flatMap((x) => [0.35, 0.95].map((z) => [...spot(q, x * q.pool[0], outlet(q) * z, 0), 0.8]))); // prettier-ignore
+    import('./mist.js').then((m) => P.state !== 'gone' && !P.rough && m.mist(P, spray, damp)).catch((e) => console.error('mist', e.message)); // prettier-ignore
+  });
   // ---- the seven steps ----
   for (let level = 1; level <= 7; level++) {
     const own = STEPS.filter((q) => q.level === level),
       each = (f) => (g) => own.forEach((q) => g.at(q.at[0], q.y, q.at[1], q.turn, 1, (g) => f(g, q)));
     P.part('rock ' + level, { near: 170, close: 22 }, each(rock));
-    P.part('water ' + level, { near: 170, close: 22, cast: false }, each((g, q) => { pool(g, q); falling(g, q); if (!g.fine) brook(g, q); feeder(g, q); air(g, q); })); // prettier-ignore
+    P.part('water ' + level, { near: 170, close: 22, cast: false }, each((g, q) => { pool(g, q); falling(g, q); if (!g.fine) brook(g, q); feeder(g, q); })); // prettier-ignore
     for (const q of own) {
       const L = Array.from({ length: 12 }, (_, i) => out(q, ...shore(q, i / 12))), xs = L.map((p) => p[0]), zs = L.map((p) => p[1]); // prettier-ignore
       P.still(Math.min(...xs), Math.min(...zs), max(...xs), max(...zs), q.y);
@@ -114,6 +137,7 @@ export function build(P) {
     const W = q.w * 0.5 + 5, L = outlet(q); // prettier-ignore
     for (let i = 0; i < 8; i++) {
       const s = i & 1 ? 1 : -1, kind = KIND[(r() * 6) | 0], z = -9 + ((L + 13) * (i >> 1)) / 3 + r() * 3, [x, w] = out(q, s * (W + r() * 6), z); // prettier-ignore
+      if (hypot(x - place.arrive.x, w - place.arrive.z) < 16) continue; // no bough before the first look
       if (near(x, w, TRAIL, 2.2) || STEPS.some((o) => o !== q && inside(o, x, w))) continue;
       P.tree(kind, x, w, (kind === 'bamboo' ? 10 : 15) + r() * (kind === 'bamboo' ? 4 : 9));
     }

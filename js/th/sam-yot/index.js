@@ -310,7 +310,7 @@ export function* build(P) {
     kiosk: [[-29.4, 3.35, -8.4], [-28.6, 3.35, -9.2], [-29.4, 3.35, -10]],
   }; // prettier-ignore
   // before the evening most come down to the fruit: two nests of the buildings are given up for three more there
-  const { ridge, wall, ...down } = ROUND, late = { 'second row': by([[-1.3, 2.3], [-0.4, 2.15], [0.5, 2.3], [1.4, 2.2]]), behind: by([[-0.9, -1.25], [0, -1.3], [0.9, -1.25]]), 'coming from the steps': by([[2.9, -2.4], [3.2, -1.5], [3.3, -0.5]]) }; // prettier-ignore
+  const { ridge, wall, porch, kiosk, terrace, ...near } = ROUND, late = { 'second row': by([[-1.3, 2.3], [-0.4, 2.15], [0.5, 2.3], [1.4, 2.2]]), behind: by([[-0.9, -1.25], [0, -1.3], [0.9, -1.25]]), 'coming from the steps': by([[2.9, -2.4], [3.2, -1.5], [3.3, -0.5]]) }; // prettier-ignore
   // and when the cloth is empty they sleep high up, on the roofs and the platform: 8 nests of 5
   const NIGHT = {
     'ridge, left': [-9.6, -8.3, -7, -5.7, -4.8].map((x) => [x, 6.44, Z]),
@@ -322,15 +322,8 @@ export function* build(P) {
     'wall, front': [[-3.15, 4.09, 11.2], [-3.15, 4.08, 12.2], [-3.15, 3.92, 13.2], [-3.15, 3.94, 14.1], [-3.15, 4.04, 15]],
     steps: [...ROUND['steps, left'], [-14.6, F, 7.2], [-14.3, F, 6.9]],
   }; // prettier-ignore
-  const SETS = [{ ...FRUIT, ...ROUND }, { ...FRUIT, ...late, ...down }, NIGHT].map((S) => Object.entries(S).flatMap(([nest, L]) => L.map(([x, y, z], i) => ({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })))); // prettier-ignore
-  for (const o of SETS[0]) P.point(o);
-  // js/th/animals reads the places anew when their number changes, and the troop is then at once where it belongs: only while nobody is near enough to see it
-  let now = 0, first = true; // prettier-ignore
-  P.tick((dt, eye, time, h) => {
-    const is = h > 15.5 && h < 17.8 ? 1 : h > 18.5 || h < 6 ? 2 : 0;
-    if (is === now || (!first && Math.hypot(eye.x, eye.z) < 130)) return void (first = false);
-    now = is;
-    const L = P.rows.points, rest = L.filter((q) => q.kind !== 'perch'); // prettier-ignore
-    L.splice(0, L.length, ...rest, ...SETS[is]);
-  });
+  // everybody has a seat in a nest that is open. Whoever's nest closes walks, leaps or climbs to another, one after the other within half an hour (js/th/animals/seats.js): so every hour needs seats for all
+  for (const [L, from, to] of [[FRUIT, 6, 18], [late, 15.5, 18], [near, 6, 18], [{ ridge, wall, porch, kiosk, terrace }, 6, 15.5], [NIGHT, 18, 6]])
+    for (const [nest, G] of Object.entries(L)) G.forEach(([x, y, z], i) => P.point({ id: `perch-${nest}-${i}-${from}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest: `${nest} ${from}`, from, to })); // prettier-ignore
+  by([-1.4, -0.7, 0, 0.7, 1.4].flatMap((r) => [[r, 0.38], [r, -0.55]]), 0.36).forEach(([x, y, z], i) => P.point({ id: `feast-${i}`, name: '', local: '', x, y, z, r: 0.35, kind: 'feast', from: 7, to: 17.5 })); // prettier-ignore
 }

@@ -101,6 +101,7 @@ function make(A, B, raw) {
   const p = new Float32Array(P * P),
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
+  if (raw.s && raw.t && raw.w) shades(p, raw);
   if (raw.s) lowland(p, raw);
   if (raw.k) tidal(p, raw, A, B);
   if (raw.s && raw.k) strand(p, raw, A, B);
@@ -154,6 +155,110 @@ function behind({ A, B, h, k, nk, s, ns, w, sUnit }) {
         is = d > 46 ? high : mix(high, Math.min(high, 0.4 + 0.085 * d), smooth(46, 16, d)) - 0.7 * noise(E / 47, N / 47, 46);
       if (is > 3.1) k[c] = is > 5.5 + 2 * noise(E / 31, N / 31, 47) ? 1 : 2;
     }
+}
+// The satellite saw the dark shade of cliffs by the sea as ponds, some of them 60 m up on a slope, and the sea at their foot climbed towards them. A
+// such pond that touches the sea is sea, any other near it dry land. Shrimp ponds and lakes lie in flat ground or in a hollow, and stay.
+function shades(p, { s, ns, w, t, sUnit = 0.1 }) {
+  const n = 513,
+    z = (ns - 1) / (n - 1),
+    NEAR = 30, // posts of 39 m
+    seen = new Uint8Array(n * n);
+  for (let q = 0; q < n * n; q++) {
+    if (seen[q] || (t[q] !== 3 && t[q] !== 5)) continue;
+    const all = [q],
+      kind = t[q];
+    let touches = false,
+      round = 0,
+      below = 0,
+      top = w[q];
+    seen[q] = 1;
+    for (let i = 0; i < all.length; i++) {
+      const x = all[i] % n,
+        y = (all[i] / n) | 0;
+      top = Math.max(top, w[all[i]]);
+      for (let v = Math.max(0, y - 1); v <= Math.min(n - 1, y + 1); v++)
+        for (let u = Math.max(0, x - 1); u <= Math.min(n - 1, x + 1); u++) {
+          const r = v * n + u;
+          if (t[r] === 1) touches = true;
+          if (t[r] === kind) {
+            if (!seen[r]) all.push(r);
+            seen[r] = 1;
+          } else {
+            round++;
+            if (p[(2 * v + 1) * P + 2 * u + 1] < w[all[i]] - 2.5) below++;
+          }
+        }
+    }
+    if (all.length > 400 || top < 1.2) continue;
+    // a pond on a slope: the ground beside it falls away, or in the middle of it stands far above its water
+    let steep = 0;
+    for (const r of all) if (p[(2 * ((r / n) | 0) + 1) * P + 2 * (r % n) + 1] > w[r] + 8) steep++;
+    if (below < round * (touches ? 0.2 : 0.3) && (!touches || steep < all.length * 0.25)) continue;
+    let sea = touches;
+    const X = q % n,
+      Y = (q / n) | 0;
+    for (let v = Math.max(0, Y - NEAR); v <= Math.min(n - 1, Y + NEAR) && !sea; v++)
+      for (let u = Math.max(0, X - NEAR); u <= Math.min(n - 1, X + NEAR); u++) if (t[v * n + u] === 1) sea = true;
+    if (!sea) continue;
+    for (const r of all) {
+      w[r] = 0;
+      t[r] = touches ? 1 : 0;
+    }
+    if (!touches) dried(all, s, ns, z, sUnit);
+  }
+}
+// the metres to the shore round a pond that is none: from the other waters alone
+function dried(posts, s, ns, z, unit) {
+  const n = 513,
+    R = 26, // as far as one looks for other water, in steps of the shore
+    own = new Set();
+  let [x0, y0, x1, y1] = [ns, ns, 0, 0];
+  for (const r of posts) {
+    const x = (r % n) * z,
+      y = ((r / n) | 0) * z;
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    // its water: all that hangs together round its posts
+    const open = [y * ns + x];
+    for (let q; (q = open.pop()) !== undefined;) {
+      if (own.has(q) || s[q] <= 0 || Math.max(Math.abs((q % ns) - x), Math.abs(((q / ns) | 0) - y)) > 2 * z) continue;
+      own.add(q);
+      const c = q % ns;
+      if (c) open.push(q - 1);
+      if (c < ns - 1) open.push(q + 1);
+      if (q >= ns) open.push(q - ns);
+      if (q < ns * (ns - 1)) open.push(q + ns);
+    }
+  }
+  if (!own.size) return;
+  const far = (R * SIDE) / (ns - 1),
+    step = SIDE / (ns - 1),
+    X0 = Math.max(0, x0 - R),
+    Y0 = Math.max(0, y0 - R),
+    X1 = Math.min(ns - 1, x1 + R),
+    Y1 = Math.min(ns - 1, y1 + R),
+    others = [];
+  // only the rims of the waters count
+  for (let y = Math.max(0, Y0 - R); y <= Math.min(ns - 1, Y1 + R); y++)
+    for (let x = Math.max(0, X0 - R); x <= Math.min(ns - 1, X1 + R); x++) {
+      const q = y * ns + x;
+      if (s[q] > 0 && s[q] * unit < 2 * step && !own.has(q)) others.push([x, y, s[q] * unit]);
+    }
+  const mine = [...own].filter((q) => s[q] * unit < 2 * step).map((q) => [q % ns, (q / ns) | 0, s[q] * unit]),
+    to = (list, x, y) => {
+      let d = far * far;
+      for (const [a, b] of list) d = Math.min(d, ((a - x) ** 2 + (b - y) ** 2) * step * step);
+      return Math.sqrt(d);
+    },
+    out = [];
+  for (let y = Y0; y <= Y1; y++)
+    for (let x = X0; x <= X1; x++) {
+      const q = y * ns + x;
+      if (!own.has(q) && (s[q] > 0 || -s[q] * unit > far)) continue;
+      const o = to(others, x, y);
+      // what lies nearer to another shore keeps its exact distance
+      if (own.has(q) || to(mine, x, y) < o) out.push([q, -Math.max(o, 1) / unit]);
+    }
+  for (const [q, v] of out) s[q] = v;
 }
 // The survey from space has taken roofs and palms along the shore for ground: a beach of three metres stands there as a dune of eight. Within
 // 400 m of the sea low ground is brought down again; what rises further than some ten metres is a real hill and stays.

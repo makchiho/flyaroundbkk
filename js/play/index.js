@@ -141,11 +141,11 @@ function arrive({ x, z, how }) {
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
-  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam);
+  walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
-  if (!s.sure && (how.yaw === undefined || how.roam)) {
+  if (!s.sure && !s.good && (how.yaw === undefined || how.roam)) {
     const along = how.yaw !== undefined,
       from = body.yaw,
       y = body.y + 1.5,
@@ -234,7 +234,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = null;
+    waiting = going = struck = null;
     hush();
     brink.forget();
     descent.end();
@@ -245,6 +245,7 @@ play.mode_('foot', {
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      mods?.places?.expect?.(waiting.x, waiting.z);
       const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
@@ -256,7 +257,7 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
@@ -313,6 +314,8 @@ play.mode_('foot', {
         input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
       }
     }
+    count(dt);
+    aid(dt);
     // cars and the like: they stop one, and what comes fast enough knocks one over
     for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
     if (hero?.backs?.() && !going) input = { ...input, back: 0.45 };
@@ -424,6 +427,28 @@ const off = () => {
   return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
 };
 function ways() {
+  // at the bars of the flying tuk-tuk sits whoever one is
+  const S = { bars: { at: [0.98, 1.08, 0], w: 0.3 } }, // prettier-ignore
+    ride = { id: 'flytuk', S, matrix: null, seat: { style: 'tuk', hip: [0.27, 0.91, 0], lean: 0.04 }, grips: [[0, 0, 0], [0, 0, 0]], gripDir: [[0, 0, -1], [0, 0, 1]], free: [0, 0], pedals: [[0.74, 0.33, -0.2], [0.74, 0.33, 0.2]], look: [0, 0], g: [0, 0, 0], speed: 0, steer: 0, lean: 0 }; // prettier-ignore
+  mods.bird.ways.seat = (matrix, steer, dt) => {
+    if (play.mode !== 'fly' || !hero?.sit) return false;
+    dress?.();
+    ride.matrix = matrix;
+    ride.steer = steer;
+    ride.speed = mods.bird.state.v;
+    const c = Math.cos(steer),
+      s = Math.sin(steer);
+    for (const n of [0, 1]) {
+      const z = n ? 0.3 : -0.3,
+        x = -0.095;
+      ride.grips[n] = [0.98 + x * c + z * s, 1.13, z * c - x * s];
+      ride.gripDir[n] = [Math.sign(z) * s, 0, Math.sign(z) * c];
+    }
+    hero.show?.();
+    hero.head?.(true);
+    hero.sit(ride, dt, 0, play.online?.doing);
+    return !!hero.self?.()?.posed;
+  };
   mods.bird.ways.off = () => (off(), true);
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
@@ -535,6 +560,64 @@ function airborne(dt) {
   const w = under && below.WORDS[under.what];
   play.offer = w ? { id: 'down', d: 0, say: { en: w[0], th: w[1] }, go: () => mods.bird.land() } : null;
 }
+// ---- cars ----
+const NEW = 180, // so many seconds on foot, over all visits, somebody is new here
+  WALKED = 'flyaround.walked';
+let walked = null,
+  noted = 0,
+  kerb = null, // where they last stood beside the road, country metres
+  struck = null; // { t, dark }: run over, since when
+play.newcomer = () => {
+  if (walked === null)
+    try {
+      walked = +localStorage.getItem(WALKED) || 0;
+    } catch {
+      walked = 0; // private windows have no memory
+    }
+  return walked < NEW;
+};
+play.newcomer.set = (seconds) => (walked = noted = seconds); // for tests
+function count(dt) {
+  if (body.mode === 'foot' && body.kind !== 'asphalt' && body.water === null && !struck) {
+    const [E, N] = toCountry(body.x, body.z);
+    // (a step back from the edge: every metre one)
+    if (!kerb || Math.hypot(kerb.E - E, kerb.N - N) > 1)
+      kerb = { E, N, y: body.y, was: kerb && Math.hypot(kerb.E - E, kerb.N - N) < 4 ? { ...kerb, was: null } : null };
+  }
+  if (!play.newcomer()) return;
+  walked += dt;
+  if (walked < NEW && walked - noted < 5) return;
+  noted = walked;
+  try {
+    localStorage.setItem(WALKED, Math.round(walked));
+  } catch {
+    // see above
+  }
+}
+// Whoever has been run over does not get up among the cars: in a blink of dark they come to stand on the pavement
+function aid(dt) {
+  if (!struck) return;
+  struck.t += dt;
+  if (body.mode !== 'down' && !struck.dark) return void (struck.t > 0.3 && (struck = null));
+  if (struck.t > 0.8 && !struck.said) {
+    struck.said = true;
+    play.tell('hint', { en: 'A car. Look right first.', th: 'รถมา มองขวาก่อนข้าม' }, 4);
+  }
+  if (struck.t < 1.5) return;
+  if (!struck.dark) {
+    const q = solid.street(body.x, body.z, 12);
+    if (!(lanes.among(body.x, body.z, body.y) || (q && q.off < q.half + 0.3))) return void (struck = null); // it lies beside the road
+    struck.dark = true;
+  }
+  if (struck.t < 1.85) return;
+  struck = null;
+  const k = kerb?.was ?? kerb,
+    [x, z] = k ? toScene(k.E, k.N) : [0, 0],
+    p = k && Math.hypot(x - body.x, z - body.z) < 40 ? level(x, z, k.y) : null,
+    to = p ?? walk.pavement(body.x, body.z);
+  walk.put(to.x, to.z, body.yaw, to.y);
+  camera.cut(body.yaw);
+}
 // a moving box that touches the player at speed
 function hit(m) {
   const c = Math.cos(m.yaw),
@@ -549,7 +632,10 @@ function hit(m) {
     vz = -m.v * s - body.vz,
     ahead = Math.abs(w) < m.hw + 0.1 && u * Math.sign(m.v || 1) > 0;
   if (Math.abs(m.v) < 2.6 || !ahead) return;
+  // somebody who is new here is never run over: it stands
+  if (play.newcomer()) return void (m.ride?.from === 'traffic' && (m.id.v = 0));
   walk.knock(vx, vz);
+  struck = { t: 0 };
   play.tell('bump', Math.min(1, Math.abs(m.v) / 12), m);
 }
 // the body: what js/play/hero/ wants to know, or a passer-by as a stand-in until it is there
@@ -575,6 +661,13 @@ function pose(dt) {
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
+    // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
+    if (play.lens?.act)
+      Object.assign(s, {
+        act: play.lens.act,
+        t: Math.min(1.42, (performance.now() - play.lens.since) / 1000),
+        look: [play.lens.x, play.lens.y, play.lens.z],
+      });
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -750,6 +843,7 @@ export function update(dt) {
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
+  if (play.lens && play.mode === 'foot') me.yaw = body.yaw; // others see them turn to it
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
@@ -831,7 +925,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
-  blink(descent.dark() || brink.dark());
+  blink(descent.dark() || brink.dark() || !!struck?.dark);
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
@@ -915,7 +1009,10 @@ export async function init(c) {
       if (!how.quiet) bird.enter?.(how);
       if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
     },
-    stop: () => bird.flying?.() && bird.leave(),
+    stop() {
+      hero?.hide?.();
+      return bird.flying?.() && bird.leave();
+    },
   });
   let nested = false;
   const enter = play.enter,

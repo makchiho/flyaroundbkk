@@ -2,13 +2,13 @@
 //
 // Every cell brings its own trees (see worker.js). Other parts can add more:
 //   import { plant, uproot, slotOf } from './trees.js';
-//   plant('my avenue', [[x, z, height, 'angsana', yaw?], ...]);   world metres, z = -north; kinds are listed in species.js; height 0.5 to 36 m
+//   plant('my avenue', [[x, z, height, 'angsana', yaw?], ...]);   world metres, z = -north; kinds are listed in species.js; height 0.5 to 47 m
 //   uproot('my avenue');
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof); a ninth that is true: it stands clear of the
 //   land, so its roots are left away
 import * as THREE from 'three';
-import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
+import { SPECIES, SEASON, slotOf, byBins, pack, kindOf, heightOf } from './species.js';
 import {
   NEAR_VS,
   NEAR_FS,
@@ -521,7 +521,7 @@ export function updateTrees(eye, cam, Q) {
         for (let k = s.bins[j * 16 + i0]; k < s.bins[j * 16 + i1 + 1]; k++) {
           const t = s.t,
             q = k * 4,
-            h = (t[q + 2] & 255) / 7,
+            h = heightOf(t[q + 2]),
             x = s.x + (t[q] / 65535) * s.S,
             z = s.z - (t[q + 1] / 65535) * s.S,
             y = s.Y ? s.Y[k] : 0,

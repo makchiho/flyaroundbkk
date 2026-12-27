@@ -2,7 +2,7 @@
 import { hooks } from '../../hooks.js';
 import { CITY } from '../../city.js';
 import { O } from '../../land/frame.js';
-import { SPECIES, kindOf } from '../../species.js';
+import { SPECIES, kindOf, heightOf } from '../../species.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   all = new Map(); // who brought them -> { x, z: south-west corner in country metres, z minus north, side, t }
@@ -27,7 +27,7 @@ export function trees(x, z, r, least = 3) {
       const dx = t[i] / k + w.x - X,
         dz = w.z - t[i + 1] / k - Z;
       if (dx * dx + dz * dz > r * r) continue;
-      const h = (t[i + 2] & 255) / 7;
+      const h = heightOf(t[i + 2]);
       if (h < least) continue;
       const kind = SPECIES[kindOf(t[i + 2])];
       const full = 0.6 + 0.1 * (t[i + 3] & 7); // how full its crown is

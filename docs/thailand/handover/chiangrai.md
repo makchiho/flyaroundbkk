@@ -171,3 +171,25 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - `pyramid()` with much `sag` lets the tiles dip through the boards beneath (12 cm); here it is 0.02.
 - Walked in the game: street, porch, hall, stair, upper hall, upper verandah; gate of the yard, vats, cloth; nothing stuck. The dyers were seen at work there as well. Seen at 9:00 (also emulated phone) and 19:00. Not seen: rain, a real phone, the menu's own jump to Phrae.
 - `chiangrai-24.jpg` the vats 9:00 `eye(-15.7,1.65,-20.9,-12.6,1.05,-17,66)`, `chiangrai-25.jpg` the house 19:00 `eye(-9.5,1.75,9.6,-4.2,4,-7,66)`, `chiangrai-26.jpg` the upper verandah 19:00 `eye(-5.9,6.4,-7.5,3,5.95,-7,70)`, `chiangrai-27.jpg` the mats of Su Tong Pae 7:12, all from the bench with `&land=1`.
+
+## Parked vehicles in walls
+- Wherever a place of mine takes roads away it now says `parked: true` too, else vehicles stay parked along the road that is gone. Phumin has a second outline 1.5 m beyond its wall for this alone.
+- `js/traffic.js` asked only whether the middle of the road lies in such an outline; now also where the vehicle stands. It acts on every place with `parked: true`. `parked()` of `tools/dev/chiangrai/probe.mjs` lists what is parked and drives near a point, in metres of the place.
+
+## What my places hold on a phone
+`node tools/dev/chiangrai/hold.cjs http://localhost:8800/NAME/index.html PLACE x z yaw [seconds] [shot.png]` opens the game with a phone's page, waits until the place stands, counts, takes the place
+out of the list and counts again; the difference is the place's own. `LONG=1` lists every worker and the largest textures with their maker. MB, one run each, scatter 1-2 MB (workers and textures more):
+
+| | scripts + arrays | smith | buffers on the card | textures | the whole page there: scripts + arrays / workers / buffers / textures |
+| --- | --- | --- | --- | --- | --- |
+| Mae Hong Son | 8.4 | 1.2 | 19.5 | 1.4 | 303 / 123 / 150 / 326 |
+| Ming Mueang | 1.9 | 0.1 | 12.3 | 0.1 | 323 / 114 / 154 / 325 |
+| Phumin | 3.0 | 0.3 | 11.4 | 0.3 | 315 / 112 / 144 / 334 |
+| White Temple | 5.8 | 1.2 | 9.8 | not clear | 284 / 217 / 125 / 303 |
+| Phrae (from the street) | 0.1 | 0.2 | 3.2 | 0.8, was 11.3 | 307 / 147 / 140 / 302 |
+
+- So the models are not what fills a phone. Leaving out twice as large details at middle distance would save only some 8 % of the triangles of my places; not done.
+- What was too much: the sheet of the boards, 1024 x 2048 for every place, 11 MB on the card and 8 MB of canvas on the page. 91 of 101 places with boards use less than 600 of its 2048 rows.
+  It is as tall as needed now and grows when more boards come (js/th/kit/lettering.js; js/th/kit/shade.js asks the picture for its height). Seen at Mae Salong's market and Patong.
+- Found on the way: on phones no place outside Bangkok's frame came at all, because js/th/kit/place.js told js/hooks.js its position in scene metres. Mended; Phumin, Ming Mueang, Mae Hong Son and the White Temple stand.
+- Not done: a real phone; what the page takes in the first seconds, while a place comes in.

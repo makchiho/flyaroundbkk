@@ -202,9 +202,13 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 ## Eighteenth round
 
 - **Sam Yot, the troop at the fruit**: one arrives 4.6 m before it, the towers fill the upper half. `FRUIT`, `ROUND` and `late` in its index.js are the nests: six at the cloth, others on the bench, the cheeks of the steps, the terrace, the porch, the ridge, the wall and the kiosk's roof. From 15:30 to 17:48 ridge and wall are given up for three more at the fruit. Counted at 16:36 with `--full`: 34 in the troop, 20 within 5 m of the fruit, 29 within 25 m.
-- js/th/animals reads the places anew when the **number** of points changes, and then the whole troop is at once where it belongs. So the tick changes them only while the eye is 130 m away: who stays from noon on does not see more come. The two sets must differ in number.
+- The nests have hours (`from`, `to`) since js/th/animals/seats.js: the troop walks, leaps and climbs from one to the next while one watches. Every hour needs seats for all 34, and a new nest a wall within half a metre to climb or a leap of at most 2.6 m.
 - **play.js shows a phone's share of the animals** (six in ten) unless it is given `--full`. `tools/dev/ayutthaya/troop.mjs` counts and lists them.
 - **Tracks without bricks**: a line in the list of `skin(LIGHTS, [[line, width], ...])` without a `P.path()` is trodden earth in the lawn (`TRACKS` in Sam Yot).
-- **At night** (18:30 to 6:00) the cloth is empty and the troop sits on ridges, porches, platform and wall (`NIGHT`, same rule of 130 m: who stays through 18:30 sees them go on sitting round the empty cloth).
+- **At night** (18:00 to 6:00) the cloth is empty and the troop sits on ridges, porches, platform and wall (`NIGHT`; they go there from 18:00 on).
 - **Floodlights** (`skin.js`): what they add has a soft shoulder now, so pale plaster close to a lamp keeps its folds. An ink `glow` below 0.035 is only grazed by the beams: `robed(g, h, { glow: 0.016 })` takes half for the two great images of Yai Chai Mongkhon, which stand before a lit wall. Phutthaisawan and Phanan Choeng were looked at with it at 20:00.
 - Walked: the brick way beside the hall of Phutthaisawan, feet 7 cm above the land at five spots on three ways. Seen from the arrivals: Chaiwatthanaram, Mahathat, Si Sanphet, Yai Chai Mongkhon at dusk; these and Sam Yot in rain at 15:00 and at night at 20:30.
+- **Chaiwatthanaram by night**: `P.flood` nearly white, so plaster stays plaster; the lamps carry 5.5 to 10 m only, one of the two at each corner tower is weak, the great prang is brightest from the south-west. The lamps along the middle way are down by half.
+- **All 34 macaques of Sam Yot** were found with a radius of 160 m: 30 at the place, 4 on the wires of the street.
+- `flags(..., { wear })`: 1 for the ways of ruins, 0 at Phanan Choeng, whose court is in use and swept.
+- **Pictures after a jump**: the smith is asked for five models at a time, and only when a frame is drawn. A script that waits in one piece (`js=await ... 12000`) stops it, and everything stays plain: wait in many short pieces with `0.1` between them. `first.mjs` `drawn(id, words)` says which model is drawn.

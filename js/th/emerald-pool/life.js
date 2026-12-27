@@ -24,7 +24,7 @@ export function bathers(P, y) {
     put('wader 5', -2.5, -0.2, -0.8, 30, 'wade');
     // on the shelf
     put('sits 1', -1.75, 0.5, 0.1, 180, 'perch');
-    put('sits 2', -1.66, 0.55, 0.1, 172, 'perch');
+    put('sits 2', -1.64, 1.0, 0.1, 205, 'sun');
     put('sits 3', 0.2, 0.6, 0.1, 185, 'perch');
     put('sits 4', 1.7, 0.6, 0.1, 180, 'perch');
     put('stands 1', -1.15, 0.7, 0.14, 175, 'photo', { role: 'walker', star: 20 });

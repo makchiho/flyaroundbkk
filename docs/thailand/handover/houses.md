@@ -290,6 +290,32 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 - What stays a mall or a tower out there: `uAfar` (1 over 40 km from Bangkok) puts a garage at the foot of a tower, panes only at the way in; a mall has
   doors in the middle of its front, posters beside them, blind sides. Bangkok keeps all of its glass.
 
+- **On a slope** (`terrace.js`): no rail before shops where the walk lies less than 1.05 m up; where the lane leaves no room, the steps lie in the walk
+  itself, at its ends. Before, such rows (Ranong) had a rail from end to end and no way in.
+- House numbers: `number()` in things.js, 32 plates in cell 91 of the sheet; they go up by one along a row. Jars, freezers, piles of cartons and stone
+  tables are solid; crates of bottles, sacks and scooters are not.
+- Seen on the walks and not of the houses: the pool under a street lamp in Takua Pa at 19:30 is so bright that the pavement has no form left.
+
+![Before on the left, after on the right: Trang, Ranong, Nang Loeng (left: main); then a school in Phatthalung and a house number in Ranong](../shots/houses-walks.jpg)
+
+- **Backs of low rows**: `lay()` gives a wall of one storey a strip of 0.5 m for its upper floor, so `side()` took it for a blank party wall. Now every owner
+  has a kitchen window and a louvre there too (the same in low.js, `fl`), and in the country every second a roof on posts to cook under: `kitchens()` in shops.js.
+- Crates, sacks, scooters, bicycles and handcarts are solid as well.
+
+![The back of a row at Karon, before and after](../shots/houses-backs.jpg)
+
+**Memory** (`typify()` and `beside()` in rules.js). The walls of all houses of a cell lie in one table `WALL`, five numbers each from `o.w` on; the fronts of
+the house at hand in `F`, the metres to the street in `FAR`; houses are used again from cell to cell (`BOXES`: keep none of them after `typify()`), so
+`House.set()` has to reset every field that `dress()` does not write. For the squares 4_5, 4_6, 5_5 and 3_5 together 18 MB instead of 215 outlive the young
+heap; every byte that comes out is the same, there and in 13 squares of the country. The peak of seven squares in a row
+(Node, three runs each) does not show it: 148 to 167 MB with the old rules, 127 to 168 with these. What had halved it before were the changes in
+js/worker.js, js/soi.js and js/piers.js. What is won is time: about 100 ms less for clearing away in those seven squares.
+
+**Phones** (`Q.slim`): near houses to 60 m, in full within 24; the sheet of goods in half size from the start (8 MB on the card, as `spent()` had it before,
+but no longer a canvas of 24 MB while it is painted); it goes to the card when its last square is painted, and its canvas is emptied then.
+`node tools/test/housecost.mjs [tile] --phone`: 31,000 to 79,000 triangles in the middle, 230,000 at most; 2 to 4.5 MB, 14 at most. A yard adds at most
+9,700 triangles and 0.65 MB to a square.
+
 ![Phrae before and after, schools in Phrae and Trang, a hospital in Phrae, a sports ground](../shots/houses-courts.jpg)
 
 ![Phrae before and after, a school in Trang, a hospital in Phrae, offices in Korat, by night, Phrae and Phatthalung from above](../shots/houses-fronts.jpg)
@@ -297,7 +323,7 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 ![Phrae twice, a store and a tower in Chiang Mai: before on the left, after on the right](../shots/houses-public.jpg)
 - `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the
   town. The rule for merchants' houses fades out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
-  **Ranong has no tile in `th/map/`**: there are streets but no house in the whole town, only fields and wood.
+  Ranong is in the map since the samples of 950cc85.
 - `m.lamp(x, y, z, strength)` in mason.js: a lamp that lights the ground, as a pool of `js/th/roadside/glow.js` (key `house CELL SQUARE`), no draw call more.
   Porches and the ways into stair towers have one.
 - Porches stand as far as near houses are built (110 m, 60 m on weak machines), without bikes and boxes further off, and come in with the grain of the rest.

@@ -414,6 +414,6 @@ function belly(b) {
     b.ink([1, 1, 1], F.hub).lathe([x, 0.262, 0], 1, D.map((q) => [q * r, -0.018 - 0.02 * (1 - q)]), 32, { out: -1, uv: (i, k) => [cos((k / 32) * TAU) * D[i], sin((k / 32) * TAU) * D[i]] }); // prettier-ignore
   }
 }
-// built in pieces, so that no frame waits long for it
-export const STEPS = [tub, tail, cabin, canopy, frame, nose, bars, pilot, belly, (b) => { wheel(b, PART.front, 0.255, 0.12); wheel(b, PART.right, 0.275, 0.15); wheel(b, PART.left, 0.275, 0.15); }]; // prettier-ignore
+// built in pieces, so that no frame waits long for it; whoever drives it comes last, and stays away when the player sits there, see `own` in draw.js
+export const STEPS = [tub, tail, cabin, canopy, frame, nose, bars, belly, (b) => { wheel(b, PART.front, 0.255, 0.12); wheel(b, PART.right, 0.275, 0.15); wheel(b, PART.left, 0.275, 0.15); }, pilot]; // prettier-ignore
 export const start = () => new Mesh(60000);

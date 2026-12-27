@@ -7,7 +7,7 @@ let TYPES = null,
   stood = [], // parked near by
   at = null,
   since = 9;
-const me = { x: 0, y: 0, h: 0, r: 0.45 };
+const me = { x: 0, y: 0, h: 0, r: 0.45, vx: 0, vy: 0, care: false };
 const box = (v, x, y, z, yaw, speed) => {
   const [L, W, H] = TYPES[v.k]?.size || [4.5, 1.8, 1.5];
   // a motorbike with somebody on it is taller than the bike
@@ -51,6 +51,9 @@ export function update(next = play.mode) {
     me.x = play.me.x;
     me.y = -play.me.z;
     me.h = play.me.y;
+    me.vx = play.me.vx || 0;
+    me.vy = -play.me.vz || 0;
+    me.care = !!play.newcomer?.();
     if (i < 0) guests.push(me);
   } else if (i >= 0) guests.splice(i, 1);
 }

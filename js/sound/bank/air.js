@@ -135,6 +135,11 @@ export const air = {
     const b = bubbles(sr, r, 9, 420, 420, 2600), n = bed(sr, r, 9, pink, ['band', 900, 0.5], ['high', 250]);
     return b.map((d, c) => add(gain(d, 0.55), breathe(sr, r, 9, [n[c]], 0.15)[0], 0, 0.55));
   } },
+  // a skin of water that runs down rough lime: wide and soft, no roar, small rills in it here and there
+  'water.film': { loop: true, level: -33, ref: 9, reach: 160, make(sr, r) {
+    const n = bed(sr, r, 11, pink, ['high', 420], ['low', 4300, 0.5], ['peak', 1700, 0.5, 3]), b = bubbles(sr, r, 11, 200, 900, 3400, 6);
+    return breathe(sr, r, 11, n.map((d, c) => add(d, b[c], 0, 0.3)), 0.12);
+  } },
   'water.fall': { loop: true, level: -26, ref: 12, reach: 700, make(sr, r) {
     const n = bed(sr, r, 10, pink, ['high', 60], ['low', 5200, 0.5], ['peak', 420, 0.6, 4]), b = bubbles(sr, r, 10, 260, 160, 900, 7);
     return breathe(sr, r, 10, n.map((d, c) => add(d, b[c], 0, 0.35)), 0.1);
@@ -229,7 +234,16 @@ export const air = {
   } },
   'splash.small': { n: 4, level: -30, ref: 3, reach: 60, make: (sr, r) => splash(sr, r, 0.5, 0.35) },
   splash: { n: 4, level: -24, ref: 5, reach: 160, make: (sr, r) => splash(sr, r, 1.5, 1) },
-  // one stroke of an arm, or a paddle
+  // a paddle: the blade goes in with a small plop, draws a whirl behind it, comes out, and drops run off it while it swings forward
+  'paddle.pull': { n: 6, level: -34, ref: 2.5, reach: 40, make: (sr, r) => {
+    const d = secs(1.5, sr);
+    for (let i = 0; i < 3; i++) { const f = r.to(210, 380); add(d, bubble(sr, f, 16 / f, 0.35), (0.01 + 0.03 * i) * sr, r.to(0.4, 0.9)); }
+    add(d, shape(sweep(pink(0.95 * sr, r), sr, 'band', (i) => 380 + 520 * sin((PI * i) / (0.95 * sr)), 0.8), (t) => ss(0, 0.25, t) * ss(0.95, 0.45, t), sr), 0.03 * sr, 0.8);
+    for (let i = 0; i < 12; i++) { const f = r.to(300, 900); add(d, bubble(sr, f, 12 / f, 0.4), r.to(0.15, 0.85) * sr, r.to(0.05, 0.25)); }
+    for (let i = 0; i < 11; i++) { const f = r.to(1100, 2600); add(d, bubble(sr, f, 10 / f, 0.3), (0.9 + 0.5 * r() ** 1.4) * sr, r.to(0.04, 0.16)); }
+    return d;
+  } },
+  // one stroke of an arm
   'water.stroke': { n: 5, level: -32, ref: 3, reach: 40, make: (sr, r) => {
     const d = shape(sweep(pink(0.7 * sr, r), sr, 'band', (i) => 500 + 900 * sin((PI * i) / (0.7 * sr)), 0.7), (t) => ss(0, 0.2, t) * ss(0.7, 0.25, t), sr);
     for (let i = 0; i < 9; i++) { const f = r.to(350, 1300); add(d, bubble(sr, f, 10 / f, 0.4), r.to(0.1, 0.5) * sr, r.to(0.05, 0.22)); }

@@ -24,7 +24,7 @@ export class Paddles {
           if (d < FAR) near.push({ ...b, i, x, z, y: p.y0, d });
         });
     for (const b of near.sort((a, b) => a.d - b.d).slice(0, MOST))
-      for (const at of dips(b, from, to)) this.desk.shot('water.stroke', { x: b.x, y: b.y, z: b.z, delay: at - t, vary: 0.08 });
+      for (const at of dips(b, from, to)) this.desk.shot('paddle.pull', { x: b.x, y: b.y, z: b.z, delay: at - t, vary: 0.08 });
   }
 }
 /** the moments from t0 to t1 at which the paddle is lowest */

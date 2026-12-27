@@ -221,3 +221,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 'land, all in one'; its shelves are smaller, js/land/worker.js). Pictures are unpacked by quarters, 4 MB each, and thrown away after 6 s; that of
 the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps its metres to the shore in full only within 250 m of water
 (`squared()` in height.js); its raw heights are gone as soon as it is made.
+
+## Ponds that are shade
+
+The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a slope, and the sea at their foot climbed towards them. `shades()` in
+js/land/height.js sorts them out while a tile is made: ponds (kinds 3 and 5, up to 400 points of 39 m, near the sea) beside which the ground falls away, or
+in which it stands 8 m above the water at a quarter of the points. Touching the sea they become sea, else dry land (`dried()` sets the metres to the shore
+anew). 194 along all coasts. Larger ones and those far from the sea are left alone. Test: tools/test/edges.mjs.

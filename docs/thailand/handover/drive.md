@@ -169,6 +169,15 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   ahead. In the middle of a lane 50 of 210 went through whoever stood there. Now all drivers near by roll on in thought, tail included, and stop, or
   step aside by up to 0.9 m for whoever stands at the edge. tools/test/kerb.mjs: kerb 0 of 288, corners (-c) 0 of 332, in the lane (-m) 1 of 199.
   Not tried: a person who walks.
+- The farm truck (รถอีแต๋น) drives in Isan and the north, on class 2.5 and smaller, never in towns: `dok` in js/traffic/region.js (one in 25 or so early
+  and late in the day, `day.h`, a third of that at noon, hardly any at night), 30 km/h (`SLOW` in sim.js), as `k: 'truck'`, because a pickup of variant 2
+  is a songthaew to js/th/transit/street.js. Its farmer and loads (family, sacks, grass, nothing) are `dok()` in js/traffic/farm.js; the garage builds
+  the bare one. It sounds like the one-cylinder engine it has, and so does the walking tractor. shots/drive-farmtruck.jpg. Rowing boat and sound truck
+  are not in the traffic.
+- One frog that can be driven stands at Wat Phanan Choeng, west gate (`rank` of js/th/airport/rank.js, in js/th/phanan-choeng/index.js).
+- Wheel arches (js/traffic/cars.js): the swell over a wheel runs out towards the sill, the lip ends at the lower edge of the body in front of and behind
+  the wheel (`foot`), and close by the sheet has columns of its own there (`stations`). Bumper seams end at the wheel. Letters on the tyres. A van's
+  front door lies over the wheel: its card, edges, sill and floor are cut at the arch in js/play/garage/cars.js. shots/drive-arches.jpg.
 - Rain: the wet pass of js/shade/rain.js (`someone`) took level sheet metal for road and laid puddles on roofs and bonnets; vehicles (marks .96, .98)
   are left out now and have only the drops of their own paint. shots/drive-rain.jpg.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.

@@ -22,16 +22,22 @@ export function spot(q, m, x, z) {
 export function beside(q, m, E, N) {
   const l = q.line;
   l.course.at(q.s, P);
-  const x = Math.max(-140, Math.min(140, (E - P[0]) * P[2] + (N - P[1]) * P[3]));
+  const x = Math.max(-long(q) - 15, Math.min(long(q) + 15, (E - P[0]) * P[2] + (N - P[1]) * P[3]));
   l.course.at(q.s + x, P); // the line may bend
   const on = (E - P[0]) * P[2] + (N - P[1]) * P[3];
   return [x + on, ((E - P[0]) * P[3] - (N - P[1]) * P[2]) * m - l.apart(q.s + x) - EDGE];
 }
+export const vaultOf = (q) => (q.line.hand?.hall?.at === q.en ? q.line.hand.hall : null);
+/** how far the platforms go to either side of the station */
+export const long = (q) => vaultOf(q)?.half ?? HALF(q.rank);
 const level = new WeakMap();
 /** roads across the platforms, [from, to] in metres up the line from the station, with what stands beside them */
 export function cuts(q) {
   const reach = q.line.apart(q.s) + EDGE + (q.rank <= 4 ? WIDE(q.rank) : 3.2),
-    H = HALF(q.rank);
+    H = long(q),
+    hall = vaultOf(q);
+  // where a hall has platforms of its own, ours begin behind it
+  const own = hall?.to ? [[-H - 20, hall.to - q.s]] : [];
   return (q.line.cross || [])
     .filter((c) => c[2] > 2.4) // a footpath leads over the platform
     .map(([s, deg, w]) => {
@@ -39,14 +45,16 @@ export function cuts(q) {
         r = (w / 2 + 1.6) / a + Math.min(12, reach * Math.sqrt(1 / a / a - 1));
       return [s - q.s - r, s - q.s + r];
     })
+    .concat(own)
     .filter(([a, b]) => b > -H - 6 && a < H + 6);
 }
 /** the level parts of its platforms, and where the house stands: { P, mid } */
 export function ground(q) {
   let g = level.get(q);
   if (!g) {
-    const P = pieces(HALF(q.rank), q.line.city ? [] : cuts(q));
-    level.set(q, (g = { P, whole: P.length === 1 && P[0][1] - P[0][0] === 2 * HALF(q.rank) }));
+    const theirs = vaultOf(q)?.theirs,
+      P = theirs ? [theirs] : pieces(long(q), q.line.city ? [] : cuts(q));
+    level.set(q, (g = { P, whole: P.length === 1 && P[0][1] - P[0][0] === 2 * long(q) }));
     g.mid = g.whole ? 0 : room(P, 0, HOUSE(q.rank));
   }
   return g;
@@ -55,7 +63,7 @@ export function ground(q) {
 export function doors(q, no, way, s = q.s) {
   const l = q.line,
     out = [],
-    half = HALF(q.rank) - 3;
+    half = long(q) - 3;
   for (const c of consist(l, l.kindOf(no), no, way).cars)
     for (const d of CARS[c.name].doors || []) out.push(s - q.s + way * (c.at + (c.turned ? -d : d)));
   const { P, whole } = ground(q);
@@ -87,13 +95,13 @@ const ROLES = ['walker', 'market', 'walker', 'keeper', 'campus', 'farmer', 'tour
   DOES = [null, null, 'phone', null, 'phone', 'talk', null, 'call'],
   MANY = [18, 16, 14, 12, 8, 4, 2];
 const crowd = (q, h, few) => {
-  return [Math.round((MANY[q.rank] ?? 2) * few), h > 5 && h < 22 ? 0.9 : 0.35];
+  return [Math.round((vaultOf(q)?.many ?? MANY[q.rank] ?? 2) * few), h > 5 && h < 22 ? 0.9 : 0.35];
 };
 /** those who wait for that train: [{ id, x, z, before: seconds before it comes, off: seconds after it stopped that they go to the door, pace, role, act, turn }] */
 export function waiters(q, no, way, hour, few = 1) {
   const [n, awake] = crowd(q, hour, few),
     seed = floor(q.s) * 31 + q.i,
-    wide = q.rank <= 1 ? 42 : q.rank <= 4 ? 30 : 14,
+    wide = vaultOf(q) ? 55 : q.rank <= 1 ? 42 : q.rank <= 4 ? 30 : 14,
     out = [];
   for (let i = 0; i < n; i++) {
     const r = (k) => dice(seed, no, way, i, k);
@@ -102,6 +110,8 @@ export function waiters(q, no, way, hour, few = 1) {
   }
   return out;
 }
+/** so many seconds before a train leaves where it begins, whoever waits for it gets in; nobody at the last moment */
+export const lingers = (p) => Math.max(22 + 2 * p.off, p.before - 90 - 20 * p.off);
 /** those who get off: [{ id, x: their door, at: seconds after it stopped, way out: [[x, z], ...], pace, role, act }] */
 export function leavers(q, no, way, hour, few = 1, s = q.s) {
   const D = doors(q, no, way, s),

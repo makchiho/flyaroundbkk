@@ -3,14 +3,14 @@ import * as H from './height.js';
 import * as paint from './paint.js';
 import { woods } from './woods.js';
 import { keep as tables } from './built.js';
-import { keep as packs } from './mapfiles.js';
+import { keepPacks } from './mapfiles.js';
 // On a phone this one does everything, and has little to do it in
 const small = globalThis.name === 'land, all in one';
 if (small) {
   Object.assign(H.keep, { most: 4, wide: 5 });
   paint.keep.most = 3;
   tables.most = 2;
-  packs.most = 4;
+  keepPacks(4);
 }
 const { WEST, SOUTH, sample, S } = H,
   DRY = -500;

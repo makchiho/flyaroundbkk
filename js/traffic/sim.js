@@ -168,7 +168,7 @@ const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5
 const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z],
   mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
-const SLOW = { etan: 4.4, peddler: 3.3 };
+const SLOW = { etan: 4.4, peddler: 3.3, farmtruck: 8.4 };
 const pose = [0, 0, 0, 0];
 function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,
@@ -551,8 +551,9 @@ export function knock(v, dx, dy, hard) {
     if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
   }
 }
-// Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
-// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
+// Whoever is no part of the traffic, the player above all: { x, y (north), h, r, vx, vy, care } with r how much room they take to each side.
+// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car). vx, vy: metres a second they walk;
+// who is about to step off the kerb is seen before. care: somebody new here, for whom they stand on the brakes as hard as it takes.
 export const guests = [];
 export const told = { hoot: null };
 const near = [0, 0, 0, 0];
@@ -604,6 +605,7 @@ function meets(v, u, far) {
   else if (most > -0.7 && off) v.shy = off;
   return comes;
 }
+const soon = { x: 0, y: 0, r: 0 };
 function giveWay() {
   for (const v of cars) {
     v.give = 1e3;
@@ -621,7 +623,17 @@ function giveWay() {
       // still on its way over from another lane or street: straight ahead
       if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
         v.give = Math.min(v.give, Math.max(a, 0.05));
-      v.give = Math.min(v.give, meets(v, u, far));
+      let comes = meets(v, u, far);
+      // where they will be by the time it gets there, for whoever is about to step off the kerb
+      if (Math.hypot(u.vx || 0, u.vy || 0) > 0.4) {
+        const t = Math.min(far / Math.max(v.v, 2), u.care ? 2.2 : 1.1),
+          { shy } = v;
+        Object.assign(soon, { x: u.x + u.vx * t, y: u.y + u.vy * t, r: u.r });
+        comes = Math.min(comes, meets(v, soon, far));
+        v.shy = shy;
+      }
+      v.give = Math.min(v.give, comes);
+      if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, comes - v.nose - 0.1)));
     }
   }
 }
