@@ -44,6 +44,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Phimai: the house beside the red tower, heights of outer wall and gates, single trees.
 - That Phanom: heights of the storeys, the ornament (own drawing), insides of the halls, the arch towards the river, the brick stupa.
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
+- Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.
@@ -131,13 +132,15 @@ round them as well (`yards`).
 `js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
 that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
 
+- `middle.js` fills the lawns: six kinds of figures 3 to 6 m high, set one after the other on the emptiest spot (`fill()`), which keeps off the paths, the trees and
+  the great ones. The stations inside the wheel are parts of their own (`STATIONS`).
 - The great serpent is two parts, `great serpent` (coils) and `great heads` (from seven metres up), so that nobody on the ground pays for the finest level of what
   is far over them.
 - **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
 - **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
   cradle to coffin), the serpent of some 25 m, grey cement.
 - **Guessed:** where each figure stands, their measures, faces and hands, the hall but for its three storeys and domes, the lamps. No picture could be looked at: compare when one can.
-- **Weak:** the real park is fuller. By day the lawn has bare patches, as all grass in the dry season here.
+- **Weak:** the middle figures are only six kinds. By day the lawn has bare patches, as all grass in the dry season here.
 
 ![First view](../shots/isan-12.jpg)
 

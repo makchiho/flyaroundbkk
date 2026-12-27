@@ -28,6 +28,7 @@ export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
   bells: () => [go('temple.chimes')],
+  still: () => [], // a court behind walls and trees: the street and the houses round it are soft there (place.js)
   gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],
   drum: () => [now('temple.drum', 70, sum(0.3, about(11, 0.6), about(18.5, 0.8)), 0.7)],
   chant: () => [go('temple.chant', service, 0.9)],
@@ -51,6 +52,7 @@ export const KINDS = {
   drip: () => [now('drip', 3)],
   // animals
   birds: () => [now('bird.bulbul', 13, sum(dawn, (h) => 0.45 * day(h))), now('bird.dove', 21, sum(dawn, (h) => 0.5 * day(h)), 0.9), now('bird.myna', 24, day, 0.9), now('bird.koel', 47, sum(dawn, about(17.5, 1.6), (h) => 0.25 * day(h)), 0.7), now('bird.owl', 70, night, 0.7)],
+  'mountain birds': () => [now('bird.forest', 14, sum(dawn, (h) => 0.5 * day(h))), now('bird.hill', 34, day, 0.8), now('bird.bulbul', 29, sum(dawn, (h) => 0.3 * day(h)), 0.7), now('bird.owl', 90, night, 0.6)],
   pigeons: () => [now('bird.dove', 9, day), now('bird.flap', 21, day)],
   forest: () => [now('bird.forest', 11, sum(dawn, (h) => 0.5 * day(h))), now('bird.barbet', 28, day), now('bird.hill', 31, day), now('gecko.tokay', 60, night), go('cicada.forest', sum(about(18.3, 1), (h) => 0.35 * day(h)), 0.7)],
   cicadas: () => [go('cicada.noon', sum(about(12.5, 4), about(18.3, 1)))],

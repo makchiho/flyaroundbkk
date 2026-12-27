@@ -214,9 +214,18 @@ void main() {
     ro = .78;
     if (k == ${K.wheel}) {
       float r = length(vS), R = vK.w * .01;
-      a = mix(a, vec3(.42, .40, .38), smoothstep(R - .045, R - .03, r) * step(abs(N.y), .7));
-      me = .4 * smoothstep(R - .045, R - .03, r);
-      a *= .75 + .5 * step(.5, fract(atan(t, s) * .9549));  // so that one sees it turn
+      if (vK.y > .5) {  // of the road: rubber round a painted disc with holes and a hub
+        float disc = smoothstep(R * .62, R * .59, r) * step(abs(N.y), .7), w = atan(t, s) * 1.2732;
+        a = vec3(.022, .022, .023) * (.8 + .5 * n.g);
+        a = mix(a, vec3(.36, .36, .35) * (.7 + .5 * n.r), disc);
+        a *= 1. - .85 * disc * smoothstep(.055, .045, length(vec2((fract(w) - .5) * r * .7854, r - R * .43)));
+        a *= 1. - .5 * disc * smoothstep(.012, .004, abs(r - R * .24));
+        me = .3 * disc;
+      } else {
+        a = mix(a, vec3(.42, .40, .38), smoothstep(R - .045, R - .03, r) * step(abs(N.y), .7));
+        me = .4 * smoothstep(R - .045, R - .03, r);
+        a *= .75 + .5 * step(.5, fract(atan(t, s) * .9549));  // so that one sees it turn
+      }
     }
   } else if (k == ${K.dark}) {
     // tinted glass with a room behind it that is only guessed at

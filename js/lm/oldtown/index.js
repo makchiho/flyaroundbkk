@@ -8,7 +8,7 @@ import { sheets } from './art.js';
 import { tArt } from './mat.js';
 import { Site, T } from './halls.js';
 import { Mk } from './mk.js';
-import { showFar, showNear, showCopies, watch } from './stage.js';
+import { showFar, showNear, showCopies, rest, watch } from './stage.js';
 import { mount, footing, C as HILL, TURN } from './mount.js';
 import { loha } from './loha.js';
 import { suthat } from './suthat.js';
@@ -45,6 +45,7 @@ export function* build() {
   yield* showCopies(copies);
   yield plant('golden mount', onHill, { ground, far: 7000 });
   plant('old town', flat);
+  rest();
 }
 export function init() {
   const it = build(),

@@ -6,7 +6,7 @@
 //   await T.board(id, station, { kind, seat, no })             gets on the next train there;  T.inside(yaw from ahead, pitch)
 //   await T.field(id, { s, left, up, turn, after })            beside the runway, `after` seconds after a landing
 //   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
-//   await T.street(kind)                 sits down in a songthaew ('pickup'), tuk-tuk ('tuk') or old bus ('bus') of the street near by
+//   await T.street(kind)                 sits down in a songthaew ('pickup'), tuk-tuk ('tuk') or bus ('bus', { vr: 2 }: cooled, 3 electric) of the street near by
 //   await T.run(seconds)                 lets time pass
 //   await T.cost()                       draw calls and triangles of the whole picture, and without ours
 const L = () => index.transit.lines;
@@ -332,9 +332,10 @@ T.people = async (id, st, before = 20, o = {}) => {
 T.street = async (kind = 'pickup', o = {}) => {
   const s = index.transit.street;
   for (let i = 0; i < 40; i++) {
-    const v = s.about(900).find((v) => v.k === kind && v.v > 3);
+    const v = s.about(900).find((v) => v.k === kind && v.v > 3 && (!o.vr || v.vr === o.vr));
     if (v) {
-      if (kind === 'bus') for (let k = 0; k < 100 && !index.poolFor('bus', 0); k++) await T.settle(12);
+      if (kind === 'bus')
+        for (let k = 0; k < 100 && !index.poolFor(['bus', 'bus', 'cool', 'volt', 'coach'][o.vr ?? 1], 0); k++) await T.settle(12);
       s.take(v);
       await T.run(o.sec ?? 2, 0.05);
       await T.settle(40);
