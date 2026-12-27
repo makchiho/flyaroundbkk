@@ -17,7 +17,7 @@ export const place = {
   local: 'หินตา เกาะสมุย',
   lon: 100.03969,
   lat: 9.45201,
-  arrive: { of: 'hin-ta', x: -2.5, z: -0.5, yaw: 152 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'hin-ta', x: 0.8, z: 4.4, yaw: 170 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1500,
   pads: [
