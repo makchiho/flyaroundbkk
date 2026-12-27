@@ -15,6 +15,7 @@ import { flatten, readTime } from './steps.js';
 import { holds } from './cond.js';
 import { RIDES, fits } from './rides.js';
 import { Path, Mover } from './mover.js';
+import { WAY_IN } from './points.js';
 const { max, min, hypot, abs, exp, sin, cos } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   gap = (a, b) => hypot(a.E - b.E, a.N - b.N),
@@ -35,6 +36,7 @@ export const OOPS = {
   missed: ['ยังไม่อร่อย ลองอีกหม้อ', 'Not quite dinner yet. Another pot.'],
   speed: ['ความเร็วหลุดแล้ว', 'Lost the right speed.'],
 };
+const THE_WAY_IN = ['ทางเข้า', 'The way in'];
 export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
@@ -319,6 +321,15 @@ export class Run {
   // ---- small helpers for the steps ----
   // name: words in both languages, or somebody's id when kind is 'who' or 'rival'. at: the place's id, for whoever wants to know
   mark(p, kind, r, at, h, name = null) {
+    const g = WAY_IN[at],
+      me = this.W.me;
+    if (g) {
+      const near = Math.hypot(g[0] - me.E, g[1] - me.N);
+      if (near < 6) this.through = at;
+      else if (near > 120 && this.through === at) this.through = null;
+      if (this.through !== at)
+        return void this.ui.marks.push({ E: g[0], N: g[1], h: 0, r: 5, kind, at, name: name ?? THE_WAY_IN });
+    }
     this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, r, kind, at, name });
   }
   /** Is everybody (or anybody) of the party there? */
