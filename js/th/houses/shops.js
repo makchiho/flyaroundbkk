@@ -471,6 +471,7 @@ export function side(m, b, w, detail) {
     { fh, g } = lay(w.l, H),
     s = b.s,
     holes = [],
+    planks = b.k === 0 && b.st === S0.WOODROW, // the ends and the back of a row of timber are of boards as well
     n = Math.floor(w.l / 3.7);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w, 0.02);
@@ -511,7 +512,7 @@ export function side(m, b, w, detail) {
         mine = open.filter((h) => h[0] >= x - 0.01 && h[1] <= x + R.bw + 0.01),
         key = unitKey(s, w.l, w.face, i),
         c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.22);
-      plaster(m, b, c, 1.09).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
+      (planks ? boards(m, b, dim(timber(same ? h11(s * 23) : rnd(key, 16)), 0.95), 17, 120) : plaster(m, b, c, 1.09)).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
       // soot over the kitchen's fan, a clothes rail on two brackets
       if (fine && rnd(key, 50) < 0.5)
         m.ink([0.45, 0.46, 0.46], M.steel).pipe([[x + R.bw * 0.6, g - 0.9, 0], [x + R.bw * 0.6, g - 0.9, 0.22], [x + R.bw * 0.6, Math.min(g + 2, H), 0.22]], 0.09, 6); // prettier-ignore
@@ -522,7 +523,17 @@ export function side(m, b, w, detail) {
       }
     }
     for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
-  } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  } else (planks ? boards(m, b, dim(timber(h11(s * 23)), 0.95), 17, 120) : party(m, b)).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  if (planks && fine) {
+    // the posts at the corners and between, and the beam under the upper floor
+    const k = Math.max(1, Math.round(w.l / 3.4));
+    boards(m, b, dim(timber(h11(s * 23)), 0.7), 17, 120);
+    for (let i = 0; i <= k; i++) {
+      const x = (i / k - 0.5) * (w.l - 0.14);
+      if (!open.some((h) => h[0] < x + 0.12 && h[1] > x - 0.12)) m.box(x - 0.07, x + 0.07, 0, H, 0, 0.05, 'bud');
+    }
+    if (H > g + 1) m.box(-w.l / 2, w.l / 2, g - 0.09, g + 0.07, 0, 0.06, 'b');
+  }
   for (const h of open) {
     if (h[4] === -1) continue;
     if (doors.includes(h)) {
