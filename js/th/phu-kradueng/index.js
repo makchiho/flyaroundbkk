@@ -25,10 +25,13 @@ export function build(P) {
   };
   /** the top of the rock, w metres inside the edge */
   const top = (s, w) => {
-    const [x, z] = spot(s, w), bare = smooth(IN, IN - 3, w); // prettier-ignore
+    // inwards it dives into the soil: here sooner, there later, and from 12 m on hollows open where earth lies and grass grows
+    const [x, z] = spot(s, w), g = P.ground(x, z), rag = noise(x / 11, z / 11, 41) + 0.5 * noise(x / 3.7, z / 3.7, 42) + 0.25 * noise(x / 1.5, z / 1.5, 43), end = clamp(IN - 2.5 + 5 * rag, 13.5, IN); // prettier-ignore
+    const bare = smooth(end, end - 3.5, w), pit = smooth(11.5, 13.5, w) * smooth(-0.05, -0.3, noise(x / 4.1, z / 2.3, 44) * 0.75 + noise(x / 1.3, z / 1.1, 45) * 0.35); // prettier-ignore
     const own =
       crest(s) + 0.5 * (noise(x / 9, z / 9, 5) - 0.5) + 0.22 * (noise(x / 2.3, z / 2.3, 6) - 0.5) - 0.35 * smooth(1.6, 0, w) ** 2;
-    return max(own, P.ground(x, z) + 0.1 + 0.25 * (noise(x / 5, z / 5, 8) - 0.3)) * bare + (P.ground(x, z) - 0.4) * (1 - bare);
+    const lies = g + 0.1 + 0.25 * (noise(x / 5, z / 5, 8) - 0.3), full = mix(max(own, lies), lies, smooth(11, 15, w)); // prettier-ignore
+    return full * bare + (g - 0.4) * (1 - bare) - 0.34 * pit * bare;
   };
   const foot = (s) => {
     const [x, z] = spot(s, -7);
@@ -42,7 +45,7 @@ export function build(P) {
       const u = (t) => s1 + (s0 - s1) * t;
       // the floor, then the face
       const flat = (a, b) => spot(u(a), IN * (1 - b) ** 1.3);
-      g.sheet((a, b) => { const [x, z] = flat(a, b); return [x, top(u(a), IN * (1 - b) ** 1.3), z]; }, 64 * half, 18, { U: (a, b) => flat(a, b).map((v) => v * 0.62) }); // prettier-ignore
+      g.sheet((a, b) => { const [x, z] = flat(a, b); return [x, top(u(a), IN * (1 - b) ** 1.3), z]; }, 64 * half, 24, { U: (a, b) => flat(a, b).map((v) => v * 0.62) }); // prettier-ignore
       yield;
       // bed by bed: a shelf from the one above, then its own front
       const deep = [];
@@ -86,6 +89,16 @@ export function build(P) {
     yield* pine(g);
     g.pop();
   });
+  // dry needles under the pine and blown together against the rock
+  P.part('needles', { near: 45, close: 12, cast: false }, (g) => {
+    if (!g.level) return;
+    for (let i = 0; i < (g.fine ? 2600 : 900); i++) {
+      const s = ps - 14 + 28 * hash(i, 61), w = 0.8 + 15 * hash(i, 62) ** 1.3, [x, z] = spot(s, w), a = hash(i, 63) * 2 * PI; // prettier-ignore
+      if (noise(x / 1.4, z / 1.4, 53) < 0.05 + 0.02 * hypot(x - px, z - pz)) continue;
+      const y = max(top(s, w), P.ground(x, z)) + 0.035, l = 0.09 + 0.05 * hash(i, 64), t = g.fine ? 0.004 : 0.009; // prettier-ignore
+      g.ink('bark', [0x9a6438, 0x84502c, 0xb07c48][i % 3], { q: 1 }).tri([x - t * sin(a), y, z + t * cos(a)], [x + t * sin(a), y, z - t * cos(a)], [x + l * cos(a), y + 0.01, z + l * sin(a)]).tri([x + t * sin(a), y, z - t * cos(a)], [x - t * sin(a), y, z + t * cos(a)], [x + l * cos(a), y + 0.01, z + l * sin(a)]); // prettier-ignore
+    }
+  });
   // ---- behind: the huts of the open map, where one eats before the way back in the dark ----
   const huts = [[89, -84, -34], [121, -71, -42], [157, -84, 12]]; // prettier-ignore
   P.part('huts', { near: 160, close: 16 }, (g) => {
@@ -115,7 +128,7 @@ export function build(P) {
     else P.tree('young', x, z, 1.8 + 1.8 * hash(i, 25), { lamp: 0, wide: 1 });
   }
   // low bushes in the grass and in the cracks behind the edge
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 30; i++) {
     const s = VIEW - 150 + 330 * hash(i, 41), w = 10 + 26 * hash(i, 42) ** 1.5, [x, z] = spot(s, w); // prettier-ignore
     if (hypot(x - 14, z + 3) > 6 && huts.every((h) => hypot(x - h[0], z - h[1]) > 10))
       P.tree('young', x, z, 0.7 + 0.8 * hash(i, 43), { lamp: 0, wide: 0.5 });
