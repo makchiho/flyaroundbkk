@@ -51,6 +51,8 @@ Whole game (lite): road 1004 to Doi Suthep on foot, Patong, all four edges of ol
 
 Also in the whole game (lite): the forest floor at Doi Suthep (`shots/ground-forest-foot.jpg`), Lumphini, Phimai, the Mekong at Sop Ruak from 3 m to
 2500 m, the bridge at Kwai, Chiang Mai's moat, Chaiwatthanaram, Promthep, Ko Tapu's neighbours, Phi Phi from 2.5 and 7 km.
+After that: Phanom Rung's plain up to 1500 m, Isan's stubble, flooded and ploughed fields on foot (`shots/ground-stubble.jpg`), Nan's lawns, Maya Bay,
+the pier of Phi Phi, Inthanon's chedis, Promthep's shore, Khao Lak's beach.
 
 ## Never seen
 Erawan and Sam Yot after the change of leaves. Houses and piers on high river banks other than at Kwai and Sop Ruak: the banks are flatter now.
@@ -69,12 +71,18 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
 7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
    edge meets the border of a tile there can be a step.
-8. Of the list of `eyes`: pale far woods not begun; Promthep's slope is still a smooth dune from close by. Leaves within 34 m of the eye (`sprays()` in
+8. Of the list of `eyes`: pale far woods not begun. Leaves within 34 m of the eye (`sprays()` in
    js/shade/tree.js) cost two more reads a dot; no time known. Some thin river banks still show a hairline of light at 12 degrees zoom.
    `levelled()` (places' pads on the far land) is tested by numbers (bays.mjs) and looked at from Phi Phi only.
 9. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
+10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
+11. `crowns()` in height.js fades out within 200 to 300 m of a tile's edge (every 20 km): there the dune of tree tops behind a beach is still there.
+
 ## Decisions, and roads not to walk again
+- The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
+- High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.
+- The bed of the sea has one rule near and far (`sea_`, `meadow()`); two rules drew a straight line through the water 150 m out.
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
 - Limestone from the 30 m survey looks like cones; `upright()` pushes heights to foot or top. Modelled rock belongs to `andaman`, hung before my cliffs.
 - Bangkok's water is drawn through a stencil that the land clears. The land's bed must not be drawn where one looks at it through that water
