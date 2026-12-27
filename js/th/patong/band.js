@@ -4,9 +4,9 @@ import { country, guests } from '../andaman-life.js';
 const { sin, cos, atan2, PI } = Math;
 const EVENING = [18, 24];
 // [s, t] on the street (metres along, metres across), the turn against the street, who plays, where the listeners stand: [degrees from the way the
-// players look (to their left plus), metres, what they do]
+// players look (to their left plus), metres, what they do]; before the trio the way from the arrival (azimuths -50 to 30) stays open
 const BANDS = [
-  { id: 'trio', at: [19.9, 1.3], turn: -90, play: [['strum', -1.25], ['strum', 0.1], ['drum', 1.4]], hear: [[-52, 2.9, 'clap'], [-34, 3.4, 'watch'], [-14, 3.2, 'watch'], [70, 3.1, 'photo']] },
+  { id: 'trio', at: [19.9, 1.3], turn: -90, play: [['strum', -1.25], ['strum', 0.1], ['drum', 1.4]], hear: [[-64, 3.3, 'clap'], [-79, 2.7, 'watch'], [38, 3.5, 'watch'], [72, 3.2, 'photo']] },
   { id: 'alone', at: [220, 4.4], turn: -90, play: [['strum', 0]], hear: [[-30, 2.7, 'watch'], [-8, 3, 'clap'], [30, 2.9, 'watch']] },
 ]; // prettier-ignore
 
@@ -57,11 +57,14 @@ export function music(P, W, turn, stalls) {
     P.part('street music ' + b.id, { near: 70, close: 10 }, (g) => g.at(x, h, z, a, 1, (g) => gear(g, P, b)));
     const [lx, lz] = out(0, 1.2);
     P.lamp(lx, h + 2.6, lz, 0.75, 0xffc888, { spark: false, r: 6 });
-    P.sound('street music', x, h + 1, z, { r: 28 });
+    P.sound('street music', x, h + 1, z, { r: 28, n: b.play.length }); // js/sound/buskers.js
     guests(P, [x, z], EVENING, (folk, say) => {
+      // only the nearest have whole bodies and something in their hands: those who play come first, however full the street is
+      const tell = say;
+      say = (o) => tell({ ...o, star: o.role === 'musician' ? 16 : 3 });
       b.play.forEach(([act, u], i) => {
         const [X, Z] = out(u, act === 'drum' ? 0.25 : 0);
-        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
+        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', same: true, dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
       });
       b.hear.forEach(([w, d, act], i) => {
         const [X, Z] = out(sin((w * PI) / 180) * d, cos((w * PI) / 180) * d);

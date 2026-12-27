@@ -6,6 +6,7 @@ export const place = {
   local: 'อาสนวิหารพระนางมารีอาปฏิสนธินิรมล',
   lon: 102.118663,
   lat: 12.609207,
+  arrive: { x: 3, z: 58, yaw: 356, pitch: 0.36 }, // where a visitor stands first, and which way they look
   yaw: 64.5,
   reach: 2600,
   pads: [{ poly: [[-16, -36], [16, -36], [16, 46], [-16, 46]], y: 0, soft: 8 }], // prettier-ignore

@@ -290,7 +290,7 @@ function gather(k) {
     if (seats && p.state === 'on') {
       const key = p.id + ':feast';
       guests.add(key);
-      people.seat(key, seats.filter((_, i) => (i * 7) % 10 < 10 * want * few).map(([x, y, z, t]) => ((q) => [q[0], -q[1], y - 0.47 + p.y0, facing(p, t)])(p.toScene(x, z)))); // prettier-ignore
+      people.seat(key, seats.filter((q, i) => ((q[5] ?? i) * 7) % 10 < 10 * want * few).map(([x, y, z, t, kind]) => ((q) => [q[0], -q[1], y - 0.47 + p.y0, facing(p, t), kind])(p.toScene(x, z)))); // prettier-ignore
     }
     if (p.rows.festival?.crowd && p.state === 'on')
       p.rows.festival.crowd.forEach(([x, z, n, r, h, turn], i) => {
@@ -342,7 +342,7 @@ function fly(o, t) {
   return true;
 }
 /** seconds since they last let go all at once at place s (js/sound/lanterns.js) */
-export const risen = (s, t) => ((((t - HELD - ((s * 0.37) / WAVES) * ROUND) % (ROUND / WAVES)) + ROUND / WAVES) % (ROUND / WAVES));
+export const risen = (s, t) => (((t - HELD - ((s * 0.37) / WAVES) * ROUND) % (ROUND / WAVES)) + ROUND / WAVES) % (ROUND / WAVES);
 let since = 0;
 export function update(dt, eye) {
   const k = tonight();
