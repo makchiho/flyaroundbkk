@@ -92,7 +92,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   stand();
   play.tell('place', play.me);
@@ -205,6 +205,7 @@ play.mode_('foot', {
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),
+      way: Math.atan2(body.vx, -body.vz),
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
@@ -438,7 +439,8 @@ export function update(dt) {
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
-function submerge(v) {
+const floor = {};
+function submerge(v, dt) {
   const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
   if (wet && !deep) {
     deep = {};
@@ -449,7 +451,14 @@ function submerge(v) {
   }
   if (!deep?.under) return;
   const top = wet ? body.water : null;
-  deep.under(top !== null && v.y < top ? top : null, !home());
+  deep.under(top !== null && v.y < top ? top : null, !home(), solid.ground(v.x, v.z, v.y - 1.2, floor).y);
+  // a swimmer lies flat: the mouth is ahead of the middle of the body
+  const { x, y, z, yaw } = body;
+  deep.breathe(
+    dt,
+    wet && body.mode === 'dive' ? [x + Math.sin(yaw) * 0.75, y + 0.95, z - Math.cos(yaw) * 0.75] : null,
+    body.water ?? 0,
+  );
 }
 // the picture: called by js/controls.js in the place of its own movement
 function pilot(dt) {
@@ -460,7 +469,7 @@ function pilot(dt) {
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
-  submerge(v);
+  submerge(v, dt);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
@@ -469,6 +478,12 @@ function pilot(dt) {
   C.d = Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
+}
+/** After everybody is set up: the page may have taken off already, behind the loading screen */
+export function notice() {
+  if (play.mode !== 'map' || !mods.bird.flying?.()) return;
+  play.mode = 'fly';
+  play.tell('mode', 'fly', 'map');
 }
 export async function init(c) {
   ctx = c;

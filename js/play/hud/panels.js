@@ -59,8 +59,7 @@ export function panels({ me, S, ctx, hud }) {
   // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it. Until then the
   // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
   async function dive(E1, N1, how) {
-    let landed = false,
-      most = 0;
+    let landed = false;
     open = hud.panel = 'dive';
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
@@ -76,11 +75,14 @@ export function panels({ me, S, ctx, hud }) {
       runJobs(16, { x, z });
       if (!land.ready(x, z)) return { of: 0.08, what: 'comes_land' };
       if (!air && !ready(x, z, 30)) return { of: 0.3, what: 'comes_streets' };
-      // what stands within a few steps, then the ground up to the hills: without it one would arrive on a bare plain
-      if (waiting({ x, z }, 60)) return { of: 0.5, what: 'comes_life' };
-      most = Math.max(most, land.left());
-      if (land.busy()) return { of: 0.6 + 0.35 * (1 - land.left() / (most || 1)), what: 'comes_hills' };
-      return { of: E.idle?.() === false ? 0.96 : 1, what: 'comes_life' };
+      // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
+      const near = waiting({ x, z }, 60),
+        part = E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
+      return {
+        of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
+        what: !near && land.busy() ? 'comes_hills' : 'comes_life',
+        foot: true,
+      };
     };
     await map.dive(E1, N1, how, share);
     if (open === 'dive') back();

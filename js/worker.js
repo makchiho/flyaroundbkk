@@ -535,9 +535,34 @@ function ours(L, ox, oy, rails) {
   }
   return on > n * 0.6;
 }
+// the places, 3 m apart, where a street lies on the tracks for longer than any crossing is wide; null: nowhere
+function onRails(L, rails) {
+  let all = null,
+    run = [];
+  const end = () => {
+    if (run.length > 13) (all ??= []).push(...run);
+    run = [];
+  };
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1],
+      dy = L.y[i] - L.y[i - 1],
+      n = Math.ceil(Math.hypot(dx, dy) / 3) || 1;
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+      const x = L.x[i - 1] + (dx * k) / n,
+        y = L.y[i - 1] + (dy * k) / n;
+      rails.free(L.ox + x, L.oy + y, 'wall') ? end() : run.push([x, y]);
+    }
+  }
+  end();
+  return all;
+}
 // where a place made by hand brings its own roads the map's stop
 function gaps(L, { kept, rails }) {
-  const may = (x, y) => (!kept || kept(L.ox + x, L.oy + y, 'road')) && rails.free(L.ox + x, L.oy + y, 'road');
+  const rail = L.h || L.c > 6.5 ? null : onRails(L, rails),
+    may = (x, y) =>
+      (!kept || kept(L.ox + x, L.oy + y, 'road')) &&
+      rails.free(L.ox + x, L.oy + y, 'road') &&
+      !rail?.some(([u, v]) => (u - x) ** 2 + (v - y) ** 2 < 4);
   // a long straight piece may cross such a place with none of its corners in it: there it gets corners of its own
   let cut = null;
   for (let i = 1; i < L.x.length; i++) {

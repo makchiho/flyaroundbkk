@@ -108,6 +108,16 @@ export class Feet {
   shift(dx, dz) {
     for (const s of SIDES) for (const q of [this[s], this[s].from, this[s].to]) if (q) ((q.x += dx), (q.z += dz)); // prettier-ignore
   }
+  /** the same, but over ground that rises or falls */
+  carry(dx, dy, dz, ground, W) {
+    this.shift(dx, dz);
+    for (const s of SIDES) {
+      const f = this[s];
+      if (!f.air) this.settle(f, ground, W);
+      else for (const q of [f, f.from, f.start]) if (q) q.y += dy;
+      if (f.start) ((f.start.x += dx), (f.start.z += dz));
+    }
+  }
   /** vx, vz: speed over the ground in body lengths a second (world axes); spinning: radians a second */
   step(dt, W, vx, vz, spinning, ground, stance) {
     this.heard.length = 0;

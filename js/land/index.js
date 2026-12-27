@@ -206,5 +206,6 @@ Object.assign(land, {
   stream: (eye, focus) => show?.follow(eye, focus),
   draw: (ctx) => show?.draw(ctx),
   busy: () => !!show?.busy(),
-  left: () => show?.left?.() || 0, // pieces of ground on their way
+  dressed: () => !show || show.dressed(),
+  share: (x, z) => show?.share(x, z) ?? 1,
 });
