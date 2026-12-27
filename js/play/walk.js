@@ -285,7 +285,7 @@ export function step(dt, i, yaw, pitch = 0) {
     b.y = b.seat.y;
     b.z = b.seat.z;
     b.yaw = b.seat.yaw;
-    if (b.time > 0.6 && (push > 0.3 || i.jump)) stand();
+    if (b.time > 0.6 && (push > 0.3 || i.jump)) ((want = 0), stand()); // up, and no hop after it
     return news;
   }
   if (b.mode === 'climb') {

@@ -333,7 +333,7 @@ play.mode_('foot', {
     if (i.view && !aloft) camera.swap();
     if (i.use) {
       if (play.offer?.go && !going) ((spent = true), play.offer.go());
-      else if (body.mode === 'sit') walk.stand();
+      else if (body.mode === 'sit' && !play.offer?.busy) walk.stand();
     }
     pose(dt);
   },
@@ -744,6 +744,18 @@ function press(dt, use) {
   }
   seen = { o, x: play.me.x, z: play.me.z, t: 0 };
 }
+// A seat may have something of its own for the key: seat.offer() -> { id, en, th, go } or null, asked ten times a second. To stand up one walks off
+// or jumps then, on every device; { busy: true } without go: not just now, and the key does not make one stand up either; `also` says so to whoever draws the hint
+function seated() {
+  try {
+    const o = body.seat?.offer?.();
+    return o ? { d: 0, also: { by: 'jump', en: 'Stand up', th: 'ลุกขึ้น' }, ...o } : null;
+  } catch (e) {
+    body.seat.offer = null;
+    console.error('seat', e.stack || e);
+    return null;
+  }
+}
 function offers(dt) {
   if ((asked -= dt) > 0) return;
   asked = 0.1;
@@ -775,7 +787,7 @@ function offers(dt) {
       if (l && l.high > 0.7) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
-    best = { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
+    best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
   else best = modes.get(play.mode)?.offer?.() ?? null;
   play.offer = best;
 }
