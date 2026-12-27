@@ -90,7 +90,7 @@ export function forecourts(C, boxes, fronts) {
         }));
       deep.forEach((far, i) => {
         const nd = Math.max(1, Math.round(far / 4.2)),
-          w = far / nd,
+          w = (far + 0.5) / nd, // its end lies under the asphalt
           u = (i + 0.5) * l - long / 2;
         for (let j = 0; far && j < nd; j++) {
           const d = (j + 0.5) * w + 0.1;

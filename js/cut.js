@@ -153,6 +153,13 @@ export function cutLand(x, z) {
   if (i && j) see(i, j);
   return raw + (bed - raw) * Math.min(1, best);
 }
+/** the same for what lies flat beside a road: there the ground is drawn a hand lower (js/shade/land.js), and this goes most of the way with it */
+export function lieLand(x, z) {
+  const y = cutLand(x, z),
+    w =
+      cells.get(Math.floor((x - GX) / S) + '_' + Math.floor((-z - GY) / S))?.wild === false ? 0 : Math.max(0, Math.min(1, best));
+  return y - 0.07 * w * w;
+}
 
 // ---- the map, drawn from straight above ----
 // Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.
