@@ -57,7 +57,9 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 - **Country:** the macaques of Phra Prang Sam Yot on plinth, lawn and running; bats out of Khao Luk Chang; fireflies in the trees of Amphawa; the reef of Ko Tao from above, in the water and looking up.
 - **Stage:** elephant skin at 1, 3 and 10 m, turtle, ray, whale shark, gibbon, cats, macaques.
 - **Seen on real land since:** elephants at Mae Taeng and at the lake of Khao Yai (`animals-elephant.jpg`), buffalo and cattle in a village of Isan (`animals-cattle.jpg`), Tok at Hua Lamphong. A known elephant place has one herd in two groups; in the big parks a herd is rare; no cattle in parks; only buffalo and water birds in flooded fields.
-- **Not seen in the world:** geckos on walls, squirrels on cables, egrets close to buffalo, a herd on a steep slope, whale shark at its site, anything in rain, a real phone, a real graphics card.
+- **Rain:** buffalo lying in a flooded field of Isan (`animals-rain.jpg`). While it rains cats are gone, about a third of the dogs and hens stay out and no dog sleeps in the open. They are simply not drawn: nobody walks to a roof yet.
+- **A full street** (before Hua Lamphong, 17.2 h, 300 steps, no graphics card): animals 0.6 ms in the middle, 2.1 at the 95th percentile, 4.5 at most; people 2.5, 3.8, 8.6.
+- **Not seen in the world:** geckos on walls, squirrels on cables, egrets close to buffalo, a herd on a steep slope, whale shark at its site, dogs and hens in rain since they go under cover, a real phone, a real graphics card.
 
 ## Cost
 On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 281,000 over the thickest reef of Ko Tao in full quality. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
