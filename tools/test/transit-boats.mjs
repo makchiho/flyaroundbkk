@@ -112,6 +112,26 @@ for (let t = 6e6; t < 6e6 + 9000; t += 3) {
       }
     }
 }
+// and at sea, over a whole day. Nothing gives way there: a boat may cross the course of another now and then, but none lies in another at a pier
+{
+  const sea = V.filter((v) => !old(v.stations[0].E, v.stations[0].N)),
+    both = new Map(),
+    STEP = 6;
+  for (let t = 6e6; t < 6e6 + 86400; t += STEP) {
+    const all = [];
+    for (const v of sea) v.each(t, (no, way, k, s) => all.push({ v, ...v.place(way, s, {}) }));
+    for (let i = 0; i < all.length; i++)
+      for (let j = 0; j < i; j++) {
+        const a = all[i],
+          b = all[j];
+        if (Math.abs(a.E - b.E) > 80 || Math.abs(a.N - b.N) > 80 || clear(a, b) >= 0) continue;
+        const k = [a.v.id, b.v.id].sort().join(' and ');
+        both.set(k, (both.get(k) || 0) + STEP);
+      }
+  }
+  console.log('at sea, seconds a day in each other:', [...both].map((q) => q.join(' ')).join(', ') || 'none');
+  for (const [k, n] of both) ok(n < 200, k, 'lie in each other for', n, 'seconds a day');
+}
 console.log('boats touching:', close, [...worst].map((q) => q.join(' ')).join(', '), 'least', least.toFixed(1));
 const v = V[0],
   d = v.departures(v.stations[8], 5e6, 4);

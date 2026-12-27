@@ -376,14 +376,26 @@ export async function metro(before = 22) {
 }
 
 // A ride in a city train without a door to it: the body is simply carried along on a seat, from `before` seconds before a stop.
-export async function seat(before = 32) {
+// meet: in one that another comes towards, from half a minute before they pass
+export async function seat(before = 32, meet = false) {
   const { mods } = await get('js/mods.js'),
     trains = () => mods.rail?.trains?.() ?? [];
   for (let k = 0; k < 60 && !trains().length; k++) await wait(1);
   mods.weather.set('clear', 0);
   let q = null;
   for (let k = 0; k < 400 && !q; k++) {
-    q = trains().find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
+    const now = trains();
+    if (meet) {
+      const old = new Map(now.map((a) => [a.id, a]));
+      await wait(1);
+      for (const a of trains())
+        for (const b of trains()) {
+          if (a === b || a.speed < 5 || !old.has(a.id) || !old.has(b.id)) continue;
+          const d = Math.hypot(a.x - b.x, a.y - b.y),
+            d0 = Math.hypot(old.get(a.id).x - old.get(b.id).x, old.get(a.id).y - old.get(b.id).y);
+          if (d > 250 && d < 600 && d0 - d > 18 && Math.hypot(a.x - play.me.x, a.y + play.me.z) < 4000) q = a;
+        }
+    } else q = now.find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
     await wait(0.5);
   }
   if (!q) return 'no train';
@@ -414,11 +426,13 @@ export async function seat(before = 32) {
   const { metro } = sound.probe,
     look = metro.look;
   metro.look = (ear, rows, t) => look.call(metro, ear, rows.map((a) => ({ ...a, mine: a.id === id })), t); // prettier-ignore
-  while (now().due > before) await wait(0.1);
+  while (!meet && now().due > before) await wait(0.1);
   setInterval(() => {
-    const a = now();
+    const a = now(),
+      by = Math.min(...trains().map((b) => (b.id === id ? 1e9 : Math.hypot(b.x - a.x, b.y - a.y))));
     log.push(
-      `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
+      (meet ? `${by.toFixed(0)} m ` : '') +
+        `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
     );
   }, 2000);
   return log;
@@ -533,11 +547,11 @@ export async function raft(tour = false) {
 }
 /** What there is to hear at a spot, second by second: { name: [loudest dB, share of the time above -60 dB, metres at the loudest] }, loops and engines and beds.
  *  id: where a visitor of that place arrives; none: where the scene has put the player */
-export async function survey(id) {
+export async function survey(id, sky = 'clear') {
   const { mods } = await get('js/mods.js'),
     { standing } = await get('js/th/index.js'),
     desk = await get('js/sound/mixer.js');
-  mods.weather.set('clear', 0);
+  mods.weather.set(sky, 0);
   if (id) {
     for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
     const p = standing.get(id),
@@ -549,6 +563,18 @@ export async function survey(id) {
   }
   await wait(15);
   const out = { me: [E.hour, +play.me.y.toFixed(1)] };
+  // engines that lose their voice: how many, and how loud beside the loudest they were then (dB)
+  const had = new Map();
+  setInterval(() => {
+    const now = [...desk.engines].filter((e) => e.real && e.v),
+      top = Math.max(1e-6, ...now.map((e) => e.v.loud));
+    for (const [e, loud] of had)
+      if (!e.real) {
+        had.delete(e);
+        if (loud > 0) (out.cut ??= []).push(`${e.kind} ${Math.round(20 * Math.log10(loud / top))}`);
+      }
+    for (const e of now) had.set(e, e.v.loud);
+  }, 250);
   let n = 0;
   setInterval(() => {
     n++;
