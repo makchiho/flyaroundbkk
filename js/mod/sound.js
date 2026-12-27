@@ -168,7 +168,7 @@ const wood = (e) => {
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
 function listen() {
-  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
     (name, gain = 1) =>
     () =>
@@ -435,6 +435,18 @@ function around(e, up) {
   return { near, sea: best };
 }
 
+// Drivers here have patience: whoever is stopped hoots, once more after a while, and then waits
+const hooted = new WeakMap(); // car -> { n: how often, at: when it last did, tried: when it last wanted to }
+function hoots(car, t = performance.now() / 1000) {
+  if (!car) return true;
+  const q = hooted.get(car),
+    again = !q || t - q.tried > 15; // it has gone on in between
+  if (again) return !!hooted.set(car, { n: 1, at: t, tried: t });
+  q.tried = t;
+  if (q.n > 1 || t - q.at < 12) return false;
+  Object.assign(q, { n: 2, at: t });
+  return true;
+}
 // ---- traffic: the nearest vehicles of the city have engines ----
 const MODEL = {
     sedan: 'taxi',
@@ -966,7 +978,7 @@ function famous(ear, now) {
         ghost = q.kind.startsWith('ghost'),
         // (the people begin to count anew every 5000 seconds)
         key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
-        at = { x, y, z, reach: r * 2.5, gain };
+        at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {
@@ -988,6 +1000,14 @@ function famous(ear, now) {
     });
   };
   for (const [id, p] of standing) {
+    // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
+    if (p.at)
+      p.moving?.forEach((q, j) =>
+        q.at(clock.time()).forEach(([a, b], k) => {
+          const [x, z] = p.toScene(a, b);
+          source(id, 1000 + 10 * j + k, q, x, p.y0 + p.ground(a, b) + 1, z);
+        }),
+      );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));

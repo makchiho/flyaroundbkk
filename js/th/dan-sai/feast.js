@@ -17,7 +17,15 @@ export function saturday(year) {
 }
 /** for tests and pictures: true or false whatever the day, null: by the calendar */
 export const force = { on: null };
-export function feast({ year, month, day } = clock.date()) {
+/** day: as js/sky/almanac.js counts them; left out: the day it really is */
+export function feast(day = today()) {
   if (force.on !== null) return force.on;
-  return (month === 6 || month === 7) && Math.abs(dayOf(year, month, day) - saturday(year)) <= 1;
+  return Math.abs(day - saturday(yearOf(day))) <= 1;
 }
+/** the Saturday of the feast that comes next or is going on */
+export function next(day = today()) {
+  const s = saturday(yearOf(day));
+  return s + 1 >= day ? s : saturday(yearOf(day) + 1);
+}
+const today = () => (({ year, month, day }) => dayOf(year, month, day))(clock.date());
+const yearOf = (day) => new Date(Date.UTC(2000, 0, 1) + day * 864e5).getUTCFullYear();

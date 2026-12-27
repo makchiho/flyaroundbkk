@@ -141,6 +141,7 @@ async function boot() {
     }
     if (D.lamps) {
       E.lamps(...D.lamps);
+      Tr.express.lit(D.lamps[0]);
       return;
     }
     if (D.avenues) {
