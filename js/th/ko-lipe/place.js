@@ -34,7 +34,10 @@ export const place = {
     { poly: USEN, y: 1.5, soft: 14, soil: 7 },
     { poly: inner(USEN, 0.4), y: 15, soft: 30, soil: 1 },
   ],
-  clear: [{ poly: strip(STREET, 9.5), roads: true }, { poly: [[8, 186], [22, 206], [48, 200], [58, 176], [44, 156], [24, 164]] }],
+  clear: [{ poly: strip(STREET, 9.5), roads: true }, { poly: [[8, 186], [22, 206], [48, 200], [58, 176], [44, 156], [24, 164]] },
+    // the gardens on both sides of the gate, whose huts are bungalows.js
+    { poly: [[-19, 141], [18, 169], [45, 135], [7, 107]] }, { poly: [[53, 191], [89, 149], [102, 161], [89, 188], [75, 203], [61, 199]] },
+  ],
   about:
     'The southernmost island one can stay on, forty minutes by boat from Langkawi. The first who lived here were the Urak Lawoi, people of the sea; their school and their houses still stand behind Sunrise Beach. In the evening everyone who is on the island walks the same street.',
 }; // prettier-ignore
