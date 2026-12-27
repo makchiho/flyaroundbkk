@@ -2,6 +2,7 @@
 // 8.2 m, the avenue of 160 m with 35 posts on each side, 52 steps in five flights after Thai and English Wikipedia; mouldings, roofs and
 // the subjects of the carvings after free photographs (photodharma.net, CC BY-SA). Heights of walls and porches are worked out from those.
 import * as K from './khmer.js';
+import { way } from './way.js';
 export { place } from './place.js';
 const S = K.STONE.rose, L = K.STONE.laterite, W = { ...L, carve: S.low, block: S.block, top: S.top }; // prettier-ignore
 const F = 1.2, AVENUE = -12.7, STAIR = { z: 87.5, y: -0.8, l: 8.2, h: 2.08, n: 5 }; // prettier-ignore
@@ -36,6 +37,7 @@ export function build(P) {
   P.part('first bridge', { close: 9 }, (g) => g.at(0, AVENUE, 146, 0, 1, (g) => K.nagaBridge(g, S, { l: 11, w: 4.1, a: 12.6, b: 5, h: 1.5, big: 1.8 }))); // prettier-ignore
   P.part('avenue', { near: 200, close: 0 }, (g) => avenue(P, g));
   P.part('lower stair', { near: 160, close: 0 }, lower);
+  way(P);
   P.part('hall of the white elephant', { close: 8 }, elephants);
   const posts = [];
   for (let i = 0; i < 35; i++)

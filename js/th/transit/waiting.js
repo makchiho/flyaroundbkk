@@ -2,7 +2,7 @@
 import { dice } from '../../play/online/clock.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
-import { EDGE, HALF, DEEP as WIDE } from './places.js';
+import { EDGE, HALF, DEEP as WIDE, HOUSE, pieces, room } from './places.js';
 import { HEAD, BERTH } from './water.js';
 const { atan2, floor } = Math,
   P = [0, 0, 0, 0, 0];
@@ -27,6 +27,30 @@ export function beside(q, m, E, N) {
   const on = (E - P[0]) * P[2] + (N - P[1]) * P[3];
   return [x + on, ((E - P[0]) * P[3] - (N - P[1]) * P[2]) * m - l.apart(q.s + x) - EDGE];
 }
+const level = new WeakMap();
+/** roads across the platforms, [from, to] in metres up the line from the station, with what stands beside them */
+export function cuts(q) {
+  const reach = q.line.apart(q.s) + EDGE + (q.rank <= 4 ? WIDE(q.rank) : 3.2),
+    H = HALF(q.rank);
+  return (q.line.cross || [])
+    .filter((c) => c[2] > 2.4) // a footpath leads over the platform
+    .map(([s, deg, w]) => {
+      const a = Math.max(0.35, Math.abs(Math.sin((deg * Math.PI) / 180))),
+        r = (w / 2 + 1.6) / a + Math.min(12, reach * Math.sqrt(1 / a / a - 1));
+      return [s - q.s - r, s - q.s + r];
+    })
+    .filter(([a, b]) => b > -H - 6 && a < H + 6);
+}
+/** the level parts of its platforms, and where the house stands: { P, mid } */
+export function ground(q) {
+  let g = level.get(q);
+  if (!g) {
+    const P = pieces(HALF(q.rank), q.line.city ? [] : cuts(q));
+    level.set(q, (g = { P, whole: P.length === 1 && P[0][1] - P[0][0] === 2 * HALF(q.rank) }));
+    g.mid = g.whole ? 0 : room(P, 0, HOUSE(q.rank));
+  }
+  return g;
+}
 /** the doors of a train that stands there at s, in metres up the line from the station; those along the platform */
 export function doors(q, no, way, s = q.s) {
   const l = q.line,
@@ -34,7 +58,8 @@ export function doors(q, no, way, s = q.s) {
     half = HALF(q.rank) - 3;
   for (const c of consist(l, l.kindOf(no), no, way).cars)
     for (const d of CARS[c.name].doors || []) out.push(s - q.s + way * (c.at + (c.turned ? -d : d)));
-  return out.filter((x) => Math.abs(x) < half);
+  const { P, whole } = ground(q);
+  return out.filter((x) => Math.abs(x) < half && (whole || P.some(([a, b]) => x > a + 0.6 && x < b - 0.6)));
 }
 /** the trains that stand there (two, where they pass each other): [{ no, way, s, since: seconds }] */
 export function standing(q, t) {
@@ -73,7 +98,7 @@ export function waiters(q, no, way, hour, few = 1) {
   for (let i = 0; i < n; i++) {
     const r = (k) => dice(seed, no, way, i, k);
     if (r(0) > awake) continue;
-    out.push({ id: `${q.line.id}/${q.i} ${no}:${way} ${i}`, x: (r(1) + r(2) - 1) * wide, z: 1.1 + r(3) * (q.rank <= 4 ? 2.4 : 1.2), before: 50 + r(6) * 420, off: 2 + r(4) * 6, pace: 1.15 + 0.4 * r(5), role: ROLES[floor(r(7) * ROLES.length)], act: DOES[floor(r(8) * DOES.length)], turn: (r(9) - 0.5) * 1.6 }); // prettier-ignore
+    out.push({ id: `${q.line.id}/${q.i} ${no}:${way} ${i}`, x: room(ground(q).P, ground(q).mid + (r(1) + r(2) - 1) * wide, 1), z: 1.1 + r(3) * (q.rank <= 4 ? 2.4 : 1.2), before: 50 + r(6) * 420, off: 2 + r(4) * 6, pace: 1.15 + 0.4 * r(5), role: ROLES[floor(r(7) * ROLES.length)], act: DOES[floor(r(8) * DOES.length)], turn: (r(9) - 0.5) * 1.6 }); // prettier-ignore
   }
   return out;
 }
@@ -91,7 +116,14 @@ export function leavers(q, no, way, hour, few = 1, s = q.s) {
     const x = D[floor(r(2) * D.length)],
       z = 1.5 + r(6),
       // through the station; from the far platform to its end
-      end = house ? [x * 0.2 + (r(5) - 0.5) * 6, WIDE(q.rank) - 0.6] : [(x < 0 ? -1 : 1) * (HALF(q.rank) - 1), z];
+      { P, whole, mid } = ground(q),
+      own = P.find(([a, b]) => x > a && x < b) ?? P[0],
+      // the house if one gets there without crossing the road, or the end of this part
+      near = whole || (mid > own[0] && mid < own[1]),
+      end =
+        house && near
+          ? [mid + (x - mid) * 0.2 + (r(5) - 0.5) * 6, WIDE(q.rank) - 0.6]
+          : [x < (own[0] + own[1]) / 2 ? own[0] + 1 : own[1] - 1, z];
     out.push({ id: `${q.line.id}/${q.i} off ${no}:${way} ${i}`, x, at: 1.5 + r(1) * 7, path: [[x, z], [(x + end[0]) / 2, z + 0.3], end], pace: 1.1 + r(7) * 0.4, role: ROLES[floor(r(3) * ROLES.length)], act: r(4) < 0.4 ? 'bag' : null }); // prettier-ignore
   }
   return out;

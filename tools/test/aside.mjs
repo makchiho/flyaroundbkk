@@ -55,4 +55,16 @@ T.bh = Uint16Array.of(13 * 20);
 T.ba[0] = 32768;
 aside(T);
 assert(!T.up?.[0] && T.bl[0] > 3500 && T.bl[0] < 4500, 'a hall that ends in the street is cut, not lifted');
+// a house at the south edge of a square, 9 m deep in a street that only the square next door has
+T = tile([[0, -610, 20, 24]], 2, 4);
+const next = [[0, 40, 12500, 40, 100]]; // decimetres
+assert.deepEqual(aside(T), [0, 0]);
+const before = north(T, 0);
+assert.notDeepEqual(aside(T, next), [0, 0], 'a street next door counts');
+assert(T.bl[0] === 0 || north(T, 0) !== before || T.bw[0] < 1200);
+{
+  const { fresh } = await import('../next-aside.mjs'),
+    { DOOR } = await import('../../js/next/aside.js');
+  assert.deepEqual(await fresh(), DOOR, 'js/next/aside.js is old: node tools/next-aside.mjs');
+}
 console.log('aside ok');

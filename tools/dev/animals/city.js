@@ -89,7 +89,7 @@ window.to_ = async (kind, n = 0, s = 6) => {
   return who_(60);
 };
 // a free eye at any point, looking at another, the animals' clock standing still: await eye_([x, y, z], [x, y, z])
-window.eye_ = async (from, to, { frames = 2, wait = 1, fov } = {}) => {
+window.eye_ = async (from, to, { frames = 2, wait = 1, fov, still = 1.5 } = {}) => {
   const c = B.E.camera,
     A = B.mods.animals;
   // the lens focuses on what is looked at
@@ -105,6 +105,10 @@ window.eye_ = async (from, to, { frames = 2, wait = 1, fov } = {}) => {
   const t = Date.now();
   while (Date.now() - t < wait * 1000) (A.update(0.03, c.position), await new Promise((r) => setTimeout(r, 20)));
   // which trees stand near enough to be more than pictures: a page that stands still asks only once, and they would be missing here
+  // what streams in from here, or the wood round the eye may be missing; and the lens as js/play has it for those on foot
+  if (still) await fill_(still);
+  B.C.ground();
+  B.mods.lens?.set({ dof: 0.12 });
   const { updateTrees } = await import(new URL('js/trees.js', document.baseURI));
   updateTrees(c.position, c, B.E.Q);
   draw_(frames);

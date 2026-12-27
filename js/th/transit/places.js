@@ -362,6 +362,37 @@ export function roofsOf({ rank, m, two, high, plain, style }) {
 // how far a platform goes to either side of the station and how deep it is, by rank
 export const HALF = (rank) => (rank <= 1 ? 125 : rank <= 2 ? 110 : rank <= 4 ? 75 : 28),
   DEEP = (rank) => (rank <= 2 ? 8.5 : rank <= 4 ? 6.4 : 3.2);
+const RAMP = 5.5; // metres the end of a platform slopes down
+/** what a road across the line leaves of the platforms: cuts, [from, to] along the line, taken out of -half .. half -> [[from, to], ...] of level platform,
+ *  each with its ramp before the road. Crumbs are left out, unless nothing else is there */
+export function pieces(half, cuts = []) {
+  let L = [[-half, half]];
+  for (const [a, b] of cuts)
+    L = L.flatMap(([p, q]) =>
+      b + RAMP <= p || a - RAMP >= q
+        ? [[p, q]]
+        : [
+            [p, Math.min(q, a - RAMP)],
+            [Math.max(p, b + RAMP), q],
+          ].filter(([u, v]) => v - u > 0.5),
+    );
+  const big = L.filter(([p, q]) => q - p > 10);
+  return big.length ? big : L.sort((a, b) => b[1] - b[0] - a[1] + a[0]).slice(0, 1);
+}
+/** where on them something of half that width stands: as near to x as it can, or in the middle of the longest */
+export function room(P, x, w) {
+  let best = null;
+  for (const [a, b] of P) {
+    if (b - a < 2 * w) continue;
+    const q = Math.max(a + w, Math.min(b - w, x));
+    if (best === null || Math.abs(q - x) < Math.abs(best - x)) best = q;
+  }
+  if (best !== null || !P.length) return best ?? x;
+  const [a, b] = P.reduce((u, v) => (v[1] - v[0] > u[1] - u[0] ? v : u));
+  return (a + b) / 2;
+}
+/** half the width of the house by rank */
+export const HOUSE = (rank) => (rank <= 2 ? 23.5 : rank <= 4 ? 15 : 4.2);
 export function station(o, text) {
   const S = new Shape(),
     { rank, side, uv } = o,
@@ -387,18 +418,25 @@ export function station(o, text) {
       const [X, Z, a, Y] = line(x);
       S.put(X, Y, Z, a, () => (q > 0 ? S.put(0, 0, e, 0, f) : S.put(0, 0, -e, Math.PI, f)));
     };
-  const gap = rank <= 4 ? 25 : 28;
-  const platform = (q, L, w, h) => {
-    const n = Math.ceil((2 * L) / 12),
-      l = (2 * L) / n;
+  const gap = rank <= 4 ? 25 : 28,
+    cuts = o.cuts || [],
+    level = pieces(half, cuts),
+    free = (x, w = 0.5) => !cuts.length || level.some(([a, b]) => x - w > a && x + w < b),
+    mid = cuts.length ? room(level, 0, HOUSE(rank)) : 0;
+  const platform = (q, w, h) => {
+    for (const [from, to] of level) part_(q, from, to, w, h);
+  };
+  const part_ = (q, from, to, w, h) => {
+    const n = Math.ceil((to - from) / 12),
+      l = (to - from) / n;
     for (let i = 0; i < n; i++) {
       const p = [];
-      for (const x of [-L + i * l, -L + (i + 1) * l]) {
+      for (const x of [from + i * l, from + (i + 1) * l]) {
         const [X, Z, a, Y] = line(x);
         p.push((z, up) => [X + Math.sin(a) * (q * (e + z)), Y + up, Z + Math.cos(a) * (q * (e + z))]);
       }
-      here(-L + (i + 0.5) * l, q, () => S.stop(-l / 2 - 0.05, -1.4, 0.02, l / 2 + 0.05, h, w));
-      const x0 = -L + i * l,
+      here(from + (i + 0.5) * l, q, () => S.stop(-l / 2 - 0.05, -1.4, 0.02, l / 2 + 0.05, h, w));
+      const x0 = from + i * l,
         x1 = x0 + l,
         strip = (z0, y0, z1, y1) => {
           const A = [p[0](z0, y0), p[1](z0, y0), p[1](z1, y1), p[0](z1, y1)],
@@ -416,9 +454,9 @@ export function station(o, text) {
     }
     for (const k of [1, -1]) {
       // ramps at both ends
-      here(k * L * q, q, () => {
+      here(k * q > 0 ? to : from, q, () => {
         S.ink(K.concrete, 0xa39c90);
-        const x = k * 5.5,
+        const x = k * RAMP,
           a = [[0, h, 0], [x, -0.7, 0], [x, -0.7, w], [0, h, w]]; // prettier-ignore
         S.deck(a);
         S.face(k > 0 ? a : a.reverse());
@@ -430,8 +468,10 @@ export function station(o, text) {
   // a long roof on steel posts, bay by bay along the line
   const canopy = (q, L, z0, w, h, colour) => {
     const n = Math.round((2 * L) / 7);
-    for (let i = 0; i < n; i++)
-      here((-L + (i + 0.5) * ((2 * L) / n)) * q, q, () => {
+    for (let i = 0; i < n; i++) {
+      const at = (-L + (i + 0.5) * ((2 * L) / n)) * q;
+      if (!free(at, L / n)) continue;
+      here(at, q, () => {
         const b = L / n + 0.02,
           zp = z0 + w * 0.5;
         S.pole(0, zp, 0.12, h, h + 3.7);
@@ -455,14 +495,15 @@ export function station(o, text) {
             .box(-0.7, h + 3.45, zp + 0.5, 0.7, h + 3.52, zp + 0.62);
         if (i % 3 === 1) bench(S, 1.9, zp, h, -1, 2.2);
       });
+    }
   };
-  platform(m, half, wide, y);
+  platform(m, wide, y);
   const two = d > 1 && rank <= 4;
-  if (two) platform(-m, half, rank <= 2 ? 5 : 3, y);
+  if (two) platform(-m, rank <= 2 ? 5 : 3, y);
   S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
   if (o.plain) {
     // only lamps, and none before the house, which brings its own
-    for (let x = -half + 6; x <= half - 5; x += gap) if (Math.abs(x) > 56) here(x, m, () => lamp(S, 0, wide - 0.6, y));
+    for (let x = -half + 6; x <= half - 5; x += gap) if (Math.abs(x) > 56 && free(x)) here(x, m, () => lamp(S, 0, wide - 0.6, y));
     return S;
   }
   const old = o.style === 'seaside' ? pavilion : rank <= 2 ? town : timber,
@@ -481,21 +522,23 @@ export function station(o, text) {
     // up on the viaduct: a slab under the platforms, roofs over both, stairs down
     covers(() => 0xd9dcda);
   } else if (rank <= 4) {
-    here(0, m, () => S.put(0, 0, wide + (rank <= 2 ? 0.6 : -0.4), 0, () => old(S, uv, text, y, { colours, seed: set })));
+    here(mid, m, () => S.put(0, 0, wide + (rank <= 2 ? 0.6 : -0.4), 0, () => old(S, uv, text, y, { colours, seed: set })));
     if (rank <= 2) covers((q) => (q === m ? [0xb9bdb8, 0xa4b3a4, 0xb0a79a][set % 3] : 0xb9bdb8));
-    if (two && rank > 2) here(18, -m, () => shelter(S, y, 0xa89a88));
-  } else here(0, m, () => shelter(S, y, [0x9c8f80, 0x7d8f84, 0xa0604c][set % 3], 2.7));
+    if (two && rank > 2) here(cuts.length ? room(level, 18, 4) : 18, -m, () => shelter(S, y, 0xa89a88));
+  } else here(mid, m, () => shelter(S, y, [0x9c8f80, 0x7d8f84, 0xa0604c][set % 3], 2.7));
   // boards, lamps, benches, flowers
   const back = wide - 0.5;
-  for (const x of rank <= 4 ? [-half + 9, half - 9] : [-half + 5]) here(x, m, () => board(S, uv, 0, back - 0.7, y, false));
-  if (rank <= 4) here(half * 0.42, m, () => board(S, uv, 0, back - 0.4, y, false));
-  if (two) here(-half * 0.3, -m, () => board(S, uv, 0, (rank <= 2 ? 5 : 3) - 0.5, y, false));
+  for (const x of rank <= 4 ? [-half + 9, half - 9] : [-half + 5])
+    here(room(level, x, 4), m, () => board(S, uv, 0, back - 0.7, y, false));
+  if (rank <= 4) here(room(level, half * 0.42, 4), m, () => board(S, uv, 0, back - 0.4, y, false));
+  if (two) here(room(level, -half * 0.3, 4), -m, () => board(S, uv, 0, (rank <= 2 ? 5 : 3) - 0.5, y, false));
   for (let x = -half + 6; x <= half - 5; x += gap)
-    if (rank > 4 || Math.abs(x) > 24 || rank > 2) here(x, m, () => lamp(S, 0, back - 0.1, y));
+    if ((rank > 4 || Math.abs(x) > 24 || rank > 2) && free(x)) here(x, m, () => lamp(S, 0, back - 0.1, y));
   if (rank <= 4 && rank > 2)
     for (const x of [-40, -27, 26, 39])
-      here(x, m, () => (bench(S, 0, back - 0.6, y, -1), pots(S, 1.8, back - 0.3, y, 4), pots(S, -3.9, back - 0.3, y, 3)));
-  if (rank === 3 || rank === 2) here(-half * 0.8, m, () => tank(S, 0, wide + 4));
+      if (free(x, 4.5) && Math.abs(x - mid) > 18)
+        here(x, m, () => (bench(S, 0, back - 0.6, y, -1), pots(S, 1.8, back - 0.3, y, 4), pots(S, -3.9, back - 0.3, y, 3)));
+  if ((rank === 3 || rank === 2) && free(-half * 0.8, 3)) here(-half * 0.8, m, () => tank(S, 0, wide + 4));
   return S;
 }
 function shelter(S, y, colour, z = 2.6) {

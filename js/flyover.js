@@ -116,16 +116,23 @@ export function gentle(T) {
         if (j) L.s.push(L.s[j - 1] + Math.hypot(L.x[j] - L.x[j - 1], L.y[j] - L.y[j - 1]));
       }
       if (up) q += n;
-      if (n > 1 && T.rc[r] < 6.5 && !(T.rf[r] & TUNNEL)) roads.push(Object.assign(L, { road: T.rc[r] < 4.5 }));
+      if (n > 1 && T.rc[r] < 6.5 && !(T.rf[r] & TUNNEL))
+        roads.push(
+          Object.assign(L, {
+            road: T.rc[r] < 4.5,
+            x0: Math.min(...L.x),
+            x1: Math.max(...L.x),
+            y0: Math.min(...L.y),
+            y1: Math.max(...L.y),
+          }),
+        );
     }
   const wall = (L, h) =>
     h.some((v, i) => i && Math.abs(v - h[i - 1]) > 0.5 && Math.abs(v - h[i - 1]) > 0.12 * (L.s[i] - L.s[i - 1]));
   // the least room above or below another road at each point of a line with heights h; where it is held it joins some
   const room = (L, h, M, held) => {
-    const [A, B] = [Math.min(...L.x) - 15, Math.max(...L.x) + 15],
-      [C, D] = [Math.min(...L.y) - 15, Math.max(...L.y) + 15],
-      all = L.s[L.s.length - 1];
-    if (M === L || Math.max(...M.x) < A || Math.min(...M.x) > B || Math.max(...M.y) < C || Math.min(...M.y) > D) return [];
+    const all = L.s[L.s.length - 1];
+    if (M === L || M.x1 < L.x0 - 15 || M.x0 > L.x1 + 15 || M.y1 < L.y0 - 15 || M.y0 > L.y1 + 15) return [];
     const out = [];
     for (let i = 1; i < L.x.length; i++)
       for (let k = 0, n = Math.ceil((L.s[i] - L.s[i - 1]) / 4); k < n; k++) {
@@ -139,7 +146,9 @@ export function gentle(T) {
           const dx = M.x[j] - M.x[j - 1],
             dy = M.y[j] - M.y[j - 1],
             u = Math.max(0, Math.min(1, ((x - M.x[j - 1]) * dx + (y - M.y[j - 1]) * dy) / (dx * dx + dy * dy || 1)));
-          if (Math.hypot(M.x[j - 1] + dx * u - x, M.y[j - 1] + dy * u - y) < reach && Math.min(s, all - s) > 12)
+          const ex = M.x[j - 1] + dx * u - x,
+            ey = M.y[j - 1] + dy * u - y;
+          if (Math.abs(ex) < reach && Math.abs(ey) < reach && Math.hypot(ex, ey) < reach && Math.min(s, all - s) > 12)
             out.push(Math.abs(M.h[j - 1] + (M.h[j] - M.h[j - 1]) * u - own));
         }
       }
@@ -159,12 +168,7 @@ export function gentle(T) {
   for (const L of roads) {
     if (L.from < 0 || !L.road || !wall(L, L.h)) continue;
     const n = L.x.length;
-
-    const [A, B] = [Math.min(...L.x) - 12, Math.max(...L.x) + 12],
-      [C, D] = [Math.min(...L.y) - 12, Math.max(...L.y) + 12],
-      beside = roads.filter(
-        (M) => M !== L && Math.max(...M.x) > A && Math.min(...M.x) < B && Math.max(...M.y) > C && Math.min(...M.y) < D,
-      );
+    const beside = roads.filter((M) => M !== L && M.x1 > L.x0 - 12 && M.x0 < L.x1 + 12 && M.y1 > L.y0 - 12 && M.y0 < L.y1 + 12);
     // where it lies beside another road of the same height one changes from one to the other: it stays level with it there
     const held = L.h.map((_, i) => i).filter((i) => !i || i === n - 1 || beside.some((M) => level(L, i, M)));
     const near = roads.map((M) => [M, room(L, L.h, M, held)]).filter(([, r]) => r.length);
