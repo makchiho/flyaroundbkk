@@ -429,6 +429,26 @@ async function beyond({ id, beyond: [X, Z] }) {
     self.postMessage({ id, err: String(err) });
   }
 }
+// (x, y) => does a trunk there stand on a street that cars take? Metres from the middle of the cell; the streets of one cell
+function tarmac(lines, G = 25) {
+  const at = new Map(),
+    key = (i, j) => i * 4096 + j;
+  for (const L of lines) {
+    if (L.h || L.c >= 7) continue; // bridges pass over them, and on paths trees may stand
+    const R = L.w / 2 + 0.25;
+    for (let i = 1; i < L.x.length; i++) {
+      const q = [L.x[i - 1], L.y[i - 1], L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1], R * R];
+      for (let u = Math.floor((Math.min(L.x[i - 1], L.x[i]) - R) / G); u <= (Math.max(L.x[i - 1], L.x[i]) + R) / G; u++)
+        for (let v = Math.floor((Math.min(L.y[i - 1], L.y[i]) - R) / G); v <= (Math.max(L.y[i - 1], L.y[i]) + R) / G; v++)
+          at.get(key(u, v))?.push(q) ?? at.set(key(u, v), [q]);
+    }
+  }
+  return (x, y) =>
+    !!at.get(key(Math.floor(x / G), Math.floor(y / G)))?.some(([a, b, u, v, r]) => {
+      const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
+      return (a + u * t - x) ** 2 + (b + v * t - y) ** 2 < r;
+    });
+}
 // the houses of a tile, by which small streets find their way (js/soi.js); metres from the south-west corner of the tile
 function standing(T) {
   const all = new Houses();
@@ -657,14 +677,26 @@ if (self.name !== 'static')
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
         await Promise.all([W.need(...span), W.rails.need(...span).catch((e) => console.warn('tracks', e))]);
+        // how many of nine points of a house lie where a place wants none
+        const reaches = (x, y, l, w, a) => {
+          const c = Math.cos(a) * l * 0.45,
+            s = Math.sin(a) * l * 0.45,
+            e = -Math.sin(a) * w * 0.45,
+            f = Math.cos(a) * w * 0.45;
+          let n = 0;
+          for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (!W.kept(x + i * c + j * e, y + i * s + j * f, 'house')) n++;
+          return n;
+        };
         const gone = (x, y, what) => (!!W.kept && !W.kept(x, y, what)) || !W.rails.free(x, y, what); // where a place made by hand or a railway is
         hero = {
           at: (x, y, tree) => gone(x, y, tree === 0 ? 'tree' : 'house'),
-          ring: (p) =>
+          // ... or a quarter of the outline; of a temple hall nothing may reach into a temple made by hand
+          ring: (p, k) =>
             gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house') ||
-            p.some((q) => !W.rails.free(q[0], q[1], 'wall')),
-          // no corner of a house may stand on the rails either
-          box: (x, y, l, w, a) => !W.rails.room(x, y, l, w, a),
+            p.some((q) => !W.rails.free(q[0], q[1], 'wall')) ||
+            (!!W.kept && p.filter((q) => !W.kept(q[0], q[1], 'house')).length > (k === 7 ? 0 : p.length / 4)),
+          // no corner of a house may stand on the rails either, nor much of it on the ground of a place
+          box: (x, y, l, w, a, k) => !W.rails.room(x, y, l, w, a) || (!!W.kept && reaches(x, y, l, w, a) > (k === 7 ? 0 : 2)),
         };
         // where they cross a railway they come up to its rails
         const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
@@ -707,6 +739,7 @@ if (self.name !== 'static')
               T.bl[b + i] / 50,
               T.bw[b + i] / 50,
               (T.ba[b + i] / 65535) * Math.PI,
+              T.bk[b + i] & 15,
             )
           )
             keep[i < a0 ? 0 : i < a0 + a1 ? 1 : 2].push(b + i);
@@ -840,7 +873,7 @@ if (self.name !== 'static')
                 P.push([x, y]);
                 flat.push(x, y);
               }
-              if (!r) modelled = hero.ring(P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]));
+              if (!r) modelled = hero.ring(P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]), T.pk[pi] & 15);
               let u = 0;
               for (let j = 0; j < m; j++) {
                 const a = P[j],
@@ -943,13 +976,18 @@ if (self.name !== 'static')
           const [fx, fy] = id.split('_').map(Number),
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
+            onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || [])]), // (a cell can have trees and no street)
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
               y = (T.ty[ti] * S) / 65535,
               wx = X0 + x,
               wy = Y0 + y;
-            if (!BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) && !hero.at(wx, wy, 0))
+            if (
+              !BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) &&
+              !hero.at(wx, wy, 0) &&
+              !onAsphalt(x - S / 2, y - S / 2)
+            )
               spots.push([x, y, T.th[ti] / 7]);
           }
           const q = wood(spots, reach(T, b - a0 - a1 - a2, a0 + a1 + a2, cell), X0, Y0, S);

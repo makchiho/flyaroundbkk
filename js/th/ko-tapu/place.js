@@ -9,6 +9,7 @@ export const place = {
   lat: 8.2746,
   level: 0, // heights are metres above the sea
   reach: 6000,
+  look: [-79.5, 9, -90.5, 70, 12, 3], // the nail, from the beach
   pads: [
     // no tower of the land's own among ours
     { x: -45, z: -20, r: 215, y: -6, soft: 40, cap: true },

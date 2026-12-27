@@ -1,7 +1,7 @@
 // One animal: follows what habitat.js says it should be doing, step by step on its own feet, and answers to what happens round it: a player who
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
-import { where, KIND, wash } from './habitat.js';
+import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
@@ -76,7 +76,7 @@ export class Beast {
     this.kind = bodyOf(h, m);
     this.B = KINDS[this.kind];
     const d = (k) => dice(s, k),
-      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : 1;
+      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : child(h, m) ? 0.6 : 1;
     this.scale = (t.size[0] + d(60) * (t.size[1] - t.size[0])) * young;
     this.set = floor(d(62) * COATS[this.kind].length);
     // herds of cattle look alike, dogs do not
@@ -190,7 +190,7 @@ export class Beast {
       else if (this.seed < 0.45) {
         // some cannot let a scooter pass without a word
         const q = c.cars.find(
-          (q) => abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
+          (q) => !q.runner && abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
         );
         if (q && now > (this.quiet || 0))
           ((this.mode = 'chase'), (this.till = now + 2.2 + 2 * this.seed), (this.car = q), (this.quiet = now + 45));
@@ -262,7 +262,7 @@ export class Beast {
   place(x, z, I, w) {
     this.x = x;
     this.z = z;
-    this.y = this.level(x, z, I, w);
+    this.y = I.top ?? this.level(x, z, I, w);
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
@@ -289,7 +289,7 @@ export class Beast {
         a = rx * fx + rz * fz,
         b = rx * -fz + rz * fx, // to its right
         r = q.hw + 0.5 + this.B.size * this.scale * 0.35;
-      if (a < -q.hl || a > q.hl + 2 + v * 2.1 || abs(b) > r || abs(q.y0 - this.y) > 3) continue;
+      if (a < -q.hl || a > q.hl + (q.runner ? 1 + v * 0.45 : 2 + v * 2.1) || abs(b) > r || abs(q.y0 - this.y) > 3) continue;
       const side = (b < 0 ? -1 : 1) * (r + 1.3 - abs(b));
       return [this.x - fz * side + fx * 0.4, this.z + fx * side + fz * 0.4];
     }
@@ -343,7 +343,7 @@ export class Beast {
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
       y =
-        high && I.top !== undefined
+        (high || this.mode === 'calm') && I.top !== undefined
           ? I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
@@ -547,7 +547,7 @@ export class Beast {
         dz = cz - me.z,
         d = hypot(dx, dz),
         shy = (me.v > 2.4 ? t.shy[1] : me.still > 3 ? t.shy[0] * 0.5 : t.shy[0]) * (this.tame ? 0.3 : 1) + K.r,
-        near = c.cars.some((q) => abs(q.v || 0) > 2 && hypot(q.x - cx, q.z - cz) < K.r + 3);
+        near = c.cars.some((q) => !q.runner && abs(q.v || 0) > 2 && hypot(q.x - cx, q.z - cz) < K.r + 3);
       if ((d < shy && abs(me.y - this.y) < 8 && I.air < 0) || (near && I.air < 0)) {
         const a = atan2(dz, dx) + (dice(h.seed, 90, floor(now)) - 0.5) * 1.6,
           far_ = 12 + shy;

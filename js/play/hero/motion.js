@@ -188,7 +188,9 @@ export class Mover {
       B = { ...W, y: W.y },
       T = {},
       low = 0.9965 * c.leg;
-    let drop = 0;
+    let drop = 0, // how far the hips have to come down for a foot that carries
+      soon = 0; // and for one that is about to
+    const steep = ss(0.15, 0.4, feet.steep);
     const hip = (s) => c.of(p, 'thigh' + s).p;
     for (const s of SIDES) {
       const f = feet[s];
@@ -213,19 +215,27 @@ export class Mover {
       T[s] = t;
       const h = hip(s),
         flat = hypot(t.p[0] - h[0], t.p[2] - h[2]),
-        w = f.air ? ss(0.75, 1, f.u) : 1,
+        // down a stair the hips begin to sink while the foot is still on its way: at the last moment it would be a jolt
+        far = f.air && f.to ? clamp((W.y - f.to.y) / (0.15 * W.k)) : 0,
+        w = f.air ? ss(mix(0.75, 0.2, far), mix(1, 0.85, far), f.u) : 1,
         over = h[1] - t.p[1] - Math.sqrt(max(low * low - flat * flat, 0.04));
-      if (w > 0) drop = max(drop, over * w);
+      // just come down on a lower stair it takes the weight little by little
+      const bears = !steep || !feet.go ? 1 : f.air ? 1 - steep : mix(1, ss(0, 0.2, f.p / feet.duty), steep);
+      drop = max(drop, over * w * bears);
+      soon = max(soon, over * w);
       if (!f.air && feet.go && over > 0.13 && f.p > feet.duty * 0.5) feet.lift(f);
     }
     // eased, but never so slowly that a foot would be pulled off its spot
-    this.sunk = max(drop, (this.sunk ?? 0) + (drop - (this.sunk ?? 0)) * ease(10, this.dt));
+    this.sunk = max(drop, (this.sunk ?? 0) + (soon - (this.sunk ?? 0)) * ease(mix(10, 14, steep), this.dt));
     p.at[1] -= clamp(this.sunk, 0, 0.45);
     for (const s of SIDES) {
       const t = T[s],
         f = feet[s],
         d = clamp(t.d, -0.9, 0.9),
         h = hip(s);
+      // just landed on a lower stair and the hips not down yet: it waits straight above its spot
+      if (!f.air && steep && feet.go)
+        t.p[1] = max(t.p[1], h[1] - Math.sqrt(max(c.leg ** 2 - (t.p[0] - h[0]) ** 2 - (t.p[2] - h[2]) ** 2, 0.04)));
       // still out of reach: then it leaves the ground now rather than being dragged along
       if (!f.air && feet.go && f.p > feet.duty * 0.1 && hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) > c.leg + 0.004) feet.lift(f); // prettier-ignore
       this.c.step(p, s, t.p, { pole: [sin(d) * f.m + 0.06, 0, cos(d)], foot: t.q });

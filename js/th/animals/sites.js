@@ -29,7 +29,7 @@ export const SITES = [
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
   S('deer', 101.3745, 14.448, 900, { n: 5 }),
   // macaques where people meet them
-  S('macaque', 100.614, 14.80285, 45, { one: true, n: 22 }), // Phra Prang Sam Yot, Lopburi
+  S('macaque', 100.614, 14.80285, 45, { one: true, n: 34 }), // Phra Prang Sam Yot, Lopburi
   S('macaque', 100.61505, 14.80227, 55, { one: true, n: 16 }), // San Phra Kan
   S('macaque', 100.9042, 13.3096, 180, { one: true, n: 14 }), // Khao Sam Muk, Bang Saen
   S('macaque', 99.7979, 11.8141, 130, { one: true, n: 14 }), // Khao Chong Krachok

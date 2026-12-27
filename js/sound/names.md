@@ -277,11 +277,22 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `station.chime` n 1, -30 at 6 m, to 160 m
 - `station.speaker` n 4, -31 at 6 m, to 130 m
 
+## rail
+- `rail.hiss` n 3, -25 at 5 m, to 180 m
+- `rail.door` n 5, -25 at 3 m, to 120 m
+- `rail.jerk` n 4, -25 at 5 m, to 260 m
+
+## whistle
+- `whistle.guard` n 3, -22 at 3 m, to 320 m
+
+## station
+- `station.announce` n 6, -24 at 7 m, to 190 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 
 ## plane
-- `plane.jet` goes on, -20 at 60 m, to 6000 m
+- `plane.jet` goes on, -15 at 60 m, to 6000 m
 - `plane.prop` goes on, -24 at 25 m, to 2500 m
 
 ## heli

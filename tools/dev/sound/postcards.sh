@@ -13,7 +13,10 @@ S[tuktuk]="$(grep '^S\[tuktuk\]' tools/dev/sound/scenes.sh | sed "s/^S\[tuktuk\]
 S[paddy-night]='{"en":[216458,170591,60],"hour":20.5,"sec":25}'
 S[train-passing]="$(grep '^S\[passing\]' tools/dev/sound/scenes.sh | sed "s/^S\[passing\]='//; s/'\$//; s/\"sec\":40/\"sec\":30/")"
 S[longtail]="$(grep '^S\[longtail\]' tools/dev/sound/scenes.sh | sed "s/^S\[longtail\]='//; s/'\$//")"
-A=(ridge-at-six night-drive beach-evening tuktuk longtail) B=(yaowarat-night train-passing third-class paddy-night storm-over-a-soi) # the weather last
+S[platform]="$(grep '^S\[station\]' tools/dev/sound/scenes.sh | sed "s/^S\[station\]='//; s/'\$//; s/\"sec\":95/\"sec\":50/")"
+S[aeroplane]="$(grep '^S\[plane\]' tools/dev/sound/scenes.sh | sed "s/^S\[plane\]='//; s/'\$//")"
+S[pier]="$(grep '^S\[boat\]' tools/dev/sound/scenes.sh | sed "s/^S\[boat\]='//; s/'\$//")"
+A=(ridge-at-six night-drive beach-evening tuktuk longtail platform) B=(yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {

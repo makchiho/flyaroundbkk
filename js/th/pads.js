@@ -4,7 +4,7 @@
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
 //          over which the land comes up or down to it); cap: true only lowers the land, never fills;
 //          soil: KIND of js/land/index.js, what the ground is there whatever the map says (3 grass, 6 trodden, 7 bare earth);
-//          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
+//          dry: true no water of the map within it: the place draws its own pond; pool: height of that pond's water, for those who fall in] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   ground [{ poly, kind: 3 }]: what covers the ground there, a KIND of js/land/index.js, instead of what the map says (a bare cape under grass)
 //   clear  [[[x, z], ...] | { poly, roads: true, grass: true }]: outlines without the map's houses, trees and blades of grass; roads: also without
@@ -38,7 +38,7 @@ function index(places) {
 const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
 const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
 // off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0 }) {
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     box = poly && boxOf(poly),
@@ -55,7 +55,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, dry, soil, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soil, pool, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -110,6 +110,16 @@ export function level(E, N, h, raw, sure) {
 }
 /** Does a place change the height somewhere near this point? */
 export const touched = (E, N) => !!near(E, N)?.some((q) => q.pads.length);
+/** Height above the sea of the water a place draws itself (`pool` of its pads), or null. Who asks sees to it that the ground lies lower */
+export function pool(E, N) {
+  let h = null;
+  for (const q of near(E, N) || []) {
+    if (q.y === null || !q.pads.some((a) => a.pool !== null)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) if (a.pool !== null && a.off(x, z) < a.soft) h = q.y + a.pool;
+  }
+  return h;
+}
 /** Has a place taken the map's water away here? */
 export function dry(E, N) {
   const L = near(E, N);

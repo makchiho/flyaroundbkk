@@ -12,6 +12,7 @@ const at0 = (f) => import(new URL('js/play/online/' + f, document.baseURI).href)
   friends = (window.friends = []),
   look0 = [1, 2, 3, 4, 5, 6];
 window.friend = (o = {}) => {
+  if (!play.online?.met) play.online?.meet(); // as if the button had been pressed
   const i = friends.length,
     me = play.me,
     yaw = me.yaw,
@@ -37,7 +38,7 @@ window.friend = (o = {}) => {
   f.wing = wing >= 0;
   f.y = solid.ground(f.x, f.z, me.y).y + (o.up ?? 0);
   const [E, N] = toCountry(f.x, f.z);
-  f.net.join({ E, N, code: '', open: false });
+  f.net.join({ E, N, code: (play.online?.room?.code ?? '').replace('-', ''), open: !!play.online?.room?.open }); // into my room, if I am in one
   friends.push(f);
   return f.net.look.name.join() + ' at ' + [f.x, f.y, f.z].map((v) => v.toFixed(1));
 };

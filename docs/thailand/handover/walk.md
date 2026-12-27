@@ -62,7 +62,23 @@ With pictures:
   the ground jumps. 11 streets at three places: 7 carry one 90 m out, 2 more to 77 m, 2 end or turn before; the largest step was .17 m in a street
   (.49 m into a canal). Seen on foot and on a scooter at 13.8 N in the west, the north and the east: no gap. On the city side in the east the grass has a jagged edge.
 - Arriving on foot without `y`: where a place has taken the map's streets away (`kept(..., 'road')`) the very spot is taken, else the pavement.
+- In and out: `node tools/dev/walk/inout.mjs lon,lat ride [view]` prints the largest step of the camera from one frame to the next. It used to cut
+  (2.5 m and 23 degrees for a scooter); now it glides (`glide`, whenever `cut()` gets no direction) and looks where it looked. Seen: scooter in all
+  three views before that change, longtail boat after it, both ways.
+- Shops and stairs: `node tools/dev/walk/doorways.mjs lon,lat` lists doors one can go through and stairs, ready for play.js. Seen in Chiang Mai: through
+  a grocer's (`x:-6868.4,z:2628.1,yaw:-1.518`) and up the stairs of a teak house (`x:-6905.9,z:2562,yaw:-1.449`; give `y: solid.bare(x, z)`). On steep
+  stairs at a jog the swinging foot flew up through the back: lines for js/play/hero/gait.js sent to `hero`.
+- Animals answer the player in the running game (Node, Sanam Luang and Chiang Mai): pigeons and sparrows go up at 2 to 5 m walking, 8 to 10 m running;
+  dogs used to be run through and now leap aside (`runner` in js/th/animals). Not seen in a picture.
 - Postcards: `shots/walk-1.jpg` (river wall), `walk-2.jpg` (skywalk in the rain; the trains' clock put forward to bring one in), `walk-3.jpg` (Yaowarat).
+- Under water: `shots/walk-4.jpg` (Chao Phraya, just below the surface and deeper), `walk-5.jpg` (reef of Ko Tao: `--at 99.83173,10.12455`, enter with
+  `{x:5622,z:701,y:0,yaw:1.5}`).
+- Narrow gaps: `shots/walk-6.jpg` (Yaowarat, through a gap .96 m wide and back). Between two walls the camera stands 1.6 m away, nearly straight behind
+  and feels less for walls beside it (`snug` in js/play/camera.js); beside the shoulder it was pressed to .6 m and the player fell out of the picture.
+- Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
+  Only in the page: node play has no js/mods.js. Plants, tanks and signs on the pavement can still be walked through.
+- `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
+  in again to the eyes is a cut on purpose.
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
   night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
 
@@ -79,10 +95,13 @@ With pictures:
 ## Known faults, worst first
 1. Small streets: of 1,997 points inside something near Yaowarat 509 are left. `OUTLINES.md` says what each cure would bring: exact outlines
    free at most 188 of the 477 that houses block, for the rest the line of the street itself runs through a house. Awaits a decision.
-2. In the narrowest gaps (one metre) the camera is close for about a second until it has turned into the lane (`way` in js/play/camera.js); on a
-   random stroll through the worst quarter still a third of the time. With the back to a wall and the view across the gap one sees plaster.
-3. Under water: bed with stones, light and bubbles are there (js/play/deep.js), the bed is a flat plane at the height of the ground below the eye,
-   not a slope, and there are no fish.
+2. In gaps under two metres, either way, the camera stays close behind (1.6 m) until there have been 3 s of open space (`snug` in
+   js/play/camera.js). In the tightest quarter (`feel.mjs 123`) it swings in or out about half as often as before; the numbers are in the commit.
+   What snaps are left come from a corner between camera and player. With the back to a wall and the view across the gap one sees plaster.
+3. Under water there is one water: js/th/animals/deep.js draws murk, surface and shafts (it runs first, whichever file came first), js/play/deep.js
+   lays over it the bubbles and, on Bangkok's old map only, a bed: flat, at the height of the ground below the eye. Its own plainer water comes on when
+   the animals are off (not looked at again since). `uMurk` and `EATS` are shared: colours of river and sea are set in js/th/animals/deep.js alone.
+   While the player swims (`swims` in js/engine.js) the river is cut out on the water itself from .34 m above the street down, else a white strip shows.
 4. Copies in js/lm are solid only where `hooks.copies` is called (oldtown, aphiwat, chatuchak, pho, temples). silom, river, bridges, elephant,
    chatuchak, aphiwat, lumphini and shrewsbury have had no plan printed since the rule of the one on show.
 5. The plans of the palace and the old town are coarse (step 4 to 5 m): single closed gates may hide there.
@@ -111,10 +130,10 @@ With pictures:
 
 ## The next steps
 1. The rest of the lanes with `mapdata`; then count again with lanes.mjs.
-2. A stroll through a door and up the stairs of a house with rooms.
-3. In and out of a scooter and a boat, seen from all views.
+2. The stairs of a teak house again once the gait is repaired; a house with a real upper floor (there is none yet).
+3. In and out of a car seen from inside, and with a passer-by in the way.
 4. Plans for the sites of fault 4 and for every place in js/th.
-5. Dogs that get up and trot off, pigeons that fly up, a vendor who looks: cheap, and seen in every street.
+5. A vendor who looks up; the pigeons and dogs in a picture.
 6. The cost of a step and of a frame on a real machine and a real phone.
 
 Postcards to aim for: 1. golden hour in Yaowarat, low over the shoulder in a side street, steam and signs in front, the sun at its end.

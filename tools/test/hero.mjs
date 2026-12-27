@@ -103,6 +103,31 @@ for (const who of people)
     }
 console.log(`feet: at most ${(worst[0] * 100).toFixed(2)} cm off their spot (${worst[1]})`);
 
+// ---- steep stairs, as in a teak house: no foot flies up into the back, and the hips go up and down evenly ----
+for (const who of people)
+  for (const up of [1, -1])
+    for (const v of [1.4, 2.4, 3.4, 5]) {
+      // level ground, a flight of twenty stairs, and level ground again
+      const steep = (x, z) => ({ y: Math.min(20, Math.max(0, Math.floor(-z / 0.22) - 6)) * 0.2 * up, nx: 0, ny: 1, nz: 0 });
+      let high = 0,
+        jolt = 0,
+        was = null;
+      run(who, 5, () => ({ v: [v, 0] }), (m, W, t) => {
+        const hips = W.y + m.c.of(m.pose, 'hips').p[1] * m.k,
+          on = -W.z / 0.22 > 6 && -W.z / 0.22 < 28,
+          even = on ? (up * v * Math.cos(W.yaw) * dt * 0.2) / 0.22 : 0;
+        if (t > 0.3) {
+          for (const s of 'LR') high = Math.max(high, m.c.of(m.pose, 'foot' + s).p[1] - m.feet.high);
+          jolt = Math.max(jolt, Math.abs(hips - was - even));
+        }
+        was = hips;
+      }, steep); // prettier-ignore
+      const what = `${who.name}, ${v} m/s ${up > 0 ? 'up' : 'down'} steep stairs`;
+      if (report) console.log(what, 'foot', high.toFixed(2), 'm up, hips jolt', (jolt * 100).toFixed(1), 'cm');
+      assert(high < 0.65, `${what}: a foot flies ${high.toFixed(2)} m up`);
+      assert(jolt < 0.13, `${what}: the hips jump ${(jolt * 100).toFixed(0)} cm in one picture`);
+    }
+
 // ---- joints and arms ----
 const angle = (p, i) => 2 * Math.acos(Math.min(1, Math.abs(p.q[i * 4 + 3])));
 const through = {},
