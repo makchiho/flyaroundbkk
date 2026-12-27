@@ -358,21 +358,19 @@ export function* swimming(A0, mask) {
     ankle: A.whole.barefoot ? 0 : legs[0].top,
   };
   yield;
-  // a jacket that reached the hand leaves two or three torn layers there
-  let torn = 0;
-  for (let i = 0; i < A0.pos.length / 3; i++) {
-    const t = Math.abs(A.pos[i * 3]) > sleeve ? before(A.pos, i) : null;
-    if (t !== null && t < 0.025 && mask(A.uv[i * 2], A.uv[i * 2 + 1])[2] > 0.5) torn++;
-  }
-  if (torn > 8) for (const s of SIDES) (cuff(made, at('fore' + s), at('hand' + s), BONE['fore' + s], BONE['hand' + s]), yield);
+  // the end of the old sleeve, or the torn layers a jacket leaves there, go under a new one
+  for (const s of SIDES) (cuff(made, at('fore' + s), at('hand' + s), BONE['fore' + s], BONE['hand' + s], f ? 0.0014 : 0), yield);
   return made;
 }
 
 /** how far before the wrist each ring of a cuff lies, and how far outside whatever is in it */
 const RINGS = [[0.072, -0.002], [0.058, 0.001], [0.044, 0.0015], [0.03, 0.0015], [0.016, 0.0015], [0.002, 0.0018], [-0.012, 0.002], [-0.026, 0.002], [-0.037, 0.002], [-0.0365, -0.003]], // prettier-ignore
   ROUND = 20;
-/** a new end for a sleeve, close round the wrist and up to the ball of the thumb; what it covers is drawn in and bends as it does. S: see swimming() */
-function cuff(S, a, b, fore, hand) {
+/**
+ * a new end for a sleeve, close round the wrist and up to the ball of the thumb; what it covers is drawn in and bends
+ * as it does. S: see swimming(); spare: room for a hand of few corners, whose triangles stand out between them
+ */
+function cuff(S, a, b, fore, hand, spare) {
   const d = b.map((q, e) => q - a[e]),
     l = hypot(...d),
     n = d.map((q) => q / l),
@@ -385,19 +383,20 @@ function cuff(S, a, b, fore, hand) {
     const o = [0, 1, 2].map((e) => S.pos[i * 3 + e] - b[e]),
       left = -dot(o, n),
       [x, y] = [dot(o, u), dot(o, v)];
-    if (left > -0.055 && left < 0.09 && hypot(x, y) < 0.07) under.push({ i, left, r: hypot(x, y), turn: Math.atan2(y, x) });
+    if (left > -0.062 && left < 0.09 && hypot(x, y) < 0.07) under.push({ i, left, r: hypot(x, y), turn: Math.atan2(y, x) });
   }
   const bent = (left) => Math.round(255 * ss(0.05, -0.035, left)),
-    wide = RINGS.map(([left]) =>
-      Array.from({ length: ROUND }, (_, q) => {
+    wide = RINGS.map(([left]) => {
+      const reach = spare && left < -0.02 ? 0.016 : 0.011;
+      return Array.from({ length: ROUND }, (_, q) => {
         const turn = (q / ROUND) * 2 * Math.PI;
         let most = 0.024;
         for (const c of under)
-          if (Math.abs(c.left - left) < 0.011 && Math.cos(c.turn - turn) > 0.93)
+          if (Math.abs(c.left - left) < reach && Math.cos(c.turn - turn) > 0.93)
             most = Math.max(most, c.r * Math.cos(c.turn - turn));
         return most;
-      }),
-    ),
+      });
+    }),
     // even along the arm and round it
     even = (g, j, q) => {
       let sum = 0;
@@ -407,8 +406,8 @@ function cuff(S, a, b, fore, hand) {
     },
     smooth = wide.map((w, j) => w.map((_, q) => even(wide, j, q)));
   for (const { i, left } of under) {
-    if (left < -0.037 || left > 0.07) continue;
-    const k = 1 - 0.2 * ss(0.07, 0.05, left) * ss(-0.037, -0.02, left);
+    if (left < (spare ? -0.045 : -0.037) || left > 0.07) continue;
+    const k = 1 - (spare ? 0.55 : 0.2) * ss(0.07, 0.05, left) * ss(-0.045, spare ? -0.035 : -0.028, left);
     for (let e = 0; e < 3; e++) {
       const on = b[e] - n[e] * left;
       S.pos[i * 3 + e] = on + (S.pos[i * 3 + e] - on) * k;
@@ -424,7 +423,7 @@ function cuff(S, a, b, fore, hand) {
     for (let q = 0; q < ROUND; q++) {
       const turn = (q / ROUND) * 2 * Math.PI,
         o = [0, 1, 2].map((e) => u[e] * Math.cos(turn) + v[e] * Math.sin(turn)),
-        r = smooth[j][q] + out;
+        r = smooth[j][q] + out + (left < 0.01 ? spare : 0);
       more.pos.push(...o.map((w, e) => b[e] - n[e] * left + w * r));
       more.normal.push(...o, 0);
       more.tangent.push(...n, 1);
