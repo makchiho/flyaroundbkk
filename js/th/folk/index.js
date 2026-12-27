@@ -266,7 +266,10 @@ function step(dt) {
   const shoulder = me.on === 'foot' && !view.eyes;
   for (const p of list) {
     const gone =
-      shoulder && p.far < 6 && hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0);
+      shoulder &&
+      !p.with &&
+      p.far < 6 &&
+      hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0);
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   close?.show(list, eye, dt);
