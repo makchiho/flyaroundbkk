@@ -1430,10 +1430,11 @@ function dressHouse(r, b, out) {
   if (b.poly) return;
   const key = unitKey(b.s, b.L, 5, 3),
     R = (q) => rnd(key, q);
+  const beach = b.k === 1 && b.st >= S1.HUT; // no wall round a hut on the sand, no machine on it
   let gate = R(60) < 0.9,
-    lamp = R(70) < 0.72; // by the door, or under the floor of a house on posts: as in js/th/houses/homes.js
+    lamp = b.st === S1.BAR || R(70) < 0.72; // by the door, or under the floor of a house on posts: as in js/th/houses/homes.js
   boxWalls(b).forEach((w, i) => {
-    fence(r, b, w, out, (q) => R(100 + i * 20 + q), gate) && (gate = false);
+    !beach && fence(r, b, w, out, (q) => R(100 + i * 20 + q), gate) && (gate = false);
     const bays = Math.max(1, Math.floor(w.l / 3.5 + 0.5));
     if (w.front && lamp && w.l / bays > 1.5) {
       const q = ((Math.floor(bays / 2) + 0.5) / bays - 0.5) * w.l,
@@ -1444,7 +1445,7 @@ function dressHouse(r, b, out) {
         0.2,
         w.z - w.nx * q,
         Math.atan2(w.nx * on, w.nz * on),
-        on < 0 ? 4 : 1.8,
+        on < 0 || (beach && b.st === S1.BAR) ? 4 : 1.8,
         1,
         4.5,
         10,
@@ -1454,7 +1455,7 @@ function dressHouse(r, b, out) {
         0.1,
       );
     }
-    if (R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
+    if (beach || R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
     const u = (R(i + 5) - 0.5) * w.l * 0.6,
       yaw = Math.atan2(w.nx, w.nz),
       x = w.x + w.nz * u,

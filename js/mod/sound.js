@@ -34,7 +34,11 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { kept } from '../th/pads.js';
+import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { Underway } from '../sound/underway.js';
+import { Lake } from '../sound/lake.js';
+import { Hall } from '../sound/hall.js';
 import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
@@ -98,6 +102,8 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    lake.shift();
+    underway.shift();
     metro.shift(dx, dz);
     beach.shift();
     fields.shift();
@@ -408,7 +414,8 @@ function around(e, up) {
       spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)
     ) {
       if (d < best) [best, shore] = [d, s.at];
-    } else if (s.water > 90 || s.kind === KIND.forest) stream = min(stream, d);
+      // (water that is high up in flat country is a pond or a moat)
+    } else if ((s.water > 90 && relief > 30) || s.kind === KIND.forest) stream = min(stream, d);
     else still = min(still, d);
   }
   if (all) for (const k in near) near[k] /= all;
@@ -494,6 +501,9 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
+  hall = new Hall(desk),
+  lake = new Lake(desk),
+  underway = new Underway(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
@@ -521,6 +531,8 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
+  underway.look(ear, standing, clock.time());
+  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour);
   fields.look(
     ear,
     ...toCountry(ear.x, ear.z),
@@ -748,6 +760,18 @@ export function update(dt, eye) {
   barRadio.update(passed);
   score.update(radio);
 }
+// roofs of the places made by hand within 120 m: where the map knows no houses they are the town
+function built(ear) {
+  let n = 0;
+  for (const p of standing.values()) {
+    if (!p.at || !p.rows?.roofs?.length || hypot(p.at[0] - ear.x, p.at[1] - ear.z) > 1500) continue;
+    for (const r of p.rows.roofs) {
+      const [x, z] = p.toScene(r.x, r.z);
+      if (hypot(x - ear.x, z - ear.z) < 120) n++;
+    }
+  }
+  return n;
+}
 let world = null;
 const echo = new Lasting(),
   looked = { x: 1e9, z: 1e9 };
@@ -759,7 +783,7 @@ function survey(now, up, under) {
     wind = Array.isArray(now.wind)
       ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
       : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
-    town = max(near.town || 0, ss(8, 90, R.n)),
+    town = max(near.town || 0, ss(8, 90, R.n), 0.55 * ss(3, 16, built(ear))),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     seems = under
@@ -830,13 +854,18 @@ function calls(ear) {
     const rate = world.calls[name];
     if (rate <= 0.01) continue;
     for (const c of due(name, rate, heardTo, t, CE, CN)) {
+      // no family lives on the ground of a place made by hand, be it a temple, a station or a dinner hall
+      if (HOUSES.test(name) && !name.startsWith('gecko') && !kept(c.E, c.N, 'house')) continue;
       const [x, z] = toScene(c.E, c.N),
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
       if (desk.meta[name]?.loop) {
         all.add(c.key);
         if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, gain: CALLS[name]?.g, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) });
+        desk.shot(name, {
+          ...at,
+          gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) * (TALK.test(name) ? hush : 1),
+        });
         probe.calls++;
       }
     }
@@ -857,10 +886,12 @@ let hush = 1;
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
   const talk = hush;
-  hush = 1;
+  hall.look(ear, standing.get('khantoke'), clock.time(), E.hour);
+  ({ hush } = hall);
   given = [];
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
+    if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
     if (d > r * 3) return;

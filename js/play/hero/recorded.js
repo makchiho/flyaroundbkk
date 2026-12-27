@@ -28,7 +28,7 @@ import { get, set } from './pose.js';
 import { mixed } from './bones.js';
 import { waiting } from './modes.js';
 import { HEEL } from './gait.js';
-import { sided } from './limbs.js';
+import { grip, sided } from './limbs.js';
 
 const Y = [0, 1, 0],
   UP = 0.018, // a sole this little above the ground carries
@@ -66,6 +66,10 @@ export function recorded(m, p, S, ground) {
   // broad shoulders in a thick jacket: the arms hang closer than those of whoever was recorded
   if (clips.arms)
     for (const s of SIDES) set(p, 'arm' + s, qmul(spin([0, 0, 1], s === 'L' ? -clips.arms : clips.arms), get(p, 'arm' + s)));
+  // recorded hands hang flat with the thumb ahead: at rest fingers curl and close, the little one most, and the thumb lies towards them; in a run looser fists
+  const fist = ss(2.4, 4.5, v);
+  for (const s of SIDES)
+    grip(p, s, [0.34, 0.24, 0.31, 0.37, 0.42].map((q) => q + 0.22 * fist), { oppose: 1.1, spread: -0.8, w: 0.85 }); // prettier-ignore
   // where the recording has the feet, before the body leans or stoops
   const feet = {};
   for (const s of SIDES) feet[s] = { ankle: c.of(p, 'foot' + s), knee: c.of(p, 'shin' + s).p, hip: c.of(p, 'thigh' + s).p };

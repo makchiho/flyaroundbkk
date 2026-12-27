@@ -177,6 +177,8 @@ void main() {
     vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
+    vec2 lw = landW(vP.xz);
+    a = tint = ashore(tint, lw.x - lw.y);
   }
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
@@ -232,6 +234,8 @@ void main() {
     }
   }
   vec2 sea_ = landW(vP.xz);
+  // sand is never greener than it is red: there the picture from space has the shallows beside it
+  if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
   if (k == 9. && sea_.y > -400.) {
     // the bed of water; and what has been raised out of it, the bank of a pier or a road, is sand and not the blue of the picture
     vec3 sand_ = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));

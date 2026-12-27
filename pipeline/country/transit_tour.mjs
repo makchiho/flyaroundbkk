@@ -20,7 +20,7 @@ const STOPS = [
 ];
 // The ferry and the long-tail boats of js/th/chaiwatthanaram go by a beat of 250 s. A boat every three beats finds them at the same places each time,
 // and with this phase well away from itself (tools/dev/ayutthaya/tour.mjs measures it)
-const ROUND = 3000, STAY = 177, PHASE = 0; // prettier-ignore
+const ROUND = 3000, STAY = 84, PHASE = 0; // prettier-ignore
 const A = Math.floor((E0 - WEST) / TILE), B = Math.floor((N0 - SOUTH) / TILE); // prettier-ignore
 const D = shore(await tile(A, B), { n, x: E0 - WEST - A * TILE, y: N0 - SOUTH - B * TILE, size: SIZE, nodes: true });
 const deep = (E, N) => {

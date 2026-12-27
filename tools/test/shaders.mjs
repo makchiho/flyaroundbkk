@@ -5,17 +5,20 @@
 //      loop, an output that is not always set. There is no Direct3D here: well in this test is not yet seen on Windows
 //   4. a `void main` in the files of the game that never came by is a fault too: a shader nobody saw is not a shader that is well. It has to
 //      come in the full variant and in the one for Windows; the phone, whose shaders are those of Windows but for a few, goes a shorter way.
+// --keep DIR judges nothing: it writes the programs for Windows there (NAME.v, NAME.f, names.txt), for tools/windows-shaders/run.sh.
 // It needs the data of the city and of the country (tools/dev/setup.sh), four processors and some 8 GB of memory. Just under two minutes.
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { execFile, execSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { faults } from '../dev/kit/d3d.mjs';
 const root = new URL('../../', import.meta.url),
   began = Date.now(),
   loud = process.argv.includes('-v'),
+  keep = process.argv.includes('--keep') ? process.argv[process.argv.indexOf('--keep') + 1] : '',
   secs = () => ((Date.now() - began) / 1000).toFixed(0) + ' s';
 // ---- the page as it is, with a mark in every shader that says which file it comes from ----
 const MAIN = /void main\s*\((?:void)?\)\s*\{(?!['"`])/g; // not where the words are only searched for: 'void main() {'
@@ -182,8 +185,9 @@ async function drive({ city, country, brief, skins, mains }) {
     for (const w of MADE.splice(0)) {
       const m = w.deref();
       const text = m && m.vertexShader + m.fragmentShader;
-      if (!m || kinds.has(text)) continue;
-      kinds.set(text, m);
+      // the same text with other #defines is another program
+      if (!m || kinds.has(text + JSON.stringify(m.defines))) continue;
+      kinds.set(text + JSON.stringify(m.defines), m);
       for (const [, k] of text.matchAll(/@(js\/[^@]*)@/g)) marks.add(k);
     }
   };
@@ -372,7 +376,9 @@ async function drive({ city, country, brief, skins, mains }) {
     const texts = [...SEEN.values()];
     for (const m of kinds.values()) {
       if (!/@js\//.test(m.vertexShader + m.fragmentShader)) continue; // three.js has one or two of its own that it never uses
-      if (texts.some(([v, f]) => v.endsWith(m.vertexShader) && f.endsWith(m.fragmentShader))) continue;
+      const given = Object.entries(m.defines ?? {}).filter(([, x]) => x !== false),
+        same = (f) => given.every(([k, x]) => f.includes(`#define ${k} ${x}\n`));
+      if (texts.some(([v, f]) => v.endsWith(m.vertexShader) && f.endsWith(m.fragmentShader) && same(f))) continue;
       const S = new THREE.Scene();
       S.add(
         /\bbatchingMatrix\b/.test(m.vertexShader)
@@ -411,7 +417,6 @@ const KNOWN = [
   'js/shade/water.js: ns() in a loop of main()',
   'js/bird/draw.js: texture() in a loop of main()',
   'js/shade/sky.js: sun() in a loop of main()',
-  'js/lm/palace/shade.js: ns() in a loop of lamps()',
   'js/lm/chatuchak/skin.js: keeper() does not always set c',
   'js/shade/rain.js: water() does not always set p, n, V, ro, pud, w, d',
 ];
@@ -438,15 +443,14 @@ const main = (text) => /@(js\/[^@]*)@/.exec(text)?.[1] ?? 'a shader of three.js'
 const dir = mkdtempSync(join(tmpdir(), 'shaders-'));
 let made = 0;
 const has = spawnSync('glslangValidator', ['--version']).status === 0;
+/** without the one extension that glslangValidator and the compiler for Windows do not know, and what comes with it */
+const plain = (text) =>
+  text.replace(/#extension GL_ANGLE_multi_draw.*/, /#define gl_DrawID/.test(text) ? '' : '#define gl_DrawID 0');
 /** the tree of a shader as glslangValidator prints it */
 const parse = (kind, text) =>
   new Promise((ok) => {
     const f = join(dir, `${made++}.${kind}`);
-    // the one extension it does not know, and what comes with it
-    writeFileSync(
-      f,
-      text.replace(/#extension GL_ANGLE_multi_draw.*/, /#define gl_DrawID/.test(text) ? '' : '#define gl_DrawID 0'),
-    );
+    writeFileSync(f, plain(text));
     execFile('glslangValidator', ['-i', f], { maxBuffer: 1 << 28 }, (e, out) => ok([!e, out]));
   });
 const all = new Map(), // both texts -> { both, in: which variants }
@@ -532,9 +536,26 @@ const visit = async ([name, win, how, at, todo]) => {
   take(name, o.programs);
 };
 // three pages at a time, the longest first: more of them only wait for each other
-const queue = [...PAGES];
+const queue = PAGES.filter(([name]) => !keep || name === 'windows');
 await Promise.all([1, 2, 3].map(async () => { while (queue.length) await visit(queue.shift()); })); // prettier-ignore
 const drove = secs();
+if (keep) {
+  mkdirSync(keep, { recursive: true });
+  const names = [];
+  for (const { both } of all.values()) {
+    const [v, f] = both.map((t) => plain(t).replace(/\/\*@.*?@\*\//g, '')),
+      name = `${main(both[1]).split(':')[0].replace(/\W+/g, '_')}-${createHash('sha256').update(v).update('\0').update(f).digest('hex').slice(0, 6)}`;
+    writeFileSync(join(keep, name + '.v'), v);
+    writeFileSync(join(keep, name + '.f'), f);
+    names.push(name);
+  }
+  writeFileSync(join(keep, 'names.txt'), names.join('\n') + '\n');
+  await browser.close();
+  server.close();
+  rmSync(dir, { recursive: true });
+  console.log(`${names.length} programs for Windows in ${drove}`);
+  process.exit(bad ? 1 : 0);
+}
 // not before: the server of the pages lives in this process, and would stand still
 await judge();
 await browser.close();

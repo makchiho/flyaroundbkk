@@ -74,6 +74,7 @@ export const TABLE = {
   sign: row(0xffffff, { ro: 0.4, patch: 0.05, streak: 0.1, kind: 'sign' }), // lettering from P.sign; p: shines after dark
   // ---- cloth, plants, water, plain things ----
   cloth: row(0xe07a1a, { lay: 'weave', u: 0.12, v: 0.12, deep: 0.2, tone: 0.2, ro: 0.9, patch: 0.1, kind: 'cloth' }), // p: how far it moves in the wind, corner by corner
+  carpet: row(0x74201e, { lay: 'weave', u: 0.07, v: 0.07, deep: 0.3, tone: 0.3, ro: 0.95, f0: 0.015, patch: 0.25, kind: 'cloth' }), // woven: a border and small flowers in the field; age: how trodden
   leaf: row(0x3f5f2a, { lay: 'leaves', u: 0.9, v: 0.9, deep: 1.6, ro: 0.85, f0: 0.02, patch: 0.4, kind: 'leaf' }), // clipped bushes; q > 0: with flowers
   water: row(0x2e4a40, { ro: 0.05, f0: 0.02, patch: 0.2, kind: 'water' }),
   glaze: row(0x2a6a4a, { lay: 'flat', ro: 0.14, f0: 0.06, patch: 0.15 }), // glazed pots and tiles without a pattern

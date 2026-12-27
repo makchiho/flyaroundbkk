@@ -488,3 +488,81 @@ export async function bike(id = 'motorbike') {
   })();
   return log;
 }
+// A place, the ear on a point of it, and the clock set so that a cycle of `every` seconds stands at `at`
+async function visit(id, x, z, y, every, at, yaw) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return null;
+  await wait(8);
+  await stand(...p.toScene(x, z), p.y0 + y);
+  window.camera.view.yaw = yaw;
+  await wait(12);
+  const t = clock.time();
+  clock.set(clock.now() + ((((at - t) % every) + every) % every) * 1000, 0, 'page');
+  await wait(3);
+  return p;
+}
+/** the khantoke hall from the mats: the last bars of one dance, all of the next, the beginning of the third; no: number of the first */
+export async function hall(no = 1) {
+  const p = await visit('khantoke', 0, 0.4, 0.9, 432, 72 * no + 8 + 42, Math.PI / 2);
+  return p ? [play.me, p.y0, E.hour] : 'no hall';
+}
+/** the rafts of Cheow Lan before sunrise, ten seconds before the boat behind the island is started; tour: by day, when a boat of the tour comes nearest */
+export async function raft(tour = false) {
+  const { at } = await get('js/th/cheow-lan/place.js'),
+    { touring } = await get('js/th/cheow-lan/water.js'),
+    [x, z] = at(6, 0),
+    log = [];
+  let every = 210,
+    from = 195;
+  if (tour) {
+    every = 1e6;
+    let least = 1e9;
+    for (let t = Math.ceil(clock.time()) + 60; t < clock.time() + 3000; t++)
+      for (const q of touring(t, 10)) {
+        const d = Math.hypot(q.x - x, q.z - z);
+        if (d < least) [least, from] = [d, (t - 45) % every];
+      }
+    log.push(`nearest ${least.toFixed(0)} m`);
+  }
+  const p = await visit('cheow-lan', x, z, 0.7, every, from, -Math.PI / 2);
+  return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
+}
+/** What there is to hear at a spot, second by second: { name: [loudest dB, share of the time above -60 dB, metres at the loudest] }, loops and engines and beds.
+ *  id: where a visitor of that place arrives; none: where the scene has put the player */
+export async function survey(id) {
+  const { mods } = await get('js/mods.js'),
+    { standing } = await get('js/th/index.js'),
+    desk = await get('js/sound/mixer.js');
+  mods.weather.set('clear', 0);
+  if (id) {
+    for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+    const p = standing.get(id),
+      { list } = await get('js/th/list.js'),
+      a = list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 };
+    if (!p?.at) return 'no ' + id;
+    await wait(8);
+    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
+  }
+  await wait(15);
+  const out = { me: [E.hour, +play.me.y.toFixed(1)] };
+  let n = 0;
+  setInterval(() => {
+    n++;
+    const now = new Map();
+    for (const l of [...desk.loops, ...desk.engines]) {
+      const loud = l.real && l.v?.loud;
+      if (loud > 0.001 && !(now.get(l.name ?? l.kind)?.[0] > loud)) now.set(l.name ?? l.kind, [loud, l.v.d ?? 0]);
+    }
+    for (const [k, [loud, d]] of now) {
+      const q = (out[k] ??= [-99, 0, 0, 0]),
+        dB = Math.round(20 * Math.log10(loud));
+      if (dB > q[0]) ((q[0] = dB), (q[2] = Math.round(d)));
+      q[1] = +(++q[3] / n).toFixed(2);
+    }
+  }, 1000);
+  return out;
+}

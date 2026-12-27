@@ -7,6 +7,28 @@ import { CAR, INSIDE, LAMPS } from './shade-car.js';
 import { BIG, BIG_HEAD } from './shade-big.js';
 import { BIKE } from './shade-bike.js';
 import { SLIM } from './shade-win.js';
+// Marked colours: shirt, trousers, helmet, second shirt, second trousers, and the cloth of a tuk-tuk's roof; the tone names the rider's trade.
+// The vehicle you drive (js/play/garage/skin.js) takes them from here too, or it would change its roof when you get in
+export const WORN = `
+float h1(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+vec3 cloth(float r) {
+  float q = fract(r * 7.31);
+  return r < .20 ? vec3(.58, .58, .56) : r < .34 ? vec3(.035, .04, .055) : r < .47 ? vec3(.09, .16, .30) : r < .56 ? vec3(.34, .045, .05)
+       : r < .66 ? vec3(.10, .10, .11) : r < .76 ? vec3(.42, .39, .31) : r < .87 ? vec3(.055, .17, .115) : vec3(.46 * q + .1, .11 + .18 * q, .28 - .18 * q);
+}
+vec3 worn(vec3 u, vec3 paint, float tone, float sd, float part) {
+  vec3 job = tone < .5 ? cloth(h1(sd * 991.)) : tone < 1.5 ? vec3(.80, .17, .01) : tone < 2.5 ? vec3(.01, .30, .09) : tone < 3.5 ? vec3(.72, .20, .01)
+           : tone < 4.5 ? vec3(.62, .05, .20) : vec3(.75, .52, .02);
+  bvec3 one = greaterThan(u, vec3(.99)), nil = lessThan(u, vec3(.01));
+  if (one.x && one.y && one.z) return paint;
+  if (one.x && nil.y && one.z) return job;
+  if (nil.x && one.y && one.z) return h1(sd * 53.) < .5 ? vec3(.03, .035, .06) : h1(sd * 53.) < .8 ? vec3(.07, .10, .17) : vec3(.20, .17, .12);
+  if (one.x && one.y && nil.z) return tone > .5 ? mix(job, vec3(.03), step(.5, h1(sd * 17.))) : cloth(h1(sd * 211. + part * 3.));
+  if (nil.x && nil.y && one.z) return part > 1.5 && part < 2.5 ? job * .9 : cloth(h1(sd * 377. + 2.));
+  if (nil.x && one.y && nil.z) return h1(sd * 71.) < .6 ? vec3(.05, .06, .10) : vec3(.33, .17, .09);
+  return u;
+}
+`;
 const VS = `
 attribute vec3 aC;
 attribute float aM;
@@ -24,13 +46,7 @@ flat varying vec4 vS;       // variant, tone, flags, seed
 flat varying vec4 vK, vB;   // second colour and surface kind; first colour and wheel angle
 flat varying vec3 vC, vE;   // colour of the part; the eye, seen from the vehicle
 flat varying vec2 vF;       // heading
-float h1(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
-vec3 cloth(float r) {
-  float q = fract(r * 7.31);
-  return r < .20 ? vec3(.58, .58, .56) : r < .34 ? vec3(.035, .04, .055) : r < .47 ? vec3(.09, .16, .30) : r < .56 ? vec3(.34, .045, .05)
-       : r < .66 ? vec3(.10, .10, .11) : r < .76 ? vec3(.42, .39, .31) : r < .87 ? vec3(.055, .17, .115) : vec3(.46 * q + .1, .11 + .18 * q, .28 - .18 * q);
-}
-const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72, .70), vec3(.70, .60, .40), vec3(.02, .07, .30), vec3(.50, .02, .02),
+${WORN}const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72, .70), vec3(.70, .60, .40), vec3(.02, .07, .30), vec3(.50, .02, .02),
                              vec3(.02, .22, .10), vec3(.03, .03, .035));
 void main() {
   float part = floor(aM / 32. + .001), var = mod(iB.w, 8.), tone = floor(iB.w / 8. + .001), sd = fract(iC.w), fl = floor(iC.w);
@@ -69,17 +85,7 @@ void main() {
   vB = vec4(iB.rgb, iC.z);
   vC = aC;
 #ifdef PEOPLE
-  // marked colours: shirt, trousers, helmet, second shirt, second trousers. Tone names the rider's trade
-  vec3 job = tone < .5 ? cloth(h1(sd * 991.)) : tone < 1.5 ? vec3(.80, .17, .01) : tone < 2.5 ? vec3(.01, .30, .09) : tone < 3.5 ? vec3(.72, .20, .01)
-           : tone < 4.5 ? vec3(.62, .05, .20) : vec3(.75, .52, .02);
-  vec3 u = aC;
-  bvec3 one = greaterThan(u, vec3(.99)), nil = lessThan(u, vec3(.01));
-  if (one.x && one.y && one.z) vC = iB.rgb;
-  else if (one.x && nil.y && one.z) vC = job;
-  else if (nil.x && one.y && one.z) vC = h1(sd * 53.) < .5 ? vec3(.03, .035, .06) : h1(sd * 53.) < .8 ? vec3(.07, .10, .17) : vec3(.20, .17, .12);
-  else if (one.x && one.y && nil.z) vC = tone > .5 ? mix(job, vec3(.03), step(.5, h1(sd * 17.))) : cloth(h1(sd * 211. + part * 3.));
-  else if (nil.x && nil.y && one.z) vC = part > 1.5 && part < 2.5 ? job * .9 : cloth(h1(sd * 377. + 2.));
-  else if (nil.x && one.y && nil.z) vC = h1(sd * 71.) < .6 ? vec3(.05, .06, .10) : vec3(.33, .17, .09);
+  vC = worn(aC, iB.rgb, tone, sd, part);
 #endif
   vW = aW;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);

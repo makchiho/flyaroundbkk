@@ -146,7 +146,9 @@ export function init(ctx) {
   for (const [x, y, h, a, s, c] of L.small) C.smallest(g.push().at(x, y, a, h).size(s), c).pop();
   for (const [x, y, h, a, s] of L.gate) C.farGate(g.push().at(x, y, a, h).size(s)).pop();
   crowdOf.to = g.i;
-  far = add(g.geo(), ...material('far'), 0, 'pho far');
+  const all = g.geo();
+  all.index.setUsage(THREE.DynamicDrawUsage); // trim() writes it anew, so it stays here
+  far = add(all, ...material('far'), 0, 'pho far');
   far.all = far.g.index.array.slice();
   far.tris = g.i / 3;
   images.length = 0; // filled again by the fine galleries

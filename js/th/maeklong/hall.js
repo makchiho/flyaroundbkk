@@ -8,14 +8,23 @@ const FRONT = 7,
   W = 13.6,
   X0 = -16.6,
   LENGTH = [40, 44, 48, 46, 38],
-  EACH = 2.75; // metres // prettier-ignore
+  EACH = 2.75,
+  BAY = 0.75; // metres; BAY: so much wider is the gap between two counters where somebody sells // prettier-ignore
 // what each of the long rows sells: numbers of boards
 const by = (...n) => BOARDS.map((b, i) => (n.includes(b[0]) ? i : -1)).filter((i) => i >= 0);
 const SELLS = [by('veg', 'herbs'), by('veg', 'herbs', 'dried'), by('sea', 'mackerel'), by('sea', 'mackerel'), by('fruit'), by('fruit'), by('dried', 'paste'), by('paste', 'dried'), by('sweets', 'dried'), by('flowers', 'sweets')]; // prettier-ignore
 const COUNTERS = LENGTH.flatMap((l, k) =>
   [-1, 1].flatMap((e, j) => {
-    const r = dice(k * 9 + j + 3), n = Math.floor((l - 4) / EACH); // prettier-ignore
-    return Array.from({ length: n }, (_, i) => ({ k, x: X0 + k * W + e * 3.35, z: FRONT + 2.6 + i * EACH + (i > n / 2 ? 1.6 : 0), boards: [0, 1].map(() => SELLS[k * 2 + j][Math.floor(r() * SELLS[k * 2 + j].length)]), seed: k * 40 + j * 20 + i })); // prettier-ignore
+    const r = dice(k * 9 + j + 3),
+      row = [];
+    for (let i = 0, z = FRONT + 2.6, crossed = false; z < FRONT + l - 2.2; i++) {
+      const seed = k * 40 + j * 20 + i,
+        some = () => SELLS[k * 2 + j][Math.floor(r() * SELLS[k * 2 + j].length)];
+      row.push({ k, x: X0 + k * W + e * 3.35, z, boards: [some(), some()], seed, manned: seed % 3 === 0 });
+      z += EACH + (seed % 3 === 0 ? BAY : 0);
+      if (!crossed && z > FRONT + l / 2) ((crossed = true), (z += 1.6)); // a way through
+    }
+    return row;
   }),
 );
 /** boards of goods in the hall: [number of the board, row for P.copies] */
@@ -36,7 +45,7 @@ export function hall(P) {
           if (!g.fine) return;
           const r = dice(c.seed);
           g.at(0.0, 0.8, 1.02, 20, 0.85, (g) => scales(g, [0xd8641a, 0x2f7a5a, 0x3a6a9a][c.seed % 3]));
-          if (c.seed % 3 === 0) g.at(-0.2, 0, EACH / 2, 90, 1, (g) => crates(g, 1 + Math.floor(r() * 3), c.seed));
+          if (c.seed % 3 === 1) g.at(-0.2, 0, EACH / 2, 90, 1, (g) => crates(g, 1 + Math.floor(r() * 3), c.seed));
           g.push().move(0, 3.1, 0).solid(false);
           g.ink('bamboo', 0x9a8a68).box(0, -0.72, 0, 0.03, 0.03, EACH, { under: true });
           for (const e of [-1, 1]) g.at(e * 0.62, 0.3, e * 0.5, 0, 1, (g) => bulb(g, 1.05, SELLS[2].includes(c.boards[0]) ? 0xc8281c : [0x2f7a4a, 0xc8281c, 0xe8e2d4][c.seed % 3])); // prettier-ignore
@@ -57,7 +66,8 @@ export function hall(P) {
     P.walk([[x, FRONT + 1.5], [x, FRONT + l - 2]], { width: 2, perMetre: 0.12 }); // prettier-ignore
     if (k) P.walk([[x - W / 2, FRONT + 1.5], [x - W / 2, FRONT + l * 0.9]], { width: 1.8, perMetre: 0.1 }); // prettier-ignore
   });
-  for (const c of COUNTERS) if (c.seed % 3 === 0) P.crowd(c.x, c.z + EACH / 2, 1, 0.2, { turn: c.seed % 2 ? 90 : -90 });
+  for (const c of COUNTERS)
+    if (c.manned) P.crowd(c.x + (c.seed % 2 ? 0.45 : -0.45), c.z + (EACH + BAY) / 2, 1, 0.1, { turn: c.seed % 2 ? 90 : -90 });
   LENGTH.forEach((l, k) => P.roof(X0 + k * W, FRONT + l / 2 - 0.4, 0, W - 0.5, l, 4.3));
   P.sound('market', 11, 2, 28, { r: 45 });
 }

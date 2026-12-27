@@ -32,6 +32,7 @@ import { nameOf } from './names.js';
 const { sin, cos, hypot, abs, min, max, floor, PI } = Math,
   phone = () => E.Q.near < 2000;
 let minds = null,
+  Bodies = null, // the class Close, once its file is there
   close = null, // the detailed bodies; without them the crowd's own figures do
   company = null,
   things = null,
@@ -277,6 +278,8 @@ function step(dt) {
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
+  // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
+  if (!close && Bodies && list.some((p) => p.fit)) close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
   close?.show(list, eye, dt);
   // ---- what they hold and what stands about ----
   things.begin();
@@ -289,6 +292,12 @@ function step(dt) {
   }
   outdoors.eye = eye;
   lamps.begin();
+  const T = clock.time() % 1000;
+  for (const p of minds) {
+    if (p.d > 40 || PROP[p.act ?? p.base]?.[0] !== 'candle') continue;
+    const f = 0.42 + 0.04 * sin(T * 9 + p.seed * 50) * sin(T * 5.3 + p.seed * 20); // a flame before the breast, never quite still
+    lamps.at(p.x + 0.38 * sin(p.yaw), p.y + 1.36, p.z - 0.38 * cos(p.yaw), () => p.y, f);
+  }
   company.things(things, bodies);
   lamps.end();
   things.end();
@@ -306,7 +315,15 @@ function step(dt) {
       p.seed,
       p.look,
       // on a mat, on a seat, on their knees
-      sit ? (p.seat && p.seat < 0.2 ? 3 : 7) : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap')) ? KNEELS : 0,
+      sit
+        ? p.base?.startsWith('mat ')
+          ? KNEELS
+          : p.seat && p.seat < 0.2
+            ? 3
+            : 7
+        : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
+          ? KNEELS
+          : 0,
       p.shown || 0,
     );
   }
@@ -687,9 +704,7 @@ export function start() {
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
-  import('./close.js')
-    .then(({ Close }) => (close = new Close(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 })))
-    .catch((e) => console.error('folk, close up:', e.stack || e));
+  import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));
   hooks.shift.push((dx, dz) => minds.shift(dx, dz));
   play.folk = folk; // js/play/hud draws the bubbles and the box to answer in
   play.use?.('talk', () => folk.offer());

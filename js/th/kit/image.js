@@ -182,7 +182,9 @@ function dress(g, ink, b, cell, where, robe) {
   lay(g, b, cell, [[cloth, where, 0.0035], [() => ink(g, 'skin')]], (line, closed) => hems.push([line, closed])); // prettier-ignore
   g.folds = null;
   if (!g.shows(0.02)) return cloth;
-  cloth();
+  // seams and pleats are a few millimetres thick: the weave of the cloth round them would look like rope
+  const seam = () => (ink(g, 'robe'), robe && g.ink('plain', robe, { glow: 0.6 }));
+  seam();
   for (const [L, closed] of hems) {
     // evenly spaced, and smoothed: the net's own steps must not show
     const step = max(cell * 0.9, 0.016), Q = [L[0]]; // prettier-ignore
@@ -196,7 +198,7 @@ function dress(g, ink, b, cell, where, robe) {
     const S = Q.map((q, i) => b.on(...q.map((c, k) => (w(i - 1)[k] + 2 * c + w(i + 1)[k]) / 4), 0.002));
     g.tube(S.map((q) => [...q, 0.0036]), 5, { smooth: 2, closed, caps: !closed }); // prettier-ignore
   }
-  return cloth;
+  return seam;
 }
 // the three soft folds of the neck, round its front from side to side: heights, and how thick
 function folds(g, ink, b, ys, z, r) {
