@@ -143,3 +143,10 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - Lips stay closed in every smile; the jaw opens for talking and for a laugh (`smile` above .88). Teeth are drawn with the eyes, marked by uv 9.
 - The fifth lamp of `lamplight` leans towards whoever looks, so that a face in the dark has form: a liberty, not where the lamp stands.
 - Open: a small dark hole in long hair at the parting while cheering; skin showing as spikes through the hairline of passers-by.
+- With a monk (`who.role === 'monk'`, manners.js): nearer than 1.45 m the player steps back first (`input.back` in walk.js), then the deep wai
+  (`respect`), hands folded (`fold`), a small smile, no gestures of speech, and the wai again on parting. Nothing is ever handed to him.
+  Monks for a picture: Phra Singh, arrive at 6:24; they stay when the clock is turned on.
+- Speech: jaw and lips in `talk()` of manners.js, counted from the beginning of the sentence; shut only between words.
+- Open: shoes stay on in the hall of a temple; the lower belt of the life jacket sinks into it; a dot of hair at the temple under a fringe.
+- Hairline of passers-by (mane.js): the cap stays `clear` above the coarse skin near its edge, and only what stands off further than the hair is thick
+  counts as hanging. Faces of passers-by without the country: `PAGE=js/th/folk/test.html` with `s.sh`, then `S.cast([...])`.

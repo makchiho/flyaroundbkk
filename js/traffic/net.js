@@ -331,7 +331,7 @@ export function link() {
     const J = {
       x,
       y,
-      cycle: 50 + r * 24, // shorter than in life: nobody plays to wait
+      cycle: 40 + r * 16, // shorter than in life: nobody plays to wait
       off: r * 977,
       share: side.some((w) => w.c <= main.c) ? 0.5 : 0.62,
       app: [],

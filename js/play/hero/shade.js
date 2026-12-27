@@ -552,6 +552,9 @@ vec3 print_(int k, vec2 u, vec3 q, vec3 a, vec3 b, float girth, float w) {
   } else if (k == 7 || k == 11) {
     // sports shirt: a panel down each side and piping, no badge; 11 has a number on the back
     float s = girth > .1 ? abs(abs(u.x / girth) - 1.5708) * girth - .035 : abs(u.x / girth - 1.5708) * girth - .018;
+    // it ends short of the seam round the shoulder, from either side: there one flat pattern meets the other along the ragged edge of the net
+    float seam = (abs(q.x) - .160) * .66 - (q.y - 1.402) * .75 - .012;
+    s = max(s, girth > .1 ? seam + .022 : .022 - seam);
     c = mix(c, b, INK(s));
     c = mix(c, vec3(.8), INK(abs(s - .006) - .0018));
     if (k == 11 && girth > .1 && q.z < 0.) {
