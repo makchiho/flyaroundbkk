@@ -125,6 +125,10 @@ function follow(dt, snap) {
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
   w.copy(P).addScaledVector(v, -ahead);
   w.y += mix(1, 0.1, sat) + 0.35 * cam.pit * ahead;
+  // on an upright phone the pictures of the opening cover the lower half: what flies is seen above them
+  const cards = c.aspect < 0.8 && document.getElementById('go')?.classList.contains('pictures') ? 0.17 : 0;
+  cam.low = (cam.low ?? cards) + (cards - (cam.low ?? cards)) * k(1.2);
+  w.y -= cam.low * (ahead + cam.dist);
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);

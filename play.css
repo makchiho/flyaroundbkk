@@ -3299,3 +3299,14 @@ body:has(#go .chosen) {
 #hud.cloudy > :is(.h-keys, .h-ask, .h-line) {
   opacity: 0;
 }
+#hud.bright .p-lights,
+#hud.no-view .p-view,
+#hud.no-horn .p-horn {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud.no-radio > .h-radio,
+#hud.no-photo > .h-photo {
+  opacity: 0;
+  visibility: hidden !important;
+}

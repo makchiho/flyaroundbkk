@@ -403,6 +403,9 @@ function words(now) {
   if (me.speed > 1.5) S.moving(now); // they have found out
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   S.root.classList.toggle('cloudy', covered());
+  // the lamps are offered when there is a use for them
+  const h = ctx.E?.hour ?? 12;
+  S.root.classList.toggle('bright', h > 6.7 && h < 17.7 && (ctx.mods?.weather?.word?.() || 'clear') === 'clear');
   // what the third button would do
   const o = settled(now) && allowed(play.offer) ? play.offer : null,
     verb =
