@@ -238,17 +238,13 @@ float pulse(float x, float a, float b, float w) {
 }
 // shade of the same cumulus that stand in the sky; uCloud: cover threshold, drift east and south (km), strength
 float cloudSh(vec2 p) {
-  if (uCloud.w <= 0.) return 1.;
-  float k = 1.;
-  vec2 s = uSun.xz / max(uSun.y, .07);
-  for (int i = 0; i < 2; i++) {
-    vec2 q = uCells[i].xy - p;
-    q -= s * clamp(dot(q, s) / max(dot(s, s), .01), 1100., 9000.);  // where the beam passes the tower, somewhere between its foot and its top
-    k *= 1. - uCells[i].w * smoothstep(uCells[i].z + 900., uCells[i].z - 900., length(q));
-  }
+  // two towers at once; where the beam passes each, somewhere between its foot and its top
+  vec2 s = uSun.xz / max(uSun.y, .07), a = uCells[0].xy - p, b = uCells[1].xy - p,
+       t = clamp(vec2(dot(a, s), dot(b, s)) / max(dot(s, s), .01), 1100., 9000.), R = vec2(uCells[0].z, uCells[1].z);
+  vec2 k = 1. - vec2(uCells[0].w, uCells[1].w) * smoothstep(R + 900., R - 900., vec2(length(a - s * t.x), length(b - s * t.y)));
   p = (p + uSun.xz / max(uSun.y, .14) * 1100.) * .001 + uCloud.yz;
   float n = textureLod(tNoise, p * .0165, 0.).g * .58 + textureLod(tNoise, p * .049 + .37, 0.).r * .42;
-  return k * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n));
+  return uCloud.w > 0. ? k.x * k.y * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n)) : 1.;
 }
 vec3 gShift = vec3(0.);  // moves the point where shadow() looks, to step out of a tree's own card
 float gVis = 1.;          // extra share of sunlight that reaches the point, for lit()
@@ -337,15 +333,18 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 F = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.);
   c += uSunCol * nl * sh * min(D * G, 60.) * F;
   vec3 Fe = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
-  c += envMap(reflect(-V, M), rough) * Fe * ao * (1. - rough * .5);
+  vec3 R = reflect(-V, M);
+  float er = rough, g = 0.;
 #ifndef HOUSE
-  // over hot asphalt the far end of the road mirrors the sky
+  // over hot asphalt the far end of the road mirrors the sky. Looked at so flatly both mirrors show the same place: one look is enough
   if (uHere.w > .01 && N.y > .9 && V.y < .02) {
-    float g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet);
-    g *= smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
-    if (g > 0.) c = mix(c, envMap(vec3(-V.x, .03, -V.z), .2), g * .9);
+    g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet) *
+        smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
+    if (g > 0.) { R = vec3(-V.x, .03, -V.z); er = .2; }
   }
 #endif
+  vec3 E = envMap(R, er);
+  c = mix(c + E * Fe * ao * (1. - rough * .5), E, g * .9);
   if (uFlash > .001)
     c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - rough * .5));
   return c;
