@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
+  unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture
   of the whole body (`play.use`, `purse`, `hero.points`, a new entry in `ACTS`); it is fetched by a tick only once somebody is near, so that neither the worker nor the first picture needs it.
   A thing in the hands is a `P.moves`, not a copy: copies leave a shadow of themselves in the picture when they move fast. Bicycles: `bikes(P, rows)` of

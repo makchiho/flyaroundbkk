@@ -311,6 +311,8 @@ function stage(P) {
     const { x, z0, z1, y, w } = DOCK;
     g.ink('teak', 0x8a7056, { age: 0.65 });
     for (let z = z0 + 0.3; z < z1 - 0.05; z += 0.2) g.box(x, y - 0.05, z + 0.095, w, 0.05, 0.186);
+    // closed underneath: whoever stands right over a gap between two boards would fall through it
+    g.box(x, y - 0.08, (z0 + 0.3 + z1) / 2, w - 0.02, 0.06, z1 - z0 - 0.32);
     g.box(x, y + 0.24, z0 + 0.2, 1.8, 0.06, 0.42);
     for (const s of [-1, 1]) {
       g.box(x + s * 0.8, y, z0 + 0.2, 0.08, 0.24, 0.36);
