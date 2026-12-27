@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import * as ME from './engine.js'; // this file as others see it
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
@@ -11,7 +12,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -74,6 +75,7 @@ export const G = {
   uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uVeil: v(new V4()), // js/play/index.js: see veiled() in js/shade/common.js
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
@@ -112,6 +114,16 @@ export function riding(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
   return m;
 }
+// Better still for whoever can say where each of their points stood in the last picture (js/th/folk/close.js): alpha 2 and more is a way in
+// pixels, on top of what the camera did, packed into the 15 bits of a half float. MARK writes it, js/shade/post.js reads it. Only for
+// materials without blending. b, a: the point before and the point now, both through wasVP as clip x, y, w; size: of the picture in pixels.
+export const MARK = `
+float mark(vec3 b, vec3 a, vec2 size) {
+  vec2 r = (b.xy / max(b.z, 1e-3) - a.xy / max(a.z, 1e-3)) * .5 * size;
+  ivec2 q = ivec2(floor(sign(r) * sqrt(min(abs(r), 48.) / 48.) * 61. + .5)) + 61;
+  return unpackHalf2x16(uint(16384 + q.x * 123 + q.y)).x;
+}
+`;
 export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
 hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
@@ -196,8 +208,22 @@ const wanting = new Map(); // material -> what waits for it, and the layers it b
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
 const twin = new WeakMap(),
   crowd = []; // everything in a scene, used again every frame
+// More that is new than one frame hands over: out of the picture as well until its turn comes -> its layers
+const queued = new Map();
+// The programs of the generated houses are needed wherever one goes. three.js throws a program away with the last material that uses it, which
+// is what a far jump does to them all: a material of their own, which never goes, keeps them.
+const keep = (o, S) => {
+  const m = o.material,
+    k = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { _listeners: undefined });
+  k.uniforms = Object.fromEntries(Object.keys(m.uniforms).map((u) => [u, { value: null }]));
+  o.material = k;
+  renderer.compile(o, camera, S);
+  o.material = m;
+};
 function warm(most = 1) {
   let n = 0;
+  for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
+  queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
     let size = 0;
     for (const o of S.children) crowd[size++] = o;
@@ -212,7 +238,10 @@ function warm(most = 1) {
         if (w && o.layers.mask) (w.push([o, o.layers.mask]), (o.layers.mask = 0));
         continue;
       }
-      if (n >= most) continue;
+      if (n >= most) {
+        if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
+        continue;
+      }
       warmed.add(m);
       let f = sources.get(m.vertexShader);
       if (!f) sources.set(m.vertexShader, (f = new Map()));
@@ -226,7 +255,10 @@ function warm(most = 1) {
         continue;
       }
       k.set(kind, m);
+      // the program may go with it: then the next one asks anew
+      m.addEventListener('dispose', () => k.get(kind) === m && k.delete(kind));
       renderer.setRenderTarget(T.main); // a program for a target is not the one for the screen
+      if (o.name.startsWith('cell ')) keep(o, S);
       renderer.compile(o, camera, S);
       renderer.setRenderTarget(null);
       n++;
@@ -235,10 +267,13 @@ function warm(most = 1) {
     }
     crowd.length = size; // keeps nothing that has left
   }
+  let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
+    if (shown >= 2 && !Q.early && !Q.keen) break;
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
     for (const [o, mask] of w) o.layers.mask = mask;
     wanting.delete(m);
+    shown++;
   }
   return n;
 }
@@ -987,7 +1022,8 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
-  land.stream?.(eye, focus);
+  // behind the loading screen of Bangkok the line belongs to the city until its first squares have come; the hills are far away
+  if (!(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
   horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
@@ -1021,8 +1057,37 @@ function plans() {
       });
     });
 }
+/** Bangkok's ground or, elsewhere, the land with its photographed grounds can be shown */
+export const dressed = () => home() || (land.dressed?.() ?? true);
+/** How far the world stands round a place of the scene, 0 to 1: the shape and the colours of the land, the houses and streets within
+ *  1.5 km, and the work still to be done near by. Asked for any place, also before the eye is there. For the screen of a far jump. */
+export function stands({ x, z } = camera.position) {
+  let all = 0,
+    here = 0;
+  const count = (k, d) => {
+    if (d > HALF + 1500) return;
+    all++;
+    here += !!files.get(k)?.sheets;
+  };
+  for (const k of index?.files || []) {
+    const [a, b] = fileXY(k);
+    count(k, Math.max(Math.abs(a - x), Math.abs(b - z)));
+  }
+  around(x + O.x, -(z + O.z), HALF * 3, count);
+  const built = all ? here / all : 1,
+    work = built / (1 + left({ x, z }, 2000) / 30);
+  return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
+}
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
+  !queued.size &&
+  !land.busy?.() &&
+  !busy &&
+  !upl.length &&
+  !pbusy &&
+  !atWork() &&
+  !growing() &&
+  !asks.length &&
+  !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
@@ -1325,6 +1390,7 @@ let mirror,
   afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
+export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
@@ -1357,10 +1423,10 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
-// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
-// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+// Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
+// than about a degree stands behind the trees of the other bank
 function lost(o, e) {
-  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  if (o.name === 'far deck' || o.name === 'roadside' || o.across < 3) return true;
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
@@ -1380,7 +1446,8 @@ function drawMirror(focus, cut) {
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
   // itself, and the walls that rise from it are drawn whole.
-  if (e.y < 0.02 !== afloat) {
+  // (sooner when the player swims: a hand above that height the near plane would cut a hole into it)
+  if (e.y < (swims.on ? 0.34 : 0.02) !== afloat) {
     afloat = !afloat;
     for (const b of [...shores, ...probes]) {
       b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
@@ -1388,8 +1455,9 @@ function drawMirror(focus, cut) {
     }
     for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
   }
-  if (e.y < 30 !== low) {
-    low = !low;
+  if (e.y < 30 !== low || (low && Math.hypot(e.x + O.x - lowAt[0], e.z + O.z - lowAt[1]) > 500)) {
+    low = e.y < 30;
+    lowAt = [e.x + O.x, e.z + O.z];
     lanes.forEach((f) => f());
   }
   // from low down, water far away is thinner than a line
@@ -1495,6 +1563,8 @@ export const dbg = {
     return P;
   },
 };
+/** the view of the last picture: from the scene to the screen */
+export { pvp as wasVP };
 const pvp = new M4(),
   was = { eye: new V3(), look: new V3() },
   jit = new V2(),
@@ -1548,7 +1618,7 @@ export async function init(canvas, small) {
     matchMedia('(pointer:coarse)').matches,
   );
   await begin();
-  await land.init?.({ E: await import('./engine.js'), G });
+  await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
   await skyReady();
@@ -1861,7 +1931,8 @@ export function farSky(o, of = '') {
 const lanes = [],
   sheetsFar = [],
   none = [0, 0, 0, 0];
-let low = false;
+let low = false,
+  lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   if (name === 'far deck') {
@@ -1870,11 +1941,21 @@ function farSheet(L, name, m, ro, x, z) {
   }
   const runs = new Runs(all, m, ro, name),
     on = L.map(() => 1),
-    lay = () => runs.lay(name === 'far road' && low ? none : on);
+    seen = new Int8Array(L.length),
+    // from the street a road on pillars seven kilometres off is thinner than two dots, and there are houses in between
+    near = ({ k }) => {
+      const [a, b] = fileXY(k);
+      return Math.hypot(a - camera.position.x, b - camera.position.z) < 7000 + HALF;
+    },
+    lay = () => {
+      if (name === 'far road' || !low) return runs.lay(low ? none : on);
+      L.forEach((q, i) => (seen[i] = on[i] && +near(q)));
+      runs.lay(seen);
+    };
   lay();
   sheetsFar.push(runs);
   runs.list.forEach((o) => slide(settled(o), x, z));
-  if (name === 'far road') lanes.push((runs.lay0 = lay));
+  lanes.push((runs.lay0 = lay));
   L.forEach(({ k }, i) =>
     farAdd(k, {
       a: {

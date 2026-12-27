@@ -7,6 +7,7 @@
 //        or null; name: [English, Thai, number] or null; left, right: height of the land 7 m beside it
 //     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
 //     trees: x, y of each trunk
+//     homes: how many houses the cell has in all;   schools: x, y of each
 //     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
@@ -15,7 +16,8 @@
 //      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { yards } from './yards.js';
-import { KINDS } from './catalog.js';
+import { country } from './country.js';
+import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
@@ -40,6 +42,8 @@ export function furnish({
   roads,
   boxes,
   fronts = [],
+  homes = boxes.length / 7,
+  schools = [],
   walls = [],
   trees = [],
   cover,
@@ -78,14 +82,15 @@ export function furnish({
   }
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
   for (let k = 0; k < trees.length; k += 2) g.tree(trees[k], trees[k + 1]);
-  C.houses = boxes.length / 7;
-  C.town = old || C.houses > 620; // or a village
+  C.houses = homes;
+  C.town = old || C.houses >= TOWN; // or a village
   C.seat = hash(Math.floor(ME / 9000), Math.floor(MN / 9000)); // one number for a whole town
   // chance for a place: the same for all who look, whatever cell it is reckoned from
   C.dice = (x, y, size, what) => dice(Math.floor((ME + x) / size), Math.floor((MN + y) / size), what);
   C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false } = {}) => {
     const s = Array.isArray(size) ? size : [size, size, size],
       h = hash(x * 10, y * 10, 9);
+    if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
     // every third scooter carries something, every second table has stools of its own colour
     if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
     if (name === 'tables' && col === 0xffffff) col = STOOLS[Math.floor(h * STOOLS.length)];
@@ -137,6 +142,7 @@ export function furnish({
   station(C);
   market(C);
   temples(C);
+  if (!old) country(C, boxes, schools);
   for (const l of C.decks) bridge(C, l);
   for (const l of C.lines) {
     if (l.f & BRIDGE) {

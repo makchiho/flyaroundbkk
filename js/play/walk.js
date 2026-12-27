@@ -62,25 +62,31 @@ export function put(x, z, yaw = body.yaw, y = null) {
   b.seat = b.ledge = b.knock = null;
   to(b.y > g.y + 0.6 ? 'air' : 'foot');
 }
+// a floor overhead: a hall, or the hollow under a terrace from which there is no way out
+const covered = (x, z, y) => [1.2, 2.4, 3.6].some((up) => solid.ground(x, z, y + up).y > y + 1);
 // Height to begin at: the bare land, or a beach, a deck or a terrace made by hand up to 2 m above it, if that is wide enough to stand on
 function firm(x, z) {
   const y = solid.bare(x, z),
-    up = solid.ground(x, z, y + 1.6).y;
+    sea = solid.ground(x, z, y).water, // over water it is a village on piles or a pier, up to 3 m above that
+    up = solid.ground(x, z, sea === null || sea === undefined ? y + 1.6 : Math.max(y + 1.6, sea + 3)).y;
   if (up < y + 0.4) return y;
   for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(solid.ground(x + u, z + w, up + 0.1).y - up) > 0.45) return y; // prettier-ignore
   return up;
 }
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
-export function pavement(x, z, reach = 60) {
+export function pavement(x, z, reach = 60, sky = true) {
   const free = (px, pz, y = firm(px, pz), deck = true) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
         X = px + o[0],
         Z = pz + o[1],
         q = solid.ground(X, Z, y);
-      // a raised way or a low bridge: nobody has room under it, so one stands on it
-      const top = deck ? solid.ground(X, Z, q.y + 0.5).y : y;
-      if (top > y + 0.1) return free(px, pz, top, false);
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 ? [X, Z, q.y] : null;
+      // a raised way, a low bridge or the side of a stair: nobody has room under it, so one stands on it
+      if (deck)
+        for (const up of [0.5, 1.2]) {
+          const top = solid.ground(X, Z, q.y + up).y;
+          if (top > y + 0.1 && top < q.y + TALL + 0.3) return free(px, pz, top, false);
+        }
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y)) ? [X, Z, q.y] : null;
     },
     // where a place made by hand has taken the map's streets away it has its own: right there then
     own = !kept(x + O.x, -(z + O.z), 'road'),
@@ -104,6 +110,8 @@ export function pavement(x, z, reach = 60) {
       if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
       if (!r) break;
     }
+  // nowhere under the open sky: then under a roof
+  if (sky) return pavement(x, z, reach, false);
   return { x, z, y: solid.ground(x, z, firm(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second

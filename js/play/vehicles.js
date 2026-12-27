@@ -442,7 +442,10 @@ export const piers = []; // more of them, from whoever knows the map: [E, N] in 
 // the height to look for a street from: the player's own on a bridge, otherwise the ground's, so that nothing lands on an awning
 const level = (x, z) => {
   const l = land.at(x, z);
-  return abs(play.me.y - l) < 4 || !Number.isFinite(play.me.y) ? l : play.me.y;
+  if (Number.isFinite(play.me.y) && abs(play.me.y - l) >= 4) return play.me.y;
+  // a road on a bank or a low bridge: from the ground beneath it one would be put under the deck
+  const q = solid.street(x, z, 8);
+  return q && q.off < q.half + 1 && q.y > l && q.y < l + 4 ? q.y : l;
 };
 // metres of water ahead of a heading, and the heading that has the most
 function run(x, z, a) {

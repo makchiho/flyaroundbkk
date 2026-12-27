@@ -1,13 +1,13 @@
 // The desk: one graph for everything that sounds.
 //
-//   world, vehicles, voices --> outside --> lid (closed cabin, under water) --+
-//        `-- each by its loudness --> echo of the place (two, cross-faded) --'+--> main (volume) --> limiter --> loudspeakers
-//   own vehicle, music, interface ----------------------------------------- --+
+//   world, vehicles, voices --> outside --> lid (closed cabin, under water) --> hark --+
+//        `-- each by its loudness --> echo of the place (two, cross-faded) --'        +--> main (volume) --> limiter --> loudspeakers
+//   own vehicle, music, interface -------------------------------------------------+
 //
 // What has a place is heard with distance, direction, walls between and echo. Only the loudest few dozen really sound; the rest is kept as
 // a note and comes back when it matters. The sounds themselves come from a worker (worker.js), the engines from a worklet (worklet.js).
 import { ray } from '../play/solid.js';
-const { max, min, hypot, exp, pow, sqrt, abs } = Math,
+const { max, min, hypot, exp, pow, sqrt, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   loud = (level) => pow(10, level / 20);
@@ -21,11 +21,14 @@ export let ctx = null,
 // how loud each bus stands when nothing else is said
 const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, interface: 1 };
 let small = false,
-  CAP = { all: 32, loops: 9, engines: 5, hrtf: 4, bytes: 90e6 },
+  CAP = { all: 32, loops: 8, engines: 4, hrtf: 4, bytes: 90e6 },
   wets = {},
   lid,
   outside,
+  hark, // how far the ear has got used to the place
+  meter,
   wet,
+  wide, // where the echo goes in
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
@@ -45,28 +48,97 @@ const G = (v, ...out) => {
   out.forEach((o) => g.connect(o));
   return g;
 };
+const top = () => ctx.sampleRate / 2; // wide open
 export const lowpass = (f, out, type = 'lowpass', q = 0.5) => {
   const b = ctx.createBiquadFilter();
   b.type = type;
-  b.frequency.value = f;
+  b.frequency.value = min(f, top());
   b.Q.value = q;
   if (out) b.connect(out);
   return b;
 };
 
+// One channel becomes two that are not alike: the same a few milliseconds later is added on the left and taken away on the right. Whoever
+// has only one loudspeaker hears the first alone.
+function spread(out) {
+  const both = ctx.createChannelMerger(2),
+    late = ctx.createDelay(0.05),
+    input = G(0.8, late);
+  late.delayTime.value = floor(0.0137 * ctx.sampleRate) / ctx.sampleRate; // a whole number of samples
+  [0.75, -0.75].forEach((g, i) => {
+    input.connect(both, 0, i);
+    const l = G(g);
+    late.connect(l);
+    l.connect(both, 0, i);
+  });
+  both.connect(out);
+  return input;
+}
+
 // ---- setting up ----
-export async function open(phone) {
+// 32000 a second reach up to 16 kHz, higher than any radio station, and everything costs a third less than at the rate of the loudspeakers.
+// It is the rate of the worker's sounds as well: what need not be stretched is only copied. And 512 at a time instead of 128 (browsers that
+// cannot do that take no notice): the way from node to node costs more than the work there. Who refuses is asked for less
+function context() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) throw Error('this browser has no Web Audio');
+  let no;
+  for (const how of [{ latencyHint: 'playback', sampleRate: 32000, renderSizeHint: 512 }, { latencyHint: 'playback' }, undefined])
+    try {
+      return how ? new Context(how) : new Context();
+    } catch (e) {
+      no = e;
+    }
+  throw no;
+}
+/** wakes the context; to be called inside a touch or a key. Never throws, but what it promises may never come */
+export async function touch() {
+  if (!ctx) return;
+  // an iPhone whose switch at the side is on "silent" would keep quiet otherwise
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {}
+  try {
+    if (ctx.state === 'running') return;
+    const woken = ctx.resume();
+    // old ones wake only when something is played
+    const s = ctx.createBufferSource();
+    s.buffer = ctx.createBuffer(1, 1, 22050);
+    s.connect(ctx.destination);
+    s.start();
+    await woken;
+  } catch {}
+}
+const within = (p, sec, what) => {
+  let clock;
+  return Promise.race([p, new Promise((_, no) => (clock = setTimeout(() => no(Error(what + ' did not answer')), sec * 1000)))]).finally(() => clearTimeout(clock)); // prettier-ignore
+};
+let made = null;
+/** builds the desk, once; if that fails the next call begins afresh */
+export function open(phone) {
+  return (made ??= build(phone).catch((e) => {
+    made = null;
+    worker?.terminate();
+    ctx?.close()?.catch?.(() => {});
+    ctx = main = worker = null;
+    throw e;
+  }));
+}
+async function build(phone) {
   small = phone;
   if (small) CAP = { all: 16, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
-  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
-  ctx.resume();
+  ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();
   main.gain.value = 0;
   try {
-    await ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI));
+    await within(ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI)), 8, 'the worklet');
     worklet = true;
+    // a few more than may sound, for those that are just fading away
+    const n = CAP.engines + 3;
+    yard = new AudioWorkletNode(ctx, 'engines', { numberOfInputs: 0, numberOfOutputs: n, outputChannelCount: Array(n).fill(1) });
+    free = Array.from({ length: n }, (_, i) => i);
   } catch {
-    worklet = false; // an old browser, or a page without https: no engines, and a compressor instead of the limiter
+    worklet = false; // an old browser, or a page without https: engines from the worker (Motor.wake) and a compressor instead of the limiter
   }
   let last;
   if (worklet) last = new AudioWorkletNode(ctx, 'limit', { outputChannelCount: [2], processorOptions: { top: 0.84 } });
@@ -80,20 +152,55 @@ export async function open(phone) {
   an = ctx.createAnalyser();
   an.fftSize = 8192;
   last.connect(an);
-  lid = lowpass(20000, main);
+  hark = G(1, main);
+  lid = lowpass(20000, hark);
   outside = G(1, lid);
   for (const k in SHARE) bus[k] = G(SHARE[k], /world|vehicles|voices/.test(k) ? outside : main);
+  const bright = ctx.createBiquadFilter(); // the ear takes little notice of what rumbles
+  bright.type = 'highpass';
+  bright.frequency.value = 200;
+  meter = ctx.createAnalyser();
+  meter.fftSize = 2048;
+  outside.connect(bright).connect(meter);
   wet = G(1);
+  wet.channelCount = 1;
+  wet.channelCountMode = 'explicit';
+  wide = spread(outside);
   worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
   worker.onmessage = heard;
-  worker.onerror = (e) => console.error('sound worker', e.message);
-  const known = new Promise((r) => (told = r));
-  // phones: a lower rate, a third less of everything
-  rate = small ? 32000 : ctx.sampleRate;
+  const known = new Promise((yes, no) => {
+    told = yes;
+    // one that cannot even begin never will
+    worker.onerror = (e) => (console.error('sound worker', e.message), no(Error('sound worker ' + (e.message ?? ''))));
+  });
+  rate = min(ctx.sampleRate, 48000);
   worker.postMessage({ rate });
-  await known;
+  await within(known, 20, 'the sound worker');
 }
 let told = null;
+// The ear gets used to a place: where it is quiet it hears further, where it is loud a little less. What counts is the background, not what
+// passes by: that falls quickly and rises slowly, so a train or an aeroplane is as loud as it is. A forest at night stays quieter than a
+// crossroads, but nobody has to reach for the volume between the two. (Only the world outside; not the player's own feet, engine, radio.)
+const USUAL = -38, // dB, what the background has where nothing is changed
+  EVEN = 0.8, // how much of the difference goes
+  wave = new Float32Array(2048),
+  used = { back: USUAL, gain: 0, at: 0 };
+function listen() {
+  meter.getFloatTimeDomainData(wave);
+  let e = 0;
+  // less half of the sample before: what chirps at 4 kHz counts 3 dB more than a voice, as it does for the ear
+  for (let i = 1; i < wave.length; i++) e += (2 * wave[i] - wave[i - 1]) ** 2;
+  // (a closed window is no quiet place)
+  const now = 10 * Math.log10(e / wave.length + 1e-12) - 20 * Math.log10(outside.gain.goal ?? 1),
+    dt = min(0.5, ctx.currentTime - used.at);
+  used.at = ctx.currentTime;
+  if (now < -80) return; // nothing is on yet
+  used.back += (now - used.back) * (1 - exp(-dt / (now < used.back ? 1.5 : 7)));
+  used.gain += (cl((USUAL - used.back) * EVEN, -2, 11) - used.gain) * (1 - exp(-dt / 2.5));
+  to(hark.gain, 10 ** (used.gain / 20), 0.3);
+  count.ear = +used.gain.toFixed(1);
+  count.back = +used.back.toFixed(1);
+}
 export const listeners = { radio: null };
 
 // ---- sounds from the worker ----
@@ -162,7 +269,7 @@ function hear(v) {
   if (!isFinite(d)) return Object.assign(v, { loud: 0, edge: 20000, side: 0, ahead: 1, up: 0, echo: 0 }); // somebody's place is not a number
   v.loud = v.gain * v.base * (ref / max(ref, d)) * ss(v.reach, v.reach * 0.7, d);
   // air swallows the high notes, the head shades what is behind, and walls leave the low ones
-  v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 - 18900 * v.shut);
+  v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 * 0.055 ** v.shut);
   v.side = side * wide;
   v.ahead = ahead;
   v.up =
@@ -194,7 +301,10 @@ class Line {
       this.p.panningModel = 'HRTF';
       this.p.distanceModel = 'linear';
       this.p.rolloffFactor = 0;
-    } else if (ctx.createStereoPanner) this.p = ctx.createStereoPanner();
+    } else if (ctx.createStereoPanner) {
+      this.p = ctx.createStereoPanner();
+      this.p.pan.automationRate = 'k-rate'; // else a sine and a cosine for every sample while it glides
+    }
     if (this.p) this.lp.connect(this.p).connect(out);
     else this.lp.connect(out);
     this.s = G(0, wet);
@@ -206,11 +316,11 @@ class Line {
       put = (q, x) => (k ? to(q, x, k) : ((q.value = q.goal = x), (q.pace = 0), q.setValueAtTime?.(x, ctx.currentTime)));
     if (v.x === undefined) {
       put(g.gain, v.gain * v.base * v.scale);
-      if (lp && v.cut) put(lp.frequency, v.cut);
+      if (lp && v.cut) put(lp.frequency, min(v.cut, top()));
       return;
     }
     put(g.gain, v.loud * v.scale);
-    put(lp.frequency, max(120, v.edge));
+    put(lp.frequency, cl(v.edge, 120, top()));
     if (p?.pan) put(p.pan, cl(v.side * 0.85, -1, 1));
     else if (p) {
       put(p.positionX, v.side);
@@ -392,7 +502,8 @@ export class Loop {
       src.loop = true;
       src.connect(line.g);
       count.tell?.(this.name, this.v.loud);
-      src.start(0, this.how.from ?? Math.random() * b.buffer.duration);
+      // at a whole sample, or every one of them has to be mixed from two
+      src.start(0, this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate);
       b.busy++;
       this.real = { line, src, b };
       this.weigh();
@@ -424,9 +535,24 @@ export class Loop {
 
 // ---- engines ----
 export const engines = new Set();
+let yard = null, // the node in which they all run
+  free = []; // its outputs that are not in use
 // as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
 const FULL = { longtail: 7, speedboat: 5, jetski: 4, bus: 5, truck: 5, ferry: 8 };
 let seeds = 1;
+// turns at which the worker makes an engine where there is no worklet; the small ones have no turns at all
+const BASE = {
+    bus: 1200,
+    truck: 1200,
+    ferry: 600,
+    loco: 700,
+    scooter: 4200,
+    bigbike: 4500,
+    electric: 1200,
+    bicycle: 1200,
+    samlor: 1200,
+  },
+  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor']);
 export class Motor {
   constructor(kind, how = {}) {
     this.kind = kind;
@@ -454,11 +580,7 @@ export class Motor {
   stop(sec = 0.5) {
     this.gone = true;
     engines.delete(this);
-    if (this.real) {
-      const { node } = this.real;
-      to(node.parameters.get('rpm'), 0, sec / 4);
-      to(node.parameters.get('speed'), 0, sec / 4);
-    }
+    if (this.real && !this.real.src) this.tell(0, 0);
     this.rest(sec);
   }
   // the vehicle the player sits in is not behind the windscreen
@@ -488,15 +610,15 @@ export class Motor {
     return v.loud * (0.15 + 0.85 * max(this.p.load, this.p.rpm / 5000, this.p.speed / 30));
   }
   wake() {
-    if (this.real || !worklet) return;
-    const line = new Line(this.v),
-      node = new AudioWorkletNode(ctx, 'engine', {
-        numberOfInputs: 0,
-        outputChannelCount: [1],
-        processorOptions: { kind: this.kind, seed: this.seed },
-      });
-    node.connect(line.g);
-    this.real = { line, node, surface: '', from: ctx.currentTime };
+    if (this.real) return;
+    if (!worklet) return this.plain();
+    const at = free.pop();
+    if (at === undefined) return; // those that go have not quite gone
+    const line = new Line(this.v);
+    yard.port.postMessage({ at, kind: this.kind, seed: this.seed });
+    yard.connect(line.g, at);
+    this.real = { line, at, from: ctx.currentTime };
+    this.told = '';
     count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -504,26 +626,70 @@ export class Motor {
     line.g.gain.setValueAtTime(0, ctx.currentTime);
     this.follow(0.06);
   }
+  // no worklet: the same engine at one speed and half load, made by the worker, played faster or slower. A poor relation, but it goes
+  plain() {
+    if (this.asked) return;
+    this.asked = true;
+    const base = BASE[this.kind] ?? 2400;
+    need('engine ' + this.kind, { engine: this.kind, base }, (s) => {
+      if (this.gone || this.real || !this.asked) return;
+      const line = new Line(this.v),
+        src = ctx.createBufferSource();
+      src.buffer = s.buffer;
+      src.loop = true;
+      src.connect(line.g);
+      line.set(0);
+      line.g.gain.value = 0;
+      line.g.gain.goal = undefined;
+      src.start(0, (this.seed * 0.37) % s.buffer.duration);
+      s.busy++;
+      this.real = { line, src, store: s, base, from: ctx.currentTime };
+      this.follow(0.06);
+    });
+  }
   follow(k = 0.05) {
     if (!this.real) return;
-    const { line, node } = this.real,
+    const { line } = this.real,
       { p } = this,
       cranking = this.crank > ctx.currentTime;
     // there are few engines at a time, and they change places: nobody shall hear the change
     this.v.scale = this.v.bus === 'own' ? 1 : cl((ctx.currentTime - this.real.from) / 0.7);
+    if (this.real.src) {
+      const runs = !this.off && !cranking && (p.rpm > 30 || p.speed > 0.2);
+      this.v.scale *= runs ? 0.45 + 0.55 * max(0, p.load) : 0;
+      to(
+        this.real.src.playbackRate,
+        cl(((KINDS_DRY.has(this.kind) ? 300 + 60 * p.speed : p.rpm) * (this.shift || 1)) / this.real.base, 0.2, 3.2),
+        k,
+      );
+      return line.set(k);
+    }
     line.set(k);
-    to(node.parameters.get('rpm'), this.off || cranking ? 0 : p.rpm * (this.shift || 1), 0.03);
-    for (const q of ['load', 'speed', 'slip', 'inside']) to(node.parameters.get(q), p[q], 0.05);
-    if (p.surface !== this.real.surface) node.port.postMessage((this.real.surface = p.surface));
+    this.tell(this.off || cranking ? 0 : p.rpm * (this.shift || 1), p.speed);
+  }
+  tell(rpm, speed) {
+    const { load, slip, inside, surface } = this.p,
+      now = [rpm / 4, load * 60, speed * 5, slip * 40, inside * 40].map(Math.round).join() + surface;
+    if (now === this.told) return;
+    this.told = now;
+    yard.port.postMessage({ at: this.real.at, to: { rpm, load, speed, slip, inside, surface } });
   }
   rest(sec = 0.9) {
     const r = this.real;
+    this.asked = false;
     if (!r) return;
     this.real = null;
     to(r.line.g.gain, 0, sec / 3);
     setTimeout(() => {
-      r.node.port.postMessage('end');
-      r.node.disconnect();
+      if (r.src) {
+        r.src.stop();
+        r.src.disconnect();
+        r.store.busy--;
+        return r.line.end();
+      }
+      yard.disconnect(r.line.g, r.at);
+      yard.port.postMessage({ at: r.at });
+      free.push(r.at);
       r.line.end();
     }, sec * 1500);
   }
@@ -573,7 +739,7 @@ export function room(name) {
     const c = ctx.createConvolver();
     c.normalize = false;
     c.buffer = b.buffer;
-    const g = G(0, outside);
+    const g = G(0, wide);
     c.connect(g);
     wet.connect(c);
     to(g.gain, wets[name] * 0.5, 0.35);
@@ -585,13 +751,13 @@ export function room(name) {
 
 // ---- stepping back, and lids ----
 const ducked = {};
-export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music']) {
+export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music'], soft = 0.06) {
   for (const b of which) {
     if (!bus[b]) continue;
     const until = ctx.currentTime + sec;
     if (ducked[b]?.until > until && ducked[b].k <= k) continue;
     ducked[b] = { until, k };
-    to(bus[b].gain, SHARE[b] * (1 - k), 0.06);
+    to(bus[b].gain, SHARE[b] * (1 - k), soft);
   }
 }
 const unduck = () => {
@@ -603,14 +769,16 @@ const unduck = () => {
 };
 // 0 open, 1 closed; water: the head is under
 export function cover(k, water) {
-  to(lid.frequency, water ? 420 : 20000 * pow(0.11, k), 0.08);
+  to(lid.frequency, water ? 420 : min(20000 * pow(0.11, k), top()), 0.08);
   to(outside.gain, water ? 0.8 : 1 - 0.5 * k, 0.1);
 }
 
 // ---- a few times a second: who sounds ----
-let turn = 0;
+let turn = 0,
+  most = 0.05; // how loud the loudest has been of late
 export function mix(engineFrames) {
   unduck();
+  listen();
   const L = [...loops].filter((l) => meta[l.name]),
     beds = [];
   let n = 0;
@@ -624,10 +792,13 @@ export function mix(engineFrames) {
     l.want ? (l.wake(), l.follow(l.how.slow ?? 0.5)) : l.rest(1.5);
   }
   count.beds = n;
+  // what is some 44 dB below the loudest is not heard beside it, and need not be made
+  most += (max(0.05, ...L.map((l) => l.v.loud), ...[...engines].map((e) => e.v?.loud ?? 0)) - most) * 0.2;
+  const faint = max(0.0005, 0.006 * most);
   const P = L.filter((l) => l.x !== undefined).sort((a, b) => b.v.loud * (b.real ? 1.3 : 1) - a.v.loud * (a.real ? 1.3 : 1));
   n = 0;
   P.forEach((l, i) => {
-    l.want = i < CAP.loops && l.v.loud > 0.0005;
+    l.want = i < CAP.loops && l.v.loud * (l.real ? 1.4 : 1) > faint;
     if (l.want) n++;
     l.want ? (l.wake(), l.follow()) : l.rest();
   });
@@ -637,7 +808,7 @@ export function mix(engineFrames) {
   M.sort((a, b) => b.rank - a.rank);
   n = 0;
   M.forEach((e, i) => {
-    const want = i < CAP.engines && e.v.loud > 0.001;
+    const want = i < CAP.engines && (e.mine() || e.v.loud * (e.real ? 1.4 : 1) > max(0.001, faint));
     if (want) n++;
     want ? (e.wake(), e.follow()) : e.rest();
   });
@@ -646,7 +817,8 @@ export function mix(engineFrames) {
   const sees = [...P.slice(0, CAP.loops), ...M.slice(0, CAP.engines)].filter((q) => q.x !== undefined);
   for (let i = 0; i < 3 && sees.length; i++) {
     const q = sees[turn++ % sees.length];
-    q.shut = blocked(q.v);
+    // sound bends round a post: only what stays between shuts it off, so nothing flickers that passes behind a row of them
+    q.shut += (blocked(q.v) - q.shut) * 0.4;
   }
   for (const s of shots)
     if (s.line && s.v.x !== undefined) {

@@ -1,12 +1,26 @@
 // How old brick, stucco and mown grass look in the plain of the old capital. The kit's own ruin is one red all over; here every brick was
 // fired a little differently, rain has blackened what lies open to it, the sun has bleached the rest, and salt creeps up from the ground.
 // Runs in the shader of the places just before the light: P.skin(SKIN) as the first thing in build(). What is at hand there: kit/shade.js.
-import { KIND, M } from '../kit/mats.js';
-const BEAMS = 32;
+import { KIND, LAYERS, M } from '../kit/mats.js';
+const BEAMS = 32,
+  WAYS = 48;
 const glsl = /* glsl */ `
 uniform vec4 uBeam[${BEAMS}]; // floodlights: where they stand, strength
 uniform vec4 uAim[${BEAMS}];  // where they point, square of the metres at which half of the light is left
 uniform float uBeams;
+uniform vec4 uWay[${WAYS}];  // walks: from x, z to x, z
+uniform float uWide[${WAYS}]; // half their width
+uniform float uWays;
+// metres to the edge of the nearest walk, less than 0 on it
+float verge(vec2 p) {
+  float d = 1e3;
+  for (int i = 0; i < ${WAYS}; i++) {
+    if (float(i) >= uWays) break;
+    vec2 a = p - uWay[i].xy, b = uWay[i].zw - uWay[i].xy;
+    d = min(d, length(a - b * clamp(dot(a, b) / dot(b, b), 0., 1.)) - uWide[i]);
+  }
+  return d;
+}
 vec3 ramp3(vec3 a, vec3 b, vec3 c, float t) { return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
 `;
 const main = /* glsl */ `
@@ -17,6 +31,8 @@ const main = /* glsl */ `
   n4 = textureLod(tNoise, lay * 2.1, WLOD(px, 2.1));
   vec4 n5 = textureLod(tNoise, lay.yx * 9.7, WLOD(px, 9.7));
   if (abs(kind - ${KIND.ruin}.) < .5) {
+    // too small to be told apart, bricks of different fire run together into dashes along the course: from there on they are more alike
+    tone *= 1. - .72 * smoothstep(.007, .028, px);
     float share = vX.x, green = vX.y, flat_ = smoothstep(.45, .85, up);
     float far = smoothstep(.02, .12, px); // a brick is 32 by 6 cm: from there on only the mean of them
     // ---- the brick itself: burnt, red, orange, buff. What tells one from the next is in the relief's own light and dark
@@ -63,9 +79,17 @@ const main = /* glsl */ `
     alb = b;
     ro = mix(.93, .86, pl);
     slope = mix((R.rg - .502) * 4. * A.w, (n4.rg - .5) * .22 + (n5.rg - .5) * .30 * (1. - far), pl) * (1. - .6 * clamp(moss, 0., 1.)) + (n2.rg - .5) * .10;
-    ao *= 1. - .30 * rim;
+    // joints lie deep and no two bricks are alike: in the shade nothing but this tells it from cast stone
+    ao *= (1. - .30 * rim) * (1. - .42 * gap * (1. - pl) * (1. - far));
+    alb *= 1. + tone * .30 * (1. - pl) * (1. - .6 * far);
   }
   if (id == ${M.lawn}) {
+    // the kit's blades are as long and thick as worms from close by: two finer layers of them, lying across each other
+    const mat2 t1 = mat2(.80, .60, -.60, .80), t2 = mat2(-.42, .91, -.91, -.42);
+    const vec2 k1 = vec2(1.9, 3.9), k2 = vec2(2.3, 4.7);
+    vec4 g1 = textureGrad(tRelief, vec3(t1 * uv * k1, ${LAYERS.indexOf('grass')}.), t1 * ux * k1, t1 * uy * k1), g2 = textureGrad(tRelief, vec3(t2 * uv * k2 + .37, ${LAYERS.indexOf('grass')}.), t2 * ux * k2, t2 * uy * k2);
+    slope = ((g1.rg - .502) * k1 * t1 + (g2.rg - .502) * k2 * t2) * .62 * A.w;
+    tone = (g1.b + g2.b - 1.) * B.w * 1.2;
     // grass that is mown by hand once a month: tufts of three kinds, straw in it, earth where feet go
     float far = smoothstep(.01, .10, px);
     float dry = clamp(vX.x * 1.1 + (n1.g - .5) * 1.5 + (n2.r - .5) * .9, 0., 1.);
@@ -74,6 +98,13 @@ const main = /* glsl */ `
     float bare = smoothstep(.66, .80, n1.b * .60 + n2.g * .40 + (n4.b - .5) * .30 + vX.x * .06);
     g = mix(g, vec3(.250, .170, .098) * (.75 + .5 * n4.r), bare * .8);
     g *= .74 + .52 * n1.r;
+    // beside the walks: straw first, then trodden earth, in a ragged line
+    float edge = verge(vL.xz) + (n2.g - .5) * 1.1 + (n4.r - .5) * .45, straw = smoothstep(1.7, .3, edge + (n1.r - .5) * 2.4), trod = smoothstep(.48, .10, edge + (n1.g - .5) * 1.3);
+    g = mix(g, g * vec3(1.75, 1.32, 1.15) + vec3(.030, .020, .008), straw * .75);
+    g = mix(g, vec3(.245, .168, .098) * (.62 + .76 * n4.b), trod * .92);
+    bare = max(bare, trod);
+    // single blades: light and dark strokes, only from near
+    g *= 1. + ((n5.r - .5) * 1.1 + (n4.g - .5) * .6) * (1. - far) * (1. - bare * .6);
     alb = g * (1. + tone * .55 * (1. - far));
     slope *= mix(1.25, .5, bare);
     ro = .97;
@@ -84,6 +115,10 @@ const main = /* glsl */ `
     alb = mix(alb, vec3(.29, .215, .140), gap * .75);
     alb = mix(alb, vec3(.34, .255, .165) * (.8 + .4 * n4.r), smoothstep(.45, .68, n1.g * .5 + n2.r * .5) * .55);
     alb = mix(alb, vec3(.055, .062, .026), smoothstep(.60, .72, n2.g * .6 + n1.b * .4 + gap * .1) * .55);
+    // the outer stones sink into earth and grass
+    float edge = verge(vL.xz) + (n2.g - .5) * .50 + (n4.r - .5) * .34, sunk = smoothstep(-.20, .02, edge + gap * .12) * step(edge, 1.) * step(verge(vL.xz), .1);
+    alb = mix(alb, mix(vec3(.225, .152, .088), vec3(.105, .120, .034), smoothstep(.45, .6, n4.g * .5 + n2.b * .5)) * (.66 + .7 * n5.r), sunk * .94);
+    slope *= 1. - .7 * sunk;
     ro = .92;
   }
   if (id == ${M.laterite}) {
@@ -138,7 +173,28 @@ const main = /* glsl */ `
     ro = .6;
     slope = (f2.rg - .5) * .8;
   }
-  if (dusk > .001) {
+  if (abs(kind - ${KIND.room}.) < .5 && vX.x > .01) {
+    // an open doorway: behind it lies a chamber. p: its width / 4 m, q: its height / 8 m. Where does the look through the door end?
+    float hw = vX.x * 2., hh = vX.y * 8., deep_ = 1.1 + hw * 1.6;
+    vec3 d = transpose(mat3(modelMatrix)) * (vP - uCam), t = normalize(T);
+    d = normalize(vec3(dot(d, t), d.y, max(-dot(d, N), .02)));
+    vec3 o = vec3(vW, 0.), far3 = vec3((sign(d.x) * hw - o.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ((d.y > 0. ? hh : 0.) - o.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), deep_ / d.z);
+    float go = min(far3.x, min(far3.y, far3.z));
+    vec3 e = o + d * max(go, 0.);
+    bool side = go == far3.x, flat_ = go == far3.y;
+    vec2 w = side ? e.zy : flat_ ? e.xz : e.xy;
+    vec4 b = textureLod(tRelief, vec3(w / vec2(1.28, 1.04), ${LAYERS.indexOf('brick')}.), clamp(log2(px * 420.), 0., 8.)), k = textureLod(tNoise, w * .31 + seed, 2.);
+    vec3 c = mix(vec3(.30, .135, .075), vec3(.20, .16, .12), b.a) * (.7 + .8 * b.b) * (.7 + .7 * k.g);
+    if (flat_ && d.y < 0.) c = vec3(.27, .20, .13) * (.6 + .8 * k.r); // dust on the floor
+    if (flat_ && d.y > 0.) c *= .35;
+    // daylight comes in low and does not get far
+    alb = c * (.62 * exp(-e.z * 1.25) + .035) * (side ? 1. : 1.15);
+    ao = 1.;
+    slope = vec2(0.);
+    ro = 1.;
+    kind = -1.;
+  }
+  if (dusk > .001 && vX.z > .01) { // what moves is drawn round its own zero and would stand in the middle of the beams: lit(0) keeps it dark
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
     vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);
     for (int i = 0; i < ${BEAMS}; i++) {
@@ -151,8 +207,9 @@ const main = /* glsl */ `
     glow += alb * e * uFlood.rgb * dusk * mix(1., ao, .75);
   }
 `;
-/** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up] */
-export function skin(rows = []) {
+/** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up]; ways: its walks of
+ *  brick [[[x, z], ...], width], from which earth spreads into the lawn */
+export function skin(rows = [], ways = []) {
   if (rows.length > BEAMS) throw new Error('more than ' + BEAMS + ' floodlights');
   const beam = new Float32Array(BEAMS * 4), aim = new Float32Array(BEAMS * 4); // prettier-ignore
   rows.forEach(([x, y, z, turn = 0, s = 1, r = 9, up = 38], i) => {
@@ -160,7 +217,11 @@ export function skin(rows = []) {
     beam.set([x, y + 0.3, z, s * 1.35], i * 4);
     aim.set([-Math.sin(a) * Math.cos(u), Math.sin(u), -Math.cos(a) * Math.cos(u), r * r], i * 4);
   });
-  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length } } };
+  const S = ways.flatMap(([L, w]) => L.slice(1).map((b, i) => [...L[i], ...b, w / 2]));
+  if (S.length > WAYS) throw new Error('more than ' + WAYS + ' pieces of walk');
+  const way = new Float32Array(WAYS * 4), wide = new Float32Array(WAYS); // prettier-ignore
+  S.forEach((q, i) => (way.set(q.slice(0, 4), i * 4), (wide[i] = q[4])));
+  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length }, uWay: { value: way }, uWide: { value: wide }, uWays: { value: S.length } } }; // prettier-ignore
 }
 /** their housings, for P.copies */
 export const housings = (rows) => rows.map((r) => r.slice(0, 4));

@@ -13,19 +13,23 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 
 | place | far | shown at most | draws | what |
 | --- | --- | --- | --- | --- |
-| `phra-singh` | 19.8k | 555k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
-| `chedi-luang` | 19.0k | 634k | 26 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
+| `phra-singh` | 19.8k | 450k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
+| `chedi-luang` | 19.0k | 561k | 26 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
 | `tha-phae` | 3.8k | 74k | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
-| `doi-suthep` | 21.6k | 629k | 20 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
-| `lampang-luang` | 18.6k | 609k | 18 | walled hill court, naga stair, gate tower, open great hall, bronze and gold chedi (45 m), Nam Taem and five more halls |
+| `doi-suthep` | 21.6k | 505k | 18 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
+| `lampang-luang` | 18.6k | 521k | 18 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls |
 
 `P.update` of each takes under 0.1 ms in 95 of 100 frames (Node, empty engine). Frame rate on a real graphics card or phone: never measured.
 
-- A place without `level` takes its height from the shaped land at its origin: a pad there must have `y: 0`, or all of the place sinks or rises with it (Doi Suthep
-  lay 30 cm low and the soil came through its terrace).
+- What zero and pads mean: NEWS.md, "Heights of a place".
+- The lift: a car's floor lies UP over the middle of the track, and both platforms are built to it; change LOW, HIGH or UP and they follow.
+- Riding in it: the place says `P.rides = [{ ... }]`, and `js/th/transit/hoist.js` makes a trip for `aboard()` of js/th/transit/ride.js out of it: get on, walk, sit, look from
+  outside, get off. Any other lift or cable car can do the same. The place writes the time for which it has drawn its cars into `ride.t`, and the rider is put there, not at a later one.
+  Two whole rides in the game (`tools/dev/chiangmai/lift.sh`, up and down): the standing rider and the eye stay where they are in the cabin to a tenth of a millimetre, with a clock that jitters on purpose. Other players see one get on but not where one is in the car (as in a songthaew).
 - `clear` asks where the middle of a house of the map lies, not its walls.
 - The market at Chiang Mai Gate: stalls along the wall, bulbs, and a floor with tables and stools where the map has a house.
+- `js/th/lanna/carriage.js`: `carriage(g, { body, trim, seat, pony })`, a horse carriage of Lampang, and `pony(g, h, { coat, rest })`. Both stand still; nothing walks yet.
 - `js/th/lanna/wear.js`: ways trodden into lawns, slabs laid anew, fallen leaves. The heights given must be those of the lawn or paving (its `lift`).
 - `js/th/lanna/yipeng.js`: Yi Peng, on the evening of the full moon of the twelfth month and two evenings either side: sky lanterns over the town by the
   clock of all players, oil lamps, and guests who come for the evening. `force(1)` makes it a festival now, `when.t` sets its clock. A place says with
@@ -48,8 +52,8 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 - In the game: `node S/tools/play.js chiangmai out.png --en E,N,YAW --how '{"y":HEIGHT}' ...`. Without `y` it puts you on the nearest pavement, 50 m away.
   Doi Suthep, foot of the stair: `--en -173915.1,559238.6,92 --how '{"y":1023.4}'`. Tha Phae: `--en -166185,557342.7,273 --how '{"y":309.5}'`.
 - Triangles really shown: `node tools/dev/chiangmai/shown.mjs ID ...`. It counts the finest models round the eye as well;
-  the limit of 500k in `place.mjs` is for level 1 alone. Since gables carry carved tendrils (kit/scroll.js) the four temples show 555k to 634k from their dearest
-  standpoint, 330k to 450k from the middle one. `close` was made shorter for it; the rest is the hall one stands in.
+  the limit of 500k in `place.mjs` is for level 1 alone. Since gables carry carved tendrils (kit/scroll.js) the four temples show 450k to 560k from their dearest
+  standpoint, 290k to 430k from the middle one. `close` was made shorter for it; the rest is the hall one stands in.
 - Test: `node tools/test/place.mjs doi-suthep` (all six say "all well", after the merge of `thailand`). Imports: `S/tools/links.sh chiangmai` (silent).
 - Numbers: `node tools/dev/chiangmai/pads.mjs ID` land inside each pad and water in it; `node tools/dev/chiangmai/stair.mjs` ground against stair, terrace and
   lift of Doi Suthep; `node tools/dev/chiangmai/heights.mjs LON LAT YAW "x,z ..."`; `python3 tools/dev/chiangmai/list.py out.json 80 building` prints what
@@ -62,11 +66,12 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
 - In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
   in rain through the gate and down the street, and the front court of Phra Singh.
-- Never: the lift in motion; rain at the other temples; the small
+- Lampang in the whole game, on foot along the village road and over the forecourt to the wall; the main road further out only from above.
+- Seen in rain: all four temples and Tha Phae. Never: the small
   halls from inside; sound; a real phone or graphics card.
 
 ## Known faults and weak spots, worst first
-1. Lampang: outside its trees the slope and the fields round it are bare; the village is not there. Its white gate and lions are very even.
+1. Lampang: its white gate and lions are very even; the ponies stand still.
 2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.

@@ -1,7 +1,7 @@
 # Handover: other players
 
 For whoever takes over the other players. Read `docs/thailand/BRIEF.md` first, then this, then `js/play/online/SEAMS.md` (what the other parts call),
-`server/README.md` and `server/COST.md`.
+`server/README.md` and `server/COST.md`. What a stranger can do to a child: `docs/thailand/SAFETY.md`.
 
 **Two sentences before all others.** There is no server: nothing has ever been put on Cloudflare, the owner knows the costs and has not decided. Until
 the owner has said yes to the lead, nobody deploys, logs in at Cloudflare or touches that account; everything is tried with `wrangler dev` on this
@@ -17,6 +17,8 @@ never played it, nor has anybody seen it move at full speed.
 - `js/play/online/test.html`, `test.js` two halves of one page, two players, a real server between them
 - `js/play/hud/folks.js`, `rooms.js`, `panels.js` belong to `hud`: names over heads, phrases, menu "together"
 - `server/index.js` the door, `gate.js` counts and closes when the day's share is used up, `hall.js` up to 60 players, `limits.js` every limit
+- **How it begins** (`SAFETY.md`): only rooms (`WORLD` = `no`), seats for friends only. `tools/dev/online/server.sh` has the open world on, for bots and
+  friends without a room; `WORLD=no tools/dev/online/server.sh start` is the real beginning
 - `server/bots.mjs` many players, `server/test.mjs` the server, `server/pages.mjs` the real client twice
 
 ## How to try it
@@ -36,12 +38,15 @@ never played it, nor has anybody seen it move at full speed.
 
 ## State of the tests
 All pass with the messages as they are now, after the last merge of `thailand` (figures: `COST.md`):
-- `server/test.mjs open` 13 parts: meet, race, taxi, seat, private room, block, a hall that slept, a broken line, rubbish, forged words and names,
+- `server/test.mjs rooms`, `server/pages.mjs rooms`: as it would go out, without an open world: asked before anybody comes, hidden stays hidden in a new
+  tab. `closing`: `OPEN` = `no` while people are inside, on a copy of the server whose settings change while it runs. The others run with `WORLD=yes`
+- `server/test.mjs open` 16 parts: meet, race, taxi, seat, private room, block, a hall that slept, a broken line, rubbish, forged words and names,
   too fast, wrong origin and old pages; `full`: the world is full, the day's share is used up; `halls`: several halls and their borders
 - `server/pages.mjs`: the real client twice, one device 47 s slow: walk, drive side by side at 60 km/h (0.3 to 0.5 m off), bump, phrase, the right seat on
   both sides, taxi with pay, photo, convoy, race, hide, play alone, room by link, two in one running train (within 6 cm of their places)
 - `online-gone`: the world full, closed, silent, forbidden, of another version, or gone while one sits on a back seat: the game goes on alone, no
   word, no error. It found that an outdated page asked at every picture
+- `online-gate`: no connection of any kind before the button "Play together", whatever else is done, nor by a friend's link
 - `online-stride`: nobody does the splits after a pause of the page or at three pictures a second (it was up to 3.9 m between the feet)
 - `online-apart`: which cars fade and which stay. In the whole game (Yaowarat, a friend in the road, one crossing, one driving against the traffic)
   335 pictures had a car of mine where a friend was, and in none of them was it to be seen
@@ -86,7 +91,7 @@ Thalang Road in Phuket from the pillion of a scooter, from behind and through th
 `js/traffic.js`, `js/traffic/shade.js`, `shade-win.js` (`car.fade`: flags from 32 on), `js/play/vehicles.js`, `js/mod/sound.js`, `js/th/folk/aboard.js` (a car that
 has faded is not solid, not heard and carries nobody);
 `js/play/hero/motion.js`, `gait.js` (`carry`: the feet come along when the body has gone further than the legs had time for);
-`js/play/hud/rooms.js`, `say.js`, `play.css` (`first`: what the others see of me, once, `kept.told.together`);
+`js/play/hud/rooms.js`, `say.js`, `play.css` (`first`: what the others see of me; its button is the only way in), `js/play/hud/index.js` (opens it for whoever comes by a link);
 `js/mods.js` (entry); `js/mod/people.js` (`settle()`: seed from country metres); `js/traffic/net.js` (phase of the lights from country metres);
 `js/traffic/sim.js` and `js/traffic.js` (`settle()`, `onTime`, jumps of the clock); `js/mod/weather.js` (`spot`, `cut` after a jump, how wet the streets
 already are); `js/play/drive.js` (`play.online?.doing` to `hero.sit`); `js/play/hero/index.js` (`sit` with a gesture, `aboard`), `motion.js` (looped

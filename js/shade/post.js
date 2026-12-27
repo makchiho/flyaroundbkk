@@ -102,7 +102,8 @@ void main() {
 
 // Temporal antialiasing. History alpha counts how many frames a pixel has been gathering, so a fresh pixel settles in a
 // few frames as a true average and an old one stays calm. Anything that moves by itself writes alpha .98 into the scene
-// (moving() in engine.js) and is given a short memory, so cars leave no trail.
+// (moving() in engine.js) and is given a short memory, so cars leave no trail. The people
+// close by say which way each point of them came (alpha 2 and more), and stay as smooth as a wall while they walk.
 export const TAA_FS =
   Q +
   OK +
@@ -121,8 +122,8 @@ vec3 iY(vec3 y) {
   return max(c / (1. - min(max(c.r, max(c.g, c.b)), .9985)), 0.);
 }
 // Catmull-Rom in five taps: keeps the history sharp while the view drifts
-vec4 past(vec2 u) {
-  if (uStill > .5) return textureLod(tH, u, 0.);
+vec4 past(vec2 u, float still) {
+  if (still > .5) return textureLod(tH, u, 0.);
   vec2 p = u / uHx, c = floor(p - .5) + .5, f = p - c;
   vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)),
        w3 = f * f * (-.5 + .5 * f), w = w1 + w2;
@@ -160,21 +161,35 @@ void main() {
   c /= ws;
   m /= 9.;
   s = sqrt(max(s / 9. - m * m, 0.));
-  float mark = textureLod(tM, vUv + zo, 0.).a;
+  float mark = texelFetch(tM, ivec2((vUv + zo) / uPx), 0).a, still = uStill;
+  // 2 and more: it says itself which way it came (MARK in js/engine.js), in pixels
+  bool told = mark > 1.5;
+  vec2 way = vec2(0.);
+  if (told) {
+    int k = int(packHalf2x16(vec2(mark, 0.)) & 0xffffu) - 16384;
+    way = vec2(k / 123, k % 123) - 61.;
+    way *= abs(way) * (48. / 3721.);
+    if (way != vec2(0.)) still = 0.;
+  }
   bool mine = mark < .97, mv = mark < .99 && !mine;  // travels with the player; moves by itself
   vec4 p = (mine ? uRide : uRe) * vec4(vec3(vUv + zo, zn) * 2. - 1., 1.);
-  vec2 u = uStill > .5 && !mine ? vUv : p.xy / p.w * .5 + .5 - zo;
-  vec4 h = past(u);
-  float n = h.a;
+  vec2 u = (uStill > .5 && !mine ? vUv : p.xy / p.w * .5 + .5 - zo) + way * uPx;
+  vec4 h = past(u, still);
+  // 64 and more: somebody or something that moves stood there. Whoever has stepped aside leaves nothing behind on the wall
+  float n = texelFetch(tH, ivec2(clamp(u, 0., .99999) / uHx), 0).a;
+  bool went = n > 32.;
+  n -= went ? 64. : 0.;
+  bool goes = told || mv || mine;
+  if (went && !goes) n = 0.;
   if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) || p.w < 0. || uN < 1.) n = 0.;
-  vec3 H = Y(h.rgb), d = H - m, e = abs(d) / max(s * mix(uUp > 1. ? 1.35 : 1.15, 1.6, uStill), vec3(.0015));
+  vec3 H = Y(h.rgb), d = H - m, e = abs(d) / max(s * mix(uUp > 1. ? 1.35 : 1.15, 1.6, still), vec3(.0015));
   float k = max(e.x, max(e.y, e.z));
   vec3 K = k > 1. ? m + d / k : H;
-  H = mix(K, H, mv || mine ? 0. : uStill * .5);
-  n = min(n, mv ? 2.5 : uN);
+  H = mix(K, H, mv || mine ? 0. : still * .5);
+  n = min(n, mv ? 2.5 : told ? min(uN, still > .5 ? 22. : 8.) : uN);
   // Where more pixels are shown than drawn, only a sample that fell close by has much to say about this one
   float k1 = uUp > 1. ? clamp(wm, .04, 1.) : 1.;
-  gl_FragColor = vec4(iY(mix(H, c, k1 / (n + k1))), n + k1);
+  gl_FragColor = vec4(iY(mix(H, c, k1 / (n + k1))), n + k1 + (goes ? 64. : 0.));
 }
 `;
 

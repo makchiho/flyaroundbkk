@@ -17,6 +17,8 @@ import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { old } from '../border.js';
+import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -25,7 +27,8 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   hero = null, // js/play/hero/index.js
   mods = null,
-  around = null; // js/play/around.js
+  around = null, // js/play/around.js
+  veil = 0;
 export const play = {
   mode: 'map',
   me: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 }, // scene metres, radians (0 looks north, clockwise), metres a second
@@ -92,7 +95,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   stand();
   play.tell('place', play.me);
@@ -411,7 +414,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
     }
     play.read?.(dt);
     return;
@@ -432,7 +435,10 @@ export function update(dt) {
     const had = play.ride;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) play.step(1 / 240);
+    if (play.ride && play.ride !== had) {
+      play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
+      play.step(1 / 240);
+    }
     offers(dt);
     keep(dt);
   } else pose(0);
@@ -442,6 +448,7 @@ let deep = null;
 const floor = {};
 function submerge(v, dt) {
   const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
+  if (ctx.E.swims) ctx.E.swims.on = wet;
   if (wet && !deep) {
     deep = {};
     import('./deep.js').then(
@@ -451,7 +458,9 @@ function submerge(v, dt) {
   }
   if (!deep?.under) return;
   const top = wet ? body.water : null;
-  deep.under(top !== null && v.y < top ? top : null, !home(), solid.ground(v.x, v.z, v.y - 1.2, floor).y);
+  // only the old map of Bangkok has rivers without a bed; the country's land goes on under water
+  const bare = old(...toCountry(v.x, v.z));
+  deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
   deep.breathe(
@@ -465,11 +474,17 @@ function pilot(dt) {
   const { E, C } = ctx,
     m = modes.get(play.mode),
     w = m?.camera?.(dt);
-  if (!w) return;
+  if (!w) {
+    if (veil) E.G.uVeil.value.w = veil = 0;
+    return;
+  }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
+  // what moves or hangs between the eye and the player is left out, not when one sees with their eyes or rides
+  veil += ((play.mode === 'foot' && !v.eyes && v.back > 1 ? 1 : 0) - veil) * Math.min(1, dt * 5);
+  E.G?.uVeil?.value.set(v.at[0], v.at[1], v.at[2], veil < 0.01 ? 0 : veil);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
@@ -478,6 +493,12 @@ function pilot(dt) {
   C.d = Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
+}
+/** After everybody is set up: the page may have taken off already, behind the loading screen */
+export function notice() {
+  if (play.mode !== 'map' || !mods.bird.flying?.()) return;
+  play.mode = 'fly';
+  play.tell('mode', 'fly', 'map');
 }
 export async function init(c) {
   ctx = c;
@@ -513,6 +534,7 @@ export async function init(c) {
       around?.update('map');
       if (ctx.C.pilot === pilot) ctx.C.pilot = null;
       ctx.E.camera.closest = undefined;
+      if (ctx.E.swims) ctx.E.swims.on = false;
       deep?.under?.(null);
       mods.lens?.focusOn?.(null);
       mods.lens?.preset?.(mods.lens.current);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { SHAPES, Shape } from '../../th/folk/shapes.js';
 import { COMMON } from '../../shade/common.js';
-import { OWN, LAMPS } from './shade.js';
+import { OWN, LAMPS, WAS } from './shade.js';
 import { add, cross, mix, qmul, spin, turn, unit, sin, cos, PI, TAU } from './maths.js';
 import { handFrame } from './rig.js';
 
@@ -15,8 +15,8 @@ const HAND = handFrame(),
   TINT = [255, 255, 255, 255];
 
 const RIBS = 8,
-  ROWS = 9,
-  ACROSS = 6,
+  ROWS = 5,
+  ACROSS = 4,
   WIDE = 0.57,
   TOP = 0.84;
 /** the cloth of an umbrella: u from the middle to the edge, t round about, between: 0 at a rib, 1 halfway to the next */
@@ -28,14 +28,14 @@ function dome(u, t, between) {
 }
 function umbrella() {
   const s = new Shape();
-  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 7, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 7, DARK); // prettier-ignore
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
   // a curved handle, which hangs over the arm when it is not wanted
   const hook = [
     [0, 0.06, 0],
     [0, -0.1, 0],
   ];
-  for (let i = 1; i <= 7; i++) hook.push([0.03 - 0.03 * cos((i / 7) * PI), -0.1 - 0.036 * sin((i / 7) * PI), 0]);
-  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 9, [52, 25, 10]);
+  for (let i = 1; i <= 4; i++) hook.push([0.03 - 0.03 * cos((i / 4) * PI), -0.1 - 0.036 * sin((i / 4) * PI), 0]);
+  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 5, [52, 25, 10]);
   for (let k = 0; k < RIBS; k++) {
     const g = [],
       at = (i, j) => dome(i / ROWS, (TAU * (k + j / ACROSS)) / RIBS, sin((PI * j) / ACROSS));
@@ -53,17 +53,18 @@ function umbrella() {
       for (let j = 0; j < ACROSS; j++) {
         const q = g[i * (ACROSS + 1) + j],
           w = g[(i + 1) * (ACROSS + 1) + j];
-        s.index.push(q, w, w + 1, q, w + 1, q + 1);
+        s.index.push(q, w, w + 1);
+        if (i) s.index.push(q, w + 1, q + 1); // in the middle they are triangles
       }
     // a rib under every seam, a stay from the slider to its middle, a small tip beyond the cloth
     const t = (TAU * k) / RIBS,
       rib = [];
-    for (let i = 0; i <= 6; i++) {
-      const p = dome((i / 6) * 1.015, t, 0);
+    for (let i = 0; i <= 3; i++) {
+      const p = dome((i / 3) * 1.015, t, 0);
       rib.push([p[0], p[1] - 0.004, p[2]]);
     }
     const mid = dome(0.5, t, 0);
-    s.tube(rib, 0.0016, 4, STEEL).tube([[sin(t) * 0.009, TOP - 0.23, cos(t) * 0.009], [mid[0], mid[1] - 0.005, mid[2]]], 0.0014, 4, STEEL); // prettier-ignore
+    s.tube(rib, 0.0017, 3, STEEL).tube([[sin(t) * 0.009, TOP - 0.23, cos(t) * 0.009], [mid[0], mid[1] - 0.005, mid[2]]], 0.0015, 3, STEEL); // prettier-ignore
   }
   return s.lathe(
     [
@@ -72,7 +73,7 @@ function umbrella() {
       [0.011, TOP - 0.222],
       [0.006, TOP - 0.218],
     ],
-    10,
+    5,
     DARK,
   );
 }
@@ -197,7 +198,8 @@ function place(kind, m) {
 const VS = `
 precision highp float;
 attribute vec4 aCol;
-uniform mat4 uThing, uRoot;  // thing to body, body to the scene as seen from the eye
+${WAS}
+uniform mat4 uThing, uThingWas, uRoot;  // thing to body, body to the scene as seen from the eye
 uniform vec3 uCam, uTint;
 uniform float uOpen;
 varying vec3 vP, vN, vC, vQ;
@@ -210,6 +212,7 @@ void main() {
   vCloth = aCol.a;
   vQ = position;
   vec3 p = (uRoot * (uThing * vec4(q, 1.))).xyz;
+  came(p, (uThingWas * vec4(q, 1.)).xyz);
   vP = p + uCam;
   vN = mat3(uRoot) * mat3(uThing) * normal;
   vC = aCol.a > .5 ? uTint : aCol.rgb;
@@ -260,6 +263,7 @@ void main() {
   gl_Position = uFrom * (uThing * vec4(q, 1.));
 }`;
 
+export const shapeOf = (kind) => KINDS[kind].shape();
 const made = new Map(); // the shapes are the same for all
 function geometry(kind) {
   if (!made.has(kind)) {
@@ -286,6 +290,7 @@ export class Goods {
       const u = {
           ...this.figure.u, // the same uniforms as the body: its place, its shadow
           uThing: { value: new THREE.Matrix4() },
+          uThingWas: { value: new THREE.Matrix4() },
           uTint: { value: new THREE.Vector3(...this.tint) },
           uGloss: { value: KINDS[kind].gloss },
           uOpen: { value: 1 },
@@ -294,12 +299,19 @@ export class Goods {
         two = { side: THREE.DoubleSide },
         put = (m, to) => {
           const o = new THREE.Mesh(geometry(kind), m);
-          Object.assign(o, { frustumCulled: false, matrixAutoUpdate: false, visible: false, name: 'in the hand' });
+          Object.assign(o, {
+            onBeforeRender: this.figure.sized,
+            frustumCulled: false,
+            matrixAutoUpdate: false,
+            visible: false,
+            name: 'in the hand',
+          });
           to.add(o);
           return o;
         };
       t = {
         u,
+        past: null, // how it lay in the hand in the last picture
         mesh: put(this.figure.marked(E.mat(VS, FS, u, two)), E.scene),
         cast: put(new THREE.ShaderMaterial({ vertexShader: CAST, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', uniforms: u, ...two }), this.stage), // prettier-ignore
       };
@@ -321,6 +333,15 @@ export class Goods {
       t.u.uThing.value.set(x[0], y[0], z[0], p[0], x[1], y[1], z[1], p[1], x[2], y[2], z[2], p[2], 0, 0, 0, 1);
       if (k === 'umbrella') ((t.u.uOpen.value = m.brolly.open), (t.u.uWetness.value = wet));
       t.mesh.visible = true;
+    }
+  }
+  /** once a picture */
+  came() {
+    for (const t of this.all.values()) {
+      const now = t.u.uThing.value;
+      t.u.uThingWas.value.copy(t.past ?? now);
+      if (t.mesh.visible) t.past = (t.past ?? new THREE.Matrix4()).copy(now);
+      else t.past = null;
     }
   }
   /** those of the shadow pictures that belong to this person */
