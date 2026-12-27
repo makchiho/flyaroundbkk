@@ -7,6 +7,7 @@ import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
+import { pave } from '../../land/stream.js';
 import { cutLand } from '../../cut.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import * as solid from '../../play/solid.js';
@@ -64,6 +65,18 @@ function clear(key) {
   glow.drop(key);
   solid.remove('@road ' + key);
   for (const f of hooks.room) f('@road ' + key, null);
+  pave('@road ' + key, null);
+}
+const SLAB = KINDS.findIndex((k) => k.name === 'slab');
+// nothing grows through concrete
+function floor(key, K, rows) {
+  const spots = [];
+  K.forEach((k, i) => {
+    if (k !== SLAB) return;
+    const [x, , z, turn, l, , w] = rows.subarray(i * ROW, i * ROW + 7);
+    spots.push(...toCountry(x, z), Math.cos(turn), Math.sin(turn), l * 2, w * 2);
+  });
+  if (spots.length) pave('@road ' + key, Float64Array.from(spots));
 }
 // The country's trees grow without knowing where a village has its hall and a school its gate: they are told, and keep clear of them and of the
 // view from the road. Kind -> how far from its middle, and how far that lies towards the road, a circle each
@@ -181,9 +194,14 @@ async function furnish(cell, D) {
     }
   if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
-  if (cell.wild) room(key, K, rows);
+  if (cell.wild) (room(key, K, rows), floor(key, K, rows));
   pile.set(key, { kinds: K, rows, blocks });
-  later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
+  later(() => {
+    if (!there(cell)) return;
+    const all = lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30);
+    solid.add(name, all);
+    for (const f of hooks.stuff) f(key, all);
+  });
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp
   if (lamps.length) {
     for (let i = 0; i < lamps.length; i += 4) {

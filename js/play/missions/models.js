@@ -647,6 +647,59 @@ const phone = {
   },
 };
 
+const football = {
+  r: 1.1,
+  mid: 1.1,
+  draw(g) {
+    // sewn in 1998 and long in the sea: twelve black patches, twenty of old white, and what is left of the signatures
+    const R = 1.1,
+      f = (1 + Math.sqrt(5)) / 2,
+      at = (v, k = 1) => { const l = hypot(...v) / (R * k); return [v[0] / l, v[1] / l, v[2] / l]; }, // prettier-ignore
+      mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t),
+      V = [];
+    for (const a of [-1, 1]) for (const b of [-f, f]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
+    const near = (v) => V.filter((q) => q !== v && hypot(q[0] - v[0], q[1] - v[1], q[2] - v[2]) < 2.01);
+    g.push().move(0, R, 0).tilt(14).turn(20);
+    g.old(0.35).ink('plain', 0xe9e4d6).ball(0, 0, 0, R, R, R, 40);
+    for (const v of V) {
+      // the five corners in order round the middle
+      const n = near(v),
+        ring = [n[0]];
+      while (ring.length < 5) ring.push(n.find((q) => !ring.includes(q) && hypot(...q.map((x, i) => x - ring.at(-1)[i])) < 2.01));
+      const C = ring.map((q) => mix(v, q, 1 / 3)),
+        out = (p) => at(p, 1.016);
+      g.ink('plain', 0x23211f);
+      for (let i = 0; i < 5; i++) {
+        const a = C[i],
+          b = C[(i + 1) % 5],
+          m = mix(a, b, 0.5),
+          c = mix(v, m, 0.55);
+        for (const Q of [
+          [v, mix(v, a, 0.5), c, mix(v, b, 0.5)],
+          [mix(v, a, 0.5), a, m, c],
+          [c, m, b, mix(v, b, 0.5)],
+        ]) {
+          const [p, q, r, s] = Q.map(out),
+            up = (q[0] - p[0]) * ((r[1] - p[1]) * p[2] - (r[2] - p[2]) * p[1]) - (q[1] - p[1]) * ((r[0] - p[0]) * p[2] - (r[2] - p[2]) * p[0]) + (q[2] - p[2]) * ((r[0] - p[0]) * p[1] - (r[1] - p[1]) * p[0]); // prettier-ignore
+          up > 0 ? g.quad(p, q, r, s) : g.quad(s, r, q, p);
+        }
+      }
+      // seams between the white ones: from each corner to the one of the neighbour
+      g.ink('plain', 0x8a8272);
+      for (const q of n) if (V.indexOf(q) > V.indexOf(v)) g.tube([0.333, 0.42, 0.5, 0.58, 0.667].map((t) => [...at(mix(v, q, t), 1.006), 0.014]), 5); // prettier-ignore
+    }
+    // names, in felt pen
+    g.ink('plain', 0x2b3f8c);
+    for (let k = 0; k < 11; k++) {
+      const t = dice(k + 3) * 2 * PI,
+        h = (dice(k + 30) - 0.5) * 1.3,
+        L = [];
+      for (let i = 0; i <= 14; i++) L.push([...at([cos(t + i * 0.022), h + 0.05 * sin(i * (1.3 + dice(k))) - 0.004 * i, sin(t + i * 0.022)], 1.008), 0.009]); // prettier-ignore
+      g.tube(L, 4);
+    }
+    g.pop();
+  },
+};
 const pebble = {
   r: 0.62,
   mid: 0.2,
@@ -808,7 +861,7 @@ const bottle = {
   glass: [['lathe', [-0.15, 0.4, 0], [[0, -0.95], [0.33, -0.95], [0.36, -0.9], [0.36, 0.42], [0.3, 0.7], [0.15, 0.95], [0.13, 1.3], [0.165, 1.32], [0.165, 1.38], [0.13, 1.4]], -16]], // prettier-ignore
 };
 
-export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, ring, puppet, prow, postbox, phone, pebble, mic, letter, glasses, cup, bottle }; // prettier-ignore
+export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

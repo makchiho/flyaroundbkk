@@ -6,7 +6,8 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { typify, purpose } from './th/houses/rules.js';
+import { typify, purpose, beside } from './th/houses/rules.js';
+import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
 import { aside } from './aside.js';
@@ -705,6 +706,7 @@ if (self.name !== 'static')
         // where they cross a railway they come up to its rails
         const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
         raise(T);
+        strip(T, west, south, W);
         roads = lanes(T, tx, ty, W, pins);
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
@@ -1017,7 +1019,7 @@ if (self.name !== 'static')
             for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
           }
         }
-        typify(cell, ox, oy, S, W?.kind);
+        typify(cell, ox, oy, S, W?.kind, roads && beside(roads, k, S));
         if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],

@@ -77,7 +77,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 9. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
 10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
-11. `crowns()` in height.js fades out within 200 to 300 m of a tile's edge (every 20 km): there the dune of tree tops behind a beach is still there.
+11. `crowns()` in height.js works across tile edges now; measured by numbers, not looked at there.
+
+12. Flooded fields against the light are plain white from a man's height (country metres -245450, 491500, looking 350 at 16:30).
+13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 ## Decisions, and roads not to walk again
 - The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
@@ -98,6 +101,14 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - What is asked for with `qn` (from `uNear`, always small numbers) must repeat in 480 m: use it for all that is seen at one's feet, and take slopes from
   `vR`, never from `vP`: at some thousand metres a float's step is as wide as a dot, and sand breaks into squares. js/land/patch.js has its own copy of `vR`.
 - A picture magnified gives a jump of light at each of its dots; `rounded()` in land-soil.js cures it, for fine pictures only (coarse ones turn to squares).
+- Sand ends some three metres above the sea (`behind()` in height.js): scrub, then wood. It changes the kind only; the shape goes by what the map said.
+- `new THREE.Vector4()` has w = 1. A uniform whose w means "it is here" was on everywhere that way, and tore whole triangles out of the shallow sea.
+- Where no fine tile is, `sample()` answers from the coarse table, with the pads of the places.
+- The ground must have the same height whoever asks, in whatever order: never average two tiles, never keep what the first question found, never cut a
+  reach off at a tile's edge (`join()`, `paddies()`, `gullies()` in height.js did). `node tools/test/edges.mjs` looks for steps between tiles.
+- The far parcels cost a few hundredths of a frame in software (1.25 s with and without); an array for the block centres made them half as slow again.
+- Villages: `NEAR` in built.js (17 m round a house) turns wood and scrub into village ground, or jungle grew between the houses; the fourth number of the table
+  says for kind 6 how well it is swept (`swept` in land.js: bare earth, single leaves). The trees stay: woods.js asks for `YARD`.
 - Lamps: the third number of `cutAt()` is the lamplight beside a street (js/cut.js, out to 16 m), `lampSpill()` lays it on ground and grass. Trees, walls
   and stones do not get it yet. Small streets are dimmed where the night is dark (`uHere.x`, js/shade/road.js).
 - A tree hung in the air when a tile had failed to load: heights then came from the coarse map. `need()` now asks until all is there (`again` in

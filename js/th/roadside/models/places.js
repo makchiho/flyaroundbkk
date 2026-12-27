@@ -115,7 +115,11 @@ export const PLACES = {
   }, // prettier-ignore
   // ---- the same under a roof that the map has drawn (fuel.js) ----
   // a slab of the yard, 4 x 4 m, its joints open
-  slab: (f) => f.ink(0x6e675c, M.concrete).flat(0, 0.035, 0, 4, 4).ink(CONC, M.concrete).flat(0, 0.05, 0, 3.975, 3.975),
+  // (nothing lies under its top: from afar two faces so close would show through one another)
+  slab: (f) => {
+    f.ink(CONC, M.concrete).box(0, -0.2, 0, 4, 0.28, 4, { sides: 15 }).flat(0, 0.08, 0, 3.95, 3.95).ink(0x6e675c, M.concrete);
+    for (const s of [-1, 1]) f.flat(s * 1.9875, 0.08, 0, 0.025, 4).flat(0, 0.08, s * 1.9875, 3.95, 0.025);
+  },
   // a metre of the band round the edge of the roof
   band: (f) =>
     f.ink(GREEN, M.paint).box(0, 0, 0, 1, 0.95, 0.14).ink(YELLOW, M.paint).box(0, 0.08, 0.01, 1, 0.16, 0.14, { sides: 63 }),

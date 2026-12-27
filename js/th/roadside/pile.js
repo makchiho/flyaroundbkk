@@ -5,6 +5,7 @@
 //   pile.set(key, { kinds: Uint16Array, rows: Float32Array })    copies of kind numbers (catalog.js), ROW numbers each:
 //        x, y, z, yaw,  sx, sy, sz, v,  r, g, b, seed,  gx, gz, 0, 0      scene metres; v picks a cell of the sheet;
 //        gx, gz: slope of the ground along the copy's own x and z; with sy negative: how far it leans instead (metres a metre)
+//        gx 100: it floats, and rocks on the water
 //   pile.drop(key)
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
