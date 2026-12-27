@@ -281,7 +281,7 @@ function halls(P) {
       g.both((g) => g.at(2.7, 1.1, 0.4, 0, 1, (g) => monk(g, 3.4, { skin: ['gold'], robe: ['gold'] })));
       g.at(0, 0, 3.4, 0, 1, (g) => (g.ink('door', 0x5a1410, { age: 0.2 }).box(0, 0, 0, 5, 0.8, 0.8), g.at(0, 0.8, 0, 0, 1, (g) => offerings(g, 4.6)))); // prettier-ignore
     });
-    if (g.fine) for (let i = 0; i < 5; i++) g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 1.4, -12 + i * 7.4, 6.4, 0.02, 6.9, {}); // prettier-ignore
+    if (g.fine) for (let i = 0; i < 5; i++) g.ink('carpet', undefined, { age: 0.4 + 0.1 * i }).box([0, 0.04, -0.03, 0.02, -0.02][i], 1.4, -12 + i * 7.4, 6.4, 0.018, 6.9); // prettier-ignore
     // chandeliers down the middle
     if (g.fine) for (let i = 0; i < 5; i++) g.at(0, 7.4, -14 + i * 7.6, 0, 1, (g) => chandelier(g, 0.9));
     g.pop();
