@@ -183,6 +183,8 @@ export const SHRINES = {
     thaiRoof(f, 0.74, 0.44, 1.53, 0.3, { along: 'z', tile: 0xb5381c });
     f.ink(GOLD, M.gold).lathe([[0.1, 1.84], [0.07, 1.92], [0.085, 1.94], [0.05, 2.02], [0.06, 2.04], [0.03, 2.14], [0.035, 2.16], [0.008, 2.36], [0, 2.44]], 12);
     f.pop();
+    f.lamp(0, 1.5, 0.3, 0.7);
+    if (f.q > 2) return;
     offerings(f, 1.19, 0.31, 0.8, 3);
     garland(f, -0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012 });
     garland(f, 0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012, col: 0xf4f1e4 });
@@ -195,7 +197,6 @@ export const SHRINES = {
     [[0.735, 0x38a852], [0.8, 0xf2c21c], [0.865, 0xe9437a]].forEach(([y, c], i) => wound(f, y, 0.075, () => 0.1, c, i + 3, { knot: [-0.5, 0.35, 0][i], tails: 0.3 }));
     elephant(f, -0.48, 0.16, 0.5, -1.2, 0.42);
     elephant(f, 0.48, 0.16, 0.5, -1.9, 0.42);
-    f.lamp(0, 1.5, 0.3, 0.7);
   }, // prettier-ignore
   // the old wooden kind on four legs, for the elders of the land; it often stands beside the other
   spiritOld: (f) => {

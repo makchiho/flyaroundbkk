@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue } from './hooks.js';
+import { sheets, waiting, queue, hold } from './hooks.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
 import { home } from './land/frame.js';
@@ -56,6 +56,10 @@ async function boot() {
       wide: 8000,
     }); // it has failed here before
   E.Q.keen = still && !P.has('live');
+  // river, main roads and skyline: fetched and made while the engine starts, handed over when it runs
+  const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
+  const early = [];
+  w.onmessage = (e) => early.push(e);
   await E.init(cv, still && !P.has('hq'));
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
@@ -109,7 +113,6 @@ async function boot() {
     laid = true;
   });
   if (still) await soiled;
-  const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
   let got = 0,
     due = 6; // answers; after the last one the worker is let go with the maps it has read
   w.onerror = (e) => console.error('static', e.message);
@@ -139,6 +142,7 @@ async function boot() {
     if (D.water) E.water(D.water);
     got++;
   };
+  early.forEach((e) => w.onmessage(e));
   // a file that not every city has
   const json = (f) =>
     grab('data/' + f)
@@ -158,7 +162,9 @@ async function boot() {
       }
   };
   Tr.init();
-  await initMods({ E, C, Tr, ll, still });
+  const about = { E, C, Tr, ll, still };
+  if (!still) hold(true);
+  await initMods(about, still ? undefined : false);
   json('river.json').then((P) => E.setRiver(P || []));
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
@@ -326,7 +332,8 @@ async function boot() {
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
       loadBar.style.transform = `scaleX(${(high = Math.max(high, k)).toFixed(3)})`; // never backwards
       loadText.textContent = `Building the city, ${Math.round(high * 100)}%`;
-      const placed = got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1,
+      const placed =
+          got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1 && E.dressed(),
         now = spent;
       // a slow machine is given the time it needs for as long as it gets on with the work
       if (k > best + 0.004) ((best = k), (gain = now));
@@ -348,6 +355,8 @@ async function boot() {
         page.begin();
         $('#load').classList.add('done');
         gov.pause(2000);
+        hold(false);
+        initMods(about, true);
         if (P.has('bench'))
           import('./bench.js')
             .then((m) => m.bench(window.B, P.get('bench') === 'fixed'))
