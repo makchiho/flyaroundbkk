@@ -76,7 +76,7 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
   motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
   `tools/test/siam.mjs` finds whatever stands in something, on the road, or leaves less than 1.6 m to walk; run it after moving anything.
-  Cost: 0 to 2 draw calls and 20,000 to 35,000 triangles in a view, people not counted. Seen in the game on foot at 16:30 in two places and at
+  Cost: 0 to 2 draw calls and 17,000 to 30,000 triangles of its own in three views measured (before two sheds became awnings). Seen in the game on foot at 16:30 in two places and at
   19:30 before the way in to the garages; the flower sellers by the temple, the north side further east and rain were not.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
