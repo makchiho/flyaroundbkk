@@ -63,11 +63,12 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
 - In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
   in rain through the gate and down the street, and the front court of Phra Singh.
+- Lampang in the whole game, on foot along the village road and over the forecourt to the wall; the main road further out only from above.
 - Seen in rain: all four temples and Tha Phae. Never: the small
   halls from inside; sound; a real phone or graphics card.
 
 ## Known faults and weak spots, worst first
-1. Lampang: outside its trees the slope and the fields round it are bare; the village is not there. Its white gate and lions are very even.
+1. Lampang: its white gate and lions are very even; the ponies stand still.
 2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.
