@@ -2,7 +2,7 @@
 // gait.js, with simpler prints, one fold instead of three, no seams, and every derivative and lookup taken once.
 import { SHADE1 } from './shade-win.js';
 export const SLIM_FS = `
-varying vec3 vP, vN, vL, vE;
+varying vec3 vP, vN, vL, vR;
 varying vec4 vU;
 varying vec3 vO;
 flat varying vec3 vC, vD, vS;
@@ -26,7 +26,7 @@ void main() {
   float much = textureLod(tNoise, q * .45 + sd * vec2(7.1, 3.3), 4.5).g, A = 36. * q.x + 2.2 * sin(q.y * 7. + sd * 40.) + 1.4 * sin(q.y * 13. - q.x * 9. + sd * 17.);
   float h = (.5 + .5 * sin(A)) * smoothstep(.30, .65, much), s = (.5 + .5 * sin(vL.y * 105. + 2.4 * sin(q.x * 27. + sd * 30.) + sd * 9.)) * min(vO.y, 1.);
   float high = fine * on * (hair ? n2.a * .0012 : cloth ? (h * .008 + s * .0036) * (gear ? .35 : 1.) : 0.);
-  vec3 tx = dFdx(vE), ty = dFdy(vE), ba = cross(ty, N), bb = cross(N, tx);
+  vec3 tx = dFdx(vR), ty = dFdy(vR), ba = cross(ty, N), bb = cross(N, tx);
   float kk = dot(tx, ba);
   N = normalize(abs(kk) * N - sign(kk) * (dFdx(high) * ba + dFdy(high) * bb) + N * 1e-9);
   float dice = ign();
@@ -325,7 +325,7 @@ attribute vec4 aV;  // first point of the rack, points to a shape, slot, side
 uniform highp sampler2D tFolk;
 uniform float uNear, uFar, uLevel, uThin;
 uniform vec3 uSunAt;
-varying vec3 vP, vN, vL, vE;
+varying vec3 vP, vN, vL, vR;
 varying vec4 vU;   // pattern coordinates, cover, occlusion
 varying vec3 vO;   // share of the sun, crease, height above the ground
 flat varying vec3 vC, vD, vS;
@@ -466,11 +466,10 @@ void main() {
   }
   vO = vec3(sun, crease, gBust);
   p = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q);
-  vec3 near_ = p + (P - cameraPosition);  // see gait.js
+  vR = p + (P - cameraPosition);  // from the eye, see gait.js
   p += P;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
   vP = p;
-  vE = near_;
   // ---- colours ----
   vS = hue(iF.x);
   vD = hue(iD.w);
@@ -483,6 +482,6 @@ void main() {
   if (key > 11.5) vC = key < 12.5 ? vec3(.62, .62, .60) : vec3(.50, .48, .44);
   vK = vec4(key, iC.x, pat, flags);
   vU = vec4(uv, si == 1 && hat ? min(B.w, (1.668 - vL.y) * 60.) : B.w, ao);  // no hair where the hat sits
-  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * near_, 1.);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vR, 1.);
   }
 }`;

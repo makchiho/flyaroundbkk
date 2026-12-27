@@ -111,8 +111,8 @@ export function build(P) {
   for (const [x, z] of HUTS) P.lamp(x, Y + 2, z, 0.4, 0xffb866);
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
-    ['mast', -56, 50, 17], ['mast', -50, 56, 19], ['angsana', 44, 46, 13, 5], ['shower', -44, 30, 8], ['trumpet', 16, 21.5, 8], ['banana', 142, -52, 4.6], ['banana', 144.5, -53, 4], ['banana', 194, -53, 4.4], ['mango', 158, -56, 10],
-    ['bamboo', 212, -54, 12], ['mast', 176, -58, 18], ['bamboo', 134, -46, 11], ['banana', 211, -34, 4.2],
+    ['teak', -56, 50, 17], ['jungle2', -50, 56, 19], ['angsana', 44, 46, 13, 5], ['shower', -44, 30, 8], ['trumpet', 16, 21.5, 8], ['banana', 142, -52, 4.6], ['banana', 144.5, -53, 4], ['banana', 194, -53, 4.4], ['mango', 158, -56, 10],
+    ['bamboo', 212, -54, 12], ['young', 176, -58, 18], ['bamboo', 134, -46, 11], ['banana', 211, -34, 4.2],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   P.seat([[-8, 0], [-4.4, 0], [4.4, 0], [8, 0]].flatMap(([x]) => [[x - 0.95, Y + 0.87, 53.6, 90], [x + 0.95, Y + 0.87, 53.6, -90]]).filter((_, i) => i % 3)); // prettier-ignore
   P.crowd(-7, 38.6, 4, 1.6, { turn: 180 });

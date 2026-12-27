@@ -57,7 +57,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
   that fades in over the crowd's figure (js/th/folk/close.js), frozen after a step of .1 ms; `T.inside` now waits until everybody is dressed. By day nobody saw them, at night the fine
   body was much darker than the crowd's figure, for nothing lit it: `p.lit` (riders.js) puts both under the lamps of the carriage.
 - Dark specks by day, far from the middle of the scene, were another matter: slopes taken from positions with steps of millimetres. Cured in skin.js (`vR`), and for the crowd by its owner in js/traffic/gait.js,
-  (`vE`); I carried that over to gait-win.js, the slim version for Windows and phones, which has been compiled, not seen.
+  (`vE`); in gait-win.js, the slim version for Windows and phones, it is called `vR`; that one has been compiled, not seen.
 - A man without a head in a picture is the player: `T.lunch` returned "nobody" and left the clock standing between sitting down and the next camera. Not so in play.
 - `node tools/dev/transit/heads.mjs 160` sews passengers in Node and says whose body has no head (none of 308).
 - In a full carriage only four people have the fine body. js/th/folk/index.js lets them keep it until somebody is .5 m nearer, or they would change with every sway.
