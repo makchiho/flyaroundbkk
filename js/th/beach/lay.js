@@ -179,6 +179,21 @@ export function lay(i, j, w) {
       y = w.wet(E, N);
     if (y !== null && y - w.at(E, N) > 1) put('squidBoat', E, N, 0.6 + 0.5 * r(35), { y, paint: colour(PAINT, 36) });
   }
+  // where houses stand behind, bulbs between two bamboo poles along the foot of the beach, so that one reads the way after dark
+  if (!own && (theme === 'town' || theme === 'village'))
+    for (const e of edge) {
+      const [E, N] = spot(e, max(5.5, min(e[4] - 1.5, 15)));
+      if (list.some((t) => t.name === 'bulbs' && hypot(t.E - E, t.N - N) < 21)) continue;
+      if (
+        list.some((t) => hypot(t.E - E, t.N - N) < ({ volley: 12, beachBar: 7, loungers: 5 }[t.name] ?? 4)) ||
+        !clear(E, N, 2.8) ||
+        tree(E, N, 2.2) ||
+        w.at(E, N) < 0.6 ||
+        steep(E, N) > 0.25
+      )
+        continue;
+      put('bulbs', E, N, out(e));
+    }
   // guests who have brought their own towel, some with a parasol, scattered over the dry sand
   if (theme !== 'lonely')
     for (let k = 0, n = round((own ? 18 : 12) * busy * (0.35 + 0.65 * r(50))); k < n; k++) {
