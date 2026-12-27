@@ -11,7 +11,7 @@ hooks.cell.push((c, D) => {
   if (D.t?.length) all.set(c, { x: c.x0 ?? GX + c.cx * S, z: (c.z0 ?? -(GY + (c.cy + 1) * S)) + S, side: S, t: D.t });
 });
 hooks.drop.push((c) => all.delete(c));
-/** the trees within r metres of a place in the scene, at least `least` metres tall: [[x, z, height, radius of the crown, sort], ...] */
+/** the trees within r metres of a place in the scene, at least `least` metres tall: [[x, z, height, radius of the crown, sort, how it is turned, how full it is], ...] */
 export function trees(x, z, r, least = 3) {
   const out = [],
     X = x + O.x,
@@ -30,7 +30,8 @@ export function trees(x, z, r, least = 3) {
       const h = (t[i + 2] & 255) / 7;
       if (h < least) continue;
       const kind = SPECIES[kindOf(t[i + 2])];
-      out.push([x + dx, z + dz, h, h * (kind?.wide ?? 0.4) * (0.6 + 0.1 * (t[i + 3] & 7)), kind?.id]);
+      const full = 0.6 + 0.1 * (t[i + 3] & 7); // how full its crown is
+      out.push([x + dx, z + dz, h, h * (kind?.wide ?? 0.4) * full, kind?.id, ((t[i + 3] >> 3) / 8192) * 62.8318, full]);
     }
   }
   return out;

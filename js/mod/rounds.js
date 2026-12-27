@@ -13,6 +13,9 @@ const W = 24, // numbers a person, as in people.js
   hit = [0, 0, 0],
   G = {};
 const free = (x, y, z, r) => solid.push(x, z, r, y + 0.4, 1.2, hit, false)[2] === 0;
+// groups whose standing people were strewn about, and step out of what they stand in: the crowd of the map, and that of Yaowarat round its stalls.
+// Elsewhere whoever stands was put there by hand, on steps, in halls, behind counters, and stays
+const STRAYS = /^(@|18_23_yw$)/;
 // the big streets that pass within a few metres of a box, and whether cars drive at a place: nearer to the middle than 0.9 m from the edge
 let edges = new Map(), // js/traffic/net.js' streets and its on(), told by people.js
   on = null;
@@ -180,7 +183,7 @@ export function tidy(store, eye, dt, epoch, place, ms = 0.6) {
       for (const k of [0, 4]) ((first[k] += O.x), (first[k + 2] += O.z));
     }
     for (let k = 0; k < 12; k++) old[k] = a[i + k];
-    lay(a, i, first, epoch, a.key?.[0] === '@');
+    lay(a, i, first, epoch, STRAYS.test(a.key));
     s.seen[j] = solid.news.at;
     if (old.some((v, k) => abs(v - a[i + k]) > 1e-3)) {
       changed = true;
