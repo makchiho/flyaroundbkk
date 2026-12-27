@@ -440,6 +440,8 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (landKind && !o.use && (o.k === 5 || (o.k === 2 && (!sells || area > 420))) && area > 130 && area < 6000 && o.H > 3 && o.H < 26 && seaside(E, N, landKind, beach)) {
       o.k = 2;
       o.use = USE.RESORT;
+      // rooms with a balcony on every side that has air before it
+      fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
     }
     // who lives next door
     let near = 0,
