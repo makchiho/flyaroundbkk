@@ -1,6 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
+import { wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
 import { light, tones } from '../../th/humans/looks.js';
@@ -43,6 +44,7 @@ const HER = {
  *   lid: the colour painted round them
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
+ * wrist: of a bare arm: how far before the hand it still has steps in it, see wrists() in mend.js
  * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
@@ -64,9 +66,9 @@ export const FIGURES = {
     pair: [0x752e07, 0x1f120c, 0x552007],
     suit: [0x2b2f38, 0x17404f],
   },
-  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt', suit: [0x2f7f86, 0x23262c] },
-  blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
-  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' },
+  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt', wrist: 0.11, suit: [0x2f7f86, 0x23262c] },
+  blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', wrist: 0.11, lid: 0xe19b7b },
+  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', wrist: 0.12, file: 'st-blouse' },
 };
 /**
  * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
@@ -95,7 +97,7 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks, suit } = {}) {
+export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks, suit, wrist } = {}) {
   const c = H.corners(h),
     K = new Skeleton(bones(h), h.tall),
     k = K.k,
@@ -105,7 +107,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
   slot.forEach((s, i) => (bind[s] = K.bones[i].at.map((q) => q / k)));
   const idle = recording(h, moves, K, 'stand'),
     going = ['stroll', 'walk', 'run', 'sprint'].map((n) => recording(h, moves, K, n));
-  return {
+  const A = {
     whole: {
       K,
       clips: () => ({ idle, pace: new Pace(going), arms }),
@@ -132,13 +134,15 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
     pos: c.position.map((q) => q / k),
     uv: c.uv,
     bones: c.bones.map((b) => slot[b]),
-    shares: c.shares,
+    shares: c.shares.slice(), // wrists() changes them
     index: c.index,
     groups: [{ start: 0, count: c.index.length }],
     rest: K.rest,
     body: { tall: h.tall, fem },
     soft: [],
   };
+  wrists(A, wrist);
+  return A;
 }
 const kept = new Map();
 /** a promise of one of FIGURES */

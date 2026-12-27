@@ -29,21 +29,29 @@ uniform vec4 uLid;
 uniform float uShut;
 varying vec3 vB;
 varying vec2 vSuit;           // metres inside the shirt; how much of an arm; see swimwear()
-uniform vec4 uSuit;           // swimming clothes (swim.js): on, height of the waist, of the hem of the shorts, up to where shoes stay on
+uniform vec4 uSuit;           // swimming clothes (swim.js): on (2: with short hair), height of the waist, of the hem of the shorts, up to where shoes stay on
 uniform vec3 uRash, uShorts;
 float gLeg = 0.;              // skin where the picture has trousers
 /** the picture's colours under them; plain: how much of its folds is gone */
 vec3 suited(vec3 a, vec3 mask, inout float plain) {
   float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
+  // short hair ends above the collar: whatever is dark there belongs to the old shirt; in front the chin is near
+  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, step(.02, vB.z)), vSuit.x) * step(vSuit.y, .5);
+  hair *= 1. - nape;
   float cloth = max(mask.b * (1. - mask.r), step(-.05, vSuit.x) * (1. - max(mask.r, mask.b))) * (1. - mask.g);  // what is left of a collar or a cuff beyond its edge
-  float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * uSuit.x;
+  cloth = max(cloth, nape * step(mask.g, .6));
+  // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
+  float wrist = step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
+  cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
+  float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
   float body = 1. - smoothstep(.45, .55, vSuit.y), low = (1. - smoothstep(uSuit.y - e, uSuit.y + e, vB.y)) * body;
   float leg = 1. - smoothstep(uSuit.z - e, uSuit.z + e, vB.y), boot = 1. - smoothstep(uSuit.w - e, uSuit.w + e, vB.y);
   // a seam along every edge
   float seam = max(1. - smoothstep(.0, .0015 + e, abs(vB.y - uSuit.z - .016)), 1. - smoothstep(.0, .003, abs(vSuit.x - .014)));
   vec3 c = mix(uRash, uShorts, low) * (1. - .3 * seam);
   gLeg = leg * shirt * (1. - boot);
-  c = mix(mix(c, uSkin.rgb, leg), vec3(.012, .013, .015), boot);
+  gLeg = max(gLeg, wrist * shirt);
+  c = mix(mix(c, uSkin.rgb, max(leg, wrist)), vec3(.012, .013, .015), boot);
   // the feet are painted already, and go over into the legs
   float foot = smoothstep(1.5, 2.5, vSuit.y) * smoothstep(0., .09, vSuit.x);
   shirt *= 1. - foot;
