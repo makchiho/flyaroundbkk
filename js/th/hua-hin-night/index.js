@@ -71,7 +71,7 @@ export function build(P) {
   const cooks = STALLS.filter((s) => s.kind < 2),
     hearth = (s) => [s.x + 0.95, 0.03, s.side * (ROW - 0.98), s.side < 0 ? 0 : 180];
   const grills = P.copies('grills', { near: 30, close: 5, far: 60 }, (g) => g.fine && barbecue(g), cooks.map(hearth));
-  cooks.forEach((s, i) => i % 2 || fires.push([s.x + 0.95, 0.95, s.side * (ROW - 0.98), 0.55, 1]));
+  cooks.forEach((s, i) => i % 2 || fires.push([s.x + 0.95, 0.95, s.side * (ROW - 0.98), 0.9, 1]));
   // sheets over the boards by day, laced down at the corners
   const sheet = (s) => [...place(s, 0, 0.8)];
   const sheets = P.copies('sheets', { near: 40, far: 160 }, cover, STALLS.map((s) => [...sheet(s), 1, [0x2f6a9a, 0x3a7a5a, 0x8a8c88, 0x2f6a9a][s.seed % 4]]));
@@ -80,8 +80,8 @@ export function build(P) {
     const mine = STALLS.filter((s) => s.seed % 3 === 0 && floor((s.x - A) / 28.1) === k);
     P.part('signs ' + k, { near: 50, close: 0, solid: false }, (g) => {
       for (const s of mine) {
-        const [x, y, z, t] = place(s, -0.86, 2.24), words = NAMES[KINDS[s.kind].is]; // prettier-ignore
-        g.at(x, y, z, t, 1, (g) => P.sign(g, words[floor(s.q * words.length)], 1.9, 0.42, { back: [0xfff2d0, 0xc02c20, 0x1f5a48][s.seed % 3 | 0], ink: s.seed % 9 === 0 ? 0xb01c18 : 0xb01c18, frame: false, thick: 0.03, night: 1.3 })); // prettier-ignore
+        const [x, y, z, t] = place(s, -1.02, 2.5), words = NAMES[KINDS[s.kind].is]; // prettier-ignore
+        g.at(x, y, z, t, 1, (g) => P.sign(g, words[floor(s.q * words.length)], 1.9, 0.42, { back: [0xfff2d0, 0xc02c20, 0x1f5a48][s.seed % 3 | 0], ink: s.seed % 9 === 0 ? 0xb01c18 : 0xb01c18, frame: false, thick: 0.03, night: 0.35 })); // prettier-ignore
       }
     });
   }
@@ -95,11 +95,10 @@ export function build(P) {
   P.point({ id: 'night-market', name: 'Hua Hin Night Market', local: 'ตลาดโต้รุ่งหัวหิน', x: 0, z: 0, r: 8, kind: 'food', about: 'The cooks set up when the heat goes. Prawns, crabs and squid lie on ice; one points, and they go on the charcoal.' }); // prettier-ignore
 
   // ---- who is there, and when ----
-  function folk(open) {
-    if (P.rows?.people) P.rows.people.length = 0;
-    P.walk([[A - 6, 0], [-20, 0.3], [20, -0.3], [B + 5, 0]], { width: 2.6, perMetre: open ? 0.62 : 0.05 }); // prettier-ignore
-    P.walk([[A, -8.6], [B, -8.9]], { width: 0.8, perMetre: open ? 0.1 : 0.06 }); // prettier-ignore
-    if (!open) return;
+  // two rows of notes: the few who pass at any hour, then all who are only there while the market is open
+  P.walk([[A, -8.6], [B, -8.9]], { width: 0.8, perMetre: 0.1 }); // prettier-ignore
+  P.walk([[A - 6, 0], [-20, 0.3], [20, -0.3], [B + 5, 0]], { width: 2.6, perMetre: 0.62 }); // prettier-ignore
+  {
     for (const s of STALLS) {
       P.crowd(s.x + 0.2, s.side * (ROW + 1.0), 1, 0.12, { turn: s.side < 0 ? 0 : 180 }); // who sells
       if (s.q < 0.5) P.crowd(s.x - 0.3, s.side * (ROW - 1.35), s.q < 0.2 ? 2 : 1, 0.4, { turn: s.side < 0 ? 180 : 0 }); // who buys
@@ -115,15 +114,12 @@ export function build(P) {
     });
     P.seat(seats);
   }
-  folk(true);
-  let was = null, E = null, air = null; // prettier-ignore
+  let was = null, air = null, all = null; // prettier-ignore
   if (P.look && typeof document !== 'undefined') {
-    import('../../engine.js').then((m) => (E = m)).catch((e) => console.error('night market', e.message));
-    import('../market/smoke.js').then((m) => P.state !== 'gone' && (air = m.smoke(P, fires))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
+    import('../market/smoke.js').then((m) => P.state !== 'gone' && ((air = m.smoke(P, fires)), (was = null))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
   }
-  P.tick(() => {
-    if (!E) return;
-    const open = E.hour >= OPEN[0] && E.hour < OPEN[1];
+  P.tick((dt, eye, time, hour) => {
+    const open = hour >= OPEN[0] && hour < OPEN[1];
     if (open === was) return;
     const first = was === null;
     was = open;
@@ -131,7 +127,9 @@ export function build(P) {
     cooks.forEach((s, i) => grills.set(i, [...hearth(s), open ? 1 : closed]));
     STALLS.forEach((s, i) => sheets.set(i, [...sheet(s), open ? closed : 1, [0x2f6a9a, 0x3a7a5a, 0x8a8c88, 0x2f6a9a][s.seed % 4]]));
     if (air) for (let i = 0; i < fires.length; i++) air.set(i, fires[i][0], open ? fires[i][1] : -60, fires[i][2]);
-    if (!(first && open)) folk(open), P.people();
+    all ??= P.rows.people.slice();
+    P.rows.people.splice(0, 1e4, ...(open ? all : all.slice(0, 1)));
+    if (!(first && open)) P.people();
   });
 }
 const NAMES = {
