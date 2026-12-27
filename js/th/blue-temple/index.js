@@ -243,7 +243,7 @@ export function build(P) {
   ]) P.tree(k, x, z, h); // prettier-ignore
   P.crowd(0, 29, 9, 3.4, { turn: 180 });
   P.crowd(6, 26, 4, 2);
-  P.crowd(0, 0.5, 6, 2.2, { y: F, turn: 180 });
+  P.crowd(0, 0.5, 6, 2.2, { y: F, turn: 180, hall: true });
   P.crowd(-1.4, -31, 5, 2.2, { turn: 0 });
   P.crowd(19, 12, 6, 3);
   P.crowd(15.5, 50, 5, 2.4);

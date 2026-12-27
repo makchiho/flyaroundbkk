@@ -155,5 +155,6 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-phra-nang | Phra Nang beach, Railay, on foot at x 165, z 575; along the beach to the north-west (307) | 17:30 |
 | andaman-phra-nang-cave | the same beach at x 70, z 502; to the cliff with the cave (122) | 17:30 |
 | andaman-railay-shore | Railay West at x -30, z 20; along the water to the north (356) | 17:30 |
+| andaman-maya-noon | Maya Bay, on foot; start 98.766, 7.6785; at x -80, z 240, to the north-east (63) | 12:00 |
 
 The older ones (andaman-1 to -3, bathers, beach, evening, maya-bay, railay-air, stone, tapu-*, tiger-*) have no such notes; look the place up before writing a caption.

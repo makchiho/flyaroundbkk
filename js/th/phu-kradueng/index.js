@@ -14,6 +14,35 @@ const STONE = 0xa09280,
   FACE = [0xa8957a, 0x9a8a74, 0xb09a78, 0x8c7c68, 0xa58a6a, 0xb5a488]; // the beds: grey, buff, rusty
 // the slab: where it grows out of the rim, the way it points (towards the sunset of the cool months), half its width, how far it reaches out
 const SLAB = { s: VIEW - 2, a: [-0.86, 0.51], half: 3.2, reach: 7.6, thick: 1.4 };
+// where the tables stand in a hut l metres long: the kitchen is at its -z end
+const TABLES = (l) => Array.from({ length: Math.floor((l - 4) / 2.9) }, (_, k) => l / 2 - 1.6 - k * 2.9);
+/** a hut to eat in: roof on posts, floor of beaten earth, tables, the kitchen at one end with a wall of split bamboo behind it */
+function hut(g, w, l, i) {
+  g.ink('mud', 0x6e5a48, { age: 0.8 }).box(0, -1.2, 0, w - 0.5, 1.2, l - 0.4);
+  shed(g, w, l, { h: 2.7, colour: [0x7a8a6a, 0x8a5a40, 0x6a7a86][i] });
+  g.ink('bamboo', 0xa88a58, { age: 0.4 }).box(0, 0, -l / 2 + 0.25, w - 0.7, 1.9, 0.05).box(w / 2 - 0.35, 0, -l / 2 + 1.9, 0.05, 1.5, 3.2); // prettier-ignore
+  g.ink('teak', 0x6c5034, { q: 1, age: 0.4 });
+  // a second row where the hut is wide enough
+  for (const z of TABLES(l))
+    for (const x0 of w > 7 ? [0, 3.1] : [0]) {
+      g.push().move(x0, 0, 0);
+      g.box(-1.2, 0.72, z, 1, 0.06, 1.9).box(-2.0, 0.42, z, 0.32, 0.05, 1.9).box(-0.4, 0.42, z, 0.32, 0.05, 1.9);
+      if (g.level) for (const e of [-0.75, 0.75]) g.box(-1.2, 0, z + e, 0.7, 0.72, 0.07).box(-2.0, 0, z + e, 0.26, 0.42, 0.06).box(-0.4, 0, z + e, 0.26, 0.42, 0.06); // prettier-ignore
+      g.pop();
+    }
+  // the counter, two pots on the fire, a shelf with bottles and packets
+  const z = -l / 2;
+  g.box(-0.6, 0, z + 2.6, 2.8, 0.85, 0.5)
+    .box(1.7, 0, z + 1.1, 1.7, 0.72, 0.7)
+    .box(-0.9, 1.35, z + 0.42, 3.2, 0.04, 0.26);
+  if (!g.fine) return;
+  for (const x of [1.3, 2.1]) g.ink('steel', 0xb8bcc0, { age: 0.4 }).at(x, 0.72, z + 1.1, 0, 1, (g) => g.round([[0.2, 0], [0.25, 0.06], [0.25, 0.32], [0.27, 0.34], [0.2, 0.36]], 12)); // prettier-ignore
+  for (let k = 0; k < 14; k++) g.ink('glaze', [0xa83a2a, 0x3a6a3a, 0xd8a030, 0x5a3a24, 0xe8e0d0][k % 5]).box(-2.35 + k * 0.22, 1.39, z + 0.42, 0.09, 0.16 + 0.12 * hash(k, i), 0.09); // prettier-ignore
+  for (let k = 0; k < 5; k++) g.ink('china', 0xf0ece4).at(-1.6 + k * 0.5, 0.85, z + 2.6, 0, 1, (g) => g.round([[0.05, 0], [0.12, 0.07], [0.11, 0.07], [0.04, 0.02]], 12)); // prettier-ignore
+  for (const zz of TABLES(l)) g.ink('glaze', 0xb03a2a).box(-1.2, 0.78, zz, 0.07, 0.16, 0.07).ink('china', 0xe8e4dc).at(-1.05, 0.78, zz + 0.3, 0, 1, (g) => g.round([[0.05, 0], [0.12, 0.07], [0.11, 0.07], [0.04, 0.02]], 12)); // prettier-ignore
+  // the bulbs under the roof, on their wire
+  for (const t of [-0.22, 0.27]) g.ink('lamp', 0xffd9a0).ball(-0.6, 2.36, l * t, 0.05, 0.07, 0.05, 8).ink('rope', 0x2a2420).box(-0.6, 2.42, l * t, 0.012, 0.7, 0.012); // prettier-ignore
+}
 export function build(P) {
   // the height of the edge: that of the soil 12 m behind it, evened out along the rim. Further in the rock lies on the soil so closely that
   // whoever should stand under it is on top with the next step
@@ -102,14 +131,15 @@ export function build(P) {
   });
   // ---- behind: the huts of the open map, where one eats before the way back in the dark ----
   const huts = [[89, -84, -34], [121, -71, -42], [157, -84, 12]]; // prettier-ignore
-  P.part('huts', { near: 160, close: 16 }, (g) => {
-    huts.forEach(([x, z, turn], i) =>
-      g.at(x, P.ground(x, z), z, turn, 1, (g) => {
-        shed(g, i === 2 ? 6 : 7.5, i === 2 ? 11 : 15, { h: 2.7, colour: [0x7a8a6a, 0x8a5a40, 0x6a7a86][i] });
-        for (const k of [-1, 0, 1]) g.ink('teak', 0x7a5c3c, { q: 1, age: 0.4 }).box(-1.2, 0.72, k * 3.6, 1, 0.06, 2).box(-1.95, 0.42, k * 3.6, 0.32, 0.05, 2).box(-0.45, 0.42, k * 3.6, 0.32, 0.05, 2).both((g) => g.box(0, 0, 0, 0.01, 0.01, 0.01)); // prettier-ignore
-      }),
-    );
-    [[78, -72, -40, 'food'], [104, -62, -50, 'fruit'], [109, -57, -50, 'cloth']].forEach(([x, z, turn, goods], i) => g.at(x, P.ground(x, z), z, turn, 1, (g) => stall(g, 2.4, { goods, seed: i + 3 }))); // prettier-ignore
+  const size = (i) => (i === 2 ? [6, 11] : [7.5, 15]), stands = [[78, -72, -40, 'food'], [104, -62, -50, 'fruit'], [109, -57, -50, 'cloth']]; // prettier-ignore
+  // the place of x, z metres from the middle of hut i
+  const inHut = (i, x, z) => { const [X, Z, turn] = huts[i], a = (turn * PI) / 180; return [X + x * cos(a) + z * sin(a), Z - x * sin(a) + z * cos(a)]; }; // prettier-ignore
+  const level = huts.map(([x, z], i) => { let y = -99; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) y = max(y, P.ground(...inHut(i, (a * size(i)[0]) / 2, (b * size(i)[1]) / 2)) - 0.35); return max(y, P.ground(x, z) + 0.1); }); // prettier-ignore
+  huts.forEach(([x, z, turn], i) =>
+    P.part('hut ' + (i + 1), { near: 160, close: 16 }, (g) => g.at(x, level[i], z, turn, 1, (g) => hut(g, ...size(i), i))),
+  );
+  P.part('stalls', { near: 90, close: 12 }, (g) => {
+    stands.forEach(([x, z, turn, goods], i) => g.at(x, P.ground(x, z), z, turn, 1, (g) => stall(g, 2.4, { goods, seed: i + 3 }))); // prettier-ignore
   });
   P.copies('bicycles', { near: 26, far: 110 }, (g) => bicycle(g, 0x2a5a8a), Array.from({ length: 9 }, (_, i) => { const x = 60 + i * 1.1, z = -54 + i * 0.8; return [x, P.ground(x, z), z, 54 + 7 * hash(i, 3), 1]; })); // prettier-ignore
   // the board
@@ -156,7 +186,25 @@ export function build(P) {
     { snap, hours: [15.8, 18.8] },
   );
   for (const [s, w, n, r] of [[VIEW + 5, 8, 4, 2.4], [VIEW - 9, 9, 3, 2], [VIEW + 26, 9, 3, 2], [VIEW + 70, 7, 2, 1.4]]) { const [x, z] = spot(s, w); P.crowd(x, z, n, r, { y: top(s, w), turn: west, snap, hours: s < VIEW ? [8, 18.9] : [15.5, 19] }); } // prettier-ignore
-  for (const [x, z] of huts) P.lamp(x, P.ground(x, z) + 2.4, z, 0.6, 0xffd09a);
+  // two bulbs in each hut, one over every stall; steam from the pots, and at dusk the benches fill
+  const guests = [], late = [], steam = [], ROWS = [[-2.0, 90], [-0.4, -90], [1.1, 90], [2.7, -90]]; // prettier-ignore
+  huts.forEach((h, i) => {
+    const l = size(i)[1];
+    for (const t of [-0.22, 0.27]) { const [x, z] = inHut(i, -0.6, l * t); P.lamp(x, level[i] + 2.35, z, 0.75, 0xffc88a); } // prettier-ignore
+    const [sx, sz] = inHut(i, 1.7, -l / 2 + 1.1);
+    steam.push([sx, level[i] + 1.25, sz, 0.5, 'steam']);
+    for (const [k, z] of TABLES(l).entries())
+      for (const [m, [x, t]] of ROWS.slice(0, size(i)[0] > 7 ? 4 : 2).entries())
+        for (const n of [0, 1]) {
+          if (hash(i * 40 + k * 8 + m * 2 + n, 61) < 0.45) continue;
+          const [X, Z] = inHut(i, x, z + n - 0.5);
+          ((k + m + n) % 3 ? late : guests).push([X, level[i] + 0.47, Z, h[2] + t]);
+        }
+  });
+  P.smoke(steam);
+  P.seat(guests, { hours: [9, 20.5] });
+  P.seat(late, { hours: [18.2, 20.5] });
+  for (const [x, z] of stands) P.lamp(x, P.ground(x, z) + 1.95, z, 0.8, 0xfff0d0);
   const say = (id, name, local, x, z, y, r, en, th) => P.point({ id, name, local, x, z, y, r, kind: 'view', about: { en, th } });
   say('slab', 'Pha Lom Sak', 'ผาหล่มสัก', ...tip(1, 0), y0, 9, 'Everybody who has walked up wants to sit here once when the sun goes down. Mind the edge: below the slab there is nothing but air.', 'ใครเดินขึ้นมาถึงก็อยากมานั่งตรงนี้สักครั้งตอนตะวันลับฟ้า ระวังขอบผา ใต้แผ่นหินมีแต่อากาศ'); // prettier-ignore
   say('huts', 'Before the way back', 'ก่อนเดินกลับ', 104, -66, P.ground(104, -66), 14, 'The way back to the camp is long and dark. Eat something hot, and take a lamp.', 'ทางกลับที่พักทั้งไกลและมืด กินอะไรร้อน ๆ ก่อน แล้วอย่าลืมไฟฉาย'); // prettier-ignore

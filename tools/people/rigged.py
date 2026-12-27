@@ -176,7 +176,7 @@ def ours(o, tall=None, turned=0):
 def prune(o, names):
     """the hips become the first bone: what is above them and bones that carry nothing (helpers, ends) go; whoever hung there hangs on the next one that stays"""
     n = len(names); hip = names.index('hips') if 'hips' in names else 0; way = lambda i: [i] + (way(o.parent[i]) if o.parent[i] >= 0 else []); above = set(way(hip)[1:]); known = set(KNOWN.values()); need = set()
-    used = set(np.unique(o.J[o.W > 1e-4]).tolist())
+    used = {i for i in np.unique(o.J[o.W > 1e-4]).tolist() if names[i] not in ('headfront', 'head_end')}  # some faces hang a little on such ends: they go to the head
     for i in range(n):
         if i in used or (names[i] in known and i not in above): need |= set(way(i))
     keep = [hip] + [i for i in range(n) if i in need and i not in above and i != hip]; to = {}
@@ -221,6 +221,13 @@ def common(o, names):
         for i, n in enumerate(names):
             f = {'arm': .15, 'fore': .6}.get(n[:-1], 1 if n[:-1] == 'hand' or n[:-2] in ('thumb', 'index', 'middle', 'ring', 'little') else 0)
             if f and n[-1] == side: A[i] = X(f) @ A[i]
+    if getattr(o, 'made', None):  # fingers found in a spread hand: at rest they lie nearly side by side
+        for f in ('index', 'middle', 'ring', 'little'):
+            for side in 'LR':
+                b = [at.get(f'{f}{j}{side}') for j in range(3)]
+                if None in b: continue
+                d = A[b[0]] @ (P[b[2]] - P[b[0]]); w = -np.arctan2(-d[2], abs(d[0])) * (1 if side == 'L' else -1) * .8; Y = np.array([[np.cos(w), 0, np.sin(w)], [0, 1, 0], [-np.sin(w), 0, np.cos(w)]])
+                for i in b: A[i] = Y @ A[i]
     o.axes = np.array([o.B2[i, :3, :3].T @ A[i].T for i in range(len(names))]); o.B2 = o.B2.copy(); o.B2[:, :3, :3] = o.B2[:, :3, :3] @ o.axes; o.L2 = local(o.B2, o.parents); return names
 def local(B, parent): return np.array([B[i] if p < 0 else np.linalg.inv(B[p]) @ B[i] for i, p in enumerate(parent)])
 def quats(R):
@@ -254,6 +261,7 @@ def moves(o, names, path, want, sex='m', shared=False):
         if not takes: print('no movement for', c); continue
         P, R = world(q, takes[s.get('take') or next(iter(takes))])
         if q is not o: k = [qn.index(n) for n in names]; P = P[k] * (rest[0, 1] / q.L2[0, 1, 3]); R = R[k]  # another figure's movement, only for the common pose
+        if s.get('pose'): P, R = s['pose'](names, P.copy(), R.copy())
         N = P.shape[1]; fps = s.get('fps', 20); secs = min((N - 1) / 30, s.get('most', 1e9)); k = max(int(round(secs * fps)), 1); fps = k / secs if secs else fps
         way = stride(P, names) * (secs if s.get('loop', 1) else 0)
         T = [P[0]]; Q = [quats(R[0])]
@@ -265,7 +273,9 @@ def moves(o, names, path, want, sex='m', shared=False):
             y = x[-1] + np.arange(m) * 30 / fps; w = np.linspace(1, 0, m); w = (w * w * (3 - 2 * w))[None, :, None]; e = at(Q, y); e *= np.where((e * Q1[:, :m]).sum(-1, keepdims=True) < 0, -1, 1); Q1[:, :m] = Q1[:, :m] * (1 - w) + e * w; T1[:, :m] = T1[:, :m] * (1 - w) + at(T, y) * w
         T = T1; Q = Q1 / np.linalg.norm(Q1, axis=-1, keepdims=True)
         for i in range(1, k + 1): Q[:, i] *= np.where((Q[:, i] * Q[:, i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
-        far = 1 - np.abs((Q[1:, 0] * Q[1:, -1]).sum(1)).min(initial=1); loop = int(s.get('loop', far < .004)); go = (T[0, -1] - T[0, 0]) * loop; go[1] = 0; D = T - rest[:, None]
+        far = 1 - np.abs((Q[1:, 0] * Q[1:, -1]).sum(1)).min(initial=1); loop = int(s.get('loop', far < .004)); go = (T[0, -1] - T[0, 0]) * loop; go[1] = 0;
+        if np.abs(T[0]).max() > 3.2: T[0] -= T[0, :1] * [1, 0, 1] + np.linspace(0, 1, k + 1)[:, None] * go; go = go * 0  # too far for two bytes: on the spot
+        D = T - rest[:, None]
         turns = [b for b in range(len(names)) if np.abs(Q[b] - Q[b, :1]).max() > 2e-3]; shifts = [b for b in range(1, len(names)) if not shared and np.abs(D[b]).max() > 6e-4]; still = [b for b in range(len(names)) if b not in turns]; q16 = lambda a: np.round(a * 32767).astype('<i2')
         F.put(c + '.q', q16(Q[turns].transpose(1, 0, 2))); F.put(c + '.s', q16(Q[still, 0])); F.put(c + '.t', i16(D[shifts].transpose(1, 0, 2), 1e-4)); F.put(c + '.r', i16(T[0], 1e-4))
         C[c] = dict(n=k + 1, fps=round(fps, 4), loop=loop, turns=turns, still=still, shifts=shifts, secs=round(secs, 3), stride=round(way, 3) if loop else 0, go=[round(float(x), 3) for x in go])

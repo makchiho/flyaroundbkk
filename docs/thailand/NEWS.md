@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
+- **Manners in temples** (kit, js/th/folk/temple.js). `P.crowd(..., { y, turn, hall: true })` in every hall with an image: they kneel in rows towards `turn`,
+  barefoot, shoulders and knees covered, bags and hats left outside, soles behind them, no monk among them; `P.seat` in the page takes `{ hall: true }` too. In any
+  crowd nobody who is a woman is within 1.7 m of a monk; at a blessing the monks sit on a dais (`up: 0.24` in a scene lifts somebody). `node tools/test/temple.mjs`
+  (35 s) goes over all places: a crowd on a raised floor under a roof of a temple must say `hall: true`, or `false` where it is a porch or a gate.
 - **At night the lamps of a place light people, cars, animals, the grass and the damp air too** (kit, js/th/lamplight.js). `P.lamp()` is all a place says. They
   go on the finest map of the town's light (js/lightmap.js), which `lit()` reads anyway: no shader, no texture and no array more, and whoever writes a
   new shader with `lit()` has it. In Bangkok that map stays Yaowarat's. A surface that knows its lamps from a map of its own sets `gMap = 1`.
@@ -7,6 +12,8 @@
   places on the true heights of the land, in a minute; `--cost` says what `solid: true` would add. What is hollow on purpose goes on its list, with the reason.
   New: `solid: 'floor'` carries and stops nobody, `solid: 5` stands for the first five copies only. Paving carries even in a part with `solid: false`.
 - **Rain is heard on every roof of iron or tiles by itself** (kit/rain.js); `P.roof()` is only needed for others.
+- **`parasol(g, { r, h, colour, foot })` and `awning(g, w, { colour })`** (kit/houses.js): cloth that hangs between ribs and rails, with a hem in bows. Every
+  `stall()` has them already; places with parasols of their own may take them.
 - **Nobody adds another texture to a material**: with the street lamps in `lit()` the fullest hold 14 of the 16 a browser guarantees (palace, stadium). Need one? Pack it into a sheet that is there.
 - **Street lamps in the country light everything** that goes through `lit()`; whoever knows its own lamps lowers `gGlow`, a road sets `gStreet = 0`. No lamplight by hand beside roads any more.
 - **On Windows the ground of the country compiled for more than 20 s** on a machine that needs 2 s for the sky (limit 3). Before you add to `js/shade/land.js`, `land-stones.js` or `lit()`, measure: `tools/dev/sky/wincol.cjs` and `wincmp.sh`.

@@ -7,22 +7,78 @@ import { light, tones } from '../../th/humans/looks.js';
 import { Pace, Skeleton } from './bones.js';
 import { BONE, COUNT } from './rig.js';
 
+// one man in three sets of clothes, one woman in two
+const HIM = {
+  moves: 'moves-all-m',
+  fem: 0,
+  hair: 0x1a1512,
+  skin: 0xcd936b,
+  arms: 0.08,
+  eyes: [0.0294, 1.5875, 0.0145, 0.0082, 0, 0.067],
+  lid: 0xe59d7f,
+  shoe: [0.127, 0.32],
+  socks: 0x555a62,
+  pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
+};
+const HER = {
+  moves: 'moves-all-f',
+  fem: 1,
+  hair: 0x14110f,
+  skin: 0xdaa27c,
+  arms: 0,
+  eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
+  lid: 0xf6bc9c,
+  shoe: [0.135, 0],
+  socks: 0x8d8288,
+  pair: [0xede9e9, 0xa17a56, 0xeee8e8],
+};
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
  * hair, skin: what the painted colours are replaced by, 0xRRGGBB
+ * arms: by how much the upper arms hang closer than they were recorded, radians
+ * eyes: the painted ones in the pose of the corners, metres of the resting body: from the middle, height, half as wide, half as high, slant,
+ *   and how far forward the face goes there: hair may hang in front;
+ *   lid: the colour painted round them
+ * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
+ * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
-  man: { en: 'Man', th: 'ผู้ชาย', file: 'st-man', moves: 'moves-all-m', fem: 0, hair: 0x1a1512, skin: 0xcd936b },
-  woman: { en: 'Woman', th: 'ผู้หญิง', file: 'st-woman', moves: 'moves-all-f', fem: 1, hair: 0x14110f, skin: 0xdaa27c },
-  office: { en: 'Businessman', th: 'นักธุรกิจ', file: 'st-office', moves: 'moves-all-m', fem: 0, hair: 0x181414, skin: 0xbf845c },
+  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man' },
+  woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman' },
+  office: {
+    en: 'Businessman',
+    th: 'นักธุรกิจ',
+    file: 'st-office',
+    moves: 'moves-all-m',
+    fem: 0,
+    hair: 0x181414,
+    skin: 0xbf845c,
+    arms: 0.08,
+    eyes: [0.0297, 1.5925, 0.0135, 0.0072, 0, 0.102],
+    lid: 0xd18d6f,
+    shoe: [0.107, 0.19],
+    socks: 0x2b2f3a,
+    pair: [0x752e07, 0x1f120c, 0x552007],
+  },
+  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
+  blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
+  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' }, // in no menu yet
 };
-/** for the menu, as js/play/hud/who.js wants it */
-export const PEOPLE = Object.entries(FIGURES).map(([id, { en, th }]) => ({
+/**
+ * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
+ * whoever once chose `man`, then in a jacket too warm for here, has the same man in a shirt
+ */
+export const PEOPLE = [
+  ['young', 'blossom'],
+  ['man', 'shirt'],
+  ['woman', 'woman'],
+  ['office', 'office'],
+].map(([id, figure]) => ({
   id,
-  en,
-  th,
-  look: { figure: id },
-  picture: new URL(`./people/${id}.webp`, import.meta.url).href,
+  en: FIGURES[figure].en,
+  th: FIGURES[figure].th,
+  look: { figure },
+  picture: new URL(`./people/${figure}.webp`, import.meta.url).href,
   outfits: false,
 }));
 const PICTURES = 24; // of a recording a second: ours are mixed between, more would only cost memory
@@ -35,7 +91,7 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin } = {}) {
+export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks } = {}) {
   const c = H.corners(h),
     K = new Skeleton(bones(h), h.tall),
     k = K.k,
@@ -44,11 +100,11 @@ export function body(h, moves, { fem = 0, hair, skin } = {}) {
   if (slot.includes(undefined)) throw new Error('a bone without a place: ' + h.bones[slot.indexOf(undefined)]);
   slot.forEach((s, i) => (bind[s] = K.bones[i].at.map((q) => q / k)));
   const idle = recording(h, moves, K, 'stand'),
-    going = ['stroll', 'walk', 'run'].map((n) => recording(h, moves, K, n));
+    going = ['stroll', 'walk', 'run', 'sprint'].map((n) => recording(h, moves, K, n));
   return {
     whole: {
       K,
-      clips: () => ({ idle, pace: new Pace(going) }),
+      clips: () => ({ idle, pace: new Pace(going), arms }),
       /** the pose of a Frame, for the card: their bones in our places */
       take(frame, out) {
         const m = K.take(frame);
@@ -61,6 +117,10 @@ export function body(h, moves, { fem = 0, hair, skin } = {}) {
       tones: tones(h), // the means of the painted regions
       hair: hair && light(hair),
       skin: skin && light(skin),
+      eyes,
+      lid: lid && light(lid),
+      shoe,
+      socks: socks && light(socks),
     },
     bind, // where the joints are in the pose of the corners, by our numbers
     pos: c.position.map((q) => q / k),

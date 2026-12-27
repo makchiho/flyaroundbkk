@@ -236,6 +236,7 @@ export class Place {
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
    *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
+   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them;
    *  who: a role of js/th/folk/cast.js most of them have, 'beach' for shorts and singlets on the sand */
   crowd(x, z, n, radius = 3, { y, turn, hours, ...how } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, hours, how });
