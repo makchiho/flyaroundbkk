@@ -132,7 +132,7 @@ export function play(mission, o = {}) {
                 ? 1.8
                 : 1.15
             : pace;
-      const M = run.m.M;
+      const M = run.m.M && { ...run.m.M, path: run.m.road };
       if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined) {
         const want = s.do === 'follow' ? M.s - max(28, (s.shy ?? 0) + 8) : run.m.mine + 1e9,
           q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : o.lose ? 0.4 : 1.12) * (s.pace ?? pace) * dt + 0.01));

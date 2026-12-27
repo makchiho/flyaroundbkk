@@ -54,8 +54,19 @@ const WET = `
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
 `;
+/** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on
+ *  skin than on cloth, and what is very bright is held back a little, so that a hand keeps its form. By day nothing changes */
+const TINT = `
+vec3 settled(vec3 c, vec3 a, float skinny) {
+  const vec3 EYE = vec3(.2126, .7152, .0722);
+  float y = dot(c, EYE);
+  c = mix(c, a * y / max(dot(a, EYE), .004), uNight * mix(.3, .62, skinny));
+  return c / (1. + uNight * skinny * .5 * max(y - .22, 0.));
+}
+`;
+const LAST = 'return c + key(alb, M, V);';
 /** the light of the crowd's figures with that in between */
-export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + 'vec3 styledLight(').replace(DAMP, WET).replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
+export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + TINT + 'vec3 styledLight(').replace(LAST, 'return settled(c + key(alb, M, V), alb, skinny);').replace(DAMP, WET).replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
 
 const BONES = `
 attribute vec4 aBones, aShares;
