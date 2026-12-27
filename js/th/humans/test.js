@@ -3,6 +3,7 @@ import * as E from '../../engine.js';
 import * as THREE from 'three';
 import * as H from './index.js';
 import { COMMON, human, STYLED } from './shade.js';
+import { looks, light, tones, DRESS_GLSL, UNPACK_GLSL } from './looks.js';
 import { bake, row, pace, Crowd, CROWD_GLSL } from './crowd.js';
 import { KEY } from '../../play/hero/key.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -100,7 +101,12 @@ async function person(name) {
   base.setAttribute('aS', A(c.shares, 4, true));
   q.base = base;
   const small = name.endsWith('-far') ? '-512' : '';
-  if (c.colour) base.setAttribute('aC', A(c.colour, 3, true));
+  if (c.colour) (base.setAttribute('aC', A(c.colour, 3, true)), base.setAttribute('aM', A(h.get('mask'), 3, true)));
+  if (h.common) {
+    q.mask = picture(name.replace(/-far|-raw/, '') + '-m');
+    q.dress = { tMask: { value: q.mask }, uTones: { value: tones(h).map((t) => new THREE.Vector3(...t)) } };
+    for (const k of ['uHair', 'uSkin', 'uTop', 'uLegs']) q.dress[k] = { value: new THREE.Vector4() };
+  }
   h.levels.forEach((L, l) => {
     const both = [new THREE.Group(), new THREE.Group()],
       index = A(l ? h.get('index' + l) : c.index, 1);
@@ -111,7 +117,7 @@ async function person(name) {
       g.setDrawRange(start, count);
       const nm = name.replace('-far', '') + (h.common ? '' : ['-body', '-head', '-hair'][part]);
       q.pics[part] ??= [picture(nm + small), part < 2 ? picture(nm + '-n' + small) : null];
-      const U = { ...KEY, ...OWN, ...M, tColour: { value: q.pics[part][0] }, tRelief: { value: q.pics[part][1] }, uSkin: v3(h.look?.skin ?? [1, 1, 1]), uHair: v3(h.look?.hair ?? [1, 1, 1]), uCloth: v3([1, 1, 1]), uSoaked: { value: 0 } }; // prettier-ignore
+      const U = { ...KEY, ...OWN, ...M, tColour: { value: q.pics[part][0] }, tRelief: { value: q.pics[part][1] },  uSkin: v3(h.look?.skin ?? [1, 1, 1]), uHair: v3(h.look?.hair ?? [1, 1, 1]), uCloth: v3([1, 1, 1]), uSoaked: { value: 0 }, ...(h.common ? q.dress : {}) }; // prettier-ignore
       const m = h.common ? new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + STYLED + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;void main(){vec3 N=normalize(gl_FrontFacing?vN:-vN);gl_FragColor=vec4(styledLight(vP,vE,N,vT,vUv,own(vP,N,.0022,.004)),1.);}`, U)) : new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + human(part) + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;
         void main(){vec3 N=normalize(vN);${part === 2 ? 'if(!gl_FrontFacing)N=-N;' : ''}vec4 c=humanLight(vP,vE,N,vT,vUv,vB,own(vP${part === 2 ? '+uSun*.012' : ''},N,.0022,.003));${part === 2 ? 'if(c.a<.04+.92*fract(ign()+.61))discard;' : ''}gl_FragColor=vec4(c.rgb,1.);}`, U)); // prettier-ignore
       m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;
@@ -123,7 +129,7 @@ async function person(name) {
     }
     q.levels.push(both);
   });
-  while (!q.pics.flat().every((t) => !t || t.done)) await wait(20);
+  while (![q.mask, ...q.pics.flat()].every((t) => !t || t.done)) await wait(20);
   made.set(name, q);
   return q;
 }
@@ -147,6 +153,11 @@ window.show = async (o = {}) => {
     scene.add(lv[1]);
     const F = Array.isArray(o.face) ? o.face[i] : (o.face ?? {});
     if (H.face(q.h, q.c, F ?? {})) ((q.base.attributes.position.needsUpdate = true), (q.base.attributes.aN.needsUpdate = true));
+    const wear = o.look?.some((q) => Array.isArray(q)) ? o.look[i] : o.look;
+    if (q.dress)
+      ['uHair', 'uSkin', 'uTop', 'uLegs'].forEach((k, e) =>
+        wear?.[e] >= 0 ? q.dress[k].value.set(...light(wear[e]), 1) : q.dress[k].value.set(0, 0, 0, 0),
+      );
     const P = H.pose(q.h),
       clip = [o.clip ?? 'idle'].flat()[i] ?? [o.clip].flat()[0];
     if (clip !== 'rest') H.sample(q.h, q.moves, clip, o.t ?? 0.5, P);
@@ -213,7 +224,47 @@ window.many = async (o = {}) => {
   E.renderer.setRenderTarget(null);
   for (let i = 0; i < N; i++) {
     const c = names[i % names.length], tall = 0.94 + 0.12 * r(i, 1), t = (o.t ?? 0) + r(i, 2) * 9, a = row(T, c, t * pace(T, c, c === 'jog' || c === 'run' ? 2.6 : c === 'stroll' ? 0.9 : 1.35, tall)); // prettier-ignore
-    C.set(i, far + ((i % side) - side / 2 + r(i, 3) * 0.5) * 1.1, 0, far - (Math.floor(i / side) + r(i, 4) * 0.5) * 1.1, (r(i, 5) - 0.5) * (o.spin ?? 2.4), a, row(T, names[(i + 1) % names.length], t), i % 11 ? 0 : 0.5, tall, r(i, 6)); // prettier-ignore
+    C.set(i, far + ((i % side) - side / 2 + r(i, 3) * 0.5) * 1.1, 0, far - (Math.floor(i / side) + r(i, 4) * 0.5) * 1.1, (r(i, 5) - 0.5) * (o.spin ?? 2.4), a, row(T, names[(i + 1) % names.length], t), i % 11 ? 0 : 0.5, tall, o.plain ? null : looks(((k) => () => r(i, k++))(7), 0.1)); // prettier-ignore
+  }
+  if (o.film) {
+    // a street: most walk across, every fifth stops on the way and stands, some stand and talk; o.t: seconds since it began
+    C.n = 0;
+    for (let i = 0; i < N; i++) {
+      const t = o.t ?? 0,
+        way = i % 2 ? 1 : -1,
+        z = -r(i, 4) * (o.deep ?? 9),
+        tall = 0.94 + 0.12 * r(i, 1),
+        v = 1.15 + 0.4 * r(i, 3),
+        x0 = (r(i, 6) - 0.5) * (o.wide ?? 12),
+        from = r(i, 2) * 5,
+        mine = looks(
+          (
+            (k) => () =>
+              r(i, k++)
+          )(7),
+          0.1,
+        );
+      if (i % 6 === 5) {
+        const c = ['stand', 'talk', 'phone', 'listen'][(i / 6) & 3];
+        C.set(i, far + x0, 0, far + z, (r(i, 5) - 0.5) * 3, row(T, c, from + t), 0, 0, tall, mine);
+        continue;
+      }
+      const when = i % 5 ? 1e9 : 0.8 + r(i, 8),
+        u = Math.min(Math.max((t - when) / 0.6, 0), 1),
+        w = u * u * (3 - 2 * u),
+        gone = t < when ? t : when + 0.6 * (u - u ** 3 + u ** 4 / 2); // the way while it slows down as the walk fades
+      C.set(i, far + x0 + way * v * gone, 0, far + z, (way * Math.PI) / 2, row(T, 'walk', from + gone * pace(T, 'walk', v, tall)), row(T, 'stand', from + t), w, tall, mine); // prettier-ignore
+    }
+  }
+  if (o.strip) {
+    // one person at one moment after the other, from left to right; o.strip: [clip, clip, when it begins to go over, how long that takes, seconds between two]
+    const [c, d, when, takes, dt] = o.strip;
+    C.n = 0;
+    for (let i = 0; i < N; i++) {
+      const t = i * dt,
+        x = Math.min(Math.max((t - when) / takes, 0), 1);
+      C.set(i, far + (i - (N - 1) / 2) * (o.gap ?? 0.8), 0, far, o.spin ?? 1.2, row(T, c, t), row(T, d, Math.max(t - when, 0)), x * x * (3 - 2 * x), 1, looks(() => 0.3)); // prettier-ignore
+    }
   }
   const a = ((o.yaw ?? 0) * Math.PI) / 180, b = ((o.pit ?? 8) * Math.PI) / 180, fov = 40, d = (o.size ?? 4) / 2 / Math.tan((fov * Math.PI) / 360), y = o.up ?? 1; // prettier-ignore
   E.camera.fov = fov;
@@ -236,11 +287,11 @@ window.many = async (o = {}) => {
       g.setIndex(new THREE.BufferAttribute(l ? h.get('index' + l) : q.c.index, 1));
       g.setDrawRange(start, count);
       g.instanceCount = lv.n;
-      const U = { tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, tColour: { value: q.pics[part][0] } }; // prettier-ignore
-      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC;' : ''} varying vec3 vK; varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
-        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
-        COMMON + `uniform sampler2D tColour; varying vec3 vK, vE, vN; varying vec2 vUv; varying float vC;
-        void main() { vec4 S = ${h.common && l && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
+      const U = { ...q.dress, tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, tColour: { value: q.pics[part][0] } }; // prettier-ignore
+      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC, aM;' : ''} varying vec3 vK, vM; varying vec4 vH, vS, vT, vL; ${UNPACK_GLSL} varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
+        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vH = unpacked(iC.x); vS = unpacked(iC.y); vT = unpacked(iC.z); vL = unpacked(iC.w); vM = ${q.c.colour ? 'aM' : 'vec3(0.)'}; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
+        COMMON + `uniform sampler2D tColour; varying vec3 vK, vM, vE, vN; varying vec4 vH, vS, vT, vL; ${h.common ? DRESS_GLSL + 'uniform sampler2D tMask;' : ''} varying vec2 vUv; varying float vC;
+        void main() { vec4 S = ${h.common && l && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${h.common ? `c = dressed(c, ${l && q.c.colour ? 'vM' : 'texture2D(tMask, vUv).rgb'}, vH, vS, vT, vL);` : ''} ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
         ${o.one === 'levels' ? `c = vec3(${['.8,.1,.1', '.1,.6,.1', '.1,.2,.8'][l]});` : ''}
         gl_FragColor = vec4(lit(c, N, uCam + vE, .8, 0., .02, 1.) + c * uSunCol * max(dot(N, uSun), 0.), 1.); }`, U)); // prettier-ignore
       m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;

@@ -42,7 +42,7 @@ export const pace = (table, clip, speed, tall = 1) =>
   table.clips[clip][4] ? (speed * table.clips[clip][2]) / (table.clips[clip][4] * tall) : 1;
 /**
  * The people of one figure. max: how many at most. Each has 12 numbers:
- * place (x, y, z against `origin`, so that they do not tremble far out) and direction | row, second row, how much of the second, height | three colours, free
+ * place (x, y, z against `origin`, so that they do not tremble far out) and direction | row, second row, how much of the second, height | colours of hair, skin, top and trousers (looks.js), -1: as painted
  */
 export class Crowd {
   constructor(max, levels = 3) {
@@ -55,8 +55,8 @@ export class Crowd {
       n: 0,
     }));
   }
-  /** person i: where in the world, which way (0 = +z, to the left is more), which rows, how much taller than the figure, and a number for the colours */
-  set(i, x, y, z, turn, a, b = a, w = 0, tall = 1, colours = 0) {
+  /** person i: where in the world, which way (0 = +z, to the left is more), which rows, how much taller than the figure, and four colours */
+  set(i, x, y, z, turn, a, b = a, w = 0, tall = 1, colours = null) {
     const d = this.all,
       o = i * 12;
     d[o] = x - this.origin[0];
@@ -67,7 +67,7 @@ export class Crowd {
     d[o + 5] = b;
     d[o + 6] = w;
     d[o + 7] = tall;
-    d[o + 8] = colours;
+    for (let e = 0; e < 4; e++) d[o + 8 + e] = colours ? colours[e] : -1;
     if (i >= this.n) this.n = i + 1;
   }
   /**

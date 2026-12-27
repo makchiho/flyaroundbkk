@@ -1,11 +1,11 @@
 # People out of files
 
-The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, hoodie-teen). Nothing in the game uses this folder yet.
+The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman; adults only). Nothing in the game uses this folder yet.
 
 | In `files/` | What | Size |
 |---|---|---|
-| `st-man`, `st-woman`, `st-hoodie` `.bin`, `.webp`, `-n.webp` | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | about 0.7 MB each |
-| the same with `-far.bin`, `-512.webp`, `-n-512.webp` | for the crowd: 3,000 with the picture, 700 and 150 with the colour in the corners (`colour`), no picture | about 0.25 MB each |
+| `st-man`, `st-woman`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
+| the same with `-far.bin`, `-512.webp`, `-n-512.webp` | for the crowd: 3,000 with the picture, 700 and 150 with the colour in the corners (`colour`), no picture | 0.27 to 0.3 MB each, masks counted |
 | `moves-all-m.bin`, `moves-all-f.bin` | the movements, one file for every figure | 0.45 MB each |
 
 **Notice that has to stay:** the movements were recorded by Microsoft Rocketbox (MIT): `LICENSE.txt` stays beside them and they go into the credits. Only `walkB` and `runB` are Grab3D's.
@@ -22,10 +22,17 @@ Sensible distances: near file up to about 6 m, far file 3,000 up to 14 m, 700 up
 | `tools/people/trip.py` | checks the glTF reading against the FBX reading |
 | `index.js` | reads the files, the face, a pose at a moment, going over from one movement into another, the matrices. No three.js |
 | `crowd.js` | many people in one draw. No three.js |
+| `looks.js`, `skeleton.js` | colours; the people for the hero's own code |
 | `shade.js` | `STYLED`: the light on these figures. `human()` was for photographed ones |
 | `test.html`, `tools/people/see.sh` | the stage and pictures of it |
 
 The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Names of bones are those of `js/play/hero/rig.js`.
+
+## Colours
+`looks.js`: palettes for hair (nearly black), skin (light to dark brown), tops and trousers; `looks(random)` gives one person's four. A colour replaces the mean of its region (`tones` in the file), so folds, strands and blush stay. Near: uniforms `uHair`, `uSkin`, `uTop`, `uLegs` (`light(colour)`, 1). Crowd: the last argument of `set()`; -1 leaves a region as painted.
+
+## For the hero
+`skeleton.js`: `new Skeleton(bones(h), h.tall)` and `figure.clip(...pictures(h, moves, 'walk'))` with `js/play/hero/bones.js`. `node tools/people/agree.mjs [folder]` takes poses both ways and compares every joint: 0.1 mm at most.
 
 ## Many
 ```js
@@ -39,6 +46,7 @@ The corners: `CROWD_GLSL(4)` near, `CROWD_GLSL(2)` far. `test.js`, `window.many`
 ## What it does not do
 - bones that change their size (squash and stretch) keep the size they were bound with
 - faces stand still: these figures have no shapes and no bones for eyes or mouth
-- hair, skin and clothes cannot be recoloured yet: masks are the next step
+- masks are found by colour and bone, so a shirt under a jacket, shoes and ties keep their colour; a suit has its jacket and trousers of one colour and wants the same colour for both
+- speed on a real graphics card has not been measured by anybody
 - levels are cut for each material alone, so seams between two materials can open at the coarser ones
 - people in a crowd throw no shadow yet and have no moving faces
