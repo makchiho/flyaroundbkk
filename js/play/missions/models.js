@@ -2,6 +2,7 @@
 // (so that wood, cloth and leather get a grain fit for a close look); y 0 is what they lie on, +z looks at the camera.
 // name: { r: how far it reaches from its middle, mid: height of the middle, item: its line in the ledger, for the tag, draw(g, board) }
 // See them all on a shelf: node tools/sketch.mjs ../../tools/dev/missions/shelf out.png --level 2 "look(0,1,0,9,10,12,40)"
+import { dragonJar } from '../../th/jar-landing/jar.js';
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
   circle = (r, n = 28, sx = 1, x = 0, y = 0) =>
@@ -925,7 +926,76 @@ const bottle = {
   glass: [['lathe', [-0.15, 0.4, 0], [[0, -0.95], [0.33, -0.95], [0.36, -0.9], [0.36, 0.42], [0.3, 0.7], [0.15, 0.95], [0.13, 1.3], [0.165, 1.32], [0.165, 1.38], [0.13, 1.4]], -16]], // prettier-ignore
 };
 
-export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+// the pot of Ko Kret: on a level board it leans, on the sloping floor its maker had it stands straight
+const jar = (g) => {
+  g.old(0.25).ink('plain', 0xb5603c);
+  g.round([[0.55, 0], [0.62, 0.08], [1.05, 0.62], [1.22, 1.2], [1.05, 1.75], [0.6, 2.12], [0.52, 2.4], [0.7, 2.66], [0.62, 2.7], [0.42, 2.45], [0, 2.4]], 40); // prettier-ignore
+  g.ink('plain', 0x8a4429);
+  for (const [y, r] of [[1.55, 1.13], [1.82, 0.99], [0.75, 1.1]]) g.round([[r, y - 0.05], [r + 0.045, y - 0.02], [r + 0.045, y + 0.03], [r - 0.02, y + 0.06]], 40); // prettier-ignore
+  // a row of petals pressed in with a stick
+  g.ring(18, (g) => g.at(0, 1.2, 1.2, 0, 1, (g) => g.ball(0, 0, 0, 0.1, 0.17, 0.045, 8)));
+  g.ink('plain', 0xa4512f).round([[0.74, 2.7], [0.78, 2.8], [0.5, 2.98], [0.24, 3.1], [0.2, 3.26], [0.27, 3.4], [0.12, 3.7], [0, 3.8]], 32); // prettier-ignore
+};
+const leaner = {
+  r: 2.1,
+  mid: 1.9,
+  item: 'nonthaburi',
+  draw(g) {
+    g.old(0.5).ink('teak', 0x6a4a30).box(0, -0.02, 0, 4.4, 0.14, 2.6);
+    g.push().move(0.1, 0.2, 0).roll(-10);
+    jar(g);
+    g.pop();
+  },
+};
+const upright = {
+  r: 2.2,
+  mid: 1.9,
+  draw(g) {
+    g.old(0.6).push().move(0, 0.1, 0).roll(10).ink('concrete', 0x99917f).box(0, -0.75, 0, 5.4, 0.8, 2.8).pop();
+    g.push().move(0, 0.02, 0);
+    jar(g);
+    g.pop();
+  },
+};
+// a garland for a wedding: two loops of jasmine joined by a ribbon, roses where they meet, on a tray
+const garland = {
+  r: 2.2,
+  mid: 0.5,
+  draw(g) {
+    g.old(0.2).ink('gold').round([[1.2, 0], [1.3, 0.1], [2.15, 0.28], [2.2, 0.36], [2.05, 0.34], [1.2, 0.18], [0, 0.18]], 48); // prettier-ignore
+    const bead = (x, y, z, r, c) => g.ink('plain', c).ball(x, y, z, r, r * 0.82, r, 9);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 46; i++) {
+        const a = (i / 46) * 2 * PI,
+          x = s * (0.82 + 0.72 * cos(a)),
+          z = 0.1 + 0.95 * sin(a),
+          rose = i % 23 === 11;
+        // round the string five buds stand side by side
+        for (let k = 0; k < 5; k++) { const b = k * 1.257 + i * 0.6; bead(x + 0.1 * cos(b) * cos(a), 0.46 + 0.1 * sin(b), z + 0.1 * cos(b) * sin(a), rose ? 0.1 : 0.072, rose ? 0xb8203a : (i >> 1) % 6 === 0 ? 0xf0a01c : 0xf7f4ea); } // prettier-ignore
+      }
+    g.ink('cloth', 0xe89ab0).sheet((u, v) => [-0.42 + 0.84 * u, 0.62 + 0.13 * sin(u * PI * 2) ** 2, -0.12 + 0.24 * v], 18, 3, {
+      thick: 0.012,
+    });
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 9; i++)
+        bead(s * (0.7 - 0.035 * i), 0.44, 1.12 + 0.085 * i, 0.07 + 0.004 * i, i > 6 ? 0xb8203a : 0xf7f4ea);
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 0.17 * Math.sqrt(i / 12); bead(s * 0.12 + r * cos(a), 0.6 + 0.08 * (1 - r / 0.17), r * sin(a), 0.075, 0xb8203a); } // prettier-ignore
+    }
+  },
+};
+// the fifth foot of the dragon, a jar as high as a hand here
+const dragonjar = {
+  r: 2.6,
+  mid: 2,
+  item: 'ratchaburi',
+  draw(g) {
+    g.old(0.4).ink('teak', 0x6a4a30).box(0, -0.12, 0, 4.6, 0.14, 3.4);
+    g.push().move(0, 0.02, 0).turn(-24);
+    dragonJar(g, 3.9);
+    g.pop();
+  },
+};
+export const MODELS = { dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

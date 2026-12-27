@@ -44,6 +44,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Phimai: the house beside the red tower, heights of outer wall and gates, single trees.
 - That Phanom: heights of the storeys, the ornament (own drawing), insides of the halls, the arch towards the river, the brick stupa.
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
+- Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.

@@ -4,6 +4,19 @@ import { CARS } from './cars.js';
 import { livery as L } from './kinds.js';
 const num = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const cache = new Map();
+// how long the goods trains of a line may be: where one waits for the train that comes against it, a main road close to the end of the station stays free
+function goods(line) {
+  if (line.goods) return line.goods;
+  let most = Infinity;
+  for (const T of line.plan?.tables ?? [])
+    if (T.id === 'freight')
+      for (const q of T.stops)
+        for (const [s, , w, rank] of line.cross ?? []) {
+          const d = Math.abs(s - q.s) - w / 2 - 4;
+          if (rank >= 3 && d > 90) most = Math.min(most, 2 * d);
+        }
+  return line.plan ? (line.goods = most) : most;
+}
 /** -> { cars: [{ name, livery, turned, seed, at }], len }: at: metres of the car's middle ahead of the middle of the train */
 export function consist(line, kind, no, way) {
   // a train that turns back at the end of its line stays the same train
@@ -66,6 +79,7 @@ export function consist(line, kind, no, way) {
   }
   let len = 0;
   for (const q of list) len += CARS[q.name].pitch;
+  if (kind === 'freight') while (len > goods(line)) len -= CARS[list.pop().name].pitch;
   let at = len / 2;
   list.forEach((q, i) => {
     const p = CARS[q.name].pitch / 2;

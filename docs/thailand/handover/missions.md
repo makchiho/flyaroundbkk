@@ -46,14 +46,23 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - Children never get the detailed body (`grown` in `js/th/folk/cast.js`, on purpose); they are drawn by the crowd. `away` in `js/mod/people.js` took them for extras and hid them in every scene
 - When a branch is merged, look again: the kit's `mat()` had other arguments and every lost thing was pure white
 
+- **Ground first.** A mission whose place comes from the map by script stands in a lane, a pond or between houses more often than not. What cured the poor ones was always the same: a small place of their own in `js/th/` (one or two hours), one point linked in `points.js`, an ending scene there. Compute (E,N) with `lonlat`/`geo`, never guess
+- Built this way: `football pitch`, `pai-launch`, `ridge-school`, `likay-fair`, `gem-tables`, `cathedral`, `kachao-walk`, `koh-kret` (stupa and path real; kiln and sizes made up), `flower-market` (the lane is the real one), `wedding-yard`, `drum-yard`, `drum-school`, `jar-landing`, `salt-pans` (these five made up on open ground of the map)
+- Inside old Bangkok ("home") tiles do not ask `js/th` for `clear`: add `js/lm/NAME/clear.js` and one line in `js/lm/clear.js`
+- Shots: `spot` [right, ahead, up] from and to, relative to the place of the scene, is the one that tells stories. Whoever stands nearer than about 1.6 m to the lens is hidden: a `close` made by hand must keep off that far
+- A scene with `keep: true` changes only the shots; cast, poses and places stay those of the scene before
+- Children dance (`[x, y, turn, 'dance']`): they hop as the crowd's aerobics do; grown people dance slowly
+- `carry`: one knock never takes everything; after a loss one goes on from the last good place (every 100 m), in the same car; the word on the meter fits the thing (bruised, broken, creased, spilled)
+- `go` knows `lane` (narrow, one may fall off), `way: 'place'` (a path no street map knows, drawn as the ordinary route), `open: true` (open ground, no route at all), `hour` with `quick`
+- The robot follows the drawn route and, when stuck, is lifted 30 m along it. It drives badly in traffic: that it loses a load says nothing about a player
+
 ## Known faults, worst first
-1. 82 missions have not been watched. Outside Bangkok no scene has been seen at all
-2. Tok the dog and the monkey have no body. 54 of the 77 things have none; no scene shows them close
-3. Trains are a dark screen with sound (`W.train`); company does not sit visibly in the vehicle
-4. Loads (`carry`) can be finished; whether they are fair has not been judged by hand
-5. The hall of the station is 113 meshes where 40 are wanted
-6. On a narrow window the stamp that is won lies over the arrow of the route
-7. Four places stand in water: `bangpu-pier`, `kret-kiln`, `lighthouse`, `pathumthani-road`
+1. About half of the 88 have been watched from start to card: `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon}` (of the last ones the long drives only in part). `side/{phitsanulok,sukhothai}` half. **The others only pass the test in Node**
+2. Long drives with a load have not been judged by a human hand; the one down from Doi Suthep (`north/shoe`) looks too hard
+3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
+4. `north/mailbag` rides in the dark at 06:36; a pickup tips over on slopes; in `side/kret` a pillar of a house stands close to the path
+5. The hall of the station is 113 meshes where 40 are wanted; Tok has not been seen in it
+6. The words on the paint of `south/paint` and its insert are unchecked
 
 ## The old station
 `js/th/hua-lamphong/`: built after the plan and on the map: colonnade, hall with its glass fan and lattice arches, shops, train shed, platforms, coaches in cream and maroon, yard with tracks and signals, and the hatch of the lost property in the low wing on the left. The hall has royal portraits and the fountain with the three-headed elephant carries one: **left out**. The map's own block is cleared in `js/lm/clear.js`. `place.mjs hua-lamphong` is content but for the number of meshes.
@@ -76,8 +85,8 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - From drive the rides of fault 6 and seats for company; from animals a dog that follows; from transit `W.train`: riding along inside; from people the figures of `bodies.js` seen once close up
 
 ## The next steps
-1. Watch the rest of `bkk/`, then one mission in each region, sheet by sheet; move the places that look poor
-2. Bodies for the things that are shown; Tok; company in the vehicle
+1. Watch the ones of fault 1 that have map data here: `side/{phetchabun,nakhonphanom,ubon,songkhla,nakhonsi}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`; give each a place and an ending where it has none
+2. A human hand on the drives with a load
 3. Two players in `bkk/stool`, with online
 
 Three postcards: (1) late afternoon in the station, low sun through the great window, coloured light on the polished floor, somebody waiting on a bench, tuk-tuk No. 1 small under the arch; (2) night and rain at the hatch: one warm lamp, shelves full of things, Jaem over her ledger, the tuk-tuk wet in front; (3) close enough to touch: the counter with the red stool, an old camera and a paper tag, Tok asleep below.
