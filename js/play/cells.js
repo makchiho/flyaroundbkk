@@ -1,5 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
+import { GIRTH } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -9,12 +10,7 @@ import { form, read } from '../th/houses/rules.js';
 const S = 1250,
   SIDE = S / 8,
   { x: GX, y: GY } = CITY.grid,
-  PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1], // width of the pavement by class of road, as in js/mod/citystreets.js
-  // radius of the trunk for every metre of the tree's height, by kind (js/species.js, js/grow.js); 0: nothing to bump into
-  TRUNK = [
-    ...[0.031, 0.037, 0.041, 0.031, 0.029, 0.024, 0, 0.013, 0.028, 0.018, 0.018, 0.032, 0.075, 0.012, 0.02, 0.06, 0.008, 0.012],
-    ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006],
-  ];
+  PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // width of the pavement by class of road, as in js/mod/citystreets.js
 // The trees of a square of forest, plantation or field (hooks.wild): their trunks
 export class WildSource {
   constructor({ x, z, side, t, y }) {
@@ -43,7 +39,7 @@ export class WildSource {
   make(i, j, put) {
     for (const k of this.bins.get(j * this.n + i) || []) {
       const h = (this.t[k + 2] & 255) / 7,
-        r = TRUNK[(this.t[k + 2] >> 8) & 31] * h,
+        r = GIRTH[(this.t[k + 2] >> 8) & 31] * h,
         y = this.y[k / 4];
       if (r >= 0.03) put(new Post(...this.place(k), r, y - 1, y + h * 0.75, 'wood'));
     }
@@ -339,7 +335,7 @@ export class CellSource {
   tree(i, put) {
     const { t } = this.D,
       h = (t[i + 2] & 255) / 7,
-      r = TRUNK[(t[i + 2] >> 8) & 31] * h;
+      r = GIRTH[(t[i + 2] >> 8) & 31] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,

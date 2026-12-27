@@ -93,6 +93,7 @@ export function panels({ me, S, ctx, hud }) {
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
       turn = ++asked;
+    if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly') {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
@@ -229,6 +230,12 @@ export function panels({ me, S, ctx, hud }) {
   };
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
+    // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
+    if (mode === 'foot') {
+      const at = from();
+      if (ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
+      return void jump(...at, { mode });
+    }
     chosen = mode;
     let [E1, N1] = from();
     const q = await desk.snap(E1, N1, 'car').catch(() => null);

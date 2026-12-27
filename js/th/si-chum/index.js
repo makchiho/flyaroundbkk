@@ -4,7 +4,8 @@ import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
 import { bench, jar } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
-import { base, bicycle, brick, image, nicheTower, pillar, rubble, ruinWall, stucco } from '../sukhothai-mahathat/forms.js';
+import { base, brick, image, nicheTower, pillar, rubble, ruinWall, stucco } from '../sukhothai-mahathat/forms.js';
+import { bikes } from '../sukhothai-mahathat/bikes.js';
 import { place } from './place.js';
 export { place };
 const W = 24.4,
@@ -156,8 +157,7 @@ export function build(P) {
   P.part('stalls', { near: 80 }, (g) => {
     for (const [x, c, k] of [[-40, 0x2f6a8a, 'food'], [-36.4, 0x8a3a2a, 'cloth'], [-32.8, 0x3a6a3a, 'fruit']]) g.at(x, 0, -31, 0, 1, (g) => stall(g, 2, { colour: c, goods: k })); // prettier-ignore
   });
-  const bikes = Array.from({ length: 7 }, (_, i) => [-4.4 - i * 0.64, 0, 49.5, 180 + (i % 3) * 4, 1]);
-  P.copies('bicycle', { near: 24, far: 90 }, (g) => bicycle(g, 0x2f6a45), bikes);
+  bikes(P, Array.from({ length: 7 }, (_, i) => [-4.4 - i * 0.64, 0, 49.5, 180 + (i % 3) * 4, 1]), 0x2f6a45); // prettier-ignore
   // prettier-ignore
   const spots = [[-5, 14.6, 180], [5, 14.6, 180], [-14.6, 6, 90], [-14.6, -6, 90], [14, 6, -90], [-6, -14.6, 0], [6, -14.6, 0], [-3.6, 5.4, 180, FLOOR], [3.6, 5.4, 180, FLOOR], [-3.6, 34, 160, 0.7], [6.4, 34, 200, 0.7]];
   P.copies('floodlight', { near: 30, far: 80 }, (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.34, 0.26, 0.16).ink('lamp', 0xffd090).box(0, 0.15, 0.09, 0.28, 0.2, 0.02), spots.map(([x, z, t, y = 0]) => [x, y, z, t])); // prettier-ignore
