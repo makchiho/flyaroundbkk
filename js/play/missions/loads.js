@@ -3,9 +3,13 @@
 import { dragonJar } from '../../th/jar-landing/jar.js';
 import { drum } from '../../th/kit/parts.js';
 import { cabbage } from '../../th/kit/cabbage.js';
-const { sin, cos, PI, max, hypot } = Math;
+const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export const FLOOR = 0.72;
+/** where the lamps of a squid boat hang, metres from the middle of its water line */
+export const SQUID = [-5.3, -3.3, 3.3, 5.3].flatMap((x) =>
+  [-3.8, -2.4, -1, 0.4, 1.8].map((z) => [x, Math.abs(x) > 4 ? 3.42 : 3.0, z]),
+);
 const [BACK, FRONT, SIDE] = [-2.5, -1.0, 0.66];
 // round things in a heap: rows from below, each a little smaller
 function heap(r, layers, f) {
@@ -159,6 +163,58 @@ export const LOADS = {
         g.ink('cloth', [0xd83a2c, 0xf0c030, 0x2a62b8, 0xf4f0e4, 0x2a8a4a][(i + j) % 5]).quad([x * t - u[0], y + 0.17, z * t - u[1]], [x * t + u[0], y - 0.17, z * t + u[1]], [x * t + f, y - 0.52, z * t - f], [x * t + f, y - 0.52, z * t - f], { two: true }); // prettier-ignore
       }
     });
+    g.pop();
+  },
+  /** a squid boat of the Gulf, bow to z, y 0 the water: booms to both sides with rows of green lamps (SQUID says where they hang) */
+  squidboat(g) {
+    const l = 15, w = 4.1, hull = 0x1f7a86, line = 0xc8402c, white = 0xe8e2d2; // prettier-ignore
+    // t 0 stern .. 1 stem: half as wide as it is there, the rail, the keel
+    const half = (t) => (w / 2) * min(1, 0.8 + t * 0.7) * (t > 0.55 ? sqrt(max(0, 1 - ((t - 0.55) / 0.45) ** 2.4)) : 1),
+      rail = (t) => 0.95 + 1.5 * max(0, (t - 0.45) / 0.55) ** 2 + 0.12 * (1 - t),
+      keel = (t) => -0.75 + 1.5 * max(0, (t - 0.72) / 0.28) ** 2,
+      at = (t) => (t - 0.5) * l,
+      // the side of the hull, u 0 at the rail .. 1 at the keel
+      side =
+        (k, a = 0, b = 1) =>
+        (u, v) => {
+          const q = a + (b - a) * u, y = rail(v) + (keel(v) - rail(v)) * q, x = half(v) * (1 - 0.12 * q) * sqrt(max(0, 1 - q ** 5)); // prettier-ignore
+          return [k * x, y, at(v) + (v > 0.7 ? (1 - q) * 0.9 * (v - 0.7) : 0)];
+        };
+    g.push();
+    for (const k of [1, -1]) {
+      const both = (c, a, b, o = {}) => g.ink('paint', c, { age: 0.45, ...o }).sheet(k > 0 ? side(k, a, b) : (u, v) => side(k, a, b)(1 - u, v), 5, 22); // prettier-ignore
+      both(white, 0, 0.13);
+      both(hull, 0.13, 0.5);
+      both(line, 0.5, 1);
+      g.ink('teak', 0x5a3c26, { age: 0.4 }).tube(Array.from({ length: 17 }, (_, i) => { const [x, y, z] = side(k)(0, i / 16); return [x, y + 0.03, z, 0.075]; }), 6); // prettier-ignore
+    }
+    // transom, deck, and the stem with a scarf round it
+    g.ink('paint', hull, { age: 0.5 }).box(0, -0.6, at(0) + 0.04, w * 0.76, 1.6, 0.1);
+    g.ink('teak', 0x7a5a3c, { age: 0.6 }).sheet((u, v) => [(1 - 2 * u) * half(v * 0.96) * 0.96, rail(v * 0.96) - 0.5, at(v * 0.96)], 2, 14); // prettier-ignore
+    g.ink('teak', 0x5a3c26, { age: 0.3 }).tube([[0, keel(1) - 0.3, at(1) - 0.3, 0.11], [0, rail(1) - 0.2, at(1) + 0.3, 0.1], [0, rail(1) + 0.75, at(1) + 0.55, 0.07]], 7); // prettier-ignore
+    [0xe0457a, 0xf0c030, 0xf4f0e4].forEach((c, i) => g.ink('cloth', c).tube([[0, rail(1) + 0.1 + 0.13 * i, at(1) + 0.36 + 0.04 * i, 0.15], [0, rail(1) + 0.2 + 0.13 * i, at(1) + 0.4 + 0.04 * i, 0.14]], 8)); // prettier-ignore
+    // wheelhouse aft, its windows lit
+    const z0 = -4.9, z1 = -1.5, y0 = 0.5, y1 = 3.05; // prettier-ignore
+    g.ink('paint', white, { age: 0.4 }).box(0, y0, (z0 + z1) / 2, 2.5, y1 - y0, z1 - z0);
+    g.ink('paint', hull, { age: 0.4 }).box(0, y1, (z0 + z1) / 2 + 0.15, 3.0, 0.12, z1 - z0 + 0.9, { under: true });
+    g.ink('lamp', 0xffc070, { p: 1 });
+    for (const x of [-0.78, 0, 0.78]) g.box(x, 1.95, z1 + 0.02, 0.6, 0.62, 0.05);
+    for (const k of [1, -1]) for (const z of [-2.2, -3.4]) g.box(k * 1.26, 1.95, z, 0.05, 0.6, 0.8);
+    g.ink('plain', 0x1c1c1e, { age: 0.3 });
+    for (const k of [1, -1]) for (const t of [0.2, 0.42, 0.62]) { const [x, y, z] = side(k)(0.32, t); g.tube(Array.from({ length: 13 }, (_, i) => [x + k * 0.1, y + 0.3 * sin((i * PI) / 6), z + 0.3 * cos((i * PI) / 6), 0.09]), 6, { caps: false }); } // prettier-ignore
+    // mast, booms and their stays
+    g.ink('steel', 0x8c9094, { age: 0.5 }).tube([[0, 3.1, -1.9, 0.07], [0, 7.4, -1.9, 0.045]], 7); // prettier-ignore
+    for (const k of [1, -1]) {
+      for (const z of [-3.6, 1.6]) {
+        g.ink('steel', 0x8c9094, { age: 0.5 }).tube([[k * 1.2, 2.7, z, 0.05], [k * 5.4, 3.6, z, 0.035]], 6); // prettier-ignore
+        g.ink('rope', 0xb8b0a0).tube([[0, 7.1, -1.9, 0.014], [k * 5.3, 3.6, z, 0.014]], 4); // prettier-ignore
+      }
+      g.ink('steel', 0x8c9094, { age: 0.5 }).tube([[k * 5.3, 3.62, -4.0, 0.03], [k * 5.3, 3.62, 2.0, 0.03]], 6).tube([[k * 3.3, 3.2, -4.0, 0.03], [k * 3.3, 3.2, 2.0, 0.03]], 6); // prettier-ignore
+    }
+    for (const [x, y, z] of SQUID) g.at(x, y, z, 0, 1, (g) => g.ink('metal', 0x50565a).round([[0.07, 0.1], [0.06, 0.2], [0, 0.23]], 8)); // prettier-ignore
+    // nets, floats and baskets on the foredeck
+    for (let i = 0; i < 9; i++) g.ink('cloth', [0x2a7a5a, 0x356a8a, 0x2f6a50][i % 3], { age: 0.4 }).ball(0.9 * (noise(i) - 0.5) * 2, 0.75 + 0.12 * noise(i + 4), 1.1 + 1.9 * noise(i + 8), 0.5, 0.26, 0.45, 9); // prettier-ignore
+    for (let i = 0; i < 7; i++) g.ink('plain', i % 2 ? 0xf08a2a : 0xf4f0e4).ball(1.1 * (noise(i + 20) - 0.5) * 2, 1.05, 1.0 + 2.2 * noise(i + 30), 0.15, 0.15, 0.15, 8); // prettier-ignore
     g.pop();
   },
   /** the hand lamp of a railwayman, green side to the front (z): hangs from its ring at 0, 0, 0 */
