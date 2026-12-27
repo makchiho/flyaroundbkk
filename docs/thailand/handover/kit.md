@@ -104,6 +104,9 @@ Lamps of a place on what is not of the place: `js/th/lamplight.js`, 384 m round 
 is Yaowarat's in Bangkok (`places()` in js/lightmap.js). So a place inside Bangkok (Hua Lamphong) has none of it. Light goes through walls, as in glow.js.
 Floodlights are not in it: beside a lit chedi a person gets nothing of its light. `tools/test/lamplight.mjs`.
 
+Bargeboards (`bargeboard()` in roof.js): gilded rims with a field of green glass between them, and on halls wider than 13 m they no longer grow in step with
+the width. Before, the hall at Tiger Cave (25 m) had smooth boards 65 cm high that looked like yellow plastic. `glass: 0` leaves the field out.
+
 Hollow things: `tools/test/floors.mjs`, its list `AIRY` with the reasons. It does not see what a place makes solid while it stands (the walking streets), nor
 whether one gets up to a floor.
 
