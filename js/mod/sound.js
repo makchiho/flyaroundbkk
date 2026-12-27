@@ -35,6 +35,7 @@ import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
@@ -55,7 +56,7 @@ const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 export let playing = false,
   failed = false;
-export const probe = { an: null, level: {}, claps: 0, trains: 0, calls: 0, count: desk.count, world: null };
+export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.count, world: null };
 let mods = null,
   vol = 0.8;
 
@@ -97,6 +98,7 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    metro.shift(dx, dz);
     beach.shift();
     fields.shift();
     given = [];
@@ -488,7 +490,8 @@ function traffic(e, up, dt) {
   if (river) sail(e);
 }
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
-const passers = new Passers(desk, toCountry, toScene),
+const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
+  passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
   platform = new Platform(desk, toScene),
@@ -648,27 +651,6 @@ function sail(e) {
     surface: 'water',
   });
 }
-// the nearest train of the Skytrain: wheels, and motors that sing higher the faster it goes
-let train = null;
-function follow(e) {
-  let best = 420,
-    q = null;
-  for (const t of mods?.rail?.trains?.() ?? []) {
-    const d = hypot(t.x - e.x, t.h - e.y, t.y + e.z);
-    if (d < best) [best, q] = [d, t];
-  }
-  if (!q) {
-    train?.stop(1);
-    train = null;
-    return;
-  }
-  if (!train) {
-    train = loop('rail.electric', { x: q.x, y: q.h, z: -q.y, ref: 14 });
-    probe.trains++;
-  }
-  train.set({ x: q.x, y: q.h, z: -q.y, pitch: (170 + 15 * q.speed) / 290, gain: 0.1 + 0.9 * ss(0.3, 9, q.speed) });
-}
-
 // ---- in flight: the two-stroke, the jets under the tail, and the wind past the ears ----
 let flight = null;
 function fly(s) {
@@ -729,6 +711,7 @@ export function update(dt, eye) {
   else park();
   traffic(ear, up, passed);
   passers.move(passed);
+  metro.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
@@ -736,7 +719,17 @@ export function update(dt, eye) {
       R = hear(ways, ear, up, 220);
       W = wood(ear);
     } else R = { sum: 0, d: 1e9, n: 0 };
-    follow(ear);
+    metro.look(
+      ear,
+      (mods?.rail?.trains?.() ?? []).map((q) => ({
+        ...q,
+        y: q.h,
+        z: -q.y,
+        v: q.speed,
+        at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]],
+      })),
+      clock.time(),
+    );
     survey(now, up, under);
     famous(ear, now);
     others(ear);

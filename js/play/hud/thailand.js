@@ -84,6 +84,7 @@ export const PROVINCES = [
 export const REGION = { c: ['Central', 'ภาคกลาง'], n: ['North', 'ภาคเหนือ'], i: ['Isan', 'ภาคอีสาน'], e: ['East', 'ภาคตะวันออก'], w: ['West', 'ภาคตะวันตก'], s: ['South', 'ภาคใต้'] }; // prettier-ignore
 // id, English, Thai, longitude, latitude, kind, how large (metres), a line in each language
 // kinds: t temple, r ruins, m mountain, b beach, i island, w water, p park, d quarter or town, k market, g bridge, s station, l other
+// 'phae-mueang-phi' is unproven: the map has no name there, only the health station of its subdistrict, Nam Cham, 2.7 km to the east
 /* prettier-ignore */
 export const FAMOUS = [
   ['wat-arun', 'Wat Arun', 'วัดอรุณ', 100.4889, 13.7437, 't', 200, 'The Temple of Dawn, clad in broken porcelain.', 'พระปรางค์ประดับกระเบื้อง'],

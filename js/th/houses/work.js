@@ -1,6 +1,6 @@
 // What the worker of the near houses does with a message; for still pictures near.js does the same on the page.
 //   { survey: key, D, S, east, north, old }   the numbers of a cell; its middle in country metres; old: within Bangkok's own frame
-//   { build: key, q, detail, env, id }     -> { id, g }   g: what build() makes, with the ball it fits in, or null where no house stands
+//   { build: key, q, detail, env, id, land } -> { id, g }   g: what build() makes, with the ball it fits in, or null where no house stands
 //   { forget: key }
 import { build, Survey } from './build.js';
 import { dozenOf } from './names.js';
@@ -19,7 +19,7 @@ export function answer(m) {
     if (!c) return { id: m.id, g: null };
     c.survey ??= c.make();
     c.make = null;
-    const g = build(c.survey, m.q, m.env, m.detail);
+    const g = build(c.survey, m.q, m.env, m.detail, m.land);
     if (!g) return { id: m.id, g };
     g.lo = [1e9, 1e9, 1e9];
     g.hi = [-1e9, -1e9, -1e9];

@@ -114,8 +114,8 @@ export function wheels() {
     add = (k, e, n, a, col, tone = 0, vr = 0) => L.push({ k, x: e, z: -n, a, col, tone, vr, sd: r() * 0.99, fl: 0 });
   // tour coaches along the ring road, as in the photograph
   const COACH = [[[0.16, 0.03, 0.32], 0], [[0.7, 0.68, 0.66], 0], [[0.2, 0.03, 0.34], 0], [[0.02, 0.14, 0.52], 2], [[0.6, 0.05, 0.2], 2]]; // prettier-ignore
-  const O = frame(2243, 6151, 60.6);
-  for (let i = 0; i < 6; i++) add('bus', ...O(-16 + i * 3.4, -13), O.a + Math.PI / 2 + (r() - 0.5) * 0.03, ...COACH[i % 5]);
+  // aslant between the hall and the pavement: 11 m, less than they are long
+  for (let i = 0; i < 6; i++) add('bus', 2246.3 + i * 2.31, 6125.1 + i * 4.2, 0.283 + (r() - 0.5) * 0.03, ...COACH[i % 5]);
   const TAXI = [[[0.72, 0.045, 0.24], 0], [[0.015, 0.2, 0.05], 1], [[0.02, 0.1, 0.45], 0], [[0.7, 0.16, 0.01], 0], [[0.6, 0.38, 0.01], 0]]; // prettier-ignore
   for (let i = 0; i < 9; i++) add('sedan', ...C(-20 + i * 6.4 + r(), -75.4), C.a + Math.PI, ...TAXI[Math.floor(r() * 5)], 1);
   for (let i = 0; i < 7; i++) add('sedan', ...W(-96 + i * 7 + r(), -104.8), W.a, ...TAXI[Math.floor(r() * 5)], 1);
