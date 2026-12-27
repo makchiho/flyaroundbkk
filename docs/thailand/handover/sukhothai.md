@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Seven places made by hand. All seven have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..5.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..7.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -85,6 +85,12 @@ hill shows a white void, not a fault.
   To see it: `js=return import('/NAME/js/th/lanna/yipeng.js').then((m) => (m.force(1), m.tonight()))` in `play.js`, after 19:00. Seen in the game at Sa Si and Mahathat.
 - The islands of Sa Si have solid kerbs (`kerb()`): under water the soil is too steep to walk out, one pulls oneself up. On holy ground nobody climbs higher
   than 0.7 m; `ledge()` in `js/play/walk.js` counts that from the surface for a swimmer, or nobody would get out.
+- **The player's krathong** (`sa-si/afloat.js`; stall and landing: `stage()` in `sa-si/index.js`): 20 baht from 6:00 to 23:30, any evening. "Use" at the end of the landing
+  plays `ACTS.krathong` (15.6 s: light it, kneel, wish, set it down, palms together); the times are constants at the top. Whoever moves before it is afloat keeps it. Others in the
+  same game see the player stand, for the wire knows only the gestures of `hero/acts.js`.
+- **Bicycles for hire** (`sukhothai-mahathat/bikes.js`, `saddle.js`): 30 baht at the gates of Mahathat, Sa Si, Si Chum and Si Satchanalai. In Sukhothai the interface then leads
+  round: Mahathat, Sa Si, Si Chum, Mahathat, 5.4 km. The goals (`ROUND` in `saddle.js`) lie on the roads outside, not at the gates: the router ends on the nearest road, and a goal
+  inside led through the wall of Si Chum. At 6:50 the sky is pink and mist lies on the ponds; before 6:40 it is night.
 - Stairs on a slope lie on short level pads: write them **from the top down**. A later pad wins and its soft edge reaches over its neighbour; from the bottom up
   both stairs of Si Satchanalai lay 13 to 27 cm under the earth. One could walk there, so `follow.mjs` said nothing: only the picture showed it.
   `satchanalai-stairs.mjs` measures it.

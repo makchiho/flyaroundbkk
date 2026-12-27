@@ -16,7 +16,7 @@ and says what is guessed.
   is the kit's image with wider shoulders and a skin of marble slabs.
 - `js/th/patong/` Bangla Road, beach road, sand. `street.js` a venue with an open front; `things.js` neon shapes, tuk-tuk, umbrellas, letters.
 - `js/th/chalong/` Wat Chalong. `pagoda.js` the great chedi: shell, spire, small corner spires; rooms and stairs in `index.js`.
-- `js/th/promthep/` terrace, lighthouse with a small museum, Brahma among 94 elephants, sugar palms, trail, last rocks. `lighthouse.js`, `things.js`.
+- `js/th/promthep/` terrace, lighthouse with a small museum, Brahma among 94 elephants, the sugar palms of the map (`P.tree`), trail, last rocks. `lighthouse.js`, `things.js`.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.
 
@@ -30,10 +30,13 @@ call it. `tools/dev/phuket/shore.mjs` measures the shore line from the land. `js
 `phuket-old-town/market.js`: 24 stands and about sixty people in Soi Romanee from 16:30 to 22:00 by the game's clock. In life the market is on Sundays
 and in Thalang Road; here it is every evening and in the lane beside it, as no road can be closed to cars by the hour yet. `vine.js` the bougainvillea.
 
+`rawai/market.js`: the seafood market between the walk and the road (tanks, ice, grills under one roof, FROM to TO metres along the shore), twelve tables by
+the sand. `patong/yard.js`: three food trucks and sixteen tables in the open ground north of Bangla Road; its `table` is Rawai's.
+
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
-The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 497, Big Buddha 480, old town 454, Promthep 359, Sarasin 171, Rawai 136,
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 454, Promthep 325, Sarasin 171, Rawai 141,
 Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
 Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
 
@@ -74,11 +77,19 @@ On the test page with materials, light and the real land:
   degrees under the horizon (on the test page at `hour(18.591)`), in clear weather only.
 - Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
 
-Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum;
+Seen in the whole game in the last round: a thatched restaurant, a drinks board and a neon sign of Patong at 20:00, its sand and Rawai's by day (nothing twice);
+at Promthep the full terrace, the minibuses, the western rocks from the water and the trail down the ridge at 17:30 to 18:15.
+Rawai's market at 18:00 and 18:54, Promthep's trail and terrace at 17:48 with the palms of the map.
+A night walk at 20:30 from the sand of Patong through Bangla Road, Soi San Sabai and over Phra Metta Road. Mended: Bangla Road ended in lawn (now paved to
+the road behind, with a second arch), an empty lawn beside it (now the yard), blank backs of the thatched restaurants (now open to the sea). Left, not of this
+place: village houses, a house on stilts and a shed among the hotels, lawn between houses where Patong has concrete, nobody on foot east of Bangla Road.
+Not seen: the lighthouse museum;
 anything on a phone; the second lamps of the great sala at Chalong; the lamps of the market stands since they were made dimmer.
 The bars of Patong were seen from inside at 21:00 with guests on their stools, Kata and Karon after the ordinary beach things were kept out, Promthep from the water.
-Promthep states its `level` (44.9): without it the zero followed the land, which had changed, and all rock hung 2.6 m over the sea. The middle of its
-western shore is still a smooth bank without the skin of rock. Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
+Promthep states its `level` (44.9): without it the zero followed the land, which had changed, and all rock hung 2.6 m over the sea. Its
+western shore has `outcrops()` (promthep/cliffs.js): the rock field of js/th/karst-field.js in a frame whose zero is the sea, cut along three joint planes. They
+are made on the spot (0.5 s in the worker), not taken from files. `RIDGE` in its place.js evens the back of the cape along the trail: the land has a wall there.
+The crowd's phones are held low, a raised one (`photo`) comes with `snap` (js/mod/people.js, by `people`): the place names it already, js/th/kit/place.js has to hand it on. Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.
 
@@ -122,6 +133,7 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
 1. Patong behind the first row: hotels and flats instead of sheds, with `houses`.
 2. Old town: the backs of the houses and the lanes between them; a morning market.
 3. Chalong: the inside of the ordination hall.
-4. Promthep: the crowd thins out after the sun has gone, today it stands there all day.
+4. Promthep: `index.js` names `hours` for each group of the crowd (from 16:30, full 17:45, gone half an hour after sunset) and Patong's yard and Rawai's tables
+   for their guests; js/th/kit/place.js does not take them up yet, so all stay all day. A few leaning palms want `lean` in `P.tree`.
 5. Sarasin: the shores at both ends, boats that go somewhere.
 6. Big Buddha: monkeys on the way up, monks at the morning round.

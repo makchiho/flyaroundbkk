@@ -8,6 +8,7 @@ import * as S from './forms.js';
 import { base, rubble, ruinWall } from './forms.js';
 import { rect, row } from './candles.js';
 import { morning } from './mist.js';
+import { bikes } from './bikes.js';
 import { place } from './place.js';
 export { place };
 const { max, hypot, atan2, PI, round } = Math;
@@ -260,9 +261,9 @@ export function build(P) {
       P.sign(g.move(0, 0.95, 0), ['วัดมหาธาตุ', 'WAT MAHATHAT'], 2.9, 0.8, { back: 0x5a3a28, ink: 0xf2e4c4 });
     });
   });
-  const bikes = [];
-  for (let i = 0; i < 9; i++) bikes.push([-33.5 + i * 0.62, 0, 108.5, 176 + (i % 3) * 4, 1, [0x9a2a2a, 0x2a5a8a, 0x2f6a45, 0xb8882a][i % 4]]); // prettier-ignore
-  P.copies('bicycle', { near: 24, far: 90 }, (g) => S.bicycle(g, 0xff00ff), bikes);
+  const row9 = [];
+  for (let i = 0; i < 9; i++) row9.push([-33.5 + i * 0.62, 0, 108.5, 176 + (i % 3) * 4, 1, [0x9a2a2a, 0x2a5a8a, 0x2f6a45, 0xb8882a][i % 4]]); // prettier-ignore
+  bikes(P, row9);
   const spots = [[-6.4, 15.3, 0], [6.4, 15.3, 0], [-13.4, -6, -90], [13.4, -6, 90], [0, -14, 180], [-15.6, 15.8, -30], [15.4, 16.6, 30], [-3.2, 24.5, 0], [3.2, 24.5, 0], [48.4, -11.8, 0], [54.4, -11.8, 0], [-62, -12, 90], [-72, 9, 180], [-22, 54, 90], [-49, 72, 180]]; // prettier-ignore
   P.copies('floodlight', { near: 30, far: 80 }, floodlight, spots.map(([x, z, t]) => [x, z > 14.5 && Math.abs(x) < 12 ? HALL.h : Math.abs(x - 51.4) < 4 ? UBOSOT.h : 0, z, t])); // prettier-ignore
   for (const [x, z] of [[0, 27], [0, 44], [-20, 16.5], [20, 18], [51.4, 6], [0, 95], [-38.8, 98], [-12.4, -98], [-40, 40], [-72, 9], [-13.5, -12], [13.5, -12], [106, -8.4]]) P.lamp(x, 1.2, z, 0.35, 0xffb25e, { spark: false }); // prettier-ignore

@@ -380,6 +380,82 @@ T.cost = async () => {
   for (const [o, m] of mine) o.layers.mask = m;
   return { all, rest, ours: [all[0] - rest[0], all[1] - rest[1]], meshes: mine.length };
 };
+// what a frame of play costs while one rides on, by pass and by thing: average and worst of n frames. A still draws all shadow maps and counts double.
+// From how far each thing is drawn does not matter here; `all` shows more lines
+T.bill = async (n = 60, all = 26) => {
+  const e = E(),
+    R = e.renderer,
+    draw = R.renderBufferDirect,
+    from = {},
+    sums = [];
+  let K;
+  const count = (g, o, k) => {
+    if (!o.isMesh) return 0;
+    if (o.isBatchedMesh || o._multiDrawCount !== undefined)
+      return o._multiDrawCounts.subarray(0, o._multiDrawCount).reduce((s, v) => s + v, 0) / 3;
+    const { start, count: most } = k || g.drawRange,
+      m =
+        Math.max(
+          0,
+          Math.min((g.index || g.attributes.position)?.count ?? 0, start + most, g.drawRange.start + g.drawRange.count) - start,
+        ) / 3;
+    if (o.isInstancedMesh) return m * o.count;
+    if (!g.isInstancedBufferGeometry) return m;
+    let room = Infinity;
+    for (const q of Object.values(g.attributes)) {
+      const by = q.meshPerAttribute || q.data?.meshPerAttribute;
+      if (by) room = Math.min(room, q.count * by);
+    }
+    return m * Math.min(g.instanceCount, room);
+  };
+  const named = (o, m) => {
+    for (let q = o; q; q = q.parent) if (q.name) return q.name;
+    return m.name || o.type + ' ' + (o.material?.type ?? '');
+  };
+  R.renderBufferDirect = function (c, s, g, m, o, k) {
+    // only counted, not drawn: that would take seconds a frame here
+    const t = count(g, o, k),
+      key = (c.name || 'main') + ' ' + named(o, m),
+      q = (from[key] ??= [0, 0]);
+    ((q[0] += t), q[1]++, (K[0] += t), K[1]++);
+  };
+  const keen = e.Q.keen;
+  e.Q.keen = false;
+  // the first frames fill the maps of shadows
+  for (let i = -20; i < n; i++) {
+    if (!i) for (const k in from) delete from[k];
+    K = [0, 0];
+    await T.run(1 / 30, 1 / 30);
+    e.frame(1 / 30, B.C.t, B.C.d);
+    if (i >= 0) sums.push(K);
+  }
+  e.Q.keen = keen;
+  R.renderBufferDirect = draw;
+  const M = (v) => +(v / 1e6).toFixed(2),
+    worst = [...sums].sort((a, b) => b[0] - a[0])[0];
+  return {
+    // what the pictures of the river, the shadows and the map of roofs take of it
+    passes: Object.fromEntries(
+      ['main', 'mirror', 'shadow', 'roof', 'screen'].map((p) => [
+        p,
+        Object.entries(from)
+          .filter(([k]) => k.startsWith(p))
+          .reduce((s, [, q]) => [+(s[0] + q[0] / n / 1e6).toFixed(2), Math.round(s[1] + q[1] / n)], [0, 0]),
+      ]),
+    ),
+    average: [M(sums.reduce((s, q) => s + q[0], 0) / n), Math.round(sums.reduce((s, q) => s + q[1], 0) / n)],
+    worst: [M(worst[0]), worst[1]],
+    most: Math.max(...sums.map((q) => q[1])),
+    by: Object.entries(from)
+      .sort((a, b) => b[1][0] - a[1][0])
+      .slice(0, all)
+      .map(([k, q]) => `${k}: ${Math.round(q[0] / n / 1000)}k ${(q[1] / n).toFixed(1)}`),
+    calls: Object.entries(from)
+      .sort((a, b) => b[1][1] - a[1][1])
+      .slice(0, 14)
+      .map(([k, q]) => `${k}: ${(q[1] / n).toFixed(1)}`),
+  };
+};
 // which of our meshes cost what: [name, thousands of triangles, pieces, throws a shadow], the dearest first
 T.parts = () => {
   const out = [];

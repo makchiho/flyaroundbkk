@@ -377,4 +377,13 @@ for (const w of [1.5, 3, 5, -5]) {
     }
   }
 }
+// two minutes on the ground of a temple: no hand on the hip, no stretching
+{
+  const { Mover } = await import('../../js/play/hero/motion.js'),
+    m = new Mover(rest(MAN), { tall: 1.72, fem: 0, seed: 1 }),
+    seen = new Set();
+  for (let i = 0; i < 7200; i++)
+    (m.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0 }, { holy: true }, () => ({ y: 0, nx: 0, ny: 1, nz: 0 })), seen.add(m.idle.act));
+  assert(seen.size > 1 && !seen.has('hip') && !seen.has('stretch'), 'idle in a temple: ' + [...seen]);
+}
 console.log('hero ok');

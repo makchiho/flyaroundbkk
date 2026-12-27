@@ -50,7 +50,17 @@ function park(cell, small) {
       there = mixOf(ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z),
       p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
-      by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+      // out of Bangkok there is a verge: in a lane a car stands on that, one here and one there
+      verge = !!there && L.w < 7,
+      // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+      by = verge ? Math.max(half + 0.45, 3.5 - half) : Math.max(half - 0.55, 3.4 - half),
+      long = L.room ? L.x.reduce((s, x, i) => (i ? s + Math.hypot(x - L.x[i - 1], L.y[i] - L.y[i - 1]) : 0), 0) : 0,
+      // how far to that side the next house stands, `at` metres along; js/soi.js looks 1.3 m past the edge of the road and no further
+      open = (side, at) => {
+        if (!L.room) return 99;
+        const k = Math.min(L.room.length / 2 - 1, Math.round((at / (long || 1)) * (L.room.length / 2 - 1)));
+        return side > 0 ? L.room[k * 2 + 1] : -L.room[k * 2];
+      };
     let taken = 0; // the side where cars stand: on both only where a third one fits between them
     for (const side of [1, -1]) {
       if (r() > (L.c < 5.5 ? 0.75 : 0.5)) continue;
@@ -63,7 +73,7 @@ function park(cell, small) {
           const t = next - d;
           next += 5.6 + r() * 1.2 + (r() < 0.25 ? 14 * r() : 0);
           if (r() > p || t < 4 || l - t < 4) continue;
-          const moto = r() < 0.22,
+          const moto = r() < (verge ? 0.5 : 0.22),
             f = sim.outfit(5, moto, true, there),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
@@ -72,8 +82,10 @@ function park(cell, small) {
           // now and then a street kitchen on its side-car, drawn up along the kerb
           const stall = moto && r() < 0.12;
           if (!moto) {
-            if (by > half + 0.2 || (taken === -side && L.w < 6.2)) continue;
+            if ((!verge && by > half + 0.2) || (taken === -side && (verge || L.w < 6.2))) continue;
+            if (verge && open(side, d + t) < half + 1.2) continue;
             taken ||= side;
+            if (verge) next += 12 + r() * 30;
           }
           out.push({
             ...f,
@@ -94,7 +106,36 @@ function park(cell, small) {
     }
   }
   parked.set(cell.key, out);
+  apart(cell.key);
 }
+// Poles, stalls and signs come on their own (js/th/roadside), before the cars or after them: whoever would stand in one is not there.
+const stuff = new Map(); // key -> [x, z, radius, ...] in country metres
+function apart(key) {
+  const P = parked.get(key),
+    all = stuff.get(key);
+  if (!P || !all) return;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const v = P[i],
+      c = Math.cos(v.a),
+      s = Math.sin(v.a),
+      [hl, hw] = v.k === 'moto' ? [1.1, 0.5] : [2.75, 1.1];
+    for (let k = 0; k < all.length; k += 3) {
+      const dx = all[k] - v.x - O.x,
+        dz = all[k + 1] - v.z - O.z;
+      if (Math.abs(dx * c - dz * s) > hl + all[k + 2] || Math.abs(dx * s + dz * c) > hw + all[k + 2]) continue;
+      P.splice(i, 1);
+      break;
+    }
+  }
+}
+hooks.stuff.push((key, { posts, boxes }) => {
+  const all = [];
+  for (let k = 0; k < posts.length; k += 5) all.push(posts[k] + O.x, posts[k + 1] + O.z, posts[k + 2]);
+  // a box counts as round, of its middle size: a rail along the road does not clear the whole of it
+  for (let k = 0; k < boxes.length; k += 7) all.push(boxes[k] + O.x, boxes[k + 1] + O.z, (boxes[k + 2] + boxes[k + 3]) / 2);
+  stuff.set(key, all);
+  apart(key);
+});
 
 // ---- set-up and streaming ----
 const small = new Map(); // decoded minor streets, by cell, folded into one array each: the city has some fifty thousand of them
@@ -143,6 +184,7 @@ export function init() {
   hooks.drop.push((c) => {
     small.delete(c.key);
     parked.delete(c.key);
+    stuff.delete(c.key);
     flow.drop(c.key);
     sim.exit(c.key);
   });
