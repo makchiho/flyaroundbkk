@@ -92,6 +92,9 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Guests on a mat who are only simple figures kneel upright (before: leaning back, legs forward) and hold no phone.
 - Music: js/sound/hall.js (owner `sound`) finds the band by the row `P.sound('northern band', ...)` of this place and plays a piece for each dance after
   `on(time)`. Do not rename kind or place; whoever changes the length of a step in dance.js changes js/sound/bank/pace.js too.
+- Dancers come and go through the two openings of the wall behind the stage (`stage.js` holds its measures, `plan()` in dance.js who takes which place). The floor runs on
+  under the wall in one piece: a gap of 15 cm there was a sill in the solid world, and until 27 December nobody who was in the hall when a dance began saw a dancer.
+  `node tools/test/khantoke.mjs` holds all six dances against the walls really built; a whole round in the game had everybody on the boards and nobody pushed aside.
 - Trays and guests are solid from 18 to 21.7 h (`settled()` in index.js, posts in js/play/solid.js).
 - One whole round with music, 440 s in the running game at 19.5 h: six pieces, seven rounds of applause, no error, no break, nothing dropped; peak -8 dB; drums 5 dB over the
   rest, the candle dance 2.6 dB below. 1606 footfalls lie 4 to 28 ms before the beat (measured 8 mm above the floor). The drum dance has no steps to measure.

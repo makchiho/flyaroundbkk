@@ -21,6 +21,7 @@ const { min, max, floor, cos, PI, abs } = Math,
   open = (h) => cl((h - 5.8) / 1) * cl((19.5 - h) / 1),
   // the monks chant in the morning and towards evening; in between a temple is quiet
   service = sum(about(5.6, 1.6), about(17.7, 1.9)),
+  ghosts = (h) => ((h > 9.5 && h < 11) || (h > 15.4 && h < 17.6) ? 1 : 0), // SHOW of js/th/dan-sai
   go = (name, when = always, gain = 1) => ({ name, when, gain, every: 0 }),
   now = (name, every, when = always, gain = 1) => ({ name, when, gain, every });
 /* prettier-ignore */
@@ -41,6 +42,9 @@ export const KINDS = {
   kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
   'northern band': () => [go('band.north', sum(open, evening))],
+  // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
+  'ghost drums': () => [go('dance.ghosts', ghosts)],
+  'ghost bells': () => [go('dance.bells', ghosts)],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water

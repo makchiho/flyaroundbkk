@@ -130,6 +130,17 @@ S[d-suthep]='{"at":[98.92157,18.804954],"hour":8,"sec":45,"warm":0,"js":"return 
 S[d-kradueng]='{"at":[101.72669,16.8598],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-kradueng\")"}'
 S[d-sukhothai]='{"at":[99.703697,17.016882],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sukhothai-mahathat\")"}'
 S[d-patong]='{"at":[98.295,7.894],"hour":21,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"patong\")"}'
+# the masked ghosts of Dan Sai, from where one arrives
+S[ghosts]='{"at":[101.1490774,17.2745174],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"dan-sai\")"}'
+# in a storm
+S[s-raft]='{"at":[98.7087,8.9971],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"cheow-lan\", \"storm\")"}'
+S[s-inthanon]='{"at":[98.4797,18.5533],"hour":14,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"inthanon\", \"storm\")"}'
+S[s-patong]='{"at":[98.295,7.894],"hour":21,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"patong\", \"storm\")"}'
+S[s-chaiwat]='{"at":[100.541846,14.342954],"hour":16,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chaiwatthanaram\", \"storm\")"}'
+S[s-white]='{"at":[99.76322,19.82424],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"white-temple\", \"storm\")"}'
+S[s-lipe]='{"at":[99.304,6.488],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-lipe\", \"storm\")"}'
+S[s-yaowarat]='{"en":[-2292,-458,60],"hour":20.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(null, \"storm\")"}'
+S[s-isan]='{"en":[216458,170591,60],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(null, \"storm\")"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'
