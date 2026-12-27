@@ -166,7 +166,7 @@ ${WIN ? '#define WIN 1' : ''}
 precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uCam, uSun, uSunCol, uSkyCol, uGndCol;
-uniform float uNight, uTime, uLitP, uFrame;
+uniform float uNight, uTime, uLitP, uFrame, uAfar;
 uniform float uWet, uRain, uFlash;  // weather, all 0..1: standing water, falling rain, lightning
 uniform vec3 uStrike;  // direction to the last lightning stroke
 uniform sampler2D tSky, tNoise;

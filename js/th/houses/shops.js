@@ -30,7 +30,7 @@ function bay(b, w, i, L, env) {
     // no workshop for motorbikes on an island that has none: massage
     ty = b.town && t16 === 11 ? (jt < 0.5 ? 2 : 12) : t16 === 9 && !T.here.ways.bikes ? 7 : t16,
     // the first of the three boards of a home says that the house is to let: that one is shut
-    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
+    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, ((ty === 14 ? env.late : env.share) - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -499,7 +499,7 @@ export function side(m, b, w, detail) {
     for (let i = 0, u = lay(w.l, H); i < u.n; i++)
       if (h21(i + 7, s * 53) < 0.6) doors.push([-w.l / 2 + i * u.bw + 0.5, -w.l / 2 + i * u.bw + 1.35, 0, 2.02, h21(i, s * 91)]);
   // the way in for all who live above, where this back looks on open ground
-  const at = fine && rear && backdoor(b, w) ? -w.l / 2 + Math.floor((R.n - 1) / 2) * R.bw + 1.25 : null;
+  const at = rear && backdoor(b, w) ? -w.l / 2 + Math.floor((R.n - 1) / 2) * R.bw + 1.25 : null;
   if (at !== null) {
     for (let i = doors.length; i--; ) if (Math.abs(doors[i][0] - at) < 3) doors.splice(i, 1);
     doors.push([at - WAY / 2, at + WAY / 2, FLOOR, FLOOR + 2.15, -1]);

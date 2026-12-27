@@ -19,7 +19,7 @@ export function lotusSeat(g, r, h) {
 }
 // a hand at 0 that reaches along +y, its palm to +z
 function hand(g, s = 1, side = 1) {
-  g.push().size(s);
+  g.push().grow(s);
   g.ball(0, 0.1, 0, 0.085, 0.12, 0.045, 10);
   if (g.fine) { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.043, l = [0.15, 0.19, 0.18, 0.13][i]; g.tube([[x, 0.17, 0, 0.023], [x * 1.15, 0.17 + l * 0.55, 0.012, 0.021], [x * 1.1, 0.17 + l, 0.035, 0.012]], 6, { smooth: 1 }); } g.tube([[side * 0.075, 0.07, 0.01, 0.026], [side * 0.13, 0.15, 0.03, 0.022], [side * 0.135, 0.22, 0.04, 0.012]], 6, { smooth: 1 }); } // prettier-ignore
   g.pop();

@@ -282,7 +282,7 @@ export function* build(P) {
     { y: south, seed: 44, h: [8, 13] },
   );
   // ---- life ----
-  P.crowd(-352, 214, 16, 6, { y: DECK });
+  P.crowd(-351, 211, 14, 2.8, { y: DECK });
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
   P.crowd(438, -640, 6, 2.2, { y: V.y + 2.2, turn: 225 });

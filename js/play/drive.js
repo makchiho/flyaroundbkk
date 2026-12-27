@@ -21,6 +21,7 @@ import { view as eye, cut } from './camera.js';
 import { hooks, later } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { now as weather } from '../mod/weather.js';
+import { seam, greeted } from '../traffic/express.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, PI } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
@@ -280,6 +281,7 @@ function step(dt) {
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
+  if (rig.wheels) seams(fast);
   safety(dt, i, v, fast);
   if (!on) return;
   where(v);
@@ -365,6 +367,24 @@ function back() {
   }
   cut(PI / 2 - rig.body.heading);
 }
+// the joints of an expressway knock under one axle after the other; the gate there beeps when it knows you
+function seams(fast) {
+  const { rig, S } = on;
+  let front = null,
+    hit = false;
+  for (const w of rig.wheels) {
+    const [x, y, z] = w.P;
+    if (w.x !== front) hit = w.on && fast > 1 && w.was !== undefined && seam(w.was, w.wasZ, x, z, y);
+    if (hit) {
+      w.jolt = 0.028;
+      if (w.x !== front) horn.joint(fast, S, w.P, view === 'inside');
+    }
+    front = w.x;
+    w.was = x;
+    w.wasZ = z;
+  }
+  if (greeted()) horn.beep(rig.body.p);
+}
 // ---- what the physics has to tell ----
 function happened({ kind, power, at }) {
   const { S, rig, stand: s } = on;
@@ -445,7 +465,7 @@ function holds() {
   const { S, car } = on,
     r = play.ride;
   if (S.tiller) {
-    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = [0.95, 0.05, 0]));
+    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = S.holds?.[n] ?? [0.95, 0.05, 0]));
   } else if (S.bars && !S.bars.r) {
     const { at, w } = S.bars;
     for (const n of [0, 1]) {
@@ -587,6 +607,12 @@ function pose(dt, v, fast) {
   r.look[0] +=
     ((view === 'chase' ? cl(rig.steer * 0.7 + off * 0.25, -0.8, 0.8) : cl(off, -1.2, 1.2)) - r.look[0]) * min(1, dt * 6);
   r.look[1] = view === 'chase' ? 0 : eye.pitch;
+  if (S.paddle) {
+    // stroke by stroke; let go it lies across the knees
+    const pull = abs(rig.gas) > 0.05 || abs(rig.steer) > 0.2 ? 1 : 0;
+    on.effort = (on.effort || 0) + (pull - (on.effort || 0)) * min(1, dt * 3);
+    on.crank = (on.crank || 0) + dt * S.paddle * (rig.gas < -0.05 ? -1 : 1) * on.effort;
+  }
   on.crank = (on.crank || 0) + (S.cranks ? (rig.gas > 0.02 ? (abs(v) / (S.wheels[1].r * E1.gear)) * dt : 0) : 0);
   // ---- the model ----
   if (S.wheels)
@@ -600,7 +626,7 @@ function pose(dt, v, fast) {
   // dirt from soft ground, washed off by rain
   const soft = rig.wheels?.reduce((n, w) => n + (w.on ? SURFACE[w.kind]?.dust || 0 : 0), 0) / (rig.wheels?.length || 1) || 0;
   s.dirt = cl((s.dirt || 0) + dt * (soft * min(1, fast / 12) * 0.012 - E.G.uRain.value * 0.006 - (rig.wading > 0.3 ? 0.03 : 0)));
-  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
+  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, effort: on.effort, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
   rear.sit(view === 'inside' && !S.water ? car.group : null, r.matrix);
