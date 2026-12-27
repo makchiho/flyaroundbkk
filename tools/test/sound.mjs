@@ -16,7 +16,7 @@ import { Masts } from '../../js/sound/masts.js';
 import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk } from '../../js/sound/railmarket.js';
-import { passing } from '../../js/sound/beach.js';
+import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -175,6 +175,19 @@ assert(whole.length > 18 && whole.length < 26);
   }
   assert(some > 12 && some < 36);
   assert.equal(passing('3_4', 60, 23), null, 'not at night');
+  // one walks from the square with the boat into the next one: the boat goes on where it was
+  const heard = [],
+    nothing = { shot() {}, Loop: class {}, Motor: class { set(q) { heard.push(q.z); } stop() { heard.push(null); } } }, // prettier-ignore
+    b = new Beach(nothing, (E, N) => [E, -N], { off() {} }),
+    square = (n) => ({ list: [], edge: [[-200000, n, 1, 0, 20]] }),
+    both = new Map([['3_4', square(-700000)], ['3_5', square(-699904)]]); // prettier-ignore
+  let t = 60;
+  while (!passing('3_4', t, 12)) t += 170;
+  for (let k = 0; k < 20; k++) b.look({ x: 0, y: 0, z: 0 }, -199990, -700000 + k * 10, t + k * 2, 12, both, false);
+  assert(
+    heard.length === 20 && heard.every((z, k) => !k || Math.abs(Math.abs(z - heard[k - 1]) - 17) < 0.01),
+    'a boat does not jump',
+  );
 }
 
 // ---- the radio ----

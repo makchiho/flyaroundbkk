@@ -23,7 +23,7 @@ export function passing(key, t, hour) {
 }
 export class Beach {
   constructor(desk, toScene, radio) {
-    Object.assign(this, { desk, toScene, radio, bar: null, hull: null, boat: null, was: 0 });
+    Object.assign(this, { desk, toScene, radio, bar: null, hull: null, boat: null, of: null, was: 0 });
   }
   look(ear, E, N, t, hour, squares, quiet) {
     let bar = null,
@@ -38,7 +38,12 @@ export class Beach {
       }
       for (const e of made.edge) {
         const d = hypot(e[0] - E, e[1] - N);
-        if (d < 260 && !(edge?.d < d)) edge = { d, key, e: made.edge[0] };
+        // a boat that is on its way stays with the square it belongs to, though one walks into the next
+        if (
+          d < (this.of === key ? 600 : 260) &&
+          !(edge && (edge.key === this.of ? key !== this.of || edge.d < d : key !== this.of && edge.d < d))
+        )
+          edge = { d, key, e: made.edge[0] };
       }
     }
     this.play(ear, bar, t, (hour > 9.5 || hour < 1) && !quiet);
@@ -74,10 +79,11 @@ export class Beach {
   pass(edge, t, hour) {
     const p = edge && passing(edge.key, t, hour),
       [e, n, x, y] = edge?.e ?? [];
-    if (!p || !andaman(e, n)) return (this.boat = void this.boat?.stop(2));
+    this.of = p && andaman(e, n) ? edge.key : null;
+    if (!this.of) return (this.boat = void this.boat?.stop(2));
     // out to sea is against [x, y], which points to the land
     const [X, Z] = this.toScene(e - x * p.off - y * p.along, n - y * p.off + x * p.along);
-    this.boat ??= new this.desk.Motor('longtail', { x: X, y: 0.6, z: Z, ref: 30, reach: 1200, own: false });
+    this.boat ??= new this.desk.Motor('longtail', { x: X, y: 0.6, z: Z, ref: 20, reach: 1200, own: false });
     this.boat.set({
       x: X,
       y: 0.6,
