@@ -3,6 +3,7 @@
 // name: { r: how far it reaches from its middle, mid: height of the middle, item: its line in the ledger, for the tag, draw(g, board) }
 // See them all on a shelf: node tools/sketch.mjs ../../tools/dev/missions/shelf out.png --level 2 "look(0,1,0,9,10,12,40)"
 import { dragonJar } from '../../th/jar-landing/jar.js';
+import { cabbage } from '../../th/kit/cabbage.js';
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
   circle = (r, n = 28, sx = 1, x = 0, y = 0) =>
@@ -995,7 +996,21 @@ const dragonjar = {
     g.pop();
   },
 };
-export const MODELS = { dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+const survivor = {
+  r: 1.5,
+  mid: 1.25,
+  draw(g, board) {
+    // the fifth cabbage: a dent, a torn leaf, and a name on a strip of tape
+    g.push().move(0, 1.18, 0).turn(20);
+    cabbage(g, 1.3, 2, 0xb4d088, 0x86ac5c);
+    g.ink('leaf', 0x6f9450).quad([-0.5, 0.9, 0.62], [0.35, 1.05, 0.6], [0.75, 0.62, 1.12], [-0.2, 0.5, 1.2], { two: true }); // prettier-ignore
+    g.pop();
+    g.push().move(0.05, 0.86, 1.36).tilt(-6);
+    board(g, ['บุญรอด', 'Survivor'], 1.15, 0.5, { back: 0xf0e6c8, ink: 0x24406a, thick: 0.01, frame: false });
+    g.pop();
+  },
+};
+export const MODELS = { survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

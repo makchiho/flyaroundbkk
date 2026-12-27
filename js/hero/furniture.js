@@ -1,6 +1,7 @@
 // Street furniture of the hero district: every lamp, signal, sign, shelter, stall, scooter and flower pot is a copy of a small model.
 // Models stand at the origin with +x along the street (the way its traffic goes) and +z towards the carriageway.
 import { instead } from '../th/roadside/stead.js';
+import * as siam from '../th/roadside/siam.js';
 import * as THREE from 'three';
 import { S, GX, GY, lamps } from '../engine.js';
 import { later } from '../hooks.js';
@@ -514,6 +515,7 @@ export async function init() {
   });
   later(() => (lamps(new Float32Array(at), new Float32Array(col)).userData.own = true));
   later(() => string(D, r));
+  later(() => siam.init(groundY)); // who sells and waits on Rama I Road
   // the walkway has its own pots, benches and bins, along both sides of the covered stretches and among the canopies
   later(() => {
     const O = { planter: [], bench: [], bin: [], aboard: [], totem: [] },

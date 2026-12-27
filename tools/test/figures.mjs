@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import * as H from '../../js/th/humans/index.js';
 import { FIGURES, body } from '../../js/play/hero/figures.js';
 import { BONE, SIDES } from '../../js/play/hero/rig.js';
-import { snorkel } from '../../js/play/hero/snorkel.js';
+import { fin, snorkel } from '../../js/play/hero/snorkel.js';
+import { swimwear } from '../../js/play/hero/swim.js';
 import { Frame } from '../../js/play/hero/pose.js';
 import { Mover } from '../../js/play/hero/motion.js';
 import { len, sub } from '../../js/play/hero/maths.js';
@@ -45,6 +46,21 @@ for (const [name, F] of Object.entries(FIGURES)) {
     assert.ok(pane > nose && pane < nose + 0.012, `${name}: the pane is ${((pane - nose) * 1000).toFixed(1)} mm before the nose`);
     assert.ok(high > crown + 0.05, name + ': the tube ends under the crown');
     if (say) console.log(name, 'mask', s.index.length / 3, 'triangles in', took.toFixed(0), 'ms');
+  }
+  // ---- swimming clothes: drawn in and never out by much, and what is no skin of a foot stays under the shirt or the shorts ----
+  {
+    const s = swimwear(A, () => [0, 0, 1]);
+    assert.ok(s.pos.every(Number.isFinite) && s.normal.every(Number.isFinite), name + ': the swimming clothes have holes');
+    assert.ok(s.hem < s.waist - 0.12, name + ': shorts that are none');
+    let far = 0;
+    // what is hair and skin is not known here, so only from the ankles to the waist, of what is drawn then
+    for (const c of A.whole.barefoot ?? A.pos.keys())
+      if (A.pos[c * 3 + 1] < s.waist && A.pos[c * 3 + 1] > 0.16)
+        far = Math.max(far, Math.hypot(...[0, 1, 2].map((e) => s.pos[c * 3 + e] - A.pos[c * 3 + e])));
+    assert.ok(far < 0.2, `${name}: a corner has gone ${far.toFixed(2)} m`);
+    for (const q of SIDES) assert.ok(fin(A, q).pos.every(Number.isFinite), name + ': a fin with holes');
+    if (say)
+      console.log(name, 'swimming clothes, farthest', far.toFixed(3), 'waist', s.waist.toFixed(2), 'hem', s.hem.toFixed(2));
   }
   // ---- one recorded moment, by the reader's own way and by ours: the corners have to be in the same place ----
   for (const clip of ['stand', 'walk', 'run']) {

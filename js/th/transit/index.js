@@ -11,9 +11,13 @@ import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { BOATS } from './boats.js';
+import { cuts, ground as grounds } from './waiting.js';
+import { LIFT, init as elevators } from './elevator.js';
 import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
+import { world } from './axes.js';
+import { haze } from './haze.js';
 import { carried, theirs } from './way.js';
 import { LOW, HIGH } from './places.js';
 import * as bed from './bed.js';
@@ -28,6 +32,7 @@ import * as city from './city.js';
 import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
+import { guard } from './aside.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
@@ -35,7 +40,7 @@ import { shared } from './skin.js';
 // the lines of the city that run
 const RUNS = ['sukhumvit', 'silom', 'blue', 'purple', 'airlink', 'pink', 'yellow'],
   runs = (l) => !l.city || !!l.rails;
-const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT };
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT, ...LIFT };
 const files = new URL('./data/', import.meta.url);
 export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
 const small = () => E.Q.near < 2000;
@@ -397,6 +402,7 @@ async function put(key, l, q) {
       side: -q.side,
       uv: board(q.th, q.en, 'old'),
       apart: l.apart(q.s),
+      cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
       plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
@@ -455,6 +461,8 @@ export function pool(name, lod) {
   return p;
 }
 /** how high the platforms of a station are above the rails */
+/** metres up the line from the station to the middle of its house, or to where its platform is, if a road runs across it */
+export const houseAt = (q) => (q.line.city ? 0 : grounds(q).mid);
 /** is it up on a viaduct? */
 export const raised = (q) => carried(q.line, q.s) === 'deck';
 export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
@@ -624,10 +632,30 @@ export async function init() {
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
-    Promise.all([import('./ride.js'), import('./wings.js')]).then(([r, a]) => {
+    Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {
       transit.club = a.club;
       parts.push(r.update);
+      const far = haze(E.Q);
+      parts.push((dt) => far(dt, home() && play.mode === 'aboard' && ['train', 'road'].includes(transit.riding()?.trip.kind)));
+      const aside = guard({ play, walk, solid, O, near, passing, placeCar, put: (l, s) => r.put(l.stations.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))) }); // prettier-ignore
+      parts.push((dt, eye, t) => aside(t));
       import('./hoist.js').catch(tell); // the lifts of the places
+      // and those of the city's stations
+      const cabins = elevators({
+        play,
+        solid,
+        transit,
+        list: () => (home() ? city.list() : null), // away from Bangkok there are none: null, for false?.flatMap is an error
+        O,
+        emit,
+        poolFor,
+        world,
+        aboard: r.aboard,
+        off: r.off,
+      });
+      transit.lifts = cabins;
+      parts.push(cabins.update);
+      actors.push(cabins.draw);
       return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
         ([q, w, v, o]) => {
           o.init();

@@ -126,3 +126,11 @@ through the roof of the cloister and light gold like paint. Tried and good: `alb
 
 "Invalid URL" in the log of `tools/test/place.mjs`, three times, is always `data/hero-ground.json` (js/hero/ground.js): node has no page to resolve it
 against. In a browser it is an ordinary address.
+
+Altars: the small images at the sides step out of the way of columns when `hall()` sets the altar itself. An altar in a part of its own does not know its hall: say
+`attend: [x, z]` there. At Wat Phra Singh they still stand in the columns; `attend: [4.65, 0.4]` was tried and is right (the file is Chiang Mai's). Doi Suthep (the two
+halls by the chedi) and Chedi Luang are free of it; at Lampang a column stands before both altars of the great hall (told to Chiang Mai, with the line that mends it). On phones (`g.thrift`) a lotus bud has 43 % of its triangles.
+
+Triangles: images, lions and tables of offerings are nooks (`Shape.nook()`, `Smith.split()`, `split()` and `inner()` in place.js): parts that exist only while the
+finest model of their part is there. That model waits until its nooks have come, so nothing is missing in between. `tools/dev/worst.mjs` counts them so. Compared
+in the viewer, all finest against by distance, at Chedi Luang (1.8 to 5 m), Phumin, Doi Suthep and Phra Singh; the moment of fading itself, and phones, were not looked at.

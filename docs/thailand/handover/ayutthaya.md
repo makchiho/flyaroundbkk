@@ -139,3 +139,10 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Altars are parts of their own** at Phanan Choeng, Phutthaisawan and Yai Chai Mongkhon. The finer altars and robes of the kit had brought them to 644k, 521k and 538k triangles; now 458k, 466k, 480k. Whoever puts `altar: true` into a hall pays for each candle as far as `close` of the hall reaches.
 - The wall of the cloister and the two chapels of Phutthaisawan were seen by day in the game: good as they are.
 - Weak: passers-by of the town (not of the place) may still walk close by the monks at the market, seen once; the shoes behind the mat are hidden by those who kneel, nobody has looked at them from close by; the stalls stand empty of goods if one waits beside them past closing; the smoke over the pots was not seen for certain; no frame time on a real card.
+
+## Tenth round
+
+- **The ground before the gates** (`js/th/ayutthaya/fore.js`): `ragged()` breaks the straight edge of a paving, `apron()` lays gravel, grass and a kerb with gaps along it, `sellers()` (flowers, incense, cold drinks), `parked()` motorbikes, `waiting()` tuk-tuks with a driver, `asleep()` dogs, `shoes()` before a stair. At Phanan Choeng before the gate in the west, where the path runs on to the street now, and a kerb with grass towards the river; at Phutthaisawan before the gate on the way from the pier. Any temple in use can take them: rows are metres of the place.
+- Patches of grass are ovals with 18 corners: finer ones leave slivers that carry no feet (`tools/test/floors.mjs`).
+- **Gold under a roof** (found by the kit): in `skin.js` the floodlights hardly reach what is metal or deep under a roof. The gilded images of Phutthaisawan have shape at night again; their lamps are 0.9 instead of 0.5. Looked at after it: Phutthaisawan, Mahathat, one chapel of Yai Chai Mongkhon; the other places with this skin not.
+- Weak: the tuk-tuk is the one of Patong, not the round-nosed one of Ayutthaya; at night the tables stand bare under open parasols; the gate of Phutthaisawan in the south has nothing before it.

@@ -253,6 +253,21 @@ export const ROAD_FS =
   CUT_GLSL +
   `
 uniform vec4 uPh;
+// a railway of the map that nobody rides on: a siding, a branch, the second track beside ours. Metre gauge, flat: grey gravel gone brown between
+// the rails, weathered sleepers half buried in it, two rusty rails with a worn top, weeds from the sides
+vec3 siding(vec2 p, float u, float s, float hw) {
+  vec4 q = ns(p * 1.7), m = ns(p * .21);
+  float fu = fwidth(u) + 1e-4, fs = fwidth(s) + 1e-4, fine = 1. - smoothstep(.03, .3, max(fu, fs * .5)), r = h11(floor(s / .65) * .37);
+  vec3 a = mix(vec3(.17, .153, .13), vec3(.13, .10, .07), smoothstep(.9, .2, abs(u)) * .7) * (.72 + .5 * m.r);
+  a *= 1. + fine * (q.a - .5) * .9;
+  float tie = pulse(s / .65, 0., .34, fs / .65) * smoothstep(1. + fu, 1. - fu, abs(u));
+  a = mix(a, vec3(.27, .25, .215) * (.65 + .5 * r) * (.8 + .4 * q.r), tie * (.85 - .5 * smoothstep(.45, .7, m.g + .2 * q.g)));
+  a = mix(a, vec3(.10, .14, .045) * (.6 + .8 * q.r), smoothstep(.5, .75, m.g * .6 + q.g * .3 + .35 * smoothstep(hw * .55, hw, abs(u))) * .75);
+  float e = abs(u) - .5, w = min(1., .07 / fu);  // from the middle of a rail; one thinner than a pixel is as much fainter
+  a = mix(a, a * .35, smoothstep(.14 + fu, .04, abs(e)) * w * .8);
+  a = mix(a, vec3(.17, .085, .05), smoothstep(.055 + fu, .035, abs(e)) * w);
+  return mix(a, vec3(.36, .33, .30), smoothstep(.022 + fu, .012, abs(e)) * w * .8);
+}
 void main() {
   if (heroGround(vP.xz)) discard;
   float d = length(uCam - vP);
@@ -273,9 +288,7 @@ void main() {
   if (uPh.w < -.5 && vK.x > 7.5) al *= smoothstep(.85, 1., d / uPh.x);
   if (al <= 0.) discard;
   gStreet = 0.;
-  vec3 c = vK.x > 7.5 ? lit(vec3(.13, .115, .10) + .25 * pulse(vR.y / .7, 0., .35, fwidth(vR.y) / .7) *
-                                                       step(abs(vR.x), 1.3) * (1. - smoothstep(60., 160., d)),
-                            vec3(0., 1., 0.), vP, .9, 0., .03, .9)
+  vec3 c = vK.x > 7.5 ? lit(siding(vP.xz, vR.x, vR.y, hw), vec3(0., 1., 0.), vP, .9, 0., .03, .9)
                       : lit(a, vec3(0., 1., 0.), vP, gRough, 0., .04, .9);
   gl_FragColor = vec4(c * al + (vK.x > 7.5 ? vec3(0.) : em), al);
 }
@@ -302,6 +315,10 @@ void main() {
     a *= 1. - .35 * smoothstep(.5, .8, ns(vec2(vR.y * .09, vP.y * .05)).g);
     a *= 1. - .12 * pulse(vR.y / 12., 0., .03, fwidth(vR.y) / 12.);
     ao = N.y < -.3 ? .45 : .85;
+    if (vR.x > 98.) {   // the island round the foot of a pier: painted at its edge
+      if (abs(N.y) < .5) a = mix(vec3(.035), vec3(.62, .61, .57), smoothstep(-.02, .02, abs(fract(vR.y / 1.2) - .5) - .25)) * (.7 + .4 * n.r);
+      ao = .95;
+    }
     em = a * vec3(1., .62, .3) * uNight * .22;
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
