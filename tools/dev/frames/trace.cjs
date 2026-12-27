@@ -21,6 +21,9 @@ const VIEWS = {
   skyline: [100.529, 13.727, 5200, -20, 14, 60, 17.9],
   flight: [100.5345, 13.7457, 120, 95, 25, 10, 17], // sixty metres up; only when asked for
 };
+// Yaowarat at street level, along the street and across it, by day and in the evening; only when asked for (--only street)
+for (const [i, yaw] of [-60, 30, 120, -150].entries())
+  for (const hour of [11, 20]) VIEWS[`street${i}_${hour}`] = [100.5095, 13.7405, 14, yaw, 4, 3, hour];
 (async () => {
   await slot(co);
   const b = await chromium.launch({
@@ -38,7 +41,9 @@ const VIEWS = {
   p.setDefaultTimeout(600000);
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 300)));
-  const names = Object.keys(VIEWS).filter((n) => (only.length ? only.includes(n) : n !== 'flight'));
+  const names = Object.keys(VIEWS).filter((n) =>
+    only.length ? only.some((o) => n === o || (o === 'street' && n.startsWith(o))) : !/^(flight|street\d)/.test(n),
+  );
   await p.goto(
     `http://localhost:8800/${co}/index.html?still&live&stats&n=1${a.includes('--full') ? '' : '&lite'}&at=${VIEWS[names[0]].slice(0, 6)}`,
   );

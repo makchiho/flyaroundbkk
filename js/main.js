@@ -74,8 +74,11 @@ async function boot() {
     const { d = 2600, yaw = 0.35, pit = 0.34 } = CITY.start;
     C.set({ x: START[0], z: -START[1], d, yaw, pit });
   }
-  // whoever follows a link to a place gets another opening view than this (js/ui.js)
-  if (!still && !location.hash) E.fetchAhead(C.t.x * 0.6 + E.camera.position.x * 0.4, C.t.z * 0.6 + E.camera.position.z * 0.4);
+  // Not where the camera stands just now: a visit begins with the flight (js/ui.js), or with a link to a place, and that is known only later
+  if (!still && !location.hash) {
+    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    E.fetchAhead(x, -y);
+  }
   if (P.has('h')) E.setHour(+P.get('h'));
   if (P.has('fov')) E.camera.fov = +P.get('fov');
   const size = () => {
