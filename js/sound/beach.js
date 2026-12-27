@@ -3,7 +3,7 @@
 // js/mod/sound.js, the guests js/sound/crowd.js.
 //   passing(key, t, hour)    where the long-tail off that square of the beach is: { off, along } in metres, or null; the same for everybody
 //   new Beach(desk, toScene, radio)   .look(ear, E, N, t, hour, squares, quiet)   twice a second; squares: 'i_j' -> what lay() made of it;
-//                                     quiet: the player listens to something else
+//                                     quiet: the player listens to something else; inn: { id, d, at }, a bar of a place made by hand
 //                                     .shift()     the scene has a new origin
 import { dice } from '../play/online/clock.js';
 import { andaman } from '../th/beach/lay.js';
@@ -25,8 +25,8 @@ export class Beach {
   constructor(desk, toScene, radio) {
     Object.assign(this, { desk, toScene, radio, bar: null, hull: null, boat: null, of: null, was: 0 });
   }
-  look(ear, E, N, t, hour, squares, quiet) {
-    let bar = null,
+  look(ear, E, N, t, hour, squares, quiet, inn = null) {
+    let bar = inn,
       hull = null,
       edge = null;
     for (const [key, made] of squares ?? []) {
@@ -58,14 +58,15 @@ export class Beach {
       this.bar = null;
       return radio.off();
     }
-    const [x, z] = this.toScene(bar.q.E, bar.q.N),
-      y = desk.ground(x, z) + 1.7;
+    const [x, z] = bar.at ? [bar.at.x, bar.at.z] : this.toScene(bar.q.E, bar.q.N),
+      y = bar.at ? bar.at.y : desk.ground(x, z) + 1.7;
     if (this.bar?.id !== bar.id) {
       this.bar = bar;
       radio.off();
       radio.region = 'south';
       radio.tune('reggae');
-      radio.on('stall', { x, y, z });
+      // the bar of a street wants to be found; the hut on the sand is for those who sit there
+      radio.on('stall', { x, y, z, ...(bar.at && { ref: 5 }) });
     }
     if (t - from < 3)
       for (const n of strikes(word(bar.id), 21, from, t)) desk.shot('bottles', { x, y: y - 0.7, z, k: n, gain: 0.7 });
