@@ -9,6 +9,7 @@
 //   1 house      LOW one storey, concrete   TWO two storeys, concrete   HALF below concrete, above timber   STILT timber on posts, open
 //                below   TEAK the northern one with crossed gables   HIP the southern one on short footings   SHACK boards and tin
 //                VILLA walled, on an estate      EXTRA (flag set): BUNGALOW of a resort   POLES in the water   GRANARY   CUBE modern
+//                HUT on posts by a beach, thatch or tin over a veranda   BAR on the sand, open on all sides
 //   2 block      SHOPS   FLATS with open corridors   OFFICE offices, clinics, the authorities   SCHOOL two or three long storeys
 //                HOUSE a big dwelling
 //   5 shed       STORE warehouse   MILL rice mill   MARKET open hall   DOME arched roof over a court   BARN long, for hens or pigs
@@ -31,7 +32,7 @@
 // 4096, which leaves its seed sixteen times as many steps.
 import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
-export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
+export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11, HUT: 12, BAR: 13}; // prettier-ignore
 export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5 };
 export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
@@ -107,6 +108,8 @@ export const HOUSES = [
   [0.24, 0.34, 2.6, 0.7, 0, 1.6], // POLES
   [0.4, 0.5, 2.0, 0.55, 0, 1.3], // GRANARY
   [0, 0, 0, 0, 0, 0.35], // CUBE
+  [0.5, 0.7, 3.4, 0.9, 0.45, 1.15], // HUT
+  [0.5, 0.66, 3.2, 1.1, 0.8, 0.15], // BAR
 ];
 // { hr: rise, rl: half length of the ridge as a share, ov: overhang, par: parapet, wt: height of the wall, H, foot: height of the lowest floor }
 // The same sums stand in GLSL in js/shade/box.js: roofForm().
@@ -156,7 +159,10 @@ const hash8 = (s) => {
 
 // ---- what lies on the roof ----
 // share of the houses of each style with sheets instead of tiles
-export const SHEETS = [0.45, 0.3, 0.5, 0.6, 0.12, 0.2, 1, 0, 0.12, 1, 0.8, 1];
+export const SHEETS = [0.45, 0.3, 0.5, 0.6, 0.12, 0.2, 1, 0, 0.12, 1, 0.8, 1, 0.38, 0];
+export const THATCH = [0.31, 0.235, 0.15]; // palm leaf, on what has no sheets from HUT on
+/** how deep the veranda of a hut goes into the house, d: from its front to its back; also in houseWall() of js/shade/low.js */
+export const veranda = (d) => Math.min(1.8, d * 0.32);
 export const TILE_INK = [[0.36, 0.14, 0.08], [0.36, 0.34, 0.31], [0.25, 0.16, 0.12], [0.1, 0.23, 0.17], [0.11, 0.17, 0.3]]; // prettier-ignore
 export const SHEET_INK = [[0.47, 0.47, 0.45], [0.33, 0.21, 0.14], [0.13, 0.25, 0.36], [0.14, 0.29, 0.2], [0.4, 0.16, 0.1], [0.52, 0.49, 0.4]]; // prettier-ignore
 const frac = (v) => v - Math.floor(v);
@@ -166,14 +172,16 @@ export const h11 = (p) => {
   p *= p + p;
   return frac(p);
 };
-// { sheet, kd, ink, rust }: the same sums as roofLook() in js/shade/low.js. rc: the colour seen from the air, linear
+// { sheet, thatch, kd, ink, rust }: the same sums as roofLook() in js/shade/low.js. rc: the colour seen from the air, linear
 export function roofLook(k, st, s, rc, W = 0) {
   const r = h11(s * 71.3 + 0.7),
     kd = h11(s * 33.7 + 0.3),
     sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? (st !== S0.SINO && r < 0.7) || W > 13 : r < 0.5,
-    m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4], // prettier-ignore
+    thatch = !sheet && k === 1 && st > 11,
     lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
-  return { sheet, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), 0.52)) };
+  let m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4]; // prettier-ignore
+  if (thatch) m = THATCH.map((v) => v * (0.75 + 0.5 * kd));
+  return { sheet, thatch, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), thatch ? 0.85 : 0.52)) };
 }
 
 // ---- the streets round a house ----
@@ -367,6 +375,12 @@ export function seaside(E, N, landKind, known) {
     }
   known.set(k, yes);
   return yes;
+}
+// ... and is there sand before the door
+function strand(E, N, landKind) {
+  for (let d = 0; d <= 70; d += 14)
+    for (let i = 0; i < (d ? 8 : 1); i++) if (landKind(E + Math.sin((i * Math.PI) / 4) * d, N + Math.cos((i * Math.PI) / 4) * d) === SAND) return true;
+  return false;
 }
 // the streets of the map as the table of a tile has them, by its 16 cells: enough for the houses of the tile next door
 export function mapped(T) {
@@ -572,7 +586,18 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
+    // by the beaches of the south and the east one small low house in three is of wood on posts, and who has sand before the door may sell drinks
+    let hut = 0;
+    if (landKind && !o.ring && (reg === REGION.SOUTH || reg === REGION.EAST) && (o.k === 1 || o.k === 2 || o.k === 5) && (!o.use || o.use === USE.HOME || o.use === USE.RESORT || o.use === USE.SHOP) && area > 12 && area < 300 && o.L < 24 && o.H < 6.5 && !(sells && near > 9 && cls < 7) && q(28) < (o.use === USE.RESORT ? 0.5 : 0.34) && seaside(E, N, landKind, beach)) {
+      hut = area > 20 && area < 130 && o.L < 2.4 * o.W && r(29) < 0.22 && strand(E, N, landKind) ? S1.BAR : area > 200 && o.L < 14 ? 0 : S1.HUT;
+      if (hut) {
+        ((o.k = 1), (o.H = hut === S1.BAR ? 3.6 : 4.4), (o.low = true));
+        // one veranda, towards the street or where there is most room
+        const room = fronts.map((f, i) => (f ? plan.free(...o.walls[i].slice(0, 4), 30) + Math.min(o.walls[i][4], 9) * 0.4 : -1));
+        fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
+      }
+    }
+    const st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
       const { a: A, p } = poly;
