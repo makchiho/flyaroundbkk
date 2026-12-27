@@ -167,7 +167,8 @@ uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is l
 uniform highp vec4 uOld;  // Bangkok's own ground in the scene: west, north, east, south
 uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
-uniform vec4 uVeil;  // over the shoulder: the head of the player, and how much of what moves or hangs before it is left out
+uniform vec4 uVeil;  // seen from behind: the head of the player or the tail of what they drive, and how much of what stands before it is left out
+uniform float uWide;  // how wide that is, 1 for somebody on foot; 0: nobody plays
 uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
@@ -191,15 +192,21 @@ vec4 ns(vec2 p) { return texture2D(tNoise, p); }
 float ign() {
   return fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 16.), vec2(.06711056, .00583715))));
 }
-// Cloth and what people hold, within two metres of the eye and between it and the player, is left out dot by dot: "if (veiled(P)) discard;"
+// What stands loose between the eye and the player (trunks, limbs, tanks, posts, stalls, what people hold) is left out dot by dot, and so is what
+// comes so near the eye that the near limit would cut it open: "if (veiled(P)) discard;". Not for walls and floors: the camera keeps off those
 bool veiled(vec3 P) {
-  if (uVeil.w < .01) return false;
+  if (uWide <= 0.) return false;
   vec3 l = uVeil.xyz - uCam, q = P - uCam;
-  float L = length(l) + 1e-4, t = dot(q, l) / L;
-  vec3 o = q - l * (t / L);
-  float r = length(vec3(o.x, o.y * (o.y > 0. ? 1.9 : 1.), o.z));  // a roof overhead hides nobody and stays
-  float k = (1. - smoothstep(min(L - 1., 1.5), min(L - .4, 2.1), t)) * (1. - smoothstep(.75, 1., r));
-  return ign() < k * uVeil.w;
+  float d2 = dot(q, q), L2 = dot(l, l);
+  if (d2 > L2 + 1.) return false;
+  float L = sqrt(L2) + 1e-4, t = dot(q, l) / L, k = 0.;
+  if (uVeil.w > .01) {
+    vec3 o = q - l * (t / L);
+    float r = length(vec3(o.x, o.y * (o.y > 0. ? 1.9 : 1.), o.z));  // a roof overhead hides nobody and stays
+    float R = mix(1., .6 * uWide, clamp(t / min(L, 3.), 0., 1.));
+    k = (1. - smoothstep(max(L - .9, L * .5), max(L - .4, L * .6), t)) * (1. - smoothstep(R * .72, R, r)) * uVeil.w;
+  }
+  return ign() < max(k, 1. - smoothstep(.35, .8, sqrt(d2)));
 }
 // coverage of [a,b] inside a repeating unit cell, box-filtered over one pixel
 float pulse(float x, float a, float b, float w) {
