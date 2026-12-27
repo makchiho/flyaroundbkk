@@ -188,8 +188,8 @@ export function build(P) {
   const STONES = [];
   TUFTS.forEach(([x, , z], i) => {
     if (i % 9 !== 4) return;
-    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.13 * r * r; // prettier-ignore
-    STONES.push([x, y(x, z) + 0.15, z, i * 77, [s * 1.5, s, s * 1.15], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
+    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.08 * r * r; // prettier-ignore
+    STONES.push([x, y(x, z) + 0.09, z, i * 77, [s * 1.5, s, s * 1.15], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
   });
   P.copies('stones in the trail', { near: 9, close: 0, far: 45, cast: false }, (g) => {
     const Q = [[1, 0.1], [0.35, 0.95], [-0.6, 0.75], [-0.95, -0.15], [-0.3, -0.9], [0.65, -0.7]]; // prettier-ignore
