@@ -15,6 +15,8 @@ import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js'
 import { panels } from './panels.js';
 import * as todo from './todo.js';
 import { first, begin, hand, tick as firstTick, choosy, allowed, settling } from './first.js';
+import { covered } from '../../clouds.js';
+import { sightAt } from './jobs.js';
 import { Line } from './line3d.js';
 import { Over } from './over.js';
 import { talkBox } from './talk.js';
@@ -117,7 +119,11 @@ function mode(m, was) {
 // how it is done, said once for each way of getting about and each kind of hand
 let hintDue = 0,
   falling = 0; // until when one may still be on the way down: nobody reads how to walk in mid-air
-const landing = (now) => now < falling && !(play.ride?.way >= 1);
+const landing = (now) => covered() || (now < falling && !(play.ride?.way >= 1));
+// and the first picture of a place is looked at for a moment before anything is offered in it
+const QUIET = 2500;
+let cloudy = 0;
+const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
@@ -214,7 +220,10 @@ async function look(now) {
   if ((w.district || w.province) && key !== told && me.out && !landing(now)) {
     const begun = !told;
     told = key;
-    if (!first.on) S.caption(w.district || w.province, w.district ? own(w.province) : '', begun ? 4 : 5);
+    // an island or a sight goes by its own name, not by that of the district on the mainland which it belongs to
+    const s = sightAt(me.E, me.N);
+    if (!first.on)
+      S.caption(s ? [s.name, s.th] : w.district || w.province, s ? area : w.district ? own(w.province) : '', begun ? 4 : 5);
     play.tell('district', p);
   }
   const r = own(w.road);
@@ -394,7 +403,7 @@ function words(now) {
   if (me.speed > 1.5) S.moving(now); // they have found out
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   // what the third button would do
-  const o = allowed(play.offer) ? play.offer : null,
+  const o = settled(now) && allowed(play.offer) ? play.offer : null,
     verb =
       !o || o.id === 'fetch' // its button stands at the edge
         ? ''
@@ -406,7 +415,7 @@ function words(now) {
               ? t(o.id)
               : own(o); // whoever offers something new brings its words along
   const out = wayOut(now), // asked always: it takes note of who has got out
-    leave = o ? '' : out;
+    leave = o || now < cloudy ? '' : out;
   const key = hands.kind === 'pad' ? 'X' : 'E';
   S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
   S.ask(key, o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already

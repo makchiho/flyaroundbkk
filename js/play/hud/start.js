@@ -1,5 +1,6 @@
 // The beginning: three stories as pictures and a few words over the living scene. Nothing waits for them; the opening flight goes on until somebody chooses. They stand there
 // as soon as the city does (js/ui.js), long before the last of the game has come: what is pressed by then is done when it can be.
+import { OPENINGS } from '../missions/openings.js';
 import { t, own, dress, onTongue } from './say.js';
 import { kept } from './save.js';
 import { load } from '../missions/save.js';
@@ -11,11 +12,6 @@ let box = null,
 const LATE = ['story', 'drive'];
 // The stories to begin with, by the id of the mission; the pictures lie in assets/openings/, 3:2, called after it. Whoever has begun one already
 // finds the word "Story" instead, which goes on with it
-const OPENINGS = [
-  { id: 'bkk/sit', line: ['Dust the tuk-tuk. It takes off with you.', 'แค่ปัดฝุ่นตุ๊กตุ๊ก มันก็พาบิน'] },
-  { id: 'side/saensaep', line: ['Canal boat or motorbike: who is faster?', 'เรือคลองกับวิน ใครเร็วกว่า'] },
-  { id: 'side/phetchabun', line: ['Two tonnes of cabbage and no brakes', 'กะหล่ำสองตัน ไม่มีเบรก'] },
-];
 const begun = () => {
   const s = load();
   return !!s.at || Object.keys(s.done).length > 0;
@@ -37,19 +33,24 @@ function far() {
   const b = box.querySelector('.card.chosen');
   b?.style.setProperty('--of', there.story?.() ? 1 : can ? 0.7 : 0.35);
 }
-const pictureOf = (id) => new URL(`../../../assets/openings/${id.replace('/', '-')}.webp`, import.meta.url).href,
-  card = ({ id, line }) => {
+const pictureOf = (o) => new URL('../../../' + o.picture, import.meta.url).href,
+  inTongue = ([th, en]) => own([en, th]), // there Thai comes first
+  card = (o) => {
     const b = document.createElement('button'),
       i = document.createElement('img'),
-      w = document.createElement('span');
+      w = document.createElement('span'),
+      small = document.createElement('small');
     b.className = 'card';
-    b.dataset.id = id;
-    i.src = pictureOf(id);
+    b.dataset.id = o.id;
+    i.src = pictureOf(o);
     i.alt = '';
-    i.width = 720;
-    i.height = 480;
+    i.width = 1080;
+    i.height = 720;
     i.draggable = false;
-    const say = () => (w.textContent = own(line));
+    const say = () => {
+      small.textContent = inTongue(o.line);
+      w.replaceChildren(inTongue(o.name), small);
+    };
     say();
     onTongue(say);
     b.append(i, w);
@@ -130,8 +131,10 @@ export function meanwhile(id, share, ready) {
     p = document.createElement('p'),
     from = performance.now();
   e.id = 'go-away';
-  p.textContent = own(o.line);
-  f.append(Object.assign(new Image(), { src: pictureOf(id), alt: '' }), p, document.createElement('i'));
+  const small = document.createElement('small');
+  small.textContent = inTongue(o.line);
+  p.append(inTongue(o.name), small);
+  f.append(Object.assign(new Image(), { src: pictureOf(o), alt: '' }), p, document.createElement('i'));
   e.append(f);
   let of = 0.1; // (all may have come and still have to settle: it never says it is done before it is)
   const look = () => {

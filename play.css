@@ -3152,6 +3152,23 @@ body:has(#go .chosen) {
 #go .card:first-child span {
   font-size: 20px;
 }
+#go .card small,
+#go-away small {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 400;
+}
+/* the small ones have their name only: the picture says the rest */
+#go .card:not(:first-child) small {
+  display: none;
+}
+#go .card:not(:first-child) span {
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.28) 50%, transparent);
+  padding-top: 20px;
+}
+#go .card img {
+  object-position: 40% 75%;
+}
 /* how far it is with the one that was pressed */
 #go .card::after {
   bottom: 0;
