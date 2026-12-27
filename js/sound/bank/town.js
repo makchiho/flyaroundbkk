@@ -209,7 +209,7 @@ export const town = {
     });
     return g.map((d) => {
       const p = r() * 9, roar = noiseLoop(sr, r, sec, brown, ['low', 340, 0.6], ['high', 55]);
-      return add(slow(gain(roar, 0.14 / rms(roar)), (t) => 1 + 0.3 * sin((TAU * 3 * t) / sec + p) + 0.18 * sin((TAU * 17 * t) / sec), sr), gain(d, 0.7));
+      return add(slow(gain(roar, 0.14 / rms(roar)), (t) => 1 + 0.3 * sin((TAU * 3 * t) / sec + p) + 0.18 * sin((TAU * 17 * t) / sec), sr), gain(d, 1.8));
     });
   } },
   'wok.clank': { n: 6, level: -33, ref: 2, reach: 40, make(sr, r) {
