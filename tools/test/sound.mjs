@@ -254,6 +254,13 @@ assert(whole.length > 18 && whole.length < 26);
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
   assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
+  // a low canopy under a high vault is dry, whichever of the two is named first
+  {
+    const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
+      far = (list) => madeRoofs({ tin: 0, tile: 0, over: null, floors: 0 }, list).far;
+    assert.equal(far(two), 1);
+    assert.equal(far(two.reverse()), 1);
+  }
   // the note of the city trains climbs and falls back, never out of what an ear likes, and each call at a platform is given once
   {
     let falls = 0;
