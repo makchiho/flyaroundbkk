@@ -412,24 +412,50 @@ export default [
     about: ['ฝนกำลังมา เกลือทั้งนากองอยู่กลางแจ้ง', 'Rain is coming, and a whole field of salt lies in the open.'],
     at: 'salt-hut',
     who: 'kluea',
-    minutes: 5,
+    minutes: 1,
     items: ['samutsakhon'],
     gives: { baht: 600, stamp: 'salt' },
     steps: [
       meet('kluea', 'salt-hut', ['คืนหมวกงอบให้ลุงเกลือ', 'Return the palm-leaf hat to Uncle Kluea'], [
-        ['kluea', 'งอบฉัน! ...ใส่ไม่ทันแล้ว ดูนั่น', 'My hat! ...No time to wear it. Look at that.', { act: 'point' }],
+        ['kluea', 'หมวกฉัน! ...ใส่ไม่ทันแล้ว ดูนั่น', 'My hat! ...No time to wear it. Look at that.', { act: 'point' }],
         ['kluea', 'เกลือสี่เดือน ฝนสิบนาที เดาซิใครชนะ', 'Four months of salt. Ten minutes of rain. Guess who wins.'],
         ['kluea', 'เอากระบะไป ขนกองที่เหลือเข้ายุ้ง', 'Take the pick-up. Get the last heaps into the barn.'],
-      ], { scene: { hour: 15.6, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { at: 'salt-hut', cast: { kluea: [0.6, 1.2, 200] }, you: [-0.4, 0, 10], hour: 16.2, sky: 'haze', shots: {
+        0: ['spot', [3.2, -4.6, 1.9], [-1.5, 8, 1.2], 56, 0.5], 1: ['close', 'kluea'], 2: ['spot', [-6, 9, 7], [2, 60, 0], 50, 1.4],
+      } } }), // prettier-ignore
       ride('pickup', 'salt-road', { as: 'saltcar' }),
-      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 14, time: 240, sky: 'storm', slow: 60, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
+      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 8, time: 80, sky: 'storm', slow: 80, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
         'salt-heap-1': [['kluea', 'ตักเร็ว! อย่าเอาดินมาด้วย! ...เอามานิดหน่อยก็ได้!', 'Shovel! Not the mud! ...All right, a bit of mud!']],
         'salt-heap-2': [['kluea', 'เมฆมันเดินเร็วกว่าเมียฉันอีก!', 'That cloud’s moving faster than my wife!']],
       } }), // prettier-ignore
-      go('salt-barn', { by: 'pickup', r: 14, time: 40, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
-      say(
-        ['kluea', '...ทัน เม็ดแรกตกบนหลังคาพอดี ฟังสิ', '...Made it. First drop on the roof. Listen.'],
-        ['kluea', '(ใส่งอบ) ค่อยยังชั่ว', '(puts the hat on) That’s better.'],
+      go('salt-barn', { by: 'pickup', open: true, r: 7, time: 32, stop: true, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
+      scene(
+        {
+          at: 'salt-inside',
+          cast: { kluea: [-0.75, 0.9, 20] },
+          you: [0.6, 0.7, 350],
+          hour: 16.6,
+          sky: 'storm',
+          shots: {
+            0: ['spot', [0.2, -2.2, 1.75], [0, 6, 1.35], 58, 0.2],
+            1: ['close', 'kluea'],
+            2: ['two', 'kluea', 'you'],
+            3: ['insert', 'hat'],
+          },
+        },
+        ['kluea', '...ทัน เม็ดแรกตกบนหลังคาพอดี ฟังสิ', '...Made it. First drop on the roof. Listen.', { wait: 3.4 }],
+        ['kluea', 'เมียฉันบอกว่าปลูกข้าวสิ ข้าวไม่ละลาย', 'My wife says grow rice. Rice doesn’t dissolve.'],
+        ['kluea', 'ฉันบอกว่า ข้าวไม่ใส่เกลือ ใครจะกิน', 'I say, and who’d eat it without salt?', { act: 'laugh' }],
+        ['kluea', 'เออ ...หมวก', 'Right. ...The hat.', { act: 'take' }],
+      ),
+      scene(
+        {
+          at: 'salt-inside',
+          cast: { hatted: [-0.75, 0.9, 20], kluea: [0, -46, 0] },
+          you: [0.6, 0.7, 350],
+          shots: { 0: ['spot', [-0.2, 6.5, 1.6], [-0.05, 0.6, 1.4], 40, 0.3] },
+        },
+        ['hatted', 'ในยุ้งไม่มีแดด ไม่มีฝน ...แต่ค่อยยังชั่ว', 'No sun in here. No rain either. ...That’s better, though.', { wait: 3.6 }],
       ),
     ],
   }),

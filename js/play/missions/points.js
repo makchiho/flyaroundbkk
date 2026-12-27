@@ -22,6 +22,7 @@ export default {
   'drum-yard': 'drum-yard/great',
   'drum-floor': 'drum-school/yard',
   'jar-landing': 'jar-landing/jars',
+  'salt-hut': 'salt-pans/yard',
   'kret-stupa': 'koh-kret/stupa',
   'kret-kiln': 'koh-kret/kiln',
   'kachao-mid': 'kachao-walk/middle',

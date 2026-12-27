@@ -352,7 +352,8 @@ export const GUESTS = {
   euang: one('แม่เอื้อง', 'Mae Uang', 'woman', 66, { top: ['folk blouse', 'd9763f'] }),
   kret: one('พี่เกร็ด', 'Kret', 'man', 40, { top: ['tee', 'b3a07c'] }),
   nual: one('ป้านวล', 'Pa Nual', 'woman', 62, { top: ['blouse', '8fb0a4'] }),
-  kluea: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }),
+  kluea: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'] }),
+  hatted: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }), // the same, with his hat on
   chan: one('มิจันทร์', 'Mi Chan', 'woman', 52, { top: ['Mon blouse', 'e9c9c4'] }),
   ong: one('ช่างโอ่ง', 'Chang Ong', 'man', 58, { top: ['vest', 'f1efe9'] }),
   tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], muscle: 0.7 }),

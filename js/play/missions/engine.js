@@ -494,9 +494,10 @@ export const DO = {
       } else run.mark(p, s.mark ?? 'go', r, s.to);
       // way: the place from which it is known, for paths the map of the streets does not have
       if (s.way && !m.way) W.path([s.way, s.to], null, (way) => (m.way = way));
-      ui.route = s.lane
-        ? null
-        : { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
+      ui.route =
+        s.lane || s.open // open: over open ground, where one sees the mark and no street leads
+          ? null
+          : { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
         m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
