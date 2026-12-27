@@ -181,7 +181,7 @@ export default [
             0: ['toward', 'rung-doors'],
             1: ['close', 'chom', 'chom'],
             3: ['close', 'tonkhao', 'tonkhao'],
-            4: ['toward', 'rung-doors'],
+            4: ['toward', 'rung-doors', 6.2],
           },
         },
         ['chom', '(ไม่มีใครพูดอะไรเลยหนึ่งนาที)', '(for a whole minute nobody says a word)', { wait: 3.6 }],

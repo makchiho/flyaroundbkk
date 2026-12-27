@@ -619,6 +619,8 @@ function shoot(dt) {
   if (!f) return;
   things.show(s.thing?.id, s.thing);
   if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
+  // nobody is left out for standing before the player, as they are in play (js/play/index.js)
+  E.G.uVeil.value.w = 0;
   // the bird flies on
   const [x, z] = toScene(f.eye[0], f.eye[1]),
     [ax, az] = toScene(f.at[0], f.at[1]),
@@ -638,7 +640,7 @@ function shoot(dt) {
   c.closest = 0.2;
   ctx.C.t.set(ax, f.at[2], az);
   ctx.C.d = max(d, 2);
-  mods.lens?.set?.({ focus: d, dof: mods.lens.current === 'clean' ? 0 : 0.8 });
+  mods.lens?.set?.({ focus: d, dof: mods.lens.current === 'clean' ? 0 : (f.dof ?? 0.8) });
 }
 
 // ---- every frame ----
@@ -658,8 +660,8 @@ export function read(dt) {
   }
   if (pin) {
     const [x, z] = toScene(pin.E, pin.N);
-    // from the map one is on foot only a moment later
-    if ((pin.t += dt) > (play.mode === 'foot' ? 25 : 6)) pin = null;
+    // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
+    if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)) pin = null;
     else if (play.mode !== 'foot');
     else if (solid.ready(x, z) && (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))) {
       const { E, N, yaw } = pin,

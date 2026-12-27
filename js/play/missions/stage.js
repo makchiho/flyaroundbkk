@@ -6,6 +6,7 @@
 //   shots: { line: [kind, ...] }   ['two', a, b]  ['over', a, b] behind a, looking at b  ['close', a]  ['wide', a]  ['by', a] low, as it goes by
 //          ['crane', from, a, height, seconds] comes down from high above `from` to a (or the other way when a is a place)
 //          ['toward', place] from behind the middle of the scene, between everybody, at that place: slowly closer
+//          ['toward', place, far, up] from that many metres behind, low, looking up by that slope: everybody small before what is great
 //          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
 import { readTime } from './steps.js';
 const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
@@ -173,10 +174,12 @@ export class Stage {
       fov: mix(50, 36, u),
     };
   }
-  toward(A, B, t) {
+  toward(A, B, t, { b: far, c: up = 0.2 }) {
     const S = this.head(this.spec.at) ?? B,
       w = atan2(A[0] - S[0], A[1] - S[1]),
+      wide = (r) => ({ eye: [S[0] - sin(w) * r, S[1] - cos(w) * r, S[2] - 0.35], at: [S[0], S[1], S[2] - 0.35 + up * r], fov: 46, dof: 0.15 }), // prettier-ignore
       r = 3.1 - 0.9 * ss(t / 9);
+    if (far) return wide(far + 0.12 * t);
     return { eye: [S[0] - sin(w) * r, S[1] - cos(w) * r, S[2] + 0.12], at: [S[0] + sin(w), S[1] + cos(w), S[2] + 0.1], fov: 36 };
   }
   by(A, B, t) {
@@ -245,7 +248,7 @@ export class Stage {
     return { eye: [A[0], A[1], A[2] + 0.6 + 0.03 * t], at: [B[0], B[1], B[2] - 0.2], fov: 36 };
   }
   // not through a wall, not under the ground, and a hand that holds the camera
-  settle({ eye, at, fov }) {
+  settle({ eye, at, fov, dof }) {
     const k = this.w.clear(at, eye),
       q = k < 0.98 ? max(0.22, k * 0.92) : 1,
       e = [mix(at[0], eye[0], q), mix(at[1], eye[1], q), mix(at[2], eye[2], q)],
@@ -255,6 +258,6 @@ export class Stage {
       sway = 0.006;
     e[0] += sway * sin(s * 0.9);
     e[2] += sway * sin(s * 1.3 + 1);
-    return { eye: e, at, fov: q < 1 ? min(62, fov / max(0.45, q ** 0.6)) : fov };
+    return { eye: e, at, dof, fov: q < 1 ? min(62, fov / max(0.45, q ** 0.6)) : fov };
   }
 }

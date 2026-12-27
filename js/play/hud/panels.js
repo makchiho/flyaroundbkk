@@ -88,12 +88,15 @@ export function panels({ me, S, ctx, hud }) {
     if (open === 'dive') back();
   }
   // ---- anywhere in the country ----
+  let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
-    const mode = how.mode || 'foot';
+    const mode = how.mode || 'foot',
+      turn = ++asked;
     if (mode !== 'fly') {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
         q = await desk.snap(E1, N1, 'car').catch(() => null);
+      if (turn !== asked) return;
       if (q && q.d < 400) [E1, N1, how.yaw] = [q.E, q.N, how.yaw ?? q.dir];
     }
     stop();
