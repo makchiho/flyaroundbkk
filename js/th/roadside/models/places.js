@@ -44,7 +44,13 @@ export const PLACES = {
     for (const x of [-2.2, 0, 2.2]) f.tube([[x, 0.12, -0.7], [x, 2.35, -0.7], [x, 2.62, -0.5], [x, 2.74, 0.9]], 0.045, 8);
     f.ink(0xd9e0e2, M.paint).sheet([-2.6, 2.7, 0.95], [2.6, 2.7, 0.95], [2.6, 2.66, -0.85], [-2.6, 2.66, -0.85], 1, 5, (u, v) => [0, 0.09 * Math.sin(v * 3.1), 0]);
     f.ink(D, M.paint).box(0, 2.62, 0.95, 5.2, 0.09, 0.04).box(0, 2.6, -0.86, 5.2, 0.09, 0.04);
-    for (const x of [-1.1, 1.1]) f.ink(0xbfd0d4, M.glass).box(x, 0.6, -0.7, 2.05, 1.5, 0.012);
+    // two panes one looks through: their edges, and the frosted stripes that keep people from walking into them
+    for (const x of [-1.1, 1.1]) {
+      f.ink(STEEL, M.chrome).box(x, 0.6, -0.7, 2.05, 0.03, 0.025).box(x, 2.08, -0.7, 2.05, 0.03, 0.025);
+      f.ink(0xc4d6d8, M.paint);
+      for (const y of [1.02, 1.09, 1.16]) f.box(x, y, -0.7, 2.05, y > 1.1 ? 0.012 : 0.035, 0.008);
+    }
+    print(f, 1.25, 1.62, -0.69, 1.3, 0.62, 2, 'bill', 5);
     f.ink(STEEL, M.chrome).box(0, 0.55, -0.42, 3.9, 0.035, 0.36, { r: 0.01 });
     for (const x of [-1.6, 0, 1.6]) f.rod([x, 0.12, -0.42], [x, 0.55, -0.42], 0.025, undefined, 7);
     f.ink(D, M.paint).box(2.45, 0.3, 0.05, 0.16, 1.95, 1.25, { r: 0.02 });

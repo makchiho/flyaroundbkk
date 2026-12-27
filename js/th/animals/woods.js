@@ -2,6 +2,7 @@
 import { hooks } from '../../hooks.js';
 import { CITY } from '../../city.js';
 import { O } from '../../land/frame.js';
+import { SPECIES, kindOf } from '../../species.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   all = new Map(); // who brought them -> { x, z: south-west corner in country metres, z minus north, side, t }
@@ -10,7 +11,7 @@ hooks.cell.push((c, D) => {
   if (D.t?.length) all.set(c, { x: c.x0 ?? GX + c.cx * S, z: (c.z0 ?? -(GY + (c.cy + 1) * S)) + S, side: S, t: D.t });
 });
 hooks.drop.push((c) => all.delete(c));
-/** the trees within r metres of a place in the scene, at least `least` metres tall: [[x, z, height], ...] */
+/** the trees within r metres of a place in the scene, at least `least` metres tall: [[x, z, height, radius of the crown, sort], ...] */
 export function trees(x, z, r, least = 3) {
   const out = [],
     X = x + O.x,
@@ -27,7 +28,9 @@ export function trees(x, z, r, least = 3) {
         dz = w.z - t[i + 1] / k - Z;
       if (dx * dx + dz * dz > r * r) continue;
       const h = (t[i + 2] & 255) / 7;
-      if (h >= least) out.push([x + dx, z + dz, h]);
+      if (h < least) continue;
+      const kind = SPECIES[kindOf(t[i + 2])];
+      out.push([x + dx, z + dz, h, h * (kind?.wide ?? 0.4) * (0.6 + 0.1 * (t[i + 3] & 7)), kind?.id]);
     }
   }
   return out;

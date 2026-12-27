@@ -102,10 +102,11 @@ against a low sun.
 
 - **From open data:** the viewpoint (the origin), the huts, the path, the line where the plateau breaks off (read by eye from the heights, one point in some 30 m).
 - **Guessed:** the slab and the pine in size and shape, every bed and block (`rim.js`), the height of the face (up to 40 m), what the huts look like.
-- The heights round the edge away. So the rock is a shell of its own over it, and the slope beneath is cut deeper by pads. `node tools/dev/isan/rim.mjs` works out `level`, `pads` and `clear` of `place.js`: run it again after every change of `rim.js` and copy its three lines.
+- The heights round the edge away. So the rock is a shell of its own over it, and the slope beneath is cut deeper by pads. `node tools/dev/isan/rim.mjs` works out `level`, `pads`, `clear`, `ground` and `back` of `place.js`: run it again after every change of `rim.js` and copy its five lines.
 - The shell must lie closely on the soil where people walk (less than the 1.2 m of a step, `STEP_UP` in js/play/solid.js), or somebody who is set down on the soil walks on beneath the rock and into the mountain. `tools/dev/isan/floor.mjs` says in the game what the feet find.
+- People have hours: a few by day, all before sunset with their phones up, nobody after seven. Trees get `lamp: 0`, or they glow at night.
 - A sheet whose rows meet in one point has a hole there for the feet: the top of the slab is therefore a grid.
-- **Weak:** the bedding waves a little too softly; where two parts of the rim meet, a faint upright line can be seen from afar. Whoever falls off gets up again in the forest, but there is no way back up on foot nearby. The rest of the plateau (camp, waterfalls, the other cliffs, the way up) is only land and forest.
+- **Weak:** the bedding waves a little too softly; where two parts of the rim meet, a faint upright line can be seen from afar. Whoever falls off gets up again in the forest: `back` says where they are to stand on top again, but nobody reads it yet (`walk` builds it). The rest of the plateau (camp, waterfalls, the other cliffs, the way up) is only land and forest.
 
 ![Pha Lom Sak at sunset](../shots/isan-8.jpg)
 ![The face](../shots/isan-9.jpg)

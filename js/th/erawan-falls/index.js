@@ -63,6 +63,7 @@ export function build(P) {
     }
   });
   // ---- where one arrives: the hut of the park with a map, and the last place to eat ----
+  P.roof(-176, 197, 168 + 90, 6.4, 8.4, P.ground(-176, 197) + 3.1);
   P.part('hut', { near: 120, close: 18 }, (g) => {
     const [x, z] = [-176, 197], y = P.ground(x, z); // prettier-ignore
     g.at(x, y, z, 168, 1, (g) => {

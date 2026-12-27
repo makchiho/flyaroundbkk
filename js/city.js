@@ -8,6 +8,8 @@ export const CITY = {
   id: 'bangkok',
   name: 'Bangkok',
   title: 'Bangkok in 3D',
+  land: 'Thailand', // large on the loading picture where there is a country round the city; without it the city's name
+  begin: 'You begin in Bangkok', // the line below that
   utm: 47, // zone of the map projection
   south: false, // south of the equator
   origin: [665500, 1520000], // UTM metres, east and north, of the point 0, 0

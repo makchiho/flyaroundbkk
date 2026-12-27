@@ -1,6 +1,8 @@
-// Artwork for the low city, painted on canvases at start-up: 48 wide shop signs, 16 upright ones, and the insides of 16 kinds of shop.
-// Every business here is invented. The order matters: wide signs come in threes, one trio per kind of shop in ROOMS.
+// Artwork for the low city, painted on canvases at start-up: 144 wide shop signs, 16 upright ones, and the insides of 16 kinds of shop.
+// Every business here is invented. The order matters: wide signs come in nines, one lot per kind of shop in ROOMS.
 import { word } from '../words.js';
+import { MORE } from './boards.js';
+import { WIDTH, ACROSS, LOW } from './boardgrid.js';
 const TH = 'Kanit, Loma, sans-serif',
   FAT = '"Chonburi", Kanit, Loma, serif',
   SOFT = 'Mitr, Kanit, Loma, sans-serif',
@@ -28,7 +30,7 @@ export const ROOMS = [
   'clinic',
 ];
 // look, main line, small line, background, letters, second colour, Chinese or icon, font
-export const WIDE = [
+const THREE = [
   ['bar', 'ก๋วยเตี๋ยวเรือ ป้าแดง', 'เส้นเล็ก  เส้นหมี่  เย็นตาโฟ  ต้มยำ', '#c4161c', '#ffe45c', '#fff', 'bowl', FAT],
   ['han', 'บะหมี่เกี๊ยว ฮั้วเส็ง', 'บะหมี่ปู  หมูแดง  เกี๊ยวกุ้ง', '#f6c21c', '#b01217', '#7a0d10', '雲吞麵', TH],
   ['bar', 'ข้าวมันไก่ เจ๊หมวย', 'ไก่ต้ม  ไก่ทอด  ข้าวหมูกรอบ', '#fff4d6', '#c8251d', '#1d6b34', 'hen', SOFT],
@@ -77,7 +79,13 @@ export const WIDE = [
   ['icon', 'ทันตแพทย์ ยิ้มสวย', 'DENTAL CLINIC  จัดฟัน  ขูดหินปูน', '#ffffff', '#0a7bb5', '#0a7bb5', 'tooth', SOFT],
   ['icon', 'คลินิกหมอวิทย์', 'รักษาโรคทั่วไป  17.00 - 20.00 น.', '#e9f7ef', '#0b6b3c', '#0a7bb5', 'cross', TH],
   ['bar', 'ถ่ายเอกสาร เข้าเล่ม', 'COPY  PRINT  เคลือบบัตร', '#ffe21a', '#0b2f7c', '#c4161c', '', TH],
-].map((r) => r.map(word));
+];
+// nine for each kind: the three above and six of boards.js. Of dwellings the first three say that the house is to let (see S0.TOWN in js/th/houses)
+export const WIDE = MORE.flatMap((more, k) => {
+  const three = THREE.slice(k * 3, k * 3 + 3),
+    six = more.map((r) => [...r.slice(0, 7), FONTS[r[7]]]);
+  return k === 8 ? [three[0], ...six.slice(0, 2), ...three.slice(1), ...six.slice(2)] : [...three, ...six];
+}).map((r) => r.map(word));
 export const TALL = [
   ['นวด', 'MASSAGE', '#4b1f6e', '#ffd87a'],
   ['ขายยา', 'PHARMACY', '#ffffff', '#0b7a3c'],
@@ -418,6 +426,69 @@ function wide(c, [look, main, sub, bg, ink, two, ic, font]) {
       fit(c, ic, HAN, W * 0.66, 22, W * 0.3, 84, { weight: 900 });
       w = W * 0.62 - 16;
     }
+  } else if (look === 'big') {
+    // one word, as high as the board lets it be; a lit box with a pale rim
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(255,255,255,.16)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(0,0,0,.16)');
+    R(c, g, 0, 0, W, H);
+    c.fillStyle = ink;
+    fit(c, main, font, 14, 8, W - 28, 88, { weight, squeeze: 0.6 });
+    c.fillStyle = two;
+    fit(c, sub, TH, 14, 102, W - 28, 19, { weight: 700 });
+    return;
+  } else if (look === 'duo') {
+    // two fields, a word in each, colours changed about
+    const q = W * 0.5;
+    R(c, two, q, 0, W - q, H);
+    c.fillStyle = ink;
+    fit(c, main, font, 12, 10, q - 24, 84, { weight, squeeze: 0.6 });
+    fit(c, sub, TH, 12, 101, q - 24, 20, { weight: 700 });
+    c.fillStyle = bg;
+    fit(c, ic, /[\u4e00-\u9fff]/.test(ic) ? HAN : font, q + 12, 16, q - 24, 96, { weight, squeeze: 0.6 });
+    return;
+  } else if (look === 'tube') {
+    // bent glass on a black board: a hot core, its colour round it, light on the board behind
+    c.lineCap = 'round';
+    const ring = (k, w) => {
+      c.strokeStyle = k;
+      c.lineWidth = w;
+      c.beginPath();
+      c.roundRect(8, 8, W - 16, H - 16, 18);
+      c.stroke();
+    };
+    c.shadowColor = two;
+    c.shadowBlur = 18;
+    ring(two, 6);
+    c.shadowBlur = 0;
+    ring('rgba(255,255,255,.75)', 1.6);
+    if (ic) {
+      icon(c, ic, 62, 62, 34, two, bg);
+      x = 108;
+    } else x = 24;
+    w = W - x - 24;
+    c.shadowColor = ink;
+    c.shadowBlur = 24;
+    c.fillStyle = ink;
+    fit(c, main, font, x, 20, w, 66, { weight, stroke: 7, line: ink, squeeze: 0.6 });
+    c.shadowBlur = 0;
+    c.fillStyle = '#fffdf6';
+    fit(c, main, font, x, 20, w, 66, { weight, squeeze: 0.6 });
+    c.fillStyle = two;
+    fit(c, sub, TH, x, 95, w, 18, { weight: 700 });
+    return;
+  } else if (look === 'led') {
+    // running text: dots of light on black, unlit ones between them
+    c.fillStyle = ink;
+    fit(c, main, font, 14, 16, W - 28, 96, { weight, squeeze: 0.55 });
+    c.fillStyle = 'rgba(0,0,0,.62)';
+    for (let i = 0; i < W; i += 5) c.fillRect(i, 0, 1.7, H);
+    for (let i = 0; i < H; i += 5) c.fillRect(0, i, W, 1.7);
+    c.strokeStyle = '#2a2c2e';
+    c.lineWidth = 8;
+    c.strokeRect(4, 4, W - 8, H - 8);
+    return;
   } else if (look === 'neon') {
     c.strokeStyle = two;
     c.shadowColor = two;
@@ -499,10 +570,15 @@ const inCell = (c, x, y, w, h, f) => {
   f(c);
   c.restore();
 };
-// jobs that paint the whole sheet, 2048 x 2048: twelve rows of four wide signs, then a row of sixteen upright ones
+// jobs that paint the whole sheet, 2048 x 2560: rows of six wide signs, each drawn as 512 x 128, then a row of sixteen upright ones
 export const signJobs = (c) => [
-  ...WIDE.map((s, i) => () => inCell(c, (i % 4) * 512, (i >> 2) * 128, 512, 128, () => wide(c, s))),
-  ...TALL.map((s, i) => () => inCell(c, i * 128, 1536, 128, 512, () => tall(c, s))),
+  ...WIDE.map((s, i) => () => {
+    c.save();
+    c.scale(WIDTH / 512, WIDTH / 512);
+    inCell(c, (i % ACROSS) * 512, Math.floor(i / ACROSS) * 128, 512, 128, () => wide(c, s));
+    c.restore();
+  }),
+  ...TALL.map((s, i) => () => inCell(c, i * 128, LOW * 2560, 128, 512, () => tall(c, s))),
 ];
 
 // ---- shop interiors: cells of 256 x 256, eight across; two rows of back walls, then two rows of the goods in front of them ----
