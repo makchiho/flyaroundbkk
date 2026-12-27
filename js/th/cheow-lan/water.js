@@ -1,37 +1,21 @@
 // What stands and moves in the lake: drowned trees, and the long-tail that goes round the rocks
-import { boat as hull } from "../kit/town.js";
+import { boat as hull } from '../kit/town.js';
 const { sin, cos, max, min, hypot, atan2, PI, floor } = Math;
 // a tree that has stood in the water for forty years: grey, without bark, its thin branches long gone. Eight metres of it above the lake
 export const snag = (k) => (g) => {
-  g.ink("teak", [0x8f8878, 0x7d766a, 0x9a9282][k], { age: 0.9 }).base(-3);
-  const h = (i, j) =>
-      (((sin(i * 12.9 + j * 78.2 + k * 31.7) * 43758.5) % 1) + 1) % 1,
+  g.ink('teak', [0x8f8878, 0x7d766a, 0x9a9282][k], { age: 0.9 }).base(-3);
+  const h = (i, j) => (((sin(i * 12.9 + j * 78.2 + k * 31.7) * 43758.5) % 1) + 1) % 1,
     n = g.level ? 9 : 4,
     lean = [0.5, -0.9, 0.2][k];
-  const spine = (t) => [
-    lean * t * t + 0.16 * sin(t * 7 + k * 2),
-    -3 + 11 * t,
-    0.2 * sin(t * 5 + k),
-  ];
+  const spine = (t) => [lean * t * t + 0.16 * sin(t * 7 + k * 2), -3 + 11 * t, 0.2 * sin(t * 5 + k)];
   g.tube(
-    Array.from({ length: n + 1 }, (_, i) => [
-      ...spine(i / n),
-      0.23 * (1 - i / n) ** 0.7 + 0.025,
-    ]),
+    Array.from({ length: n + 1 }, (_, i) => [...spine(i / n), 0.23 * (1 - i / n) ** 0.7 + 0.025]),
     g.level > 1 ? 9 : 5,
   );
   for (let i = 0; i < [4, 7, 5][k]; i++) {
     const t = 0.5 + 0.46 * ((i + h(i, 1)) / 7), [x, y, z] = spine(min(1, t)), a = i * 2.3 + k, l = (1.9 - 1.2 * t) * (0.7 + h(i, 2)) * [1, 1.5, 0.8][k], u = 0.5 + 0.5 * h(i, 3); // prettier-ignore
-    const limb = (s, r) => [
-      x + cos(a + 0.4 * s) * l * s,
-      y + l * u * s ** 1.4,
-      z + sin(a + 0.4 * s) * l * s,
-      r,
-    ];
-    g.tube(
-      [limb(0, 0.09), limb(0.35, 0.06), limb(0.7, 0.04), limb(1, 0.012)],
-      g.level > 1 ? 6 : 4,
-    );
+    const limb = (s, r) => [x + cos(a + 0.4 * s) * l * s, y + l * u * s ** 1.4, z + sin(a + 0.4 * s) * l * s, r];
+    g.tube([limb(0, 0.09), limb(0.35, 0.06), limb(0.7, 0.04), limb(1, 0.012)], g.level > 1 ? 6 : 4);
     if (g.fine) {
       const [X, Y, Z] = limb(0.55, 0);
       g.tube([[X, Y, Z, 0.035], [X + cos(a + 1.3) * l * 0.4, Y + l * 0.35, Z + sin(a + 1.3) * l * 0.4, 0.01]], 4); // prettier-ignore
@@ -66,6 +50,14 @@ const spline = (() => {
   };
 })();
 const ROUND = spline.all + 90;
+/** where the boats of the tour are, for their engines (js/sound/lake.js): [{ x, z, speed }, ...] in metres of the place */
+export function touring(time, hour) {
+  if (!(hour > 6.4 && hour < 18.2)) return [];
+  return [0, ROUND / 2].map((off) => (((time + off) % ROUND) + ROUND) % ROUND).filter((t) => t < spline.all).map((t) => {
+    const p = spline.where(t);
+    return { x: p[0], z: p[1], speed: spline.pace(p) };
+  }); // prettier-ignore
+}
 export function tour(P) {
   const now = (time, off) => (((time + off) % ROUND) + ROUND) % ROUND;
   const pose = (t) => {

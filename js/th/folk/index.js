@@ -292,6 +292,12 @@ function step(dt) {
   }
   outdoors.eye = eye;
   lamps.begin();
+  const T = clock.time() % 1000;
+  for (const p of minds) {
+    if (p.d > 40 || PROP[p.act ?? p.base]?.[0] !== 'candle') continue;
+    const f = 0.42 + 0.04 * sin(T * 9 + p.seed * 50) * sin(T * 5.3 + p.seed * 20); // a flame before the breast, never quite still
+    lamps.at(p.x + 0.38 * sin(p.yaw), p.y + 1.36, p.z - 0.38 * cos(p.yaw), () => p.y, f);
+  }
   company.things(things, bodies);
   lamps.end();
   things.end();
@@ -309,7 +315,15 @@ function step(dt) {
       p.seed,
       p.look,
       // on a mat, on a seat, on their knees
-      sit ? (p.seat && p.seat < 0.2 ? 3 : 7) : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap')) ? KNEELS : 0,
+      sit
+        ? p.base?.startsWith('mat ')
+          ? KNEELS
+          : p.seat && p.seat < 0.2
+            ? 3
+            : 7
+        : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
+          ? KNEELS
+          : 0,
       p.shown || 0,
     );
   }

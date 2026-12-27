@@ -1,9 +1,10 @@
 // Where Bangkok's own files meet the country's map (js/border.js). A road lies in the square of its middle, so one that crosses the border in the
 // one map and is cut elsewhere in the other can be in neither: a motorway ended in the air for 180 m. The pieces that were missing are here, taken
 // from Bangkok's own files of the squares that are now the country's, and the few bridges whose two halves differ in height.
-// node tools/test/seam.mjs looks for such holes. No three.js.
+// Shorter holes in the middle of the city are in js/gaps.js. node tools/test/seam.mjs looks for such holes. No three.js.
 import { CITY } from './city.js';
 import { own } from './border.js';
+import { GAPS } from './gaps.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid;
 // class, width, flags, height, and the corners in country metres
@@ -99,7 +100,7 @@ export function mend(T, tx, ty) {
     return i >= 0 && i < 4 && j >= 0 && j < 4 ? j * 4 + i : -1;
   };
   const middle = (k) => [GX + (tx * 4 + (k % 4) + 0.5) * S, GY + (ty * 4 + (k >> 2) + 0.5) * S];
-  for (const [c, w, f, high, P] of PIECES) {
+  for (const [c, w, f, high, P] of [...PIECES, ...GAPS]) {
     const n = P.length / 2;
     // it goes to the corner nearest its middle that lies in Bangkok
     let m = n >> 1;

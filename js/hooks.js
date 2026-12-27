@@ -107,6 +107,9 @@ export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
+// Models made by hand in Bangkok: each of these says how many within so many metres of x, z (scene) are not complete yet
+export const making = [];
+export const unmade = (x, z, reach) => (home() ? making.reduce((n, f) => n + f(x + O.x, z + O.z, reach), 0) : 0);
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?

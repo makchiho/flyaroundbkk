@@ -34,7 +34,7 @@ const AIRY = [
   [/maeklong\/(goods|carts|row)/, 'folded away for each train'],
   [/floating-market\/(hulls|cargo|goods)/, 'boats that are paddled about, and what lies in them or on a counter'],
   [
-    /(lotus-lake|phi-phi|ko-tapu|maya-bay|ko-panyee|railay|ang-thong)\/(speedboats|tour boats|longtails)/,
+    /(lotus-lake|phi-phi|ko-tapu|maya-bay|ko-panyee|railay|ang-thong|similan)\/(speedboats|tour boats|longtails)/,
     'a boat at anchor: a block by hand (fleet() of js/th/andaman.js) keeps one out',
   ],
 ];
@@ -258,7 +258,7 @@ if (!isMainThread) {
           const X = x + a * r, Z = z + b * r, g = max(ground(X, Z), sea), Y = y ?? g, all = [Y, ...(carry.get(key(floor(X / B), floor(Z / B))) ?? []).map((t) => over(t, X, Z))]; // prettier-ignore
           return max(...all.filter((h) => h < Y + 1.6)) - Y; // how far the floor is over the feet
         }).sort((a, b) => a - b); // prettier-ignore
-      if (off[1] > 0.15 && r > 0.3) (bad++, console.log(`${name}: a crowd at ${x.toFixed(1)} ${z.toFixed(1)} stands ${off[2].toFixed(2)} m deep in the floor: y ${(off[2] + (y ?? max(ground(x, z), sea))).toFixed(2)}`)); // prettier-ignore
+      if (off[1] > 0.15) (bad++, console.log(`${name}: a crowd at ${x.toFixed(1)} ${z.toFixed(1)} stands ${off[2].toFixed(2)} m deep in the floor: y ${(off[2] + (y ?? max(ground(x, z), sea))).toFixed(2)}`)); // prettier-ignore
     }
     for (const o of tell.values()) {
       const id = `${name}/${o.what}`, why = AIRY.find(([r]) => r.test(id)); // prettier-ignore

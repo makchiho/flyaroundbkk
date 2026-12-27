@@ -317,6 +317,7 @@ play.mode_('foot', {
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,

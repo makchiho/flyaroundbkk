@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold } from './hooks.js';
+import { sheets, waiting, queue, hold, making } from './hooks.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -76,6 +76,11 @@ async function boot() {
   } else {
     const { d = 2600, yaw = 0.35, pit = 0.34 } = CITY.start;
     C.set({ x: START[0], z: -START[1], d, yaw, pit });
+  }
+  // Not where the camera stands just now: a visit begins with the flight (js/ui.js), or with a link to a place, and that is known only later
+  if (!still && !location.hash) {
+    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    E.fetchAhead(x, -y);
   }
   if (P.has('h')) E.setHour(+P.get('h'));
   if (P.has('fov')) E.camera.fov = +P.get('fov');
@@ -164,6 +169,7 @@ async function boot() {
         console.error('landmark', l.name, e.message);
       }
   };
+  making.push((x, z, reach) => LQ.filter((l) => Math.hypot(l.x - x, l.y + z) < reach + 600).length);
   Tr.init();
   const about = { E, C, Tr, ll, still };
   if (!still) hold(true);
@@ -222,9 +228,14 @@ async function boot() {
   let best = 0,
     high = 0,
     gain = 0, // when the bar last moved
-    stood = 0; // when everything the first picture needs was in place
+    stood = 0, // when everything the first picture needs was in place
+    since = {}; // and each part of it
   const loadBar = $('#loadBar'),
-    loadText = $('#loadText');
+    loadText = $('#loadText'),
+    bar = (k, what) => {
+      loadBar.style.transform = `scaleX(${k.toFixed(3)})`;
+      loadText.textContent = `${what}, ${Math.round(k * 100)}%`;
+    };
   // the ladder of settings, best first: sharpness goes before distance, and distance before the river's mirror
   const max = Math.min(devicePixelRatio || 1, 1.5),
     phone = !E.Q.mirror,
@@ -260,6 +271,7 @@ async function boot() {
   const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
   settle(start);
+  gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));
   // How much of the district modelled building by building is up, where the city has one and the view is near it.
@@ -317,7 +329,10 @@ async function boot() {
       if (late && E.Q.jobs === pace && now0() - late > 4000) ((late = 0), sharp().then(E.reground));
     } else if (first) tick(0);
     else {
-      E.Q.jobs = document.hidden ? 400 : 60; // a hidden tab gets one turn a second, and has nobody to keep waiting
+      // Nobody sees these frames, so most of each goes into building: three times what the rest of it takes, which on a slow machine is
+      // much. The bar still moves a few times a second. (A hidden tab gets one turn a second, and has nobody to keep waiting.)
+      const rest = Math.max(0, raw - E.Q.jobs);
+      E.Q.jobs = document.hidden ? 400 : Math.round(E.Q.jobs * 0.7 + 0.3 * Math.min(240, Math.max(60, 3 * rest)));
       spent += Math.max(0, Math.min(raw, 1500));
       // Behind the loading screen nothing is drawn until everything stands: the first picture has all the shaders to compile,
       // which can take seconds, and that time goes into building
@@ -333,8 +348,7 @@ async function boot() {
         near = E.stat.first ? 1 - E.stat.want / E.stat.first : 0,
         up = raised(true),
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
-      loadBar.style.transform = `scaleX(${(high = Math.max(high, k)).toFixed(3)})`; // never backwards
-      loadText.textContent = `Building the city, ${Math.round(high * 100)}%`;
+      bar((high = Math.max(high, k * 0.95)), 'Building the city'); // never backwards; the rest is the first picture
       const placed =
           got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1 && E.dressed(),
         now = spent;
@@ -342,7 +356,10 @@ async function boot() {
       if (k > best + 0.004) ((best = k), (gain = now));
       // the landmarks outside that district are last in the queue: wait a moment for them, or they would be seen half built
       if (placed) stood ||= now;
-      window.B.load = { spent, stood, ready };
+      // since when each of them has been there, for whoever wants to know what the start waits for (tools/dev/frames/load.cjs)
+      const has = { layers: got >= 3, ground: !!laid, squares: E.stat.files >= Math.min(6, E.stat.first), landmarks: LQ.length < 16, district: up === 1, shaders: ready === 1 }; // prettier-ignore
+      for (const q in has) if (has[q]) since[q] ??= Math.round(now);
+      window.B.load = { spent, stood, ready, since };
       // something that never comes must not keep anybody out: when nothing has moved for a while it is shown without
       const enough = now > 40000 && (now - gain > 12000 || now > 120000);
       if (!first && !document.hidden) {
@@ -351,6 +368,8 @@ async function boot() {
           ((ready === 1 || (fine && stood && now - stood > 3000)) &&
             placed &&
             (!waiting(E.camera.position, 2000) || now - stood > 1500));
+        // Drawn from the next frame on, which can hold everything up for some seconds: said before, for nothing on the page moves then
+        if (first) bar((high = 0.97), 'Opening the view');
         if (first && !(placed && ready === 1))
           console.warn(
             'shown without waiting any longer:',
@@ -358,6 +377,7 @@ async function boot() {
           );
       }
       if (drawn) {
+        bar(1, 'Opening the view');
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
         setTimeout(() => $('#load video, #load img')?.remove(), 2500);
