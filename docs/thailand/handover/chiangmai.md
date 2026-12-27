@@ -189,3 +189,28 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - `js/th/transit/ride.js`, `hoist.js`: `cabin.outside` { up, pitch, swing } for the view from outside.
 - `js/th/transit/hoist.js`: `cabin.sit`: whoever gets on sits down at once and looks ahead (agreed through the lead).
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.
+
+## Bua Tong, the sticky waterfall (`js/th/bua-tong`)
+
+One walks up the falling water: three levels of pale lime, 8, 10 and 7 m high, with a pool under each. `rock.js` is the shape. The land, the feet
+and the mesh all read it: `form` is the smooth gully, `surface` adds the lobes one steps on, `crust` is what lies between the land's height and the
+drawn rock, `film` is how deep the water over it is (7 cm on the slopes, more in the pools). `water.js` is the look. The slopes stay under what
+`walk` allows, and as there is water everywhere on them nobody slides.
+
+**From the open map:** where the falls, the car park, its two huts, the loop road and the spring lie, and the heights of the land all round (the gully
+really falls from 508 to 476 m there).
+
+**Guessed, because no open source says it:** the exact shape, height and width of the levels and pools; the course of the brook from the spring and
+below the falls (it follows the land downhill); the stairs on the west bank and the paths; ropes, mats, stalls, the roof and the sign; which trees
+stand there. That there are three levels, ropes, stairs, picnic places and a spring that feeds the falls is told by several travel pages.
+
+**Small lines in files of others:** `js/th/pads.js` hands on `crust` and `film` of a place's rock; `js/land/patch.js` lets feet stand on ground +
+crust and gives the film as water; `tools/test/floors.mjs` measures feet against that same sum; `js/play/hud/thailand.js` lists the falls among the famous places.
+
+`js/play/hero/index.js`: where `rock.js` of a place says `barefoot(x, z)` the shoes come off (and are carried along, not left at a door).
+
+**Looked at (9, 10.30, 16.30, 20.30 and 21 h, dry weather, desktop):** the climb by holding one key from the lowest pool over all three levels to
+the brook above, feet on the rock to the centimetre; each level from below, the stairs climbed from the middle to the top, bare feet in the water,
+the picnic mats, the stalls from 20 m, the brook above and below, the spring. **Never looked at:** rain, a phone, the way down by foot, other players.
+**Weak:** one climbs upright as on a road, without a hand on the rope (a pose for steep ground is the hero's); other visitors keep their shoes on
+and stand in the pools with bags; the brook below ends in the wood after 50 m; the lime is soft when seen from less than two metres.

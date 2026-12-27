@@ -113,8 +113,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Colour of the rock by region: `earthAt()` in soil.js sets `uStone` (limestone, sandstone on the plateau, granite by `graniteAt()`); a place names its
   own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
   Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
-- Surf by the room it has: `swell()` in sea.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
-  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye. Waters too wide for it (Songkhla's lake, Chalong) stand by name in LAKES there; the lake's northern half is not in the samples and was not checked.
+- Surf by the room it has: js/land/swell.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
+  frame; fresh water (kind 24, known 600 m round the eye) never has any. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya
+  Bay); Chalong stands by name in sea.js. One number for the whole picture, by the eye. Test: tools/test/swell.mjs.
   The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
 - `foot()` in paint.js: where the ground rises steeply out of the open sea its foot is bare rock, 8 to 22 m, sand only in coves. Trees do not know of it.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.

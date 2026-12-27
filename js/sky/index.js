@@ -20,6 +20,7 @@ import { clock } from '../play/online/clock.js';
 import { initStars } from './stars.js';
 import { initMist, mist, stepMist } from './mist.js';
 import * as beams from './beam.js';
+import { amid } from '../th/lamplight.js';
 import * as damp from './damp.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
@@ -46,6 +47,7 @@ export const here = {
   turn: null, // from the globe of stars to the scene, see skyTurn()
   dark: 0, // how black the night is: 1 far from towns without a moon
   owl: 0, // how wide the eye is open: 1 on a night far from every lamp, about half of it under a full moon
+  lid: 0, // the same where cloud hides the stars
 };
 
 // ---- the painted sky ----
@@ -105,6 +107,7 @@ const sky = {
   uEye: v(0),
   uLie: v(new V4(0.95, 0, 0.62, 0)),
   uDark: v(new V3()),
+  uRim: v(new V3()), // the last glimmer all round the horizon where no lamp is
   uBlue: v(new V3()),
   uGal: v(new THREE.Matrix3()),
   uMilky: v(0),
@@ -433,7 +436,10 @@ export function skyStep(dt) {
   // The light and the picture of the sky are worked out for one height of the eye (uEye). Without following it the picture could never catch up
   // with an eye that has climbed, and would be painted anew, and the antialiasing begun again, in every frame
   const up = Math.max(0, here.high) / 1000;
-  if (Math.abs(up - sky.uEye.value) > (dt ? 0.05 : 0.01)) relight();
+  // among lamps the eye closes, in its own time: see owl
+  const among = here.owl > 0 || lamplit > 0 ? amid(camera.position.x, camera.position.z) : 0;
+  lamplit = dt ? lamplit + (among - lamplit) * (1 - Math.exp(-dt / 2.5)) : among;
+  if (Math.abs(up - sky.uEye.value) > (dt ? 0.05 : 0.01) || Math.abs(lamplit - lampWas) > 0.02) relight();
   const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(up - front.high) * 4;
   if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
   if (mixT < 1) {
@@ -602,6 +608,8 @@ const GALAXY = new THREE.Matrix3().set(
   -0.1980764,
   0.4559838,
 );
+let lamplit = 0, // how much the lamps of a place take up the eye, and how much of it is in the light now
+  lampWas = 0;
 function relight() {
   const h = hour;
   if (weather) for (const k in wx) wx[k] = weather[k] ?? 0;
@@ -627,7 +635,9 @@ function relight() {
     lit_ = ss(0.1, 0.6, town), // how much of the night here is lamplight
     wild = 1 - ss(0.02, 0.7, town),
     dark = (here.dark = wild * (1 - 0.75 * moon * (1 - deck))), // behind a rain deck the moon helps nobody
-    owl = (here.owl = nt * wild * (1 - 0.45 * moon * (1 - deck)));
+    owl = (here.owl = nt * wild * (1 - 0.45 * moon * (1 - deck)) * (1 - 0.75 * lamplit));
+  lampWas = lamplit;
+  here.lid = owl * deck;
   sky.uHaze.value = 1.35 + 0.75 * gold + 0.25 * nt + 4.2 * smog * up2;
   sky.uEye.value = Math.max(0, here.high) / 1000;
   const T = sunT([0, RG + 0.05 + sky.uEye.value, 0], a);
@@ -708,7 +718,7 @@ function relight() {
       (q, k) =>
         (q + (Lm * [1.0, 1, 0.98][k] - q) * (0.4 - 0.2 * gold) * day) * (1 + 0.12 * day) +
         nt * (1 + 0.45 * dark) * [0.0095, 0.0125, 0.0235][k] +
-        2.2 * OWL[k] * owl +
+        4.2 * OWL[k] * owl +
         0.7 * sky.uBlue.value.getComponent(k),
     );
   A = mix3(
@@ -722,9 +732,11 @@ function relight() {
   // a black night is nearly grey; the moon paints a dim copy of the day's blue; in a town the lamps keep it a dull blue as before
   sky.uDark.value.set(
     ...mix3([0.0019, 0.003, 0.0058], [0.0028, 0.006, 0.0175], Math.min(1, town * 1.6)).map(
-      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_) + owl * [0.0034, 0.0048, 0.0098][k],
+      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_),
     ),
   );
+  // only what lies on the ground gets more light on such a night. The sky overhead stays as black as its stars need it
+  sky.uRim.value.set(...[0.0022, 0.003, 0.006].map((q) => q * owl));
   sky.uGal.value
     .set(...here.turn[0], ...here.turn[1], ...here.turn[2])
     .transpose()
