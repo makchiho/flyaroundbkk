@@ -129,6 +129,8 @@ export function skeleton(o, seed) {
     }
   }
   thicken(N, { tip: o.tip ?? 0.007, foot: o.trunk, power: o.power ?? 2.3 });
+  // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
+  for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
   calm(N, 5, n + 1);
   // long limbs give way under their weight and rise again at their ends
   if (o.sag)

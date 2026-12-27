@@ -97,6 +97,18 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
     );
   };
+  // is anything built, or a road, r metres from here? (on eight sides)
+  const about = (E, N, r, what) => {
+    if (on) for (let i = 0; i < 8; i++) if (on(E + r * Math.cos(i * 0.785), N + r * Math.sin(i * 0.785)) >= what) return true;
+    return false;
+  };
+  // metres of ground between here and the open sand, 99 where there is none near: beaches are 10 to 80 m wide
+  const sand = (E, N) => {
+    if (H.shoreAt(E, N) < -140) return 99;
+    const a = Math.atan2(H.shoreAt(E, N + 6) - H.shoreAt(E, N - 6), H.shoreAt(E + 6, N) - H.shoreAt(E - 6, N));
+    for (let d = 0; d < 48; d += 6) if (H.kind(E + d * Math.cos(a), N + d * Math.sin(a)) === 8) return d;
+    return 99;
+  };
   // what comes up by itself, on a loose grid
   const G = 6 * thin,
     i0 = Math.floor(E0 / G),
@@ -115,9 +127,20 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       if (yard && !(on.trees(E, N) && k === 6)) {
         // round a house people plant for themselves, whatever grows beyond the fence
         if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
-      } else if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
+      } else if (
+        (inland < 75 || (inland < 140 && k !== 8 && sand(E, N) < 40)) &&
+        k !== 11 &&
+        q < 0.75 &&
+        H.waterKind(E, N) === 1 &&
+        H.slope(E, N) < 0.3
+      ) {
         // behind the beach: coconuts, thickest where the sand ends
-        if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114))) {
+        if (
+          inland > 7 &&
+          r <
+            (k === 8 ? 0.05 : 0.42 * smooth(44, 4, sand(E, N)) + 0.12 * smooth(75, 14, inland)) *
+              (0.45 + 0.55 * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114)))
+        ) {
           // here and there a grove of casuarinas instead, down to the sand
           if (noise(E / 260, N / 260, 116) > 0.18) {
             put(E, N, q < 0.15 ? 4 + 3 * r2 : 11 + 8 * r2, s.casuarina, 0.9 + 0.2 * r2, hash(i, j, 110));
@@ -135,7 +158,17 @@ export async function woods({ a, b, thin = 1, bare = false }) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
         // clumps of bamboo, more of them in the drier hills
-        if (noise(E / 85, N / 85, 108) > 0.5 + south * 0.35) {
+        if (H.slope(E, N) < 0.12 && (about(E, N, 22, YARD) || about(E, N, 55, YARD))) {
+          // a village under its trees, though the map calls it a wood: what people have planted, a clump of bamboo here and there
+          if (r < 0.4)
+            put(
+              E,
+              N,
+              ...(q < 0.05 ? [8 + 4 * r2, s.bamboo] : home(q, r2, hash(i, j, 111), about(E, N, 14, YARD))),
+              0.95,
+              hash(i, j, 110),
+            );
+        } else if (noise(E / 85, N / 85, 108) > (H.slope(E, N) < 0.12 ? 0.78 : 0.5) + south * 0.35) {
           if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
         } else if (r < 0.92 - 0.35 * smooth(0.2, 0.8, noise(E / 60, N / 60, 107))) {
           const y = north > 0.5 ? H.sample(E, N, 2) : 0,
@@ -164,7 +197,10 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       else if (k === 5 || k === 4) {
         // trees left standing in the fields, and palms on the bunds along the lanes
         const few = 0.0035 + 0.011 * isan * smooth(-0.4, 0.4, noise(E / 500, N / 500, 113));
-        if (r < few) put(E, N, 7 + 7 * q, pick(FIELD, r2), 1.05, r2);
+        if (r < few) {
+          const kind = pick(FIELD, r2);
+          put(E, N, 7 + 7 * q, kind === s.banyan && about(E, N, 13, VERGE) ? s.fig : kind, 1.05, r2);
+        }
         // sugar palms, in loose companies: on every plain between Phetchaburi and the Mekong, hardly any in the far south and the north
         else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry)
           put(E, N, 11 + 8 * q, s.sugar, 0.9 + 0.3 * r2, hash(i, j, 111));

@@ -91,6 +91,24 @@ export function frond(M, o) {
     { skin: { tone: 0.72, dry }, flex: 0.5, sides: 4 },
     [0],
   );
+  // from further off the bare foot of the stalk is one flat strip, or the heart of the palm would be a hole of sky
+  if (o.blades) {
+    const a = P[0],
+      b = P[Math.ceil(n * 0.25)],
+      wide = Math.max(0.05, (o.stalk ?? 0.03) * 1.8),
+      [S, U] = frame(1);
+    M.quad(
+      {
+        p: [add(a, S, -wide * 1.6), add(a, S, wide * 1.6), add(b, S, wide * 0.6), add(b, S, -wide * 0.6)],
+        N: U,
+        uv: [GREEN(0, 0), GREEN(1, 0), GREEN(1, 1), GREEN(0, 1)],
+        tone: 0.72,
+        flex: 0.2,
+        dry,
+      },
+      [1, 2],
+    );
+  }
   if (o.blades) {
     for (let k = 0; k < o.blades; k++) {
       const s = lerp(o.first ?? 0.14, 0.995, (k + 0.5) / o.blades),

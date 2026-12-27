@@ -66,11 +66,26 @@ function palm(o) {
         blades: Math.round((o.frond.blades || 0) * 0.6),
       });
     }
+    // the heart: old sheaths and fibre round the top of the stem
+    if (!o.shaft)
+      M.tube(
+        way2([add(b, UP, -0.35), add(b, UP, 0.05), add(b, UP, 0.55)], [o.trunk * 0.9, Math.max(0.19, o.trunk * 1.35), 0.07]),
+        {
+          skin: { tone: 0.6, dry: 0.45 },
+          sides: 7,
+        },
+      );
     if (o.nuts)
       for (let k = 0; k < 4; k++) {
         const a = k * 1.7 + T.u(-0.3, 0.3),
           s = add(b, [Math.cos(a) * 0.38, -0.2, Math.sin(a) * 0.38]);
         M.tube(way2([b, add(mix(b, s, 0.5), UP, 0.16), s], [0.03, 0.025, 0.015]), { skin: { tone: 0.8 }, sides: 4 }, [0]);
+        // the whole bunch as one lump, for the lighter models
+        M.tube(
+          way2([add(s, UP, 0.02), add(s, UP, -0.2), add(s, UP, -0.42)], [0.08, 0.22, 0.05]),
+          { skin: { tone: 0.8, dry: k > 2 ? 0.7 : 0.1 }, sides: 5 },
+          [1, 2],
+        );
         for (let i = 0; i < o.nuts; i++) {
           const p = add(s, [T.u(-0.17, 0.17), -0.05 - T.u(0, 0.32), T.u(-0.17, 0.17)]),
             g = o.nut ?? 0.12;

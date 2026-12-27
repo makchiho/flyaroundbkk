@@ -70,7 +70,11 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   gn *= mix(.25, 1., smoothstep(4., 24., far)) * mix(1., .45, smoothstep(300., 2600., far)) * (1. - wood);
   t = clamp((t - .5) * 1.35 + .5 + gr * .9 + gn * .13, 0., 1.);
   vec3 a = mix(uLa[sl], uLb[sl], clamp(t * .72 + (tone - .5) * .5 + (n.g - .5) * .5, 0., 1.1));
-  a *= mix(vec3(.80, .90, .88), vec3(1.20, 1.07, 1.02), q);
+  a *= mix(vec3(.88, .95, .92), vec3(1.26, 1.13, 1.06), q);
+  // some are in new leaf, yellow-green, most of all on top; some are old and tired
+  float age = fract(s * 23.9);
+  a *= mix(vec3(1.), vec3(1.62, 1.30, .72), smoothstep(.70, .95, age) * (.45 + .55 * t));
+  a *= mix(vec3(1.), vec3(1.38, .97, .82), smoothstep(.22, .04, age));
   a = mix(a, vec3(.19, .125, .05) * (.6 + .7 * t), dry);
   vec3 pc = mix(uFa[sl], uFb[sl], clamp((code - .65) / .35 * .85 + (tone - .5) * .4 + .05, 0., 1.));
   pc = mix(pc, dot(pc, vec3(.3, .5, .2)) * vec3(1.15, .95, .9), .4 * uNight) * mix(1., .6, uNight);  // colours sink after dark

@@ -141,6 +141,7 @@ function settle(g) {
     G.boundingSphere = new THREE.Sphere(new V3(), 1e5);
     const u = { ...U, uSlot: v(g.slot), uLod: v(lod) },
       mesh = new THREE.Mesh(G, E.mat(NEAR_VS, COMMON + NEAR_FS, u, { side: 2 }));
+    mesh.name = 'tree ' + name; // tools/test/tris.mjs counts by name
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     E.scene.add(mesh);
@@ -412,7 +413,7 @@ export function updateTrees(eye, cam, Q) {
   const phone = Q.near < 2000,
     px = U.uTreePx.value.x / (2 * Math.tan((cam.fov * Math.PI) / 360)), // pixels to a metre, one metre away
     R = Math.max(26, Math.min(400, px * (phone ? 0.05 : 0.115))), // past this the pictures are as sharp as the screen
-    most = phone ? [1, 6, 60] : [2, 16, 240],
+    most = phone ? [1, 6, 60] : [1, 9, 190],
     half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.hypot(1, cam.aspect)) + 0.2;
   let m = 0;
   if (models)
@@ -454,8 +455,9 @@ export function updateTrees(eye, cam, Q) {
   const L = cand.slice(0, m).sort((a, b) => a.d - b.d),
     upto = (n, d) => Math.min(L.length > n ? L[n].d : 1e3, d);
   goal[2] = models ? upto(most[2], R) : 0.02;
-  goal[1] = models ? upto(most[1], R * 0.36) : 0.01;
-  goal[0] = models ? upto(most[0], phone ? 9 : 15) : 0.005;
+  // models are kept a little further than they reach (1.15 below): the next tree in the row must not slip in there
+  goal[1] = models ? Math.min(upto(most[1], 1e3) / 1.16, R * 0.3) : 0.01;
+  goal[0] = models ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
   const n = U.uNear.value;
   // a reach that shrinks has to do so at once, before the places of the models are gone; one that grows takes its time
   if (first && n.z < 0.1) n.fromArray(goal);

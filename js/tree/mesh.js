@@ -16,7 +16,7 @@ export const GREEN = (x, y) => [lerp(bu, bu1, lerp(0.457, 0.487, x)), lerp(bv, b
 const BARK = 0.8; // metres of bark on one tile of the sheet of barks
 // what a weight of the model may cost. edge: length of a side of a tube, thin: limbs below this radius are left out, skip: every so manieth node
 export const WEIGHTS = [
-  { edge: 0.13, most: 24, least: 3, thin: 0.008, fine: 0.34, fold: true },
+  { edge: 0.17, most: 20, least: 3, thin: 0.014, fine: 0.5, fold: true },
   { edge: 0.24, most: 12, least: 3, thin: 0.03, fine: 0.5, fold: false },
   { edge: 0.5, most: 7, least: 3, thin: 0.07, fine: 1.2, fold: false },
 ];
@@ -73,7 +73,7 @@ const between = (P, i, t) => {
 };
 export class Mesh {
   constructor(light, weight, H) {
-    Object.assign(this, { light, w: WEIGHTS[weight], weight, H, p: [], n: [], u: [], l: [], k: [], I: [], tubes: 0 });
+    Object.assign(this, { light, w: WEIGHTS[weight], weight, H, p: [], n: [], u: [], l: [], k: [], I: [], tubes: 0, cards: 0 });
   }
   // one corner. rank: which go first when the model hands over to a lighter one (0) and which last (1)
   vert(q, N, uv, L, tone, flex, kind, dry, rank) {
@@ -172,7 +172,8 @@ export class Mesh {
       um = (u0 + u1) / 2,
       b = this.p.length / 3,
       put = (x, y, uv, N) => this.vert(add(add(c.foot, c.Y, y), c.X, x), N, uv, L, c.tone, c.flex, 0, c.dry || 0, c.rank);
-    if (this.w.fold) {
+    // one leaf in three is enough: the flat ones between them do not show
+    if (this.w.fold && this.cards++ % 3 === 0) {
       // folded along the twig like a half open book, and the tip hangs a little
       const f = unit(cross(c.X, c.Y)),
         up = f[1] < 0 ? mul(f, -1) : f,

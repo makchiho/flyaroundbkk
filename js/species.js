@@ -219,9 +219,10 @@ export function wood(spots, near, X0, Y0, S) {
             }
       }
     if (!ok) continue;
-    const [room, road] = near(x, y),
-      k = species(X0 + x, Y0 + y, h, room, seed),
-      r = SPECIES[k].wide * h,
+    const [room, road] = near(x, y);
+    let k = species(X0 + x, Y0 + y, h, room, seed);
+    if (k === slotOf.banyan && road < 14) k = slotOf.fig; // no roots hang over a road
+    const r = SPECIES[k].wide * h,
       wd = Math.max(
         0,
         Math.min(
