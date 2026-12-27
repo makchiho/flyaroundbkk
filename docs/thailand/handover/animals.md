@@ -70,6 +70,8 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 ## Cost
 On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 294,000 over the thickest reef of Ko Tao in full quality, 7 to 9 calls. Swimming there at full number of fish: 0.8 ms on average, 1.4 at the 95th percentile, 3.2 at most, over 1.5 in 2 of 100 frames; the reef alone 0.2, 0.5 and 1.8. While pictures are drawn on the same machine the counter shows up to 1.6. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
 
+Without a graphics card, 1,200 steps each: a village at dawn or a town in the evening and at night under 0.3 ms; the flying foxes 0.6 ms by day, 1.4 on average and 2 at the 95th percentile in the quarter hour they leave, 40,000 to 60,000 triangles.
+
 ## Known faults, worst first
 1. Under water nearly the whole budget is spent on corals and fish: a whale shark or turtle beside them may pass it. Not measured on a phone (there it has 0.45 of the corals).
 2. Khao Chong Phran is flat in the ground data, so its bats rise from among the trees. The coordinate is right by the open map.

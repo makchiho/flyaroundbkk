@@ -696,7 +696,7 @@ export function update(dt, eye) {
       smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
-    if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000);
+    if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
     if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 700 : 2400);
   }
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
