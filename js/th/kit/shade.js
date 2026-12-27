@@ -296,8 +296,9 @@ void main() {
   }
   if (IS(${KIND.grass}.)) {
     vec3 dry = vec3(.27, .22, .09);
-    alb = mix(alb, dry, clamp(vX.x + (n1.g - .5) * .9 + (n2.r - .5) * .5, 0., 1.) * .85);
-    alb *= .8 + .5 * n1.r;
+    // dry in tufts, not in clouds: large pale patches look like felt
+    alb = mix(alb, dry, clamp(vX.x + ((n1.g - .5) * .6 + (n2.r - .5) * .4 + (n4.g - .5) * .9) * (.35 + vX.x), 0., 1.) * .85);
+    alb *= (.88 + .3 * n1.r) * mix(vec3(.86, .92, .80), vec3(1.16, 1.08, .92), smoothstep(.3, .7, n4.r * .6 + n2.g * .4));
     // the picture has too few dots for a blade seen from a few steps: two finer layers of blades then, lying across each other
     float near = 1. - smoothstep(.0030, .0090, px);
     if (near > .01) {

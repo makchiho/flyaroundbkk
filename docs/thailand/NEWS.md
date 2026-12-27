@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Columns with gold patterns** (`column()` and halls with `mat: 'stencil'`, kit): the pattern ends at a gilded ring above a plain lacquer foot. Lawns are dry in tufts, no longer in large pale clouds.
 - **`g.push().grow(h)` instead of `size(h)` for masonry** (kit, js/th/kit/mesh.js). `size()` enlarges bricks, strokes of the trowel, veins of marble and worn edges along with the body: an image 15 m high had them 15 times too large. `grow()` keeps them at their real measure (wash, paint, brick, laterite, sandstone, stucco, marble, granite, terrazzo, concrete, slabs, setts, tiles, rock, ribbed); gold, cloth, carving and teak are as before. All figures of the kit use it already. Do not enlarge W and E by hand on top of it.
 - **Rain runs straight down** (kit, shade.js): black runs follow the world, no longer the pattern's own way over a body, where they looked like the grain of wood.
 - **Candles shine and warm the table** (kit): a flame (`g.ink('lamp', c, { p: 0.9 })`) is the brightest thing after the lamps, and `offerings()` and `altar()` throw a small warm pool on what the place itself has built there. Floodlight (`P.flood`) is bright at the foot and falls to little at `height`: if the top of yours is too dark now, give it more height.
