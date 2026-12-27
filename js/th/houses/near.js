@@ -4,7 +4,7 @@
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
 import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
-import { hooks, later, spent } from '../../hooks.js';
+import { hooks, spent, unseen } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
@@ -50,7 +50,8 @@ function paint() {
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
-  list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
+  // what lies on a shelf is seen from a few steps away, not in the first picture
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {
   if (!data) return;
@@ -75,10 +76,15 @@ export async function init(ctx = {}) {
       got(a);
     };
   } else {
-    const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
-    worker.onerror = (e) => console.error('houses', e.message);
-    worker.onmessage = ({ data }) => got(data);
-    send = (m) => worker.postMessage(m);
+    let worker = null; // it gets up when there is something to build
+    send = (m) => {
+      if (!worker) {
+        worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
+        worker.onerror = (e) => console.error('houses', e.message);
+        worker.onmessage = ({ data }) => got(data);
+      }
+      worker.postMessage(m);
+    };
   }
   // never seen: with these in the scene the engine has the programs made before the first house needs them
   for (const [where, m] of [

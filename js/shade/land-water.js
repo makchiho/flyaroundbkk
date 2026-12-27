@@ -7,7 +7,8 @@ import { LOTUS_GLSL } from './lotus.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
-uniform vec4 uReef;
+uniform vec4 uReef, uBeds;
+uniform float uRich;
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
 float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
 float fresh(float level) { return smoothstep(.25, .8, abs(level)); }
