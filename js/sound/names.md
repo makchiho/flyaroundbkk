@@ -346,10 +346,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
 ## sticks
-- `sticks.shake` n 3, -33 at 4 m, to 45 m
+- `sticks.shake` n 3, -33 at 3 m, to 45 m
 
 ## blocks
-- `blocks.fall` n 4, -32 at 4 m, to 45 m
+- `blocks.fall` n 4, -32 at 3 m, to 45 m
 
 ## lift
 - `lift.ding` n 2, -33 at 2 m, to 35 m

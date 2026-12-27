@@ -3,6 +3,7 @@
 import { STAMPS, CLOTHES, STATIONS } from '../../js/play/missions/gifts.js';
 import { CHOICES } from '../../js/play/hero/wardrobe.js';
 import { existsSync, readFileSync } from 'node:fs';
+import { OPENINGS } from '../../js/play/missions/openings.js';
 import { MISSIONS, mission, Book, LINES } from '../../js/play/missions/book.js';
 import { NEW } from '../../js/play/missions/save.js';
 import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
@@ -278,6 +279,14 @@ if (!only) {
   if (n !== MISSIONS.length) bad('the book', 'ends after', n, 'of', MISSIONS.length);
   for (const id in CLOTHES) for (const [part, word] of Object.entries(CLOTHES[id].look)) if (!CHOICES[part]?.list.some((q) => q.id === word)) bad('clothes', id, part, word); // prettier-ignore
   if (b.returned() !== 77 || Object.keys(ITEMS).length !== 77) bad('the book', 'gives back', b.returned());
+}
+// the start screen promises what the book keeps
+for (const o of OPENINGS) {
+  const m = mission[o.id];
+  if (!m || m.after?.length || String(m.name) !== String(o.name))
+    bad('openings', o.id, 'is not a story open from the beginning under that name');
+  if (!existsSync(o.picture)) bad('openings', o.id, 'has no picture');
+  if (o.line.some((t) => t.length > 45)) bad('openings', o.id, 'says too much');
 }
 console.log(wrong.length ? wrong.join('\n') + `\n${wrong.length} things wrong` : `missions: ${ALL.length} played, all well`);
 process.exit(wrong.length ? 1 : 0);

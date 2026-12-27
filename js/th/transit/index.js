@@ -321,18 +321,33 @@ function lay(E0, N0, high = 0) {
   }
 }
 // A bridge of the map whose stream is too small for the map's own water would lie flat on a field: a hollow is dug under it, with a little water.
-// Pure of time and player: only the land as it is made, the line and the roads that cross it. -> [{ s, half, h }], h: height of the water
+// Pure of time and player: only the land as it is made, the line and the roads round it. -> [{ s, half, h }], h: height of the water
 const DIG = 4.4, // from the rails to the bottom
   FLAT = 10,
   FAR = 27; // so far to either side it is level, and there it has come up again
+const spans = (l, a, b) =>
+  l.bridge.filter(([p, q, up]) => {
+    const s = (p + q) / 2;
+    if (!(up > 0) || q - p < 16 || q < a || p > b || theirs(l, s) || carried(l, s) !== 'bridge' || !owns(l, s)) return false;
+    return !l.cross.some(([c]) => c > p - 15 && c < q + 15); // over a road
+  });
+const halfOf = (p, q) => Math.min(11, (q - p) / 2 - 6.5);
+// Where a road runs beside the bridge or under it nothing is dug, or it would dip. Asked once a bridge, before streams()
+const beset = new Map(); // line and bridge -> is there a road
+async function roads(l, a, b) {
+  const open = spans(l, a, b).filter(([p]) => !beset.has(l.id + ' ' + p)),
+    Q = [0, 0, 0, 0, 0];
+  if (!open.length) return;
+  const at = open.map(([p, q]) => (l.course.at((p + q) / 2, Q), [Q[0], Q[1], Q[2], Q[3], halfOf(p, q), FAR]));
+  (await ask('roads', { at })).forEach((v, i) => beset.set(l.id + ' ' + open[i][0], v));
+}
 function streams(l, a, b) {
   const out = [],
     Q = [0, 0, 0, 0, 0];
-  for (const [p, q, up] of l.bridge) {
-    const s = (p + q) / 2;
-    if (!(up > 0) || q - p < 16 || q < a || p > b || theirs(l, s) || carried(l, s) !== 'bridge' || !owns(l, s)) continue;
-    if (l.cross.some(([c]) => c > p - 15 && c < q + 15)) continue; // over a road
-    const top = railTop(l, s);
+  for (const [p, q] of spans(l, a, b)) {
+    if (beset.get(l.id + ' ' + p) !== false) continue;
+    const s = (p + q) / 2,
+      top = railTop(l, s);
     let dry = true;
     for (const k of [-0.35, 0, 0.35])
       for (const o of [-12, 0, 12]) {
@@ -342,7 +357,7 @@ function streams(l, a, b) {
           z = -(Q[1] + Q[2] * o) - O.z;
         dry &&= land.water(x, z) === null && land.at(x, z) > top - 3.4;
       }
-    if (dry) out.push({ s, half: Math.min(11, (q - p) / 2 - 6.5), h: top - DIG + 0.5 });
+    if (dry) out.push({ s, half: halfOf(p, q), h: top - DIG + 0.5 });
   }
   return out;
 }
@@ -405,7 +420,7 @@ function yard(key, l, q, how) {
 async function lay1(key, l, i) {
   const a = i * PIECE,
     b = Math.min(l.len, a + PIECE),
-    d = await ask('way', { line: l.id, a, b, heights: heights(l, a, b), streams: streams(l, a, b) });
+    d = (await roads(l, a, b), await ask('way', { line: l.id, a, b, heights: heights(l, a, b), streams: streams(l, a, b) }));
   if (wanted.get(key) !== 'asked') return;
   later(() => {
     if (wanted.get(key) !== 'asked') return;
