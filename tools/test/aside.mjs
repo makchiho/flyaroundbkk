@@ -48,4 +48,11 @@ assert.equal(T.up[0], 1, 'and is marked, to be lifted off the ground');
 T.bh[0] = 6 * 20;
 aside(T);
 assert.equal(T.bl[0], 0, 'too low to drive through: left out');
+// a long hall is none, if only its ends reach into streets: it loses these. (Here one street along x and the hall across it, turned by 90 degrees)
+T = tile([[0, 40, 90, 17]]);
+T.bk = Uint8Array.of(5);
+T.bh = Uint16Array.of(13 * 20);
+T.ba[0] = 32768;
+aside(T);
+assert(!T.up?.[0] && T.bl[0] > 3500 && T.bl[0] < 4500, 'a hall that ends in the street is cut, not lifted');
 console.log('aside ok');

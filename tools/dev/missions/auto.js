@@ -40,7 +40,7 @@ export function auto(id, o = {}) {
       } else if (s.do === 'wait' && play.mode === 'fly' && still > 3) B.mods.bird.steer();
       else if (!r.ui.wide && !r.down) {
         const m = r.ui.marks[0],
-          K = r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? m;
+          K = r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m;
         if (K) {
           const dE = K.E - me.E,
             dN = K.N - me.N,
@@ -72,15 +72,15 @@ export function auto(id, o = {}) {
             const off = turn(yaw - me.yaw);
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             const v = me.v;
-            H.gas = v < (Math.abs(off) > 0.6 ? 4 : 11) ? 0.8 : 0;
-            H.brake = d < 14 && v > 3;
+            H.gas = v < (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.abs(off) > 0.6 ? 4 : 11) ? 0.8 : 0;
+            H.brake = d < 14 && v > (s.lane ? 4.6 : 3);
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
           if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
           else stuck = Math.max(0, stuck - dt);
           last = q;
-          if (stuck > 4 || still > (play.mode === 'fly' || play.mode === 'wing' ? 240 : (o.most ?? 45))) {
+          if (stuck > 4 || still > (play.mode === 'fly' || play.mode === 'wing' ? 240 : s.lane ? 150 : (o.most ?? 45))) {
             stuck = 0;
             still = 5;
             const p =
@@ -104,5 +104,23 @@ export function auto(id, o = {}) {
     }
     step(dt);
   };
+}
+// on a narrow way the hands follow the way itself, five metres ahead, not the light further on
+function along(r, me) {
+  const w = play.mode === 'drive' && r.step_.lane && r.m?.lane;
+  if (!w) return null;
+  let best = 1e9,
+    at = null;
+  for (let i = 1; i < w.length; i++)
+    for (let t = 0; t < 1; t += 0.1) {
+      const E = w[i - 1][0] + (w[i][0] - w[i - 1][0]) * t,
+        N = w[i - 1][1] + (w[i][1] - w[i - 1][1]) * t,
+        d = Math.hypot(E - me.E, N - me.N);
+      if (d < best) ((best = d), (at = i + t - 1));
+    }
+  const j = Math.min(w.length - 1.001, at + 0.85),
+    i = Math.floor(j),
+    t = j - i;
+  return { E: w[i][0] + (w[i + 1][0] - w[i][0]) * t, N: w[i][1] + (w[i + 1][1] - w[i][1]) * t, h: 0, r: 1, kind: 'go' };
 }
 globalThis.auto = auto;
