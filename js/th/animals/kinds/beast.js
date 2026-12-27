@@ -20,7 +20,7 @@ export function beast(S) {
       hips: [null, rump + (chest - rump) * 0.14, back * 0.94, 0],
       loin: ['hips', mix(rump, chest, 0.4), back * 0.95, 0],
       chest: ['loin', mix(rump, chest, 0.66), back * 0.93, 0],
-      neck1: ['chest', neck[0][0], neck[0][1], 0],
+      neck1: ['chest', neck[0][0], S.frame ? mix(neck[0][1], mix(belly, back, 0.61), 0.55) : neck[0][1], 0],
       neck2: ['neck1', neck[1][0], neck[1][1], 0],
       head: ['neck2', ...at(-0.12, 0)],
       jaw: ['head', ...at(0.12, -0.22)],
@@ -63,7 +63,7 @@ export function beast(S) {
         H * (S.sole ?? 0.016),
       ]),
     ],
-    melt: deep * 0.3,
+    melt: deep * (S.frame && S.frame < 1 ? 0.6 : 0.3),
     lods: S.lods ?? [4800, 1300, 340],
     trunk: [long * 0.48, wide],
     toes: S.toes ?? [H * 0.05, H * 0.05],
@@ -97,28 +97,62 @@ export function beast(S) {
     },
     shape(b) {
       const f = [0, 0, 1];
-      b.egg('chest', [mix(rump, chest, 0.72), mid - deep * 0.02, 0], [long * 0.33, deep * 1.0, wide * 0.92], [0, 0.06], {
-        k: deep * 0.4,
-        tag: 1,
-      });
-      b.egg('loin', [mix(rump, chest, 0.42), mid + deep * (S.tuck ?? 0.08), 0], [long * 0.34, deep * (1 - (S.tuck ?? 0.08)), wide * (S.paunch ?? 1)], [0, 0], { k: deep * 0.5, tag: 1 }); // prettier-ignore
-      b.egg('hips', [mix(rump, chest, 0.15), mid + deep * 0.24, 0], [long * 0.2, deep * 0.74, wide * 0.76], [0, 0.1], {
-        k: deep * 0.5,
-        tag: 1,
-      });
-      b.rod('chest', [mix(rump, chest, 0.82), back - deep * 0.22, 0], [mix(rump, chest, 0.5), back - deep * 0.25, 0], deep * 0.23, deep * 0.22, { k: deep * 0.5, tag: 1 }); // prettier-ignore
-      b.rod('hips', [mix(rump, chest, 0.42), back - deep * 0.24, 0], [mix(rump, chest, 0.06), back - deep * 0.3, 0], deep * 0.22, deep * 0.2, { k: deep * 0.4, tag: 1 }); // prettier-ignore
-      b.egg('chest', [mix(rump, chest, 0.93), mid + deep * 0.02, 0], [long * 0.09, deep * 0.72, wide * 0.55], [0, 0.2], {
-        k: deep * 0.5,
-        tag: 1,
-      });
+      if (S.frame) {
+        // what shows of the skeleton: ribs, a belly that rises to the groin, withers, sacrum, the corners of the hips and the hollow before them
+        const q = S.frame, // how lean, 0..1
+          T = (t, v, w = 0) => [mix(rump, chest, t), mid + deep * v, wide * w],
+          pau = S.paunch ?? 1;
+        b.egg('chest', T(0.7, -0.03), [long * 0.29, deep * 0.98, wide * 0.94], [0, 0.07], { k: deep * 0.3, tag: 1 });
+        b.egg('loin', T(0.46, -0.02 + 0.1 * q), [long * 0.27, deep * (0.88 - 0.06 * q), wide * pau], [0, -0.13], { k: deep * 0.35, tag: 1 }); // prettier-ignore
+        b.egg('hips', T(0.17, 0.3), [long * 0.2, deep * 0.6, wide * 0.68], [0, 0.12], { k: deep * 0.35, tag: 1 });
+        b.rod('chest', T(0.8, 0.74), T(0.52, 0.66), deep * 0.24, deep * 0.2, { k: deep * 0.35, tag: 1 });
+        b.rod('loin', T(0.52, 0.66), T(0.24, 0.76), deep * 0.2, deep * 0.2, { k: deep * 0.3, tag: 1 });
+        b.rod('hips', T(0.24, 0.76), T(0.02, 0.6), deep * 0.2, deep * 0.16, { k: deep * 0.3, tag: 1 });
+        b.egg('chest', T(0.94, -0.1), [long * 0.075, deep * 0.58, wide * 0.52], [0, 0.25], { k: deep * 0.4, tag: 1 });
+        b.egg('loin', T(0.3, 0.3, 1.02), [long * 0.08, deep * 0.36, wide * 0.4 * q ** 1.6], [0.1, 0.3], {
+          k: deep * (q < 1 ? 0.36 : 0.24),
+          cut: true,
+        });
+        b.egg('hips', T(0.24, 0.66, 0.66), [long * 0.045, deep * 0.15, wide * (q < 1 ? 0.12 : 0.17)], [0, 0.3], {
+          k: deep * (q < 1 ? 0.24 : 0.14),
+          tag: 1,
+        });
+        b.egg('hips', T(0.005, 0.42, 0.32), [long * 0.03, deep * 0.14, wide * 0.14], [0, 0], { k: deep * 0.18, tag: 1 });
+        b.egg('chest', T(0.645, 0.28, 1.06), [long * 0.03, deep * 0.5, wide * 0.16 * q], [0, -0.25], {
+          k: deep * 0.2,
+          cut: true,
+        });
+      } else {
+        b.egg('chest', [mix(rump, chest, 0.72), mid - deep * 0.02, 0], [long * 0.33, deep * 1.0, wide * 0.92], [0, 0.06], {
+          k: deep * 0.4,
+          tag: 1,
+        });
+        b.egg('loin', [mix(rump, chest, 0.42), mid + deep * (S.tuck ?? 0.08), 0], [long * 0.34, deep * (1 - (S.tuck ?? 0.08)), wide * (S.paunch ?? 1)], [0, 0], { k: deep * 0.5, tag: 1 }); // prettier-ignore
+        b.egg('hips', [mix(rump, chest, 0.15), mid + deep * 0.24, 0], [long * 0.2, deep * 0.74, wide * 0.76], [0, 0.1], {
+          k: deep * 0.5,
+          tag: 1,
+        });
+        b.rod('chest', [mix(rump, chest, 0.82), back - deep * 0.22, 0], [mix(rump, chest, 0.5), back - deep * 0.25, 0], deep * 0.23, deep * 0.22, { k: deep * 0.5, tag: 1 }); // prettier-ignore
+        b.rod('hips', [mix(rump, chest, 0.42), back - deep * 0.24, 0], [mix(rump, chest, 0.06), back - deep * 0.3, 0], deep * 0.22, deep * 0.2, { k: deep * 0.4, tag: 1 }); // prettier-ignore
+        b.egg('chest', [mix(rump, chest, 0.93), mid + deep * 0.02, 0], [long * 0.09, deep * 0.72, wide * 0.55], [0, 0.2], {
+          k: deep * 0.5,
+          tag: 1,
+        });
+      }
       // neck
       const [n1, n2] = neck;
-      b.rod('neck1', [mix(rump, chest, 0.86), mix(mid, back, 0.45), 0], [n2[0], n2[1], 0], n1[2], n2[2], {
-        k: deep * 0.5,
-        flat: [f, S.neckFlat ?? 0.72],
-        tag: 2,
-      });
+      b.rod(
+        'neck1',
+        S.frame ? [mix(rump, chest, 0.88), mid + deep * 0.22, 0] : [mix(rump, chest, 0.86), mix(mid, back, 0.45), 0],
+        [n2[0], n2[1], 0],
+        n1[2],
+        n2[2],
+        {
+          k: deep * 0.5,
+          flat: [f, S.neckFlat ?? 0.72],
+          tag: 2,
+        },
+      );
       b.rod('neck2', [n2[0], n2[1], 0], at(-0.06, -0.02), n2[2], skull[1] * 0.86, { k: n2[2] * 0.7, flat: [f, 0.8], tag: 2 });
       // head
       b.egg('head', at(0.1, 0.05), skull, [0, lean + 0.12], { k: skull[1] * 0.6, tag: 3 });
@@ -170,6 +204,12 @@ export function beast(S) {
         [G, K_, Q, L] = hind,
         blade = [mix(A[0], mix(rump, chest, 0.72), 0.45), mix(A[1], back, 0.42), A[2] * 0.95];
       b.egg('armR', blade, [long * 0.095, deep * 0.62, wide * 0.27], [0, -0.35], { k: deep * 0.4, tag: 8 });
+      if (S.frame) {
+        // the ridge of the shoulder blade, the point of the shoulder, thigh and heel
+        b.rod('armR', [mix(blade[0], rump, 0.05), blade[1] + deep * 0.42, blade[2] * 0.95], [A[0] + long * 0.035, A[1] + deep * 0.05, A[2] * 1.12], wide * 0.1, wide * 0.17, { k: deep * 0.16, tag: 8 }); // prettier-ignore
+        b.egg('thighR', [mix(G[0], K_[0], 0.45), mix(G[1], K_[1], 0.45), mix(G[2], K_[2], 0.6)], [long * 0.095, deep * 0.5, wide * 0.32], [0, 0.42], { k: deep * 0.3, tag: 9 }); // prettier-ignore
+        b.egg('kneeR', [Q[0] - Q[3] * 0.95, Q[1] + Q[3] * 0.95, Q[2]], [Q[3] * 0.6, Q[3] * 0.85, Q[3] * 0.55], [0, 0.5], { k: Q[3] * 0.5, tag: 9 }); // prettier-ignore
+      }
       b.rod('armR', A, E, A[3], E[3] * 1.25, { k: A[3] * 0.9, flat: [f, 0.72], tag: 8 });
       const m1 = [0, 1, 2].map((k) => mix(E[k], W[k], 0.6));
       b.rod('elbowR', E, m1, E[3] * 1.2, W[3] * 1.05, { k: E[3] * 0.8, flat: [f, 0.85], tag: 8 });
@@ -178,7 +218,7 @@ export function beast(S) {
       b.egg(
         'thighR',
         [mix(G[0], rump, 0.1), mix(G[1], K_[1], 0.28), G[2]],
-        [long * 0.135, (G[1] - K_[1]) * 0.78, wide * 0.42],
+        S.frame ? [long * 0.115, (G[1] - K_[1]) * 0.72, wide * 0.36] : [long * 0.135, (G[1] - K_[1]) * 0.78, wide * 0.42],
         [0, 0.45],
         { k: deep * 0.45, tag: 9 },
       );
