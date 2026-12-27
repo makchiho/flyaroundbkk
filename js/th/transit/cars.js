@@ -507,6 +507,7 @@ function sleeper(lod, text) {
   return b;
 }
 
+const full2 = (R) => [...R, ...R.slice().reverse().map(([x, y, z]) => [x, y, -z])];
 // what sits on the flat front of a railcar at x: the coloured band under the panes with its pale line, the door of the gangway, wipers, a lamp
 // over the panes, the number, and below the body the buffer beam in yellow and black with the guard that sweeps the rail
 function face(b, x, lod) {
@@ -524,13 +525,21 @@ function face(b, x, lod) {
   b.ink(K.dark, 0x0d1012).face([[x + 0.03, 1.98, 0.22], [x + 0.03, 1.98, -0.22], [x + 0.03, 2.74, -0.22], [x + 0.03, 2.74, 0.22]], [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]); // prettier-ignore
   b.ink(K.gear, 0xb8b6ae).box(x + 0.028, 1.5, 0.24, x + 0.06, 1.64, 0.27, 'x');
   // lamp and hood over the door
-  b.ink(K.gear, 0x2a2c2e).rod([x - 0.1, 3.2, 0], [x + 0.08, 3.2, 0], 0.13, { n: 12 });
-  b.ink(K.lamp, 0xfff3d8, { light: 1, seed: 3 }).rod([x, 3.2, 0], [x + 0.07, 3.2, 0], 0.11, { n: 12, cap: true });
+  b.ink(K.gear, 0x2a2c2e).rod([x - 0.32, 3.2, 0], [x + 0.08, 3.2, 0], 0.13, { n: 12 });
+  b.ink(K.lamp, 0xfff3d8, { light: 1, seed: x > 0 ? 1 : 2 }).rod([x, 3.2, 0], [x + 0.07, 3.2, 0], 0.11, { n: 12, cap: true });
   // steps, handrails and wipers
   for (const s of [1, -1]) {
     b.ink(K.gear, 0x1b1c1d).rod([x + 0.03, 1.93, s * 0.62], [x + 0.035, 2.5, s * (0.62 + 0.24)], 0.011, { n: 4 });
     b.ink(K.gear, 0xc9c6bc).rod([x + 0.05, 1.14, s * 0.47], [x + 0.05, 1.7, s * 0.47], 0.016, { n: 6 });
     b.ink(K.gear, 0x2a2c2e).rod([x - 0.02, 1.42, s * 0.92], [x + 0.03, 1.42, s * 0.92], 0.135, { n: 14, cap: true });
+  }
+  // a rain ledge over the panes, rivets along the band
+  b.ink(K.gear, 0x24262a);
+  for (const z of [-1, 1]) b.box(x - 0.06, 2.84, Math.min(z * 0.42, z * 1.12), x + 0.07, 2.87, Math.max(z * 0.42, z * 1.12), 'x');
+  if (!lod) {
+    b.ink(K.gear, 0x7d2a30);
+    for (const s of [1, -1])
+      for (let i = 0; i < 8; i++) for (const y of [1.14, 1.7]) b.rod([x, y, s * (0.44 + i * 0.1)], [x + 0.02, y, s * (0.44 + i * 0.1)], 0.011, { n: 5, r2: 0.006, cap: true }); // prettier-ignore
   }
   // buffer beam: body colour gone, slanting bars
   b.ink(K.gear, 0x26272a).box(x - 0.5, 0.62, -1.18, x + 0.03, 1.0, 1.18);
@@ -539,6 +548,9 @@ function face(b, x, lod) {
     const z = i * 0.29 + 0.03;
     if (Math.abs(z + 0.1) > 0.2) b.face([[x + 0.034, 0.64, z + 0.14], [x + 0.034, 0.64, z], [x + 0.034, 0.98, z + 0.1], [x + 0.034, 0.98, z + 0.24]]); // prettier-ignore
   }
+  // oil that has run from the coupling
+  b.ink(K.gear, 0x120f0d);
+  for (const [z, w, h] of [[-0.03, 0.17, 0.3], [0.16, 0.06, 0.2], [-0.22, 0.05, 0.24], [0.62, 0.07, 0.17], [-0.74, 0.08, 0.2]]) b.face([[x + 0.036, 0.63, z + w * 0.5], [x + 0.036, 0.63, z - w * 0.4], [x + 0.036, 0.63 + h * 0.7, z - w], [x + 0.036, 0.63 + h, z], [x + 0.036, 0.63 + h * 0.8, z + w]]); // prettier-ignore
   // the guard: two rails and bars that slant back to just over the sleepers
   b.ink(K.gear, 0x3a3632);
   b.rod([x - 0.02, 0.2, -1.05], [x - 0.02, 0.2, 1.05], 0.035, { n: 6 });
@@ -574,14 +586,21 @@ function railcar(lod, text, cab) {
   if (cab) {
     // a raked front over the gangway end: two panes, coloured beak, lamps
     const x0 = half - 0.55,
-      ring = (x, sh, dy) => [[1.38 * sh, SOLE + dy], [W * sh, 1.2], [W * sh, 1.85], [1.36 * sh, 2.75], [1.2 * sh, 3.2 - dy * 0.4], [0.7 * sh, 3.55 - dy * 0.6], [0, 3.71 - dy * 0.7]].map(([z, y]) => [x, y, z]), // prettier-ignore
+      // the outline of the end, drawn in by sh; in: how far the brow above the panes has come back at this ring
+      ring = (sh, dy) => [[1.38, SOLE + dy], [W, 1.2], [W, 1.85], [1.36, 2.75], [1.29, 3.02], [1.16, 3.25], [0.94, 3.44], [0.66, 3.57], [0.34, 3.67], [0, 3.71]].map(([z, y]) => [z * sh, y > 2 ? 2 + (y - 2) * (1 - dy * 0.85) : y]), // prettier-ignore
+      cut = (x, sh, dy, back = 0) => ring(sh, dy).map(([z, y]) => [x - back * Math.max(0, (y - 2.86) / 0.8) ** 1.6, y, z]),
       full = (R) => [...R, ...R.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])]; // prettier-ignore
     b.ink(K.paint, 0xffffff, { slot: 2 }).loft(
-      [full(ring(x0, 1, 0)), full(ring(x0 + 0.42, 0.97, 0.05)), full(ring(x0 + 0.62, 0.9, 0.12))],
+      [full(cut(x0, 1, 0)), full(cut(x0 + 0.3, 0.985, 0.02)), full(cut(x0 + 0.47, 0.96, 0.05, 0.08)), full(cut(x0 + 0.57, 0.93, 0.085, 0.16)), full(cut(x0 + 0.62, 0.9, 0.12, 0.26))],
       { closed: false, flip: true },
     );
-    const F = full(ring(x0 + 0.62, 0.9, 0.12));
-    b.ink(K.paint, 0xffffff, { slot: 3 }).face(F.slice().reverse());
+    // the flat of the front up to the brow, and the brow itself in strips that lean back
+    const R = cut(x0 + 0.62, 0.9, 0.12, 0.26), low = R.filter(([, y]) => y < 2.95), brow = R.slice(low.length - 1); // prettier-ignore
+    b.ink(K.paint, 0xffffff, { slot: 3 }).face(full2(low).reverse());
+    for (let i = 1; i < brow.length; i++) {
+      const [p, q] = [brow[i - 1], brow[i]], m = ([x, y, z]) => [x, y, -z]; // prettier-ignore
+      b.face(i < brow.length - 1 ? [m(p), p, q, m(q)].reverse() : [m(p), p, q].reverse());
+    }
     b.ink(K.dark, 0x0d1012);
     for (const s of [1, -1]) { const q = [[x0 + 0.63, 1.95, s * 0.08], [x0 + 0.63, 1.95, s * 1.14], [x0 + 0.63, 2.78, s * 1.08], [x0 + 0.63, 2.78, s * 0.08]]; b.face(s > 0 ? q.reverse() : q, [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]); } // prettier-ignore
     if (lod < 2) face(b, x0 + 0.62, lod);
