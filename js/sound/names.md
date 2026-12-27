@@ -101,6 +101,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## cicada
 - `cicada.dusk` n 4, -32 at 15 m, to 320 m
 - `cicada.noon` goes on, -33 at 3 m, to 200 m
+- `cicada.tree` goes on, -30 at 9 m, to 230 m
 - `cicada.forest` goes on, -35 at 3 m, to 200 m
 
 ## chorus

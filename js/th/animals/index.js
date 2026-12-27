@@ -593,19 +593,29 @@ function herd(h, eye, dt) {
 let plans = 0;
 // trees full of fireflies stand on the bank and hang over the water: the real ones, those nearest to the water first. [x, y, z, height of the tree]
 function banks(h) {
-  const most = Math.ceil(h.n / 22),
+  const most = Math.ceil(h.n / (h.site?.thick ?? 22)),
     near = [],
     rest = [];
-  for (const [x, z, tall] of trees(h.x, h.z, 70, 3)) {
+  for (const [x, z, tall, broad] of [...trees(h.x, h.z, 70, 3), ...planted(h.x, h.z, 70)]) {
     if (w.water(x, z) !== null) continue;
     const [E, N] = toCountry(x, z),
       wet = [4, 9, 16].find((r) => country.shore(E, N, r)) ?? 99;
-    (wet < 99 ? near : rest).push([wet + 4 * dice(h.seed, Math.round(E), Math.round(N)), x, z, tall]);
+    (wet < 99 ? near : rest).push([wet + 4 * dice(h.seed, Math.round(E), Math.round(N)), x, z, tall, broad]);
   }
   near.sort((a, b) => a[0] - b[0]);
   // away from any water a few in the low trees, as in the hills
   const L = near.length || h.site ? near : rest.slice(0, 2);
-  return L.slice(0, most).map(([, x, z, tall]) => [x - h.x, w.ground(x, z), z - h.z, tall]);
+  return L.slice(0, most).map(([, x, z, tall, broad]) => [x - h.x, w.ground(x, z), z - h.z, tall, broad]);
+}
+// the trees that places built by hand have planted near a point of the scene
+function planted(X, Z, r) {
+  const out = [];
+  for (const p of standing.values())
+    for (const [, x, z, tall, , , wide] of p.rows.trees) {
+      const [sx, sz] = p.toScene(x, z);
+      if (hypot(sx - X, sz - Z) < r) out.push([sx, sz, tall, 0.475 * (0.6 + 0.1 * wide)]); // half as broad as tall: mango, tamarind
+    }
+  return out;
 }
 // the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
 function strung(h, r) {

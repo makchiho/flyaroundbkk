@@ -297,7 +297,7 @@ varying vec2 vQ;
 varying float vI;
 void main() {
   vec3 e = iA.xyz + uAt - cameraPosition;
-  float d = length(e), r = max(.045, d * uPx * 2.2);
+  float d = length(e), r = max(.045, d * uPx * 4.2); // the bright heart is a fifth of it: about a pixel, however far
   vQ = position.xy;
   vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
   gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));
