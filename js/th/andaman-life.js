@@ -2,6 +2,7 @@
 // leave again; climbers on their ropes, paddlers, children at football on a raft. All of it follows from the time alone: nothing is remembered.
 // Everything is asked for in build() (js/th/kit/place.js); people are fetched only when somebody is near enough to see them.
 import { kayakIn } from './andaman.js';
+import { COPY } from './kit/mats.js';
 import { boat as hull } from './kit/town.js';
 import { toCountry } from '../land/frame.js';
 const { sin, cos, max, min, hypot, atan2, PI, floor } = Math;
@@ -111,6 +112,13 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
     t4 = t3 + 9,
     T = t4 + OUT,
     now = (time) => (((time + off) % T) + T) % T;
+  // after dark it comes in once more and stays on the sand; whoever arrives at night finds it there
+  let home = null;
+  const REST = t1 + stay * 0.75, clock = (time) => (home ? REST : now(time)); // prettier-ignore
+  const dusk = (time, hour) => {
+    const dark = hour > 19.3 || hour < 5.9, t = now(time); // prettier-ignore
+    if (home === null || (dark !== home && t > t1 + stay * 0.6 && t < t2)) home = dark;
+  };
   // where the boat is: x, z, turn, speed (backwards: minus)
   const boat = (t) => {
     if (t < t1) {
@@ -133,13 +141,13 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
   }; // prettier-ignore
   const far = { at: [L[0], 0, L[1]], far: 1100 };
   P.moves(name, far, (g) => hull(g, 11, { kind: 'longtail', colour, wood: 0x8a5a34 }), (o, time) => {
-    const q = pose(now(time), time);
+    const q = pose(clock(time), time);
     o.position.set(q.x, q.y, q.z);
     o.rotation.set(q.nose, (q.a * PI) / 180, q.roll, 'YXZ');
   }); // prettier-ignore
   // white water: two arms from the bow and the churned lane behind the screw; it grows with the speed
   P.moves(name + ' wake', { ...far, cast: false }, wake, (o, time) => {
-    const q = pose(now(time), time),
+    const q = pose(clock(time), time),
       k = smooth(0.6, 7, q.v);
     o.position.set(q.x, k > 0.02 ? 0.1 : -3, q.z);
     o.rotation.set(0, (q.a * PI) / 180, 0);
@@ -165,10 +173,11 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
       deck = mix(0.1, 0.55, smooth(q.aboard - 1.6, q.aboard - 0.2, s));
     return [x, mix(deck, max(land(x, z), -1), smooth(q.aboard, q.aboard + 0.9, s)), z, a];
   };
-  P.tick?.((dt, eye, time) => {
-    const t = now(time),
+  P.tick?.((dt, eye, time, hour) => {
+    dusk(time, hour);
+    const t = clock(time),
       q = pose(t, time);
-    if (min(hypot(eye.x - q.x, eye.z - q.z), hypot(eye.x - L[0], eye.z - L[1])) > 240) return;
+    if (home || min(hypot(eye.x - q.x, eye.z - q.z), hypot(eye.x - L[0], eye.z - L[1])) > 240) return;
     call();
     if (!crew.people) return;
     const riding = (i, n) => {
@@ -343,6 +352,73 @@ function country(P, x, y, z, turn) {
     [X1, Z1] = P.toScene(x + d[0], z + d[1]),
     [E, N] = toCountry(X, Z);
   return { E, N, y: P.y0 + y, yaw: atan2(X1 - X, -(Z1 - Z)) };
+}
+/** Low tables with a lantern on the sand, three cushions round each, and guests on most of them in the evening. rows: [x, z] of the tables; look: the
+ *  point everybody looks at */
+export function lounge(P, name, rows, { look: [X, Z], y = P.ground, hours = [17, 23.5], seed = 1 }) {
+  const sacks = [], seats = [], turns = []; // prettier-ignore
+  for (const [i, [x, z]] of rows.entries()) {
+    const d = hypot(X - x, Z - z), u = [(X - x) / d, (Z - z) / d]; // prettier-ignore
+    turns.push((atan2(u[0], u[1]) * 180) / PI);
+    for (const [k, [a, b]] of [[-1.05, 0.1], [0, -1.05], [1.05, 0.1]].entries()) {
+      const px = x + u[1] * a + u[0] * b, pz = z - u[0] * a + u[1] * b, h = y(px, pz), face = (atan2(X - px, Z - pz) * 180) / PI; // prettier-ignore
+      sacks.push([px, h, pz, face, 1, [0x9a4634, 0x3a6a70, 0xb08a4a, 0x6a4a62, 0x55694a][(i * 2 + k + seed) % 5]]);
+      if ((i + k * 2 + seed) % 5) seats.push([px, h + 0.3, pz, face]);
+    }
+  }
+  P.copies(name + ' cushions', { near: 30, far: 160, solid: 'floor' }, (g) => g.ink('cloth', COPY, { age: 0.6 }).ball(0, 0.15, 0.02, 0.37, 0.19, 0.38, g.fine ? 14 : 8).ball(0, 0.3, -0.27, 0.31, 0.24, 0.16, g.fine ? 12 : 7), sacks); // prettier-ignore
+  P.copies(name + ' tables', { near: 30, far: 160, solid: true }, (g) => {
+    g.ink('teak', 0x7a5638, { age: 0.5 }).box(0, -0.1, 0, 0.62, 0.4, 0.62);
+    if (!g.fine) return;
+    g.ink('lamp', 0xe89a48, { glow: 0.6 }).round([[0.06, 0.3], [0.1, 0.38], [0.1, 0.48], [0.06, 0.55]], 10);
+    for (const [x, z, c] of [[-0.2, 0.14, 0x3a6a3a], [0.2, 0.16, 0x7a4a20], [0.16, -0.2, 0x3a6a3a]]) g.ink('glaze', c).round([[0.03, 0.3], [0.03, 0.44], [0.012, 0.49], [0.012, 0.53], [0, 0.53]], 8); // prettier-ignore
+  }, rows.map(([x, z], i) => [x, y(x, z), z, turns[i]])); // prettier-ignore
+  rows.forEach(([x, z], i) => i % 2 || P.lamp(x, y(x, z) + 0.6, z, 0.1, 0xffb060, { r: 5, spark: false }));
+  P.seat(seats, { who: 'beach', hours });
+}
+/** A fire show on the sand after dark: dancers who whirl burning balls on chains, torches behind them, and before them low tables with lanterns and
+ *  cushions full of guests. turn: which way the dancers look, y(x, z): the sand */
+export function fireshow(P, name, { at: [X, Z], turn, y = P.ground, hours: [h0, h1] = [19.5, 23.5], seed = 1 }) {
+  const u = from(turn, 1),
+    spot = (a, b, h = 0) => ((x, z) => [x, y(x, z) + h, z])(X + u[1] * a + u[0] * b, Z - u[0] * a + u[1] * b),
+    dancers = [[-3.6, 0], [0, -1.3], [3.6, 0]], // prettier-ignore
+    torches = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((a) => spot(a, -3.4 - 0.05 * a * a * 0.4));
+  P.copies(name + ' torches', { near: 40, far: 260 }, (g) => {
+    g.ink('bamboo', 0x9a7c4a).tube([[0, -0.4, 0, 0.03], [0, 1.75, 0, 0.026]], 7).ink('metal', 0x2a2420).round([[0.05, 1.7], [0.075, 1.86], [0.05, 1.88], [0, 1.88]], 9); // prettier-ignore
+    g.solid(false).ink('lamp', 0xffa040, { glow: 1 }).ball(0, 1.99, 0, 0.055, 0.14, 0.055, 7);
+  }, torches); // prettier-ignore
+  for (const [x, h, z] of torches) P.lamp(x, h + 2, z, 0.2, 0xff9040, { r: 9 });
+  // two rows of guests in a half circle round low tables
+  const tables = [[-6.4, 5.6], [-2.1, 6.8], [2.1, 6.8], [6.4, 5.6], [-4.3, 9.6], [0, 10.4], [4.3, 9.6]].map(([a, b]) => { const p = spot(a, b); return [p[0], p[2]]; }); // prettier-ignore
+  lounge(P, name, tables, { look: [X, Z], y, hours: [h0 - 0.6, h1], seed });
+  P.crowd(...((p) => [p[0], p[2]])(spot(0, 14.5)), 7, 3, { turn: turn + 180, who: 'beach', hours: [h0, h1], snap: { share: 0.6, hours: [h0, h1] } });
+  // the balls themselves are too fast for the eye: what one sees is the trace of the flame
+  let on = false;
+  P.tick?.((dt, eye, time, hour) => void (on = hour >= h0 && hour < h1));
+  const trace = (g) => {
+    const n = g.level ? 26 : 12, arc = (r0, w, c, long) => g.ink('lamp', c, { glow: 1 }).tube(Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [r0 * cos(-t * long), r0 * sin(-t * long), 0, w * (1 - t) ** 0.8 + 0.004]; }), 6); // prettier-ignore
+    g.solid(false);
+    arc(0.86, 0.06, 0xff6a18, 4.3);
+    arc(0.86, 0.066, 0xffd890, 0.9);
+    g.ball(0.86, 0, 0, 0.09, 0.09, 0.09, 8);
+  };
+  dancers.forEach(([a, b], i) => {
+    for (const s of [-1, 1]) {
+      const p = spot(a + s * 0.45, b + 0.42, 1.28);
+      P.moves(`${name} fire ${i} ${s}`, { at: p, far: 220, cast: false }, trace, (o, time) => {
+        const t = time + i * 0.7, slow = sin(t * 0.21 + i); // prettier-ignore
+        o.position.set(p[0], on ? p[1] + 0.12 * sin(t * 0.9) : -60, p[2]);
+        // the two circles turn together, against each other, or lie over the head
+        o.rotation.set(slow > 0.75 ? -1.3 * smooth(0.75, 0.95, slow) : 0, (turn * PI) / 180 + 0.35 * sin(t * 0.5 + s), s * (sin(t * 0.13 + i * 2) > 0 ? 1 : s) * t * 7.4 + (s > 0 ? PI : 0), 'YXZ'); // prettier-ignore
+      });
+    }
+  });
+  guests(P, [X, Z], [h0, h1], (folk, say) =>
+    dancers.forEach(([a, b], i) => {
+      const [x, h, z] = spot(a, b);
+      say({ id: `${name} dancer ${i}`, ...country(P, x, h, z, turn), role: 'beach', act: 'dance' });
+    }),
+  );
 }
 /** people of js/th/folk who are there while somebody is near and the hour is right. come(folk, say), each(time, dt) */
 export function guests(P, [x, z], [a, b], come, each = null) {

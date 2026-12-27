@@ -41,7 +41,11 @@ for (const todo = ['js/main.js']; todo.length;) {
   }
 }
 // what this city never makes: file -> why
-const NEVER = { 'js/mod/air.js:358': 'the lights of the airliners: only for a city with a runway in js/city.js' };
+const NEVER = {
+  'js/mod/air.js:358': 'the lights of the airliners: only for a city with a runway in js/city.js',
+  'js/th/humans/crowd.js:129': 'the soft shade under a figure: so far only on the page js/th/humans/test.js',
+  'js/th/humans/crowd.js:132': 'as above',
+};
 const mains = [...files]
   .flatMap((f) => [...read(f).matchAll(MAIN)].map((m) => `${f}:${lineOf(read(f), m.index)}`))
   .filter((m) => !NEVER[m]);
@@ -219,7 +223,8 @@ async function drive({ city, country, brief, skins, mains }) {
       fresh = t, // no new material has come
       last = '',
       n = 0;
-    while (performance.now() - t < 30000) {
+    // what has to come is waited for longer: beside other programs a machine may be three times as slow
+    while (performance.now() - t < (of?.all ? 90000 : 30000)) {
       runJobs(80, E.camera.position);
       // a picture now and then is enough
       if (k++ % 8 === 0) tick(0.05);
@@ -237,10 +242,10 @@ async function drive({ city, country, brief, skins, mains }) {
       if (now !== last) ((last = now), (since = time));
       // what is still lacking after that is made elsewhere, or missed below
       if (of?.all && lacks()) continue;
-      if (time - since > 200 && (!lacks() || time - since > 2500)) return;
-      if (time - fresh > 5000) return;
+      if (time - since > 200 && (!lacks() || time - since > 8000)) return;
+      if (time - fresh > (lacks() ? 12000 : 5000)) return;
     }
-    log.push(['?', `still waiting for ${of ?? 'quiet'} after 30 s`]);
+    log.push(['?', `still waiting for ${of ?? 'quiet'} after ${of?.all ? 90 : 30} s`]);
   };
   const fly = async (x, z, d, y) => (C.set({ x, z, d, yaw: 0, pit: 0.3, y }), await settle());
   const go = (what, lon, lat, d, y, files) => attempt(what, () => fly(...ll(lon, lat), d, y), files);
@@ -305,7 +310,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('skins', async () => {
       const { places: all } = await import('/js/th/index.js'),
         { materials } = await import('/js/th/kit/shade.js'),
-        { Paper, finish } = await import('/js/th/kit/paper.js');
+        { Paper, finish } = await import('/js/th/kit/paper.js'),
+        { SORTS } = await import('/js/th/kit/apart.js');
       for (const { id } of all.filter((p) => skins.includes(p.id))) {
         const { place, build } = await import(`/js/th/${id}/index.js`),
           P = new Paper(place, { files: '/th/' }),
@@ -318,10 +324,20 @@ async function drive({ city, country, brief, skins, mains }) {
         }
         const look = materials(id);
         for (const o of got) look.skin(o);
-        if (got.length) for (const [cast, alone] of [[false, false], [true, false], [false, true], [true, true]]) look.mat(cast, alone, {}, 'own'); // prettier-ignore
+        if (got.length) for (const [cast, alone] of [[false, false], [true, false], [false, true], [true, true]]) for (const s of SORTS) look.mat(cast, alone, {}, 'own', s); // prettier-ignore
         gather();
       }
     });
+    // friends beyond the first few metres; without a server nobody ever comes
+    await attempt(
+      'a friend further off',
+      async () => {
+        const { FIGURES } = await import('/js/play/hero/figures.js');
+        (await import('/js/play/online/afar.js')).call(Object.keys(FIGURES)[0]);
+        await settle();
+      },
+      must(/^js\/play\/online\/afar\.js/),
+    );
     // what only a certain moment of the game brings: made here by hand, by its own code
     await attempt('moments', async () => {
       const at = E.camera.position,
@@ -329,6 +345,7 @@ async function drive({ city, country, brief, skins, mains }) {
         { Lanterns } = await import('/js/play/missions/lanterns.js'),
         things = await import('/js/play/missions/things.js'),
         clouds = await import('/js/th/transit/clouds.js');
+      (await import('/js/land/patch.js')).atOnce(); // the fine sheet of rock, else only near the places that have one
       new Line(E);
       new Lanterns(E);
       const { smoke } = await import('/js/th/market/smoke.js'),
@@ -350,6 +367,7 @@ async function drive({ city, country, brief, skins, mains }) {
       await hero.picture(hero.OUTFITS[0].outfit ?? hero.OUTFITS[0]);
       await hero.look(hero.OUTFITS[0].look); // the player's own body is made only when somebody lands
       for (const f of everyone) f.goods.get('umbrella');
+      new (await import('/js/th/folk/close.js')).Close(); // else only when somebody happens to pass close by
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
@@ -363,6 +381,8 @@ async function drive({ city, country, brief, skins, mains }) {
     });
   };
   if (city) {
+    // the page begins at a park, whose lamps come with its paths: on a busy machine later than everything else there
+    await attempt('lamps of a park', settle, must(/^js\/lights\.js/));
     // every site of the city that has a folder of its own
     for (const [n, L] of [...places].filter(([n]) => !/^(siam|th:)/.test(n)))
       await attempt(n, () => fly(L[0][0], -L[0][1], 150, 0), new RegExp(`^js/lm/${n}/`));

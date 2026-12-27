@@ -364,6 +364,8 @@ export const GUESTS = {
   khon: one('พี่โขน', 'Khon', 'man', 37, { top: ['patchwork', 'b8433a'], wear: ['Phi Ta Khon mask'] }),
   star: one('ครูดาว', 'Kru Dao', 'woman', 45, { top: ['dress', '2b3350'] }),
   fai: one('แม่ใหญ่ไฟ', 'Mae Yai Fai', 'woman', 67, { top: ['blouse', '7a2a2a'] }),
+  somsi: one('ยายสมศรี', 'Somsi', 'woman', 78, { top: ['blouse', 'd86a7a'] }),
+  tawichai: one('ตาวิชัย', 'Wichai', 'man', 78, { top: ['shirt', 'e8e0c8'] }),
   thian: one('ช่างเทียน', 'Chang Thian', 'woman', 49, { top: ['shirt', 'e2c25a'] }),
   bunlai: one('ลุงบุญ', 'Uncle Bun', 'man', 56, { top: ['mo hom shirt', '24406b'] }), // elephants
   krajiao: one('ป้าเจียว', 'Pa Jiao', 'woman', 58, { top: ['blouse', 'a87fa0'] }),

@@ -142,6 +142,20 @@ export const wild = {
       L.push([t, cry(sr, r, [[0, 390], [0.06, 520], [0.25, 430]], { form: [[900, 3, 1], [1700, 3, 0.8], [2900, 4, 0.3]], rough: [60, 0.35], noise: 0.12 }), r.to(0.6, 1)]);
     return series(sr, t + 0.1, L);
   } },
+  // the wings of a great hornbill that crosses overhead: no other bird is heard so far by its feathers alone, a slow heavy breath like a steam engine
+  'bird.wings': { n: 2, level: -28, ref: 12, reach: 320, make(sr, r) {
+    const L = [], every = r.to(0.4, 0.46), n = 17;
+    for (let i = 0; i < n; i++) {
+      const q = i / (n - 1), near = exp(-(((q - 0.5) / 0.23) ** 2)), // it comes and goes
+        f = mix(760, 560, q) * r.to(0.95, 1.05);
+      const down = add(filter(white(sr * 0.34, r), sr, 'band', f, 1.1), filter(white(sr * 0.34, r), sr, 'band', f * 2.3, 1.4), 0, 0.35);
+      L.push([i * every, shape(down, (t) => sin(PI * cl(t / 0.3)) ** 1.6, sr), 0.08 + 0.92 * near]);
+      // the feathers close again on the way up: shorter, higher, softer
+      const up = filter(white(sr * 0.14, r), sr, 'band', f * 1.9, 1.2);
+      L.push([i * every + 0.25, shape(up, (t) => sin(PI * cl(t / 0.13)) ** 2, sr), (0.08 + 0.92 * near) * 0.28]);
+    }
+    return series(sr, n * every + 0.4, L);
+  } },
   'bird.rooster': { n: 5, level: -24, ref: 12, reach: 420, make(sr, r) {
     const f = r.to(430, 540), end = r.to(0.75, 1.25),
       o = { form: [[1150, 2.2, 1], [2300, 3, 0.8], [3500, 4, 0.3]], noise: 0.05, top: 24, tilt: 0.9, env: [0.02, 0.03] };

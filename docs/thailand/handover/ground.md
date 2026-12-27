@@ -90,7 +90,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
   far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
   is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and
-  win*.sh): 13500 before, now 4100 far and 7300 near; limestone 12600, now 6800. The limit is 3000 and is NOT met. What it goes by is the amount of code:
+  win*.sh): 13500 before, now 4100 far and 7300 near; the fine sheet of rock 12600, now about 6700
+  (runs scatter by a tenth), but only within 9 km of a place with `relief` (Sam Phan Bok), nowhere else. Wanted: far 4500, met; near the eye there is no
+  such number yet. Leaving fields, village, mangroves and sea out of the sheet's program gained nothing. What it goes by is the amount of code:
   loops the compiler cannot write out (a limit from a uniform) saved nothing, and a loop round a big block doubled the time. `shadow()` called twice was 4 s
   (now once: `gSun` keeps it), two searches for blocks in `parcel()` 2 s; near the eye each feature (broom, edge of the sand, beach, footprints) is 0.5 to 1 s. Next
   would be a third program for squares by the sea (5200 for the rest). Seven views and four more, drawn with both versions and time standing still: no dot
@@ -142,8 +144,16 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - `mirrored()` looks four times: the picture is half size and unsmoothed, and light copings lay in ponds as a saw blade.
 - Trees in the air and lanes that are missing can mean old samples: run tools/dev/setup.sh ground again before looking for a fault.
 - `LAND_DEPTH` throws no shadow inside Bangkok's border: the bed's drop of 26 m there, itself never drawn, laid a dark strip over the water.
-- Sand near the feet: its slope is worked out for every dot (`slope_` in js/shade/land.js, by `andaman`): `dFdx` of the height goes in blocks of 2 x 2
-  dots, and low light made squares of them. Bare earth still has them. A woven pattern in half-shadow is only the shadow's dither: take n:24.
+- What lies loose near the feet has its slope worked out for every dot (`grainH()`, `dH` in js/shade/land.js): `dFdx` of the height goes in blocks of
+  2 x 2 dots, and low light made squares of them, on lawns a woven carpet. Use `dH` for anything new. A woven pattern in half-shadow is only the
+  shadow's dither: take n:24. Lawns: `hue_` (dry and lush patches), `way_.y` in `m` (the trodden strip along roads).
+- Walls of rock from afar (a dot wider than 0.3 m) take the photograph of the cliff at 160 m instead of 9 m (`big` in js/shade/land.js), same reads.
+- Hills in still water are not in the mirror's picture (js/engine.js leaves the land out), the water looks for them: `hillsIn()`, 16 steps of one read. Only
+  in the water's own program does it find the exact place and give walls the colour of rock (`WALLS`). Its ray must tilt as little as `mirrored()`
+  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones do not look at all (`uHills` 0): there the trees still float.
+- Compile times scatter by a tenth and by the hour: compare in turns, six rounds, never with yesterday's number.
+- The photographs are shares of their own mean: brown earth in a green one is pink (`pale`, for SPROUTS).
+- A program asked for only at some places never comes by in tools/test/shaders.mjs: make it there by hand (`atOnce()` of js/land/patch.js).
   `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.

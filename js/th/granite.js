@@ -6,8 +6,8 @@ export const dice = (seed) => {
   return () => (s = (s * 48271) % 2147483647) / 2147483647;
 };
 // Crystals of white, rose and smoky grey with black mica, orange and grey lichen, dark runs of the rain, black and wet by the tide
-// dark, light: the colours of the stone between its crystals; own: how much one block differs from the next
-export const granite = ({ dark = '.30, .225, .155', light = '.42, .335, .25', own = 0 } = {}) => `
+// dark, light: the colours of the stone between its crystals; own: how much one block differs from the next; stain, lichen: 0..1, dark tongues of rain and orange colonies
+export const granite = ({ dark = '.30, .225, .155', light = '.42, .335, .25', own = 0, stain = 0, lichen = 0 } = {}) => `
   if (abs(kind - 12.) < .5) {
     vec3 bw = pow(abs(N), vec3(4.));
     bw /= bw.x + bw.y + bw.z;
@@ -24,6 +24,12 @@ export const granite = ({ dark = '.30, .225, .155', light = '.42, .335, .25', ow
     alb = mix(alb, vec3(.11, .10, .09), smoothstep(.52, .70, run * .75 + a1.r * .25) * steep * .75);
     alb = mix(alb, vec3(.25, .235, .21), smoothstep(.54, .68, a1.g * .6 + a2.r * .4) * .6);
     alb = mix(alb, vec3(.46, .22, .055), smoothstep(.63, .70, a2.g * .55 + a0.b * .45) * .55);
+    // broad dark tongues that the rain has drawn from the top, and colonies of lichen: rust-orange, some pale
+    float tongue = textureLod(tNoise, vec2((bw.x > bw.z ? vL.z : vL.x) * .10 + vG.z, vL.y * .011), max(log2(px * 60.), 1.6)).g;
+    alb = mix(alb, vec3(.085, .078, .068), smoothstep(.49, .62, tongue * .82 + a1.r * .18) * smoothstep(.93, .45, abs(N.y)) * ${(0.85 * stain).toFixed(2)});
+    float crust = a1.b * .36 + a2.r * .32 + a3.r * .32 * at + .16 * (1. - at), here = smoothstep(.52, .70, a0.g);
+    alb = mix(alb, vec3(.33, .125, .03) * (.7 + .6 * a2.g), smoothstep(.55, .64, crust) * here * ${(0.7 * lichen).toFixed(2)});
+    alb = mix(alb, vec3(.42, .43, .36), smoothstep(.43, .36, crust) * smoothstep(.52, .68, a0.b) * ${(0.35 * lichen).toFixed(2)});
     // granite splits along three planes, nearly straight and many metres long, not every one of them open
     vec3 J = vec3(dot(vL, vec3(.30, .06, .11)), dot(vL, vec3(-.09, .10, .26)), dot(vL, vec3(.03, .36, .05))) + (a0.rgb - .5) * .16 + (a1.rgb - .5) * .02;
     vec3 open_ = step(.45, fract(floor(J + .5) * .618 + vec3(.1, .4, .7))) * smoothstep(.42, .52, ns(q * .17 + .5).rgb);

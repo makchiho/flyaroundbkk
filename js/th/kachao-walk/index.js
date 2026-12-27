@@ -2,6 +2,7 @@
 import { stilt } from '../kit/houses.js';
 import { bench, pot } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
+import { nestFern, perched } from '../kit/ferns.js';
 import { beside, DITCH, heading, LONG, rise, strip, STEP, WATER, WAY, YARD } from './way.js';
 export { place } from './place.js';
 const { sin, cos, PI, min, max, floor, round, sqrt, abs } = Math;
@@ -76,40 +77,9 @@ export function build(P) {
       off = 2.7 + thick + noise(i + 220),
       [x, z] = beside(s, i % 3 === 2 ? -6.4 - noise(i) : off);
     P.tree(kind, x, z, h, { wide: 5 });
-    for (let k = 0; k < 4; k++) {
-      const turn = 360 * noise(i * 5 + k + 230),
-        t = (turn * PI) / 180,
-        y = 1.7 + 0.62 * k + 0.4 * noise(i * 7 + k);
-      nests.push([x + sin(t) * thick * 0.93, y, z + cos(t) * thick * 0.93, turn, 0.55 + 0.6 * noise(i * 3 + k + 240)]);
-    }
+    nests.push(...perched(x, 0, z, thick, 4, i));
   }
-  // bird's nest fern: a funnel of long straps, those outside hang
-  P.copies('nest ferns', { near: 26, far: 80, solid: false }, (g) => {
-    const n = [6, 11, 17][g.level + (g.fine ? 1 : 0)] ?? 17,
-      m = g.level ? 5 : 2;
-    g.ink('mud', 0x4a3522, { age: 0.9 }).ball(0, -0.06, 0.02, 0.13, 0.12, 0.11, 7);
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.4,
-        up = 1.25 - 0.95 * (i / n),
-        l = 0.72 + 0.3 * noise(i + 5),
-        w = 0.055 + 0.02 * noise(i + 8),
-        c = [0x5f9a35, 0x4f8a30, 0x79ab44, 0x3f7628][i % 4],
-        // straight up at first, bending over to the tip; what would grow into the trunk turns outwards
-        at = (t, e) => {
-          const r = l * (cos(up) * t + 0.34 * t * t),
-            x = sin(a) * r + cos(a) * e,
-            z = max(cos(a) * r - sin(a) * e, -0.02) + 0.1 * t;
-          return [x, l * (sin(up) * t - 0.62 * (1.2 - 0.5 * up) * t * t), z];
-        },
-        wide = (t) => w * sqrt(max(0, sin(PI * min(1, 0.12 + t * 0.88)))) + 0.004;
-      for (let j = 0; j < m; j++) {
-        const [t, u] = [j / m, (j + 1) / m],
-          Q = [at(t, -wide(t)), at(t, wide(t)), at(u, wide(u)), at(u, -wide(u))];
-        g.ink('plain', c, { age: 0.2 }).quad(...Q, { E: false });
-        g.quad(Q[1], Q[0], Q[3], Q[2], { E: false });
-      }
-    }
-  }, nests); // prettier-ignore
+  P.copies('nest ferns', { near: 26, far: 80, solid: false }, nestFern, nests);
   // lotus leaves on the water, and on its banks what gardeners plant
   const pads_ = [],
     flowers = [];
