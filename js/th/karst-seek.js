@@ -61,13 +61,19 @@ const unpack = (t) => {
   for (let i = 0; i < v.length; i += 5) rows.push([v[i] / 16, v[i + 1] / 16, v[i + 2] / 16, v[i + 3] / 16, v[i + 4] / 16]);
   return rows;
 };
+// two bytes in sixteenths reach 2048 m: what lies further out has come round to the other side, and the box of the rock tells which side it was on
+const near = (rows, { box: [x0, , z0, x1, , z1] }) => {
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; // prettier-ignore
+  for (const r of rows) ((r[0] += 4096 * Math.round((mx - r[0]) / 4096)), (r[2] += 4096 * Math.round((mz - r[2]) / 4096)));
+  return rows;
+};
 const edgesOf = ([roofs, lips]) => ({ roofs, lips });
 /** yield* seek(id of the place, 'ledges' or 'edges', the rock as it was given to fielding(), F = its body, ...what the function wants besides) */
 export function* seek(id, what, body, F, ...a) {
   const key = JSON.stringify([what, body, a]);
   if (KEEP.has(key)) return KEEP.get(key);
   const known = books.get(id)?.[short(key)];
-  if (known) return what === 'edges' ? edgesOf(known.map(unpack)) : unpack(known);
+  if (known) return what === 'edges' ? edgesOf(known.map((t) => near(unpack(t), F))) : near(unpack(known), F);
   let o = null;
   const p = typeof Worker === 'undefined' ? null : ask(what, body, a);
   if (p) yield p.then((r) => (o = r));

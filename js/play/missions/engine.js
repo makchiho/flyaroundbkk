@@ -383,11 +383,19 @@ export class Run {
       if (load.v >= 1) return this.fail('spill');
     }
     if (s.keep) {
-      // a speed that has to be held, km/h
+      // a speed that has to be held, km/h. Who is too slow has twenty seconds: there are crossings and others on the road
       const [a, b] = s.keep,
         v = W.me.v * 3.6;
-      m.off = this.t < 7 ? 0 : cl((m.off ?? 0) + (v < a || v > b ? dt / (4 + this.tries) : -dt / 3));
-      ui.meters.push({ id: 'speed', th: `${a}–${b} กม./ชม.`, en: `${a}–${b} km/h`, v: 1 - m.off, now: v, a, b });
+      m.off = this.t < 7 ? 0 : cl((m.off ?? 0) + (v > b ? dt / (4 + this.tries) : v < a ? dt / (20 + 5 * this.tries) : -dt / 3));
+      ui.meters.push({
+        id: 'speed',
+        th: a ? `${a}–${b} กม./ชม.` : `ไม่เกิน ${b} กม./ชม.`,
+        en: a ? `${a}–${b} km/h` : `Under ${b} km/h`,
+        v: 1 - m.off,
+        now: v,
+        a,
+        b,
+      });
       if (m.off >= 1) return this.fail('speed');
     }
   }

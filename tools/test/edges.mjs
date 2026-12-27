@@ -55,6 +55,16 @@ for (const [town, E0, N0, most] of [
   const middle = h[h.length >> 1];
   assert(h.length > 20 && middle < most, `${town}: ${h.length} places in the town, half of them above ${middle?.toFixed(1)} m`);
 }
+// but the hills by the sea stay: the first version made a flat of the one at Pattaya, with a wall of 50 m behind it
+for (const [hill, E, N, least] of [
+  ['Pattaya', 36875, -90583, 45],
+  ['Phi Phi', -189980, -664600, 30],
+  ['Samila', 9850, -722768, 45],
+]) {
+  await H.need(E, N, E, N);
+  const is = H.sample(E, N, 0);
+  assert(is > least, `the hill at ${hill} is only ${is.toFixed()} m high`);
+}
 const some = [];
 for (let A = -14; A < 28; A++) for (let B = -34; B < 45; B++) if (hash(A, B, 5) < (process.env.ALL ? 1 : 0.06)) some.push([A, B]);
 for (const [A, B] of some) (await line(A, B, true), await line(A, B, false));
