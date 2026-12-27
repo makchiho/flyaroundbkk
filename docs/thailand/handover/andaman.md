@@ -114,6 +114,8 @@ Never seen: the middle of the night, anything on a real card or on Windows.
   A frame at Chaweng at 15:00, on foot: 0.84 M triangles lite, 1.70 M full, everything counted (frames/trace.cjs).
 - Wet sand (`ebbed()` in js/shade/land.js): seconds since the last wave left a spot, worked out from the same sum as `surge()` in js/shade/land-water.js (its last term, 0.15 m, 0.92 rad/s): change both or
   neither. Out of it come mirror, dark sand and threads of foam. `prints.js` keeps the player's last 27 steps: 90 s in dry sand, 7 s where the waves reach.
+- The relief of sand within about 0.2 m a dot is a slope worked out at every dot (`slope_` in js/shade/land.js), because dFdx() answers for four dots at once and leaves small squares. A footprint is `sole()`:
+  left and right, deeper in wet sand; the next wave washes it soft, the one after it away.
 - The beaches of ko-tapu, railay, maya-bay and phi-phi are ground of the country: a pad with `soil: 8`, and `sand(P, ..., { land: true })` only answers with the height.
 - Whoever stands on something solid gets the height of its top from js/th/folk: give `y` for somebody who lies on a thing.
 - Anchored boats rock in the shader of the pile (js/th/roadside/shade.js): slope gx = 100 means afloat. No shadow or solid follows, the movement is a few centimetres.
