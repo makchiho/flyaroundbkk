@@ -31,7 +31,7 @@ export const place = {
     { poly: [[21.9, -71.9], [32.5, -64.7], [27.9, -57.9], [17.3, -65.1]], y: -11.4, soft: 8 },
     { poly: [[17.3, -65.1], [27.9, -57.9], [23.3, -51.1], [12.7, -58.3]], y: -8.6, soft: 8 },
     { poly: [[12.7, -58.3], [23.3, -51.1], [18.7, -44.4], [8.1, -51.6]], y: -5.7, soft: 8 },
-    { poly: [[-21, -178], [1, -173], [-2, -161], [-23, -166]], y: -46, soft: 4 },
+    { poly: [[-21, -181], [6, -178], [3, -163], [-23, -166]], y: -46, soft: 4 },
     // the terrace round the cloister, drawn in from its walls where they stand high over the slope (the court of the chedi has its own floor)
     { poly: [[17, -44], [26, -44.5], [34, -38], [30, -24], [27, 15], [22, 26], [13, 33.5], [3, 36.5], [-24, 37.5], [-24, 59], [-46, 62], [-46, 18], [-44.5, 17], [-44.5, -12], [-38, -20], [-37.5, -38], [-38.2, -68], [-29, -68], [-30, -40], [-24, -41], [-4, -47], [9, -50]], y: -1.95, soft: 4 },
     // the land at the origin gives the whole place its height: exactly 0, out of sight under the chedi

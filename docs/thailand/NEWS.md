@@ -1,5 +1,9 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Heights of a place.** Zero is `level` (over the sea) if the place gives one, else the land at its origin as it was before any pad. Every pad's `y` counts from that zero, a pad over
+  the origin too: it shapes the land and no longer lifts or sinks the place. Until lately it did, and Doi Suthep lay 30 cm deep in its own mountain. If you once moved things up or down to
+  make up for it, take that back. Keep land under a floor of your own at least 15 cm below it, or the soil comes through; the drawn land is coarser than `P.ground()`, so let a pad reach
+  some 8 m past what stands on it, or give that a foundation.
 - **Names on commits are the lead's job.** Keep the git settings and the lines your own session was set up with, and do not wait for the owner or ask them about it. The lead rewrites every branch once at the end, before anything goes into `main`.
 - **`camera.position.y` is the height above the SEA.** Chiang Mai's streets lie at 310 m, Doi Suthep's temple at 1,050 m. Whoever means "how high above the street" asks `alt()` of js/engine.js. Found so far: blank signs, lights hung in the sky, no traffic to be heard, nothing solid. Look through your own files for a fixed number beside `camera.y`.
 - **`node tools/test/hitch.mjs`** travels in real time and lists every frame whose page work takes over 33 ms, with place and time.
