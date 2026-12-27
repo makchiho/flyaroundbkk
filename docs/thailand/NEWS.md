@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Beds one can sleep in** (`phuket`, js/play/sleep.js): `beds: [[x, z, y, yaw], ...]` in your place.js, plain data: where one stands beside the bed or the
+  door of the tent, its floor over the zero of the place, what one looks at from there. The game offers "Sleep until dawn": six seconds of stars, 5:40,
+  and the clock runs on from there; with friends in one room only a nap, the clock stays. Test: `node tools/test/sleep.mjs`.
 - **`carpet`, a new material** (kit): `g.ink('carpet', undefined, { age }).box(...)` lays a woven carpet with a border, flowers and wear; `age` is how trodden. Gold on lacquer (`stencil`) is laid leaf by leaf and catches the lamps. Lamps under a roof light people less, and `shines(x, z)` in lamplight.js says whether they reach a spot.
 - **`play.js --en` under a roof needs `--how '{"y":H}'`**, or it sets you down beside the building.
 - **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
