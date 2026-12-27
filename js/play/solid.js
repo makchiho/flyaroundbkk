@@ -18,6 +18,7 @@
 import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
+import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
@@ -573,7 +574,7 @@ export function ground(x, z, y = 0, out = {}) {
     kind = null,
     shape = null,
     bent = null, // the road on a slope that lies here
-    wet = land.water(x, z);
+    wet = land.water(x, z) ?? pond(X, -Z);
   const dry = best;
   if (wet !== null && wet <= best) wet = null;
   if (q) {
@@ -765,7 +766,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
 }
 // the surface of the water at a place, or null on dry land
 export const wet = (x, z) => {
-  const w = land.water(x, z);
+  const w = land.water(x, z) ?? pond(x + O.x, -(z + O.z));
   if (w !== null) return w;
   for (const s of square(x + O.x, z + O.z)?.flat || []) if (s.wet && s.holds(x + O.x, z + O.z)) return s.y0;
   return null;
