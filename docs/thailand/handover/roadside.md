@@ -195,7 +195,7 @@ which of its functions took the main thread. On a computer without a graphics ca
 | | before | after |
 |---|---|---|
 | main thread in the first minute | 610 ms | 136 ms (two earlier runs of nearly the same code: 468 and 248) |
-| of it `apart()` in js/traffic.js | 270 ms at once | 6 ms |
+| of it `apart()` in js/traffic.js | 270 ms at once | 24 ms, with laying out its squares |
 | models on the card | 37.7 MB | 8.4 MB |
 | second printed sheet on the card, reckoned | 26 MB | 6.5 MB |
 | canvas of the first sheet while loading, reckoned | 19.5 MB | 5 MB |
