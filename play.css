@@ -577,6 +577,24 @@
   bottom: calc(var(--b) + 268px);
   font-size: 16px;
 }
+/* a phone held upright: the passing words stand under the small map, off the head of the player. Under the name of a district or a turning when there
+   is one; a stamp or a task needs that place more, and they go back down */
+@media (max-width: 599px) and (orientation: portrait) {
+  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)) > .h-line {
+    bottom: auto;
+    top: calc(var(--t) + var(--mini) + 20px);
+    transition:
+      opacity 0.35s,
+      visibility 0.35s,
+      top 0.4s;
+  }
+  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)):has(.h-caption.on, .h-turn.on) > .h-line {
+    top: calc(var(--t) + var(--mini) + 92px);
+  }
+  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)):has(.h-turn.on):has(.h-caption.on) > .h-line {
+    top: calc(var(--t) + var(--mini) + 150px);
+  }
+}
 /* the corner and the caption share a place on a phone: the corner is the more urgent */
 #hud[data-hand='touch'] .h-turn.on ~ .h-caption,
 #hud[data-hand='touch'].led .h-caption {
