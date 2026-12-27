@@ -43,6 +43,7 @@ const RULES = {
 //     theirs: [from, to] of the platforms that somebody else has built, metres from the station: people wait there; rise: their height above the rails
 //   slab: [[metres of the line, height], ...]: the deck of a viaduct in Bangkok, which the pipeline builds with those of the city trains (transit_decks.mjs);
 //     roof: up to here somebody else has laid the rails
+//     lifts: { station: [[side (1: right of the line), metres along the platform, metres behind it (below 0: inside it)], ...] }: from the street up to it
 //   gone: stations of which we build nothing
 //   plain: stations of which we lay the platforms and nothing else
 const HUA = {
@@ -67,6 +68,15 @@ const APHIWAT = {
     [17050, 0],
   ],
   roof: 272,
+  lifts: {
+    Chatuchak: [[1, -1, 1.5], [-1, -51, 5]],
+    'Wat Samian Nari': [[1, -1, 1.5], [-1, -1, 5]],
+    'Bang Khen': [[1, -1, 1.5], [-1, 45, 3]],
+    'Thung Song Hong': [[1, -1, 1.5], [-1, -1, 3]],
+    'Lak Si': [[1, -1, 1.5], [-1, 45, 3]],
+    'Kan Kheha': [[1, -1, 3], [-1, 3, 3]],
+    'Don Muang': [[1, -4.5, -4], [-1, -4.5, -2.35]],
+  }, // prettier-ignore
 };
 const HANDS = {
   // at the old terminus the longest train stands with its engine three metres from the buffers
@@ -77,6 +87,7 @@ const HANDS = {
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
   // over the river at Bang Son, and down again beyond the third big road
   south: {
+    lifts: { 'Bang Son': [[-1, 45, 0.25], [1, 45, 0.25]] }, // prettier-ignore
     slab: [
       [0, 9.5],
       [2800, 9.5],

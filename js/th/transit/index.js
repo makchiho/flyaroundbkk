@@ -19,7 +19,7 @@ import * as aloft from './aloft.js';
 import { world } from './axes.js';
 import { haze } from './haze.js';
 import { carried, theirs, slabbed, slabEnd } from './way.js';
-import { LOW, HIGH } from './places.js';
+import { LOW, HIGH, behind } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
@@ -470,6 +470,8 @@ async function put(key, l, q) {
       apart: l.apart(l.hand.hall?.to && l.hand.hall.at === q.en ? l.hand.hall.to + 60 : q.s),
       cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
+      lifts: l.hand.lifts?.[q.en],
+      tall: h0,
       half: long(q),
       plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
@@ -477,6 +479,36 @@ async function put(key, l, q) {
     },
     d = await stand(key, 'station', how, e0, n0, h0, Math.atan2(uy, ux));
   return d;
+}
+/** the lifts up to the stations on the viaducts of the main lines, as those of data/halls.json have them (elevator.js) */
+const ups = []; // as they become known, line by line
+function shaftsUp() {
+  const Q = [0, 0, 0, 0, 0];
+  for (const [i, l] of transit.lines.entries()) {
+    if (!l.hand?.lifts || !l.course || l.ups) continue;
+    l.ups = true;
+    let no = 1000 + i * 40; // the same for every player, for it says where the cabin is just now
+    for (const [en, list] of Object.entries(l.hand.lifts)) {
+      const q = l.stations.find((a) => a.en === en);
+      if (!q || q.E === undefined || !owns(l, q.s)) continue;
+      for (const [k, x, back] of list) {
+        const w = behind(q.rank, l.apart(q.s), k === (-q.side > 0 ? 1 : -1)),
+          s = q.s + x;
+        l.course.at(s, Q);
+        // one inside the platform: the way out begins at its own front
+        ups.push({
+          no: no++,
+          E: Q[0],
+          N: Q[1],
+          a: Math.atan2(Q[3], Q[2]),
+          w: w + Math.min(0, back),
+          rise: grade.usual(l, s, () => 0) + HIGH,
+          lf: [[-k, 0, Math.max(0, back)]],
+        });
+      }
+    }
+  }
+  return ups;
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
 export async function stand(key, name, how, e, n, h, a, into = houses) {
@@ -717,6 +749,7 @@ export async function init() {
         play,
         solid,
         transit,
+        more: () => (home() ? shaftsUp() : null),
         list: () => (home() ? city.list() : null), // away from Bangkok there are none: null, for false?.flatMap is an error
         O,
         emit,
