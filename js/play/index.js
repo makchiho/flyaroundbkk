@@ -185,8 +185,8 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       const d = passed(dt);
-      solid.hurry(waiting.x, waiting.z, 32, Math.min(60, Math.max(2, d * 60)));
-      const come = solid.ready(waiting.x, waiting.z, 30) && !spot.blind(waiting.x, waiting.z);
+      solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {

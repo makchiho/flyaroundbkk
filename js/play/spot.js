@@ -25,7 +25,8 @@ const paved = (x, z, y) => {
   const g = solid.ground(x, z, y + 0.3);
   return g.kind !== 'asphalt' && g.water === null;
 };
-const free = (s, a, far) => far * solid.ray(s.x, s.y + 1.5, s.z, s.x + Math.sin(a) * far, s.y + 1.5, s.z - Math.cos(a) * far);
+const free = (s, a, far) =>
+  far * solid.ray(s.x, s.y + 1.5, s.z, s.x + Math.sin(a) * far, s.y + 1.5, s.z - Math.cos(a) * far, 0.35, true);
 const ahead = (s, yaw) => Math.min(free(s, yaw - 0.12, 24), free(s, yaw, 24), free(s, yaw + 0.12, 24));
 export function faults(s, yaw) {
   let n = 0;
@@ -79,9 +80,11 @@ export function choose(x, z, yaw, sun = null, over = null) {
   for (const [along, across] of tries) {
     const s = along || across ? walk.pavement(x + fx * along - fz * across, z + fz * along + fx * across, 10) : first,
       off = Math.hypot(s.x - first.x, s.z - first.z);
-    if (off <= 60 && Math.abs(s.y - first.y) < 1.5 && solid.ready(s.x, s.z, 6)) {
+    if (off <= 60 && Math.abs(s.y - first.y) < 1.5 && solid.ready(s.x, s.z, 6) && solid.ready(s.x + fx * 14, s.z + fz * 14, 12)) {
       const n = faults(s, yaw) + (distant(s) ? 1 : 0),
-        lit = sun?.y > 0.05 && solid.ray(s.x, s.y + 1.5, s.z, s.x + sun.x * 90, s.y + 1.5 + sun.y * 90, s.z + sun.z * 90) === 1,
+        lit =
+          sun?.y > 0.05 &&
+          solid.ray(s.x, s.y + 1.5, s.z, s.x + sun.x * 90, s.y + 1.5 + sun.y * 90, s.z + sun.z * 90, 0.35, true) === 1,
         worth = -20 * n + ahead(s, yaw) * 0.12 + (lit ? 1.5 : 0) - off * 0.04;
       if (worth > most) ((most = worth), (best = s), (wrong = n));
     }

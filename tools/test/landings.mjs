@@ -28,7 +28,7 @@ for (let k = 0; k < 120 * 30; k++) {
 bird.leave();
 // ---- what a good place is, asked of the ground and its kerbs, not of what chose it ----
 const ray = (m, yaw, far, up = 1.5, rise = 0) =>
-  far * solid.ray(m.x, m.y + up, m.z, m.x + Math.sin(yaw) * far, m.y + up + rise * far, m.z - Math.cos(yaw) * far);
+  far * solid.ray(m.x, m.y + up, m.z, m.x + Math.sin(yaw) * far, m.y + up + rise * far, m.z - Math.cos(yaw) * far, 0.35, true);
 function faults(m, p) {
   const L = [],
     on = solid.ground(m.x, m.z, m.y + 0.3),
