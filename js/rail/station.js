@@ -14,6 +14,7 @@ export const FLOOR = 6.62, // concourse; the elevated walkway of the street arri
   STEP_UP = 1.05, // platform above the rail
   GAP = 1.62, // middle of the track to the platform's edge
   DOOR = 5.4; // between two doors of a train
+const TOP = 10.95; // ceiling of the hall
 const WHITE = 0xe4e6e3,
   CREAM = 0xd9d5c8,
   DARK = 0x3a4145,
@@ -33,7 +34,7 @@ const SITE = {
     stairs: [
       [-44, 1, 1],
       [-47, -1, -1],
-      [40, -1, 1],
+      [43, -1, 1], // outside the gates, which are at 40
     ],
     accent: 0x1f8f7a,
   },
@@ -221,6 +222,13 @@ function flight(B, F, u0, dir, v0, v1, top, low, li, moving = true, up = true) {
   slope(v1, -0.5, 0.12, K.panel, WHITE, li);
   slope(v0, 0.1, 1.15, K.bars, 0xb9bcba, li, 0);
   if (moving) {
+    // what one stands on there: the steps themselves move and do not count (js/play/places.js)
+    B.ink(K.panel, STONE, li * 0.5).face(F, [
+      [U(0), split, top - 0.2],
+      [U(run), split, low - 0.2],
+      [U(run), v1, low - 0.2],
+      [U(0), v1, top - 0.2],
+    ]);
     // the moving stairway: a comb of dark steps between glass sides with black handrails. The steps shift by one and start again.
     const rise = drop / n,
       tread = run / n,
@@ -539,7 +547,7 @@ function passengers(S, { v, h, away, since }, n, doorsAt, rows, ways, seed) {
       while (taken.has([door, s, row, i & 1] + '')) row++;
       if (row >= rows) continue;
       taken.add([door, s, row, i & 1] + '');
-      const q = v + away * (1.12 + row * 0.66 + r() * 0.12),
+      const q = v + away * (0.95 + row * 0.55 + r() * 0.06),
         u = door + s * (0.92 + r() * 0.3),
         go = route(S.F, S.ang, 0, [...way.up, [u + (way.up.at(-1)[0] > u ? 0.6 : -0.6), way.lane, h], [u, q, h]]),
         walk = span(go),
@@ -564,7 +572,7 @@ function passengers(S, { v, h, away, since }, n, doorsAt, rows, ways, seed) {
         route(S.F, S.ang, 2.4 + r() * 2.6, [
           [u, v - away * 1.2, h],
           [u, v + away * 0.6, h, 0, 0, 1.1],
-          [u + Math.sign(end - u) * 1.4, way.lane + away * (r() * 0.7 - 0.1), h],
+          [u + Math.sign(end - u) * 1.4, way.lane + away * (r() * 0.5 - 0.1), h],
           ...way.down,
         ]),
         opt,
@@ -580,8 +588,10 @@ const back = (rows) =>
   });
 // in from the city as far as just behind the gates, at the end of the hall that `end` names: over the skywalk where there is one, else from the pavement
 function entry(S, site, end, gate, half, wide, r, up) {
-  const lane = -4.8 + 1.2 * Math.floor(r() * 9),
+  // not the outer gates: the office and the ticket machines stand behind those
+  const lane = -3.6 + 1.2 * Math.floor(r() * 6),
     last = [
+      [end * (gate + 6.9), lane, FLOOR],
       [end * (gate + 2.6), lane, FLOOR],
       [end * (gate - 2.2), lane, FLOOR],
     ],
@@ -594,11 +604,12 @@ function entry(S, site, end, gate, half, wide, r, up) {
     v = on ? v0 + 1.8 : v0 + (rolls ? 0.6 : 0.7 + r()),
     run = flightRun(FLOOR, 0.15);
   return [
-    [u + dir * (run + 3), v + side * (r() - 0.5) * 2, 0.15],
+    [u + dir * (run + 1.3), v + side * (r() - 0.5) * 0.7, 0.15], // the lift stands beyond
     [u + dir * run, v, 0.15],
     [u, v, FLOOR, 0, 0, on ? RIDE : 0.62, on ? 1 : 0],
     [u - dir * 1.5, v, FLOOR],
     [u - dir * 1.5, side * (wide - 1.2), FLOOR],
+    [end * (gate + 6.9), side * (wide - 1.4), FLOOR],
     ...last,
   ];
 }
@@ -615,12 +626,18 @@ function pace(S, a, b, seed, li = 0.8) {
   add(S, K, { off: r() * span(K), li, seed: r(), phone: r() < 0.5 ? 1 : 0 });
 }
 
-// the hall over the road
-function hall(S, B, half, wide, mid, site, beams) {
+// where the hall's roof must be open for a stair down from the platform at height p: from its top as far as one needs room for the head.
+// v0 < v1: its width; -> { a, b, v0, v1, p }
+const shaftOf = (u, d, run, p, v0, v1) => {
+  const l = Math.min(run, (run * (p + 2.2 - TOP)) / (p - FLOOR));
+  return { a: Math.min(u, u + d * l), b: Math.max(u, u + d * l), v0, v1, p };
+};
+// the hall over the road; open: the stairs that come down through its roof
+function hall(S, B, half, wide, mid, site, beams, open) {
   const { F } = S,
     { big, fine } = B,
     H = FLOOR,
-    top = 10.95,
+    top = TOP,
     seen = (v) => wide - Math.abs(v);
   plate(
     big,
@@ -636,9 +653,21 @@ function hall(S, B, half, wide, mid, site, beams) {
     [K.panel, CREAM, 0.05],
   );
   // two halves meet at the middle, so that the lamps under the hall run along both sides
-  plate(big, F, -half, half, -wide, 0, top, top + 0.3, null, [K.ceiling, WHITE, 0.95, (v) => v + wide], null);
-  plate(big, F, -half, half, 0, wide, top, top + 0.3, [K.panel, 0x8f938f, 0], [K.ceiling, WHITE, 0.95, (v) => wide - v], null);
-  plate(big, F, -half, half, -wide, 0, top, top + 0.3, [K.panel, 0x8f938f, 0], null, null);
+  const lid = (v0, v1, above, under) => {
+    const O = open.filter((q) => q.v0 < v1 && q.v1 > v0);
+    if (!O.length) return plate(big, F, -half, half, v0, v1, top, top + 0.3, above, under, null);
+    const [w0, w1] = [Math.max(v0, O[0].v0), Math.min(v1, O[0].v1)];
+    pierced(big, F, -half, half, v0, v1, w0, w1, O.map((q) => [q.a, q.b]), top, top + 0.3, above, under, null); // prettier-ignore
+  };
+  lid(-wide, 0, null, [K.ceiling, WHITE, 0.95, (v) => v + wide]);
+  lid(0, wide, [K.panel, 0x8f938f, 0], [K.ceiling, WHITE, 0.95, (v) => wide - v]);
+  lid(-wide, 0, [K.panel, 0x8f938f, 0], null);
+  // walls round a stair between the hall's ceiling and the platform
+  big.ink(K.panel, WHITE, 0.6);
+  for (const { a, b, v0, v1, p } of open) {
+    for (const [c, d] of [[v0 - 0.1, v0 - 0.02], [v1 + 0.02, v1 + 0.1]]) big.box(F, a, b, c, d, top, p - 0.45); // prettier-ignore
+    for (const [c, d] of [[a - 0.1, a - 0.02], [b + 0.02, b + 0.1]]) big.box(F, c, d, v0 - 0.1, v1 + 0.1, top, p - 0.45); // prettier-ignore
+  }
   for (const o of [-1, 1]) {
     const v = o * wide,
       // where stairs and lifts arrive the front stands open
@@ -722,11 +751,16 @@ function hall(S, B, half, wide, mid, site, beams) {
   // ducts, condensers and a walkway on the hall's roof
   for (const o of [-1, 1]) {
     const v = o * (wide - 2.4);
-    fine.ink(K.panel, 0xa9adab, 0).box(F, -half + 3, half - 3, v - 0.3, v + 0.3, top + 0.42, top + 0.95);
-    fine.ink(K.steel, 0x8b9294, 0);
-    for (let u = -half + 4; u < half - 3; u += 4) fine.box(F, u - 0.05, u + 0.05, v - 0.36, v + 0.36, top + 0.3, top + 0.99);
+    // not where a stair comes up through the roof
+    const free = (u0, u1, v0, v1) => open.every((q) => u1 < q.a - 0.2 || u0 > q.b + 0.2 || v1 < q.v0 - 0.2 || v0 > q.v1 + 0.2);
+    for (let u = -half + 4; u < half - 3; u += 4) {
+      if (!free(u - 2, u + 2, v - 0.36, v + 0.36)) continue;
+      fine.ink(K.panel, 0xa9adab, 0).box(F, u - 2, u + 2, v - 0.3, v + 0.3, top + 0.42, top + 0.95);
+      fine.ink(K.steel, 0x8b9294, 0).box(F, u - 0.05, u + 0.05, v - 0.36, v + 0.36, top + 0.3, top + 0.99);
+    }
     for (let u = -half + 8, i = 0; u < half - 6; u += 9, i++) {
       const c = v - o * 1.5;
+      if (!free(u - 0.55, u + 1.85, Math.min(c, v) - 0.42, Math.max(c, v) + 0.42)) continue;
       fine.ink(K.louvre, 0xc4c7c3, 0).box(F, u - 0.55, u + 0.55, c - 0.42, c + 0.42, top + 0.42, top + 1.5, 'h');
       if (i & 1) fine.box(F, u + 0.75, u + 1.85, c - 0.42, c + 0.42, top + 0.42, top + 1.5, 'h');
       fine.ink(K.steel, 0x9a8f80, 0).box(F, u - 0.03, u + 0.03, Math.min(c, v), Math.max(c, v), top + 0.6, top + 0.66);
@@ -748,7 +782,10 @@ function hall(S, B, half, wide, mid, site, beams) {
           .ink(K.lamp, 0x66ccff, 0.25)
           .box(F, u + q * 0.56 - 0.08, u + q * 0.56 + 0.08, v - 0.07, v + 0.07, H + 1.03, H + 1.045, 'h');
       }
-      if (v < 5) for (const [p, q] of [[0.11, 0.44], [0.76, 1.09]]) ribbon(fine.ink(K.glass, 0xd06a50, 0.7), F, u, v + p, u, v + q, H + 0.3, H + 1.25); // prettier-ignore
+      // the leaves stand open, beside the cabinets: whoever comes down from the trains walks out here
+      if (v < 5)
+        for (const q of [0.15, 1.05])
+          ribbon(fine.ink(K.glass, 0xd06a50, 0.7), F, u - 0.17, v + q, u + 0.17, v + q, H + 0.3, H + 1.25);
     }
     // glass from the last gate to the wall, the staff's window beside it
     for (const q of [-1, 1]) {
@@ -959,15 +996,16 @@ function side(S, B, site) {
     for (const o of [-1, 1])
       for (const q of [-0.62, 0.62]) fine.box(G, -0.4, 0.4, o * gauge + q - 0.36, o * gauge + q + 0.36, top, R - DEEP, 'hH');
   }
-  hall(S, B, 48, wide, site.mid, site, [-50, -25, 0, 25, 50]);
-  if (!(site.street && S.street)) toStreet(S, B, wide, site);
   S.levels = [FLOOR, P];
   for (const [u, s] of site.lifts)
     lift(S, B, u, s > 0 ? Math.max(site.kerb[1] + 0.35, 11.5) : Math.min(site.kerb[0] - 0.35, -11.5) - 1.9, s * 10.4, P + 3.1);
   const run = flightRun(P, FLOOR),
     w0 = 6.5,
     w1 = 9.4,
-    z = (v) => P + 5.9 - 0.036 * (Math.abs(v) - 4.2) ** 2;
+    z = (v) => P + 5.9 - 0.036 * (Math.abs(v) - 4.2) ** 2,
+    open = [-1, 1].flatMap((d) => [[-w1, -w0], [w0, w1]].map(([a, b]) => shaftOf(d * 20, d, run, P, a, b))); // prettier-ignore
+  hall(S, B, 48, wide, site.mid, site, [-50, -25, 0, 25, 50], open);
+  if (!(site.street && S.street)) toStreet(S, B, wide, site);
   for (const o of [-1, 1]) {
     const q = (a, b) => (o > 0 ? [a, b] : [-b, -a]),
       wells = [
@@ -1090,7 +1128,7 @@ function side(S, B, site) {
     // up by the moving stairway on the right, down by the one on the left; the brisk take the steps beside them
     const roll = a1 - 0.6,
       steps = (a0 + a1 - 1.25) / 2,
-      lane = o * 5.9,
+      lane = o * 5.5,
       ways = (r, u) => {
         const j = (r() - 0.5) * 0.5,
           leg = (up) => {
@@ -1101,8 +1139,8 @@ function side(S, B, site) {
               v = on ? roll : steps + j,
               rows = [
                 ...entry(S, site, end, 40, 48, wide, r, up),
-                ...(end === g ? [] : [[end * 30, o * 4.6 + j, FLOOR], [g * 34, o * 4.6 + j, FLOOR]]), // prettier-ignore
-                [g * (20 + run + 1.1), v, FLOOR],
+                ...(end === g ? [] : [[end * 30, o * 4.6 + j, FLOOR], [g * 36, o * 4.6 + j, FLOOR]]), // prettier-ignore
+                [g * (20 + run + 2.7), v, FLOOR],
                 [g * (20 + run), v, FLOOR],
                 [g * 20, v, P, 0, 0, on ? RIDE : 0.62, on ? 1 : 0],
                 [g * 18.6, v, P],
@@ -1142,15 +1180,12 @@ function island(S, B, site) {
     }
     big.ink(K.pier, CONCRETE, 0.35, 41);
     for (const r of R) {
-      big.box(G, -0.85, 0.85, -far - 0.35, far + 0.35, r - DEEP - 0.2, r - 0.47);
       for (const o of [-1, 1])
         big.box(G, -0.6, 0.6, o > 0 ? far + 0.02 : -far - 0.5, o > 0 ? far + 0.5 : -far - 0.02, r - 0.6, r + 0.9);
     }
     // outer posts tie the two levels together and carry the roof
     for (const o of [-1, 1]) shaft(big, G, o * (far + 0.5), R[0] - 0.6, P[1] + 2.75, 0.3, 0.25, 0);
   }
-  hall(S, B, 92, wide, site.mid, site, footings(S));
-  if (!S.street) toStreet(S, B, wide, site);
   S.levels = [FLOOR];
   for (const [u, s] of site.lifts) lift(S, B, u, s > 0 ? site.kerb[1] + 0.35 : site.kerb[0] - 2.25, s * wide, 11.6);
   const w = 1.95,
@@ -1158,7 +1193,7 @@ function island(S, B, site) {
     runB = flightRun(P[0], FLOOR),
     up = [
       [-46, 1],
-      [-4, -1],
+      [1, -1], // its foot must clear the opening of the stair below
       [40, 1],
     ].map(([u, d]) => ({ u, d, a: Math.min(u, u + d * runA), b: Math.max(u, u + d * runA) })),
     down = [
@@ -1171,6 +1206,25 @@ function island(S, B, site) {
       .map(([u, d]) => ({ u, d, a: Math.min(u, u + d * runB), b: Math.max(u, u + d * runB) }))
       .filter((q, i) => i !== 3),
     t = (v) => e - Math.abs(v);
+  hall(S, B, 92, wide, site.mid, site, footings(S), down.map((q) => shaftOf(q.u, q.d, runB, P[0], -w, w))); // prettier-ignore
+  if (!S.street) toStreet(S, B, wide, site);
+  // beams across under both tracks, open in the middle where a stair passes there
+  for (const u of footings(S))
+    for (const [r, wells] of [
+      [R[0], down],
+      [R[1], up],
+    ]) {
+      big.ink(K.pier, CONCRETE, 0.35, 41);
+      const [low, high] = [r - DEEP - 0.2, r - 0.47];
+      if (!wells.some((q) => u + 0.85 > q.a && u - 0.85 < q.b))
+        big.box(F, u - 0.85, u + 0.85, -far - 0.35, far + 0.35, low, high);
+      else
+        for (const [a, b] of [
+          [-far - 0.35, -w - 0.12],
+          [w + 0.12, far + 0.35],
+        ])
+          big.box(F, u - 0.85, u + 0.85, a, b, low, high);
+    }
   [
     [P[0], down, FLOOR],
     [P[1], up, P[0]],
@@ -1251,7 +1305,7 @@ function island(S, B, site) {
         );
     }
     for (const o of [-1, 1]) {
-      const lane = o * 4,
+      const lane = o * 4.3,
         // stairs and moving stairways from the hall to this platform; one in two runs up
         // of the ways up the nearest to u, more or less
         climb = (r, W, top, low, len, up, u) => {
@@ -1265,7 +1319,7 @@ function island(S, B, site) {
             [x.u + x.d * len, v, low],
             [x.u, v, top, 0, 0, on ? RIDE : 0.62, on ? 1 : 0],
             [x.u - x.d * 1.3, v, top],
-            [x.u - x.d * 2.4, o * 3.9 + (r() - 0.5) * 0.4, top],
+            [x.u - x.d * 2.4, o * 4.2 + (r() - 0.5) * 0.4, top],
           ];
         },
         leg = (r, up, u) => {
@@ -1275,11 +1329,11 @@ function island(S, B, site) {
             side = (r() < 0.5 ? -1 : 1) * (4.4 + r() * 1.6),
             rows = [
               ...entry(S, site, end, 77, 92, wide, r, up),
-              [end * 72, side, FLOOR],
-              [a[0][0] + Math.sign(end * 72 - a[0][0]) * 1.5, side, FLOOR],
+              [end * 73.6, side, FLOOR], // past the column at 72
+              [a[0][0] + Math.sign(a[0][0] - a[1][0]) * 2.2, side, FLOOR],
               ...a,
             ];
-          if (b) rows.push([b[0][0] + Math.sign(a[0][0] - b[0][0]) * 1.5, o * 3.9, P[0]], ...b);
+          if (b) rows.push([b[0][0] + Math.sign(b[0][0] - b[1][0]) * 1.5, o * 4.2, P[0]], ...b);
           return up ? rows : back(rows);
         },
         ways = (r, u) => ({ lane, up: leg(r, true, u), down: leg(r, false, u) });

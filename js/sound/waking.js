@@ -16,7 +16,8 @@ const SCENES = {
     [24, 'gibbon', 215, 560, 215, 2.8, 1],
     [33, 'raft.creak', 20, 5, 0, 0.5, 2],
     [40, 'gibbon', 65, 430, 190, 2.8, 2],
-    [47, 'bird.hornbill', 310, 210, 60, 0.9, 1],
+    [52, 'bird.wings', 300, 30, 18, 2.6, 1],
+    [62, 'bird.hornbill', 130, 190, 50, 1.8, 1],
   ],
   // in the tent over the bay: cocks in the village far below, a long-tail that goes out to its nets
   'samet-nangshe': [

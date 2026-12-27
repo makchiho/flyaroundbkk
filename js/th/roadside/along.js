@@ -142,6 +142,8 @@ function rails(C, l, a, b, side) {
     const s = a + 2 + i * 4,
       [x, y, t, long] = l.piece(s - 2, s + 2, side, l.half + 0.75);
     if (C.ground.look(x, y) !== 0 || !l.clear(s, 8) || (side < 0 && l.gapAt(s))) continue;
+    // a bridge over a canal is not in that plan: no rail across it, not with an end either
+    if ([-2.4, 0, 2.4].some((u) => meets(C, l, C.decks, ...from(x, y, t, u, 0)))) continue;
     C.put('rail', x, y, t, { size: [long / 4, 1, 1] });
     // its turned ends; the model has the one at its right hand
     if (i === 0 || i === n - 1) {
@@ -262,6 +264,13 @@ function over(C, l, s) {
     });
   return true;
 }
+// does another of these roads lie at x, y, and at the height of this one?
+function meets(C, l, roads, x, y) {
+  let up;
+  return roads.some(
+    (o) => o !== l && !(o.f & TRACK) && o.c < 6.5 && o.on(x, y) && Math.abs(o.high(x, y) - (up ??= l.high(x, y))) < 1,
+  );
+}
 // Railings of a bridge, and a warning before a narrow one
 export function bridge(C, l) {
   if (C.old || !(l.f & BRIDGE) || l.f & TRACK) return;
@@ -272,6 +281,8 @@ export function bridge(C, l) {
       const s = ((i + 0.5) * l.len) / n,
         [x, y, a, long] = l.piece(s - l.len / n / 2, s + l.len / n / 2, side, l.half + 0.18);
       if (C.spans.some((o) => o !== l && o.on(x, y))) continue; // two bridges side by side have none between them
+      // nor is there one across a road that meets the bridge at its height
+      if (meets(C, l, [...C.lines, ...C.decks, ...C.next], x, y)) continue;
       C.put('bridgeRail', x, y, a, {
         size: [long / 4, 1, 1],
         ...(l.g ? { sea: true, up: l.value(l.g, s) + (l.h ? l.value(l.h, s) : 0) } : {}),

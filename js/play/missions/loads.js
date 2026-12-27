@@ -2,6 +2,7 @@
 // The bed goes from x -2.55 to -0.95, its sides stand at z ±0.7. What is drawn last is lost first: things.load() draws less of it with every knock.
 import { dragonJar } from '../../th/jar-landing/jar.js';
 import { drum } from '../../th/kit/parts.js';
+import { cabbage } from '../../th/kit/cabbage.js';
 const { sin, cos, PI } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export const FLOOR = 0.72;
@@ -18,10 +19,9 @@ const rope = (g, x, y) => g.ink('rope', 0xb89a62).tube([[x, 1.1, -0.8, 0.012], [
 export const LOADS = {
   cabbage(g) {
     heap(0.135, 5, (x, y, z, i) => {
-      const r = 0.13 + 0.02 * noise(i + 9);
-      g.ink('leaf', [0xa9c97a, 0xb9d48e, 0x97bd6a][i % 3]).ball(x, y, z, r, r * 0.88, r, 11);
-      // the outer leaves stand off
-      for (let k = 0; k < 3; k++) { const a = i * 2.4 + k * 2.1, c = cos(a), s = sin(a), q = r * 1.13; g.ink('leaf', 0x7fa855).quad([x + q * c - r * 0.6 * s, y - r * 0.5, z + q * s + r * 0.6 * c], [x + q * c + r * 0.6 * s, y - r * 0.5, z + q * s - r * 0.6 * c], [x + q * c + r * 0.42 * s, y + r * 0.45, z + q * s - r * 0.42 * c], [x + q * c - r * 0.42 * s, y + r * 0.45, z + q * s + r * 0.42 * c], { two: true }); } // prettier-ignore
+      g.push().move(x, y, z);
+      cabbage(g, 0.13 + 0.02 * noise(i + 9), i);
+      g.pop();
     });
   },
   durian(g) {

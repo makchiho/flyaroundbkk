@@ -73,7 +73,21 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
+- `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
+  motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
+  `tools/test/siam.mjs` finds whatever stands in something, on the road, or leaves less than 1.6 m to walk; run it after moving anything.
+  Cost: 0 to 2 draw calls and 17,000 to 30,000 triangles of its own in three views measured (before two sheds became awnings). Seen in the game on foot at 16:30 in two places and at
+  19:30 before the way in to the garages; the flower sellers by the temple, the north side further east and rain were not.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
+
+`terrain.js` (worker) reads cover, sea and heights of a cell from the country's own tiles, never from the windows round the eye: those are rough or
+empty far off, and the edge of a village on Lipe was taken for sea there, so that things came and went with the way one arrived. To check: count
+`pile.places(kind)` after going straight to a place and after coming by another one.
+
+Beach bars (`S1.BAR` of `houses`) keep 3.6 m clear round their walls and 30 m clear of nets and traps (`BAR_ROOM` in `rules.js`, `fishing.js`).
+`carless.js` also takes out crash barriers, delineators and tyre boards where nobody drives.
+
+`js/land/brands.js` takes the names of real companies off roads and stops as the map is read, for the map, the signs and the search alike.
 
 ## How to look at it
 ```

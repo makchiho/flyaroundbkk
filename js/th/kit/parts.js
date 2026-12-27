@@ -289,11 +289,14 @@ export function belfry(g, w = 3, h = 9, { style = 'central', walls = true } = {}
 export function lantern(g, d = 0.4, colour = 0xf0d8a0) {
   const R = d / 2;
   g.push().solid(false).ink('lamp', colour, { glow: 0.6 });
-  g.loft([[0.55, 0.35], [0.8, 0.45], [0.96, 0.62], [1, 0.85], [0.96, 1.08], [0.8, 1.25], [0.55, 1.35]].filter((_, i) => g.fine || i % 2 === 0).map(([r, y]) => [R * r, -d * y]).reverse(), polygon(1, g.sides(9, 6))); // prettier-ignore
+  const belly = [[0.55, 0.35], [0.8, 0.45], [0.96, 0.62], [1, 0.85], [0.96, 1.08], [0.8, 1.25], [0.55, 1.35]].filter((_, i) => g.fine || i % 2 === 0).map(([r, y]) => [R * r, -d * y]).reverse(); // prettier-ignore
+  if (g.close)
+    g.round(belly, 24); // close by the paper is a curve, further off a few flat sides will do
+  else g.loft(belly, polygon(1, g.sides(9, 6)));
   // hoops of gilt paper hold it above and below, and it hangs on a cord
   if (g.shows(d * 0.12)) {
     g.ink('gold', undefined, { glow: 0.5 });
-    for (const y of [-0.35, -1.35]) g.round([[R * 0.57, d * (y - 0.045)], [R * 0.62, d * (y - 0.03)], [R * 0.62, d * (y + 0.03)], [R * 0.57, d * (y + 0.045)]], g.sides(9, 6)); // prettier-ignore
+    for (const y of [-0.35, -1.35]) g.round([[R * 0.57, d * (y - 0.045)], [R * 0.62, d * (y - 0.03)], [R * 0.62, d * (y + 0.03)], [R * 0.57, d * (y + 0.045)]], g.close ? 24 : g.sides(9, 6)); // prettier-ignore
     g.tube([[0, -d * 0.33, 0, d * 0.012], [0, 0, 0, d * 0.012]], 4); // prettier-ignore
   }
   g.ink('cloth', colour, { p: 0.1 });

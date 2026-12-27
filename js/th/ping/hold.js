@@ -4,8 +4,9 @@
 import { ACTS } from '../folk/acts.js';
 import { AT, mix, ss } from '../folk/pose.js';
 import { country, guests } from '../andaman-life.js';
+import { ACT } from '../../traffic/wardrobe-acts.js';
 import { tonight } from '../sukhothai-mahathat/candles.js';
-const { sin, cos, max, PI } = Math;
+const { sin, cos, max, floor, PI } = Math;
 const HELD = 16, // seconds, as in yipeng.js
   AWAY = 0.8; // metres from the middle of the lantern
 const lift = new Map(); // who (by seed) -> how high the hoop is, metres over the floor
@@ -35,6 +36,14 @@ ACTS['after lantern'] = (P, k, t, w) => {
   to(P, 'chest', k, -0.08, 0, 0);
   to(P, 'face', k, 0.7, 0.2, 0.3, 0, null, null);
 };
+// Further off stands the simple figure, which knows no poses by name but has arms of its own: both hands before it, and one held up after it
+const own = new WeakMap(); // person -> what their arms did before
+function far(p, act) {
+  if (!p) return;
+  if (!own.has(p)) own.set(p, floor(p.look[2] / 64) % 16);
+  const is = floor(p.look[2] / 64) % 16;
+  p.look[2] += 64 * ((act ?? own.get(p)) - is);
+}
 export function begin(P, rings) {
   let crew = [];
   // the hours of guests() are the festival's here
@@ -59,6 +68,7 @@ export function begin(P, rings) {
           act = a < 0 ? null : a < HELD + 0.2 ? 'hold lantern' : a < HELD + 11 ? 'after lantern' : null;
         if (c.q.person) lift.set(c.q.person.seed, mix(0.95, 1.5, ss(HELD * 0.6, HELD, a)));
         if (act !== c.act) c.q.act((c.act = act));
+        far(c.q.person, act === 'hold lantern' ? ACT.bowl : act && a < HELD + 5 ? ACT.strap : null);
       }
     },
   );

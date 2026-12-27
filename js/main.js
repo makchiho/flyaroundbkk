@@ -63,7 +63,14 @@ async function boot() {
   const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
   const early = [];
   w.onmessage = (e) => early.push(e);
-  await E.init(cv, still && !P.has('hq'));
+  // The squares are the longest wait of all, so they are sent for as soon as there is a list of them. Those where the visit begins, and that
+  // is not where the camera stands just now: with the flight (js/ui.js), or with a link to a place, which is known only later
+  await E.init(cv, still && !P.has('hq'), () => {
+    if (still || location.hash) return;
+    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    E.Q.early = true; // all hands
+    E.fetchAhead(x, -y);
+  });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
   if (P.has('q')) E.Q.scale = +P.get('q');
@@ -76,11 +83,6 @@ async function boot() {
   } else {
     const { d = 2600, yaw = 0.35, pit = 0.34 } = CITY.start;
     C.set({ x: START[0], z: -START[1], d, yaw, pit });
-  }
-  // Not where the camera stands just now: a visit begins with the flight (js/ui.js), or with a link to a place, and that is known only later
-  if (!still && !location.hash) {
-    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
-    E.fetchAhead(x, -y);
   }
   if (P.has('h')) E.setHour(+P.get('h'));
   if (P.has('fov')) E.camera.fov = +P.get('fov');
