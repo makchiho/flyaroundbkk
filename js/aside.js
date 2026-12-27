@@ -1,13 +1,20 @@
 // Houses that stand on a street with cars. The outlines of houses and the lines of streets come from different surveys, and one house in five hundred
 // reaches more than a metre into the carriageway of a main street. It is set back to the kerb; one that stands right in the road is left out (its length
-// is 0 then). Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
+// is 0 then). A large one keeps the part beside the street if that is worth keeping: no passage leads through these. Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
 const S = 1250,
   Q = 40, // side of the squares in which streets are looked up
   WIDE = 16, // half the widest street, and a little
   N = 126, // squares along a tile, and one more
   DEEP = 0.8, // so far a house may reach over the edge
   MOST = 3.2; // and so far it is moved
-const P = [-1, -0.5, 0, 0.5, 1];
+const PS = new Map(), // places along a side, no more than 7 m apart: a lane must not slip between them
+  P = (half) => {
+    const n = Math.max(4, Math.ceil((half * 2) / 7));
+    if (!PS.has(n)) PS.set(n, Array.from({ length: n + 1 }, (_, i) => (i / n) * 2 - 1)); // prettier-ignore
+    return PS.get(n);
+  };
+/** a station of the city trains, by its shape: k the kind of house, l and w half its length and width */
+export const over = (k, l, w) => (k === 6 || (k >= 2 && k <= 5)) && l > 45 && w < 18 && l > w * 2.6;
 /** -> [moved, left out] */
 export function aside(T) {
   const seg = [],
@@ -36,8 +43,10 @@ export function aside(T) {
   // the point of the house that is deepest in a street
   const look = (x, y, ux, uy, vx, vy) => {
     at[0] = 0;
-    for (const p of P)
-      for (const q of P) {
+    const along = P(Math.hypot(ux, uy)),
+      across = P(Math.hypot(vx, vy));
+    for (const p of along)
+      for (const q of across) {
         const X = x + ux * p + vx * q,
           Y = y + uy * p + vy * q,
           here = grid[Math.floor(Y / Q) * N + Math.floor(X / Q)];
@@ -58,6 +67,29 @@ export function aside(T) {
         }
       }
     return at[0];
+  };
+  // the largest part of a big house that one straight cut leaves clear of the streets: [x, y, half length, half width], or null
+  const cutBack = (x, y, l, w, c, s) => {
+    let best = null;
+    for (const [side, long] of [
+      [1, 1],
+      [-1, 1],
+      [1, 0],
+      [-1, 0],
+    ])
+      // prettier-ignore
+      for (let k = 0.9; k > 0.34; k -= 0.07) {
+        if (best && k <= best[4]) break;
+        const L = long ? l * k : l,
+          W = long ? w : w * k,
+          X = x + side * (long ? c * (l - L) : -s * (w - W)),
+          Y = y + side * (long ? s * (l - L) : c * (w - W));
+        if (Math.min(L, W) < 3) break;
+        if (look(X, Y, c * L, s * L, -s * W, c * W) > DEEP) continue;
+        best = [X, Y, L, W, k];
+        break;
+      }
+    return best;
   };
   let b = 0,
     moved = 0,
@@ -95,8 +127,20 @@ export function aside(T) {
         deep = look(x, y, c * l, s * l, -s * w, c * w);
       }
       if (deep > DEEP) {
-        if (l * w * 4 < 400) ((T.bl[b] = 0), gone++);
-        continue; // what is large may well span the street
+        // the elevated stations of the city trains: their outline lies over the street, and what the map has is all there is of them
+        if (over(T.bk?.[b], l, w)) {
+          deep = 0;
+          continue;
+        }
+        const rest = l * w * 4 > 400 && cutBack(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, l, w, c, s);
+        if (!rest) {
+          T.bl[b] = 0;
+          gone++;
+          continue;
+        }
+        [x, y] = rest;
+        T.bl[b] = Math.round(rest[2] * 100);
+        T.bw[b] = Math.round(rest[3] * 100);
       }
       T.bx[b] = Math.max(0, Math.min(65535, Math.round(((x - x0) / S) * 65535)));
       T.by[b] = Math.max(0, Math.min(65535, Math.round(((y - y0) / S) * 65535)));

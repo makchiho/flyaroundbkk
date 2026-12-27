@@ -367,7 +367,7 @@ function* set(g, x, z, turn, size, f) {
 export function build(P) {
   const mirror = glitter();
   P.skin({ ...mirror, main: mirror.main + MOWN });
-  P.flood(0xdfe9ff, 0.62, 24);
+  P.flood(0xe6ecff, 1.15, 24);
   FLAMES = [];
   P.part('hall', { near: 340, close: 34 }, ubosot);
   P.part('roofs of the hall', { near: 340, close: 9 }, roofs);
@@ -538,7 +538,7 @@ export function build(P) {
   posts.push([5, 0, 62], [-5, 0, 64], [-13, 0, -62], [12, 0, -58], [-12, 0, -98], [14, 0, -98]); // prettier-ignore
   P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3, { colour: 0xe8e8e4 }), posts);
   for (const [x, , z] of posts) P.lamp(x, 3, z, 0.4, 0xffe2b8);
-  for (const [x, y, z] of [[0, 5.4, 6], [0, 5, -4], [0, 4, 12.5]]) P.lamp(x, y, z, 0.45, 0xffc890, { spark: false }); // prettier-ignore
+  for (const [x, y, z] of [[0, 5.4, 6], [0, 5, -4], [0, 4, 12.5]]) P.lamp(x, y, z, 0.24, 0xffd6a8, { spark: false }); // prettier-ignore
   for (const [x, z] of [[-55, 27], [-50, -27], [-54.7, -5.5]]) P.lamp(x, 3.6, z, 0.6, 0xffb860, { spark: false }); // prettier-ignore
   P.copies('benches', { near: 200, far: 200, solid: true }, (g) => bench(g, 1.7, 'wash', 0xf4f2ec), [46, 40, 33, 27, 21, 8, -10, -24].map((z) => [-36.6, 0, z, 90])); // prettier-ignore
   P.seat([[-36.5, 0.46, 39.6, 90], [-36.5, 0.46, 40.4, 90], [-36.5, 0.46, 20.6, 90], [-36.5, 0.46, -10.3, 90]]); // prettier-ignore

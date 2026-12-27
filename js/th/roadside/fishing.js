@@ -42,7 +42,7 @@ const RESORTS = [
   [102.7, -129.5, 1], // Sai Kaew, Samet
   [191.3, -179.9, 1.8], // White Sand, Chang
 ];
-const resort = (E, N) => RESORTS.some(([e, n, r]) => Math.hypot(E / 1000 - e, N / 1000 - n) < r);
+export const resort = (E, N) => RESORTS.some(([e, n, r]) => Math.hypot(E / 1000 - e, N / 1000 - n) < r);
 /** metres from (x, y) to the open sea, 1e9 where there is none near: enough of it, so that a river does not count */
 export function shore(sea) {
   if (!sea) return () => 1e9;
