@@ -115,7 +115,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - `js/th/ping/hold.js`: three people at each of the eleven rings hold the hoop, lift it, let go and look after it (acts `hold lantern`, `after lantern`; how long each lantern has
   been in hand comes from yipeng.js in `P.rows.festival.state`). js/th/folk/company.js has room for forty such people in all: twelve rings of four left the ones on the stages out.
   Only the finer bodies near the eye know the pose; the simple figures further off stand with their arms down.
-- Weak: nobody on the bridge or the east bank looks on. Not seen on a phone, nor in rain; the player has not yet set a krathong afloat here.
+- Weak: nobody on the bridge or the east bank looks on. Not seen on a phone, nor in rain. Setting a krathong afloat was tried from the stall to the water.
 
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
