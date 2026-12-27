@@ -7,7 +7,7 @@ import { Q, mat, scene, renderer } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { THROUGH, DEEP } from './water.js';
-import { phases, REACH } from './flocks.js';
+import { phases, REACH, BEAT, LAP } from './flocks.js';
 const phone = () => Q.near < 2000,
   v = (x) => ({ value: x }),
   { hypot } = Math;
@@ -221,6 +221,37 @@ void main() {
   bool here = flock();`,
   )
   .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
+// Flying foxes that leave: off() in flocks.js, the same sums. Nine pixels wide at the least, or the stream is lost against the evening sky
+const EXODUS_VS = FLY_VS.replace('mix(2.2, 5.5, bird)', '9.')
+  .replace(
+    /attribute vec4 iA, iB, iC;.*/,
+    () => `attribute vec4 iP, iQ, iR, iS;
+uniform vec3 uSite;
+uniform vec4 uT; // seconds since the numbers were taken, seconds since the first left or until the last is back, 1: they leave, -1: they come home
+vec4 iA, iB, iC;
+vec3 off(float g) {
+  float k = max(0., g - iQ.x), away = k < 9. ? k * k / 18. : k - 4.5, a = iP.w + iP.z * (g - away), d = 7.5 * away;
+  float to = iS.w > 0. ? 1.6 : -.6, lane = iQ.z, u = cos(to), v = sin(to);
+  vec2 q = iP.y * vec2(cos(a) - cos(iP.w), sin(a) - sin(iP.w));
+  float side = (lane * (11. + .035 * d) - (q.y + iS.z) * u + (q.x + iS.x) * v) * smoothstep(0., 260., d) + 45. * sin(d / 170.) * smoothstep(0., 400., d);
+  return vec3(q.x + d * u - side * v, -1.5 * sin(3.14159 * min(1., g / 3.)) + iQ.y * smoothstep(2., 16., g) + .03 * d
+    + 5. * sin(d / 90. + lane) * smoothstep(0., 200., d) + .5 * sin(uT.x * .7 + iQ.w), q.y + d * v + side * u);
+}`,
+  )
+  .replace(
+    'void main() {',
+    () => `bool flock() {
+  float g = mod(iP.x + uT.z * uT.x, ${LAP}.);
+  vec3 a = off(g), w = (off(g + .3) - a) * uT.z;
+  iA = vec4(uSite + iS.xyz + a, iR.w);
+  iB = vec4(atan(-w.z, w.x + 1e-6), clamp(atan(w.y, max(1., length(w.xz))), -.5, .5), .12 * sin(uT.x * .6 + iQ.w), sin((iR.x + iR.y * uT.x) * 6.2831853) * ${BEAT.fox[1]} + .1);
+  iC = vec4(${at.fox}., 1., iR.z, 0.);
+  return g < uT.y && uT.y - g < 1150.;
+}
+void main() {
+  bool here = flock();`,
+  )
+  .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
 const FLY_FS = `
 uniform vec3 uAt;
 varying vec3 vP, vN, vQ;
@@ -387,9 +418,9 @@ class Herd {
   }
 }
 class Cloud {
-  constructor(max, fs, uniforms, how) {
+  constructor(max, fs, uniforms, how, vs = CLOUD_VS) {
     this.u = { uSite: v(new THREE.Vector3()), uMid: v(new THREE.Vector3()), uT: v(new THREE.Vector4()) };
-    this.herd = new Herd(flyer(false), max, ['iP', 'iQ', 'iR', 'iS'], CLOUD_VS, fs, { ...uniforms, ...this.u }, how);
+    this.herd = new Herd(flyer(false), max, ['iP', 'iQ', 'iR', 'iS'], vs, fs, { ...uniforms, ...this.u }, how);
     this.birds = null;
     this.from = 0;
   }
@@ -425,8 +456,32 @@ class Cloud {
     stat.calls++;
   }
 }
+class Exodus extends Cloud {
+  put(site, { birds, show, k }, t) {
+    const { herd, u } = this,
+      d = t - this.from;
+    if (this.birds !== birds || this.k !== k || d < 0 || d > 300) {
+      Object.assign(this, { birds, k, from: t, n: Math.min(herd.max, birds.length) });
+      const [P, Q, R, S] = herd.a.map((b) => b.array),
+        whole = (x, n) => ((x % n) + n) % n;
+      for (let i = 0; i < this.n; i++) {
+        const b = birds[i],
+          hz = BEAT.fox[0] * b.rate;
+        P.set([whole(b.lap + k * t, LAP), b.ring, b.turn, b.first], i * 4);
+        Q.set([b.stay, b.over, b.lane, whole(t * 0.7 + b.s, 2 * Math.PI)], i * 4);
+        R.set([whole(t * hz + b.phase, 1), hz, b.seed, b.size], i * 4);
+        S.set([b.x, b.y, b.z, b.to > 0 ? 1 : 0], i * 4);
+      }
+      for (const b of herd.a) b.needsUpdate = true;
+    }
+    u.uSite.value.set(site.x - eye.x, -eye.y, site.z - eye.z);
+    u.uT.value.set(t - this.from, show, k, 0);
+    herd.n = this.n;
+  }
+}
 let near = null,
   cloud,
+  crowd,
   far,
   fish,
   glows,
@@ -439,6 +494,7 @@ export function init() {
   near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   cloud = new Cloud(Math.round(2400 * k), COMMON + FLY_FS, { uL: uFly }, two);
+  crowd = new Exodus(Math.round(3000 * k), COMMON + FLY_FS, { uL: uFly }, two, EXODUS_VS);
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
@@ -449,10 +505,12 @@ export function begin(camera) {
   eye = camera.position;
   uAt.value.copy(eye);
   uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
-  near.n = far.n = fish.n = glows.n = cloud.herd.n = 0;
+  near.n = far.n = fish.n = glows.n = cloud.herd.n = crowd.herd.n = 0;
 }
 // a roost: what flocks.roost() says of it, and the second of the clock
 export const roost = (site, r, t) => cloud.put(site, r, t);
+// a colony of flying foxes that leaves: what flocks.exodus() says of it
+export const exodus = (site, r, t) => crowd.put(site, r, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
   x -= eye.x;
@@ -501,7 +559,7 @@ export function glow(x, y, z, strength) {
 }
 export function end() {
   stat.tris = stat.calls = 0;
-  stat.flying = near.n + far.n + cloud.herd.n;
+  stat.flying = near.n + far.n + cloud.herd.n + crowd.herd.n;
   stat.swimming = fish.n;
-  for (const h of [near, far, cloud, fish, glows]) h.end(stat);
+  for (const h of [near, far, cloud, crowd, fish, glows]) h.end(stat);
 }

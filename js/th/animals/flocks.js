@@ -98,7 +98,7 @@ const heading = (a, b, d, dt) => {
   d[2] = (b[2] - a[2]) / dt;
 };
 // wing beats: [beats a second, how wide, share of the time it glides]
-const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], swift: [8.5, 0.6, 0.42], fox: [2.7, 0.75, 0.12], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
+export const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], swift: [8.5, 0.6, 0.42], fox: [2.7, 0.75, 0.12], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
 const wing = (look, t, s, v = 0, fast = 0.93 + 0.14 * dice(s, 7), from = dice(s, 8)) => {
   const [hz, wide, glide] = BEAT[look],
     g = glide ? ss(1 - glide * 2 - 0.12, 1 - glide * 2 + 0.12, sin(t * 0.9 + s * 1.7) + v) : 0;
@@ -290,27 +290,16 @@ export function foxes(site, c, put, most, eye = null) {
   if (!L?.length) return;
   const { hour, T: t } = c,
     n = min(most, L.length * 340),
-    AWAY = 210; // seconds until it is out of sight
-  // a colony is far larger than what hangs in sight: while it leaves or comes home, others follow without end
-  const show = hour > 12 ? hour - 18.3 : 5.6 - hour, // hours since the first left, or until the last is back
-    more = show > 0 && show < 0.33 ? floor(most * 0.45) : 0;
+    AWAY = 240; // seconds until it is out of sight
   // what stays the same for one of them is worked out once: twenty dice for each of a thousand, every frame, took two milliseconds
-  if (site.hung?.L !== L)
-    site.hung = { L, all: [], turn: Float32Array.from({ length: n + floor(most * 0.45) }, (_, m) => AWAY * dice(m, 21)) };
-  const { all, turn } = site.hung,
+  if (site.hung?.L !== L) site.hung = { L, all: [] };
+  const { all } = site.hung,
     [hz, wide] = BEAT.fox;
-  for (let m = 0; m < n + more; m++) {
-    const lap = m < n ? 0 : show * 3600 + turn[m],
-      s = 70001 + m * 7919 + floor(lap / AWAY) * 104729;
-    let b = all[m];
-    if (b?.s !== s) b = all[m] = hung(s, L[m % L.length], m % L.length);
-    // seconds since it left, or until it is back
-    const gone =
-      m < n
-        ? (hour > 12 ? hour - 18.3 - 0.27 * b.w : 5.35 + 0.25 * b.w - hour) * 3600
-        : lap % AWAY < show * 3600
-          ? lap % AWAY
-          : AWAY + 1;
+  for (let m = 0; m < n; m++) {
+    const s = 70001 + m * 7919,
+      b = (all[m] ??= hung(s, L[m % L.length], m % L.length)),
+      // seconds since it left, or until it is back
+      gone = (hour > 12 ? hour - 18.3 - 0.27 * b.w : 5.35 + 0.25 * b.w - hour) * 3600;
     if (gone > AWAY) continue;
     const x = site.x + b.x,
       z = site.z + b.z;
@@ -329,6 +318,18 @@ export function foxes(site, c, put, most, eye = null) {
     put('fox', x + A[0], b.y + A[1], z + A[2], atan2(-(B[2] - A[2]) * k, (B[0] - A[0]) * k), cl(atan2((B[1] - A[1]) * k, max(1, hypot(B[0] - A[0], B[2] - A[2]))), -0.5, 0.5), 0.12 * sin(t * 0.6 + s), sin((t * hz * b.rate + b.phase) * TAU) * wide + 0.1, 1, b.seed, b.size); // prettier-ignore
   }
 }
+// A colony is far larger than what hangs in sight: while it leaves or comes home, others follow without end. The graphics card moves them (Exodus in
+// swarm.js), each goes the same way again every LAP seconds
+export const LAP = 240;
+export function exodus(site, c, most) {
+  const L = site.trees,
+    // seconds since the first left, or until the last is back
+    show = (c.hour > 12 ? c.hour - 18.3 : 5.6 - c.hour) * 3600;
+  if (!L?.length || show <= 0 || show > 1150 + LAP) return null;
+  if (site.crowd?.L !== L || site.crowd.birds.length !== most)
+    site.crowd = { L, birds: Array.from({ length: most }, (_, m) => Object.assign(hung(9000001 + m * 7919, L[m % L.length], m % L.length), { lap: LAP * dice(m, 21) })) }; // prettier-ignore
+  return { birds: site.crowd.birds, show, k: c.hour > 12 ? 1 : -1 };
+}
 // one of them: its place in tree number i, in bunches on the outer branches, and how it will leave
 function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
   const own = TWIGS[kind],
@@ -342,7 +343,7 @@ function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
     up = 0.57 + 0.28 * dice(i, bunch, 6) + 0.05 * (dice(s, 7) - 0.5),
     // just inside the leaves of a round crown, whose widest place is a little above half the height
     r = wide * Math.sqrt(max(0.1, 1 - ((up - 0.6) / 0.45) ** 2)) * (0.82 + 0.14 * dice(s, 8)) * (1 - 3 * max(0, 0.58 - up)),
-    ring = 9 + 19 * dice(s, 15);
+    ring = 9 + 27 * dice(s, 15);
   return {
     s,
     w: dice(s, 1),
@@ -356,23 +357,36 @@ function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
     x: x0 + (own ? cos(turned) * u + sin(turned) * v : cos(b) * r),
     y: y0 + tall * (own ? own[j + 1] : up),
     z: z0 + (own ? cos(turned) * v - sin(turned) * u : sin(b) * r),
-    to: -0.6 + 0.9 * (dice(s, 13) - 0.5) + (dice(s, 14) < 0.3 ? 2.2 : 0),
+    to: dice(s, 14) < 0.2 ? 1.6 : -0.6, // two streams, one of them large
+    lane: (dice(s, 13) + dice(s, 20) - 1) * 1.6, // where in the stream, across
     ring,
     turn: (dice(s, 16) < 0.75 ? 7.5 : -7.5) / ring,
     first: dice(s, 17) * TAU,
-    stay: 18 + 45 * dice(s, 18),
-    over: 5 + 13 * dice(s, 19),
+    stay: 22 + 62 * dice(s, 18),
+    over: 5 + 22 * dice(s, 19),
   };
 }
-// g seconds after it let go: it wheels over the trees for up to a minute, then goes straight away, a dozen metres higher every hundred
-function off({ s, ring, turn, first, stay, over, to }, g, t, o) {
+// g seconds after it let go: it wheels over the trees for up to a minute, then joins the stream, that winds away over the fields. The same sums are in
+// EXODUS_VS in swarm.js: change both
+export function off({ s, x, z, ring, turn, first, stay, over, to, lane }, g, t, o) {
   const k = max(0, g - stay),
     away = k < 9 ? (k * k) / 18 : k - 4.5, // the seconds it has flown straight on; the rest it went round
     a = first + turn * (g - away),
-    d = 7.5 * away;
-  o[0] = ring * (cos(a) - cos(first)) + d * cos(to);
-  o[2] = ring * (sin(a) - sin(first)) + d * sin(to);
-  o[1] = -1.5 * sin(PI * min(1, g / 3)) + over * ss(2, 16, g) + 0.05 * d + 0.5 * sin(t * 0.7 + s);
+    d = 7.5 * away,
+    u = cos(to),
+    v = sin(to),
+    X = ring * (cos(a) - cos(first)),
+    Z = ring * (sin(a) - sin(first)),
+    // from where it is over to its lane; the stream grows wider the further it goes
+    side = (lane * (11 + 0.035 * d) - (Z + z) * u + (X + x) * v) * ss(0, 260, d) + 45 * sin(d / 170) * ss(0, 400, d);
+  o[0] = X + d * u - side * v;
+  o[2] = Z + d * v + side * u;
+  o[1] =
+    -1.5 * sin(PI * min(1, g / 3)) +
+    over * ss(2, 16, g) +
+    0.03 * d +
+    5 * sin(d / 90 + lane) * ss(0, 200, d) +
+    0.5 * sin(t * 0.7 + s);
 }
 // Bats leave the cave in one long ribbon that winds over the hills (smoke.js); these are the ones with bodies, on its first metres
 export const leaving = (hour) => from(hour, 17.95, 18.75, 0.12);
