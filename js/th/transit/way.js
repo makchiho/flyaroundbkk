@@ -85,7 +85,7 @@ export function stretch(line, a, b, top, ground) {
       ];
       const T = p(1.45, -0.19),
         F = p(2.15, -0.62),
-        G = p(2.95, -0.68);
+        G = p(2.95, -0.9); // under the soil, which ends the strip in a natural line
       S.ink(K.ballast, 0x837a6e);
       strip(T[0], T[1]);
       strip(F[0], T[0]);
@@ -93,20 +93,21 @@ export function stretch(line, a, b, top, ground) {
       S.ink(K.earth, 0x8a7a55);
       strip(G[0], F[0]);
       strip(F[1], G[1]);
-      // the bank goes down to the land on each side, wherever that is
+      // Down to the land on each side, wherever that is. The land makes a bank of its own (js/cut.js: a metre down for 1.5 out, steeper on a
+      // hillside): this one goes down behind it, or it would hang in the air over a slope
       const foot = (side) => {
         const o = (d) => side * (d + 2.95),
           low = [s0, s1].map((s, k) => {
-            const drop = top(s) - 0.68 - ground(s, o(k ? d1 : d0));
+            const drop = top(s) - 0.9 - ground(s, o(k ? d1 : d0));
             return Math.max(0.5, Math.min(12, drop + 0.5));
           }),
-          A = at(s0, o(d0), -0.68),
-          A1 = at(s1, o(d1), -0.68),
-          B = at(s0, o(d0) + side * low[0] * 1.6, -0.68 - low[0]),
-          B1 = at(s1, o(d1) + side * low[1] * 1.6, -0.68 - low[1]),
+          A = at(s0, o(d0), -0.9),
+          A1 = at(s1, o(d1), -0.9),
+          B = at(s0, o(d0) + side * low[0] * 0.25, -0.9 - low[0]),
+          B1 = at(s1, o(d1) + side * low[1] * 0.25, -0.9 - low[1]),
           q = side > 0 ? [B, A, A1, B1] : [A, B, B1, A1],
           uv = (s, v) => [s, side * (3 + v)];
-        S.face(q, side > 0 ? [uv(s0, low[0] * 1.9), uv(s0, 0), uv(s1, 0), uv(s1, low[1] * 1.9)] : [uv(s0, 0), uv(s0, low[0] * 1.9), uv(s1, low[1] * 1.9), uv(s1, 0)]); // prettier-ignore
+        S.face(q, side > 0 ? [uv(s0, low[0] * 1.05), uv(s0, 0), uv(s1, 0), uv(s1, low[1] * 1.05)] : [uv(s0, 0), uv(s0, low[0] * 1.05), uv(s1, low[1] * 1.05), uv(s1, 0)]); // prettier-ignore
       };
       foot(1);
       foot(-1);
@@ -402,7 +403,7 @@ function bent(S, left, right) {
 // one sleeper, concrete with clips; stretched along z by the third number of its place
 export function tie(timber = false) {
   const S = new Shape();
-  S.ink(timber ? K.boards : K.concrete, timber ? 0x5b4a39 : 0xaba599);
+  S.ink(timber ? K.boards : K.concrete, timber ? 0x5b4a39 : 0x8f877a);
   S.loft([[-0.34, 0.14], [-0.17, 0.105]].map(([y, x]) => [[x, y, 1], [x, y, -1], [-x, y, -1], [-x, y, 1]]), { sharp: 0.99, flip: false }); // prettier-ignore
   S.face([[-0.105, -0.17, 1], [0.105, -0.17, 1], [0.105, -0.17, -1], [-0.105, -0.17, -1]]); // prettier-ignore
   for (const z of [1, -1]) S.face([[-0.14, -0.34, z], [0.14, -0.34, z], [0.105, -0.17, z], [-0.105, -0.17, z]].slice()[z > 0 ? 'slice' : 'reverse']()); // prettier-ignore

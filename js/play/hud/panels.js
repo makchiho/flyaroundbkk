@@ -94,8 +94,8 @@ export function panels({ me, S, ctx, hud }) {
     const mode = how.mode || 'foot',
       turn = ++asked;
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
-    // to the nearest street, not into a house or a river; firm: whoever asks has looked already, and it is dark until the answer comes
-    if (mode !== 'fly' && !how.firm) {
+    if (mode !== 'fly' && !how.found) {
+      // to the nearest street, not into a house or a river; found: whoever asks has looked already
       const { desk } = await import('./desk.js'),
         q = await desk.snap(E1, N1, 'car').catch(() => null);
       if (turn !== asked) return;
@@ -215,10 +215,21 @@ export function panels({ me, S, ctx, hud }) {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
     if (mode === 'foot') {
-      const at = from();
-      want(at[0] - 200, at[1] - 200, at[0] + 200, at[1] + 200, 1.15); // so that the small map is there when they are
-      if (ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
-      return void jump(...at, { mode });
+      // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
+      chosen = mode;
+      let [E1, N1] = from();
+      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      const q = await desk.snap(E1, N1, 'car').catch(() => null),
+        then = chosen;
+      chosen = null;
+      if (then !== mode) return away(then)();
+      if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
+      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      if (ctx.mods?.bird?.flying?.()) {
+        play.hover?.(...toScene(E1, N1));
+        ctx.mods.bird.leave();
+      }
+      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
     }
     chosen = mode;
     let [E1, N1] = from(),
@@ -261,7 +272,7 @@ export function panels({ me, S, ctx, hud }) {
       // what is not firm yet is made so in one go while it is dark: nobody sees that picture stand
       const [x, z] = toScene(E1, N1);
       load(x, z, 34);
-      await jump(E1, N1, { mode, yaw, sudden: true, firm: true });
+      await jump(E1, N1, { mode, yaw, sudden: true, firm: true, found: true });
       C.hold?.(0); // leaving the tuk-tuk begins a glide of its own
       const t1 = performance.now();
       // until the ground there carries, and the picture from there has been drawn

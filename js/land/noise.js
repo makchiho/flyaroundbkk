@@ -25,3 +25,25 @@ export const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 export const mix = (a, b, t) => a + (b - a) * t;
+// Land that is neither wood nor field (KIND.grass and scrub) is never a lawn with single trees: fields left to themselves come back as tall grass,
+// then thickets, then young wood, in patches. -1 to 1.2 about: open below THICKET, bushes above it, young trees above GROVE.
+// The same sums on the graphics card (js/shade/land-forest.js), so that a thicket stands where it was seen from afar.
+export const THICKET = 0.06,
+  GROVE = 0.3;
+// more: 0 for grass, 1 for scrub, 2 in hills of which the map says nothing: most of those are wooded
+export const fallow = (E, N, more = 0) => noise(E / 170, N / 170, 130) * 0.75 + noise(E / 47, N / 47, 131) * 0.5 + 0.24 * more;
+export const FALLOW_GLSL = `
+float hashI(ivec2 p, uint k) {
+  uint h = uint(p.x) * 374761393u ^ uint(p.y) * 668265263u ^ k * 1274126177u;
+  h = (h ^ (h >> 13)) * 1103515245u;
+  h = (h ^ (h >> 16)) * 1540483477u;
+  return float((h ^ (h >> 15)) >> 8) / 16777216.;
+}
+float noiseI(vec2 p, uint k) {
+  ivec2 i = ivec2(floor(p));
+  vec2 u = fract(p);
+  u = u * u * (3. - 2. * u);
+  return mix(mix(hashI(i, k), hashI(i + ivec2(1, 0), k), u.x), mix(hashI(i + ivec2(0, 1), k), hashI(i + 1, k), u.x), u.y) * 2. - 1.;
+}
+float fallow(vec2 p, float more) { return noiseI(p / 170., 130u) * .75 + noiseI(p / 47., 131u) * .5 + .24 * more; }
+`;

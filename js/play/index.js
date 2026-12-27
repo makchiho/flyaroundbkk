@@ -11,7 +11,7 @@
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
-import { stat as shapes, update as shown } from './places.js';
+import { stat as shapes, update as shown, measured } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as descent from './descent.js';
@@ -30,7 +30,9 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
-  veil = 0;
+  veil = 0,
+  chat = 0, // how much of a conversation it is
+  partner = null; // and with whom, for as long as it takes to fade
 export const play = {
   mode: 'map',
   me: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 }, // scene metres, radians (0 looks north, clockwise), metres a second
@@ -95,11 +97,34 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   going = null, // on the way to a door: { x, z, yaw, then, t }
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
+  landed = null, // { x, z }: where one was set down last
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
+// has the ground made by hand come there, the measured streets round Siam too?
+const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
+// where to stand near x, z: on the pavement, and if the way to look is known, not with the back so close to a wall that the picture
+// would be taken over the player's ear: a little further up or down the street then
+const lane = (s) => solid.ground(s.x, s.z, s.y + 0.3).kind === 'asphalt';
+function roomy(x, z, yaw) {
+  const first = walk.pavement(x, z);
+  if (yaw === undefined) return first;
+  let best = first,
+    most = -9;
+  for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15]) {
+    const s = along ? walk.pavement(x + Math.sin(yaw) * along, z - Math.cos(yaw) * along, 12) : first,
+      off = Math.hypot(s.x - first.x, s.z - first.z);
+    if (off > 24 || Math.abs(s.y - first.y) > 1.5) continue;
+    // with no pavement within reach it is the very spot that comes back: in the lane there is always room
+    if (lane(s) && !lane(first)) continue;
+    const free = camera.room(s.x, s.y + 1.5, s.z, yaw, 3.4);
+    if (free - off * 0.04 > most) ((most = free - off * 0.04), (best = s));
+    if (!along && free > 3) break;
+  }
+  return best;
+}
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  else s = walk.pavement(x, z);
+  else s = roomy(x, z, how.yaw);
   walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   if (how.yaw === undefined) {
@@ -114,6 +139,7 @@ function arrive({ x, z, how }) {
   }
   camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
+  landed = { x: body.x, z: body.z };
   stand();
   play.tell('place', play.me);
 }
@@ -124,11 +150,18 @@ function stand() {
 // lets the player walk somewhere by itself, then calls back; whoever steers meanwhile calls it off
 export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
+// begun already, before the flight was left, it goes on from there and not from where the map would look on; to a place far off it begins anew
+let goal = null;
+function down(x, z) {
+  if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
+  else descent.begin(ctx.E.camera, x, z);
+  goal = [x, z];
+}
 // the picture stays in the air over there until play.enter() is called, however long that takes
 play.hover = (x, z) => {
   if (!ctx || ctx.still) return;
   hover = { x, z };
-  descent.begin(ctx.E.camera, x, z);
+  down(x, z);
   drawn(0);
   ctx.C.stop?.();
   ctx.C.hold?.(0);
@@ -148,14 +181,15 @@ play.mode_('foot', {
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else if (how.firm && solid.ready(x, z, 30)) {
       // put down in a blink of dark: the street carries already, what is built by hand beside it may come later
-      early = !mods?.places?.stands?.(x, z);
+      blind = early = !laid(x, z);
+      descent.end();
       arrive({ x, z, how });
     } else {
       waiting = { x, z, how, since: 0, there: 0, told: 3 };
       passed(0);
       drawn(0);
       ctx?.C.hold?.(0); // the page's own way over there goes through everything
-      if (ctx) descent.begin(ctx.E.camera, x, z);
+      if (ctx) down(x, z);
       play.me.x = x;
       play.me.y = solid.bare(x, z);
       play.me.z = z;
@@ -178,22 +212,25 @@ play.mode_('foot', {
         waiting.told += 3;
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
-      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
-      // (where no houses come at all it does not wait for ever)
-      if ((come && (made || waiting.there > 8)) || waiting.since > 45) {
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
+      if ((come && (made || waiting.there > 8)) || waiting.since > 20) {
         early = !made;
-        blind = !come;
+        blind = !come || early;
         arrive(waiting);
       } else return;
     }
     // it began before the ground made by hand was there: once that has come, up on to it
-    if (early && !aloft && mods?.places?.stands?.(body.x, body.z) && solid.ready(body.x, body.z)) {
+    if (early && !aloft && laid(body.x, body.z) && solid.ready(body.x, body.z)) {
       early = false;
       const g = solid.ground(body.x, body.z, body.y + 2.5);
-      if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
+      // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
+      const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;
+      if (g?.kind === 'asphalt' && still && body.mode === 'foot') arrive({ x: body.x, z: body.z, how: { yaw: body.yaw } });
+      else if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
     // a house has come where the player stands: out of it, on to the nearest pavement
-    if ((blind || early) && !aloft && body.mode === 'foot' && solid.ready(body.x, body.z)) {
+    if (blind && !aloft && body.mode === 'foot' && solid.ready(body.x, body.z)) {
       blind = false;
       if (solid.inside(body.x, body.z, 0.1, body.y + 0.6, 0.9).length) arrive({ x: body.x, z: body.z, how: {} });
     }
@@ -254,6 +291,7 @@ play.mode_('foot', {
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
+      rise: body.mode === 'down' ? 1.3 : 0,
       fov: 54,
       view: 'over',
       under: body.mode === 'dive' ? body.water : null,
@@ -378,12 +416,15 @@ play.use('vehicle', (me, reach) => {
     busy: v.busy,
     d: Math.hypot(x - me.x, z - me.z),
     go() {
+      const { still } = play.vehicles;
+      if (still && !still(v)) return;
       play.vehicles.hail?.(v.ride);
       const way = [...(v.way || [])], // round its corners
         next = () =>
           way.length
             ? walkTo(...way.shift(), undefined, next)
             : walkTo(x, z, v.yaw, () => {
+                if (still && !still(v)) return; // its driver has lost patience
                 walk.act('open', 0.6);
                 play.enter('drive', { ride: v.ride });
               });
@@ -530,13 +571,13 @@ function pilot(dt) {
     turnTo(E.camera, p);
     C.t.set(x, solid.bare(x, z), z);
     C.d = Math.hypot(p.x - x, p.y - C.t.y, p.z - z);
-    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
   const m = modes.get(play.mode),
     w = m?.camera?.(dt);
   if (!w) {
-    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
@@ -552,12 +593,22 @@ function pilot(dt) {
   if (E.G?.uVeil) {
     // of a vehicle the end that is nearer
     const k = chase ? Math.min(0.5, 2.2 / v.back) : 0;
+    // in a conversation everything stays but what covers one of the two faces
+    const other = (behind && play.mode === 'foot' && hero?.self?.().manners?.with) || null,
+      head = hero?.points?.eyes;
+    if (other) partner = other;
+    chat += ((other && head ? 1 : 0) - chat) * Math.min(1, dt * 5);
+    if (chat < 0.01) ((chat = 0), (partner = null));
+    const h = chat && head ? chat : 0,
+      at = [0, 1, 2].map((i) => v.at[i] + ((h ? head[i] : v.at[i]) - v.at[i]) * h);
     E.G.uVeil.value.set(
-      v.at[0] + (v.x - v.at[0]) * k,
-      v.at[1] + (v.y - v.at[1]) * k,
-      v.at[2] + (v.z - v.at[2]) * k,
-      veil < 0.01 ? 0 : veil,
+      at[0] + (v.x - v.at[0]) * k,
+      at[1] + (v.y - v.at[1]) * k,
+      at[2] + (v.z - v.at[2]) * k,
+      veil * (1 - h) < 0.01 ? 0 : veil * (1 - h),
     );
+    if (partner && h) E.G.uTalk?.value.set(partner.x, partner.y + 1.52 - (partner.seat || 0), partner.z, h);
+    else if (E.G.uTalk) E.G.uTalk.value.w = 0;
     E.G.uWide.value = chase ? 1.7 : 1;
   }
   c.rotation.order = 'YXZ';
@@ -670,6 +721,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed]) if (o) ((o.x += dx), (o.z += dz));
+  if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };
