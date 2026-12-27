@@ -165,10 +165,12 @@ function figureOf(o) {
   return o.view.figure ?? null;
 }
 // a passer-by of the crowd in the place of a player; never a monk and never a child
+// who sleeps in a bed or a tent sits there quietly for the others
+const actOf = (s) => (ACTS[s.act] === 'sleep' ? 'sitfloor' : ACTS[s.act] || '');
 function crowd(P, o, x, y, z, yaw, dt, sitting, swims = 0) {
   const s = o.s,
     v = o.view,
-    act = ACTS[s.act] || '',
+    act = actOf(s),
     speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
     figure = figureOf(o);
   const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting, swims) ? 1 : 0; // then the crowd only gives the soft shade on the ground
@@ -334,7 +336,7 @@ export function draw(others, dt, { riding, mine, people }) {
     if (b?.ready) {
       const a = b.a;
       a.show?.(true);
-      const act = ACTS[s.act] || undefined,
+      const act = actOf(s) || undefined,
         doing = { act, t: act ? s.age : undefined },
         in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
       if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
