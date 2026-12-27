@@ -109,7 +109,8 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
   Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
 - Surf by the room it has: `swell()` in sea.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
-  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye.
+  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye. Waters too wide for it (Songkhla's lake, Chalong) stand by name in LAKES there; the lake's northern half is not in the samples and was not checked.
+  The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
 - The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
 - `GRANITE` (height.js): tiles without limestone walls: Ko Tao, Pha Ngan, Samui, Phuket. The Similan islands have no fine tile, so nothing can be set there.
