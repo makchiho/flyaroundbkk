@@ -133,7 +133,7 @@ export class Survey {
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
-      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + Math.min(q.l, 20) * 0.02) || h.walls[0];
+      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
     }
     return out;
   }

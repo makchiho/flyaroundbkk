@@ -326,7 +326,10 @@ export function front(m, b, w, env, detail) {
     main = w === b.main,
     // round the corner from the shop: its room, with shelves along the wall, begins right behind this front
     across = Math.abs(w.nx * b.main.nx + w.nz * b.main.nz) < 0.7,
-    depth = b.tris ? Math.min(b.W, 6) : w.face < 2 ? b.L : b.W;
+    depth = b.tris ? Math.min(b.W, 6) : w.face < 2 ? b.L : b.W,
+    // shops on both sides of a deep house share its depth
+    shared = !b.tris && depth > 9 && w.front && b.walls[w.face ^ 1].front && (main || b.main === b.walls[w.face ^ 1]),
+    deep = shared ? depth / 2 - 0.3 : main ? depth - 0.5 : across ? 0.04 : 0.3;
   if (H < 2.8) return side(m, b, w, detail);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w);
@@ -340,7 +343,7 @@ export function front(m, b, w, env, detail) {
       { u, wall, paint } = B,
       r = (n) => rnd(B.key, n + 100);
     m.push().move(-w.l / 2 + i * L.bw, 0, 0);
-    ground(m, b, B, L.g, w, env, fine, main ? depth - 0.5 : across ? 0.04 : 0.3, r);
+    ground(m, b, B, L.g, w, env, fine, deep, r);
     // floors above, each set back between fins and slabs
     const holes = [];
     let y = L.g,
