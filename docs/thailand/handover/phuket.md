@@ -33,6 +33,13 @@ and in Thalang Road; here it is every evening and in the lane beside it, as no r
 `rawai/market.js`: the seafood market between the walk and the road (tanks, ice, grills under one roof, FROM to TO metres along the shore), twelve tables by
 the sand. `patong/yard.js`: three food trucks and sixteen tables in the open ground north of Bangla Road; its `table` is Rawai's.
 
+`js/th/chalong-pier/`: the pier in Chalong bay, 737 m along the map's own line, with a hall, a floating walk with speedboats, yachts at anchor. `at(s, e)` in
+its `place.js` gives a point s metres out and e metres to the left (north). A dam (`pads`) carries its foot as high as the street. Its last 15 m fall to 0.7 m, where the gangway of
+a pontoon of `js/th/transit` meets it. **The boat to Coral Island** is a route for `js/th/transit/data/water.json`, ready in
+`tools/dev/phuket/coral-island.json` (the map's ferry line, 9 km, 18 minutes, one boat every 36): to be added by whoever owns that file. Tried with it, uncommitted:
+boarded at Chalong, seen on the way and in the island's bay. `P.rides` cannot carry it: a place is only awake near the eye, so the boat would vanish at
+sea on a phone and would not be offered to somebody on the island. At the dearest spot of the pier 41 thousand triangles.
+
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
