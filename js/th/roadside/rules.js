@@ -22,6 +22,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
+import { lanterns } from './seafront.js';
 import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -56,6 +57,7 @@ export function furnish({
   homes = boxes.length / 7,
   schools = [],
   bars = [],
+  beach = [],
   walls = [],
   trees = [],
   cover,
@@ -184,7 +186,22 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
+  if (!old)
+    (entrances(C), forecourts(C, boxes, fronts, high), lanterns(C, beach, boxes), fishing(C, boxes), yards(C, boxes, fronts));
+  // no two households in sight of each other have the same washing out
+  const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
+    out = [];
+  K.forEach((k, i) => {
+    if (k !== wash[0]) return;
+    const x = R[i * 16],
+      z = R[i * 16 + 2],
+      near = [0, 1, 2, 3].map((v) =>
+        Math.min(...out.map(([p, q, w]) => (w === v ? Math.hypot(p - x, q - z) : 1e9)), 1e9 - hash(ME + x, MN - z, v)),
+      );
+    const v = near.indexOf(Math.max(...near));
+    out.push([x, z, v]);
+    K[i] = wash[v];
+  });
   let all = { K, R, stalls: C.stalls, signs: C.signs, lamps: C.lamps, lampOf: C.lampOf };
   if (carless(ME, MN)) all = without(all, 16, ME, MN);
   return {

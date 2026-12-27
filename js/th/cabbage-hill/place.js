@@ -11,6 +11,7 @@ export const place = {
   lon: 101.096408,
   lat: 16.889552,
   yaw: 0,
+  arrive: { x: 1, z: 5.6, y: 0.02, yaw: 158 }, // where a visitor stands first, and which way they look
   reach: 1200,
   level: 1598.1, // the yard is a terrace as high as the road, which runs along a bank here
   pads: [{ poly: [spot(-13, -7), spot(13, -7), spot(13, 7), spot(-13, 7)], y: 0, soft: 9, soil: 6 }],

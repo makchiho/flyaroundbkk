@@ -8,8 +8,6 @@ import { alt, camera, mat, scene, Q } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { O, frameFor } from '../land/frame.js';
 import { COMMON } from '../shade/common.js';
-import { LAMPLIGHT } from '../shade/ground.js';
-import { lampUniforms } from '../hero/ground.js';
 const SEG = 10,
   MAX = 5200,
   FEW = 1500; // on phones: 30,000 triangles
@@ -51,7 +49,6 @@ void main() {
 // the sky gives what it changes: its own colour less the sky's. PART: 0 what covers a dot whole, with its depth, near by | 1 before the sky | 2 the rest
 // | 3 the only one on phones: some dots of a thin strand, others in the next picture, which the antialiasing adds up
 const FS = (part) =>
-  LAMPLIGHT +
   `
 varying vec3 vP;
 varying vec3 vK;  // metres from its middle, half as thick as it is, a number of its own
@@ -69,7 +66,9 @@ void main() {
   vec3 V = normalize(uCam - vP);
   vec3 N = normalize(V + vec3(0., 1., 0.) * k * .6 + cross(V, vec3(0., 1., 0.)) * k * .5);
   vec3 a = vK.z > .93 ? vec3(.30, .14, .03) : vK.z > .86 ? vec3(.05, .07, .16) : vec3(.016, .016, .018);
-  vec3 c = lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7;
+  // the lamps of the street are in lit() already, by height. They hang below the wires and throw their light down: an orange sheath must not
+  // look as if it burnt, and out in the country, where the map of the city's lamps ends, there is nothing to add at all
+  vec3 c = lit(a, N, vP, .55, 0., .04, .8);
 #if ${part} == 1
   c -= textureLod(tSky, skyUv(normalize(vec3(-V.x, max(-V.y, .004), -V.z))), 0.).rgb;
 #endif
@@ -156,7 +155,7 @@ function start() {
   for (const k in g.attributes) near.setAttribute(k, g.attributes[k]);
   camera.layers.enable(2);
   parts = PARTS.map((o, i) => {
-    const m = new THREE.Mesh(i % 3 ? g : near, mat(VS(+(i === 1)), COMMON + FS(i), { ...lampUniforms, uPxl: pxl }, o));
+    const m = new THREE.Mesh(i % 3 ? g : near, mat(VS(+(i === 1)), COMMON + FS(i), { uPxl: pxl }, o));
     m.name = 'road cables ' + i;
     m.matrixAutoUpdate = false;
     m.renderOrder = i % 3 ? 3.5 + i * 0.01 : 1; // after the sea

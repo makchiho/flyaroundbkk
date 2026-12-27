@@ -1783,7 +1783,6 @@ export async function init(ctx) {
       fs: stain ? STAIN_FS : KIT_FS,
       ...(stain && { order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
       vs: WARES.has(k) ? WARES_VS : PROP_VS,
-      name: k,
       uniforms: { uGlow: { value: WARES.has(k) ? 1 : 0 } },
     });
   }

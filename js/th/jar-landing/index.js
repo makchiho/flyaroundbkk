@@ -21,7 +21,7 @@ export function build(P) {
   // two tables that are being laid
   P.copies('tables', { near: 45, close: 10, far: 130, solid: true }, (g) => {
     g.ink('cloth', 0xf6e0e6).round([[0.98, 0.02], [0.93, 0.35], [0.9, 0.74], [0.88, 0.76], [0, 0.76]], 28); // prettier-ignore
-    g.ink('china', 0xf4f1e6);
+    g.ink('glaze', 0xf4f1e6);
     for (let i = 0; i < 6; i++) g.push().move(0.62 * Math.sin(i * 1.047), 0.76, 0.62 * Math.cos(i * 1.047)).round([[0.07, 0], [0.12, 0.02], [0.11, 0.022], [0, 0.012]], 12).pop(); // prettier-ignore
     g.ink('glass', 0x9ac0b0).round([[0.05, 0.76], [0.06, 0.9], [0.03, 1]], 10);
     for (let i = 0; i < 9; i++) g.ink('plain', [0xf0c8d0, 0xf6f1e6, 0xe89ab0][i % 3]).ball(0.09 * Math.sin(i * 2.4) * Math.sqrt(i / 9), 1.05 + 0.03 * (i % 3), 0.09 * Math.cos(i * 2.4) * Math.sqrt(i / 9), 0.045, 0.04, 0.045, 6); // prettier-ignore

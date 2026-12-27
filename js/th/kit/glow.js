@@ -3,14 +3,16 @@ import { toHalf } from './cover.js';
 const { min, max, ceil, floor, hypot } = Math;
 const linear = (c) => ((c /= 255), c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-/** lamps: what P.lamp() was given, one array each -> { at, w, h, a: four half floats a cell, spots: the lamps, for js/th/lamplight.js }, or null */
-export function glowOf(lamps, ground) {
-  if (!lamps.length) return null;
+/** lamps: what P.lamp() was given, one array each; flames: where candles stand, [x, y, z] -> { at, w, h, a: four half floats a cell, spots: the lamps, for js/th/lamplight.js }, or null */
+export function glowOf(lamps, ground, flames = []) {
+  if (!lamps.length && !flames.length) return null;
   const L = lamps.map(([x, y, z, s = 0.4, c = 0xffc27a, o]) => {
     // the floor a lamp hangs over: the ground, or a terrace not far below it
     const g = ground(x, z);
     return { x, z, lamp: y, s, r: o?.r ?? 5 + 9 * s, y: y - g > 7 ? y - 4 : g, c: [16, 8, 0].map((k) => linear((c >> k) & 255)) };
   });
+  const hung = L.length; // the candles on a table of offerings: a small warm pool, on what is the place's own only
+  for (const [x, y, z] of flames) L.push({ x, z, y: y - 0.8, r: 1.6, s: 0.9, c: [1, 0.42, 0.11] });
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; // prettier-ignore
   for (const l of L) {
     const r = l.r * 1.6;
@@ -35,5 +37,5 @@ export function glowOf(lamps, ground) {
     for (let e = 0; e < 3; e++) o[k * 4 + e] = toHalf(a[k * 4 + e]);
     o[k * 4 + 3] = toHalf(a[k * 4 + 3] / t[k]);
   }
-  return { at: [x0, z0, 1 / (w * step), 1 / (h * step)], w, h, a: o, spots: L };
+  return { at: [x0, z0, 1 / (w * step), 1 / (h * step)], w, h, a: o, spots: L.slice(0, hung) };
 }

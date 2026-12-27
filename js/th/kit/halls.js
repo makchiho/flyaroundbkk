@@ -17,7 +17,14 @@ export function column(
   const c = cap ? r * 1.5 : 0;
   if (kind === 'round') g.round([[r, 0], [r * taper, h - c]], 18); // prettier-ignore
   else g.loft([[r, 0], [r * taper, h - c]], kind === 'octagon' ? polygon(1.08, 8, 22.5) : kind === 'redent' ? indented(1.9, 2, 0.14) : square(1.8)); // prettier-ignore
-  if (foot) g.push().courses(kind === 'round' ? polygon(r, 16) : square(r * 1.8), [[r * 0.3, 0], [r * 0.3, r * 0.4], [r * 0.12, r * 0.55], [0, r * 0.6]], { lid: false }).pop(); // prettier-ignore
+  if (foot) {
+    // a pattern of gold leaf ends above the foot, at a gilded ring: the foot is plain lacquer
+    const rich = mat === 'stencil';
+    if (rich) g.ink('lacquer', colour ?? 0x5a1410, { age: 0.3, glow: 0.4, ...o });
+    if (rich && kind === 'round' && g.close) g.round([[r * 1.32, 0], [r * 1.32, r * 0.3], [r * 1.23, r * 0.42], [r * 1.02, r * 0.56]], 12, { full: true }); // prettier-ignore
+    else g.push().courses(kind === 'round' ? polygon(r, 16) : square(r * 1.8), [[r * 0.3, 0], [r * 0.3, r * 0.4], ...(rich ? [] : [[r * 0.12, r * 0.55]]), [0, r * 0.6]], { lid: false }).pop(); // prettier-ignore
+    if (rich && kind === 'round' && (g.close || (g.fine && r * g.scale > 0.35))) g.ink('gilt', undefined, { age: 0.2, glow: 0.4 }).round([[r * 0.995, r * 0.57], [r * 1.1, r * 0.68], [r * 0.985, r * 0.79]], 18, { full: true }); // prettier-ignore
+  }
   if (cap) {
     g.ink('petal', undefined, { age: 0.15, glow: 0.5 });
     const R = r * taper;
@@ -113,8 +120,8 @@ export function hall(g, o) {
     bay = S.l / S.bays, walk = S.colonnade ? S.walk ?? S.w * 0.16 : 0, bw = S.w - walk * 2 - 0.6, t = S.thick ?? 0.4, z1 = S.l / 2 - S.porch[0] * bay - (walk ? 0 : 0.3), z0 = -S.l / 2 + S.porch[1] * bay + (walk ? 0 : 0.3), F = S.floor, E = F + S.wall; // prettier-ignore
   // ---- floor and stairs ----
   platform(g, S.w, S.l, F, {
-    mat: S.base || W[0],
-    colour: S.base ? undefined : W[1],
+    mat: [S.base || W[0]].flat()[0], // base: a material, or [material, colour]
+    colour: S.base ? [S.base].flat()[1] : W[1],
     o: { age: 0.45 },
     floor: S.floorMat || (lan ? ['tiles', 0xa85a40, { age: 0.3 }] : ['marble', 0xd9d2c4, {}]),
   });
@@ -287,8 +294,8 @@ export function altar(
   g.push();
   for (const [k, y, t] of [[1, 0, 0.5], [0.82, 0.5, 0.5]]) g.push().move(0, b * y, 0).ink('gold', undefined, { age: 0.2, glow: 0.5 }).courses(square(h * 1.25 * k, h * 0.85 * k), lotus(b * t, h * 0.05)).pop(); // prettier-ignore
   g.at(0, b, 0, 0, 1, (g) => buddha(g, h, { skin, manner, pose, robe, base: 0.14, o: { glow: 0.7 } }));
-  if (!g.fine) return g.pop();
   const f = h * 0.62;
+  if (!g.fine) return (alight(g, min(w * 0.8, h * 1.6) * 0.9, 0.72, f + h * 0.25), g.pop());
   if (attend) {
     let [ax, az] = attend.length ? attend : [w * 0.42, h * 0.1];
     const free = (x, z) => !posts.some(([px, pz, r]) => abs(x - abs(px)) < r + h * 0.22 && abs(z - pz) < r + h * 0.19);
@@ -324,7 +331,9 @@ export const flow = (P, k = 3) => {
   return out.map(([r, y]) => [max(0, r), y]);
 };
 /** candles, a bowl of incense, vases of lotus, along w metres on a table at y = 0 */
-export const offerings = (g, w) => (g.fine ? g.nook((g) => laid(g, w), 2) : g);
+// the light of its candles is known even where the table itself is too far away to be drawn
+const alight = (g, w, y, z) => g.flames?.push(g.to(-w * 0.2, y, z), g.to(w * 0.2, y, z));
+export const offerings = (g, w) => (alight(g, w, 0, 0), g.fine ? g.nook((g) => laid(g, w), 2) : g);
 function laid(g, w) {
   g.solid(false);
   g.both((g) => {
@@ -367,7 +376,7 @@ export function candle(g, h) {
   if (!g.close) {
     g.round([[0.05, 0], [0.05, 0.015], [0.015, 0.03], [0.015, 0.08], [0.035, 0.1]], 8); // prettier-ignore
     g.ink('plain', 0xf0c040, { glow: 0.6 }).tube([[0, 0.1, 0, 0.014], [0, 0.1 + h, 0, 0.012]], 6); // prettier-ignore
-    return g.ink('lamp', 0xffb050, { p: 1 }).round([[0.001, 0.11 + h], [0.011, 0.125 + h], [0.006, 0.15 + h], [0, 0.175 + h]], 5); // prettier-ignore
+    return g.ink('lamp', 0xffb050, { p: 0.9 }).round([[0.001, 0.108 + h], [0.012, 0.127 + h], [0.007, 0.155 + h], [0, 0.185 + h]], 6); // prettier-ignore
   }
   // a turned foot, a dish that catches the wax
   const foot = [[0.05, 0], [0.051, 0.006], [0.046, 0.011], [0.03, 0.017], [0.015, 0.027], [0.012, 0.036], [0.017, 0.044], [0.012, 0.052], [0.011, 0.072], [0.016, 0.084], [0.035, 0.094], [0.037, 0.099], [0.034, 0.1], [0.012, 0.094]]; // prettier-ignore
@@ -377,7 +386,7 @@ export function candle(g, h) {
   g.ink('plain', 0xeebf48, { glow: 0.6 }).round([[0.0145, 0.094], [0.0135, y - 0.05], [0.0132, y - 0.004], [0.0118, y], [0.0095, y - 0.003], [0, y - 0.005]], 14, { least: 14, full: true }); // prettier-ignore
   for (const [a, l] of [[0.6, 0.3], [2.9, 0.16], [4.4, 0.45]]) g.tube([[0.0118 * sin(a), y - 0.001, 0.0118 * cos(a), 0.002], [0.0134 * sin(a), y - l * h * 0.5, 0.0134 * cos(a), 0.0024], [0.0138 * sin(a), y - l * h, 0.0138 * cos(a), 0.0034], [0.0138 * sin(a), y - l * h - 0.005, 0.0138 * cos(a), 0.0008]], 5, { smooth: 2 }); // prettier-ignore
   g.ink('plain', 0x2a2019).tube([[0, y - 0.006, 0, 0.0011], [0.0012, y + 0.007, 0, 0.0009]], 4); // prettier-ignore
-  return g.ink('lamp', 0xffb050, { p: 1 }).round(flow([[0, y + 0.002], [0.0045, y + 0.007], [0.0066, y + 0.016], [0.0045, y + 0.031], [0.0016, y + 0.046], [0, y + 0.054]], 2), 10, { least: 10, full: true }); // prettier-ignore
+  return g.ink('lamp', 0xffb050, { p: 0.9 }).round(flow([[0, y + 0.002], [0.0045, y + 0.007], [0.0066, y + 0.016], [0.0045, y + 0.031], [0.0016, y + 0.046], [0, y + 0.054]], 2), 10, { least: 10, full: true }); // prettier-ignore
 }
 /** A bud of the lotus that stands at its foot in the frame, h: its height. The outer petals are greener and end lower */
 export function bud(g, h, colour = 0xf0a8bc) {

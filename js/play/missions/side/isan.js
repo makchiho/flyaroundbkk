@@ -1,5 +1,5 @@
 // The plateau, off the main line: a bone, a shy boy, a mask, a star, a boat of fire, a candle that melts, an elephant, a hat, a stair.
-import { scene, go, ride, chase, follow, find, photo, cook, hold, say, meet } from '../steps.js';
+import { scene, go, ride, off, chase, follow, find, photo, cook, hold, say, meet } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -123,6 +123,7 @@ export default [
     who: 'star',
     minutes: 9,
     items: ['sakonnakhon'],
+    parade: { car: 'starcar', way: ['tharae-church', 'tharae-lake'], water: [384930, 394712], out: [-0.28, -0.96] },
     gives: { baht: 600, stamp: 'tha-rae' },
     steps: [
       meet('star', 'tharae-church', ['เอาดาวไปคืนที่ท่าแร่', 'Take the star back to Tha Rae'], [
@@ -132,15 +133,20 @@ export default [
         ['star', 'คืนนี้ต้องนำขบวน ช่วยขับที เบา ๆ มันบอบบางกว่าเค้ก', 'It should lead the parade tonight. Drive it, please. It’s frailer than a cake.'],
       ], { scene: { hour: 18.4, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'tharae-road', { as: 'starcar', with: 'star' }),
-      go('tharae-lake', { by: 'pickup', carry: 'star', r: 14, goal: ['นำขบวนดาวไปริมหนองหาร', 'Lead the star parade down to the lake'], music: 'stars', keep: [6, 32], talk: [
+      go('tharae-lake', { by: 'pickup', carry: 'star', r: 14, goal: ['นำขบวนดาวไปริมหนองหาร', 'Lead the star parade down to the lake'], music: 'stars', keep: [0, 32], talk: [
         [['star', 'ช้า ๆ ข้างหลังมีดาวอีกสองร้อยดวง', 'Slowly. There are two hundred stars behind us.', { at: 0.1 }]],
         [['tonkhao', '(วิทยุ) หนูเห็นจากแผนที่เลย เหมือนฟ้ากลับหัว', '(radio) I can see it on the map. The sky’s upside down.', { at: 0.6 }]],
       ] }), // prettier-ignore
-      say([
-        'star',
-        'ตาบอกว่าทำใหญ่ ๆ ไว้ เผื่อมีใครยังอยู่กลางน้ำ',
-        'Grandpa said, make it big. In case someone’s still out on the water.',
-      ]),
+      off(),
+      scene(
+        { at: 'tharae-shore', cast: { star: [0.7, 0.4, 0] }, you: [-0.6, 0, 0], hour: 18.6, sky: 'clear', music: 'stars', shots: {
+          0: ['spot', [0.4, -4.6, 2.1], [-0.5, 40, 1.2], 46, 0.5], 1: ['spot', [13, -8.5, 1.5], [-12, -14, 2.5], 44, 0.5], 2: ['close', 'star'], 3: ['spot', [0.2, -2.6, 1.9], [0, 60, 2.5], 38, 0.6],
+        } },
+        ['star', 'ทุกบ้านทำมาคนละดวง ปล่อยลงน้ำก่อนมืด', 'Every house made one. They let them out before dark.'],
+        ['star', 'ตาบอกว่าทำใหญ่ ๆ ไว้', 'Grandpa said, make ours big.'],
+        ['star', 'เผื่อมีใครยังอยู่กลางน้ำ', 'In case someone’s still out on the water.', { mood: 'soft' }],
+        ['star', '...จะได้รู้ว่าถึงบ้านแล้ว', '...So they’d know they were home.', { mood: 'soft', wait: 3.2 }],
+      ), // prettier-ignore
     ],
   }),
   side({
