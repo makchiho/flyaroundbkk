@@ -19,6 +19,7 @@ function firm(x, z) {
   }
   return null;
 }
+const FINGERS = [-684, -324];
 const LANDING = [58, -30]; // prettier-ignore
 const HUES = [0xb8322c, 0x2a6a9a, 0x2f7a4a, 0xc88a28];
 export function build(P) {
@@ -38,6 +39,26 @@ export function build(P) {
       g.at(0, 1.32, 0.06, 0, 1, (g) => P.sign(g, ['สามพันโบก', 'SAM PHAN BOK'], 3.7, 1.0, { back: 0x4a3424, ink: 0xf2e6cc }));
     }),
   );
+  // where the trodden way leaves the bank: how far it is to what (the pool is the zero of the place, the boats lie at LANDING)
+  P.part('fingers', { near: 90, close: 14 }, (g) => {
+    const [x, z] = FINGERS;
+    g.at(x, P.ground(x, z), z, 0, 1, (g) => {
+      g.ink('teak', 0x5a4030, { age: 0.6 }).round([[0.09, -0.4], [0.08, 2.5], [0, 2.56]], 8); // prettier-ignore
+      [
+        ['แก่งหิน สามพันโบก', 'ROCK POOLS', 0, 0],
+        ['ท่าเรือ', 'BOATS', ...LANDING],
+      ].forEach(([th, en, u, v], i) => {
+        const d = Math.round(Math.hypot(u - x, v - z) / 50) * 50;
+        g.push().turn((Math.atan2(u - x, v - z) * 180) / Math.PI - 90).move(0.72, 1.72 - i * 0.46, 0); // prettier-ignore
+        g.ink('teak', 0x4a3424, { q: 1, age: 0.4 }).box(0, 0, 0, 1.5, 0.38, 0.06);
+        for (const t of [0, 180])
+          (g.push().turn(t).move(0, 0.03, 0.04),
+            P.sign(g, [th, `${en} ${d} m`], 1.4, 0.32, { back: 0x4a3424, ink: 0xf2e6cc }),
+            g.pop());
+        g.pop();
+      });
+    });
+  });
   // ---- after dark: a bulb under every parasol, posts on the way down, a lantern where the boats lie ----
   for (const [x, z] of [[-716, -287], [-721, -292], [-726, -297], [-733, -276]]) P.lamp(x, P.ground(x, z) + 1.9, z, 0.45, 0xffd09a); // prettier-ignore
   const posts = [[-745, -272], [-712, -300], [-694, -322]]; // prettier-ignore
