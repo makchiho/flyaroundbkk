@@ -58,6 +58,7 @@ function rock(c, rest, eye, time) {
 let count = 0;
 // the way the stem of a palm bends in its model, degrees from +x towards +z: js/grow.js gives each kind its seed, js/tree/special.js draws this first
 const bent = (kind) => new Luck(slotOf[kind] * 31 + 5).r() * 360;
+const INDOORS = 0.32; // people take light from four sides (LAMPS in js/play/hero/shade.js): under a roof full of lamps a white shirt would outshine the image
 export class Place {
   /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
   constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
@@ -219,6 +220,14 @@ export class Place {
   /** a lamp: a pool of light round it after dark and a point to be seen from afar. strength 1: a street lamp */
   lamp(x, y, z, strength = 0.4, colour = 0xffc27a, o = {}) {
     this.rows.lamps.push({ x, y, z, s: strength, c: colour, spark: o.spark !== false });
+  }
+  /** all lamps of the place give only this much of their light, 0..1: for a stage before a dance by candlelight. May be said at every picture */
+  dim(k) {
+    this.look.u.uDim.value = k;
+    const q = Math.round(k * 6) / 6; // what is not of our making follows in steps: its map is worked out anew each time
+    if (!this.spots || q === (this.dimmed ?? 1)) return;
+    this.dimmed = q;
+    shine(this.id, this.spots.map((l) => ({ ...l, s: (0.5 + l.s) * q - 0.5 }))); // prettier-ignore
   }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
    *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
@@ -525,8 +534,12 @@ export class Place {
       this.look.u.tPool.value = t;
       this.look.u.uPool.value.set(...at);
       // and on all that is not ours: see js/th/lamplight.js
-      const put = (l) => (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.c }))(this.site.toCountry(l.x, l.z));
-      shine(this.id, o.glow.spots.map(put)); // prettier-ignore
+      const put = (l) =>
+        (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.in ? l.c.map((v) => v * INDOORS) : l.c }))(
+          this.site.toCountry(l.x, l.z),
+        );
+      this.spots = o.glow.spots.map(put);
+      shine(this.id, this.spots);
     }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));

@@ -153,14 +153,19 @@ function sites(eye) {
     s.d = hypot(s.x - eye.x, s.z - eye.z);
     if (s.d < 5000) s.kind === 'bats' ? mouth(s) : (s.y = land.at(s.x, s.z));
     if (s.kind === 'roost' && s.d < 700) s.wires = wires(s.x, s.z, s.r);
-    // the tallest trees round the temple; they come after the ground
+    // trees round the temple; they come after the ground
     if (s.kind === 'foxes' && s.d < 900 && tick >= (s.asks ?? 0)) {
       s.asks = tick + (s.trees?.length ? 1500 : 200);
-      s.trees = trees(s.x, s.z, s.r, 7)
-        .filter(([, , , r, kind]) => r > 3 && !BARE.has(kind))
-        .sort((a, b) => b[2] - a[2] || a[0] - b[0])
-        .slice(0, 6)
-        .map(([x, z, tall, r]) => [x - s.x, land.at(x, z), z - s.z, tall, r]);
+      const all = trees(s.x, s.z, s.r, 7),
+        L = all
+          .filter(([, , , r, kind]) => r > 3 && !BARE.has(kind))
+          .sort((a, b) => b[2] - a[2] || a[0] - b[0])
+          .slice(0, 14);
+      // of the tallest the three that stand most freely: a colony crowds, and one wants to see it
+      for (const t of L) t.hid = all.filter((q) => q !== t && q[2] > t[2] * 0.6 && hypot(q[0] - t[0], q[1] - t[1]) < t[3] + q[3] + 5).length; // prettier-ignore
+      s.trees = L.sort((a, b) => a.hid - b.hid || b[2] - a[2] || a[0] - b[0])
+        .slice(0, 3)
+        .map(([x, z, tall, ...more]) => [x - s.x, land.at(x, z), z - s.z, tall, ...more]);
     }
   }
   // places built by hand say where a macaque may sit

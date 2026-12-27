@@ -104,6 +104,9 @@ window.eye_ = async (from, to, { frames = 2, wait = 1, fov } = {}) => {
   B.C.ground();
   const t = Date.now();
   while (Date.now() - t < wait * 1000) (A.update(0.03, c.position), await new Promise((r) => setTimeout(r, 20)));
+  // which trees stand near enough to be more than pictures: a page that stands still asks only once, and they would be missing here
+  const { updateTrees } = await import(new URL('js/trees.js', document.baseURI));
+  updateTrees(c.position, c, B.E.Q);
   draw_(frames);
   return JSON.stringify(A.stat);
 };

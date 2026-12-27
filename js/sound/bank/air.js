@@ -147,6 +147,26 @@ export const air = {
       for (let i = 0; i < 5; i++) { const f = r.to(260, 900); put(bubble(sr, f, 14 / f, 0.4), t + r.to(0.05, 0.6), a * r.to(0.1, 0.5)); }
     }
   }) },
+  // under the planks of a raft: the lake gurgles between bamboo stems and pats the hollow drums that carry it
+  'raft.under': { loop: true, level: -35, ref: 2.5, reach: 45, make: (sr, r) => round(sr, 17, 9, (k, put) => {
+    for (let j = 0; j < 5; j++) {
+      const t = r() * 17, a = r.to(0.4, 1), s = shape(filter(pink(1.3 * sr, r), sr, 'band', r.to(210, 420), 1.1), (q) => ss(0, 0.35, q) * ss(1.25, 0.4, q), sr);
+      put(s, t, a * 0.7);
+      for (let i = 0; i < 9; i++) { const f = r.to(170, 520); put(bubble(sr, f, 20 / f, 0.3), t + r.to(0.1, 1.1), a * r.to(0.15, 0.6)); }
+      const f = r.to(78, 108);
+      put(modes(0.5, sr, [[f, 0.16, 0.8], [f * 1.63, 0.1, 0.45], [f * 2.9, 0.05, 0.25]], 0.012), t + r.to(0, 0.3), a * r.to(0.2, 0.55));
+    }
+  }) },
+  // bamboo that rubs on bamboo as the raft gives, stick and slip
+  'raft.creak': { n: 6, level: -39, ref: 2.5, reach: 40, make(sr, r) {
+    const d = r.to(0.35, 0.9), o = secs(d + 0.15, sr), up = r.is(0.5) ? 1.5 : 0.7;
+    for (let t = 0.01; t < d; ) {
+      const q = t / d, v = sin(PI * q) * r.to(0.5, 1);
+      add(o, modes(0.03, sr, [[r.to(430, 470), 0.008, v], [r.to(980, 1060), 0.006, 0.7 * v], [r.to(1900, 2100), 0.003, 0.35 * v]], 0.0004), t * sr);
+      t += (1 / 46) * up ** (q * 2 - 1) * r.to(0.8, 1.25);
+    }
+    return o;
+  } },
   // the open sea from the shore, without any single wave
   'sea.far': { loop: true, level: -32, sr: 32000, make(sr, r) {
     // the deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there
