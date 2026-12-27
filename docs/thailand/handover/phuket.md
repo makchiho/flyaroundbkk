@@ -12,8 +12,8 @@ and says what is guessed.
 - `js/th/phuket-old-town/` Thalang Road, Soi Romanee: 140 shophouses on the real outlines.
   `plan.js` the outlines, row by row; `house.js` one house (arcade, shutters, garlands, air wells, side walls); `shops.js` invented shops,
   colours, signs; `corner.js` clock tower and corner building with the domed roof.
-- `js/th/big-buddha/` the seated Buddha of 45 m on its lotus, facing east, terrace, naga stair, halls. The figure is the kit's image with wider shoulders and a skin of marble slabs.
-  turned into a net, because the kit's figure was too plain at that size.
+- `js/th/big-buddha/` the seated Buddha of 45 m on its lotus, facing east, terrace, naga stair, halls. The figure
+  is the kit's image with wider shoulders and a skin of marble slabs.
 - `js/th/patong/` Bangla Road, beach road, sand. `street.js` a venue with an open front; `things.js` neon shapes, tuk-tuk, umbrellas, letters.
 - `js/th/chalong/` Wat Chalong. `pagoda.js` the great chedi: shell, spire, small corner spires; rooms and stairs in `index.js`.
 - `js/th/promthep/` terrace, lighthouse with a small museum, Brahma among 94 elephants, sugar palms, trail, last rocks. `lighthouse.js`, `things.js`.
@@ -25,7 +25,7 @@ along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gon
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
-17 / 195 / 218, 18; big-buddha 18 / 176 / 273, 16; patong 24 / 229 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
+17 / 195 / 218, 18; big-buddha 18 / 176 / 283, 16; patong 24 / 227 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 

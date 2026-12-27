@@ -118,6 +118,12 @@ export function solids(g, S = new Stands()) {
     for (const s of L.get(`${k},${family},${turn},${off}`).sort((a, b) => a[0] - b[0])) {
       const p = J[J.length - 1];
       if (p && s[0] < p[1] + 0.06) {
+        // the post of a rail beside a step does not make the whole step as high as itself: too thin to count alone, it does not count here
+        if (s[1] - s[0] < 0.07 && s[3] > p[3] + 0.05) continue;
+        if (p[1] - p[0] < 0.07 && p[3] > s[3] + 0.05) {
+          J[J.length - 1] = [...s];
+          continue;
+        }
         p[1] = max(p[1], s[1]);
         p[2] = min(p[2], s[2]);
         p[3] = max(p[3], s[3]);

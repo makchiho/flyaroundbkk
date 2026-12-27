@@ -178,6 +178,9 @@ float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
 bool water(vec2 u, out vec3 p, out vec3 n, out vec3 V, out float ro, out float pud, out float w, out float d) {
   float zb = textureLod(tD, u, 0.).r;
   if (zb >= .9999999) return false;
+  // people are no road: an arm held level would get dark facets. Their marks for the antialiasing tell them: .95, .975, or 2 and more
+  float who = textureLod(tC, u, 0.).a;
+  if (abs(who - .95) < .004 || abs(who - .975) < .003 || who > 1.5) return false;
   float z = lin(zb);
   p = ray(u) * z;
   d = length(p);

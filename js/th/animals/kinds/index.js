@@ -21,7 +21,11 @@ export const KINDS = Object.fromEntries(
     ...Object.values(sea).filter((K) => K.id),
   ].map((K) => [K.id, K]),
 );
-const c = (h) => [((h >> 16) / 255) ** 2.2, (((h >> 8) & 255) / 255) ** 2.2, ((h & 255) / 255) ** 2.2];
+// 0xrrggbb or "rrggbb" -> linear light
+export const c = (hex) => {
+  const h = typeof hex === 'string' ? parseInt(hex, 16) : hex;
+  return [16, 8, 0].map((k) => (((h >> k) & 255) / 255) ** 2.2);
+};
 const set = (...L) => L.map((r) => r.map(c));
 export const COATS = {
   dog: set(

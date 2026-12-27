@@ -184,7 +184,7 @@ function court(P) {
   const gallery = (name, x, z, turn, l) => {
     const n = max(1, round(l / 3)), a = (turn * PI) / 180, to = (u, v) => [x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a)]; // prettier-ignore
     for (let i = 0; i < n; i++) seats.push([to(-l / 2 + ((i + 0.5) * l) / n, 0.85), turn]);
-    P.part(name, { near: 200, close: 18 }, (g) =>
+    P.part(name, { near: 200, close: 12 }, (g) =>
       g.at(x, 0.04, z, turn, 1, (g) => {
         cloister(g, l, G);
         g.ink(...WHITE).box(0, 0, -0.2, l, 3.45, 0.4, { no: 'Y' });
