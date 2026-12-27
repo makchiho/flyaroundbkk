@@ -117,6 +117,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   frame; fresh water (kind 24, known 600 m round the eye) never has any. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya
   Bay); Chalong stands by name in sea.js. One number for the whole picture, by the eye. Test: tools/test/swell.mjs.
   The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
+- Rice by the calendar: from July to October `rice()` (js/land/rice.js, once in JS and once in GLSL: change both) sets how far a paddy has come, by the
+  month of js/play/online/clock.js, the real one; else the satellite's picture does. Grass, hills and other crops do not follow yet. To see a month:
+  replace `clock.date` in the page.
+- `heap()` in boulders.js: large blocks at the foot of capes and in the shallows, washed dark below; drawn to 230 m, beyond 150 m only those over 1 m.
 - `foot()` in paint.js: where the ground rises steeply out of the open sea its foot is bare rock, 8 to 22 m, sand only in coves. Trees do not know of it.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
 - The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
