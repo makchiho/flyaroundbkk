@@ -15,12 +15,33 @@ export class Over {
     this.cam = camera;
     this.from = new Map();
     this.pool = [];
+    this.root = root;
+    this.shut = null; // where the words of the task stand: no goal is written across them
+    this.look = 0;
   }
   add(name, f) {
     f ? this.from.set(name, f) : this.from.delete(name);
   }
+  // moves a goal down until it stands neither in the words of the task nor in another goal
+  apart(o, put) {
+    const t = this.shut;
+    if (t && o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - 42 < t.bottom) o.sy = t.bottom + 46;
+    for (let k = 0; k < 6; k++) {
+      const q = put.find((q) => abs(q.sx - o.sx) < 46 && abs(q.sy - o.sy) < 34);
+      if (!q) break;
+      o.sy = q.sy + 36;
+    }
+    put.push(o);
+  }
   draw(me) {
     let n = 0;
+    // a look at the page costs, and the words seldom change
+    if (this.look-- <= 0) {
+      const b = this.root.querySelector('.h-task')?.getBoundingClientRect();
+      this.shut = b?.height ? b : null;
+      this.look = 20;
+    }
+    const put = [];
     const c = this.cam;
     if (c?.matrixWorldInverse) {
       const v = c.matrixWorldInverse.elements,
@@ -63,6 +84,7 @@ export class Over {
       // the nearest in front
       for (const o of L.filter((q) => q.ok).sort((a, b) => a.d - b.d)) {
         if (n >= MOST) break;
+        if (o.kind === 'go' && (o.edge || o.d > 60)) this.apart(o, put);
         const e = (this.pool[n] ||= this.make()),
           words = typeof o.words === 'string' ? o.words : own(o.words),
           note = o.note ?? (o.kind === 'go' && o.d > 15 ? metres(o.d) : '');

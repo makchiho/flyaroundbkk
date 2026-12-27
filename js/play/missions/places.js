@@ -50,7 +50,7 @@ export default {
   'saensaep-win': [1300.6, 899.9, 'road', 193],
   'saensaep-mid': [2598.2, 842.2, 'road', 103],
   'saensaep-end': [3981.4, 565.8, 'road', 102],
-  'pakkhlong-market': [-3560, 330, 'side', 276],
+  'pakkhlong-market': [-3569, 330, 'side', 276],
   'pakkhlong-road': [-3570.8, 323.6, 'road', 7],
   'wedding-lane': [-1554.5, -2093.1, 'road', 354],
   'kachao-gate': [4133.3, -5081.9, 'road', 118],
@@ -62,7 +62,7 @@ export default {
   'kret-pier': [-4451.7, 18530.8, 'path', 175],
   'kret-kiln': [-5250.2, 17936.1, 'path', 289],
   // centre
-  'salt-hut': [-45561.8, -27318, 'side', 128],
+  'salt-hut': [-45546.8, -27318, 'side', 128],
   'salt-road': [-45456.3, -27583, 'road', 75],
   'salt-heap-1': [-46091.7, -27680.1, 'road', 0],
   'salt-heap-2': [-45446.6, -27748.5, 'road', 357],
