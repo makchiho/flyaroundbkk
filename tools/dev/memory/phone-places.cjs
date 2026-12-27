@@ -6,7 +6,8 @@ const [url, out, ...ids] = process.argv.slice(2);
 const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
 (async () => {
   const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;
-  const list = (await import(root + "js/th/list.js")).default;
+  const { list } = await import(root + "js/th/list.js");
+  const { site } = await import(root + "js/th/site.js");
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const cdp = await b.newBrowserCDPSession();
   let bad = 0;
@@ -30,7 +31,15 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
         } catch {}
     };
     const watch = setInterval(mine, 300);
-    await p.goto(`${url.replace(/\/$/, "")}/?at=${place.lon},${place.lat},${Math.round(Math.min(place.reach || 100, 140) * 1.1)},${(place.yaw || 0) + 25},14,8`);
+    // the page opens in Bangkok, but for somebody it had to begin anew for (js/again.js): that one stands where they were, here at the place's gate
+    const go = place.arrive || { x: 0, z: 40, yaw: 0 };
+    const [E, N] = site(place).toCountry(go.x, go.z);
+    const yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+    await p.addInitScript(
+      (n) => sessionStorage.setItem("city-back", n),
+      JSON.stringify({ mode: "foot", E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
+    );
+    await p.goto(url);
     await p.waitForFunction(() => document.querySelector("#load")?.classList.contains("done"), null, { polling: 500 });
     const up = s();
     // its work has come and is done; a place that never gets a turn keeps its work in the queue
@@ -39,7 +48,9 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
     let rest = 0;
     while (rest < 3 && s() < 190) {
       await p.waitForTimeout(3000);
-      rest = (await took()) && !(await left()) ? rest + 1 : 0;
+      const [done, more] = [await took(), await left()];
+      rest = done && !more ? rest + 1 : 0;
+      if (process.env.LOUD) console.log(`  ${s()} s: ${done} done, ${more} left`);
     }
     const jobs = [await took(), await left()];
     await p.screenshot({ path: `${out}-${id}.png`, timeout: 200e3 });
