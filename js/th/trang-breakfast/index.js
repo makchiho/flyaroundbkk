@@ -4,12 +4,14 @@
 import { house as neighbour } from '../songkhla-old-town/house.js';
 import { waiting, parked } from '../ayutthaya/fore.js';
 import { plant } from '../phuket-old-town/shops.js';
-import { house, doors, fan, cage, TABLES, W, H1, FLOOR } from './house.js';
-import { pork, steamers, laid, TOWERS, CHAIRS } from './food.js';
+import { house, doors, fan, cage, wallclock, hand, calendar, TABLES, W, H1, FLOOR, DEEP } from './house.js';
+import { pork, steamers, laid, tray, BITES, TOWERS, CHAIRS } from './food.js';
 import { life, taken } from './life.js';
 import { chairs } from './chairs.js';
+import { order } from './order.js';
 export { place } from './place.js';
 const { PI } = Math;
+const CLOCK = -DEEP + 0.13; // the back wall of the hall
 export const HOURS = [5.5, 11];
 const open = (h) => h >= HOURS[0] && h < HOURS[1];
 // the houses beside it, as the street has them: [x, width, kind, colour, trim, shutters, boards, roof, seed, sign]
@@ -23,26 +25,37 @@ const ROW = [
 export function build(P) {
   P.flood(0xffc890, 0.8, 9);
   let hour = 0;
+  const front = { open: true }; // the folding doors: they wait for whoever is still inside
   P.tick((dt, eye, time, h) => (hour = h));
   // ---- what is there only while it is open, and the doors when it is not ----
   const y = (on) => (on ? 0 : -60);
   P.moves('breakfast', { at: [0, 0, 0], far: 120, cast: false }, (g) => {
     g.at(-3, FLOOR + 0.8, -0.72, 0, 1, (g) => pork(g));
     g.at(3, FLOOR + 0.8, -0.72, 0, 1, (g) => steamers(g));
-    if (g.fine) TABLES.forEach(([x, z], i) => g.at(x, FLOOR + 0.76, z, 0, 1, (g) => laid(g, i + 1)));
+    if (g.fine) TABLES.forEach(([x, z], i) => g.at(x, FLOOR + 0.76, z, 0, 1, (g) => laid(g, i + 1, i === 1)));
   }, (o) => o.position.set(0, y(open(hour)), 0)); // prettier-ignore
-  P.moves('doors', { at: [0, 0, 0], far: 160, cast: false }, (g) => doors(g), (o) => o.position.set(0, y(!open(hour)), 0)); // prettier-ignore
+  P.moves('doors', { at: [0, 0, 0], far: 160, cast: false }, (g) => doors(g), (o) => o.position.set(0, y(!front.open), 0)); // prettier-ignore
   for (const [i, z] of [-3.3, -7.0].entries()) P.moves('fan ' + (i + 1), { at: [0, H1 - 0.62, z], far: 45, cast: false }, (g) => fan(g), (o, t) => (o.rotation.y = open(hour) ? -((t * 4.4 + i) % (2 * PI)) : i)); // prettier-ignore
   P.moves('cage', { at: [4.1, 2.9, 0.75], far: 60, cast: false }, (g) => cage(g), (o, t) => ((o.rotation.y = 0.5 * Math.sin((t * 0.23) % (2 * PI))), (o.rotation.z = 0.03 * Math.sin((t * 1.1) % (2 * PI))))); // prettier-ignore
+  const crew = {};
+  order(P, {
+    at: [-3.2, 0.35], hours: HOURS, tray, bites: BITES, by: () => crew.block, act: 'chop',
+    dish: { id: 'moo-yang-trang', en: 'Roast pork and coffee', th: 'หมูย่างกับโกปี๊', baht: 80 },
+    ask: { en: 'Roast pork and coffee, please.', th: 'ขอหมูย่างกับโกปี๊ครับ' },
+    answer: { en: 'Coming! Sit wherever there is a chair.', th: 'ได้เลย หาที่นั่งก่อนนะ' },
+  }); // prettier-ignore
   P.here((P) => {
-    life(P, HOURS);
+    life(P, HOURS, crew);
     chairs(P, TABLES.flatMap(([x, z], i) => CHAIRS.filter((c, k) => !taken(i, k)).map(([u, v, t]) => [x + u, z + v, t, 0.46, FLOOR]))); // prettier-ignore
-    shut(P);
+    shut(P, front);
   });
+  // the hands of the clock on the back wall: the hour of the sky one sees
+  for (const [name, l, w, z, turns] of [['hour', 0.11, 0.013, 0.037, 12], ['minute', 0.15, 0.008, 0.042, 1]]) P.moves(name + ' hand', { at: [1.9, 2.35, CLOCK + z], far: 25, cast: false }, (g) => hand(g, l, w), (o) => (o.rotation.z = -2 * PI * ((hour / turns) % 1))); // prettier-ignore
   // ---- the houses ----
   P.part('breakfast house', { near: 75, close: 13 }, (g) => {
     house(g);
     if (!g.fine) return;
+    g.solid(false).at(1.9, 2.35, CLOCK, 0, 1, wallclock).at(1.95, 1.2, CLOCK, 0, 1, calendar);
     g.at(0, H1 + 0.13, 0.2, 0, 1, (g) => g.tilt(5) && P.sign(g, ['早福  เช้าตรู่ หมูย่างเมืองตรัง', 'ติ่มซำ · โกปี๊ · ROAST PORK & DIM SUM'], 5.4, 0.62, { back: 0x7a1a12, ink: 0xf0c860, night: 0.5, thick: 0.06 })); // prettier-ignore
     g.at(-4.78, 1.15, 0.27, 0, 1, (g) => P.sign(g, ['05.30', '11.00'], 0.3, 0.5, { back: 0x1c2622, ink: 0xf0ead8, thick: 0.03 })); // prettier-ignore
     g.at(-2.6, FLOOR + 2.95, -11.18, 0, 1, (g) => P.sign(g, ['โกปี๊ · โกปี๊อ้อ · ชาร้อน · ปาท่องโก๋', 'KOPI · BLACK KOPI · TEA · FRIED DOUGH'], 3.2, 0.62, { back: 0x1c2622, ink: 0xf0ead8, night: 0.4, thick: 0.03 })); // prettier-ignore
@@ -70,7 +83,7 @@ export function build(P) {
   P.point({ id: 'kopi', name: 'Coffee through a sock', local: 'โกปี๊ถุงผ้า', x: -2.6, z: -8.0, r: 2.6, kind: 'food', about: { en: 'Dark beans, a cloth bag on a wire hoop, and water poured from as high as the arm will go. Ask for “kopi”; “kopi-o” comes without milk.', th: 'กาแฟคั่วเข้ม ถุงผ้าบนห่วงลวด รินน้ำร้อนจากสุดแขน สั่งว่า “โกปี๊” ถ้าไม่ใส่นมเรียก “โกปี๊อ้อ”' } }); // prettier-ignore
 }
 /** steam while it is open, and a door nobody walks through while it is shut */
-function shut(P) {
+function shut(P, front) {
   const steam = [...TOWERS.map(([x, n], i) => [3 + x, FLOOR + 1.05 + n * 0.078, -0.84, i % 2 ? 1 : 0.7, 0]), [-3.55, FLOOR + 1.7, -8.9, 0.7, 0], [-3.05, FLOOR + 1.45, -8.85, 0.5, 0]]; // prettier-ignore
   let air = null, solid = null, lit = null, closed = null; // prettier-ignore
   const id = `${P.id}:doors`;
@@ -79,11 +92,11 @@ function shut(P) {
   P.tick((dt, eye, time, h) => {
     const on = open(h);
     if (air && lit !== on) ((lit = on), steam.forEach(([a, b, c], i) => air.set(i, a, on ? b : b - 60, c)));
-    if (!solid || closed === !on) return;
-    // whoever is still inside when it shuts is not locked in
-    if (!on && Math.abs(eye.x) < W / 2 && eye.z < 0.3 && eye.z > -12) return;
-    closed = !on;
-    if (on) solid.remove(id);
+    const inside = Math.abs(eye.x) < W / 2 && eye.z < 0.6 && eye.z > -12 && eye.y < H1;
+    front.open = on || (front.open && inside); // nobody is locked in
+    if (!solid || closed === !front.open) return;
+    closed = !front.open;
+    if (front.open) solid.remove(id);
     else solid.add(id, { x: P.at[0], y: P.y0, z: P.at[1], yaw: P.site.turn, walls: new Float32Array([-W / 2 + 0.4, 0, W / 2 - 0.4, 0, 0, 3]) }); // prettier-ignore
   });
 }
