@@ -7,6 +7,10 @@
   places on the true heights of the land, in a minute; `--cost` says what `solid: true` would add. What is hollow on purpose goes on its list, with the reason.
   New: `solid: 'floor'` carries and stops nobody, `solid: 5` stands for the first five copies only. Paving carries even in a part with `solid: false`.
 - **Rain is heard on every roof of iron or tiles by itself** (kit/rain.js); `P.roof()` is only needed for others.
+- **Nobody adds another texture to a material**: with the street lamps in `lit()` the fullest hold 14 of the 16 a browser guarantees (palace, stadium). Need one? Pack it into a sheet that is there.
+- **Street lamps in the country light everything** that goes through `lit()`; whoever knows its own lamps lowers `gGlow`, a road sets `gStreet = 0`. No lamplight by hand beside roads any more.
+- **On Windows the ground of the country compiled for more than 20 s** on a machine that needs 2 s for the sky (limit 3). Before you add to `js/shade/land.js`, `land-stones.js` or `lit()`, measure: `tools/dev/sky/wincol.cjs` and `wincmp.sh`.
+- **Winter mornings**: a sea of mist below every ridge, low mist on ponds (`P.basin` hands its outline on; `P.still(..., plan)`), November to February.
 - **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
   place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
   Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
