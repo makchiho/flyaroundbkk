@@ -242,7 +242,7 @@ void main() {
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
   // (a cliff that the picture from space took for water, in its shade, is none)
-  bool river = near <= 0. && N.y > .85 && (k == 24. || (k == 9. && level.y < -400.));
+  bool river = near <= 0. && N.y > (level.y > -400. ? .85 : .985) && (k == 24. || (k == 9. && level.y < -400.));
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
