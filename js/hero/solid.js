@@ -164,6 +164,7 @@ void main() {
     ro = .06; f0 = m == 20 ? .14 : .08;
     a *= .5;
   } else if (m == 21) {
+    if (veiled(vP)) discard;
     float s = pulse(vW.x / .5, 0., .5, fw.x / .5);
     a = mix(a, mix(vec3(.72, .69, .62), a * .8, step(.62, vK.y)), s * side);
     a *= (.75 + .4 * n.r) * (back ? .75 : 1.);

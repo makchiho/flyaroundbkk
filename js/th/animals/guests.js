@@ -11,7 +11,7 @@
 //   g.look('me' | [E, N] | null)     turns its head there; null: wherever it likes
 //   g.glad(1)                        wags its tail, 0..1
 //   g.remove()   g.x .y .z .E .N .d (metres from the player) .busy .id .doing .hidden
-import { Beast } from './life.js';
+import { Beast, TEMPER } from './life.js';
 import { KIND } from './habitat.js';
 import { KINDS, c as light } from './kinds/index.js';
 const { hypot, atan2, cos, sin, min, max } = Math;
@@ -168,4 +168,56 @@ export function guest(o, country) {
     goal: () => (b.here ? country(b.x, b.z) : [S.E, S.N]),
   };
   return g;
+}
+
+// ---- an animal led from outside, frame by frame: the pony before a carriage ----
+//   const p = puppet({ kind: 'pony', coat, seed, scale })
+//   p.put(x, y, z, yaw, speed, dt)   the middle of the body on the ground, scene metres; yaw as above; speed metres a second. The feet follow
+//   p.gone()
+export function puppet(o) {
+  if (!KINDS[o.kind] || !TEMPER[o.kind]) throw new Error('no animal to be led: ' + o.kind);
+  const id = o.id ?? `led ${++count}`,
+    K = { v: 1.6, big: true, r: 1, ...KIND[o.kind] },
+    b = new Beast({ id: o.kind, key: id, seed: o.seed ?? 9001 + count * 13, n: 1, K, lead() {} }, 0),
+    now = { yaw: 0, rest: 0, next: null };
+  b.id = id;
+  if (typeof o.coat === 'number') b.set = o.coat;
+  else if (o.coat) ((b.own = o.coat.map(light)), (b.marks = 0));
+  if (o.scale) b.scale = o.scale;
+  b.girth = o.girth ?? 0;
+  // instead of its own will
+  b.step = (c, far) => {
+    const { w, me } = c;
+    b.d = hypot(me.x - b.x, me.z - b.z);
+    if (!b.here) return;
+    now.rest = b.v > 0.05 ? 0 : now.rest + c.dt;
+    b.act = b.v > 0.05 ? 'go' : now.rest > 3 && b.B.poses.rest ? 'rest' : 'stand';
+    if (!far) {
+      const l = b.B.trunk[0] * b.scale,
+        x = cos(b.yaw) * l,
+        z = sin(b.yaw) * l,
+        e = atan2(w.ground(b.x + x, b.z - z, b.y + 0.5) - w.ground(b.x - x, b.z + z, b.y + 0.5), 2 * l);
+      b.slope += (max(-0.5, min(0.5, e)) - b.slope) * min(1, c.dt * 6);
+    }
+    b.pose(c, b.act, far);
+  };
+  return {
+    id,
+    beast: b,
+    goal: null,
+    follows: true,
+    get hidden() {
+      return !b.here;
+    },
+    put(x, y, z, yaw, speed = 0, dt = 0.016) {
+      const new_ = !b.here || hypot(x - b.x, z - b.z) > 6;
+      if (dt > 0) b.w = new_ ? 0 : Math.max(-2, Math.min(2, Math.atan2(sin(yaw - now.yaw), cos(yaw - now.yaw)) / dt));
+      ((b.x = x), (b.y = y), (b.z = z), (b.yaw = now.yaw = yaw), (b.v = speed), (b.here = true));
+      if (new_) {
+        b.fresh = true;
+        b.body?.feet?.put(x / b.scale, y / b.scale, z / b.scale, yaw, () => y / b.scale);
+      }
+      return this;
+    },
+  };
 }

@@ -1,6 +1,6 @@
 // Walks a line of a place in the whole game, for play.js: every step is the game's own, only the hand is ours.
 //   js=return (await import('/sukhothai/tools/dev/sukhothai/follow.mjs')).go('erawan-falls', 300)
-// a third word picks another line than that of the place's name;
+// a third word picks another line than that of the place's name; a list of [x, z] there is walked as it is;
 // goes on for so many metres from where the last call stopped, and tells where it stands and where it could not get on.
 import { site } from '../../../js/th/site.js';
 import { toScene } from '../../../js/land/frame.js';
@@ -22,7 +22,7 @@ export async function go(id, metres, way = id) {
     const { place } = await import(`../../../js/th/${id}/place.js`),
       s = site(place);
     line = [];
-    WAY[way]().forEach((p, i, L) => {
+    (Array.isArray(way) ? way : WAY[way]()).forEach((p, i, L) => {
       const q = L[i - 1] || p, n = Math.max(1, round(hypot(p[0] - q[0], p[1] - q[1]))); // prettier-ignore
       for (let k = 1; k <= n; k++) {
         const x = q[0] + ((p[0] - q[0]) * k) / n, z = q[1] + ((p[1] - q[1]) * k) / n; // prettier-ignore
@@ -30,7 +30,7 @@ export async function go(id, metres, way = id) {
       }
     });
   }
-  const stuck = [], until = gone + metres; // prettier-ignore
+  const stuck = [], how = {}, until = gone + metres; // prettier-ignore
   let still = 0, settled = gone, low = 1e9, high = -1e9; // prettier-ignore
   while (gone < until && at < line.length) {
     const p = line[at], d = hypot(p[0] - me.x, p[1] - me.z); // prettier-ignore
@@ -47,9 +47,10 @@ export async function go(id, metres, way = id) {
     Object.assign(T.hand, { move: [0, 1], look: [0, 0] });
     T.step(1 / 30);
     still += 1 / 30;
+    how[play.body.mode] = round(100 * ((how[play.body.mode] || 0) + 1 / 30)) / 100; // seconds on foot, swimming, climbing...
     low = Math.min(low, me.y);
     high = Math.max(high, me.y);
   }
   T.hand.move = [0, 0];
-  return { gone, of: line.length, y: +me.y.toFixed(1), low: +low.toFixed(1), high: +high.toFixed(1), t: round(T.t), stuck };
+  return { gone, of: line.length, y: +me.y.toFixed(1), low: +low.toFixed(1), high: +high.toFixed(1), t: round(T.t), how, stuck };
 }

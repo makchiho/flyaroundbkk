@@ -81,7 +81,7 @@ export async function collect(cell, D, rest) {
       roads,
       boxes: keep(Float32Array.from(B)),
       fronts: F,
-      homes: D.b.length / 4,
+      homes: (D.b?.length || 0) / 4, // (an empty shore has none)
       schools: T,
       walls: keep(Float32Array.from(W)),
       cover,

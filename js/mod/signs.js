@@ -76,6 +76,7 @@ void main() {
   if (m == 0) {
     a *= (.80 + .3 * g.r) * (1. - .35 * smoothstep(.52, .75, st.g));
   } else if (m == 1) {  // canvas: stripes or plain, a scalloped edge, sun glowing through
+    if (veiled(vP)) discard;
     if (vW.y < 0. && vW.y < -.75 + .25 * abs(sin(vW.x * 3.14159 * 1.))) discard;
     float two = step(.35, vK.y);
     float sp = pulse(vW.x * .5, 0., .5, fw.x * .5);
@@ -1389,7 +1390,7 @@ function dressRoof(r, b, out) {
 }
 // a wall with a gate along the edge of the plot, wherever a house looks on to a street and there is room for one
 function fence(r, b, w, out, R, gate) {
-  if (r.cell.wild && r.D.b.length / 4 < TOWN) return false; // villages have their own: js/th/roadside/country.js
+  if (r.cell.wild && (r.D.b?.length || 0) / 4 < TOWN) return false; // villages have their own: js/th/roadside/country.js
   const [kerb] = street(r, w.x, w.z, w.nx, w.nz);
   if (kerb < 2.4 || kerb > 11) return false;
   const off = Math.min(kerb - 1.1, 3.5 + R(1) * 2),
