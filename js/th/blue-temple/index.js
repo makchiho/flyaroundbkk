@@ -6,9 +6,10 @@ import { hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { lanna, niche } from '../kit/chedi.js';
 import { buddha } from '../kit/figures.js';
-import { bench, lampPost, pot, precinct } from '../kit/parts.js';
+import { bench, pot, precinct } from '../kit/parts.js';
 import { shed, stall } from '../kit/houses.js';
 import { indented, lotus, polygon, square, step } from '../kit/outline.js';
+import { guardian } from './guardian.js';
 import { serpent } from './serpent.js';
 export { place } from './place.js';
 const { cos, PI, round } = Math;
@@ -19,16 +20,18 @@ const BLUE = 0x1740b8,
 const NEW = { age: 0.08, glow: 1 };
 const blue = (g, o) => g.ink('wash', BLUE, { ...NEW, ...o }),
   enamel = (g, o) => g.ink('enamel', 0x1238a8, { ...NEW, ...o }), // deep blue with lines of gold
+  calm = (g, o) => g.ink('wash', DEEP, { ...NEW, ...o }), // plain deep blue for all that carries: there the eye rests
   gilt = (g, o) => g.ink('gold', undefined, { ...NEW, ...o }),
   scroll = (g, o) => g.ink('kanok', undefined, { ...NEW, ...o }),
   white = (g, o) => g.ink('stucco', 0xf4f4f0, { ...NEW, ...o });
+const violet = (g) => g.ink('glaze', 0x6a2fb0, { ...NEW, age: 0.05 });
 const TILES = { style: 'central', mat: 'tile', field: 0x1c4cc0, border: 'yellow', bw: 0.42, board: 'gold', gable: 'gable', ground: 0x10309a, frame: 'gold', soffit: 'paint', soffitColour: 0x1c44a8, eave: 'gold', cap: 'gold', chofa: 'naga', chofaMat: 'gold', comb: 1.25, age: 0.08 }; // prettier-ignore
 
 // ---- the hall ----
 function* vihara(g) {
   const R = hall(g, {
     style: 'central', w: 13, l: 30.6, floor: F, wall: 6.4, bays: 8, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 0, thick: 0.45,
-    walls: ['wash', BLUE, NEW], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: 'enamel', floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
+    walls: ['wash', BLUE, NEW], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: ['wash', DEEP], floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
     columns: { r: 0.3, mat: 'enamel', kind: 'round', colour: 0x1238a8, o: NEW }, frame: { skin: 'gold', age: 0.08, door: 'lacquer', doorColour: 0x10308c, leaves: null },
     windows: { w: 1.3, h: 3, y: 1.2 }, doors: { w: 2.8, h: 4.6 }, beam: ['lacquer', 0x12389c], ceiling: false,
     roof: { ...TILES, laps: 3, front: 3, back: 2, h: 8.4, y: 7.9, over: 1, drop: 0.07, thin: 0.06, boardHeight: 0.34, chofaHeight: 2.6 },
@@ -47,6 +50,7 @@ function* vihara(g) {
           .box(x + 0.13, F + 5.1, z, 0.34, 0.34, 0.84, { under: true });
       }
       gilt(g).box(x + 0.06, F + 5.45, (z0 + z1) / 2, 0.16, 0.14, z1 - z0, { under: true });
+      for (const [y, h] of [[0.3, 0.07], [F - 0.42, 0.1]]) g.box(6.74, y, 0, 0.12, h, 31, { under: true }); // prettier-ignore
     });
   // the wall round the doors, front and back: golden scrolls that rise to the gable
   for (const [z, a] of [
@@ -64,12 +68,12 @@ const ALTAR = -30.6 / 2 + 30.6 / 8 + 0.3 + 0.45 + 13 * 0.17; // as kit/halls.js 
 function throne(g) {
   // the great white image on a throne of blue and gold
   g.move(0, 0, 0.6);
-  enamel(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
+  calm(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
   gilt(g).push().move(0, 0.75, 0).courses(square(5.7, 3.7), lotus(0.6, 0.16)).pop();
   g.at(0, 1.35, 0, 0, 1, (g) => buddha(g, 6.1, { skin: 'white', manner: 'lanna', pose: 'earth', o: { glow: 1.1, age: 0.02 } }));
   if (!g.fine) return;
   g.both((g) => {
-    enamel(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
+    calm(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
     buddha(g, 1.5, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.12, eyes: false });
     g.pop();
   });
@@ -78,12 +82,14 @@ function throne(g) {
     .both((g) => g.box(1.5, 0, 3.6, 0.14, 0.35, 0.5));
   offerings(g.push().move(0, 0.77, 3.6), 3.2);
   g.pop();
+  // bowls of water on either side, a candle in a lotus floating in each: one leaves a coin and makes a wish
+  g.both((g) => g.at(3, 0, 5.2, 0, 1, bowls));
   g.ink('cloth', 0x24469c, { age: 0.1 }).box(0, 0, 7.4, 4.2, 0.015, 5.6);
 }
 // the standing image behind the hall, its back to the gable, on its own flight of steps
 function standing(g) {
   g.push().move(0, 0, -17.9).turn(180); // prettier-ignore
-  enamel(g).courses(square(4.6, 3), lotus(1.5, 0.22));
+  calm(g).courses(square(4.6, 3), lotus(1.5, 0.22));
   gilt(g)
     .push()
     .move(0, 1.5, 0)
@@ -102,7 +108,7 @@ const skin = (g, where) =>
   where === 'base' || where === 'niche' ? white(g) : where === 'body' ? enamel(g) : where === 'petal' ? g.ink('petal', undefined, NEW) : where === 'neck' ? blue(g) : gilt(g); // prettier-ignore
 function* chedi(g) {
   white(g).courses(square(11.6, 9.8), lotus(1.1, 0.25));
-  enamel(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
+  calm(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
   g.push().move(0, 1.9, 0);
   for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
   yield;
@@ -115,6 +121,23 @@ function* chedi(g) {
   g.pop();
 }
 // ---- small things ----
+/** three gilt bowls of water in a row on a low blue table */
+function bowls(g) {
+  g.ink('lacquer', DEEP).box(0, 0.4, 0, 0.62, 0.08, 1.9, { under: true }).box(0, 0, -0.8, 0.5, 0.4, 0.1).box(0, 0, 0.8, 0.5, 0.4, 0.1); // prettier-ignore
+  for (const z of [-0.62, 0, 0.62])
+    g.at(0, 0.48, z, 0, 1, (g) => {
+      gilt(g).round([[0.1, 0], [0.09, 0.03], [0.22, 0.12], [0.27, 0.2], [0.25, 0.2], [0.2, 0.14]], g.sides(16, 8)); // prettier-ignore
+      g.ink('water', 0x1c4a7a).round([[0.24, 0.17], [0, 0.17]], 12); // prettier-ignore
+      g.ink('petal', [0xf4b8d0, 0xf8f4f0][z ? 1 : 0], { ...NEW, p: 1 }).round([[0.03, 0.165], [0.085, 0.2], [0.1, 0.25], [0.06, 0.215], [0, 0.2]], 8); // prettier-ignore
+      g.ink('lamp', 0xffc070, { p: 1 }).ball(0, 0.265, 0, 0.017, 0.035, 0.017, 6);
+    });
+}
+/** a lamp of this temple: a blue post with rings of gold that carries a lotus bud of light */
+function budLamp(g) {
+  enamel(g).round([[0.2, 0], [0.2, 0.16], [0.11, 0.26], [0.07, 0.6], [0.055, 2.7]], g.sides(12, 6)); // prettier-ignore
+  gilt(g).round([[0.1, 0.5], [0.13, 0.55], [0.08, 0.6]], 10).round([[0.055, 2.55], [0.12, 2.66], [0.24, 2.86], [0.17, 2.82], [0.06, 2.78]], 10); // prettier-ignore
+  g.ink('lamp', 0xffe6c4).round([[0.08, 2.78], [0.17, 2.92], [0.18, 3.06], [0.1, 3.28], [0, 3.46]], g.sides(12, 6)); // prettier-ignore
+}
 function fountain(g) {
   g.ink('marble', 0xe8ecf2, NEW).round([[3.3, 0], [3.3, 0.55], [2.95, 0.55], [2.95, 0.2]], 32); // prettier-ignore
   g.push().solid(false).ink('water', 0x1c4a7a).round([[2.95, 0.4], [0, 0.4]], 28).pop(); // prettier-ignore
@@ -123,10 +146,10 @@ function fountain(g) {
   gilt(g).ring(10, (g) => g.at(0, 3, 1.4, 0, 1, (g) => g.tri([-0.3, 0, 0], [0.3, 0, 0], [0, 0.62, 0.16]).tri([0.3, 0, 0], [-0.3, 0, 0], [0, 0.62, 0.16]))); // prettier-ignore
 }
 export function build(P) {
-  P.flood(0xe6e4ff, 0.5, 12);
-  P.part('hall', { near: 320, close: 14 }, vihara);
-  P.part('great image', { near: 60, close: 9 }, (g) => g.at(0, F, ALTAR, 0, 1, throne));
-  P.part('stairs', { near: 200, close: 14 }, (g) => {
+  P.flood(0xfff0e4, 3, 22, 3);
+  P.part('hall', { near: 320, close: 8 }, vihara);
+  P.part('great image', { near: 60, close: 4 }, (g) => g.at(0, F, ALTAR, 0, 1, throne));
+  P.part('stairs', { near: 200, close: 9 }, (g) => {
     g.push().move(0, 0, 22.4);
     const n = 12, W = 5, rise = F / n, tread = 0.55, wall = 0.55, r = 0.42; // prettier-ignore
     g.ink('marble', 0xdfe4ee, { age: 0.2 });
@@ -136,23 +159,25 @@ export function build(P) {
     // the two nagas on their walls
     g.both((g) => {
       g.push().move(W / 2 + r, 0, 0);
-      enamel(g);
+      calm(g);
       for (const s of [-1, 1]) {
         const X = s * r * 0.85, L = n * tread, q = [[X, -0.5, 0.6], [X, -0.5, -L], [X, F + wall, -L], [X, wall, 0], [X, wall, 0.6]]; // prettier-ignore
         s > 0 ? g.quad(q[0], q[1], q[2], q[3]).tri(q[0], q[3], q[4]) : g.quad(q[1], q[0], q[3], q[2]).tri(q[3], q[0], q[4]);
       }
-      enamel(g).box(0, 0, 1.25, 1.5, 0.3, 2.5);
+      calm(g).box(0, 0, 1.25, 1.5, 0.3, 2.5);
       gilt(g).box(0, 0.3, 1.25, 1.62, 0.07, 2.62, { under: true });
-      serpent(g, { rise: F, run: n * tread, h: 5.4, r, wall, skin: (g) => g.ink('scales', 0x0f2fa8, { age: 0.05, glow: 1.1 }), gilt, horn: white }); // prettier-ignore
+      serpent(g, { rise: F, run: n * tread, h: 5.4, r, wall, skin: (g) => g.ink('scales', 0x0f2fa8, { age: 0.05, glow: 1.1 }), gilt, horn: white, fin: violet }); // prettier-ignore
       g.pop();
     });
     g.pop();
+  });
+  P.part('standing image', { near: 260, close: 6 }, (g) => {
+    standing(g);
     // the steps to the standing image: a shallow flight up to its feet
     g.ink('marble', 0xdfe4ee, { age: 0.15 });
     for (let i = 0; i < 5; i++) g.box(0, 0, -19.4 - (5 - i) * 0.2, 2, 0.17 * (i + 1), (5 - i) * 0.4, { no: 'Z' });
   });
-  P.part('standing image', { near: 260, close: 12 }, standing);
-  P.part('chedi', { near: 300, close: 14 }, function* (g) {
+  P.part('chedi', { near: 300, close: 4 }, function* (g) {
     g.push().move(0.2, 0, -43.1);
     yield* chedi(g);
     g.pop();
@@ -161,13 +186,13 @@ export function build(P) {
     const ring = [[8.2, -34.4], [8.2, -52], [-10.2, -52], [-10.2, -34.4]], o = { h: 1.1, t: 0.4, colour: BLUE, coping: 'flat', posts: 2.9, cap: 'bud', close: true, ink: NEW }; // prettier-ignore
     precinct(P, g, ring, { ...o, gaps: [[7.4, 10.3], [24.6, 27.4], [43.4, 46.3], [59.5, 63.4]] }); // prettier-ignore
   });
-  P.part('pavilions', { near: 180, close: 14 }, (g) => {
+  P.part('pavilions', { near: 90, close: 2.5 }, (g) => {
     for (const [x, z] of [
       [-4.6, -23.4],
       [4.6, -23.4],
     ])
       g.at(x, 0, z, 180, 1, (g) => {
-        sala(g, { w: 3.6, l: 4.2, floor: 0.5, wall: 2.7, steps: 1.4, columns: { mat: 'enamel', colour: 0x1238a8, r: 0.15, o: NEW }, base: 'enamel', beam: ['lacquer', 0x12389c], roof: { ...TILES, laps: 2, front: 0, back: 0, boardHeight: 0.18, chofaHeight: 0.9 } }); // prettier-ignore
+        sala(g, { w: 3.6, l: 4.2, floor: 0.5, wall: 2.7, steps: 1.4, columns: { mat: 'enamel', colour: 0x1238a8, r: 0.15, o: NEW }, base: ['wash', DEEP], beam: ['lacquer', 0x12389c], roof: { ...TILES, laps: 2, front: 0, back: 0, boardHeight: 0.18, chofaHeight: 0.9 } }); // prettier-ignore
         g.at(0, 0.5, -0.9, 0, 1, (g) => buddha(g, 1.4, { skin: 'white', pose: 'earth', base: 0.35, eyes: false }));
       });
   });
@@ -187,6 +212,12 @@ export function build(P) {
         g.at(0, 0, 0, turn, 1, (g) => {
           const x = ((i + 0.5) / n - 0.5) * s, door = turn === 90 && i % 3 === 1, y = door ? 0.05 : 1; // prettier-ignore
           g.ink(door ? 'room' : 'glass', door ? 0x6a5a48 : 0x4a5a62, { p: 0.6 }).quad([x - 0.7, y, d + 0.02], [x + 0.7, y, d + 0.02], [x + 0.7, 2.3, d + 0.02], [x - 0.7, 2.3, d + 0.02]); // prettier-ignore
+          const top = 2.3, w = 0.7; // prettier-ignore
+          g.ink(door ? 'teak' : 'wash', door ? 0x6a4a34 : 0x2c4f9c, { age: 0.4 });
+          for (const s of [-1, 1]) g.box(x + s * (w + 0.05), y, d + 0.05, 0.1, top - y, 0.14);
+          g.box(x, top, d + 0.05, 1.6, 0.1, 0.16, { under: true });
+          if (!door && g.fine) g.box(x, y, d + 0.05, 0.05, top - y, 0.08).box(x, y - 0.08, d + 0.1, 1.7, 0.08, 0.26, { under: true }).box(x, y + 0.62, d + 0.05, 1.4, 0.05, 0.07); // prettier-ignore
+          if (door) g.ink('iron', 0x8a8a88, { age: 0.5 }).box(x, top + 0.18, d + 0.5, 2, 0.05, 1, { under: true });
         });
     }
     roof(g, { ...TILES, field: colour, border: 'none', bw: 0, w: w + 1.6, l: l + 1.4, y: h - 0.2, h: w * 0.4, laps: 1, front: 0, back: 0, board: 'teak', boardHeight: 0.2, comb: 0, chofa: null, gable: 'wash', ground: 0xe8e4d8, frame: null, soffit: 'teak', soffitColour: 0x7a6a50, eave: 'teak', cap: 'tile', age: 0.4 }); // prettier-ignore
@@ -230,12 +261,13 @@ export function build(P) {
   // ---- what stands about ----
   const posts = [36, 24, 10, -4, -18, -32].flatMap((z) => [[-11.4, 0, z], [10.8, 0, z]]); // prettier-ignore
   posts.push([-4.4, 0, 60], [5.6, 0, 60], [-4.4, 0, 72], [5.6, 0, 72], [18, 0, -10], [17.4, 0, 14], [-20, 0, 30], [-14, 0, 62]); // prettier-ignore
-  P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3.2, { colour: 0x1c3c98 }), posts);
+  P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => budLamp(g), posts);
+  P.copies('guardians', { near: 60, close: 8, far: 300, solid: true }, guardian, [[-7.6, 0, 27.5, 12], [7.6, 0, 27.5, -12]]); // prettier-ignore
   for (const [x, , z] of posts) P.lamp(x, 3.2, z, 0.4, 0xffe8c8);
-  for (const z of [-3, 5, 11]) P.lamp(0, 8, z, 0.3, 0x3a56a0, { spark: false, r: 7 }); // the blue light inside, dim, so that the image stands out
-  P.lamp(0, 7.4, -7.5, 0.3, 0x9c8468, { spark: false, r: 5 });
+  for (const z of [-3, 5, 11]) P.lamp(0, 10, z, 0.55, 0x4a70f0, { spark: false, r: 7 }); // the blue light inside, in which the image stands white
+  P.lamp(0, 12, -6.5, 1.1, 0xfff4ea, { spark: false, r: 6 }); // high, so that its light reaches the face: a lamp shines no higher than four metres under it
   P.lamp(0, 6, 14, 0.2, 0x9a7a50, { spark: false });
-  P.copies('pots', { near: 30, close: 8, far: 200, solid: true }, (g) => pot(g, 0.8, 0x3f7a34), [[-7, 0, 27], [7, 0, 27], [-7, 0, 34], [7, 0, 34], [-9.6, 0, 17], [9.4, 0, 17], [-9.6, 0, 4], [9.4, 0, 4], [-9.6, 0, -9], [9.4, 0, -9]]); // prettier-ignore
+  P.copies('pots', { near: 30, close: 8, far: 200, solid: true }, (g) => pot(g, 0.8, 0x3f7a34), [[-7.6, 0, 34], [7.6, 0, 34], [-9.6, 0, 17], [9.4, 0, 17], [-9.6, 0, 4], [9.4, 0, 4], [-9.6, 0, -9], [9.4, 0, -9]]); // prettier-ignore
   P.copies('benches', { near: 40, far: 180, solid: true }, (g) => bench(g, 1.8, 'granite', 0xc8d0e0), [[-10.6, 0, 27, 90], [-10.6, 0, 14, 90], [-10.6, 0, -13, 90], [10.2, 0, 27, -90], [10.2, 0, -26, -90]]); // prettier-ignore
   for (const [k, x, z, h] of [
     ['rain', -23.5, 50.4, 11], ['mango', -21.5, 4.2, 7], ['rain', -28.1, 8.6, 10], ['tamarind', -30.3, 15.8, 9], ['rain', -27.4, 32.7, 11], ['mango', -21.6, -13.2, 7], ['angsana', 21.2, -51.2, 10], ['rain', 33.6, -46.8, 11],

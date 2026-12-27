@@ -1,15 +1,15 @@
-// A made-up temple fair in the old town. The zero is the middle of the ground; the stage stands at -z and looks at the street, to +z.
+// A made-up temple fair in the yard of the temple at the foot of the Golden Mount, where the best known one of the city is really held. The zero is the
+// middle of the ground; the stage stands at -z and looks at the temple's street, to +z. The wheel stands in the lane beside the hall, at -x.
 export const place = {
   id: 'likay-fair',
   name: 'Temple Fair',
   local: 'งานวัด',
-  lon: 100.505213,
-  lat: 13.752992,
-  arrive: { x: -5.5, z: 3, yaw: 12 }, // where a visitor stands first, and which way they look
+  lon: 100.507773,
+  lat: 13.75407,
   yaw: -90,
+  arrive: { x: 1.5, z: 4, y: 0.02, yaw: 357 }, // where a visitor stands first, and which way they look
   reach: 900,
-  pads: [{ poly: [[-12, -29], [12, -29], [12, 40], [-12, 40]], y: 0, soft: 5 }], // prettier-ignore
-  clear: [[[-13, -30], [13, -30], [13, 41], [-13, 41]]], // prettier-ignore
-  ground: [{ poly: [[-12, -29], [12, -29], [12, 40], [-12, 40]], kind: 7 }], // prettier-ignore
-  about: 'Three nights a year the ground behind the temple has a stage, a wheel and more bulbs than the rest of the district.',
+  pads: [{ poly: [[-11, -28.5], [11, -28.5], [11, 11], [-11, 11]], y: 0, soft: 3 }], // prettier-ignore
+  clear: [[[-10, -28], [10.5, -28], [10.5, 11], [-10, 11]], [[-32, -29], [-10, -29], [-10, -13], [-32, -13]]], // prettier-ignore
+  about: 'Three nights a year the yard below the Golden Mount has a stage, a wheel and more bulbs than the rest of the district.',
 };

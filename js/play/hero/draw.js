@@ -215,11 +215,13 @@ export class Figure {
     // a figure with feet of its own: the same corners with other triangles, see paint()
     this.soles = A.whole?.barefoot && { shod: index, bare: attr(A.whole.barefoot, 1), off: false };
     this.A = A;
+    this.shod = index;
+    this.dry = A.whole && at;
     this.swims = false;
     this.painted?.[2].uSuit.value.set(0, 0, 0, 0);
   }
   /** the materials for a whole figure out of a file; whole: see body() in figures.js */
-  figure({ pictures, tones = [], hair, skin, eyes, lid, shoe, socks, suit } = {}) {
+  figure({ pictures, tones = [], hair, skin, eyes, iris, lid, shoe, socks, suit } = {}) {
     if (!this.painted) {
       const u = {
         ...this.u,
@@ -233,10 +235,14 @@ export class Figure {
         uLegs: v(new V4(0, 0, 0, 0)),
         uEyes: v(new V4(0, 9, 1, 1)),
         uSocks: v(new V4(0, 0, 0, 0)),
-        uShoe: v(new V3()), // and the slant of the eyes
-        uLid: v(new V4()),
+        uShoe: v(new V3()),
+        uLid: v(new V3()),
+        uOpen: v(new V4(0, 0, 1, 0)),
+        uRim: v(new V4()),
+        uIris: v(new V4(0, 0, 1, 0)),
+        uTone: v(new V3()),
+        uLook: v(new V3()),
         uNeck: v(new V3()), // where it is closed without the head
-        uShut: v(0),
         uSuit: v(new V4()), // swimming clothes, see swim()
         uRash: v(new V3()),
         uShorts: v(new V3()),
@@ -256,15 +262,19 @@ export class Figure {
     // the fourth number: 0 leaves it as it is painted
     if (hair) u.uHair.value.set(...hair, 1);
     if (skin) u.uSkin.value.set(...skin, 1);
-    if (eyes) (u.uEyes.value.fromArray(eyes), u.uLid.value.set(...lid, eyes[5]), u.uShoe.value.set(...shoe, eyes[4]));
+    if (eyes) {
+      (u.uEyes.value.fromArray(eyes), u.uLid.value.set(...lid), u.uShoe.value.set(...shoe, 0));
+      (u.uOpen.value.fromArray(iris.open), u.uRim.value.set(...iris.rim, eyes[5]), u.uIris.value.set(...iris.at, 0), u.uTone.value.fromArray(iris.tone)); // prettier-ignore
+      this.ball = iris.ball;
+    }
     if (socks) u.uSocks.value.set(...socks, u.uSocks.value.w);
     return this.painted;
   }
-  /** of a whole figure: how far the eyes are shut, and whether the shoes are off: feet, or socks painted over them */
-  paint(shut, unshod) {
+  /** of a whole figure: how far the eyes are shut, where they look (radians to the left, down), and whether the shoes are off: feet, or socks painted over them */
+  paint(shut, [yaw, pitch], unshod) {
     if (!this.painted) return;
     const [, , u] = this.painted;
-    u.uShut.value = shut;
+    u.uLook.value.set((this.ball ?? 0) * Math.sin(yaw), -(this.ball ?? 0) * Math.sin(pitch), shut);
     // folds and pores come once the city has got what it needs, at the latest after some seconds: the first step does not wait for them
     if (u.tRelief.value === FLAT && !this.asked && ++this.worn > (E.idle() ? 60 : 600)) {
       const { relief } = this,
@@ -277,6 +287,7 @@ export class Figure {
     u.uSocks.value.w = unshod && !s && !this.swims ? 1 : 0;
     if (!s || s.off === !!unshod) return;
     s.off = !!unshod;
+    if (this.swims) return; // they have triangles of their own
     const index = s.off ? s.bare : s.shod;
     for (const { geometry: g } of this.meshes) (g.setIndex(index), g.setDrawRange(0, index.count));
   }
@@ -284,7 +295,11 @@ export class Figure {
   sew() {
     const w = this.A?.whole;
     if (!w || !this.painted || w.swim) return !!w?.swim;
-    const { done, value } = (w.sewing ??= swimming(this.A, reader(w.pictures.masks))).next();
+    // for three milliseconds a picture; no step of it takes longer than a few more
+    const t0 = performance.now();
+    let done, value;
+    do ({ done, value } = (w.sewing ??= swimming(this.A, reader(w.pictures.masks))).next());
+    while (!done && performance.now() - t0 < 3);
     if (done) w.swim = value;
     return done;
   }
@@ -295,11 +310,24 @@ export class Figure {
     if (on) while (!this.sew());
     const s = on && A.whole.swim;
     this.swims = !!on;
-    this.painted[2].uSuit.value.set(on ? 1 : 0, s ? s.waist : 0, s ? s.hem : 0, s ? s.ankle : 0);
-    const at = on
-      ? (s.at ??= { position: attr(s.pos, 3), aN: attr(s.normal, 4), aSuit: attr(s.inside, 2) })
-      : { position: attr(A.pos, 3), aN: attr(A.whole.normal, 4) };
-    for (const { geometry: g } of this.meshes) for (const k in at) g.setAttribute(k, at[k]);
+    this.painted[2].uSuit.value.set(on ? (A.body.fem ? 1 : 2) : 0, s ? s.waist : 0, s ? s.hem : 0, s ? s.ankle : 0);
+    const all = on
+      ? (s.at ??= {
+          position: attr(s.pos, 3),
+          uv: attr(s.uv, 2),
+          aN: attr(s.normal, 4),
+          aT: attr(s.tangent, 4),
+          aBones: attr(s.bones, 4),
+          aShares: attr(s.shares, 4, true),
+          aSuit: attr(s.inside, 2),
+        })
+      : this.dry;
+    if (on) s.all ??= attr(s.index, 1);
+    const index = on ? s.all : this.soles?.off ? this.soles.bare : this.shod;
+    for (const { geometry: g } of this.meshes) {
+      for (const k in all) g.setAttribute(k, all[k]);
+      (g.setIndex(index), g.setDrawRange(0, index.count));
+    }
   }
   /** a helmet for a whole figure, whose hair has to go into it */
   helmet(on) {

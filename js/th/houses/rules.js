@@ -42,12 +42,12 @@ const LOW_KINDS = new Set([0, 1, 2, 5, 6, 7, 8]);
 
 // Country metres east and north (js/land/frame.js) to a part of the country
 const OLD_PORTS = [
-  [-22, -651],
-  [-73, -543],
-  [175, -729],
-  [-7, -683],
-  [-100, -420],
-]; // Phuket, Takua Pa, Songkhla, Trang, Ranong, in km // prettier-ignore
+  [-233, -648.5],
+  [-235.2, -543.8],
+  [10.2, -724.1],
+  [-98.1, -684.5],
+  [-205.5, -418.4],
+]; // the old quarters of Phuket, Takua Pa, Songkhla, Trang, Ranong, in km // prettier-ignore
 export function region(E, N) {
   const e = E / 1000,
     n = N / 1000;
@@ -59,7 +59,7 @@ export function region(E, N) {
   if (e < -45 || n < -90) return REGION.WEST;
   return REGION.CENTRAL;
 }
-const oldPort = (E, N) => OLD_PORTS.some(([a, b]) => Math.hypot(E / 1000 - a, N / 1000 - b) < 9);
+const oldPort = (E, N) => Math.min(...OLD_PORTS.map(([a, b]) => Math.hypot(E / 1000 - a, N / 1000 - b))); // km to the nearest
 
 // chances of each style of house by region, in the order of S1 (VILLA to GRANARY come from rules of their own)
 const ODDS = [
@@ -176,7 +176,7 @@ export const h11 = (p) => {
 export function roofLook(k, st, s, rc, W = 0) {
   const r = h11(s * 71.3 + 0.7),
     kd = h11(s * 33.7 + 0.3),
-    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? (st !== S0.SINO && r < 0.7) || W > 13 : r < 0.5,
+    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? (st === S0.SINO ? W > 30 : r < 0.7 || W > 13) : r < 0.5,
     thatch = !sheet && k === 1 && st > 11,
     lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
   let m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4]; // prettier-ignore
@@ -269,7 +269,7 @@ function style(k, o, r) {
   if (k === 0) {
     if (!sells) return H < 4.4 ? S0.STALL : r(1) < 0.55 ? S0.TOWN : S0.PLAIN;
     if (H < 4.4) return S0.STALL;
-    if (H < 9.5 && reg === REGION.SOUTH && r(2) < (oldPort(E, N) ? 0.72 : 0.08)) return S0.SINO;
+    if (H < 9.5 && reg === REGION.SOUTH && r(2) < 0.08 + 0.72 * Math.min(1, Math.max(0, 1.6 - oldPort(E, N) * 0.6))) return S0.SINO; // all of the old quarter, none 3 km away
     if (H < 8.2 && r(3) < (city ? 0.07 : near > 9 ? 0.3 : 0.14)) return S0.WOODROW;
     if (cls > 5 && r(4) < 0.4) return S0.TOWN;
     return r(5) < 0.06 ? S0.GLASS : S0.ROW;
@@ -606,6 +606,9 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const g = landKind ? landKind(E, N) : -1,
       r = (n) => hash(o.s, n);
     if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
+    // in the old quarter of a port such a shed, and any low block nobody has named, is a row of merchants' houses under tiles
+    if (landKind && (o.k === 5 || o.k === 2) && (!o.use || o.use === USE.SHOP || o.use === USE.WORKS) && near > 1 && best < 30 && (o.k === 5 || o.H < 9.5) && reg === REGION.SOUTH && oldPort(E, N) < 0.9)
+      ((o.k = 0), (o.H = 6.8 + hash(o.s, 25)), (o.tiled = o.low = true));
     // The map calls every large plain outline a shed. In a town most of them are something else, by their size and the street before them:
     // shophouses and workshops up to 400 m2, to 1500 m2 garages, dealers and markets with a painted front, and only the rest halls of sheet
     // metal. Farms and works count too where houses stand close around them, and what somebody lives in is a house
