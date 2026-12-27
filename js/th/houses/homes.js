@@ -5,6 +5,7 @@ import { M, S1, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, t
 import { HOUSES } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
+import { veranda, behind, bar } from './beach.js';
 
 const TIMBER = new Set([S1.STILT, S1.TEAK, S1.POLES, S1.GRANARY]);
 export function look(b) {
@@ -20,7 +21,7 @@ export function look(b) {
   return {
     st, s, hs, cube, paint, wood, y0, upright,
     // is this floor of boards?
-    boarded: (j) => TIMBER.has(st) || st === S1.SHACK || st === S1.BUNGALOW || (st === S1.HALF && j > 0),
+    boarded: (j) => TIMBER.has(st) || st === S1.SHACK || st === S1.BUNGALOW || st === S1.HUT || (st === S1.HALF && j > 0),
     plank: (m) => {
       boards(m, b, wood, 19, 110);
       return m;
@@ -57,7 +58,7 @@ function wall(m, b, w, A, detail) {
     bw = w.l / n,
     floors = Math.max(1, Math.floor(H / 3.05 + 0.35)),
     fh = H / floors,
-    main = w === b.main,
+    main = w === b.main || w.main,
     mid = Math.floor(n / 2);
   let doorAt = null;
   facing(m.push(), b, w).move(0, y0, 0);
@@ -136,7 +137,7 @@ function wall(m, b, w, A, detail) {
           .box(h[1], h[1] + f, h[2], h[3] + f, 0, 0.03, 'bd')
           .box(h[0], h[1], h[3], h[3] + f, 0, 0.03, 'blr');
         if (kind === 'win') m.box(h[0] - 0.1, h[1] + 0.1, h[2] - f, h[2], 0, 0.08, 'b');
-        if (kind === 'win' && r > 0.62 && !A.cube && w.free > 1) {
+        if (kind === 'win' && r > 0.62 && !A.cube && w.free > 1 && h[3] < H - 0.25 - (1.2 * b.f.hr) / Math.min(b.L, b.W)) { // else it would come through a steep roof
           const c = pick([[0.42, 0.42, 0.4], [0.13, 0.25, 0.36], [0.3, 0.17, 0.1]], h11(s * 8.8)); // prettier-ignore
           iron(m, c, s, 90, 8).quad(
             [h[0] - 0.2, h[3] + 0.02, 0.6],
@@ -365,12 +366,14 @@ function galae(m, b, A) {
 }
 
 export default function homes(m, b, env, detail) {
+  if (b.st === S1.BAR) return bar(m, b, env, detail);
   const A = look(b),
     fine = detail > 1;
   let at = null;
-  for (const w of b.walls) {
+  const hut = A.st === S1.HUT;
+  for (const w of hut ? behind(b) : b.walls) {
     const x = wall(m, b, w, A, detail);
-    if (w === b.main) at = x;
+    if (w === b.main || w.main) at = x;
   }
   if (b.tris) traced(m, b);
   else {
@@ -405,7 +408,7 @@ export default function homes(m, b, env, detail) {
       m.sky = 1;
       m.pop();
     }
-    climb(m, b, w, A, at);
+    hut ? veranda(m, b, A, at, detail) : climb(m, b, w, A, at);
   } else if (fine) {
     if (A.st === S1.SHACK || A.st === S1.LOW ? h11(b.s * 4.7) < 0.55 : h11(b.s * 4.7) < 0.85) porch(m, b, w, A, at);
     else (facing(m.push(), b, w), steps(m, at, 0, 1.3, 0.16 + b.drop, undefined, reachOf(w)), m.pop());
