@@ -404,6 +404,13 @@ function walkers(dt) {
   for (const a of actors.values()) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
+    // an animal's head is higher when it sits and near the ground when it sleeps or grazes: the camera has to know
+    const b = a.api?.beast?.()?.beast,
+      r = b?.here && b.body?.rig;
+    if (r?.no?.head !== undefined) {
+      const y = (r.X[r.no.head * 3 + 1] + 0.04) * b.scale;
+      if (y > 0.05 && y < 3) a.eyes = abs(y - (a.eyes ?? 9)) > 0.4 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
+    }
     // whoever plays a part does not hold a hand over their head when it rains
     const p = a.api?.person;
     if (p) p.dry = true;
@@ -1218,10 +1225,11 @@ export function ease(run, dt) {
     play.enter('fly', {});
 }
 /** The people of the story go about their day when no mission is on: whoever has been met can be met again, at the same place and hour in
- *  every player's town. ids: whom one knows; once a second is enough */
-export function life(ids, hour) {
-  for (const id of ids) {
-    const w = whereabouts(id, hour),
+ *  every player's town. ids: whom one knows; once a second is enough. waits: { who: place } of those who have a story to begin: they stand
+ *  at its beginning, whatever the hour, and wave */
+export function life(ids, hour, waits = {}) {
+  for (const id of new Set([...Object.keys(waits), ...ids])) {
+    const w = waits[id] ? { place: waits[id], doing: 'beckon' } : whereabouts(id, hour),
       p = w && P[w.place] ? W.at(w.place) : null,
       far = p ? hypot(p.E - me.E, p.N - me.N) : 1e9,
       was = actors.get(id);
