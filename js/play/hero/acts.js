@@ -2,7 +2,7 @@
 import { PI, TAU, clamp, cos, max, min, mix, qmul, sin, spin, ss, turn, unit } from './maths.js';
 import { BONE, SIDES } from './rig.js';
 import { get, set } from './pose.js';
-import { add_, clasp, clasped, grip } from './limbs.js';
+import { add_, clasp, clasped, grip, tuck } from './limbs.js';
 
 const X = [1, 0, 0],
   Y = [0, 1, 0],
@@ -187,6 +187,42 @@ export const ACTS = {
       m.face = [0.5 * sin(t * 1.9) * w, 0.18 * cos(t * 1.9) * w];
       add_(p, 'clavL', Z, 0.22 * w * max(0, sin(t * 3)));
       add_(p, 'clavR', Z, -0.22 * w * max(0, sin(t * 3)));
+    },
+  },
+  // two fingers beside the cheek, for the camera
+  peace: {
+    time: 5,
+    loops: true,
+    do(m, p, t, T) {
+      const w = ss(0, 0.45, t),
+        c = chest(m, p),
+        h = on(m, p, 'head');
+      bow(p, 0, 0.05 * w, 0.05 * w);
+      m.nod = 0;
+      m.c.reach(p, 'R', h.at(-0.205, 1.5 + 0.006 * sin(t * 1.7), 0.13), {
+        pole: c.way(-0.7, -1, -0.1),
+        palm: c.way(0.12, 0, 1),
+        along: c.way(0.2, 1, 0.05),
+        w,
+      });
+      grip(p, 'R', [0, 0.02, 0.02, 0.86, 0.9], { spread: 1.5, w });
+      tuck(p, 'R', w);
+    },
+  },
+  // an open hand that helps the words along
+  tell: {
+    time: 2.1,
+    do(m, p, t, T) {
+      const w = span(t, T, 0.4, 0.55),
+        beat = sin(t * 6.2) * ss(0.3, 0.6, t) * ss(T - 0.3, T - 0.8, t),
+        c = chest(m, p);
+      m.c.reach(p, 'R', c.at(-0.2 - 0.03 * beat, 1.13 + 0.035 * beat, 0.27), {
+        pole: c.way(-0.6, -1, -0.5),
+        palm: c.way(0.35, 0.9, 0.15),
+        along: c.way(0.1 - 0.15 * beat, 0.22, 1),
+        w,
+      });
+      grip(p, 'R', [0.1, 0.12, 0.2, 0.27, 0.33], { spread: 0.5, oppose: 0.05, w });
     },
   },
   hip: {

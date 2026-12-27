@@ -7,6 +7,8 @@
 //        or null; name: [English, Thai, number] or null; left, right: height of the land 7 m beside it
 //     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
 //     trees: x, y of each trunk
+//     floors: how high above the sea each house stands, where the land is not level
+//     sea: { n, step, a }: n x n squares of step metres round the middle of the cell, 1: open sea
 //     homes: how many houses the cell has in all;   schools: x, y of each
 //     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
@@ -17,6 +19,8 @@
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { yards } from './yards.js';
 import { country } from './country.js';
+import { stations } from './fuel.js';
+import { fishing } from './fishing.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -41,6 +45,8 @@ export function furnish({
   month = 1,
   roads,
   boxes,
+  floors = null,
+  sea = null,
   fronts = [],
   homes = boxes.length / 7,
   schools = [],
@@ -60,6 +66,7 @@ export function furnish({
       old,
       month,
       points,
+      sea,
       where: region(ME, MN),
       wires: [],
       stalls: [],
@@ -75,6 +82,8 @@ export function furnish({
   C.decks = C.lines.filter((l) => l.h);
   C.lines = C.lines.filter((l) => !l.h);
   for (const l of C.lines) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
+  for (const l of [...C.decks, ...C.spans])
+    for (let k = 1; k < l.x.length; k++) g.deck(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + 1.2);
   for (let b = 0; b < boxes.length; b += 7) {
     // a house that stands alone has its fence 1.1 m from the road, at most 5.5 m from its walls (js/mod/signs.js)
     g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 6] === 1 ? 5 : 0);
@@ -87,7 +96,7 @@ export function furnish({
   C.seat = hash(Math.floor(ME / 9000), Math.floor(MN / 9000)); // one number for a whole town
   // chance for a place: the same for all who look, whatever cell it is reckoned from
   C.dice = (x, y, size, what) => dice(Math.floor((ME + x) / size), Math.floor((MN + y) / size), what);
-  C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false } = {}) => {
+  C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false, seed } = {}) => {
     const s = Array.isArray(size) ? size : [size, size, size],
       h = hash(x * 10, y * 10, 9);
     if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
@@ -105,7 +114,7 @@ export function furnish({
       s[2],
       v,
       ...rgb(col),
-      hash(x * 10, y * 10, 5),
+      seed ?? hash(x * 10, y * 10, 5),
       lean ? lean[0] : 0,
       lean ? lean[1] : 0,
       level + 1,
@@ -139,7 +148,7 @@ export function furnish({
 
   join(C);
   medians(C);
-  station(C);
+  stations(C, boxes, floors);
   market(C);
   temples(C);
   if (!old) country(C, boxes, schools);
@@ -163,7 +172,7 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), yards(C, boxes, fronts));
+  if (!old) (entrances(C), fishing(C, boxes), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),
@@ -252,92 +261,6 @@ function medians(C) {
         n % 5 || put(n % 10 ? 'topiary' : 'bougain', x, y, t + D() * 6, { size: D.in(0.85, 1.15), col: BLOOM[1] });
       else if (style === 2 && w < 7) put('hedge', x, y, t, { size: [1, D.in(0.9, 1.05), Math.min(1.8, w / 2.4)] });
       else n % 4 || put('bougain', x, y, t + D() * 6, { size: D.in(0.7, 1.3), col: BLOOM[Math.floor(D() * 6)] });
-    }
-  }
-}
-
-// a petrol station with its shop, coffee and toilets: where the map has one, else by chance every few kilometres
-function station(C) {
-  const { ground: g } = C,
-    lucky = C.dice(0, 0, 1250, 11).is(C.old ? 0.1 : C.town ? 0.6 : 0.3),
-    known = C.points.filter((p) => p[2] === 4),
-    wish = [];
-  for (const l of C.lines) {
-    if (l.c > 4.5 || l.c < 0.5 || l.f & (LINK | BRIDGE)) continue;
-    for (let s = 40; s < l.len - 40; s += 16) {
-      const [x, y] = l.at(s),
-        near = Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y)));
-      if (known.length) near < 90 && wish.push([near, l, s]);
-      else if (l.c < 3.5 && lucky) wish.push([hash(C.ME + x, C.MN + y, 12), l, s]);
-    }
-  }
-  wish.sort((a, b) => a[0] - b[0]);
-  for (const [, l, s] of wish.slice(0, 60)) {
-    if (!l.clear(s, 40)) continue;
-    for (const side of [1, -1]) {
-      if (side < 0 && l.gapAt(s)) continue;
-      const [cx, cy, a] = l.beside(s, side, l.half + 4.5 + 18);
-      if (!g.lot(cx, cy, a, 46, 36) || (l.left && Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) > 1.6))
-        continue;
-      const D = dice(C.ME + cx, C.MN + cy, 13),
-        P = (u, v) => from(cx, cy, a, u, v - 18), // v from the edge towards the road
-        level = C.put('apron', ...P(0, 18), a),
-        go = (name, u, v, more = {}) => C.put(name, ...P(u, v), a, { level, ...more }),
-        use = (name, u, v, seed) => C.stall(go(name, u, v), name, ...P(u, v), a, seed);
-      g.take(cx, cy, 26);
-      go('forecourt', 0, 11);
-      for (const u of [-6, -2, 2, 6]) for (const v of [8.4, 13.6]) use('pump', u, v, 0);
-      use('shop', 1, 29.5, 1);
-      use('coffee', -16.5, 26, 2);
-      go('toilets', 17.8, 30);
-      go('totem', side * -19, 2.6);
-      go('spirit', 20.5, 5);
-      for (const u of [-9.5, 9.5]) go('planter', u, 23.2, { col: BLOOM[0] });
-      go('pickup', 11, 20.6, { col: D.pick(PAINT) });
-      go('bin', -10.5, 23.6, { col: 0xf2c21c });
-      // a green edge to the road, flags that call from afar, and the life of a place where everybody stops
-      for (const u of [-13.4, -9.8, -6.2, 6.2, 9.8, 13.4]) go('hedge', u, 1.0, { size: [1.7, 0.75, 0.9] });
-      for (const u of [-12, -8, 8, 12]) go('topiary', u, 1.0, { size: 0.9 });
-      for (const [u, v] of [
-        [-15.6, 1.5],
-        [15.6, 1.5],
-        [-4.2, 22.9],
-      ])
-        go('whips', u, v, { col: D.pick(CLOTH) });
-      for (const u of [-6.6, -1.5, 2.6, 5.7])
-        for (const v of [6.9, 11.1, 15]) if (D.is(0.6)) go('oil', u + D.in(-0.6, 0.6), v, { size: D.in(0.7, 1.3) });
-      for (const [u, v, k] of [
-        [-20.6, 16, 0],
-        [-20.6, 12.6, 0],
-        [16.4, 24.2, 1],
-      ]) {
-        const [x, y] = P(u, v),
-          b = k ? a : a + Math.PI / 2,
-          kind = D.pick(k ? ['lottery', 'cartDrinks'] : ['cartGrill', 'cartBalls', 'cartFruit', 'cartFried']);
-        C.stall(C.put(kind, x, y, b, { level, v: boardFor(kind, D), col: D.pick(CLOTH) }), kind, x, y, b, Math.floor(D() * 1e6));
-      }
-      for (const [k, u, v] of [
-        ['tables', -13, 21.4],
-        ['tables', -17.4, 20.9],
-        ['waterBox', 9.2, 24.3],
-        ['topUp', 10.3, 24.4],
-        ['jugs', 7, 24.2],
-        ['potsLotus', -6.6, 24.2],
-        ['bench', 13.6, 24.4],
-        ['pots', 17.8, 27.4],
-        ['stools', -20.8, 19.4],
-        ['trash', 21.4, 27],
-        ['litter', 14, 19],
-        ['leaves', -11, 3.4],
-      ])
-        go(k, u, v);
-      for (let i = 0; i < 4; i++)
-        C.put('scooter', ...P(-3.2 + i * 0.85, 21.8), a + Math.PI / 2 + D.in(-0.12, 0.12), { level, col: D.pick(PAINT) });
-      for (const u of [-5, 5]) C.lamps.push(...P(u, 11), 4.9, 0.9);
-      C.lamps.push(...P(side * -19, 0), 6, 0.4);
-      for (const w of [1, -1]) C.plate(l, s - w * 120, w, 'signSquare', 51);
-      C.station = [cx, cy];
-      return;
     }
   }
 }

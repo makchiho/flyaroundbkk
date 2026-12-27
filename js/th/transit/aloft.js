@@ -90,6 +90,9 @@ async function build(f, p, n) {
 }
 export const remove = (key) => ground?.remove(key);
 const w = {};
+// the flight the player sits in: the timetable knows nothing of it, so whoever is on its runway at that moment is not drawn
+let mine = null;
+export const giveWay = (at) => (mine = at);
 /** livery and seed of a flight */
 export const look = (kind, no) => {
   const L = AIRCRAFT[PLANES[kind].model].look;
@@ -121,6 +124,7 @@ export function update(eye, t) {
       const h = f.top(w.E, w.N) + w.h,
         far = Math.hypot(w.E - E0, w.N - N0, h - eye.y);
       if (far > SEEN * kit.share || (w.stage === 'stand' && far > 7000 * kit.share)) continue;
+      if (mine && w.stage !== 'stand' && w.stage !== 'back' && Math.hypot(w.E - mine.E, w.N - mine.N, h - mine.h) < (w.v > 12 ? 1300 : 80)) continue; // prettier-ignore
       const P = PLANES[w.kind],
         lod = far < 130 * kit.share ? 0 : far < 800 * kit.share ? 1 : 2,
         p = kit.poolFor(P.model, lod);

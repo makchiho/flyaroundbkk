@@ -113,7 +113,7 @@ const seated = (pose, k) => {
 const seatedRobe = (b) => (p) => {
   const [x, y] = p,
     line = max(0.585 + 1.1 * x - y, 0.34 - y);
-  return min(line, -b.nearer(p, 3, [0, 1, 2]), -min(b.nearer(p, 4, [0, 1, 2]), 0.135 - x), -min(b.nearer(p, 1, [0, 2, 4]), x - 0.1), -min(b.nearer(p, 2, [0, 1]), -0.14 - x)); // prettier-ignore
+  return min(line, 0.04 - b.nearer(p, 3, [0, 1, 2]), -min(b.nearer(p, 4, [0, 1, 2]), 0.135 - x), -min(b.nearer(p, 1, [0, 2, 4]), x - 0.1), -min(b.nearer(p, 2, [0, 1]), -0.14 - x)); // prettier-ignore
 };
 // ---- standing and walking ----
 const ROBE = [[0.045, 0.104, 0.056, 0.004], [0.1, 0.1, 0.056, 0.004], [0.235, 0.1, 0.06, 0.004], [0.375, 0.104, 0.065, 0.006], [0.485, 0.11, 0.071, 0.0], [0.54, 0.113, 0.074, -0.004], [0.595, 0.102, 0.067, -0.004], [0.655, 0.093, 0.058, 0], [0.715, 0.102, 0.063, 0.002], [0.775, 0.12, 0.067, 0.002], [0.815, 0.118, 0.058, -0.003], [0.845, 0.09, 0.047, -0.006], [0.862, 0.056, 0.04, -0.006], [0.876, 0.039, 0.037, -0.002], [0.9, 0.036, 0.036, 0.002]]; // prettier-ignore
@@ -162,15 +162,16 @@ export function cellOf(g, h) {
   return c > 0.047 ? 0 : c;
 }
 // How the folds of a robe of cloth run: [across them, along them, how deep 0..1]; the shader draws them. From the left shoulder they fan out over
-// the trunk; over the lap they run along the legs, and in standing they fall straight. A gilded robe clings and has none, as on the old images
+// the trunk; over the lap they run along the legs, and in standing they fall straight. A gilded robe clings and has none, as on the old images.
+// Between the two ways lies a strip without any: no triangle of the net may reach from one into the other
 const fan = (x, y, sx, sy) => [Math.atan2(x - sx, sy - y), hypot(x - sx, y - sy)];
 const seatedFolds = ([x, y, z]) => {
-  const k = ease(0.2, 0.3, y), [a, d] = k > 0 ? fan(x, y, 0.19, 0.68) : [2.6 * y + 1.1 * z + 0.9 * hypot(x, 0.12), abs(x) * 1.6]; // prettier-ignore
-  return [a, d, k > 0 ? k * ease(0.05, 0.16, d) : 0.7 * ease(0.2, 0.13, y)];
+  const k = ease(0.25, 0.34, y), [a, d] = y > 0.21 ? fan(x, y, 0.19, 0.68) : [2.6 * y + 1.1 * z + 0.9 * hypot(x, 0.12), abs(x) * 1.6]; // prettier-ignore
+  return [a, d, y > 0.21 ? k * ease(0.05, 0.16, d) : 0.7 * ease(0.175, 0.11, y)];
 };
 const standingFolds = ([x, y, z]) => {
-  const k = ease(0.5, 0.58, y), [a, d] = k > 0 ? fan(x, y, 0.12, 0.86) : [Math.atan2(x, z), y]; // prettier-ignore
-  return [a, d, k > 0 ? k * ease(0.03, 0.09, d) : ease(0.5, 0.4, y)];
+  const k = ease(0.54, 0.64, y), [a, d] = y > 0.48 ? fan(x, y, 0.12, 0.86) : [Math.atan2(x, z), y]; // prettier-ignore
+  return [a, d, y > 0.48 ? k * ease(0.03, 0.09, d) : ease(0.42, 0.3, y)];
 };
 const lyingFolds = ([x, y, z]) => [Math.atan2(y - 0.09, z) * 1.3, x, 0.8 * ease(-0.24, -0.16, x)];
 // the body, its robe a little thicker than the skin, with a hem along every edge

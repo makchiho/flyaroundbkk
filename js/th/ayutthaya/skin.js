@@ -9,7 +9,7 @@ uniform vec4 uBeam[${BEAMS}]; // floodlights: where they stand, strength
 uniform vec4 uAim[${BEAMS}];  // where they point, square of the metres at which half of the light is left
 uniform float uBeams;
 uniform vec4 uWay[${WAYS}];  // walks: from x, z to x, z
-uniform float uWide[${WAYS}]; // half their width
+uniform float uHalf[${WAYS}]; // half their width
 uniform float uWays;
 // metres to the edge of the nearest walk, less than 0 on it
 float verge(vec2 p) {
@@ -17,7 +17,7 @@ float verge(vec2 p) {
   for (int i = 0; i < ${WAYS}; i++) {
     if (float(i) >= uWays) break;
     vec2 a = p - uWay[i].xy, b = uWay[i].zw - uWay[i].xy;
-    d = min(d, length(a - b * clamp(dot(a, b) / dot(b, b), 0., 1.)) - uWide[i]);
+    d = min(d, length(a - b * clamp(dot(a, b) / dot(b, b), 0., 1.)) - uHalf[i]);
   }
   return d;
 }
@@ -221,7 +221,7 @@ export function skin(rows = [], ways = []) {
   if (S.length > WAYS) throw new Error('more than ' + WAYS + ' pieces of walk');
   const way = new Float32Array(WAYS * 4), wide = new Float32Array(WAYS); // prettier-ignore
   S.forEach((q, i) => (way.set(q.slice(0, 4), i * 4), (wide[i] = q[4])));
-  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length }, uWay: { value: way }, uWide: { value: wide }, uWays: { value: S.length } } }; // prettier-ignore
+  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length }, uWay: { value: way }, uHalf: { value: wide }, uWays: { value: S.length } } }; // prettier-ignore
 }
 /** their housings, for P.copies */
 export const housings = (rows) => rows.map((r) => r.slice(0, 4));

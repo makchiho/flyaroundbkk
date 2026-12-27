@@ -101,6 +101,7 @@ export function photo({ E, C }, { where, done, taken }) {
   };
   async function snap() {
     if (!print.hidden) return;
+    setTimeout(() => cam.shots++, 600);
     const c = E.renderer.domElement;
     // the picture only exists right after it has been drawn: the same moment has to copy it
     E.frame(0.001, C.t, C.d);
@@ -161,6 +162,7 @@ export function photo({ E, C }, { where, done, taken }) {
     touch.clear();
     E.camera.fov = fov0;
     C.pilot = pilot;
+    play.lens = null;
     done();
   }
   return {
@@ -192,6 +194,8 @@ export function photo({ E, C }, { where, done, taken }) {
       fov0 = o.fov;
       zoom.value = o.fov;
       pilot = C.pilot;
+      play.lens = cam; // the player poses for it: js/play/hero/manners.js
+      cam.shots = 0;
       C.pilot = fly;
       take.focus({ preventScroll: true });
     },
