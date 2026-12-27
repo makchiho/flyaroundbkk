@@ -22,6 +22,7 @@ export const NOTED = [
   'sundays',
   'skin',
   'smoke',
+  'roof',
 ];
 /** is there a function in what a call was given? or something that the page's own code may change later (uniforms)? Then it cannot be sent */
 export const alive = (name, a) => (name === 'skin' ? !!a[0].uniforms || lively(a) : lively(a));
