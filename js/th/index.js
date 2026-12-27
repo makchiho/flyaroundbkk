@@ -1,6 +1,6 @@
 // The famous places of the country: which there are, and the loader that sets one up as the eye comes near and takes it down behind it.
 // How to make one: README.md. mods.js calls init() and update().
-import { closed } from './walking-street/closed.js';
+import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
 import { C, land, levels } from '../land/index.js';
@@ -82,7 +82,7 @@ export function init() {
   hooks.shift.push(() => [here, next].forEach((m) => m.forEach((o) => o.moved())));
 }
 // a market stands only while its street is closed to cars
-const open = (p) => closed(p.id, clock.date().weekday, clock.hour());
+const open = (p) => !p.street || !closed.open(p.street);
 export function update(dt, eye) {
   if ((since += dt) > 0.3) {
     since = 0;

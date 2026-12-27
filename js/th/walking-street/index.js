@@ -1,6 +1,6 @@
 // A street of Chiang Mai on the evening that belongs to those who walk: two rows of stalls back to back along its middle, a way on either side,
 // chairs for tired feet and musicians in the gaps, cooks in the yards of the temples beside it. market(P, o) builds it for a place whose x runs
-// along the street. The place as a whole stands only while the street is closed (closed.js, asked by js/th/index.js): nothing here knows the hour.
+// along the street. The place as a whole stands only while the street is closed (`street` in its place.js, asked by js/th/index.js): nothing here knows the hour.
 //   o: line   [[x, z], ...] the middle of the street, x growing
 //      half   half the width of its asphalt
 //      cross  [[x, half width], ...] streets that meet it: no stall stands there

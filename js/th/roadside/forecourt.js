@@ -4,11 +4,14 @@
 import { dice, from } from './lines.js';
 import { BLOOM, PAINT } from './colours.js';
 import { PAVE } from './catalog.js';
+import { resort, shore } from './fishing.js';
+import { seafront } from './seafront.js';
 const FACE = [0, 3, 1, 2], // the order of the walls in the map
   FAR = 25;
 export function forecourts(C, boxes, fronts) {
-  const { ground: g, put } = C;
-  for (const l of C.lines) {
+  const { ground: g, put } = C,
+    sea = shore(C.sea);
+  for (const l of [...C.lines, ...C.next]) {
     const e = PAVE[Math.round(l.c)] || 0;
     if (e && !(l.f & 204) && (C.town || l.c < 3.5))
       for (let k = 1; k < l.x.length; k++) g.pave(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + e);
@@ -77,7 +80,7 @@ export function forecourts(C, boxes, fronts) {
       };
       // the light of the street, if it has lamps, falls on it and fades towards the wall
       const [ex, ey] = P(0, kerb + 1),
-        lit = C.lines.some((o) => o.lit && [0, 2, 4].some((t) => o.on(ex + c * t, ey + s * t)));
+        lit = [...C.lines, ...C.next].some((o) => o.lit && [0, 2, 4].some((t) => o.on(ex + c * t, ey + s * t)));
       const slab = (u, d, l, w) =>
         bare(...P(u, d), a, l - 0.9, w - 0.9, own) &&
         (laid++,
@@ -87,7 +90,7 @@ export function forecourts(C, boxes, fronts) {
         }));
       deep.forEach((far, i) => {
         const nd = Math.max(1, Math.round(far / 4.2)),
-          w = far / nd,
+          w = (far + 0.5) / nd, // its end lies under the asphalt
           u = (i + 0.5) * l - long / 2;
         for (let j = 0; far && j < nd; j++) {
           const d = (j + 0.5) * w + 0.1;
@@ -96,6 +99,10 @@ export function forecourts(C, boxes, fronts) {
         }
       });
       if (!laid) continue;
+      if (kind !== 5 && kerb > 2.6 && resort(C.ME + x, C.MN + y) && sea(x, y) < 520) {
+        seafront(C, D, kind === 2, P, a, long, kerb);
+        continue;
+      }
       // customers: cars with their noses to the shop where it is deep enough, else scooters in a row
       const ends = long / 2 - 0.6;
       if (kerb > 7.5)
