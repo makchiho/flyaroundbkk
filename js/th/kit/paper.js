@@ -19,6 +19,7 @@ export const NOTED = [
   'point',
   'bump',
   'sunway',
+  'damp',
   'sundays',
   'skin',
   'smoke',

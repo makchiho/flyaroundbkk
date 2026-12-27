@@ -86,6 +86,12 @@ const [w0, s0] = geo(98.75, 10.6),
 // Swell needs room. Of twelve directions, how many have open sea for 2300 m? Four or more: a coast (half of its directions are land).
 // None or one: Maya Bay, the lagoon of Ko Hong, a lake. One direction a frame, all at once after a jump. It may begin with 500 m of land, for
 // whoever stands behind the beach
+// Water too wide for that rule and yet without swell: the two halves of Songkhla's lake, and the harbour of Chalong behind its islands
+const LAKES = [
+  [100.47, 7.22, 11500],
+  [100.27, 7.5, 11000],
+  [98.357, 7.812, 2500],
+];
 const ways = new Uint8Array(12);
 let still = null,
   way = 0,
@@ -110,7 +116,10 @@ function swell() {
   way = (way + 1) % 12;
   if (jump || !way) from = [x + O.x, z + O.z];
   // cliffs that a place has built itself are not in the ground: `calm: 300` in its place.js, metres round its origin
-  still ??= list.filter((p) => p.calm).map((p) => ({ ...site(p), r: p.calm }));
+  still ??= [
+    ...LAKES.map(([lon, lat, r]) => ({ E: geo(lon, lat)[0], N: geo(lon, lat)[1], r })),
+    ...list.filter((p) => p.calm).map((p) => ({ ...site(p), r: p.calm })),
+  ];
   const shut = still.some((p) => Math.hypot(p.E - O.x - x, -p.N - O.z - z) < p.r);
   const k = shut ? 0 : Math.min(1, Math.max(0, (ways.reduce((a, b) => a + b) - 1) / 3)),
     to = 0.12 + 0.88 * k;

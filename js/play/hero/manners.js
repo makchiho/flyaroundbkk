@@ -86,11 +86,11 @@ export class Manners {
     if (monk(p)) out.smile *= 0.5;
     return out;
   }
-  /** whoever stands there while the player looks them in the face from close by looks back now and then, never for long */
+  /** whoever stands there while the player looks them in the face from close by looks back now and then, about a seventh of the time and never twice within five seconds */
   watched(v, at, S) {
     const near = v && hypot(S.vx ?? 0, S.vz ?? 0) < 0.1 && hypot(v.x - at.x, v.z - at.z) < 3.6 && abs(off(at, v)) < 1.1;
-    if (!near) return ((this.meets = this.time + 1 + this.rnd() * 2), (this.met = 0), null);
-    if (this.time > this.meets) ((this.met = this.time + 1.2 + this.rnd() * 1.6), (this.meets = this.met + 3 + this.rnd() * 5));
+    if (!near) return ((this.meets = Math.max(this.meets, this.time + 1 + this.rnd() * 2)), (this.met = 0), null);
+    if (this.time > this.meets) ((this.met = this.time + 1 + this.rnd() * 0.8), (this.meets = this.met + 5 + this.rnd() * 6));
     return this.time < this.met ? [v.x, v.y, v.z] : null;
   }
   /** before a camera, unless it stands behind: that is a picture of the view, not of a face */

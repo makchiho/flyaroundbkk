@@ -109,7 +109,7 @@ export function ambience(w) {
     'rain.splash': (0.95 * rain ** 0.6 + 0.2 * max(wet - rain, 0)) * exp(-up / 14) * (1 - 0.7 * forest) * (1 - 0.8 * roof),
     'rain.leaves': rain ** 0.7 * leafy * exp(-up / 40) * (1 - 0.7 * roof),
     ...rainOn(rain, wet, w.cover ?? { over: roof ? 'tin' : null }),
-    'water.under': 0,
+    'water.under': 0, 'reef.crackle': 0,
   };
   const calls = {
     // birds
@@ -156,7 +156,7 @@ export function ambience(w) {
   // in a park nobody fries, and no shutter stands open
   if (park) for (const k in calls) if (HOUSES.test(k)) calls[k] *= 1 - 0.9 * park;
   // under water nothing of it is left but the water itself
-  if (w.under) { for (const k in beds) beds[k] *= 0.12; for (const k in calls) calls[k] = 0; beds['water.under'] = 1; }
+  if (w.under) { for (const k in beds) beds[k] *= 0.12; for (const k in calls) calls[k] = 0; beds['water.under'] = 1; beds['reef.crackle'] = w.salt ? 1 : 0; }
   // people sleep, and so do most of their noises
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
   // the trees that swell and stop (fields.js): in the heat, loudest in the last light, fewer in the night

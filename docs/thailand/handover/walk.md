@@ -225,6 +225,9 @@ Wat Arun beyond.
 - The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.42]. The others that were looked at: [520, 0, 0.6] (emptier, an
   advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
+- Whether cars drive at a place says `among(x, z, y)` in js/play/lanes.js, from the traffic's own carriageways: solid.street() knows one line for a wide road. Asked by pavement(),
+  spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk, and `room()`
+  of vehicles.js, which keeps left of the map's line.
 - Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings

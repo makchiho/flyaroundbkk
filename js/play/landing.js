@@ -1,5 +1,6 @@
 // Where the flying tuk-tuk can come down near somebody in the street, and by which way (js/play/whistle.js). Pure: tools/test/walk.mjs asks it too.
 import * as solid from './solid.js';
+import { among } from './lanes.js';
 const { sin, cos, hypot, atan2, PI } = Math,
   FAR = 78, // metres it comes from
   HIGH = 40;
@@ -32,7 +33,13 @@ export function landing(x, z, y) {
       if (solid.push(u, w, 1.5, g.y + 0.4, 1.7)[2] || solid.ray(u, g.y + 1, w, u, g.y + 30, w) < 1) continue;
       if (solid.ray(x, y + 1.2, z, u, g.y + 1.2, w) < 1) continue; // not behind a wall
       const s = solid.street(u, w, 25);
-      list.push({ x: u, z: w, y: g.y, s, cost: r + (s && s.class < 5 && s.off < s.half - 1 ? 6 : 0) });
+      list.push({
+        x: u,
+        z: w,
+        y: g.y,
+        s,
+        cost: r + (among(u, w, g.y, g.kind) || (s && s.class < 5 && s.off < s.half - 1) ? 6 : 0),
+      });
     }
   list.sort((p, q) => p.cost - q.cost);
   let best = null;
