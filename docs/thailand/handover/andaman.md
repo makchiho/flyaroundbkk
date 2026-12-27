@@ -105,6 +105,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - Tall things need level ground and keep off the coconuts: `trunk()` throws the same dice as js/land/woods.js. Whoever changes that rule there changes it here.
 - `node tools/test/beach.mjs [lon,lat ...]`. Seen in the game: Khao Lak by day and night, Hua Hin, Patong's south end, the cove in the north of Phi Phi.
 - Weak: boats at anchor do not bob; nobody lies down; squares of a creek or lagoon count as sea when it is wide.
+- Weak: squares of a creek or lagoon count as sea when it is wide; things may stand on visibly steep sand.
 - People: `lay()` also returns `folk` (who is where), `life.js` tells js/th/folk when the eye is within 70 m, `acts.js` has the gestures lounge, wade and swim and the scene `sandball`.
   Loungers 8:30 to 18:12, bathers and swimmers from early morning, football from 16:00; nobody in the rain. js/th/folk shows them within 42 m.
 - Whoever stands on something solid gets the height of its top from js/th/folk: give `y` for somebody who lies on a thing.
