@@ -151,8 +151,8 @@ sukho-gate road sukhothai @99.7070,17.0175
 sukho-pond path sukhothai @99.7010,17.0180
 sukho-chedi roof sukhothai @99.7000,17.0190
 sukho-kiln path sukhothai -90640,362594
-thapboek-field road phetchabun 57900,347800
-thapboek-down road phetchabun 56300,349700
+thapboek-field road phetchabun 57808,348530
+thapboek-down road phetchabun 59322,347243
 # ---- north-east
 korat-warehouse side korat @102.1000,14.9760
 korat-crate field korat korat-warehouse+22,18
