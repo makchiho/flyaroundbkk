@@ -65,6 +65,7 @@ function cells(T, a, b) {
       half: S / 2,
       roads,
       boxes: Float32Array.from(boxes),
+      schools: boxes.flatMap((v, i) => (i % 7 === 6 && v === 2 && boxes[i - 4] > 2.6 * boxes[i - 3] ? [boxes[i - 6], boxes[i - 5]] : [])),
       cover: null,
     });
   }

@@ -128,8 +128,15 @@ export function hair(C, STUFF, SLOT) {
   const flow = (p, n) => {
     let d;
     if (st.part !== undefined) {
-      const side = p[0] > st.part ? 1 : -1;
-      d = [side * (0.25 + ss(0.03, 0.09, p[1] - H)), -0.35 - 1.1 * ss(0.07, 0.02, p[1] - H), -0.35 * ss(-0.02, 0.08, p[2])];
+      // the parting ends at the crown: behind it the hair fans out and falls straight over the nape, or it would gape there
+      const back = ss(-0.03, -0.075, p[2]),
+        side = back ? clamp((p[0] - st.part * (1 - back)) / (0.001 + 0.11 * back), -1, 1) : p[0] > st.part ? 1 : -1,
+        low = ss(0.07, 0.02, p[1] - H);
+      d = [
+        side * (0.25 + ss(0.03, 0.09, p[1] - H)) * (1 - 0.5 * back),
+        -0.35 - 1.1 * max(low, back),
+        -0.35 * ss(-0.02, 0.08, p[2]) - 0.5 * back * ss(0.06, 0.1, p[1] - H),
+      ];
     } else {
       d = mad(k, unit(sub(p, MID)), -dot(k, unit(sub(p, MID)))).map((q) => -q * sign);
       if (st.twist) d = mad(d, cross(n, d), st.twist);
@@ -303,8 +310,10 @@ export function hair(C, STUFF, SLOT) {
         d = unit(mad(mul_(d, 0.35), w, 0.65));
         p = mad(p, d, l);
         // back on to the skull, or clear of the neck once below it
-        const e = skull(...p);
-        if (free < 1) p = mad(p, out(p), -e * (1 - free));
+        const e = skull(...p),
+          // behind the ears it falls straight from the widest part of the head: pressed to the skull it would be waisted there
+          plumb = st.falls ? ss(-0.03, -0.065, p[2]) * ss(H + 0.035, H + 0.005, p[1]) : 0;
+        if (free < 1) p = mad(p, out(p), -e * (1 - free) * (e > 0 ? 1 - plumb : 1));
         if (free > 0) {
           const [cx, cz] = [0, -0.02],
             q = hypot(p[0] - cx, p[2] - cz),

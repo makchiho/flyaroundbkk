@@ -7,5 +7,17 @@ import { THINGS } from './things.js';
 import { FRONT } from './front.js';
 import { VILLAGE } from './village.js';
 import { YARDS } from './yards.js';
+import { COUNTRY } from './country.js';
 import { BEACH } from './beach.js';
-export const MODELS = { ...POSTS, ...STALLS, ...SHRINES, ...PLACES, ...THINGS, ...FRONT, ...VILLAGE, ...YARDS, ...BEACH };
+export const MODELS = {
+  ...POSTS,
+  ...STALLS,
+  ...SHRINES,
+  ...PLACES,
+  ...THINGS,
+  ...FRONT,
+  ...VILLAGE,
+  ...YARDS,
+  ...COUNTRY,
+  ...BEACH,
+};
