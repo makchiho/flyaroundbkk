@@ -513,7 +513,8 @@ function standing(T) {
       x0 = (k % 4) * S,
       y0 = (k >> 2) * S;
     for (let i = 0; i < a0 + a1 + a2; i++, b++)
-      if (T.bl[b])
+      if (T.bl[b] && !T.up?.[b])
+        // a station that hangs over the street takes no room on it
         all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
     for (let i = 0; i < np; i++, p++) {
       for (let q = 0; q < T.pr[p]; q++) {
