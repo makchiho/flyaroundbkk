@@ -1443,6 +1443,19 @@
 #go button:focus-visible {
   outline: 0;
 }
+/* the story is the way in: it is lit, the others stand a little back. What is not there yet is dim, but has its place */
+#go button:not([data-t='story'], .chosen) {
+  color: rgba(255, 255, 255, 0.8);
+}
+#go button[data-t='story'] {
+  font-weight: 400;
+}
+#go button[data-t='story']:not(.later)::after {
+  transform: none;
+}
+#go button.later {
+  opacity: 0.35;
+}
 #go button.small {
   font-size: 17px;
   font-weight: 400;
@@ -1463,8 +1476,8 @@
     transform: translateY(-190px);
   }
   #go button {
-    min-height: 52px;
-    font-size: 40px;
+    min-height: 48px;
+    font-size: 38px;
   }
 }
 @media (max-height: 480px) {
@@ -1488,7 +1501,7 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 @media (max-width: 680px) {
   body:has(#go):not(.play, .fly) #hud > .h-talk,
   body:has(#go):not(.play, .fly) #hud > .h-line {
-    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 236px);
+    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 290px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2648,6 +2661,9 @@ body:has(#go):not(.play, .fly) #hint {
 /* chosen: it stays lit while the way down is made, the others step back */
 #go:has(.chosen) button:not(.chosen) {
   opacity: 0.35;
+}
+#go:has(.chosen) button[data-t='story']:not(.chosen)::after {
+  transform: scaleX(0);
 }
 #go .chosen::after {
   transform: none;
