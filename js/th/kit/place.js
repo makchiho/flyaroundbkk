@@ -238,9 +238,11 @@ export class Place {
     shine(this.id, this.spots.map((l) => ({ ...l, s: (0.5 + l.s) * q - 0.5 }))); // prettier-ignore
   }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
-   *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
-  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0) {
+   *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one.
+   *  aloft: [height, strength], a second row of lamps on the roofs, a little cooler, for a tower that rises above them */
+  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0, { aloft = [0, 0] } = {}) {
     this.look.u.uHall.value = halls;
+    this.look.u.uAloft.value.set(...aloft);
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }

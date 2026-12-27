@@ -58,7 +58,7 @@ export function idol(
     if (round) G.push({ of: limb([[0, 0.24, 0, round], [0, 0.28, 0.05, round]], 2), join: 0.08 }); // prettier-ignore
     return new Flesh(G, { floor: 0 });
   });
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, body, h, k);
   const tall = seated ? 0.25 : 0.147;
   g.push().move(0, seated ? 0.725 : 0.853, 0.002);
@@ -129,7 +129,7 @@ const HEAD = () =>
   ]);
 /** h: how long the head is */
 export function serpent(g, h, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('serpent', HEAD), h, k, 0.7);
   const dark = cement(k, 0.95);
   dark(g, 'hair');
@@ -197,7 +197,7 @@ const TUSKER = () => new Flesh([
   { of: limb([[0, 0.5, 0.2, 0.3], [0, 0.2, 0.5, 0.22], [0.04, -0.3, 0.6, 0.17], [0.12, -0.8, 0.56, 0.14], [0.32, -1.1, 0.6, 0.11], [0.52, -0.98, 0.66, 0.09], [0.5, -0.8, 0.68, 0.07]], 6), join: 0.12 },
 ]); // prettier-ignore
 export function tusker(g, h, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('tusker', TUSKER), h, k);
   g.both((g) => g.sheet((u, v) => { const a = -1.5 + v * 2.9, r = 0.95 * u * (0.75 + 0.3 * sin(v * PI)); return [0.34 + r * (0.55 + 0.45 * cos(a)), 0.5 + sin(a) * r * 0.95, -0.02 - 0.22 * u + 0.07 * sin(v * 9) * u]; }, 5, 9, { thick: 0.07 })); // prettier-ignore
   g.ink('concrete', 0xa8a294, { age: 0.6 }).both((g) => g.tube([[0.22, 0.16, 0.42, 0.075], [0.3, 0.02, 0.7, 0.06], [0.3, 0.1, 0.92, 0]], 7, { smooth: 2 })); // prettier-ignore
@@ -248,7 +248,7 @@ export function folk(
       });
     return new Flesh(G);
   });
-  g.push().size(h);
+  g.push().grow(h);
   if (pose === 'lie') g.move(0, 0.085, 0).tilt(-90);
   else g.move(0, HIP[pose], 0);
   skin(g, body, h, k);
@@ -268,7 +268,7 @@ const DOG = () => new Flesh([
   { of: limb([[0, 0.56, -0.42, 0.04], [0, 0.74, -0.56, 0.032], [0, 0.9, -0.5, 0.012]], 4), join: 0.03 },
 ]); // prettier-ignore
 export function dog(g, h = 1, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('dog', DOG), h, k);
   if (g.level) g.both((g) => g.tube([[0.06, 0.85, 0.4, 0.05], [0.085, 0.95, 0.38, 0.034], [0.095, 0.98, 0.43, 0]], 5, { flat: 0.5, up: [0, 0, 1] })), cement(k)(g, 'eye').both((g) => g.ball(0.066, 0.86, 0.54, 0.016)); // prettier-ignore
   return g.pop();
