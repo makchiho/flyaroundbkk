@@ -132,6 +132,8 @@ export class Ground {
   }
   // room for something of radius r: no road, no house, nothing else
   free(x, y, r = 0.4) {
+    // beyond the border of the cell runs the road of another, which this plan does not know, and it may reach over as far as this
+    if (Math.max(Math.abs(x), Math.abs(y)) > this.half - 7) return false;
     if (this.look(x, y) !== 0 || this.trunk(x, y) || (this.cover && this.below(x, y))) return false;
     if (r > 0.6) for (const s of [-1, 1]) if (this.trunk(x + s * r * 0.8, y) || this.trunk(x, y + s * r * 0.8)) return false;
     for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
