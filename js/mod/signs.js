@@ -41,17 +41,28 @@ function paint(t, jobs, after) {
     after?.(t.image.width / 2048);
   });
 }
-// The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those
+// The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on
+// a sheet of their own: a canvas that is copied onto itself is doubled whole for every single copy.
 const few = (c) => {
-  const jobs = signJobs(c),
-    at = (i) => [(i % ACROSS) * WIDTH, Math.floor(i / ACROSS) * HIGH, WIDTH, HIGH],
-    k = signTex.size_[0] / 2048;
+  const one = document.createElement('canvas').getContext('2d'),
+    k = signTex.size_[0] / 2048,
+    jobs = signJobs(one),
+    at = (i) => [(i % ACROSS) * WIDTH, Math.floor(i / ACROSS) * HIGH],
+    firsts = [...Array(WIDES).keys()].filter((i) => i % NINE < 3),
+    spot = (i) => at(Math.floor(i / NINE) * 3 + (i % 3)); // where the design that stands for sign i is painted
+  [one.canvas.width, one.canvas.height] = [2048 * k, Math.ceil((firsts.length / ACROSS) * HIGH * k)];
   return [
-    ...jobs.filter((_, i) => i >= WIDES || i % NINE < 3),
+    ...firsts.map((i) => () => {
+      const [x, y] = spot(i),
+        [x0, y0] = at(i);
+      one.setTransform(k, 0, 0, k, (x - x0) * k, (y - y0) * k);
+      jobs[i]();
+    }),
     () => {
-      for (let i = 0; i < WIDES; i++)
-        if (i % NINE > 2) c.drawImage(c.canvas, ...at(i - (i % NINE) + (i % 3)).map((q) => q * k), ...at(i));
+      for (let i = 0; i < WIDES; i++) c.drawImage(one.canvas, ...[...spot(i), WIDTH, HIGH].map((q) => q * k), ...at(i), WIDTH, HIGH);
+      one.canvas.width = one.canvas.height = 0;
     },
+    ...signJobs(c).slice(WIDES),
   ];
 };
 // ... and then all of them come in strips of three rows, which are whole pixels on every sheet; k: its size against the one they are drawn for

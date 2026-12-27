@@ -1,4 +1,4 @@
-// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--lose water.png, a file that never comes] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--bare, no pictures before it is on show: for times] [--jump lon,lat, once it is on show: standstills on the way there] [--lose water.png, a file that never comes] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
 // page's own count, js/main.js, which begins when the engine stands), the second on the clock at which all was there, when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
@@ -161,7 +161,8 @@ function table(profile) {
     await p.screenshot({ path: f, timeout: 120000 }).then(() => shots.push(f), (e) => console.log('no picture', n, e.message.slice(0, 80))); // prettier-ignore
     console.log(`picture ${n}: asked for at ${n} s, taken at ${((Date.now() - began) / 1000).toFixed(1)} s`);
   };
-  for (const s of [2, 5, 15]) {
+  // a picture holds the page up for seconds, at another moment in every version: --bare, to compare times
+  for (const s of a.includes('--bare') ? [] : [2, 5, 15]) {
     await new Promise((r) => setTimeout(r, Math.max(0, s * 1000 - (Date.now() - began))));
     await shot(s);
   }
