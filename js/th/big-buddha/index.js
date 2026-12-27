@@ -5,7 +5,6 @@ import { buddha, throne } from '../kit/figures.js';
 import { nagaStair, bells, flag, lampPost, bench, gate, pot, drum } from '../kit/parts.js';
 import { column, offerings } from '../kit/halls.js';
 import { stall } from '../kit/houses.js';
-import { image } from './body.js';
 export { place } from './place.js';
 const { PI, sin, cos, hypot, max, min, round, ceil, atan2 } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -99,8 +98,7 @@ function base(g) {
 }
 // his skin: marble in small slabs, their joints seen from near
 const stone = (g, what) => {
-  if (what === 'eye') return g.ink('marble', 0xf4f2ec, { glow: 0.9 });
-  if (what === 'pupil' || what === 'lip') return g.ink('marble', what === 'lip' ? 0xe2dcd2 : 0xb8b2a8, { glow: 0.7 });
+  if (what === 'eye') return g.ink('marble', 0xb8b2a8, { glow: 0.5 }); // in the shadow of the lowered lid
   return g.ink('marble', { robe: 0xefece4, hair: 0xe6e3db }[what] ?? 0xf6f4ef, { age: 0.1, glow: 1 });
 };
 // a balustrade of marble along points [x, z] at height y: posts with lotus buds, turned balusters between
@@ -184,13 +182,8 @@ export function build(P) {
       g.at(0, 0.95, 2.4, 0, 1, (g) => offerings(g, 2));
     });
   });
-  P.part('statue', { near: 1500, close: 90 }, function* (g) {
-    g.push().move(CX, top, CZ).turn(EAST).move(0, 0, -2.2);
-    // he sits under the open sky: what leans over his chest and arms is he himself, no roof (see cover.js)
-    const from = g.i;
-    yield* image(g, 26.6, stone);
-    g.bare.push([from, g.i]);
-    g.pop();
+  P.part('statue', { near: 1500, close: 90 }, (g) => {
+    g.at(CX, top, CZ, EAST, 1, (g) => g.at(0, 0, -2.2, 0, 1, (g) => buddha(g, 26.6, { pose: 'earth', skin: stone, flame: 3, shoulder: 1.12 }))); // prettier-ignore
   });
 
   // ---- the round terrace with its balustrade, on a wall over the slope ----

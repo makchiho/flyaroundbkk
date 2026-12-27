@@ -12,7 +12,7 @@ and says what is guessed.
 - `js/th/phuket-old-town/` Thalang Road, Soi Romanee: 140 shophouses on the real outlines.
   `plan.js` the outlines, row by row; `house.js` one house (arcade, shutters, garlands, air wells, side walls); `shops.js` invented shops,
   colours, signs; `corner.js` clock tower and corner building with the domed roof.
-- `js/th/big-buddha/` the seated Buddha of 45 m on its lotus, facing east, terrace, naga stair, halls. `body.js`: the body as a smooth field
+- `js/th/big-buddha/` the seated Buddha of 45 m on its lotus, facing east, terrace, naga stair, halls. The figure is the kit's image with wider shoulders and a skin of marble slabs.
   turned into a net, because the kit's figure was too plain at that size.
 - `js/th/patong/` Bangla Road, beach road, sand. `street.js` a venue with an open front; `things.js` neon shapes, tuk-tuk, umbrellas, letters.
 - `js/th/chalong/` Wat Chalong. `pagoda.js` the great chedi: shell, spire, small corner spires; rooms and stairs in `index.js`.
