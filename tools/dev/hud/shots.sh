@@ -9,7 +9,12 @@ B="bg=/hud/docs/thailand/shots/hud-bg.jpg"; CM="at=-168200,557400"; J="$B&touch&
 STUBS="eval('(async()=>{'+await (await fetch('/hud/tools/dev/hud/stubs.js')).text()+'})()');await new Promise(r=>setTimeout(r,300));"
 RADIO="window.H=T.hud.hud;const {list}=await import('/hud/js/play/radio/list.js');T.ctx.mods.sound={radio:{list,station:1,playing:false,on(w){this.where=w;this.playing=true},off(){this.playing=false},tune(i){this.station=i},volume(){},now(){const s=list[this.station];return this.playing?{station:s.name,th:s.th,at:s.at,title:'Last Boat Home',titleTh:'เรือเที่ยวสุดท้าย',by:'Dao Rung',byTh:'ดาวรุ่ง'}:null}}};"
 STORY="eval(await (await fetch('/hud/tools/dev/hud/story.js')).text());"
+PEOPLE="eval(await (await fetch('/hud/tools/dev/hud/people.js')).text());"
 ALL=(
+  "people|1280x720|$B|$PEOPLE $MENU('wardrobe')|1500"
+  "peoplesmall|360x640@2|$J|$PEOPLE $MENU('wardrobe');await new Promise(r=>setTimeout(r,300));document.querySelectorAll('.people button')[5].click()|1500"
+  "peopleth|360x640@2|$J&lang=th|$PEOPLE $MENU('wardrobe');await new Promise(r=>setTimeout(r,300));document.querySelectorAll('.people button')[6].click();const m=document.querySelector('.m-page');m.scrollTop=1e6;document.title=[T.play.hero.drawn,JSON.stringify(T.play.hero.looked),m.scrollWidth-m.clientWidth].join(' ')|1500"
+  "peopleside|844x390@2|$J|$PEOPLE $MENU('wardrobe')|1500"
   "pass|1280x720|$B|$STUBS $MENU('passport')|2500"
   "passphone|390x844@2|$J|$STUBS $MENU('passport')|2500"
   "jobs|1280x720|$B&mode=drive|$STUBS await new Promise(r=>setTimeout(r,9000));$MENU('jobs')|1200"

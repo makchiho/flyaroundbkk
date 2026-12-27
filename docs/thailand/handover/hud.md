@@ -54,7 +54,8 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 
 ## Decided, and dead ends
 - Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
-  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look }]`; then the page shows those, however many. js/play/index.js calls `dress()` before the
+  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look, picture, outfits }]` (who.js says what each is); then the page shows those, however many. `outfits: false`: no clothes to
+  choose, only portraits; `picture`: an image made beforehand, nothing is drawn. Pictures: `shots.sh OUT people peoplesmall peopleth peopleside`. js/play/index.js calls `dress()` before the
   body is first made. tools/test/who.mjs. A ponytail cannot be told from short hair in a portrait, hence the bob.
 - The loading picture: `land` and `begin` in js/city.js, or the place of ?at= or #place (js/page.js); `#loadNote` below is empty and hidden, for a sentence and a link of the release's own.
 - The first words (`early()` in start.js) are called by js/ui.js the moment the city is shown, not by the interface, which comes later (30 s on a machine without a graphics card). What is pressed before that stays lit and is done when `start()` brings the deeds.
