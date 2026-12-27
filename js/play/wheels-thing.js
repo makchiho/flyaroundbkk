@@ -41,16 +41,23 @@ export class Thing {
     this.now = this.body.save();
     this.left = 0; // time not yet stepped
     this.rise = 0; // being put back on its wheels
+    this.crash = 0; // seconds for which it is watched, see watch()
+    this.free = null; // where its middle was last on this side of every wall
+    this.way = []; // the last places it came through, half a metre apart: [x, z, heading]
   }
   place(x, y, z, heading, up) {
     this.body.place(x, y, z, heading, up);
     this.body.save(this.was);
     this.body.save(this.now);
+    this.free = null;
+    this.crash = this.way.length = 0;
     this.reset_();
   }
   // the scene is measured from another point
   moveBy(dx, dz) {
     for (const p of [this.body.p, this.was.p, this.now.p]) ((p[0] += dx), (p[2] += dz));
+    if (this.free) ((this.free[0] += dx), (this.free[2] += dz));
+    for (const p of this.way) ((p[0] += dx), (p[1] += dz));
   }
   get speed() {
     const { v, R } = this.body;
@@ -64,6 +71,7 @@ export class Thing {
       this.left -= STEP;
       this.body.save(this.was);
       this.one(STEP, I, world);
+      if (world.push) this.watch(world);
       this.body.save(this.now);
     }
   }
@@ -87,6 +95,7 @@ export class Thing {
         world.push(P[0], P[2], r, P[1] + 0.12, max(0.5, S.size[2] * 0.7), OUT);
         const d = hypot(OUT[0], OUT[1]);
         if (d < 1e-4) continue;
+        this.crash = 1;
         const nx = OUT[0] / d,
           nz = OUT[1] / d,
           Q = [P[0] - nx * r, mix(P[1], b.p[1], 0.8), P[2] - nz * r],
@@ -133,7 +142,100 @@ export class Thing {
       if (S.two && hard > S.two.falls && m > 100) this.fall(hard);
     }
   }
-  fall() {}
+  // A feeler that is past the middle of a thin wall is pushed out on the far side, and draws the rest after it. So for a second after every touch,
+  // and as long as it lies, its middle may go nowhere that a hand could not go along the ground.
+  watch(world) {
+    const p = this.body.p,
+      v = this.body.v,
+      foot = p[1] - this.S.cg[1];
+    if (this.rise > 0) return void (this.free = null);
+    this.crash = max(0, this.crash - STEP);
+    const F = this.free;
+    if (!F || !(this.crash || this.down)) {
+      this.free = F || [0, 0, 0];
+      this.free[0] = p[0];
+      this.free[1] = foot;
+      this.free[2] = p[2];
+      const l = this.way[this.way.length - 1];
+      if (!l || hypot(p[0] - l[0], p[2] - l[1]) > 0.5) {
+        this.way.push([p[0], p[2], this.body.heading, foot]);
+        if (this.way.length > 24) this.way.shift();
+      }
+      return;
+    }
+    const n = Math.ceil(hypot(p[0] - F[0], p[2] - F[2]) / 0.06),
+      y = min(foot, F[1]) + 0.35;
+    for (let i = 1; i <= n; i++) {
+      const x = mix(F[0], p[0], i / n),
+        z = mix(F[2], p[2], i / n);
+      world.push(x, z, 0.08, y, 0.2, OUT);
+      if (hypot(OUT[0], OUT[1]) < 1e-4) continue;
+      const k = (i - 1) / n;
+      p[0] = mix(F[0], p[0], k);
+      p[2] = mix(F[2], p[2], k);
+      // what drives it into the wall is spent there, what runs along it stays
+      const d = hypot(OUT[0], OUT[1]),
+        a = (v[0] * OUT[0] + v[2] * OUT[1]) / d;
+      if (a < 0) ((v[0] -= (OUT[0] / d) * a), (v[2] -= (OUT[1] / d) * a));
+      break;
+    }
+    F[0] = p[0];
+    F[2] = p[2];
+    // the ground may fall or climb, but nobody gets over a wall by lying on it
+    F[1] = min(foot, F[1] + 0.02);
+  }
+  // where it can stand again: as it lies, half a metre clear of everything, else the last such place on the way here
+  berth(world, p, heading) {
+    const [l, w] = this.S.size,
+      cg = this.S.cg[0],
+      // the way is that of its middle of gravity, but it is put down by the middle of its length
+      down = (x, y, z, a) => [x - cos(a) * cg, y, z + sin(a) * cg, a],
+      clear = (x, z, a, y) => {
+        x -= cos(a) * cg;
+        z += sin(a) * cg;
+        for (let u = -1; u <= 1; u += 0.5) {
+          world.push(x + cos(a) * u * (l / 2), z - sin(a) * u * (l / 2), w / 2 + 0.5, y + 0.35, 1, OUT);
+          if (hypot(OUT[0], OUT[1]) > 1e-3) return false;
+        }
+        return true;
+      },
+      y = this.free ? this.free[1] : p[1] - this.S.cg[1];
+    if (!world.push || clear(p[0], p[2], heading, y)) return down(...p, heading);
+    // a step aside, away from what it lies against: along the wall, if it would not fit as it lies
+    world.push(p[0], p[2], w / 2 + 0.6, y + 0.35, 1, OUT);
+    let [ox, oz] = OUT;
+    if (hypot(ox, oz) < 1e-3) {
+      world.push(p[0], p[2], l / 2 + w / 2 + 0.6, y + 0.35, 1, OUT);
+      [ox, oz] = OUT;
+    }
+    const d = hypot(ox, oz);
+    if (d > 1e-3) {
+      const along = Math.atan2(-ox, -oz), // at right angles to the way out
+        a = cos(along - heading) < 0 ? along + PI : along;
+      for (const [k, turn] of [
+        [1, heading],
+        [1, a],
+        [1.6, a],
+        [2.4, heading],
+      ]) {
+        // prettier-ignore
+        const x = p[0] + ox * k,
+          z = p[2] + oz * k,
+          n = Math.ceil((d * k) / 0.06);
+        let open = true;
+        for (let i = 1; i <= n && open; i++) {
+          world.push(mix(p[0], x, i / n), mix(p[2], z, i / n), 0.08, y + 0.35, 0.2, OUT);
+          open = hypot(OUT[0], OUT[1]) < 1e-4;
+        }
+        if (open && clear(x, z, turn, y)) return down(x, p[1], z, turn);
+      }
+    }
+    for (let i = this.way.length - 1; i >= 0; i--) {
+      const [x, z, a, f] = this.way[i];
+      if (clear(x, z, a, f)) return down(x, f + this.S.cg[1], z, a);
+    }
+    return down(...p, heading);
+  }
   /** Back on the wheels, where it lies */
   right() {
     if (this.rise > 0) return;
@@ -148,8 +250,9 @@ export class Thing {
     const b = this.body,
       F = this.from;
     if (!this.to) {
-      const g = this.level(world, F.p);
-      b.place(F.p[0], g.y + 0.06, F.p[2], b.heading, [g.nx, g.ny, g.nz]);
+      const [x, y, z, a] = this.S.water ? [...F.p, b.heading] : this.berth(world, F.p, b.heading),
+        g = this.level(world, [x, y, z]);
+      b.place(x, g.y + 0.06, z, a, [g.nx, g.ny, g.nz]);
       this.to = b.save();
     }
     this.rise = max(0, this.rise - h * 1.25);

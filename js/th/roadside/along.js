@@ -206,7 +206,14 @@ export function stops(C, l) {
         : !D.is(l.lit ? 0.5 : 0.22) || Math.floor(D() * 42) !== Math.floor(s / 10) % 42
     )
       continue;
-    if (l.clear(s, 14)) shelter(C, l, s, l.gap || D.is(0.5) ? 1 : -1, Math.floor(D() * 12));
+    if (!l.clear(s, 14)) continue;
+    const side = l.gap || D.is(0.5) ? 1 : -1,
+      // a little further on where it would stand before a guest house
+      at = [0, 12, -12, 24, -24].find(
+        (d) =>
+          s + d > 14 && s + d < l.len - 14 && l.clear(s + d, 14) && !C.inn?.(...l.beside(s + d, side, l.half + 1.5).slice(0, 2)),
+      );
+    if (at !== undefined) shelter(C, l, s + at, side, Math.floor(D() * 12));
   }
   if (l.c < 2.5 && l.lit)
     for (let s = 60; s < l.len - 60; s += 60)

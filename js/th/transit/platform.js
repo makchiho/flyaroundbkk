@@ -21,7 +21,6 @@ import {
   landing,
   onward,
 } from './waiting.js';
-import { CARS } from './cars.js';
 import { list } from './city.js';
 import { hallOf, at as inHall, side, takers, comers } from './passengers.js';
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
@@ -252,7 +251,7 @@ export function update(dt, eye, t) {
     for (const q of l.stations) {
       if (q.E === undefined || Math.hypot(q.E - E0, q.N - N0) > 130) continue;
       // from the street nobody sees who is up there
-      const h = l.city && CARS.metro ? hallOf(q, list()) : null; // nobody waits for trains that do not run
+      const h = l.rails ? hallOf(q, list()) : null; // nobody waits for trains that do not run
       if (!l.city || (h && eye.y > h.C - 2)) near.add(q);
     }
   }

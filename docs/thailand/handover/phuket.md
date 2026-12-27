@@ -53,6 +53,19 @@ Lamps: their strength counts little (0.5 + s) and lamps over one another add up 
 
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
+## Cheow Lan lake, Khao Sok
+`js/th/cheow-lan/`: the Three Friends (four bodies: ragged, pointed, small, broad), the island with its tower, and a village of rafts ("แพสายหมอก", invented) under the wall. Heights count from
+the lake (`level: 85`). `rafts.js` has metres of its own, `at(x, z)` in `place.js` turns them into those of the place: x along the shore, z out over the lake. `water.js`: drowned trees and two
+visitors' boats that go round the rocks, a function of the time alone.
+- The small rocks are given their form by `profile` and `adds` (`[x, height, z, radius]`), which must begin deep in the body, or the smith drops them as loose pieces.
+- Five pieces of karst stand before the survey's own cliffs (`wall`, `bastion`, `headland`, `great wall`, `tower`), for the land is stretched to curtains where it is steeper than its grid. All need
+  files from `tools/karst.mjs`. After a change of a rock: `node tools/dev/andaman/hold.mjs cheow-lan`.
+- Ground beside the lake must be `kind` 1 or 8: the picture from space shows water there, and earth or grass takes its blue.
+- The mist at dawn is the engine's own low mist, which the climate gives to the north alone. `tools/dev/phuket/lake-mist.patch` (js/sky, not mine) gives it to this lake; without it there is none.
+- Known: the rock behind and beside those five pieces, and all other cliffs of the lake, are still curtains. A bed is there, but the game has no way to sleep in it. No pier at the dam yet.
+- Guessed: how the rocks stand to each other, the height of the tower, the plan of the rafts. From pictures on Commons: forms and heights of the rocks, huts, gangway, boats.
+- Dearest spot 321 thousand triangles (worst.mjs, in the wood behind the rafts), on the deck far less; far 19 thousand.
+
 ## How to look
 From the checkout, with `S` = `$HOME/thai` (after `tools/dev/setup.sh phuket`). First `node tools/places.mjs`: it writes `js/th/list.js`, without
 which `view.html` does not find a place. Do not commit that file.
