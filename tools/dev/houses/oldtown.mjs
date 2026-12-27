@@ -36,7 +36,9 @@ const VIEWS = {
   all: '100.5050,13.7480,1100,30,25,8 @10',
 };
 const names = Object.keys(VIEWS).filter((_, i) => !only || only.split(',').includes(String(i + 1))),
-  shot = (co, n) => `${S}/shots/oldtown-${co}-${n}.png`,
+  // the view is part of the name: one that has been moved is not compared with a picture from its old place
+  mark = (n) => VIEWS[n].replace(/[^\d]+/g, '_'),
+  shot = (co, n) => `${S}/shots/oldtown-${co}-${n}-${mark(n)}.png`,
   run = (cmd, args) =>
     new Promise((ok) => {
       const p = spawn(cmd, args, { cwd: S, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -60,10 +62,10 @@ const PY = `
 import sys, json
 import numpy as np
 from PIL import Image
-S, main, ours, names = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].split(',')
+names = sys.argv[2].split(','); shots = json.loads(sys.argv[3]); S = sys.argv[1]
 res = {}; rows = []
 for n in names:
-    A, B = [Image.open(f'{S}/shots/oldtown-{c}-{n}.png').convert('RGB') for c in (main, ours)]
+    A, B = [Image.open(f).convert('RGB') for f in shots[n]]
     a, b = [np.asarray(q.resize((q.width // 8, q.height // 8), Image.BOX), float) / 2.55 for q in (A, B)]
     b = b * (a.mean() / max(b.mean(), 1))
     d = np.abs(a - b).mean(2)
@@ -77,7 +79,7 @@ for k in range(0, len(rows), 4):
     for i, r in enumerate(part): o.paste(r, (0, i * 360))
     o.save(f'{S}/shots/oldtown-{k // 4 + 1}.jpg', quality=86)
 print(json.dumps(res))`;
-const now = JSON.parse(execFileSync('python3', ['-c', PY, S, main, ours, names.join()], { encoding: 'utf8' })),
+const now = JSON.parse(execFileSync('python3', ['-c', PY, S, names.join(), JSON.stringify(Object.fromEntries(names.map((n) => [n, [shot(main, n), shot(ours, n)]])))], { encoding: 'utf8' })),
   kept = existsSync(KEPT) ? JSON.parse(readFileSync(KEPT, 'utf8')) : {};
 let worse = 0;
 console.log('view'.padEnd(16), 'off'.padStart(6), 'parts'.padStart(7), 'before'.padStart(8));
