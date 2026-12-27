@@ -464,16 +464,16 @@ void main() {
   float hs = h11(floor((dot(vP.xz, vec2(vF.x, -vF.y)) + rx * far) / 8.3) * 1.73 + (rz > 0. ? 31. : -31.)), top_ = vP.y - uHere.y > 6. ? 9. : 8. + 7. * hs + 40. * step(.86, hs);
   float shop = smoothstep(4.2 + soft, 3.2 - soft * .4, ry), dn = h / max(-R.y, .015);
   vec3 refl = envMap(vec3(R.x, max(R.y, .015), R.z), mr);
-  vec3 wall = grey * mix(.62, 1.15, hs) * mix(1., .75, shop) + uNight * (shop * vec3(1., .72, .45) * (.10 + .55 * step(.45, hs)) + vec3(1., .72, .40) * .02);
+  vec3 wall = grey * mix(.62, 1.15, hs) * mix(1., .75, shop) + uHere.x * uNight * (shop * vec3(1., .72, .45) * (.10 + .55 * step(.45, hs)) + vec3(1., .72, .40) * .02);
   refl = mix(refl, wall, smoothstep(top_ + soft, top_ - soft, ry) * smoothstep(420., 160., far));
   vec3 near2 = localLight(vP, N);
-  vec3 road = (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .16) * .122 + uNight * vec3(1., .80, .55) * .075 + near2 * .11;
+  vec3 road = (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .16) * .122 + uHere.x * uNight * vec3(1., .80, .55) * .075 + near2 * .11;
   refl = mix(refl, road * mix(.22, 1., smoothstep(.10, 1.3, dn)), smoothstep(.02 + mr * .2, -.03 - mr * .3, R.y));
   float nl = max(dot(N, uSun), 0.);
   if (dot(G, uSun) > 0. && uSunCol.r + uSunCol.b > 1e-4) sun = uSunCol * nl * shade1(vP, G) * cloudSh(vP.xz) * gVis;
   vec3 F0 = mix(vec3(f0), a, me), dif = a * (1. - me);
   vec3 c = dif * (sun + mix(uGndCol, uSkyCol, N.y * .5 + .5) * ao);
-  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * ao * (.6 + .4 * N.y + .3 * (1. - abs(N.y))) *
+  c += dif * uHere.x * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * ao * (.6 + .4 * N.y + .3 * (1. - abs(N.y))) *
        (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g));
   c += (dif + F0 * .35) * near2 * ao;
   float nv = max(dot(N, V), 1e-3), nh = max(dot(N, H), 0.), vh = pow(1. - max(dot(V, H), 0.), 5.), fr = pow(1. - nv, 5.);
