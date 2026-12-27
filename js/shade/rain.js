@@ -189,7 +189,10 @@ float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
     // stay behind on the road as a dry, pale shard
     vec4 t = textureLod(tC, q, 0.);
     if (someone(t.a)) continue;
-    g = max(g, .9 * grass(t.rgb) * step(abs(ray(q).y * Z(q) - p.y), low));
+    // the foot of a green wall is as low, but a little further up the picture it is higher, and a lawn is not
+    float z = Z(q);
+    vec2 up = q + vec2(0., 1.3 * low / (z * 2. * length(uU)));
+    g = max(g, .9 * grass(t.rgb) * step(max(abs(ray(q).y * z - p.y), abs(ray(up).y * Z(up) - p.y)), low));
   }
   return g;
 }
