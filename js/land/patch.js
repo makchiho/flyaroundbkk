@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { O } from './frame.js';
 import { land } from './index.js';
 import { relief, reliefs, shaper } from '../th/pads.js';
+import { list } from '../th/list.js';
+import { site } from '../th/site.js';
 import { layers } from '../play/solid.js';
 import { water } from './sea.js';
 import { LAND_FS } from '../shade/land.js';
@@ -37,7 +39,26 @@ FS = swap(FS, 'if (uRock.w > 0. &&', 'if (false &&');
 FS = swap(FS, 'vec3 N = landN(vP.xz, px * .7),', 'vec3 N = normalize(vN.xyz),');
 FS = swap(FS, '  // small bumps, from the height', '  ao *= vN.w;\n  // small bumps, from the height');
 let n = 257, step = 0.24, half, meshes = [], job = null, now = null, waiting = 0; // prettier-ignore
-export function init({ E, own, phone, mirror }) {
+// Its program is a big one, and few places need it: it is asked for when the first of them is some kilometres away, not at every start
+const AHEAD = 9000;
+let make = null, homes = null; // prettier-ignore
+const wanted = (E, N) => (homes ??= list.filter((p) => p.relief).map(site)).some((s) => Math.hypot(s.E - E, s.N - N) < AHEAD);
+export function init(ctx) {
+  make = () => build(ctx);
+  // the feet find the same ground
+  layers.push((x, z) => {
+    const r = relief(x + O.x, -(z + O.z), true);
+    if (!r || r.part < 0.99) return null;
+    foot.y = r.y;
+    foot.water = r.water > r.y + 0.01 ? r.water : null;
+    foot.kind = r.sand > 0.5 ? 'sand' : 'rock';
+    return foot;
+  });
+}
+/** at once, wherever the eye is: for tests */
+export const atOnce = () => make?.();
+function build({ E, own, phone, mirror }) {
+  make = null;
   if (phone) ((n = 161), (step = 0.36));
   half = ((n - 1) / 2) * step;
   const I = new Uint32Array((n - 1) ** 2 * 6);
@@ -58,15 +79,6 @@ export function init({ E, own, phone, mirror }) {
     E.scene.add(o);
     meshes.push(o);
   }
-  // the feet find the same ground
-  layers.push((x, z) => {
-    const r = relief(x + O.x, -(z + O.z), true);
-    if (!r || r.part < 0.99) return null;
-    foot.y = r.y;
-    foot.water = r.water > r.y + 0.01 ? r.water : null;
-    foot.kind = r.sand > 0.5 ? 'sand' : 'rock';
-    return foot;
-  });
 }
 const foot = { y: 0, kind: 'rock', cut: true, water: null };
 // heights of one sheet, row by row, then its normals. E, N: its middle in country metres
@@ -131,6 +143,8 @@ const hide = () => {
 };
 export function follow(eye, up) {
   dye(eye.x + O.x, -(eye.z + O.z));
+  if (make && wanted(eye.x + O.x, -(eye.z + O.z))) make();
+  if (make) return;
   if (up > 45) return now || job ? hide() : undefined;
   const E = eye.x + O.x, N = -(eye.z + O.z), off = now ? Math.max(Math.abs(E - now.at[0]), Math.abs(N - now.at[2])) : 1e9; // prettier-ignore
   if (off > half * 1.5 && now) hide();
@@ -163,7 +177,8 @@ export function follow(eye, up) {
   if (now) {
     now.matrix.makeTranslation(now.at[0] - O.x, now.at[1], -now.at[2] - O.z);
     now.matrixWorld.copy(now.matrix);
-    uRock.value.set(now.at[0] - O.x, -now.at[2] - O.z, half - 0.3, 1);
+    // (as long as its program is worked on the sheet stays out of the picture, see warm() in js/engine.js: no hole in the land for it then)
+    uRock.value.set(now.at[0] - O.x, -now.at[2] - O.z, half - 0.3, now.layers.mask ? 1 : 0);
   }
 }
 /** the sheet will not be the last word yet: for whoever waits before a picture is taken */

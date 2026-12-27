@@ -90,7 +90,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
   far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
   is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and
-  win*.sh): 13500 before, now 4100 far and 7300 near; limestone 12600, now 6800. The limit is 3000 and is NOT met. What it goes by is the amount of code:
+  win*.sh): 13500 before, now 4100 far and 7300 near; the fine sheet of rock 12600, now about 6700
+  (runs scatter by a tenth), but only within 9 km of a place with `relief` (Sam Phan Bok), nowhere else. Wanted: far 4500, met; near the eye there is no
+  such number yet. Leaving fields, village, mangroves and sea out of the sheet's program gained nothing. What it goes by is the amount of code:
   loops the compiler cannot write out (a limit from a uniform) saved nothing, and a loop round a big block doubled the time. `shadow()` called twice was 4 s
   (now once: `gSun` keeps it), two searches for blocks in `parcel()` 2 s; near the eye each feature (broom, edge of the sand, beach, footprints) is 0.5 to 1 s. Next
   would be a third program for squares by the sea (5200 for the rest). Seven views and four more, drawn with both versions and time standing still: no dot
