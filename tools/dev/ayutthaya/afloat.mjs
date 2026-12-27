@@ -80,3 +80,12 @@ export async function sail(to) {
   }
   return Math.round(transit.time() - t0) + ' s ' + where();
 }
+/** on to a seat of the boat whose next stop is this one on the way up; waits until there is one */
+export async function toward(name) {
+  for (let i = 0; i < 1200; i++) {
+    const v = line(), t = transit.time(), no = [0, 1, 2, 3].find((no) => { const [way] = v.where(no, t); return way === 1 && v.ahead(no, way, t)[0]?.station.en.includes(name); }); // prettier-ignore
+    if (no !== undefined) return on(no);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return 'none ' + where();
+}
