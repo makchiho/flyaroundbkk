@@ -23,6 +23,7 @@ for (const n of [
   'st-shaved',
   'st-shirt',
   'st-blossom',
+  'st-blouse',
   'st-elder',
   'st-granny',
 ]) {
