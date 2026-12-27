@@ -182,7 +182,7 @@ out of the list and counts again; the difference is the place's own. `LONG=1` li
 - What was too much: the sheet of the boards, 1024 x 2048 for every place, 11 MB on the card and 8 MB of canvas on the page. 91 of 101 places with boards use less than 600 of its 2048 rows.
   It is as tall as needed now and grows when more boards come (js/th/kit/lettering.js; js/th/kit/shade.js asks the picture for its height). Seen at Mae Salong's market and Patong.
 - Found on the way: on phones no place outside Bangkok's frame came at all, because js/th/kit/place.js told js/hooks.js its position in scene metres. Mended; Phumin, Ming Mueang, Mae Hong Son and the White Temple stand.
-- All thirteen places have come up on the phone page and were looked at there (Phrae from the street only). Mae Salong's market holds most, 26 MB on the card: rows of copies keep all three levels as long as the place stands,
+- All thirteen places have come up on the phone page and were looked at there, one view each: Phrae, the White Temple, the Golden Triangle and the summit only from the road, Mae Hong Son only with a yard and its wall in view. Mae Salong's market holds most, 26 MB on the card: rows of copies keep all three levels as long as the place stands,
   parts do not. Fetching the finest level of a row only when somebody is near would save 6.6 MB there, 12.6 at Kad Kong Ta, 8 at the other large street markets, next to nothing at most places; it is the kit's to decide.
 - `chiangrai-18.jpg` was taken again after the far trees were mended.
 - Not done: a real phone; what the page takes in the first seconds, while a place comes in.
