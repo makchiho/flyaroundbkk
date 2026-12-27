@@ -265,7 +265,8 @@ function step(dt) {
   // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
   const shoulder = me.on === 'foot' && !view.eyes;
   for (const p of list) {
-    const gone = shoulder && p.far < 6 && hides(p.x, p.z, eye.x, eye.z, me.x, me.z);
+    const gone =
+      shoulder && p.far < 6 && hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0);
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   close?.show(list, eye, dt);

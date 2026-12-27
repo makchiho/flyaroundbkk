@@ -48,12 +48,15 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
   shop rooms of `main` show a shopkeeper, the real rooms have nobody in them (a job for `people`).
 - The change at 110 m: real and painted houses side by side from 75 to 110 m (row, village, homes) are nearly the same picture: colours, windows, daylight
   under the posts. Creepers and crossed gables only the real ones have. To repeat it: look.mjs with and without `--q '?near=0'`, `fov:16`.
+- Seen from the air and the street: six places of old Bangkok beside the live city, Patong by day and night, Phimai's lanes; from the air Nong Wang, Sam Yot, the
+  floating market. A place made by hand can be missing from a still that was taken too early: take it alone before believing it.
 - Never seen: that change in motion, phones, a real graphics card; `SLIM` of the last changes was compiled but not looked at.
 - Measured (housecost.mjs): 91,000 triangles round the eye in the middle, 316,000 at the 95th, 430,000 at most, 26 calls at most; a square 0.3 ms in the middle,
   8 to 9 ms at the 95th and 60 at most in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
 - Microsoft's compiler: near shader and its fading twin 2.5 to 2.98 s, the painted one 1.0 to 1.5 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
 
 ## Known faults, worst first
+0. Village homes of Isan are often drawn 20 m long, because the map's outlines are; back walls in country towns were not gone through one by one.
 1. The near shader has half a second left below the limit. Before adding a material run win.sh. The materials are `if`s one after the other on purpose: as
    `else if` they took a fifth longer. No single one is worth taking out (panes 0.4 s, the rest less).
 2. The camera can stand inside a house in stills: walls vanish, the window frames seem to float on the house behind (`-5515.6,-1982.7,28,-35` stands 0.2 m
@@ -103,7 +106,7 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
   boxes in js/play/cells.js come from `form()`, their floor and drop from `ag` (for outlines `ag[...+1] % 64`). doors.mjs passes against it.
 - `roadside`: agreed, its rules follow it: before shops the first 2.3 m from the kerb are its verge, before houses everything behind the fence is ours; pumps and
   forecourts of petrol stations are its work, we draw only the roof (use FUEL).
-- `mapdata`: a tile of Isan villages in the samples (there was one near Khon Kaen, map tile 48_63). Uses of buildings come as `T.bu`, `T.pu`.
+- `mapdata`: Isan is in the samples now (Phimai 102.494,15.2205, Korat, Udon, Ubon, Surin). Uses of buildings come as `T.bu`, `T.pu`.
 - `kit`: vocabulary for temple halls (halls.js, kind 7).
 - `online`: everything here depends on place and seed only; the share of open shops on the clock (`openAt`). No Math.random().
 - Changed in files of others: js/engine.js (uniforms `tNear uNear uAway`, `arrive`, `{ side: 2 }` on the box material), js/worker.js (`typify`, `purpose`),

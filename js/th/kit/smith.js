@@ -3,8 +3,9 @@
 import { Shape } from './mesh.js';
 import { Stands, solids, stands } from './solids.js';
 import { coverOf } from './cover.js';
+import { glowOf } from './glow.js';
 import { Paper, finish, gridded } from './paper.js';
-export const CHUNKS = 128; // parts a place may have, and rows of copies besides: a corner says in a byte to which it belongs
+import { CHUNKS } from './chunks.js';
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false } = {}) {
     this.P = new Paper(spec, { ground: gridded(grid), small, flat });
@@ -12,7 +13,8 @@ export class Smith {
   }
   async open(build) {
     await finish(build(this.P));
-    return { parts: this.P.parts.length };
+    const { asked } = this.P.ground;
+    return { ...this.P.told(), asked: asked && [...asked] };
   }
   // buffers, extent, and the boards that have come up since the last time
   out(g, more = {}) {
@@ -36,10 +38,12 @@ export class Smith {
       while (g.st.length) g.pop();
       boxes.push(g.n === n ? await this.extent(p) : g.bounds(n));
     }
+    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground); // prettier-ignore
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
     const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
-    return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky });
+    // sky and light stand beside their maps so that buffers() finds them
+    return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky, glow, light: glow?.a });
   }
   // where a part is that has nothing to show from afar: else it would count as standing in the middle of the place, and come and go there
   async extent(p) {

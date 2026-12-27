@@ -79,7 +79,8 @@ export class Stir {
     if (this.high === null) this.high = p.y;
     this.high += (p.y - this.high) * (p.ridden || abs(p.y - this.high) > 1.2 ? 1 : ease(11, dt || 1));
     let lift = null;
-    if (ground && height && !p.ridden) {
+    // (whoever sits is carried by the seat: reaching for a floor far below would draw the hips down through it)
+    if (ground && height && !p.ridden && !p.seat) {
       const c = cos(p.yaw),
         s = sin(p.yaw);
       ['footL', 'footR'].forEach((n, i) => {

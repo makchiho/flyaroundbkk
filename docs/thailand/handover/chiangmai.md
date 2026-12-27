@@ -1,6 +1,6 @@
 # Chiang Mai and Lampang by hand: state of the part
 
-Six places stand on the real land and have been looked at there with their real materials, by day, at dusk or night, the walls in rain as well.
+Nine places stand on the real land; the first six have been looked at there with their real materials, by day, at dusk or night, the walls in rain as well.
 The naga stair of Doi Suthep and the square of Tha Phae have been walked in the game itself. What has *not* been seen is listed below.
 They are the first places anybody visits and set the standard for the others.
 
@@ -9,21 +9,27 @@ They are the first places anybody visits and set the standard for the others.
 ## What stands
 Each is `js/th/ID/place.js` (plain data: position, yaw, pads, what to clear) and `js/th/ID/index.js` (`build(P)`; first lines: sources and guesses).
 
-Shown: the most triangles drawn at once from any of 25 standpoints on a flat test ground (`shown.mjs`, see below). Draws: from `tools/test/place.mjs`.
+Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev/worst.mjs ID --parts`; who draws them: `node tools/dev/chiangmai/who.mjs ID "PART"`). Draws: from `tools/test/place.mjs`.
 
 | place | far | shown at most | draws | what |
 | --- | --- | --- | --- | --- |
-| `phra-singh` | 19.8k | 450k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
-| `chedi-luang` | 19.0k | 561k | 26 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
+| `phra-singh` | 19.9k | 473k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
+| `chedi-luang` | 21.4k | 492k | 24 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
 | `tha-phae` | 3.8k | 74k | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
-| `doi-suthep` | 21.6k | 505k | 18 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
-| `lampang-luang` | 18.6k | 521k | 18 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls |
+| `doi-suthep` | 22.0k | 496k | 16 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
+| `lampang-luang` | 21.3k | 458k | 16 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls |
+| `tha-pai` | 1.9k | 41k | 4 | the old steel bridge over the Pai beside road 1095, 191 m, on foot; sandbank with rafts, two squares |
+| `pai-springs` | 5.3k | 46k | 3 | hot springs in the wood: five pools, each cooler than the last, stream, steam, eggs in baskets, boards with the degrees |
+| `pai-view` | 4.6k | 56k | 5 | a halt on road 1095: coffee hut, terrace over the valley, swing, huts; 170 m east a hill village with maize on racks |
 
 `P.update` of each takes under 0.1 ms in 95 of 100 frames (Node, empty engine). Frame rate on a real graphics card or phone: never measured.
 
 - What zero and pads mean: NEWS.md, "Heights of a place".
 - The lift: a car's floor lies UP over the middle of the track, and both platforms are built to it; change LOW, HIGH or UP and they follow.
+- Riding in it: the place says `P.rides = [{ ... }]`, and `js/th/transit/hoist.js` makes a trip for `aboard()` of js/th/transit/ride.js out of it: get on, walk, sit, look from
+  outside, get off. Any other lift or cable car can do the same. The place writes the time for which it has drawn its cars into `ride.t`, and the rider is put there, not at a later one.
+  Two whole rides in the game (`tools/dev/chiangmai/lift.sh`, up and down): the standing rider and the eye stay where they are in the cabin to a tenth of a millimetre, with a clock that jitters on purpose. Other players see one get on but not where one is in the car (as in a songthaew).
 - `clear` asks where the middle of a house of the map lies, not its walls.
 - The market at Chiang Mai Gate: stalls along the wall, bulbs, and a floor with tables and stools where the map has a house.
 - `js/th/lanna/carriage.js`: `carriage(g, { body, trim, seat, pony })`, a horse carriage of Lampang, and `pony(g, h, { coat, rest })`. Both stand still; nothing walks yet.
@@ -59,6 +65,8 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   a `place.js`: `node tools/places.mjs`. The lead commits that file, this part does not: `git checkout js/th/list.js` before a commit.
 
 ## What was really looked at, and what never
+- Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. Not seen: night, rain, the springs in the game, the village in the game, arriving by car.
+- The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.
 - On the real land: Doi Suthep (day, dawn over mist, stair, terrace, cloister), Tha Phae (evening of Yi Peng), Lampang Luang (afternoon, dusk, night,
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
 - In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
@@ -77,6 +85,7 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 7. The kit's `cloister()` has a back wall that sticks out through its own roof. Lampang goes round it with `close: false` and a wall of its own.
 
 ## Guessed or worked out (say so, do not harden into facts)
+- Road to Pai: the bridge's line and length are from the open map; its six equal spans, their height and the piers are judged. Where its steel came from is disputed (many say the old Nawarat bridge of Chiang Mai, allaboutpai.com says photographs disprove it), so the texts leave it out. At the springs only the source and the footpath are mapped; the pools are drawn to suit the valley, and the degrees on the boards are typical ones (sources agree on about 80 at the top, not on the lower pools). `pai-view` is an invented halt and village at a real bend, away from Doi Kiew Lom.
 - Heights of nearly all halls, from their width. City wall 4.4 m and gate towers 6.4 m at Tha Phae, 3.6 m at the other gates.
 - The outline of Ku Hueang (missing in the open map, taken from the bend of the moat). The paving pattern of the square.
 - Chedi Luang: 44 m today, places of the elephants on the south side, two of the three yang trees.
