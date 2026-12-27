@@ -8,7 +8,8 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { hash } from '../../land/noise.js';
 import { country, guests } from '../andaman-life.js';
-import { GHOSTS, mask, rags } from './mask.js';
+import { GHOSTS, mask, rags, THINGS } from './mask.js';
+import { bring } from '../folk/more.js';
 export { place } from './place.js';
 const { sin, cos, PI } = Math;
 const Y = 0.2, // the yard
@@ -187,7 +188,8 @@ function workshop(P) {
 // ---- those who dance, and who beats the drums for them ----
 function dancers(P) {
   let D = null;
-  P.here(() => import('./dance.js').then((m) => (D = m)).catch((e) => console.error('dan-sai', e.message)));
+  // nobody is there before his mask is
+  P.here(() => D || Promise.all([import('./dance.js'), bring(THINGS)]).then(([m]) => (D = m)).catch((e) => console.error('dan-sai', e.message))); // prettier-ignore
   const N = 8;
   for (const [no, hours] of SHOW.entries()) {
     let troupe = [], say = null; // prettier-ignore
@@ -195,7 +197,7 @@ function dancers(P) {
       say = put;
       troupe = [];
       for (const [i, [x, z, t]] of [[-8.2, -14.4, 40], [-6.8, -15.6, 30], [-5.2, -16.6, 22]].entries())
-        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, star: 12, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
+        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, star: 14, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
     }, (time) => {
       if (!D || !say) return;
       for (let i = 0; i < N; i++) {

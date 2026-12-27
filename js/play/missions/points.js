@@ -28,6 +28,8 @@ export default {
   'ubon-float': 'candle-float/front',
   'samila-party': 'samila-tables/end',
   'nora-mat': 'nora-ground/mat',
+  'thapboek-rows': 'cabbage-hill/rows',
+  'thapboek-scale': 'cabbage-yard/scale',
   'kret-stupa': 'koh-kret/stupa',
   'kret-kiln': 'koh-kret/kiln',
   'kachao-mid': 'kachao-walk/middle',

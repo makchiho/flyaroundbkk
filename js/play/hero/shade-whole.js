@@ -28,10 +28,33 @@ uniform vec3 uShoe;
 uniform vec4 uLid;
 uniform float uShut;
 varying vec3 vB;
+varying vec2 vSuit;           // metres inside the shirt; how much of an arm; see swimwear()
+uniform vec4 uSuit;           // swimming clothes (swim.js): on, height of the waist, of the hem of the shorts, up to where shoes stay on
+uniform vec3 uRash, uShorts;
+float gLeg = 0.;              // skin where the picture has trousers
+/** the picture's colours under them; plain: how much of its folds is gone */
+vec3 suited(vec3 a, vec3 mask, inout float plain) {
+  float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
+  float cloth = max(mask.b * (1. - mask.r), step(-.05, vSuit.x) * (1. - max(mask.r, mask.b))) * (1. - mask.g);  // what is left of a collar or a cuff beyond its edge
+  float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * uSuit.x;
+  float body = 1. - smoothstep(.45, .55, vSuit.y), low = (1. - smoothstep(uSuit.y - e, uSuit.y + e, vB.y)) * body;
+  float leg = 1. - smoothstep(uSuit.z - e, uSuit.z + e, vB.y), boot = 1. - smoothstep(uSuit.w - e, uSuit.w + e, vB.y);
+  // a seam along every edge
+  float seam = max(1. - smoothstep(.0, .0015 + e, abs(vB.y - uSuit.z - .016)), 1. - smoothstep(.0, .003, abs(vSuit.x - .014)));
+  vec3 c = mix(uRash, uShorts, low) * (1. - .3 * seam);
+  gLeg = leg * shirt * (1. - boot);
+  c = mix(mix(c, uSkin.rgb, leg), vec3(.012, .013, .015), boot);
+  // the feet are painted already, and go over into the legs
+  float foot = smoothstep(1.5, 2.5, vSuit.y) * smoothstep(0., .09, vSuit.x);
+  shirt *= 1. - foot;
+  plain = max(plain, shirt);
+  return mix(a, c, shirt);
+}
 vec3 over(vec3 a, vec3 mask, float far, out float plain) {
   float hem = uShoe.x + uShoe.y * vB.z;
   plain = uSocks.a * (1. - smoothstep(hem - .004, hem, vB.y));
   a = mix(a, uSocks.rgb, plain);
+  a = suited(a, mask, plain);
   vec2 q = vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y);
   q = vec2(q.x, q.y - q.x * uShoe.z) / uEyes.zw;
   float r = length(q), w = sqrt(max(1. - q.x * q.x, 0.)), px = fwidth(q.y), low = mix(w, -1.3, uShut);
@@ -50,7 +73,7 @@ const DAMP = 'alb *= mix(1., .6, uSoaked); rough = mix(rough, .3, uSoaked * .7);
 const WET = `
   vec3 mk = texture2D(tMask, uv).rgb;
   float up = N.y * .5 + .5, spots = textureLod(tNoise, vB.xy * 2.3 + vB.z * 1.7, 0.).r * .7 + textureLod(tNoise, vB.xy * 9. - vB.z * 7., 0.).r * .3;
-  float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = mk.g * (1. - plain), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
+  float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = max(mk.g * (1. - plain), gLeg), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
 `;
@@ -88,6 +111,8 @@ ${BONES}
 ${HELM}
 ${WAS}
 attribute vec4 aN, aT;
+attribute vec2 aSuit;
+varying vec2 vSuit;
 uniform highp sampler2D tWas;
 uniform mat4 uRoot;
 uniform vec3 uCam, uNeck;
@@ -103,6 +128,7 @@ void main() {
   bool closes = uBare > .5 && position.y > uNeck.y;
   if (closes) q = uNeck;
   vB = position;
+  vSuit = aSuit;
   mat4 m = bones(tBones);
   mat3 R = mat3(uRoot);
   vec3 b = (vec4(q, 1.) * m).xyz, p = (uRoot * vec4(b, 1.)).xyz;
@@ -128,7 +154,8 @@ void main() {
   vec3 mk = texture2D(tMask, vUv).rgb;
   float hair = mk.r - min(mk.r, mk.b); // both: trousers, see dressed() in js/th/humans/looks.js
   if (vGone > .5 && (hair > .4 || length(vE) < .16)) discard; // hair on the shoulders goes with the head, and nothing hangs right before the eyes
-  vec3 N = normalize(gl_FrontFacing ? vN : -vN);
+  // of swimming clothes both sides point outwards: layers that lay on each other are one now
+  vec3 N = normalize(gl_FrontFacing || uSuit.x * vSuit.x > 0. ? vN : -vN);
   gl_FragColor = vec4(styledLight(vP, vE, N, vT, vUv, own(vE, N, .0055)), 1.);
 }
 `;
