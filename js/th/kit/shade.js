@@ -215,13 +215,17 @@ void main() {
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
   vec4 n1 = ns(q * .043 + seed), n2 = ns(q.yx * .27 + seed * 3.);
   float wall = 1. - smoothstep(.25, .7, abs(up));
-  vec4 n3 = ns(vec2(vW.x * .47 + (vL.x + vL.z) * .06, vL.y * .021 + n2.b * .05) + seed);
+  // water falls straight down, whichever way the pattern runs over a body: seen from the side it lies open to, and at a corner from either
+  float flank = abs(N.x) / max(abs(N.x) + abs(N.z), 1e-3), k3 = smoothstep(.42, .58, flank + (n2.a - .5) * .3);
+  vec2 down = vec2(0., vL.y * .021 + n2.b * .05) + seed;
+  vec4 n3 = mix(ns(vec2(vL.x * .47 + vL.z * .06, 0.) + down), ns(vec2(vL.z * .47 + vL.x * .06 + .5, 0.) + down), k3);
 #ifndef WIN
   vec4 n4 = ns(q * 2.1);
 #else
   vec4 n4 = n2;
 #endif
-  vec4 n5 = ns(vec2(vW.x * .83 + n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.);  // thin runs of water
+  down = vec2(n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.;
+  vec4 n5 = mix(ns(vec2(vL.x * .83, 0.) + down), ns(vec2(vL.z * .83 + .5, 0.) + down), k3);  // thin runs of water
   float grit = (ns(q * 7.3).a - .5) * (1. - smoothstep(.001, .006, px)); // grains, for whoever stands before it
   float rise = 0.;  // metres that a layer lies higher than what is round it: plaster on brick, flakes of lime
   // ---- the stuff itself ----
