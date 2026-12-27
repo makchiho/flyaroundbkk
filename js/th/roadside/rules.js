@@ -50,6 +50,7 @@ export function furnish({
   floors = null,
   sea = null,
   fronts = [],
+  high = [],
   homes = boxes.length / 7,
   schools = [],
   walls = [],
@@ -178,7 +179,7 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), forecourts(C, boxes, fronts), fishing(C, boxes), yards(C, boxes, fronts));
+  if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),

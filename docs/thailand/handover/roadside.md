@@ -28,6 +28,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
   by their own cell.
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
+- No forecourt where the floor is more than 0.6 m (`HIGH` in `collect.js`) above the ground before a wall. What a household sets out stands behind the
+  pavement where there is one (`household()` in `life.js`), except in old Bangkok.
 - What nobody lays or sets on a bank (`STEEP` in `index.js`): a slab on ground steeper than 24 %, tables, boards, scooters from about 30 % go 1,000 m
   below, with their solid shapes, so nothing is solid that is not seen.
 - Resort beaches (`RESORTS` in fishing.js, or many buildings over 11 m) have hardly any nets and traps.
@@ -108,7 +110,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - Trees of the forest may grow through a school's gate or before a hall: the rules do not know them.
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 - Streets behind the beach in the test page, by day and at 20:00: Kata, Ao Nang, Hua Hin, Pattaya, Chaweng. Bangkok beside `main`: Ari, Thonglor,
-  Yaowarat. Not in the game itself, not on a phone.
+  Yaowarat. In the game on foot, a few steps each: Ao Nang and Kata by day, Chaweng at 20:00, Ao Nang in the phone view (0.7 to 0.8 M triangles,
+  75 to 89 calls). Not on a real phone.
 
 ## Known faults and doubts, worst first
 
