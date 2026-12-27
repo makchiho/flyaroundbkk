@@ -155,7 +155,7 @@ export function find(p, yaw, v = { x: 0, y: 0, z: 0 }, quick = false) {
   }
   list.sort((a, b) => a.cost - b.cost);
   for (const close of [false, true]) {
-    let left = quick ? 10 : 24;
+    let left = 24;
     for (const c of list) {
       if (!level(c.x, c.z, c.y, 1.3, 0.35) || solid.push(c.x, c.z, 1.25, c.y + 0.45, 1.5)[2]) continue;
       if (!left--) break;

@@ -26,6 +26,7 @@ const SIDE = 8, // of a square
   STEP_UP = 1.2,
   RANGE = 300, // metres round the player where everything is there
   KEEP = 480, // and beyond which it goes
+  ALOFT = 150, // the same for who flies over it
   WL = -1.6, // the water of Bangkok
   BED = -3.6,
   TARMAC = 0.04; // streets are drawn so high above the ground
@@ -170,13 +171,15 @@ let here = null,
   fresh = true;
 let seen = 0,
   share = 2; // milliseconds a turn may take: two of a picture, and of a slow machine's long pictures a sixteenth
-export function near(x, z) {
+// aloft: nobody stands there, only who might step out is asked for, and the walkers below plan their rounds 120 m far (js/mod/rounds.js)
+export function near(x, z, aloft = false) {
   const now = performance.now();
   share = Math.min(40, Math.max(2, (now - seen) / 16));
   seen = now;
   const X = x + O.x,
     Z = z + O.z,
-    r = RANGE * tune.range;
+    r = aloft ? ALOFT : RANGE * tune.range,
+    keep = aloft ? ALOFT * 1.6 : KEEP * tune.range;
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
     idle = 0;
@@ -184,7 +187,7 @@ export function near(x, z) {
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
-        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > KEEP * tune.range) {
+        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > keep) {
           clear(b);
           s.blocks.delete(k);
         }
@@ -405,15 +408,19 @@ const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 //   posts: [x, z, r, y0, y1, ...]                        round things
 //   boxes: [x, z, yaw, halfLength, halfWidth, y0, y1, ...]  solid blocks one can stand on
 //   floors: [x0, y0, z0, x1, y1, z1, x2, y2, z2, ...]    triangles to stand on; steeper than 50 degrees they are walls
-//   kinds: one a floor triangle, a place in KINDS }      all in metres of the place itself. The arrays are kept, not copied
+//   kinds: one a floor triangle, a place in KINDS        all in metres of the place itself. The arrays are kept, not copied
+//   step, from: walls and floors are counted in steps of so many metres from there [x, y, z], see pack() in soup.js }
 // It stays where it is in the country when the frame of the scene shifts. add() with the same id replaces it.
-export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, box }) {
+export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, box, step = 1, from = [0, 0, 0] }) {
   const X = x + O.x,
     Z = z + O.z,
     c = Math.cos(yaw),
     s = Math.sin(yaw),
     px = (u, w) => X + u * c + w * s,
-    pz = (u, w) => Z - u * s + w * c;
+    pz = (u, w) => Z - u * s + w * c,
+    ux = (v) => v * step + from[0],
+    uy = (v) => v * step + from[1],
+    uz = (v) => v * step + from[2];
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
   const wide = (u, w) => {
     x0 = Math.min(x0, px(u, w));
@@ -423,10 +430,11 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
   };
   if (box) for (const u of [box[0], box[3]]) for (const w of [box[2], box[5]]) wide(u, w);
   else {
-    for (let k = 0; k < (walls?.length || 0); k += 6) (wide(walls[k], walls[k + 1]), wide(walls[k + 2], walls[k + 3]));
+    for (let k = 0; k < (walls?.length || 0); k += 6)
+      (wide(ux(walls[k]), uz(walls[k + 1])), wide(ux(walls[k + 2]), uz(walls[k + 3])));
     for (let k = 0; k < (posts?.length || 0); k += 5) wide(posts[k], posts[k + 1]);
     for (let k = 0; k < (boxes?.length || 0); k += 7) wide(boxes[k], boxes[k + 1]);
-    for (let k = 0; k < (floors?.length || 0); k += 3) wide(floors[k], floors[k + 2]);
+    for (let k = 0; k < (floors?.length || 0); k += 3) wide(ux(floors[k]), uz(floors[k + 2]));
   }
   if (x0 > x1) return drop(id);
   const size = Math.max(x1 - x0, z1 - z0) + 0.01,
@@ -436,9 +444,14 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
     q.todo.push({
       list: walls,
       each: 6,
-      mid: (a, k) => [px((a[k] + a[k + 2]) / 2, (a[k + 1] + a[k + 3]) / 2), pz((a[k] + a[k + 2]) / 2, (a[k + 1] + a[k + 3]) / 2)],
+      mid: (a, k) => {
+        const u = ux((a[k] + a[k + 2]) / 2),
+          w = uz((a[k + 1] + a[k + 3]) / 2);
+        return [px(u, w), pz(u, w)];
+      },
       make: (k, put) => {
-        const [a, b, d, e, lo, hi] = walls.subarray ? walls.subarray(k, k + 6) : walls.slice(k, k + 6);
+        const [a, b, d, e] = [ux(walls[k]), uz(walls[k + 1]), ux(walls[k + 2]), uz(walls[k + 3])],
+          [lo, hi] = [uy(walls[k + 4]), uy(walls[k + 5])];
         put(new Wall(px(a, b), pz(a, b), px(d, e), pz(d, e), y + lo, y + hi));
       },
     });
@@ -465,13 +478,16 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
       list: floors,
       each: 9,
       mid: (a, k) => {
-        const u = (a[k] + a[k + 3] + a[k + 6]) / 3,
-          w = (a[k + 2] + a[k + 5] + a[k + 8]) / 3;
+        const u = ux((a[k] + a[k + 3] + a[k + 6]) / 3),
+          w = uz((a[k + 2] + a[k + 5] + a[k + 8]) / 3);
         return [px(u, w), pz(u, w)];
       },
       make: (k, put) => {
         const f = floors,
-          v = (i) => [px(f[k + i], f[k + i + 2]), y + f[k + i + 1], pz(f[k + i], f[k + i + 2])];
+          v = (i) => {
+            const [a, h, b] = [ux(f[k + i]), uy(f[k + i + 1]), uz(f[k + i + 2])];
+            return [px(a, b), y + h, pz(a, b)];
+          };
         put(new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
       },
     });

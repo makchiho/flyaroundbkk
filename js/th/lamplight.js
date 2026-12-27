@@ -11,7 +11,7 @@ import { own } from '../border.js';
 import { toCountry } from '../land/frame.js';
 import { avenuesUnder, places, steps } from '../lightmap.js';
 import { toHalf } from './kit/cover.js';
-const { min, max, ceil, floor, sqrt, abs, round } = Math;
+const { min, max, ceil, floor, sqrt, abs, round, hypot } = Math;
 const N = 512,
   CELL = 0.75, // metres to a dot: 384 m a side, and what lies within sight of a face is in it
   HALF = (N * CELL) / 2,
@@ -32,7 +32,23 @@ export function shine(id, lamps) {
   lamps ? sets.set(id, lamps) : sets.delete(id);
   news = true;
 }
+/** what is left of a lamp at d times its reach, as in js/th/kit/glow.js */
+const fall = (d, s) => {
+  const e = max(0, 1 - d / 1.6);
+  return ((e * e) / (0.35 + d * d * 2.2)) * (0.5 + s);
+};
 const near = (l, x, y, d) => max(abs(l.E - x), abs(l.N - y)) < d + l.r * 1.6;
+/** how well our lamps light whoever stands at x, z of the scene, 0 to 1: little at the rim of a lamp's circle, and little from dim blue ones */
+export function shines(x, z) {
+  if (!on) return 0;
+  const [E, M] = toCountry(x, z);
+  let sum = 0;
+  for (const set of sets.values())
+    for (const { E: e, N: n, r, s, c } of set)
+      if (abs(e - E) < r * 1.6 && abs(n - M) < r * 1.6)
+        sum += fall(hypot(e - E, n - M) / r, s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
+  return min(1, sum / 0.5);
+}
 function* build(X, Y) {
   const x0 = X - HALF,
     y1 = Y + HALF,
@@ -51,8 +67,7 @@ function* build(X, Y) {
         const dx = x0 + (i + 0.5) * CELL - E,
           dy = y1 - (j + 0.5) * CELL - M,
           d = sqrt(dx * dx + dy * dy) / r,
-          e = max(0, 1 - d / 1.6),
-          f = ((e * e) / (0.35 + d * d * 2.2)) * (0.5 + s), // as in js/th/kit/glow.js
+          f = fall(d, s),
           k = (j * N + i) * 5;
         a[k] += c[0] * f;
         a[k + 1] += c[1] * f;

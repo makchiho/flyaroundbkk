@@ -11,7 +11,7 @@ import { livery as L } from './kinds.js';
 export const TRADES = {
   express: { model: 'express', round: 30, top: 8.2, every: 600, dwell: 26, stay: 160, right: 9, turn: 95, colours: [L.coral, L.coral, L.yellow, L.sky], th: 'เรือด่วน', en: 'Express boat' }, // prettier-ignore
   cross: { model: 'cross', round: 13, top: 3.1, every: 270, dwell: 60, stay: 80, right: 9, turn: 90, colours: [L.jade, L.sky, L.green], th: 'เรือข้ามฟาก', en: 'Ferry' }, // prettier-ignore
-  tour: { model: 'cross', alone: true, round: 13, top: 5.6, every: 640, dwell: 50, stay: 90, right: 7, turn: 60, colours: [L.jade, L.coral, L.sky], th: 'เรือชมเมือง', en: 'River tour' }, // prettier-ignore
+  tour: { model: 'cross', alone: true, round: 13, top: 4.7, every: 640, dwell: 50, stay: 90, right: 7, turn: 60, colours: [L.jade, L.coral, L.sky], th: 'เรือชมเมือง', en: 'River tour' }, // prettier-ignore
   car: { model: 'car', round: 85, top: 6.4, every: 1500, dwell: 300, stay: 560, right: 60, turn: 420, colours: [L.sky, L.jade, L.steel], th: 'เรือเฟอร์รี่', en: 'Car ferry' }, // prettier-ignore
   ferry: { model: 'ferry', round: 65, top: 11, every: 3000, dwell: 300, stay: 600, right: 50, turn: 260, colours: [L.sky, L.steel, L.coral], th: 'เรือโดยสาร', en: 'Passenger ship' }, // prettier-ignore
   fast: { model: 'ferry', round: 75, top: 14, every: 3600, dwell: 300, stay: 700, right: 60, turn: 300, colours: [L.purple, L.night], th: 'เรือเร็วโดยสาร', en: 'Fast ferry' }, // prettier-ignore
@@ -99,9 +99,10 @@ export function steer(a, b, r, land = () => false) {
   out.cost = least;
   return out;
 }
-// By hand: `berths`: how far along a pier the boat lies, where a jetty is in its way; `narrow`: [E, N, metres round it, way, how far
+// By hand: `land`: height above the sea of the street that ends at a pier, where it lies higher than the land under it; `berths`: how far along a pier the boat lies, where a jetty is in its way; `narrow`: [E, N, metres round it, way, how far
 // to the right of the line there]
 const HANDS = {
+  ayutthaya: { land: { 3: 5.5 } },
   thewet: { berths: { 0: -0.35 } },
   express: {
     narrow: [
@@ -208,6 +209,7 @@ export class Voyage {
         own: own ?? 1,
         berth: HANDS[d.id]?.berths?.[i] ?? berth ?? 0,
         hold: hold ?? 0,
+        land: HANDS[d.id]?.land?.[i],
         jetty: jetty ?? 30,
         guess: x === undefined,
       };

@@ -11,6 +11,7 @@ import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
 import { O } from './land/frame.js';
 import { t, onTongue } from './play/hud/say.js';
 import { welcome } from './sky/welcome.js';
+import { back } from './again.js';
 const $ = (i) => document.getElementById(i),
   R = Math.PI / 180,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -593,7 +594,23 @@ export function ui(C, still = false) {
   // ---- where the page begins ----
   const here = [...SPOTS, ...MORE].find((q) => '#' + q[0] === location.hash),
     first = CITY.start;
-  if (here) {
+  if (back) {
+    // the page had to begin anew (js/again.js): the same place, the same light. The streets are left to js/play/hud/panels.js
+    const { mode, E: e, N: n, up, yaw } = back,
+      air = mode === 'fly',
+      [x, z] = [e - O.x, -n - O.z];
+    say(CITY.name, CITY.local, '');
+    if (back.follow) E.followClock(true, back.hour);
+    else ((own = true), hour(back.hour));
+    if (back.sky) ((ownSky = back.sky !== 'live'), sky(back.sky, 0));
+    C.set(
+      mode === 'map' ? { x, z, y: up, d: back.d, yaw, pit: back.pit } : { x, z, y: 0, d: 260, yaw: air ? yaw : -yaw, pit: 0.6 },
+    );
+    if (air && bird.enter) {
+      bird.enter({ auto: false });
+      bird.from(new Vector3(x, up, z), yaw, back.v);
+    }
+  } else if (here) {
     mark(here);
     say(here[1], here[2], here[10]);
     C.set(view(here));

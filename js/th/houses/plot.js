@@ -14,7 +14,16 @@ function swallowed(a, b, S) {
   const at = new Map(), // the large ones by squares of 50 m
     box = (i) => {
       const an = (b[i] / 65535) * 3.14159265;
-      return { i, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, c: Math.cos(an), n: Math.sin(an), L: a[i + 2] / 100, W: a[i + 3] / 100, H: b[i + 1] };
+      return {
+        i,
+        x: (a[i] / 65535 - 0.5) * S,
+        z: (0.5 - a[i + 1] / 65535) * S,
+        c: Math.cos(an),
+        n: Math.sin(an),
+        L: a[i + 2] / 100,
+        W: a[i + 3] / 100,
+        H: b[i + 1],
+      };
     },
     key = (i, j) => i * 4099 + j;
   for (let i = 0; i < a.length; i += 4) {
@@ -22,7 +31,8 @@ function swallowed(a, b, S) {
     const o = box(i),
       r = Math.hypot(o.L, o.W);
     for (let p = Math.floor((o.x - r) / 50); p <= (o.x + r) / 50; p++)
-      for (let q = Math.floor((o.z - r) / 50); q <= (o.z + r) / 50; q++) (at.get(key(p, q)) || at.set(key(p, q), []).get(key(p, q))).push(o);
+      for (let q = Math.floor((o.z - r) / 50); q <= (o.z + r) / 50; q++)
+        (at.get(key(p, q)) || at.set(key(p, q), []).get(key(p, q))).push(o);
   }
   return (i) => {
     const o = box(i);
@@ -33,7 +43,9 @@ function swallowed(a, b, S) {
         // the turn between the two
         c = Math.abs(o.c * h.c + o.n * h.n),
         n = Math.abs(o.n * h.c - o.c * h.n);
-      return Math.abs(x * h.c - z * h.n) + o.L * c + o.W * n < h.L + 0.6 && Math.abs(x * h.n + z * h.c) + o.L * n + o.W * c < h.W + 0.6;
+      return (
+        Math.abs(x * h.c - z * h.n) + o.L * c + o.W * n < h.L + 0.6 && Math.abs(x * h.n + z * h.c) + o.L * n + o.W * c < h.W + 0.6
+      );
     });
   };
 }
@@ -95,32 +107,57 @@ export class Survey {
       }
     }
   }
-  // the names of all guest houses of the cell, by where they stand
+  // the names of all guest houses and beach bars of the cell, by where they stand
   names() {
     if (this.called) return this.called;
     const { a, b, poly } = this.D,
       all = [],
-      put = (x, z, s) => all.push({ x, z, s, street: Math.min(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => this.roads.from(x, z, u, v)[0])) }); // prettier-ignore
+      bars = [],
+      put = (x, z, s, all) => all.push({ x, z, s, street: Math.min(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => this.roads.from(x, z, u, v)[0])) }); // prettier-ignore
     for (const [boxes, polys] of this.at.values()) {
       for (const i of boxes) {
         const { k, st } = read(b[i + 3]);
-        if (k === 2 && st === S2.HOTEL) put((a[i] / 65535 - 0.5) * this.S, (0.5 - a[i + 1] / 65535) * this.S, seedOf(a[i], a[i + 1], b[i]));
+        if ((k === 2 && st === S2.HOTEL) || (k === 1 && st === S1.BAR))
+          put(
+            (a[i] / 65535 - 0.5) * this.S,
+            (0.5 - a[i + 1] / 65535) * this.S,
+            seedOf(a[i], a[i + 1], b[i]),
+            k === 1 ? bars : all,
+          );
       }
       for (const o of polys) {
         const { k, st, s } = readPoly(poly.a[o.ring[0] * 5 + 3]);
-        if (k === 2 && st === S2.HOTEL) put(o.x, o.z, s);
+        if (k === 2 && st === S2.HOTEL) put(o.x, o.z, s, all);
       }
     }
-    all.sort((p, q) => p.x - q.x || p.z - q.z);
-    const n = christen(all, this.dozen);
-    return (this.called = new Map(all.map((h, i) => [h.x + '_' + h.z, n[i]])));
+    this.called = new Map();
+    this.bars = new Set(bars.map((h) => h.x + '_' + h.z));
+    for (const [L, alone] of [[all], [bars, 0]]) {
+      L.sort((p, q) => p.x - q.x || p.z - q.z);
+      const n = christen(L, this.dozen, alone);
+      L.forEach((h, i) => this.called.set(h.x + '_' + h.z, n[i]));
+    }
+    return this.called;
   }
   wall(x, z, nx, nz, l, face, front) {
     const [kerb, cls] = front ? this.roads.from(x, z, nx, nz) : [99, 9];
     // look out from the middle and from both ends
     let free = FAR;
     for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
-    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free, street: front ? kerb : this.roads.from(x, z, nx, nz)[0] };
+    return {
+      x,
+      z,
+      nx,
+      nz,
+      l,
+      yaw: Math.atan2(nx, nz),
+      face,
+      front,
+      kerb,
+      cls,
+      free,
+      street: front ? kerb : this.roads.from(x, z, nx, nz)[0],
+    };
   }
   houses(q) {
     const [boxes, polys] = this.at.get(q) || [[], []],
@@ -153,15 +190,22 @@ export class Survey {
     }
     for (const h of out) {
       h.town = this.town(h.x, h.z);
-      if (h.k === 2 && h.st === S2.HOTEL) h.name = this.names().get(h.x + '_' + h.z) ?? -1;
+      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BAR)) h.name = this.names().get(h.x + '_' + h.z) ?? -1;
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
-      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
+      h.main =
+        by(
+          (q) =>
+            (q.front ? 100 - Math.min(q.kerb, 60) : q.free) +
+            (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02),
+        ) || h.walls[0];
       // the garden before a guest house ends where the street comes nearest, which may be at a corner of the house
-      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BUNGALOW)) {
+      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && (h.st === S1.BUNGALOW || h.st === S1.HUT))) {
         const { x, z, nx, nz, l } = h.main;
-        h.garden = Math.min(...[-0.55, -0.3, 0, 0.3, 0.55].map((t) => this.roads.from(x + nz * l * t, z - nx * l * t, nx, nz)[0]));
+        h.garden = Math.min(
+          ...[-0.55, -0.3, 0, 0.3, 0.55].map((t) => this.roads.from(x + nz * l * t, z - nx * l * t, nx, nz)[0]),
+        );
       }
     }
     return out;

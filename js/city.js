@@ -97,6 +97,8 @@ export const CITY = {
     [-3927, 313, 90], // Saranrom
     [14459, -6105, 650], // Rama IX
   ],
+  // old gardens under trees, as ellipses: middle, half width, half height. Coconuts, bananas, a few very tall crowns, and undergrowth beneath
+  gardens: [[4300, -6300, 2500, 2800]], // Bang Kachao, in the loop of the river
   bare: [[9860, 1264, 120], [806, 2260, 34]], // no trees in these circles: a pitch and a roundabout
   water: [0.106, 0.087, 0.048], // colour of wide water, linear: silt; as seen from space unless given
   lakes: [[1190, -1550, 450, 430]], // still green water: middle, half width, half height

@@ -209,3 +209,36 @@ Where the time was, found by leaving out one function after the other:
 The vertex and fragment shader of the far houses belong together now: `box.js` writes `vRa vRb vRc` for the slim form.
 Old and new were compared in one page, the shader text swapped in between: Siam by day and night, a soi, rain, Chiang Mai: no more apart than two pictures
 of the old one, but for a few hundred dots at edges.
+
+## Islands without cars, 27 December, afternoon
+
+`js/traffic/isles.js`: `ways(E, N)` says what gets about at a place: `cars`, `trucks` (songthaews), `bikes`, `sidecars`. Thirteen places, a judgement and not a count.
+`work.js` asks it once for a cell and `T.scooter` gives a bicycle or a handcart where there are no motorbikes; the roof for the car shelters a boat on
+trestles. `js/th/roadside/carless.js` reads it, piece by piece. The traffic does not ask
+it yet. Not there: Ko Kret (a box would take in both banks). To see such yards on the test page put a box round 0, 0 into `ISLES` for a moment.
+Still wrong on those islands: painted boards may offer motorbikes, and a motorcycle workshop has bicycles in it.
+
+## Huts and bars by the beach, 27 December, evening
+
+Two new styles of kind 1: `HUT` (12) on posts, thatch or tin, with a veranda cut into the front, and `BAR` (13), open on all sides. The lot
+stands in `typify()` of `rules.js`: in the south and the east, within ten minutes of a beach (`seaside()`), low, under 300 m2, a third of the houses and half
+of what the map calls a resort; not in a dense row along a street. A bar needs sand within 70 m (`strand()`). Near: `beach.js`; painted: `houseWall()`
+in `js/shade/low.js` (the veranda is looked through to a wall that stands back, `veranda()` in `rules.js` has the same depth), thatch in
+`lowRoof()`, `soffit()` and `roofLook()`; the slim text for Windows only knows wood, the open space below and no thatch pattern.
+
+`sky` of a corner between -0.16 and 0 now means: under an open roof with lamps, daylight by day and warm after dark (`shade.js`).
+Counted: Lipe 291 huts and 42 bars, Phi Phi 237 and 18, Railay with Ao Nang 395 and 19, Patong 280 and 8.
+Weak: many bars stand together on Lipe; no bar has a name; the south of Samet was not counted. Shops in place of motorcycle garages on islands
+without motorcycles are massage shops; from afar the painted sign may still show a garage.
+Stairs of raised houses (`meets()` in `parts.js`) end where the slope meets them, not at the lowest ground under the house.
+Looked at in the form for Windows (`&win=1`), day, night and rain: Dinso, Chiang Mai's temples, Yaowarat, the huts of Ao Nang: sound. `oldtown.mjs`
+after the shorter programs, th/frames and the huts: every view within 0.1 of what it was. Ko Kret is in `js/traffic/isles.js`, as strips.
+
+### Names, cliffs, garages (27 December, midday)
+- Beach bars have names: `BARS` in `names.js`, 48, never the same one twice within 300 m, by the rule of the guest houses; on planks or on an
+  old surfboard, `nameboard()` in `beach.js`. The sheet of goods has 11 rows now (`GOODS` in `shade.js`, `SIZE` in `sheet.js`).
+- A bar turns its front to the sea (`outlook()` in `rules.js`), and has steps where the sand falls away.
+- No hut where the ground falls more than `TALL` (2.9 m) under it, so no post is longer than four metres; stilt houses there get walls below.
+- Where no motorbike goes no shop mends one: `trades.js` moves the seed of such a house by a few centimetres, called once from `js/worker.js`,
+  so paint, built front, sign and wares agree without a line in the shader. `bays.js` holds the sums of bays and lots, without any shader.
+- Samet: the samples (fb80dd8) hold no map there, neither land tile 6_-6 nor 6_-5 is in `map/index.json`. Not counted, not looked at.

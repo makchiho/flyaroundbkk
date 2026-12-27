@@ -32,6 +32,9 @@ const mid = (i) => [(Q[i] + Q[i + 2]) / 2, (Q[i + 1] + Q[i + 3]) / 2, Math.atan2
 const theirs = CITY.piers.map(([x, y]) => mid(edge(x, y)));
 const used = [], // no two routes at one pontoon
   APART = 48,
+  SLIP = 70, // from a car ferry
+  taken = [], // piers at the coast: [E, N of the outer end, is it a slip, E, N ashore]
+  end = (x, y, a, l) => [x + Math.cos(a) * l, y + Math.sin(a) * l],
   free = (x, y) => [...used, ...theirs].every((p) => Math.hypot(p[0] - x, p[1] - y) > APART);
 function river(E, N, kind) {
   const c = theirs.find(
@@ -92,11 +95,25 @@ async function coast(E, N, kind) {
   // the nearest place on the shore from which wide water is in sight
   let best = null,
     bd = 1e9;
+  // a jetty as long as the map's end of the line lies out, within reason: into deep enough water
+  const [least, most] = {
+      car: [45, 260],
+      ferry: [40, 260],
+      fast: [40, 260],
+      speed: [25, 160],
+      cross: [6, 20],
+      tour: [6, 20],
+      express: [6, 20],
+    }[kind],
+    long = (x, y, a) => Math.round(Math.max(least, Math.min(most, (E - x) * Math.cos(a) + (N - y) * Math.sin(a)))),
+    gap = (car) => (car || kind === 'car' ? SLIP : APART);
   for (let j = 2; j < n - 2; j++)
     for (let i = 2; i < n - 2; i++) {
       if (at(i, j) < 0 || at(i, j) > step * 1.2) continue;
       const w = Math.hypot(i * step - R, j * step - R);
       if (w >= bd) continue;
+      // boats of several routes lie side by side, not in each other
+      if (taken.some(([, , car, x, y]) => Math.hypot(x - E - i * step + R, y - N - j * step + R) < gap(car))) continue;
       // direction of the water, by the slope of the distance over a wide star
       let gx = 0,
         gy = 0;
@@ -115,22 +132,14 @@ async function coast(E, N, kind) {
         u = Math.round(i + ((gx / l) * need) / step),
         v = Math.round(j + ((gy / l) * need) / step);
       if (u < 0 || v < 0 || u >= n || v >= n || at(u, v) < need * 0.55) continue;
+      const spot = [E + i * step - R, N + j * step - R, Math.atan2(gy, gx)],
+        [x1, y1] = end(...spot, long(...spot));
+      if (taken.some(([x, y, car]) => Math.hypot(x - x1, y - y1) < gap(car))) continue;
       bd = w;
-      best = [E + i * step - R, N + j * step - R, Math.atan2(gy, gx)];
+      best = spot;
     }
   if (!best) return null;
-  // a jetty as long as the map's end of the line lies out, within reason: into deep enough water
-  const out = (E - best[0]) * Math.cos(best[2]) + (N - best[1]) * Math.sin(best[2]),
-    [least, most] = {
-      car: [45, 260],
-      ferry: [40, 260],
-      fast: [40, 260],
-      speed: [25, 160],
-      cross: [6, 20],
-      tour: [6, 20],
-      express: [6, 20],
-    }[kind];
-  return [...best, Math.round(Math.max(least, Math.min(most, out))), 1];
+  return [...best, long(...best), 1];
 }
 for (const r of D.routes) {
   if (r.kind === 'tour') continue; // transit_tour.mjs finds its piers itself
@@ -144,12 +153,14 @@ for (const r of D.routes) {
   }
   for (const q of r.stops) {
     if (r.id === 'hae' && q[0] === 0) continue; // Chalong's pier is built by hand (js/th/chalong-pier): its berth stays where it is
+    if ((r.id === 'angthong' || r.id === 'nangyuan') && q[0] > 0) continue; // so are the piers of js/th/ang-thong and js/th/nang-yuan
     let i = L.findIndex((l) => l >= q[0] - 0.5);
     if (i < 1) i = i < 0 ? L.length - 1 : 1;
     const t = Math.min(1, Math.max(0, (q[0] - L[i - 1]) / (L[i] - L[i - 1]))),
       E = (X[i - 1] + (X[i] - X[i - 1]) * t) / 10,
       N = (Y[i - 1] + (Y[i] - Y[i - 1]) * t) / 10,
       p = old(E, N) ? river(E, N, r.kind) : await coast(E, N, r.kind);
+    if (p && !old(E, N)) taken.push([...end(...p), r.kind === 'car', p[0], p[1]]);
     if (p) {
       q.length = 3;
       q.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 1000) / 1000, p[3], p[4]);

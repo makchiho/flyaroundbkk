@@ -34,7 +34,11 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { kept } from '../th/pads.js';
+import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { Underway } from '../sound/underway.js';
+import { Lake } from '../sound/lake.js';
+import { Hall } from '../sound/hall.js';
 import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
@@ -98,6 +102,8 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    lake.shift();
+    underway.shift();
     metro.shift(dx, dz);
     beach.shift();
     fields.shift();
@@ -408,7 +414,8 @@ function around(e, up) {
       spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)
     ) {
       if (d < best) [best, shore] = [d, s.at];
-    } else if (s.water > 90 || s.kind === KIND.forest) stream = min(stream, d);
+      // (water that is high up in flat country is a pond or a moat)
+    } else if ((s.water > 90 && relief > 30) || s.kind === KIND.forest) stream = min(stream, d);
     else still = min(still, d);
   }
   if (all) for (const k in near) near[k] /= all;
@@ -451,10 +458,15 @@ function traffic(e, up, dt) {
       L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
-  const keep = new Set(L.slice(0, 4).map((q) => q[1]));
+  // as many as the desk has voices for; the last of them fade out as they fall behind, so nobody hears them go
+  const mine = new Set(live.values()),
+    others = [...desk.engines].filter((m) => !mine.has(m) && m.real).length, // boats, a train, what the player drives
+    most = max(2, desk.limits().engines - others),
+    keep = new Set(L.slice(0, most).map((q) => q[1])),
+    edge = L.length > most ? L[most][0] : 90;
   for (const [v, m] of live)
     if (!keep.has(v)) {
-      m.stop(0.6);
+      m.stop(1.3);
       live.delete(v);
     }
   for (const v of keep) {
@@ -475,9 +487,11 @@ function traffic(e, up, dt) {
     m.was = v.v;
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
+    const back = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z) * 0.75;
+    m.near = (m.near ?? 1) + (0.08 + 0.92 * cl((edge - back) / (0.3 * edge)) - (m.near ?? 1)) * min(1, 4 * dt);
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
     m.set({
-      gain: 0.95 * m.here * m.here,
+      gain: 0.95 * m.here * m.here * m.near * (1 - 0.5 * court),
       x: v.x,
       y: v.h + 0.7,
       z: -v.y,
@@ -494,6 +508,9 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
+  hall = new Hall(desk),
+  lake = new Lake(desk),
+  underway = new Underway(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
@@ -521,6 +538,8 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
+  underway.look(ear, standing, clock.time());
+  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour);
   fields.look(
     ear,
     ...toCountry(ear.x, ear.z),
@@ -748,6 +767,18 @@ export function update(dt, eye) {
   barRadio.update(passed);
   score.update(radio);
 }
+// roofs of the places made by hand within 120 m: where the map knows no houses they are the town
+function built(ear) {
+  let n = 0;
+  for (const p of standing.values()) {
+    if (!p.at || !p.rows?.roofs?.length || hypot(p.at[0] - ear.x, p.at[1] - ear.z) > 1500) continue;
+    for (const r of p.rows.roofs) {
+      const [x, z] = p.toScene(r.x, r.z);
+      if (hypot(x - ear.x, z - ear.z) < 120) n++;
+    }
+  }
+  return n;
+}
 let world = null;
 const echo = new Lasting(),
   looked = { x: 1e9, z: 1e9 };
@@ -759,7 +790,7 @@ function survey(now, up, under) {
     wind = Array.isArray(now.wind)
       ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
       : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
-    town = max(near.town || 0, ss(8, 90, R.n)),
+    town = max(near.town || 0, ss(8, 90, R.n), 0.55 * ss(3, 16, built(ear))),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     seems = under
@@ -796,12 +827,15 @@ function survey(now, up, under) {
     under,
     relief,
     room,
+    mist: now.mist ?? 0,
+    court,
   };
   desk.room(room);
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;
   world.cicadas = a.cicadas;
+  desk.calm(a.calm);
   // those who talk behind walls are few where the street itself is full of people
   for (const k of ['talk.woman', 'talk.man', 'laugh.woman'])
     world.calls[k] *= (crowd.n > 0.5 ? 0.25 : 0.5) * min(1, railmarket.level);
@@ -830,13 +864,18 @@ function calls(ear) {
     const rate = world.calls[name];
     if (rate <= 0.01) continue;
     for (const c of due(name, rate, heardTo, t, CE, CN)) {
+      // no family lives on the ground of a place made by hand, be it a temple, a station or a dinner hall
+      if (HOUSES.test(name) && !name.startsWith('gecko') && !kept(c.E, c.N, 'house')) continue;
       const [x, z] = toScene(c.E, c.N),
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
       if (desk.meta[name]?.loop) {
         all.add(c.key);
         if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, gain: CALLS[name]?.g, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) });
+        desk.shot(name, {
+          ...at,
+          gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) * (TALK.test(name) ? hush : 1),
+        });
         probe.calls++;
       }
     }
@@ -853,24 +892,32 @@ const steady = new Map(); // what goes on there: key -> loop
 let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
-let hush = 1;
+let hush = 1,
+  court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
   const talk = hush;
-  hush = 1;
+  hall.look(ear, standing.get('khantoke'), clock.time(), E.hour);
+  ({ hush } = hall);
   given = [];
+  court = 0;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
+    if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
+    if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
-    sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
+    // koels and mynas do not live on the high mountains
+    const kind = q.kind === 'birds' && y > 1500 ? 'mountain birds' : q.kind;
+    sounds(kind, r, q.every, desk.meta).forEach((s, j) => {
       const gain =
           s.gain *
           (q.gain ?? 1) *
           s.when(E.hour, now.wet) *
           (id === 'maeklong' ? railmarket.level : 1) *
-          (TALK.test(s.name) ? talk : 1),
+          (TALK.test(s.name) ? talk : 1) *
+          (s.name.startsWith('bird') ? 1 - 0.5 * (now.mist ?? 0) : 1),
         key = `${id},${i},${j}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {

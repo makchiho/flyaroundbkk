@@ -52,7 +52,7 @@ kachao-end path kachao 3507,-6170
 bangpu-gate road bangpu @100.6553,13.5190
 bangpu-pier path bangpu @100.6545,13.5150
 bangpu-gulls roof bangpu @100.6535,13.5110
-kret-pier path kret poi/ท่าเรือวัดปรมัยยิกาวาส/
+kret-stupa path kret @100.4906,13.9133
 kret-kiln path kret poi/โรงงานเครื่องปั้นดินเผาป้าตุ่ม/
 # ---- centre
 salt-hut side samutsakhon @100.1080,13.5000

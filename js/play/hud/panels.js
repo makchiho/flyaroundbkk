@@ -1,4 +1,5 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
+import { back as lost } from '../../again.js';
 import { play } from '../index.js';
 import { hold, grab, release, onHand } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
@@ -10,7 +11,7 @@ import { start } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
-import { waiting, runJobs } from '../../hooks.js';
+import { waiting, unmade, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
@@ -79,15 +80,21 @@ export function panels({ me, S, ctx, hud }) {
       if (!land.ready(x, z)) return { of: 0.08, what: 'comes_land' };
       if (!air && !ready(x, z, 30)) return { of: 0.3, what: 'comes_streets' };
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
-      const near = waiting({ x, z }, 60),
-        part = E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
+      const near = waiting({ x, z }, 60) || unmade(x, z, 150) > 0,
+        part = E.stands ? E.stands({ x, z, y: air ? 700 : 0 }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
       return {
         of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
         what: !near && land.busy() ? 'comes_hills' : 'comes_life',
         foot: true,
       };
     };
-    await map.dive(E1, N1, how, share);
+    // first what lies round the place, the wide view once one stands there: it is some thirty megabytes
+    if (E.Q) E.Q.landing = true;
+    try {
+      await map.dive(E1, N1, how, share);
+    } finally {
+      if (E.Q) E.Q.landing = false;
+    }
     if (open === 'dive') back();
   }
   // ---- anywhere in the country ----
@@ -126,6 +133,7 @@ export function panels({ me, S, ctx, hud }) {
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
+  play.dive = (...a) => (showMap(), dive(...a)); // for checks (tools/dev/frames/load.cjs)
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];
@@ -300,6 +308,9 @@ export function panels({ me, S, ctx, hud }) {
   };
   start(
     {
+      // the tale goes on where it was left, or begins; from the air it needs no way down
+      story: () =>
+        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
@@ -311,8 +322,15 @@ export function panels({ me, S, ctx, hud }) {
         dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
       },
     },
-    () => !!play.vehicles,
+    { story: () => !!play.story, drive: () => !!play.vehicles },
   );
+  // the page had to begin anew while somebody was out in the streets
+  if (lost?.mode === 'foot' || lost?.mode === 'drive') {
+    showMap();
+    dive(lost.E, lost.N, { mode: lost.mode, yaw: lost.yaw, ride: lost.ride, firm: true, found: true }).finally(
+      () => (document.getElementById('go').hidden = false),
+    );
+  }
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
   setInterval(() => {

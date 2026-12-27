@@ -24,7 +24,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    const q = { at: site(p), reach: p.reach || 0, pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -136,7 +136,7 @@ function shaped(E, N) {
 }
 /** What a place that shapes its ground has there: { y, water, sand, part }, heights above the sea; fine: with all that is too small for the land's mesh.
  *  null: none does. The same object every time */
-const own = { y: 0, water: 0, sand: 0, part: 0 };
+const own = { y: 0, water: 0, sand: 0, part: 0, kind: 0 }; // kind: what covers it, if rock.js says so (kind(x, z)); else sand or bare rock
 export function relief(E, N, fine = false) {
   const s = shaped(E, N);
   if (!s) return null;
@@ -145,6 +145,7 @@ export function relief(E, N, fine = false) {
   own.y = s.y + s.rock.height(s.x, s.z, fine);
   own.water = s.y + s.rock.water(s.x, s.z);
   own.sand = s.rock.sand(s.x, s.z);
+  own.kind = s.rock.kind?.(s.x, s.z) ?? 0;
   return own;
 }
 /** The place that shapes the ground here, or null: { rock, x, z } */
@@ -235,7 +236,7 @@ export function covers(E, N) {
   if (!L) return 0;
   if (L.some((q) => q.rock)) {
     const r = relief(E, N);
-    if (r && r.part > 0.5) return r.sand > 0.5 ? 8 : 17;
+    if (r && r.part > 0.5) return r.kind || (r.sand > 0.5 ? 8 : 17);
   }
   for (const q of L) {
     if (!q.ground.length) continue;
@@ -257,6 +258,9 @@ export function start(E, N, reach = 60) {
     }
   return best;
 }
+/** Does the map's box of a house `high` metres high stay in the far view? Not where a place builds something of its own, unless it is so
+ *  high that one would miss it from beyond the reach of the place, as the great chedi of Nakhon Pathom */
+export const looms = (E, N, high) => kept(E, N, 'house') || !!near(E, N)?.some((q) => q.clear.length && high > q.reach / 60);
 /** Does something of the map stay at this point? what: 'house', 'tree', 'blade' or 'road' */
 export function kept(E, N, what) {
   const L = near(E, N);

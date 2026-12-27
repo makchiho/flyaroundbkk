@@ -4,6 +4,7 @@ import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
 import { C, land, levels } from '../land/index.js';
+import { need } from '../clouds.js';
 import { clock } from '../play/online/clock.js';
 import { list } from './list.js';
 import { site } from './site.js';
@@ -65,10 +66,11 @@ const known = (x, z) => {
   const d = Math.max(Math.abs(x + O.x - C.E), Math.abs(-(z + O.z) - C.N));
   return levels.some((w) => w.reach > d);
 };
-// A long place can be entered far from its origin: it stands as well once the fine land has come at one of its gates. Only for a place that
-// says its level, for the height at its origin is still coarse then
+// A long place can be entered far from its origin: it stands as well once the fine land has come at one of its gates, or where its visitors
+// arrive. Only for a place that says its level, for the height at its origin is still coarse then
 const arrived = (p) =>
-  p.gates?.some(([x, z]) => {
+  p.level !== undefined &&
+  [...(p.gates ?? []), ...(p.arrive ? [[p.arrive.x, p.arrive.z]] : [])].some(([x, z]) => {
     const [E, N] = sites.get(p.id).toCountry(x, z);
     return land.ready(E - O.x, -N - O.z);
   });
@@ -86,7 +88,15 @@ function wanted(p, eye) {
   return o.uneasy() > Math.max(1, away(p, eye) / 800) ? (fine ? 'fine' : o.rough ? 'rough' : null) : null;
 }
 export function init() {
+  // `whole: true` in place.js: a jump ends in the cloud until the place stands there on the fine land; so does one on to a pier or a deck (`y` of arrive)
+  need('place', ['the place', 'สถานที่'], (x, z) => stands(x, z, 1e9, (p) => p.whole || upon(p, x, z)));
   hooks.shift.push(() => [here, next].forEach((m) => m.forEach((o) => o.moved())));
+}
+/** do the visitors of that place arrive on something built, and here? Without it they would drop into the water below */
+function upon(p, x, z) {
+  if (!p.arrive?.y) return false;
+  const [E, N] = sites.get(p.id).toCountry(p.arrive.x, p.arrive.z);
+  return Math.hypot(E - O.x - x, -N - O.z - z) < 40;
 }
 // a market stands only while its street is closed to cars
 const open = (p) => !p.street || !closed.open(p.street);
@@ -119,7 +129,8 @@ export function update(dt, eye) {
   }
 }
 /** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
- *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place */
+ *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place;
+ *  pitch: how the first look tilts, up is plus, for what is too tall for the picture (left out: a little down) */
 export function arrival(E, N, spots = []) {
   const near = (e, n) => Math.hypot(e - E, n - N) < 40;
   for (const p of list) {
@@ -127,7 +138,7 @@ export function arrival(E, N, spots = []) {
       s = sites.get(p.id);
     if (!a || !(near(s.E, s.N) || spots.some(([id, e, n]) => id === a.of && near(e, n)))) continue;
     const [e, n] = s.toCountry(a.x, a.z);
-    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0 };
+    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
   }
   return null;
 }
@@ -143,15 +154,15 @@ export function terminal(airport) {
 /** how high the zero of a place lies in the scene, null while it does not stand */
 export const zero = (id) => here.get(id)?.y0 ?? null;
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it.
- *  far: ask for places whose middle is so many metres away */
-export const stands = (x, z, far = 0) =>
+ *  far: ask for places whose middle is so many metres away; which: only those */
+export const stands = (x, z, far = 0, which = () => true) =>
   list.every((p) => {
-    if (!open(p)) return true;
+    if (!open(p) || !which(p)) return true;
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
     const o = here.get(p.id);
-    // 260 m round its middle, further where one arrives further out (a pier: `start` in place.js)
-    const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60));
+    // 260 m round its middle, further where one arrives further out (a pier, a hill: `start` and `arrive` in place.js)
+    const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60), p.arrive ? Math.hypot(p.arrive.x, p.arrive.z) + 60 : 0); // prettier-ignore
     return d > Math.min(p.reach, wide) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
 const scene = (p) => {

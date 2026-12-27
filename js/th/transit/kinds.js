@@ -28,5 +28,10 @@ export const LIVERIES = {
   flyer: [0xe2e3e2, 0xa8323a, 0x33415f, 0xd6d8d8],
   bee: [0xe9e9e4, 0xd9a521, 0x3a3d40, 0xe2c15a],
   rose: [0xeae7e8, 0xc9608a, 0x3f3a40, 0xdf9db8],
+  // the cooled buses of the city, as js/traffic/sim.js paints them
+  busBlue: [0x245fb8, 0x24448c, 0xd5d2cf, 0x24448c],
+  busSun: [0xd88524, 0xd8d8d5, 0xd5d2cf, 0xd8d8d5],
+  busLeaf: [0xd5d2cf, 0x247851, 0xd5d2cf, 0x247851],
+  busSea: [0x1f58a5, 0x1f58a5, 0xd5d2cf, 0x1f58a5],
 }; // prettier-ignore
 export const livery = Object.fromEntries(Object.keys(LIVERIES).map((k, i) => [k, i]));

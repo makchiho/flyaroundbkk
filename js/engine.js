@@ -12,7 +12,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -24,7 +24,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
-import { GRID, flat } from './border.js';
+import { GRID, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -101,6 +101,7 @@ export const Q = {
   jobs: 3,
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
+  landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
@@ -183,8 +184,7 @@ function noiseTex() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
+  return given(t);
 }
 
 // ---- full-screen passes ----
@@ -226,8 +226,15 @@ const keep = (o, S) => {
   renderer.compile(o, camera, S);
   o.material = m;
 };
+// What the first picture can do without when it is taken well inside Bangkok: the country beyond, and people close enough to touch. Their
+// programs are made right after it, and they stay hidden until then.
+const inside = () => Q.early && !Q.keen && home() && within(camera.position.x - 8000, -camera.position.z - 8000, 16000);
+// The same for whoever is set down in the streets by a jump: no fields and no hills are seen from there, so nobody waits for them
+const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8000, 16000);
+const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
+  const city = inside();
   for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
   queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
@@ -244,7 +251,7 @@ function warm(most = 1) {
         if (w && o.layers.mask) (w.push([o, o.layers.mask]), (o.layers.mask = 0));
         continue;
       }
-      if (n >= most) {
+      if (n >= most || (city && BEYOND.test(o.name))) {
         if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
         continue;
       }
@@ -532,6 +539,22 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
       o = add(...a);
     here(o.a, o.b);
     if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
+    // who stands on it has read it by now (js/play/places.js): what never changes stays on the card only
+    // Whoever writes to it or reads it later says setUsage(DynamicDrawUsage) before this. And no two meshes may share buffers of which one is
+    // thrown away: the other would come back empty
+    if (!g.boundingSphere && g.attributes.position?.array) g.computeBoundingSphere();
+    for (const a of [g.index, ...Object.values(g.attributes)]) {
+      const b = a?.isInterleavedBufferAttribute ? a.data : a;
+      // (rows of copies are written anew now and then)
+      if (
+        b &&
+        b.usage === THREE.StaticDrawUsage &&
+        !b.isInstancedBufferAttribute &&
+        !b.isInstancedInterleavedBuffer &&
+        !Object.hasOwn(b, 'onUploadCallback')
+      )
+        b.onUploadCallback = letGo;
+    }
     return o;
   };
 export { here, stay, slide, settled };
@@ -685,7 +708,7 @@ class Cell {
     }
     if (D.e) {
       // the same with fewer edges, for the distance: drawn together with the rest of the file (slabs())
-      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK;
+      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK && !this.early;
       this.e = { ...D.e, x: x + S / 2, z: z - S / 2 };
       this.plainer = true;
     }
@@ -726,7 +749,7 @@ class Cell {
     this.street = on && !mirror && d < 9000 && !bare ? 1 : -1;
     if (this.deck) {
       const far = this.plainer && d > (mirror ? 250 : PLAIN_DECK);
-      this.deck.a.visible = on && !far && !inland;
+      this.deck.a.visible = on && !far && !inland && !this.early;
       this.flat = !this.plainer || (far && !on) || inland ? -1 : +far;
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
@@ -962,6 +985,30 @@ const drop = (k, f) => {
   far(k, true);
   shadowsDirty();
 };
+// The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
+const ahead = new Map();
+export function fetchAhead(x, z, much = 6) {
+  if (!home()) return;
+  const first = index.files
+    .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
+    .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, much)
+    .map(([, k]) => {
+      const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+      got.catch(() => 0); // the worker asks again itself
+      ahead.set(k, got);
+      return k;
+    });
+  // the workers get up meanwhile and fetch the small things they need besides, or that would only begin when the squares are there
+  for (let i = 0; i < Math.min(most, first.length); i++) {
+    const w = hand();
+    if (!w) break;
+    w.k = 'up'; // or the next one asked for would be the same
+    w.postMessage({ up: first[i] });
+  }
+  for (const w of workers) if (w.k === 'up') w.k = null;
+}
 let streamed = 0,
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
@@ -976,7 +1023,8 @@ export function stream(eye, focus) {
   TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
+    all = Q.load + Math.min(high * 2.2, 9000),
+    R = Q.early || Q.landing ? Math.min(Q.load, 3200) : all; // what is there already stays
   const want = [],
     call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
   for (const k of index.files) {
@@ -986,8 +1034,9 @@ export function stream(eye, focus) {
   around(px + O.x, -(pz + O.z), R + HALF, call);
   for (const [k, f] of files) {
     const [x, z] = fileXY(k);
-    if (f.cells && past(Math.hypot(x - px, z - pz), R)) drop(k, f);
+    if (f.cells && past(Math.hypot(x - px, z - pz), Math.max(R, all))) drop(k, f);
   }
+  if (!Q.early) ahead.clear();
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length);
@@ -999,16 +1048,26 @@ export function stream(eye, focus) {
     w.did = (w.did || 0) + 1;
     busy++;
     files.set(k, {});
-    w.postMessage({ id: k, url: tileURL(k) });
+    const got = ahead.get(k);
+    ahead.delete(k);
+    if (!got) w.postMessage({ id: k, url: tileURL(k) });
+    else
+      got.then(
+        (raw) => w.postMessage({ id: k, url: tileURL(k), raw }, [raw]),
+        () => w.postMessage({ id: k, url: tileURL(k) }),
+      );
   }
   handOut();
   dismiss();
   let t = performance.now();
-  while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
+  while (upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
-    j.f.cells.push(arrive(...j.a));
+    const c = arrive(...j.a);
+    c.early = true; // its viaducts wait until the far ones go, or two rows of piers stand side by side
+    j.f.cells.push(c);
     if (j.last) {
+      for (const q of j.f.cells) q.early = false;
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
       if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
@@ -1030,9 +1089,12 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
-  // behind the loading screen of Bangkok the line belongs to the city until its first squares have come; the hills are far away
-  if (!(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
-  horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  // behind the loading screen of Bangkok line and processor belong to the city: the hills are far away, ten megabytes of them. Near the border
+  // they come as soon as the first squares of the city are there
+  if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
+    land.stream?.(eye, focus);
+  // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
+  if (!inside()) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1067,9 +1129,9 @@ function plans() {
 }
 /** Bangkok's ground or, elsewhere, the land with its photographed grounds can be shown */
 export const dressed = () => home() || (land.dressed?.() ?? true);
-/** How far the world stands round a place of the scene, 0 to 1: the shape and the colours of the land, the houses and streets within
+/** How far the world stands round a place of the scene, 0 to 1: the land (not for whoever stands in Bangkok), the houses and streets within
  *  1.5 km, and the work still to be done near by. Asked for any place, also before the eye is there. For the screen of a far jump. */
-export function stands({ x, z } = camera.position) {
+export function stands({ x, z, y } = camera.position) {
   let all = 0,
     here = 0;
   const count = (k, d) => {
@@ -1084,7 +1146,7 @@ export function stands({ x, z } = camera.position) {
   around(x + O.x, -(z + O.z), HALF * 3, count);
   const built = all ? here / all : 1,
     work = built / (1 + left({ x, z }, 2000) / 30);
-  return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
+  return 0.5 * (street({ x, z, y }) ? 1 : (land.share?.(x, z) ?? 1)) + 0.4 * built + 0.1 * work;
 }
 export const idle = () =>
   !queued.size &&
@@ -1286,11 +1348,12 @@ function photoStream(px, pz, eye) {
       key = k,
       [x, z, sz] = photoAt(k);
     const d = Math.max(0, Math.max(Math.abs(x - px), Math.abs(z - pz)) - sz / 2),
-      lim = big ? (Q.early ? 2500 : Q.wide) : Q.early ? 700 : near,
+      keep = big ? Q.wide : near,
+      lim = Q.early || Q.landing ? (big ? 2500 : 700) : keep,
       h = ptex.get(key);
     if (d < lim && !(high > 3000 && !big)) {
       if (!h) want.push([big ? d - 9e4 : d, key]);
-    } else if (h && h.t && d > lim * 1.4 + 300) {
+    } else if (h && h.t && d > keep * 1.4 + 300) {
       scene.remove(h.m);
       h.m.material.dispose();
       h.m.geometry.dispose();
@@ -1406,14 +1469,30 @@ export const WL = -1.6;
 // scene, while it stands and mirrorAt(id) when it goes. One at a time, the nearest within 400 m. js/shade/mirror.js is for its shader
 const ponds = new Map();
 export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
-hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+hooks.shift.push((dx, dz) => ponds.forEach((p) => (p.spots || [p]).forEach((q) => ((q.x += dx), (q.z += dz)))));
+const view = new THREE.Frustum(),
+  sight = new THREE.Matrix4(),
+  round_ = new THREE.Sphere();
 function pondNear(e) {
   let best = null,
     at = 400;
-  for (const p of ponds.values()) {
-    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r;
-    if (d < at && e.y > p.y + 0.05 && e.y < p.y + 300) [best, at] = [p, d];
-  }
+  if (!ponds.size) return null;
+  view.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const look = (p, r, wide) => {
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - r,
+      up = e.y - p.y;
+    if (d >= at || up < 0.05 || up > 300) return;
+    // behind the eye, or so flat that it is a line of three or four dots: nobody sees what it mirrors
+    if (d > 0 && r && (up * 2 * r) / (d * (d + 2 * r)) < 0.004) return;
+    round_.center.set(p.x, p.y, p.z);
+    round_.radius = r || wide;
+    if (d > 0 && !view.intersectsSphere(round_)) return;
+    [best, at] = [p, d];
+  };
+  // of the land's water only single spots are known, some metres apart, more the further they are: how wide it is nobody has said
+  for (const p of ponds.values())
+    if (p.spots) for (const q of p.spots) look(q, 0, 4 + 0.3 * Math.hypot(q.x - e.x, q.z - e.z));
+    else look(p, p.r);
   return best;
 }
 const plane = new V4(),
@@ -1432,17 +1511,16 @@ function clipBelow(cam, y) {
   m[14] = plane.w;
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
-// than about a degree stands behind the trees of the other bank
-function lost(o, e, pond) {
-  if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true;
+// than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
+const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
+function lost(o, e, level, pond) {
+  if (LEVEL.test(o.name)) return true;
+  if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true; // round a pond they stand at its very edge
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
   if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
-  const top =
-      (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) +
-      m[13] -
-      (pond ? pond.y : WL),
+  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - level,
     off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
   return off > 600 && top < off * 0.02;
 }
@@ -1498,7 +1576,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, pond))) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, RV.uLevel.value, pond))) {
       o.visible = false;
       hid.push(o);
     }
@@ -1904,7 +1982,8 @@ class Quarter {
     if (n) {
       const g = frugal(inst(boxG, at, n / 4, room.getBoundingSphere(new THREE.Sphere())), true);
       this.u.uCnt.value.setScalar(n / 4);
-      this.o ??= add(g, mat(BOX_VS, FS, this.u), mat(BOX_VS, DEPTH, this.u), 0, 'far box');
+      // (both sides, as the houses near by: with one side only it would be a program of its own, the largest there is, made for nothing)
+      this.o ??= add(g, mat(BOX_VS, FS, this.u, { side: 2 }), mat(BOX_VS, DEPTH, this.u), 0, 'far box');
       this.o.g = this.o.a.geometry = this.o.b.geometry = g;
     }
     if (this.o) this.o.a.visible = this.o.b.visible = n > 0;
@@ -1946,6 +2025,8 @@ let low = false,
   lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
+  // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
+  for (const q of L) q.D = null;
   if (name === 'far deck') {
     all.g.computeVertexNormals();
     all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([all.g.attributes.normal.array, 3, false], 'normal')));
@@ -1990,6 +2071,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
       if (!o[k][s]) continue;
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
+      o[k][s] = null;
     }
   const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });

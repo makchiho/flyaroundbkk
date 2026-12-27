@@ -376,14 +376,26 @@ export async function metro(before = 22) {
 }
 
 // A ride in a city train without a door to it: the body is simply carried along on a seat, from `before` seconds before a stop.
-export async function seat(before = 32) {
+// meet: in one that another comes towards, from half a minute before they pass
+export async function seat(before = 32, meet = false) {
   const { mods } = await get('js/mods.js'),
     trains = () => mods.rail?.trains?.() ?? [];
   for (let k = 0; k < 60 && !trains().length; k++) await wait(1);
   mods.weather.set('clear', 0);
   let q = null;
   for (let k = 0; k < 400 && !q; k++) {
-    q = trains().find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
+    const now = trains();
+    if (meet) {
+      const old = new Map(now.map((a) => [a.id, a]));
+      await wait(1);
+      for (const a of trains())
+        for (const b of trains()) {
+          if (a === b || a.speed < 5 || !old.has(a.id) || !old.has(b.id)) continue;
+          const d = Math.hypot(a.x - b.x, a.y - b.y),
+            d0 = Math.hypot(old.get(a.id).x - old.get(b.id).x, old.get(a.id).y - old.get(b.id).y);
+          if (d > 250 && d < 600 && d0 - d > 18 && Math.hypot(a.x - play.me.x, a.y + play.me.z) < 4000) q = a;
+        }
+    } else q = now.find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
     await wait(0.5);
   }
   if (!q) return 'no train';
@@ -414,11 +426,13 @@ export async function seat(before = 32) {
   const { metro } = sound.probe,
     look = metro.look;
   metro.look = (ear, rows, t) => look.call(metro, ear, rows.map((a) => ({ ...a, mine: a.id === id })), t); // prettier-ignore
-  while (now().due > before) await wait(0.1);
+  while (!meet && now().due > before) await wait(0.1);
   setInterval(() => {
-    const a = now();
+    const a = now(),
+      by = Math.min(...trains().map((b) => (b.id === id ? 1e9 : Math.hypot(b.x - a.x, b.y - a.y))));
     log.push(
-      `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
+      (meet ? `${by.toFixed(0)} m ` : '') +
+        `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
     );
   }, 2000);
   return log;
@@ -487,4 +501,94 @@ export async function bike(id = 'motorbike') {
     L.hands('');
   })();
   return log;
+}
+// A place, the ear on a point of it, and the clock set so that a cycle of `every` seconds stands at `at`
+async function visit(id, x, z, y, every, at, yaw) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return null;
+  await wait(8);
+  await stand(...p.toScene(x, z), p.y0 + y);
+  window.camera.view.yaw = yaw;
+  await wait(12);
+  const t = clock.time();
+  clock.set(clock.now() + ((((at - t) % every) + every) % every) * 1000, 0, 'page');
+  await wait(3);
+  return p;
+}
+/** the khantoke hall from the mats: the last bars of one dance, all of the next, the beginning of the third; no: number of the first */
+export async function hall(no = 1) {
+  const p = await visit('khantoke', 0, 0.4, 0.9, 432, 72 * no + 8 + 42, Math.PI / 2);
+  return p ? [play.me, p.y0, E.hour] : 'no hall';
+}
+/** the rafts of Cheow Lan before sunrise, ten seconds before the boat behind the island is started; tour: by day, when a boat of the tour comes nearest */
+export async function raft(tour = false) {
+  const { at } = await get('js/th/cheow-lan/place.js'),
+    { touring } = await get('js/th/cheow-lan/water.js'),
+    [x, z] = at(6, 0),
+    log = [];
+  let every = 210,
+    from = 195;
+  if (tour) {
+    every = 1e6;
+    let least = 1e9;
+    for (let t = Math.ceil(clock.time()) + 60; t < clock.time() + 3000; t++)
+      for (const q of touring(t, 10)) {
+        const d = Math.hypot(q.x - x, q.z - z);
+        if (d < least) [least, from] = [d, (t - 45) % every];
+      }
+    log.push(`nearest ${least.toFixed(0)} m`);
+  }
+  const p = await visit('cheow-lan', x, z, 0.7, every, from, -Math.PI / 2);
+  return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
+}
+/** What there is to hear at a spot, second by second: { name: [loudest dB, share of the time above -60 dB, metres at the loudest] }, loops and engines and beds.
+ *  id: where a visitor of that place arrives; none: where the scene has put the player */
+export async function survey(id, sky = 'clear') {
+  const { mods } = await get('js/mods.js'),
+    { standing } = await get('js/th/index.js'),
+    desk = await get('js/sound/mixer.js');
+  mods.weather.set(sky, 0);
+  if (id) {
+    for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+    const p = standing.get(id),
+      { list } = await get('js/th/list.js'),
+      a = list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 };
+    if (!p?.at) return 'no ' + id;
+    await wait(8);
+    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
+  }
+  await wait(15);
+  const out = { me: [E.hour, +play.me.y.toFixed(1)] };
+  // engines that lose their voice: how many, and how loud beside the loudest they were then (dB)
+  const had = new Map();
+  setInterval(() => {
+    const now = [...desk.engines].filter((e) => e.real && e.v),
+      top = Math.max(1e-6, ...now.map((e) => e.v.loud));
+    for (const [e, loud] of had)
+      if (!e.real) {
+        had.delete(e);
+        if (loud > 0) (out.cut ??= []).push(`${e.kind} ${Math.round(20 * Math.log10(loud / top))}`);
+      }
+    for (const e of now) had.set(e, e.v.loud);
+  }, 250);
+  let n = 0;
+  setInterval(() => {
+    n++;
+    const now = new Map();
+    for (const l of [...desk.loops, ...desk.engines]) {
+      const loud = l.real && l.v?.loud;
+      if (loud > 0.001 && !(now.get(l.name ?? l.kind)?.[0] > loud)) now.set(l.name ?? l.kind, [loud, l.v.d ?? 0]);
+    }
+    for (const [k, [loud, d]] of now) {
+      const q = (out[k] ??= [-99, 0, 0, 0]),
+        dB = Math.round(20 * Math.log10(loud));
+      if (dB > q[0]) ((q[0] = dB), (q[2] = Math.round(d)));
+      q[1] = +(++q[3] / n).toFixed(2);
+    }
+  }, 1000);
+  return out;
 }

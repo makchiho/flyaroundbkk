@@ -30,7 +30,7 @@ function pavement(cell, D) {
   for (let v = 0; v + 1 < n; v += 2) {
     const e = PAVE[a[v * 4 + 3] % 16] || 0;
     // in the country a road beyond the last houses has none
-    if (!e || (village && a[v * 4 + 3] % 16 > 3) || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128) : p[v * 3 + 1] > 0.4))
+    if (!e || (village && a[v * 4 + 3] % 16 > 3) || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128 | 256) : p[v * 3 + 1] > 0.4))
       continue;
     ok[v] = ok[v + 1] = 1;
     const k = e / a[v * 4 + 2],
