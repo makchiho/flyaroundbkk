@@ -25,6 +25,20 @@ async function line(A, B, across) {
     if (jump > 0.5) bad.push(`${E} ${N}: ${jump.toFixed(1)} m`);
   }
 }
+// Flooded rice is level, also 490 m above the sea (near Pai, on a slope): once the terraces there were tilted, and the water lay on mounds
+{
+  const E0 = -222035,
+    N0 = 614500;
+  await H.need(E0 - 60, N0 - 60, E0 + 60, N0 + 60);
+  let level = 0,
+    all = 0;
+  for (let y = -40; y < 40; y++)
+    for (let x = -40; x < 40; x++, all++) {
+      const h = H.sample(E0 + x, N0 + y, 0);
+      if (Math.hypot(H.sample(E0 + x + 0.2, N0 + y, 0) - h, H.sample(E0 + x, N0 + y + 0.2, 0) - h) / 0.2 < 0.02) level++;
+    }
+  assert(level / all > 0.5, `only ${((100 * level) / all).toFixed()} % of the paddies near Pai are level`);
+}
 const some = [];
 for (let A = -14; A < 28; A++) for (let B = -34; B < 45; B++) if (hash(A, B, 5) < (process.env.ALL ? 1 : 0.06)) some.push([A, B]);
 for (const [A, B] of some) (await line(A, B, true), await line(A, B, false));

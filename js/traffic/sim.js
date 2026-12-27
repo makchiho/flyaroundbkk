@@ -254,7 +254,9 @@ function route(v) {
   while (v.path.length < 3) {
     const last = v.path.length ? v.path[v.path.length - 1] : v.lane,
       all = last.way.options(),
-      o = v.lane.moto ? all : all.filter((q) => !q.w.slim); // cars keep out of what is too narrow for them
+      // cars keep out of what is too narrow for them; motorbikes, tuk-tuks and whatever is slow are not let onto a motorway
+      low = v.lane.moto || v.k === 'tuk' || v.m === 'cart' || v.m in SLOW,
+      o = all.filter((q) => (v.lane.moto || !q.w.slim) && !(low && q.w.c < 0.5 && last.way.c > 0.5));
     if (!o.length) return;
     let s = 0;
     for (const q of o) s += q.p;

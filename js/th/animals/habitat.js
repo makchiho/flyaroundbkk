@@ -162,6 +162,23 @@ export function settle(i, j, w) {
   )
     Object.assign(swallows, { throng: 140 + floor(220 * dice(swallows.seed, 9) ** 2), K: { ...swallows.K, sight: 330 } });
   company(out, x, i, j, s);
+  for (const q of w.sites) {
+    if (q.turtle && floor(q.E / SIDE) === i && floor(q.N / SIDE) === j) {
+      const [e, u, a, b, deep] = q.turtle;
+      out.push({ id: 'turtle', key: `rock,${i},${j},t`, seed: 9103 + i * 31 + j, E: q.E + e, N: q.N + u, n: 1, K: { ...KIND.turtle, deep }, track: { a, b } }); // prettier-ignore
+    }
+    if (q.schools && floor(q.E / SIDE) === i && floor(q.N / SIDE) === j)
+      q.schools.forEach(([look, n, [e, u, y], a, b, tall, thick, share], k) => {
+        const size = { snapper: 0.28, fusilier: 0.24, barracuda: 0.9 }[look],
+          h = { id: 'school', key: `rock,${i},${j},${k}`, seed: 7001 + k * 977 + i * 31 + j, E: q.E + e, N: q.N + u, n };
+        out.push({
+          ...h,
+          K: { ...KIND.school, sight: 60 + max(a, b) },
+          fish: { look, size },
+          ring: { a, b, y, tall, thick, share },
+        });
+      });
+  }
   return out;
 }
 // herds that go with others: egrets at the feet of buffalo, several kinds of fish over a reef

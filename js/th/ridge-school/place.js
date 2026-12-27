@@ -5,6 +5,7 @@ export const place = {
   local: 'โรงเรียนบนสันเขา',
   lon: 98.373595,
   lat: 19.451856,
+  arrive: { x: 8, z: 7, yaw: 290 }, // where a visitor stands first, and which way they look
   yaw: 35,
   reach: 900,
   pads: [{ poly: [[-14, -15], [11, -15], [11, 15], [-14, 15]], y: 0, soft: 7 }], // prettier-ignore

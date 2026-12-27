@@ -106,7 +106,7 @@ async function makeTest() {
       (near(x, y) &&
         L.some(
           (b) =>
-            Math.hypot(b.c[0] - x, b.c[1] - y) < slack ||
+            (Math.abs(b.c[0] - x) < slack && Math.hypot(b.c[0] - x, b.c[1] - y) < slack) ||
             (x > b.x0 &&
               x < b.x1 &&
               y > b.y0 &&

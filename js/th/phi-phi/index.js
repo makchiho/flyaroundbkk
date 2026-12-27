@@ -3,6 +3,7 @@
 // little under the two.
 import { karst, rocks, stone } from '../karst.js';
 import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack, bulbs, keepers } from '../andaman.js';
+import { wares } from '../andaman-wares.js';
 import { fireshow } from '../andaman-life.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
@@ -222,7 +223,7 @@ export function* build(P) {
     ],
     { near: 260, far: 3500 },
   );
-  fleet(P, 'speedboats', 'speedboat', [[-338, 262, 12], [-335, 278, 12], [-326, 225, 60], [-316, 236, 40], [-300, 232, 20], [-430, 206, 340], [-440, 214, 345], [-452, 206, 0], [-210, -160, 200], [-160, -232, 210]], { near: 100 }); // prettier-ignore
+  fleet(P, 'speedboats', 'speedboat', [[-338, 262, 12], [-335, 278, 12], [-326, 225, 60], [-316, 236, 40], [-300, 232, 20], [-430, 206, 340], [-440, 214, 345], [-452, 206, 0], [-268, -192, 200], [-200, -252, 210]], { near: 100 }); // prettier-ignore
   fleet(
     P,
     'tour boats',
@@ -296,6 +297,7 @@ export function* build(P) {
   P.crowd(-190, 196, 6, 7, { y: 1.8, who: 'beach' });
   keepers(P, shops, { y, every: 2 });
   keepers(P, bars, { y });
+  wares(P, [...shops, ...bars], { y });
   // where the night is loud: by the pier, and on the shallow bay before the bars
   fireshow(P, 'show', { at: [-225, 203], turn: 163, y: south });
   fireshow(P, 'dalum show', { at: [-218, -163], turn: 43, y: north, seed: 3 });

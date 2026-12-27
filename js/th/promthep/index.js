@@ -118,7 +118,7 @@ export function build(P) {
   ]; // prettier-ignore the lamps
   const up = TERRACE + 0.12;
   P.part('terrace', { near: 260, close: 26 }, (g) => {
-    P.paving(g, [[-15.8, 62.4], [2, 66.4], [18.8, 72.4], [29.6, 80.2], [26.8, 89.8], [16, 96.8], [2, 97.8], [-10.6, 92], [-17.6, 78]], { mat: 'tiles', colour: 0xb98a6c, ink: { age: 0.55 }, y: TERRACE, lift: 0.12 }); // prettier-ignore
+    P.paving(g, [[2, 66.4], [18.8, 72.4], [29.6, 80.2], ...EDGE.slice().reverse()], { mat: 'tiles', colour: 0xb98a6c, ink: { age: 0.55 }, y: TERRACE, lift: 0.12 }); // prettier-ignore
     g.ink('wash', 0xf4efe2, { age: 0.62, glow: 0.7 }).sweep([[-0.25, -1.4], [0.25, -1.4], [0.25, 0.42], [0.32, 0.44], [0.32, 0.55], [-0.32, 0.55], [-0.32, 0.44], [-0.25, 0.42], [-0.25, -1.4]].reverse(), EDGE.map(([x, z]) => [x, TERRACE + 0.05, z])); // prettier-ignore
     if (!g.fine) return;
     // a compass laid into the floor: eight points, the long one to the north

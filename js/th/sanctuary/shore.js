@@ -34,7 +34,15 @@ export const weather = () => ({
 const ring = [[-2, 58], [1, 69], [-6, 84], [-18, 92], [-49, 98], [-100, 99], [-106, 86], [-121, 66], [-124, 44], [-116, 12], [-90, 2], [-62, 14]]; // prettier-ignore
 export function lagoon(P) {
   P.part('lagoon', { near: 300, close: 0, solid: true }, (g) => {
-    P.basin(g, LAGOON, WATER, { rim: 0.45, high: 0.78, deep: 2, mat: 'laterite', ink: { age: 0.35 }, colour: 0x1c3a34, calm: 0.4 });
+    P.basin(g, LAGOON, WATER, {
+      rim: 0.45,
+      high: 0.78,
+      deep: 2,
+      mat: 'laterite',
+      ink: { age: 0.35 },
+      colour: 0x1c3a34,
+      calm: 0.4,
+    });
   });
   P.part('path round the lagoon', { near: 220, close: 0, solid: false }, (g) => {
     P.path(g, ring, 3.4, { mat: 'slabs', colour: 0xb09c80, ink: { age: 0.6 }, lift: 0.06, step: 5, smooth: 3 });
@@ -50,7 +58,7 @@ export function lagoon(P) {
       for (let i = 0; i <= n; i++) g.box(x0 + ((x1 - x0) * i) / n, 0, a + ((b - a) * i) / n, 0.13, 1.08, 0.13);
       for (const y of [0.45, 0.98]) g.beam([x0, y, a], [x1, y, b], 0.09);
     };
-    rail(-9.4, -7.9, -2.4, -7.9), rail(2.4, -7.9, 9.4, -7.9), rail(-9.4, -7.9, -9.4, 7.9), rail(9.4, -7.9, 9.4, 7.9);
+    (rail(-9.4, -7.9, -2.4, -7.9), rail(2.4, -7.9, 9.4, -7.9), rail(-9.4, -7.9, -9.4, 7.9), rail(9.4, -7.9, 9.4, 7.9));
     // two carved posts where the stair begins
     for (const s of [-1, 1]) carved(g, PALE, { age: 0.4 }).box(s * 2.5, 0, -7.9, 0.34, 1.7, 0.34).box(s * 2.5, 1.7, -7.9, 0.46, 0.2, 0.46).box(s * 2.5, 1.9, -7.9, 0.4, 0.6, 0.4, { top: 0.05 }); // prettier-ignore
     for (const x of [-6, 6]) { plain(g, 0x7a5a40, { q: 1 }).box(x, 0.4, 2.4, 3, 0.09, 0.5, { under: true }); for (const e of [-1.2, 1.2]) g.box(x + e, 0, 2.4, 0.12, 0.4, 0.4); } // prettier-ignore
@@ -86,8 +94,8 @@ export function lagoon(P) {
 /** poles and boards before a wall under repair, on three heights; carvers at work */
 export function scaffold(P) {
   const L = [-36.5, -17.5], z0 = 12.6, z1 = 14.2, H = [3.1, 6.2, 9.3], n = 7; // prettier-ignore
-  P.part('scaffold', { near: 170, close: 16 }, (g) => {
-    const pole = (a, b, r) => (g.fine ? g.ink('bamboo', 0xb89a5a, { age: 0.5 }).tube([[...a, r], [...b, r]], 5) : g.ink('teak', 0xa88a50).beam(a, b, r * 2)); // prettier-ignore
+  P.part('scaffold', { near: 170, close: 3 }, (g) => {
+    const pole = (a, b, r) => (g.fine ? g.ink('bamboo', 0xb89a5a, { age: 0.5 }).tube([[...a, r], [...b, r]], 4) : g.ink('teak', 0xa88a50).beam(a, b, r * 2)); // prettier-ignore
     for (let i = 0; i <= n; i++) {
       const x = L[0] + ((L[1] - L[0]) * i) / n;
       for (const z of [z0, z1]) pole([x, 0, z], [x, 11.2 + ((i * 7) % 3) * 0.3, z], 0.055);
@@ -118,7 +126,7 @@ export function workshops(P) {
         g.at(i % 2 ? 3 : -3, 0, -14 + floor(i / 2) * 6.8, 90 + 10 * (r() - 0.5), 1, (g) => {
           plain(g, 0xa87848, { age: 0.1 }).both((g) => g.box(1.4, 0, 0, 0.16, 0.6, 1));
           if (i % 3) return carved(g, 0xb58a58, { age: 0.05 }).box(0, 0.6, 0, 3.6, 0.3 + 0.3 * r(), 0.8);
-          if (g.fine) g.push().move(-1.9, 0.85, 0).roll(-90).size(3.6), being(g, i % 4), g.pop();
+          if (g.fine) (g.push().move(-1.9, 0.85, 0).roll(-90).size(3.6), being(g, i % 4), g.pop());
         });
       // trunks that lie ready
       for (let i = 0; i < 12; i++) plain(g, 0x9a6e48, { age: 0.35 }).at(9 + (i % 4) * 0.8 + 0.4 * (floor(i / 4) % 2), 0.38 + floor(i / 4) * 0.68, 4, 0, 1, (g) => g.push().tilt(90).round([[0, -4], [0.38, -4], [0.36, 4], [0, 4]], g.sides(12, 6)).pop()); // prettier-ignore
