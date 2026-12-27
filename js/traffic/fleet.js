@@ -29,6 +29,9 @@ export const flush = (o) => {
   o.b.addUpdateRange(0, o.n * 12);
   o.b.needsUpdate = true;
 };
+// Flags and seed go to the card in one number. In steps of 1/1024 the seed comes out the same whatever the flags are; otherwise its last digits
+// change with them, and with those the colours that are drawn from it: a rider's shirt when he brakes, a tuk-tuk's roof when it is parked
+export const steady = (flags) => Math.floor(flags * 1024) / 1024;
 export const emit = (o, x, y, z, a, col, variant, pitch, roll, spin, flags) => {
   if (o.n >= o.max) return false;
   const i = o.n++ * 12,
@@ -44,7 +47,7 @@ export const emit = (o, x, y, z, a, col, variant, pitch, roll, spin, flags) => {
   A[i + 8] = pitch;
   A[i + 9] = roll;
   A[i + 10] = spin;
-  A[i + 11] = flags;
+  A[i + 11] = steady(flags);
   return true;
 };
 export const kinds = {};
