@@ -46,7 +46,7 @@ Dust, tyre smoke and marks, dents (yard page). The road up Doi Suthep with a pic
 Shaders also compile the way Windows sees them (`glsl.mjs win`).
 
 A scooter on the same road in the rain, 200 m at up to 42 km/h without a fault.
-One drive in one go, by the pilot: Yaowarat, tollway, Don Mueang, Highway 1 to 14239,51071, 57 km of the route in 84 minutes of the game, 13 of them waiting
+One drive in one go, by the pilot: Yaowarat, tollway, Don Mueang, Highway 1 to 14239,51071, 61 km of the route in 84 minutes of the game, 13 of them waiting
 (`shots/drive-long.jpg`). It ends where the country's map has no tile yet (8_16 and all to the north-east). On that drive the car fell through a hole in the tollway
 (closed since, `js/seam.js`; not driven again) and took a wrong exit once. Step of a frame, all but the drawing: 4.9 ms median, 10.1 ms at 95 %, 413 vehicles.
 Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
