@@ -604,7 +604,32 @@ export const SPECS = {
     horn: 'horn.scooter',
   },
 };
-export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped']; // prettier-ignore
+// Ayutthaya's: lower and rounder than Bangkok's, with the weight further forward, so it lifts its wheel a little later
+SPECS.frog = {
+  ...SPECS.tuktuk,
+  label: { en: 'Frog-nose tuk-tuk', th: 'ตุ๊กตุ๊กหัวกบ' },
+  size: [3.1, 1.44, 1.72],
+  mass: 480,
+  cg: [-0.2, 0.52, 0],
+  wheels: [
+    { x: 1.08, z: 0, r: 0.25, w: 0.12, steer: 1, brake: 0.36, sag: 0.07, bump: 0.08 },
+    { x: -0.98, z: -0.57, r: 0.25, w: 0.13, drive: 1, brake: 0.32, sag: 0.07, bump: 0.07 },
+    { x: -0.98, z: 0.57, r: 0.25, w: 0.13, drive: 1, brake: 0.32, sag: 0.07, bump: 0.07 },
+  ],
+  shell: { low: 0.24, belt: 0.8, tx: 0.75, tz: 0.85 },
+  feet: [
+    [0.6, 0.41, -0.17],
+    [0.62, 0.41, 0.14],
+  ],
+  view: { chase: [5.2, 1.8, 1.15, 58], bonnet: [1.2, 1.25, 0], eye: [0.4, 1.32, 0], look: 0.16 },
+  seats: [
+    { style: 'tuk', hip: [0.2, 0.7, 0], lean: 0.02 },
+    { style: 'tuk', hip: [-0.45, 0.7, 0.42], lean: 0.05, yaw: 1.57 },
+    { style: 'tuk', hip: [-0.95, 0.7, -0.42], lean: 0.05, yaw: -1.57 },
+  ],
+  bars: { at: [0.7, 1.03, 0], w: 0.26 },
+};
+export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped', 'frog']; // prettier-ignore
 for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;

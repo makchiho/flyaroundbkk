@@ -1,7 +1,7 @@
 // Every sign, poster and shop board of the street furniture, drawn on one sheet. All businesses and films are invented.
 import * as THREE from 'three';
 import { word } from '../words.js';
-import { spent } from '../hooks.js';
+import { spent, lettered } from '../hooks.js';
 const W = 2048,
   H = 1024;
 // blocks of equal cells: x, y, width, height, cells per row, count
@@ -433,18 +433,13 @@ export function signSheet() {
   if (tex) return tex;
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }),
     c = cv.getContext('2d');
-  draw(c);
-  tex = new THREE.CanvasTexture(cv);
+  tex = new THREE.Texture(cv);
   tex.anisotropy = 8;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  // drawn again once the web font is in, if it was not already
-  document.fonts?.load(`600 40px Kanit`, 'กA').then(
-    (f) => {
-      if (f.length) draw(c);
-      spent(tex);
-    },
-    () => spent(tex),
-  );
+  lettered(['600 40px Kanit'], 'กA', (last) => {
+    draw(c);
+    last ? spent(tex) : (tex.needsUpdate = true);
+  });
   return tex;
 }

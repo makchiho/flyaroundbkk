@@ -11,6 +11,8 @@ export { place } from './place.js';
 const { sin, cos, PI, hypot, atan2, ceil, min } = Math;
 const EAST = 70; // where the sun of the cool months comes up, as a turn: east-south-east
 const PARK = -124;
+const DARK = [4.4, 6.5],
+  TEA = [-122, 8]; // when people climb with lights; where the tea is sold // prettier-ignore
 export function build(P) {
   const on = (x, z) => height(x, z, true);
   // ---- the rope: posts of wood two or three metres inside the edge, from where the path comes near it to where the grass ends ----
@@ -107,6 +109,51 @@ export function build(P) {
   P.crowd(-34, 33, 5, 2, { turn: EAST, hours: [5.2, 8.4], snap });
   P.crowd(22, -10, 4, 1.8, { turn: EAST, hours: [5.5, 8.2], snap });
   P.walk([[-225.9, 32.9], [-192.2, 20.7], [-170.7, 24.7], [-137.1, 17.8], [-103.5, 18.6], [-80.4, 26.2], [-66.7, 37.1], [-15.3, 46.8]], { width: 1.2, perMetre: 0.05 }); // prettier-ignore
+  // ---- before the sun: whoever comes up in the dark has a light in the hand, and at the edge of the meadow somebody sells tea ----
+  const CLIMB = PATHS[0].slice(4, -1);
+  P.walk(CLIMB, { width: 1, perMetre: 0.09, hours: DARK });
+  const spot = (x, z) => [x, on(x, z), z];
+  P.part('tea', { near: 120, close: 14 }, (g) =>
+    g.at(...spot(...TEA), 150, 1, (g) => {
+      stall(g, 1.9, { goods: 'food', cover: 'awning', colour: 0x2f6a8a, seed: 5 });
+      g.push().move(0, 0.78, 0);
+      g.ink('metal', 0xb8bcc0, { age: 0.3 }).round(
+        [
+          [0.17, 0],
+          [0.18, 0.05],
+          [0.18, 0.34],
+          [0.12, 0.42],
+          [0.03, 0.45],
+          [0, 0.45],
+        ],
+        g.sides(16, 8),
+        { at: [0.45, 0.05] },
+      );
+      g.pop(); // prettier-ignore
+    }),
+  );
+  P.lamp(TEA[0] + 1, on(...TEA) + 2, TEA[1] + 1.5, 0.45, 0xffc27a);
+  P.part('earth before the tea', { near: 120, solid: false }, (g) => P.paving(g, [[-125, 6], [-119, 5.4], [-116.6, 10], [-117.4, 18], [-122.6, 18.6], [-124.6, 12]], { mat: 'mud', colour: 0x5c4632, lift: 0.06, cell: 1.2 })); // prettier-ignore
+  P.crowd(TEA[0] + 1.6, TEA[1] + 2.6, 5, 1.5, { hours: [4.7, 9.5], snap: { share: 0.2 } });
+  const MOST = 16, OFF = [0, -500, 0, 0, 0.001]; // prettier-ignore
+  const torches = P.copies('torches', { near: 30, far: 700 }, (g) => g.solid(false).ink('lamp', 0xfff0d0, { glow: 1 }).ball(0, 0, 0, 0.075, 0.075, 0.075, 7), Array.from({ length: MOST }, () => OFF)); // prettier-ignore
+  P.here(async () => {
+    const people = await import('../../mod/people.js'),
+      W = 24; // numbers to a person there, prettier-ignore
+    let lit = false;
+    P.tick((dt, eye, time, hour) => {
+      const now = hour >= DARK[0] && hour < 6.2;
+      if (!now && !lit) return;
+      lit = now;
+      const f = now && P.timed().find(([f]) => f.is === 'walk' && f.hours[0] === DARK[0]), rows = f && people.rowsOf(f[1]); // prettier-ignore
+      for (let k = 0; k < MOST; k++) {
+        const i = k * 2 * W;
+        if (!rows || i >= rows.length) { torches.set(k, OFF); continue; } // prettier-ignore
+        const [X, y, Z] = people.roundOf(rows, i), [x, z] = P.toLocal(X, Z); // prettier-ignore
+        torches.set(k, [x + 0.22, y - P.y0 + 1.02 + 0.03 * sin(time * 5 + k), z, 0, 1]);
+      }
+    });
+  });
   P.sound('birds', -60, -10, -40, { r: 90, gain: 0.6 });
   P.point({ id: 'tip', name: 'Phu Chi Fa', local: 'ภูชี้ฟ้า', x: TIP[0] - 13, z: TIP[1] - 24, r: 6, kind: 'view', about: { en: 'The last metres of Thailand. Below the edge lies Laos, and on a cold morning from November to January the valleys there are filled with mist to the brim. The sun comes up straight ahead.', th: 'ปลายสุดของแผ่นดินไทย ใต้หน้าผาคือประเทศลาว เช้าที่อากาศหนาวช่วงพฤศจิกายนถึงมกราคม ทะเลหมอกจะเต็มหุบเขา และพระอาทิตย์ขึ้นตรงหน้า' } }); // prettier-ignore
   P.point({ id: 'park', name: 'The way up', local: 'ทางขึ้นภูชี้ฟ้า', x: -640, z: -58, r: 7, kind: 'view', about: 'A path of earth, 750 metres long and steep at the end. Whoever wants to see the sun rise leaves here in the dark, with a lamp and everything warm there is.' }); // prettier-ignore
