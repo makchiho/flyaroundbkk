@@ -197,6 +197,9 @@ function meet(dt, eye) {
     if (c.drives && !cars.some((q) => hypot(q.x - me.x, q.z - me.z) < 2))
       cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.5, yaw: PI / 2 - play.me.yaw, hl: 1.6, hw: 0.8, v: me.v });
     c.calm = !c.x.rain && !cars.some((q) => abs(q.v || 0) > 3 && hypot(q.x - me.x, q.z - me.z) < 8);
+    // and nobody is run over by somebody on foot
+    if (play.mode === 'foot' && me.v > 2)
+      cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.7, yaw: PI / 2 - Math.atan2(play.me.vx, -play.me.vz), hl: 0.3, hw: 0.3, v: me.v, runner: true }); // prettier-ignore
   }
 }
 

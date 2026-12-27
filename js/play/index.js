@@ -92,7 +92,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   stand();
   play.tell('place', play.me);
