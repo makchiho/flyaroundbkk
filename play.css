@@ -1954,32 +1954,36 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   opacity: 0;
   pointer-events: none;
 }
+/* the title of a mission or of a scene: over the upper third, which it has to itself for its four seconds, so that the scene is seen under it */
 .h-title {
   left: 50%;
-  top: 30%;
+  top: calc(var(--t) + 3vh);
   transform: translateX(-50%);
-  width: min(760px, 88vw);
+  width: min(900px, 90vw);
   text-align: center;
   opacity: 0;
-}
-#hud > .h-title {
-  transition-duration: 0.9s;
 }
 .h-title b {
   display: block;
   font-weight: 300;
-  font-size: clamp(38px, 6vw, 76px);
-  line-height: 1.08;
+  font-size: clamp(27px, min(4.8vw, 7.4vh), 72px);
+  line-height: 1.1;
   text-wrap: balance;
 }
 .h-title span {
   display: block;
-  font-size: 24px;
+  font-size: clamp(16px, 3vh, 24px);
 }
 .h-title small {
   display: block;
-  margin-top: 6px;
+  margin-top: 0.4vh;
   font-size: 14px;
+}
+#hud:has(.h-title.on) > :is(.h-mini, .h-road, .h-caption, .h-turn, .h-task, .h-top, .h-stamp, .h-tuk) {
+  opacity: 0;
+}
+#hud[data-hand='touch']:has(.h-title.on) > :is(.h-dial, .h-line) {
+  opacity: 0;
 }
 .h-again {
   left: 50%;
@@ -2177,9 +2181,6 @@ body:has(#go) #fly {
   #hud[data-hand='touch'] .h-beat {
     bottom: 96px;
     width: calc(100vw - 460px);
-  }
-  .h-title {
-    top: 18%;
   }
   .h-card {
     padding: 14px 22px 12px;

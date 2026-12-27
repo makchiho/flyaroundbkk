@@ -127,15 +127,15 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
   when nothing nearer is offered. Whoever already rides, leads the way, works or is in a story is never told. Seen in the running game at Siam, 390 x 844 (touched) and 1280 x 720 (E):
   the tuk-tuk stands at the kerb. The line about a story was seen on the test page only, the gamepad never.
 - **Nothing in the middle**: no words but a talk and the offer under one's hand stand in the middle ninth of the picture for longer than 3 s. `node tools/dev/hud/middle.mjs` (half a minute,
-  test page) says of every element where it lies and how long, at seven sizes in both languages, and fails otherwise; a new element belongs into its table. It does not know the scenes of a
-  story, the titles of missions, nor the page's own `#hint` in the air. What is said about a find comes in pieces (`pieces()` in finds.js), one after another while one stays.
+  test page) says of every element where it lies and how long, at seven sizes in both languages, and fails otherwise; a new element belongs into its table. It knows the titles of all
+  missions (they stand in the upper third, which clears for them), "once more", the row of beats, the card at the end, and the page's own `#hint`. What is said about a find comes in pieces (`pieces()` in finds.js), one after another while one stays.
 - The evening of Yi Peng and of Loy Krathong (js/th/lanna/evening.js) can be gone to from the cards of `ping` and `sa-si` in Anywhere (`EVENINGS` in known.js, `evening()` in js/play/map.js),
   and back to today from there. Lanterns mark both on the map at every distance, and the Ping is always among the seven of "where to". Not offered while a story runs. Pressed in the
-  running game for the Ping at both sizes, there and back (`hud-evening.jpg`); Wat Sa Si has the same button but was not gone to.
+  running game for the Ping at both sizes, there and back (`hud-evening.jpg`), and for Wat Sa Si at 844 x 390.
 - In the air on a phone the button for landing says what is below, in the words of js/play/below.js, pink when one can come down. `words()` in js/play/hud/index.js writes it,
   not js/ui.js; it stands over Map, Dive, Boost, so that nothing moves when its words change.
 - In a talk on a wide picture (from 640 px, held sideways) the words stand in the free half beside the other person; `mirror` turns that round when the camera looks over the left
-  shoulder (`inner().hand` in js/play/camera.js). Seen in the running game with a posed person at 1280 x 720 and 844 x 390; the turned-round place only with the class set by hand.
+  shoulder (`inner().hand` in js/play/camera.js). Seen in the running game with a posed person at 1280 x 720 and 844 x 390; turned round beside a wall at 844 x 390.
   A real passer-by still walks off within seconds on a machine this slow, so nobody has seen a whole talk with one here.
 - "Get out" on a phone: always until somebody has done it once, later after two seconds at no more than walking pace (2 m/s); a tuk-tuk that is let go rolls on for long.
   Touch buttons are gone as soon as a key is pressed (`data-hand`): a script that drives with `w` must touch the picture before it looks for them.

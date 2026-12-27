@@ -150,7 +150,7 @@ function fetch() {
   play.vehicles?.bring?.('tuktuk');
 }
 function invite(now) {
-  if (S.tukOn() && (activity() !== 'foot' || mine || hud.story)) S.tuk(0);
+  if (S.tukOn() && (activity() !== 'foot' || mine || hud.story || way.goal || todo.jobs.now)) S.tuk(0);
   if (kept.told.could || !me.out) return;
   // whoever has found something needs no advice
   if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
@@ -183,7 +183,7 @@ function brought(id, p) {
 function mineNow() {
   if (!mine) return;
   mine.d = hypot(mine.E - me.E, mine.N - me.N);
-  if (mine.told && mine.d < 7) ((mine.told = false), S.line('', 0));
+  if (mine.told && (mine.d < 7 || play.mode !== 'foot')) ((mine.told = false), S.line('', 0));
   if (play.mode !== 'foot' || mine.d > 400) mine = null;
 }
 
