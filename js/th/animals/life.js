@@ -210,7 +210,15 @@ export class Beast {
       ((this.mode = 'come'), (this.till = now + 5));
     else if (this.kind === 'dog' && this.mode === 'calm') {
       if (d < 5 && me.still > 0.8 && c.calm) ((this.mode = 'greet'), (this.till = now + 5));
-      else if (this.seed < 0.45) {
+      else if (d < 2.4 && me.v > 0.2 && this.up > 0.5 && (h.site || this.seed > 0.5) && now > (this.quiet || 0)) {
+        // somebody comes straight at it where it lies: it gets up, has a look, and goes a few steps aside
+        const a = atan2(-dz, dx) + (this.s & 1 ? 1.9 : -1.9),
+          far = 2.6 + 1.5 * this.seed,
+          u = this.x + cos(a) * far,
+          v = this.z - sin(a) * far;
+        ((this.mode = 'rouse'), (this.till = now + 7), (this.since = now), (this.quiet = now + 12));
+        this.goal = w.way(this.x, this.y, this.z, u, v) > 0.97 && w.dry(u, v, h.K) ? [u, v] : [this.x, this.z];
+      } else if (this.seed < 0.45) {
         // some cannot let a scooter pass without a word
         const q = c.cars.find(
           (q) => !q.runner && abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
@@ -223,6 +231,7 @@ export class Beast {
       if (this.mode === 'flee' && d < shy * 1.8) this.flee(c, dx, dz);
       else if (this.mode === 'greet' && d < 6 && me.still > 0.3) this.till = now + 2;
       else if (this.mode === 'come' && this.tame > 0) this.till = now + 3;
+      else if (this.mode === 'rouse' && d < 5) this.till = now + 2;
       else this.mode = 'calm';
     }
     // ---- where to, how fast, doing what? ----
@@ -249,6 +258,13 @@ export class Beast {
     } else if (this.mode === 'greet' || this.mode === 'alarm') {
       ((gx = this.x), (gz = this.z), (face = atan2(-dz, dx)));
       act = this.mode === 'alarm' ? 'alarm' : 'beg';
+    } else if (this.mode === 'rouse') {
+      const look = now - this.since < 1.9;
+      [gx, gz] = look ? [this.x, this.z] : this.goal;
+      want = hypot(gx - this.x, gz - this.z) > 0.3 ? cap : 0;
+      act = want ? 'go' : 'stand';
+      if (!want) face = atan2(-dz, dx);
+      if (me.still > 1.2 && !look && !want) ((this.mode = 'greet'), (this.till = now + 5));
     } else if (this.mode === 'come' || this.mode === 'eat') {
       const near = (K.big ? 2.4 : 1.1) + this.m * 0.25,
         f = d > near ? 1 : 0;
