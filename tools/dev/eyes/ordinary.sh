@@ -30,6 +30,14 @@ fishers|98.273094,8.862731,60|7.5|scooter||fishing village Ban Nam Khem, Phang N
 fishers-n|98.273094,8.862731,60|19.5|scooter||the same after dark
 town|100.735849,6.913214,224|7.5|scooter||market town Chana in the South
 town-n|100.735849,6.913214,224|19.5|scooter||the same after dark
+phayao|99.8925,19.1665,200|17|scooter||Phayao, near the lake
+phayao-n|99.8925,19.1665,200|19.5|scooter||the same after dark
+phrae|100.1403,18.1452,120|8|scooter||old town of Phrae
+phrae-n|100.1403,18.1452,120|19.5|scooter||the same after dark
+trang|99.6095,7.5575,90|8.5|scooter||middle of Trang
+trang-n|99.6095,7.5575,90|19.5|scooter||the same after dark
+phatthalung|100.0815,7.6170,60|16.5|scooter||middle of Phatthalung
+phatthalung-n|100.0815,7.6170,60|19.5|scooter||the same after dark
 estate|100.403691,13.923148,286|7.5|scooter||housing at the edge of Bangkok, Bang Bua Thong
 estate-n|100.403691,13.923148,286|19.5|scooter||the same after dark
 L

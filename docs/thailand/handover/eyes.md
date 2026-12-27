@@ -21,3 +21,7 @@ Run by name before a push that touches any of this: `station-ways walkway-edge t
 ## Tools
 
 - `HOUR=11 tools/dev/eyes/ordinary.sh NAME [place ...]`: walks through ordinary streets, not the famous ones; pictures in `$THAI/shots/ordinary`.
+
+Stairs of the walkway: `data/hero-ground.json` stays as it is; where a foot was in the road, `js/hero/stairs.js` says where the stair stands instead.
+Do not change that by hand: `node tools/dev/eyes/stairs.mjs --write` finds the nearest place on the pavement with room to pass, then
+`node tools/test/walkway-edge.mjs --write` renews the balustrades, and `node tools/test/siam.mjs` says which of the sellers stand in the way.
