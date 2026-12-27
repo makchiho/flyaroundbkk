@@ -34,7 +34,7 @@ const AIRY = [
   [/maeklong\/(goods|carts|row)/, 'folded away for each train'],
   [/floating-market\/(hulls|cargo|goods)/, 'boats that are paddled about, and what lies in them or on a counter'],
   [
-    /(lotus-lake|phi-phi|ko-tapu|maya-bay|ko-panyee|railay|ang-thong)\/(speedboats|tour boats|longtails)/,
+    /(lotus-lake|phi-phi|ko-tapu|maya-bay|ko-panyee|railay|ang-thong|nang-yuan)\/(speedboats|tour boats|longtails)/,
     'a boat at anchor: a block by hand (fleet() of js/th/andaman.js) keeps one out',
   ],
 ];

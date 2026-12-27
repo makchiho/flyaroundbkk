@@ -1,6 +1,6 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Eleven places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
+Twelve places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
@@ -16,6 +16,7 @@ Eleven places by hand; two of them for the evening: `hua-hin-night` and `amphawa
 | `plai-laem` | 8k / 150k | morning, dusk, night |
 | `ang-thong` | 2k / 3k (without wood, land and boats) | morning, on foot in the game: viewpoint, two spots on the trail, beach, beside the pier |
 | `hin-ta` | 3k / 36k | morning, on foot in the game: arrival, among the rocks, lane of the shops, view deck |
+| `nang-yuan` | 4k / 9k (without wood, land and boats) | morning, late light and night from the viewpoint, on foot in the game: beach, bar, stair, footbridge, pier with the boat of the timetable |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
@@ -68,10 +69,17 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - Plai Laem: heights (about 15 m with the seat) are worked out from the width of the bases in the open map; no source gave a figure. Samui: sources say 12 m or 15 m; it is 12 m on a seat of 4.4 m.
 - `js/shade/mirror.js`: a ripple that points just past the rim of the picture takes the colour at the rim; before, bright rags of sky stood along it.
 
+### Ko Nang Yuan
+- `map.js`: outlines, sand, footbridges, pier, stair (open map) and the survey's heights every 35 m. `rock.js`: the ground of all three islands and the sand as one sum (`relief` in place.js); it may also say what covers it: `kind(x, z)`, new in js/th/pads.js. The survey counts crowns as ground, so north of the viewpoint the slope is lowered until the wood stays under the line of sight.
+- The rock head at the viewpoint (`HEAD` in rock.js, `HIGH` in index.js, `arrive.y`) are three numbers that go together: `node tools/dev/gulf/at.mjs nang-yuan -26.6,401,47.4`.
+- Boat: route `nangyuan` in water.json (Mae Hat to the pier of the place, 3.9 km), drawn by hand round the north-west of Ko Tao; `transit_water.py` only knows its two ends, `transit_piers.mjs` leaves the pier alone. Mae Hat's own pier is the timetable's, not modelled.
+- Changed for all on the way: `stands()` in js/th/index.js asks a place as far out as its `arrive` lies (before, whoever arrived more than 260 m from the middle was set down under decks and rocks not yet built); sand is never painted with the green of the shallows beside it (js/shade/land.js); `GRANITE` in js/land/height.js names tiles without limestone walls and with a slope down to the sea, so far only Ko Tao. Samui and Pha Ngan (-2_-22, -2_-21) are granite too and still have walls.
+- Not looked at: phone, the ride on the boat from end to end, Mae Hat itself.
+
 ### Ang Thong and Hin Ta
 - `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place, never higher than the view allows; `clear` takes away the wood of the land before the platform and works only after `node tools/places.mjs`.
 - The boat: route `angthong` in js/th/transit/data/water.json (Nathon to Ko Wua Ta Lap, straight over the open sea), also in pipeline/country/transit_water.py. Its last stop uses the pier of the place (last number 0). `transit_piers.mjs` would write a pier of its own across it: put the stop back after running it.
-- `hin-ta`: the granite is a skin of its own (`GRANITE` in index.js). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
+- `hin-ta`: the granite is a skin of its own (`GRANITE` in js/th/granite.js, shared with Ko Nang Yuan). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
 - `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land; `node tools/dev/gulf/lane.mjs ROUTE` says where a boat of the timetable comes within 60 m of a shore (this one: nowhere).
 
 ## Known faults, worst first

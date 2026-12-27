@@ -116,7 +116,8 @@ function make(A, B, raw) {
   };
   t.mix = shares(t);
   walls(t);
-  t.rock = cliffs(t);
+  t.round = GRANITE.has(name(A, B));
+  t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
   return t;
 }
@@ -300,6 +301,8 @@ function walls(t) {
     }
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
+// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao)
+const GRANITE = new Set(['-3_-19']);
 function cliffs(t) {
   let any = 0;
   for (let i = ROCK; i < t.mix.length; i += 4) any += t.mix[i] > 40;
@@ -590,6 +593,7 @@ export function sample(E, N, step = 0, padded = true) {
   // the shore
   const s = shore(t, E, N);
   S.shore = s;
+  if (t.round && s < 0) h = Math.min(h, 0.8 - s * (0.62 + 0.2 * noise(E / 41, N / 41, 43)));
   if (s > -60 && !dry(E, N)) {
     const w = (S.near = surface(t, E, N));
     if (s > 0) {

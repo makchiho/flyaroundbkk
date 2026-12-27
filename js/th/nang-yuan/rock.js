@@ -9,7 +9,8 @@ export const box = [-620, -960, 420, 700];
 const SIDE = 4,
   W = ceil((box[2] - box[0]) / SIDE) + 1,
   H = ceil((box[3] - box[1]) / SIDE) + 1;
-let coast = null, beach = null; // prettier-ignore  metres to the shore of the rock and of the sand, positive on land
+let coast = null,
+  beach = null; // prettier-ignore  metres to the shore of the rock and of the sand, positive on land
 // metres to the line along the middle of the sand, so that it holds together where its outlines meet
 const BACK = [[-78, -8], [-57, 26], [-34, 74], [-25, 105], [-22, 140], [-19, 172], [-26, 228], [-33, 270]], // prettier-ignore
   CORNER = [[-19, 172], [-4, 156], [12, 148], [44, 138]]; // prettier-ignore
@@ -59,7 +60,15 @@ export function height(x, z) {
     let r = min(rise, hill);
     // the survey takes the crowns of the wood for ground: to the north the slope falls away under the eyes of those who stand on the rock
     const down = TOP.z - z, side = abs(x - TOP.x - 0.05 * down); // prettier-ignore
-    if (down > 0) r = min(r, mix(r, max(1.6, (down < 58 ? 46 - 0.62 * down : 10.04 - 0.115 * (down - 58)) + 1.2 * noise(x / 9, z / 9, 14)), smooth(95, 45, side)));
+    if (down > 0)
+      r = min(
+        r,
+        mix(
+          r,
+          max(1.6, (down < 58 ? 46 - 0.62 * down : 10.04 - 0.115 * (down - 58)) + 1.2 * noise(x / 9, z / 9, 14)),
+          smooth(95, 45, side),
+        ),
+      );
     // the head of bare rock on the southern island, under the boulders of the viewpoint
     const t = hypot(x - TOP.x, z - TOP.z);
     if (t < 26) r = max(r, mix(r, HEAD + 0.5 * noise(x / 4, z / 4, 13), smooth(26, 9, t)));
@@ -80,11 +89,17 @@ export function kind(x, z) {
   if (hypot(x - TOP.x, z - TOP.z) < 13 + 3 * noise(x / 6, z / 6, 10)) return 13;
   // on the steep side towards the sand the granite shows between low bushes
   const down = TOP.z - z;
-  if (down > 0 && down < 160 && abs(x - TOP.x - 0.05 * down + 3 * noise(z / 9, 3, 18)) < 11 + down * 0.17) return noise(x / 11, z / 11, 15) + 0.5 * noise(x / 4, z / 4, 16) > 0.05 ? 13 : 2;
+  if (down > 0 && down < 160 && abs(x - TOP.x - 0.05 * down + 3 * noise(z / 9, 3, 18)) < 11 + down * 0.17)
+    return noise(x / 11, z / 11, 15) + 0.5 * noise(x / 4, z / 4, 16) > 0.05 ? 13 : 2;
   return 1;
 }
 export const sand = (x, z) => +(kind(x, z) === 8);
-const INK = { 8: [232, 216, 182], 13: [158, 144, 126], 1: [58, 82, 40], 2: [74, 92, 46] };
+const INK = {
+  8: [232, 216, 182],
+  13: [158, 144, 126],
+  1: [58, 82, 40],
+  2: [74, 92, 46],
+};
 export function tint(x, z) {
   const g = 0.92 + 0.2 * noise(x / 31, z / 19, 11) + 0.1 * noise(x / 6, z / 6, 12);
   return INK[kind(x, z)].map((v) => v * g);

@@ -22,6 +22,7 @@ export const place = {
   // no height of their own (they only lower, and nothing is that high): sand for js/th/beach and its guests
   pads: [{ poly: BAR, y: 200, cap: true, soft: 14, soil: 8, guests: 0.8 }],
   clear: [
+    { poly: [[-30, 394], [-52, 382], [-76, 352], [-22, 346], [-19, 392]], roads: true }, // the sight to the north-west
     beside(STAIR, 2.6),
     beside(BRIDGE, 2.2),
     beside(WEST_BRIDGE, 2.2),
@@ -30,6 +31,8 @@ export const place = {
     ...HUTS.map(([x, z]) => ({ poly: [[x - 5, z - 5], [x + 5, z - 5], [x + 5, z + 6], [x - 5, z + 6]], roads: true })),
     { poly: [[-14, 262], [22, 262], [22, 290], [-14, 290]], roads: true },
     { poly: [[-75, -14], [-85, 0], [-50, 50], [-30, 50]], roads: true },
+    // houses of the map that would hang over the rocks: the shore falls off steeper than it was measured
+    ...[[82.7, 435.4], [100.1, 438], [-16.7, 426.3], [-28.7, 396.1], [54.7, -217.9]].map(([x, z]) => ({ poly: [[x - 14, z - 14], [x + 14, z - 14], [x + 14, z + 14], [x - 14, z + 14]], roads: true, grass: true })), // prettier-ignore
     { poly: BAR, roads: true },
     { poly: STRIP, roads: true },
   ],
