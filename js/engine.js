@@ -1173,7 +1173,8 @@ function handOut() {
 }
 function dismiss() {
   const t = performance.now();
-  if (workers.some((w) => w.k)) slack = t;
+  if (workers.some((w) => w.k) || ahead.size)
+    slack = t; // squares on their way will want them
   else if (workers.length && t - slack > 2000) workers.splice(0).forEach((w) => w.terminate());
 }
 function onTile(e) {
@@ -1657,7 +1658,8 @@ const run = (stage, src) => {
   for (const p of hooks.pass[stage]) if (!p.on || p.on()) src = p.run(ctx, src) || src;
   return src;
 };
-export async function init(canvas, small) {
+/** listed(): called once it is known which squares there are, long before the engine stands */
+export async function init(canvas, small, listed) {
   // Right after a crash, or with many tabs open, a browser may refuse the first time and agree a moment later
   for (let i = 0; !renderer; i++)
     try {
@@ -1688,7 +1690,8 @@ export async function init(canvas, small) {
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
-  await begin();
+  [index] = await Promise.all([grab('data/index.json').then((r) => r.json()), begin()]);
+  listed?.();
   await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
@@ -1743,7 +1746,6 @@ export async function init(canvas, small) {
   for (const k in P) P[k].name = k;
   P.plain.last = true;
   initLights();
-  index = await (await grab('data/index.json')).json();
   if (country.on) {
     // what lies beyond the border is the country's now (js/border.js)
     const inside = (is, n) => (k) =>

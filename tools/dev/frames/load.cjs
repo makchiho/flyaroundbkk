@@ -1,7 +1,7 @@
 // node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--lose water.png, a file that never comes] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
-// page's own count, js/main.js), when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
+// page's own count, js/main.js, which begins when the engine stands), the second on the clock at which all was there, when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
 const S = process.env.THAI || process.env.HOME + '/thai',
   { chromium } = require('playwright'),
   { slot, free } = require(S + '/tools/queue.js');
@@ -10,7 +10,7 @@ const a = process.argv.slice(2),
   [co, out] = a,
   mbit = +opt('mbit', 20);
 process.on('exit', free);
-// texts come packed, as from a real host; one difference stays: that sends any number of files at once, this six
+// texts come packed and any number of files at once (HTTP/2, which browsers speak only behind a certificate: one for this run), as from a real host
 const fs = require('fs'),
   path = require('path'),
   zlib = require('zlib'),
@@ -37,7 +37,19 @@ setInterval(() => {
     else (q.res.end(), (q.l.to = now()));
   }
 }, 4);
-const server = require('http').createServer((q, res) => {
+const pem = (() => {
+  const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cert-'));
+  require('child_process').execSync(
+    `openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -keyout ${d}/key -out ${d}/cert`,
+    { stdio: 'ignore' },
+  );
+  const [key, cert] = ['key', 'cert'].map((k) => fs.readFileSync(path.join(d, k)));
+  fs.rmSync(d, { recursive: true });
+  // the browser is told to trust this very key: behind a certificate it doubts it would keep no file and fetch each one again
+  const spki = require('crypto').createPublicKey(cert).export({ type: 'spki', format: 'der' });
+  return { key, cert, print: require('crypto').createHash('sha256').update(spki).digest('base64') };
+})();
+const server = require('http2').createSecureServer(pem, (q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
     file = path.join(root, name === '/' ? 'index.html' : name),
     kind = file.split('.').pop();
@@ -84,9 +96,15 @@ function table(profile) {
 (async () => {
   await slot(co);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  home = `http://127.0.0.1:${server.address().port}/`;
+  home = `https://127.0.0.1:${server.address().port}/`;
   const b = await chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+        '--ignore-certificate-errors-spki-list=' + pem.print,
+      ],
     }),
     phone = a.includes('--phone'),
     ctx = await b.newContext({

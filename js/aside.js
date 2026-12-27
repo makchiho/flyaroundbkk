@@ -57,7 +57,12 @@ export function aside(T) {
             dy = s[3] - s[1],
             l = dx * dx + dy * dy || 1,
             t = Math.max(0, Math.min(1, ((X - s[0]) * dx + (Y - s[1]) * dy) / l)),
-            d = s[4] - Math.hypot(s[0] + dx * t - X, s[1] + dy * t - Y);
+            ex = s[0] + dx * t - X,
+            ey = s[1] + dy * t - Y,
+            most = s[4] - at[0] + 1e-6;
+          // most are too far off, which is seen without a root
+          if (most < 0 || ex * ex + ey * ey > most * most) continue;
+          const d = s[4] - Math.hypot(ex, ey);
           if (d <= at[0]) continue;
           // out on the side where the middle of the house is
           const side = (x - s[0]) * -dy + (y - s[1]) * dx < 0 ? -1 : 1,
