@@ -57,6 +57,7 @@ export class Figure {
     this.bones = sheet.bones.subarray(this.row * COUNT * 12, (this.row + 1) * COUNT * 12);
     this.root = new M4();
     this.past = new M4(); // where it stood in the last picture
+    this.rides = false; // sits in something the engine follows as E.ride, which then is all the antialiasing needs
     this.known = false; // whether it was in the last picture at all
     this.shown = false;
     this.mine = first; // travels with the camera
@@ -198,7 +199,7 @@ function came(f, eye) {
     a = past.elements,
     b = root.elements;
   const went = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
-  u.uGo.value = E.MARK && f.known && went < 5 && !(f.mine && E.ride.on) ? 1 : 0;
+  u.uGo.value = E.MARK && f.known && went < 5 && !(f.mine && f.rides) ? 1 : 0;
   const e = u.uWasRoot.value.copy(past).elements;
   e[12] -= eye.x;
   e[13] -= eye.y;
