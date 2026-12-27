@@ -13,7 +13,7 @@ const BODY = [1, 1, 1],
   SEAT = [0.018, 0.017, 0.017];
 const TAU = 2 * Math.PI;
 // what follows turns with the handlebar: read by js/play/garage/parts.js when somebody rides it, of no meaning in the traffic
-const turning = (b, on) => (b.grp = on ? 5 : 0);
+export const turning = (b, on) => (b.grp = on ? 5 : 0);
 // half a cross-section of bodywork: foot, bulge, shoulder, crown
 export const rib = (x, y0, y1, w, k = 0.6) => [[x, y0, 0], [x, y0, w * 0.45], [x, mix(y0, y1, 0.18), w * 0.88], [x, mix(y0, y1, 0.5), w], [x, mix(y0, y1, 0.82), w * 0.94], [x, y1, w * k], [x, y1 + 0.016, 0]]; // prettier-ignore
 export const lite = (b, rows, lod, mat, o = {}) => {

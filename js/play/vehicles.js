@@ -649,7 +649,7 @@ function tellTraffic() {
   others(play.me.x, play.me.z, 150, seen);
   for (const b of seen) put(b.x, b.z, b.y0, b.yaw, b.hl, b.hw, b.v);
 }
-const top = (S) => Math.round((S.top ? S.top * 3.6 : { tuktuk: 70, scooter: 90, moped: 95, motorbike: 180, bicycle: 32, samlor: 22, songthaew: 125, van: 155, bus: 85, lorry: 95, sports: 280, offroad: 155, hatch: 165, suv: 175, pickup: 165, taxi: 175, sedan: 185 }[S.id]) / 5) * 5; // prettier-ignore
+const top = (S) => Math.round((S.top ? S.top * 3.6 : { tuktuk: 70, frog: 65, scooter: 90, moped: 95, motorbike: 180, bicycle: 32, samlor: 22, songthaew: 125, van: 155, bus: 85, lorry: 95, sports: 280, offroad: 155, hatch: 165, suv: 175, pickup: 165, taxi: 175, sedan: 185 }[S.id]) / 5) * 5; // prettier-ignore
 export const list = LIST.map((id) => ({
   id,
   label: SPECS[id].label,
