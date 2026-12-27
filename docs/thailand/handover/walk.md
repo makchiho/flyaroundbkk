@@ -86,6 +86,10 @@ With pictures:
   picture; from 9 degrees upwards the player's own look counts more and more, from 26 degrees on only that. `feel.mjs` counts it: head below the picture
   16.6 % of a walk through narrow lanes before, 4.9 % now, and the samples of that rest were all looks upwards; .9 % and 0 in wider ones.
 - `walk-10.jpg`: the same rule with the new trees by Pai, with and without: a trunk (second pair) and undergrowth (fourth). A bare limb was not met there yet.
+- Boards overhead (landing, porch) no longer lift the camera on top of them while the player walks below; `walk-11.jpg`, under a teak house in Chiang Mai.
+- What the rule costs: with and without it in turn, software renderer, 640 x 360: medians 2 to 7 % apart, single frames scatter by a fifth and more.
+  On a real card or a phone it has not been measured.
+- Seen from inside a car in Yaowarat: people beside the windscreen stay whole and make way when it drives off. Nobody stood right before it.
 - Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
   Only in the page: node play has no js/mods.js. 
 - `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
@@ -141,7 +145,7 @@ With pictures:
 
 ## The next steps
 1. The rest of the lanes with `mapdata`; then count again with lanes.mjs.
-2. The stairs of a teak house again once the gait is repaired; a house with a real upper floor (there is none yet).
+2. The stairs of a teak house: going up was looked at with the new gait and is good, going down not yet; a house with a real upper floor (there is none yet).
 3. In and out of a car seen from inside, and with a passer-by in the way.
 4. Plans for the sites of fault 4 and for every place in js/th.
 5. A vendor who looks up; the pigeons and dogs in a picture.

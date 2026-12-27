@@ -249,7 +249,15 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       dives = w.under ?? null,
       floor = Math.max(g.y + 0.22, g.water !== null && dives === null ? g.water + 0.2 : -1e9);
     if (dives !== null && v.y > dives - 0.3) v.y = dives - 0.3; // it goes under with the diver
-    if (v.y < floor) v.y = floor;
+    if (v.y < floor) {
+      // boards overhead (a landing, a porch, a bridge) are no ground to be lifted onto: it stays below them, with the player
+      if (floor > level && solid.ray(px, top, pz, v.x, floor, v.z, 0) < 1) {
+        arm = Math.min(arm, room);
+        v.x = px - fx * arm;
+        v.y = top - fy * arm;
+        v.z = pz - fz * arm;
+      } else v.y = floor;
+    }
   }
   v.rx = pitch + (inside ? w.tip || 0 : 0); // tip: how far what one sits in points up
   v.ry = yaw;
