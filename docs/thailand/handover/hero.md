@@ -221,7 +221,7 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - `FACE` in shade-whole.js mends what the painting left, by place in the pose of the corners (`face` in figures.js): hair painted on the forehead, the line of
   a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). A chin of flat pieces gets
   round slopes from `rounded()` in mend.js, and its relief goes, which was made for the old slopes. The businessman's
-  jacket ends on his shirt along one drawn line (`lapel`).
+  jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws of the men get even slopes from `smoothed()`.
 - Swimming clothes (swim.js): corners in one place stay together whatever they are marked as (figures.mjs checks it); arms are divided finer, or the hem of
   the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Left: ragged cuffs of `man` and `office`, two small slits in the
   woman's shirt in front, both older than this.
