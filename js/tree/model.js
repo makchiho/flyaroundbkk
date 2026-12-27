@@ -1,6 +1,6 @@
 // A tree put together by hand, for the kinds that do not branch: stems, fronds and leaves are named once and go into the three weights together.
 import { add, mul, dot, cross, len, unit, mix, lerp, clamp, Luck, UP, TAU } from './maths.js';
-import { Mesh, lightField, tile, GREEN } from './mesh.js';
+import { Mesh, lightField, tile, GREEN, wanted } from './mesh.js';
 export class Model {
   constructor(H, seed) {
     this.H = H;
@@ -45,6 +45,7 @@ export class Model {
     }
     const light = lightField(leaves, B.r, B.y, thick),
       out = [0, 1, 2].map((w) => {
+        if (!wanted.weights.includes(w)) return null;
         const M = new Mesh(light, w, this.H);
         for (const t of this.tubes) if (t.w.includes(w)) M.tube(t.P, t.o);
         for (const c of this.cards[w]) M.card(c);

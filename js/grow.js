@@ -2,7 +2,7 @@
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
 import { SPECIES } from './species.js';
 import { KINDS } from './tree/kinds.js';
-import { COLS, ROWS, lighten } from './tree/mesh.js';
+import { COLS, ROWS, lighten, wanted } from './tree/mesh.js';
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -983,26 +983,34 @@ export function grow(slot, s = SPECIES[slot]) {
 if (typeof self !== 'undefined' && self.name === 'grow')
   self.onmessage = async (e) => {
     if (e.data.small) lighten();
+    wanted.weights = e.data.weights || [0, 1, 2];
     if (e.data.bark) {
       // the sheets of bark, unpacked here because it takes a while
       try {
         const b = await createImageBitmap(await (await fetch(e.data.bark)).blob(), { colorSpaceConversion: 'none' }),
-          c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true });
-        c.drawImage(b, 0, 0);
-        const d = new Uint8Array(c.getImageData(0, 0, b.width, b.height).data.buffer);
-        self.postMessage({ bark: d, w: b.width, h: b.height }, [d.buffer]);
+          // phones: half the size, a quarter of the memory
+          k = e.data.small ? 2 : 1,
+          [w, h] = [b.width / k, b.height / k],
+          c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+        c.imageSmoothingQuality = 'high';
+        // sheet by sheet, or the edge of one would run into the next
+        for (let y = 0; y < b.height; y += b.width) c.drawImage(b, 0, y, b.width, b.width, 0, y / k, w, w);
+        b.close();
+        const d = new Uint8Array(c.getImageData(0, 0, w, h).data.buffer);
+        self.postMessage({ bark: d, w, h }, [d.buffer]);
       } catch (err) {
         self.postMessage({ bark: null, err: String(err) });
       }
       return;
     }
-    const slot = e.data.slot;
+    const { slot, part } = e.data;
     try {
       const g = grow(slot),
         tr = new Set();
+      g.part = part;
       for (const m of [g.arm, g.near, g.mid]) for (const k in m) if (m[k].buffer) tr.add(m[k].buffer);
       self.postMessage(g, [...tr]);
     } catch (e) {
-      self.postMessage({ slot, err: String(e.stack || e) });
+      self.postMessage({ slot, part, err: String(e.stack || e) });
     }
   };

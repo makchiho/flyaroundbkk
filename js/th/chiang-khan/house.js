@@ -178,7 +178,8 @@ function room(g, { w, d, h, below, r }) {
       .box(-w * 0.2, h - 0.6, -1.5, 0.012, 0.6, 0.012)
       .box(w * 0.24, h - 0.45, -3.4, 0.012, 0.45, 0.012);
     const c = [0xb8483a, 0x3a5f8a, 0xd8a83a, 0xe4dcc8, 0x5a7a4a, 0x8a4a6a, 0x2f3f5a], pick = () => c[Math.floor(r() * c.length)]; // prettier-ignore
-    if (below === 'shop') {
+    if (typeof below === 'function') below(g, { w, d, h, r });
+    else if (below === 'shop') {
       // shelves along both walls, cloth and shirts on a rail
       g.both((g) => {
         for (let k = 0; k < 4; k++) {

@@ -103,7 +103,7 @@ export function update(eye, up) {
   at = (at || new THREE.Vector3()).copy(eye);
   let n = 0;
   const a = buf.array,
-    most = Q.near < 2000 ? MOST / 2 : MOST;
+    most = Q.slim ? MOST / 2 : MOST;
   if (up < 400)
     for (const s of stalls.near(eye.x, eye.z, REACH)) {
       if (!FROM[s.kind] || !stalls.isOpen(s)) continue;

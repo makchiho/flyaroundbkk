@@ -162,7 +162,8 @@ export function ngam(P) {
   P.part('stage sign', { near: 60, close: 0, solid: false }, (g) => g.at(EAST + 4.35, Y + 3.0, COURT, -90, 1, (g) => P.sign(g, ['ก๋วยเตี๋ยวใต้โรงงิ้ว', 'NOODLES UNDER THE STAGE'], 4.6, 0.62, { back: 0x7a1f18, ink: 0xf6e2a8, night: 0.5, thick: 0.05 }))); // prettier-ignore
   const spots = TABLES.map(([x, z]) => court(x, z));
   P.copies('stage tables', { near: 34, close: 0, far: 100, solid: true }, (g) => { table(g, 0.8, 0.8, 0.72, { colour: 0x8a8478 }); for (const [a, b] of [[0.72, 0], [-0.72, 0], [0, 0.72], [0, -0.72]]) g.at(a, 0, b, 0, 1, (g) => stool(g, 0xb8382a)); }, spots.map(([x, z]) => [x, Y + 0.03, z, 0])); // prettier-ignore
-  P.seat(spots.flatMap(([x, z], i) => [[x + 0.72, Y + 0.48, z, -90], [x - 0.72, Y + 0.48, z, 90], [x, Y + 0.48, z + 0.72, 0], [x, Y + 0.48, z - 0.72, 180]].slice(i % 2, 2 + ((i * 2) % 3))), { hours: [7, 20] }); // prettier-ignore
+  P.seat(spots.flatMap(([x, z], i) => [[x + 0.72, Y + 0.48, z, -90], [x - 0.72, Y + 0.48, z, 90], [x, Y + 0.48, z + 0.72, 180], [x, Y + 0.48, z - 0.72, 0]].slice(i % 2, 2 + ((i * 2) % 3))), { hours: [7, 20] }); // prettier-ignore
+  P.chairs(spots.flatMap(([x, z]) => [[x + 0.72, Y + 0.48, z, -90], [x - 0.72, Y + 0.48, z, 90], [x, Y + 0.48, z + 0.72, 180], [x, Y + 0.48, z - 0.72, 0]])); // prettier-ignore
   const pot = court(4.3, -4.9);
   P.smoke([[pot[0], Y + 1.4, pot[1], 0.3, 0], ...SOLD.filter((q) => q[2] === 'steam').map(([e, z]) => [e < 0 ? WEST + 0.62 : EAST - 0.62, Y + 1.35, z, 0.2, 0])]); // prettier-ignore
   P.crowd(...court(3.6, -6), 1, 0.2, { y: Y + 0.03, turn: -90, hours: [6.5, 20.5] });
