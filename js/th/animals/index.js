@@ -329,15 +329,28 @@ const small = (b) => {
 // ---- the large ones of the sea ----
 const S = {},
   sp = newPose();
+// the small fish that travel before the mouth and round the head of a whale shark
+function pilots(o, s, long) {
+  const e = Math.cos(o.yaw),
+    f = -Math.sin(o.yaw);
+  for (let i = 0; i < 34; i++) {
+    const q = c.T * (0.35 + 0.3 * dice(s, i, 31)) + 6.28 * dice(s, i, 32),
+      on = long * (0.47 + 0.13 * dice(s, i, 33)) + 0.35 * Math.sin(q),
+      side = (dice(s, i, 34) + dice(s, i, 35) - 1) * long * 0.14 + 0.16 * Math.sin(q * 1.7 + i),
+      up = (dice(s, i, 36) + dice(s, i, 37) - 1.1) * long * 0.075 + 0.12 * Math.sin(q * 1.3);
+    swarm.swim('snapper', o.x + e * on - f * side, Math.min(o.level - 0.2, o.y + up), o.z + f * on + e * side, o.yaw + 0.2 * Math.sin(q * 1.1), 0, c.T * 13 + i, dice(s, i, 38), 0.11 + 0.1 * dice(s, i, 39), o.level, 0.07, 1); // prettier-ignore
+  }
+}
 function sea(h) {
   for (let m = 0; m < h.n; m++) {
     const o = dive(h, m, c, S);
     if (!o) continue;
     const K = KINDS[h.id],
       s = h.seed + m * 7919,
-      scale = 0.8 + 0.35 * dice(s, 21),
+      scale = h.id === 'whaleshark' ? 0.97 + 0.1 * dice(s, 21) : 0.8 + 0.35 * dice(s, 21),
       px = show.size(K, o.x, o.y - K.height * 0.5 * scale, o.z, scale);
     if (abs(px) < 6 || !px) continue;
+    if (h.id === 'whaleshark' && px > 60) pilots(o, s, K.size * scale);
     // splash where a dolphin breaks through
     const rigs = (h.rigs ??= []);
     const cast = show.want(h.id),

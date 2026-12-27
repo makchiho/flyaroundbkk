@@ -513,6 +513,7 @@ void main() {
         vec2 en = vec2(vP.x, -vP.z);
         float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
         bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
+        if (uPlot.z > 0.) bed = mix(bed, .6 + .16 * bed, smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
         bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
       }
       float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
@@ -527,7 +528,17 @@ void main() {
         rock = mix(rock, vec3(.10, .085, .05), bed * .65 * smoothstep(.42, .6, e1.r * .5 + e2.b * .5));
         rock = mix(rock, vec3(.035, .035, .045), smoothstep(.60, .68, e1.b * .5 + e3.b * .5) * .7);
         rock = mix(rock, mix(vec3(.26, .055, .24), vec3(.46, .15, .47), smoothstep(.3, .7, e3.g)), smoothstep(.48, .58, e1.g * .35 + e2.r * .4 + e3.b * .25) * smoothstep(.9, .6, N.y) * mix(.25, .9, andaman(vP.xz)));
-        rock = mix(rock, vec3(.17, .125, .13), .8 * smoothstep(8., 38., d)); // far off they are one dark colour, or the blue water makes a carpet of them
+        // further than single corals are drawn they thin out as patches: lumps of ochre, violet and pale brown with their shade below them
+        float grown = smoothstep(13., 24., d) * (1. - smoothstep(38., 72., d)) * max(reef, bed);
+        rock = mix(rock, vec3(.17, .125, .13), .75 * smoothstep(10., 45., d)); // the crusts themselves become one dark colour, or the blue water makes a carpet of them
+        if (grown > 0.) {
+          float l2 = max(log2(px * 130.), 0.);
+          vec4 g1 = textureLod(tNoise, e / 5.1 + .6, l2), g2 = textureLod(tNoise, e / 5.1 + .6 + vec2(0., .045), l2);
+          float lump = smoothstep(.53, .60, g1.r * .7 + g1.g * .3), below = smoothstep(.53, .60, g2.r * .7 + g2.g * .3);
+          vec3 of = mix(mix(vec3(.40, .33, .10), vec3(.25, .17, .42), smoothstep(.46, .54, e1.r)), vec3(.46, .36, .34), smoothstep(.55, .62, e1.g));
+          rock = mix(rock * (1. - .55 * below * grown), of * (.7 + .6 * g1.b), lump * grown);
+          H += .22 * lump * grown;
+        }
         rock *= (.55 + .9 * e3.r) * mix(vec3(1.), vec3(1.9, .88, 1.12), smoothstep(3., 15., d)); // the red that far water takes: as on the corals (reef.js)
         a = mix(a, rock * (1. + 1.1 * net * max(N.y, 0.)), stony);
         H += (.05 * e2.r + .02 * e3.r) * stony;
