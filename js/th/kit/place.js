@@ -276,8 +276,8 @@ export class Place {
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
     this.rows.sounds.push({ kind, x, y, z, r, gain, every });
   }
-  /** a roof the rain is heard on: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
-   *  loudest) or 'tile'. Nothing is drawn. Said here and not by shed() itself, which runs in the worker */
+  /** a roof the rain is heard on. Iron and tiles over a head are found by themselves (rain.js), a hall of another stuff may be said: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
+   *  loudest) or 'tile'. Nothing is drawn, and what is said here is not looked for again */
   roof(x, z, turn, w, l, y = 3, of = 'tin') {
     this.rows.roofs.push({ x, z, turn, w, l, y, of });
   }
@@ -497,6 +497,7 @@ export class Place {
     }
     this.lay();
     this.tally.parts = this.parts.length;
+    if (!this.rough) for (const r of o.roofs) this.roof(...r);
     if (o.glow) {
       // the light of the lamps: see glow.js
       const { at, w, h, a } = o.glow, t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.HalfFloatType); // prettier-ignore
