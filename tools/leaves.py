@@ -126,17 +126,19 @@ def disc(r, R=0.5, sq=1.0):
 def bipinnate(t, x, y, a, l, tone, pairs=7, leaf=0.013, fat=0.5, code=0.25, spread=62):
     """The feathery double leaf of rain trees, flame trees and tamarinds."""
     r = t.r
-    bend = r.uniform(-0.5, 0.5)
+    bend = r.uniform(-0.4, 0.4)
+    P = [(x + math.cos(math.radians(a) + bend * i / 8) * l * i / 8, y - math.sin(math.radians(a) + bend * i / 8) * l * i / 8) for i in range(9)]
+    t.line(P, 1.3, (0, 0), code + 0.1)
     for i in range(1, pairs + 1):
-        q = i / pairs
+        q = (i + 0.35) / (pairs + 0.35)
         aa = math.radians(a) + bend * q
         px, py = x + math.cos(aa) * l * q, y - math.sin(aa) * l * q
-        pl = l * 0.52 * math.sin(math.pi * min(1, 0.22 + q * 0.72))
+        pl = l * 0.5 * math.sin(math.pi * (0.28 + q * 0.46))
         for sd in (-1, 1):
-            b = math.degrees(aa) + sd * (spread - 22 * q)
+            b = math.degrees(aa) + sd * (spread - 14 * q)
             n = max(4, int(pl / (leaf * 0.72)))
             br = math.radians(b)
-            droop = r.uniform(-0.35, 0.1)
+            droop = r.uniform(-0.12, 0.1)
             for j in range(1, n + 1):
                 f = j / n
                 bb = br + droop * f * sd
@@ -548,11 +550,11 @@ def tiles():
     """number of the tile -> how to draw it (js/tree/kinds.js counts the same way): in pairs, a spray and a bough of the same leaves"""
     fine = feather(0.26, 0.017, 7, 0.45)
     return {
-        0: lambda: grown(101, feather(0.33, 0.040, 4, 0.52, 56), twigs=3, reach=0.66, side=0.22, per=2, width=3.6, layers=2, first=0.3),
-        1: lambda: grown(102, feather(0.135, 0.0165, 4, 0.55, 56), twigs=5, reach=0.72, side=0.38, per=5, width=3.6, layers=3),
+        0: lambda: grown(101, feather(0.25, 0.026, 4, 0.50, 64), twigs=4, reach=0.80, side=0.40, per=3, width=2.8, layers=2, first=0.12),
+        1: lambda: grown(102, feather(0.135, 0.0150, 4, 0.55, 64), twigs=5, reach=0.74, side=0.42, per=4, width=3.2, layers=3),
         # tamarind, flame tree: the finest leaves
-        2: lambda: grown(103, feather(0.34, 0.0215, 8, 0.42), twigs=3, reach=0.60, side=0.20, per=2, width=4),
-        3: lambda: grown(104, feather(0.15, 0.0115, 7, 0.5), twigs=5, reach=0.72, side=0.34, per=5, width=4),
+        2: lambda: grown(103, feather(0.32, 0.0185, 7, 0.42, 66), twigs=4, reach=0.60, side=0.20, per=2, width=4),
+        3: lambda: grown(104, feather(0.15, 0.0105, 6, 0.5, 66), twigs=5, reach=0.72, side=0.34, per=5, width=4),
         # figs: thick, glossy, a leaf as long as a finger
         4: lambda: grown(105, pair(0.17, 0.082, OVAL, 60, 0.12), twigs=4, reach=0.62, side=0.24, per=4, width=5),
         5: lambda: grown(106, pair(0.064, 0.033, OVAL, 60, 0.12), twigs=6, reach=0.72, side=0.36, per=8, width=4.4),

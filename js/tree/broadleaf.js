@@ -147,7 +147,7 @@ export function rootSwell(T, o) {
     sharp = f.sharp ?? 6;
   const f2 = (a, y, r) => {
     const u = Math.max(y, -0.15);
-    let k = 1 + 0.32 * wide * Math.exp(-u / (high * 0.45));
+    let k = 1 + 0.3 * wide * Math.exp(-u / (high * 0.45)) + 0.12 * wide * Math.exp(-Math.max(u, 0) / 0.07);
     for (const q of K) {
       const c = Math.cos((a - q.a) / 2),
         e = Math.pow(c * c, sharp);
@@ -155,7 +155,9 @@ export function rootSwell(T, o) {
       k +=
         e *
         q.s *
-        (wide * Math.exp(-Math.max(u, 0) / (high * q.h * 0.62)) + (f.flute ?? 0.07) * Math.exp(-Math.max(u, 0) / (high * 6)));
+        (wide * Math.exp(-Math.max(u, 0) / (high * q.h * 0.62)) +
+          0.4 * wide * Math.exp(-Math.max(u, 0) / 0.08) +
+          (f.flute ?? 0.07) * Math.exp(-Math.max(u, 0) / (high * 6)));
     }
     return r * k;
   };
@@ -171,20 +173,101 @@ function surfaceRoots(T, o, swell) {
     if (q.s < 0.75) continue;
     const l = f.run * q.s * T.u(0.7, 1.2),
       r0 = o.trunk * 0.3 * q.s,
-      n = 9;
+      n = 12;
     let a = q.a,
-      x = Math.cos(a) * o.trunk * 1.15,
-      z = Math.sin(a) * o.trunk * 1.15;
+      x = Math.cos(a) * o.trunk * 1.3,
+      z = Math.sin(a) * o.trunk * 1.3;
     const P = [];
     for (let i = 0; i <= n; i++) {
       const s = i / n,
         r = r0 * (1 - 0.82 * Math.pow(s, 0.8));
-      P.push({ p: [x, lerp(r0 * 0.55, -r * 1.3, Math.pow(s, 1.4)) + 0.12 * r * Math.sin(s * 8 + q.a * 5) * s, z], r });
+      // only its back shows, now more, now less
+      P.push({
+        p: [x, -r * lerp(0.25, 1.05, s) + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
+        r: r * (1 + 0.12 * Math.sin(i * 2.3 + q.a)),
+      });
       a += T.u(-0.28, 0.28);
       x += (Math.cos(a) * l) / n;
       z += (Math.sin(a) * l) / n;
     }
     out.push(P);
+  }
+  return out;
+}
+// a banyan lets roots down from its limbs: most are strings in the air, some have reached the ground and carry the limb like a post
+function hangingRoots(T, o, N, stem) {
+  const f = o.aerial,
+    out = [];
+  if (!f) return out;
+  const L = N.filter((n, i) => i > stem + 1 && n.r > 0.045 && Math.hypot(n.p[0], n.p[2]) > o.trunk * 1.4);
+  for (let i = 0; i < f.n && L.length; i++) {
+    const n = L[Math.floor(T.r() * L.length)],
+      post = i < f.posts,
+      l = post ? n.p[1] + 0.4 : Math.min(n.p[1] - 0.6, T.u(0.12, 0.75) * n.p[1]),
+      r = post ? T.u(0.05, 0.17) : T.u(0.007, 0.02),
+      a = T.r() * TAU,
+      P = [];
+    if (l < 0.5) continue;
+    for (let j = 0; j <= 8; j++) {
+      const q = j / 8,
+        w = (post ? 0.1 : 0.05) * Math.sin(q * 7 + a) * q * (post ? 1 - q : 1);
+      P.push({
+        p: [n.p[0] + Math.cos(a) * w, n.p[1] - n.r * 0.5 - l * q, n.p[2] + Math.sin(a) * w],
+        r: post ? r * (0.75 + 0.9 * Math.exp(-(1 - q) * 9) + 0.5 * Math.exp(-q * 9)) : r * (1 - 0.6 * q),
+      });
+    }
+    out.push({ P, post });
+    // roots come in bunches: two or three more close by
+    if (!post)
+      for (let k = 0; k < 3; k++) {
+        const d = [T.u(-0.12, 0.12), 0, T.u(-0.12, 0.12)],
+          s = T.u(0.5, 1.05);
+        out.push({
+          P: P.map((q) => ({ p: [q.p[0] + d[0], P[0].p[1] + (q.p[1] - P[0].p[1]) * s, q.p[2] + d[2]], r: q.r * 0.7 })),
+          post,
+        });
+      }
+  }
+  return out;
+}
+// a mangrove stands on arches that spring from the stem and fork on their way down
+function stilts(T, o) {
+  const f = o.stilts,
+    out = [];
+  if (!f) return out;
+  for (let i = 0; i < f.n; i++) {
+    const q = i / f.n,
+      a = i * 2.39996 + T.u(-0.3, 0.3),
+      y = f.high * (0.25 + 0.75 * q),
+      l = f.wide * (0.45 + 0.7 * q) * T.u(0.8, 1.15),
+      r = o.trunk * T.u(0.24, 0.4),
+      arch = (a, l, y, x0, r) => {
+        const P = [];
+        for (let j = 0; j <= 8; j++) {
+          const s = j / 8,
+            x = x0 + l * (1 - Math.pow(1 - s, 1.7));
+          P.push({
+            p: [Math.cos(a) * x, y * (1 - s * s) + 0.12 * y * Math.sin(Math.PI * s) - 0.35 * s * s, Math.sin(a) * x],
+            r: r * (1 - 0.35 * s),
+          });
+        }
+        out.push(P);
+        return P;
+      },
+      P = arch(a, l, y, 0, r);
+    if (T.r() < 0.7) {
+      const m = P[4].p;
+      const b = a + T.u(-0.9, 0.9),
+        Q = [];
+      for (let j = 0; j <= 5; j++) {
+        const s = j / 5;
+        Q.push({
+          p: [m[0] + Math.cos(b) * l * 0.45 * s, m[1] * (1 - s * s) - 0.35 * s * s, m[2] + Math.sin(b) * l * 0.45 * s],
+          r: r * 0.7 * (1 - 0.3 * s),
+        });
+      }
+      out.push(Q);
+    }
   }
   return out;
 }
@@ -251,6 +334,7 @@ function cards(o, N, T, stem, w) {
       tile: bloom ? f.flower : w ? f.bough : f.spray,
       N: unit(add(add(mul(face, 0.6), out_, 0.55), UP, 0.2)),
       tone: clamp(0.5 + T.u(-0.2, 0.2) + 0.12 * out_[1]),
+      dry: f.dry && T.r() < 0.9 ? f.dry * T.u(0.6, 1) : 0,
       flex: 1,
       rank: T.r() * 0.98,
     });
@@ -267,6 +351,8 @@ export function broadleaf(o, seed) {
     limbs = limbsOf(N),
     swell = rootSwell(T, o),
     roots = surfaceRoots(T, o, swell),
+    hang = hangingRoots(T, o, N, stem),
+    legs = stilts(T, o),
     sets = [0, 1, 2].map((w) => cards(o, N, T, stem, w)),
     B = { r: 0, y: 0 };
   for (const c of sets[1])
@@ -309,6 +395,20 @@ export function broadleaf(o, seed) {
         M.tube(P, { bark: o.bark, flex: clamp(1 - r / 0.12) * 0.6, rank: r > 0.06 ? 1 : clamp(0.35 + r * 9 + T.u(-0.1, 0.1)) });
     }
     if (w < 2) for (const P of roots) M.tube(P, { bark: o.bark });
+    for (const P of legs) M.tube(P, { bark: o.bark });
+    for (const { P, post } of hang)
+      if (post || w === 0) M.tube(P, { bark: o.bark, flex: post ? 0 : 0.8, sides: post ? undefined : 3 });
+    // from further off a bunch of them is a few thin strips
+    if (w === 1)
+      hang.forEach(
+        ({ P, post }, i) =>
+          !post &&
+          i % 4 === 0 &&
+          M.tube(
+            [P[0], P[8]].map((q) => ({ p: q.p, r: Math.max(q.r, 0.031) })),
+            { bark: o.bark, sides: 3 },
+          ),
+      );
     for (const c of sets[w]) M.card(c);
     return M.done();
   });

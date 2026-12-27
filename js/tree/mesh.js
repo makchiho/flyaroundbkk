@@ -10,6 +10,9 @@ export const tile = (i, w = 1) => [
   ((i % COLS) + w - 0.004) / COLS,
   (Math.floor(i / COLS) + 0.996) / ROWS,
 ];
+// a bit of the banana leaf that is green all over, for blades and skins that need no picture of their own
+const [bu, bv, bu1, bv1] = tile(23);
+export const GREEN = (x, y) => [lerp(bu, bu1, lerp(0.457, 0.487, x)), lerp(bv, bv1, lerp(0.3, 0.6, y))];
 const BARK = 0.8; // metres of bark on one tile of the sheet of barks
 // what a weight of the model may cost. edge: length of a side of a tube, thin: limbs below this radius are left out, skip: every so manieth node
 export const WEIGHTS = [
@@ -40,7 +43,14 @@ export function way(N, limb) {
         p = add(add(add(mul(p0, 2 * q3 - 3 * q2 + 1), t0, q3 - 2 * q2 + q), C.p, 3 * q2 - 2 * q3), t1, q3 - q2),
         v = add(p, F.p, -1),
         off = len(add(v, axis, -dot(v, axis))) / Math.max(F.r, 0.004);
-      P.push({ p, r: Math.min(C.r * (1 + 0.75 * Math.exp(-Math.max(0, off - 0.75) * 1.5)), F.r * 0.9) });
+      // where it is still inside her it must not come out at her far side
+      const along = clamp(dot(v, axis) / gap),
+        R = lerp(F.r, N[heir].r, along);
+      // thickest just where it comes out, and hardly so where two of the same size part
+      P.push({
+        p,
+        r: Math.min(C.r * (1 + 0.7 * (1 - C.r / F.r) * Math.exp(-(((off - 1.1) / 0.45) ** 2))), 0.93 * R + off * F.r * 0.8),
+      });
     }
   }
   for (const j of at) P.push({ p: N[j].p, r: N[j].r });
@@ -79,7 +89,7 @@ export class Mesh {
    * P: [{ p, r }]; o.bark: sort of bark; o.flex: 0 stiff .. 1; o.swell(angle, height above ground, r): radius of a trunk with its roots;
    * o.rank: when it goes
    */
-  tube(P, { bark = 0, flex = 0, swell, rank = 1, sides, fine } = {}) {
+  tube(P, { bark = 0, flex = 0, swell, rank = 1, sides, fine, skin } = {}) {
     const W = this.w,
       m = P.length;
     let rMax = 0;
@@ -144,7 +154,10 @@ export class Mesh {
             k = 1 - smooth(0.9, 1.9, len(out) / M.R);
           if (k > 0) e = unit(add(mul(e, 1 - 0.85 * k), unit(out), 0.85 * k));
         }
-        this.vert(p, e, [((j / S) * reps) / 16, v / 256], L, 0.5, flex * (0.35 + 0.65 * (i / (n - 1))), 40 + 20 * bark, 0, rank);
+        const f = flex * (0.35 + 0.65 * (i / (n - 1)));
+        // skin: green stalks, stems and fruit are lit like leaves
+        if (skin) this.vert(p, e, GREEN(j / S, (i / 4) % 1), L, skin.tone, f, 0, skin.dry || 0, rank);
+        else this.vert(p, e, [((j / S) * reps) / 16, v / 256], L, 0.5, f, 40 + 20 * bark, 0, rank);
       }
       if (i) {
         const b = b0 + (i - 1) * (S + 1);

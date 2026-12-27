@@ -63,15 +63,17 @@ def sheet(h, tone, depth):
     return np.stack([0.5 - 0.5 * gx * depth / n, 0.5 - 0.5 * gy * depth / n, np.clip(tone, 0.02, 1)], -1)
 
 
-def furrowed(n=90, tall=3.4, deep=9, cut=0.030, seed=1, flake=2.0):
+def furrowed(n=120, tall=4.6, deep=8, cut=0.017, seed=1, flake=2.6):
     """rain tree, tamarind, old mango: corky ridges with dark furrows, broken across here and there"""
-    e, k = plates(n, tall, 0.045, seed)
-    e2, k2 = plates(n * 5, 1.5, 0.02, seed + 50, (8, 8))
-    ridge = step(0.0, cut, e + (fbm(16, 8) - 0.5) * 0.02)
+    e, k = plates(n, tall, 0.05, seed, (9, 5))
+    e2, k2 = plates(n * 5, 1.3, 0.03, seed + 50, (10, 10))
+    # some furrows close again, others gape: the ridges run into one another like a net
+    gape = step(0.36, 0.62, fbm(9, 4, 4))
+    ridge = 1 - (1 - step(0.0, cut * (0.5 + gape), e + (fbm(30, 12, 4, 0.6) - 0.5) * 0.022)) * (0.35 + 0.65 * gape)
     small = step(0.0, 0.010, e2)
     f = fbm(24, 10, 5, 0.6)
     h = deep * ridge * (0.75 + 0.5 * k) + flake * small * ridge * (0.4 + k2) + 3.5 * (f - 0.5)
-    tone = 0.16 + 0.36 * ridge * (0.8 + 0.35 * k) + 0.07 * small * ridge + 0.34 * (f - 0.5) + 0.16 * (fbm(3, 3) - 0.5)
+    tone = 0.21 + 0.27 * ridge * (0.85 + 0.3 * k) + 0.08 * small * ridge + 0.46 * (f - 0.5) + 0.16 * (fbm(3, 3) - 0.5)
     return sheet(wrap(h, 0.7), tone, 0.9)
 
 
@@ -156,7 +158,7 @@ def pine(seed=17):
 
 def main(out, preview=None):
     # in the order of BARK in js/tree/kinds.js
-    L = [furrowed(), smooth_(), furrowed(230, 2.2, 6, 0.018, 21, 1.6), flaky(), stringy(), ringed(), stumps(), pine()]
+    L = [furrowed(), smooth_(), furrowed(240, 2.4, 6, 0.013, 21, 1.8), flaky(), stringy(), ringed(), stumps(), pine()]
     A = np.concatenate(L)
     Image.fromarray((np.clip(A, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out, 'WEBP', quality=82, method=6)
     if preview:

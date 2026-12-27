@@ -201,9 +201,11 @@ void main() {
     N = normalize(N + (T * m.x - B * m.y) * 1.25 * deep);
     a = vec3(b.b * 2.) * mix(vec3(1.), vec3(1.12, 1., .86), b.b);
     // green and dark where rain runs down and the ground keeps it damp
-    float low = 1. - smoothstep(.2, 3.5, vP.y - vRoot + w.g * 2. - 1.), damp = smoothstep(.54, .74, w.b + .13 * low);
-    a = mix(a, a * vec3(.62, .92, .42), damp * (.35 + .4 * low));
-    a *= mix(1., .62, low * low);
+    float low = 1. - smoothstep(.2, 3.5, vP.y - vRoot + w.g * 2. - 1.), damp = smoothstep(.56, .8, w.b + .12 * low + (b.b - .45) * .5);
+    a = mix(a, a * vec3(.70, .90, .52), damp * (.3 + .3 * low));
+    a *= mix(1., .66, low * low);
+    // splashed with the soil it stands in
+    a = mix(a, vec3(1.25, .98, .70) * (.5 + w.r), .6 * smoothstep(.30, .02, vP.y - vRoot + (w.b - .5) * .25));
   }
   gShift = uLod < 1.5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vI.z / uSize[int(uSlot)].y * .8;
   gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, leaf ? 0. : 1., 1. - .5 * uLod, gn) * a, 1.);
