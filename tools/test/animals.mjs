@@ -230,6 +230,12 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   ok(g.hidden, 'guest does not ride along');
   run(1, () => ((me.drive = false), (me.v = 0)));
   ok(!g.hidden && g.d < 3, 'guest does not get out');
+  const own = guest({ kind: 'dog', E: 0, N: 0, coat: [0xa67c54, '92683f', 0xcdb596, 0x2e241d] }, (x, z) => [x, -z]).beast.own;
+  ok(JSON.stringify(own) === JSON.stringify(COATS.dog[0]), 'colours given by hand differ from the same in the list');
+  ok(
+    abs(own[1][1] - (0x68 / 255) ** 2.2) < 1e-9 && COATS.dog.flat(2).every((q) => q > 0.001 && q <= 1),
+    'colours of the coats are wrong',
+  );
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);

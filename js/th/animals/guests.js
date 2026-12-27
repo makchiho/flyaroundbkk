@@ -2,8 +2,9 @@
 // and the manners of all the others, only where it goes and what it does comes from outside. Everybody sees his own. Pure, like life.js.
 //   const g = put({ kind: 'dog', E, N, y, yaw, pose, coat, tips, scale, seed })
 //     y: about the height of the floor in the scene, where there are several; yaw: radians from the east, against the clock
-//     pose: stand sit lie sleep loaf sniff beg eat ... (`poses` in the kind's file); coat: number of a coat or four colours (back, legs, belly, snout)
-//     tips: how far each ear hangs, 0 up, 1.2 folded [left, right]
+//     pose: stand sit lie sleep loaf sniff beg eat ... (`poses` in the kind's file); coat: number of a coat, or four colours as 0xrrggbb or 'rrggbb' (body, back, belly, snout)
+//     marks: pattern on it, 0 none (dog: 1 patches, 2 brindle)
+//     tips: how far each ear hangs, 0 up, 1.2 folded [right, left]
 //   g.act('sleep', yaw)              does this, here
 //   g.walk([[E, N], ...], { v, then, yaw }, done)   along these points, then this pose; done() once it is there
 //   g.follow(true | false, { v })    comes along at the player's side, sits down where he stops, is gone while he drives and there when he gets out
@@ -12,7 +13,7 @@
 //   g.remove()   g.x .y .z .E .N .d (metres from the player) .busy .id .doing .hidden
 import { Beast } from './life.js';
 import { KIND } from './habitat.js';
-import { KINDS } from './kinds/index.js';
+import { KINDS, c as light } from './kinds/index.js';
 const { hypot, atan2, cos, sin, min, max } = Math;
 let count = 0;
 // country: (x, z) of the scene -> [E, N]
@@ -25,7 +26,8 @@ export function guest(o, country) {
     S = { E: o.E, N: o.N, yaw: o.yaw ?? 0, act: o.pose ?? 'stand', way: [], v: 0, then: null, done: null, follow: false, run: 0, stuck: 0, still: 0, hidden: false }; // prettier-ignore
   b.id = id;
   if (typeof o.coat === 'number') b.set = o.coat;
-  else if (o.coat) b.own = o.coat;
+  else if (o.coat) ((b.own = o.coat.map(light)), (b.marks = 0));
+  b.marks = o.marks ?? b.marks;
   if (o.tips) b.tips = o.tips;
   if (o.scale) b.scale = o.scale;
   b.girth = o.girth ?? b.girth;
