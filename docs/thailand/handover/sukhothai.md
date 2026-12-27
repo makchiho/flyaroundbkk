@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Nine places made by hand. All nine have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..22.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..23.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -176,6 +176,10 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - **Over a lip fed by the brook** (`fed` not 'pool'): the land lies 34 cm over the rock's edge and dips under water in the shape of `feeder()`; the sheet of water is wider than that bed, so the land
   itself cuts it off along a shore; the rock's top runs over the land beside the water and goes under it 6 m back. The last three metres of every brook lie level with that water (`low` of `pans()`).
 - After a change of `pads()`: `erawan-place.mjs`, prettier **and `tools/places.mjs`**, else the game shows the old land.
+
+- **Spray and damp air at Erawan are mist.js now**: soft clouds that are blended, one draw call for all steps, only in the page. They were sheets that left out pixels, which stayed a grid of white dots. Its material is made in tools/test/skinsglsl.mjs.
+- **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. Only falls of more than about 4 m have them; on the low second level they looked like knotted hair.
+- **Nothing grows within 16 m of the arrival at Erawan** (index.js), and the land's shrubs are cleared there (erawan-place.mjs): boughs and big leaves hung before the first look.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
