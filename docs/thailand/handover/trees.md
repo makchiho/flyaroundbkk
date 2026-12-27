@@ -42,4 +42,6 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
 - No maize in rows on upland grass. Village yards: `formOf()` has a form for kind 6.
 - Fig bark redrawn, not looked at in rain. Far trunks still go pale in rain: the flat veil in `js/shade/rain.js`, told to its builder.
 - On phones the model at arm's length is grown lighter (`lighten` in `js/tree/mesh.js`); not seen on a phone.
-- Not done: night, wind looked at in motion, rubber rows from inside, postcards.
+- Not done: night outside Lumphini, wind looked at in motion, rubber rows from inside.
+- In Bangkok a tree may still stand on a street of the next 5 km tile (79 in four tiles, 183,000 trees); inside a tile and in the country none was found (`tarmac()` in `js/worker.js`).
+- The pine (`kesiya()`) is one lopsided shape; seen alone on a field, not yet on its plateau.
