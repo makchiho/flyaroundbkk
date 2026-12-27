@@ -12,8 +12,8 @@ import { KEY, KEY_GLSL } from '../hero/key.js';
 import { LAMPS } from '../hero/shade.js';
 import { FIGURES } from '../hero/figures.js';
 const MOST = 64, // of one figure; whoever is too many is a passer-by
-  ALL = 400, // metres up to which people are drawn
-  CLIPS = ['stand', 'stroll', 'walk', 'run', 'sprint', 'sit', 'wave', 'phone', 'photo'];
+  ALL = 400; // metres up to which people are drawn
+export const CLIPS = ['stand', 'stroll', 'walk', 'run', 'sprint', 'sit', 'wave', 'phone', 'photo'];
 /** which movement: act: the gesture; what this figure has no recording of is the nearest it has */
 const ACT = { wave: 'wave', cheer: 'wave', point: 'wave', phone: 'phone', photo: 'photo' };
 export const clipOf = (speed, act, sits) =>
