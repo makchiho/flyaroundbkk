@@ -186,6 +186,7 @@ const outdoors = {
   me,
   eye: null,
   region: () => spot(me.x, me.z).region,
+  roofed: (x, z) => roofed(x, outdoors.height(x, z), z),
   height: (x, z, y = null) => (y === null ? solid.ground(x, z, land.at(x, z) + 1, G).y : height(x, z, y)),
   clear: (x, z, r) => {
     const q = solid.street(x, z, 12);
@@ -325,8 +326,8 @@ function carry() {
   }
 }
 // under a roof on the ground of a temple, on a raised floor
-const inHall = ({ x, y, z }) =>
-  solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1;
+const roofed = (x, y, z) => solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1,
+  inHall = ({ x, y, z }) => solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && roofed(x, y, z);
 // a body for somebody who has just woken up
 function ready(p) {
   p.fit = p.who.close ? fit(p.look, 0, p.who, inHall(p)) : null;
