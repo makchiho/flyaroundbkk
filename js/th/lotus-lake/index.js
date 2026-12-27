@@ -424,7 +424,9 @@ function life(P) {
   P.crowd(-37, -79, 2, 1.2, { y: PLAZA + 5.4, turn: 0 });
   P.walk([[-24, -84], [-20, -58], [-10, -28], [-3, -3]], { width: 2.4, perMetre: 0.06 }); // prettier-ignore
   for (const [x, z] of LAMPS) P.lamp(x, (z < -76 ? PLAZA : LAND) + 3.3, z, 0.7, 0xffe0b0);
-  P.lamp(-1, DECK + 2.5, 39.5, 0.8, 0xffc88a);
+  P.lamp(-1, DECK + 2.5, 39.5, 1.3, 0xffd09a);
+  for (const [x, z] of [[-1.6, 4], [-0.2, 13], [0.1, 22], [0.1, 31]]) P.lamp(x, DECK + 2, z, 0.55, 0xffd8a8); // prettier-ignore
+  for (const [x, z, l, s] of FINGERS) P.lamp(x + s * (l - 1), DECK + 1.6, z, 0.4, 0xffd8a8);
   for (const [x, z] of STALLS) P.lamp(x, PLAZA + 2.2, z, 0.4, 0xffe6c0);
   P.sound('water', -1, 0.5, 30, { r: 40 });
   P.sound('birds', 30, 1, 140, { r: 160 });

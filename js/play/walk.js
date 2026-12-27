@@ -60,17 +60,22 @@ export function put(x, z, yaw = body.yaw, y = null) {
   b.seat = b.ledge = b.knock = null;
   to(b.y > g.y + 0.6 ? 'air' : 'foot');
 }
+// a floor overhead: a hall, or the hollow under a terrace from which there is no way out
+const covered = (x, z, y) => [1.2, 2.4, 3.6].some((up) => solid.ground(x, z, y + up).y > y + 1);
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
-export function pavement(x, z, reach = 60) {
+export function pavement(x, z, reach = 60, sky = true) {
   const free = (px, pz, y = solid.bare(px, pz), deck = true) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
         X = px + o[0],
         Z = pz + o[1],
         q = solid.ground(X, Z, y);
-      // a raised way or a low bridge: nobody has room under it, so one stands on it
-      const top = deck ? solid.ground(X, Z, q.y + 0.5).y : y;
-      if (top > y + 0.1) return free(px, pz, top, false);
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 ? [X, Z, q.y] : null;
+      // a raised way, a low bridge or the side of a stair: nobody has room under it, so one stands on it
+      if (deck)
+        for (const up of [0.5, 1.2]) {
+          const top = solid.ground(X, Z, q.y + up).y;
+          if (top > y + 0.1 && top < q.y + TALL + 0.3) return free(px, pz, top, false);
+        }
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y)) ? [X, Z, q.y] : null;
     },
     s = solid.street(x, z, reach);
   if (s) {
@@ -92,6 +97,8 @@ export function pavement(x, z, reach = 60) {
       if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
       if (!r) break;
     }
+  // nowhere under the open sky: then under a roof
+  if (sky) return pavement(x, z, reach, false);
   return { x, z, y: solid.ground(x, z, solid.bare(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
