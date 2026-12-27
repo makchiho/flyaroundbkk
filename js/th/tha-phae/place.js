@@ -4,6 +4,7 @@ export const place = {
   local: 'ประตูท่าแพ',
   lon: 98.993238,
   lat: 18.787764,
+  arrive: { of: 'tha-phae', x: 6, z: 26, yaw: 350 }, // where a visitor stands first, and which way they look
   yaw: 273,
   reach: 1100,
   pads: [
