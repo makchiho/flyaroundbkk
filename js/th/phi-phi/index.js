@@ -2,7 +2,8 @@
 // upper viewpoint, 186 m, is what its sign says; the survey from space sees only some 145 there, and the land here is a
 // little under the two.
 import { karst, rocks, stone } from '../karst.js';
-import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack, bulbs } from '../andaman.js';
+import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack, bulbs, keepers } from '../andaman.js';
+import { fireshow } from '../andaman-life.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
 import { OUTER, RIM } from './coast.js';
@@ -65,7 +66,7 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, {
+  const shops = lane(P, 'quay', QUAY, {
     off: 3.4,
     sides: [-1],
     seed: 12,
@@ -78,7 +79,7 @@ export function* build(P) {
     open: LANES,
   });
   LANES.forEach((L, i) =>
-    lane(P, 'lane ' + i, L, {
+    shops.push(...lane(P, 'lane ' + i, L, {
       off: 2.4,
       seed: 20 + i,
       y,
@@ -86,9 +87,9 @@ export function* build(P) {
       piece: 80,
       skip: [[0, i < 3 ? 9 : 3]],
       open: [QUAY, ...LANES],
-    }),
+    })),
   );
-  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
+  const bars = lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
   // ---- the stair to the first view: the slope is too steep for feet ----
   // over the land as it lies there, both edges, nowhere steeper than 45 degrees; the bump is what one walks on
   const RISE = Array.from({ length: 29 }, (_, i) => 13 + i).map((k) => [224 + (95 * k) / 47, 0, -169 - (105 * k) / 47]);
@@ -293,6 +294,11 @@ export function* build(P) {
   ])
     P.crowd(x, z, 8, 9, { y: north(x, z), who: 'beach' });
   P.crowd(-190, 196, 6, 7, { y: 1.8, who: 'beach' });
+  keepers(P, shops, { y, every: 2 });
+  keepers(P, bars, { y });
+  // where the night is loud: by the pier, and on the shallow bay before the bars
+  fireshow(P, 'show', { at: [-225, 203], turn: 163, y: south });
+  fireshow(P, 'dalum show', { at: [-218, -163], turn: 43, y: north, seed: 3 });
   P.walk(QUAY, { width: 3.4, perMetre: 0.12 });
   for (const L of LANES) P.walk(L, { width: 2.2, perMetre: 0.12 });
   P.walk(
