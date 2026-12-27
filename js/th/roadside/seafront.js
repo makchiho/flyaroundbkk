@@ -22,8 +22,9 @@ export function seafront(C, D, guests, P, a, long, deep, own = false) {
       set('tourBoard', u, Math.min(deep - 0.7, 3.6), 0.5, { v: D.pick(SAYS[what]) }, Math.PI / 2 + D.in(-0.5, 0.5)),
     // scooters side by side, noses to the road
     row = (u, n) => {
-      for (let i = 0; i < n; i++)
-        set('scooter', u + i * 0.8, Math.min(deep - 1.2, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
+      for (let i = 0; i < n && deep > 2.7; i++)
+        // all of it on the concrete
+        set('scooter', u + i * 0.8, Math.min(deep - 1.6, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
     };
   if (guests) {
     board('room', -end + 0.4);

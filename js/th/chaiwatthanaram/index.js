@@ -307,7 +307,7 @@ export function* build(P) {
 
   // ---- life: swifts round the prangs, boats on the river, whose middle is read off the land ----
   swifts(P, [[0, 0, 19, 13, 37], [0, 0, 27, 9, 26], [0, 0, 15, 20, 42]]); // prettier-ignore
-  const passing = longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, 0, 0xc8402c], [-12, 7.4, 250, 140, 0x2a7ab0]]); // prettier-ignore
+  const passing = longtails(P, [[-560, 425], [-500, 354], [-400, 258], [-300, 233], [-200, 201], [-100, 178], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, -15, 0xc8402c], [-12, 7.4, 250, 140, 0x2a7ab0]]); // prettier-ignore
   // the ferry one can ride in: down the river from the steps of the temple, round, back past its whole front to the landing on the other bank, and on round again
   const round = ferry(P, COURSE, 11, -2, {
     id: 'ferry',
