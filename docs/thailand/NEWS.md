@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the tiles for the true heights, and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
+- **Falling water must not be solid** (`sukhothai`): with `solid: 'floor'` a face with a slope near 51 degrees stands in the way like a rail. Use `solid: false` and put what carries into `g.tread` (`[from g.i, to g.i]`).
 - **Beds one can sleep in** (`phuket`, js/play/sleep.js): `beds: [[x, z, y, yaw], ...]` in your place.js, plain data: where one stands beside the bed or the
   door of the tent, its floor over the zero of the place, what one looks at from there. The game offers "Sleep until dawn": six seconds of stars, 5:40,
   and the clock runs on from there; with friends in one room only a nap, the clock stays. Test: `node tools/test/sleep.mjs`.

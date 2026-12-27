@@ -19,6 +19,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
 import { TIME } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
@@ -65,7 +66,7 @@ const noon = ambience({ ...base, hour: 12.5, trees: 0.8, town: 0.5 }),
   street = ambience({ ...base, hour: 8, town: 1, road: 1 });
 assert(noon.beds['cicada.noon'] > 0.3 && !noon.beds.cricket);
 assert(field.beds['frog.paddy'] > 0.6 && field.beds['frog.bull'] > 0.6 && field.beds['cicada.noon'] < 0.01);
-assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 20);
+assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 8 && street.calls['horn.far'] < 40);
 // a park in the middle of it all: birds and leaves, the streets behind them
 const park = ambience({ ...base, hour: 8, town: 1, road: 0, trees: 0.85, park: 1 });
 assert(park.beds['city.wash'] < 0.35 && park.calls['bird.koel'] > 10 && park.calls.tv < 3);
@@ -305,6 +306,12 @@ assert(whole.length > 18 && whole.length < 26);
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
     }
   }
+  // boats under way have an engine, their wakes and oars and those at anchor have none
+  for (const n of ['long-tail 1', 'taxi 2', 'boat under way 1', 'boat of the trip 0', 'ferry 1', 'longtail'])
+    assert(engineOf(n) === 'longtail', n);
+  assert(engineOf('speedboat') === 'speedboat');
+  for (const n of ['wake 1', 'taxi 1 wake', 'at anchor 2', 'yacht 1', 'kayak 0', 'raft', 'lion head', 'green flash', 'parachute'])
+    assert(!engineOf(n), n);
   // a low canopy under a high vault is dry, whichever of the two is named first
   {
     const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
