@@ -205,10 +205,10 @@ void main() {
   }
   if (r > -.3) e += vec3(1., .035, .015) * exp(-r * r * .42 - vQ.y * vQ.y * .75) * smoothstep(-.3, .3, r) * .9 * vZ.w;
   e *= vZ.z * (.8 + .4 * n.r) * (1. - .55 * uWet) * smoothstep(6.4, 3.4, abs(vQ.y));
-  vec3 there = uSkyCol + localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .10;
+  vec3 there = uSkyCol + localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .22;
   // a very bright spot gains less: the eye is used to it, and the ground there may have more light than this knows of
   vec3 k = e * .8 / (there + dot(there, vec3(.3, .5, .2)) * .5 + .02);
-  gl_FragColor = vec4(k * 14. / (14. + max(k.r, max(k.g, k.b))), 0.);
+  gl_FragColor = vec4(k * 9. / (9. + max(k.r, max(k.g, k.b))), 0.);
 }`;
 
 // ---- light smeared across wet asphalt: each lamp mirrored towards the eye and drawn out along the view ----

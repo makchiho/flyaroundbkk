@@ -53,8 +53,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 2. 38 places on lanes round Yaowarat are still blocked (`drive-blocked.json`): 21 piers of an elevated road, 12 at edges, 3 ramps, a tree, a house
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
    Bangkok's old tiles are not raised at all
-4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
-5. The dashboard from the seat is one dark mass, and its pillar is wide
+4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside.
+5. The windscreen pillar is wide from the seat; the little map on the screens is made up, not the real streets
 6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
