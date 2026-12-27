@@ -705,7 +705,7 @@ export class Poser {
       [smile, open, brow, shut, aside, down] = [P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4], P[i + 5]];
     this.gaze[0] = clamp(aside, -1, 1) * 0.45;
     this.gaze[1] = -clamp(down, -0.5, 0.5) * 0.8;
-    axisTurn(A, 0, X1, 0.02 + open * 0.3);
+    axisTurn(A, 0, X1, open * 0.3);
     qm(q, jaw * 4, q, head * 4, A, 0);
     this.joint(jaw);
     for (let s = 0; s < 2; s++) {

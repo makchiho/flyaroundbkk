@@ -69,6 +69,39 @@ for (const name of only ? [] : names.length ? names : all) {
   P.end();
   assert.equal(P.meshes.size + P.pool.pages.length, 0);
 }
+// people with hours of their own come and go, those without stay, and what a crowd is told is handed on
+{
+  const P = new Place({ id: 'hours', name: '', lon: 100, lat: 14, reach: 100 }, { flat: true }),
+    snap = { share: 0.5, hours: [17, 19] },
+    there = (h) => {
+      calls.crowd = calls.seat = calls.remove = undefined;
+      setHour(h);
+      P.files();
+      return [calls.crowd?.length || 0, calls.seat?.length || 0, calls.remove?.length || 0].join();
+    };
+  calls.crowd = undefined;
+  P.crowd(0, 0, 5);
+  P.crowd(1, 0, 5, 2, { y: 0, turn: 0, snap, hours: [16.5, 19] });
+  P.seat([[0, 1, 0, 0]], { snap, hours: [20, 2] });
+  P.people();
+  assert.equal(calls.crowd.length, 1);
+  assert.deepEqual([12, 16.6, 18, 19, 20, 23.9, 1, 2].map(there), [
+    '0,0,0',
+    '1,0,0',
+    '0,0,0',
+    '0,0,1',
+    '0,1,0',
+    '0,0,0',
+    '0,0,0',
+    '0,0,1',
+  ]);
+  there(17);
+  P.unfile();
+  assert.equal(calls.remove.length, 1);
+  assert.equal(there(17), '1,0,0');
+  assert.deepEqual(calls.crowd[0].at(-1), { snap });
+  setHour(12);
+}
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
 const L = names.length ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');

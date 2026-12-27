@@ -30,3 +30,8 @@ const udon = mixOf(...geo(102.79, 17.41));
 assert(udon.tuks[0][0][2] > 0.5, 'sky-blue three-wheelers in Isan');
 for (const p of [false, true]) for (const c of [0, 1, 2, 3, 4, 5]) for (const [lon, lat] of [[98.99, 18.79], [100.9, 12.93], [104, 16]]) { const o = at(lon, lat, c, p, 3000); assert(Math.abs(Object.entries(o).reduce((a, [k, v]) => (k === 'songs' || k === 'cab' ? a : a + v), 0) - 1) < 1e-6); } // prettier-ignore
 console.log('traffic of the regions: ok', JSON.stringify(cm));
+assert(wild.etan > 0.01 && !wild.peddler, 'walking tractors between the villages');
+assert(!at(103.2, 15.6, 1).etan && !at(98.99, 18.79).etan, 'none on a highway or in Chiang Mai');
+assert(at(102.79, 17.41).peddler > 0.01, 'bicycle taxis in Udon Thani');
+assert(at(103.2, 15.6, 5).sedan < 0.1, 'few saloons in a village');
+assert(at(98.6, 19.2, 2).van > 0.05, 'minivans on the roads of the north');

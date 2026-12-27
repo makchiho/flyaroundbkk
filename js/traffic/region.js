@@ -13,14 +13,15 @@ const RED = [0.45, 0.02, 0.02],
 const PAINTED = [[[0.02, 0.09, 0.42], 1], [[0.02, 0.2, 0.09], 1], [[0.45, 0.02, 0.02], 4]], // prettier-ignore
   SKYLAB = [[SKY, 2], [SKY, 2], [SKY, 5], [[0.04, 0.22, 0.5], 1]]; // prettier-ignore
 /* Shares of the vehicles on four wheels or three (cars are what is left), side: motorbikes with a side-car, which keep the lane as cars do;
-   song: colours of the songthaews; cab: share of taxis among saloons; bikes: how many times as many motorbikes as js/city.js has for Bangkok */
+   song: colours of the songthaews; cab: share of taxis among saloons; bikes: how many times as many motorbikes as js/city.js has for Bangkok;
+   farm: walking tractors before a cart, on the roads between the villages; pedal: bicycle taxis, in the towns; van: minivans among the cars */
 const LAND = {
-  central: { pickup: 0.34, songs: 0.03, song: [BLUE, WHITE], tuk: 0, cab: 0, side: 0.12, truck: 0.09, bus: 0.015, bikes: 1.3 },
-  north: { pickup: 0.38, songs: 0.04, song: [YELLOW, BLUE, WHITE], tuk: 0, cab: 0, side: 0.1, truck: 0.07, bus: 0.012, bikes: 1.4 },
-  isan: { pickup: 0.42, songs: 0.03, song: [BLUE, WHITE, ORANGE], tuk: 0.006, tuks: SKYLAB, cab: 0, side: 0.24, truck: 0.1, bus: 0.015, bikes: 1.5 }, // prettier-ignore
-  east: { pickup: 0.33, songs: 0.04, song: [BLUE, RED], tuk: 0, cab: 0.01, side: 0.14, truck: 0.1, bus: 0.02, bikes: 1.4 },
-  west: { pickup: 0.36, songs: 0.03, song: [YELLOW, BLUE], tuk: 0, cab: 0, side: 0.14, truck: 0.1, bus: 0.015, bikes: 1.3 },
-  south: { pickup: 0.34, songs: 0.04, song: [BLUE, WHITE, GREEN], tuk: 0, cab: 0.01, side: 0.22, truck: 0.07, bus: 0.012, bikes: 1.6 },
+  central: { farm: 0.03, van: 0.08, pickup: 0.34, songs: 0.03, song: [BLUE, WHITE], tuk: 0, cab: 0, side: 0.12, truck: 0.09, bus: 0.015, bikes: 1.3 },
+  north: { farm: 0.035, van: 0.2, pickup: 0.38, songs: 0.04, song: [YELLOW, BLUE, WHITE], tuk: 0, cab: 0, side: 0.1, truck: 0.07, bus: 0.012, bikes: 1.4 },
+  isan: { farm: 0.06, pedal: 0.02, van: 0.07, pickup: 0.42, songs: 0.03, song: [BLUE, WHITE, ORANGE], tuk: 0.006, tuks: SKYLAB, cab: 0, side: 0.24, truck: 0.1, bus: 0.015, bikes: 1.5 }, // prettier-ignore
+  east: { farm: 0.015, van: 0.08, pickup: 0.33, songs: 0.04, song: [BLUE, RED], tuk: 0, cab: 0.01, side: 0.14, truck: 0.1, bus: 0.02, bikes: 1.4 },
+  west: { farm: 0.02, van: 0.16, pickup: 0.36, songs: 0.03, song: [YELLOW, BLUE], tuk: 0, cab: 0, side: 0.14, truck: 0.1, bus: 0.015, bikes: 1.3 },
+  south: { farm: 0, van: 0.1, pickup: 0.34, songs: 0.04, song: [BLUE, WHITE, GREEN], tuk: 0, cab: 0.01, side: 0.22, truck: 0.07, bus: 0.012, bikes: 1.6 },
 };
 // towns: longitude, latitude, how far they reach in km, and what is different there
 const TOWNS = [
@@ -57,7 +58,7 @@ export function mixOf(E, N) {
   if (r === 'bangkok') return null;
   const i = TOWNS.findIndex(([e, n, d]) => Math.hypot(E - e, N - n) < d),
     k = r + i;
-  if (!made.has(k)) made.set(k, { tuks: PAINTED, ...LAND[r], ...(i < 0 ? null : TOWNS[i][3]) });
+  if (!made.has(k)) made.set(k, { tuks: PAINTED, ...LAND[r], ...(i < 0 ? null : TOWNS[i][3]), town: i >= 0 });
   return made.get(k);
 }
 /** kind and dress of one vehicle there: { k, col, vr, tone, m } or null for a private car as everywhere. c: class of the road, 0 a motorway */
@@ -67,6 +68,9 @@ export function local(M, c, moto, parked, rnd) {
   let r = rnd();
   const is = (share) => (r -= share) < 0;
   if (is(c < 1.5 || parked ? 0 : M.side * 0.3)) return { k: 'moto', m: 'cart', vr: 0, tone: 0 };
+  // nobody takes a walking tractor to a town or on a highway, nor a bicycle taxi out of one
+  if (is(M.town || c < 2.5 ? 0 : M.farm * (c > 3.5 ? 1.6 : 0.7))) return { k: 'moto', m: 'etan', vr: parked ? 0 : (rnd() * 4) | 0, tone: 0 };
+  if (is(M.town && c > 1.5 ? M.pedal || 0 : 0)) return { k: 'moto', m: 'peddler', vr: rnd() < 0.6 ? 1 : 0, tone: 0 };
   if (is(M.songs * (parked ? 0.5 : c < 0.5 ? 0.2 : 1))) return { k: 'pickup', vr: 2, col: pick(M.song), tone: 0 };
   if (is(M.tuk * (c < 1.5 ? 0.2 : 1))) {
     const [col, tone] = pick(M.tuks);
@@ -75,7 +79,9 @@ export function local(M, c, moto, parked, rnd) {
   if (is(M.truck * (parked || c > 4.5 ? 0.2 : 1))) return { k: 'truck' };
   if (is(parked || c > 3.5 ? 0 : M.bus)) return { k: 'bus' };
   // people's own pick-ups: open, with a canopy, or high with goods for the market
-  if (is(M.pickup)) return { k: 'pickup', vr: ((q) => (q < 0.66 ? 0 : q < 0.84 ? 1 : 3))(rnd()) };
-  r = rnd();
-  return { k: r < 0.36 ? 'sedan' : r < 0.62 ? 'hatch' : r < 0.9 ? 'suv' : 'van', cab: M.cab };
+  if (is(M.pickup * (M.town || c < 2.5 ? 1 : 1.35))) return { k: 'pickup', vr: ((q) => (q < 0.66 ? 0 : q < 0.84 ? 1 : 3))(rnd()) };
+  // and what is left are cars: the smaller the road out there, the fewer saloons
+  const low = M.town ? 0.34 : c < 2.5 ? 0.3 : 0.18;
+  r = rnd() * (1 - M.van);
+  return { k: r < low ? 'sedan' : r < low + 0.24 ? 'hatch' : 'suv', cab: M.cab, ...(rnd() < M.van && { k: 'van' }) };
 }

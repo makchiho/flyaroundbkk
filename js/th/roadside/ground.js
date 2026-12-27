@@ -82,11 +82,13 @@ export class Ground {
       j = Math.floor(y + this.half);
     return i >= 0 && j >= 0 && i < this.N && j < this.N && (this.plan[j * this.N + i] & 16) > 0;
   }
-  // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell
+  // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell. In Bangkok's old tiles (no cover) the road of the next cell may
+  // reach over the border, which this plan does not know: that strip counts as road
   look(x, y) {
     const i = Math.floor(x + this.half),
       j = Math.floor(y + this.half);
-    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i] & 7;
+    if (i < 0 || j < 0 || i >= this.N || j >= this.N) return -1;
+    return (this.plan[j * this.N + i] & 7) | (!this.cover && Math.min(i, j, this.N - 1 - i, this.N - 1 - j) < 7 ? 1 : 0);
   }
   land(x, y) {
     if (!this.n) return 6;

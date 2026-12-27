@@ -15,6 +15,7 @@
 //           ledges = 1            how much they step
 //           crags = 0             how far great blades and gullies break up the crown (1 for whole islands)
 //           drip = 1              dripstone under what hangs over
+//           scallop = 0           dishes with sharp crests between them, as damp air and swash eat them out: at the foot, up to 18 m, metres deep
 //           shoulder = 0.6        height at which the wall ends and the round crown begins, as a share of h
 //           round = 0.5           how far in the crown goes on rising, as a share of the half width
 //           peaks: [[x, z, h, r]] summits of their own: h over the zero, r metres wide; the crown rises to the highest of them
@@ -218,7 +219,7 @@ const end = (o) => {
 };
 export const field = (rock) => end(fielding(rock));
 function* make(rock) {
-  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, crags = 0, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], hangs = [], ways = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
+  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, crags = 0, drip = 1, scallop = 0, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], hangs = [], ways = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
   const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), M = 10, x0 = min(...xs) - M, x1 = max(...xs) + M, z0 = min(...zs) - M, z1 = max(...zs) + M, size = max(x1 - x0, z1 - z0); // prettier-ignore
   const S = clamp(h / 62, 0.22, 1.15), // small rocks have small forms
     K = 1 / clamp(h / 45, 0.45, 1),
@@ -302,6 +303,11 @@ function* make(rock) {
         max(0.15, 0.8 + 1.5 * bay + 0.8 * low + 0.25 * r2) *
         smooth(tide - 4.6, tide - 1.3, y) *
         (1 - smooth(tide + 0.7, tide + 2.5 + hollow, y));
+    if (scallop && y < 18)
+      w +=
+        scallop *
+        (1 - smooth(9, 18, y)) *
+        (2.6 * abs(noise3(x / 5.2 + o, y / 3.6, z / 5.2)) + 1.5 * abs(noise3(x / 2.1, y / 1.7 + o, z / 2.1 + 0.3 * r2)) - 0.9);
     return w;
   };
   const C_ = cuts.map((c) => [tube(c.pts), c.rough ?? 1]),

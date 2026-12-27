@@ -169,6 +169,7 @@ export function gear(C, STUFF, SLOT, tools) {
         const a = atan2(x, z),
           low = ss(H - 0.06, 1.44, y);
         let q = fc.skull(x, y, z) - 0.0135;
+        q = melt(q, fc.skin(x, y, z) - 0.008 + 0.05 * max(ss(0.05, 0.038, abs(x)), 0.5 * ss(H - 0.03, H - 0.115, y)), 0.012); // the cheekbones are wider than the skull
         q = melt(q, ball(x, y, z, 0, H - 0.1, 0.004, 0.071, 0.07, 0.078), 0.05);
         q = melt(q, bar(x, y, z, 0, 1.53, -0.012, 0, 1.44, -0.004, 0.077, 0.1), 0.05);
         q = melt(q, both(F.trunk(abs(x), y, z) - 0.024, 1.33 - y, 0.02), 0.06);

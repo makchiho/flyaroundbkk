@@ -36,6 +36,8 @@ export let GX = CITY.grid.x,
 const v = (x) => ({ value: x });
 export const G = {
   ...cuttings,
+  tStreet: cuttings.tCutB, // the light of street lamps in it, for lit()
+  uStreet: v(cuttings.uCut.value[1]),
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),

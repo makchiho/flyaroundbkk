@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GX, GY, S, cells, mat, renderer } from './engine.js';
 import { land, uniforms, LAND_GLSL } from './land/index.js';
+import { gives, forgets } from './land/quadtree.js';
 import { old } from './border.js';
 import { O } from './land/frame.js';
 import { BRIDGE, TUNNEL } from './roadbed.js';
@@ -121,6 +122,10 @@ function sort(cell) {
     for (let i = 0; i < Q.length; i += 7)
       if (into(Q, i, E, M)) put(Q[i] - E, Q[i + 1] - M, Q[i + 2], Q[i + 3] - E, Q[i + 4] - M, Q[i + 5], Q[i + 6], 0);
   P = P.slice(0, n * 7);
+  for (let i = 0; i < P.length; i += 7) {
+    const R = P[i + 6] + WIDEST;
+    gives(E + Math.min(P[i], P[i + 3]) - R, M + Math.min(P[i + 1], P[i + 4]) - R, E + Math.max(P[i], P[i + 3]) + R, M + Math.max(P[i + 1], P[i + 4]) + R, Math.min(P[i + 2], P[i + 5]), Math.max(P[i + 2], P[i + 5])); // prettier-ignore
+  }
   // which pieces reach into a square: counted first, then written one square after the other
   const from = new Uint32Array(N * N + 1),
     square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)),
@@ -186,6 +191,13 @@ export function cutLand(x, z) {
   if (i && j) see(i, j);
   return raw + (bed - raw) * Math.min(1, best);
 }
+/** the same for what lies flat beside a road: there the ground is drawn a hand lower (js/shade/land.js), and this goes most of the way with it */
+export function lieLand(x, z) {
+  const y = cutLand(x, z),
+    w =
+      cells.get(Math.floor((x - GX) / S) + '_' + Math.floor((-z - GY) / S))?.wild === false ? 0 : Math.max(0, Math.min(1, best));
+  return y - 0.07 * w * w;
+}
 
 // ---- the map, drawn from straight above ----
 // Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.
@@ -223,6 +235,28 @@ void main() {
   gl_FragColor = w > 0. ? vec4(h, min(w, 1.), glow * glow, 0.) : vec4(0., 0., glow * glow, 0.);
   gl_FragDepth = w > 0. ? .9 - w * .8 : 1. - glow * .1;
 }`,
+  // the light once more, over all the roads: where two meet the brighter one counts, whichever lies on top (a maximum: the height is out of reach)
+  GLOW_FS = `
+varying vec2 vXZ;
+flat varying vec4 vA, vB;
+void main() {
+  vec2 e = vB.xy - vA.xy;
+  float t = clamp(dot(vXZ - vA.xy, e) / max(dot(e, e), 1e-4), 0., 1.), d = length(vA.xy + e * t - vXZ) - vB.w;
+  float glow = max(vA.w, 0.) * (1. - max(d, 0.) / 16.);
+  if (glow <= 0.) discard;
+  gl_FragColor = vec4(-1e4, 0., glow * glow, 0.);
+}`,
+  MOST = {
+    ...{
+      side: 2,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MaxEquation,
+    },
+    ...{ blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor },
+  },
   ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
   // houses only add to the last number
   ADD = {
@@ -245,7 +279,7 @@ function forget(cell) {
   if (!m) return;
   made.delete(cell);
   m.way?.geometry.dispose();
-  for (const o of [m.way, ...m.roofs]) o?.material.dispose();
+  for (const o of [m.way, m.glow, ...m.roofs]) o?.material.dispose();
 }
 function model(cell) {
   const b = beds.get(cell) || sort(cell);
@@ -270,12 +304,12 @@ function model(cell) {
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4));
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4));
     g.instanceCount = n;
-    if (m.way) m.way.geometry = g;
+    if (m.way) m.way.geometry = m.glow.geometry = g;
     else {
       const u = { ...uniforms, uMid: { value: new THREE.Vector2() }, uWin: { value: new THREE.Vector3() } };
       m.way = new THREE.Mesh(g, mat(WAY_VS, WAY_FS, u, { side: 2, depthFunc: THREE.LessDepth }));
-      m.way.frustumCulled = false;
-      m.way.matrixAutoUpdate = false;
+      m.glow = new THREE.Mesh(g, mat(WAY_VS, GLOW_FS, u, MOST));
+      for (const o of [m.way, m.glow]) o.frustumCulled = o.matrixAutoUpdate = false;
     }
   }
   return m;
@@ -303,6 +337,11 @@ hooks.under.push((eye) => {
   // the fine heights of the land have arrived: what was drawn over the rough ones is a little wrong
   const quiet = !land.busy?.();
   if (quiet && !landed) version++;
+  // after a long journey: begin again with what is here
+  if (forgets(40000)) {
+    for (const c of [...cells.values(), ...bare.values()]) beds.delete(c);
+    version++;
+  }
   landed = quiet;
   for (const [l, s] of SHEETS.entries()) {
     const now = performance.now(),
@@ -353,6 +392,10 @@ function paint(s, u, L, x, z) {
       m.way.material.uniforms.uWin.value.set(u.x, u.y, u.z);
       r.render(m.way, cam);
     }
+  }
+  for (const c of L) {
+    const m = model(c);
+    if (m.way) r.render(m.glow, cam);
     if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.a.geometry), r.render(o, cam));
   }
   r.setRenderTarget(was);

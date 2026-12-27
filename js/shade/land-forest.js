@@ -4,6 +4,7 @@ import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { TREE_VS } from './tree.js';
 import { slotOf } from '../species.js';
+import { FALLOW_GLSL, THICKET, GROVE } from '../land/noise.js';
 // one kind out of a list of [name, share], by a number r from 0 to 1, as pick() in js/land/woods.js
 const deal = (r, list) => {
   let s = `${slotOf[list[0][0]]}.`,
@@ -33,7 +34,7 @@ attribute vec4 iP;   // the square: west and south edge, side, a number of its o
 s = swap(
   s,
   'void main() {',
-  `${LAND_GLSL}${COVER_GLSL}
+  `${LAND_GLSL}${COVER_GLSL}${FALLOW_GLSL}
 vec2 rnd(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
   q += dot(q, q.yzx + 33.33);
@@ -90,9 +91,15 @@ void main() {
   else if (kind == 16.) { dens = .8; tall = 13. + 5. * r1.y; sl = ${K('coconut')}; }
   else if (kind == 11.) { dens = 1.; tall = 6.5 + 2. * r1.y; sl = ${K('mangrove')}; }
   else if (kind == 12.) { dens = .75; tall = 5.5 + r1.y; sl = ${K('mango')}; }
-  else if (kind == 2.) { dens = .22; tall = 5. + 4. * r1.y; sl = ${K('tamarind')}; }
+  else if (kind == 2. || kind == 3. || kind == 0. && ground.x > 60.) {
+    // thickets and young wood on land left to itself, patch for patch where js/land/woods.js plants them
+    float w = fallow(place, kind == 2. ? 1. : kind == 3. ? 0. : 2.);
+    if (w > ${GROVE}) { dens = .8; tall = 4. + 4. * r1.y + 5. * smoothstep(0., .5, w - ${GROVE}) * r1.x; if (south < .5 && isan < .5) sl = r2.y < .5 ? ${K('teak')} : ${K('jungle2')}; }
+    else if (w > ${THICKET}) { dens = .6; tall = 2. + 2.2 * r1.y; sl = ${K('mango')}; }
+    else { dens = .02; tall = 7. + 5. * r1.y; }
+  }
   else if (kind == 13.) { dens = .55; tall = 4. + 3. * r1.y; }
-  else if (kind == 3. || kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
+  else if (kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
   else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')}; }
   if (kind == 1. || kind == 13.) {
     // what clings to a wall is small
@@ -119,7 +126,7 @@ s = swap(
 s = swap(
   s,
   'float h = th / 7., k = h / z3.y;',
-  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : .95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k));',
+  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), tall < 4.6 ? 1.6 : 9.));  // a bush is no pancake',
 );
 s = swap(s, 'float share = pow(uFar / max(ds, 1.), 2.2), rank = (float(gl_InstanceID) + .5) / uCount;', '');
 s = swap(
