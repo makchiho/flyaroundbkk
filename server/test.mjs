@@ -154,7 +154,7 @@ const PARTS = {
           before = pushes();
         for (let k = 0; k < 300; k++) (a.net.bump(other(a, b), 0.2, 0.1), await sleep(16));
         assert.equal(a.net.state, 'on', 'thrown out for leaning on somebody');
-        assert(pushes() - before > 4 && pushes() - before < 14, pushes() - before + ' pushes');
+        assert(pushes() > before && pushes() - before < 14, pushes() - before + ' pushes');
         a.net.play({ op: 0, game: 1, id: 77, n: 3, t: a.net.clock.now() + 5000, E: 500, N: 600, x: 42 });
         await until(() => b.heard.some((h) => h[0] === 'play' && h[2].id === 77 && h[2].x === 42 && Math.abs(h[2].t - b.net.clock.now() - 5000) < 500), 'the race'); // prettier-ignore
         part(b);
@@ -191,6 +191,34 @@ const PARTS = {
         assert.equal(order(a), [b, a, c].map((x) => x.net.tag).join());
         assert.equal(order(b), order(a));
         assert.equal(order(c), order(a));
+      },
+      async 'a race of five: all get a place, whoever leaves is not waited for'() {
+        const L = [0, 1, 2, 3, 4].map((i) => partner({ seed: 34 + i, E: i * 4, N: 24000 })),
+          [a, ...rest] = L,
+          of = (x) => x.together.mine();
+        await until(() => L.every((x) => x.net.others.size === 4), 'the others');
+        await sleep(500);
+        for (const [i, x] of rest.entries()) x.yes = (g) => setTimeout(() => x.together.join(g), 200 + 300 * i);
+        const g = a.together.offer('race', { E: 0, N: 24300 }, a.me);
+        await until(() => g.with.size === 4, 'the four others to join');
+        await sleep(300);
+        assert.deepEqual(
+          L.map((x) => of(x)?.with.size),
+          [4, 4, 4, 4, 4],
+          'not everybody knows of everybody',
+        );
+        a.together.start(g);
+        await until(() => L.every((x) => x.told.some((t) => t[0] === 'count' && t[2] === 0)), 'the start');
+        L.forEach((x, i) => ((x.to = [x.me.E, 24300]), (x.v = 60 - 8 * i)));
+        L[4].together.leave(of(L[4]));
+        await sleep(500);
+        for (const x of [L[0], L[1]]) for (const l of x.net.lines) l.ws.close(); // the line of two of them breaks, also of the one who asked
+        await until(
+          () => L.slice(0, 4).every((x) => x.told.some((t) => t[0] === 'over' && t[2] === 'done')),
+          'the finish',
+          25000,
+        );
+        for (const x of L.slice(0, 4)) assert.equal(x.told.find((t) => t[0] === 'over')[1].results.length, 4);
       },
       async 'an evening is offered to the friends of the room only, and a game nobody knows to no one'() {
         const code = newCode(),

@@ -10,6 +10,7 @@ const { hypot, round, random } = Math,
   G = Object.fromEntries(GAMES.map((g, i) => [g, i])),
   LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3, evening: 3 * 3600e3 }, // ms an offer stands
   LEAD = { race: 6000, photo: 6000 }, // ms from the start being given to the moment itself
+  BREAK = 30e3, // ms somebody may be cut off and still be in the game
   THERE = 30, // metres from the finish that count as there
   FASTEST = 110; // m/s: whoever says to have been quicker than that is not believed
 /** What a taxi takes for the way, in baht: both sides work it out by themselves, so nobody has to be believed */
@@ -23,6 +24,7 @@ export class Together {
     Object.assign(this, { net, clock, tell, fits });
     net.on('play', (o, p) => this.hear(o, p));
     net.on('leave', (o) => this.gone(o));
+    net.on('join', (o) => this.back(o));
   }
   send(op, g, more = {}) {
     this.net.play({ op: OP[op], game: G[g.game], id: g.id, E: g.E, N: g.N, t: g.t0 || this.clock.now(), x: g.x, ...more });
@@ -114,6 +116,7 @@ export class Together {
     } else if (op === 'leave') {
       g.with.delete(o);
       this.tell('left', g, o);
+      this.full(g);
       if (g.driver === o || (g.by === 'me' && g.state === 'on' && !g.with.size)) this.end(g, 'alone');
     } else if (op === 'start' && g.by === o && g.state === 'offer') {
       // the moment has to lie ahead, but not far
@@ -145,14 +148,44 @@ export class Together {
     g.results.push({ who, t: s });
     g.results.sort((a, b) => a.t - b.t);
     this.tell('result', g, who, g.results.findIndex((r) => r.who === who) + 1);
-    if (g.results.length > g.with.size) this.end(g, 'done');
+    this.full(g);
   }
+  // Somebody is not there any more, or I have lost the line myself, and then it is everybody at once. A tunnel or a change of network is over in
+  // some seconds: whoever is back by then is still in the game
   gone(o) {
     for (const g of this.games.values()) {
-      if (g.state === 'over') continue;
-      g.with.delete(o);
-      if (g.by === o || g.driver === o) g.inn ? this.end(g, 'gone') : (g.state = 'over');
+      if (g.state === 'over' || !(g.with.has(o) || g.by === o || g.driver === o)) continue;
+      if (g.inn) (g.lost ??= new Map()).set(o.tag, { o, till: this.clock.now() + BREAK });
+      else this.out(g, o);
     }
+  }
+  out(g, o) {
+    g.with.delete(o);
+    if (g.by === o || g.driver === o) return g.inn ? this.end(g, 'gone') : (g.state = 'over');
+    this.full(g);
+  }
+  // the same person is another object after the break
+  back(o) {
+    for (const g of this.games.values()) {
+      const was = g.lost?.get(o.tag)?.o;
+      if (!was) continue;
+      g.lost.delete(o.tag);
+      if (g.state === 'over') continue;
+      if (g.with.delete(was)) g.with.add(o);
+      for (const k of ['by', 'driver']) if (g[k] === was) g[k] = o;
+      for (const r of g.results) if (r.who === was) r.who = o;
+    }
+  }
+  /** has everybody who is still in it arrived? */
+  full(g) {
+    if (
+      g.game === 'race' &&
+      g.state === 'on' &&
+      g.results.length &&
+      g.results.some((r) => r.who === 'me') &&
+      [...g.with].every((o) => g.results.some((r) => r.who === o))
+    )
+      this.end(g, 'done');
   }
   // once a frame. me: my state (wire.js); riding: the Other on whose seat I sit
   step(me, riding) {
@@ -163,6 +196,8 @@ export class Together {
         if (!g.over || now - g.over > 60e3) this.games.delete(k);
         continue;
       }
+      for (const [tag, l] of g.lost ?? []) if (now > l.till) (g.lost.delete(tag), this.out(g, l.o));
+      if (g.state === 'over') continue;
       if (g.state === 'offer') {
         if (now - g.made > LAST[g.game]) this.end(g, 'late');
         continue;
