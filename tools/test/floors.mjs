@@ -16,7 +16,7 @@ const root = new URL('../../', import.meta.url),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
 // Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
-const OWED = { ping: 3, 'ko-panyee': 1, 'phi-phi': 1, 'sail-rock': 1, 'hua-hin': 1, 'ko-lipe': 1 };
+const OWED = { 'ko-panyee': 1, 'phi-phi': 1, 'hua-hin': 1, 'ko-lipe': 1 };
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
@@ -302,6 +302,7 @@ if (!isMainThread) {
       lost = (l) => l.filter(([x, z]) => open(x, z) && !under(x, z));
     for (const [k, q] of told.notes) {
       let l;
+      if (k === 'crowd' && q[4]?.on) continue; // (on: 'bridge' and the like: something of the open map carries them)
       if (k === 'crowd')
         l = Array.from({ length: 40 }, (_, i) =>
           ((r) => [q[0] + r * cos(i * 2.4), q[1] + r * sin(i * 2.4)])((q[3] ?? 3) * Math.sqrt((i + 0.5) / 40)),
