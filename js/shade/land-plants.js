@@ -14,6 +14,7 @@ uniform vec3 uCam;
 ${LAND_GLSL}
 ${COVER_GLSL}
 ${CUT_GLSL}
+uniform float uNight;
 ${PLACE_GLSL}
 attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
 attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
@@ -24,6 +25,7 @@ uniform vec2 uCorner;
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
+varying float vGl;  // light of the street lamps beside a road
 varying vec4 vLf;   // up the leaf, across it (1: half its greatest width), 0 blade 1 leaf 2 fern, a number of its own
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -33,14 +35,29 @@ float hash(vec2 p) {
 // y0: blades start up to so high; len, wid: metres; up: slope at the start, radians; droop: how much of it is lost to the tip; dens: share of
 // the hills that are there; lo, hi: colour at foot and tip; sat: how much of the colour comes from the satellite's picture; row: metres between rows
 struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; float sat; };
-Form formOf(float k, float stage, float r, float clump, float far) {
+Form formOf(float k, float stage, float r, float clump, float far, float sort) {
   Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.085, .112, .026), vec3(.185, .245, .052), .35);
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) {
-    // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
-    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .16, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
-    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .45 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
-    else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
+    // the floor of a forest is not the same everywhere: dry hills under grass and bamboo shoots, slopes of saplings, damp hollows of ginger,
+    // and ferns where it is cool. sort: 0 dry to 1 wet
+    if (sort < .34) {
+      f = Form(0., .48, .009, 1.25, 1.3, clump * 1.1 + .12, 1.1, 0., vec3(.06, .07, .02), mix(vec3(.13, .18, .04), straw, .15 + .45 * r), .25);
+      if (r > .9) f = Form(1.05, .20, .050, .45, .8, .5 + clump, 1.3, 0., vec3(.04, .055, .014), vec3(.11, .16, .03), .1);
+    }
+    else if (sort < .58) {
+      f = Form(0., .22, .006, 1.2, 1.2, clump * .8, 1.1, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
+      if (r > .4) f = Form(.45 + 1.1 * fract(r * 37.), .30, .055, .6, 1., .55 + clump, 1.4, 0., vec3(.022, .042, .010), vec3(.075, .135, .026), .1);
+    }
+    else if (sort < .76) {
+      f = Form(.05, .42, .036, .95, 1.5, clump * .8 + .1, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+      if (r > .6) f = Form(.35 + .6 * fract(r * 41.), .62, .060, 1.05, 1.7, .5 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+    }
+    else {
+      f = Form(.04, .38 + .28 * fract(r * 53.), .036, 1.05, 1.5, clump * 1.2 + .1, 1.7, 0., vec3(.018, .038, .009), vec3(.062, .125, .024), .1);
+      if (r > .92) f = Form(.5 + 7. * (r - .92), .26, .050, .55, 1., .5 + clump, 1.3, 0., vec3(.022, .042, .010), vec3(.075, .135, .026), .1);
+      else if (r > .72) f = Form(0., .16, .005, 1.2, 1., .5 + clump, 1., 0., vec3(.03, .05, .012), vec3(.10, .17, .035), .1);
+    }
   }
   else if (k == 2.) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
@@ -62,7 +79,10 @@ Form formOf(float k, float stage, float r, float clump, float far) {
     else if (stage < .88) f = Form(0., .88, .0085, 1.36, 1.5, 1., .9, 0., vec3(.10, .09, .025), vec3(.52, .36, .085), .35);
     else f = Form(0., .25, .0075, 1.40, .15, .96, .34, .25, vec3(.20, .15, .07), straw * 1.12, .25);  // stubble: tussocks as they were planted
   }
-  else if (k == 6.) { f.dens = clump * .95 + .04; f.len = .12 + .22 * clump; }
+  else if (k == 6.) {
+    // round houses the ground is swept and trodden: bare in the middle, short grass, a taller tuft left at the edges
+    f.dens = clump * 1.25 - .22; f.len = .06 + .16 * clump * clump + .22 * step(.93, r); f.wid = .0035; f.hi = mix(f.hi, straw, .25);
+  }
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
   else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
@@ -100,11 +120,17 @@ void main() {
   float clump = clumps(n1, n2);
   // light falls on the bank beside a road through the woods: grass and weeds take it
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
-  Form f = formOf(k, I.y, r4, clump, d);
+  // damp and cool lie in patches of some hundred metres, more of them up high; the ground of a hill in the far north dries out below 700 m
+  float sort = textureLod(tNoise, q / 390., 0.).g * .75 + (n1.r - .5) * .3 + .12 + smoothstep(700., 1300., landW(p).x) * .5;
+  sort = mix(sort, .36 + .5 * sort, uSouth);
+  clump += .25 * uSouth * step(.5, wooded(k) ? 1. : 0.);
+  Form f = formOf(k, I.y, r4, clump, d, sort);
   if (bank > 0.) { f.dens = .92; f.len = .22 + .26 * r2; f.hi = mix(vec3(.17, .235, .05), vec3(.38, .30, .13), r1 * .7); }
   // broad leaves: the strip is drawn wide and the outline is cut out of it dot by dot, or they look like folded paper
   float leaf = uHill.z < 2. && k != 11. && (f.y0 > .3 || f.wid > .015) ? 1. : 0.;
   if (leaf > .5 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) { leaf = 2.; f.wid = .17; f.len *= 1.15; }
+  // further out one broad strip stands for a whole frond or leaf, or the floor of the forest looks bare from there on
+  if (uHill.z > 2. && uHill.z < 3. && f.wid > .015 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) f.wid *= 1.9;
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field
@@ -118,6 +144,7 @@ void main() {
   // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
+  vGl = uNight > .02 ? lampSpill(p) : 0.;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
@@ -164,10 +191,11 @@ void main() {
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
-`.replace('attribute vec4 aH;', 'uniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;');
+`.replace('attribute vec4 aH;', 'uniform float uSouth;  // 1: rain all year\nuniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;');
 export const PLANT_FS = `
 varying vec3 vP, vN, vC;
 varying vec4 vB;
+varying float vGl;
 varying vec4 vLf;
 void main() {
   if (veiled(vP)) discard;
@@ -192,6 +220,7 @@ void main() {
   }
   gWet = .35;
   vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
+  c += col * vec3(1., .72, .45) * uNight * vGl * mix(.55, 1., uHere.x) * .45 * (.35 + .65 * vB.x);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += col * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));

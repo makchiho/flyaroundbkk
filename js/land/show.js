@@ -28,7 +28,8 @@ let E,
 let half = null; // the mesh with every other corner
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
-  corner = v(new THREE.Vector2());
+  corner = v(new THREE.Vector2()),
+  near = v(new THREE.Vector3());
 export const stat = { squares: 0, tris: 0, ms: 0 };
 export const own = {
   ...uniforms,
@@ -37,6 +38,7 @@ export const own = {
   ...sea.water,
   uLook: look,
   uCorner: corner,
+  uNear: near,
   uRock: patch.uRock,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
@@ -196,6 +198,7 @@ export function draw({ camera }) {
   G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
+  near.value.set(Math.round((e.x + O.x) / 480) * 480 - O.x, Math.round(e.y / 64) * 64, Math.round((e.z + O.z) / 480) * 480 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);

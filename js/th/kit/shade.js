@@ -106,7 +106,7 @@ void main() {
   vX = vec4(aX.xyz / 255., aN.w);
   vW = aW;
   vE = aE / 500.;
-  vC.a += .25 * mod(aE.x, 2.);
+  vC.a += .25 * mod(aE.x, 2.) + .125 * mod(aE.y, 2.);
   vG = vec3(foot, age, seed);
 #ifdef SHADE
   const bool on = true;
@@ -141,7 +141,7 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
-  if (id == ${M.cloth} && veiled(vP)) discard;
+  if (fract(vC.a * 4.) > .4 && veiled(vP)) discard; // cloth and all that stops nobody (v() in mesh.js)
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
@@ -150,7 +150,7 @@ void main() {
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
   // nothing made by hand ends in a line without width: the last millimetres of a box or beam bend over to its next side
   float rub = 0.;
-  if (fract(vC.a) > .1 && px < .008) {
+  if (fract(vC.a) > .2 && px < .008) {
     vec3 ex = dFdx(vL), ey = dFdy(vL), rx = cross(ey, N), ry = cross(N, ex);
     vec3 S = rx * dFdx(vE.x) + ry * dFdy(vE.x), Z = rx * dFdx(vE.z) + ry * dFdy(vE.z);
     S *= inversesqrt(max(dot(S, S), 1e-20)); Z *= inversesqrt(max(dot(Z, Z), 1e-20));
@@ -187,7 +187,16 @@ void main() {
   vec3 T = qx * ux.x + qy * uy.x, K = qx * ux.y + qy * uy.y;
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
   vec2 slope = (R.rg - .502) * 4. * A.w * flip;
-  float tone = (R.b * 2. - 1.) * B.w, m = R.a;
+  float tone = (R.b * 2. - 1.) * B.w, m = R.a, crease = 0., pit = 0.;
+  if (IS(${KIND.cloth}.) && vX.y > .01) {
+    // a robe on a body: folds of different depth that begin and end (flesh.js says which way they run)
+    vec4 a = ns(vW * vec2(.55, .35) + .3), b = ns(vW * vec2(1.3, .9) + .7);
+    float w = vW.x * 34. + (a.r - .5) * 9. + sin(vW.y * 7. + vW.x * 5.) * .8, s = sin(w), much = vX.y * smoothstep(.36, .56, a.g * .6 + b.r * .4);
+    crease = cos(w) * (.5 + .5 * s * s) * much * 1.05;
+    pit = (.5 - .5 * s) * much;
+    slope = vec2(0.);
+    tone = 0.;
+  }
   // ---- chance: large patches, small ones, runs of rain ----
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
   vec4 n1 = ns(q * .043 + seed), n2 = ns(q.yx * .27 + seed * 3.);
@@ -364,10 +373,10 @@ void main() {
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
   vec2 dr = vec2(dFdx(rise), dFdy(rise)) * (1. - smoothstep(.006, .03, px));
-  vec3 n = normalize(N - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
+  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
-  ao *= 1. - .35 * gap;
+  ao *= 1. - .35 * gap - .45 * pit * pit;
   gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
