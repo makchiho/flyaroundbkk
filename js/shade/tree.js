@@ -82,7 +82,8 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   vec3 thr = mix(a * vec3(1.25, 1.30, .50), pc * .75, petal);  // colour of light that has come through a leaf
   a = mix(a, uBk[sl], wood);
   float wet = uWet * mix(1., .75, wood);
-  a *= mix(1., .60, wet);
+  a *= mix(1., mix(.82, .52, wood), wet);  // bark drinks the rain, a leaf only shines
+  thr *= mix(1., .92, wet);
   float sv = clamp(L.w + dot(L.xyz, uSun), 0., 1.);
   sv = sv * sv * (3. - 2. * sv);
   float ao = clamp(L.w * .9 + .42 * L.y, .05, 1.);
