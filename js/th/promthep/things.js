@@ -140,3 +140,43 @@ export function yacht(g) {
       E: false,
     });
 }
+
+/** a minibus with a high roof, as they bring people here for the evening: it looks along +z. The colour is the copy's own */
+export function minibus(g, colour) {
+  const w = 0.94,
+    side = [
+      [0.34, 2.62],
+      [0.34, -2.62],
+      [2.02, -2.58],
+      [2.27, -2.36],
+      [2.27, 1.0],
+      [2.06, 1.42],
+      [1.14, 2.28],
+      [0.94, 2.56],
+    ]; // prettier-ignore y, z
+  g.ink('glaze', colour, { age: 0.12, glow: 0.25 });
+  g.both((g) => { for (let i = 2; i < side.length; i++) g.tri([w, ...side[0]], [w, ...side[i - 1]], [w, ...side[i]]); }); // prettier-ignore
+  const over = [side[0], ...side.slice(1).reverse()];
+  for (let i = 1; i < over.length; i++) { const [a, b] = [over[i - 1], over[i]]; g.quad([-w, ...a], [w, ...a], [w, ...b], [-w, ...b]); } // prettier-ignore
+  g.ink('plain', 0x1a1c1e).box(0, 0.2, 0, 1.6, 0.16, 4.9, { under: true });
+  g.ink('glass', 0x222c32, { p: 0.2 }).quad([-0.84, 1.17, 2.275], [0.84, 1.17, 2.275], [0.8, 2.02, 1.48], [-0.8, 2.02, 1.48]);
+  g.quad([0.78, 1.25, -2.62], [-0.78, 1.25, -2.62], [-0.78, 1.95, -2.6], [0.78, 1.95, -2.6]);
+  const pane = (a, b, c = b) => g.both((g) => g.quad([w + 0.012, 1.2, a], [w + 0.012, 1.2, b], [w + 0.012, 1.9, c], [w + 0.012, 1.9, a])); // prettier-ignore
+  if (!g.fine) return pane(2.0, -2.4, -2.4);
+  for (const [a, b] of [[0.98, -0.12], [-0.22, -1.22], [-1.32, -2.4]]) pane(a, b); // prettier-ignore
+  g.both((g) => g.quad([w + 0.012, 1.2, 2.02], [w + 0.012, 1.2, 1.08], [w + 0.012, 1.9, 1.08], [w + 0.012, 1.9, 1.36]));
+  for (const x of [-0.8, 0.8]) for (const z of [1.62, -1.62]) g.at(x, 0.34, z, 0, 1, (g) => g.push().roll(90).ink('plain', 0x17181a).round([[0, -0.11], [0.34, -0.11], [0.34, 0.11], [0, 0.11]], g.sides(16, 8)).ink('steel').round([[0, -0.125], [0.2, -0.125], [0.2, 0.125], [0, 0.125]], g.sides(12, 6)).pop()); // prettier-ignore
+  g.both((g) => {
+    g.ink('lamp', 0xfff2dc, { p: 0.2 }).box(0.68, 0.74, 2.56, 0.36, 0.16, 0.08);
+    g.ink('lamp', 0xd02418, { p: 0.2 }).box(0.84, 0.9, -2.6, 0.12, 0.42, 0.05);
+    g.ink('plain', 0x1c1e20)
+      .box(1.06, 1.2, 1.7, 0.2, 0.24, 0.1)
+      .box(w + 0.01, 0.94, 0.45, 0.02, 0.05, 0.18);
+  });
+  // the rail on which the door slides, bumpers, the plate
+  g.ink('plain', 0x2a2c2e)
+    .box(0, 0.4, 2.62, 1.8, 0.24, 0.06)
+    .box(0, 0.4, -2.63, 1.8, 0.2, 0.06)
+    .box(-w - 0.005, 1.06, -1.3, 0.02, 0.03, 2.1);
+  g.ink('plain', 0xf0ece0).box(0, 0.48, 2.66, 0.36, 0.15, 0.02).box(0, 0.7, -2.65, 0.36, 0.15, 0.02);
+}

@@ -228,11 +228,11 @@ export function bell(g, h, o = {}) {
   g.round([[0.33, 0.03], [0.36, 0], [0.372, 0.02], [0.365, 0.06], [0.335, 0.1], [0.315, 0.19], [0.3, 0.3], [0.288, 0.45], [0.275, 0.6], [0.255, 0.74], [0.215, 0.84], [0.15, 0.895], [0.06, 0.915]], 18); // prettier-ignore
   if (!g.shows(0.02)) return g.round([[0.05, 0.9], [0.05, 1]], 6).pop(); // prettier-ignore
   // cast bands, the bosses where it is struck, and the loop it hangs by
-  for (const [y, r] of [[0.115, 0.334], [0.145, 0.328], [0.63, 0.274], [0.665, 0.269]]) g.round([[r - 0.004, y - 0.009], [r + 0.007, y - 0.005], [r + 0.007, y + 0.005], [r - 0.004, y + 0.009]], 18); // prettier-ignore
+  for (const [y, r] of [[0.115, 0.334], [0.145, 0.328], [0.63, 0.274], [0.665, 0.269]]) g.round([[r - 0.004, y - 0.009], [r + 0.008, y], [r - 0.004, y + 0.009]], 18); // prettier-ignore
   for (let i = 0; i < 4; i++) {
     const a = (i * PI) / 2, c = cos(a), q = sin(a); // prettier-ignore
     g.ball(c * 0.325, 0.215, q * 0.325, 0.034, 0.034, 0.034, 8);
-    if (g.close) for (let j = 0; j < 8; j++) { const b = (j * PI) / 4, u = cos(b) * 0.05, v = sin(b) * 0.05; g.ball(c * 0.313 - q * u, 0.215 + v, q * 0.313 + c * u, 0.015, 0.015, 0.015, 5); } // prettier-ignore
+    if (g.close) for (let j = 0; j < 8; j++) { const b = (j * PI) / 4, u = cos(b) * 0.05, v = sin(b) * 0.05; g.ball(c * 0.313 - q * u, 0.215 + v, q * 0.313 + c * u, 0.015, 0.015, 0.015, 4); } // prettier-ignore
     g.tube([[c * 0.306, 0.27, q * 0.306, 0.008], [c * 0.289, 0.45, q * 0.289, 0.008], [c * 0.276, 0.62, q * 0.276, 0.008]], 4); // prettier-ignore
   }
   g.tube([[-0.06, 0.9, 0, 0.026], [-0.062, 0.965, 0, 0.026], [0, 1.01, 0, 0.026], [0.062, 0.965, 0, 0.026], [0.06, 0.9, 0, 0.026]], 6, { smooth: 2 }); // prettier-ignore

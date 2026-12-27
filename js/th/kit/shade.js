@@ -524,8 +524,37 @@ const skinned = ({ glsl, main, after }) =>
   ) + (after ? `void main() {\n  plain();\n${after}\n}\n` : '');
 /** for the bench of tools/dev/kit: the sources as they are, and the table and reliefs shared by all places */
 export const sources = () => ({ VS, FS, common });
-/** The uniforms of one place, and its materials: mat(shade, lone) */
-export function materials() {
+// ---- a skin that the card refuses ----
+// Such a shader draws nothing at all, and the whole place would be gone. Then the place goes back to the kit's plain look, from the next picture on
+const looks = new Map(), // the materials of a place -> its name
+  refused = new Set(); // shaders with a skin that did not compile
+let heard = null; // the renderer that tells us
+function listen() {
+  const r = E.renderer;
+  if (!r?.debug || heard === r) return;
+  heard = r;
+  const was = r.debug.onShaderError;
+  r.debug.onShaderError = (gl, program, vs, fs) => {
+    const log = [vs, fs].map((o) => gl.getShaderInfoLog(o)).join('\n'),
+      why = (/ERROR:.*/.exec(log) || [gl.getProgramInfoLog(program) || 'unknown'])[0].trim(),
+      uses = (m) => [...(r.properties.get(m).programs?.values() || [])].some((p) => p.program === program);
+    const text = [...looks.keys()].flatMap((have) => [...have.values()]).find((m) => m.fragmentShader !== FS && m.fragmentShader !== SHADOW && uses(m))?.fragmentShader; // prettier-ignore
+    if (!text) return was ? was(gl, program, vs, fs) : console.error('a shader does not compile:', why, '\n' + gl.getShaderSource(fs)?.slice(0, 300)); // prettier-ignore
+    refused.add(text);
+    const names = new Set();
+    for (const [have, name] of looks)
+      for (const m of have.values())
+        if (m.fragmentShader === text) {
+          m.fragmentShader = FS;
+          m.needsUpdate = true;
+          names.add(name);
+        }
+    console.error(`place ${[...names].join(', ')}: its skin does not compile, so it is shown without: ${why}`);
+  };
+}
+/** The uniforms of one place, and its materials: mat(shade, lone); name: of the place, for messages */
+export function materials(name = '') {
+  listen();
   const { tMat, tRelief } = common();
   blank ??= { sign: white(), pool: black(), head: zero() };
   const u = {
@@ -548,17 +577,22 @@ export function materials() {
     uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves
   };
   let skin = null;
-  const have = new Map(),
+  const dressed = () => {
+      const text = skin ? skinned(skin) : FS;
+      return refused.has(text) ? FS : text;
+    },
+    have = new Map(),
     // shade: throws shadows; lone: for a mesh by itself, with uniforms of its own (key says which), else for the pages of pool.js
     get = (shade, lone = false, own = {}, key = '') => {
       const k = [shade, lone, key].join();
       if (!have.has(k)) {
-        const m = E.mat(VS, shade ? SHADOW : skin ? skinned(skin) : FS, { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
+        const m = E.mat(VS, shade ? SHADOW : dressed(), { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
         m.defines = { ...(lone && { LONE: 1 }), ...(shade && { SHADE: 1 }) }; // LONE: only so that the engine does not take the two for one program
         have.set(k, m);
       }
       return have.get(k);
     };
+  looks.set(have, name);
   return {
     u,
     mat: get,
@@ -567,6 +601,7 @@ export function materials() {
       skin = { glsl, main, after, u: typeof uniforms === 'function' ? uniforms({ karst }) : uniforms };
     },
     dispose() {
+      looks.delete(have);
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },
