@@ -216,6 +216,24 @@ export function init() {
   // the lamps of the district's signals keep time with the cars
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
 }
+// metres to the nearest of a cell's roads that run far beyond it
+const longs = new WeakMap(); // the list of its lines -> those
+function beyond(c, eye) {
+  let l = longs.get(c.cars);
+  if (!l) longs.set(c.cars, (l = c.cars.filter((L) => L.c < 4.5 && !(L.f & 64) && [L.x, L.y].some((a) => a.some((v) => Math.abs(v) > S / 2 + 60))))); // prettier-ignore
+  let best = 1e9;
+  const [ox, oy] = l.length ? net.centre(c) : [0, 0];
+  for (const { x, y } of l)
+    for (let i = 1; i < x.length; i++) {
+      const ax = x[i - 1] + ox - eye.x,
+        ay = y[i - 1] + oy + eye.z,
+        dx = x[i] - x[i - 1],
+        dy = y[i] - y[i - 1],
+        t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(ax + dx * t, ay + dy * t));
+    }
+  return best;
+}
 // the simulated circle: wide enough that a car leaving it is only a few pixels long
 export let reach = 0;
 let at = null,
@@ -229,7 +247,8 @@ function stream(eye, dens) {
     if (!small.has(k)) continue;
     const dx = Math.max(0, Math.abs(c.mid.x - eye.x) - S / 2),
       dz = Math.max(0, Math.abs(c.mid.z - eye.z) - S / 2),
-      d = Math.hypot(dx, dz),
+      // a long road lies in the cell of its middle, and can pass here all the same
+      d = Math.min(Math.hypot(dx, dz), Math.hypot(dx, dz) < 1500 ? beyond(c, eye) : 1e9),
       inn = net.edges.has(k);
     if (!inn && reach && d < reach + 100) {
       sim.enter(c, unfold(small.get(k)));
