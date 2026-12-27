@@ -5,7 +5,7 @@ export const place = {
   lon: 99.841755,
   lat: 19.923359,
   yaw: 254, // the hall looks east-north-east, to the roundabout and the road
-  arrive: { of: 'blue-temple', x: -5, z: 36, yaw: 8 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'blue-temple', x: -5.5, z: 38, yaw: 8 }, // where a visitor stands first, and which way they look
   reach: 1500,
   pads: [
     { x: 0, z: 0, r: 26, y: 0, soft: 8 },

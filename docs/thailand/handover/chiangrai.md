@@ -9,7 +9,7 @@ The first seven have been seen with materials, light and the real land on the te
 | folder | what | triangles far / near (level 1) / more round the eye (level 2), from tools/test/place.mjs |
 | --- | --- | --- |
 | `white-temple/` | Wat Rong Khun: white hall with its layers of roofs, bridge over the pond, golden buildings, wishing well, way of wishes with hanging leaves, plain white houses | 20k / 305k / 160k |
-| `blue-temple/` | Wat Rong Suea Ten: blue and gold hall, white image inside, two nagas at the stair, standing image behind, chedi, fountain, stalls | 10k / 173k / 346k |
+| `blue-temple/` | Wat Rong Suea Ten: blue and gold hall, white image inside, two nagas at the stair, two turquoise guardians (`guardian.js`), bowls with floating candles, standing image behind, chedi, fountain, stalls | 10k / 173k / 346k |
 | `inthanon/` | the twin chedis on their terraces, stairs, gardens with flowers, pavilions, mountain houses (`cabin.js`, also used by the summit) | 6k / 50k / 75k |
 | `inthanon-summit/` | Ang Ka boardwalk on its real line, bog, mossy trees, ferns, rhododendrons, height sign, small old chedi, thermometer board | 4k / 7k / 3k at the test's spot |
 | `mae-hong-son/` | lake Nong Chong Kham with quay, park path and two jetties, Wat Chong Klang and Wat Chong Kham; `shan.js` = tiers of zinc, metal lace, towers, a whole Shan hall `chong`, white chedi | 16k / 308k / 160k |
@@ -56,7 +56,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
-2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 328k, Phumin 399k, Blue Temple 372k.
+2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 328k, Phumin 399k, Blue Temple 340k.
 3. Houses on slopes stand on a foot of concrete as high as the ground falls under them (`floor()` in js/worker.js, up to 4 m and more). Looked at closely at the Golden Triangle: plain, but right. None left at Mae Hong Son since the town was levelled.
 4. Mae Salong: the mist lies only in the bottom of the valley, not as a sea below the terrace: `over` in js/sky/mist.js needs the eye 500 m over the floor, here it is about 195. The real squares round it are in the samples now: roads run where the rows had been left out for them. A row of tea stops the player (`wood()`: a hard core under the leaves, only in the model at level 1); with a run and a jump one goes over it. `trumpet` stands in for cherry trees. Tea house and terrace are designs of our own. The White Temple's canal and moat: nobody has swum there. The player is lit on its porch after dark by `uRoom` (js/play/hero/key.js); the other people are not.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
@@ -122,3 +122,12 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 `chiangrai-6.jpg` was taken again with the whiter plaster and the new pits, `chiangrai-12.jpg` is the way between the pits, both `place=white-temple&land=1&w=clear&h=18.55`, `eye(-22,1.7,66,0,6,8,50)` and `eye(0,2.4,59,0,5.5,0,56)`.
 
 `chiangrai-8.jpg` and `chiangrai-10.jpg` (Wat Ming Mueang, 11:00 and 18:36) were taken again without the lamp posts: `eye(-14.2,2.2,19.3,0,3.9,14.4,62)`. `chiangrai-9.jpg` is older: one of the lamp posts taken away since still stands small at its left.
+
+`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple at 18:36, from the plaza and inside: `place=blue-temple&land=1&w=clear&h=18.6`, `eye(-5.8,2,40.5,0,6.3,0,60)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
+
+## The Blue Temple, second round
+
+- By day the white image was grey and at dusk the front lay in the dark. A lamp of `P.lamp` lights nothing much higher than itself less four metres (kit/glow.js), so the one over the image hangs at 12 m; the lamps of the hall burn by day too (fourth number of `P.flood`).
+- Sources: a pair of nagas, angel-like guardians in turquoise at the entrance, bowls of water with lotus candles for donations, blue with gold inside and out are described by visitors. Guessed: how many guardians there are, where they stand, what they look like (ours is the common type of temple guardian, not the sculptures there), the violet of the nagas' fins, where the bowls stand, the lamp posts in the shape of a lotus bud, the colour and strength of the light. Left out: the sculpted mouth of a demon at the way out.
+- In kit/shade.js the scales of nagas no longer get "odd pieces of other colours": those drew green stripes across every blue naga.
+- Seen in the game at 10:00, in rain at 15:00, at 18:48 on an emulated phone, and walked from the plaza to the image at 19:00.
