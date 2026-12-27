@@ -109,7 +109,14 @@ for (const [a, b] of WRITE ? [] : D.stair) {
     }
     return '';
   };
-  const why = [0, 0.5, -0.5].map(lane);
+  // whoever drives or stands at its foot is gone a few seconds later
+  let why = [''];
+  for (let k = 0; k < 6; k++) {
+    why = [0, 0.5, -0.5].map(lane);
+    if (why.some((t) => !t)) break;
+    for (let i = 0; i < 60; i++)
+      (updateMods(1 / 20, E.camera.position), C.update(1 / 20), B.Tr.update(1 / 20, E.camera.position));
+  }
   if (why.every((t) => t)) stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: ${why[0]}`);
 }
 const all = rings.flat(),
