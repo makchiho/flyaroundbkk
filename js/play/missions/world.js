@@ -568,14 +568,14 @@ const LOOSE = {
     const y = high(m.E, m.N, m.stand ? m.stand.y + 1 : null);
     m.stand = { y };
     const t = (m.t = (m.t ?? 0) + m.v * 0.011),
-      hop = abs(sin(t * 1.7)) * (0.35 + 0.9 * sin(t * 0.31) ** 2),
+      hop = abs(sin(t * 1.7)) * (m.led ? 1.1 + 1.6 * sin(t * 0.6) ** 2 : 0.4),
       [x, z] = toScene(m.E, m.N);
     things.wear('hat', {
       x,
       y: y + 0.22 + hop + (m.lift ?? 0),
       z,
       turn: [t * 3.1, PI - m.yaw, 0.5 + 0.7 * sin(t * 0.9)],
-      size: 1.25,
+      size: m.led ? 2 : 1.25,
     });
   },
 };
