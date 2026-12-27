@@ -386,7 +386,7 @@ export function* build(P) {
   P.crowd(-8, 32.2, 4, 2.2, { turn: 210 });
   P.crowd(9, 32.4, 4, 2.2, { turn: 150 });
   P.crowd(49, 90.6, 5, 2.4, { y: 0.78, turn: 180 });
-  P.crowd(0, 62, 6, 3, { y: 1.3, turn: 180 });
+  P.crowd(0, 62, 6, 3, { y: 1.3, turn: 180, hall: true });
   P.crowd(-20, 14, 3, 1.6, { turn: 270 });
   P.crowd(57, -52, 3, 2);
   P.seat([[57.6, 0.48, 20, 270], [-51.6, 0.48, 22, 90], [30, 0.48, 80, 200]]); // prettier-ignore
