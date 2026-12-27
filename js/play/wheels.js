@@ -153,6 +153,7 @@ export class Rig extends Thing {
           plain = gy - ((g.nx * R[0] + g.nz * R[2]) / g.ny) * q;
         gy += cl(e.y - plain - w.r * 0.215, 0, 0.3);
       }
+      if (w.jolt > 0.001) ((gy += w.jolt), (w.jolt *= 1 - 40 * h)); // an edge in the road: js/play/drive.js says when
       const nu = g.nx * R[3] + g.ny * R[4] + g.nz * R[5],
         gap = (y - gy) * g.ny - (two ? w.r * max(nu, 0.2) : w.r); // a thin wheel that leans stands on its edge
       w.kind = g.kind;

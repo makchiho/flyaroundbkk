@@ -480,6 +480,11 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.)
         a = mix(a, signCell(floor(h11(s * 7.) * ${WIDES}.), q, gx / (r.zw - r.xy), gy / (r.zw - r.xy)).rgb * .8, .72 * smoothstep(.62, .42, ns(vec2(u, v) * .12).r));
     }
+    if (k < .5 && abs(st - 1.) < .5) {  // behind a front of timber the ends and the back are of boards as well
+      float bd = v / .17, id = floor(bd);
+      a = greyed(timber(rear && h11(s * 19.3 + 4.) >= .45 ? uf(key, 16U) : h11(s * 23.))) * (.72 + .5 * h11(id + s * 17.)) * (.8 + .4 * ns(vec2(u * .12 + id * .37, v * 1.9)).r);
+      a *= 1. - .5 * pulse(bd, 0., .10, w.y / .17) * mix(.35, 1., fine);
+    }
     a = weather(a, u, v, H, s, 0., 1.15);
     vec2 cw = vec2(rear ? bw : 3.7, fh), c = vec2((u + wl * .5) / cw.x, (v - (rear ? g0 - fh : 1.)) / fh), ci = floor(c), cf = fract(c) * cw;
     float cr = h21(ci + s * 37.);
@@ -742,6 +747,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     float hs = uf(own, 21U), ty = floor(uf(own, 22U) * 16.), jt = uf(own, 23U);
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
     float share = mix(.70, .22 + .60 * uLitP, uNight);
+    if (abs(ty - 14.) < .5) share = smoothstep(.3, .6, uNight) * (.3 + .65 * smoothstep(.25, .4, uLitP));  // karaoke: openAt() in js/th/houses/build.js
     // 1 open, 0 shut, a few caught half-way; the board says that it is to let: shut
     float opn = home || (abs(ty - 8.) < .5 && uf(own, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
     float top = min(2.95, g0 - .45);

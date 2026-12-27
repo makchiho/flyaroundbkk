@@ -133,13 +133,13 @@ function* shrine(g) {
 function forecourts(P) {
   apron(P, [-84, 20], [-84, -38.6], { out: 7, seed: 21, gaps: [[22, 26], [30, 40]] });
   apron(P, [34, 36.6], [-39, 38.4], { out: 3.4, seed: 22, gaps: [[28, 32.4]], grass: 0.7 });
-  sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']]);
+  sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']], { to: [[-82, -3], [-98, -4.2], [-100.6, -13], [-101, -42]] });
   parked(P, [-80.6, 3.4], 0, 9, 4);
   waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a], [-80.6, -16.2, -84, 0x2f5fae]]);
   asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
   P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });
-  P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19.4] });
-  P.crowd(-75.5, 0.6, 3, 1.2, { hours: [7, 19.4] });
+  P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19] });
+  P.crowd(-75.5, 0.6, 3, 1.2, { hours: [7, 19] });
   // nobody goes up into the great hall with shoes on
   shoes(P, [[-28.3, 0.06, -9.6, -90, 11], [-28.3, 0.06, -3, -90, 9]]);
 }
@@ -237,7 +237,7 @@ export function build(P) {
   P.file([3.8, 0.12, 15.4], [3.8, 0.12, 45], 7, { hours: [5.6, 7.1], who: 'monk', gap: 1.7, pace: 0.7 });
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['bodhi', -61, 14, 13], ['bodhi', 27, 10, 12], ['frangipani', 28, -14, 5], ['frangipani', 28, -4, 5.4], ['frangipani', -60, -14, 5], ['mango', -76, 12, 9], ['mango', -76, -16, 9], ['rain', -76, -32, 13], ['frangipani', -8, 24, 5], ['coconut', 40, 44, 11], ['coconut', 64, 46, 12], ['coconut', -34, 42, 11]]) P.tree(k, x, z, h); // prettier-ignore
-  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -8], [-72, 1], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
+  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -6.5], [-72, -0.7], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
   P.copies('lamp post', { near: 60, far: 400 }, (g) => lampPost(g, 3.2), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3.2, z, 0.6);
   P.part('incense', { near: 90, close: 10 }, (g) => {

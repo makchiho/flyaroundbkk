@@ -43,11 +43,11 @@ const LOW_KINDS = new Set([0, 1, 2, 5, 6, 7, 8]);
 // Country metres east and north (js/land/frame.js) to a part of the country
 const OLD_PORTS = [
   [-233, -648.5],
-  [-235.2, -543.8],
-  [10.2, -724.1],
-  [-98.1, -684.5],
-  [-205.5, -418.4],
-]; // the old quarters of Phuket, Takua Pa, Songkhla, Trang, Ranong, in km // prettier-ignore
+  [-235.4, -544],
+  [10.25, -724.7],
+  [-98.5, -684.6],
+  [-205.6, -418.4],
+]; // the old quarters by their streets on the map: Phuket, Takua Pa (Si Takua Pa Road), Songkhla (Nakhon Nok Road), Trang, Ranong (Ruangrat Road), in km // prettier-ignore
 export function region(E, N) {
   const e = E / 1000,
     n = N / 1000;
@@ -301,7 +301,7 @@ function style(k, o, r) {
     return S2.HOUSE;
   }
   if (k === 5) {
-    if (o.shed !== undefined) return o.shed;
+    if (o.shed >= 0) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
     if (use === USE.MONKS && !city) return S5.MARKET; // the open sala of a temple
@@ -468,6 +468,30 @@ export function beside(roads, k, S, round = null, reach = 48) {
   return out;
 }
 let sheet = null; // a megabyte, used again for every cell
+// One house, a box (i: where it begins in cell.a) or an outline (ring). Whatever is found out about it later has its place from the beginning:
+// where some have a field and others not, browsers throw away what they had made fast and begin again, which took longer than all the rules
+class House {
+  constructor(ring, i, k, use, x, z, L, W, H, s) {
+    this.ring = ring;
+    this.i = i;
+    this.k = k;
+    this.use = use;
+    this.x = x;
+    this.z = z;
+    this.L = L;
+    this.W = W;
+    this.H = H;
+    this.s = s;
+    this.c = 0.5;
+    this.n = 0.5;
+    this.id = 0;
+    this.walls = null;
+    this.shed = -1;
+    this.tiled = false;
+    this.low = false;
+    this.guests = false;
+  }
+}
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
@@ -488,10 +512,11 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
   if (a)
     for (let i = 0; i < a.length; i += 4) {
       const lo = b[i + 3] & 255,
-        an = (b[i] / 65535) * 3.14159265,
-        o = { i, k: lo & 15, use: lo >> 4, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
-      if (o.k === 9 || o.k === 10) continue;
-      o.s = seedOf(a[i], a[i + 1], b[i]);
+        an = (b[i] / 65535) * 3.14159265;
+      if ((lo & 15) === 9 || (lo & 15) === 10) continue;
+      const o = new House(null, i, lo & 15, lo >> 4, (a[i] / 65535 - 0.5) * S, (0.5 - a[i + 1] / 65535) * S, a[i + 2] / 50, a[i + 3] / 50, b[i + 1] / 20, seedOf(a[i], a[i + 1], b[i])); // prettier-ignore
+      o.c = Math.cos(an);
+      o.n = Math.sin(an);
       if (o.k !== 8) plan.box(o.x, o.z, o.c, o.n, o.L / 2, o.W / 2, 1 + ((all.length + 1) % 255));
       put(o);
       o.walls = [
@@ -519,8 +544,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
             j = Math.floor((z - nx * t - nz * 0.7 + S / 2) * plan.k);
           if (i >= 0 && j >= 0 && i < plan.n && j < plan.n) plan.bits[j * plan.n + i] = o.id;
         }
-  for (const o of all) {
-    if (!LOW_KINDS.has(o.k)) continue;
+  // (a function of its own and not the body of a loop: a browser makes a running loop fast once and everything that is called once more)
+  const dress = (o) => {
     const E = E0 + S / 2 + o.x,
       N = N0 + S / 2 - o.z,
       reg = region(E, N);
@@ -675,7 +700,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (o.low) b[o.i + 1] = Math.round(o.H * 20);
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
-  }
+  };
+  for (const o of all) if (LOW_KINDS.has(o.k)) dress(o);
   if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
 // a cell has 25 x 25 squares, counted from the south-west; x, z from its middle
@@ -710,7 +736,10 @@ export function* rings(poly) {
     const q = a[from * 5 + 3],
       L = Math.max(...walls.map((w) => w[4])),
       per = sum / 2;
-    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, use: (Math.floor(q) >> 4) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
+    const o = new House([from, roof, v], -1, Math.floor(q) & 15, (Math.floor(q) >> 4) & 15, x / sum, z / sum, L, Math.max(per - L, 4), a[from * 5 + 4], q - Math.floor(q)); // prettier-ignore
+    o.id = id;
+    o.walls = walls;
+    yield o;
   }
 }
 // what the two bytes of a house say

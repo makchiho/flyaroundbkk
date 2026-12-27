@@ -22,14 +22,14 @@ export const THINGS = [
   ['south', 253.6, 1, 'cartFruit', 'wall'],
   ['south', 257.4, 1, 'garlandStand', 'wall'],
   ['south', 265.6, 1, 'lottery', 'wall'],
-  ['south', 268.8, 1, 'cartBalls', 'wall'],
-  ['south', 271.6, 1.1, 'stools', 'wall'],
+  ['south', 342, 1, 'cartBalls', 'wall'],
+  ['south', 334, 1.1, 'stools', 'wall'],
   // the tea shop, with its board, its pots and those who wait
   ['south', 281.4, 6.1, 'aboard', 'east', { v: 4 }],
   ['south', 274.6, 5.9, 'planter', 'road'],
   ['south', 277.6, 5.9, 'planter', 'road'],
-  ['south', 294.4, 5.9, 'planter', 'road'],
-  ['south', 275.8, 1, 'cartDrinks', 'wall'],
+  ['south', 299, 5.9, 'planter', 'road'],
+  ['south', 338, 1, 'cartDrinks', 'wall'],
   ['south', 298, 1, 'planter', 'wall'],
   ['south', 301, 1, 'planter', 'wall'],
   // the corner of the lane: motorcycle taxis

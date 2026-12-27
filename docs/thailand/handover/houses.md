@@ -160,7 +160,7 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
 - `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
 - Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
-- Weak: grass grows through the edge of a pool; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+- Weak: grass grows through the edge of a pool; no pool from the air beyond 110 m.
 
 ### Names, beds, and the eye in motion
 
@@ -273,6 +273,19 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   colour against the wall; in just over half of those with six bays or more the first one or two bays below are a shop. `blockWall()` in low.js paints the same.
 - High rows (over 8.8 m) whose back looks on open ground have a way in there: porch, double door, letter boxes, a path, motorbikes under a roof; at the back
   nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
-- `OLD_PORTS` in rules.js had wrong places for all five towns, so the rule for merchants' houses never held there. Now the old quarters of Phuket, Takua Pa,
-  Songkhla, Trang and Ranong have them, fading out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
-- Weak: a porch appears at 42 m at once; no numbers on the doors; the tube of a porch lights the porch but not the ground before it.
+- `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the
+  town. The rule for merchants' houses fades out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
+  **Ranong has no tile in `th/map/`**: there are streets but no house in the whole town, only fields and wood.
+- `m.lamp(x, y, z, strength)` in mason.js: a lamp that lights the ground, as a pool of `js/th/roadside/glow.js` (key `house CELL SQUARE`), no draw call more.
+  Porches and the ways into stair towers have one.
+- Porches stand as far as near houses are built (110 m, 60 m on weak machines), without bikes and boxes further off, and come in with the grain of the rest.
+- Karaoke bars (trade 14) open by night only: `late` in `openAt()` and the same sum in `shopWall()`. After midnight a third stay open until dawn: neither
+  the worker nor the shader knows the hour, only how dark it is and how many lamps burn.
+
+![Takua Pa from the air and on foot, Trang, a back in Korat at 19:30: before on the left, after on the right](../shots/houses-ports.jpg)
+- Maeklong: `js/th/maeklong/ends.js` draws the free ends of its rows (frame, windows, side door, tin, crates). Ordinary rows of timber have boards at the
+  ends and the back as well, near (`side()`) and painted (`shopWall()`).
+
+![Nan, Korat, Maeklong: before on the left, after on the right](../shots/houses-doors.jpg)
+
+- Weak: no numbers on the doors.

@@ -6,14 +6,14 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { piers, Field, PART } from './piers.js';
+import { piers, row, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { peaceful } from './th/houses/trades.js';
 import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
-import { aside, ROOM } from './aside.js';
+import { aside, rim, ROOM } from './aside.js';
 import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
@@ -65,7 +65,8 @@ function worth({ x, y, h, g }, off, up) {
   return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
-// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of
+// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of; o.far: seen from
+// afar only, they stand in a plain row
 export function ribbons(L, o, ox = 0, oy = 0) {
   if (L.h && !L.cut && !L.g) {
     const P = pieces(L, ox, oy); // where a modelled bridge brings its own deck, this one stops
@@ -77,7 +78,7 @@ export function ribbons(L, o, ox = 0, oy = 0) {
     }
   }
   if (!tidy(L)) return;
-  if (L.h) L.piers = piers(L, o.under || o.all || [], o.X, o.Y);
+  if (L.h) L.piers = o.far ? row(L) : piers(L, o.under || o.all || [], o.X, o.Y);
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }
@@ -93,17 +94,21 @@ function under(own, round, more) {
   return f;
 }
 // the floor of a station over a street as a line, for its slab and its legs
-function hall(T, j) {
-  const a = (T.ba[j] / 65535) * Math.PI,
-    l = T.bl[j] / 100 - 1,
-    x = (T.bx[j] / 65535 - 0.5) * S,
-    y = (T.by[j] / 65535 - 0.5) * S,
-    at = [-1, 0, 1];
+const hall = (T, j) =>
+  floorAt(
+    (T.bx[j] / 65535 - 0.5) * S,
+    (T.by[j] / 65535 - 0.5) * S,
+    (T.ba[j] / 65535) * Math.PI,
+    T.bl[j] / 100 - 1,
+    T.bw[j] / 50 - 1,
+  );
+function floorAt(x, y, a, l, w) {
+  const at = [-1, 0, 1];
   return {
     x: Float32Array.from(at, (q) => x + q * l * Math.cos(a)),
     y: Float32Array.from(at, (q) => y + q * l * Math.sin(a)),
     h: Float32Array.from(at, () => ROOM + 0.9),
-    w: T.bw[j] / 50 - 1,
+    w,
     c: 0,
     f: 4,
     cut: true,
@@ -733,14 +738,34 @@ function ready(id) {
   surveyed.then(replaced).catch(() => 0);
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }
+let lines = null,
+  resting = []; // called when the rest of a square may follow
+// where the houses, outlines, roads, trees and points of each cell begin in the lists of a tile
+function begins(T) {
+  const at = { b: 0, pi: 0, rg: 0, pv: 0, ri: 0, rv: 0, rh: 0, ti: 0, si: 0 };
+  return T.c.map(([a0, a1, a2, np, , nr, , nt, ns]) => {
+    const was = { ...at };
+    at.b += a0 + a1 + a2;
+    for (const to = at.pi + np; at.pi < to; at.pi++)
+      for (const end = at.rg + T.pr[at.pi]; at.rg < end; at.rg++) at.pv += T.pn[at.rg];
+    for (const to = at.ri + nr; at.ri < to; at.ri++) {
+      at.rv += T.rn[at.ri];
+      if (T.rf[at.ri] & 4) at.rh += T.rn[at.ri];
+    }
+    at.ti += nt;
+    at.si += ns || 0;
+    return was;
+  });
+}
 if (self.name !== 'static')
   self.onmessage = async (e) => {
-    if (e.data.up) return ready(e.data.up);
+    if (e.data.rest) return resting.splice(0).forEach((go) => go());
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
-    const { id, url, only, raw: file } = e.data; // no url: a tile of the country
+    const { id, url, only, soon, among, raw: file } = e.data; // no url: a tile of the country. soon: the cells that are wanted first
     try {
+      if (url && !only) ready(id);
       const beyondEdge = url && next(id); // on its way while the square is unpacked
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),
@@ -748,13 +773,23 @@ if (self.name !== 'static')
         west = GX + tx * 5000,
         south = GY + ty * 5000,
         T = await (W ? W.mapTile(tx, ty) : table(file ? new Response(file) : url, only && { cache: 'force-cache' })),
-        cells = [],
-        tr = [];
+        cells = [];
+      let tr = [];
+      if (among) (lines ??= new BroadcastChannel('squares')).postMessage(among); // js/static.js may have the line now
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
-      aside(T, W ? [] : DOOR[id]);
       let round = new Map(); // the streets of the tiles next door
+      const door = [];
+      if (W)
+        await Promise.all(
+          [...Array(9).keys()].map(async (i) => {
+            const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1],
+              t = i !== 4 && (await W.mapTile(tx + u, ty + v).catch(() => null)); // without it the houses at this edge see no street there
+            if (t) (round.set(u + '_' + v, mapped(t)), door.push(...rim(t, u, v)));
+          }),
+        );
+      aside(T, W ? door : DOOR[id]);
       let hero, roads, houses;
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
@@ -785,13 +820,6 @@ if (self.name !== 'static')
         raise(T);
         strip(T, west, south, W);
         roads = lanes(T, tx, ty, W, pins);
-        await Promise.all(
-          [...Array(9).keys()].map(async (i) => {
-            const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1],
-              t = i !== 4 && (await W.mapTile(tx + u, ty + v).catch(() => null)); // without it the houses at this edge see no street there
-            if (t) round.set(u + '_' + v, mapped(t));
-          }),
-        );
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
@@ -810,18 +838,23 @@ if (self.name !== 'static')
         };
         off = (x, y) => !rails.free(x, y, 'wall');
       }
-      let b = 0,
-        pi = 0,
-        rg = 0,
-        pv = 0,
-        ri = 0,
-        rv = 0,
-        rh = 0,
-        ti = 0,
-        si = 0;
       let raw = null,
         streets = null;
-      for (let k = 0; k < 16; k++) {
+      const from = begins(T),
+        order = soon ? [...soon, ...[...Array(16).keys()].filter((k) => !soon.includes(k))] : [...Array(16).keys()],
+        send = (n) => {
+          const some = cells.slice(-n);
+          some.forEach(together);
+          self.postMessage({ id, cells: some, which: order.slice(cells.length - n, cells.length), more: cells.length < 16, bytes: T.bytes }, tr); // prettier-ignore
+          tr = [];
+        };
+      for (const k of order) {
+        if (soon && cells.length === soon.length) {
+          // the others are not in sight: they wait until the first picture is on its way (js/engine.js)
+          send(soon.length);
+          await new Promise((go) => resting.push(go));
+        }
+        let { b, pi, rg, pv, ri, rv, rh, ti, si } = from[k];
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
           ox = GX + (tx * 4 + (k % 4)) * S,
           oy = GY + (ty * 4 + (k >> 2)) * S,
@@ -950,13 +983,15 @@ if (self.name !== 'static')
             tr.push(ag.buffer);
           }
         }
+        const hung = []; // stations over a street that are outlines
         if (np) {
           const q = soup(),
             ag = []; // floor and foot for every corner, where the ground is not flat
           for (let i = 0; i < np; i++, pi++) {
             const R = T.pr[pi],
               H = T.ph[pi] / 20,
-              K = T.pk[pi] + purpose(T.pk[pi], T.pu?.[pi]),
+              foot = T.hang?.[pi] ? ROOM : 0, // over a street
+              K = T.hang?.[pi] ? 6 : T.pk[pi] + purpose(T.pk[pi], T.pu?.[pi]), // no shops at the foot of one that hangs
               C = T.pc[pi],
               flat = [],
               holes = [];
@@ -993,7 +1028,7 @@ if (self.name !== 'static')
                   [a, 0],
                   [c, l],
                 ])
-                  for (const Y of [0, H]) {
+                  for (const Y of [foot, H]) {
                     q.p.push(V[0], Y, -V[1]);
                     q.n.push(...N);
                     q.a.push(uu - l / 2, l, C, K + seed * 0.99, H);
@@ -1008,6 +1043,7 @@ if (self.name !== 'static')
               q.i.length = used;
               continue;
             }
+            if (foot) hung.push(T.hang[pi]);
             const I = earcut(flat, holes),
               s = q.p.length / 3;
             for (let j = 0; j < flat.length; j += 2) {
@@ -1016,6 +1052,16 @@ if (self.name !== 'static')
               q.a.push(0, 0, C, K + seed * 0.99, H);
             }
             for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 1], s + I[j + 2]);
+            // and what one sees of it from below
+            if (foot) {
+              const s = q.p.length / 3;
+              for (let j = 0; j < flat.length; j += 2) {
+                q.p.push(flat[j], foot, -flat[j + 1]);
+                q.n.push(0, 1, 0);
+                q.a.push(0, 0, 0x4a49, K + seed * 0.99, H); // concrete in the shade
+              }
+              for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 2], s + I[j + 1]);
+            }
             if (W) {
               const g = floor(W, flat.map((v, j) => v + S / 2 + (j & 1 ? oy : ox)), H); // prettier-ignore
               for (let j = made; j < q.p.length / 3; j++) ag.push(...g);
@@ -1076,7 +1122,8 @@ if (self.name !== 'static')
               // no traffic there, but one can land on them: js/play/cells.js
               for (const L of outside(line, ox, oy)) (draw.push([L, ox, oy]), (cell.decks ??= []).push(L));
             }
-          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
+          if (draw.some(([L]) => L.h) || T.up || T.hang)
+            o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
@@ -1088,6 +1135,12 @@ if (self.name !== 'static')
               ribbons(L, o);
               (cell.halls ??= []).push({ piers: L.piers });
             }
+          for (const q of hung) {
+            // the arms over the pavements need no legs, the hall between them does
+            const L = floorAt(q.x, q.y, q.a, q.l - 1, Math.min(q.w * 2 - 1, 22));
+            ribbons(L, o);
+            (cell.halls ??= []).push({ piers: L.piers });
+          }
           cell.lamps = new Float32Array(lit);
           tr.push(cell.lamps.buffer);
           for (const k of ['g', 'd', 'e'])
@@ -1184,8 +1237,7 @@ if (self.name !== 'static')
         self.postMessage({ id, plans }, [...new Set(all.filter(Boolean).map((a) => a.buffer))]);
         return;
       }
-      cells.forEach(together);
-      self.postMessage({ id, cells, bytes: T.bytes }, tr);
+      send(soon ? 16 - soon.length : 16);
     } catch (err) {
       self.postMessage({ id, err: String(err) });
     }

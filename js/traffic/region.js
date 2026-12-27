@@ -34,7 +34,7 @@ const TOWNS = [
   [102.79, 17.41, 9, { songs: 0.06, song: [WHITE, YELLOW], tuk: 0.06, pickup: 0.32, side: 0.14 }], // Udon Thani
   [104.85, 15.24, 9, { songs: 0.07, song: [BLUE, RED], tuk: 0.03, pickup: 0.32, side: 0.14 }], // Ubon
   [102.74, 17.88, 6, { songs: 0.03, tuk: 0.08, side: 0.16 }], // Nong Khai
-  [100.57, 14.35, 7, { songs: 0.05, song: [BLUE], tuk: 0.06, tuks: [[GREEN, 1], [[0.02, 0.09, 0.42], 1], [YELLOW, 5]], pickup: 0.28 }], // Ayutthaya
+  [100.57, 14.35, 7, { songs: 0.05, song: [BLUE], tuk: 0.07, frogs: 1, tuks: [[GREEN, 5], [[0.02, 0.09, 0.42], 5], [YELLOW, 1], [[0.5, 0.05, 0.03], 5], [[0.03, 0.27, 0.32], 5]], pickup: 0.28 }], // Ayutthaya, whose tuk-tuks have the nose of a frog (frog.js)
   [100.9, 12.93, 13, { songs: 0.15, song: [NAVY], cab: 0.05, pickup: 0.2, side: 0.05, truck: 0.03, bikes: 2 }], // Pattaya
   [99.96, 12.57, 7, { songs: 0.06, song: [GREEN], tuk: 0.03, tuks: [[GREEN, 1]], pickup: 0.28 }], // Hua Hin
   [98.35, 7.92, 24, { songs: 0.05, song: [BLUE, RED], tuk: 0.012, cab: 0.05, pickup: 0.26, side: 0.1, truck: 0.03, bikes: 2.2 }], // Phuket
@@ -79,7 +79,7 @@ export function local(M, c, moto, parked, rnd) {
   if (is(M.songs * (parked ? 0.5 : c < 0.5 ? 0.2 : 1))) return { k: 'pickup', vr: 2, col: pick(M.song), tone: 0 };
   if (is(M.tuk * (c < 1.5 ? 0.2 : 1))) {
     const [col, tone] = pick(M.tuks);
-    return { k: 'tuk', col, tone, vr: !parked && rnd() < 0.5 ? 1 : 0 };
+    return { k: 'tuk', col, tone, vr: !parked && rnd() < 0.5 ? 1 : 0, ...(M.frogs && { m: 'frog' }) };
   }
   if (is(M.truck * (parked || c > 4.5 ? 0.2 : 1))) return { k: 'truck' };
   if (is(parked || c > 3.5 ? 0 : M.bus)) return { k: 'bus' };

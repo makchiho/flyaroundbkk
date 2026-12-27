@@ -1,5 +1,6 @@
 // node tools/test/transit-streets.mjs [a_b ...] : the streets of the map against the tracks of js/th/transit, as js/worker.js lays them: none runs
 // along the rails, and at each crossing there is still a street (js/soi.js moves small ones to the middle between the houses).
+// And whom a songthaew stops for: those on its own side of the road, on its left or less than 7 m to its right, not those across it.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const root = new URL('../../', import.meta.url);
@@ -93,3 +94,20 @@ for (const id of new Set(tiles)) {
 assert.equal(bad, 0, bad + ' streets on the tracks');
 assert(bare <= seen * 0.12, `${bare} of ${seen} crossings without a street`);
 console.log(`all well: no street on the tracks, ${bare} of ${seen} crossings without a street`);
+
+// a songthaew that drives east (an = 0) past somebody 12 m ahead, side metres to its left; then the same northwards and westwards
+await import('./dummy/files.mjs');
+await (await import('./dummy/page.mjs')).open('?still&n=1&lite&at=98.98,18.79,300,0,20');
+const { near } = await import('../../js/th/transit/street.js');
+for (const an of [0, Math.PI / 2, Math.PI, -2.4])
+  // prettier-ignore
+  for (const [side, v, stops] of [[3, 8, true], [9, 8, true], [-3, 8, true], [-6.5, 8, true], [-7.5, 8, false], [-14, 8, false], [-14, 0, true]]) {
+    const car = { k: 'pickup', vr: 2, x: 0, y: 0, h: 0, an, v, sd: 0.5 },
+      ahead = 20,
+      E = ahead * Math.cos(an) - side * Math.sin(an),
+      N = ahead * Math.sin(an) + side * Math.cos(an),
+      got = !!near({ x: E, y: 0, z: -N }, 38, [car]);
+    assert.equal(got, stops, `${side} m to the left of a songthaew at ${v} m/s that drives ${an.toFixed(1)}: ${got ? 'it stops' : 'it does not stop'}`);
+  }
+console.log('all well: it stops for those on its own side of the road only');
+process.exit(0);

@@ -16,7 +16,7 @@ const root = new URL('../../', import.meta.url),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
 // Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
-const OWED = { ping: 3, 'ko-panyee': 1, 'phi-phi': 1, 'sail-rock': 1, 'hua-hin': 1, 'ko-lipe': 1 };
+const OWED = { 'hua-hin': 1 };
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
@@ -30,6 +30,7 @@ const AIRY = [
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
   [/pai-view\/maize on mats/, 'maize laid out to dry'],
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
+  [/erawan-falls\/trail/, 'steps of logs that lie a hand higher than the trodden earth between them'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
   [
     /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
@@ -173,6 +174,27 @@ if (!isMainThread) {
       if (ny > 0.94 * hypot(nx, ny, nz)) yield [P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]];
     }
   };
+  // the faces in Shape.tread that look down, with nothing of the same range that looks up over them (a slab has an underside)
+  const downs = (g) => {
+    const { P, I } = g;
+    let n = 0, all = 0, at; // prettier-ignore
+    for (const [from, to] of g.tread) {
+      all += (to - from) / 3;
+      const U = [], D = []; // prettier-ignore
+      for (let i = from; i < to; i += 3) {
+        const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], t = [P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]]; // prettier-ignore
+        const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2], vx = t[6] - t[0], vy = t[7] - t[1], vz = t[8] - t[2], ny = uz * vx - ux * vz, l = hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); // prettier-ignore
+        if (l > 0.02 && abs(ny) > 0.62 * l) (ny > 0 ? U : D).push(t);
+      }
+      const N = new Map();
+      if (D.length) sorted(U, N);
+      for (const t of D) {
+        const x = (t[0] + t[3] + t[6]) / 3, y = (t[1] + t[4] + t[7]) / 3, z = (t[2] + t[5] + t[8]) / 3; // prettier-ignore
+        if (!N.get(key(floor(x / B), floor(z / B)))?.some((u) => over(u, x, z) > y - 0.02)) (n++, (at ??= [x, y, z]));
+      }
+    }
+    return n > all * 0.05 && [n, at]; // a stone may overhang
+  };
   // squares in the middle of 0.6 x 0.6 m at one height
   const wide = function* (N) {
     for (const [k, l] of N) {
@@ -229,6 +251,9 @@ if (!isMainThread) {
       await finish(p.f(g));
       while (g.st.length) g.pop();
       if (!g.i) continue;
+      // what is laid to be walked on has to look up: a face that looks down carries nobody, and to the eye it is the same
+      const down = downs(g);
+      if (down) (bad++, console.log(`${name}/${p.name}: ${down[0]} faces of a way or a floor look down and carry nobody, at ${down[1].map((v) => v.toFixed(1)).join(' ')}`)); // prettier-ignore
       const real = hitsOf(g, p.solid);
       if (real) sorted(three(real.floors), carry);
       if (p.solid && p.solid !== 'floor') continue;
@@ -302,6 +327,7 @@ if (!isMainThread) {
       lost = (l) => l.filter(([x, z]) => open(x, z) && !under(x, z));
     for (const [k, q] of told.notes) {
       let l;
+      if (k === 'crowd' && q[4]?.on === 'bridge') continue; // on a bridge of the map, of which no place knows
       if (k === 'crowd')
         l = Array.from({ length: 40 }, (_, i) =>
           ((r) => [q[0] + r * cos(i * 2.4), q[1] + r * sin(i * 2.4)])((q[3] ?? 3) * Math.sqrt((i + 0.5) / 40)),

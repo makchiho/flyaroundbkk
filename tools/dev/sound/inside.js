@@ -3,7 +3,12 @@
 // With { hop: true } nobody walks: from one point straight to the next, where water lies between.
 // The points are in the metres of the place: the first is where one starts, the third number how many seconds to stay there. It comes
 // back when the ear has got used to the first; from then on the walk goes on by itself, two seconds later.
-const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)),
+// (what a scene still had to do when its tape ended never happens: else its feet walk on through the next one)
+const wait = (s) =>
+    new Promise((done) => {
+      const no = L.no;
+      setTimeout(() => L.no === no && done(), s * 1000);
+    }),
   { get, play, camera, sound, frame, clock, E, L } = window;
 // The same for a shop in the street. Whoever minds an open shop stands a step inside its door and looks out: that is how one is found
 export async function shop({ rain = 'storm' } = {}) {
@@ -75,6 +80,130 @@ export async function shop({ rain = 'storm' } = {}) {
   })();
   return log;
 }
+/** a way on foot at the place p from a to b, [x, z] in its metres, round walls and posts: corners a few metres apart, or null */
+export async function way(p, a, b, wide = 110) {
+  const { solid } = await get('js/play/index.js'),
+    { ray } = await get('js/play/solid.js'),
+    [ax, az] = a.map(Math.round),
+    [bx, bz] = b.map(Math.round),
+    from = new Map([[`${ax},${az}`, null]]),
+    free = (x, z) => {
+      const [X, Z] = p.toScene(x, z),
+        y = solid.ground(X, Z, p.y0 + 1.5).y,
+        q = solid.push(X, Z, 0.45, y + 0.35, 1.4);
+      // not through the shops, whose doors are open: nothing overhead
+      return Math.abs(y - p.y0) < 2.5 && Math.hypot(q[0], q[1]) < 0.05 && ray(X, y + 1.5, Z, X, y + 30, Z) > 0.99;
+    };
+  let rim = [[ax, az]],
+    hit = null;
+  while (rim.length && !hit) {
+    const next = [];
+    for (const [x, z] of rim) {
+      if (Math.hypot(x - bx, z - bz) < 1.5) hit = [x, z];
+      for (const [i, k] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        // prettier-ignore
+        const to = `${x + i},${z + k}`;
+        if (from.has(to) || Math.hypot(x + i - bx, z + k - bz) > wide || !free(x + i, z + k)) continue;
+        from.set(to, [x, z]);
+        next.push([x + i, z + k]);
+      }
+    }
+    rim = next;
+  }
+  if (!hit) return null;
+  const L = [];
+  for (let q = hit; q; q = from.get(`${q[0]},${q[1]}`)) L.unshift(q);
+  return L.filter((_, i) => i % 3 === 0 || i === L.length - 1);
+}
+/** by the water at Sam Phan Bok when a boat comes in: 35 seconds before it lies still */
+export async function landing() {
+  const { standing } = await get('js/th/index.js'),
+    { timetable, LOW } = await get('js/th/sam-phan-bok/boat.js'),
+    plan = timetable();
+  for (let k = 0; k < 90 && !standing.get('sam-phan-bok')?.at; k++) await wait(1);
+  const p = standing.get('sam-phan-bok'),
+    [x, z] = p.toScene(LOW.out[0] - 8, LOW.out[1] + 6);
+  play.enter('foot', { x, z });
+  await wait(12);
+  const third = plan.LAP / 3,
+    left = third - (clock.time() % third);
+  clock.set(clock.now() + (left - 47) * 1000, 0, 'page');
+  await wait(12);
+  const log = [];
+  setInterval(() => {
+    const [X, Z] = p.toScene(...((b) => [b.x, b.z])([0, 1, 2].map((i) => plan.where(clock.time(), i, {})).sort((a, b) => Math.hypot(a.x - LOW.x, a.z - LOW.z) - Math.hypot(b.x - LOW.x, b.z - LOW.z))[0])); // prettier-ignore
+    log.push(Math.round(Math.hypot(X - play.me.x, Z - play.me.z)));
+  }, 5000);
+  return log;
+}
+/** beside the procession of Dan Sai, on any day; the place needs P.moving */
+export async function feast() {
+  (await get('js/th/dan-sai/feast.js')).force.on = true;
+  const { standing } = await get('js/th/index.js');
+  for (let k = 0; k < 90 && !standing.get('dan-sai-feast')?.at; k++) await wait(1);
+  const p = standing.get('dan-sai-feast');
+  if (!p?.at) return 'no feast';
+  await wait(10);
+  // where its middle will be in a while, four metres beside it
+  const [, a, b] = p.moving[0].at(clock.time() + 60),
+    l = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    [x, z] = p.toScene(a[0] + ((b[1] - a[1]) / l) * 4, a[1] - ((b[0] - a[0]) / l) * 4);
+  play.enter('foot', { x, z });
+  await wait(20);
+  const log = [];
+  setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
+  return log;
+}
+/** a dive beside a rock in the sea: the head goes under after ten seconds, and comes up when the breath is spent */
+export async function dive(id, a, b) {
+  const { standing } = await get('js/th/index.js');
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const [x, z] = standing.get(id).toScene(a, b);
+  for (let k = 0; k < 2; k++) {
+    play.enter('foot', { x, z });
+    await wait(8);
+  }
+  const log = [];
+  (async () => {
+    await wait(8);
+    camera.view.pitch = -0.9;
+    L.hands('w');
+    await wait(5);
+    camera.view.pitch = -0.05;
+    await wait(18);
+    L.hands('');
+  })();
+  setInterval(() => log.push([play.body.mode, play.me.y.toFixed(1), sound.probe.world.under, sound.probe.world.salt].join(' ')), 2500); // prettier-ignore
+  return log;
+}
+/** a minute's walk: from the street before the shop houses into the yard of the shrine, and there one stays */
+export async function shrine() {
+  const { standing } = await get('js/th/index.js'),
+    id = 'phuket-old-town',
+    gate = [-153, 68];
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  for (let k = 0; k < 2; k++) {
+    play.enter('map');
+    await wait(0.3);
+    const [x, z] = p.toScene(...gate);
+    play.enter('foot', { x, z, y: p.y0 + 0.3 });
+    await wait(10); // the walls round it
+  }
+  let L = null;
+  for (const start of [[-150, 14], [-165, 14], [-180, 14], [-130, 14], [-110, 15], [-165, 90], [-185, 60]]) if ((L = await way(p, gate, start))) break; // prettier-ignore
+  if (!L) return 'no way out of the yard';
+  // the last seventy metres of it, half a minute on foot
+  const walk = L.slice(0, 24).reverse();
+  const log = await through(id, walk.map((q, i) => [...q, i ? (i === walk.length - 1 ? 40 : 0) : 6]), { rain: 'clear', used: 15 }); // prettier-ignore
+  log.push('way ' + walk.join(' '));
+  return log;
+}
 export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, hop = false, train = 0 } = {}) {
   const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get));
   for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
@@ -124,6 +253,7 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
           w.room,
           'shut ' + w.shut.toFixed(2),
           w.cover.over,
+          'back ' + desk.count.back,
           Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03).map(([k, v]) => k.slice(5) + v.toFixed(2)).join(' '), // prettier-ignore
           ...sound.probe.bars.filter((r) => r.playing).map((r) => `bar ${r.shift} ${(20 * Math.log10((r.chain?.placed?.v?.loud ?? 0) + 1e-4)).toFixed(0)} dB`), // prettier-ignore
         ].join(' '),
@@ -662,6 +792,8 @@ export async function survey(id, sky = 'clear', spot = null) {
       }
     for (const e of now) had.set(e, e.v.loud);
   }, 250);
+  out.shut = sound.probe.world.shut;
+  mods.people.nearby(play.me, 42, () => (out.people = (out.people ?? 0) + 1));
   let n = 0;
   setInterval(() => {
     n++;

@@ -77,22 +77,54 @@ export function auto(id, o = {}) {
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {
             const off = turn(yaw - me.yaw),
-              far = !s.lane && s.do !== 'race' && street(r, me, 16 + me.v * 1.6),
-              bend = far ? Math.abs(turn(Math.atan2(far.E - me.E, far.N - me.N) - me.yaw)) : 0;
+              v = me.v,
+              ahead = s.do !== 'race' && path(r, me);
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
-            const v = me.v,
-              room = clear(me);
-            H.gas =
-              v <
-              (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.max(Math.abs(off), bend) > 0.5 ? 4 : bend > 0.25 ? 7 : 11)
-                ? 0.8
-                : 0;
-            // as a person would: never closer to whoever drives ahead than one can stop
-            if (s.do !== 'race' && room < 6 + v * 1.6) H.gas = 0;
-            H.brake =
-              (s.do !== 'race' && v > 0.6 && room < 3 + v * 1.25) ||
-              (bend > 0.5 && v > 6) ||
-              (s.do !== 'race' && Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N) < 14 && v > (s.lane ? 4.6 : 3));
+            // the speed a careful driver allows: bends seen 80 m ahead, whoever is on that road, the end of the way, what the story asks for
+            let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : 15;
+            if (s.do === 'race') most = Math.abs(off) > 0.5 ? 4 : 11;
+            else {
+              const slow = (d, end) => Math.sqrt(end * end + 2 * 1.9 * Math.max(0, d));
+              most = Math.min(most, Math.abs(off) > 0.7 ? 4 : Math.abs(off) > 0.35 ? 7 : 99);
+              for (const p of ahead || []) most = Math.min(most, slow(p.s - 4 - v * 0.5, p.v));
+              let room = ahead ? free(me, ahead) : { d: clear(me), v: 0 };
+              // whoever stands at the edge is driven round, slowly, if there is room beside them; back into the lane only when they are behind
+              const waits = /^traffic/.test(room.what ?? '');
+              if (
+                ahead &&
+                room.d < 26 &&
+                Math.abs(room.v) < 0.5 &&
+                Math.abs(room.by) < 2.8 &&
+                (!waits || (AUTO.queue = (AUTO.queue ?? 0) + dt) > 9)
+              ) {
+                const wide = free(me, ahead, room.by);
+                if (wide.d > room.d + 6) AUTO.aside = { by: room.by, E: me.E, N: me.N, far: room.d + 11 };
+              } else if (!waits) AUTO.queue = 0;
+              const A = AUTO.aside;
+              if (A && Math.hypot(A.E - me.E, A.N - me.N) > A.far) AUTO.aside = null;
+              else if (A && ahead) {
+                const p = ahead[Math.min(ahead.length - 1, 2)],
+                  [E, N] = [p.E + Math.cos(p.yaw) * A.by, p.N - Math.sin(p.yaw) * A.by];
+                H.steer = Math.max(-1, Math.min(1, turn(Math.atan2(E - me.E, N - me.N) - me.yaw) * 1.8));
+                most = Math.min(most, 3.2);
+                room = free(me, ahead, A.by);
+              }
+              most = Math.min(most, slow(room.d - 3 - v * 0.7, Math.max(0, room.v)));
+              if (room.d < 2.5) most = 0;
+              const end = Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N);
+              most = Math.min(most, slow(end - 10, 2.6));
+            }
+            // the nose against something: a little back, with the wheel the other way
+            AUTO.nose = most > 0.5 && v < 0.4 && clear(me) < 1.2 ? (AUTO.nose ?? 0) + dt : 0;
+            if (AUTO.nose > 1.5) AUTO.back = 2.2;
+            if (globalThis.AUTO)
+              AUTO.why = { most: +most.toFixed(1), off: +off.toFixed(2), path: ahead ? ahead.length : 0, ...AUTO.met };
+            // by degrees, with the pedals: the hand brake throws the tail round
+            H.gas = Math.max(0, Math.min(0.8, (most - v) * 0.45));
+            H.back = v > most + 0.4 && v > 0.8 ? Math.min(0.75, 0.12 + (v - most) * 0.16) : 0;
+            if (most < 0.5 && v < 1) H.gas = 0;
+            if (Math.abs(me.v) < 0.8 && most > 1) H.gas = Math.max(H.gas, 0.5);
+            if ((AUTO.back -= dt) > 0) ((H.gas = 0), (H.back = 0.5), (H.steer = -H.steer));
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
@@ -119,13 +151,19 @@ export function auto(id, o = {}) {
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
                 ? { E: K.E, N: K.N }
                 : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+            if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
             // on wheels one is put into the nearest street, on foot exactly there
             r.W.move(
               { E: p.E, N: p.N, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
-              { ride: s.do === 'find' && [s.by].flat().includes('foot') ? null : (me.ride?.name ?? null) },
+              {
+                ride:
+                  s.do === 'find' && [s.by].flat().includes('foot')
+                    ? null
+                    : (me.ride?.name ?? (play.mode === 'drive' ? ([s.by].flat()[0] ?? null) : null)),
+              },
             );
           }
         } else if (s.do === 'off') H.use = true;
@@ -175,6 +213,54 @@ function along(r, me) {
     t = j - i;
   return { E: w[i][0] + (w[i + 1][0] - w[i][0]) * t, N: w[i][1] + (w[i + 1][1] - w[i][1]) * t, h: 0, r: 1, kind: 'go' };
 }
+// the next 84 m of the way: [{ E, N, s, v }], v: how fast one takes the bend there, 2.3 m/s² to the side
+function path(r, me) {
+  const P = [];
+  for (let s = 0; s <= 84; s += 4) {
+    const p = street(r, me, s || 0.1);
+    if (!p) break;
+    P.push({ ...p, s });
+  }
+  if (P.length < 4) return null;
+  P.forEach((p, i) => {
+    const [a, b] = [P[Math.max(0, i - 2)], P[Math.min(P.length - 1, i + 2)]],
+      bent = Math.abs(Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)));
+    p.v = Math.max(3.6, Math.sqrt((2.3 * (b.s - a.s || 1)) / Math.max(bent, 0.01)));
+  });
+  return P;
+}
+// how far the way is free, and how fast whoever stands or drives there goes away from us
+// aside: the same this many metres further to the right. by: how far to the right one would have to go round what is met first
+function free(me, P, aside = 0) {
+  const [x, z] = toScene(me.E, me.N),
+    best = { d: 99, v: 0, what: '-' },
+    way = P.map((p) => [...toScene(p.E + Math.cos(p.yaw) * aside, p.N - Math.sin(p.yaw) * aside), p.s, p.yaw]);
+  for (const b of play.vehicles?.solids?.(x, z, 70, []) ?? []) {
+    const own = Math.abs((b.x - x) * Math.sin(me.yaw) - (b.z - z) * Math.cos(me.yaw)) < 1.4 && Math.hypot(b.x - x, b.z - z) < 1.6;
+    if (own) continue;
+    for (const [X, Z, s, yaw] of way) {
+      if (s < 2) continue;
+      const [ux, uz] = [Math.sin(yaw), -Math.cos(yaw)],
+        [dx, dz] = [b.x - X, b.z - Z],
+        long = dx * ux + dz * uz,
+        // its own heading: the box is long along it
+        cos = Math.cos(b.yaw) * ux - Math.sin(b.yaw) * uz,
+        half = Math.abs(cos) * b.hl + Math.sqrt(Math.max(0, 1 - cos * cos)) * b.hw,
+        wide = Math.abs(cos) * b.hw + Math.sqrt(Math.max(0, 1 - cos * cos)) * b.hl;
+      if (Math.abs(long) > 2.1 || Math.abs(dx * uz - dz * ux) > 1.15 + wide) continue;
+      const right = dz * ux - dx * uz; // where it is, seen from the middle of our way
+      const d = s + long - half - 2.6;
+      if (d > -2 && d < best.d)
+        ((best.d = d),
+          (best.v = b.v * cos),
+          (best.what = `${b.ride?.from} ${b.id}`),
+          (best.by = right > 0 ? right - wide - 1.55 : right + wide + 1.55));
+    }
+  }
+  if (globalThis.AUTO && !aside)
+    AUTO.met = { d: +best.d.toFixed(1), v: +best.v.toFixed(1), what: best.what, by: +(best.by ?? 0).toFixed(1) };
+  return best;
+}
 function street(r, me, far = 0) {
   const L = guide?.route?.line,
     G = r.ui.route;
@@ -190,7 +276,7 @@ function street(r, me, far = 0) {
     if (d < best) ((best = d), (j = i), (f = t));
   }
   if (best > 40) return null;
-  let on = far || 6 + me.v * 0.9;
+  let on = far || 4.5 + me.v * 0.75;
   for (; j + 3 < L.length; j += 2, f = 0) {
     const e = L[j + 2] - L[j],
       n = L[j + 3] - L[j + 1],
