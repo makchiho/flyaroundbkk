@@ -1087,6 +1087,10 @@ if (self.name !== 'static')
           cell.tb = q.bins;
           cell.ts = q.show;
           cell.paths = Float32Array.from(q.lamps.flat());
+          if (q.grow && !W) {
+            cell.grow = q.grow; // js/land/floors.js
+            tr.push(q.grow.a.buffer);
+          }
           tr.push(q.t.buffer, q.bins.buffer, q.show.buffer);
           if (W) {
             const rise = (a) =>

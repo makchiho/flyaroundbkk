@@ -165,7 +165,7 @@ function pigeons(P, X, Z, R) {
 
 function life(P) {
   // rings of people on the square: on the evenings of Yi Peng they have a lantern between them (js/th/lanna/yipeng.js)
-  const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [0, 36, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
+  const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [-1, 33, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
   // each stands at arm's length from the lantern and looks at it
   for (const [x, z, n] of rings)
     for (let i = 0; i < n; i++) {
@@ -200,6 +200,7 @@ function life(P) {
   P.sound('market', -76, 1.5, 25, { r: 32 });
   P.sound('water', 90, 0, 15, { r: 24 });
   P.sound('birds', -60, 8, 18, { r: 45 });
+  P.sound('pigeons', -13, 1, 21, { r: 30 });
   P.point({ id: 'gate', name: 'Tha Phae Gate', local: 'ประตูท่าแพ', x: 0, z: 9, r: 6, kind: 'view', about: { en: 'The landing of rafts, tha phae, lay a kilometre to the east on the river Ping, where traders came in by water. The gate first bore the name of a village, Chiang Rueak; what stands here was built up again in 1985 and 1986.', th: 'ท่าแพอยู่ห่างออกไปทางตะวันออกราวหนึ่งกิโลเมตรริมแม่น้ำปิง เป็นที่พ่อค้าขึ้นจากเรือ เดิมประตูนี้ชื่อเชียงเรือกตามชื่อหมู่บ้าน ที่เห็นอยู่สร้างขึ้นใหม่ในช่วง พ.ศ. 2528–2529' } }); // prettier-ignore
   P.point({ id: 'pigeons', name: 'The pigeons', local: 'นกพิราบ', x: -13, z: 21, r: 5, kind: 'view', about: { en: 'They have lived here as long as anybody sells corn. The town asks people not to feed them any more.', th: 'อยู่กันมานานเท่าที่มีคนขายข้าวโพด ปัจจุบันทางเมืองขอความร่วมมืองดให้อาหาร' } }); // prettier-ignore
   P.point({ id: 'stalls', name: 'Evening stalls', local: 'ร้านริมคูเมือง', x: -78, z: 23, r: 5, kind: 'food', about: { en: 'Sticky rice, sai ua sausage, mango. On Sundays the market runs from here all the way down Ratchadamnoen Road.', th: 'ข้าวเหนียว ไส้อั่ว มะม่วง วันอาทิตย์มีถนนคนเดินจากตรงนี้ไปตลอดถนนราชดำเนิน' } }); // prettier-ignore

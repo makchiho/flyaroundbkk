@@ -153,14 +153,19 @@ function sites(eye) {
     s.d = hypot(s.x - eye.x, s.z - eye.z);
     if (s.d < 5000) s.kind === 'bats' ? mouth(s) : (s.y = land.at(s.x, s.z));
     if (s.kind === 'roost' && s.d < 700) s.wires = wires(s.x, s.z, s.r);
-    // the tallest trees round the temple; they come after the ground
+    // trees round the temple; they come after the ground
     if (s.kind === 'foxes' && s.d < 900 && tick >= (s.asks ?? 0)) {
       s.asks = tick + (s.trees?.length ? 1500 : 200);
-      s.trees = trees(s.x, s.z, s.r, 7)
-        .filter(([, , , r, kind]) => r > 3 && !BARE.has(kind))
-        .sort((a, b) => b[2] - a[2] || a[0] - b[0])
-        .slice(0, 6)
-        .map(([x, z, tall, r]) => [x - s.x, land.at(x, z), z - s.z, tall, r]);
+      const all = trees(s.x, s.z, s.r, 7),
+        L = all
+          .filter(([, , , r, kind]) => r > 3 && !BARE.has(kind))
+          .sort((a, b) => b[2] - a[2] || a[0] - b[0])
+          .slice(0, 14);
+      // of the tallest the three that stand most freely: a colony crowds, and one wants to see it
+      for (const t of L) t.hid = all.filter((q) => q !== t && q[2] > t[2] * 0.6 && hypot(q[0] - t[0], q[1] - t[1]) < t[3] + q[3] + 5).length; // prettier-ignore
+      s.trees = L.sort((a, b) => a.hid - b.hid || b[2] - a[2] || a[0] - b[0])
+        .slice(0, 3)
+        .map(([x, z, tall, ...more]) => [x - s.x, land.at(x, z), z - s.z, tall, ...more]);
     }
   }
   // places built by hand say where a macaque may sit
@@ -546,8 +551,13 @@ function herd(h, eye, dt) {
   if (h.d > far) return void (h.beasts && release(h));
   const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
-    if (!seen) return;
-    if (h.id === 'swallow' && h.d < 200) strung(h, 60);
+    if (h.id === 'swallow' && c.cool && (h.d < 200 || h.throng)) strung(h, 60);
+    if (h.throng && h.wires?.length) {
+      const r = flocks.roost(h, c, phone() ? h.throng >> 1 : h.throng);
+      if (r && swarm.roost(h, r, c.T, true)) flocks.sitters(h, r, c.T, swarm.fly, eye);
+    }
+    // on their wires one sees them all night
+    if (!seen && !(h.id === 'swallow' && c.cool && h.wires?.length && !h.throng)) return;
     h.show = 1;
     if (h.id === 'firefly' && tick >= (h.asks ?? 0)) ((h.asks = tick + (h.trees?.length ? 1500 : 240)), (h.trees = banks(h))); // trees may come later, and finer ground under them
     return flocks.fly(h, c, swarm.fly, swarm.glow);
@@ -624,9 +634,11 @@ function planted(X, Z, r) {
 }
 // the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
 function strung(h, r) {
-  if (h.wires?.length || tick < (h.asks ?? 0)) return;
+  if ((h.wires?.length && !h.throng) || tick < (h.asks ?? 0)) return;
   h.asks = tick + 90;
-  h.wires = wires(h.x, h.z, r);
+  // a street comes piece by piece: a gathering looks again, so that in the end it sits on the same wires for everybody
+  const L = wires(h.x, h.z, r);
+  if (L.length !== h.wires?.length) h.wires = L;
 }
 export function init(ctx) {
   ({ Tr } = ctx);
@@ -711,7 +723,11 @@ export function update(dt, eye) {
       smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
-    if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
+    if (s.kind === 'foxes' && s.d < 1500) {
+      flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
+      const r = flocks.exodus(s, c, phone() ? 1200 : 3000);
+      if (r) swarm.exodus(s, r, c.T);
+    }
     if (s.kind === 'roost' && s.d < 700) {
       const r = flocks.roost(s, c, phone() ? 900 : 2400);
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));

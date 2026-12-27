@@ -6,12 +6,17 @@ import { buddha, elephant } from '../kit/figures.js';
 import { hash } from '../../land/noise.js';
 import { belly, cement, crown, dog, folk, fourfold, idol, serpent, tusker } from './cement.js';
 import { hall, gate } from './hall.js';
-import { wheel } from './wheel.js';
-export { place } from './place.js';
+import { STATIONS, wheel } from './wheel.js';
+import { fill, middle } from './middle.js';
+import { place } from './place.js';
+export { place };
 const { sin, cos, PI, max, hypot, atan2 } = Math;
 const deg = 180 / PI;
 export const GREAT = [77, -25, -90]; // the great serpent: x, z, the way it looks
 const WHEEL = [107, 4];
+const TREES = [['rain', -30, -34, 15], ['mango', -56, -20, 10], ['fig', 14, -62, 15], ['rain', 84, -74, 16], ['mango', 122, -44, 10], ['bamboo', 128, 28, 11], ['mango', 66, 16, 9], ['frangipani', -14, 18, 5], ['frangipani', 42, 0, 5], ['coconut', 30, 34, 13], ['coconut', 24, 38, 11], ['frangipani', -26, 32, 5], ['fig', -14, 54, 14], ['mango', 14, 76, 10], ['frangipani', -66, 24, 5], ['coconut', 96, 42, 12], ['mango', 40, -66, 9], ['frangipani', 88, -8, 5], ['bamboo', -78, -24, 10]]; // prettier-ignore
+// what stands already: x, z, how much room it wants
+const GREATS = [[77, -25, 9], [27, -46, 4.4], [4, 8, 3.8], [2, -36, 5], [55, -53, 4.8], [32, -6, 4.8], [-22, -18, 3.4], [-44, -21, 9.6], [52, -9, 3.6], [12, -5, 9], [-60, 2, 6], [107, 4, 16], [-45, 20, 14], [-74, 1, 8], [68, -25, 7]]; // prettier-ignore
 // the paths of the open map
 const WAYS = [
   [[-98, 6], [-74, 1], [-66, 4], [-53, 0], [-40, -3], [-24, 2], [10, -20], [34, -30], [38, -22], [96, -52], [112, -20], [83, -5], [53, 9], [7, 33], [-1, 37], [3, 69], [23, 90], [-68, 168]],
@@ -19,13 +24,15 @@ const WAYS = [
 ]; // prettier-ignore
 export function build(P) {
   const on = (name, o, [x, z, turn], f) =>
-    P.part(name, { near: 150, close: 24, ...o }, function* (g) {
+    P.part(name, { near: 120, close: 16, ...o }, function* (g) {
       g.push().move(x, P.ground(x, z), z).turn(turn);
       const r = f(g);
       if (r?.next) yield* r;
       g.pop();
     });
-  on('great serpent', { near: 260, close: 20 }, GREAT, great);
+  on('great serpent', { near: 260, close: 12 }, GREAT, great);
+  // the Buddha and the heads begin seven metres up: whoever stands below never comes near enough for their finest level
+  on('great heads', { near: 260, close: 0.5 }, GREAT, heads);
   on('god of many arms', {}, [27, -46, 10], many);
   on('god of four faces', {}, [4, 8, -130], four);
   on('elephant-headed god', {}, [2, -36, 25], tusked);
@@ -37,9 +44,10 @@ export function build(P) {
     plinthless(g);
     elephant(g, 4.6, { skin: 'concrete', colour: 0x8a857b, o: { age: 0.8, glow: 0.5 } });
   });
-  on('serpents of the gate', { near: 120 }, [-60, 2, -90], keepers);
+  on('serpents of the gate', { near: 120, close: 7 }, [-60, 2, -90], keepers);
+  STATIONS.forEach((f, i) => on(`life ${i + 1}`, { near: 60, close: 3.5 }, [...WHEEL, 0], f));
   on('wheel', { near: 160, close: 9 }, [...WHEEL, 0], wheel);
-  on('sleeping buddha', {}, [-44, -21, 0], sleeping);
+  on('sleeping buddha', { close: 6 }, [-44, -21, 0], sleeping);
   hall(P, -45, 20, 52);
   gate(P, -74, 1, -80);
   // the pack of dogs that barks at the elephant, who walks on
@@ -73,18 +81,24 @@ export function build(P) {
     if (WAYS.some((v) => far(v, X, Z) < 2.4) || hypot(X - 107, Z - 4) < 17 || hypot(X - 77, Z + 25) < 11 || hypot(X - 12, Z + 5) < 9 || hypot(X + 45, Z - 20) < 13 || hypot(X - 14, Z + 21) < 9 || hypot(X + 44, Z + 21) < 10.5 || [[27, -46], [4, 8], [2, -36], [55, -53], [32, -6], [-22, -18], [52, -9], [-60, 2]].some(([a, b]) => hypot(X - a, Z - b) < 5)) return; // prettier-ignore
     row.push([X, P.ground(X, Z), Z, atan2(-dz * s, dx * s) * deg, 0.9 + 0.25 * hash(i, 7)]);
   }); // prettier-ignore
-  P.copies('small gods', { near: 42, close: 6, solid: true }, (g) => {
+  P.copies('small gods', { near: 28, close: 4, solid: true }, (g) => {
     plinth(g, 0.55, 0.9, 8);
     g.push().move(0, 0.9, 0);
     idol(g, 2.3, { key: 'small', arms: [[[0.19, 0.64, 0.02], [0.13, 0.7, 0.12]], [[0.22, 0.78, 0], [0.24, 0.92, 0.05]]], k: 3, spire: 1.9 });
     g.pop();
   }, row.filter((_, i) => i % 2)); // prettier-ignore
-  P.copies('small buddhas', { near: 42, close: 6, solid: true }, (g) => {
+  P.copies('small buddhas', { near: 28, close: 4, solid: true }, (g) => {
     plinth(g, 0.75, 1.1, 8);
     g.push().move(0, 1.1, 0);
     buddha(g, 1.5, { pose: 'meditation', skin: cement(1), manner: 'sukhothai' });
     g.pop();
   }, row.filter((_, i) => !(i % 2))); // prettier-ignore
+  // the middle ones, wherever a lawn is empty
+  const kinds = middle(plinth), stands = fill(place.clear[0].poly, [...GREATS, ...TREES.map(([, x, z]) => [x, z, 1.5]), ...row.map(([x, , z]) => [x, z, 1])], WAYS, 7); // prettier-ignore
+  kinds.forEach(([name, make], k) => {
+    const rows = stands.filter((_, i) => i % kinds.length === k).map(([x, z, t], i) => [x, P.ground(x, z), z, t + 24 * (hash(i, k + 60) - 0.5), 0.85 + 0.4 * hash(i, k + 50)]); // prettier-ignore
+    P.copies(name, { near: 22, close: 3.5, solid: true }, make, rows);
+  });
   garden(P);
 }
 const far = (w, x, z) => { let d = 1e9; for (let i = 1; i < w.length; i++) { const [a, b] = w[i - 1], [c, e] = w[i], u = c - a, v = e - b, t = Math.min(1, max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))); d = Math.min(d, hypot(x - a - u * t, z - b - v * t)); } return d; }; // prettier-ignore
@@ -122,7 +136,7 @@ function garden(P) {
     g.ink('concrete', 0x9a9484).box(0, 0.36, 0, 1.6, 0.09, 0.46).both((g) => g.box(0.58, 0, 0, 0.14, 0.37, 0.4));
   }, seats); // prettier-ignore
   P.seat(seats.filter((_, i) => i % 2).map(([x, y, z, t]) => [x, y + 0.45, z, t]), { hours: [8, 18] }); // prettier-ignore
-  for (const [kind, x, z, h] of [['rain', -30, -34, 15], ['mango', -56, -20, 10], ['fig', 14, -62, 15], ['rain', 84, -74, 16], ['mango', 122, -44, 10], ['bamboo', 128, 28, 11], ['mango', 66, 16, 9], ['frangipani', -14, 18, 5], ['frangipani', 42, 0, 5], ['coconut', 30, 34, 13], ['coconut', 24, 38, 11], ['frangipani', -26, 32, 5], ['fig', -14, 54, 14], ['mango', 14, 76, 10], ['frangipani', -66, 24, 5], ['coconut', 96, 42, 12], ['mango', 40, -66, 9], ['frangipani', 88, -8, 5], ['bamboo', -78, -24, 10]]) P.tree(kind, x, z, h); // prettier-ignore
+  for (const [kind, x, z, h] of TREES) P.tree(kind, x, z, h);
   // low bushes round the feet of the great ones, open towards the way they look
   for (const [x, z, r, turn] of [[77, -25, 8.6, -90], [27, -46, 4.4, 10], [4, 8, 3.8, -130], [2, -36, 5, 25], [55, -53, 4.8, -20], [32, -6, 4.8, -100], [-22, -18, 3.4, 20], [-44, -21, 9.6, 0], [52, -9, 3.6, -80]])
     for (let i = 0, n = Math.round((2 * PI * r) / 1.5); i < n; i++) {
@@ -168,7 +182,10 @@ function* great(g) {
       { lid: true },
     ),
   );
-  yield;
+}
+/** the Buddha in the hood of the serpent */
+function* heads(g) {
+  const ink = cement(1, 0.85);
   // the Buddha, more than eight metres high with his flame
   g.push().move(0, 6.95, 0.5);
   buddha(g, 6.4, { pose: 'meditation', skin: cement(2, 0.6), manner: 'sukhothai', flame: 2.6, eyes: true });

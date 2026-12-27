@@ -554,8 +554,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     const far = cl(log2(cam.k / 260) / 1.6, 0, 1);
     if (areas && far) {
       land ||= shape(areas.provinces);
-      const v = round(255 * (1 - 0.58 * far)),
-        l = round(255 * 0.68 * far);
+      const v = round(255 * (1 - 0.72 * far)),
+        l = round(255 * 0.785 * far);
       g.globalCompositeOperation = 'multiply';
       g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(0, 0, W, H);
@@ -808,7 +808,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       if (way.route) fit(way.route.line);
       // the first time, all of it: there is more than this street. Later, where one is
       else if (once('map') || o.whole) (Object.assign(cam, whole()), Object.assign(to, cam));
-      if (p) (pick(p), goTo(p.E, p.N, p.k || 4));
+      if (p) (pick(p), goTo(p.E, p.N, p.k || (p.kind === 'm' ? 40 : 4))); // a mountain is seen from farther off than a house
       last = performance.now();
       dirty = true;
       requestAnimationFrame(tick);
