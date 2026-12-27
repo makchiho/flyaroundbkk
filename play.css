@@ -1453,7 +1453,7 @@
 #go button[data-t='story']:not(.later)::after {
   transform: none;
 }
-#go button.later {
+#go button.later:not(.chosen) {
   opacity: 0.35;
 }
 #go button.small {
@@ -1471,13 +1471,20 @@
 }
 @media (max-width: 680px) {
   #go {
-    flex-direction: column;
-    align-items: flex-start;
+    /* the story over the four ways of going about, all of it below the tuk-tuk */
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0 48px;
     transform: translateY(-190px);
   }
   #go button {
-    min-height: 48px;
+    min-height: 52px;
+    justify-self: start;
     font-size: 38px;
+  }
+  #go button:is([data-t='story'], .small) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-height: 480px) {
@@ -1501,7 +1508,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 @media (max-width: 680px) {
   body:has(#go):not(.play, .fly) #hud > .h-talk,
   body:has(#go):not(.play, .fly) #hud > .h-line {
-    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 290px);
+    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 200px);
+  }
+  /* the words have gone, the story speaks where they stood, below the tuk-tuk */
+  body.story:has(#go):not(.play, .fly) #hud > .h-talk {
+    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 34px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
