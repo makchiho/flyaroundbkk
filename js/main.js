@@ -261,6 +261,7 @@ async function boot() {
   const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
   settle(start);
+  gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));
   // How much of the district modelled building by building is up, where the city has one and the view is near it.
