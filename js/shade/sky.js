@@ -179,7 +179,7 @@ float cuLow(vec3 p) {
   float c = cuMap(q.xz);
   if (c < .06) return 0.;
   float top = .15 + .85 * c * c, f = c * smoothstep(-.01, .05, h) * (1. - smoothstep(top * .30, top, h));
-  return textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r - 1. + f * 1.08;
+  return max(textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r, .7 * smoothstep(.10, .45, c) * smoothstep(.34, .10, h)) - 1. + f * 1.08;  // a closed floor, or seen from below a small cloud is a ring
 }
 float cu(vec3 p) {
   float b = cuLow(p);
@@ -198,7 +198,7 @@ float cuLow(vec3 p) {
   float c = cuMap(q.xz);
   if (c >= .06 && h >= 0. && h <= 1.) {
     float top = .15 + .85 * c * c, f = c * smoothstep(-.01, .05, h) * (1. - smoothstep(top * .30, top, h));
-    r = textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r - 1. + f * 1.08;
+    r = max(textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r, .7 * smoothstep(.10, .45, c) * smoothstep(.34, .10, h)) - 1. + f * 1.08;  // a closed floor, or seen from below a small cloud is a ring
   }
   return r;
 }
@@ -842,7 +842,7 @@ vec4 cubic(sampler2D t, vec3 D, vec2 blown) {
   // fray the edges of the clouds a little below what the panorama can hold
   vec2 q = vec2(su.x * 6.2831853, su.y);
   vec2 n = textureLod(tNoise, q * vec2(5., 9.), 0.).rg * .6 + textureLod(tNoise, q * vec2(13., 23.), 0.).gb * .4 - .5;
-  su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y);
+  su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y) * smoothstep(.12, .5, length(D.xz));  // not overhead, where it would draw a star
   vec2 p = su * sz - .5, f = fract(p), w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f),
        w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2, o = w2 / w;
   p = floor(p) + .5;

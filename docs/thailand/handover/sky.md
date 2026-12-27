@@ -62,6 +62,13 @@ The city was measured before the last changes to mist and lens, which touch neit
 
 ## Decisions and dead ends
 
+- Small clouds were rings when seen from below: the billows are thin where a small cloud ought to be thickest. `cuLow()` in
+  `js/shade/sky.js` now gives every cloud a closed floor. Tried before and worse: more cloud everywhere (cones and slabs), a blurred cloud
+  map (small clouds vanish), the blurred map as a filling (clouds grow together into bands).
+- Rain on mountain roads turned trunks pale and left crowns black: the spray in VEIL_FS was a level layer at the height of the eye's own
+  ground. `uFlat` (`level()` in `js/shade/rain.js`) says how level the land is within 60 m; on a slope only the ground carries spray.
+- `play.js` of an old workshop puts one in the wrong place far from Bangkok: run `tools/dev/setup.sh` again now and then.
+
 - Pale, sharp shards on wet streets beside plants and people were not wrong mirror rays: `lawn()` in `js/shade/rain.js` asks the neighbourhood
   for grass, and a pot plant or a shirt answered, so its outline stayed dry. Near the eye only what lies within 9 cm of the ground may answer
   now, and people never. Left over: a small patch at the foot of some pots; a steep lawn close by may show its bare spots wet. The change to
