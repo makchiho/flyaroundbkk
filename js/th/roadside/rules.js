@@ -22,7 +22,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
-import { lanterns } from './seafront.js';
+import { lanterns, sands } from './seafront.js';
 import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -31,11 +31,12 @@ import { CLOTH, PAINT, BLOOM } from './colours.js';
 import { Ground } from './ground.js';
 import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
-import { cooks, highway, morning, street } from './life.js';
+import { cooks, deliveries, highway, morning, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
 const NAMES = KINDS.map((k) => k.name),
+  LASTING = KINDS.map((k) => (k.hours ? '' : k.name)),
   NO = Object.fromEntries(NAMES.map((k, i) => [k, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
@@ -80,6 +81,7 @@ export function furnish({
       stalls: [],
       signs: [],
       lamps: [],
+      slabs: [], // x, y, a, half its length, half its width, with a step round it
       lampOf: [], // lamp -> which of the stalls it belongs to
       temples: [],
       ground: new Ground(half, cover, shut),
@@ -182,12 +184,17 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) (cooks(C, l), street(C, l), l.c < 6 && morning(C, l));
+    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l));
     else highway(C, l);
   }
   corners(C);
   if (!old)
-    (entrances(C), forecourts(C, boxes, fronts, high), lanterns(C, beach, boxes), fishing(C, boxes), yards(C, boxes, fronts));
+    (entrances(C),
+      forecourts(C, boxes, fronts, high),
+      sands(C, fronts, bars),
+      lanterns(C, beach, boxes),
+      fishing(C, boxes),
+      yards(C, boxes, fronts));
   // no two households in sight of each other have the same washing out
   const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
     out = [];
@@ -218,7 +225,8 @@ export function furnish({
 export function answer({ cell }, shut) {
   const [E, N] = cell.mid,
     reply = inSquares(furnish({ ...cell, shut: shut && ((x, y) => shut(E + x, N + y)) }));
-  reply.solid = shapes(NAMES, reply.K, reply.rows, 16);
+  // what is only there at certain hours: hours.js
+  reply.solid = shapes(LASTING, reply.K, reply.rows, 16);
   return { reply, move: [reply.K, reply.rows, reply.lamps, ...Object.values(reply.solid)].map((a) => a.buffer) };
 }
 

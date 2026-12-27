@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
+  Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
+  name the `act` here and `roadside` sets it.
+- **Things that come and go with the hour** (`roadside`, js/th/roadside/hours.js): `hours: [from, to, ...]` on a kind of js/th/roadside/catalog.js. Not while somebody looks, and
+  solid only while it is there. In towns ice, vegetables, gas and papers are brought in the morning; before beach bars seats are laid out in the afternoon.
 - **Lamps no longer burn out what stands beside them** (kit, shade.js and lamplight.js): the eye gets used to a bright spot and to part of its colour, so white shirts, monks' robes, pale floors and red tiles keep their form and colour at night. `P.lamp()` near by is about a third to a half less bright than before, far away nearly as it was: look at your place once at 19 h. Lamps that stand closer than their reach melt into one flat band: give them a shorter one (`{ r: 3.4 }`, the wall by the lake at Mae Hong Son).
 - **`P.flood(colour, strength, height, halls, { aloft: [height, strength] })`** (kit): a second row of floodlights on the roofs, a little cooler, for a tower that rises above them (Phanom Rung: `[8, 1.4]`). Treads and ledges get a little light from above.
 - **Old bronze has a warm edge by lamplight** (kit): brow, shoulder and knee. A lamp over 7 m high counts its light from 4 m below itself, which reaches the face of a tall image (the great hall of Phra Singh).

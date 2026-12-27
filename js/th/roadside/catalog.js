@@ -229,6 +229,14 @@ export const KINDS = [
   K('alms', 240, 50, { hours: [5.6, 8] }),
   K('schoolKerb', 300, 60, { wide: 2, lessons: true, hours: [6.5, 8.4, 14.8, 16.8] }),
   K('schoolRide', 260, 60, { lessons: true, hours: [6.6, 8.2, 15.1, 16.8] }), // of parents who bring their children
+  // what is brought in the morning: ice by the sack, vegetables on a pickup hung with bags, gas, the papers
+  K('iceTruck', 420, 110, { wide: 3, hours: [5.4, 8.6] }),
+  K('iceSacks', 160, 40, { hours: [5.6, 8.9] }),
+  K('greenTruck', 420, 110, { wide: 3, hours: [6, 10.4] }),
+  K('gasRider', 260, 60, { hours: [8.3, 17] }),
+  K('papers', 110, 30, { hours: [4.9, 8] }),
+  // low seats in the sand before a beach bar
+  K('sandTable', 260, 60, { hours: [15.4, 29] }),
   // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
   K('deckLamp', 1100, 160, POLE),
   K('overhead', 900, 190, { wide: 10, keen: 1.8 }),
@@ -240,3 +248,10 @@ export const KINDS = [
   K('tollArm', 420, 90, { wide: 4, keen: 2 }),
   K('tollArmUp', 420, 90, { wide: 4, keen: 2 }),
 ];
+// Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
+export const LATE = 0.6; // hours between the first and the last
+/** list: [from, to, from, to ...], beyond 24 is the next day; seed: the number each copy has, 0..1 */
+export const present = (list, seed, hour) =>
+  [hour, hour + 24].some((h) =>
+    list.some((t, i) => i % 2 === 0 && h > t + (seed - 0.5) * LATE && h < list[i + 1] + (seed - 0.5) * LATE),
+  );
