@@ -231,7 +231,7 @@ export function roof(m, b, fine) {
     old = 0.4 + 0.6 * h11(s * 9.1),
     kind = k === 1 && st === S1.TEAK ? 2 : h11(s * 3.3) < 0.55 ? 1 : 0,
     wood = dim(timber(h11(s * 5.1)), 0.8),
-    look = () => (sheet ? m.ink(ink, M.sheet, s * 255, 200 * old * (kd < 0.64 ? 1 : 0.6), 19) : m.ink(ink, M.rooftile, s * 255, 230 * old, kind)),
+    look = () => (sheet ? m.ink(ink, M.sheet, s * 255, Math.min(200 * old * (kd < 0.64 ? 1 : 0.6), W > 13 ? 95 : 255), 19) : m.ink(ink, M.rooftile, s * 255, 230 * old, kind)),
     under = () => (sheet ? m.ink([0.3, 0.3, 0.29], M.sheet, s * 255, 120, 19) : m.ink(wood, M.wood, 9, 16, 80)),
     gab = rl > 0.49,
     X = L / 2 + (gab ? ov * 0.6 : ov),
@@ -353,9 +353,10 @@ const SLAB = (r) => (r < 0.44 ? [0.4, 0.385, 0.355] : r < 0.6 ? [0.28, 0.27, 0.2
 function onRoof(m, w, W, r, fine) {
   const back = r(1) < 0.5 ? -1 : 1,
     x = w / 2 - 0.9;
-  if (r(2) < 0.42) {
-    concrete(m).block(-x, 0, back * (W / 2 - 1.1), 1.1, 0.25, 1.1, 'd');
-    m.put(-x, 0.25, back * (W / 2 - 1.1), 0, (m) => T.tank(m, r(3) < 0.6 ? 0xaeb4b8 : 0x2f5f9a, 1.4 + 0.5 * r(4)));
+  if (r(2) < 0.36) {
+    const c = r(3) < 0.6 ? 0xaeb4b8 : 0x2f5f9a,
+      h = 1.4 + 0.5 * r(4);
+    m.put(-x, 0, back * (W / 2 - 1.1), 0, (m) => m.ink(c, M.steel).lathe([[0.52, 0.3], [0.52, 0.66 + h], [0.001, 0.92 + h]], fine ? 10 : 6)); // prettier-ignore
   }
   if (r(5) < 0.34 && W > 8) {
     const z0 = back * 0.6,
@@ -368,8 +369,8 @@ function onRoof(m, w, W, r, fine) {
     for (const p of [-w / 2 + 0.3, w / 2 - 0.3]) for (const z of [a + 0.1, e - 0.1]) m.block(p, 0, z, 0.07, 2.15, 0.07, 'du');
   } else if (r(8) < 0.4) m.ink([0.62, 0.62, 0.59], M.plain, 9, 40).block(x - 0.2, 0.1, -back * (W * 0.2), 0.8, 0.6, 0.35, '');
   if (!fine) return;
-  if (r(9) < 0.4) T.washing(m, -w / 2 + 0.4, w / 2 - 0.4, 1.7, -back * W * 0.3, (k) => r(k + 20));
-  if (r(10) < 0.4) for (let k = 0; k < 3; k++) m.put(x - k * 0.55, 0, -back * (W / 2 - 0.6), 0, (m) => T.plant(m, (q) => r(q + 40 + k * 9), 0.8));
+  if (r(9) < 0.12) T.washing(m, -w / 2 + 0.4, w / 2 - 0.4, 1.7, -back * W * 0.3, (k) => r(k + 20));
+  if (r(10) < 0.1) for (let k = 0; k < 2; k++) m.put(x - k * 0.55, 0, -back * (W / 2 - 0.6), 0, (m) => T.plant(m, (q) => r(q + 40 + k * 9), 0.8));
 }
 // a flat roof behind its parapet, one owner's stretch after the other
 export function flat(m, b, fine) {
