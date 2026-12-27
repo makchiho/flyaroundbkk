@@ -266,3 +266,13 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 - One call for several kinds is not worth it: each kind is a geometry of its own, and an instanced call has one. Merged into one, every
   instance would run the vertices of all kinds; a multi-draw cannot give each kind its own first instance in WebGL2 without an extension few have.
 - Weak: goods outside shops on steep streets are fewer than on the flat; the table and the boxes of the roadside on Patong's steepest lane were seen from afar only.
+
+## Blocks of flats, backs, old ports
+
+- `entry.js`. Flats with galleries in the country: every fifth bay is a stair tower with a lattice, a way in, letter boxes and a guard's table; doors in a
+  colour against the wall; in just over half of those with six bays or more the first one or two bays below are a shop. `blockWall()` in low.js paints the same.
+- High rows (over 8.8 m) whose back looks on open ground have a way in there: porch, double door, letter boxes, a path, motorbikes under a roof; at the back
+  nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
+- `OLD_PORTS` in rules.js had wrong places for all five towns, so the rule for merchants' houses never held there. Now the old quarters of Phuket, Takua Pa,
+  Songkhla, Trang and Ranong have them, fading out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
+- Weak: a porch appears at 42 m at once; no numbers on the doors; the tube of a porch lights the porch but not the ground before it.
