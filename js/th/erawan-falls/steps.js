@@ -85,6 +85,6 @@ export function pads() {
     }
   }
   // seats for the hut of the park and for the benches and stalls below it
-  P.push({ x: -176, z: 197, r: 8, y: -28.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -29.5, soft: 6 });
+  P.push({ x: -176, z: 197, r: 8, y: -16.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -14.9, soft: 6 });
   return P;
 }

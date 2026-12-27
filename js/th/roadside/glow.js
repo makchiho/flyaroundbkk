@@ -67,6 +67,15 @@ export function init() {
   });
 }
 export function light(key, rows) {
+  // where lamps stand close, as in a market, they share the ground: their pools would add up to daylight
+  const n = rows.length / 5,
+    share = new Float32Array(n).fill(1);
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const w = 1 - Math.hypot(rows[i * 5] - rows[j * 5], rows[i * 5 + 2] - rows[j * 5 + 2]) / 6;
+      if (w > 0) ((share[i] += w * 0.8), (share[j] += w * 0.8));
+    }
+  for (let i = 0; i < n; i++) rows[i * 5 + 3] /= share[i];
   sets.set(key, { a: rows, s: new Float32Array((rows.length / 5) * 2).fill(NaN) });
   at = null;
 }

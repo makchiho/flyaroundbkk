@@ -191,7 +191,9 @@ function put(L, src, i, first, count, size, shrink) {
     a[o + 15] = shrink;
   }
 }
-const late = []; // small things' shadows, after those of the big ones
+let ease = 1; // below 1 where so much stands about that the levels of detail have to come nearer
+const PLENTY = 320000, // triangles, shadows included
+  late = []; // small things' shadows, after those of the big ones
 function fill(eye, up) {
   const t0 = performance.now(),
     [A, B, SA, SB] = lists,
@@ -221,7 +223,7 @@ function fill(eye, up) {
         want(k, c.kinds[j]);
         continue;
       }
-      const s = far * (k.keen || 1),
+      const s = far * ease * (k.keen || 1),
         q = d < STEPS[0] * s ? 0 : d < STEPS[1] * s ? 1 : d < STEPS[2] * s ? 2 : 3,
         shrink = Math.min(1, ((range - d) / range) * 7 + 0.02);
       if (d < k.shade) {
@@ -257,6 +259,9 @@ function fill(eye, up) {
   }
   stats.tris = (A.n * BIG + B.n * SMALL) / 3;
   stats.shade = (SA.n * BIG + SB.n * SMALL) / 3;
+  const all = stats.tris + stats.shade;
+  if (all > PLENTY) ease = Math.max(0.55, ease * 0.9);
+  else if (all < PLENTY * 0.7) ease = Math.min(1, ease / 0.95);
   stats.fills++;
   stats.ms = performance.now() - t0;
 }

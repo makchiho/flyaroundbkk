@@ -11,7 +11,9 @@ S[beach-evening]='{"at":[98.2950,7.8960],"hour":17.3,"sec":30}'
 S[third-class]="$(grep '^S\[train\]' tools/dev/sound/scenes.sh | sed "s/^S\[train\]='//; s/'\$//; s/\"sec\":25/\"sec\":30/")"
 S[tuktuk]="$(grep '^S\[tuktuk\]' tools/dev/sound/scenes.sh | sed "s/^S\[tuktuk\]='//; s/'\$//; s/\"sec\":25/\"sec\":30/")"
 S[paddy-night]='{"en":[216458,170591,60],"hour":20.5,"sec":25}'
-A=(ridge-at-six night-drive beach-evening tuktuk) B=(yaowarat-night third-class paddy-night storm-over-a-soi) # the weather last
+S[train-passing]="$(grep '^S\[passing\]' tools/dev/sound/scenes.sh | sed "s/^S\[passing\]='//; s/'\$//; s/\"sec\":40/\"sec\":30/")"
+S[longtail]="$(grep '^S\[longtail\]' tools/dev/sound/scenes.sh | sed "s/^S\[longtail\]='//; s/'\$//")"
+A=(ridge-at-six night-drive beach-evening tuktuk longtail) B=(yaowarat-night train-passing third-class paddy-night storm-over-a-soi) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {

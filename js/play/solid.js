@@ -131,6 +131,32 @@ function next(X, Z, r, all = false) {
   }
   return best;
 }
+// all that is left to do within r metres, the nearest last: near() works through it without looking again after every block
+function left(X, Z, r) {
+  const L = [];
+  for (const s of sources.values()) {
+    const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
+    if (whole >= r) continue;
+    if (!s.sorted) {
+      L.push([whole, s, 0, 0]);
+      continue;
+    }
+    if (s.blocks.size >= s.bins.size || !s.ready) continue;
+    const { side, n } = s,
+      cap = (v) => Math.min(n - 1, Math.floor((v + r) / side)),
+      i0 = Math.max(0, Math.floor((X - s.x0 - r) / side)),
+      i1 = cap(X - s.x0),
+      j1 = cap(Z - s.z0);
+    for (let j = Math.max(0, Math.floor((Z - s.z0 - r) / side)); j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i;
+        if (!s.bins.has(k) || s.blocks.has(k)) continue;
+        const d = away(s.x0 + i * side, s.z0 + j * side, side, X, Z);
+        if (d < r) L.push([d, s, i, j]);
+      }
+  }
+  return L.sort((a, b) => b[0] - a[0]);
+}
 function work(X, Z, r) {
   const n = next(X, Z, r);
   if (!n) return false;
@@ -142,6 +168,7 @@ function work(X, Z, r) {
 let here = null,
   idle = 0, // calls of near() for which nothing was left to do: then it looks only now and then
   busy = false,
+  todo = [],
   fresh = true;
 export function near(x, z) {
   const X = x + O.x,
@@ -150,6 +177,7 @@ export function near(x, z) {
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
     idle = 0;
+    todo = [];
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
@@ -160,13 +188,22 @@ export function near(x, z) {
   }
   // (what waits for its outlines tells nobody when they come)
   if (busy || (idle && idle++ % 20)) return;
-  if (!next(X, Z, r)) return void (idle ||= 1);
+  if (!todo.length) todo = left(...here, r);
+  if (!todo.length) return void (idle ||= 1);
   idle = 0;
   busy = true;
   later(() => {
     busy = false;
     const t = performance.now();
-    while (performance.now() - t < 2 && work(...here, r)); // one after the other, the nearest first
+    // one after the other, the nearest first
+    while (todo.length && performance.now() - t < 2) {
+      const [, s, i, j] = todo.pop();
+      if (!s.alive) continue; // taken away in the meantime
+      if (!s.sorted) {
+        s.sorted = s.sort();
+        todo = left(...here, r); // now it is known what it holds
+      } else if (s.ready && s.bins.has(j * s.n + i) && !s.blocks.has(j * s.n + i)) build(s, i, j);
+    }
   });
 }
 // everything at once: for tests, and before the first step in a new place
@@ -188,6 +225,7 @@ export function ready(x, z, r = 12) {
 const source = (id, s) => {
   drop(id);
   s.blocks = new Map();
+  s.alive = true;
   sources.set(id, s);
   fresh = true;
 };
@@ -195,6 +233,7 @@ const drop = (id) => {
   const s = sources.get(id);
   if (!s) return;
   for (const b of s.blocks.values()) clear(b);
+  s.alive = false;
   sources.delete(id);
 };
 export const cell = (c, D) => {
@@ -651,7 +690,8 @@ export function inside(x, z, r, y, h) {
       }
   return [...seen];
 }
-export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
+// still: only what stands for good; a passing car or train is no wall to the ear
+export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   R.ax = ax + O.x;
   R.ay = ay;
   R.az = az + O.z;
@@ -689,7 +729,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
       j += sz;
     }
   }
-  for (const s of movers) best = Math.min(best, s.cut(R));
+  if (!still) for (const s of movers) best = Math.min(best, s.cut(R));
   // and the land itself: looked at every two metres
   const l = Math.hypot(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;

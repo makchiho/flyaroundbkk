@@ -31,7 +31,10 @@ await p.addInitScript(() => {
 });
 let told = 0;
 p.on('pageerror', (e) => console.log(sec(), 'PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
-p.on('console', (m) => m.type() === 'error' && told++ < 10 && console.log(sec(), m.text().slice(0, 300)));
+p.on(
+  'console',
+  (m) => (m.type() === 'error' || /^map/.test(m.text())) && told++ < 20 && console.log(sec(), m.text().slice(0, 300)),
+);
 await p.route(/fonts\.googleapis/, (r) =>
   r.fulfill({ status: 302, headers: { location: 'http://localhost:8800/work/fonts/kanit.css' } }),
 );

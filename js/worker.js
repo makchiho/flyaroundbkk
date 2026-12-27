@@ -490,7 +490,7 @@ function lanes(T, tx, ty, W, pins) {
   }
   const west = GX + tx * 5000,
     south = GY + ty * 5000;
-  beds(cells.flat(), { at: W.even || W.at, water: W.water, box: [west, south, west + 5000, south + 5000], pins });
+  beds(cells.flat(), { at: W.even || W.at, raw: W.at, water: W.water, box: [west, south, west + 5000, south + 5000], pins });
   return cells.map((L) =>
     L.flatMap((l) => (l.h || l.c > 6.5 ? [l] : lit(l, towns, west, south))).map((l) => ({
       ...l,

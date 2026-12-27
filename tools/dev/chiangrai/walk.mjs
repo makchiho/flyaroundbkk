@@ -1,4 +1,4 @@
-// node walk.mjs PLACE out.png "startx,startz[,y]" [--land plan.json] [--r 90] "name:x,z,y" ... : where one can walk to, over the solids the game reads off the models
+// node walk.mjs PLACE out.png "startx,startz[,y]" [--land plan.json] [--r 90] [--rad 0.28: half the width of a body, js/play/walk.js takes 0.3] "name:x,z,y" ... : where one can walk to, over the solids the game reads off the models
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const C = new URL('../../../js/th/', import.meta.url).href;
@@ -11,7 +11,7 @@ if (o.land) {
   const plan = JSON.parse(readFileSync(o.land, 'utf8')), rel = plan.relief, here = site({ ...plan, yaw: 0 });
   const raw = (E, N) => { const [x, z] = here.toPlace(E, N), H = rel.rows_south_to_north, n = H.length, u = Math.min(n - 1.001, Math.max(0, (x - rel.from) / rel.step)), v = Math.min(n - 1.001, Math.max(0, (-z - rel.from) / rel.step)), i = u | 0, j = v | 0, p = u - i, q = v - j; return (H[j][i] * (1 - p) + H[j][i + 1] * p) * (1 - q) + (H[j + 1][i] * (1 - p) + H[j + 1][i + 1] * p) * q; };
   use([place]);
-  const height = (x, z) => { const [E, N] = st.toCountry(x, z); return level(E, N, raw(E, N), raw, () => true); }, zero = height(0, 0);
+  const height = (x, z) => { const [E, N] = st.toCountry(x, z); return level(E, N, raw(E, N), raw, () => true); }, zero = place.level ?? raw(st.E, st.N); // pads count from the land itself
   ground = (x, z) => height(x, z) - zero;
 }
 const P = new Paper({ lon: 100, lat: 14, ...place }, { ground });
@@ -24,7 +24,7 @@ const R = +o.r, [sx, sz, sy] = start.split(',').map(Number), S = new Stands(grou
 for (const p of P.parts) { if (!p.solid) continue; const g = new Shape(1); await finish(p.f(g)); all.push(g); stands(g, S); }
 for (const c of P.sets) { if (!c.solid) continue; const m = new Shape(1); await finish(c.model(m)); const g = new Shape(1); for (const [x, y, z, turn, size] of c.rows) g.at(x, y, z, turn, size, (g) => g.add(m)); all.push(g); stands(g, S); }
 const W = new Map(), F = new Map(), Q = 1, put = (M, x0, z0, x1, z1, v) => { for (let i = Math.floor(x0 / Q); i <= Math.floor(x1 / Q); i++) for (let j = Math.floor(z0 / Q); j <= Math.floor(z1 / Q); j++) { const k = i * 65536 + j; let l = M.get(k); if (!l) M.set(k, (l = [])); l.push(v); } };
-const at = (M, x, z) => M.get(Math.floor(x / Q) * 65536 + Math.floor(z / Q)) || [], { min, max, hypot } = Math, rad = 0.28;
+const at = (M, x, z) => M.get(Math.floor(x / Q) * 65536 + Math.floor(z / Q)) || [], { min, max, hypot } = Math, rad = +(o.rad || 0.28);
 for (const g of all) {
   const s = solids(g, S), w = s.walls, f = s.floors;
   for (let i = 0; i < w.length; i += 6) put(W, min(w[i], w[i + 2]) - rad, min(w[i + 1], w[i + 3]) - rad, max(w[i], w[i + 2]) + rad, max(w[i + 1], w[i + 3]) + rad, w.subarray(i, i + 6));
