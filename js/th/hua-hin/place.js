@@ -5,6 +5,7 @@ export const place = {
   lon: 99.9547057,
   lat: 12.5673203,
   yaw: 255.2,
+  arrive: { of: 'hua-hin', x: 3, z: 34, yaw: 357 }, // where a visitor stands first, and which way they look
   reach: 1000,
   level: 10, // the street before the station lies about ten metres above the sea
   pads: [

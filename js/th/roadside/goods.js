@@ -76,7 +76,17 @@ export const BOARDS = [
   ['ตลาดนัด ทุกวันศุกร์', '#c22a7a', '#fff36a'],
   ['ร้านชำ ของใช้ครบ', '#f3ead0', '#a3281a'],
   ['นกแก้ว  NOK KAEO', '#0f8a5f', '#ffe14d'],
+  // village shops, from cell STORES on
+  ['ร้านชำ ของใช้ครบ', '#f3ead0', '#a3281a'],
+  ['ร้านป้านวล', '#1f5aa8', '#ffe14d'],
+  ['เจ๊ติ๋ม ของชำ', '#c8261c', '#fff'],
+  ['ลุงมี มินิมาร์ท', '#1c7a3a', '#fff'],
+  ['ร้านน้องฝน', '#e9437a', '#fff7c0'],
+  ['สหกรณ์ร้านค้าหมู่บ้าน', '#fff', '#1c5a8c'],
+  ['ร้านยายพิม', '#7a4a20', '#fff0cf'],
+  ['ชัยเจริญ ค้าปลีก ส่ง', '#f5d21c', '#8a1a12'],
 ];
+export const STORES = BOARDS.length - 8;
 export const board = (text) =>
   Math.max(
     0,

@@ -511,6 +511,13 @@ dialog :focus-visible {
   font-size: clamp(40px, 8vw, 84px);
   line-height: 1;
 }
+#load small {
+  margin: 2px 0 10px;
+  font-size: 17px;
+}
+#load small:empty {
+  display: none;
+}
 #load i {
   display: block;
   height: 2px;
