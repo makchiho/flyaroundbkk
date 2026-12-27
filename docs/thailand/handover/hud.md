@@ -53,6 +53,9 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- Drive from the start screen begins in a lane chosen by hand (`LANE` in panels.js, open sky, sun on the houses ahead); within 700 m of it only. On foot the way down is `js/play/descent.js`; the search for a pavement that used to be here is gone.
+- While the blink is shut nothing may be asked of the worker (`firm` skips the look-up): on a slow machine that answer alone kept it dark for many seconds.
+- In low windows (under 560 px) the small map, keys, offer and speed are a size smaller. The keys go 0.7 s after the first movement, but stay 2.5 s at least.
 - The small map is drawn before the picture lifts: `want()` orders its squares while the opening flight goes on, `covered()` says whether something, however coarse, is there.
 - The camera works from the air too, by the button or P: the tuk-tuk hangs still meanwhile, because the camera takes over `C.pilot`; its keys are caught on the way down (capture), else E would land the tuk-tuk behind it.
 - The loading screen stays in the page as `#load.done`. Asking for `#load` alone left M over the city dead for a while.
