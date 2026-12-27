@@ -72,7 +72,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 - White Temple, fresh look: `glitter.js` had darkened plaster, tiles and carving by 5 to 30 % to leave room for the glitter, so the white was grey by day; now 0.95, 0.84 and 0.70 to 0.96. The pits hold `lick()` of `flame.js`: swaying hooked flames of our own, close together. The real pits hold sculpted hands: they stay out (living artist, no copies of single sculptures). Lamp posts end in a flame instead of a globe: an invention, no source. The golden hall and the washrooms are drawn in full only from 34 and 20 m: worst spot 437k before, 328k now. No description or caption found speaks of chimes under the eaves (open photographs could not be looked through: Wikimedia refused the requests of this machine), so none belong there; the nearest is the covered way, whose tin leaves one visitor likens to chimes.
 - Wat Ming Mueang: no lamp posts in the yard any more (no photograph shows them); one arrives further left, so that the posts of the canopy stand beside the Buddha.
-- Seen in the game this round: both temples in rain at 15:00 or on arrival by day, both at dusk on an emulated phone (size and touch only, not its speed); the bridge walked to the door, nothing in the way.
+- Seen in the game this round: both temples in rain at 15:00 and by day, both at dusk on an emulated phone (size and touch only, not its speed); the bridge walked to the door, nothing in the way.
 
 ## Decisions and dead ends
 - No cliff in the pads beside a road of the map: js/cut.js keeps the road's bank with a dot a metre, and at a cliff it stands up as a ridge of earth. Let the bed slope (Mae Hong Son: `soft: 3.7` under the quay).
@@ -119,3 +119,5 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 `chiangrai-6.jpg` (White Temple, 18:33) is new again with the thin veined lily leaves and flowers of 17 narrow petals; `chiangrai-7.jpg` is the market of Mae Salong at 7:00 at its new place, `chiangrai-11.jpg` the same from over the garden, `place=mae-salong-market&land=1&w=clear&h=7`, `eye(9.5,2.3,2.2,30,3.0,-1.6,62)`.
 
 `chiangrai-6.jpg` was taken again with the whiter plaster and the new pits, `chiangrai-12.jpg` is the way between the pits, both `place=white-temple&land=1&w=clear&h=18.55`, `eye(-22,1.7,66,0,6,8,50)` and `eye(0,2.4,59,0,5.5,0,56)`.
+
+`chiangrai-8.jpg` and `chiangrai-10.jpg` (Wat Ming Mueang, 11:00 and 18:36) were taken again without the lamp posts: `eye(-14.2,2.2,19.3,0,3.9,14.4,62)`. `chiangrai-9.jpg` is older: one of the lamp posts taken away since still stands small at its left.
