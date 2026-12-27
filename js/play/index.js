@@ -545,6 +545,13 @@ function pose(dt) {
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
+    // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
+    if (play.lens?.act)
+      Object.assign(s, {
+        act: play.lens.act,
+        t: Math.min(1.42, (performance.now() - play.lens.since) / 1000),
+        look: [play.lens.x, play.lens.y, play.lens.z],
+      });
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -720,6 +727,7 @@ export function update(dt) {
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
+  if (play.lens && play.mode === 'foot') me.yaw = body.yaw; // others see them turn to it
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;

@@ -148,6 +148,8 @@ function car(o, id) {
 }
 
 // ---- one picture ----
+// by the clock of the game and not by what they send: a late line would leave them standing there with their arms down. Held where the hands are up and the head is no longer bowed
+const posing = (o) => eyes.on?.who.has(o) && { look: eyes.on.look, ...(eyes.on.act && { act: eyes.on.act, t: Math.min(1.42, (performance.now() - eyes.on.since) / 1000) }) }; // prettier-ignore
 const ACT4 = { phone: 1, photo: 1, wai: 6, eat: 10, drink: 11, point: 9, wave: 9, cheer: 9 }, // what the arms of a passer-by can do instead
   POSE = { sitfloor: 3, dance: 4, stretch: 5, cheer: 4 },
   outfits = new Map();
@@ -352,7 +354,7 @@ export function draw(others, dt, { riding, mine, people }) {
         a.place(v.x, v.y, v.z, v.yaw);
         const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
         flat.y = v.y;
-        a.pose({ mode: names[s.mode] ?? 'foot', ...(v.craft ? { vx: 0, vy: 0, vz: 0, ground: () => flat } : { vx: s.vE, vy: s.vy, vz: -s.vN }), ...doing }, dt); // prettier-ignore
+        a.pose({ mode: names[s.mode] ?? 'foot', ...(v.craft ? { vx: 0, vy: 0, vz: 0, ground: () => flat } : { vx: s.vE, vy: s.vy, vz: -s.vN }), ...doing, ...(!s.mode && posing(o)) }, dt); // prettier-ignore
       }
       levels.bodies++;
       continue;
@@ -445,6 +447,7 @@ export function taken(x, y, z, below = Infinity) {
   }
   return false;
 }
+export const eyes = { on: null }; // a picture together: { look: [x, y, z] of the camera, who: Set of those in it, act: the gesture all make or null, since }
 let push = null; // told when I run into one
 export function init(c) {
   ctx = c;

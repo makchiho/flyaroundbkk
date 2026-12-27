@@ -1459,6 +1459,16 @@
   margin: 0;
   font-size: 14px;
 }
+/* the seconds to a picture with friends */
+.f-help.count {
+  left: 0;
+  right: 0;
+  top: 12%;
+  bottom: auto;
+  font-size: 64px;
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(5, 8, 12, 0.6);
+}
 .f-flash {
   position: absolute;
   inset: 0;

@@ -18,7 +18,7 @@ import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
-import { el } from './panes.js';
+import { el, day } from './panes.js';
 import * as todo from './todo.js';
 import { together, wardrobe, stories, departures } from './rooms.js';
 const body = document.body.classList;
@@ -199,7 +199,17 @@ export function panels({ me, S, ctx, hud }) {
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
   // a picture taken together (js/play/online/): the count has reached nought, everybody's camera goes off by itself
-  play.on('photo', (o) => o?.inn && me.out && !open && (showPhoto(), cam?.snap()));
+  play.on('photo', (o) => {
+    if (!o?.inn || !me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.snap(null, o.names && { names: o.names.map(own), day: day(o.day) });
+  });
+  // before that all line up for one camera, the same for everybody: it stands there while they count
+  play.on('lineup', (at) => {
+    if (!me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.aim(at);
+  });
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {

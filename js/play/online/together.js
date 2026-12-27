@@ -9,7 +9,7 @@ const { hypot, round, random } = Math,
   OP = Object.fromEntries(OPS.map((o, i) => [o, i])),
   G = Object.fromEntries(GAMES.map((g, i) => [g, i])),
   LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3, evening: 3 * 3600e3 }, // ms an offer stands
-  LEAD = { race: 6000, photo: 6000 }, // ms from the start being given to the moment itself
+  LEAD = { race: 6000, photo: 10000 }, // ms from the start being given to the moment itself
   ATONCE = new Set(['convoy', 'goal']), // these have no start: they are on for whoever has said yes, until they are there or leave
   BREAK = 30e3, // ms somebody may be cut off and still be in the game
   THERE = 30, // metres from the finish that count as there

@@ -112,9 +112,52 @@ const goal = () => {
   const g = hud?.way?.goal;
   return g ? { E: g.E, N: g.N } : null;
 };
+// The picture together: whoever asks puts up one camera a few steps before them, where nothing stands between, and all pages take it from there.
+// Its place goes with the question, as numbers; x: the gesture all make
+const SMILE = ['cheer', 'wave', 'wai'];
+function tripod() {
+  const { x, y, z } = play.me,
+    far = play.mode === 'foot' ? 4.4 : 8;
+  let best = null;
+  for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+    const a = me.yaw + turn,
+      [s, c] = [Math.sin(a), Math.cos(a)],
+      free = Math.min(
+        ...[-0.9, 0, 0.9].map((k) => solid.ray(x + c * k, y + 1.4, z + s * k, x + s * far + c * k, y + 1.5, z - c * far + s * k)),
+      ),
+      d = Math.max(1.6, far * Math.min(1, free) - (free < 1 ? 0.3 : 0));
+    if (!best || d > best.d + 0.2) best = { d, a };
+    if (free >= 1) break;
+  }
+  const [E, N] = toCountry(x + Math.sin(best.a) * best.d, z - Math.cos(best.a) * best.d);
+  return { E, N, x: Math.floor(Math.random() * SMILE.length) };
+}
+const group = (g) =>
+  [...g.with].filter((o) => o.s && o.look && !no.has(o.tag) && Math.hypot(o.s.E - g.from.E, o.s.N - g.from.N) < 7);
+/** where the camera stands and how wide it has to see for all who are in the picture; null: I am too far off, and mine goes off where I am */
+function lineup(g, left) {
+  if (Math.hypot(me.E - g.from.E, me.N - g.from.N) > 7) return null;
+  const [x, z] = toScene(g.E, g.N),
+    all = [me, ...group(g)],
+    mid = Math.atan2(g.from.E - g.E, g.from.N - g.N),
+    a = all.map((s) => wrap(Math.atan2((s.s ?? s).E - g.E, (s.s ?? s).N - g.N) - mid)),
+    d = Math.min(...all.map((s) => Math.hypot((s.s ?? s).E - g.E, (s.s ?? s).N - g.N))),
+    side = 0.75 / Math.max(1.5, d), // half a person and an arm
+    [lo, hi] = [Math.min(...a) - side, Math.max(...a) + side],
+    { aspect } = ctx.E.camera,
+    fov =
+      (Math.max(2 * Math.atan(Math.tan(Math.min(1.3, (hi - lo) / 2)) / aspect), 2 * Math.atan(1.15 / Math.max(1.5, d))) * 180) /
+      Math.PI,
+    y = (g.by === 'me' ? me : (g.by.s ?? me)).y;
+  return { x, y: y + 1.5, z, yaw: mid + (lo + hi) / 2, pit: -0.09, fov: Math.max(30, Math.min(88, fov)), count: left > 0 ? String(left) : '', act: left < 3 ? SMILE[g.x % SMILE.length] : null, since: performance.now() - (clock.now() - g.t0 + 2000) }; // prettier-ignore
+}
+const pose = (g, at) => {
+  others.eyes.on = { look: [at.x, at.y, at.z], who: new Set(group(g)), act: at.act, since: at.since };
+  play.tell('lineup', at);
+};
 const DO = {
   convoy: ['Follow me, all of you!', 'ขับตามกันมา!', () => ({ E: me.E, N: me.N })],
-  photo: ['Photo together, in five seconds', 'ถ่ายรูปด้วยกัน อีกห้าวินาที', () => ({ E: me.E, N: me.N })],
+  photo: ['Photo together, in ten seconds', 'ถ่ายรูปด้วยกัน อีกสิบวินาที', () => tripod()],
   goal: ['Come along to my marker', 'ไปที่หมุดของฉันด้วยกัน', goal],
   race: ['Race me to my marker', 'แข่งกันไปที่หมุดของฉัน', goal],
   taxi: ['Who takes me to my marker?', 'ใครไปส่งที่หมุดของฉันได้บ้าง', goal],
@@ -127,11 +170,10 @@ function offer(what) {
   if (clock.now() < asked + 10500) return hint('One moment', 'แป๊บนึงนะ', 2);
   asked = clock.now();
   games.offer(what, p, me);
-  if (what === 'photo') gesture('photo', 7);
 }
 const ASKS = {
   convoy: () => ['Come along? I lead the way.', 'ไปด้วยกันไหม เดี๋ยวนำทางให้'],
-  photo: () => ['Photo together, in five seconds?', 'ถ่ายรูปด้วยกันไหม อีกห้าวินาที'],
+  photo: () => ['Photo together, in ten seconds?', 'ถ่ายรูปด้วยกันไหม อีกสิบวินาที'],
   goal: (d) => [`Come along? It is ${d[0]} from here.`, `ไปด้วยกันไหม อีก ${d[1]}`],
   race: (d) => [`A race? The finish is ${d[0]} away.`, `แข่งกันไหม เส้นชัยอีก ${d[1]}`],
   evening: (d, m, x) => EVENINGS[x].ask,
@@ -259,16 +301,27 @@ function told(what, g, who, place) {
     } else if (g.game === 'taxi' && g.by === 'me') hint(`${nameOfOther(g.driver).en} is coming for you`, `${nameOfOther(g.driver).th} กำลังมารับ`); // prettier-ignore
   } else if (what === 'count') {
     if (!g.inn) return;
-    if (who > 0) hint(String(who), String(who), 0.9);
+    const at = g.game === 'photo' && lineup(g, who);
+    if (at) {
+      pose(g, at);
+      if (at.act && !g.smiled) ((g.smiled = performance.now()), gesture(at.act, 4));
+    } else if (who > 0) hint(String(who), String(who), 0.9);
     else if (g.game === 'race') hint('Go!', 'ไป!', 1.5);
-    if (g.game === 'photo' && who === 2 && g.by !== 'me') gesture('cheer', 3);
   } else if (what === 'result') {
     const t = `${Math.floor(g.results[place - 1].t / 60)}:${(g.results[place - 1].t % 60).toFixed(1).padStart(4, '0')}`;
     if (who === 'me') hint(`Number ${place}, ${t}`, `ที่ ${place} เวลา ${t}`, 6);
     else hint(`${name.en}: number ${place}, ${t}`, `${name.th} ได้ที่ ${place} เวลา ${t}`, 5);
   } else if (what === 'over') {
     if (question?.game === g) question = null;
-    if (g.game === 'photo' && who === 'now') play.tell('photo', { by: g.by === 'me' ? null : nameOfOther(g.by), inn: g.inn });
+    if (g.game === 'photo' && who === 'now') {
+      const near = lineup(g, 0),
+        d = clock.date();
+      if (near) pose(g, near);
+      const go = () => play.tell('photo', { by: g.by === 'me' ? null : nameOfOther(g.by), inn: g.inn, names: near && [online.name, ...group(g).map(nameOfOther)], day: [d.year, d.month, d.day].map((v) => String(v).padStart(2, '0')).join('-') }); // prettier-ignore
+      // only when the gesture has been drawn: on a slow page nobody had raised a hand yet
+      if (near && g.inn && !(g.smiled < performance.now() - 1500)) setTimeout(() => (go(), (others.eyes.on = null)), 1500);
+      else (go(), (others.eyes.on = null));
+    }
     if (g.game === 'taxi' && who === 'there') {
       const b = fare(Math.hypot(g.E - g.from.E, g.N - g.from.N));
       if (g.driver === 'me') purse?.add?.(b, words('A ride for ' + nameOfOther(g.by).en, 'ไปส่ง' + nameOfOther(g.by).th));
