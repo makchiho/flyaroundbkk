@@ -71,7 +71,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - No climbing on images: they are solid and nothing leads up to them.
 
 ## Waiting for each other
-- `animals`: the 34 macaques of Sam Yot live in nests: points of `kind: 'perch'` with a `nest` (a name) and the exact height `y`, measured on the model. The places of one nest must be such that one can go between them on foot (a ridge, a wall top, a lawn). Every animal has a place of its own; every fifth is young, half as big, beside the one before it. Two nests more are made on the street's wires once its poles are there (`js/th/animals/index.js`). Perches without `nest` work as before, with `y` 0 on a floor.
+- `animals`: the 34 macaques of Sam Yot live in nests: points of `kind: 'perch'` with a `nest` (a name) and the exact height `y`, measured on the model. The places of one nest must be such that one can go between them on foot (a ridge, a wall top, a lawn). Every animal has a place of its own; every fifth is young, somewhat over half as big, beside the one before it. Two nests more are made on the street's wires once its poles are there (`js/th/animals/index.js`). Perches without `nest` work as before, with `y` 0 on a floor.
 - `hud`, `missions`: whoever lists points as finds must leave out `kind: 'perch'`.
 - `kit`: nothing missing. The branch `kit` had `show(name)` for the viewer (another place in the same page) before main did; with it one job can look at several places.
 - From `landdata`, `ground`: heights and water for Ayutthaya and Lopburi.
