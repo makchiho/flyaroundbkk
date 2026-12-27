@@ -21,6 +21,8 @@ export const place = {
     { poly: [[-450, 640], [-440, 745], [-330, 755], [-285, 630], [-130, 610], [-130, 520], [-230, 500], [-330, 555]], y: -4, soft: 6, cap: true },
     { poly: BEACH, y: 1.15, soft: 24 },
     { poly: CAVE, y: 1.15, soft: 20 },
+    // the survey takes the hollow behind the southern end of the beach for water; it is a dry wood two metres up
+    { poly: [[-34, 104], [-8, 62], [14, 40], [60, 40], [84, 80], [70, 118], [10, 134], [-20, 126]], y: 40, soft: 1, cap: true, dry: true, soil: 6 },
     // the way from beach to beach, level
     { poly: [[20, -166], [92, -168], [186, -238], [272, -256], [264, -240], [182, -226], [88, -156], [20, -152]], y: 4, soft: 14 },
     { poly: [[262, -250], [276, -250], [276, -146], [269, -76], [255, -78], [262, -150]], y: 4, soft: 12 },

@@ -7,7 +7,8 @@ import numpy as np
 from land_sources import COVER, S2, Grid, Raster, _cover
 
 STEP = 156.25  # metres
-BOX = (-385500, -950000, 602500, 802000)  # west, south, east, north; whole kilometres beyond the outermost tiles
+# west, south, east, north: all of the wide squares, and whole steps of the haze's grid (2.5 km) apart
+BOX = (-425500, -990000, 622000, 852500)
 # Reflectance (x 10000) of dark woods in blue. What is measured above it is mostly haze, which lights up green and red as well, though less.
 # Dry fields are lighter by nature, so not all of it goes.
 DARK = 240

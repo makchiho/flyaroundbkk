@@ -89,8 +89,10 @@ function* corridor(g, l, seed) {
 }
 // floodlights: each tower from in front and behind, the brick hall, both ends: [x, y, z, turn, strength, metres they carry, tilt]
 const LIGHTS = [[-13.2, 0, 13.9, 0, 1.25, 12, 46], [12.6, 0, 13.9, 0, 1.25, 12, 46], [-13.2, 0, -14.8, 180, 1.25, 12, 46], [12.6, 0, -14.8, 180, 1.25, 12, 46], [-0.3, 0, -14.8, 180, 1.25, 12, 46], [0, 0, 27, 0, 1.25, 12, 46], [25.4, 0, 0, 90, 1.25, 12, 46], [-25.8, 0, 0, -90, 1.25, 12, 46]]; // prettier-ignore
+// the walk of brick round the platform; earth and straw spread from it into the lawn (../ayutthaya/skin.js)
+const WALK = [[-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -13]]; // prettier-ignore
 export function* build(P) {
-  P.skin(skin(LIGHTS));
+  P.skin(skin(LIGHTS, [[WALK, 2.6]]));
   P.flood(0xffc07c, 1, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {
@@ -105,7 +107,7 @@ export function* build(P) {
       3,
       o,
     );
-    P.path(g, [[-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -13]], 2.6, o); // prettier-ignore
+    P.path(g, WALK, 2.6, o); // prettier-ignore
   });
   // ---- the platform all three stand on, its outline that of the map ----
   P.part('platform', { near: 240, close: 24 }, function* (g) {

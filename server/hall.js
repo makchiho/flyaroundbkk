@@ -261,6 +261,7 @@ export class Hall extends DurableObject {
     const now = Date.now(),
       p = this.all.get(ws);
     if (!p) return ws.close(BYE.idle);
+    if (this.env.OPEN === 'no') return this.bye(p, BYE.day, String(now + 3600e3)); // closed by hand: those inside go as well
     this.passed(p, now);
     p.msgs++;
     p.sum++;

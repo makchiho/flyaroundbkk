@@ -1,5 +1,6 @@
 // Puts a person together: make(look, detail) -> plain typed arrays, ready to be drawn or packed together with others. No three.js, no page.
 // Every figure is a grown person and is dressed: whatever a look leaves out is a T-shirt and shorts.
+import { thin } from './thin.js';
 import { PI, TAU, abs, atan2, clamp, dice, hypot, max, min, mix, ss, unit, cross, sub } from './maths.js';
 import { BONE, HAND, MAN, WOMAN, four, handFrame, rest, weigher, EYE } from './rig.js';
 import { form } from './form.js';
@@ -168,7 +169,8 @@ export function measures(look) {
 /** no one goes without: a T-shirt and shorts stand in for whatever is missing */
 export const dressed = (look) => ({ ...look, top: look.top ?? {}, legs: look.legs ?? {} });
 
-/** look: see wardrobe.js. detail 1: the player, some 40,000 triangles; 0.35 and 0.15 for people further off. own: more cuts, by look.top.kind */
+const MOST = 35000; // triangles of the player
+/** look: see wardrobe.js. detail 1: the player, at most 35,000 triangles where that does not show; 0.35 and 0.15 for people further off. own: more cuts, by look.top.kind */
 export function make(look, detail = 1, own = {}) {
   look = dressed(look);
   const { b, at } = measures(look),
@@ -253,7 +255,8 @@ export function make(look, detail = 1, own = {}) {
   for (const l of layers) sheet(C, l, layers);
   gear(Object.assign(C, { falls }), STUFF, SLOT, { rigid, ribbon, smooth });
   const soft = (own.hair ?? hair)(C, STUFF, SLOT);
-  return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
+  const A = R.pack();
+  return { ...(detail > 0.7 ? thin(A, MOST) : A), soft, rest: at, body: b, wide: fc.wide };
 }
 
 /** The hem of a shirt is one ring that hangs from the hips: the legs take it along only a little, and neither side alone */

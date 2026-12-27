@@ -100,6 +100,12 @@ check(hits(s, 0, 14, 0, 0, 0.45, 1.7), 'a chedi is solid');
 s = of('naga stair', (g) => K.nagaStair(g, 40, 4));
 check(hits(s, 0, -4, 5, -4, 2.45, 3.2), 'the rail of a stair holds');
 for (const k of ['prang', 'lanna', 'srivijaya']) of(k, (g) => C[k](g, 22));
+// a step with the posts of a rail at its ends: they do not make a wall of it
+s = of('a step between posts', (g) => {
+  g.box(0, 0, 0, 1.2, 0.3, 0.25);
+  for (const x of [-0.63, 0.63]) g.box(x, 0, 0, 0.045, 0.92, 0.25);
+});
+check(hits(s, 0, -1, 0, 1, 0.05, 0.25) && !hits(s, 0, -1, 0, 1, 0.32, 1.7), 'a step with a post beside it is a step');
 // ---- where it stands ----
 for (const yaw of [0, 33, 90, 270]) {
   const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore

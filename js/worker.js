@@ -429,6 +429,26 @@ async function beyond({ id, beyond: [X, Z] }) {
     self.postMessage({ id, err: String(err) });
   }
 }
+// (x, y) => does a trunk there stand on a street that cars take? Metres from the middle of the cell; the streets of one cell
+function tarmac(lines, G = 25) {
+  const at = new Map(),
+    key = (i, j) => i * 4096 + j;
+  for (const L of lines) {
+    if (L.h || L.c >= 7) continue; // bridges pass over them, and on paths trees may stand
+    const R = L.w / 2 + 0.25;
+    for (let i = 1; i < L.x.length; i++) {
+      const q = [L.x[i - 1], L.y[i - 1], L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1], R * R];
+      for (let u = Math.floor((Math.min(L.x[i - 1], L.x[i]) - R) / G); u <= (Math.max(L.x[i - 1], L.x[i]) + R) / G; u++)
+        for (let v = Math.floor((Math.min(L.y[i - 1], L.y[i]) - R) / G); v <= (Math.max(L.y[i - 1], L.y[i]) + R) / G; v++)
+          at.get(key(u, v))?.push(q) ?? at.set(key(u, v), [q]);
+    }
+  }
+  return (x, y) =>
+    !!at.get(key(Math.floor(x / G), Math.floor(y / G)))?.some(([a, b, u, v, r]) => {
+      const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
+      return (a + u * t - x) ** 2 + (b + v * t - y) ** 2 < r;
+    });
+}
 // the houses of a tile, by which small streets find their way (js/soi.js); metres from the south-west corner of the tile
 function standing(T) {
   const all = new Houses();
@@ -515,9 +535,34 @@ function ours(L, ox, oy, rails) {
   }
   return on > n * 0.6;
 }
+// the places, 3 m apart, where a street lies on the tracks for longer than any crossing is wide; null: nowhere
+function onRails(L, rails) {
+  let all = null,
+    run = [];
+  const end = () => {
+    if (run.length > 13) (all ??= []).push(...run);
+    run = [];
+  };
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1],
+      dy = L.y[i] - L.y[i - 1],
+      n = Math.ceil(Math.hypot(dx, dy) / 3) || 1;
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+      const x = L.x[i - 1] + (dx * k) / n,
+        y = L.y[i - 1] + (dy * k) / n;
+      rails.free(L.ox + x, L.oy + y, 'wall') ? end() : run.push([x, y]);
+    }
+  }
+  end();
+  return all;
+}
 // where a place made by hand brings its own roads the map's stop
 function gaps(L, { kept, rails }) {
-  const may = (x, y) => (!kept || kept(L.ox + x, L.oy + y, 'road')) && rails.free(L.ox + x, L.oy + y, 'road');
+  const rail = L.h || L.c > 6.5 ? null : onRails(L, rails),
+    may = (x, y) =>
+      (!kept || kept(L.ox + x, L.oy + y, 'road')) &&
+      rails.free(L.ox + x, L.oy + y, 'road') &&
+      !rail?.some(([u, v]) => (u - x) ** 2 + (v - y) ** 2 < 4);
   // a long straight piece may cross such a place with none of its corners in it: there it gets corners of its own
   let cut = null;
   for (let i = 1; i < L.x.length; i++) {
@@ -918,13 +963,18 @@ if (self.name !== 'static')
           const [fx, fy] = id.split('_').map(Number),
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
+            onAsphalt = tarmac([...cell.cars, ...(cell.lanes || [])]),
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
               y = (T.ty[ti] * S) / 65535,
               wx = X0 + x,
               wy = Y0 + y;
-            if (!BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) && !hero.at(wx, wy, 0))
+            if (
+              !BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) &&
+              !hero.at(wx, wy, 0) &&
+              !onAsphalt(x - S / 2, y - S / 2)
+            )
               spots.push([x, y, T.th[ti] / 7]);
           }
           const q = wood(spots, reach(T, b - a0 - a1 - a2, a0 + a1 + a2, cell), X0, Y0, S);
