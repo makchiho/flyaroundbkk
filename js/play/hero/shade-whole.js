@@ -107,7 +107,7 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   a = mix(a, vec3(a.r, max(a.g, a.r * .505), max(a.b, a.r * .33)), olive);
   // cheeks have the slopes of smoothed() in mend.js, without the old relief
   plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
-  // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
+  // the relief of a chin belongs to the slopes it had, see chinned() in mend.js
   plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
   return a;
 }

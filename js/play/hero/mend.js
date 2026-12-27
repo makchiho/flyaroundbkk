@@ -180,24 +180,6 @@ export function divide(...a) {
   return q.value;
 }
 
-/**
- * A chin of flat pieces gets the slopes of a round one; its corners stay where they are. pos, normal (four numbers each): of all corners;
- * chin: [height, z, radius] of the ball inside which that is done
- */
-export function rounded(pos, normal, [y, z, r]) {
-  for (let i = 0; i < pos.length / 3; i++) {
-    const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]],
-      w = ss(1.05, 0.7, hypot(p[0], p[1] - y, p[2] - z) / r) * ss(0.02, 0.04, p[2]) * ss(y + 0.036, y + 0.028, p[1]);
-    if (!w) continue;
-    // longer than wide, and a little flat in front
-    const n = [p[0] / 0.0062, (p[1] - y - 0.045) / 0.0105, (p[2] + 0.005) / 0.0072],
-      l = hypot(...n),
-      m = [0, 1, 2].map((e) => mix(normal[i * 4 + e], n[e] / l, w * 0.85)),
-      k = hypot(...m);
-    for (let e = 0; e < 3; e++) normal[i * 4 + e] = m[e] / k;
-  }
-}
-
 /** Cheeks and jaws of flat pieces: every slope becomes the mean of those round it, again and again; mouth, nose and ears keep theirs */
 export function smoothed(pos, normal, index, rounds = 7) {
   const of = welded(pos),
@@ -275,4 +257,73 @@ export function elbows(A) {
       for (let e = 0; e < 3; e++) pos[i * 3 + e] += o[e] * (in_ - 1);
     }
   });
+}
+
+/**
+ * A chin that ends in an edge: from its tip to the neck runs one flat piece. The long edges there are divided and the corners drawn to their neighbours,
+ * so its outline is round too. A: a body from figures.js, changed in place; tip: height of the edge, metres
+ */
+export function chinned(A, tip) {
+  const inside = (P, i) =>
+      Math.abs(P[i * 3]) < 0.045 && P[i * 3 + 1] > tip - 0.014 && P[i * 3 + 1] < tip + 0.03 && P[i * 3 + 2] > 0.015,
+    // the triangles beside a divided edge have both its ends, so two corners inside are enough to find them all
+    ours = (T) => T.filter((i) => inside(A.pos, i)).length > 1,
+    split = (index) => {
+      const [some, rest] = [[], []];
+      for (let t = 0; t < index.length; t += 3) {
+        const T = [index[t], index[t + 1], index[t + 2]];
+        (ours(T) ? some : rest).push(...T);
+      }
+      return [some, rest];
+    },
+    [some, rest] = split(A.index),
+    more = divide(A, some, (P, i, j, far) =>
+      far > 0.02 && inside(P, i) && inside(P, j) && Math.max(P[i * 3 + 2], P[j * 3 + 2]) > 0.05 ? 0.5 : 0,
+    ),
+    joined = (r) => new A.index.constructor([...r, ...more.index]);
+  const bare = A.whole.barefoot && joined(split(A.whole.barefoot)[1]);
+  A.index = joined(rest);
+  A.groups = [{ start: 0, count: A.index.length }];
+  for (const k of ['pos', 'uv', 'bones', 'shares']) A[k] = more[k];
+  Object.assign(A.whole, { normal: more.normal, tangent: more.tangent }, bare && { barefoot: bare });
+  const { pos } = A,
+    { normal } = A.whole,
+    of = welded(pos),
+    near = new Map(),
+    give = new Map();
+  for (const i of more.index) {
+    const [x, y, z] = [0, 1, 2].map((e) => pos[of[i] * 3 + e]);
+    near.set(of[i], new Set());
+    give.set(of[i], ss(0.02, 0.045, z) * ss(tip + 0.03, tip + 0.012, y) * ss(0.045, 0.035, Math.abs(x)));
+  }
+  const faces = [];
+  for (let t = 0; t < more.index.length; t += 3) {
+    const T = [0, 1, 2].map((e) => of[more.index[t + e]]);
+    faces.push(T);
+    for (const i of T) for (const j of T) if (i !== j) near.get(i).add(j);
+  }
+  for (let round = 0; round < 5; round++) {
+    const to = [...near].map(([i, n]) =>
+      [0, 1, 2].map((e) => mix(pos[i * 3 + e], [...n].reduce((r, j) => r + pos[j * 3 + e], 0) / n.size, 0.5 * give.get(i))),
+    );
+    [...near.keys()].forEach((i, k) => pos.set(to[k], i * 3));
+  }
+  // slopes of what it is now
+  const slope = new Map([...near.keys()].map((i) => [i, [0, 0, 0]]));
+  for (const T of faces) {
+    const [a, b, c] = T.map((i) => [0, 1, 2].map((e) => pos[i * 3 + e])),
+      [u, v] = [b, c].map((q) => q.map((w, e) => w - a[e])),
+      n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (const i of T) n.forEach((q, e) => (slope.get(i)[e] += q));
+  }
+  for (const i of new Set(more.index)) {
+    const j = of[i],
+      w = give.get(j);
+    if (!w) continue;
+    pos.set(pos.slice(j * 3, j * 3 + 3), i * 3);
+    const l = hypot(...slope.get(j)),
+      m = slope.get(j).map((q, e) => mix(normal[i * 4 + e], q / l, w)),
+      k = hypot(...m);
+    m.forEach((q, e) => (normal[i * 4 + e] = q / k));
+  }
 }
