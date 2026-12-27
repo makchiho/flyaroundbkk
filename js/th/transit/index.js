@@ -18,7 +18,7 @@ import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { world } from './axes.js';
 import { haze } from './haze.js';
-import { carried, theirs } from './way.js';
+import { carried, theirs, slabbed, slabEnd } from './way.js';
 import { LOW, HIGH } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
@@ -102,8 +102,6 @@ export function railTop(line, s) {
         x = s >= b ? b : a;
       if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
     }
-  const R = line.hand?.rail;
-  if (R && s < R[2]) y += (R[0] - y) * Math.min(1, (R[2] - s) / (R[2] - R[1]));
   return y;
 }
 const top_ = (line, s) => {
@@ -253,11 +251,23 @@ function lay(E0, N0, high = 0) {
         l.course.at(s, Q);
         const d = Math.hypot(Q[0] - E0, Q[1] - N0);
         if (d > r * 1.2) continue;
-        const key = l.id + ' ' + i;
-        keep.add(key);
-        if (d > r || wanted.has(key) || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
-        // the viaducts of Bangkok are part of the city already
-        if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
+        const key = l.id + ' ' + i,
+          a = i * PIECE,
+          b = a + PIECE,
+          // on a viaduct of Bangkok only the rails are ours; where it ends a stretch is two pieces, they and the usual way
+          slab = old(Q[0], Q[1]) && slabbed(l, a),
+          whole = slab && slabbed(l, b),
+          bare = !slab && old(Q[0], Q[1]) && carried(l, s) === 'deck';
+        if (slab) keep.add(key + ' slab');
+        if (!whole) keep.add(key);
+        if (d > r || bare || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
+        if (slab && !wanted.has(key + ' slab')) {
+          const lie = (x, way) => [way * l.apart(x), slabbed(l, x) ? railTop(l, x) : -1],
+            q = bedOf(l, a, Math.min(b, slabEnd(l)), 10, lie, (x) => x < l.hand.roof);
+          if (q)
+            list.push([d, key + ' slab', () => stand(key + ' slab', 'iron', { ...q.how, narrow: true }, q.E, q.N, 0, 0, way)]);
+        }
+        if (whole || wanted.has(key)) continue;
         list.push([d, key, () => lay1(key, l, i)]);
       }
     for (const q of l.stations) {
@@ -271,7 +281,7 @@ function lay(E0, N0, high = 0) {
         !wanted.has(key) &&
         owns(l, q.s) &&
         graded(l, q.s - 150, q.s + 150) &&
-        !(old(q.E, q.N) && carried(l, q.s) === 'deck')
+        !(old(q.E, q.N) && carried(l, q.s) === 'deck' && !l.hand.slab)
       )
         list.push([d - 100, key, () => put(key, l, q)]);
     }
