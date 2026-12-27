@@ -4,6 +4,7 @@ import { COPY } from '../kit/mats.js';
 import { lampPost } from '../kit/parts.js';
 import { stool, table } from '../market/stalls.js';
 import { plant } from '../phuket-old-town/shops.js';
+import { shrine } from '../phuket-old-town/shrine.js';
 import { dice } from '../kit/ruins.js';
 import { house } from './house.js';
 import { houses, dress } from './index.js';
@@ -139,7 +140,7 @@ export function ngam(P) {
     i += some.length;
   }
   P.part('ngam pavements', { near: 110, close: 0, solid: 'floor' }, (g) => {
-    for (const [x0, x1, z0, z1] of [[WEST, 171.7, 50, 136.2], [177.5, EAST, 50, 70.7], [177.5, EAST, 81, 97.8], [177.5, EAST, 116, 136.4]])
+    for (const [x0, x1, z0, z1] of [[WEST, 171.7, 50, 136.2], [177.5, EAST, 50, 70.7], [177.5, EAST, 81, 97.8], [177.5, EAST, 116, 136.4], [177.5, 181.4, 137.1, 156.6]])
       for (let z = z0; z < z1; z += 9) {
         const e = Math.min(z + 9, z1), w = x0 < 174; // prettier-ignore
         g.ink('slabs', 0xa89e8e, { age: 0.6 }).box((x0 + x1) / 2, Y - 0.25, (z + e) / 2, x1 - x0, 0.35, e - z);
@@ -199,6 +200,9 @@ export function ngam(P) {
   P.walk([[171, up, 52], [171, up, 135]].map(([x, y, z]) => [x + 1.4, y - 0.1, z]), { width: 0.9, perMetre: 0.14, hours: [6.5, 22] }); // prettier-ignore
   P.walk([[176.7, Y, 51], [176.7, Y, 135]], { width: 0.9, perMetre: 0.14, hours: [6.5, 22] }); // prettier-ignore
   P.sound('market', 176, Y + 1.6, 105, { r: 28, gain: 0.6 });
+  // the shrine of the city pillar in its yard at the end of the row: parcel and place are the map's, the house itself is made up
+  shrine(P, [189.2, 146.9], -90, { size: 0.94, id: 'songkhla pillar', pillar: true, name: { hall: ['城隍廟', 'ศาลหลักเมือง'], gate: ['ศาลหลักเมืองสงขลา', '城隍廟 · CITY PILLAR'] } }); // prettier-ignore
+  P.point({ id: 'pillar', name: 'City Pillar Shrine', local: 'ศาลหลักเมืองสงขลา', x: 184.6, y: Y, z: 146.9, r: 6, kind: 'temple', about: 'Every Thai town has a pillar in which its guardian lives. In Songkhla the guardian lives in a Chinese house, and is offered incense and oranges.' }); // prettier-ignore
   P.point({ id: 'ngam', name: 'Nang Ngam Road', local: 'ถนนนางงาม', x: 174.6, y: Y, z: 90.5, r: 5, kind: 'food', about: 'The street of the sweet tooth: buns from old ovens, rice in banana leaves, and ice cream with the yolk of an egg frozen hard on top.' }); // prettier-ignore
   P.point({ id: 'stage', name: 'Under the stage', local: 'ใต้โรงงิ้ว', x: EAST + 1.5, y: Y, z: COURT, r: 5, kind: 'food', about: 'When the opera plays, generals and ghosts stamp over the noodle soup. On all other days it is the coolest place in the street.' }); // prettier-ignore
 }

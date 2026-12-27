@@ -46,7 +46,7 @@ export function visitor(r, role) {
   for (let i = 0; ; i++) {
     const row = dressFor(r, i < 12 ? role : 'giver', 'stand', ACT.clasp),
       q = read(row);
-    if ((q.years >= 8 && q.head !== 'child' && q.trunk !== 'robe' && q.skirt !== 'pleats') || i > 40) return modest(row);
+    if ((q.years >= 8 && q.head !== 'child' && q.hair !== 'scarf' && q.trunk !== 'robe' && q.skirt !== 'pleats') || i > 40) return modest(row);
   }
 }
 export function places(r, n, radius, facing) {
