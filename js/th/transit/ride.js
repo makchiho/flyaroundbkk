@@ -747,7 +747,7 @@ function menu() {
     .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
     .slice(0, 3)
     .map((q) => ({
-      label: { en: `Do not wait: to ${q.to.en} at once`, th: `ไม่รอ ไป${q.to.th}เลย` },
+      label: { en: `Ride to ${q.to.en} now`, th: `ไป${q.to.th}เลย` },
       use: () => straight(q.p, q.d.way),
     }))
     .concat(coaches);
