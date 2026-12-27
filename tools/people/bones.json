@@ -1,0 +1,29 @@
+{
+  "about": "Our names for bones (as in js/play/hero/rig.js) and how others call them. Names are compared in small letters without spaces, dots, dashes, underscores and without the prefix; L and R stand for the side, # for the finger's joint 0, 1, 2",
+  "prefix": ["mixamorig[0-9]*:?", "bip0?1", "def[-_. ]", "armature[|_:]", "j_bip_c_", "j_bip_", "rig[:_]", "character1[:_]"],
+  "side": { "L": ["left", "l"], "R": ["right", "r"] },
+  "bones": {
+    "hips": ["hips", "pelvis", "hip", "cog"],
+    "spine1": ["spine", "spine0", "spine01", "abdomen", "lowerspine", "waist"],
+    "spine2": ["spine1", "spine02", "torso", "middlespine"],
+    "chest": ["spine2", "spine3", "spine03", "chest", "upperchest", "upperspine"],
+    "neck": ["neck", "neck01", "neck1"],
+    "head": ["head"],
+    "jaw": ["jaw", "mjaw", "lowerjaw"],
+    "eye$": ["$eye", "eye$", "faceeye$"],
+    "lid$": ["$eyeblinktop", "lid$", "eyelid$", "$uppereyelid"],
+    "clav$": ["$clavicle", "clavicle$", "$shoulder", "shoulder$", "$collar"],
+    "arm$": ["$upperarm", "upperarm$", "$arm", "arm$", "upperarm01$"],
+    "fore$": ["$forearm", "forearm$", "$lowerarm", "lowerarm$"],
+    "hand$": ["$hand", "hand$", "$wrist", "wrist$", "fist$"],
+    "thigh$": ["$thigh", "thigh$", "$upleg", "upperleg$", "$upperleg"],
+    "shin$": ["$calf", "calf$", "$leg", "leg$", "shin$", "lowerleg$", "$lowerleg"],
+    "foot$": ["$foot", "foot$", "$ankle", "ankle$"],
+    "toe$": ["$toe0", "$toebase", "toe$", "$toe", "ball$", "toes$", "toebase$"],
+    "thumb#$": ["$finger0#", "$handthumb+", "thumb0+$", "$thumb+", "thumb+$"],
+    "index#$": ["$finger1#", "$handindex+", "index0+$", "$index+", "index+$"],
+    "middle#$": ["$finger2#", "$handmiddle+", "middle0+$", "$middle+", "middle+$"],
+    "ring#$": ["$finger3#", "$handring+", "ring0+$", "$ring+", "ring+$"],
+    "little#$": ["$finger4#", "$handpinky+", "pinky0+$", "$pinky+", "$little+", "pinky+$"]
+  }
+}

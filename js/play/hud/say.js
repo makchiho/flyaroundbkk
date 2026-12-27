@@ -12,6 +12,7 @@ export const WORDS = {
   // getting in and out
   in: ['Get in', 'ขึ้นรถ'],
   in_name: ['Get in: {name}', 'ขึ้น{name}'],
+  on_name: ['Get on: {name}', 'ขึ้นขี่{name}'],
   out: ['Get out', 'ลงรถ'],
   sit: ['Sit down', 'นั่ง'],
   stand: ['Stand up', 'ลุกขึ้น'],
@@ -39,6 +40,7 @@ export const WORDS = {
   space: ['Space', 'Space'],
   h_look: ['look round', 'หันมอง'],
   h_out: ['get out', 'ลงรถ'],
+  h_off: ['get off', 'ลงจากรถ'],
   h_walk: ['walk', 'เดิน'],
   h_run: ['run', 'วิ่ง'],
   h_jump: ['jump', 'กระโดด'],
@@ -172,6 +174,7 @@ export const WORDS = {
   best: ['Best', 'ดีที่สุด'],
   buy_for: ['Buy for ฿{n}', 'ซื้อ ฿{n}'],
   use_it: ['Take it out', 'ขับคันนี้'],
+  waits: ['It is waiting on the street. Follow the mark.', 'จอดรออยู่ริมถนน เดินตามเครื่องหมายไป'],
   too_dear: ['You need ฿{n} more', 'ขาดอีก ฿{n}'],
   yours: ['Yours', 'ของคุณ'],
   stamp_got: ['New stamp: {name}', 'ตราประทับใหม่: {name}'],

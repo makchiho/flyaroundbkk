@@ -93,7 +93,12 @@ export class Passers {
     Object.assign(h, at, { x0: x, y0: y, z0: z, t });
     if (q.what === 'train') {
       h.head = points(q.line, w.s, q.way);
-      h.motor.set({ rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8), load: cl(0.15 + a * 1.6 + v / 60), speed: 0 }); // its wheels are the loops
+      h.motor.set({
+        rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8),
+        load: cl(0.15 + a * 1.6 + v / 60),
+        speed: 0,
+        gain: h.own ? 0.6 : 1.9 - 0.9 * cl(v / 8),
+      }); // its wheels are the loops; it idles louder than its load says
       h.loops[0].set({ gain: cl(v / 16) ** 0.7, pitch: cl(v / 17, 0.35, 1.7) });
       // the brakes: a scrape, and only in the last metres the squeal, which swells, sinks and breaks off
       const press = a < -0.15 && v > 0.15 ? cl((4.2 - v) / 2.4) : 0;

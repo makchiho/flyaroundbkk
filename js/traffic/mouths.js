@@ -8,7 +8,7 @@ import * as solid from '../play/solid.js';
 import { driver } from './sim.js';
 const KEY = '@shut',
   LONG = 3, // of one barrier
-  IN = 3.5; // so far from the junction
+  IN = 3.5; // so far from the junction, and never on the carriageway of a street across
 const WIDE = 1.35, // how far they swing, radians
   SWING = 1.3; // seconds
 let pile = null,
@@ -34,14 +34,45 @@ function leaves(g) {
   }
   return out;
 }
+/** metres from the middle line of a street */
+const off = ({ X, Y }, x, y) => {
+  let best = 1e9;
+  for (let i = 1; i < X.length; i++) {
+    const dx = X[i] - X[i - 1],
+      dy = Y[i] - Y[i - 1],
+      t = Math.max(0, Math.min(1, ((x - X[i - 1]) * dx + (y - Y[i - 1]) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(X[i - 1] + dx * t - x, Y[i - 1] + dy * t - y));
+  }
+  return best;
+};
 /** Puts them where they belong now. The streets about have changed, or some have been closed or opened */
 export function place() {
   for (let i = 0; i < gates.length; i++) solid.remove(KEY + i);
   gates = [];
   const mouth = (e, n) => {
+    const about = (m) => [...new Set([...m.out, ...m.in].map((w) => w.e))].filter((f) => f !== e);
+    const others = about(n).filter((f) => !f.shut === !!e.shut);
+    // the first piece of a closed street may be a short one inside a wide junction: then on the next
+    for (let k = 0; k < 4 && e.shut && e.len < IN + 3; k++) {
+      const m = n === e.a ? e.b : e.a,
+        on = about(m).filter((f) => f.shut);
+      if (on.length !== 1) break;
+      [e, n] = [on[0], m];
+      others.push(...about(m).filter((f) => !f.shut));
+    }
     const w = e.ways[0],
-      p = Math.min(e.len / 2, IN + 2),
-      q = at(w, (n === e.a) === w.dir > 0 ? p : e.len - p, 0, [0, 0, 0, 0]),
+      spot = (p) => at(w, (n === e.a) === w.dir > 0 ? p : e.len - p, 0, [0, 0, 0, 0]),
+      // nor on the street at the other end, where the piece is short
+      last = e.shut ? e.len - 1 : e.len - Math.max(0, ...about(n === e.a ? e.b : e.a).map((f) => f.w / 2 + 1)),
+      // from end to end it is clear of the streets that meet here
+      half = e.w / 2 - 0.8,
+      free = ([x, y, , a]) =>
+        others.every((f) =>
+          [-1, 0, 1].every((k) => off(f, x - Math.sin(a) * half * k, y + Math.cos(a) * half * k) > f.w / 2 + 0.6),
+        );
+    let p = Math.max(1, Math.min(IN + 2, last));
+    while (p + 0.5 < Math.min(last, 16) && !free(spot(p))) p += 0.5;
+    const q = spot(p),
       many = Math.max(1, Math.round((e.w - 1.6) / LONG)),
       size = (e.w - 1.6) / (many * LONG),
       // into a closed street leads away from its end, out of an open one towards the junction half-way along the closed one

@@ -34,7 +34,7 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
+import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
@@ -311,7 +311,7 @@ export function step(surface = 'asphalt', how = {}) {
   desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
   // on wet ground a little splash with it
   if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
-    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
+    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
 }
 export const radio = new Radio(desk, () => playing);
 const score = new Under(desk, () => playing);
@@ -542,7 +542,7 @@ function pace(ear) {
 // how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
 // what the rain lands on: the roof over the head, the cloth or the steel one sits under (js/sound/roofs.js)
-const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0, hall: 0 },
+const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0, hall: 0, far: 0 },
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
   AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
@@ -754,6 +754,8 @@ export function update(dt, eye) {
   score.update(radio);
 }
 let world = null;
+const echo = new Lasting(),
+  looked = { x: 1e9, z: 1e9 };
 function survey(now, up, under) {
   const ear = desk.ear,
     { near, sea } = around(ear, up),
@@ -765,7 +767,16 @@ function survey(now, up, under) {
     town = max(near.town || 0, ss(8, 90, R.n)),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
-    room = surroundings({ walls, roof: ceiling(), forest: near.forest || 0, relief, above: up, town });
+    seems = under
+      ? 'cave'
+      : surroundings({ walls, roof: ceiling(), lid: !!cover.over, forest: near.forest || 0, relief, above: up, town }),
+    // nobody walks or drives 60 m between two looks
+    room = echo.tell(
+      seems,
+      performance.now() / 1000,
+      hypot(ear.x - looked.x, ear.z - looked.z) > 60 || (seems === 'cave') !== (echo.is === 'cave'),
+    );
+  Object.assign(looked, { x: ear.x, z: ear.z });
   world = {
     shut,
     near,
@@ -791,7 +802,7 @@ function survey(now, up, under) {
     relief,
     room,
   };
-  desk.room(under ? 'cave' : room);
+  desk.room(room);
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;

@@ -6,6 +6,7 @@ import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { GRID, STRIP, own } from './border.js';
 import { START } from './place.js';
+import { known, slab } from './th/transit/city.js';
 import { surveyed, outside, inStation, replaced, arch, decked } from './extras/ground.js';
 const { x: GX, y: GY } = CITY.grid,
   // beyond Bangkok the country's own files know the water
@@ -239,8 +240,9 @@ async function sky() {
   const T = await table(base + 'sky.png'),
     hero = await replaced(),
     G = {};
+  await known();
   for (let i = 0; i < T.x.length; i++) {
-    if (inStation(T.x[i], T.y[i])) continue;
+    if (inStation(T.x[i], T.y[i]) || slab(T.x[i], T.y[i])) continue;
     if (hero.at(T.x[i], T.y[i], 4)) continue;
     const fx = Math.floor((T.x[i] - GX) / 5000),
       fy = Math.floor((T.y[i] - GY) / 5000);

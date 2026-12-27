@@ -55,6 +55,7 @@ export const CITY = {
     'Sharp imagery: Maxar Open Data Program, 2025 (CC BY-NC 4.0, non-commercial use only)',
     'City-wide colour: contains modified Copernicus Sentinel-2 data, 2026',
     'Tree heights: Meta and World Resources Institute canopy height map',
+    'People: figures by Grab3D (CC0 1.0); their movements: Microsoft Rocketbox, © Microsoft Corporation (MIT license)',
   ],
 
   // ---- how it differs from other cities ----

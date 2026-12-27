@@ -31,6 +31,7 @@ export const place = {
   lon: 98.4797,
   lat: 18.5533,
   yaw: 0,
+  arrive: { x: -92, z: -62, yaw: 138 }, // where a visitor stands first, and which way they look
   level: 2142.26, // the zero the game finds here by itself; a pool has to know it
   reach: 5000, // they are seen from the ridges all round
   pads: [

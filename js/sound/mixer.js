@@ -551,6 +551,8 @@ export class Loop {
 
 // ---- engines ----
 export const engines = new Set();
+// a great diesel that idles at 420 turns is not a small car asleep: at how many turns they roar
+const SLOW = { loco: 1000, ferry: 1000, bus: 2400, truck: 2400 };
 let yard = null, // the node in which they all run
   free = []; // its outputs that are not in use
 // as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
@@ -623,7 +625,7 @@ export class Motor {
       this.shift = abs(rate) < 70 ? (this.shift ?? 1) * 0.5 + 0.5 * (343 / (343 + rate)) : 1;
     }
     this.stamp = ctx.currentTime;
-    return v.loud * (0.15 + 0.85 * max(this.p.load, this.p.rpm / 5000, this.p.speed / 30));
+    return v.loud * (0.15 + 0.85 * max(this.p.load, this.p.rpm / (SLOW[this.kind] ?? 5000), this.p.speed / 30));
   }
   wake() {
     if (this.real) return;
@@ -737,6 +739,7 @@ export class Place {
 }
 
 // ---- the echo ----
+const GLIDE = 0.65; // three of these make two seconds, and 95 of a hundred
 let rooms = [null, null],
   now = 0;
 export function room(name) {
@@ -747,8 +750,8 @@ export function room(name) {
     const old = rooms[now];
     now = 1 - now;
     if (old) {
-      to(old.g.gain, 0, 0.35);
-      setTimeout(() => (wet.disconnect(old.c), setTimeout(() => (old.c.disconnect(), old.g.disconnect()), 4000)), 2000);
+      to(old.g.gain, 0, GLIDE);
+      setTimeout(() => (wet.disconnect(old.c), setTimeout(() => (old.c.disconnect(), old.g.disconnect()), 4000)), 6000 * GLIDE);
     }
     rooms[now] = null;
     if (!b) return;
@@ -758,7 +761,7 @@ export function room(name) {
     const g = G(0, wide);
     c.connect(g);
     wet.connect(c);
-    to(g.gain, wets[name] * 0.5, 0.35);
+    to(g.gain, wets[name] * 0.5, GLIDE);
     rooms[now] = { c, g };
   };
   if (name) need('room ' + name, { room: name, small, sr: ctx.sampleRate }, enter);
@@ -828,7 +831,7 @@ export function mix(engineFrames) {
   });
   count.loops = n;
   const M = [...engines];
-  for (const e of M) e.rank = e.weigh() * (e.real ? 1.3 : 1) * (e.mine() ? 50 : 1);
+  for (const e of M) e.rank = e.weigh() * (e.real ? 1.7 : 1) * (e.mine() ? 50 : 1);
   M.sort((a, b) => b.rank - a.rank);
   n = 0;
   M.forEach((e, i) => {
