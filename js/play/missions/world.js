@@ -339,7 +339,7 @@ function actor(id, place, o = {}) {
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
-    if (a.api?.person) a.api.person.seat = a.sits;
+    if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
   } else {
     actors.set(id, a);
     if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
@@ -347,7 +347,7 @@ function actor(id, place, o = {}) {
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) ((a.tall = 0.5), (a.yaw = o.yaw ?? a.yaw), (a.api = furry(a, C)));
   }
   return a;
@@ -790,8 +790,59 @@ function helm(m, key) {
     [E, N] = toCountry(x, z),
     yaw = PI / 2 - s.a;
   m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
+  m.api.goes?.(E, N, y, yaw);
   const p = m.api.person;
   if (p) Object.assign(p, { ridden: true, x, y, z, yaw, home: yaw, place: [x, y, z], act: null, base: 'steer' });
+}
+
+// Who stands on the deck of a sound truck and goes on dancing while somebody else drives. deck: { id: the vehicle, y: how high, on: [[who, along, to the right,
+// turned, what they do, from this step on], ...] } of a mission. Whoever plays a part in a scene just now is not up there
+const band = new Map();
+let truck = null; // where it was when it was last driven
+export function onDeck(D, i) {
+  if (!D) {
+    for (const b of band.values()) b.api?.remove();
+    band.clear();
+    truck = null;
+    return;
+  }
+  if (play.mode === 'drive' && play.ride?.id === D.id && play.ride.matrix)
+    (truck ??= new Float64Array(16)).set(play.ride.matrix.elements);
+  if (!truck || !folk) return;
+  const m = truck,
+    along = atan2(m[0], -m[2]); // which way it looks
+  for (const [id, x, z, turn, act, from = 0] of D.on) {
+    let b = band.get(id);
+    if (i < from || actors.has(id) || hypot(play.me.x - m[12], play.me.z - m[14]) > 120) {
+      b?.api?.remove();
+      band.delete(id);
+      continue;
+    }
+    const at = (k) => m[k] * x + m[4 + k] * D.y + m[8 + k] * z + m[12 + k],
+      [E, N] = toCountry(at(0), at(2)),
+      yaw = along + turn * RAD,
+      C = cast(id);
+    if (!b) {
+      b = body(id, C.look);
+      b.api = folk.put({ id: 'story on deck ' + id, E, N, y: at(1), yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(act), mute: true }); // prettier-ignore
+      band.set(id, b);
+    }
+    Object.assign(b, { E, N, y: at(1), yaw });
+    b.api.goes?.(E, N, at(1), yaw);
+    const p = b.api.person;
+    if (p)
+      Object.assign(p, {
+        ridden: true,
+        x: at(0),
+        y: at(1),
+        z: at(2),
+        yaw,
+        home: yaw,
+        place: [at(0), at(1), at(2)],
+        base: does(act),
+        dry: true,
+      });
+  }
 }
 
 // ---- scenes ----
@@ -821,6 +872,8 @@ const eyeOf = {
         off = hypot(E - a.E, N - a.N) < 6;
       return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes }; // prettier-ignore
     }
+    const up = band.get(id);
+    if (up) return { E: up.E, N: up.N, y: up.y, yaw: up.yaw, tall: up.tall };
     const m = movers.get(id) ?? cars.get(id);
     return m?.stand ? { E: m.E, N: m.N, y: m.stand.y, yaw: m.turned ?? m.yaw ?? 0, tall: m.tall ?? 1.5 } : null;
   },
@@ -831,6 +884,7 @@ const eyeOf = {
     return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
   high,
+  up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
@@ -879,6 +933,7 @@ function scene(spec, run) {
       if (hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60)) move(q, { ride: me.ride?.name });
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
+    if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
   }
   for (const id in spec.cast ?? {}) {
     const c = spec.cast[id];
@@ -1270,6 +1325,7 @@ function lug(what, at) {
 }
 /** Everybody goes home */
 export function clear() {
+  onDeck(null);
   hush();
   lug(null);
   walk.manner.soft = false;

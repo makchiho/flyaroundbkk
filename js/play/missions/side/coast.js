@@ -1,5 +1,5 @@
 // Both seas and the deep south, off the main line: a flute, hawks, a pebble, a hundred dumplings, a frog, a kite, golden fingernails.
-import { scene, go, ride, off, fly, leap, photo, cook, hold, say, meet } from '../steps.js';
+import { scene, go, ride, off, fly, leap, photo, cook, hold, say, meet, put, choose } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -174,31 +174,45 @@ export default [
     who: 'hua',
     minutes: 8,
     items: ['trang'],
-    gives: { baht: 600, car: 'tuktuk', stamp: 'trang', outfit: 'frog-cap' },
+    gives: { baht: 600, car: 'frog', stamp: 'trang', outfit: 'frog-cap' },
     steps: [
       meet('hua', 'trang-station', ['คืนไฟหน้าให้น้าหัวกบ', 'Return the headlamp to Na Hua Kob'], [
         ['hua', 'ตากบ! ขับตาเดียวมาเจ็ดปี คนนึกว่ามันขยิบ', 'The frog’s eye! Seven years on one lamp. People thought it was winking.', { act: 'take' }],
         ['hua', 'ลองขับดู ต้องไปรับป้าคนหนึ่งที่ตลาด ลูกค้าประจำ', 'Have a go. I’ve a regular to pick up at the market.'],
-      ], { scene: { hour: 6.4 } }), // prettier-ignore
-      ride('tuktuk', 'trang-station-road', { as: 'frog' }),
-      go('trang-market', { by: 'tuktuk', r: 12, goal: ['ไปรับลูกค้าที่ตลาด', 'To the market for the regular'], music: 'city' }),
-      say(
-        [
-          'local3',
-          'ไปสถานีค่ะ วันนี้ลูกสาวกลับบ้าน ยี่สิบหกแล้ว',
-          'The station, please. My daughter’s coming home today. Twenty-six, she is.',
-        ],
-        [
-          'local3',
-          'เกือบคลอดบนรถไฟเที่ยวนั้นแหละ ตั๋วยืน แต่มีคนให้ยืมเก้าอี้',
-          'Nearly had her on that very train. Standing ticket. But a man lent me a stool.',
-        ],
-        ['you', '...เก้าอี้พลาสติก สีแดงเหรอ', '...A plastic stool? A red one?'],
-        ['local3', 'หนูรู้ได้ยังไง', 'How would you know that?', { mood: 'soft' }],
+      ], { scene: { hour: 6.7 } }), // prettier-ignore
+      put({ regular: 'trang-lady' }),
+      ride('frog', 'trang-station-road'),
+      go('trang-market', { by: 'frog', r: 12, goal: ['ไปรับลูกค้าที่ตลาด', 'To the market for the regular'], music: 'city' }),
+      {
+        ...say(
+          [
+            'regular',
+            'ไปสถานีค่ะ วันนี้ลูกสาวกลับบ้าน ยี่สิบหกแล้ว',
+            'The station, please. My daughter’s coming home today. Twenty-six, she is.',
+          ],
+          [
+            'regular',
+            'เกือบคลอดบนรถไฟเที่ยวนั้นแหละ ตั๋วยืน แต่มีคนให้ยืมเก้าอี้',
+            'Nearly had her on that very train. Standing ticket. But a man lent me a stool.',
+          ],
+          ['you', '...เก้าอี้พลาสติก สีแดงเหรอ', '...A plastic stool? A red one?'],
+        ),
+        with: 'regular',
+      },
+      // the friend on the back seat answers her, if there is one
+      choose(
+        ['regular', 'หนูรู้ได้ยังไง', 'How would you know that?', { mood: 'soft' }],
+        ['เราเป็นคนเอาไปคืน', 'We carried it home', { set: { stool: 'us' } }],
+        ['เก้าอี้มันเล่าให้ฟัง', 'The stool told us', { set: { stool: 'it' } }],
+        { theirs: true },
       ),
-      go('trang-station-road', { by: 'tuktuk', r: 12, time: 260, goal: ['พาคุณแม่ไปให้ทันรถไฟเข้า', 'Get her to the station before the train is in'], talk: [
-        [['local3', 'ฉันฝากเก้าอี้ไปกับรถไฟขาขึ้น ติดป้ายไว้ด้วย คงหลุด', 'I sent the stool back up on the train. With a label. It must’ve come off.', { at: 0.1 }]],
-        [['local3', 'ฝากบอกเขานะ เด็กคนนั้นเป็นหมอแล้ว ...หมอเข่า', 'Do tell him the baby’s a doctor now. ...Knees.', { at: 0.6 }]],
+      say(
+        ['regular', 'หนูนี่เอง! ...ป้ากอดได้ไหม ระวังผักบุ้งนะ', 'So it was you! ...Can I hug you? Mind the vegetables.', { if: { flag: { stool: 'us' } } }],
+        ['regular', 'มันจำป้าได้ด้วยเหรอ ...ตอนนั้นป้านั่งไม่เบาเลยนะ', 'It remembers me? ...I wasn’t exactly a light passenger.', { if: { flag: { stool: 'it' } } }],
+      ), // prettier-ignore
+      go('trang-station-road', { by: 'frog', r: 12, time: 340, goal: ['พาคุณแม่ไปให้ทันรถไฟเข้า', 'Get her to the station before the train is in'], talk: [
+        [['regular', 'ฉันฝากเก้าอี้ไปกับรถไฟขาขึ้น ติดป้ายไว้ด้วย คงหลุด', 'I sent the stool back up on the train. With a label. It must’ve come off.', { at: 0.1 }]],
+        [['regular', 'ฝากบอกเขานะ เด็กคนนั้นเป็นหมอแล้ว ...หมอเข่า', 'Do tell him the baby’s a doctor now. ...Knees.', { at: 0.6 }]],
       ] }), // prettier-ignore
       say([
         'tonkhao',

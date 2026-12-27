@@ -114,7 +114,8 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
+        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks'].includes(kind) ||
+          sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
 // the strokes are the same however the time is cut up

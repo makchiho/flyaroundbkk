@@ -40,6 +40,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `fountain`: water.stream
 - `surf`: sea.wave every 7 s, water.lap
 - `far sea`: sea.far
+- `bamboo floor`: 
+- `old planks`: 
+- `wind pump`: wind.pump
+- `salt birds`: bird.stilt every 11 s, bird.wader every 8 s
 - `hollows`: wind.hollow, water.lap, drip every 7 s
 - `drip`: drip every 3 s
 - `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
@@ -64,6 +68,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bird.koel` n 4, -28 at 25 m, to 500 m
 - `bird.bulbul` n 6, -31 at 8 m, to 130 m
 - `bird.myna` n 5, -31 at 8 m, to 120 m
+- `bird.stilt` n 5, -31 at 10 m, to 220 m
+- `bird.wader` n 5, -35 at 8 m, to 160 m
 - `bird.sparrow` n 6, -36 at 6 m, to 70 m
 - `bird.dove` n 4, -32 at 8 m, to 140 m
 - `bird.spotted` n 3, -31 at 10 m, to 200 m
@@ -150,6 +156,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## raft
 - `raft.under` goes on, -35 at 2.5 m, to 45 m
 - `raft.creak` n 6, -39 at 2.5 m, to 40 m
+
+## wind
+- `wind.pump` goes on, -34 at 5 m, to 130 m
 
 ## sea
 - `sea.far` goes on, -32 at 3 m, to 200 m
@@ -377,6 +386,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `step.concrete` n 7, -37 at 1.6 m, to 26 m
 - `step.tile` n 7, -36 at 1.6 m, to 26 m
 - `step.wood` n 7, -34 at 1.6 m, to 26 m
+- `step.bamboo` n 7, -36 at 1.6 m, to 26 m
+- `step.plank` n 7, -33 at 1.6 m, to 26 m
 - `step.metal` n 7, -34 at 1.6 m, to 26 m
 - `step.earth` n 7, -38 at 1.6 m, to 26 m
 - `step.gravel` n 7, -34 at 1.6 m, to 26 m

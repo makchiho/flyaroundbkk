@@ -117,8 +117,8 @@ export function* build(P) {
   const open = (x, z) => free(x, z) && east.f(x, 6, z) < 0 && west.f(x, 6, z) < 0,
     byBeach = (x, z) => [[6, 0], [-6, 0], [0, 6], [0, -6], [0, 0]].some(([a, b]) => inside(BEACH, x + a, z + b)); // prettier-ignore
   // high crowns of a beach wood close over the boardwalk, sea hibiscus and screw pines stand in their shade and along the sand
-  scatter(P, FLOOR, 8, (x, z, r, dice) => P.tree(['fig', 'angsana', 'jungle2', 'jungle1', 'tamarind', 'coconut'][Math.floor(r * 6)], x, z, 9 + 7 * dice(), { y: 3.1, lamp: 0 }), { seed: 5, keep: (x, z) => open(x, z) && !byBeach(x, z) }); // prettier-ignore
-  scatter(P, FLOOR, 6.5, (x, z, r, dice) => P.tree(byBeach(x, z) ? (r < 0.5 ? 'pandan' : 'hibiscus') : ['hibiscus', 'young', 'young', 'pandan'][Math.floor(r * 4)], x, z, 2.2 + 2.6 * dice(), { y: 3.1, lamp: 0 }), { seed: 8, keep: (x, z) => open(x, z) && !inside(BEACH, x, z) }); // prettier-ignore
+  scatter(P, FLOOR, 8, (x, z, r, dice) => P.tree(['fig', 'angsana', 'jungle2', 'jungle1', 'tamarind', 'coconut'][Math.floor(r * 6)], x, z, 9 + 7 * dice(), { y: 3.1, lamp: 0, roots: true }), { seed: 5, keep: (x, z) => open(x, z) && !byBeach(x, z) }); // prettier-ignore
+  scatter(P, FLOOR, 6.5, (x, z, r, dice) => P.tree(byBeach(x, z) ? (r < 0.5 ? 'pandan' : 'hibiscus') : ['hibiscus', 'young', 'young', 'pandan'][Math.floor(r * 4)], x, z, 2.2 + 2.6 * dice(), { y: 3.1, lamp: 0, roots: true }), { seed: 8, keep: (x, z) => open(x, z) && !inside(BEACH, x, z) }); // prettier-ignore
   palms(
     P,
     [

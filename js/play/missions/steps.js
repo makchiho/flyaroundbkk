@@ -63,7 +63,8 @@ export const scene = (spec, ...lines) => ({
   music: spec.music,
 });
 /** The player answers: ask = a line, of = [['ไทย', 'English', { to: label, set: { ... }, if }], ...] */
-export const choose = (ask, ...of) => ({ do: 'choose', ask, of });
+/** ... and { theirs: true } last: the friend on the back seat answers, if there is one (guest.js) */
+export const choose = (ask, ...of) => ({ do: 'choose', ask, of: of.filter(Array.isArray), ...of.find((o) => !Array.isArray(o)) });
 export const title = (th, en, sub) => ({ do: 'title', th, en, sub });
 
 // ---- the book-keeping ----
