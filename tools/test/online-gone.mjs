@@ -13,6 +13,7 @@ const HOW = {
   full: { state: 'full' },
   day: { state: 'closed' }, // the share of the day is used up
   version: { state: 'old' },
+  rooms: { state: 'rooms', most: 1 }, // there is no open world
   flood: { state: 'down' },
   rubbish: { state: 'on', wait: 3000 }, // it lets me in and then sends nonsense
   dies: { state: 'down', wait: 6000 }, // breaks off while I sit on somebody's back seat
@@ -61,7 +62,7 @@ class Socket {
     if (typeof b === 'string' || b[0] !== M.HELLO || how === 'silent') return;
     if (BYE[how]) return setTimeout(() => this.end(BYE[how], how === 'day' ? String(Date.now() + 3600e3) : ''), 20);
     const now = Date.now();
-    this.give(new Out().u8(M.WELCOME).u8(VERSION).u8(1).u32(77).f64(now).u16(2).u8(100).u16(0));
+    this.give(new Out().u8(M.WELCOME).u8(VERSION).u8(1).u32(77).f64(now).u16(2).u8(100).u16(0).u8(1));
     if (how === 'rubbish') {
       const t = setInterval(() => {
         if (this.readyState !== 1) return clearInterval(t);
@@ -114,7 +115,7 @@ if (how !== 'rubbish') {
   assert.deepEqual(G.hints, [], 'a word about it: ' + G.hints);
   assert.deepEqual(said, [], 'an error: ' + said[0]);
 }
-assert(asked <= (how === 'dies' ? 6 : 4), `knocked ${asked} times in ${(long / 1000).toFixed(0)} s`);
+assert(asked <= (HOW[how].most ?? (how === 'dies' ? 6 : 4)), `knocked ${asked} times in ${(long / 1000).toFixed(0)} s`);
 took.sort((a, b) => a - b);
 console.log('ok  ', how.padEnd(10), 'I walk on alone;', online.state.padEnd(7), 'asked', asked, 'times in', (long / 1000).toFixed(0) + (how === 'rubbish' ? ' s,' : ' s, no word, no error,'), took[took.length >> 1].toFixed(2), 'ms a picture'); // prettier-ignore
 process.exit(0);
