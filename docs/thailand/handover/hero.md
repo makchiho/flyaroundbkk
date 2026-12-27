@@ -194,8 +194,8 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
 - `swim.js`: swimming clothes without a file: the corners of a whole figure drawn in to a body, painted by `suited()` in shade-whole.js (colours: `suit` in
   figures.js). `change()` in index.js: on when somebody swims in the sea, off 20 s after coming out, in a temple or by the wardrobe. Sea is water at
-  sea level that goes on in 5 of 12 directions at 250 m, outside the old map of Bangkok; a river takes one as one is. One ducks under with the first
-  stroke (`duck`) and has changed when the head comes up. Made in small steps near the shore (`sew()`), about 350 ms in all, 45 ms the longest.
+  sea level that goes on in 5 of 12 directions at 250 m or 7 at a kilometre (`sea.js`), outside the old map of Bangkok; a river takes one as one is. One ducks under with the first
+  stroke (`duck`) and has changed when the head comes up. Made in small steps near the shore (`sew()`), about 200 ms in all, no step longer than 8 ms.
   Its first step divides wide triangles (`dividing()` in mend.js), so the swimming body has corners, bones and an index of its own.
   Whether a dark place is hair or a fold of the old collar the mask does not know: see `scrap` in swim.js and `nape` in shade-whole.js.
   Weak: a faint line at the woman's ankle, small notches in her hem, a nick where the men's chest meets the arm.
