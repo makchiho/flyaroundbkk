@@ -1,6 +1,6 @@
 // Bus stops, the police box, the petrol station with its shop and kiosk, what crosses the road or bridges a ditch, big boards and flags.
 // Front is +z, towards the road.
-import { M, rnd, pick, print, sign, jar, bottle, bulbs, tube, STEEL, WHITE, BLACK } from './parts.js';
+import { M, rnd, pick, print, sign, jar, bottle, bulbs, tube, umbrella, stool, STEEL, WHITE, BLACK } from './parts.js';
 import { CONC } from './shrines.js';
 const GREEN = 0x0f8a5f, // the station's colours; its name is "Nok Kaeo", the parrot
   YELLOW = 0xf2c21c,
@@ -77,6 +77,18 @@ export const PLACES = {
     cone(f, -2.05, 0.3);
   }, // prettier-ignore
   cone: (f) => cone(f, 0, 0),
+  // where children are seen over the road: two cones with a bar between, the flag to stop the traffic, a parasol against the sun
+  schoolKerb: (f) => {
+    cone(f, -0.8, 0.1);
+    cone(f, 0.8, 0.1);
+    f.ink(0xe8c21c, M.paint).rod([-0.8, 0.62, 0.1], [0.8, 0.62, 0.1], 0.022, undefined, 7).ink(0x1b1d1f, M.paint);
+    for (let i = 0; i < 5; i++) f.rod([-0.6 + i * 0.27, 0.62, 0.1], [-0.47 + i * 0.27, 0.62, 0.1], 0.0235, undefined, 7);
+    umbrella(f, 0.1, -0.35, 2.15, 0.95, 0xf4efe0, 0x3a6fb5);
+    // the red flag leans in a tin of cement
+    f.ink(0x8a8478, M.concrete).lathe([[0.1, 0], [0.11, 0.16], [0, 0.162]], 12, -0.5, 0, -0.3).ink(0xb9924e, M.wood).rod([-0.5, 0.1, -0.3], [-0.62, 1.75, -0.22], 0.013, undefined, 6);
+    f.hang((x) => Math.min(1, Math.max(0, (-0.62 - x) * 2)), () => f.ink(0xd8261c, M.cloth).sheet([-1.12, 1.2, -0.22], [-0.585, 1.24, -0.22], [-0.62, 1.72, -0.22], [-1.14, 1.68, -0.22], 5, 3, (u, v) => [0, 0, 0.03 * Math.sin(u * 7)]));
+    stool(f, 0.45, -0.45, 0xc8321e);
+  }, // prettier-ignore
   // motorbike taxis wait here: roof, bench, the list of fares, orange vests on their hooks
   winStand: (f) => {
     f.ink(0x55595b, M.steel);

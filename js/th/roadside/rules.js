@@ -31,7 +31,7 @@ import { CLOTH, PAINT, BLOOM } from './colours.js';
 import { Ground } from './ground.js';
 import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
-import { highway, street } from './life.js';
+import { cooks, highway, morning, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
@@ -182,7 +182,7 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) street(C, l);
+    if (l.lit) (cooks(C, l), street(C, l), l.c < 6 && morning(C, l));
     else highway(C, l);
   }
   corners(C);

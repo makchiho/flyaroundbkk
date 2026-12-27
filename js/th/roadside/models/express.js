@@ -87,6 +87,11 @@ export const EXPRESS = {
     f.ink(0x9fc4c0, M.glass).box(0, 2.56, -0.12, 3.86, 1.36, 0.02);
     f.ink(GREY, M.paint).box(0, 2.53, -0.12, 3.86, 0.05, 0.1).box(0, 3.92, -0.12, 4.0, 0.09, 0.13, { r: 0.03 });
   },
+  // where two spans of a deck meet: two steel edges with teeth, rubber between; one metre wide, stretched over the road
+  deckJoint: (f) => {
+    f.ink(0x1a1a1c, M.rubber).box(0, -0.02, 0, 0.34, 0.026, 1);
+    for (const s of [-1, 1]) f.ink(0x70757a, M.steel).box(s * 0.12, -0.02, 0, 0.09, 0.034, 1);
+  },
   // the kilometre, on a post on the parapet, to be read by those who come
   kmPlate: (f) => {
     f.ink(STEEL, M.steel).box(0, 0.93, 0, 0.07, 1.42, 0.07);

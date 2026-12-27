@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { city } from '../dev/drive/game.mjs';
+import { SPECS } from '../../js/play/vehicles-specs.js';
+import { Rig } from '../../js/play/wheels.js';
 import { SIGNS, GATES, STONES } from '../../js/next/express.js';
 const X = await import(new URL('../../js/traffic/express.js', import.meta.url).href),
   count = {},
@@ -38,6 +40,27 @@ for (const me of [...cells.values()].filter((c, i) => i % 40 === 0)) {
 }
 console.log(wrong, 'of', streets, 'streets in a house,', right, 'of', homes, 'houses found');
 assert(wrong < streets * 0.01 && right === homes);
+// a joint is felt, and no more than that
+{
+  const S = Array.isArray(SPECS) ? SPECS.find((s) => s.id === 'sedan') : SPECS.sedan,
+    world = {
+      ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, kind: 'concrete' }),
+      walls: () => [],
+      water: () => null,
+      push: () => null,
+    },
+    r = new Rig(S, world);
+  let most = 0;
+  r.place(0, 0.05, 0, 0);
+  for (let k = 0, was = 0; k < 760; k++) {
+    if (k === 700) for (const w of r.wheels) if (w.x > 0) w.jolt = 0.028;
+    r.step(1 / 60, { steer: 0, gas: 0.6, back: 0, brake: false }, world);
+    if (k >= 700) most = Math.max(most, Math.abs(r.body.v[1] - was) * 60);
+    was = r.body.v[1];
+  }
+  console.log('a joint shakes the car by', most.toFixed(1), 'm/s2');
+  assert(most > 0.6 && most < 4);
+}
 const why = {};
 for (const m of missed) why[m[0] + ' ' + m[3].replace(/ \d.*/, '')] = (why[m[0] + ' ' + m[3].replace(/ \d.*/, '')] || 0) + 1;
 console.log(count, why, 'slowest cell', slow.toFixed(0), 'ms');

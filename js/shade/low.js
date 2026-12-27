@@ -747,6 +747,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     float hs = uf(own, 21U), ty = floor(uf(own, 22U) * 16.), jt = uf(own, 23U);
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
     float share = mix(.70, .22 + .60 * uLitP, uNight);
+    if (abs(ty - 14.) < .5) share = smoothstep(.3, .6, uNight) * (.3 + .65 * smoothstep(.25, .4, uLitP));  // karaoke: openAt() in js/th/houses/build.js
     // 1 open, 0 shut, a few caught half-way; the board says that it is to let: shut
     float opn = home || (abs(ty - 8.) < .5 && uf(own, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
     float top = min(2.95, g0 - .45);

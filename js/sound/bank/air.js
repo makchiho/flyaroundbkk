@@ -184,6 +184,31 @@ export const air = {
     const n = bed(sr, r, 12, brown, ['low', 260, 0.7], ['high', 35]);
     return breathe(sr, r, 12, bubbles(sr, r, 12, 5, 240, 900, 16).map((d, c) => add(gain(d, 0.35), n[c], 0, 0.8)), 0.25);
   } },
+  // what divers hear on every reef: thousands of pistol shrimps that snap their claws, a crackling like fat in a pan, thick and thin by turns,
+  // now and then one near by; and a parrot fish that scrapes at the coral
+  'reef.crackle': { loop: true, level: -35, sr: 32000, make(sr, r) {
+    const sec = 11, n = sec * sr, o = [new Float32Array(n), new Float32Array(n)];
+    const snap = (a, f) => shape(filter(white(0.004 * sr, r), sr, 'band', f, 0.8), (t) => a * exp(-t * 1700), sr);
+    for (let i = 0; i < 5200; i++) {
+      const u = r(), thick = 0.6 + 0.4 * sin(TAU * (2 * u + 0.2)) * sin(TAU * 5 * u);
+      if (r() > thick) continue;
+      const near = r() < 0.012, d = snap(near ? r.to(0.5, 1) : 0.03 + 0.16 * r() ** 3, r.to(2200, 7500)), at = (u * n) | 0, side = r();
+      for (let c = 0; c < 2; c++) { const g = c ? side : 1 - side; for (let k = 0; k < d.length; k++) o[c][(at + k + c * 9) % n] += d[k] * (0.35 + 0.65 * g); }
+    }
+    for (let k = 0; k < 4; k++) { // the parrot fish
+      const at = r() * n, c = k & 1;
+      for (let b = 0; b < 5; b++) { const d = shape(filter(white(0.05 * sr, r), sr, 'band', 2600, 1.2), (t) => 0.1 * sin(PI * t / 0.05), sr); for (let j = 0; j < d.length; j++) o[c][((at + b * 0.13 * sr) | 0) + j < n ? ((at + b * 0.13 * sr) | 0) + j : 0] += d[j]; }
+    }
+    return o;
+  } },
+  // a breath let go under water: eight bubbles in a second, close to the ear, and the small ones after them
+  'breath.under': { n: 4, level: -33, ref: 1, reach: 8, make(sr, r) {
+    const d = secs(1.9, sr);
+    let t = 0.02;
+    for (let i = 0; i < 8; i++) { const f = r.to(170, 420); add(d, bubble(sr, f, 14 / f, 0.35), t * sr, r.to(0.5, 1)); t += 0.09 + 0.05 * (i % 3); }
+    for (let i = 0; i < 40; i++) { const f = r.to(500, 1900); add(d, bubble(sr, f, 9 / f, 0.4), r.to(0.05, 1.5) * sr, r.to(0.04, 0.2)); }
+    return d;
+  } },
   'splash.small': { n: 4, level: -30, ref: 3, reach: 60, make: (sr, r) => splash(sr, r, 0.5, 0.35) },
   splash: { n: 4, level: -24, ref: 5, reach: 160, make: (sr, r) => splash(sr, r, 1.5, 1) },
   // one stroke of an arm, or a paddle

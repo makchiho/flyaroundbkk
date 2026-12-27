@@ -92,14 +92,14 @@ const does = {
   async tie() {
     return pack(tie());
   },
-  async way({ line, a, b, heights: q }) {
+  async way({ line, a, b, heights: q, streams }) {
     const l = await (await lines()).get(line).load(read);
     // the lines it parts from
     for (const [s0, s1, o] of partings(l)) if (s1 > a && s0 < b) await o.load(read);
     const n = q.top.length,
       top = along(q, q.top, n),
       land = q.land.map((k) => along(q, k, n)),
-      w = stretch(l, a, b, top, (s, left) => land[left > 20 ? 4 : left < -20 ? 3 : left > 2 ? 2 : left < -2 ? 0 : 1](s)),
+      w = stretch(l, a, b, top, (s, left) => land[left > 20 ? 4 : left < -20 ? 3 : left > 2 ? 2 : left < -2 ? 0 : 1](s), streams),
       ties = new Float64Array(w.ties),
       [m, t] = pack(w.shape);
     return [{ ...m, E: w.E, N: w.N, h: w.h, ties }, [...t, ties.buffer]];
