@@ -21,6 +21,7 @@ export const twistOf = (q, d) => {
     s = q[3] < 0 ? -1 : 1;
   return [(d[0] * k * s) / l, (d[1] * k * s) / l, (d[2] * k * s) / l, (q[3] * s) / l];
 };
+const WHOLE = Object.fromEntries(SIDES.flatMap((s) => ['arm', 'thigh'].map((n) => [BONE[n + s], BONE[n + 'T' + s]])));
 const inv = (q) => [-q[0], -q[1], -q[2], q[3]],
   ONE = [0, 0, 0, 1];
 
@@ -95,6 +96,10 @@ export class Frame {
     // written with less twist, but the bones that hang from them have already taken all of it
     put('arm', this['arm' + s]);
     put('thigh', this['thigh' + s]);
+  }
+  /** how a bone stands with all of its twist, for figures whose skin does without the bones in between */
+  whole(i) {
+    return this.r[WHOLE[i] ?? i];
   }
   /** matrix of bone i that carries resting points along */
   write(i, q, p, o = this.rest[i]) {

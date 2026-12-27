@@ -17,12 +17,10 @@ export const back = (p, x, y, z, w = [0.3, 0.34, 0.36]) =>
 
 // what one does with the hands while nothing happens takes so long
 const LASTS = { wipe: 2.4, stretch: 3, phone: 6, scratch: 2.6, neck: 3.4, hip: 7, clasp: 8 };
-const foot = (m, p, S, ground) => {
-  const { W, dt, feet, idle, c } = m,
-    sp = m.sp,
-    crouch = clamp(S.crouch ?? 0),
-    calm = 1 - ss(0.1, 0.7, sp); // standing about
-  // ---- standing: the weight goes from one leg to the other now and then ----
+/** what somebody does who stands about; calm: 1 standing, 0 on the move */
+export function waiting(m, S, dt, calm) {
+  const { idle } = m;
+  // the weight goes from one leg to the other now and then
   if (calm > 0.99 && !S.act) {
     idle.t += dt;
     if ((idle.next -= dt) < 0) {
@@ -47,6 +45,13 @@ const foot = (m, p, S, ground) => {
     idle.act = null;
     idle.wait = 2.5 + m.rnd() * 4;
   }
+}
+const foot = (m, p, S, ground) => {
+  const { W, dt, feet, idle, c } = m,
+    sp = m.sp,
+    crouch = clamp(S.crouch ?? 0),
+    calm = 1 - ss(0.1, 0.7, sp); // standing about
+  waiting(m, S, dt, calm);
   idle.side += (idle.want * calm - idle.side) * ease(2.6, dt);
   const sd = idle.side,
     w = feet.wide,
