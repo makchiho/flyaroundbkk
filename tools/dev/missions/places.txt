@@ -205,9 +205,12 @@ dansai-temple path loei @101.1510,17.2800
 tharae-church road tharae 386000,395150 cls=any
 tharae-road road tharae 386000,395350
 tharae-lake road tharae 385000,394950 cls=any
-nkp-bank shore nakhonphanom @104.7865,17.4060
-nkp-water water nakhonphanom @104.7885,17.4060 m=40
-nkp-fireboat water nakhonphanom 450250,414000 m=80
+nkp-bank path nakhonphanom 450024,413850
+nkp-water water nakhonphanom 450032.5,413850
+nkp-tail water nakhonphanom 450112,413824
+nkp-lee water nakhonphanom 450146,413850
+nkp-eye water nakhonphanom 450108,413872
+nkp-fireboat water nakhonphanom 450103,413850
 ubon-workshop side ubon @104.8600,15.2390
 ubon-road road ubon @104.8600,15.2385
 ubon-shade-1 road ubon @104.8620,15.2340
