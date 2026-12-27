@@ -168,10 +168,18 @@ const WET = `
   float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = max(mk.g * (1. - plain), gLeg), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
+  if (uMud > .01 && length(vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y)) > .035 - .03 * step(vB.z, .03)) {
+    vec2 mu = vec2(vB.x + vB.z * .7, vB.y - vB.z * .3);
+    float mn = textureLod(tNoise, mu * 1.7, 0.).r * .55 + textureLod(tNoise, mu * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, mu * 19., 0.).r * .15,
+      on = mn - .74 + uMud * (.2 + .34 * (1. - smoothstep(.25, 1.75, vB.y))), md = smoothstep(-.01, .035, on);
+    alb = mix(alb, mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(0., .13, on)) * (.8 + .5 * textureLod(tNoise, mu * 31., 0.).r), md * .95);
+    rough = mix(rough, .4, md * smoothstep(.02, .15, on));
+  }
 `;
 /** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on
  *  skin than on cloth, and what is very bright is held back a little, so that a hand keeps its form. By day nothing changes */
 const TINT = `
+uniform float uMud;
 vec3 settled(vec3 c, vec3 a, float skinny) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
   float y = dot(c, EYE);

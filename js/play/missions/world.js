@@ -339,7 +339,7 @@ function actor(id, place, o = {}) {
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
-    if (a.api?.person) a.api.person.seat = a.sits;
+    if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
   } else {
     actors.set(id, a);
     if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
@@ -347,7 +347,7 @@ function actor(id, place, o = {}) {
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) ((a.tall = 0.5), (a.yaw = o.yaw ?? a.yaw), (a.api = furry(a, C)));
   }
   return a;
@@ -831,6 +831,7 @@ const eyeOf = {
     return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
   high,
+  up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
@@ -879,6 +880,7 @@ function scene(spec, run) {
       if (hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60)) move(q, { ride: me.ride?.name });
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
+    if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
   }
   for (const id in spec.cast ?? {}) {
     const c = spec.cast[id];

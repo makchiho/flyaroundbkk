@@ -8,6 +8,7 @@
 //          ['toward', place] from behind the middle of the scene, between everybody, at that place: slowly closer
 //          ['spot', [right, ahead, up], [right, ahead, up], fov, drift] from there to there, metres from the place of the scene
 //          ['toward', place, far, up] from that many metres behind, low, looking up by that slope: everybody small before what is great
+//          ['after', [right, ahead, up], [right, ahead, up], fov, share] from there: first at that place, then after what flies up (rocket.js); a last number: how much of the way the eye goes with it
 //          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
 import { readTime } from './steps.js';
 const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
@@ -80,7 +81,7 @@ export class Stage {
       A = this.head(a) ?? this.head(this.cast[0]) ?? this.head('you');
     if (!A) return null;
     const B = (b && this.head(b)) || this.head(this.other(a)) || A,
-      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
+      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, after: this.after, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
     const o = f.call(this, A, B, t, { a, b, c, d, e });
     // somebody else stands where the camera would: from in front, then
     if (kind === 'over' && (this.cast.some((id) => id !== a && this.near(id, o.eye)) || this.w.clear(o.at, o.eye) < 0.75))
@@ -204,6 +205,14 @@ export class Stage {
     return { eye: this.from, at: [A[0], A[1], A[2] - 0.5], fov: 38 };
   }
   // the thing itself, close, on the counter between two people or held up between them
+  after(A, B, t, o) {
+    const f = this.spot(A, B, t, { ...o, d: 0 }),
+      up = this.w.up?.();
+    // the camera is a person's: a little late, and it does not get closer than the eye does
+    if (up) this.up = this.up ? this.up.map((v, k) => v + ([up.E, up.N, up.y][k] - v) * 0.2) : [up.E, up.N, up.y];
+    const k = this.up ? ss(((this.up[2] - f.at[2]) / 14)) : 0; // prettier-ignore
+    return { ...f, at: f.at.map((v, i) => mix(v, this.up?.[i] ?? v, k)) };
+  }
   insert(A, B, t, { a: id }) {
     const size = this.w.size?.(id);
     if (!size) {
