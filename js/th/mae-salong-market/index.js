@@ -3,6 +3,7 @@
 import { country, guests } from '../andaman-life.js';
 import { bench, jar, pot } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
+import { hedge } from '../lanna/index.js';
 import { red, table as teaTable, stool as teaStool, TIMBER } from '../mae-salong/yunnan.js';
 import { crates, parasol, scales, spread, stool } from '../market/stalls.js';
 import { COPY } from '../kit/mats.js';
@@ -75,16 +76,11 @@ export function build(P) {
   P.part('gate', { near: 220, close: 24 }, (g) => g.at(35.2, 0, 0.2, 90, 1, (g) => gate(P, g)));
   P.part('street', { near: 160, close: 26, solid: 'floor', cast: false }, (g) => {
     P.paving(g, [[-37, -4.6], [35, -4.6], [35, 5.2], [-37, 5.2]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.6 }, lift: 0.04, y: 0 }); // prettier-ignore
-    P.paving(
-      g,
-      [
-        [34.9, -3.4],
-        [43, -1.6],
-        [44.5, 4.6],
-        [34.9, 4.4],
-      ],
-      { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05 },
-    ); // out to the road // prettier-ignore
+    // out to the lane at either end, over the ground as it lies
+    const out = (P0) => P.paving(g, P0, { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05 }); // prettier-ignore
+    P.paving(g, [[34.9, -3.4], [39.4, -2.6], [40.4, 4.6], [37, 6.2], [34.9, 4.6]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.7 }, lift: 0.05, y: 0 }); // prettier-ignore
+    lane(P, g, [[34.9, 0.4, 7.6, 0.055], [38.2, 3.6, 6.6, 0.055], [41, 9.4, 5, -1], [44, 15.4, 4.6, -2.3], [47.2, 21, 4.6, -3.7], [50.6, 26.4, 4.6, -5], [54.4, 32.4, 4.6, -6.7], [61, 43, 4.6, -9.95]]); // prettier-ignore
+    out([[-37, -4.6], [-37, -0.4], [-40.5, -0.8], [-43.6, -6], [-46, -12.4], [-41.8, -14.6], [-39.6, -7.5]]); // prettier-ignore
     // a gutter with its covers along the houses, and the worn way in the middle of slabs
     g.ink('slabs', 0xa8a092, { age: 0.6 }).flat([[-37, -1.1], [37, -1.1], [37, 1.5], [-37, 1.5]], 0.055); // prettier-ignore
     g.ink('concrete', 0x8a857a, { age: 0.8 }).flat([[-37, -4.55], [37, -4.55], [37, -4.2], [-37, -4.2]], 0.06); // prettier-ignore
@@ -99,9 +95,9 @@ export function build(P) {
   });
   // the far end: a wall of field stones against the bank, a seat round it, and an old tree over both; and the alley to the back doors
   P.part('end', { near: 150, close: 20 }, (g) => {
-    g.ink('sandstone', 0x8f877a, { age: 0.7 }).box(-38.2, -1, -0.2, 0.7, 2.3, 10.6).ink('granite', 0x9a948a, { age: 0.5 }).box(-38.2, 1.3, -0.2, 0.86, 0.1, 10.8, { under: true }); // prettier-ignore
-    g.ink('granite', 0x9a948a, { age: 0.5 }).box(-37.5, 0, 0.4, 0.5, 0.45, 5.4);
-    for (const [i, z] of [-4.4, -2.6, 3.6, 4.7].entries()) g.at(-38.2, 1.4, z, i * 50, 0.7, (g) => pot(g, 0.55, [0xc8506a, 0xe0b040, 0x9a4a8a, 0xd86a3a][i])); // prettier-ignore
+    g.ink('sandstone', 0x8f877a, { age: 0.7 }).box(-38.2, -1, 2.55, 0.7, 2.3, 5.1).ink('granite', 0x9a948a, { age: 0.5 }).box(-38.2, 1.3, 2.55, 0.86, 0.1, 5.3, { under: true }); // prettier-ignore
+    g.ink('granite', 0x9a948a, { age: 0.5 }).box(-37.5, 0, 2.6, 0.5, 0.45, 4);
+    for (const [i, z] of [0.5, 1.7, 3.6, 4.7].entries()) g.at(-38.2, 1.4, z, i * 50, 0.7, (g) => pot(g, 0.55, [0xc8506a, 0xe0b040, 0x9a4a8a, 0xd86a3a][i])); // prettier-ignore
     g.ink('slabs', 0xa09a8c, { age: 0.7 }).flat([[-3.8, -14], [2.3, -14], [2.3, -4.6], [-3.8, -4.6]], 0.045); // prettier-ignore
     for (const [i, [x, z]] of [[1.9, -7.5], [1.8, -9.2], [-3.4, -8.4], [-3.3, -10.6]].entries()) g.at(x, 0.05, z, i * 70, 1, (g) => (i % 2 ? crates(g, 3, i) : jar(g, 0.9, 0x5a3a26))); // prettier-ignore
     if (g.fine) {
@@ -109,6 +105,16 @@ export function build(P) {
       g.ink('rope', 0x5a4a3a).beam([-3.9, 3.6, -9], [2.4, 3.6, -9], 0.012, 0.012);
       for (let i = 0; i < 7; i++) g.ink('cloth', [0x3a5a8a, 0xd8d0c0, 0x8a2a36, 0x2a2a34, 0xc89a4a, 0xd8d0c0, 0x4a6a4a][i], { p: 0.1 }).box(-3 + i * 0.82, 2.75 + 0.12 * (i % 3), -9, 0.55, 0.84 - 0.12 * (i % 3), 0.02); // prettier-ignore
     }
+  });
+  // under the terrace a little tea and a kitchen garden, down to the backs of the main street
+  P.part('garden', { near: 90, close: 12 }, (g) => {
+    const r = dice(21);
+    for (let i = 0; i < 9; i++)
+      for (let x = -20 + (i % 3); x < 27; x += 3.4) {
+        const z = 16.5 + i * 2.1 + 0.5 * sin(x * 0.2), y = P.ground(x + 1.6, z), q = P.ground(x + 3.3, z) - P.ground(x, z); // prettier-ignore
+        if (r() < 0.06 || Math.abs(q) > 2) continue;
+        g.at(x + 1.6, y - 0.12, z, 0, 1, (g) => hedge(g, [[-1.75, 0], [1.75, 0]], 0.95, i > 6 ? 0.45 : 0.75, i > 6 ? 0x6a8a3a : [0x466a2c, 0x4e7230, 0x426428][(i + (x | 0)) & 1])); // prettier-ignore
+      }
   });
   // ---- lanterns: under the eaves, and on ropes over the street ----
   const hang = [];
@@ -130,7 +136,7 @@ export function build(P) {
   // ---- trees: they stand behind the houses and hide the long shed, and frame the view ----
   const r = dice(8);
   for (let x = -40; x <= 34; x += 5.2) { const z = -21 - r() * 4; P.tree(['young', 'bamboo', 'trumpet', 'pine', 'young', 'bamboo'][floor(r() * 6)], x + r() * 2, z, 8 + r() * 5); } // prettier-ignore
-  for (const [k, x, z, h] of [['trumpet', -15.4, 10.4, 7], ['trumpet', 15.6, 10.6, 6.5], ['bodhi', -41, 1, 11], ['shrub', -40.2, -4, 1.6], ['shrub', -6, 13.2, 1.4], ['shrub', 3, 13.6, 1.2], ['shrub', 10, 13.4, 1.5], ['pine', 39, -10, 12]]) P.tree(k, x, z, h); // prettier-ignore
+  for (const [k, x, z, h] of [['trumpet', -15.4, 10.4, 7], ['trumpet', 15.6, 10.6, 6.5], ['bodhi', -42, 3.4, 11], ['shrub', -36.4, 6.4, 1.6], ['shrub', -6, 13.2, 1.4], ['shrub', 3, 13.6, 1.2], ['shrub', 10, 13.4, 1.5], ['pine', 39, -10, 12]]) P.tree(k, x, z, h); // prettier-ignore
 
   // ---- people ----
   const early = { hours: [5.5, 9.1] }, late = { hours: [9.4, 17.5] }; // prettier-ignore
@@ -150,6 +156,28 @@ export function build(P) {
   P.sound('birds', 0, 3, 40, { r: 90 });
   P.point({ id: 'street', name: 'The morning market', local: 'ตลาดเช้า', x: 22, z: 1, r: 7, kind: 'food', about: 'It begins in the dark, by the light of the lanterns, and at nine it is over. Dough sticks with hot soy milk are the breakfast here; dip them.' }); // prettier-ignore
   P.point({ id: 'terrace', name: 'Terrace over the valley', local: 'ระเบียงชมหมอก', x: 0, y: 0.12, z: 9.5, r: 6, about: 'In the cold months the valley below is full of mist until the sun has climbed over the ridge opposite. The tea is on the house, for whoever sits down.' }); // prettier-ignore
+}
+/** the ramp down to the lane: setts between two low kerbs on walls of field stones. L: [x, z, width, height], from the street outwards */
+function lane(P, g, L) {
+  let run = 0;
+  const pts = L.slice(1).flatMap((b, i) => Array.from({ length: 5 }, (_, k) => L[i].map((v, q) => v + ((b[q] - v) * k) / 5))).concat([L.at(-1)]); // prettier-ignore
+  // bends rounded off, up and down as well
+  for (let r = 0; r < 3; r++) for (let i = 1; i + 1 < pts.length; i++) pts[i] = pts[i].map((v, q) => (pts[i - 1][q] + 2 * v + pts[i + 1][q]) / 4); // prettier-ignore
+  const row = (i) => {
+    const [x, z, w, y] = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // prettier-ignore
+    return (k, dy = 0) => [x + n[0] * (w / 2) * k, y + dy, z + n[1] * (w / 2) * k];
+  };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [A, B] = [row(i), row(i + 1)], l = hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]), w = pts[i][2] / 2; // prettier-ignore
+    g.ink('setts', 0x8c857a, { age: 0.75 }).quad(A(1), B(1), B(-1), A(-1), { E: false, U: [[run, w], [run + l, w], [run + l, -w], [run, -w]] }); // prettier-ignore
+    if (i > 5) {
+      const u = (y) => [[run, y], [run + l, y], [run + l, y + 1.8], [run, y + 1.8]]; // prettier-ignore
+      g.ink('sandstone', 0x8f877a, { age: 0.7 }).quad(A(1.06, -1.7), B(1.06, -1.7), B(1.06, 0.1), A(1.06, 0.1), { E: false, U: u(0) }).quad(B(-1.06, -1.7), A(-1.06, -1.7), A(-1.06, 0.1), B(-1.06, 0.1), { E: false, U: u(0) }); // prettier-ignore
+      g.ink('granite', 0x9a948a, { age: 0.6 }).quad(A(1.06, 0.1), B(1.06, 0.1), B(0.96, 0.1), A(0.96, 0.1), { E: false }).quad(B(-1.06, 0.1), A(-1.06, 0.1), A(-0.96, 0.1), B(-0.96, 0.1), { E: false }); // prettier-ignore
+      g.quad(A(0.96, 0.1), B(0.96, 0.1), B(0.96, 0), A(0.96, 0), { E: false }).quad(B(-0.96, 0.1), A(-0.96, 0.1), A(-0.96, 0), B(-0.96, 0), { E: false }); // prettier-ignore
+    }
+    run += l;
+  }
 }
 /** what one woman sells, with her stool; she sits at z = -0.7 and looks at +z */
 function goods(g, theme, how, seed) {
