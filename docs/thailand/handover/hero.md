@@ -140,3 +140,6 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - Inside a temple at night the lamps are known only to js/th/kit/shade.js; `uRoom` (key.js, set in weather() of index.js) gives their light to the
   player and to passers-by close to them. It is one even warm light, not the lamps' real places, and stays off in other lit rooms.
 - `S.holy`: on the ground of a temple no hand on the hip and no stretching, also without a camera.
+- Lips stay closed in every smile; the jaw opens for talking and for a laugh (`smile` above .88). Teeth are drawn with the eyes, marked by uv 9.
+- The fifth lamp of `lamplight` leans towards whoever looks, so that a face in the dark has form: a liberty, not where the lamp stands.
+- Open: a small dark hole in long hair at the parting while cheering; skin showing as spikes through the hairline of passers-by.
