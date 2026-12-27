@@ -1,5 +1,6 @@
 // The railway market of Mae Klong (Samut Songkhram): stalls on both sides of a metre-gauge line whose awnings are folded back for each train.
 // Ground plan of rail, roads, market hall and rows after open map data; heights, stalls and the station's looks are my own reading of how it is generally described.
+import { stepAside } from './aside.js';
 import { dice } from '../kit/ruins.js';
 import { COPY } from '../kit/mats.js';
 import { awning, bulb, crates, hanging, parasol, scales, spread, stool, strut, table, CLOTHS, PLASTIC } from '../market/stalls.js'; // prettier-ignore
@@ -89,8 +90,11 @@ export function build(P) {
   let way = null, veils = null; // prettier-ignore
   if (!P.flat) import('../../play/solid.js').then((m) => (veils = m.veils)).catch(() => {});
   if (!P.flat) import('../../mod/people.js').then((m) => (way = m.makeWay)).catch(() => {});
+  let aside = null;
+  if (!P.flat) import('../../play/index.js').then((m) => (aside = stepAside(P, m))).catch(() => {});
   P.tick((dt, eye) => {
     const T = trains(P);
+    aside?.(T);
     for (const q of P.rows.sounds) if (q.kind === 'market') q.gain = 1 - 0.72 * drawnBack(T, q.x, 0.5);
     STALLS.forEach((s, i) => {
       const c = drawnBack(T, s.u, s.late);

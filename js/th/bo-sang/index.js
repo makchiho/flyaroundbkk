@@ -154,10 +154,38 @@ export function build(P) {
 }
 // Brought out one by one in the morning, taken in one by one towards evening and at once when it rains. Follows from clock and weather alone
 function hours(P, field, sets) {
-  let E = null, first = true, due = 0; // prettier-ignore
-  P.here(() => import('../../engine.js').then((m) => (E = m)).catch(() => {}));
-  const all = field.flatMap((F, m) => F.map((o, i) => ({ m, i, row: o.row, at: ((o.k * 0.618 + o.i * 0.0137) % 1) * 0.9, evening: o.evening, out: true }))); // prettier-ignore
+  let E = null, play = null, solid = null, first = true, due = 0, hard = ''; // prettier-ignore
+  const name = P.id + ':great umbrellas';
+  P.here(() => {
+    import('../../engine.js').then((m) => (E = m)).catch(() => {});
+    if (P.rough || typeof document === 'undefined' || !document.baseURI) return;
+    import('../../play/index.js').then((m) => (play = m.play)).catch(() => {});
+    import('../../play/solid.js').then((m) => (solid = m)).catch(() => {});
+    const watch = setInterval(() => P.state === 'gone' && (clearInterval(watch), solid?.remove(name)), 1000);
+  });
+  const all = field.flatMap((F, m) => F.map((o, i) => ({ m, i, row: o.row, at: ((o.k * 0.618 + o.i * 0.0137) % 1) * 0.9, evening: o.evening, great: o.row[4] > 2, out: true, dx: 0, dz: 0 }))); // prettier-ignore
+  // The small ones stand on a round rim and weigh next to nothing: they slide from under the feet and roll back when one has passed. Solid they would
+  // shut whoever is on the grass at seven in between two rings. Each player sees only what they push themselves
+  const yields = (dt, { me, mode, ride }) => {
+    const there = mode !== 'map' && mode !== 'fly' && abs(me.y - P.y0) < 1.2; // on the grass
+    const [x, z] = P.toLocal(me.x, me.z), wide = ride ? 1.5 : 0.72, k = min(1, dt * 14), back = min(1, dt * 1.6); // prettier-ignore
+    for (const o of all) {
+      if (o.great || !o.out) continue;
+      const [X, y, Z, a, s, c] = o.row, u = X - x, v = Z - z, d = hypot(u, v); // prettier-ignore
+      let p = 0, q = 0; // prettier-ignore
+      if (there && d < wide) {
+        const w = wide - d, l = d || 1; // prettier-ignore
+        ((p = ((d ? u : 1) / l) * w), (q = (v / l) * w));
+      }
+      if (!p && !q && !o.dx && !o.dz) continue;
+      const f = p || q ? k : back;
+      ((o.dx += (p - o.dx) * f), (o.dz += (q - o.dz) * f));
+      if (hypot(o.dx, o.dz) < 0.004 && !p && !q) o.dx = o.dz = 0;
+      sets[o.m].set(o.i, [X + o.dx, y, Z + o.dz, a + (o.dx - o.dz) * 40, s, c]);
+    }
+  };
   P.tick((dt, eye, time, hour) => {
+    if (play && hypot(eye.x - MID[0], eye.z - MID[1]) < 60) yields(dt, play);
     if (!first && time - due < 0.4 && time >= due) return;
     due = time;
     const wet = E ? max(E.G?.uWet?.value ?? 0, E.G?.uRain?.value ?? 0) : 0;
@@ -168,9 +196,16 @@ function hours(P, field, sets) {
         wet < 0.04 + 0.1 * o.at;
       if (out === o.out) continue;
       o.out = out;
+      o.dx = o.dz = 0;
       const [x, y, z, a, s, c] = o.row;
       sets[o.m].set(o.i, out ? o.row : [x, y - 60, z, a, 0.001, c]);
     }
+    // the great ones, as high as a person, are solid while they are out
+    const posts = all.filter((o) => o.great && o.out).flatMap(({ row: [x, , z] }) => [x, z, 0.95, 0, 1.9]);
+    if (!solid || hard === posts.join()) return;
+    hard = posts.join();
+    if (posts.length) solid.add(name, { x: P.at[0], y: P.y0, z: P.at[1], yaw: P.site.turn, posts });
+    else solid.remove(name);
   });
 }
 // upright on its stick, the paper bright from a lamp that hangs beneath

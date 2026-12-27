@@ -12,6 +12,7 @@ import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
 import { WEST, SOUTH } from './height.js';
 import { hash } from './noise.js';
+import * as floors from './floors.js';
 import { land } from './index.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
@@ -82,18 +83,29 @@ hooks.room.push((key, spots) => {
     if ((spots && reach(spots, ...at)) || (old && reach(old, ...at))) c.again = true;
   }
 });
-// takes the trees out of a square for which there is no room
+floors.changed((w, s, e, n) => {
+  for (const [k, c] of cells) {
+    const [a, b] = k.split('_').map(Number),
+      W = WEST + a * CELL,
+      S = SOUTH + b * CELL;
+    if (W < e && W + CELL > w && S < n && S + CELL > s) c.again = true;
+  }
+});
+// takes the trees out of a square for which there is no room, and those that would stand on a floor
 function clear(r, west, south) {
   const near = [];
   for (const s of rooms.values())
     if (reach(s, west, south))
       for (let i = 0; i < s.length; i += 3)
         near.push([((s[i] - west) / CELL) * 65535, ((s[i + 1] - south) / CELL) * 65535, (s[i + 2] / CELL) * 65535]);
-  if (!near.length) return r;
+  const paved = floors.any(west, south, west + CELL, south + CELL),
+    bare = (u, v) => paved && floors.on(west + (u / 65535) * CELL, south + (v / 65535) * CELL);
+  if (!near.length && !paved) return r;
   const sift = (t, y) => {
       const at = [];
       for (let i = 0; i < y.length; i++)
-        if (!near.some(([u, v, w]) => (t[i * 4] - u) ** 2 + (t[i * 4 + 1] - v) ** 2 < w * w)) at.push(i);
+        if (!near.some(([u, v, w]) => (t[i * 4] - u) ** 2 + (t[i * 4 + 1] - v) ** 2 < w * w) && !bare(t[i * 4], t[i * 4 + 1]))
+          at.push(i);
       const T = new Uint16Array(at.length * 4);
       at.forEach((i, j) => T.set(t.subarray(i * 4, i * 4 + 4), j * 4));
       return [T, Float32Array.from(at, (i) => y[i])];
@@ -117,7 +129,7 @@ const take = (k, r) => {
   if (c.o) drop(k, c);
   const [a, b] = k.split('_').map(Number);
   r = r.n ? clear(r, WEST + a * CELL, SOUTH + b * CELL) : r;
-  cells.set(k, { n: 0, again: c.again });
+  cells.set(k, { n: 0, again: c.again, done: true });
   if (!r.n) return;
   const x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
@@ -148,6 +160,20 @@ const drop = (k, c) => {
   }
   cells.delete(k);
 };
+let asleep = true; // nobody is low enough for single trees
+const last = [0, 0]; // where the eye was
+/** whether the trees within r metres of a place of the scene stand, as far as anybody is fetching them */
+export function planted(x, z, r = 60) {
+  if (asleep || Math.hypot(x + O.x - last[0], -(z + O.z) - last[1]) > far.value * 2.6 - 250) return true;
+  const E = x + O.x - WEST,
+    N = -(z + O.z) - SOUTH;
+  for (let b = Math.floor((N - r) / CELL); b <= (N + r) / CELL; b++)
+    for (let a = Math.floor((E - r) / CELL); a <= (E + r) / CELL; a++) {
+      const c = cells.get(a + '_' + b);
+      if (!c?.o && !c?.done) return false;
+    }
+  return true;
+}
 /** Once a frame: fetches the squares that have come near and lets go of those left behind */
 export function follow(eye, high) {
   const eE = eye.x + O.x,
@@ -175,7 +201,10 @@ export function follow(eye, high) {
     stat.cells++;
     stat.trees += d < out ? n : 0;
   }
-  if (high > out) return;
+  asleep = high > out;
+  last[0] = eE;
+  last[1] = eN;
+  if (asleep) return;
   const now = performance.now();
   let best = null,
     least = out;
@@ -191,7 +220,7 @@ export function follow(eye, high) {
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r))) {
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r), least < far.value)) {
       const c = cells.get(k);
       if (c?.o) Object.assign(c, { again: false, until: undefined });
       else cells.set(k, { n: 0, fails: c?.fails });

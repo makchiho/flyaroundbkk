@@ -36,6 +36,10 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - `js/th/list.js` must be made again (`page.sh` does it) before the workers know changed pads. It is not committed.
 
 - `arrive: { of, x, z, y, yaw }` in a place.js says where somebody who goes to that place on foot (map, search, wishes) stands first: metres of the place, `y` over its zero (only for decks and bridges), `yaw` as `put=` in walk.sh, `of` the id of its point in `js/play/hud/thailand.js` if that lies more than 40 m off. `jump()` in `js/play/hud/panels.js` asks `arrival()` of `js/th/index.js`; `js/play/index.js` puts the player exactly there, without looking for a pavement, and once more when the place comes late. Not for missions and other players, who bring a `yaw`. Any place may have one; without it all is as before. `node tools/test/arrive.mjs` checks them, `arrive-late.mjs` the late case; `node tools/dev/gulf/at.mjs PLACE x,z,y` says whether a spot is free. Leave 3 m free behind for the camera.
+- To choose an `arrive` for a place: `node tools/sketch.mjs PLACE out.png "eye(x,2.2,z,tx,4.7,tz,62)"` (seconds; no land), then `at.mjs PLACE x,z` (what is ground there, what is solid), `node tools/places.mjs`, `node tools/test/arrive.mjs`, and one look in the game.
+- `js/th/maeklong/aside.js`: whoever stands on the rails walks aside by themselves 5 s before the train; from 2.2 s on nothing can hold them there; who is set down where the train already is stands beside it. `node tools/test/maeklong-aside.mjs` (`SAY=1` tells every step).
+- Railings: the kit bumps into nothing thinner than 7 cm. The bars of the bridges of Damnoen Saduak were 5 to 6 cm and one fell through them; `beam(..., 0.075, 0.075)` holds.
+- On a footbridge between two railings (under 3.4 m wide) js/play/camera.js comes closer (2.2 m) and 0.45 m higher, so that the rear railing stays out of the picture (`bridge`, `narrow`).
 
 ## Decisions and dead ends
 - `level` belongs in every place by water. Without it the zero of the floating market was the bed of the canal, and the water of the map stood over the boats.
@@ -80,7 +84,6 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 7. Bare banks of the Mae Klong and its canals (13.4240, 99.9546) have surf like the sea, seen while the place was not standing; js/land or js/shade, not ours.
 8. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
 
-- Arrivals on the two canal bridges (Amphawa, Damnoen Saduak): the bridges are narrow, so the camera stands beyond the rear railing, which crosses the player's legs in the picture.
 - Ang Thong: the green lake inside Ko Mae Ko is not modelled. The steps are more regular than the real rough path. Nobody has been seen riding the boat from Nathon in the game; only the timetable is tested.
 
 ## Next
