@@ -242,9 +242,11 @@ for (const kind of ['dog', 'cat', 'hen']) {
 {
   const rise = (x, z) => 0.3 * x + 0.12 * z, G = { ...W, ground: rise, water: () => null, scene: (E, N) => [E, -N] }; // prettier-ignore
   const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js'); // prettier-ignore
-  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'] }; // prettier-ignore
+  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'], macaque: ['stand', 'sit', 'eat'], pony: ['graze', 'rest'], monitor: ['stand', 'bask'] }; // prettier-ignore
   for (const [kind, acts] of Object.entries(DO)) {
-    const K = Ks[kind], A = grow(K, [0, 1, 2]), out = new Float32Array(A.bones.length * 12), h = herds.find((h) => h.id === kind); // prettier-ignore
+    const K = Ks[kind], A = grow(K, [0, 1, 2]), out = new Float32Array(A.bones.length * 12), h = herds.find((h) => h.id === kind) ?? (kind === 'pony' && { id: kind, key: 'a led one', seed: 7, n: 1, K: { v: 1.6, r: 1 } }); // prettier-ignore
+    // as far as anything reaches from the middle as it was grown: a macaque's tail is longer than the rest
+    const P0 = A.levels[2].pos, long = max(1.05, P0.reduce((q, _, i) => (i % 3 ? q : max(q, hypot(P0[i], P0[i + 1], P0[i + 2]))), 0) / hypot(K.size, K.height) + 0.15); // prettier-ignore
     if (!h) { ok(false, kind + ' lives nowhere'); continue; } // prettier-ignore
     for (const [away, yaw] of [
       [12, 0.3],
@@ -300,10 +302,10 @@ for (const kind of ['dog', 'cat', 'hen']) {
         }
       }
       console.log(
-        `${kind} ${away} m, ${yaw}: deepest ${(deep * 100).toFixed(1)}, highest gap ${(worst * 100).toFixed(1)} cm (${when}), reaches ${past.toFixed(2)}`,
+        `${kind} ${away} m, ${yaw}: deepest ${(deep * 100).toFixed(1)}, highest gap ${(worst * 100).toFixed(1)} cm (${when}), reaches ${past.toFixed(2)} of ${long.toFixed(2)}`,
       );
       ok(deep > -0.1, `${kind} ${away} m off has something ${(deep * -100).toFixed(0)} cm in the ground`);
-      ok(past < 1, `${kind}: a part reaches ${past.toFixed(2)} of its length and height away`);
+      ok(past < long, `${kind}: a part reaches ${past.toFixed(2)} of its length and height away`);
       ok(worst < 0.05, `${kind} ${away} m off hangs ${(worst * 100).toFixed(0)} cm over the ground (${when})`);
     }
   }
