@@ -67,6 +67,27 @@ const drops = (sr, r, sec, rate, lo, hi, ring, tick) =>
     }
     for (let j = 0, n = (sec * rate) / 16; j < n; j++) put(r.pick(some), r() * sec, pow(r(), 3) * 0.95 + 0.04);
   });
+// drops on something that answers: partials() -> [[pitch, seconds, how much], ...] of one place it is hit; tick: the knock itself
+const hits = (sr, r, sec, rate, partials, tick, top) =>
+  round(sr, sec, 14, (k, put) => {
+    const some = Array.from({ length: 7 }, () => {
+      const d = modes(0.16, sr, partials());
+      gain(d, 0.6);
+      return add(
+        d,
+        filter(
+          shape(white(0.012 * sr, r), (t) => exp(-t * 900), sr),
+          sr,
+          'low',
+          top,
+          0.6,
+        ),
+        0,
+        tick,
+      );
+    });
+    for (let j = 0, n = (sec * rate) / 14; j < n; j++) put(r.pick(some), r() * sec, pow(r(), 2.6) * 0.93 + 0.05);
+  });
 const bed = (sr, r, sec, make, ...F) =>
   both(() => {
     const d = seam(make((sec + 1.5) * sr, r), 1.5 * sr);
@@ -202,8 +223,33 @@ export const air = {
   'rain.leaves': { loop: true, level: -33, make: (sr, r) => drops(sr, r, 8, 520, 700, 2600, 0.01, 0.8).map((d) => filterLoop(d, sr, 'low', 3800)) },
   // under a tin roof one has to shout
   'rain.roof': { loop: true, level: -27, make(sr, r) {
-    const a = drops(sr, r, 9, 620, 380, 2600, 0.03, 0.4), b = bed(sr, r, 9, pink, ['band', 1100, 0.6]);
-    return a.map((d, c) => { filterLoop(d, sr, 'peak', 620, 1.4, 5); return filterLoop(add(d, b[c], 0, 0.5), sr, 'low', 6500); });
+    const a = hits(sr, r, 9, 560, () => { const f = r.to(380, 1300); return [[f, r.to(0.012, 0.03), 1], [f * 2.32, 0.014, 0.8], [f * 4.1, 0.008, 0.6]]; }, 0.8, 7000), b = bed(sr, r, 9, pink, ['band', 1500, 0.4], ['peak', 620, 1.4, 4]);
+    return a.map((d, c) => filterLoop(add(d, b[c], 0, 0.4), sr, 'high', 200));
+  } },
+  // the first drops on it, and a thin rain: one hears each, and the sheet that answers
+  'rain.plink': { loop: true, level: -34, make: (sr, r) => hits(sr, r, 11, 26, () => { const f = r.to(330, 900); return [[f, r.to(0.02, 0.05), 1], [f * 2.32, 0.022, 0.6], [f * 4.1, 0.012, 0.45], [f * 6.3, 0.006, 0.3]]; }, 0.5, 5200) },
+  // the same roofs along the street: no single drop any more, only the roar of all of them, up and down with the gusts
+  'rain.roofs': { loop: true, level: -32, sr: 32000, make: (sr, r) => breathe(sr, r, 13, bed(sr, r, 13, pink, ['band', 820, 0.45], ['high', 260], ['low', 2600, 0.6], ['peak', 640, 1.2, 4]), 0.16) },
+  // burnt clay or cement: hard and short, with little below
+  'rain.tile': { loop: true, level: -32, make(sr, r) {
+    const a = hits(sr, r, 9, 340, () => { const f = r.to(1000, 2900); return [[f, 0.005, 1], [f * 1.7, 0.003, 0.6]]; }, 1.1, 6800), b = bed(sr, r, 9, pink, ['band', 1900, 0.5]);
+    return a.map((d, c) => add(d, b[c], 0, 0.22));
+  } },
+  // taut cloth a hand above the head: each drop is a small drum
+  'rain.cloth': { loop: true, level: -33, make: (sr, r) => hits(sr, r, 9, 120, () => { const f = r.to(260, 640); return [[f, 0.013, 1], [f * 1.59, 0.009, 0.55], [f * 2.3, 0.006, 0.35]]; }, 0.75, 5200).map((d) => filterLoop(d, sr, 'high', 190)) },
+  // steel with a lining below it, and glass in front
+  'rain.car': { loop: true, level: -30, make(sr, r) {
+    const a = hits(sr, r, 9, 230, () => { const f = r.to(170, 420); return [[f, 0.016, 1], [f * 2.7, 0.006, 0.25]]; }, 0.35, 2600), b = hits(sr, r, 9, 90, () => [[r.to(1700, 3900), 0.003, 1]], 0.8, 6000);
+    return a.map((d, c) => filterLoop(add(d, b[c], 0, 0.55), sr, 'high', 130));
+  } },
+  // what runs off the edge: strings of drops, each into its own puddle, and one thin jet
+  'rain.eaves': { loop: true, level: -37, make(sr, r) {
+    const a = round(sr, 11, 14, (k, put) => {
+      const f = r.to(480, 1500), every = r.to(0.14, 0.6), some = [0, 1, 2, 3].map(() => bubble(sr, f * r.to(0.8, 1.3), r.to(6, 13) / f, 0.4)),
+        slap = filter(shape(white(0.02 * sr, r), (t) => exp(-t * 300), sr), sr, 'band', r.to(1800, 3600), 0.8);
+      for (let t = r() * every; t < 11; t += every * r.to(0.35, 1.8)) { const g = r.to(0.15, 0.9); put(r.pick(some), t, 0.7 * g); put(slap, max(0, t - 0.004), 0.9 * g); }
+    }), b = bubbles(sr, r, 11, 160, 700, 2800);
+    return a.map((d, c) => add(d, b[c], 0, 0.22));
   } },
 };
 function splash(sr, r, sec, big) {

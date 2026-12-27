@@ -46,6 +46,7 @@ const WHO = {
   uLip: `WHO(${T.lip}).rgb`,
   uSweat: `WHO(${T.wet}).x`,
   uSoaked: `WHO(${T.wet}).y`,
+  uGrin: `WHO(${T.wet}).z`, // nothing writes it yet
 };
 const LOOKUP = `flat varying int vRow;
 uniform highp sampler2D tBones;

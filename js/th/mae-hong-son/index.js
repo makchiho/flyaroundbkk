@@ -143,6 +143,24 @@ function quay(P, g) {
     g.ink('granite', 0xb0a898, { age: 0.4 });
     face(p(j, 0, w), p(i, 0, y), p(i, 3.6, y), p(j, 3.6, w));
     if (g.fine) face(p(j, 3.6, w), p(i, 3.6, y), p(i, 3.6, y - 0.5), p(j, 3.6, w - 0.5));
+    if (y < 0 || w < 0) continue;
+    // before the temples a flight of steps leads down into the water: it hides the bank of the road, and swimmers walk out by it (on the grounds
+    // of a temple nobody climbs higher than 0.7 m)
+    const from = top(LAKE[(i + n - 1) % n]) < 0, to = top(LAKE[(j + 1) % n]) < 0; // prettier-ignore
+    for (let k = 1; k < 15; k++) {
+      const h = 0.12 - 0.21 * k, d0 = -0.38 * (k - 1), d1 = -0.38 * k; // prettier-ignore
+      face(p(j, d1, h), p(i, d1, h), p(i, d0, h), p(j, d0, h));
+      face(p(j, d1, h - 0.21), p(i, d1, h - 0.21), p(i, d1, h), p(j, d1, h));
+      for (const [q, on, turn] of [
+        [i, from, s > 0],
+        [j, to, s < 0],
+      ]) {
+        // prettier-ignore
+        if (!on) continue;
+        const Q = [p(q, d0, -3.2), p(q, d1, -3.2), p(q, d1, h), p(q, d0, h)];
+        g.quad(...(turn ? Q : Q.reverse()));
+      }
+    }
   }
 }
 const SIGN = (Q) => (Q.reduce((s, p, i) => { const q = Q[(i + 1) % Q.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? -1 : 1); // prettier-ignore
@@ -207,7 +225,7 @@ export function build(P) {
   const shanHall = (name, [x, y, z, turn], spec) => {
     for (const [title, only, o] of [
       [name, 'house', { near: 240, close: 7 }],
-      ['images in the ' + name, 'inside', { near: 60, close: 6 }],
+      ['images in the ' + name, 'inside', { near: 26, close: 4 }],
       ['roofs of the ' + name, 'roof', { near: 320, close: 0 }],
     ])
       P.part(title, o, function* (g) {
@@ -270,7 +288,7 @@ export function build(P) {
       yield;
     }
   });
-  P.part('walls and gates', { near: 200 }, (g) => {
+  P.part('walls and gates', { near: 200, close: 10 }, (g) => {
     for (const w of WALLS)
       precinct(P, g, w, { h: 1.35, t: 0.32, coping: 'flat', posts: 3.6, cap: 'bud', colour: 0xf4f1e8, ink: { age: 0.25 } });
     g.at(-26, 0, 5.4, 176, 1, (g) => gate(g, 2.6));
