@@ -374,7 +374,9 @@ function pose(dt) {
     hero.head?.(!camera.view.eyes || !!play.lens);
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
+    if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
+    else if (walk.manner.lug) s.act = 'lug';
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];

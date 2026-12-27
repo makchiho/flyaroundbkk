@@ -65,7 +65,7 @@ export function auto(id, o = {}) {
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
-              H.run = d > 6;
+              H.run = d > 6 && r.step_.do !== 'sneak';
             }
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {

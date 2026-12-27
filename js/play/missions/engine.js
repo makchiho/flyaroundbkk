@@ -674,6 +674,9 @@ export const DO = {
         const d = gap(W.me, W.at(q));
         ear = max(ear, cl(1.25 - d / (s.ear ?? 15)));
       }
+      m.ear = ear;
+      if (ear > 0.02 && (m.soft = (m.soft ?? 0) + dt) < 7)
+        ui.more = ['ย่องอยู่ วิ่งได้ แต่ดัง', 'On tiptoe. Running is quicker, and louder.'];
       const loud = (W.me.v / (W.me.ride ? 2.2 : 1.45)) ** 2 - 0.55 + (W.horn ? 9 : 0) + (W.me.bump ?? 0) * 6;
       m.wake = cl(m.wake + ear * loud * dt * (0.42 - 0.08 * min(run.tries, 3)) - (ear < 0.05 ? dt * 0.12 : 0));
       m.p = 1 - gap(W.me, p) / (farther(m, gap(W.me, p)) || 1);

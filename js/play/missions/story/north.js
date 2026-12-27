@@ -59,6 +59,7 @@ export default [
       leap('ayu-chai-bank', { by: 'foot', hour: 18, title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
+        dogs: true,
         goal: ['เดินผ่านหมาเจ้าถิ่น เบา ๆ', 'Past the local dogs, softly'],
         talk: [['nid', 'หมาพวกนี้เฝ้าดีกว่ากล้อง และไม่เคยเสีย', 'Better than cameras, those dogs. And they never break.']],
       }),

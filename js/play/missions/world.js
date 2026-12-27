@@ -18,6 +18,7 @@ import POINTS from './points.js';
 import { standing, stands } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
+import * as walk from '../walk.js';
 import { KEY } from '../hero/key.js';
 import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
@@ -119,12 +120,14 @@ export const W = {
   train: () => null, // until js/th/transit has seats: the journey is a cut
   settled: () => {
     const [x, z] = toScene(me.E, me.N);
+    if (!since) began = Date.now();
     since += 1;
     // up on a terrace one waits until the terrace is there
     if (goal?.kind === 'roof' && !goal.floor && above(goal) === undefined && since < 900) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
-    return since > 900 || quiet > 20;
+    // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
+    return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -154,6 +157,7 @@ function deck(s) {
 }
 let pin = null,
   sun = null,
+  began = 0, // when that was, ms
   quiet = 0, // pictures in a row with nothing left to build
   since = 0;
 /** ground under a point, metres above the sea */
@@ -1033,8 +1037,68 @@ export function hands(input, still) {
   input.brake = play.mode === 'drive';
   input.run = input.jump = input.use = false;
 }
+// ---- on tiptoe ----
+/** The dogs of a step, asleep where it says so. The nearest hears first: it lifts its head, sits up, and then everybody is told */
+const dogs = new Map(); // place -> { g, pose }
+let loud = 0;
+function guard(s, m, dt) {
+  for (const n of s.dogs ? s.past : []) {
+    if (dogs.has(n) || !play.animals?.put) continue;
+    const p = W.at(n);
+    if (hypot(p.E - me.E, p.N - me.N) > 120) continue;
+    const i = dogs.size,
+      g = play.animals.put({ kind: 'dog', id: 'story/' + n, E: p.E, N: p.N, yaw: p.yaw || i * 2.1, pose: 'sleep', coat: i, seed: 31 + i * 11, scale: 0.95 + 0.12 * (i % 3) }); // prettier-ignore
+    dogs.set(n, { g, pose: 'sleep', p });
+  }
+  if (!dogs.size) return;
+  const wake = m.wake ?? 0,
+    near = [...dogs.values()].sort((a, b) => hypot(a.g.E - me.E, a.g.N - me.N) - hypot(b.g.E - me.E, b.g.N - me.N));
+  near.forEach((d, i) => {
+    const k = wake - i * 0.25,
+      pose = k >= 0.95 ? 'stand' : k > 0.65 ? 'sit' : k > 0.25 || (d.pose !== 'sleep' && k > 0.08) ? 'lie' : 'sleep';
+    if (pose === d.pose) return;
+    d.pose = pose;
+    d.g.act(pose);
+    d.g.look(pose === 'sleep' ? null : 'me');
+    if (pose === 'sit') sounds('dog.whine', d.g, 0.35);
+  });
+  // caught: three short words about it
+  if (wake >= 1 && (loud -= dt) < 0) ((loud = 0.45), sounds('dog.bark', near[0].g, 0.9));
+  if (near[0].d > 160) hush();
+}
+function hush() {
+  for (const d of dogs.values()) d.g.remove();
+  dogs.clear();
+}
+const sounds = (name, g, gain) => mods.sound?.play?.(name, { x: g.x, y: g.y + 0.4, z: g.z, gain });
+/** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
+let burden = null;
+function lug(what, at) {
+  walk.manner.lug = !!what && !at && play.mode === 'foot';
+  if (burden && burden !== what) things.wear(burden, null);
+  burden = what;
+  if (!what) return;
+  if (at) {
+    const p = W.at(at),
+      [x, z] = toScene(p.E, p.N);
+    return things.wear(what, { x, y: high(p.E, p.N, p.y), z, turn: [0, PI - p.yaw, 0], size: 1 });
+  }
+  const { handL: a, handR: b } = play.hero?.points ?? {};
+  if (!a || !walk.manner.lug) return things.wear(what, null);
+  const yaw = play.me.yaw;
+  things.wear(what, {
+    x: (a[0] + b[0]) / 2 + sin(yaw) * 0.04,
+    y: (a[1] + b[1]) / 2 - 0.13,
+    z: (a[2] + b[2]) / 2 - cos(yaw) * 0.04,
+    turn: [0, -yaw, 0],
+    size: 1,
+  });
+}
 /** Everybody goes home */
 export function clear() {
+  hush();
+  lug(null);
+  walk.manner.soft = false;
   for (const id of [...actors.keys()]) actor(id, null);
   for (const k of [...movers.keys()]) mover(k, null);
   herd(null);
@@ -1049,6 +1113,12 @@ export function clear() {
 export function ease(run, dt) {
   const s = run.step_;
   if (!s || run.over) return;
+  walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
+  // they lie there before anybody creeps past them
+  guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
+  const load = s.load ?? s.spec?.load;
+  if (load) lug(load);
+  else lug(...(s.lies ?? [null]));
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';
