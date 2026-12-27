@@ -53,7 +53,7 @@ export function build(P) {
     const d = dice(23);
     for (let i = 0; i < 11; i++) {
       const a = ROOT + 0.05 * (d() - 0.5), b = ROOT + (0.17 * (i - 5)) / 5 + 0.08 * (d() - 0.5), r = 0.07 + 0.11 * d(), far = -0.9 - 1.6 * d(); // prettier-ignore
-      const L = Array.from({ length: 11 }, (_, k) => { const t = k / 10, e = 3 + (far - 3) * t, w = a + (b - a) * ease(0, 0.8, t) + 0.022 * sin(t * 8 + i * 2.6), [x, z] = POOL.at(w, e); return [x, e > 0 ? max(y(x, z), 0.13) + r * (0.5 + 0.9 * (1 - t) ** 2) : 0.17 * max(0, 1 + e * 2.4) - 0.5 * min(0, e + 0.3) * -1, z, r * (1.25 - 0.85 * t)]; }); // prettier-ignore
+      const L = Array.from({ length: 11 }, (_, k) => { const t = k / 10, e = 3 + (far - 3) * t, w = a + (b - a) * ease(0, 0.8, t) + 0.022 * sin(t * 8 + i * 2.6), [x, z] = POOL.at(w, e); return [x, e > 0 ? max(y(x, z), 0.13) + r * (0.5 + 0.9 * (1 - t) ** 2) : 0.17 * max(0, 1 + e * 2.4) - 0.5 * min(0, e + 0.3) * -1, z, r * (1.25 - 1.15 * t)]; }); // prettier-ignore
       g.ink('mud', [0x8f8269, 0x7d705a, 0x9a8d74][i % 3], { age: 0.6 }).tube(L, 7);
     }
   });

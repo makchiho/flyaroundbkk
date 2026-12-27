@@ -4,14 +4,14 @@
 import { bench } from '../kit/parts.js';
 import { shed } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
-import { boulder, ease, grid, noise } from '../erawan-falls/rock.js';
+import { boulder, ease, grid } from '../erawan-falls/rock.js';
 import { cascade } from '../erawan-falls/brook.js';
 import { emerald } from '../emerald-pool/water.js';
 import { fill, seats, tub } from '../emerald-pool/basins.js';
 import { LEAF, boards, fern, leaves, wings } from '../emerald-pool/wood.js';
 import { every } from '../emerald-pool/ways.js';
 import { place } from './place.js';
-import { BROOK, DECK, DOWN, LOOP, RIVER, SPRING, TOP, TUBS, WIDE, off, on } from './ways.js';
+import { BROOK, DECK, DOWN, LOOP, RIVER, SPRING, TUBS, WIDE, off, on } from './ways.js';
 import { bathers } from './life.js';
 export { place };
 const { sin, cos, PI, hypot, max, abs, round, floor } = Math;
@@ -144,10 +144,8 @@ export function build(P) {
   P.sound('water', ...((p) => [p[0], 0.6, p[1]])(on(0, 17)), { r: 45 });
   P.sound('water', ...((p) => [p[0], 3, p[1]])(on(0, 6)), { r: 30 });
   for (const [x, z] of [[30, 0], [80, -30], [0, 50]]) P.sound('birds', x, 14, z, { r: 90 }); // prettier-ignore
-  const [bx, bz] = on(-2.7, 8.1);
   P.point({ id: 'basins', name: 'The hot basins', local: 'น้ำตกร้อน', x: 37.4, z: 22.6, y: 0.8, r: 5, kind: 'view', about: { en: 'The brook comes out of the ground too hot to touch for long. By the time it reaches the basins it is as warm as a bath. Climb in, turn to the edge and sit down: the ledge under the water is made for it.', th: 'น้ำผุดขึ้นจากดินร้อนจนแตะได้ไม่นาน กว่าจะไหลมาถึงแอ่งก็อุ่นเท่าน้ำอาบ ลงไปแช่แล้วนั่งพักบนขอบหินใต้น้ำได้เลย' } }); // prettier-ignore
   P.point({ id: 'spring', name: 'The hot spring', local: 'บ่อน้ำพุร้อน', x: 79.4, z: -26, r: 5, kind: 'view', about: { en: 'Rain that fell on the hills long ago has gone deep into the rock, was heated there, and rises here with lime dissolved in it. Where it cools it lets go of the lime, a hair’s breadth a year.', th: 'ฝนที่ตกบนเขานานมาแล้วซึมลึกลงไปในหิน ร้อนขึ้น แล้วผุดกลับมาที่นี่พร้อมหินปูนที่ละลายอยู่ เมื่อน้ำเย็นลง หินปูนก็เกาะเป็นชั้นบาง ๆ ปีละนิด' } }); // prettier-ignore
-  (void bx, bz, TOP);
 }
 /** the forest: giants at the edge of the light, crowns over everything else, ferns and fallen leaves beneath */
 function wood(P, y) {
@@ -196,5 +194,4 @@ function wood(P, y) {
       boulder(g, x, max(y(x, z), -0.25) + 0.05, z, k, i, i % 3 ? 0x8d8676 : 0xb9a582, 10);
     }
   });
-  (void cos, sin, noise);
 }

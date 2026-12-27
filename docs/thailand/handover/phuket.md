@@ -40,7 +40,7 @@ and says what is guessed.
   **One can sit in the water**: a tub with `seat: true` has a ledge 0.39 m over its floor, and `seats(TUBS)` gives it to `P.bump` as boxes (a sheet of rock counts as a thin wall and pushes a
   sitter to its wrong side); js/play/walk.js then offers "Sit down". The water is only drawn, for the game it is dry ground: nobody swims or splashes there.
   Bathers of js/th/folk need 0.34 m of air to every wall behind them and must be put 2 cm over the ledge, or they are pushed down to the floor. The small platform at the end of the deck
-  leads over the lip. Worst spot 93k. Seen in the game on foot at 8 and 8.5 h, walked in and sat down; not seen: noon, evening, night, rain, phone.
+  leads over the lip. Worst spot 93k. Seen in the game on foot at 8, 8.5 and 18.3 h (after 18 h nobody bathes), walked in and sat down; not seen: noon, night, rain, phone.
 
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
