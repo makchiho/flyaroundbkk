@@ -545,7 +545,8 @@ export function knock(v, dx, dy, hard) {
   v.ey = v.ey * k + dy;
   v.ed = 0;
   v.el = 16;
-  v.v *= Math.max(0, 1 - hard * 0.3);
+  // a light shove from behind does not brake it: whoever kept the gas down against the tail of a queue held the car there for ever
+  if (hard > 1 || dx * Math.cos(v.an ?? 0) + dy * Math.sin(v.an ?? 0) <= 0) v.v *= Math.max(0, 1 - hard * 0.3);
   if (hard > 1) {
     v.daze = Math.max(v.daze || 0, 1.2 + v.sd * 2);
     if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
