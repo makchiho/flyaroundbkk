@@ -105,15 +105,17 @@ walk.put(s.x, s.z, s.yaw, s.y);
 let seed = +process.argv[2] || 5,
   want = 0, // how fast the hand turns the view
   spin = 0;
+const dq = (x, z, a) => x * Math.sin(a) - z * Math.cos(a);
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647),
   n = 60 * 150,
-  sum = { jerks: 0, snaps: 0, close: 0, tight: 0, blocked: 0, before: 0, swings: 0 },
+  sum = { jerks: 0, snaps: 0, close: 0, tight: 0, blocked: 0, before: 0, swings: 0, sunk: 0, nods: 0 },
   places = [],
   tightly = [];
 camera.cut(s.yaw);
 let was = null,
   far = 3,
   slow = 0,
+  tilt = null,
   cost = 0,
   walked = 0;
 for (let k = 0; k < n; k++) {
@@ -151,6 +153,11 @@ for (let k = 0; k < n; k++) {
       return solid.ray(v.x, v.y, v.z, v.x + Math.sin(h) * 1.9, v.y, v.z - Math.cos(h) * 1.9, 0) < 1;
     });
     if (near.length) sum.before++;
+    // the top of the head (1.72 m) below the lower edge of the picture; a nod: the look tilts faster than 90 degrees a second
+    const deep = Math.max(0.05, dq(b.x - v.x, b.z - v.z, v.yaw));
+    if (v.rx - Math.atan2(b.y + 1.72 - v.y, deep) > (v.fov * Math.PI) / 360) sum.sunk++;
+    if (tilt !== null && Math.abs(v.rx - tilt) > Math.PI / 120) sum.nods++;
+    tilt = v.rx;
   }
   // how often it goes in or out by more than 60 cm
   if (Math.abs(v.back - far) > 0.6) ((far = v.back), sum.swings++);
@@ -159,7 +166,7 @@ for (let k = 0; k < n; k++) {
 const p = (v) => ((v / n) * 100).toFixed(1) + ' %';
 console.log(
   `camera over ${n / 60} s: jerks of more than 10 cm a frame ${p(sum.jerks)}, more than half a metre ${sum.snaps} times; in or out by 60 cm ${sum.swings} times; closer than 1.4 m ${p(sum.close)};`,
-  `in something ${p(sum.tight)}; player hidden ${p(sum.blocked)}; something big right before it ${p(sum.before)}`,
+  `in something ${p(sum.tight)}; player hidden ${p(sum.blocked)}; something big right before it ${p(sum.before)}; head below the picture ${p(sum.sunk)}; nods ${p(sum.nods)}`,
 );
 console.log(
   `a step costs ${((walked / n) * 1000).toFixed(0)} µs for the body and ${((cost / n) * 1000).toFixed(0)} µs for the camera`,

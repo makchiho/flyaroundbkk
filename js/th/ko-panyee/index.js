@@ -1,7 +1,8 @@
 // Ko Panyee in Phang Nga Bay: outline of the rock, every house, lane, pier and the floating pitch from the open map; people, families, origin and
 // football from Wikipedia. The height of the rock (95 m) is judged by eye from pictures' proportions, the survey from space does not know it.
 import { karst, stone } from '../karst.js';
-import { foam, fleet, walkway, shack } from '../andaman.js';
+import { foam, fleet, walkway, shack, bulbs } from '../andaman.js';
+import { raft } from '../andaman-life.js';
 import { flag, lampPost, bench, pot } from '../kit/parts.js';
 import { place, ROCK } from './place.js';
 import { HOUSES } from './houses.js';
@@ -400,6 +401,7 @@ export function* build(P) {
       g.solid(true);
     }),
   );
+  raft(P, -103, 0.62, 25, 14);
   P.part('way to the pitch', { near: 160 }, (g) => walkway(g, [[-93, DECK, -5], [-89, 1.1, 8], [-86.5, 0.95, 16]], { w: 1.6, mat: 'teak', down: () => -2.8 })); // prettier-ignore
   // cages for fish, off the south-western corner
   P.part('fish farm', { near: 200 }, (g) =>
@@ -442,7 +444,8 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   // ---- life ----
-  P.crowd(-103, 22, 9, 8, { y: 0.65 });
+  // along the touchline; the pitch is the children's
+  for (const [x, z, n] of [[-95.6, 17, 3], [-93.6, 26.5, 3], [-111.3, 29, 2]]) P.crowd(x, z, n, 0.9, { y: 0.65 }); // prettier-ignore
   P.crowd(-86.5, 20, 4, 3, { y: 0.8 });
   P.crowd(-17, 48, 10, 12, { y: DECK });
   P.crowd(-43, 46, 5, 5, { y: DECK });
@@ -479,22 +482,7 @@ export function* build(P) {
   }
   // strings of bulbs where the visitors eat and land, for the evening
   const STRINGS = [[[77, -73.8], [141, -91.2]], [[77.6, -79.2], [142.6, -96.6]], [[86, 17.4], [158, 5]], [[86, 20], [158, 7.6]], [[86, 47.4], [111, 44.6]], [[88, 140.4], [142, 134.6], [180, 141.6], [229, 139.6]], [[82, 74], [74, 108]], [[64, -48], [81, 20], [85, 40]]]; // prettier-ignore
-  const bulbs = (f) => {
-    for (const L of STRINGS)
-      for (let i = 0; i + 1 < L.length; i++) {
-        const [a, b] = [L[i], L[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 6); // prettier-ignore
-        for (let k = 0; k < n; k++) f((t) => [a[0] + ((b[0] - a[0]) * (k + t)) / n, DECK + 3 - 2.2 * t * (1 - t), a[1] + ((b[1] - a[1]) * (k + t)) / n], k); // prettier-ignore
-      }
-  };
-  P.part('bulbs', { near: 260, solid: false }, (g) =>
-    bulbs((at) => {
-      const m = g.fine ? 9 : 5;
-      if (g.fine) g.ink('metal', 0x3a3a38).box(at(0)[0], DECK, at(0)[2], 0.07, 3, 0.07).ink('rope', 0x222222).tube(Array.from({ length: 7 }, (_, i) => [...at(i / 6), 0.012]), 3); // prettier-ignore
-      g.ink('lamp', 0xffc070, { glow: 1 });
-      for (let i = 0; i < m; i++) { const p = at((i + 0.5) / m); g.ball(p[0], p[1] - 0.09, p[2], g.fine ? 0.07 : 0.12, g.fine ? 0.09 : 0.14, g.fine ? 0.07 : 0.12, 6); } // prettier-ignore
-    }),
-  );
-  bulbs((at, k) => k % 2 || P.lamp(...at(0.5), 0.55, 0xffb868, { r: 11 }));
+  bulbs(P, 'bulbs', STRINGS, { y: DECK });
   P.copies('lamps', { near: 60, far: 300 }, (g) => lampPost(g, 3.2, { style: 'arm', colour: 0x8a9090 }), posts);
   for (const [x, , z] of posts) P.lamp(x, DECK + 3.1, z, 0.32, 0xffe0b0);
   for (const [x, z] of [

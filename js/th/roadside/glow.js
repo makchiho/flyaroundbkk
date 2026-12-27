@@ -16,7 +16,7 @@ flat varying vec3 vK;
 void main() {
   vU = position.xz;
   vec2 q = position.xz * iB.z;
-  vP = iA.xyz + vec3(q.x, dot(q, iB.xy) + .05, q.y);
+  vP = iA.xyz + vec3(q.x, dot(q, iB.xy) + .1, q.y);
   vK = vec3(iA.w, iB.z, iB.w);
   vec4 v = viewMatrix * vec4(vP, 1.);
   v.xyz *= 1. - .0025 - .04 / max(-v.z, 4.);  // a little nearer to the eye, so that uneven ground does not swallow it

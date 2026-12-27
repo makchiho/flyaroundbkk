@@ -31,6 +31,8 @@ export const place = {
   ground: [
     // the paved court first: no grass between its slabs
     { kind: 6, poly: [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]] }, // prettier-ignore
+    // and the terrace with the view, below the great stair
+    { kind: 6, poly: [[62, -13], [84, -25], [120.5, -19.5], [145.5, 42], [121, 57.5], [114.5, 30], [103.5, 32.6], [97.4, 4.2], [62, 1.5]] }, // prettier-ignore
     {
       kind: 3,
       poly: [

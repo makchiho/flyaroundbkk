@@ -12,6 +12,7 @@ import { flame as tongue } from './flame.js';
 import { lawn, MOWN } from './lawn.js';
 import { glitter } from './glitter.js';
 import { lilies } from './lilies.js';
+import { CANAL, MOAT, POND } from './place.js';
 export { place } from './place.js';
 const { abs, sin, cos, PI, round, max, hypot } = Math;
 const FLOOR = 2; // height of the floor of the hall
@@ -356,9 +357,6 @@ function white(g, w, l, h, bay = 4) {
 }
 
 // ---- the grounds ----
-const POND = [[13, 17], [13, 31.4], [9.4, 38], [4, 41.4], [-4, 41.6], [-9, 43], [-10.8, 47], [-11, 52.6], [-7.9, 57.8], [-4.2, 60.6], [-10, 63.3], [-15.4, 61.9], [-20.4, 59.2], [-22.7, 56.5], [-21.8, 51.8], [-20.5, 47.3], [-22.2, 44.2], [-26.7, 42.9], [-28.6, 39.5], [-28.2, 34.6], [-24.3, 30.6], [-20.3, 28.4], [-14.2, 27.4], [-14.2, 17]]; // prettier-ignore
-const CANAL = [[21.1, -52.7], [3.9, -53.1], [-5.1, -53.4], [-10.2, -55.2], [-14.3, -57.1], [-18.9, -59], [-22.5, -58.9], [-27.4, -56.8], [-31.7, -52.7], [-31.8, -49.4], [-31.6, -46.6], [-29.4, -43.9], [-26.5, -41.8], [-21.9, -41.1], [-15.4, -42.3], [-6.8, -45.7], [6.5, -45.6], [21.5, -45.6], [23.7, -46], [25.1, -47.6], [25.3, -49.6], [24.5, -51.4]]; // prettier-ignore
-const MOAT = [[10.2, -95.4], [15.5, -96.6], [21, -94.8], [25.6, -90.8], [28.6, -85.4], [29.7, -78.8], [29.4, -74.8], [27.6, -70.5], [25.1, -66.9], [22.2, -64.8], [19.5, -63], [15.8, -62.5], [12.5, -61.6], [9.8, -62.8], [9.5, -65.2], [10.7, -67.4], [14.4, -69.5], [15.7, -71.9], [20.4, -73.8], [22.8, -77.3], [23.2, -80.1], [22.1, -82.5], [20.6, -84.5], [15.9, -85.7], [15.2, -90]]; // prettier-ignore
 
 // a building that is drawn in several steps, set down at x, z
 function* set(g, x, z, turn, size, f) {
@@ -488,8 +486,8 @@ export function build(P) {
     [[[-46, -14], [-52, -27]], 3],
   ]; // prettier-ignore
   P.part('ground', { solid: false, near: 260 }, (g) => {
-    P.paving(g, [[-103, -106], [35, -106], [26, -20], [11, 68], [-100, 72]], { mat: 'lawn', colour: 0x5a7a34, ink: { p: 0.05 }, lift: 0.03, holes: [POND, CANAL, MOAT] }); // prettier-ignore
-    P.paving(g, [[-13.9, 11], [-13.9, 17], [13, 17], [13, 11], [9.4, 11], [9.4, -34], [-9.4, -34], [-9.4, 11]], { mat: 'slabs', colour: 0xd6d4cc, lift: 0.055 }); // prettier-ignore
+    P.paving(g, [[-103, -106], [35, -106], [26, -20], [11, 68], [-100, 72]], { mat: 'lawn', colour: 0x5a7a34, ink: { p: 0.05 }, lift: 0.03, y: 0, holes: [POND, CANAL, MOAT] }); // prettier-ignore
+    P.paving(g, [[-13.9, 11], [-13.9, 17], [13, 17], [13, 11], [9.4, 11], [9.4, -34], [-9.4, -34], [-9.4, 11]], { mat: 'slabs', colour: 0xd6d4cc, lift: 0.055, y: 0 }); // prettier-ignore
     for (const [line, w, o] of WAYS) P.path(g, line, w, { mat: 'slabs', colour: 0xcfcbc0, lift: 0.07, ...o });
     P.paving(g, polygon(9.4, 20).map(([x, z]) => [x - 54.7, z - 5.5]), { mat: 'slabs', colour: 0xdcd0b0, lift: 0.08 }); // prettier-ignore
     P.paving(g, [[-74, 18], [-62, 16.5], [-59.4, 41], [-71, 43]], { mat: 'slabs', colour: 0xdcd0b0, lift: 0.065 }); // prettier-ignore
@@ -530,7 +528,12 @@ export function build(P) {
   ]; // prettier-ignore
   for (const [k, x, z, h] of TREES) P.tree(k, x, z, h);
   const court = (x, z) => (abs(x) < 9.5 && z > -34 && z < 17) || (abs(x) < 14 && z > 11 && z < 17) || hypot(x + 54.7, z + 5.5) < 9.6 || (x > -74 && x < -59 && z > 16 && z < 43); // prettier-ignore
-  lawn(P, { ponds: [POND, CANAL, MOAT], ways: WAYS, trees: TREES.filter((t) => t[0] !== 'shrub').map(([, x, z, h]) => [x, z, h]), free: court });
+  lawn(P, {
+    ponds: [POND, CANAL, MOAT],
+    ways: WAYS,
+    trees: TREES.filter((t) => t[0] !== 'shrub').map(([, x, z, h]) => [x, z, h]),
+    free: court,
+  });
   const posts = [66, 50, 34, 18, 2, -14, -32, -48].flatMap((z) => [[-29.9, 0, z], [-42, 0, z - 6]]); // prettier-ignore
   posts.push([5, 0, 62], [-5, 0, 64], [-13, 0, -62], [12, 0, -58], [-12, 0, -98], [14, 0, -98]); // prettier-ignore
   P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3, { colour: 0xe8e8e4 }), posts);

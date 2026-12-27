@@ -161,7 +161,7 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
   // all rocks of a place share the same few sets, or each would cost a dozen draw calls
   let sets = HUNG.get(P);
   if (!sets) {
-    const drips = { near: 45, close: 12, far: 420 },
+    const drips = { near: 27, close: 4, far: 420 },
       vines = { near: 60, close: 14, far: 600 };
     sets = [
       ...[0, 1, 2].map((k) => P.copies(`drip ${k}`, drips, drop(k), [])),
