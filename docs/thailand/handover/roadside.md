@@ -14,6 +14,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   ceiling, lamps, islands, pumps, concrete to the road, shop, coffee, toilets where a lot is free. No canopy: a lot of 46 x 36 m, as before.
 - `fishing.js`: what fishermen keep (nets, crab traps, squid, ice boxes, boats on trestles), within 520 m of the open sea (`C.sea`, a coarse grid
   from `collect.js`; needs 12 % of water round the house, so that a river does not count). Neighbours within 70 m share a trade.
+- `forecourt.js`: the concrete between a shop, a row or a block of flats (kinds 0, 2, 5 with a front bit) and its kerb or pavement, up to 25 m deep,
+  worked out column by column; cars where it is deeper than 7.5 m, scooters, tubs. `ground.js` bit 64 (`g.pave`, `g.walk`) is the pavement: slabs stop
+  there. A front ignores the plan within 1.3 m of its own wall (whole metres take that strip for the house). `v` over 99 on a slab: metres to the
+  lamps + 100, for the street light on it. `index.js` tells `pave()` of js/land/stream.js about all slabs, so that nothing grows through them.
+- Resort beaches (`RESORTS` in fishing.js, or many buildings over 11 m) have hardly any nets and traps.
 - `ground.js`: bit 32 of the plan is a bridge overhead; poles, lamps, wires and station lots keep off (`g.below`).
 - Phones and lite draw the cables in one draw (`FS(3)`, at most 1,500 strands), dots chosen by `ign()`; without the temporal antialiasing they are dotted.
 - `rules.js` lays out a cell; markets are in it. `along.js` poles, lamps, rails, bends, kilometre stones, stops, footbridges;
@@ -92,6 +97,11 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 
 ## Known faults and doubts, worst first
+
+- Forecourts: on sloping streets some slabs stand up to 25 cm proud, like a step; blocks well back from the road keep their grass.
+- Two neighbouring shops have the same board about once in 48 (16 trades, three boards each). The choice is written in js/shade/low.js,
+  js/th/houses/shops.js and js/mod/signs.js, which must agree: a matter for `houses`. More boards would help more than another rule.
+- At 1080 lines a lit board can be read from about 30 m, not from 60.
 1. `js/worker.js` knows the trees of the map, and `ground.js` keeps clear of them (`trunk`); trees that `js/land/woods.js` plants in villages are
    not known to the rules, so a stand may still meet one there.
 2. **Heights**: `eye.y` is above the sea, `alt()` above the ground; Chiang Mai lies at 310 m. Until 26 December boards were blank there, lights hung

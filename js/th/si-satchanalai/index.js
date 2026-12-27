@@ -7,6 +7,7 @@ import * as S from '../sukhothai-mahathat/forms.js';
 import * as G from './guard.js';
 import * as T from './towers.js';
 import { FIRE, GOLD, RIDGE, RISE } from './hills.js';
+import { bikes } from '../sukhothai-mahathat/bikes.js';
 import { place } from './place.js';
 export { place };
 const { hypot, atan2, PI, max, round } = Math;
@@ -329,7 +330,7 @@ export function build(P) {
     for (const [x, z, a, ...text] of [[6.5, 87.5, 0, 'วัดช้างล้อม', 'WAT CHANG LOM'], [-12.5, 145, 180, 'วัดเจดีย์เจ็ดแถว', 'WAT CHEDI CHET THAEO'], [4.5, 281, 180, 'วัดสวนแก้วอุทยานใหญ่', 'WAT SUAN KAEO UTTHAYAN YAI'], [6.5, 437.5, 180, 'วัดนางพญา', 'WAT NANG PHAYA'], [122.5, -131, 0, 'วัดเขาพนมเพลิง', 'WAT KHAO PHANOM PHLOENG']]) // prettier-ignore
       g.at(x, P.ground(x, z), z, a, 1, (g) => (G.stone(g, 0.3).box(0, 0, 0, 3.2, 0.8, 0.55), P.sign(g.move(0, 0.85, 0), text, 2.8, 0.75, { back: 0x4e3626, ink: 0xf2e4c4 }))); // prettier-ignore
   });
-  P.copies('bicycle', { near: 24, far: 90 }, (g) => S.bicycle(g, 0xff00ff), Array.from({ length: 7 }, (_, i) => [-14 + i * 0.64, P.ground(-14 + i * 0.64, 90), 90, 176 + (i % 3) * 4, 1, [0x9a2a2a, 0x2a5a8a, 0x2f6a45, 0xb8882a][i % 4]])); // prettier-ignore
+  bikes(P, Array.from({ length: 7 }, (_, i) => [-14 + i * 0.64, P.ground(-14 + i * 0.64, 90), 90, 176 + (i % 3) * 4, 1, [0x9a2a2a, 0x2a5a8a, 0x2f6a45, 0xb8882a][i % 4]])); // prettier-ignore
   P.crowd(3, 22.5, 3, 1.6, { turn: 180 });
   P.crowd(-1, 45, 3, 2.4, { y: 1, turn: 180 });
   P.crowd(-14, 152.8, 2, 0.8, { turn: 0 });

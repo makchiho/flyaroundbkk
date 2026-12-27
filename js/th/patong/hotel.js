@@ -96,7 +96,12 @@ export function shack(g, { w, d, seed: s }) {
       g.ink('teak', 0x5a4030, { age: 0.6 });
       const m = max(2, round(d / 4.5));
       for (let j = 0; j <= m; j++) { const z = (j / m - 0.5) * (d - 0.6); g.both((g) => g.box(b / 2 - 0.2, 0, z, 0.2, h - 0.5, 0.2, { no: 'yY' })); if (g.fine) g.box(0, h - 0.62, z, b, 0.16, 0.16, { under: true }).box(0, h - 0.5, z, 0.14, r + 0.3, 0.14, { no: 'yY' }); } // prettier-ignore
-      g.ink('bamboo', 0xb89a60, { age: 0.6 }).box(0, 0, -d / 2 + 0.2, b - 0.4, h - 0.5, 0.12);
+      // towards the sand a low wall and rolled mats over it, so that the tables have the sea; the first bay is the kitchen
+      const Z = -d / 2 + 0.2; // prettier-ignore
+      g.ink('bamboo', 0xb89a60, { age: 0.6 });
+      if (i)
+        g.box(0, 0, Z, b - 0.4, 0.95, 0.12).ink('teak', 0x6a4c34, { age: 0.5 }).box(0, 0.95, Z, b - 0.4, 0.07, 0.3, { under: true }).ink('bamboo', 0xa88a54, { age: 0.6 }).box(0, h - 0.86, Z, b - 0.6, 0.24, 0.2, { under: true }); // prettier-ignore
+      else g.box(0, 0, Z, b - 0.4, h - 0.5, 0.12);
       if (!g.fine) return;
       for (let j = 0; j < m; j++) for (const x of [-b * 0.23, b * 0.23]) { const z = ((j + 0.5) / m - 0.5) * (d - 2) + 0.6; if (any(k + j, x > 0) < 0.15) continue; g.at(x, 0, z, 8 * any(j, k), 1, (g) => { g.ink('teak', 0x7a5236, { age: 0.4 }).box(0, 0.7, 0, 1.3, 0.05, 0.8, { under: true }).both((g) => g.box(0.55, 0, 0, 0.07, 0.7, 0.6)); g.ink('teak', 0x5a3a26); for (const [p, q] of [[-0.35, 0.68], [0.35, 0.68], [-0.35, -0.68], [0.35, -0.68]]) g.box(p, 0, q, 0.38, 0.44, 0.36).box(p, 0.44, q + (q > 0 ? 0.17 : -0.17), 0.38, 0.45, 0.04); if (g.close) g.ink('plain', 0xf0ece0).box(0, 0.75, 0, 0.1, 0.12, 0.1).ink('glaze', 0x3a7a4a).round([[0.03, 0.75], [0.03, 0.95], [0.012, 1.0], [0.012, 1.06]], 6); }); } // prettier-ignore
       g.ink('lamp', 0xffc880, { glow: 0.9 }).solid(false);

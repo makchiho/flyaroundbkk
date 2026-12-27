@@ -181,7 +181,7 @@ function surfaceRoots(T, o, swell) {
   if (!f.run) return out;
   for (const q of swell.K) {
     if (q.s < 0.75) continue;
-    const l = f.run * q.s * T.u(0.7, 1.2),
+    const l = f.run * q.s * T.u(0.55, 0.95),
       r0 = o.trunk * 0.3 * q.s,
       n = 12;
     let a = q.a,
@@ -190,10 +190,10 @@ function surfaceRoots(T, o, swell) {
     const P = [];
     for (let i = 0; i <= n; i++) {
       const s = i / n,
-        r = r0 * (1 - 0.82 * Math.pow(s, 0.8));
-      // only its back shows, now more, now less
+        r = r0 * (1 - 0.97 * Math.pow(s, 0.8));
+      // only its back shows, now more, now less; and it goes under soon, or it would hang in the air where the ground falls away
       P.push({
-        p: [x, -r * lerp(0.25, 1.05, s) + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
+        p: [x, -r * lerp(0.25, 1.05, s) - 0.38 * l * s * s + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
         r: r * (1 + 0.12 * Math.sin(i * 2.3 + q.a)),
       });
       a += T.u(-0.28, 0.28);

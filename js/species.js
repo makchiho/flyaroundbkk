@@ -102,6 +102,11 @@ export const GIRTH = [
   ...[0.031, 0.037, 0.041, 0.031, 0.029, 0.024, 0, 0.013, 0.028, 0.018, 0.018, 0.032, 0.075, 0.012, 0.02, 0.06, 0.008, 0.012],
   ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006, 0.026, 0],
 ];
+// how much wider than its trunk a tree is at the foot, buttresses and all, as drawn (tools/dev/trees/feet.mjs; props of banyan and mangrove only in part)
+export const FOOT = [
+  ...[1.5, 1.6, 1.8, 1.3, 1.1, 1.6, 0, 1, 1.2, 1, 1, 1, 1, 1.4, 1.1, 1, 1, 1.4, 1.1, 1],
+  ...[1.8, 1.5, 1.4, 1.3, 2.4, 1.4, 1.7, 2.4, 1.6, 1, 2.6, 0],
+];
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
 //   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)

@@ -132,3 +132,14 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - The dark spot beside the neck was the neckline running back on itself (tailor() in cloth.js spreads the corners of every hem now) and the turned-in
   edge, which is a sheet that shows its FRONT: `within` in CLOTH_FS lets the day through to it.
 - The thinned nape of HAIR_FS counts on `hem` (metres to the hairline): closed long hair (js/th/folk/mane.js) must give the way to its tips there.
+- Portraits: `tools/dev/hero/portrait.sh OUT` (man and woman in four lights; SIZE, Y, TURN). It takes the clouds away: one stood before the sun on
+  the test page and made every face look flat. Before and after: `docs/thailand/shots/hero-face.jpg`.
+- `uneven()` stands twice, in face.js (shape) and in shade.js (paint): change both. `dim` in SKIN_FS is the painted shade of nose, brow and lip.
+- A dark line that shows in every term of a shader is not the shader: it was the picture's own shading at the step where the neck lay on the chest.
+- The head's net is laid out from the middle outwards; from ear to ear it covered half of one eye of the passers-by.
+- Inside a temple at night the lamps are known only to js/th/kit/shade.js; `uRoom` (key.js, set in weather() of index.js) gives their light to the
+  player and to passers-by close to them. It is one even warm light, not the lamps' real places, and stays off in other lit rooms.
+- `S.holy`: on the ground of a temple no hand on the hip and no stretching, also without a camera.
+- Lips stay closed in every smile; the jaw opens for talking and for a laugh (`smile` above .88). Teeth are drawn with the eyes, marked by uv 9.
+- The fifth lamp of `lamplight` leans towards whoever looks, so that a face in the dark has form: a liberty, not where the lamp stands.
+- Open: a small dark hole in long hair at the parting while cheering; skin showing as spikes through the hairline of passers-by.
