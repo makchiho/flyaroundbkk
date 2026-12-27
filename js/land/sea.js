@@ -19,6 +19,7 @@ export const water = {
   uMurk: v([new V3(), new V3(), new V3()]),
   uReef: v(new THREE.Vector4(0, 0, 0, 0)), // a rock in the sea that is overgrown: x, z, how far it reaches, and how high the sand round it lies (js/th/animals/reef.js)
   uBeds: v(new THREE.Vector4()), // coral gardens on sand: where the scene stands in their waves (js/th/animals/reef.js, plant())
+  uPatch: v(new THREE.Vector4()), // and of the patches in them
   uPlot: v(new V3()), // a garden set by hand: x, z, radius
   uRich: v(0), // and how much grows in them, 0: none here
   uBody: v([new V3(), new V3(), new V3()]),

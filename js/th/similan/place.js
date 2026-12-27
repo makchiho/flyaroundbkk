@@ -20,8 +20,8 @@ export const place = {
     { x: 8, z: -106, r: 12, y: 15, soft: 40, soil: 6 },
     // no height, only leaves on the ground of the wood
     { poly: HEAD, y: 99, soft: 1, cap: true, soil: 1 },
-    // the reef edge: beside the gardens the bed falls eight metres, and runs on into the deep water to the north-west
-    { poly: [[-128, -78], [-140, -54], [-131, -32], [-143, -8], [-136, 16], [-150, 42], [-200, 58], [-300, 30], [-420, -40], [-560, -120], [-620, -260], [-520, -330], [-430, -230], [-300, -140], [-200, -100]], y: -11, soft: 10, cap: true },
+    // the reef edge: beside the gardens the bed falls eight metres, in spurs with gullies of sand between them, and runs on into the deep water to the north-west
+    { poly: [[-128, -80], [-139, -74], [-141, -66], [-127, -61], [-126, -59], [-142, -56], [-146, -49], [-140, -43], [-124, -40], [-123, -37.5], [-139, -35], [-143, -30], [-141, -22], [-131, -19], [-130, -16.5], [-144, -13], [-150, -5], [-145, 3], [-128, 5], [-127, 7.5], [-143, 11], [-147, 18], [-134, 24], [-134, 26.5], [-150, 29], [-156, 40], [-200, 58], [-300, 30], [-420, -40], [-560, -120], [-620, -260], [-520, -330], [-430, -230], [-300, -140], [-200, -100]], y: -11, soft: 6.5, cap: true },
     { x: 26, z: -92, r: 46, y: 99, soft: 1, cap: true, soil: 1 },
   ],
   clear: [{ poly: HEAD }, { poly: [[28, 24], [34, 0], [50, -24], [56, -50], [24, -76], [30, -90], [50, -74], [78, -52], [72, -30], [56, 4], [46, 26]] }],
