@@ -1482,8 +1482,10 @@ function clipBelow(cam, y) {
   m[14] = plane.w;
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
-// than about a degree stands behind the trees of the other bank
+// than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
+const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
 function lost(o, e, level, pond) {
+  if (LEVEL.test(o.name)) return true;
   if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true; // round a pond they stand at its very edge
   const g = o.geometry,
     b = g?.boundingSphere,
