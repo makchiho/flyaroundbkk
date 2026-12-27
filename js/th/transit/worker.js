@@ -16,6 +16,7 @@ import { COACH } from './coach.js';
 import { ready, knot } from './grade.js';
 import { STATIC } from './places.js';
 import { hall } from './halls.js';
+import { iron } from './iron.js';
 const files = new URL('./data/', import.meta.url);
 const read = (name) =>
   fetch(new URL(name, files)).then((r) => {
@@ -23,7 +24,7 @@ const read = (name) =>
     return r.arrayBuffer();
   });
 const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN, ...COACH },
-  PLACES = { ...STATIC, pier, slip, crossing, hall };
+  PLACES = { ...STATIC, pier, slip, crossing, hall, iron };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
 let fields = null;

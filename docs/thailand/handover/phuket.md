@@ -174,7 +174,7 @@ shelter in that row, is built since (`phuket-airport`).
   through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
 - `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
 - `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
-- `phuket-airport`: `airport: 'hkt'` says whose airport it is; **js/th/transit/ride.js does not read it yet**: until then one gets off at the small aeroplanes on the
+- `phuket-airport`: `airport: 'hkt'` says whose airport it is; js/th/transit/ride.js reads it now (`terminal(f.id)`; not flown again since). Before that one gets off at the small aeroplanes on the
   apron. `arrive` is the pavement under the canopy, the hall on the left, the taxis across the road.
 - Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
 
@@ -198,3 +198,17 @@ built together: 499k at the worst spot (x 97, z 32), so nothing more may be adde
 
 Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
 
+## Samet Nangshe viewpoint (`samet-nangshe`) and the great rock (`phra-wat-noi`)
+
+- The viewpoint stands on the ridge where the open map has it, 276 m over the bay, `level: 270`. Heights in the model: tents 5.66, upper decks 2.2,
+  lower deck with the frame 0.2, the end of the track 0.2. The slope to the east is kept open by `VIEW` in place.js: without it one looks into trees.
+- Guessed: the plan of the decks, net, nest, coffee hut, tents. Known from one open picture: the white frame with a bench, the rock behind it.
+- `phra-wat-noi` is a place of its own, 3.6 km off, `reach: 6500`, so that it stands in the picture from the deck. Two rocks of karst over the survey's
+  own hills: the great rock (survey 363 m, model 384 m, because it has to swallow the survey's flat top) and Ko Daeng north of it. Under them the
+  survey's trees are cleared; the long tail to the south-west is the survey's. The four `adds` make the crown: without them the top is a cut-off plug.
+- After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
+- Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
+- Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the way up from the shuttles on foot, the rock from a boat.
+- Weak: the islands further out are still the survey's thimbles; there is no mist over the mangroves at dawn (js/sky's low mist lies on fresh water only).
+  One cannot sleep in the tents, and no road rule brings a shuttle up.
+- Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.9 o'clock).

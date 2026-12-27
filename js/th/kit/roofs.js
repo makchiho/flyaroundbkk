@@ -72,4 +72,43 @@ vec3 templeRoof(float region, float r, float e, float x, float w, inout float ro
 }
 `;
 /** the table itself, for tests and for sheets of samples */
+// The same roofs in two halves, for a program that draws many halls and has to stay small: the vertex shader looks the hall up, the pixels get its colours.
+// Microsoft's compiler took a fifth of a second for the tables above in a fragment shader.
+const PASS = `
+flat varying vec4 vRa, vRb;  // field and roughness; border and reflection, below 0: ribbed sheet
+flat varying vec3 vRc;
+`;
+/** vertex shader: void templePick(region, r) */
+export const TEMPLE_PICK = `${PASS}${list(
+  'float',
+  'TR_UPTO',
+  upTo.flat().map((v, i) => f(i % N === N - 1 ? 9 : v)),
+)}
+${list(
+  'vec4',
+  'TR_LOOK',
+  ROWS.flatMap((r) => [
+    `vec4(${[...r[2], GLOSS[r[1]][0]].map(f)})`,
+    `vec4(${[...r[3], GLOSS[r[1]][1] * (r[1] === 'metal' ? -1 : 1)].map(f)})`,
+    `vec4(${[...r[4], 0].map(f)})`,
+  ]),
+)}
+void templePick(float region, float r) {
+  int g = clamp(int(region + .5), 0, ${REGIONS - 1}) * ${N}, i = 0;
+  for (int k = 0; k < ${N - 1}; k++) i += r < TR_UPTO[g + k] ? 0 : 3;
+  float old = .8 + .4 * fract(r * 61.7);
+  vRa = TR_LOOK[i] * vec4(vec3(old), 1.);
+  vRb = TR_LOOK[i + 1] * vec4(vec3(old), 1.);
+  vRc = TR_LOOK[i + 2].rgb * old;
+}
+`;
+/** fragment shader: vec3 templePaint(e, x, w, ro, f0), as templeRoof() above */
+export const TEMPLE_PAINT = `${PASS}
+vec3 templePaint(float e, float x, float w, inout float ro, inout float f0) {
+  vec2 rim = vec2(${f(LINE)}, ${f(BAND)}), q = smoothstep(rim - .04 - w, rim + .04 + w, vec2(e));
+  ro = vRa.a;
+  f0 = abs(vRb.a);
+  return mix(vRc, mix(vRb.rgb, vRa.rgb, q.y), q.x) * (1. - .3 * step(vRb.a, 0.) * smoothstep(.36, .5, abs(fract(x / .76) - .5)) * smoothstep(.5, .15, w));
+}
+`;
 export const TEMPLE_ROOFS = ROWS.map(([name, kind, field, border, edge, share]) => ({ name, kind, field, border, edge, share }));

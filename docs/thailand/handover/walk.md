@@ -191,3 +191,9 @@ Wat Arun beyond.
 - A press of "use" while the offer is gone for a moment (one is set down anew when ground made by hand arrives) is kept for half a second (`press()` in
   js/play/index.js) and goes to the same offer within 3 m: same id, words and `of`. Whoever offers several things of one name should say which it is with
   `of`. Tests: the end of tools/test/play.mjs, and `ONCE=1 node tools/test/rides.mjs doi-suthep` with a single press in that very moment.
+- Between two railings the camera comes closer and higher (`narrow`, `bridge` in js/play/camera.js). It costs 5 us, five times a second. It has to stay narrow
+  for a second and then be clearly over, or the camera goes in and out between the stalls of a market: over 140 s of walking in Yaowarat it turned back
+  10 times before that and 4 times now.
+- In a long fall the camera goes along (`fall` from `camera()` in js/play/index.js): it used to hang 1.5 m behind, and the player was below the lower edge of
+  the picture until he landed. Test: the end of tools/test/play.mjs. The blink of dark after the cliff of Phu Kradueng was seen in a browser
+  (`node tools/dev/walk/blink.cjs walk OUT.png`, docs/thailand/shots/walk-17.jpg): dark all over, no old picture shining through, and the lid is gone after.

@@ -15,6 +15,13 @@ const SHOPS = 0,
 /** The motorbikes a guest house lets stand at the right end of its front, drawn with the house (guests() in js/th/houses/halls.js): 4.5 m
  *  along the wall and 3 m out are theirs. Called before anything is set. */
 export function hire(C, boxes, fronts) {
+  const inns = [];
+  // is that before a guest house? It has a hedge towards the street, and wants to be seen (js/th/houses/yard.js)
+  C.inn = (x, y) =>
+    inns.some(([ix, iy, c, s, out, half]) => {
+      const d = (x - ix) * c + (y - iy) * s - out;
+      return d > 0 && d < 12 && Math.abs((y - iy) * c - (x - ix) * s) < half + 2.5;
+    });
   for (let b = 0; b < boxes.length; b += 7) {
     const [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7),
       f = fronts[b / 7];
@@ -22,8 +29,10 @@ export function hire(C, boxes, fronts) {
     for (let i = 0; i < 4; i++) {
       const long = i % 2 ? L : W,
         out = (i % 2 ? W : L) / 2;
-      if (long <= 14 || !((f >> FACE[i]) & 1)) continue;
+      if (!((f >> FACE[i]) & 1)) continue;
       const [c, s] = [Math.cos(t + (i * Math.PI) / 2), Math.sin(t + (i * Math.PI) / 2)];
+      inns.push([x, y, c, s, out, long / 2]);
+      if (long <= 14) continue;
       for (const u of [0.75, 2.25, 3.75])
         for (const d of [0.75, 2.25])
           C.ground.take(x + c * (out + d) - s * (long / 2 - u), y + s * (out + d) + c * (long / 2 - u), 0.75);
