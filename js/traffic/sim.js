@@ -1,5 +1,5 @@
 // Who drives where: lanes, following distances, red lights, motorbikes filtering to the front.
-import { edges, light, redFor, at, wrap, link, addCell, dropCell, busyZebra, clear as aside } from './net.js';
+import { edges, light, redFor, at, wrap, link, forget, addCell, dropCell, busyZebra, clear as aside } from './net.js';
 import { TYPES } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
@@ -760,10 +760,10 @@ const thick = (w) =>
     ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
     : EMPTY(w.e));
 const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
-const want = (w, dens) => w.len * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
+const want = (w, dens) => (w.e.shut ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {
-  if (w.len < 26) return; // the inside of a junction fills by itself
+  if (w.len < 26 || w.e.shut) return; // the inside of a junction fills by itself
   const red = redFor(w, clock);
   for (const lane of w.lanes) {
     const rate = (lane.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w);
@@ -822,7 +822,7 @@ export function focus(x, y, R, dens) {
       for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
-  gates = live.filter((w) => w.len > 8 && !w.from.in.some((q) => q.on && q.e !== w.e));
+  gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
 }
 // Whoever sits at the wheel, if anybody: { x, y (north), an, v }, from js/play/vehicles.js. A jam is part of the city, but only for a while: from
@@ -933,6 +933,31 @@ function squeeze(lane, start) {
 export function enter(cell, small) {
   addCell(cell, small);
   link();
+}
+/** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
+ * Gives the streets that have changed, or null */
+export function close(test) {
+  const changed = [];
+  for (const l of edges.values())
+    for (const e of l) {
+      const on = !!test(e);
+      if (on !== !!e.shut) ((e.shut = on), changed.push(e));
+    }
+  if (!changed.length) return null;
+  forget();
+  for (const v of cars) {
+    if (v.lane.way.e.shut) {
+      if (!v.quit && !v.own) ((v.quit = 0.01), quits.add(v));
+      continue;
+    }
+    const k = v.path.findIndex((l) => l.way.e.shut);
+    if (k < 0) continue;
+    v.path.length = k;
+    v.picked = null;
+    route(v);
+  }
+  gates = gates.filter((w) => !w.e.shut);
+  return changed;
 }
 export function exit(k) {
   const l = edges.get(k);
