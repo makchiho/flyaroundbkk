@@ -102,6 +102,7 @@ function fodder(g) {
 export function build(P) {
   P.part('rail', { near: 120, close: 16 }, (g) => {
     const d = dice(3);
+    g.bar(RAIL.map(([x, z]) => [x, P.ground(x, z), z]), 1.05); // prettier-ignore
     RAIL.forEach(([x, z], i) => {
       const y = P.ground(x, z);
       cane(g, [x, y - 0.3, z], [x + 0.03 * (d() - 0.5), y + 1.02 + 0.08 * d(), z], 0.05, CANES[i & 3]);
