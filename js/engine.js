@@ -332,7 +332,7 @@ const rt = (w, h, o = {}) =>
     ...o,
   });
 
-export { post, pass, rt };
+export { post, pass, rt, posed };
 
 // ---- building template ----
 const boxG = (() => {
