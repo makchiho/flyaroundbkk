@@ -285,8 +285,8 @@ void main() {
     float mid = smoothstep(.15, .5, min(vE.x, vE.y) / max(vE.x + vE.y, .1)), worn = age * (.2 + .8 * mid) * (.35 + .65 * smoothstep(.25, .75, textureLod(tNoise, vW * .31 + seed, 1.).g));
     alb = mix(alb, vec3(dot(alb, vec3(.4, .4, .2))) * vec3(1.7, .95, .72) + .008, worn * .5) * (.9 + .2 * textureLod(tNoise, vW * .8 + seed, 1.).r);
   }
-  if (IS(${KIND.china}.)) {
-    // odd pieces of other colours among the shards
+  if (IS(${KIND.china}.) && id != ${M.scales}) {
+    // odd pieces of other colours among the shards; the scales of a naga are of one glaze
     float o = fract(floor(R.b * 21.) * .377 + seed);
     alb = mix(alb, o < .5 ? vec3(.05, .16, .30) : o < .75 ? vec3(.10, .30, .16) : vec3(.5, .22, .10), step(.80, fract(o * 7.3)) * .75 * (1. - smoothstep(.02, .12, px)));
   }
