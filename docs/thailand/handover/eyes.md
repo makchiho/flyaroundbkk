@@ -11,8 +11,8 @@ Pictures of every round lie in `docs/thailand/shots/eyes-rN-*`. What was found a
   It does not see holes beside the way.
 - `node tools/test/walkway-edge.mjs` (about a minute): the elevated walkway round Siam (`js/mod/skywalk.js`). Every half metre of its edge: does one fall
   into the street? And can every stair be walked down? With `--write` it writes the balustrades the map does not have to `js/hero/edges.js`: run it so
-  after a change to `data/hero-ground.json` or when a new building touches the walkway, then once more without. Known: the stairs at x -149, z 171
-  and x 142, z -176 end in the front of a building.
+  after a change to `data/hero-ground.json` or when a new building touches the walkway, then once more without. Every foot
+  has to stand on the pavement. The stair at x 142, z -176 of the map has no room beside the building and is left out.
 - `node tools/test/transit-halls.mjs` (seconds): the same question for the 138 stations built from the map (`js/th/transit/halls.js`), shape by shape,
   without the page round them.
 
@@ -21,3 +21,7 @@ Run by name before a push that touches any of this: `station-ways walkway-edge t
 ## Tools
 
 - `HOUR=11 tools/dev/eyes/ordinary.sh NAME [place ...]`: walks through ordinary streets, not the famous ones; pictures in `$THAI/shots/ordinary`.
+
+Stairs of the walkway: `data/hero-ground.json` stays as it is; where a foot was in the road, `js/hero/stairs.js` says where the stair stands instead.
+Do not change that by hand: `node tools/dev/eyes/stairs.mjs --write` finds the nearest place on the pavement with room to pass, then
+`node tools/test/walkway-edge.mjs --write` renews the balustrades, and `node tools/test/siam.mjs` says which of the sellers stand in the way.

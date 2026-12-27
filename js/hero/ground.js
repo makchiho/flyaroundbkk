@@ -9,6 +9,7 @@
 //   sides                     the side streets: { w, pts }
 //   signalPhase(i, t)         { state: 0 red 1 amber 2 green, left: seconds } for approach group i (junction * 2 + axis)
 //   lampUniforms              { tLamp, uLampAt } for the LAMPLIGHT snippet of shade/ground.js
+import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
@@ -58,7 +59,7 @@ export const ready = (
     for (const [w, pts] of D.side) sides.push({ w: w / 10, pts: open(pts) });
     D.walk = D.walk.map((p) => p.map((r) => open(r)));
     D.roof = D.roof.map(([w, l]) => ({ w: w / 10, pts: open(l) }));
-    D.stair = D.stair.map((l) => open(l));
+    D.stair = D.stair.map((l, i) => STAIRS[i] ?? open(l)).filter((s) => s);
     D.wire = D.wire.map((l) => open(l));
     D.track = (D.track || []).map((l) => open(l));
     D.rail = D.rail.map(([k, l]) => [k, open(l)]);
