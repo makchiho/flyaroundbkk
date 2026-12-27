@@ -157,7 +157,7 @@ let asked = 0;
 function hours(dt) {
   if ((asked -= dt) > 0) return;
   asked = 1.5;
-  closed.tick(hour(), clock.date().weekday);
+  closed.tick(hour, clock.date().weekday);
 }
 
 // ---- set-up and streaming ----
