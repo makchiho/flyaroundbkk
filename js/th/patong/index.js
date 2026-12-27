@@ -138,6 +138,14 @@ export function build(P) {
     }
   // the street from wall to wall
   const LINE = [[22, -18.9, -2.6], [58.7, -15.8, -1.3], [63, -12.6, -1.1], [83.4, -11.6, -0.2], [95.3, -11, 0.4], [111.9, -9.9, 1.2], [112, -19.3, 1.2], [128.5, -18.8, 2], [128.6, -11.8, 2], [147.7, -11.2, 2.9], [155.4, -9.1, 3.4], [162.9, -9.2, 3.8], [163, -15.1, 3.8], [177, -14.3, 5.1], [195, -14, 6.2], [195.4, -14, 16], [208, -14, 16.2], [208.7, -14, 18.4], [224.4, -14, 18], [224.5, -14.2, 8.3], [259, -15.3, 8.3], [277, -16.1, 7], [280.5, -10.1, 7.1], [288, -10.4, 9.6], [312.5, -11.4, 9.6], [330, -11.6, 9.8], [330.1, -8.4, 4.4], [361.5, -8.4, 4.2]]; // prettier-ignore
+  // and what one stands on there: thin floors that lie on the slabs, so that nothing grows through them (js/land/floors.js)
+  const laid = [], lay = (s0, t0, s1, t1) => {
+    const n = max(1, round((s1 - s0) / 4)), m = max(1, round((t1 - t0) / 4)), at = (i, k) => { const [x, z] = W(s0 + ((s1 - s0) * i) / n, t0 + ((t1 - t0) * k) / m); return [x, y(x, z) + 0.05, z]; }; // prettier-ignore
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) laid.push([at(i, k), at(i, k + 1), at(i + 1, k)], [at(i + 1, k), at(i, k + 1), at(i + 1, k + 1)]); // prettier-ignore
+  }; // prettier-ignore
+  lay(10, -34, 22.2, 9);
+  for (let i = 1; i < LINE.length; i++) if (LINE[i][0] - LINE[i - 1][0] > 0.2) lay(LINE[i - 1][0], max(LINE[i - 1][1], LINE[i][1]), LINE[i][0], min(LINE[i - 1][2], LINE[i][2])); // prettier-ignore
+  P.bump({ floors: laid });
   P.part('street', { near: 260, solid: false, cast: false }, (g) => {
     for (let i = 1; i < LINE.length; i++) {
       const [a, b] = [LINE[i - 1], LINE[i]];

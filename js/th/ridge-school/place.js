@@ -5,6 +5,7 @@ export const place = {
   local: 'โรงเรียนบนสันเขา',
   lon: 98.373595,
   lat: 19.451856,
+  arrive: { x: 8, z: 7, yaw: 290 }, // where a visitor stands first, and which way they look
   yaw: 35,
   arrive: { x: 9, z: 11, yaw: 302 }, // where a visitor stands first, and which way they look
   reach: 900,
