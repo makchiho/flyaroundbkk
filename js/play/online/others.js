@@ -135,7 +135,7 @@ function car(o, id) {
         car.busy = false;
         const it = garage.make(id, paint(o.look));
         // it goes its own way, not that of the camera: the antialiasing forgets it as it does the traffic
-        for (const k in it.meshes) if (it.meshes[k]) it.meshes[k].material.fragmentShader = it.meshes[k].material.fragmentShader.replace('gl_FragColor.a=.96;', 'gl_FragColor.a=.98;'); // prettier-ignore
+        for (const k in it.meshes) if (it.meshes[k]?.material.fragmentShader) it.meshes[k].material.fragmentShader = it.meshes[k].material.fragmentShader.replace('gl_FragColor.a=.96;', 'gl_FragColor.a=.98;'); // prettier-ignore
         it.show(false);
         cars.push({ it, id, who: null, of: o.look });
       });

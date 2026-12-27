@@ -257,6 +257,44 @@ const PARTS = {
         assert.equal(heard(b, GAMES.length) + heard(c, GAMES.length), 0, 'passed on what it does not know');
         assert(a.net.state === 'on', 'thrown out for one word');
       },
+      async 'a story for two: only the friend hears where it stands, answers, and is back in it after a broken line'() {
+        const code = newCode(),
+          a = partner({ seed: 61, E: 0, N: 36000, code, open: true }),
+          b = partner({ seed: 62, E: 90000, N: 300000, code, open: true, mode: MODE.foot }),
+          c = partner({ seed: 63, E: 5, N: 36000 }),
+          big = 0xf0a51207, // all 32 bits have to arrive
+          of = (x, what) => x.told.filter((t) => t[0] === what && t[1].game === 'story');
+        await until(() => other(b, a)?.friend && other(a, b) && other(c, a)?.s, 'the friend and the stranger');
+        assert(a.net.stories, 'the server does not say what it knows');
+        a.yes = b.yes = c.yes = () => {};
+        const g = a.together.offer('story', { E: 0, N: 36000, x: big, n: 201 }, a.me);
+        await until(() => of(b, 'offer').length, 'the question');
+        const h = of(b, 'offer')[0][1];
+        assert.deepEqual([h.x, h.n], [big, 201]);
+        // a race goes on beside it
+        a.together.offer('race', { E: 0, N: 37000 }, a.me);
+        assert.equal(a.together.of('story'), g);
+        b.together.join(h);
+        await until(() => g.with.size === 1, 'the yes');
+        a.together.mark(g, big + 1);
+        await until(() => of(b, 'mark').length, 'where it stands');
+        assert.equal(of(b, 'mark')[0][3].x, big + 1);
+        b.together.mark(h, 7, 2);
+        await until(() => of(a, 'mark').length, 'the answer');
+        assert.deepEqual([of(a, 'mark')[0][3].x, of(a, 'mark')[0][3].n], [7, 2]);
+        for (const l of b.net.lines) l.ws.close();
+        await until(() => !other(a, b), 'the break');
+        assert.equal(g.state, 'on', 'the driver goes on alone');
+        await until(() => other(a, b) && g.with.has(other(a, b)), 'the friend again', 20000);
+        await sleep(300);
+        a.together.mark(g, big + 2);
+        await until(() => of(b, 'mark').some((t) => t[3].x === big + 2), 'where it stands after the break');
+        b.together.leave(h);
+        await until(() => !g.with.size, 'the friend to leave');
+        assert.equal(g.state, 'on', 'the driver goes on when the friend has got off');
+        a.together.leave(g);
+        assert.equal(of(c, 'offer').length + of(c, 'mark').length, 0, 'a stranger hears of it');
+      },
       async 'a taxi for a real guest'() {
         const guest = partner({ seed: 41, E: 0, N: 28000, mode: MODE.foot }),
           a = partner({ seed: 42, E: 40, N: 28000 }),

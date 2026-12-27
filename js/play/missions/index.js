@@ -169,17 +169,27 @@ function read(r) {
 }
 // the mission is over: what it brings, with the names of things on the card
 function reward(r) {
-  if (r.guest)
-    return void (r.ui.card.items = (r.mission.items ?? []).map((i) =>
-      words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`]),
-    ));
   const m = r.mission,
-    g = m.gives ?? {},
+    g = m.gives ?? {};
+  // whoever saw it from the back seat has it in their own book only if it was open to them anyway; the fare is for both
+  if (r.guest && !book.done[m.id] && !book.next().some((q) => q.id === m.id)) {
+    const baht = Math.round((g.baht ?? 0) * 0.35);
+    if (baht) W.give({ baht });
+    return void Object.assign(r.ui.card, { baht, items: (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) }); // prettier-ignore
+  }
+  const { at, track } = book.s,
+    had = book.done[m.id]?.best ?? 0,
     { first, best } = book.finish(m, r.time),
     baht = Math.round((g.baht ?? 0) * (first ? 1 : 0.35)),
     c = r.ui.card;
+  if (r.guest) {
+    // the time is the driver's, and a story of one's own waits where it was
+    book.done[m.id].best = had;
+    if (at?.id !== m.id) Object.assign(book.s, { at, track });
+    book.keep(book.s);
+  }
   W.give({ baht, car: first ? g.car : null });
-  Object.assign(c, { baht, best: book.done[m.id].best, record: best, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
+  Object.assign(c, { baht, best: r.guest ? 0 : book.done[m.id].best, record: best && !r.guest, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
   if (!first) for (const k of ['stamp', 'car', 'outfit', 'radio']) delete c[k];
   if (!(play.hero && changes(play.hero))) delete c.outfit; // whole figures wear their own: nothing is promised that cannot be put on
   Object.assign(

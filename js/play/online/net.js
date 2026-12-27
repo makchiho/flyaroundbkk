@@ -246,6 +246,7 @@ export class Net {
       l.hall = r.u16();
       const knows = r.u8();
       this.world = !!(knows & KNOWS.world);
+      this.stories = !!(knows & KNOWS.story);
       this.evenings = !!(knows & KNOWS.evening); // an older server would take the word for a fault of ours
       clearTimeout(l.late);
       // the same hall twice: the older line goes, the server has seen to it
