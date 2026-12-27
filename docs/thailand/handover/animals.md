@@ -36,7 +36,7 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 
 ## How to look
 ```
-node tools/test/animals.mjs            # 25 s, 1,477 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
+node tools/test/animals.mjs            # 25 s, 1,480 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
 node tools/test/animalsglsl.mjs        # 10 s, 47 shaders through glslangValidator (apt: glslang-tools)
 tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms
@@ -77,10 +77,10 @@ On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to
 
 Without a graphics card, 1,200 steps each: a village at dawn or a town in the evening and at night under 0.3 ms; the flying foxes 0.6 ms by day, 1.4 on average and 2 at the 95th percentile in the quarter hour they leave, 40,000 to 60,000 triangles.
 
-The hour of the swallows at Si Lom is the dearest: the cloud 2.5 ms on average, 2.1 in the middle, 4.8 at the 95th percentile; the full wires 1.8, 1.4 in the middle. That is over the budget of 1.5 ms, at two places for half an hour a day.
+The hour of the swallows at Si Lom is the dearest: 1,800 birds in the air 1.7 ms on average, 1.4 in the middle, 4.3 at the 95th percentile; the full wires 0.8, 0.6 and 2.2. While they fly each works out its path only in every fourth frame (`course` in `flocks.js`) and goes straight on in between, at most 9 cm beside it.
 
 ## Known faults, worst first
-0. The cloud of swallows costs more than the budget allows (see Cost). Fewer birds or a turn for each half would do it.
+0. The cloud of swallows over Si Lom is a little over the budget of 1.5 ms on average (see Cost), for half an hour a day.
 1. Under water nearly the whole budget is spent on corals and fish: a whale shark or turtle beside them may pass it. Not measured on a phone (there it has 0.45 of the corals).
 2. Khao Chong Phran is flat in the ground data, so its bats rise from among the trees. The coordinate is right by the open map.
 3. An animal over a new level (stairs, plinth) looks for its height through `life.level`; only Sam Yot has been checked.

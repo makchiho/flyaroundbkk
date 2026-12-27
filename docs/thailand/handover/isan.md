@@ -123,6 +123,22 @@ the game at three spots: at the outlook, 55 m east of it and near the eastern en
 ![Pha Lom Sak at sunset](../shots/isan-8.jpg)
 ![The face](../shots/isan-9.jpg)
 
+The three huts have a floor to walk on, tables, a kitchen and two bulbs each; guests fill the benches from the late afternoon on. `rim.mjs` prints the bare yards
+round them as well (`yards`).
+
+### Sala Kaeo Ku
+
+`js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
+that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
+
+- **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
+- **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
+  cradle to coffin), the serpent of some 25 m, grey cement.
+- **Guessed:** where each figure stands, their measures, faces and hands, the hall but for its three storeys and domes, the lamps. No picture could be looked at: compare when one can.
+- **Weak:** the real park is fuller. By day the lawn has bare patches, as all grass in the dry season here.
+
+![First view](../shots/isan-12.jpg)
+
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.

@@ -584,12 +584,12 @@ function life(P, at) {
   for (const [x, z, h, k] of [[-27, 20, 9, 'angsana'], [27, 20, 9, 'angsana'], [-31, 4, 10, 'rain'], [31, 4, 10, 'rain'], [-24, -18, 9, 'angsana'], [24, -18, 9, 'angsana'], [0, -25, 11, 'angsana'], [-12, -24, 9, 'rain'], [12, -24, 9, 'rain'], [-9, 31, 5, 'frangipani'], [9, 31, 5, 'frangipani']]) { const [a, , c] = at(x, z, 0); P.tree(k, a, c, h, { turn: x * 17 }); } // prettier-ignore
   P.crowd(0, 20, 9, 5, { y: F });
   P.crowd(6, 10, 5, 3, { y: F, turn: 180 });
-  P.crowd(0, HZ + 4, 4, 2.4, { y: F, turn: 180 });
+  P.crowd(0, HZ + 4, 4, 2.4, { y: F, turn: 180, hall: true });
   P.crowd(0, HZ + 15, 4, 1.8, { y: F + H1, turn: 0 });
   const [a, b, c] = at(0, 17.5, 0), [d, , e] = at(3, 30, 0), [i, , j] = at(0, 5, 0); // prettier-ignore
-  P.crowd(a - 4, c + 2, 4, 1.5, { y: b });
+  P.crowd(a - 4, c + 2, 4, 1.5, { y: b, hall: false }); // in the porch
   P.crowd(d, e, 6, 2.5, { y: CH[1] });
-  P.crowd(i, j, 3, 1.4, { y: b, turn: CH[3] + 180 });
+  P.crowd(i, j, 3, 1.4, { y: b, turn: CH[3] + 180, hall: true });
   for (let k = 0; k < 8; k++) { const [x, , z] = polar(14.6, (k / 8) * 2 * PI, 0); P.lamp(x, F + 4.6, HZ + z, 0.6, 0xfff0d8); } // prettier-ignore
   for (const [x, z] of [[-18, 14], [18, 14], [-14, 36], [14, 36]]) P.lamp(x, F + 1.4, z, 0.7, 0xfff0d8); // prettier-ignore
   for (const [x, z] of [[-6, 29], [6, 29], [-20, 0], [20, 0], [0, 8], [0, -6]]) { const [p, q, r] = at(x, z, 0); P.lamp(p, q + (abs(z) < 9 && !x ? 3 : z > 20 ? -4 : 1.6), r, 0.8, 0xffd9a0); } // prettier-ignore
