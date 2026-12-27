@@ -104,35 +104,35 @@ float carp(vec2 q, float way, float beat, float soft) {
     return;
   }
   if (id == ${M.marble}) {
-    float t = uTime, lod = clamp(log2(px * 512. * .25), 0., 7.), a, rate = vX.y;
+    float t = uTime, lod = clamp(log2(px * 512. * .25), 0., 7.), rate = vX.y;
     vec3 soft = uSkyCol * .78 + uSunCol * max(uSun.y, 0.) * .20; // light goes through water with air in it
     if (rate < .3) {
-      // the fall: strands that hold together at the lip and come apart on their way down. Nothing about it is straight: its edge wanders, and
-      // over a ledge it bursts and spreads
-      float fell = vE.x, loose = step(.1, rate), burst = vE.z, high = min(vE.w * .1, 1.);
-      float quick = sqrt(max(fell * 10., .02));
-      vec2 u = vec2(vW.x + (nz(vec2(seed * 5., vW.y * .030), 5.).r - .5) * .6 * fell, vW.y);
-      float broad = nz(vec2(u.x * .16 + seed, u.y * .022 + t * .10), lod).r, strand = nz(vec2(u.x * .46 + seed * 3., u.y * .045 + t * .24), lod + .5).g,
-            fine = nz(vec2(u.x * 1.5 + seed * 7., u.y * .12 + t * .55), lod + .5).r, drops = nz(vec2(u.x * 1.9, u.y * .55 + t * 1.5 + seed), lod).b,
-            puff = nz(vec2(u.x * .62 + seed, u.y * .34 + t * .62), lod).g;
-      // what has gone over the lip together falls together: pulses that run down it
-      float pulse = nz(vec2(u.x * .05 + seed, u.y * .035 + t * .16), 1.).a;
-      float ragged = (nz(vec2(seed * 7. + step(0., vW.x) * .37, vW.y * .06 + t * .04), 4.).r - .5) * (.5 + 1.2 * min(fell, 1.)) + (strand - .5) * (.35 + .6 * min(fell, 1.));
-      float side = smoothstep(-.10, .30 + .25 * fell, vE.y + ragged + .22 * burst + .12 * fell);
-      float body = broad * .40 + strand * .34 + fine * .26;
-      float thick = vX.x * (1.66 - .12 * high * min(fell, 1.6)) + (body - .5) * mix(3.0, 2.1, high * min(fell, 1.)) + (pulse - .5) * .7 - .62 + burst * (.35 + (puff - .5) * 1.4);
-      thick = mix(thick, vX.x * (.32 + .55 * burst) + (drops - .5) * 2.4 + (strand - .5) * 1.7 - .42 + .12 * min(quick, 3.), loose);
-      thick = thick * side - (1. - side) * .5;
-      float on = smoothstep(.08, .52, thick) * mix(.96, .5, loose);
-      if (on <= g0) discard;
+      // the fall. What is seen h metres under the lip left it sqrt(2 h / g) ago: threads grow longer by themselves on their way down and all of it
+      // speeds up. The cover is what the threads leave of it, never a threshold: a hard edge in a stretched pattern is an upright bar
+      float fell = vE.x * 10., loose = step(.1, rate), burst = vE.z, big = min(vE.w * .2, 1.), beat = t - 1.35 * sqrt(.204 * (fell + .12));
+      float x = vW.x + (nz(vec2(vW.x * .06 + seed * 5., fell * .03), 3.).r - .5) * min(fell, 4.) * .35, broken = smoothstep(1.5, 9., fell);
+      vec2 l3 = vec2(lod + 1.2, lod + 2.6);
+      // where the lip lets much through and where little: that stays
+      float much = smoothstep(.36, .64, nz(vec2(x * .19 + seed, fell * .012), 1.).r * .55 + nz(vec2(x * .52 + seed * 3., fell * .022 + .4), max(lod, 1.)).g * .45);
+      float pulse = smoothstep(.3, .7, nz(vec2(x * .07 + seed, beat * .13), 1.).a);
+      float thread = nz(vec2(x * 1.7 + seed, beat * .42), l3.x).r - .5, hair = nz(vec2(x * 4.6 + seed * 7., beat * .80), l3.y).g - .5,
+            drops = nz(vec2(x * 2.3, beat * 1.5 + fell * .14 + seed), l3.x + .4).b - .5, puff = nz(vec2(x * .5 + seed, fell * .16 - t * .45), lod).g - .5;
+      float side = smoothstep(-.12, mix(.25, .85, big), vE.y - .45 * burst * big + (nz(vec2(seed * 7. + step(0., vW.x) * .37, fell * .05 - t * .03), 3.).r - .5) * mix(.3, 1.3, big));
+      float a = vX.x * mix(.80, .30 + 1.0 * much, smoothstep(.0, .8, fell * .5 + 1. - big)) * (.78 + .34 * pulse);
+      a += (nz(vec2(x * .8 + seed * 2., beat * .28 + fell * .02), l3.x - 1.).a - .5) * 1.5 + thread * (.55 + .45 * broken) + hair * 1.0 - .04 * broken + drops * (.4 + 1.1 * broken) + burst * (.06 + puff * 1.5);
+      // lower down it is as much air as water, and at the foot it stands in its own spray
+      a += smoothstep(2.4, 0., vW.y) * big * (.16 + puff);
+      a = mix(a, drops * 2.6 + hair * 1.6 + .30 * much * vX.x + .25 * burst - .22, loose) * side;
+      a = clamp(a * 1.12 - .04, 0., 1.);
+      if (a * mix(.95, .5, loose) <= g0) discard;
       // glassy green where it is thin and still whole, white where there is air in it
-      float air = clamp(smoothstep(.0, .22, fell) * .55 + smoothstep(.25, 1.2, thick) * .35 + burst * .8 + loose + (fine - .5) * .7, 0., 1.);
-      alb = mix(vec3(.36, .52, .47), vec3(.96, .98, .97), air);
-      N = normalize(N + vec3((strand - .5) * 1.3 + (fine - .5) * .5, .7, (puff - .5) * burst));
+      float air = clamp(.15 + smoothstep(.0, 2.5, fell) * .4 + a * .55 + burst * .5 + loose + hair, 0., 1.);
+      alb = mix(vec3(.36, .52, .47), vec3(.95, .975, .97), air);
+      N = normalize(N + vec3(thread * 1.6 + hair, .6, puff * (.4 + burst)));
       ro = mix(.16, .6, air);
       slope = vec2(0.);
       ao = 1.;
-      glow = alb * soft * (.62 + .6 * strand);
+      glow = alb * soft * (.42 + .42 * a + .9 * (thread + hair));
     } else if (rate < .4) {
       // foam: thick where the water strikes, further out a net of it that opens and is carried off
       vec2 q = vec2(vW.x, vW.y - t * .35);
@@ -152,12 +152,12 @@ float carp(vec2 q, float way, float beat, float soft) {
       // spray and air: hardly anything of each sheet, and only where the light of the sun comes through
       vec3 V = normalize(uCam - vP);
       // where one looks through them into the pool they are left out: each dot before moving water would stay a dot (see the foam)
-      float pooled = max(vW.y, 0.) * length(V.xz) / max(V.y, 1e-3), dry = V.y <= 0. ? 1. : smoothstep(rate < .65 ? 1.5 : 7., rate < .65 ? 3.5 : 14., pooled);
+      float pooled = max(vW.y, 0.) * length(V.xz) / max(V.y, 1e-3), dry = V.y <= 0. ? 1. : smoothstep(rate < .65 ? 2.5 : 7., rate < .65 ? 6. : 14., pooled);
       if (dry <= 0.) discard;
       float face = smoothstep(.12, .55, abs(dot(V, normalize(mat3(modelMatrix) * vN)))), sh = shadow(vP, vec3(0.)), a;
       if (rate < .65) {
         float n = nz(vec2(vW.x * .10 + seed, vW.y * .10 - t * .035), 1.).r * .6 + nz(vec2(vW.x * .29 - t * .02, vW.y * .23 - t * .07 + seed), 1.).g * .4;
-        a = max(vX.x * smoothstep(.22, .70, n) * .66 * face - .05, 0.); // a dot here and there would never become a haze
+        a = max(vX.x * smoothstep(.20, .66, n) * (.34 + .85 * smoothstep(3., 0., vW.y)) * face - .05, 0.); // a dot here and there would never become a haze
         soft = uSkyCol * 1.05 + uSunCol * (sh * .42 + max(uSun.y, 0.) * .24);
       } else {
         float n = nz(vL.xy * .05 + vec2(t * .006, seed), 1.).g, ahead = pow(max(dot(-V, uSun), 0.), 4.);

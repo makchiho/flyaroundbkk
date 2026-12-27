@@ -3,7 +3,7 @@
 import { granite, block, boulder, over, strewn } from '../granite.js';
 import { within } from '../karst-field.js';
 import { fleet, lane, bulbs, walkway, keepers } from '../andaman.js';
-import { wares } from '../andaman-wares.js';
+import { wares, backs } from '../andaman-wares.js';
 import { place, STREET, SIDE, KRA, USEN } from './place.js';
 export { place };
 const { max, sin, atan2, hypot, PI } = Math;
@@ -26,9 +26,10 @@ export function build(P) {
   P.part('street', { near: 160, close: 0 }, (g) =>
     P.path(g, STREET, 4.6, { mat: 'brick', colour: 0xb08a72, lift: 0.05, step: 2.5 }),
   );
-  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.08 }); // prettier-ignore
-  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.1 });
+  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.055 }); // prettier-ignore
+  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.065 });
   wares(P, shops, { y });
+  backs(P, shops, { y, d: 5.4 });
   keepers(P, shops, { y });
   P.part('gate', { near: 220 }, (g) => {
     const [x, z] = [36, 172];

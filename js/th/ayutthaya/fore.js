@@ -89,10 +89,10 @@ function drinks(g) {
   for (let i = 0; i < n; i++) g.at(-0.75 + (1.5 * (i % (n / 2))) / (n / 2 - 1), 0, i < n / 2 ? -0.12 : 0.12, 0, 1, (g) => g.ink('glaze', [0xd8782a, 0x6a9a3a, 0xc8404a, 0xe8e0c8][i % 4], { age: 0 }).round([[0.03, 0], [0.04, 0.12], [0, 0.12]], 9).ink('plain', i % 2 ? 0xd83a3a : 0x2a7ab8).round([[0.041, 0.12], [0.041, 0.13], [0, 0.135]], 9)); // prettier-ignore
 }
 /** rows: [x, z, turn, 'flowers' | 'incense' | 'drinks']; their table looks along turn, whoever sells sits behind it. hours: when they are there; then the parasol is folded, a cloth goes over the table,
- *  and they walk away metres down the way */
-export function sellers(P, rows, { hours = [6.4, 19.5], away = 16 } = {}) {
+ *  and they walk away metres down the way, or on along to: [[x, z], ...], better to where nobody sees them end. A second row of them in the same place needs a name of its own */
+export function sellers(P, rows, { hours = [6.4, 19.5], away = 16, to, name = 'gate' } = {}) {
   const y = rows.map(([x, z]) => P.ground(x, z) + 0.05);
-  P.part('gate tables', { near: 60, close: 9 }, (g) => rows.forEach(([x, z, turn, is], i) => g.at(x, y[i], z, turn, 1, (g) => {
+  P.part(`${name} tables`, { near: 60, close: 9 }, (g) => rows.forEach(([x, z, turn, is], i) => g.at(x, y[i], z, turn, 1, (g) => {
     table(g, 1.9, 0.8, 0.74, { skirt: SELL[is].cloth });
     if (!g.level) return;
     g.at(0.1, 0, -0.9, 10, 1, (g) => stool(g, 0xc83428, 0.42));
@@ -101,9 +101,9 @@ export function sellers(P, rows, { hours = [6.4, 19.5], away = 16 } = {}) {
     g.pop();
   }))); // prettier-ignore
   const top = rows.map(([x, z, t, is], i) => { const a = (t * PI) / 180; return [x - 0.45 * sin(a), y[i] + 3.3, z - 0.45 * cos(a), t + 11 * i, 1.35, SELL[is].cloth]; }); // prettier-ignore
-  P.copies('parasol pole', { near: 40, far: 200 }, (g) => g.solid(false).ink('steel', 0xa8acac).tube([[0, -3.3, 0, 0.022], [0, 0.02, 0, 0.018]], 6).ink('concrete', 0x8f8a80, { age: 0.6 }).round([[0.2, -3.3], [0.19, -3.22], [0.03, -3.2]], 12), top.map((r) => r.slice(0, 4))); // prettier-ignore
-  const wide = P.copies('gate parasol', { near: 50, far: 260 }, (g) => parasol(g.move(0, -1, 0)), top),
-    tied = P.copies('parasol tied', { near: 40, far: 200 }, (g) => {
+  P.copies(`${name} parasol pole`, { near: 40, far: 200 }, (g) => g.solid(false).ink('steel', 0xa8acac).tube([[0, -3.3, 0, 0.022], [0, 0.02, 0, 0.018]], 6).ink('concrete', 0x8f8a80, { age: 0.6 }).round([[0.2, -3.3], [0.19, -3.22], [0.03, -3.2]], 12), top.map((r) => r.slice(0, 4))); // prettier-ignore
+  const wide = P.copies(`${name} parasol`, { near: 50, far: 260 }, (g) => parasol(g.move(0, -1, 0)), top),
+    tied = P.copies(`${name} parasol tied`, { near: 40, far: 200 }, (g) => {
       // shut: eight folds round the pole, a cord round them twice
       g.solid(false).ink('cloth', COPY, { age: 0.25, p: 0.01 }).sheet((u, v) => { const a = u * 2 * PI, h = 1 - v, r = (0.035 + 0.1 * Math.sqrt(h) - 0.045 * Math.exp(-((h - 0.62) ** 2) / 0.012)) * (1 + 0.24 * cos(8 * a)); return [-r * cos(a), -1.5 * h, r * sin(a)]; }, 32, 10, { wrap: true }); // prettier-ignore
       if (g.fine) g.ink('rope', 0xd8ccb0).round([[0.085, -0.95], [0.092, -0.93], [0.085, -0.91]], 10);
@@ -115,31 +115,31 @@ export function sellers(P, rows, { hours = [6.4, 19.5], away = 16 } = {}) {
   };
   const sets = rows.map(([x, z, t, is], i) => {
     const row = [x, y[i] + 0.74, z, t];
-    return [P.copies(`gate goods ${i}`, { near: 26, close: 8, far: 90, cast: false }, (g) => (is === 'flowers' ? (g.solid(false), g.fine ? (g.at(-0.46, 0, 0, 0, 1, (g) => spread(g, 'flowers', 0.84, 0.7, i + 4, { R: 0.2, step: 0.04 })), garlands(g)) : g.ink('petal', 0xf0a848).box(0, 0, 0, 1.7, 0.12, 0.66, { no: 'y' })) : is === 'incense' ? incense(g) : drinks(g)), [row]), row]; // prettier-ignore
+    return [P.copies(`${name} goods ${i}`, { near: 26, close: 8, far: 90, cast: false }, (g) => (is === 'flowers' ? (g.solid(false), g.fine ? (g.at(-0.46, 0, 0, 0, 1, (g) => spread(g, 'flowers', 0.84, 0.7, i + 4, { R: 0.2, step: 0.04 })), garlands(g)) : g.ink('petal', 0xf0a848).box(0, 0, 0, 1.7, 0.12, 0.66, { no: 'y' })) : is === 'incense' ? incense(g) : drinks(g)), [row]), row]; // prettier-ignore
   });
   for (const [i, [x, z]] of rows.entries()) P.lamp(x, y[i] + 1.8, z, 0.28, 0xffdca0, { spark: false });
-  closing(P, 'gate', rows.map(([x, z, t, is], i) => {
+  closing(P, name, rows.map(([x, z, t, is], i) => {
     const a = (t * PI) / 180, at = (r, f) => [x + r * cos(a) + f * sin(a), y[i], z - r * sin(a) + f * cos(a)]; // prettier-ignore
     return {
-      at: sets[i][1], open: hours[0] + 0.06 * i, shut: hours[1] - 0.12 * ((i * 3) % rows.length), colour: [0x8a8c84, 0x3a6a9a, 0xa8584a, 0x4a7a5a][i % 4],
-      stand: [...at(0.1, -0.9), t], seller: { id: `${P.id} gate ${i}`, role: SELL[is].role, sit: 0.42, act: i % 2 ? 'talk' : undefined, goods: SELL[is].goods },
-      home: [at(1.6, -0.9), at(1.6, 1.8), at(-0.8, 2.6 + 0.3 * i), at(-1.5, away)].map((p) => [p[0], p[2]]),
-      buyer: i % 2 ? undefined : { stand: [...at(-0.3, 0.95), t + 180], id: `${P.id} gate buyer ${i}`, act: i % 4 ? 'bag' : undefined },
+      at: sets[i][1], open: hours[0] + 0.06 * i, shut: hours[1] - 0.12 * ((i * (rows.length - 1)) % rows.length), colour: [0x8a8c84, 0x3a6a9a, 0xa8584a, 0x4a7a5a][i % 4],
+      stand: [...at(0.1, -0.9), t], seller: { id: `${P.id} ${name} ${i}`, role: SELL[is].role, sit: 0.42, act: i % 2 ? 'talk' : undefined, goods: SELL[is].goods },
+      home: [at(1.6, -0.9), at(1.6, 1.8), at(-0.8, 2.6 + 0.3 * i), ...(to ? [] : [at(-1.5, away)])].map((p) => [p[0], p[2]]).concat(to ?? []),
+      buyer: i % 2 ? undefined : { stand: [...at(-0.3, 0.95), t + 180], id: `${P.id} ${name} buyer ${i}`, act: i % 4 ? 'bag' : undefined },
     };
   }), { l: 1.8, d: 0.72, sunk, goods: sets.map(([c, row]) => [[c, 0, row]]) }); // prettier-ignore
 }
 const PAINT = [0xb3221d, 0x1d2126, 0x27508f, 0xd8d8d4, 0x2b6e62, 0x7a1f3a, 0x1d2126];
 /** motorbikes on their stands, n of them from a on along turn, their front wheels to turn + 90 */
-export function parked(P, [x, z], turn, n, seed = 1) {
+export function parked(P, [x, z], turn, n, seed = 1, name = 'parked motorbike') {
   const q = dice(seed), a = (turn * PI) / 180, rows = []; // prettier-ignore
   for (let i = 0, s = 0; i < n; i++, s += 0.78 + 0.3 * q() + (q() < 0.16 ? 0.9 : 0)) { const X = x + s * sin(a), Z = z + s * cos(a); rows.push([X, P.ground(X, Z) + 0.05, Z, turn + 90 + (q() - 0.5) * 16, 0.97 + 0.05 * q(), PAINT[(q() * 7) | 0]]); } // prettier-ignore
-  P.copies('parked motorbike', { near: 40, close: 9, far: 170, solid: true }, (g) => (g.fine ? scooter(g, COPY) : g.ink('plain', COPY).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'x' })), rows); // prettier-ignore
+  P.copies(name, { near: 40, close: 9, far: 170, solid: true }, (g) => (g.fine ? scooter(g, COPY) : g.ink('plain', COPY).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'x' })), rows); // prettier-ignore
 }
 /** tuk-tuks that wait, [[x, z, turn, colour], ...], the driver of the first beside his */
-export function waiting(P, rows, hours = [7, 19]) {
-  P.part('tuk-tuks', { near: 70, close: 12 }, (g) => rows.forEach(([x, z, t, c]) => g.at(x, P.ground(x, z) + 0.05, z, t, 1, (g) => frog(g, c, [0xf0c030, 0xf4ece0][rows.findIndex((r) => r[3] === c) % 2])))); // prettier-ignore
+export function waiting(P, rows, { hours = [7, 19], name = 'tuk-tuks' } = {}) {
+  P.part(name, { near: 70, close: 12 }, (g) => rows.forEach(([x, z, t, c]) => g.at(x, P.ground(x, z) + 0.05, z, t, 1, (g) => frog(g, c, [0xf0c030, 0xf4ece0][rows.findIndex((r) => r[3] === c) % 2])))); // prettier-ignore
   const [x, z, t] = rows[0], a = ((t + 90) * PI) / 180, X = x + 1.15 * sin(a), Z = z + 1.15 * cos(a); // prettier-ignore
-  P.here((P) => guests(P, [x, z], hours, (folk, say) => say({ ...country(P, X, P.ground(X, Z) + 0.05, Z, t + 90), id: P.id + ' driver', role: 'win', act: 'phone' }))); // prettier-ignore
+  P.here((P) => guests(P, [x, z], hours, (folk, say) => say({ ...country(P, X, P.ground(X, Z) + 0.05, Z, t + 90), id: `${P.id} ${name} driver`, role: 'win', act: 'phone' }))); // prettier-ignore
 }
 /** dogs asleep: [[x, z, turn], ...] */
 export function asleep(P, rows) {
