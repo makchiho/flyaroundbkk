@@ -186,28 +186,37 @@ export class Figure {
         this.meshes.push(o);
         return o;
       };
-    const [light, dark] = A.whole ? this.figure(A.whole.pictures) : [null, this.dark];
+    const [light, dark] = A.whole ? this.figure(A.whole) : [null, this.dark];
     for (const g of A.groups) put(geo(g.start, g.count), light ?? this.mats[g.kind], E.scene);
     this.cast = put(geo(0, A.index.length), dark, stage);
     this.A = A;
   }
-  /** the materials for a whole figure out of a file; pictures: addresses of its colours and its relief */
-  figure(pictures) {
+  /** the materials for a whole figure out of a file; whole: see body() in figures.js */
+  figure({ pictures = [], tones = [], hair, skin } = {}) {
     if (!this.painted) {
-      const u = { ...this.u, tColour: v(null), tRelief: v(null) };
+      const u = {
+        ...this.u,
+        tColour: v(null),
+        tRelief: v(null),
+        tMask: v(null),
+        uTones: v(Array.from({ length: 4 }, () => new V3())),
+        uHair: v(new V4(0, 0, 0, 0)),
+        uSkin: v(new V4(0, 0, 0, 0)),
+        uTop: v(new V4(0, 0, 0, 0)),
+        uLegs: v(new V4(0, 0, 0, 0)),
+      };
       this.painted = [
         this.marked(E.mat(WHOLE_VS, WHOLE_FS, u, { side: THREE.DoubleSide })),
-        new THREE.ShaderMaterial({
-          vertexShader: WHOLE_CAST_VS,
-          fragmentShader: WHOLE_CAST_FS,
-          uniforms: this.u,
-          side: THREE.DoubleSide,
-        }),
+        new THREE.ShaderMaterial({ vertexShader: WHOLE_CAST_VS, fragmentShader: WHOLE_CAST_FS, uniforms: this.u, side: THREE.DoubleSide }), // prettier-ignore
         u,
       ];
     }
     const [, , u] = this.painted;
-    [u.tColour.value, u.tRelief.value] = (pictures ?? []).map(painting);
+    [u.tColour.value, u.tRelief.value, u.tMask.value] = pictures.map(painting);
+    tones.forEach((q, i) => u.uTones.value[i].fromArray(q));
+    // the fourth number: 0 leaves it as it is painted
+    if (hair) u.uHair.value.set(...hair, 1);
+    if (skin) u.uSkin.value.set(...skin, 1);
     return this.painted;
   }
   strip() {

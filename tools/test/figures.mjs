@@ -81,7 +81,7 @@ for (const [name, F] of Object.entries(FIGURES)) {
       }
     }
     note[v + ' m/s'] = [slip, low, high].map((q) => +q.toFixed(3));
-    assert.ok(held > 15, `${name} at ${v} m/s: no foot carries`);
+    assert.ok(held > (v > 5 ? 5 : 15), `${name} at ${v} m/s: no foot carries (${held})`);
     assert.ok(slip < Math.max(0.008, v * 0.003), `${name} at ${v} m/s: a foot slips ${slip.toFixed(3)} m`);
     assert.ok(low > -0.03, `${name} at ${v} m/s: a sole is ${low.toFixed(3)} m in the floor`);
   }

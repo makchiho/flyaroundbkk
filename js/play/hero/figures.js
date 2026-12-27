@@ -2,63 +2,42 @@
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
 import * as H from '../../th/humans/index.js';
+import { bones, pictures } from '../../th/humans/skeleton.js';
+import { light, tones } from '../../th/humans/looks.js';
 import { Pace, Skeleton } from './bones.js';
 import { BONE, COUNT } from './rig.js';
 
-/** who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end */
+/**
+ * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
+ * hair, skin: what the painted colours are replaced by, 0xRRGGBB
+ */
 export const FIGURES = {
-  man: { file: 'st-man', moves: 'moves-all-m', fem: 0 },
-  woman: { file: 'st-woman', moves: 'moves-all-f', fem: 1 },
+  man: { en: 'Man', th: 'ผู้ชาย', file: 'st-man', moves: 'moves-all-m', fem: 0, hair: 0x1a1512, skin: 0xcd936b },
+  woman: { en: 'Woman', th: 'ผู้หญิง', file: 'st-woman', moves: 'moves-all-f', fem: 1, hair: 0x14110f, skin: 0xdaa27c },
+  office: { en: 'Businessman', th: 'นักธุรกิจ', file: 'st-office', moves: 'moves-all-m', fem: 0, hair: 0x181414, skin: 0xbf845c },
 };
+/** for the menu, as js/play/hud/who.js wants it */
+export const PEOPLE = Object.entries(FIGURES).map(([id, { en, th }]) => ({
+  id,
+  en,
+  th,
+  look: { figure: id },
+  picture: new URL(`./people/${id}.webp`, import.meta.url).href,
+  outfits: false,
+}));
 const PICTURES = 24; // of a recording a second: ours are mixed between, more would only cost memory
 
-/** the skeleton of a file, standing as its skin was made */
-export function skeleton(h) {
-  const { W } = H.matrices(h, H.pose(h)),
-    q = new Float32Array(4);
-  return new Skeleton(
-    h.bones.map((name, i) => ({
-      name,
-      parent: h.parent[i],
-      at: [W[i * 12 + 3], W[i * 12 + 7], W[i * 12 + 11]],
-      turn: [...turned(W, i * 12, q)],
-    })),
-    h.tall,
-  );
-}
-/** the turn in three rows of four numbers */
-function turned(m, o, q) {
-  const [a, b, c, , d, e, f, , g, h, i] = m.subarray(o, o + 11),
-    t = a + e + i;
-  if (t > 0) q.set([h - f, c - g, d - b, 1 + t]);
-  else if (a > e && a > i) q.set([1 + a - e - i, b + d, c + g, h - f]);
-  else if (e > i) q.set([b + d, 1 + e - a - i, f + h, c - g]);
-  else q.set([c + g, f + h, 1 + i - a - e, d - b]);
-  const l = Math.hypot(...q);
-  return q.map((x) => x / l);
-}
-/** one recording on this skeleton */
+/** one recording on this skeleton; the hips sway about the middle, wherever the file has them */
 function recording(h, moves, K, name) {
-  const c = moves.clips[name],
-    n = Math.max(8, Math.round(c.secs * PICTURES)),
-    P = H.pose(h),
-    all = [];
-  for (let i = 0; i < n; i++) {
-    H.sample(h, moves, name, (i / n) * c.secs, P);
-    all.push({
-      turns: h.bones.map((_, b) => [...P.q.subarray(b * 4, b * 4 + 4)]),
-      hips: [...P.t.subarray(0, 3)],
-    });
-  }
-  // the hips sway about the middle, wherever the file has them
-  const mid = [0, 2].map((e) => all.reduce((s, q) => s + q.hips[e], 0) / n);
+  const [all, rate, speed] = pictures(h, moves, name, PICTURES),
+    mid = [0, 2].map((e) => all.reduce((s, q) => s + q.hips[e], 0) / all.length);
   for (const q of all) ((q.hips[0] -= mid[0]), (q.hips[2] += K.bones[K.of.hips].at[2] - mid[1]));
-  return K.clip(all, n / c.secs, (c.stride * h.hips) / c.secs);
+  return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0 } = {}) {
+export function body(h, moves, { fem = 0, hair, skin } = {}) {
   const c = H.corners(h),
-    K = skeleton(h),
+    K = new Skeleton(bones(h), h.tall),
     k = K.k,
     slot = h.bones.map((n) => BONE[n]),
     bind = Array.from({ length: COUNT }, () => [0, 0, 0]);
@@ -79,6 +58,9 @@ export function body(h, moves, { fem = 0 } = {}) {
       },
       normal: c.normal,
       tangent: c.tangent,
+      tones: tones(h), // the means of the painted regions
+      hair: hair && light(hair),
+      skin: skin && light(skin),
     },
     bind, // where the joints are in the pose of the corners, by our numbers
     pos: c.position.map((q) => q / k),
@@ -99,7 +81,7 @@ export function figure(name) {
     const F = FIGURES[name],
       p = Promise.all([H.file(F.file), H.file(F.moves)]).then(([h, moves]) => {
         const A = body(h, moves, F);
-        A.whole.pictures = [H.HERE + F.file + '.webp', H.HERE + F.file + '-n.webp'];
+        A.whole.pictures = ['', '-n', '-m'].map((q) => H.HERE + F.file + q + '.webp'); // colours, relief, masks
         return A;
       });
     kept.set(name, p);

@@ -11,14 +11,6 @@ const FINGERS = ['thumb', 'index', 'middle', 'ring', 'little'],
   TALL = 1.72; // the height all lengths of a resting body belong to
 // our name -> theirs, in the ways most figures are named. # is the side, a list is tried in order
 const TABLES = {
-  // js/th/humans/ has our own names already
-  own: {
-    test: /^thumb0[lr]$|^thigh[lr]$/,
-    side: ['l', 'r'],
-    hips: 'hips', spine1: 'spine1', spine2: 'spine2', chest: 'chest', neck: 'neck', head: 'head',
-    clav: 'clav#', arm: 'arm#', fore: 'fore#', hand: 'hand#', thigh: 'thigh#', shin: 'shin#', foot: 'foot#', toe: 'toe#',
-    finger: (f, j) => `${FINGERS[f]}${j}#`,
-  },
   biped: {
     test: /^bip\d* /,
     side: ['l', 'r'],

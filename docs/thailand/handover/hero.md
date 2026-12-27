@@ -175,9 +175,10 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - `tools/dev/hero/climb.mjs` draws the way up on to a ledge without a browser.
 
 ## Whole figures out of files
-- `hero.look({ figure: 'man' })` or `'woman'`: person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. In no menu yet: the set is still being chosen.
+- `hero.look({ figure: 'man' })`, `'woman'` or `'office'`: person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. `PEOPLE` in `figures.js` puts them into the menu, where they take the place of the two bodies made here; take that word out of the exports of `index.js` and those are back.
 - `node tools/test/figures.mjs --say`: recordings against the file's own way of reading them, slip and depth of the soles from 0 to 6 m/s.
 - On the stage: `await shot({ wear: { figure: 'man' }, v: 1.4, t: 2 })`. In a street: docs/thailand/shots/hero-man-street.jpg.
 - `pack()` carries the figure: bit 4 of the first byte, its number in the second. FIGURES only grows at the end.
-- Missing: a helmet, bare feet in temples (shoes are painted on), glances and blinking (no bones for eyes), a real sprint (the run is a jog played faster).
-- The movements are recordings under the MIT licence: before the figures are shown to everybody the credits have to name them, see js/th/humans/README.md.
+- Their pictures for the menu are cut from the stage: js/play/hero/people/.
+- Missing: fingers of the businessman (his hands lie flat on what they hold), a helmet, bare feet in temples (shoes are painted on), glances and blinking (no bones for eyes), a real sprint (the run is a jog played faster).
+- The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.
