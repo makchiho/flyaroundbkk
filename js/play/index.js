@@ -144,7 +144,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(how.from === 'drive' ? null : body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
   waiting = null;
   landed = { x: body.x, z: body.z };
   late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;

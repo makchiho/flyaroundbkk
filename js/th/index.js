@@ -119,7 +119,8 @@ export function update(dt, eye) {
   }
 }
 /** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
- *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place */
+ *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place;
+ *  pitch: how the first look tilts, up is plus, for what is too tall for the picture (left out: a little down) */
 export function arrival(E, N, spots = []) {
   const near = (e, n) => Math.hypot(e - E, n - N) < 40;
   for (const p of list) {
@@ -127,7 +128,7 @@ export function arrival(E, N, spots = []) {
       s = sites.get(p.id);
     if (!a || !(near(s.E, s.N) || spots.some(([id, e, n]) => id === a.of && near(e, n)))) continue;
     const [e, n] = s.toCountry(a.x, a.z);
-    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0 };
+    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
   }
   return null;
 }
