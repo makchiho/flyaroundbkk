@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
-import { O, toScene } from '../../land/frame.js';
+import { O, toScene, toCountry } from '../../land/frame.js';
 import { MODELS } from '../../traffic/models.js';
 import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
@@ -236,6 +236,8 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
       [x, y, z] = [p.x, p.y, p.z];
       yaw = Math.atan2(c.elements[0], -c.elements[2]) + s.on.yaw;
       (v.deck ??= new THREE.Matrix4()).copy(c);
+      const [E, N] = toCountry(x, z);
+      o.deck = { E, N, y };
     } else if (s.mode === MODE.drive || s.mode === MODE.boat || s.mode === MODE.fly) id = idOf(o.look.kind) ?? 'sedan';
     v.d = hypot(x - eye.x, y - eye.y, z - eye.z);
     if (s.mode === MODE.foot && v.d < 60 && !s.on) {
