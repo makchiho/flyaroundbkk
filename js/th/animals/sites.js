@@ -50,6 +50,9 @@ export const SITES = [
   S('roost', 100.5325, 13.7282, 260), // Si Lom
   S('roost', 100.127, 15.703, 240), // Nakhon Sawan
   S('roost', 101.2815, 6.5411, 260), // Yala
+  // flying foxes that sleep by day in the trees of a temple
+  S('foxes', 101.20185, 13.72152, 130), // Wat Pho Bang Khla
+  S('foxes', 101.1657, 13.50597, 130), // Wat Luang Phrommawat, Phanat Nikhom
   // catfish fed from the pier of a temple
   S('catfish', 100.4889, 13.7437, 45), // Tha Tien
   S('catfish', 100.4913, 13.7006, 60),

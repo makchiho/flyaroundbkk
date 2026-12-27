@@ -2,7 +2,7 @@
 
 Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grown in code, movement worked out in code, nothing downloaded.
 
-**In one line:** 36 kinds are modelled and move, the whole country knows who lives where, and the living world has been looked at in the city, in the country, at night and under water; it is switched on.
+**In one line:** 37 kinds are modelled and move, the whole country knows who lives where, and the living world has been looked at in the city, in the country, at night and under water; it is switched on.
 
 ## Files
 | file | what |
@@ -14,13 +14,13 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `water.js` | what is under the surface is drawn on the surface where its light breaks through; works with any water |
 | `swarm.js` | small and many: birds, bats, butterflies, fish, glow points. Three herds, four draw calls |
 | `habitat.js` | `KIND` table: who lives on what ground, when they do what. `settle` a square of 128 m, `plan` its places, `where` is member m at second T. Pure |
-| `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, catfish piers, reefs, dolphins, whale sharks |
+| `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, flying foxes, catfish piers, reefs, dolphins, whale sharks |
 | `life.js` | `Beast`: follows `where`, answers to the player, vehicles, food; posture, gaze, tail, ears, blinking. Pure |
 | `flocks.js`, `swimmers.js` | paths of all that stays in the air or in the water, functions of the clock |
 | `reef.js` | corals: nine sorts, giant clams and rubble (boulder, brain, plates in tiers, sponge, leaves, fans, staghorn, soft, cauliflower), five draw calls, only near a reef; relief and colour in the shader by metres, growth on every large boulder; small fish that keep to one coral each, and over at most two large heads near by a cloud of small orange ones. Heads, plates and clams from 0.35 m are solid (`solid.add('reef:…')`); branches, leaves and fans shrink away from an eye that swims into them. Which corals are drawn is worked out aside in pieces of 0.25 ms a frame (`choose`) and shown all at once. Among corals the free camera gets `camera.closest` 0.121, or it cuts branches open below half a metre; one that is set already (the player's) is left alone. Colours get red back with the length of the way through water, so that a reef from 15 m is brown, ochre and violet |
 | `deep.js` | the eye under water: colour, sight, the window overhead, shafts of sun. A full-screen pass, only while the eye is under the surface |
 | `smoke.js` | the evening flight of a bat cave, thousands in one ribbon, placed by the graphics card alone |
-| `woods.js` | where the trees really stand, for fireflies |
+| `woods.js` | where the trees really stand, how wide their crowns are and of what sort, for fireflies and flying foxes |
 | `clutter.js` | things standing about that are not solid (goods of a market): nobody settles in them |
 | `world.js` | the only file that asks land, solid, cables and lamps |
 | `guests.js` | one animal placed by hand, for stories |
@@ -36,8 +36,8 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 
 ## How to look
 ```
-node tools/test/animals.mjs            # 1 min, 168 checks: same twice, no leaps, feet, joints, cars, seats on the wires
-node tools/test/animalsglsl.mjs        # 10 s, 46 shaders through glslangValidator (apt: glslang-tools)
+node tools/test/animals.mjs            # 25 s, 1,441 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
+node tools/test/animalsglsl.mjs        # 10 s, 47 shaders through glslangValidator (apt: glslang-tools)
 tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms
 python3 tools/dev/animals/names.py     # do the coordinates of sites.js lie where the open map has the name?
@@ -60,7 +60,12 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 - **Rain:** buffalo lying in a flooded field of Isan (`animals-rain.jpg`). While it rains cats are gone, about a third of the dogs and hens stay out and no dog sleeps in the open. Those that go home trot to the nearest wall, stall or roof within 18 m (`refuge` in `world.js`), sit there side by side facing out, and stop being drawn only when out of view (`animals-shelter.jpg`: two dogs at a stall before Hua Lamphong; for that picture the test made them go, by their own dice these two stay out).
 - **A full street** (before Hua Lamphong, 17.2 h, 300 steps, no graphics card): animals 0.6 ms in the middle, 2.1 at the 95th percentile, 4.5 at most; people 2.5, 3.8, 8.6.
 - **Slopes:** on the meadow of Mae Taeng (23 %), 60 m off: buffalo lying, grazing and getting up, uphill, downhill and across, egrets between them (put there for the picture). Every beast on four legs asks for its slope from afar as well (`tilt` in `life.js`), feet, folded legs and tails keep to it. The test holds seven kinds, near and far, in three levels of detail, on a slope of 18 degrees: no end more than 5 cm over the ground, nothing more than 10 cm in it, also while they lie down and get up. An egret keeps its own body down to 20 pixels, below that the swarm draws it with neck and legs.
-- **Not seen in the world:** geckos on walls, squirrels on cables, whale shark at its site, hens and cats running for cover (only in the test in Node), sponges close by, a real phone, a real graphics card.
+- **Before a house** (Lampang Luang, Lampang town): hens rake with one leg and the other, then peck; whoever runs from the player beats its wings. From 4.6 to 7 h a cock sits on something by the house (`fence` in `life.js`, `rail` in `world.js`: any still solid thing 0.45 to 2.4 m high within 15 m: a wall, a scooter, a cart), crows from there two times a minute or so with its head thrown back, and comes down for the day or for whoever comes too near (`animals-dawn.jpg`: in the basket of a scooter). It takes whatever `solid` knows, also what is drawn only from nearer.
+- **Geckos** hang first on walls within 6 m of a lamp. Until now most of them were never drawn: the group was asked for only within 14 m of its middle while the walls are up to 38 m from it; and some clung to a bank of earth. Four on four walls of Lampang looked at, by night.
+- **Swifts** race in a pack over the roofs of towns, 6 to 8 and 16.5 to 18.5 h; from the street they are specks, as they are.
+- **Flying foxes** at Wat Pho Bang Khla: by day in bunches in the six tallest trees, wrapped in their wings and fanning; from 18.3 h for a quarter of an hour they wheel over the trees and leave (`animals-foxes.jpg`). The second place, Phanat Nikhom, has not been looked at.
+- **Ponies before the carriages** of Lampang Luang: a clean trot at 2.8 m/s in diagonal pairs, hooves stay where they are put. For pictures the clock has to run with the frames: `eye_` lets the animals go on while the carriage stands, and the pony then leans into its legs.
+- **Not seen in the world:** swallows over a town at dusk since the swifts came, squirrels on cables, whale shark at its site, hens and cats running for cover (only in the test in Node), sponges close by, a real phone, a real graphics card.
 
 ## Cost
 On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 294,000 over the thickest reef of Ko Tao in full quality, 7 to 9 calls. Swimming there at full number of fish: 0.8 ms on average, 1.4 at the 95th percentile, 3.2 at most, over 1.5 in 2 of 100 frames; the reef alone 0.2, 0.5 and 1.8. While pictures are drawn on the same machine the counter shows up to 1.6. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
@@ -94,11 +99,11 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 ## The next steps
 1. Rain, a phone and a real graphics card: look, and measure.
 2. Chiang Mai fields: buffalo in the wallow with egrets; then a herd on a slope.
-3. Geckos on lit walls, squirrels on cables.
+3. Squirrels on cables.
 4. Rings round swimming monitors and turtles that come up for air; a line where the surface cuts the eye.
 5. The theft at Sam Yot with `play.body.act = 'eat'`; dogs and vehicles with `play.js`.
 6. Dust under hooves, grass pressed down under sleepers.
 
 **Sand under water** is coloured in `js/shade/land.js` (`dive`): seen from above it has the way of the light down and up in it, for a diver only the way down, and ripples.
 
-**Postcards:** `animals-reef.jpg` is the reef as it is now; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.
+**Postcards:** `animals-reef.jpg` is the reef as it is now; `animals-dawn.jpg` the cock on the scooter before sunrise; `animals-foxes.jpg` flying foxes over their tree at Bang Khla; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.

@@ -1,10 +1,10 @@
 // Animals: the same for everybody, feet that stay where they are put, joints within their limits, nobody under a wheel. node tools/test/animals.mjs
 import { settle, plan, where, wash, KIND, SIDE, names } from '../../js/th/animals/habitat.js';
 import { Beast, feetOf } from '../../js/th/animals/life.js';
-import { rigOf, newPose } from '../../js/th/animals/rig.js';
+import { rigOf, newPose, foot } from '../../js/th/animals/rig.js';
 import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
 import { SITES } from '../../js/th/animals/sites.js';
-import { fly, stream, roost, school } from '../../js/th/animals/flocks.js';
+import { fly, stream, roost, school, foxes } from '../../js/th/animals/flocks.js';
 import { dive } from '../../js/th/animals/swimmers.js';
 import { guest, puppet } from '../../js/th/animals/guests.js';
 import { grow } from '../../js/th/animals/flesh.js';
@@ -29,7 +29,7 @@ const w = {
   shore: () => true,
   wall: () => null,
   month: 12,
-  sites: [{ kind: 'park', E: 1800, N: 400, r: 900, wild: true, big: true }, { kind: 'elephant', E: 1200, N: 300, r: 500 }, { kind: 'reef', E: 5400, N: 600, r: 900, rich: 1 }, ...['whaleshark', 'dolphin', 'turtle'].map((kind) => ({ kind, E: 5400, N: 600, r: 900 }))],
+  sites: [{ kind: 'park', E: 1800, N: 400, r: 900, wild: true, big: true }, { kind: 'elephant', E: 1200, N: 300, r: 500, n: 5 }, { kind: 'reef', E: 5400, N: 600, r: 900, rich: 1 }, ...['whaleshark', 'dolphin', 'turtle'].map((kind) => ({ kind, E: 5400, N: 600, r: 900 }))],
 }; // prettier-ignore
 // the same as life.js asks for it: scene metres are country metres with z the other way
 const W = {
@@ -339,6 +339,88 @@ for (const kind of ['dog', 'cat', 'hen']) {
   ok(b.act === 'go', 'pony does not go');
   for (let i = 0; i < 300; i++) (p.put(b.x, 0, b.z, b.yaw, 0, dt), b.step(c, false));
   ok(b.act === 'rest', 'pony does not rest');
+}
+// a village at dawn: a cock is up on the wall while it is dark, crows there, comes down with the day; a hen rakes with either leg and beats her
+// wings when she runs
+{
+  const wall = { x: 3, z: -4, top: 1.2 },
+    ww = { ...W, ground: () => 0, water: () => null, dry: () => true, rail: () => [wall.x, wall.z, wall.top, 0.4, 3], refuge: () => null },
+    me = { x: 40, y: 0, z: 0, v: 0, still: 0 },
+    said = [],
+    cc = { T: 5000, dt: 1 / 30, hour: 4, x: { rain: 0, wet: 0 }, me, cars: [], w: ww, say: (n) => said.push(n), calm: true },
+    // a herd that stays where it is: seed 4 has a rooster as its second
+    h = { id: 'hen', key: 'hen,0,0', seed: 4, n: 2, K: KIND.hen, E: 0, N: 0, way: [[0, 0, 0, 0, 0, 1]] }; // prettier-ignore
+  const cock = new Beast(h, 1);
+  cock.kind = 'rooster';
+  const I = { E: 0, N: 0, act: 'stand', v: 0, h: 0, yaw: 0, gone: false };
+  cock.here = true;
+  ((cock.x = 0), (cock.z = 0), (cock.y = 0), (cock.mode = 'calm'), (cock.I = I), (cock.near = 50));
+  const at = (hour, s) => { for (let i = 0; i < s * 30; i++) ((cc.hour = hour), (cc.T += cc.dt), cock.fence(cc)); }; // prettier-ignore
+  at(4, 5);
+  ok(!cock.high, 'cock up in the night');
+  at(5.5, 30);
+  ok(
+    cock.high === 1 && hypot(cock.x - wall.x, cock.z - wall.z) < 0.01 && abs(cock.y - wall.top) < 0.01,
+    'cock not on its wall at dawn',
+  );
+  at(5.5, 400);
+  ok(said.filter((n) => n === 'bird.rooster').length > 4, 'cock does not crow at dawn: ' + said.length);
+  me.x = wall.x + 0.6;
+  me.z = wall.z;
+  at(5.5, 2);
+  ok(cock.high === 0 && cock.y < 0.15, 'cock stays when touched');
+  me.x = 40;
+  at(5.5, 20);
+  at(7.5, 2);
+  ok(cock.high === 0, 'cock still up by day');
+  const hen = new Beast(h, 0),
+    q = newPose(),
+    legs = [0, 0];
+  hen.v = 0;
+  for (let i = 0; i < 700; i++) {
+    hen.pecks(q, 'peck', i / 100);
+    ok(q.every(Number.isFinite), 'pose of a hen');
+    const a = q[foot(2)],
+      b = q[foot(3)];
+    if (a - b > 0.1) legs[0]++;
+    if (b - a > 0.1) legs[1]++;
+  }
+  ok(legs[0] > 5 && legs[1] > 5, `hen rakes with one leg only: ${legs}`);
+}
+// flying foxes: all in their trees by day, inside the crown and the same for everybody; all gone at night; none leaps
+{
+  const site = { x: 100, z: 50, trees: [[0, 2, 0, 30, 7], [20, 2, 5, 24, 8]] }, // prettier-ignore
+    at = (hour, T) => { const o = []; foxes(site, { hour, T }, (l, x, y, z, yaw, pitch) => o.push([x, y, z, pitch]), 1000); return o; }; // prettier-ignore
+  const day = at(12, 500);
+  ok(day.length === 340, 'foxes by day: ' + day.length);
+  for (const [x, y, z, p] of day) {
+    const d = site.trees.map(
+      ([a, b, c, tall, wide]) => hypot(x - 100 - a, z - 50 - c) <= wide && y > b + 0.5 * tall && y < b + 0.95 * tall,
+    );
+    ok(d.some(Boolean) && p < -1.4, 'fox hangs outside the crown');
+  }
+  ok(JSON.stringify(at(12, 500)) === JSON.stringify(day), 'foxes differ');
+  ok(!at(22, 500).length && !at(2, 500).length && at(6.5, 500).length === 340, 'foxes at night or not back in the morning');
+  // the colony follows without end while it leaves: many in the air at any moment of the quarter hour
+  for (const h of [18.4, 18.5, 5.4]) ok(at(h, 500).filter((q) => q[3] > -1).length > 100, 'few foxes in the air at ' + h);
+  for (const [h0, dir] of [
+    [18.32, 1],
+    [5.4, 1],
+  ]) {
+    // prettier-ignore
+    const step = 0.05;
+    let last = null, leaps = 0, all = 0; // prettier-ignore
+    for (let i = 0; i < 400; i++) {
+      const o = new Map();
+      foxes(site, { hour: h0 + (dir * i * step) / 3600, T: 500 + i * step }, (l, x, y, z, a, b, c, d, e, seed, size) => o.set(seed + size, [x, y, z]), 1000); // prettier-ignore
+      for (const [k, q] of o) {
+        const p = last?.get(k);
+        if (p) (all++, hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > step * 16 && leaps++);
+      }
+      last = o;
+    }
+    ok(all > 10000 && !leaps, `foxes leap ${leaps} times of ${all} from ${h0} h`);
+  }
 }
 // a dog sent by a story: along its points, sits down there, comes along at the heel, is gone in a vehicle and back afterwards
 {
