@@ -83,5 +83,28 @@ let t1 = performance.now(),
   c = 0;
 for (let i = 0; i < 1000; i++) for (const L of lines) L.each(1e6 + i, 100000, 106000, () => c++);
 console.log('all lines, 6 km each:', ((performance.now() - t1) / 1000).toFixed(4), 'ms a frame');
+// in the new central station the trains stand on the rails somebody else has built, beside platforms 3 and 4, and not in a tunnel
+const hall = await import('../../js/lm/aphiwat/plan.js');
+let there = 0;
+for (const L of lines) {
+  if (!L.hand.rail) continue;
+  there++;
+  ok(Math.abs(L.hand.rail[0] - hall.LOW - 0.15) < 0.02, L.id, 'height of the rails', L.hand.rail[0]);
+  ok(!L.tunnel?.some(([a]) => a < 600), L.id, 'goes through a tunnel in the hall');
+  for (let s = 0; s < 270; s += 10) {
+    const P = L.course.at(s, [0, 0, 0, 0, 0]),
+      [, t] = hall.local(P[0], P[1]),
+      d = L.apart(s);
+    ok(
+      Math.abs(t - d - hall.RAILS[5]) < 0.6 && Math.abs(t + d - hall.RAILS[6]) < 0.6,
+      L.id,
+      'beside the rails of the hall at',
+      s,
+      t - d,
+      t + d,
+    );
+  }
+}
+ok(there >= 4, 'lines from Krung Thep Aphiwat:', there);
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);

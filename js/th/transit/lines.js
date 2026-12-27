@@ -52,6 +52,7 @@ const HUA = {
 };
 // The new central station (js/lm/aphiwat): all lines that begin there leave from tracks 6 and 7 of its lower deck, on the viaduct from the first metre.
 const APHIWAT = {
+  straight: [0, 273, [1144.150, 6576.148], [1241.789, 6827.875], 90],
   hall: { at: 'Krung Thep Aphiwat', theirs: [-20, 250], half: 250, apart: 2, rise: 0.95, many: 30 },
   gone: ['Krung Thep Aphiwat'],
   rail: [9.65, 850, 1150],
@@ -80,7 +81,7 @@ const HANDS = {
 // that is. Checked by tools/test/transit-same.mjs.
 const SAME = {
   // the first metres at Hua Lamphong, Hat Yai and Thung Song
-  south: [[0, 200, 'north', 0]],
+  south: [[0, 272, 'north', 0]],
   padang: [[0, 480, 'south', 936486.1]],
   kantang: [[0, 300, 'south', 764885.6]],
   nongkhai: [[171450, 171700, 'ubon', 0], [172600, 260100, 'ubon', 1.95]],
