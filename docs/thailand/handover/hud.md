@@ -59,7 +59,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - 'mae-salong' is the tea hills as modelled, by Ban Klang. The village itself (Wat Santi Khiri, school, tea market) is 3.7 km further west, at 99.626, 20.165.
 - One thing to read at a time: a passing line and a stamp never show together, on any screen; whichever comes second waits (`held` in screen.js). On a
   phone held upright the line stands under the small map, off the player's head, and the words of a task step aside for it (a task may last a quarter of an hour).
-- The start words (start.js, picture `hud-start.jpg`): Story first and lit, then Walk, Drive, Fly, Anywhere. All have their place from the first picture on; Story and
+- The start words (start.js, picture `hud-start.jpg`): Story first and lit, then Walk, Drive, Fly, Anywhere (on a phone in two columns, below the tuk-tuk). All have their place from the first picture on; Story and
   Drive are dim (`.later`) until `play.story` and `play.vehicles` are there, and a press before that is done then. Story calls `play.story.begin()` if there is
   one, else `start()` with the story that was left or the next open one.
 - The speech bubble on the small map (kind 'tale') is the nearest of `hud.marks` with `story`, or `play.story.giver` ({ E, N, label }) if set. The large map has them all.
