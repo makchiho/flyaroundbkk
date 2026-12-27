@@ -2,6 +2,7 @@
 // handlebar and all that turns with it, wheels, cranks and pedals as parts, and for the tuk-tuk a real windscreen and a dial.
 import { K } from '../../traffic/kinds.js';
 import { scoot, moto, tuk } from '../../traffic/bikes.js';
+import { frog, skin as nose } from '../../traffic/frog.js';
 import { Parts, PART } from './parts.js';
 import { roadster, bicycle, samlor } from './shapes.js';
 import { dials, garland, M } from './cars.js';
@@ -9,6 +10,7 @@ const N = 12;
 // head: a point of the axis the handlebar turns about, and its direction (raked back). real: the spokes are modelled, not painted
 const MAKE = {
   tuktuk: { f: tuk, head: [1.12, 0.6, 0], rake: 0.3 },
+  frog: { f: frog, head: [0.98, 0.42, 0], rake: 0.34 },
   scooter: { f: scoot, head: [0.48, 0.62, 0], rake: 0.33 },
   moped: { f: moto, head: [0.47, 0.72, 0], rake: 0.31 },
   motorbike: { f: roadster, head: [0.49, 0.8, 0], rake: 0.4 },
@@ -89,6 +91,17 @@ export function openAir(id, spec) {
     });
     out.wipers = [{ at: [0.975, 1.02, 0.16], axis: [0.995, 0.1, 0] }];
     out.roof = [1.08, -1.45, 0.74, 1.8];
+  } else if (id === 'frog') {
+    garland(b, [0.9, 1.47, -0.27], 0.8, K.rough, K.vinyl);
+    // clear glass in place of the dark panes of the street
+    b.sift((t, m) => m !== K.pane);
+    const g = new Parts(200),
+      n = 6,
+      at = (i, y) => nose(-64 + (128 * i) / n, y, -0.004);
+    g.ink([1.2, 0.45, 0], K.glass);
+    for (let i = 0; i < n; i++) g.quad(at(i, 1.045), at(i + 1, 1.045), at(i + 1, 1.49), at(i, 1.49), [[-1 + (2 * i) / n, 0], [-1 + (2 * i + 2) / n, 0], [-1 + (2 * i + 2) / n, 1], [-1 + (2 * i) / n, 1]], [1, 0.3, (i - 2.5) / 3]); // prettier-ignore
+    out.glass = g;
+    out.roof = [1.12, -1.5, 0.7, 1.6];
   } else if (id === 'samlor') out.roof = [-0.1, -1.17, 0.5, 1.7];
   return out;
 }

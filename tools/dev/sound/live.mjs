@@ -105,7 +105,7 @@ async function prepare(PHONE) {
     i.gas = v < vt ? min(1, (vt - v) * 0.6 + 0.15) : 0;
     i.back = v > vt + 1 ? min(1, (v - vt) * 0.25) : 0;
   };
-  const L = (window.L = { hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
+  const L = (window.L = { no: 0, hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
   const say = console.error;
   console.error = (...a) => (L.bad.push(a.join(' ').slice(0, 300)), say(...a));
   // the sound's own share of the time: its update is one of the parts
@@ -180,6 +180,7 @@ async function prepare(PHONE) {
   };
   L.scene = async (s) => {
     const secs = s.sec ?? 25;
+    L.no++;
     L.script = null;
     L.hands('');
     L.bad = [];

@@ -54,6 +54,8 @@ export const KINDS = {
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],
   'ghost bells': () => [go('dance.bells', ghosts)],
+  // the two giants of bamboo that lead them: a stick with bells and a string of tins
+  'giant bells': () => [go('dance.giants', ghosts)],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water

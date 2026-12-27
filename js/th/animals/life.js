@@ -155,11 +155,13 @@ export class Beast {
     const unseen = !this.here || h.lead || !(this.near > 5);
     if (I.gone !== this.gone && unseen) this.gone = !!I.gone;
     if (!I.gone || this.gone) this.den = null;
-    else if (HOME[this.kind] && !this.den) {
+    else if (HOME[this.kind] && (!this.den || (!this.den[3] && h.shelter?.at > c.T - 60))) {
+      // the first of a family to find a wall calls the others there; whoever has set out into the open turns back
+      const den = h.shelter?.at > c.T - 60 ? h.shelter.den : w.refuge(this.x, this.y, this.z, me);
+      if (den[3] && h.shelter?.den !== den) h.shelter = { den, at: c.T };
       // side by side along the wall, not all in one place
-      const [x, z, a, wall] = (this.den = w.refuge(this.x, this.y, this.z, me)),
-        o = wall ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
-      ((this.den[0] = x - sin(a) * o), (this.den[1] = z - cos(a) * o));
+      const o = den[3] ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
+      this.den = [den[0] - sin(den[2]) * o, den[1] - cos(den[2]) * o, den[2], den[3]];
     }
     const den = this.den;
     if (den) {
@@ -280,7 +282,7 @@ export class Beast {
       else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
       if (h.lead && !want && I.act === 'go') act = 'stand';
-      if (den) want = e > 0.35 ? min(t.run * 0.45, 0.4 + e) : 0;
+      if (den) want = e > 0.35 ? min(t.run * (this.kind === 'dog' ? 0.45 : 0.8), 0.4 + e) : 0; // hens and cats run from the rain, a dog trots
       if (!want && (den || !LOW.has(I.act))) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));

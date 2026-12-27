@@ -179,3 +179,9 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - To watch it in the game step the hour by hand (`smoke.mjs hour()`), the clock stands still after it: 19.37 sits, 19.3835 the cloth, 19.388 stands, 19.394 walks; the walk itself runs in real seconds.
 - **Tar** is `concrete` in a dark colour: `granite` shines at a flat angle like after rain. A damp hollow is five rings that grow darker with an edge that follows the grain, only the innermost shines (`granite`). It mirrors the sky, not the houses: a real mirror for each would draw the street again.
 - **The gate in the east** of Phutthaisawan: the way leads on between the two long houses, two frangipani, a bench, motorbikes, someone sweeping from 6:12 to 9:30.
+
+## Fifteenth round
+
+- **The five first places by day** after the merge of th/next (kit's `path()` carries now). One fault: at the head in the roots a torn brown skirt hung round the trunk. The engine's trees have roots of their own since ca46af56, and everything under their foot is drawn four times as deep; a tree planted with `y` high above the land shows them in the air. The crown now stands on the land inside our trunk (`y: -0.4`, 15.2 m). Never plant a crown in the air again.
+- **Bark** has its colour from `skin.js`, not from the ink: pale below, from about 3 m up it turns to the dark of the engine's boughs.
+- To see the head whole, stand at -40.2, 79.4 and look to -44.1, 79.8; after a jump its face takes up to half a minute on a slow machine.

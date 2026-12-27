@@ -193,6 +193,17 @@ S[i-si-chum]='{"at":[99.693133,17.026827],"hour":7,"sec":45,"warm":0,"js":"retur
 S[i-that-phanom]='{"at":[104.7239,16.942657],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"that-phanom\")"}'
 S[i-tiger-cave]='{"at":[98.9245,8.1265],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"tiger-cave\")"}'
 S[i-kachao-walk]='{"at":[100.56781,13.693332],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kachao-walk\")"}'
+# dawn at Phu Chi Fa, a dive at Sail Rock, and eight more places where one arrives
+S[k-phu-chi-fa]='{"at":[100.45407,19.85027],"hour":6.3,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-chi-fa\",undefined,[-32,36])"}'
+S[k-dive]='{"at":[99.99046,9.945],"hour":11,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dive(\"sail-rock\",-46,-14)"}'
+S[k-blue-temple]='{"at":[99.841755,19.923359],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"blue-temple\")"}'
+S[k-chalong]='{"at":[98.337,7.8465],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chalong\")"}'
+S[k-kata]='{"at":[98.296,7.82],"hour":16,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kata\")"}'
+S[k-kamphaeng-phet]='{"at":[99.518034,16.488273],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kamphaeng-phet\")"}'
+S[k-golden-triangle]='{"at":[100.082983,20.35251],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"golden-triangle\")"}'
+S[k-mae-hong-son]='{"at":[97.9675,19.2985],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-hong-son\")"}'
+S[k-promthep]='{"at":[98.3053,7.76241],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"promthep\")"}'
+S[k-nong-wang]='{"at":[102.834294,16.408089],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"nong-wang\")"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'

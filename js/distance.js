@@ -84,7 +84,7 @@ export async function distance(X, Z, { farView, at, looms }, { ribbons, worth })
     (R.get(k) || R.set(k, []).get(k)).push({ ...L, ...worth(L, 1.5, 1.5) });
   }
   for (const [k, L] of R) {
-    const o = { g: soup(), e: soup(), all: L };
+    const o = { g: soup(), e: soup(), far: true };
     for (const l of L.sort((p, q) => p.c - q.c)) ribbons(l, o);
     major[k] = {};
     for (const s of ['g', 'e'])
