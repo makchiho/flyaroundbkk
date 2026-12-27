@@ -4,6 +4,7 @@ import * as E from './engine.js';
 import { mods } from './mods.js';
 import { hooks } from './hooks.js';
 import { Stick } from './controls.js';
+import { cover } from './clouds.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
@@ -192,7 +193,9 @@ export function ui(C, still = false) {
     if (withHour || !own) toHour(s[9], calm ? 0 : sec || 3);
     if (!ownSky) sky(s[12] || 'clear', sec || 4);
     if (calm) {
-      C.set(view(s));
+      const v = view(s);
+      C.set(v);
+      cover(v.x, v.z);
       return {};
     }
     return C.go(view(s), sec);
@@ -499,7 +502,8 @@ export function ui(C, still = false) {
     mark(null);
     say(p[0] || p[1], p[0] ? p[1] : '', '');
     const v = { x: p[2] - O.x, z: -p[3] - O.z, y: 0, d: p[4] * 1.5, yaw: C.yaw, pit: (p[5] === 'd' ? 34 : 26) * R };
-    calm ? C.set(v) : C.go(v);
+    if (calm) (C.set(v), cover(v.x, v.z));
+    else C.go(v);
     keep = p;
   };
   let keep = null; // a place picked from the search keeps its name in the header until the view has left it

@@ -105,9 +105,15 @@ export function screen() {
     write(ask.children[1], words);
   };
   const line = $('line');
-  let lineEnd = 0;
+  let lineEnd = 0,
+    held = null; // the words that wait for a stamp, and for how many seconds they are to stand
+  const tall = matchMedia('(max-width: 599px) and (orientation: portrait)'),
+    upright = () => tall.matches && root.dataset.hand === 'touch'; // there everything to be read shares one place, so it comes one after the other
   S.line = (words, sec = 5) => {
-    if (words) line.textContent = words;
+    held = null;
+    // a stamp has just come down: what is to be read next waits until it has gone
+    if (words && markEnd && upright()) return void (held = [words, sec]);
+    if (words || !sec) line.textContent = words || ''; // without seconds it goes at once, not in a fade
     show(line, !!words);
     lineEnd = performance.now() + sec * 1000;
   };
@@ -174,7 +180,8 @@ export function screen() {
     slipEnd = performance.now() + sec * 1000;
   };
   const mark = $('stamp');
-  let markEnd = 0;
+  let markEnd = 0,
+    last = null;
   const waiting = []; // stamps that come down when nobody is speaking and nothing else is to be read
   const BUSY = '.h-talk.on,.h-slip.on,.h-card.on,.h-beat.on,.h-wide.on,.h-title.on,.h-again.on,.h-caption.on';
   /** A new stamp comes down on a corner of paper. svg: see panes.js */
@@ -202,7 +209,15 @@ export function screen() {
     }
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
-    if (waiting.length && !markEnd && !root.querySelector(BUSY)) press(...waiting.shift());
+    if (held && !markEnd) S.line(...held);
+    if (waiting.length || markEnd) {
+      const busy = root.querySelector(BUSY) || (!markEnd && lineEnd && upright());
+      if (busy && markEnd) {
+        // words that come while it lies there go first; if it was only just put down, it comes again
+        if (markEnd - t0 > 2500) waiting.unshift(last);
+        ((markEnd = 0), show(mark, false));
+      } else if (!busy && !markEnd) press(...(last = waiting.shift()));
+    }
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));

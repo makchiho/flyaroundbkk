@@ -10,6 +10,7 @@ export const place = {
   local: 'จุดชมวิวกะรน (สามหาด)',
   lon: 98.302185,
   lat: 7.7972482,
+  arrive: { x: -10, z: -16.5, y: -1.5, yaw: 350 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 1200,
   pads: [{ poly: [...EDGE, [22, 2], [18, 26], [-4, 28]], y: STEP, soft: 7 }],

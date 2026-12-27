@@ -5,7 +5,7 @@ import { dice, from } from './lines.js';
 import { BLOOM, PAINT } from './colours.js';
 import { PAVE } from './catalog.js';
 import { resort, shore } from './fishing.js';
-import { seafront } from './seafront.js';
+import { evening, seafront } from './seafront.js';
 const FACE = [0, 3, 1, 2], // the order of the walls in the map
   FAR = 25;
 // styles of blocks (kind 2) in js/th/houses/rules.js
@@ -57,6 +57,7 @@ export function forecourts(C, boxes, fronts, high = []) {
       }
     return true;
   };
+  const beach = (x, y) => resort(C.ME + x, C.MN + y) && sea(x, y) < 520;
   for (let b = 0; b < boxes.length; b += 7) {
     const [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7);
     if (kind !== 0 && kind !== 2 && kind !== 5) continue;
@@ -121,10 +122,11 @@ export function forecourts(C, boxes, fronts, high = []) {
           const d = (j + 0.5) * w + 0.1;
           if (!slab(u, d, l, w))
             for (const p of [-0.25, 0.25]) for (const q of [-0.25, 0.25]) slab(u + p * l, d + q * w, l / 2, w / 2);
+          else if (j === nd - 1 && g.walk(...P(u, far + 1.1))) put('ramp', ...P(u, far + 0.9), a, { size: [l / 4, 1, 1] });
         }
       });
       if (!laid) continue;
-      if (kind !== 5 && kerb > 2.6 && resort(C.ME + x, C.MN + y) && sea(x, y) < 520) {
+      if (kind !== 5 && kerb > 2.6 && beach(x, y)) {
         if (trades || lets) seafront(C, D, lets, P, a, long, kerb, style === HOTEL && long > 14);
         continue;
       }
@@ -157,4 +159,5 @@ export function forecourts(C, boxes, fronts, high = []) {
       if (kerb > 5 && D.is(0.3)) put('oil', ...P(D.in(-ends, ends), D.in(2.5, kerb - 1)), a + D() * 6, { size: D.in(0.6, 1.2) });
     }
   }
+  for (const l of C.lines) if (l.c > 1.5 && l.c < 6 && !(l.f & 204)) evening(C, l, beach);
 }

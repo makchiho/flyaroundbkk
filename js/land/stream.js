@@ -262,4 +262,10 @@ export function share(x, z) {
     all = [...levels, ...cover.layers].filter((w) => w.l); // the finest reach 300 m and come by the way
   return all.reduce((s, w) => s + w.share(E, N_), 0) / Math.max(1, all.length);
 }
+/** Is there land to be seen round a place of the scene, and not open sea: the shape and the colours of the wide windows half out, of the finer
+ *  ones a beginning. What is still missing then comes unnoticed */
+export function shown(x, z) {
+  const [E, N_] = toCountry(x, z);
+  return [levels, cover.layers].every((L) => L.every((w) => !w.l || w.share(E, N_) >= (w.l > 1 ? 0.5 : 0.25)));
+}
 export const busy = () => waiting.size > 0 || answers.length > 0;

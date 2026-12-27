@@ -4,6 +4,7 @@
 // hero may bring its own people: `hero.PEOPLE = [{ id, en, th, look, picture, outfits }]`.
 //   look      any words hero.look() understands. They lie over the outfit's, so they are what belongs to the person and nothing they wear
 //   picture   a small square picture made beforehand, as an address the page can load; without it hero.picture() draws one
+//             (adults only)
 //   outfits   false: a whole figure in its own clothes. Nothing to choose then, and `look` is handed over just as it stands
 import { kept, keep } from './save.js';
 

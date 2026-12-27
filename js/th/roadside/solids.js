@@ -63,6 +63,8 @@ const SHAPES = {
   fishStand: B(1.0, 0.5, 0.8),
   clothStand: B(1.0, 0.15, 1.1),
   swimRings: B(1.05, 0.2, 1.8),
+  lightBox: P(0.06, 3.2),
+  bulbs: { posts: [-2.6, 0, 0.06, 0, 2.7, 2.6, 0, 0.06, 0, 2.7] },
   tourBoard: B(0.4, 0.25, 1.25),
   trinkets: B(0.8, 0.35, 0.8),
   tent: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.3, t * 1.3, 0.04, 0, 2.2])) },

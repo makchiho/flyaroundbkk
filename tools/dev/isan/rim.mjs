@@ -16,6 +16,7 @@ use([]); // the land as it was
 const H = await import(new URL('js/land/height.js', R)),
   { geo } = await import(new URL('js/land/frame.js', R)),
   { LENGTH, VIEW, line, spot } = await import(new URL('js/th/phu-kradueng/rim.js', R)),
+  { PATH } = await import(new URL('js/th/phu-kradueng/low.js', R)),
   { place } = await import(new URL('js/th/phu-kradueng/place.js', R));
 const [E, N] = geo(place.lon, place.lat);
 await H.need(E - 900, N - 900, E + 900, N + 900);
@@ -42,16 +43,23 @@ console.log('  level: ' + H.at(E, N).toFixed(2) + ',');
 console.log('  pads: ' + JSON.stringify(pads) + ', // prettier-ignore');
 const all = Array.from({ length: Math.ceil(LENGTH / 24) + 1 }, (_, i) => Math.min(LENGTH, i * 24)),
   strip = (a, b) => [...all.map((s) => round(spot(s, a))), ...[...all].reverse().map((s) => round(spot(s, b)))],
+  // trodden bare: the three huts and the stalls
+  yards = [[89, -84, 9.5], [121, -71, 9.5], [157, -84, 8], [79, -71, 4.5], [106, -60, 6]].map(([x, z, r]) => Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5, d = r * (0.88 + 0.2 * Math.abs(Math.sin(i * 5.1 + x))); return round([x + Math.cos(a) * d, z + Math.sin(a) * d]); })), // prettier-ignore
   open = [[-46, -50], [30, -46], [66, -50], [84, -112], [178, -112], [178, -56], [126, 20], [40, 4], [-20, -16]]; // prettier-ignore
 // no blade on the bare edge; behind it the trees go and the grass stays
 console.log(
   '  clear: ' +
-    JSON.stringify([strip(9, -4), { poly: strip(21, 9), grass: true }, { poly: open, grass: true }]) +
+    JSON.stringify([strip(9, -4), ...yards, { poly: strip(21, 9), grass: true }, { poly: open, grass: true }]) +
     ', // prettier-ignore',
 );
 // bare earth where everybody stands, short trodden grass along the edge, dry grass of the uplands behind it
 const spots = [[30, -13, 9], [58, -37, 7], [92, -62, 11], [122, -52, 7], [-22, -34, 6], [-70, -72, 7]].map(([x, z, r]) => Array.from({ length: 9 }, (_, i) => { const a = (i * 2 * Math.PI) / 9, d = r * (0.75 + 0.5 * Math.abs(Math.sin(i * 7.3 + x))); return round([x + Math.cos(a) * d * 1.5, z + Math.sin(a) * d]); })); // prettier-ignore
-console.log('  ground: ' + JSON.stringify([...spots.map((poly) => ({ poly, kind: 7 })), { poly: strip(34, 5), kind: 6 }, { poly: strip(70, 34), kind: 2 }, { poly: open, kind: 2 }]) + ', // prettier-ignore'); // prettier-ignore
+// the path along the rim, a little less than two metres wide
+const steps = Array.from({ length: Math.ceil(LENGTH / 6) + 1 }, (_, i) => Math.min(LENGTH, i * 6)),
+  path = [...steps.map((s) => spot(s, PATH(s) + 0.9)), ...[...steps].reverse().map((s) => spot(s, PATH(s) - 0.9))].map((p) =>
+    p.map((v) => +v.toFixed(1)),
+  );
+console.log('  ground: ' + JSON.stringify([...yards.map((poly) => ({ poly, kind: 7 })), ...spots.map((poly) => ({ poly, kind: 7 })), { poly: path, kind: 7 }, { poly: strip(30, 5), kind: 6 }, { poly: strip(70, 30), kind: 2 }, { poly: open, kind: 2 }]) + ', // prettier-ignore'); // prettier-ignore
 // who has fallen off stands on top again, 9 m from the edge and looking out over it: [x, z, degrees from north, clockwise]
 const back = [],
   PART = LENGTH / 6;

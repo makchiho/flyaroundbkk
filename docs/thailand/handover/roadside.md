@@ -28,6 +28,9 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
   by their own cell.
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
+- Evening behind a beach: `bar` among the TRADES, strings of `bulbs` and `lightBox` where nothing else stands (`evening()` in `seafront.js`). A lamp with
+  a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
+- `ramp`: the last 60 cm of a forecourt, down to the pavement; only where the plan has a pavement there, else the slab still ends in a step.
 - No forecourt where the floor is more than 0.6 m (`HIGH` in `collect.js`) above the ground before a wall. What a household sets out stands behind the
   pavement where there is one (`household()` in `life.js`), except in old Bangkok.
 - What nobody lays or sets on a bank (`STEEP` in `index.js`): a slab on ground steeper than 24 %, tables, boards, scooters from about 30 % go 1,000 m
@@ -152,6 +155,7 @@ stay behind when the scene moves to another frame. By their attributes they belo
 
 ## Between the parts
 
+- `plinth()` and `steps()` in js/th/houses/parts.js: foundations over 0.6 m as built walls, narrower stairs over 0.9 m. Written here, owned by `houses`.
 - Guest houses (kind 2, style HOTEL): the 4.5 m at the right end of a front over 14 m, 3 m out, belong to the motorbikes of `houses`; `hire()` in
   `forecourt.js` takes them first. `collect.js` hands the style over in `fronts` (bits 4 and up). Schools, offices and private houses get no trade.
 - Pumps, roofs and shops of petrol stations are mine; `houses` leaves the lot free and draws only roofs that tiles mark as such (use 10).

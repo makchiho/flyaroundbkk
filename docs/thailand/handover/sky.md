@@ -33,9 +33,19 @@ water (`sheet()` in the shader, `sound()` for the map of water, `lowMist()` in `
 14.5 degrees, densest 5:45 to 6:45, gone by eight; cloud, rain and storms take it away. A place's own ponds count by themselves through
 `P.basin()`; `P.still(x0, z0, x1, z1, y, plan)` takes an outline. It lies in the weather "clear" too, for the date the city shows is in February.
 
+**An arriving storm** (`squall` in `relight()`, `js/sky/index.js`): under a single storm, from the first cold gust to the end of its rain, sky and
+picture are darker than on a grey day; before, it grew lighter as the rain came. A good one to look at: 12 September 2026, 16:36 to 16:46,
+103.4409, 14.9297, looking south-west, with `clock.time` set to 2496600 s + the seconds since 15:45. Open: small smooth white "eggs" beside
+its tower at 16:31 (not the closed floor of the small clouds, that was tried); the far bank hardly vanishes in the rain. Seen as single moments;
+in motion only the brightness was followed, in steps of 3 s. Where painting a sky takes long, the change to it now takes longer as well.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).
+- `tools/dev/sky/wincol.cjs` and `wincmp.sh`: all programs of a view through the compiler of Windows, two states against each other. The lamp term in
+  `lit()`: 0 to 10 % (near houses, road, roadside, land, people, hero), less than the scatter. Much too slow with or without it, on a machine that
+  took 1.7 to 2.5 s for SKY_FS: land and limestone 20 to 25 s, Chatuchak's stalls 80 to 90 s and the palace 23 to 32 s (both the same on `main`),
+  aphiwat 11 to 20 s, the hero's cloth 14 s. In land the pattern of the fields and `lit()` take about a quarter each, no single piece takes it all.
 - `tools/dev/sky/glsl.mjs` (5 s): do the shaders compile. For Windows: `glsl.mjs '' win`, then `windows.sh SKY_FS` (the compiler itself comes from tools/windows-shaders/run.sh, run that once). The shader of before for comparison: `git show main:js/shade/sky.js`.
 - Pictures in docs/thailand/shots: `sky-golden.jpg` (the game itself, Bangkok from over the river, 18.1), `sky-storm-town.jpg` (country.html, a storm set by hand 12 km east of Chiang Mai, 17.6, rain over the town itself held at 0), `sky-lightning.jpg` (country.html, off Patong, a stroke set by hand 3.3 km away, depth of field off), `sky-browser.jpg` (test page in the browser), `sky-noon.jpg`, `sky-round6.jpg`, `sky-round7.jpg` (simulator, the last is the state of this branch).
 - Dates worth a look: Milky Way 14 July 22:30 facing south; mist 26 December 7:00 from Doi Pui (98.895, 18.83); smoke 20 March; Andaman monsoon September; Samui's rain November; storms in Isan May, afternoon; full moon 2 March 2026.

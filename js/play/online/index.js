@@ -599,7 +599,8 @@ export async function init(c) {
         b = Math.max(0, Math.abs(dx * Math.cos(v.yaw) + dz * Math.sin(v.yaw)) - hw),
         d = Math.hypot(a, b),
         seat = d < reach && Math.abs(m.y - v.y) < 2.5 ? freeSeat(o) : 0;
-      if (seat && (!best || d < best.d)) best = { id: 'in', ...nameOfOther(o), d, go: () => net.ask(o, seat) };
+      if (seat && (!best || d < best.d))
+        best = { id: 'in', ...nameOfOther(o), astride: play.vehicles?.astride?.(v.id), d, go: () => net.ask(o, seat) };
     }
     return best;
   });

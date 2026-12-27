@@ -8,6 +8,7 @@ const R = 0.28, // half as wide as the shoulders
   STEP = 0.46, // the highest step one takes without thinking
   G = 12.5, // a little more than the earth's: a jump feels slow otherwise
   WALK = 1.55,
+  TIPTOE = 1.05,
   JOG = 3.4,
   SPRINT = 6.4,
   TURN = Math.PI * 2;
@@ -35,6 +36,8 @@ export const body = {
   seat: null,
   breath: 1, // 1 rested, 0 spent: never told, it only makes a very long sprint a little slower
 };
+/** How a story has the player walk: soft: on tiptoe unless the key for running is held; lug: something heavy in both arms */
+export const manner = { soft: false, lug: false };
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began
@@ -291,11 +294,13 @@ export function step(dt, i, yaw, pitch = 0) {
     deep = b.water !== null ? cl((b.water - b.y) / 1.1, 0, 1) : 0;
   let goal = 0;
   if (way !== null && !down) {
-    goal = i.run
-      ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
-      : push < 0.6
-        ? WALK * (0.55 + push * 0.75)
-        : JOG * cl(push * 1.15, 0, 1);
+    goal = manner.soft
+      ? (i.run ? JOG : TIPTOE) * cl(push * 1.15, 0, 1)
+      : i.run
+        ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
+        : push < 0.6
+          ? WALK * (0.55 + push * 0.75)
+          : JOG * cl(push * 1.15, 0, 1);
     goal *= 1 - deep * 0.65;
     if (g.ny < 0.97 && g.ny > 0) goal *= 1 - cl((Math.sin(b.yaw) * -g.nx - Math.cos(b.yaw) * -g.nz) * 0.9, -0.1, 0.6); // uphill
   }

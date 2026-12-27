@@ -36,6 +36,10 @@ const kindAt = (x, z) => {
   if (k !== 'none') return k;
   return g.kind === 'grass' ? 'grass' : g.kind === 'sand' ? 'sand' : 'town';
 };
+const SUNS = [
+  [0.2, 0.82, 0.54],
+  [-0.41, 0.82, 0.41],
+]; // east, up, south; the same in every season, or they would move house
 const o3 = [0, 0, 0],
   S = [0, 0];
 const scene = (E, N) => {
@@ -133,6 +137,13 @@ export const w = {
       far ||= solid.ray(x, y, z, x + c * 12, y, z + s * 12, 0.3) >= 1;
     }
     return n > 4 && far;
+  },
+  // out of the sun from before noon until late in the afternoon: something stands between here and the sun of eleven, and that of half past two
+  shade(E, N) {
+    const [x, z] = scene(E, N),
+      y = ground(x, z) + 0.3;
+    for (const [e, up, s] of SUNS) if (solid.ray(x, y, z, x + e * 16, y + up * 16, z + s * 16, 0.2, true) >= 1) return false;
+    return true;
   },
   free(E, N, E2, N2) {
     const [x, z] = scene(E, N),

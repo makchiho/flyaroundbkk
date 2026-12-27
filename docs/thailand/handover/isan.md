@@ -102,6 +102,14 @@ rough place, with a plank into the sky and no boat. `gates: [[x, z], ...]` in pl
 
 ### Phu Kradueng: Pha Lom Sak
 
+The low growth is in `low.js`: tussocks and bushes of the material `cloth`, for only there does the sun shine through (as `leaf` they are black against
+the evening). `PATH(s)` is the middle of the trodden path along the rim; `tools/dev/isan/rim.mjs` prints it into `ground` of place.js. The rock runs out
+between 13 and 31 m from the edge.
+
+Whoever falls off the edge is set down on the rock again (`back` in place.js, one entry a stretch of the rim, printed by rim.mjs as well). Walked off in
+the game at three spots: at the outlook, 55 m east of it and near the eastern end.
+
+
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
 
 - **From open data:** the viewpoint (the origin), the huts, the path, the line where the plateau breaks off (read by eye from the heights, one point in some 30 m).
