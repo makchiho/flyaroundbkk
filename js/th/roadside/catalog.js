@@ -158,4 +158,18 @@ export const KINDS = [
   K('carport', 340, 100, { wide: 3 }),
   K('washLine', 240, 55, { wide: 2 }),
   K('firewood', 200, 45),
+  // on the beaches (models/beach.js, put there by js/th/beach)
+  K('longtail', 900, 150, { wide: 7 }),
+  K('gulfBoat', 700, 120, { wide: 5 }),
+  K('squidBoat', 1400, 120, { wide: 9 }),
+  K('loungers', 420, 100, { wide: 2 }),
+  K('loungersShut', 300, 70, { wide: 2 }),
+  K('beachBar', 700, 140, { wide: 4 }),
+  K('swingPalm', 900, 170, { wide: 9 }),
+  K('volley', 380, 90, { wide: 7 }),
+  K('kayaks', 380, 80, { wide: 2 }),
+  K('driftwood', 280, 60, { wide: 2 }),
+  K('tideLine', 90, 0, { wide: 3 }),
+  K('footprints', 45, 0, { wide: 4 }),
+  K('beachFlag', 420, 70),
 ];
