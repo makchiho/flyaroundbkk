@@ -34,7 +34,8 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
+import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
@@ -55,7 +56,7 @@ const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 export let playing = false,
   failed = false;
-export const probe = { an: null, level: {}, claps: 0, trains: 0, calls: 0, count: desk.count, world: null };
+export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.count, world: null };
 let mods = null,
   vol = 0.8;
 
@@ -97,6 +98,7 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    metro.shift(dx, dz);
     beach.shift();
     fields.shift();
     given = [];
@@ -311,7 +313,7 @@ export function step(surface = 'asphalt', how = {}) {
   desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
   // on wet ground a little splash with it
   if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
-    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
+    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
 }
 export const radio = new Radio(desk, () => playing);
 const score = new Under(desk, () => playing);
@@ -488,12 +490,14 @@ function traffic(e, up, dt) {
   if (river) sail(e);
 }
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
-const passers = new Passers(desk, toCountry, toScene),
+const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
+  passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
-  fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene),
+  // a phone has five places for all that goes on and on: two at most for singing trees
+  fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, { places: () => (desk.limits().loops > 5 ? 5 : 2) }),
   railmarket = new RailMarket(desk),
   barRadio = new Radio(desk, () => playing),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
@@ -516,7 +520,14 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
-  fields.look(ear, ...toCountry(ear.x, ear.z), clock.time(), world, game.mode === 'foot' ? pace(ear) : 9);
+  fields.look(
+    ear,
+    ...toCountry(ear.x, ear.z),
+    clock.time(),
+    world,
+    game.mode === 'foot' ? pace(ear) : 9,
+    mods?.animals?.choir ? mods.animals : null,
+  );
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
@@ -534,7 +545,7 @@ function pace(ear) {
 // how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
 // what the rain lands on: the roof over the head, the cloth or the steel one sits under (js/sound/roofs.js)
-const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0, hall: 0 },
+const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, car: 0, speed: 0, hall: 0, far: 0 },
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
   AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
@@ -640,27 +651,6 @@ function sail(e) {
     surface: 'water',
   });
 }
-// the nearest train of the Skytrain: wheels, and motors that sing higher the faster it goes
-let train = null;
-function follow(e) {
-  let best = 420,
-    q = null;
-  for (const t of mods?.rail?.trains?.() ?? []) {
-    const d = hypot(t.x - e.x, t.h - e.y, t.y + e.z);
-    if (d < best) [best, q] = [d, t];
-  }
-  if (!q) {
-    train?.stop(1);
-    train = null;
-    return;
-  }
-  if (!train) {
-    train = loop('rail.electric', { x: q.x, y: q.h, z: -q.y, ref: 14 });
-    probe.trains++;
-  }
-  train.set({ x: q.x, y: q.h, z: -q.y, pitch: (170 + 15 * q.speed) / 290, gain: 0.1 + 0.9 * ss(0.3, 9, q.speed) });
-}
-
 // ---- in flight: the two-stroke, the jets under the tail, and the wind past the ears ----
 let flight = null;
 function fly(s) {
@@ -721,6 +711,7 @@ export function update(dt, eye) {
   else park();
   traffic(ear, up, passed);
   passers.move(passed);
+  metro.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
@@ -728,7 +719,17 @@ export function update(dt, eye) {
       R = hear(ways, ear, up, 220);
       W = wood(ear);
     } else R = { sum: 0, d: 1e9, n: 0 };
-    follow(ear);
+    metro.look(
+      ear,
+      (mods?.rail?.trains?.() ?? []).map((q) => ({
+        ...q,
+        y: q.h,
+        z: -q.y,
+        v: q.speed,
+        at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]],
+      })),
+      clock.time(),
+    );
     survey(now, up, under);
     famous(ear, now);
     others(ear);
@@ -746,6 +747,8 @@ export function update(dt, eye) {
   score.update(radio);
 }
 let world = null;
+const echo = new Lasting(),
+  looked = { x: 1e9, z: 1e9 };
 function survey(now, up, under) {
   const ear = desk.ear,
     { near, sea } = around(ear, up),
@@ -757,7 +760,16 @@ function survey(now, up, under) {
     town = max(near.town || 0, ss(8, 90, R.n)),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
-    room = surroundings({ walls, roof: ceiling(), forest: near.forest || 0, relief, above: up, town });
+    seems = under
+      ? 'cave'
+      : surroundings({ walls, roof: ceiling(), lid: !!cover.over, forest: near.forest || 0, relief, above: up, town }),
+    // nobody walks or drives 60 m between two looks
+    room = echo.tell(
+      seems,
+      performance.now() / 1000,
+      hypot(ear.x - looked.x, ear.z - looked.z) > 60 || (seems === 'cave') !== (echo.is === 'cave'),
+    );
+  Object.assign(looked, { x: ear.x, z: ear.z });
   world = {
     shut,
     near,
@@ -783,7 +795,7 @@ function survey(now, up, under) {
     relief,
     room,
   };
-  desk.room(under ? 'cave' : room);
+  desk.room(room);
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;
@@ -855,7 +867,7 @@ function famous(ear, now) {
         all.add(key);
         const l = steady.get(key);
         if (l) l.set(at);
-        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
+        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));
       }
     });
   };

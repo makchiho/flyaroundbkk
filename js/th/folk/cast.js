@@ -73,11 +73,12 @@ const COSTUME = {
   builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, shoe: cloth(r, '3a2a1e 1f1d1c 5a4632'), top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), cap: cloth(r, 'dda21c e8e4da 2f68b0 d8602a'), patLow: 4, patTop: 0 }),
   surfer: (r, she) => ({ trunk: 'slipped', arm: 'long', collar: 0, leg: she ? 'slim' : 'brief', skirt: 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, '1f5a7a 23262e d8593a'), low: 0x181b22, patTop: 9, patLow: 0 }),
   beach: (r, she) => ({ trunk: r() < 0.5 ? 'tee' : 'singlet', arm: 'cap', collar: 0, leg: 'brief', skirt: 'seat', foot: r() < 0.6 ? 'bare' : 'thong', gear: 0, low: cloth(r, she ? 'd8c8a8 2a3a5a e8e4da c86a5a' : '1f5a7a 2a3a5a c8502a 3a6a4a'), patLow: 0 }),
-  monk: () => ({ arm: 'robe', foot: 'bare' }),
+  // out on the road every morning with a bare head: none of them is pale
+  monk: (r) => ({ arm: 'robe', foot: 'bare', skin: cloth(r, 'b68b6c ac7f60 a07355 92674d 825a41') }),
 }; // prettier-ignore
 COSTUME.diver = COSTUME.surfer;
 const PLACE = { hair: [0, 16, 16], trunk: [0, 256, 16], collar: [0, 4096, 8], hat: [0, 32768, 8], arm: [1, 1, 8], armL: [1, 8, 8], leg: [1, 1024, 16], skirt: [1, 16384, 16], foot: [1, 262144, 8], gear: [2, 1, 8], patTop: [2, 1024, 16], patLow: [2, 16384, 16], wear: [2, 2097152, 4] }; // prettier-ignore
-const COLOUR = { trim: 3, top: 4, low: 5, cap: 7, shoe: 10 };
+const COLOUR = { trim: 3, top: 4, low: 5, cap: 7, skin: 8, shoe: 10 };
 /** the twelve numbers with some shapes and colours changed */
 export function redress(row, o) {
   row = [...row];
@@ -100,9 +101,11 @@ export function dressFor(r, role, kind = 'walk', act = null) {
   // weaving is nearly always women's work
   for (let i = 0; role === 'weaver' && i < 8 && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.weaver);
   // and it is mostly the women of the house who are up before the monks come
-  for (let i = 0, most = role === 'giver' && r() < 0.7 ? 8 : 0; i < most && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.giver);
+  for (let i = 0, most = role === 'giver' && r() < 0.7 ? 8 : 0; i < most && read(row).fem < 0.5; i++)
+    row = dress(r, kind, act, LOOK.giver);
   const q = read(row);
-  if (['giver', 'eater', 'cook'].includes(role) && grown(q, role)) row = redress(row, role === 'giver' ? { wear: 0, foot: 'bare' } : { wear: 0 }); // no mask at supper, no dark glasses at dawn
+  if (['giver', 'eater', 'cook'].includes(role) && grown(q, role))
+    row = redress(row, role === 'giver' ? { wear: 0, foot: 'bare' } : { wear: 0 }); // no mask at supper, no dark glasses at dawn
   if (!COSTUME[role] || !grown(q, role)) return row;
   const o = COSTUME[role](r, q.fem > 0.5);
   if (['dancer', 'drummer', 'hill', 'football', 'surfer', 'diver'].includes(role)) o.wear = 0; // no mask, no dark glasses

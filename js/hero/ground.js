@@ -847,7 +847,7 @@ function bake(D, foot) {
 }
 
 // ---- signals ----
-const CYCLE = 84;
+const CYCLE = 62; // red for 34 seconds: nobody plays to wait
 export function signalPhase(i, t) {
   const j = i >> 1,
     u = (t + j * 17 + (i & 1 ? 0 : CYCLE / 2)) % CYCLE,

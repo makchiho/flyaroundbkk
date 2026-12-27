@@ -25,6 +25,7 @@ export default [
         ['khrop', 'ของผมหายบนรถไฟ ไม่มีใครเชื่อว่าหาย', 'Mine was lost on a train. Nobody believed me.'],
         ['khrop', 'ตั้งแต่นั้นผมเก็บทุกอย่าง มีใบเสร็จทุกใบ ทานข้าวครับ', 'Since then I keep everything. With receipts. Shall we eat?', { act: 'smile' }],
       ], { scene: { hour: 18.8 } }), // prettier-ignore
+      leap('korat-yard', { by: 'foot', hour: 21.4, title: ['หลังข้าวเย็น', 'After dinner', 'ลานหลังโกดัง / The yard behind'] }),
       say(
         [
           'tonkhao',
@@ -41,7 +42,9 @@ export default [
       sneak('korat-crate', {
         past: ['korat-dog-1', 'korat-dog-2', 'korat-dog-3'],
         ear: 13,
-        hour: 21.4,
+        dogs: true,
+        r: 1.3,
+        lies: ['crate', 'korat-nine'],
         goal: ['เดินเบา ๆ ไปที่ลังเบอร์เก้า', 'Softly, softly, to crate nine'],
         music: 'sneak',
         talk: [
@@ -56,18 +59,26 @@ export default [
           ],
         ],
       }),
-      hold(3, { at: 'korat-crate', still: true, goal: ['ยกลังขึ้นช้า ๆ', 'Lift the crate. Slowly.'], bar: ['ยก', 'Lifting'] }),
+      hold(3, {
+        at: 'korat-crate',
+        still: true,
+        lies: ['crate', 'korat-nine'],
+        goal: ['ยกลังขึ้นช้า ๆ', 'Lift the crate. Slowly.'],
+        bar: ['ยก', 'Lifting'],
+      }),
       sneak('korat-gate', {
         past: ['korat-dog-2', 'korat-dog-3'],
         ear: 13,
-        carry: 'crate',
+        dogs: true,
+        load: 'crate',
         goal: ['ออกทางประตูหลัง', 'Out by the back gate'],
       }),
       scene(
         {
           at: 'korat-gate',
           cast: { ploy: [0.5, 2.1, 190, 'lean'] },
-          you: [0, 0, 5, 'crate'],
+          you: [0, 0, 5],
+          load: 'crate',
           shots: { 0: ['wide', 'ploy'], 1: ['close', 'ploy'], 4: ['two', 'ploy', 'you'] },
         },
         ['ploy', 'ลังเบอร์เก้า', 'Crate nine.', { wait: 2 }],
@@ -85,7 +96,7 @@ export default [
         ],
         ['ploy', 'หนึ่ง', 'One.', { wait: 1.3 }],
       ),
-      go('korat-road', { by: 'foot', r: 5, time: 20, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
+      go('korat-road', { load: 'crate', by: 'foot', r: 4, time: 12, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
       say(
         ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
         ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],

@@ -7,7 +7,13 @@ const { sin, cos, PI, floor, min, max } = Math,
   clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const CLOTH = [[0.55, 0.04, 0.03], [0.02, 0.13, 0.4], [0.02, 0.3, 0.14], [0.6, 0.3, 0.02], [0.5, 0.48, 0.42], [0.33, 0.02, 0.2]], // prettier-ignore
   PLASTIC = [[0.62, 0.03, 0.02], [0.02, 0.12, 0.5], [0.62, 0.36, 0.02], [0.02, 0.32, 0.16]]; // prettier-ignore
-const PAINT = [[0.3, 0.01, 0.01], [0.01, 0.05, 0.22], [0.42, 0.42, 0.4], [0.015, 0.016, 0.018], [0.02, 0.16, 0.2]]; // motorbikes
+const PAINT = [
+  [0.3, 0.01, 0.01],
+  [0.01, 0.05, 0.22],
+  [0.42, 0.42, 0.4],
+  [0.015, 0.016, 0.018],
+  [0.02, 0.16, 0.2],
+]; // motorbikes
 const one = (r, list) => list[floor(r() * list.length) % list.length];
 // people in a row or a ring
 const row = (n, f) => Array.from({ length: n }, (_, i) => f(i, n));
@@ -82,6 +88,28 @@ export const SCENES = {
       people.push({ x: (i - (m - 1) / 2) * 0.72, z: -0.45, yaw: 0, role: 'giver', act: 'give', prop: ['rice', 'L'] }),
     );
     return { people, things: [{ name: 'mat', x: 0, z: -0.5, colour: [0.32, 0.05, 0.04] }], wide: 2.6, deep: 1 };
+  },
+  // The same people under the roof of a hall: the bowls are put away, the monks sit in a row on a low dais, those who
+  // have come kneel before them, lower and out of reach
+  blessing(r) {
+    const n = 2 + floor(r() * 2),
+      m = 2 + floor(r() * 3);
+    return {
+      people: [
+        ...row(n, (i) => ({ x: ((n - 1) / 2 - i) * 1.15, z: 1.3, yaw: PI, role: 'monk', act: 'lap', indoors: true, up: 0.24 })),
+        ...row(m, (i) => ({
+          x: (i - (m - 1) / 2) * 0.8,
+          z: -0.85,
+          yaw: (0.5 - i / max(1, m - 1)) * -0.3,
+          role: 'giver',
+          act: 'pray',
+          indoors: true,
+        })),
+      ],
+      things: [{ name: 'mat', x: 0, z: -0.85, colour: [0.32, 0.05, 0.04] }, ...row(n, (i) => ({ name: 'dais', x: ((n - 1) / 2 - i) * 1.15, z: 1.3, colour: [0.42, 0.2, 0.05] }))], // prettier-ignore
+      wide: 2,
+      deep: 1.6,
+    };
   },
   chess(r) {
     const people = [

@@ -23,7 +23,7 @@ float bits(float v, float lo, float n) { return mod(floor(v / lo + .001), n); }
 const float TURN = .28;  // walkers go round in a narrow loop, half a pace wide
 float gH, gS, gGo, gPh, gYaw, gAct;  // size, stride (for a body of 1.70 m), share of the walk, step, heading, what the arms do
 bool gUmb, gSit;
-float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench
+float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench; 8 kneels, also in the crowd (js/th/folk/temple.js)
 ${
   WIN
     ? SLIM_STROLL
@@ -33,8 +33,8 @@ ${
   float L = max(length(d.xz), .01), v = iB.w;
   gH = .55 + .65 * bits(iF.w, 1., 256.) / 255.;
   gYaw = iB.w;
-  gPose = m > 3.5 ? iC.w : 0.;
-  gSit = m > 2.5 && m < 3.5 || gPose > 5.5;
+  gPose = m > 1.5 ? iC.w : 0.;
+  gSit = m > 2.5 && m < 3.5 || gPose > 5.5 && gPose < 7.5;
   gGo = 0.;
   gPh = 0.;
   gS = 1.3;
@@ -79,7 +79,7 @@ ${
     }
   }
   float z = iD.z;
-  bool open = m < 2.5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
+  bool open = m < 2.5 && gPose < .5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
   gUmb = open && (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5);
   gAct = gUmb ? 5. : bits(z, 64., 16.);
   return P;
@@ -197,6 +197,14 @@ void pose() {
       float c = -(t * 4. * step(.3, h1(sd * 3.)) + sd * 9.);
       fr = vec3(.50 + .08 * cos(c), .24 + .07 * sin(c), -.15);
       fl = vec3(.50 - .08 * cos(c), .24 - .07 * sin(c), -.15);
+    } else if (gPose > 7.5) {
+      // on the knees, sitting on the heels, the soles behind
+      pel = vec3(-.12, .33 - .9, 0.);
+      gTilt = vec3(0.);
+      fr = fl = vec3(-.08, .06, -2.6);
+      gChest = vec3(.10 + .03 * slow(t * .3 + sd * 9.), 0., 0.);
+      gHead = vec2(gHead.x * .2, .16);
+      wide = .05;
     }
   }
   if (m < .5 && iC.w != 0.) gHead.x += -sign(iC.w) * (.15 + .45 * smoothstep(-.1, .5, slow(t * .45 + sd * 70.)));  // a glance at the one beside

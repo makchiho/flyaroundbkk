@@ -13,6 +13,7 @@ import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
+import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
@@ -113,6 +114,9 @@ export function panels({ me, S, ctx, hud }) {
     if (mode === 'fly') {
       play.enter('map');
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
+      // under the map (dive) nobody sees it; else in the cloud until there is land to fly over
+      if (open !== 'dive') await cover(x, z);
+      if (turn !== asked) return;
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
@@ -128,7 +132,7 @@ export function panels({ me, S, ctx, hud }) {
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
+      ({ garage: () => vehicles().length > 0, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
     pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},

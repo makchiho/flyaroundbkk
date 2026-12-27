@@ -9,6 +9,7 @@ import { Chain, add_, grip } from './limbs.js';
 import { Feet } from './gait.js';
 import { ACTS, act as play, umbrella } from './acts.js';
 import { MODES } from './modes.js';
+import { recorded } from './recorded.js';
 
 const LEGS = new Set(SIDES.flatMap((s) => ['thigh', 'shin', 'foot', 'toe'].map((n) => BONE[n + s]))),
   ONE = [0, 0, 0, 1],
@@ -52,6 +53,8 @@ export class Mover {
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
     this.feet.shift(dx, dz);
+    for (const o of [this.record?.L, this.record?.R])
+      for (const q of [o?.touch?.heel, o?.touch?.ball, o?.seen?.at]) if (q) ((q[0] += dx), (q[1] += dz));
   }
   step(dt, at, S = {}, ground = FLAT) {
     dt = clamp(dt, 0, 0.1);
@@ -126,7 +129,8 @@ export class Mover {
     this.free = false; // legs that hang or swim instead of standing
     this.solid = null; // ankles held by something else: { L: { p, q }, R }
     this.toes = { L: 0, R: 0 };
-    M(this, p, S, ground);
+    // a figure that brought its own walk uses it; all else is done as ever
+    (M === MODES.foot && this.clips ? recorded : M)(this, p, S, ground);
     // ---- a gesture on top ----
     this.held = {};
     const brolly = this.brolly;
@@ -173,7 +177,7 @@ export class Mover {
       p.at = p.at.map((q, i) => q + this.offAt[i] * w);
     }
     // ---- legs last ----
-    if (this.solid) {
+    if (this.solid && !this.free) {
       for (const s of SIDES)
         this.c.step(p, s, this.solid[s].p, { pole: this.solid[s].pole ?? [0.15, 0.2, 1], foot: this.solid[s].q ?? ONE });
       for (const s of SIDES) if (this.toes[s]) set(p, 'toe' + s, spin([1, 0, 0], -this.toes[s]));
@@ -327,6 +331,7 @@ export class Mover {
       set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
+    this.closed = shut; // for eyes that are only painted, see shade-whole.js
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
     const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),

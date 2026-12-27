@@ -7,6 +7,7 @@ import { clock, dice } from '../../play/online/clock.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Person } from './mind.js';
 import { dressFor, redress, whoIs } from './cast.js';
+import { modest } from './temple.js';
 import { SCENES, ball } from './scenes.js';
 import { sceneOf } from './who.js';
 import { nameOf } from './names.js';
@@ -98,6 +99,7 @@ export class Company {
       row = new Float32Array(24);
     // dress: like another role; wear: changes to it, as redress() of cast.js takes them
     let looks = o.row ?? dressFor(r, o.dress ?? role, kind);
+    if (o.indoors && role !== 'monk') looks = modest(looks);
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
@@ -110,7 +112,7 @@ export class Company {
       p = new Person(q.id, row, 0, who, [x, y, z]);
     if (o.hat) who.hat = o.hat;
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
-    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, seat: o.sit ?? 0, mute: o.mute }); // prettier-ignore
+    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
     p.steps = p.seed;
     q.p = p;
     this.w.minds.guests.set(q.id, p);
@@ -153,7 +155,8 @@ export class Company {
     s.people.forEach((p, i) => {
       const [e, nn] = at(p.x, p.z),
         id = `${key}/${i}`;
-      this.put({ ...p, id, E: e, N: nn, y, yaw: yaw + p.yaw });
+      // up: they sit that much higher than the ground, on something that stands there
+      this.put({ ...p, id, E: e, N: nn, y: p.up ? (y ?? this.w.height(...toScene(e, nn))) + p.up : y, yaw: yaw + p.yaw });
       this.puts.get(id).home = [e, nn];
       g.ids.push(id);
     });
@@ -214,10 +217,15 @@ export class Company {
           this.squares.set(key, (q = { place, name: null }));
         }
         if (!q.place) continue;
-        const want = sceneOf(q.place.spot, now, [i, j], day);
+        let want = sceneOf(q.place.spot, now, [i, j], day);
+        // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
+        if (want === 'alms' && this.w.roofed?.(...toScene(q.place.E, q.place.N))) want = 'blessing';
         if (want === q.name) continue;
         // never in front of somebody's eyes
-        if (q.name && q.place && hypot(q.place.E - E, q.place.N - N) < 30) continue;
+        if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
+        // monks do not sit down or stop in the middle of a crowd
+        if ((want === 'blessing' || want === 'alms') && this.w.crowded?.(...toScene(q.place.E, q.place.N))) want = null;
+        if (want === q.name) continue;
         this.drop(key);
         q.name = want;
         if (!want) continue;
@@ -363,7 +371,10 @@ export class Company {
     // the ladle goes from the other fist to where it stirs, and waits over the rim while the pan is tossed
     const { off } = toss(s.t),
       a = s.t * 5.2,
-      e = [0, 1, 2].map((i) => mid[i] + X[i] * (0.06 * cos(a) * (1 - off) - 0.1 * off) + Y[i] * 0.06 * sin(a) * (1 - off) - Z[i] * (0.09 * off - 0.02)),
+      e = [0, 1, 2].map(
+        (i) =>
+          mid[i] + X[i] * (0.06 * cos(a) * (1 - off) - 0.1 * off) + Y[i] * 0.06 * sin(a) * (1 - off) - Z[i] * (0.09 * off - 0.02),
+      ),
       g = held('ladle', p.body, 'R')[3],
       d = e.map((v, i) => v - g[i]),
       l = hypot(...d) || 1,

@@ -167,8 +167,8 @@ export const traffic = (h) => {
 
 // ---- the echo ----
 // What is around: walls = how far the nearest wall is in some directions (metres; Infinity: none), roof = how high the ceiling is,
-// kind = 'forest' or other, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
-export function surroundings({ walls = [], roof = Infinity, forest = 0, relief = 0, above = 2, town = 0 }) {
+// lid: that it is a roof and not a bridge, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
+export function surroundings({ walls = [], roof = Infinity, lid = false, forest = 0, relief = 0, above = 2, town = 0 }) {
   if (above > 60) return null;
   const n = walls.length || 1,
     near = walls.filter((d) => d < 11).length / n,
@@ -179,6 +179,8 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
     if (some > 0.7) return mean < (roof < 4.5 ? 16 : 4.5) ? 'room' : mean < (roof < 16 ? 30 : 48) ? 'hall' : 'under';
     return 'under';
   }
+  // no street goes through the shed of a station, however high it is
+  if (lid) return 'under';
   // trunks stop a ray as walls do, but they answer like leaves
   if (forest > 0.5 && town < 0.3) return relief > 260 ? 'valley' : 'forest';
   if (near > 0.45) return 'soi';
@@ -187,6 +189,24 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
   // nothing is known of the walls yet: the density of the houses has to do
   if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
   return null;
+}
+
+// In a doorway or under a colonnade the rays find now this wall, now that. What has not lasted for a second and a half is not believed, and what
+// goes to and fro for longer than four seconds is taken as it comes.   at: seconds; jump: the ear has been put somewhere else
+export class Lasting {
+  is = undefined;
+  asked = undefined;
+  tell(what, at, jump = false) {
+    if (what === this.is) this.since = undefined;
+    else {
+      if (this.since === undefined || what !== this.asked) this.from = at;
+      this.since ??= at;
+      if (jump || this.is === undefined || at - this.from >= 1.5 || at - this.since >= 4)
+        ((this.is = what), (this.since = undefined));
+    }
+    this.asked = what;
+    return this.is;
+  }
 }
 
 // ---- who calls when and where ----
@@ -202,7 +222,7 @@ export const CALLS = {
   'horn.far': { g: 2.2, side: 520, up: 1 }, 'vendor.truck': { g: 1.6, side: 300, up: 2.5 }, 'vendor.call': { g: 1.8, side: 130, up: 1.5 }, 'hand.bell': { g: 1.8, side: 160, up: 1 }, 'bamboo.clack': { g: 1.6, side: 180, up: 1 }, broom: { g: 2.4, side: 60, up: 0 }, 'wok.clank': { g: 2.6, side: 60, up: 1 }, mortar: { g: 2.2, side: 90, up: 1 },
   'talk.woman': { g: 2.4, side: 40, up: 1.5 }, 'talk.man': { g: 2.4, side: 40, up: 1.6 }, 'laugh.woman': { g: 2.4, side: 60, up: 1.5 },
   tv: { g: 3, side: 70, up: 2.5, last: 240 }, fry: { g: 3, side: 80, up: 1, last: 150 }, aircon: { g: 1.8, side: 60, up: 3.5, last: 400 }, 'crowd.school': { g: 1.7, side: 700, up: 1, last: 600 }, 'temple.chant': { g: 1.6, side: 900, up: 3, last: 900 }, 'temple.chimes': { g: 1.8, side: 700, up: 7, last: 600 },
-  'temple.bell': { g: 1.5, side: 900, up: 5 }, 'temple.drum': { g: 1.4, side: 900, up: 5 }, 'temple.gong': { g: 1.4, side: 900, up: 3 }, 'horn.train': { g: 1.5, side: 2600, up: 4 }, 'horn.boat': { side: 1200, up: 3 }, bamboo: { side: 90, up: 4 }, drip: { side: 14, up: 1.5 }, 'monkey.chatter': { side: 260, up: 9 },
+  'temple.bell': { g: 1.5, side: 900, up: 5 }, 'temple.drum': { g: 2.6, side: 900, up: 5 }, 'temple.gong': { g: 1.4, side: 900, up: 3 }, 'horn.train': { g: 1.5, side: 2600, up: 4 }, 'horn.boat': { side: 1200, up: 3 }, bamboo: { side: 90, up: 4 }, drip: { side: 14, up: 1.5 }, 'monkey.chatter': { side: 260, up: 9 },
 };
 let ids = 0;
 for (const k in CALLS) CALLS[k].id = ++ids;

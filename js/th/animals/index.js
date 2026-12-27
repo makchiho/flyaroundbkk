@@ -442,7 +442,7 @@ function climbers(h, dt) {
     // chik-chak-chak
     const call = floor(c.T / 5);
     if (h.d < 40 && m === call % h.wall.length && h.calls !== call && dice(s, call, 13) < 0.16)
-      say('gecko.house', { x: X, y: Y, z: Z }, 0.8);
+      say('gecko.house', { x: X, y: Y, z: Z, seed: Math.random() }, 0.8);
     if (m === h.wall.length - 1) h.calls = call;
     if (px < 6) return;
     const r = show.room();
@@ -497,7 +497,7 @@ function runners(h, dt) {
     const p = flocks.along(line, u, seat);
     b.x = h.x + p[0];
     b.z = h.z + p[2];
-    b.y = p[1] + 0.01;
+    b.y = p[1] + 0.002;
     b.yaw = atan2(-(line[5] - line[2]) * way, (line[3] - line[0]) * way);
     b.v = f < 1 ? (abs(u1 - u0) * long) / go : 0;
     b.w = 0;
@@ -562,6 +562,11 @@ function herd(h, eye, dt) {
   }
   if (!h.way) {
     if (h.tried > 2 || plans <= 0) return;
+    // there is no shade before the temple stands
+    if (h.site?.wat) {
+      const p = standing.get(h.site.wat);
+      if (!p || p.rough || !p.firm(h.x, h.z)) return;
+    }
     plans--;
     h.tried = (h.tried || 0) + 1;
     if (!plan(h, country)) return (h.way = null);
@@ -707,7 +712,7 @@ export function update(dt, eye) {
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
-    if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 700 : 2400);
+    if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 600 : 1800);
   }
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
@@ -781,6 +786,22 @@ export function puppet(o) {
   g.gone = () => placed.delete(g.id);
   return g;
 }
+/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
+ *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
+export function choir(x, z, r) {
+  c.choir = c.T + 2;
+  return near(x, z, r)
+    .filter((q) => q.kind === 'rooster')
+    .map((q) => {
+      const b = find(q.id),
+        [E, N] = toCountry(b.x, b.z);
+      return { id: q.id, x: b.x, y: b.y, z: b.z, d: q.d, E, N, no: floor(b.seed * 9973) };
+    });
+}
+export function crow(id, s = 0) {
+  const b = find(id);
+  if (b) b.crowed = c.T + s;
+}
 const find = (id) => {
   if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
@@ -809,5 +830,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

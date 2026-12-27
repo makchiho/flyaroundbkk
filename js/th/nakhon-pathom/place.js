@@ -6,6 +6,7 @@ export const place = {
   lat: 13.819672,
   yaw: 171.6, // the great stair looks north, to the railway station
   level: 6.6, // the streets round it: the radar took the chedi itself for a hill
+  arrive: { of: 'pathom-chedi', x: 0, z: 150, yaw: 0 }, // where a visitor stands first, and which way they look: on the avenue
   reach: 6000,
   pads: [{ x: 0, z: 0, r: 114, y: 0, soft: 16 }],
   ground: [{ poly: [[-122, -118], [122, -118], [122, 150], [-122, 150]], kind: 3 }], // prettier-ignore

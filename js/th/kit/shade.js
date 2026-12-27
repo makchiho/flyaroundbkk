@@ -442,6 +442,7 @@ void main() {
   }
   // ---- light ----
   // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
+  gMap = 1;  // the lamps of the place come below, from a map of its own
   vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao * (1. - .8 * deep));
   vec3 bounce = vec3(1.10, 1., .86) * dot(uSkyCol + uGndCol, vec3(.17, .25, .08)) * (.85 + .3 * n.y);
   c += deep * ao * bounce * mix(vec3(1.), vec3(1.9, 1.08, .25), me) * mix(alb * .8, alb * (.5 + .9 * smoothstep(-.5, .8, reflect(normalize(vP - uCam), Nw).y + (n2.g - .5) * .3)), me);

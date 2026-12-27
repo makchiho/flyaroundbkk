@@ -345,6 +345,28 @@ if (!only) {
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
 }
+// a car of the traffic that runs into somebody who stands does not move them, from no side; and to nudge one that drives on is no crash
+if (!only || only === 'tuktuk')
+  for (const [name, a, x, z] of [
+    ['behind', 0, -6, 0],
+    ['the front', Math.PI, 6, 0.3],
+    ['the side', -Math.PI / 2, 0.4, -6],
+  ]) {
+    const r = start('tuktuk'),
+      box = { x, z, a, hl: 2.3, hw: 0.9, y0: 0, y1: 1.5, m: 1400, soft: true, vx: Math.cos(a) * 9, vz: -Math.sin(a) * 9 };
+    let knocks = 0;
+    box.hit = (h) => (knocks++, (box.x += h.dx), (box.z += h.dz));
+    run(r, flat(), 1, { steer: 0, gas: 0, back: 0 });
+    const [px, , pz] = r.body.p;
+    let top = 0;
+    run(r, { ...flat(), others: () => [box] }, 3, { steer: 0, gas: 0, back: 0 }, () => {
+      box.x += box.vx * DT;
+      box.z += box.vz * DT;
+      top = Math.max(top, r.speed);
+    });
+    const d = Math.hypot(r.body.p[0] - px, r.body.p[2] - pz);
+    check('tuktuk', `stands while a car pushes from ${name}`, knocks > 5 && d < 0.05 && Math.abs(top) < 0.1, `${d.toFixed(3)} m, ${(top * KMH).toFixed(1)} km/h, ${knocks} knocks`); // prettier-ignore
+  }
 // the tuk-tuk takes a gentle bend on three wheels, a hard one on two, and never goes over; a saloon leans, but keeps all four down
 if (!only || only === 'tuktuk' || only === 'sedan')
   for (const [id, kmh, steer, most, least] of [

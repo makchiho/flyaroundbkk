@@ -53,6 +53,19 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- "Get on" or "Get in": an offer with id 'in' brings `astride: true` for whatever has a saddle; `play.vehicles.astride(id)` knows (two wheels, samlor, jet-ski).
+- Pins of FAMOUS (thailand.js) were once written from memory. `node tools/test/pins.mjs` holds each to its place in js/th/list.js: 300 m, islands their own size.
+  Those without a place were compared by hand with the names of th/places. No name found there, so unproven: `phae-mueang-phi` (the health station of its subdistrict, Nam Cham, is 2.7 km to the east).
+- 'mae-salong' is the tea hills as modelled, by Ban Klang. The village itself (Wat Santi Khiri, school, tea market) is 3.7 km further west, at 99.626, 20.165.
+- On a phone held upright the passing line stands under the small map, off the player's head. It never shares the screen with a stamp (whichever comes
+  second waits, `held` in screen.js) or with the words of a task: those step aside, since a task may last a quarter of an hour and the line cannot wait for that.
+- What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
+  sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing
+  bus takes "Get in" from under the thumb.
+- Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
+  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look, picture, outfits }]` (who.js says what each is); then the page shows those, however many. `outfits: false`: no clothes to
+  choose, only portraits; `picture`: an image made beforehand, nothing is drawn. Pictures: `shots.sh OUT people peoplesmall peopleth peopleside`. js/play/index.js calls `dress()` before the
+  body is first made. tools/test/who.mjs. A ponytail cannot be told from short hair in a portrait, hence the bob.
 - The loading picture: `land` and `begin` in js/city.js, or the place of ?at= or #place (js/page.js); `#loadNote` below is empty and hidden, for a sentence and a link of the release's own.
 - The first words (`early()` in start.js) are called by js/ui.js the moment the city is shown, not by the interface, which comes later (30 s on a machine without a graphics card). What is pressed before that stays lit and is done when `start()` brings the deeds.
 - A picture taken right after pressing Drive can show the blink: all black. Look at a row of pictures before it is pushed.
