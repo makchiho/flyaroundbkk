@@ -16,7 +16,7 @@ import { aside, ROOM } from './aside.js';
 import { mend } from './seam.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet, viaducts } from './th/transit/city.js';
+import { fold, feet, viaducts, clear } from './th/transit/city.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -75,6 +75,7 @@ export function ribbons(L, o, ox = 0, oy = 0) {
   }
   if (!tidy(L)) return;
   if (L.h) L.piers = piers(L, o.under || o.all || [], o.X, o.Y);
+  if (L.own) L.piers = clear(L.piers, ox, oy);
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }

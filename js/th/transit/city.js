@@ -22,8 +22,23 @@ let laid = {};
 export const viaducts = (tile, k) =>
   (laid[tile]?.cells[k] ?? []).map(([w, c, ...P]) => {
     const pick = (o) => Float32Array.from({ length: P.length / 3 }, (_, i) => P[i * 3 + o] / 10);
-    return { x: pick(0), y: pick(1), h: pick(2), w: w / 10, c, f: 4 };
+    return { x: pick(0), y: pick(1), h: pick(2), w: w / 10, c, f: 4, own: true };
   });
+/** parts of piers (js/piers.js) without those that would stand in a station, which has columns of its own; X, Y: where their 0, 0 lies */
+export const clear = (parts, X, Y) => {
+  const out = [];
+  for (let i = 0; i < parts.length; i += 9) {
+    const E = parts[i] + X,
+      N = parts[i + 1] + Y,
+      held = L?.some((o) => {
+        const c = Math.cos(o.a),
+          s = Math.sin(o.a);
+        return Math.abs((E - o.E) * c + (N - o.N) * s) < o.l - 1 && Math.abs((N - o.N) * c - (E - o.E) * s) < o.w + 14;
+      });
+    if (!held) out.push(...parts.subarray(i, i + 9));
+  }
+  return Float32Array.from(out);
+};
 const slabs = () => (L.slabs ??= L.flatMap((o) => o.out));
 const on = (x, y) => slabs().some((q) => Math.abs(q[0] - x) < 1.5 && Math.abs(q[1] - y) < 1.5);
 /** is this outline of the map one of them? For the far view (js/static.js); known() first */
