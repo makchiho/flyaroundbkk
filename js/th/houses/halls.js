@@ -4,7 +4,7 @@ import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, houseP
 import { FIRMS, SHOWN, roofLook } from './rules.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
 import * as T from './things.js';
-import { yard } from './yard.js';
+import { yard, garden } from './yard.js';
 import { look } from './homes.js';
 
 // ---- flats, offices, schools ----
@@ -188,6 +188,7 @@ function guests(m, b, fine) {
       // paper globes under the little roof
       for (const x of [-X + 0.55, X - 0.7]) m.ink(0xffd9a0, M.lamp, 170).lathe([[0.001, 2.05], [0.11, 2.1], [0.16, 2.21], [0.11, 2.32], [0.001, 2.37]], 8, x, 0, 1); // prettier-ignore
     }
+    garden(m, b, 0, 1.9, named ? 2 : 1.3);
     for (let i = 0, n = Math.min(8, Math.floor(w.l / 2.6)); i < n; i++) {
       const x = -w.l / 2 + 0.7 + i * 2.6;
       if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7) m.put(x, 0, 0.45 + up * 0.8, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));

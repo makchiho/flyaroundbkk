@@ -153,7 +153,7 @@ function upper(m, b, B, j, fh, fine, r, near) {
         q = z - (fine ? 0.1 : -0.014),
         leaf = (a, d, zz) => m.ink(dim(wd, 0.95), M.shutter, r2 * 255, 40, 2).wall(a, d, y0, y1, zz);
       window(m, x - 0.56, x + 0.56, y1 + 0.03, yt, q, { trim: dim(wd, 0.8), n: 3, r: r2, fine: false });
-      if (round > 0) (wall(m), arch(m, x, 0.56, 0, yt - round, round, z, near ? 2 : 1));
+      if (round > 0) (wall(m), arch(m, x, 0.57, 0, yt - round, round, fine ? z : z + 0.06, near ? 2 : 1));
       if (r2 > 0.62) {
         glass(m, r2).quad(
           [x - 0.56, y0, q + 0.01],

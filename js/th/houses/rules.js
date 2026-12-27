@@ -27,7 +27,8 @@
 //   * Where the map knows what a building is used for (USE, in the four bits above the kind), that settles it.
 // What is written: lo gets style * 16 (and 128 for the second eight). The byte of the foot, which these kinds do not need, gets the fronts
 // (bit 0..3: walls 0..3 of js/shade/box.js), the region << 4 and 128 as the sign that all this has been done. Outlines carry
-// kind + 16 * style (0..15) + 256 * front + 512 * region + 4096 in the number that was only the kind.
+// kind + 16 * style (0..15) + 256 * front + 512 * region + 4096 in the number that was only the kind; in Bangkok (region 0) without the
+// 4096, which leaves its seed sixteen times as many steps.
 import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
@@ -326,22 +327,23 @@ const wasFront = (i, L, W) => (L < 23 && W < 9 && L > W * 1.35 ? i < 2 : i > 1 |
 const OLD_TOWN = CITY.oldTown || [0, 0, 0];
 // ... and which houses are shophouses there, as isShop() of the same file has it (importing it would go round in a circle)
 const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
-// The seed of an outline shares its number with the kind, the style and the region, which leaves it 2,048 steps, and the sums of the painter
+// The seed of an outline shares its number with the kind, the style and the region, which leaves it 32,768 steps in Bangkok, and the sums of the painter
 // (js/shade/low.js) give a wholly different house for the next step. So that every house of Bangkok keeps the look it has always had this takes
 // the nearest step with the same lots for its bays, one paint or many, the same colour and the same windows. Without one the colour gives way
 const lots = (s) => [Math.floor(s * 61), h11(s * 19.3 + 4) < 0.45, h11(s * 5.3) < 0.5, Math.floor(h11(s * 31.7 + 2) * 13), Math.floor(h11(s * 47 + 1) * 13)];
 export function grid(s) {
   const want = lots(s),
-    at = Math.round(s * 2048);
-  let best = Math.min(at, 2046) / 2048,
+    K = 32768,
+    at = Math.min(Math.round(s * K), K - 2);
+  let best = at / K,
     most = -1;
-  for (let d = 0; d < 34; d++)
+  for (let d = 0; d < 540 && most < 19; d++)
     for (const i of d ? [at - d, at + d] : [at]) {
-      if (i < 0 || i > 2047) continue;
-      const q = lots(i / 2048);
+      if (i < 0 || i > K - 2) continue;
+      const q = lots(i / K);
       if (q[0] !== want[0]) continue;
-      const n = (q[1] === want[1] ? 8 : 0) + (q[2] === want[2] ? 4 : 0) + (q[3] === want[3] ? (want[1] ? 6 : 1) : 0) + (q[4] === want[4] ? 1 : 0);
-      if (n > most) [best, most] = [i / 2048, n];
+      const n = (q[1] === want[1] ? 8 : 0) + (q[2] === want[2] ? 4 : 0) + (q[3] === want[3] ? 6 : 0) + (q[4] === want[4] ? 1 : 0);
+      if (n > most) [best, most] = [i / K, n];
     }
   return best;
 }
@@ -508,6 +510,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (o.k === 5 && !o.ring && Math.min(o.L, o.W) > 13) o.shed = S5.SHOPS; // a hall with shops along its front keeps its iron roof
       else ((o.tiled = o.k === 1 && !o.ring), (o.k = 0)); // a small one is of the old kind, under a roof of tiles
     }
+    // ... and of one storey: a shop under a low roof, where a street passes
+    if (!landKind && !o.ring && !o.use && sells && o.H > 2.8 && o.H <= 4.4 && (o.k === 2 || (o.k === 1 && old)) && wasShop(o.k, o.s, o.H, old)) o.k = 0;
     // an outline without a known use stays what it was, a block or a hall with shops along it
     const kept = !landKind && !!o.ring && !o.use && (o.k === 2 || o.k === 5) && o.H > 4.4 && wasShop(o.k, o.s, o.H, old);
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
@@ -576,7 +580,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       const seed = landKind ? Math.min(o.s, 0.999) : grid(o.s);
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
         const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
-        A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + seed;
+        A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + (landKind ? 512 * reg + 4096 : 0) + seed;
       }
     } else {
       const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
@@ -640,7 +644,7 @@ export const read = (w) => {
 export const REAR = 15;
 export const readPoly = (q) => {
   const w = Math.floor(q);
-  return { k: w & 15, st: (w >> 4) & 15, typed: w > 4095, front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };
+  return { k: w & 15, st: (w >> 4) & 15, typed: LOW_KINDS.has(w & 15), front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };
 };
 // Does a house sell something at the walls of its street?
 export const shops = (k, st) =>

@@ -13,6 +13,8 @@ import { openAt } from './build.js';
 import { share } from './share.js';
 import * as solid from '../../play/solid.js';
 import { pave } from '../../land/stream.js';
+import { land } from '../../land/index.js';
+import { LAND, square0 } from './build.js';
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
@@ -212,6 +214,14 @@ function fade(o, v, out, then) {
 const halt = (o) => {
   for (const g of going) if (g.o === o) going.delete(g);
 };
+// heights of the ground round square q, for the ways through the gardens: see land() in build.js
+function lie(mid, q) {
+  if (!land.ready(mid.x, mid.z)) return null;
+  const [x0, z0] = square0(q, S),
+    l = new Float32Array(LAND.n * LAND.n);
+  for (let j = 0, k = 0; j < LAND.n; j++) for (let i = 0; i < LAND.n; i++) l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
+  return l;
+}
 // four corners each, from the middle of the cell -> as pave() wants them
 function spots(L, mid) {
   const out = [];
@@ -348,7 +358,7 @@ function choose(eye) {
     s.asked = id;
     const detail = s.want;
     waiting.set(id, (g) => arrived(v, key, q, s, g, env, detail));
-    send({ build: key, q, detail, env, id });
+    send({ build: key, q, detail, env, id, land: detail > 1 && v.cell.wild ? lie(v.cell.mid, q) : null });
     sent++;
   }
   return still ? sent : want.length;

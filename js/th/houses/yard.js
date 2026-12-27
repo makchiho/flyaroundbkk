@@ -4,6 +4,35 @@ import { M, S1, h11, rnd, pick, mix, dim, iron, concrete, facing } from './parts
 import { REGION } from './rules.js';
 import * as T from './things.js';
 
+// The way through the garden of a beach house, in the frame of its front: slabs from the steps at z0 to where the verge begins, bare ground
+// under them, low shrubs along both sides and a hedge towards the street with a gap in it. x: middle of the way, w: how wide it is
+export function garden(m, b, x, z0, w, hedged = true) {
+  const v = b.main,
+    g = (x, z) => m.ground(x, z), // above -b.drop, where the ground lies lowest
+    r = (n) => rnd(Math.floor(b.s * 1e6), n + 900),
+    end = Math.min(v.free - 0.5, b.garden - 1.2, 9),
+    X = v.l / 2 + 0.3;
+  if (end - z0 < 1.2 || b.drop > 0.9) return;
+  m.push().move(0, -b.drop, 0).tread(x - w / 2 - 0.3, x + w / 2 + 0.3, z0, end + 0.6);
+  const n = Math.max(1, Math.round((end + 0.4 - z0) / 0.8)),
+    st = (end + 0.4 - z0) / n;
+  concrete(m, r(0) < 0.5 ? [0.56, 0.52, 0.45] : [0.47, 0.45, 0.42]);
+  for (let i = 0; i < n; i++) {
+    const off = (r(i + 1) - 0.5) * 0.14,
+      z = z0 + i * st + 0.08;
+    const y = Math.max(g(x - w / 2, z + st / 2), g(x + w / 2, z + st / 2));
+    m.box(x - w / 2 + off, x + w / 2 + off, y - 0.35, y + 0.05, z, z + st - 0.14, 'd');
+  }
+  if (end > 3) {
+    const h = 0.75 + 0.4 * r(30);
+    if (hedged && r(31) < 0.8)
+      for (const [a, c] of [[-X, x - w / 2 - 0.45], [x + w / 2 + 0.45, X]]) m.put(0, 0, end - 0.35, 0, (m) => T.hedge(m, a, c, h, (n) => r(n + 40 + (a < -X + 0.01 ? 0 : 99)))); // prettier-ignore
+    // knee high along the way, on the side where nothing else stands
+    for (const e of [-1, 1])
+      if (z0 < end - 2.2 && r(32 + e) < 0.75) m.put(x + e * (w / 2 + 0.42), 0, 0, -Math.PI / 2, (m) => T.hedge(m, z0 + 0.3, end - 0.9, 0.42, (n) => r(n + 300 + e * 60))); // prettier-ignore
+  }
+  m.pop();
+}
 export function yard(m, b, A, env, door) {
   const r = (n) => rnd(Math.floor(b.s * 1e6), n + 200),
     w = b.main,
@@ -14,6 +43,7 @@ export function yard(m, b, A, env, door) {
   facing(m.push(), b, w).move(0, y, 0);
   const side = door > 0 ? -1 : 1, // the wider half of the front
     { st } = A;
+  if (st === S1.BUNGALOW) (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
   if (room > 1) {
     m.put(side * (X - 0.7), 0, 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
     if (r(1) < 0.6) m.put(-side * (X - 0.4), 0, 0.45, 0, (m) => T.plant(m, r, 1.2));
