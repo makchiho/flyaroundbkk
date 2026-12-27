@@ -19,6 +19,7 @@ const HIM = {
   shoe: [0.127, 0.32],
   socks: 0x555a62,
   pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
+  suit: [0x1f3f6b, 0xc65a35],
 };
 const HER = {
   moves: 'moves-player-f',
@@ -31,6 +32,7 @@ const HER = {
   shoe: [0.135, 0],
   socks: 0x8d8288,
   pair: [0xede9e9, 0xa17a56, 0xeee8e8],
+  suit: [0x8f2f4a, 0x1d2233],
 };
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
@@ -40,6 +42,7 @@ const HER = {
  *   and how far forward the face goes there: hair may hang in front;
  *   lid: the colour painted round them
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
+ * suit: swimming clothes: the shirt, the shorts
  * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
@@ -59,8 +62,9 @@ export const FIGURES = {
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
     pair: [0x752e07, 0x1f120c, 0x552007],
+    suit: [0x2b2f38, 0x17404f],
   },
-  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
+  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt', suit: [0x2f7f86, 0x23262c] },
   blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
   blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' },
 };
@@ -91,7 +95,7 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks } = {}) {
+export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks, suit } = {}) {
   const c = H.corners(h),
     K = new Skeleton(bones(h), h.tall),
     k = K.k,
@@ -122,6 +126,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
       lid: lid && light(lid),
       shoe,
       socks: socks && light(socks),
+      suit: suit?.map(light),
     },
     bind, // where the joints are in the pose of the corners, by our numbers
     pos: c.position.map((q) => q / k),

@@ -15,6 +15,7 @@ let E, waves, sheet;
 // Gulf, rivers and lakes, Andaman Sea
 export const water = {
   uMurk: v([new V3(), new V3(), new V3()]),
+  uReef: v(new THREE.Vector4(0, 0, 0, 0)), // a rock in the sea that is overgrown: x, z, how far it reaches, and how high the sand round it lies (js/th/animals/reef.js)
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
   uLotus: v(new THREE.Vector4()),

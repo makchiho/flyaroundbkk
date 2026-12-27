@@ -1,4 +1,5 @@
-// Sitting on the ground: a gesture for js/th/folk/acts.js, cross-legged on a mat, turned to a friend or to the sea, a hand behind for support.
+// Sitting on the ground: a gesture for js/th/folk/acts.js, on a mat: cross-legged and talking, leaning back on both
+// hands, lying on one side, a head on a shoulder.
 // Loaded in the page only (P.here), by whoever puts such guests somewhere. Lengths: a body 1.70 m tall, hands in the space of the chest.
 import { ACTS, FIXED } from '../folk/acts.js';
 import { AT, mix, slow } from '../folk/pose.js';
@@ -42,3 +43,55 @@ for (const [name, side] of [
   };
   FIXED.add(name);
 }
+const seen = (w, t) => 0.18 * slow(t * 0.17 + (w.seed ?? 0) * 21); // the eyes wander over the sea
+// leaning back on both hands behind, the legs out in front, one ankle over the other
+ACTS['mat sand back'] = (P, k, t, w) => {
+  const tap = 0.12 * Math.max(0, Math.sin(t * 3.1)); // a foot to the music, now and then
+  to(P, 'hip', k, 0, 0.12, -0.32);
+  to(P, 'pel', k, -0.42, 0, 0);
+  to(P, 'chest', k, 0.02 + 0.02 * slow(t * 0.4), 0, 0);
+  to(P, 'head', k, 0, 0.04, seen(w, t));
+  to(P, 'footL', k, 0.05, 0.07, 0.52, 0.25 - tap * Math.max(0, slow(t * 0.21)), 0.25);
+  to(P, 'footR', k, -0.02, 0.15, 0.55, 0.2, 0.3);
+  to(P, 'knee', k, 0.15, 0.15);
+  for (const s of ['L', 'R']) hand(P, s, k, [0.27, -0.45, -0.27], [0.25, -0.35, -0.9], [0, -0.9, 0.35], 0.2);
+};
+// on one side, propped on the elbow, the head in the hand. The body lies across: head to the own left (l) or right (r)
+for (const [name, m] of [
+  ['mat sand side l', 1],
+  ['mat sand side r', -1],
+]) {
+  const [low, top] = m > 0 ? ['L', 'R'] : ['R', 'L'];
+  ACTS[name] = (P, k, t, w) => {
+    to(P, 'hip', k, -0.18 * m, 0.15, 0);
+    to(P, 'pel', k, 0, 1.36 * m, 0);
+    to(P, 'chest', k, 0.05, 0.42 * m, 0);
+    to(P, 'head', k, 0.04, 0.8 * m, seen(w, t));
+    to(P, 'foot' + low, k, -0.78 * m, 0.06, 0.06, -0.9, 0.2);
+    to(P, 'foot' + top, k, -0.62 * m, 0.13, 0.12, -0.8, 0.2);
+    to(P, 'knee', k, 0, 0);
+    hand(P, low, k, [0.24, 0.15, 0.07], [-0.3, 0.95, 0], [-0.9, -0.3, 0], 1);
+    hand(P, top, k, [0.16, -0.36, 0.16], [-0.3, -0.7, 0.6], [-0.4, -0.3, -0.8], 0.4);
+  };
+}
+// the knees drawn up, leaning to the friend, the head on a shoulder (lean) or inclined to it (rest)
+for (const [name, m, far] of [
+  ['mat sand lean l', 1, 1],
+  ['mat sand lean r', -1, 1],
+  ['mat sand rest l', 1, 0],
+  ['mat sand rest r', -1, 0],
+])
+  ACTS[name] = (P, k, t, w) => {
+    const near = m > 0 ? 'L' : 'R';
+    to(P, 'hip', k, 0, 0.13, -0.24);
+    to(P, 'pel', k, -0.1, (far ? 0.12 : 0.02) * m, 0);
+    to(P, 'chest', k, 0.24 + 0.015 * slow(t * 0.35), (far ? 0.2 : 0.02) * m, 0);
+    to(P, 'head', k, 0.02, (far ? 0.62 : 0.3) * m, seen(w, t) * 0.5);
+    to(P, 'footL', k, 0.12, 0.06, 0.26, 0, 0.25);
+    to(P, 'footR', k, -0.12, 0.06, 0.3, 0, 0.25);
+    to(P, 'knee', k, 0.05, 0.05);
+    hand(P, near === 'L' ? 'R' : 'L', k, [0.1, -0.24, 0.4], [-0.8, -0.3, 0.4], [0, -0.7, -0.7], 0.55);
+    hand(P, near, k, [0.12, -0.27, 0.38], [-0.7, -0.4, 0.5], [0, -0.7, -0.7], 0.5);
+    to(P, 'face', k, 0.35);
+  };
+for (const n of ['back', 'side l', 'side r', 'lean l', 'lean r', 'rest l', 'rest r']) FIXED.add('mat sand ' + n);

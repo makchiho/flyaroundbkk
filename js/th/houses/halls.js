@@ -3,6 +3,7 @@
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS, SHOWN, roofLook } from './rules.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
+import { dinner } from './beach.js';
 import * as T from './things.js';
 import { terrace } from './terrace.js';
 import { yard, garden } from './yard.js';
@@ -49,7 +50,7 @@ export function block(m, b, env, detail) {
         render(m).pierced(-w.l / 2, w.l / 2, y, y + fh, 0, holes, 0.2);
         if (school) m.ink(trim, M.plain, 9, 20).wall(-w.l / 2, w.l / 2, y + fh - 0.3, y + fh - 0.06, 0.012);
         const sky = m.sky;
-        m.sky = sky * 0.6;
+        m.sky = hotel ? -0.03 : sky * 0.6; // a guest house keeps lamps burning on its galleries
         m.ink([0.4, 0.37, 0.33], M.tile, s * 255, 30, 20, 60).top(-w.l / 2, w.l / 2, -dp, -0.0, yf);
         if (ground)
           concrete(m, [0.42, 0.4, 0.37])
@@ -155,6 +156,7 @@ export function block(m, b, env, detail) {
   top(m, b, fine, render);
   if (school && fine && b.main.kerb > 9) flagpole(m, b);
   if (hotel) guests(m, b, fine);
+  if (b.dine) dinner(m, b, fine);
 }
 // what makes a guest house of a block of rooms: the reception under a little roof with the name over it, pots, motorbikes for hire, a pool behind
 function guests(m, b, fine) {
@@ -193,7 +195,7 @@ function guests(m, b, fine) {
       // paper globes under the little roof
       for (const x of [-X + 0.55, X - 0.7]) m.ink(0xffd9a0, M.lamp, 170).lathe([[0.001, 2.05], [0.11, 2.1], [0.16, 2.21], [0.11, 2.32], [0.001, 2.37]], 8, x, 0, 1); // prettier-ignore
     }
-    garden(m, b, 0, 1.9, named ? 2 : 1.3);
+    if (b.dine !== w) garden(m, b, 0, 1.9, named ? 2 : 1.3);
     for (let i = 0, n = Math.min(8, Math.floor(w.l / 2.6)); i < n; i++) {
       const x = -w.l / 2 + 0.7 + i * 2.6;
       if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7)
@@ -219,7 +221,7 @@ function guests(m, b, fine) {
       else T.bed(m, -X, X, b.drop, (n) => r(n + 200 + q.face * 50));
       m.pop();
     }
-  const back = b.tris ? null : b.walls[w.face ^ 1];
+  const back = b.tris || b.dine ? null : b.walls[w.face ^ 1];
   if (!back || back.free < 7.5 || back.l < 17 || b.drop > 0.8 || r(4) > 0.75) return;
   // the pool: a terrace of pale tiles, a rim, water, and loungers along it
   facing(m.push(), b, back);

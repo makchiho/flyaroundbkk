@@ -75,6 +75,7 @@ export class Smith {
   async extent(p) {
     for (const level of [1, 2]) {
       const g = new Shape(level);
+      g.thrift = this.P.small;
       await finish(p.f(g));
       if (g.n) return g.bounds();
     }
@@ -88,6 +89,7 @@ export class Smith {
   async part(k, level) {
     const p = this.P.parts[k],
       g = new Shape(level);
+    g.thrift = this.P.small;
     g.part = k;
     await finish(p.f(g));
     while (g.st.length) g.pop();
@@ -99,6 +101,7 @@ export class Smith {
   async copy(k, level) {
     const c = this.P.sets[k],
       g = new Shape(level, c.small?.[level]);
+    g.thrift = this.P.small;
     g.part = CHUNKS + k;
     await finish(c.model(g));
     return this.out(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
