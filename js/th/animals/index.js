@@ -23,6 +23,7 @@ import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
+import * as pieces from './pieces.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -196,6 +197,13 @@ function sites(eye) {
       const o = [e, n, max(0, (q.y ?? 0) + p.y0 - land.at(x, z))];
       return q.nest ? Object.assign(o, { nest: q.nest, top: (q.y ?? 0) + p.y0 }) : o;
     });
+    // and where food is laid out for it (meal.js)
+    s.food = p.rows.points
+      .filter((q) => q.kind === 'feast')
+      .map((q) => {
+        const [E, N] = at.toCountry(q.x, q.z);
+        return { E, N, top: (q.y ?? 0) + p.y0, r: q.r, from: q.from, to: q.to };
+      });
     resettle(s);
   }
   // and where a troop is at home in a street, some sit on its wires: two lines, once the poles are there
@@ -312,8 +320,22 @@ function body(b, px, dt) {
   A.gz = -tan(b.slope) * sin(b.yaw);
   A.low = b.up > 0.5 ? 0.55 : 1;
   show.add(cast, A, r[2], px, feet && !air ? F : null);
+  if (b.fruit && b.kind === 'macaque' && abs(px) > 14 && (b.loot > c.T || b.found > c.T || b.grab > 0.62)) inHand(b, rig, s);
   stat.bodies++;
   return true;
+}
+// the piece it has: in the hand that took it, in both hands while it sits and eats, in the mouth on the way
+function inHand(b, rig, s) {
+  const how = b.grab ? ((b.s >> 3) & 1 ? 'left' : 'right') : b.act === 'hold' ? 'both' : 'mouth';
+  pieces.hold(
+    b,
+    rig,
+    s,
+    how,
+    b.grab ? 1 : b.loot > c.T ? min(1, (b.loot - c.T) / 18) : 0.2,
+    b.fruit,
+    (b.seed * 7 + (b.piece || 0) * 0.37) % 1,
+  );
 }
 const B_HEAVY = new Set(['elephant', 'buffalo', 'cow']);
 const A = { x: 0, y: 0, z: 0, scale: 1, yaw: 0, coat: null };
@@ -669,6 +691,7 @@ function strung(h, r) {
 export function init(ctx) {
   ({ Tr } = ctx);
   show.init();
+  pieces.init();
   swarm.init();
   on = true;
   // large animals are in the way of people and vehicles
@@ -731,6 +754,7 @@ export function update(dt, eye) {
   if (tick % 20 === 1) (look(eye), sites(eye), keep(eye));
   meet(dt, eye);
   show.begin(E.camera);
+  pieces.begin(E.camera);
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
@@ -767,6 +791,7 @@ export function update(dt, eye) {
   if (land.on) reef.update(eye, c.T, w.sites, w, swarm.swim);
   deep.look(eye, c.T, w);
   show.end();
+  pieces.end();
   swarm.end();
   // whom the traffic has to wait for
   large.length = 0;
@@ -781,8 +806,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;
