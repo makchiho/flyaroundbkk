@@ -68,6 +68,8 @@ and says what is guessed.
   kite hangs follows from the clock. In the rain (`dry()`) all of them are gone and the castle stands alone. `acts.js`: the gestures `kite` and `build`. The wind there is drawn, not taken from the weather.
   Seen on foot at 16.4, 17.2 and 17.6 h and in the rain at 16.4 (phuket-karon-kites.jpg). Not seen: phone.
 
+- Emerald Pool: the giants have their full height; `wings()` (wood.js, also used by the hot waterfall) is only the wings at the foot, sunk into the trunk of the tree itself.
+
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
