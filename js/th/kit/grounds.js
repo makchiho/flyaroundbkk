@@ -83,7 +83,8 @@ export function path(P, g, line, width, { mat = 'slabs', colour, ink = {}, lift 
   };
   for (let i = 0; i + 1 < Q.length; i++) {
     const w = width / 2, l = hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1]); // prettier-ignore
-    g.quad(side(i, -w), side(i, w), side(i + 1, w), side(i + 1, -w), { U: [[-w, run], [w, run], [w, run + l], [-w, run + l]] }); // prettier-ignore
+    // the other way round it would look down, which the eye does not see and feet do: solids() takes what looks up
+    g.quad(side(i, w), side(i, -w), side(i + 1, -w), side(i + 1, w), { U: [[w, run], [-w, run], [-w, run + l], [w, run + l]] }); // prettier-ignore
     run += l;
   }
   trodden(g, from, mat);

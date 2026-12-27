@@ -1,6 +1,6 @@
 // Repairs to the corners of whole figures: a step smoothed away, wide triangles divided. Plain lists of numbers, no three.js.
 import { BONE, SIDES } from './rig.js';
-import { hypot, ss } from './maths.js';
+import { hypot, mix, ss } from './maths.js';
 
 /** corners in the same place count as one: for each its first */
 function welded(pos) {
@@ -178,4 +178,22 @@ export function divide(...a) {
   let q;
   while (!(q = it.next()).done);
   return q.value;
+}
+
+/**
+ * A chin of flat pieces gets the slopes of a round one; its corners stay where they are. pos, normal (four numbers each): of all corners;
+ * chin: [height, z, radius] of the ball inside which that is done
+ */
+export function rounded(pos, normal, [y, z, r]) {
+  for (let i = 0; i < pos.length / 3; i++) {
+    const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]],
+      w = ss(1.05, 0.7, hypot(p[0], p[1] - y, p[2] - z) / r) * ss(0.02, 0.04, p[2]) * ss(y + 0.036, y + 0.028, p[1]);
+    if (!w) continue;
+    // longer than wide, and a little flat in front
+    const n = [p[0] / 0.0062, (p[1] - y - 0.045) / 0.0105, (p[2] + 0.005) / 0.0072],
+      l = hypot(...n),
+      m = [0, 1, 2].map((e) => mix(normal[i * 4 + e], n[e] / l, w * 0.85)),
+      k = hypot(...m);
+    for (let e = 0; e < 3; e++) normal[i * 4 + e] = m[e] / k;
+  }
 }

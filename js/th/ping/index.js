@@ -139,7 +139,7 @@ export function build(P) {
   for (const z of RAFTS) P.lamp(EDGE - 0.4, QUAY + 2.4, z, 0.2, 0xffb86a);
 
   // ---- boats with a scorpion's tail, as they went up and down this river before there were roads ----
-  P.copies('scorpion boats', { near: 130, close: 24, far: 500, rock: 90 }, scorpion, [[21.4, WATER, 0.4, 180, 1], [22.4, WATER, 25.5, 4, 0.92], [21.8, WATER, -24.5, 183, 0.95], ...BOATS.map((u) => [u.foot - 3.6, WATER, u.z + 9, 2, 0.95])]); // prettier-ignore
+  P.copies('scorpion boats', { near: 130, close: 24, far: 500, rock: 90 }, scorpion, [[21.4, WATER, 0.4, 180, 1], [22.4, WATER, 25.5, 4, 0.92], [21.8, WATER, -24.5, 183, 0.95], ...BOATS.map((u) => [u.foot - 5, WATER, u.z + 9, 2, 0.95])]); // prettier-ignore
 
   afloat(P);
   stand(P, STALL);
@@ -342,15 +342,15 @@ function above(P) {
       g.solid(false).ink('lamp', 0xffb060).ball(foot - 2.6, LAND + 2.4, z + 3.1, 0.2, 0.27, 0.2, 8).solid(true); // prettier-ignore
     }
     for (const { z, foot } of BOATS) {
-      g.ink('bamboo', 0x8f7d4c).tube([[foot - 3.6, WATER + 0.3, z + 12.4, 0.035], [foot - 3.6, WATER + 2.5, z + 13, 0.025]], 5); // prettier-ignore
+      g.ink('bamboo', 0x8f7d4c).tube([[foot - 5, WATER + 0.3, z + 12.4, 0.035], [foot - 5, WATER + 2.5, z + 13, 0.025]], 5); // prettier-ignore
       g.solid(false)
         .ink('lamp', 0xffa850)
-        .ball(foot - 3.6, WATER + 2.3, z + 13, 0.19, 0.25, 0.19, 8)
+        .ball(foot - 5, WATER + 2.3, z + 13, 0.19, 0.25, 0.19, 8)
         .solid(true);
     }
   });
   for (const { z, foot } of UP) P.lamp(foot - 2.6, LAND + 2.4, z + 3.1, 0.3, 0xffb060);
-  for (const { z, foot } of BOATS) P.lamp(foot - 3.6, WATER + 2.3, z + 13, 0.3, 0xffa850);
+  for (const { z, foot } of BOATS) P.lamp(foot - 5, WATER + 2.3, z + 13, 0.3, 0xffa850);
   const row = [[112.2, -30], [112.2, -56], [112.2, -74], [112, -110], [109.5, -130], [104.5, -172], [101, -190], [95.5, -228]].map(([x, z]) => [x, 0, z]); // prettier-ignore
   P.copies('lamps over there', { near: 60, far: 600 }, (g) => lampPost(g, 3.8, { style: 'lantern', colour: 0x2e2a26 }), row);
   for (const [x, , z] of row) P.lamp(x, 3.8, z, 0.32, 0xffc98a);
