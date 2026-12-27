@@ -166,9 +166,11 @@ function table(profile) {
     await shot('after');
     console.log('then:', JSON.stringify(await p.evaluate(() => ({ mode: B.mods.play.play.mode, play: !!B.mods.play.play.ctx, screen: !!B.mods.hud.hud?.S, stories: !!B.mods.play.play.missions, flying: B.mods.bird.flying(),  jobs: B.queue().left })))); // prettier-ignore
   }
-  // the way a player travels: how long the screen stands before it lifts, and what is there when it does. --dive east,north in country metres
-  if (a.includes('--dive')) {
+  // the way a player travels: how long the screen stands before it lifts, and what is there when it does. --dive east,north/east,north in country metres, one after the other
+  let n = 0;
+  for (const to of opt('dive', '').split('/').filter(Boolean)) {
     const from = L.length;
+    n++;
     await p.waitForFunction(() => window.B?.mods?.play?.play?.dive, null, { timeout: 120000 });
     const seen = await p.evaluate(async ([E1, N1]) => {
       const t0 = performance.now(),
@@ -184,16 +186,16 @@ function table(profile) {
         if (now !== last) steps.push([s(), (last = now)]);
       }
       return { lifts: s(), steps };
-    }, opt('dive', '').split(',').map(Number));
+    }, to.split(',').map(Number));
     const came = L.slice(from);
     console.log(
-      'the screen lifts after',
+      `${to}: the screen lifts after`,
       JSON.stringify(seen),
       `${came.length} files, ${(came.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(1)} MB`,
     );
-    await shot('lifted');
+    await shot('lifted' + n);
     await new Promise((r) => setTimeout(r, 25000));
-    await shot('later');
+    await shot('later' + n);
   }
   if (a.includes('--jump')) {
     await c.send('Profiler.enable');
