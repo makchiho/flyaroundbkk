@@ -195,10 +195,10 @@ float ign() {
 }
 // What stands loose between the eye and the player (trunks, limbs, tanks, posts, stalls, what people hold) is left out dot by dot, and so is what
 // comes so near the eye that the near limit would cut it open: "if (veiled(P)) discard;". Not for walls and floors: the camera keeps off those
-// what covers a head at H, by a hand's breadth round it
+// what covers a head, and a hand's breadth round it, as seen from the eye: a cone, or a cloth close by would get a hole as wide as the picture
 float facing(vec3 q, vec3 l) {
   float L = length(l) + 1e-4, t = dot(q, l) / L;
-  return (1. - smoothstep(L - .32, L - .22, t)) * (1. - smoothstep(.17, .25, length(q - l * (t / L))));
+  return (1. - smoothstep(L - .32, L - .22, t)) * (1. - smoothstep(.17, .25, length(q - l * (t / L)) * L / max(t, .1)));
 }
 bool veiled(vec3 P) {
   if (uWide <= 0.) return false;
