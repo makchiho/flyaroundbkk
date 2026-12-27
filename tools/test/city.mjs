@@ -3,8 +3,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../../', import.meta.url);
 globalThis.fetch = async (u) => {
-  const [, folder, name] = /^.*\/(data|th)\/(.*?)(\?.*)?$/.exec(String(u)) || [0, 'data', String(u)];
+  // a file of the code itself (js/th/transit/data/ ...) by its own path, else one of data/ or th/
+  const own = String(u).startsWith(new URL('js/', root).href) && String(u).split('?')[0],
+    [, folder, name] = /^.*\/(data|th)\/(.*?)(\?.*)?$/.exec(String(u)) || [0, 'data', String(u)];
   try {
+    if (own) return new Response(readFileSync(fileURLToPath(own)));
     return new Response(readFileSync(fileURLToPath(new URL(folder + '/' + name, root))));
   } catch {
     return new Response(null, { status: 404 });
