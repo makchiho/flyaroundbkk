@@ -10,6 +10,7 @@ import { elephant } from '../kit/figures.js';
 import { bench, pot, lampPost } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
+import { curve } from '../kit/mesh.js';
 import { square, indented } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
 import { place } from './place.js';
@@ -18,6 +19,14 @@ const SEA = -place.level; // the sea lies so far under the way up
 const { PI, sin, cos, atan2, max, hypot } = Math;
 const LIGHT = [40, 48], LEVEL = 7.6, SHRINE = [-0.5, -25.6], TERRACE = 15.7; // prettier-ignore
 const TRAIL = [[-15, 60], [-23, 64], [-27, 79], [-18, 81], [-19, 88], [-20, 95], [-27, 97], [-30, 102], [-22, 106], [-22, 112], [-25, 116], [-40, 132], [-44, 146], [-49, 155], [-54, 161], [-54, 171], [-52, 174], [-57, 181], [-62, 186], [-69, 202], [-78, 207], [-80, 216], [-77, 226], [-81, 231], [-89, 260], [-105, 274], [-113, 284], [-125, 302], [-144, 322], [-159, 346], [-191, 380], [-211, 391], [-240, 410], [-262, 424]]; // prettier-ignore
+const LIFT = 0.16; // so high the trail lies over the land
+const WAY = curve(TRAIL, 4); // as its finer model runs
+const onTrail = (x, z) =>
+  WAY.some(([c, d], i) => {
+    if (!i) return false;
+    const [a, b] = WAY[i - 1], u = c - a, v = d - b, t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))); // prettier-ignore
+    return Math.hypot(a + u * t - x, b + v * t - z) < 0.9;
+  });
 const EDGE = [
   [-16, 63],
   [-18, 72],
@@ -164,7 +173,7 @@ export function build(P) {
       mat: 'mud',
       colour: 0xa8845c,
       // the land is drawn in larger triangles than the way: with less lift it comes up through it in shards
-      lift: 0.16,
+      lift: LIFT,
       smooth: g.fine ? 4 : 0,
       step: g.fine ? 1.5 : 6,
     });
@@ -284,7 +293,8 @@ export function build(P) {
     for (let k = 0; k < n; k++) {
       const a = k * 2.4 + x,
         d = r * Math.sqrt((k + 0.4) / n);
-      P.crowd(x + d * cos(a), z + d * sin(a), 1, 0.05, { turn: west + 30 * (rough(k * 3 + x, 7) - 0.5) });
+      const X = x + d * cos(a), Z = z + d * sin(a); // prettier-ignore
+      P.crowd(X, Z, 1, 0.05, { y: P.ground(X, Z) + (onTrail(X, Z) ? LIFT : 0), turn: west + 30 * (rough(k * 3 + x, 7) - 0.5) });
     }
   P.crowd(sx, sz + 9, 5, 2, { y: sy + 0.05, turn: 180 });
   [[-215, 130, 0.4], [-238, 168, 0.9], [-205, 205, 0.1]].forEach(([x, z, a], i) => P.moves('long-tail ' + i, { at: [x, SEA, z], far: 900, cast: false }, (g) => boat(g, 10.5, { colour: [0xe0a030, 0x2a7ab0, 0x3a9a5a][i] }), (o, t) => { o.position.y = SEA + 0.07 * sin(t * 0.9 + i * 2); o.rotation.set(0.02 * sin(t * 0.7 + i), a + 0.15 * sin(t * 0.07 + i), 0.035 * sin(t * 1.1 + i * 2)); })); // prettier-ignore
