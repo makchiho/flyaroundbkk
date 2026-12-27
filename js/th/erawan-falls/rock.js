@@ -197,38 +197,14 @@ export function falling(g, q) {
   });
   g.solid(true);
 }
-/** spray that hangs before a fall and light that comes down through the leaves: sheets of air, one behind the other, seen only where the sun
- *  reaches them (water.js) */
-export function air(g, q) {
-  if (!g.fine) return;
-  g.solid(false);
-  const reach = min(6, 1.5 + q.drop * 0.3), high = min(q.drop * 0.8, 6) + 0.8; // prettier-ignore
-  for (const [i, z] of [0.7, 1.5, 2.6].entries()) {
-    g.ink('marble', 0xffffff, { q: 0.5, seed: i * 0.31 });
-    const W = q.w * 0.5; // prettier-ignore
-    grid(g, 8, 4, (k, j) => {
-      const x = (k / 4 - 1) * W, t = j / 4, side = 1 - (k / 4 - 1) ** 2; // prettier-ignore
-      return [
-        [x, -0.1 + high * t, shapeFoot(q, x) + z * (reach / 3)],
-        [0, 0, 1],
-        x,
-        high * t,
-        side * (1 - t) ** 1.1 * min(1, 0.5 + q.drop * 0.1),
-      ];
-    });
-  }
-  const L = outlet(q), H = 13, N = 7; // prettier-ignore
-  for (let i = 0; i < N; i++) {
-    g.ink('marble', 0xffffff, { q: 0.8, seed: i / N });
-    const z = 1 + (L * i) / (N - 1), W = q.pool[0] * 1.25; // prettier-ignore
-    grid(g, 6, 4, (k, j) => {
-      const x = (k / 3 - 1) * W, t = j / 4; // prettier-ignore
-      return [[x, 0.05 + H * t, z], [0, 0, 1], x, H * t, (1 - (k / 3 - 1) ** 2) * (1 - t ** 2) ** 0.8];
-    });
-  }
-  g.solid(true);
+/** for mist.js: where each veil strikes, [x, z, strength 0..1] in the frame of the step, one every metre and a half */
+export function strikes(q) {
+  const { face } = shape(q);
+  return q.veils.flatMap(([a, b]) => {
+    const w = (b - a) * q.w, n = max(1, Math.round(w / 1.6)); // prettier-ignore
+    return Array.from({ length: n }, (_, i) => { const x = (a - 0.5) * q.w + ((i + 0.5) * w) / n; return [x, face(x, 0) + 0.55, min(1, 0.22 + q.drop * 0.075)]; }); // prettier-ignore
+  });
 }
-const shapeFoot = (q, x) => shape(q).face(x, 0);
 // a mesh of n by m squares from f(k, j) -> [point, normal, u, w, p, four numbers for the shader]
 export function grid(g, n, m, f) {
   const base = g.n;

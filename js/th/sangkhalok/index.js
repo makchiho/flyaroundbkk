@@ -8,6 +8,7 @@ import { bench } from '../kit/parts.js';
 import * as K from './kiln.js';
 import * as W from './pots.js';
 import { light } from './light.js';
+import { bank as river } from './bank.js';
 export { place } from './place.js';
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
 const F = 1.5; // the floor of the shelter over the bank
@@ -189,6 +190,7 @@ export function build(P) {
       star: 25,
     });
   });
+  river(P);
   P.flood(0xffd2a0, 0.5, 8, 2);
   // ---- the shelter ----
   P.part('floor', { near: 260 }, (g) => {
@@ -413,7 +415,7 @@ export function build(P) {
     const way = (l, w, colour = 0x9a7a5c) => P.path(g, l, w, { mat: 'laterite', colour, ink: { age: 0.45, q: 0.3 }, lift: 0.05, step: 3, smooth: 4 }); // prettier-ignore
     way([[-164, 3], [-120, 2], [-80, 4], [-52, 3], [-34.2, 1.4]], 3); // prettier-ignore
     way([[-44, 3], [-36, 14], [-24, 21], [-13.8, 23]], 1.8); // prettier-ignore
-    way([[33.2, 1.6], [46, 3], [60, 4], [74, 3.4], [86, 3.6]], 2.2); // prettier-ignore
+    way([[33.2, 1.6], [46, 3], [60, 4], [74, 3.4], [86, 3.6], [91.2, 3.3]], 2.2); // prettier-ignore
     way([[36, 2], [30, 12], [22, 17], [10, 16.2], [-6, 16], [-13, 21]], 1.6); // prettier-ignore
   });
   // prettier-ignore
