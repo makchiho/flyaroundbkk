@@ -356,6 +356,23 @@ export const ACTS = {
       grip(p, 'R', mix(0.15, 0.62, shut), { oppose: 0.7, w: k });
     },
   },
+  // a signal lamp held up in the right hand, for somebody far away
+  lamp: {
+    time: 4,
+    loops: true,
+    do(m, p, t) {
+      const w = ss(0, 0.7, t),
+        c = chest(m, p),
+        sway = 0.012 * sin(t * PI);
+      m.c.reach(p, 'R', c.at(-0.34, 1.74 + sway, 0.3), {
+        pole: c.way(-0.8, -0.8, 0.1),
+        palm: c.way(0.75, 0, 0.5),
+        along: c.way(0.1, 1, 0.2),
+        w,
+      });
+      grip(p, 'R', 0.62, { oppose: 0.7, w });
+    },
+  },
   // a heavy box in both arms, against the belly
   lug: {
     time: 1.2,

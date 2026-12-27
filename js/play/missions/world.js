@@ -5,6 +5,7 @@ import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
+import { shine } from '../../th/lamplight.js';
 import { view } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
@@ -1007,6 +1008,9 @@ async function passes({ line, sec = 4, way = 1, on = 0, hold }, place) {
     n = Math.floor((now - plan.phase) / plan.H);
   let best = null;
   for (let no = n - 12; no <= n + 12; no++) {
+    // one with people in it
+    const kind = plan.order[((no % plan.order.length) + plan.order.length) % plan.order.length];
+    if (kind < 0 || l.runs[kind] === 'freight') continue;
     const w = R[1].passage(l, no, way, q[0] + on * way);
     if (w && (best === null || abs(w[0] - now) < abs(best))) best = w[0] - now;
   }
@@ -1316,6 +1320,7 @@ function lug(what, at) {
   const { handL: a, handR: b } = play.hero?.points ?? {};
   if (!a || !walk.manner.lug) return things.wear(what, null);
   const yaw = play.me.yaw;
+  if (what === 'branch') return trail(what, b, yaw);
   things.wear(what, {
     x: (a[0] + b[0]) / 2 + sin(yaw) * 0.04,
     y: (a[1] + b[1]) / 2 - 0.13,
@@ -1324,8 +1329,45 @@ function lug(what, at) {
     size: 1,
   });
 }
+/** Something long, held by one end at the right hand (scene metres): the rest of it comes along behind on the ground, as a trailer does */
+let tail = null;
+function trail(what, hand, yaw) {
+  const long = 3.2,
+    [c, s] = [cos(yaw), sin(yaw)],
+    x = hand[0] + c * 0.16,
+    z = hand[2] + s * 0.16;
+  if (!tail || hypot(tail[0] - x, tail[1] - z) > 2 * long) tail = [x - s * long + c, z + c * long + s];
+  let [dx, dz] = [tail[0] - x, tail[1] - z];
+  // never through whoever pulls it: always to the right of them
+  const ahead = dx * s - dz * c,
+    right = max(dx * c + dz * s, 0.42 * abs(ahead), 0.3);
+  dx = ahead * s + right * c;
+  dz = -ahead * c + right * s;
+  const l = hypot(dx, dz) || 1;
+  tail = [x + (dx / l) * long, z + (dz / l) * long];
+  const y = solid.ground(tail[0], tail[1], hand[1]).y,
+    rise = atan2(y + 0.05 - hand[1], long);
+  things.wear(what, { x, y: hand[1] - 0.05, z, turn: [0, atan2(-dz, dx), rise], size: 1, hold: [-1.55, 0.13, 0] });
+}
+/** The green lamp of the railway, held up; what is near stands in its light */
+let lit = null;
+function raise(yes) {
+  walk.manner.lamp = yes && play.mode === 'foot';
+  const a = walk.manner.lamp && play.hero?.points?.handR;
+  if (!a) {
+    if (lit) (things.wear('signal', null), shine('lost: lamp', null), (lit = null));
+    return;
+  }
+  const { E, N, yaw } = W.me;
+  things.wear('signal', { x: a[0], y: a[1], z: a[2], turn: [0, PI - yaw, 0], size: 1 });
+  if (lit && hypot(lit[0] - E, lit[1] - N) < 1) return;
+  lit = [E, N];
+  shine('lost: lamp', [{ E: E + sin(yaw) * 0.6, N: N + cos(yaw) * 0.6, y: play.me.y, r: 7, s: 1.5, c: [0.12, 1, 0.42] }]);
+}
 /** Everybody goes home */
 export function clear() {
+  tail = null;
+  raise(false);
   onDeck(null);
   hush();
   lug(null);
@@ -1343,13 +1385,14 @@ export function clear() {
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
-  if (!s || run.over) return;
+  if (!s || run.over) return raise(false);
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
   guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
   const load = s.load ?? s.spec?.load;
   if (load) lug(load);
-  else lug(...(s.lies ?? [null]));
+  else lug(...(s.lies ?? s.spec?.lies ?? [null]));
+  raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';

@@ -161,6 +161,40 @@ export const LOADS = {
     });
     g.pop();
   },
+  /** the hand lamp of a railwayman, green side to the front (z): hangs from its ring at 0, 0, 0 */
+  signal(g) {
+    const tin = 0x3a3f3c;
+    g.push().move(0, -0.36, 0);
+    g.ink('metal', tin, { age: 0.5 }).round([[0.075, 0], [0.085, 0.02], [0.085, 0.19], [0.06, 0.225], [0.045, 0.23], [0.05, 0.27], [0.02, 0.285], [0, 0.285]], 18); // prettier-ignore
+    g.tube([[-0.085, 0.15, 0, 0.005], [-0.09, 0.3, 0, 0.005], [-0.03, 0.36, 0, 0.007], [0.03, 0.36, 0, 0.007], [0.09, 0.3, 0, 0.005], [0.085, 0.15, 0, 0.005]], 6); // prettier-ignore
+    for (const [turn, c] of [
+      [0, 0x35ff8a],
+      [180, 0x35ff8a],
+      [90, 0xff4030],
+    ])
+      g.at(0, 0.11, 0, turn, 1, (g) => {
+        // prettier-ignore
+        g.push().tilt(90);
+        g.ink('metal', 0x8c7a44, { age: 0.3 }).round(
+          [
+            [0.062, 0.06],
+            [0.066, 0.105],
+            [0.055, 0.108],
+          ],
+          18,
+        );
+        g.ink('lamp', c, { p: 1 }).round(
+          [
+            [0.055, 0.1],
+            [0.035, 0.114],
+            [0, 0.12],
+          ],
+          18,
+        );
+        g.pop();
+      });
+    g.pop();
+  },
   /** a branch the storm has torn off, along x, as long as a car is wide twice over */
   branch(g) {
     const bark = 0x5a4634, limb = (a, b, r, q) => g.ink('teak', bark, { age: 0.5 }).tube([[...a, r], [(a[0] + b[0]) / 2 + 0.05, (a[1] + b[1]) / 2 + 0.07, (a[2] + b[2]) / 2 - 0.04, r * 0.8], [...b, q]], 8, { cap: true }); // prettier-ignore
