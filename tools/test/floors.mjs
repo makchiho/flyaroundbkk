@@ -16,7 +16,7 @@ const root = new URL('../../', import.meta.url),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
 // Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
-const OWED = { 'hua-hin': 1 };
+const OWED = {};
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],

@@ -39,6 +39,9 @@ On the test page: wide, phone upright and sideways, foldable: every page of the 
 
 Proved in Node only: jobs from start to finish, directions, search, finds. Cost of the main thread in the real city, driving at 80 km/h with a route, 600 frames on a machine without a graphics card: 0.37 ms on average, half of the frames under 0.1, one in twenty over 2.2, the worst 7.7 (goal: 4). The line and the light: two draw calls, about 400 triangles.
 
+The first minute in the running game (START as it is): 390 x 844 English from the opening to the stamp, 1280 x 720 Thai with keys as far as the ride. For the arrival the tuk-tuk was put down 40 m before the shrine by the script; the whole way was never driven in one go (queues at the lights, one picture a second). All three stories begun from their pictures at 390 x 844.
+Never seen: the first minute with a gamepad, the hint for one's phone held sideways, Ko Lipe and Phayao with the new names and stamps, the 2.5 s of quiet after a far jump.
+
 ## Known faults, worst first
 1. Nobody has played it with their hands.
 2. After a jump: see the veil below. On a real machine nobody has timed it. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
@@ -59,9 +62,10 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - 'mae-salong' is the tea hills as modelled, by Ban Klang. The village itself (Wat Santi Khiri, school, tea market) is 3.7 km further west, at 99.626, 20.165.
 - One thing to read at a time: a passing line and a stamp never show together, on any screen; whichever comes second waits (`held` in screen.js). On a
   phone held upright the line stands under the small map, off the player's head, and the words of a task step aside for it (a task may last a quarter of an hour).
-- The start words (start.js, picture `hud-start.jpg`): Story first and lit, then Walk, Drive, Fly, Anywhere (on a phone in two columns, below the tuk-tuk). All have their place from the first picture on; Story and
-  Drive are dim (`.later`) until `play.story` and `play.vehicles` are there, and a press before that is done then. Story calls `play.story.begin()` if there is
-  one, else `start()` with the story that was left or the next open one.
+- The opening (start.js): whoever has begun no story sees three of them as pictures (names, lines and pictures from `js/play/missions/openings.js`, which imports nothing), the first larger and with its line, and Walk, Drive, Fly, Anywhere small below. Whoever has begun one sees the word Story first, which goes on with it. Nothing is dim: what is pressed too early shows its progress in itself and is done when it can be.
+  A picture starts its story with `play.story.start(id, { again: true })`: without `again` the two side stories are closed until `bkk/stool` is done and nothing would happen. While the far place loads, `meanwhile()` keeps the picture over the dark with its progress, until the clock of the story runs.
+- The first minute (first.js, picture `hud-first-minute.jpg`): only for somebody without any trace (`kept.told`, `kept.last`, stamps). `first.step`: walk, ride, go. A tuk-tuk with its driver stands at the first asphalt 7 to 15 m ahead; vehicles waiting there are taken away before anything is seen. One hint at a time, each gone when done; no district, stamp, radio, talk or jobs until the ride to the nearest sight is over (or she walks 90 m off, flies, opens the map, starts a story). `choosy()` replaces `folk.near` for good: 2.5 m, 50 degrees, nobody who walks away, one name held until that one is gone for a second.
+- Arriving: `settled()` in index.js offers nothing while the cloud covers the picture and 2.5 s after; "Get out" only when standing. One place, one stamp: the small one first, the province after 75 s or when one has gone on (todo.js). An island or sight goes by its own name before the district.
 - Four seconds after a press that is not done yet, one small line under the word says what is being done (`PATIENCE` in start.js, words `wait_*`); the other words
   make room. It is written in `data-says` and drawn by the style sheet, since `dress()` replaces the text of a button.
 - A narrow window with a keyboard (up to 680 wide, last block of play.css): map and speed along the foot, keys or street name over the speed, what is offered over the

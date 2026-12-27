@@ -137,7 +137,7 @@ export function form(k, st, s, L, W, H) {
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
   } else if (k === 2) {
-    if (st === S2.SCHOOL || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+    if ((st === S2.SCHOOL && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
       f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
       f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
       f.rl = st === S2.HOUSE || st === S2.HOTEL ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
@@ -291,13 +291,13 @@ function style(k, o, r) {
   }
   if (k === 2) {
     if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
-    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? S2.SCHOOL : S2.OFFICE;
     if (use === USE.RESORT) return !city && H < 13 ? S2.HOTEL : S2.FLATS;
     if (use === USE.SHOP && o.sells) return S2.SHOPS;
     if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
-    if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.SCHOOL) : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
@@ -490,7 +490,18 @@ class House {
     this.tiled = false;
     this.low = false;
     this.guests = false;
+    this.st = 0; // a style that is settled before the look at the street, by broad()
   }
+}
+// Out in the country what the map calls large and broad is a school, a hospital, an office of the authorities: long floors behind galleries, unless
+// it is said to be a shop. The painter knew it for a mall and drew panes five metres high round all its walls. Low towers are flats and offices
+function broad(o, b, poly) {
+  if (o.k !== 3 && o.k !== 4 && o.k !== 6) return;
+  if (o.ring ? poly.p[o.ring[0] * 3 + 1] > 0 : o.k !== 6 && b[o.i + 3] >> 8) return; // a station that hangs over its street, the upper part of a tower
+  if (o.k !== 6) {
+    if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
+  } else if (o.use === USE.FARM || o.use === USE.WORKS) o.k = 5;
+  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = S2.SCHOOL));
 }
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
@@ -683,7 +694,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
         fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
       }
     }
-    let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    let st = hut || (o.st && o.k === 2 ? o.st : 0) || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
     o.guests = o.k === 2 && st === S2.HOTEL;
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
@@ -701,7 +712,10 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   };
-  for (const o of all) if (LOW_KINDS.has(o.k)) dress(o);
+  for (const o of all) {
+    if (landKind) broad(o, a ? b : null, poly);
+    if (LOW_KINDS.has(o.k)) dress(o);
+  }
   if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
 // a cell has 25 x 25 squares, counted from the south-west; x, z from its middle

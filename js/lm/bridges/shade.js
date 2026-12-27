@@ -238,6 +238,11 @@ void main() {
     a *= (.88 + .20 * n.r) * (1. - .16 * smoothstep(.52, .76, run));
     ro = .7;
   }
+  // the lamps of the road light the road: under the deck it is dark, however bright it is above
+  if (uNight > .02) {
+    float up = vP.y - lampMap(vP.xz + N.xz * 4.).a * 32.;
+    gLoc *= smoothstep(-3.2, -.4, up) * (1. - .85 * smoothstep(-.2, -.8, N.y) * smoothstep(1., -1., up));
+  }
   vec3 c = lit(a, N, vP, ro, me, f0, ao) + e;
   // floodlights: worked out for each corner when the model was made; on metal they glint towards the eye
   c += L * (a * (1. - me) + a * me * (.30 + .9 * pow(max(dot(N, V), 0.), 2.)));

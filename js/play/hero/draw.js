@@ -276,12 +276,23 @@ export class Figure {
       (u.uOpen.value.fromArray(iris.open), u.uRim.value.set(...iris.rim, eyes[5]), u.uIris.value.set(...iris.at, 0), u.uTone.value.fromArray(iris.tone)); // prettier-ignore
       this.ball = iris.ball;
       const none = [0, 0, 0, 0],
-        { fore = lid, fleck, brow = none, mouth = none, chin = none, collar, lapel, speck = none, neck = none } = face ?? {};
+        {
+          fore = lid,
+          fleck,
+          brow = none,
+          mouth = none,
+          chin = none,
+          collar,
+          lapel,
+          speck = none,
+          neck = none,
+          bare,
+        } = face ?? {};
       u.uFore.value.fromArray(fore);
       u.uFleck.value.fromArray(fleck ?? none);
       u.uBrow.value.set(brow[0], brow[1], brow[2], fleck ? 1 : 0);
       u.uMouth.value.fromArray(mouth);
-      u.uChin.value.set(chin[0], chin[1], chin[2], 0);
+      u.uChin.value.set(chin[0], chin[1], chin[2], bare ? 1 : 0);
       u.uCollar.value.set(...(collar ?? [0, 0, 0]), collar && !lapel ? 1 : 0);
       u.uLapel.value.fromArray(lapel ?? none);
       u.uSpeck.value.fromArray(speck);
