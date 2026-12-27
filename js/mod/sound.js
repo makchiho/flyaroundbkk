@@ -532,7 +532,8 @@ function pulls(v, m) {
     m.rolls = false;
     desk.shot('bus.sigh', at);
   }
-  if (!!v.doors !== !!m.doors) desk.shot('bus.doors', { ...at, delay: v.doors ? 0.5 : 0 });
+  // (the old bus, 1, drives with its door open)
+  if (!!v.doors !== !!m.doors && v.vr !== 1) desk.shot('bus.doors', at);
   m.doors = v.doors;
 }
 function traffic(e, up, dt) {

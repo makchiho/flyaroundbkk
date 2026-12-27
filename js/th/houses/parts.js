@@ -40,8 +40,11 @@ export const plaster = (m, b, c, dirt = 0.7) => {
   return m.ink(c, M.wall, s >> 8, s & 255, Math.min(255, b.f.wt * 4), Math.min(139, dirt * 127));
 };
 // the bare side of a row: brick shows through where the render has gone
+// in the country more than half of them were painted with the house, two in five of those darker up to the hip; the same in shopWall() of low.js
+export const kept = (b) => b.reg > 0 && h11(b.s * 29.3 + 2.1) < 0.6;
 export const party = (m, b) => {
   const s = Math.floor(b.s * 65535);
+  if (kept(b)) return plaster(m, b, mix(housePaint(h11(b.s * 47 + 1)), [0.47, 0.45, 0.42], 0.18), 0.85);
   return m.ink(mix(housePaint(h11(b.s * 47 + 1)), [0.47, 0.45, 0.42], 0.55), M.wall, s >> 8, s & 255, Math.min(255, b.f.wt * 4), 146); // prettier-ignore
 };
 export const boards = (m, b, c, w = 19, old = 95) => m.ink(c, M.wood, b.s * 255, w, old);
@@ -432,7 +435,7 @@ export function gables(m, b, ink) {
 }
 const SLAB = (r) => (r < 0.44 ? [0.4, 0.385, 0.355] : r < 0.6 ? [0.28, 0.27, 0.255] : r < 0.7 ? [0.2, 0.32, 0.25] : r < 0.82 ? [0.54, 0.53, 0.5] : r < 0.92 ? [0.38, 0.23, 0.17] : [0.25, 0.33, 0.4]); // prettier-ignore
 // what stands on a flat roof: the tank, a shelter of sheets over the back, the washing, pots, the machine of an air conditioner
-function onRoof(m, w, W, r, fine) {
+function onRoof(m, w, W, r, fine, far) {
   const back = r(1) < 0.5 ? -1 : 1,
     x = w / 2 - 0.9;
   if (r(2) < 0.36) {
@@ -458,9 +461,9 @@ function onRoof(m, w, W, r, fine) {
     for (const p of [-w / 2 + 0.3, w / 2 - 0.3]) for (const z of [a + 0.1, e - 0.1]) m.block(p, 0, z, 0.07, 2.15, 0.07, 'du');
   } else if (r(8) < 0.4) m.ink([0.62, 0.62, 0.59], M.plain, 9, 40).block(x - 0.2, 0.1, -back * (W * 0.2), 0.8, 0.6, 0.35, '');
   if (!fine) return;
-  if (r(9) < 0.12) T.washing(m, -w / 2 + 0.4, w / 2 - 0.4, 1.7, -back * W * 0.3, (k) => r(k + 20));
-  if (r(10) < 0.1)
-    for (let k = 0; k < 2; k++)
+  if (r(9) < (far ? 0.3 : 0.12)) T.washing(m, -w / 2 + 0.4, w / 2 - 0.4, 1.7, -back * W * 0.3, (k) => r(k + 20));
+  if (r(10) < (far ? 0.3 : 0.1))
+    for (let k = 0; k < (far ? 4 : 2); k++)
       m.put(x - k * 0.55, 0, -back * (W / 2 - 0.6), 0, (m) => T.plant(m, (q) => r(q + 40 + k * 9), 0.8));
 }
 // a flat roof behind its parapet, one owner's stretch after the other
@@ -475,7 +478,7 @@ export function flat(m, b, fine) {
     concrete(m, mix(SLAB(b.k > 2.5 ? frac(s * 7.3) : h21(i * 1.7 + 3, s * 91)), b.rc, 0.35)).top(x, x + bw, -W / 2, W / 2, y);
     if (i && b.k < 2.5) plaster(m, b, paint, 1.1).block(x, y, 0, 0.12, Math.max(0.3, p), W - 0.2, 'dbf');
     if (b.k < 2.5 && W > 5 && bw > 2.8)
-      m.put(x + bw / 2, y, 0, 0, (m) => onRoof(m, bw, W, (k) => h21(i * 3.1 + k, s * 57), fine));
+      m.put(x + bw / 2, y, 0, 0, (m) => onRoof(m, bw, W, (k) => h21(i * 3.1 + k, s * 57), fine, b.reg > 0));
   }
   if (p <= 0) return m;
   // inside and top of the parapet; its outside belongs to the walls

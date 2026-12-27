@@ -5,12 +5,14 @@ import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { cared, isCalf, throwing, ROUND } from './bath.js';
 import { setOut, onTheWay, stop, shift } from './trips.js';
 import { dish, course, fruit, FAR } from './meal.js';
 import { dice } from '../../play/online/clock.js';
 const { sin, cos, atan2, hypot, abs, min, max, PI, floor, exp } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   turnTo = (a) => a - TAU * Math.round(a / TAU);
 // shy: metres at which it moves off when somebody walks up, and when somebody runs or drives; run: metres a second; can: what a player may do;
 // voice: [sound, times an hour while awake]; coats; big: goes on its way and is waited for; leap: jumps instead of walking
@@ -83,7 +85,14 @@ export class Beast {
     this.kind = bodyOf(h, m);
     this.B = KINDS[this.kind];
     const d = (k) => dice(s, k),
-      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : child(h, m) ? 0.6 : 1;
+      young =
+        this.B.id !== 'chick' && h.n > 3 && h.K.big && !cared(h) && d(61) < 0.2
+          ? 0.62
+          : child(h, m)
+            ? 0.6
+            : isCalf(h, m)
+              ? 0.5
+              : 1;
     this.scale = (t.size[0] + d(60) * (t.size[1] - t.size[0])) * young;
     this.set = floor(d(62) * COATS[this.kind].length);
     // herds of cattle look alike, dogs do not
@@ -739,7 +748,24 @@ export class Beast {
       q[P.ear] += 0.2 + 0.22 * sin(now * 1.5 + this.s);
       q[P.side] += 0.3 * sin(now * 1.1 + this.s);
       q[P.trunk] += 0.07 * sin(now * 0.8 + this.s);
-      if (act === 'eat' || act === 'eats' || act === 'pick') {
+      this.jet = 0;
+      if (act === 'douse') {
+        // draws water, waits a moment, and throws it over its back
+        const u = throwing(this.s, now),
+          a = ss(0, 0.09, u) * (1 - ss(0.4, 0.47, u)),
+          b = ss(0.42, 0.5, u) * (1 - ss(0.66, 0.76, u));
+        blend(q, q, poseOf(B, 'pick'), a);
+        blend(q, q, poseOf(B, 'fling'), b);
+        q[P.trunk] += 0.12 * sin(now * 3.1) * a;
+        q[P.ear] += 0.35 * b;
+        // the last drops fall while the trunk is down again
+        this.jet = this.mode === 'calm' && this.v < 0.1 && u > 0.5 && u < 0.76 ? (u - 0.5) * ROUND : 0;
+      } else if (act === 'soak') {
+        // rolls a little, the trunk above the water
+        q[P.bend] += 0.12 * sin(now * 0.7 + this.s);
+        q[P.trunk] += 0.25 * sin(now * 0.45 + this.s);
+        q[P.ear] += 0.2 * max(0, sin(now * 2.3 + this.s));
+      } else if (act === 'eat' || act === 'eats' || act === 'pick') {
         // trunk down to the grass, and up to the mouth
         const u = (now * 0.16 + this.seed) % 1,
           m = u < 0.45 ? 0 : cl((u - 0.45) * 6) * cl((1 - u) * 7);

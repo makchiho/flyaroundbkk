@@ -1,5 +1,14 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
+- **Edges of flaking lime and of plaster on brick are clean** (kit, shade.js): they were rows of dark dots at arm's length. In a skin of your own: never take `dFdx` of a `smoothstep` that is thinner than a pixel; take it of the smooth value inside and multiply by the steepness.
+- **Chairs to sit down on: `P.chairs([[x, y, z, turn, high = 0.45], ...])`** (kit, chairs.js; idea and first version from `phuket`, js/th/trang-breakfast/chairs.js): rows as for `P.seat`, `y` is the height of the seat, `high` how far it is over its floor. The visitor faces the way the chair does and gets up backwards. Name every chair of a table: one on which a guest of `P.seat` sits at that hour is not offered. In use in Songkhla, Chiang Khan, Phuket old town and the eating yards of the Sunday street in Chiang Mai. `P.chairs(rows, () => ...)` offers them only while the function says so (an evening market). The first version goes on working.
+- **Boards that find no room on the sheet of a place are named by tools/test/place.mjs, and that is a fault now** (kit, signs.js). The sheet is packed closer, so Patong and Pattaya, which had boards with the words of others, have all of theirs. Very large boards are a little coarser.
+- **Light round the feet comes first at night** (kit, lamplight.js): after a jump the 120 m round the visitor are lit after 8 steps of work instead of 56, the rest follows.
+- **js/shade/land-forest.js is made from the text of TREE_VS** in js/shade/tree.js by replacing lines. Whoever changes a line it looks for stops the whole page ("TREE_VS has changed at"); `play.js` without `--log` then only waits. `node tools/test/shaders.mjs` finds it.
+- **The modelling kit of the vehicles works in a worker** (`roadside`): js/traffic/kit.js has no three.js, js/traffic/mesh.js adds `geo()`. Nothing changes for who imports mesh.js.
+- **`copyTextureToTexture()` stops the main thread** (`roadside`): it asks the card for its state several times. For uploads that happen while one walks, write with `gl.texSubImage2D`
+  through `renderer.state.bindTexture`, as js/th/roadside/pile.js does.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.

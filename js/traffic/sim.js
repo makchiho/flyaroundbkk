@@ -551,8 +551,9 @@ export function knock(v, dx, dy, hard) {
     if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
   }
 }
-// Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
-// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
+// Whoever is no part of the traffic, the player above all: { x, y (north), h, r, vx, vy, care } with r how much room they take to each side.
+// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car). vx, vy: metres a second they walk;
+// who is about to step off the kerb is seen before. care: somebody new here, for whom they stand on the brakes as hard as it takes.
 export const guests = [];
 export const told = { hoot: null };
 const near = [0, 0, 0, 0];
@@ -627,8 +628,11 @@ function giveWay() {
       // still on its way over from another lane or street: straight ahead
       if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
         v.give = Math.min(v.give, Math.max(a, 0.05));
-      v.give = Math.min(v.give, meets(v, u, far));
-      if (u.vx * u.vx + u.vy * u.vy > 0.16) v.give = Math.min(v.give, meets(v, u, far, true));
+      let comes = meets(v, u, far);
+      // where they will be by the time it gets there, for whoever is about to step off the kerb
+      if (Math.hypot(u.vx || 0, u.vy || 0) > 0.4) comes = Math.min(comes, meets(v, u, far, true));
+      v.give = Math.min(v.give, comes);
+      if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, comes - v.nose - 0.1)));
     }
   }
 }

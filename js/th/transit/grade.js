@@ -88,6 +88,11 @@ export function usual(line, s, h) {
     a = h(i),
     b = h(i + 1),
     up = line.raised(s);
+  // on the slab of a viaduct of Bangkok there is no ballast under the rails, and in the hall at its beginning they lie in the floor
+  if (line.hand?.slab && up > 0) {
+    const roof = smooth(Math.max(0, Math.min(1, (line.hand.roof + 60 - s) / 60)));
+    return a + (b - a) * smooth(t) + up + OVER - (0.27 + 0.2 * roof) * Math.min(1, up);
+  }
   return a + (b - a) * smooth(t) + up + OVER - (up > 1 ? 0 : dip(line, s) * (OVER - FLUSH));
 }
 export function railTop(line, s, h) {
