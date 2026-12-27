@@ -8,6 +8,7 @@ and the Tiger Cave stair also in the running game. Everything seen so far came f
 | --- | --- |
 | `js/th/karst-field.js` | the rock as a sum in space: `field(rock)` -> `f(x, y, z)` > 0 inside. The head of the file lists every option. `skin()` makes triangles of it, `ledges()` finds where plants can stand. Pure, runs in Node and workers |
 | `js/th/karst.js` | `yield* karst(P, name, rock)` = one rock as parts with three levels, trees and solids; `yield* rocks(P, name, list)` = many small ones as one part; `stone(P)` = the skin of the stone, first line of every `build` |
+| `js/th/karst-seek.js`, `js/th/*/hold.js` | where trees find hold and dripstone hangs, worked out beforehand. **After every change of a rock or of `karst-field.js` run `node tools/dev/andaman/hold.mjs`** (10 s; `--check` says what is out of date). Without it nothing breaks, the place only stands later: `karst-worker.js` looks then |
 | `js/shade/limestone.js` | `limestone(q, N, px, h, dry, out leaf)` in GLSL: grey, black runs, ochre and rust under overhangs. `LIME_MAIN`: the same for `rock` in a place, with tide line and shrubs, and `sand` by the sea (wet band; foam) |
 | `js/th/andaman.js` | sand and foam, long-tails, speedboats, tour boats, ferry, kayaks, buoys, `fleet` (they bob and are solid), `walkway` (piers, stairs, rails), `lane` and `shack` (rows of little shops), `parasol`, `palms` |
 | `js/th/ko-tapu/` | Khao Phing Kan and Ko Tapu: both rocks, the leaning face, two beaches, stalls, way round the cliff, buoys, boats |
@@ -19,7 +20,7 @@ and the Tiger Cave stair also in the running game. Everything seen so far came f
 | `tools/dev/andaman/` | helpers, below |
 
 Triangles by `tools/test/place.mjs` (with the eye in the place; no trees, no people): far / near:
-ko-tapu 12k / 187k. railay 18k / 110k. maya-bay 23k / 171k. ko-panyee 16k / 333k. phi-phi 22k / 112k. tiger-cave 24k / 320k.
+ko-tapu 10k / 180k. railay 15k / 100k. maya-bay 18k / 155k. ko-panyee 15k / 338k. phi-phi 21k / 112k. tiger-cave 22k / 288k.
 Whole frame in the game at Ko Tapu, full quality: 1.7 to 2.1 million triangles, 31 to 45 draw calls.
 
 ## How to look
@@ -42,14 +43,19 @@ Rain at Ko Tapu was seen at 15:30; a long-tail driven against the nail stops the
 Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
-1. Sand in the shade looks like concrete: grey, little grain. Seen at Ko Tapu; the other beaches were not looked at from the ground since.
+1. Time to build: `place.mjs`, which makes every part of a place, takes 4.6 s for railay, 6.0 tiger-cave, 7.6 maya-bay, 5.9 ko-tapu here, above the
+   3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of
+   that; the rest is the page's own pass over `build()` in small steps, before the smith is asked at all. Asking it at once would save 2 to 3 s:
+   that is js/th/kit/place.js, `kit`'s. What costs most in the worker now is `thin()`.
 2. Some big slabs of rock end in a flat facet with a straight edge (the "tooth" over the beach of Khao Phing Kan, about x -54, y 18, z -58).
 3. On the nail there is a dark rectangle of shadow whose origin was not found. Block culling in `skin()` is not the cause.
 4. phi-phi: the hills between the modelled walls and the land are the survey's, round and without cliffs.
 5. tiger-cave: steps are bare concrete; no monkeys; walls of the gorge to the valley are plain; where things stand on the terrace, and which way
    the image looks, is a guess, as are height and storeys of the pagoda.
 6. ko-panyee has lanes of 47k triangles in one part (above the 40k agreed): cut it in two.
-7. Interiors are rows of shelves. Nobody cooks, no laundry, no nets being mended, no cats.
+7. Interiors are rows of shelves. Nobody cooks, no laundry, no cats.
+8. Inside the peak of tiger-cave is a hollow with the survey's hill in it; one gets there only by a jump of a test that ignores the height.
+9. A few shrubs at the rims of Maya Bay still stand a little off the far shape of the rock (its cells are 27 m).
 
 ## Decisions and dead ends
 - Heights in place.js are metres above the sea (`level: 0`), so the kit does not take its zero from the land at the origin.
@@ -66,6 +72,10 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - `ways` in a rock: a ledge for a stair with rock under it and air over it. The floor has to lie 0.95 m under the steps and be 4.6 m wide, or the
   coarse grain comes through the treads.
 - Colours: `rock` in the table times 3.6 is white in the shader; change colour in `limestone()`, not in the table.
+- Trees are only planted where the far shape of the rock (`cells[0]`) carries them too, and sink up to 3.5 m for it: `coarse()`. Before, crowns hung in
+  the air beside every spire.
+- A dark patch with a hard edge on the water of Maya Bay at 11 h is the shadow of the eastern cliff.
+- `look` in place.js: the first view of the test page, as the arguments of its `look()`.
 - A build runs twice (page and worker): the same parts in the same order, no Math.random().
 
 - Steep stairs: collision takes risers for walls and the edges of landings catch the body. Draw them with `solid(false)` and give `P.bump()` a slope
@@ -82,7 +92,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 ## The next steps
 1. Frame time and compile on a real card, and on Windows.
 2. The middle of the night.
-3. Sand: colour and grain in the shade; then look at Railay, Maya Bay and Phi Phi from the ground as at Ko Tapu.
+3. Look at Maya Bay and Phi Phi from the ground as at Ko Tapu.
 4. Life: cooks, laundry, nets, football on the floating pitch, monkeys on the stair, swifts at the cliffs, spray.
 5. Night: squid boats with green lamps on the horizon, glowing plankton at Maya Bay.
 
