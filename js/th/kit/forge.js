@@ -2,6 +2,7 @@
 // loaded in one (it imports three.js, say), or a browser has no workers with modules.
 import { Smith } from './smith.js';
 import { later } from '../../hooks.js';
+import { CITY } from '../../city.js';
 let worker = null, broken = false, n = 0; // prettier-ignore
 const waiting = new Map(),
   here = new Map();
@@ -36,6 +37,8 @@ const send = (id, what, a, give = []) =>
 export const fetch = (spec) => void (start() && send(spec.id, 'fetch', []).catch(() => {}));
 /** build: only needed where the worker fails. o: { grid, small, flat } */
 export async function open(id, spec, build, o) {
+  // finished pieces of rock lie with the country's files
+  if (CITY.country) o = { ...o, files: new URL(CITY.country + 'karst/', document.baseURI).href };
   if (start())
     try {
       return await send(id, 'open', [spec.id, o]);
