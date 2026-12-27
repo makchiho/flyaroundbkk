@@ -153,7 +153,7 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **The street of the market** is laid once more as dark tar: the map's own road takes the light of the town's lamps like sand (`lamplight` in `js/shade/ground.js`, everywhere after dark; not touched). From x = -3 on it lies on a height of its own, the land falls away below the road. The arrival stands clear of the concrete post.
 - Steam over the noodles is stronger and lit by the bulbs; the sandals behind the alms mat lay inside the slab, they lie on it now.
 - `hour=` is no step of `tools/play.js`, it only says so in the log. `tools/dev/ayutthaya/smoke.mjs`: `hour(h)` sets the clock, `arrive(id)` stands where a visitor arrives, `heights(id, points)`; `afloat.mjs`: `bow(name, seconds)` stands on the boat down the river.
-- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist was set by hand: how often the live weather brings it on such a morning was not looked at.
+- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist of `ayutthaya-boat-mist.jpg` was set by hand to 1. The live weather never brings that much here: at 6.6 h from November to February over ten years `climate()` gives at most 0.59, over 0.35 on half of the mornings, over 0.45 on one in five; hardly any from March to September. Low mist on the water (`lowMist()`) comes on top on clear mornings from December to February. `ayutthaya-boat-dawn.jpg` is the live weather with 0.32.
 - Weak: the tar has no cracks or puddles; it begins at x = -62 with a straight edge; nothing before the south gate of Phutthaisawan.
 
 ## Twelfth round
