@@ -125,12 +125,13 @@ const CURL = [[0.55, 0.55, 0.5], [1.35, 1.65, 1.05], [1.45, 1.7, 1.05], [1.5, 1.
   across = HANDS.b.map((q) => -q),
   thumbAxis = unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 - HANDS.c[k] * -0.35)),
   thumbIn = HANDS.a;
-/** Fingers. c: how far closed, 0 flat .. 1 a fist, one number or five (thumb first); spread: fingers apart; oppose: thumb across the palm */
-export function grip(pose, s, c, { spread = 0, oppose = 0.3, w = 1 } = {}) {
+/** Fingers. c: how far closed, 0 flat .. 1 a fist, one number or five (thumb first); spread: fingers apart; oppose: thumb across the palm;
+ *  tips: how much more the last two joints bend than the first */
+export function grip(pose, s, c, { spread = 0, oppose = 0.3, tips = 1, w = 1 } = {}) {
   FINGER.forEach((f, i) => {
     const k = typeof c === 'number' ? c : c[i];
     for (let j = 0; j < 3; j++) {
-      let q = spin(i ? across : thumbAxis, CURL[i][j] * k);
+      let q = spin(i ? across : thumbAxis, CURL[i][j] * k * (i && j ? tips : 1));
       if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
       q = sided(s, q);
       const n = f + j + s;
@@ -150,10 +151,11 @@ const CLASP = [[0.2, 1.2, 0.5], [0.4, 1.4, 0.7], [0.2, 1.3, 0.5], [0, 0.6, 0.8]]
     spin(unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 + HANDS.c[k] * 0.35)), 0.78),
     [0, 0, 0, 1],
   ];
-export function clasp(pose, s, w = 1) {
+export { TUBE };
+export function clasp(pose, s, w = 1, tight = 1) {
   FINGER.forEach((f, i) => {
     for (let j = 0; j < 3; j++) {
-      const q = sided(s, i ? spin(across, CLASP[i - 1][j]) : THUMB[j]),
+      const q = sided(s, i ? spin(across, CLASP[i - 1][j] * tight) : THUMB[j]),
         n = f + j + s;
       set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
     }
