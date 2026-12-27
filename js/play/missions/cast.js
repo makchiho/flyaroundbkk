@@ -320,7 +320,12 @@ export const GUESTS = {
   mina: one('มีนา', 'Mina', 'girl', 10, { top: ['dress', '6e8fb8'], hair: ['headscarf', 'd9b9b4'] }), // the bottle, Andaman side
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
-  phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress'] }),
+  phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  bandit: one('โจรป่า', 'The bandit', 'man', 44, {
+    top: ['sequins', '2a2430'],
+    low: ['trousers', '7a1f2a'],
+    hair: ['long', '15110f'],
+  }), // the villain of the same company
   jit: one('พี่จิต', 'Jit', 'woman', 39, { top: ['vest', 'df7f34'], wear: ['helmet'] }), // motorcycle taxi, boat race
   nok: one('น้องนก', 'Nok', 'girl', 13, { top: ['school blouse', 'f5f4f1'] }),
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market

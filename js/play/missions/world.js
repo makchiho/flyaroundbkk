@@ -68,7 +68,8 @@ export const W = {
     if (!p) return { ...me, h: 0 };
     const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
     if (s.point) point(s, p);
-    if (s.kind === 'roof' && !s.floor) s.y = above(s);
+    // while its place is still being built, what lies on top there is a roof at best
+    if (s.kind === 'roof' && !s.floor) s.y = s.point ? undefined : above(s);
     if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 25) deck(s);
     return s;
   },
@@ -123,7 +124,9 @@ export const W = {
     if (!since) began = Date.now();
     since += 1;
     // up on a terrace one waits until the terrace is there
-    if (goal?.kind === 'roof' && !goal.floor && above(goal) === undefined && since < 900) return false;
+    if (goal?.point) point(goal, [goal.E, goal.N]);
+    if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
+      return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
@@ -242,7 +245,7 @@ function move(to, o = {}) {
     [x, z] = toScene(p.E, p.N),
     far = hypot(p.E - me.E, p.N - me.N);
   since = quiet = 0;
-  goal = p;
+  goal = p.on ?? p;
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
     // in the air again, where one was
@@ -265,7 +268,7 @@ function move(to, o = {}) {
   }
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
-  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y };
+  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
   if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
@@ -678,7 +681,7 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
+    return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
   high,
   passing: () => performance.now() < gone_,
@@ -720,6 +723,7 @@ function scene(spec, run) {
         yaw: yaw + to * RAD,
         kind: at.kind,
         y: at.kind === 'roof' || at.floor ? at.y : undefined,
+        on: at,
       };
     };
   if (at && spec.you) {
@@ -735,7 +739,7 @@ function scene(spec, run) {
     if (at) {
       const q = put(c),
         a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
-      if (a) a.extra = true;
+      if (a) ((a.extra = true), (a.on = at.point ? at : null));
     }
   }
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
@@ -979,11 +983,17 @@ export function read(dt) {
     if (k >= 1) sun = null;
   }
   if (pin) {
+    // its place may only now have got its floor
+    if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
     if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)) pin = null;
     else if (play.mode !== 'foot');
-    else if (solid.ready(x, z) && (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))) {
+    else if (
+      solid.ready(x, z) &&
+      !(pin.of.point && pin.kind === 'roof' && pin.t < 20) &&
+      (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
+    ) {
       const { E, N, yaw } = pin,
         y = pin.y ?? ((pin.kind === 'roof' && above(pin)) || high(E, N));
       pin = null;
@@ -992,6 +1002,12 @@ export function read(dt) {
     }
   }
   if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore
+  // whose place was not built yet when they were called to it: up on to its floor now that there is one
+  for (const a of actors.values())
+    if (a.on && !a.on.point) {
+      if (a.on.floor) a.api?.move(a.E, a.N, (a.y = a.on.y), a.yaw);
+      a.on = null;
+    }
   park();
   walkers(dt);
   beastly(dt);
