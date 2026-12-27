@@ -18,6 +18,7 @@ const T = {
   hen: { shy: [1.3, 4], run: 3, size: [0.9, 1.1], can: ['feed', 'photo'], turn: 6, voice: ['bird.hen', 12] },
   buffalo: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.1, voice: ['buffalo', 2] },
   cow: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.2, voice: ['cow', 3] },
+  pony: { shy: [0, 0], run: 4, size: [1, 1], can: ['pet', 'photo'], turn: 1.5 },
   goat: { shy: [1.2, 5], run: 5, size: [0.85, 1.1], can: ['pet', 'feed', 'photo'], turn: 4, voice: ['goat', 8] },
   elephant: { shy: [5, 14], run: 3.4, size: [0.78, 1.1], can: ['feed', 'photo'], turn: 0.7, voice: ['elephant.rumble', 6] },
   macaque: { shy: [1.0, 5], run: 6, size: [0.75, 1.1], can: ['feed', 'photo'], turn: 7, voice: ['monkey.chatter', 9] },

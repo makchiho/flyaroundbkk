@@ -183,8 +183,9 @@ export function beast(S) {
       b.rod('head', at(0.62, -(mz[1] / face) * 0.72, (mz[1] / face) * 1.05), at(1.02, -(mz[1] / face) * 0.62, (mz[1] / face) * 0.5), mz[1] * 0.07, mz[1] * 0.07, { cut: true, k: mz[1] * 0.16 }); // prettier-ignore
       b.egg(
         'head',
-        at(...eye.at, eye.at[2] + (eye.r / face) * 0.55),
-        [1.25, 0.9, 0.75].map((q) => q * eye.r * (eye.cut ?? 1)),
+        // set: the ball's middle itself is given, and the opening lies before it along the gaze
+        eye.set ? eye.set.map((q, i) => q + eye.gaze[i] * eye.r * eye.open) : at(...eye.at, eye.at[2] + (eye.r / face) * 0.55),
+        (eye.set ? [0.78, 0.7, 0.8] : [1.25, 0.9, 0.75]).map((q) => q * eye.r * (eye.cut ?? 1)),
         [0.3, lean],
         {
           cut: true,
@@ -214,7 +215,15 @@ export function beast(S) {
       const m1 = [0, 1, 2].map((k) => mix(E[k], W[k], 0.6));
       b.rod('elbowR', E, m1, E[3] * 1.2, W[3] * 1.05, { k: E[3] * 0.8, flat: [f, 0.85], tag: 8 });
       b.rod('elbowR', m1, W, W[3] * 1.05, W[3] * 1.12, { k: W[3], tag: 8 });
-      b.rod('wristR', W, D, W[3], D[3], { k: W[3] * 0.7, tag: 8 });
+      b.rod('wristR', W, D, W[3], D[3], { k: W[3] * 0.7, flat: S.frame ? [f, 0.74] : undefined, tag: 8 });
+      if (S.frame && !S.soft) {
+        b.egg('wristR', [W[0] + W[3] * 0.12, W[1], W[2]], [W[3] * 1.16, W[3] * 1.5, W[3] * 1.14], [0, 0], {
+          k: W[3] * 0.5,
+          tag: 8,
+        });
+        b.egg('handR', [D[0] - D[3] * 0.1, D[1], D[2]], [D[3] * 1.35, D[3] * 1.2, D[3] * 1.2], [0, 0], { k: D[3] * 0.6, tag: 8 });
+        b.egg('footR', [L[0] - L[3] * 0.1, L[1], L[2]], [L[3] * 1.35, L[3] * 1.2, L[3] * 1.2], [0, 0], { k: L[3] * 0.6, tag: 9 });
+      }
       b.egg(
         'thighR',
         [mix(G[0], rump, 0.1), mix(G[1], K_[1], 0.28), G[2]],
@@ -230,7 +239,7 @@ export function beast(S) {
         k: Q[3] * 1.1,
         tag: 9,
       }); // heel tendon
-      b.rod('hockR', Q, L, Q[3], L[3], { k: Q[3] * 0.7, tag: 9 });
+      b.rod('hockR', Q, L, Q[3], L[3], { k: Q[3] * 0.7, flat: S.frame ? [f, 0.74] : undefined, tag: 9 });
       if (S.hoof) {
         hoof(b, 'handR', D[0], D[2], S.hoof);
         hoof(b, 'footR', L[0], L[2], S.hoof * 0.95);
@@ -245,7 +254,7 @@ export function beast(S) {
           B = F.B;
         let z = skull[2] * 1.6;
         while (z > 0 && B.f(o[0], o[1], z) > 0) z -= skull[2] * 0.02;
-        F.eye('head', [o[0], o[1], z - eye.r * (eye.deep ?? 0.35)], eye.r, eye.gaze ?? [0.4, 0.03, 0.9], eye.colour);
+        F.eye('head', eye.set ?? [o[0], o[1], z - eye.r * (eye.deep ?? 0.35)], eye.r, eye.gaze ?? [0.4, 0.03, 0.9], eye.colour);
         const e = ear.leaf;
         F.ear('earR', e.map(([u, v, w, r]) => [...at(u, v, w), r]), ear.face, { over: ear.over, inside: ear.inside ?? [0.3, 0.19, 0.15], cup: ear.cup ?? 0.5 }); // prettier-ignore
         if (S.horn) {

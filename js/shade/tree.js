@@ -128,8 +128,10 @@ varying vec3 vK;
 varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen, vRoot;
+flat varying vec2 vStem;
 void main() {
   vRoot = iB.w;
+  vStem = iA.xy;
   float q = cos(iA.w), r = sin(iA.w), k = iA.z / uSize[int(uSlot)].y, w = iB.z, s = iB.x;
   vec3 o = vec3(iA.x, iB.w, iA.y);  // iB.w: height of the ground
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
@@ -172,9 +174,16 @@ varying vec3 vK;
 varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen;
+flat varying vec2 vStem;
+// where the leaves give way to the eye, a limb that hangs down into the view would stay behind bare, with a blunt end
+bool bareLimb(float far, float g) {
+  float low = 1. - smoothstep(.2, 1.4, vP.y - uCam.y), off = smoothstep(1., 1.8, distance(vP.xz, vStem));
+  return g < low * off * (1. - smoothstep(vOpen * .9, vOpen * 1.2, far));
+}
 void main() {
   bool leaf = vK.z < .5;
   float g = ign(), far = length(vC), gn = 0., code = .1, tone = .5, dry = 0.;
+  if (veiled(vP) || !leaf && uWide > 0. && bareLimb(far, g)) discard;
   vec3 N = normalize(vN), V = -vC / far, px = dFdx(vC), py = dFdy(vC), a = vec3(1.);
   // no lookup inside a branch: the compiler of Windows would lay out both sides
   vec2 ux = dFdx(vU), uy = dFdy(vU);

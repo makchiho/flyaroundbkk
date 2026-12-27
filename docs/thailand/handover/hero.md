@@ -91,6 +91,10 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   ask `figure.rides`, not `E.ride.on`, whether somebody sits in something.
 - Dark single facets on arms in the rain came from js/shade/rain.js, not from the skin: it takes whatever lies level for wet road. It now leaves out
   pixels that carry the mark of a person.
+- From behind: `uReach` (how far each upper arm points forwards) and `uTwist` draw the folds of the back in CLOTH_FS; the trunk uses its place on the
+  resting body, not the flat pattern, which is torn down the middle of the back. `heat` in index.js (sun, running, less in shade, rain and water) sweats the
+  shirt through and makes one wipe the forehead. At rest: `hip` and `clasp` in acts.js; a hand in the pocket went through every shirt that hangs over it.
+  Before and after in Yaowarat at 9:00, 17:30, 21:00: `docs/thailand/shots/hero-back.jpg`. The first six of OUTFITS differ from afar.
 - manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
   person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
 - The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
