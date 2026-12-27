@@ -150,6 +150,7 @@ const SHAPES = {
   kayaks: { boxes: [0, 0, 1.35, 1.6, 0, 0.32] },
   driftwood: { boxes: [0, 0, 1.8, 0.15, 0, 0.33] },
   beachFlag: P(0.04, 3.6),
+  beachLamp: P(0.05, 2.7),
 }; // prettier-ignore
 // The shapes of many things in one, for add() of js/play/solid.js, but with heights above the foot of each thing: postOf and boxOf say
 // which thing it is (lift() below puts them on the ground). Runs in the worker.

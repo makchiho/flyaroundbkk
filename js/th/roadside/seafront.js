@@ -113,3 +113,15 @@ export function evening(C, l, beach) {
       }
     }
 }
+/** Lamps on posts along the upper edge of the sand, before houses only: points as terrain.js finds them */
+export function lanterns(C, points, boxes) {
+  const { ground: g, put } = C;
+  for (const [x, y, sea] of points) {
+    const a = sea + Math.PI / 2; // its front looks at the water
+    let near = 1e9;
+    for (let b = 0; b < boxes.length; b += 7) near = Math.min(near, Math.hypot(boxes[b] - x, boxes[b + 1] - y));
+    if (near > 60 || !g.claim(x, y, 0.5)) continue;
+    put('beachLamp', x, y, a);
+    C.lamps.push(...from(x, y, a, 0, -0.45), 2.3, 0.45);
+  }
+}

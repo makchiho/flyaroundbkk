@@ -34,6 +34,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
 - Evening behind a beach: `bar` among the TRADES, strings of `bulbs` and `lightBox` where nothing else stands (`evening()` in `seafront.js`). A lamp with
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
+- `beachLamp`: lanterns on posts along the upper edge of the sand, some 20 m apart, 19 m from the water, in the resorts of `fishing.js` and wherever a cell has
+  two bars. `lamps()` in `terrain.js` finds the points (the tile knows the sand), `lanterns()` in `seafront.js` sets them within 60 m of a house.
+- Washing: `laundry`, `laundry2..4`, no two near each other alike (`rules.js`); as rain begins they are drawn as the empty `laundryRack` one after the other
+  (`pile.indoors(share)`), and come out again when it has dried. What hangs on lines and balconies of houses is `houses`' and stays out.
+- Pavements of country towns go to `pave()` as well (`pavements()` in `index.js`): grass stood on the kerbs of Nan and Korat.
 - `ramp`: the last 60 cm of a forecourt, down to the pavement; only where the plan has a pavement there, else the slab still ends in a step.
 - Who minds a stand: `minder()` in `stalls.js`. They stand, or sit where `stands.js` says `sit`; a seat may not be solid where they sit, as people are
   pushed out of solid things. `tools/test/roadside.mjs` holds every keeper against their own stand, `tools/test/feet.mjs` looks for feet on
@@ -72,6 +77,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
+  A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
+- `terrain.js` keeps two tiles of land at most (8.7 MB each, 35 to 40 MB for a moment where four corners meet) and none ten seconds after the last cell.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
   motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
@@ -133,6 +140,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
   `main` (one stall seen).
 - An Isan village (103.4560,14.9280) and streets by Lampang at eye level, day and night; one street in Nan. Mine there: 165,000 to 285,000 triangles at
   full quality, whole frame 2.6 to 3.2 million.
+- In the real game: Hat Sai Kaeo at 19:30, 89 to 97 calls, 0.9 M triangles; a lane on Lipe in rain by day; the walking street of Lipe from the gate to the first
+  shops at 19:30 (nothing of mine stands in it). Never seen: the middle of that street, and the street in rain. The backs of its shops are bare planks (`andaman`).
 - Trees of the forest may grow through a school's gate or before a hall: the rules do not know them.
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 - Streets behind the beach in the test page, by day and at 20:00: Kata, Ao Nang, Hua Hin, Pattaya, Chaweng. Bangkok beside `main`: Ari, Thonglor,
@@ -192,7 +201,8 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - `js/cut.js`: the road table of a cell is built in flat arrays, 0.65 ms instead of 1.2 in Node on average, about 4 for the first; same answers as
   before at 640,000 places. It is still made in one go: whoever asks for a height needs all of it.
 - Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
-  patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points).
+  patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points), `js/shade/land-plants.js`
+  (one line: nothing grows where the ground is paved, also at a frayed edge).
 
 ## The next steps
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.

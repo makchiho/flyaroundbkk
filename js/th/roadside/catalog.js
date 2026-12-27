@@ -219,4 +219,6 @@ export const KINDS = [
   K('laundry3', 220, 50),
   K('laundry4', 220, 50),
   K('laundryRack', 220, 50),
+  // along the upper edge of a beach where guests walk in the evening (terrain.js, seafront.js)
+  K('beachLamp', 420, 60),
 ];

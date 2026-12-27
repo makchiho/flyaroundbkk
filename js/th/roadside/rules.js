@@ -22,6 +22,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
+import { lanterns } from './seafront.js';
 import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -56,6 +57,7 @@ export function furnish({
   homes = boxes.length / 7,
   schools = [],
   bars = [],
+  beach = [],
   walls = [],
   trees = [],
   cover,
@@ -184,7 +186,8 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
+  if (!old)
+    (entrances(C), forecourts(C, boxes, fronts, high), lanterns(C, beach, boxes), fishing(C, boxes), yards(C, boxes, fronts));
   // no two households in sight of each other have the same washing out
   const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
     out = [];
