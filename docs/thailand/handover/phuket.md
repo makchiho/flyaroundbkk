@@ -20,10 +20,11 @@ and says what is guessed.
 - `js/th/phuket-old-town/shrine.js` the Shrine of the Serene Light off the side lane (x -148, z 68; outline from the map, that it looks to the lane and its carving are worked out, not
   measured), `devout.js` how one prays before the urn, `cafe.js` the room of every coffee house (`seatsOf` says where guests sit), `vine.js` bougainvillea out of folded bracts.
   Each vine is a part of its own, and the lanterns have no `close`: their boxes reach over the whole lane. 497 is near the limit: what is added to the lane needs something taken away.
+- Pictures of this: docs/thailand/shots/phuket-old-town-evening.jpg, phuket-shrine-evening.jpg, phuket-promthep-evening.jpg. The grey sheds round the shrine are asked of `houses`.
 - Chalong: bells, stalls and the fruit stall are parts of their own, so that they switch to the finest level only near by.
 - Patong: the paving of the street and the forecourt lies in a part without solids, so thin floors (`P.bump({ floors })` in index.js) lie on it: only they keep the grass away, `ground` alone is
   written over beside houses. They come a few seconds after the rest. The musicians have `star` in band.js: in a crowd only the nearest have whole bodies and things in their hands.
-- Promthep: three small pads after RIDGE take away a lump of the height model at (-16, 136); the paving of the terrace follows EDGE, the line of the wall.
+- Promthep: three small pads after RIDGE take away a lump of the height model at (-16, 136), eight more a wall over the trail at x -106, z 205 to 268; the paving of the terrace follows EDGE, the line of the wall.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.
 
@@ -54,7 +55,7 @@ sea on a phone and would not be offered to somebody on the island. At the deares
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
-The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 492, Patong 490, Big Buddha 393, old town 497, Promthep 325, Sarasin 171, Rawai 141,
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 441 (its altars are the kit's nooks now), Patong 490, Big Buddha 393, old town 497, Promthep 325, Sarasin 171, Rawai 141,
 Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
 Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
 
