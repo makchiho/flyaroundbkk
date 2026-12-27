@@ -59,7 +59,8 @@ which `view.html` does not find a place. Do not commit that file.
 ## Seen and not seen
 On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09, Thalang Road at 16:30, the great stair of
 the Big Buddha from its foot to the door of the hall, his terrace and court, Chalong through the gate into the yard,
-Sarasin from the deck to the pavilion.
+Sarasin from the deck to the pavilion. The market in Soi Romanee at 20:00, the beach of Karon at 17:30 and of Kata at 09:00, the promenade of Rawai
+at 08:00, its road and pier at 17:50, the two lower rooms in the chedi of Chalong at 10:00 and 19:30.
 On the test page with materials, light and the real land:
 - Old town: Thalang Road and Soi Romanee by day and in the rain, the covered way from three places.
 - Big Buddha: morning, evening, floodlit; the great stair from its foot.
@@ -69,8 +70,8 @@ On the test page with materials, light and the real land:
   degrees under the horizon (on the test page at `hour(18.591)`), in clear weather only.
 - Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
 
-Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum and the rooms of the chedi at Chalong
-with light; all six on a phone; the way from one place to the next.
+Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum; the top room of the chedi
+at Chalong; anything on a phone; the head of the pier at Rawai from near by; the massage huts and petrol stands from near by.
 Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.

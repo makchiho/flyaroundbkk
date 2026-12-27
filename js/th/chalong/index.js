@@ -109,27 +109,29 @@ export function build(P) {
   P.part('chedi rooms', { near: 60, close: 16 }, (g) => {
     if (!g.fine) return;
     at(g, CHEDI, (g) => {
-      const slab = (y, a, hole, o) => { const [x0, x1, z0, z1] = hole; g.ink(...o); for (const [p, q, r, s] of [[-a, a, z1, a], [-a, a, -a, z0], [-a, x0, z0, z1], [x1, a, z0, z1]]) g.flat([[p, r], [q, r], [q, s], [p, s]], y).flat([[p, r], [q, r], [q, s], [p, s]], y - 0.35, { down: true, ao: 0.7 }); g.ink('paint', 0xe8dcc4); g.quad([x0, y - 0.35, z1], [x1, y - 0.35, z1], [x1, y, z1], [x0, y, z1], { E: false }).quad([x1, y - 0.35, z0], [x0, y - 0.35, z0], [x0, y, z0], [x1, y, z0], { E: false }); }; // prettier-ignore
+      const slab = (y, a, hole, o, thick) => { const [x0, x1, z0, z1] = hole; g.ink(...o); for (const [p, q, r, s] of [[-a, a, z1, a], [-a, a, -a, z0], [-a, x0, z0, z1], [x1, a, z0, z1]]) g.flat([[p, r], [q, r], [q, s], [p, s]], y); g.ink('stencil', 0x6a1812); for (const [p, q, r, s] of [[-a, a, z1, a], [-a, a, -a, z0], [-a, x0, z0, z1], [x1, a, z0, z1]]) g.flat([[p, r], [q, r], [q, s], [p, s]], y - thick, { down: true, ao: 0.8 }); g.ink('paint', 0xe8dcc4); g.quad([x0, y - thick, z1], [x1, y - thick, z1], [x1, y, z1], [x0, y, z1], { E: false }).quad([x1, y - thick, z0], [x0, y - thick, z0], [x0, y, z0], [x1, y, z0], { E: false }); }; // prettier-ignore
       const MARBLE = ['marble', 0xe0d8c8, {}], Y = STOREYS.map((q) => q[1]); // prettier-ignore
       g.ink('marble', 0xd8ccb8).flat([[-8.2, -8.2], [8.2, -8.2], [8.2, 8.2], [-8.2, 8.2]], Y[0] + 0.02); // prettier-ignore
       const A = [-4.4, 4.8, -6.35, -4.95],
         B = [-3.2, 3.6, -4.65, -3.3]; // prettier-ignore the openings over the two stairs
-      slab(Y[1] + 0.02, 8.1, A, MARBLE);
-      slab(Y[2] + 0.02, 6.5, B, MARBLE);
+      slab(Y[1] + 0.02, 8.14, A, MARBLE, 0.68);
+      slab(Y[2] + 0.02, 6.54, B, MARBLE, 0.64);
+      // a gilded moulding where wall and ceiling meet
+      for (const [q, y1] of [[8.1, Y[1] - 0.66], [6.5, Y[2] - 0.62]]) g.ring(4, (g) => g.ink('gold').box(0, y1 - 0.26, q - 0.07, q * 2, 0.26, 0.14, { no: 'z', under: true }).box(0, y1 - 0.12, q - 0.17, q * 2 - 0.2, 0.12, 0.12, { under: true })); // prettier-ignore
       g.ink('paint', 0xf4ead4).flat([[-5, -5], [5, -5], [5, 5], [-5, 5]], Y[2] + 4.6, { down: true, ao: 0.6 }); // prettier-ignore
       // a ring of small lamps hangs in every room, and candles burn before the images
       const ring = (x, y1, z, r, drop, n = 12) => {
         const at = (i, k = 1) => [x + r * k * Math.cos((i / n) * 2 * Math.PI), z + r * k * Math.sin((i / n) * 2 * Math.PI)];
         g.solid(false).ink('gold').tube(Array.from({ length: n + 1 }, (_, i) => [at(i)[0], y1, at(i)[1], 0.035]), 5, { caps: false }).tube([[x, y1 + drop, z, 0.02], [x, y1 + 0.5, z, 0.03]], 5); // prettier-ignore
-        for (let i = 0; i < n; i++) { const [a, b] = at(i); if (i % 3 === 0) g.ink('gold').beam([a, y1, b], [x, y1 + 0.55, z], 0.025); g.ink('lamp', 0xffd9a0, { glow: 1 }).ball(a, y1 + 0.13, b, 0.07, 0.11, 0.07, 7); } // prettier-ignore
-        g.ink('lamp', 0xffc880, { glow: 0.8 })
+        for (let i = 0; i < n; i++) { const [a, b] = at(i); if (i % 3 === 0) g.ink('gold').beam([a, y1, b], [x, y1 + 0.55, z], 0.025); g.ink('lamp', 0xffd9a0, { p: 1 }).ball(a, y1 + 0.13, b, 0.07, 0.11, 0.07, 7); } // prettier-ignore
+        g.ink('lamp', 0xffc880, { p: 1 })
           .ball(x, y1 + 0.3, z, 0.2, 0.17, 0.2, 10)
           .solid(true);
       };
       ring(0, Y[0] + 4.7, 2.6, 1.3, 1.2);
       ring(0, Y[1] + 3.6, 1.2, 1, 1.2, 10);
       ring(0, Y[2] + 4.05, 0.6, 1.25, 0.6, 10);
-      const candles = (x0, x1, y1, z, n) => { g.solid(false); for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / (n - 1), h = 0.16 + 0.05 * ((i * 7) % 3); g.ink('plain', 0xf4d890, { glow: 0.5 }).box(x, y1, z, 0.035, h, 0.035).ink('lamp', 0xffb850, { glow: 1 }).ball(x, y1 + h + 0.035, z, 0.017, 0.04, 0.017, 5); } g.solid(true); }; // prettier-ignore
+      const candles = (x0, x1, y1, z, n) => { g.solid(false); for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / (n - 1), h = 0.16 + 0.05 * ((i * 7) % 3); g.ink('plain', 0xf4d890, { glow: 0.5 }).box(x, y1, z, 0.035, h, 0.035).ink('lamp', 0xffb850, { p: 1 }).ball(x, y1 + h + 0.035, z, 0.017, 0.04, 0.017, 5); } g.solid(true); }; // prettier-ignore
       candles(-2, 2, Y[0] + 0.9, 2.02, 15);
       candles(-2.4, 2.4, Y[1] + 0.7, 2.5, 13);
       candles(-0.9, 0.9, Y[2] + 1.1, 1.72, 7);
@@ -360,7 +362,7 @@ export function build(P) {
     for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
   });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
-  const inside = [[...c(0, 3), BASE + 4.4, 1], [...c(-5, 1), BASE + 3.4, 0.6], [...c(5, 1), BASE + 3.4, 0.6], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.9], [...c(0, 0.6), STOREYS[2][1] + 3.8, 0.8], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
+  const inside = [[...c(0, 3), BASE + 4.4, 0.42], [...c(-5, 1), BASE + 3.4, 0.3], [...c(5, 1), BASE + 3.4, 0.3], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.9], [...c(0, 0.6), STOREYS[2][1] + 3.8, 0.8], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
   for (const [x, z, h, s] of inside) P.lamp(x, y(x, z) + h, z, s, 0xffc070, { spark: false, r: 10 });
 
   // ---- trees, people, sounds ----
