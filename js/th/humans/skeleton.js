@@ -1,6 +1,6 @@
 // These people for js/play/hero/bones.js: `new Skeleton(bones(h), h.tall)`, and recordings for its clip(): `figure.clip(...pictures(h, moves, 'walk'))`.
 // Nothing of the hero is loaded here; tools/people/agree.mjs compares both ways of taking a pose
-import { pose, sample, matrices } from './index.js';
+import { pose, sample, matrices, ground } from './index.js';
 const FINGER = { thumb: 'Thumb', index: 'Index', middle: 'Middle', ring: 'Ring', little: 'Pinky' },
   BODY = { hips: 'Hips', spine1: 'Spine02', spine2: 'Spine01', chest: 'Spine', neck: 'neck', head: 'Head' },
   LIMB = {
@@ -48,5 +48,5 @@ export function pictures(h, moves, clip, rate = 30) {
     sample(h, moves, clip, Math.min((i / n) * c.secs, c.secs - 1e-5), P);
     out.push({ turns: h.bones.map((_, b) => [...P.q.slice(b * 4, b * 4 + 4)]), hips: [...P.t.slice(0, 3)] });
   }
-  return [out, n / c.secs, ((c.stride ?? 0) * h.hips) / c.secs];
+  return [out, n / c.secs, moves.shared ? ground(h, moves, clip).speed : ((c.stride ?? 0) * h.hips) / c.secs];
 }

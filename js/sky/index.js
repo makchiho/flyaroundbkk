@@ -315,7 +315,18 @@ function paintStrip(dt) {
   if (!last) return;
   strip = -1;
   t.scissorTest = false;
-  show(t, !dt ? 0 : book === skyMid ? strips * dt : front === skyLo ? 0.35 : strips < 150 ? 0.6 : 3);
+  show(
+    t,
+    !dt
+      ? 0
+      : book === skyMid
+        ? strips * dt
+        : front === skyLo
+          ? 0.35
+          : strips < 150
+            ? Math.max(0.6, 0.5 * strips * Math.min(dt, 0.1))
+            : 3,
+  ); // where painting takes long, so does the change
 }
 // once a frame: follow the weather, drift the clouds, light the lightning
 const wx = {
@@ -600,6 +611,8 @@ function relight() {
     sheet = live ? ss(0.42, 0.85, wx.sheet) : deck, // the part of it that is everywhere, not the skirts of a single storm
     shut = live ? beam(a, sheet) : deck, // and how much of it stands before the sun
     storm = ss(0.6, 1, wx.rain),
+    // under one storm, from the first cold gust to the end of its rain: darker than any grey day
+    squall = deck * (1 - sheet) * ss(0.05, 0.6, Math.max(weather?.ahead ?? 0, wx.rain * 1.3)),
     smog = wx.haze * (1 - deck),
     up2 = Math.exp(-Math.max(here.high - here.floor, 0) / 1300), // from the hills one looks through less of the thick air
     town = here.town,
@@ -659,7 +672,7 @@ function relight() {
   const up0 = Math.max(sy, 0),
     lumA = A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15,
     lumS = (T[0] * 0.3 + T[1] * 0.55 + T[2] * 0.15) * 6.4 * up0 * day,
-    dim = 0.3 - 0.16 * storm, // what a rain deck lets through
+    dim = 0.3 - 0.16 * Math.max(storm, 0.8 * squall), // what a rain deck lets through
     late = ss(-0.2, -0.07, sy) * (1 - ss(-0.03, 0.05, sy)), // after sunset the thin places of the deck still let cold light through
     over = [0.95, 1, 1.05].map((t, k) => t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) + [0.012, 0.018, 0.031][k] * late * deck);
   // hail and a deep cloud with a low sun behind it: green before the storm
@@ -827,7 +840,7 @@ function relight() {
   exposure = (0.92 + 0.36 * day - 0.17 * gold * day + 0.2 * ss(0.3, 0.75, sy)) / (Math.pow(lum, 0.8) + 0.085);
   exposure =
     Math.min(exposure, 1.55 + nt * (0.55 + 1.1 * dark + 0.7 * moon * (1 - lit_))) *
-    (1 - (0.36 + 0.08 * storm) * deck * (1 - 0.7 * nt)) *
+    (1 - (0.36 + Math.max(0.08 * storm, 0.13 * squall)) * deck * (1 - 0.7 * nt)) *
     (1 - 0.22 * wx.smoke);
   sky.uEx.value = exposure;
 }

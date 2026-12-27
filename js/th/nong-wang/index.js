@@ -294,7 +294,7 @@ function* court(P, g) {
   for (const [x, z, t] of [[-31, 10, 90], [-31, -10, 90], [31, -10, -90], [-20, 28.6, 0], [20, 28.6, 0]]) g.at(x, 0.03, z, t, 1, (g) => bench(g, 2)); // prettier-ignore
 }
 function life(P) {
-  for (const [x, z, h, k] of [[-22, 32, 5, 'frangipani'], [22, 32, 5, 'frangipani'], [-7, 32, 5, 'frangipani'], [7.5, 32, 5, 'frangipani'], [-20, -32, 5, 'frangipani'], [20, -32, 5, 'frangipani'], [-40, 40, 9, 'mast'], [-40, 28, 9, 'mast'], [-40, 6, 9, 'mast'], [-40, -8, 9, 'mast'], [-40, -28, 9, 'mast'], [-22, 52, 11, 'rain'], [-4, 54, 11, 'rain'], [8, 54, 10, 'tamarind']]) P.tree(k, x, z, h, { turn: x * 37 }); // prettier-ignore
+  for (const [x, z, h, k] of [[-22, 32, 5, 'frangipani'], [22, 32, 5, 'frangipani'], [-7, 32, 5, 'frangipani'], [7.5, 32, 5, 'frangipani'], [-20, -32, 5, 'frangipani'], [20, -32, 5, 'frangipani'], [-40, 40, 9, 'mast'], [-40, 28, 9, 'mast'], [-40, 6, 9, 'mast'], [-40, -8, 9, 'mast'], [-40, -28, 9, 'mast'], [-26, 51, 11, 'rain'], [-14, 53, 10, 'rain'], [12, 51, 9, 'tamarind']]) P.tree(k, x, z, h, { turn: x * 37 }); // prettier-ignore
   P.crowd(0, 33, 9, 4, { turn: 180 });
   P.crowd(8, 8, 5, 3, { y: Y[0], turn: 222, hall: true });
   P.crowd(-6, 15, 5, 2.6, { y: Y[0], turn: 160, hall: true });

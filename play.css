@@ -577,10 +577,10 @@
   bottom: calc(var(--b) + 268px);
   font-size: 16px;
 }
-/* a phone held upright: the passing words stand under the small map, off the head of the player. Under the name of a district or a turning when there
-   is one; a stamp or a task needs that place more, and they go back down */
+/* a phone held upright: the passing words stand under the small map, off the head of the player, and under the name of a district or a turning when
+   there is one. What a task says steps aside for them; a stamp has gone before they come (S.line in js/play/hud/screen.js) */
 @media (max-width: 599px) and (orientation: portrait) {
-  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)) > .h-line {
+  #hud[data-hand='touch'] > .h-line {
     bottom: auto;
     top: calc(var(--t) + var(--mini) + 20px);
     transition:
@@ -588,11 +588,15 @@
       visibility 0.35s,
       top 0.4s;
   }
-  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)):has(.h-caption.on, .h-turn.on) > .h-line {
+  #hud[data-hand='touch']:has(.h-caption.on, .h-turn.on) > .h-line {
     top: calc(var(--t) + var(--mini) + 92px);
   }
-  #hud[data-hand='touch']:not(:has(.h-stamp.on, .h-task.on)):has(.h-turn.on):has(.h-caption.on) > .h-line {
+  #hud[data-hand='touch']:has(.h-turn.on):has(.h-caption.on) > .h-line {
     top: calc(var(--t) + var(--mini) + 150px);
+  }
+  #hud[data-hand='touch']:has(.h-line.on) > .h-task {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 /* the corner and the caption share a place on a phone: the corner is the more urgent */

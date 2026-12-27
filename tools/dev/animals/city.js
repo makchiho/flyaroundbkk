@@ -16,6 +16,7 @@ window.fill_ = async (s) => {
   for (let k = 0; Date.now() - t < s * 1000; k++) {
     B.E.stream(eye, B.C.t);
     B.mods.play.update(0.05);
+    B.mods.places?.update(0.05, eye); // temples and markets come only while they are asked for
     A.update(0.05, eye);
     await new Promise((r) => setTimeout(r, 20));
   }

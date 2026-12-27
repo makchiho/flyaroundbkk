@@ -105,8 +105,14 @@ export function screen() {
     write(ask.children[1], words);
   };
   const line = $('line');
-  let lineEnd = 0;
+  let lineEnd = 0,
+    held = null; // the words that wait for a stamp, and for how many seconds they are to stand
+  const tall = matchMedia('(max-width: 599px) and (orientation: portrait)'),
+    upright = () => tall.matches && root.dataset.hand === 'touch'; // there everything to be read shares one place, so it comes one after the other
   S.line = (words, sec = 5) => {
+    held = null;
+    // a stamp has just come down: what is to be read next waits until it has gone
+    if (words && markEnd && upright()) return void (held = [words, sec]);
     if (words || !sec) line.textContent = words || ''; // without seconds it goes at once, not in a fade
     show(line, !!words);
     lineEnd = performance.now() + sec * 1000;
@@ -203,8 +209,9 @@ export function screen() {
     }
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
+    if (held && !markEnd) S.line(...held);
     if (waiting.length || markEnd) {
-      const busy = root.querySelector(BUSY);
+      const busy = root.querySelector(BUSY) || (!markEnd && lineEnd && upright());
       if (busy && markEnd) {
         // words that come while it lies there go first; if it was only just put down, it comes again
         if (markEnd - t0 > 2500) waiting.unshift(last);
