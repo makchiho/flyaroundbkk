@@ -326,6 +326,25 @@ const wasFront = (i, L, W) => (L < 23 && W < 9 && L > W * 1.35 ? i < 2 : i > 1 |
 const OLD_TOWN = CITY.oldTown || [0, 0, 0];
 // ... and which houses are shophouses there, as isShop() of the same file has it (importing it would go round in a circle)
 const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
+// The seed of an outline shares its number with the kind, the style and the region, which leaves it 2,048 steps, and the sums of the painter
+// (js/shade/low.js) give a wholly different house for the next step. So that every house of Bangkok keeps the look it has always had this takes
+// the nearest step with the same lots for its bays, one paint or many, the same colour and the same windows. Without one the colour gives way
+const lots = (s) => [Math.floor(s * 61), h11(s * 19.3 + 4) < 0.45, h11(s * 5.3) < 0.5, Math.floor(h11(s * 31.7 + 2) * 13), Math.floor(h11(s * 47 + 1) * 13)];
+export function grid(s) {
+  const want = lots(s),
+    at = Math.round(s * 2048);
+  let best = Math.min(at, 2046) / 2048,
+    most = -1;
+  for (let d = 0; d < 34; d++)
+    for (const i of d ? [at - d, at + d] : [at]) {
+      if (i < 0 || i > 2047) continue;
+      const q = lots(i / 2048);
+      if (q[0] !== want[0]) continue;
+      const n = (q[1] === want[1] ? 8 : 0) + (q[2] === want[2] ? 4 : 0) + (q[3] === want[3] ? (want[1] ? 6 : 1) : 0) + (q[4] === want[4] ? 1 : 0);
+      if (n > most) [best, most] = [i / 2048, n];
+    }
+  return best;
+}
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
 const SAND = 8,
@@ -489,6 +508,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (o.k === 5 && !o.ring && Math.min(o.L, o.W) > 13) o.shed = S5.SHOPS; // a hall with shops along its front keeps its iron roof
       else ((o.tiled = o.k === 1 && !o.ring), (o.k = 0)); // a small one is of the old kind, under a roof of tiles
     }
+    // an outline without a known use stays what it was, a block or a hall with shops along it
+    const kept = !landKind && !!o.ring && !o.use && (o.k === 2 || o.k === 5) && o.H > 4.4 && wasShop(o.k, o.s, o.H, old);
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
     // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
@@ -547,14 +568,15 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
+    const st = o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
       const { a: A, p } = poly;
       if (o.low) for (let v = o.ring[0]; v < o.ring[2]; v++) ((A[v * 5 + 4] = o.H), p[v * 3 + 1] > 0 && (p[v * 3 + 1] = o.H));
+      const seed = landKind ? Math.min(o.s, 0.999) : grid(o.s);
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
         const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
-        A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + Math.min(o.s, 0.999);
+        A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + seed;
       }
     } else {
       const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
