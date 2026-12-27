@@ -350,6 +350,7 @@ async function drive({ city, country, brief, skins, mains }) {
       await hero.picture(hero.OUTFITS[0].outfit ?? hero.OUTFITS[0]);
       await hero.look(hero.OUTFITS[0].look); // the player's own body is made only when somebody lands
       for (const f of everyone) f.goods.get('umbrella');
+      new (await import('/js/th/folk/close.js')).Close(); // else only when somebody happens to pass close by
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
