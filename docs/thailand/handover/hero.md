@@ -225,8 +225,10 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws of the men get even slopes from `smoothed()`. In swimwear every
   sleeve gets a new end from `cuff()` in swim.js.
 - Swimming clothes (swim.js): corners in one place stay together whatever they are marked as (figures.mjs checks it); arms are divided finer, or the hem of
-  the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Left: a dark ragged patch in the
-  armpit of the men in a run.
+  the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Under the
+  arms the old shirt was open, `lining()` closes it. The businessman in swimwear has 20,880 triangles, the most any figure may have.
+- Bare arms under short sleeves hung partly on the trunk and came out in points at a handlebar: `elbows()` in mend.js.
+- The young man's head once had a beard: `stubble` (hair runs out before the ears) and `olive` (skin of the jaw) in shade-whole.js.
 - `sea.js`: sea or river, by water at the height of the sea all round; `node tools/test/hero-sea.mjs --map` shows it on the real tiles. A river 400 m wide and
   more counts as sea (the last bend below Krabi, the Kraburi at Ranong).
 - Weak: on men in swimming clothes a nick at the edge of the chest in profile. Not the
