@@ -15,18 +15,23 @@ const root = new URL('../../', import.meta.url),
   flags = args.filter((a) => a.startsWith('-')),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
+// Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
+const OWED = { 'ko-panyee': 1, 'phi-phi': 1, 'hua-hin': 1, 'ko-lipe': 1 };
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
   [/\/(surf|foam|wake)/, 'foam on water'],
   [/\/lilies/, 'leaves on water'],
+  [/inthanon-summit\/bog/, 'black puddles between the moss, a shoe sinks in'],
   [/salt-pans\/crust/, 'wet salt at the edge of the brine, one wades through both'],
   [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
+  [/promthep\/stones in the trail/, 'pebbles no higher than a sole, trodden into the way'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
   [/phu-thok\/(steps|stair to level)/, 'stairs of planks: they carry, and what stops one are the rails (g.bar)'],
   [/pai-view\/maize on mats/, 'maize laid out to dry'],
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
+  [/erawan-falls\/trail/, 'steps of logs that lie a hand higher than the trodden earth between them'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
   [
     /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
@@ -89,14 +94,42 @@ if (!isMainThread) {
   let no = 0;
   await new Promise((ok) => w.on('message', (m) => (m.id ? open.get(m.id)?.(m) : ok())));
   const heights = async (E0, N0, E1, N1) => {
-    const i = floor((E0 - WEST) / STEP), j = floor((N0 - SOUTH) / STEP), n = ceil((E1 - E0) / STEP) + 3, m = ceil((N1 - N0) / STEP) + 3, h = new Float32Array(n * m), S = 128; // prettier-ignore
+    const i = floor((E0 - WEST) / STEP), j = floor((N0 - SOUTH) / STEP), n = ceil((E1 - E0) / STEP) + 3, m = ceil((N1 - N0) / STEP) + 3, h = new Float32Array(n * m), wet = new Float32Array(n * m), S = 128; // prettier-ignore
     for (let b = 0; b < m; b += S)
       for (let a = 0; a < n; a += S) {
         const p = min(S, n - a), q = min(S, m - b), r = await new Promise((ok) => (open.set(++no, ok), w.postMessage({ id: no, do: 'heights', l: 1, step: STEP, r: [i + a, j + b, p, q] }))); // prettier-ignore
         if (r.err) throw new Error(r.err);
-        for (let y = 0; y < q; y++) for (let x = 0; x < p; x++) h[(b + y) * n + a + x] = r.a[(y * p + x) * 2];
+        for (let y = 0; y < q; y++)
+          for (let x = 0; x < p; x++)
+            ((h[(b + y) * n + a + x] = r.a[(y * p + x) * 2]), (wet[(b + y) * n + a + x] = r.a[(y * p + x) * 2 + 1]));
       }
-    return gridded({ x: i * STEP + WEST, z: j * STEP + SOUTH, step: STEP, n, m, h });
+    const g = { x: i * STEP + WEST, z: j * STEP + SOUTH, step: STEP, n, m };
+    return Object.assign(gridded({ ...g, h }), { wet: gridded({ ...g, h: wet }) });
+  };
+  // the canals and rivers of the flat old area lie in a sheet of their own, under the ground the land knows of: country metres -> is it there?
+  let town = null;
+  const canal = async () => {
+    if (town) return town;
+    const { water } = await import('./city.mjs'),
+      N = new Map(),
+      SQ = 64;
+    for (const { p, i } of (await water()).top)
+      for (let k = 0; k < i.length; k += 3) {
+        const [a, b, c] = [i[k], i[k + 1], i[k + 2]].map((v) => [p[v * 3], -p[v * 3 + 2]]),
+          E = [a[0], b[0], c[0]],
+          Q = [a[1], b[1], c[1]];
+        for (let x = floor(min(...E) / SQ); x <= floor(max(...E) / SQ); x++)
+          for (let y = floor(min(...Q) / SQ); y <= floor(max(...Q) / SQ); y++) {
+            const id = x + ' ' + y;
+            N.has(id) ? N.get(id).push([a, b, c]) : N.set(id, [[a, b, c]]);
+          }
+      }
+    const side = ([a, b], [c, d], [e, f]) => (c - a) * (f - b) - (d - b) * (e - a);
+    return (town = (E, Q) =>
+      !!N.get(floor(E / SQ) + ' ' + floor(Q / SQ))?.some(([a, b, c]) => {
+        const p = [E, Q], u = side(a, b, p), v = side(b, c, p), w = side(c, a, p); // prettier-ignore
+        return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
+      }));
   };
   // the upward faces of a list of triangles on a net: square -> heights
   const key = (i, j) => i * 65536 + j;
@@ -142,6 +175,27 @@ if (!isMainThread) {
       if (ny > 0.94 * hypot(nx, ny, nz)) yield [P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]];
     }
   };
+  // the faces in Shape.tread that look down, with nothing of the same range that looks up over them (a slab has an underside)
+  const downs = (g) => {
+    const { P, I } = g;
+    let n = 0, all = 0, at; // prettier-ignore
+    for (const [from, to] of g.tread) {
+      all += (to - from) / 3;
+      const U = [], D = []; // prettier-ignore
+      for (let i = from; i < to; i += 3) {
+        const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], t = [P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]]; // prettier-ignore
+        const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2], vx = t[6] - t[0], vy = t[7] - t[1], vz = t[8] - t[2], ny = uz * vx - ux * vz, l = hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); // prettier-ignore
+        if (l > 0.02 && abs(ny) > 0.62 * l) (ny > 0 ? U : D).push(t);
+      }
+      const N = new Map();
+      if (D.length) sorted(U, N);
+      for (const t of D) {
+        const x = (t[0] + t[3] + t[6]) / 3, y = (t[1] + t[4] + t[7]) / 3, z = (t[2] + t[5] + t[8]) / 3; // prettier-ignore
+        if (!N.get(key(floor(x / B), floor(z / B)))?.some((u) => over(u, x, z) > y - 0.02)) (n++, (at ??= [x, y, z]));
+      }
+    }
+    return n > all * 0.05 && [n, at]; // a stone may overhang
+  };
   // squares in the middle of 0.6 x 0.6 m at one height
   const wide = function* (N) {
     for (const [k, l] of N) {
@@ -159,7 +213,7 @@ if (!isMainThread) {
     const { place, build } = await import(new URL(`${name}/index.js`, dir)),
       s = site(place);
     // how far out it asks for the land, then with the true land
-    let box = [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0; // prettier-ignore
+    let box = [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0, deep = () => 0; // prettier-ignore
     for (let k = 0; k < 3; k++) {
       const c = [0, 1, 2, 3].map((q) => s.toCountry(box[q & 1 ? 2 : 0], box[q & 2 ? 3 : 1])),
         E = c.map((p) => p[0]),
@@ -169,6 +223,7 @@ if (!isMainThread) {
         asked = [1e9, 1e9, -1e9, -1e9];
       ground = (x, z) => H(...s.toCountry(x, z)) - y0;
       sea = -y0;
+      deep = (x, z) => ((p) => H.wet(...p) - H(...p))(s.toCountry(x, z)); // how deep the water is
       S = new Smith(place, { grid: null });
       S.P.ground = Object.assign((x, z) => ((asked[0] = min(asked[0], x)), (asked[1] = min(asked[1], z)), (asked[2] = max(asked[2], x)), (asked[3] = max(asked[3], z)), ground(x, z)), { asked }); // prettier-ignore
       told = await S.open(build);
@@ -197,6 +252,9 @@ if (!isMainThread) {
       await finish(p.f(g));
       while (g.st.length) g.pop();
       if (!g.i) continue;
+      // what is laid to be walked on has to look up: a face that looks down carries nobody, and to the eye it is the same
+      const down = downs(g);
+      if (down) (bad++, console.log(`${name}/${p.name}: ${down[0]} faces of a way or a floor look down and carry nobody, at ${down[1].map((v) => v.toFixed(1)).join(' ')}`)); // prettier-ignore
       const real = hitsOf(g, p.solid);
       if (real) sorted(three(real.floors), carry);
       if (p.solid && p.solid !== 'floor') continue;
@@ -261,6 +319,31 @@ if (!isMainThread) {
           return max(...all.filter((h) => h < Y + 1.6)) - Y; // how far the floor is over the feet
         }).sort((a, b) => a - b); // prettier-ignore
       if (off[1] > 0.15) (bad++, console.log(`${name}: a crowd at ${x.toFixed(1)} ${z.toFixed(1)} stands ${off[2].toFixed(2)} m deep in the floor: y ${(off[2] + (y ?? max(ground(x, z), sea))).toFixed(2)}`)); // prettier-ignore
+    }
+    // nor may anybody stand, sit or walk over open water with nothing under them
+    const old = hypot(s.E, s.N) < 60000 && (await canal()),
+      open = (x, z) => deep(x, z) > 0.45 || (old && old(...s.toCountry(x, z))),
+      // any upward face that somebody could stand or sit on counts, whether it carries or not: that is asked above
+      under = (x, z) => carry.get(key(floor(x / B), floor(z / B)))?.some((t) => over(t, x, z) > -1e8) || blocks.some(([a, b, c, d, l, w]) => ((u, v) => abs(u * c - v * d) < l + 0.1 && abs(u * d + v * c) < w + 0.1)(x - a, z - b)) || look.some(([, , N, , rows]) => (rows ?? [[0, 0, 0, 0, 1, 1, 1]]).some(([X, , Z, t, a, , d]) => ((u, v) => abs(u) < 40 && N.has(key(floor((u * cos(t) - v * sin(t)) / a / C), floor((u * sin(t) + v * cos(t)) / d / C))))(x - X, z - Z))), // prettier-ignore
+      lost = (l) => l.filter(([x, z]) => open(x, z) && !under(x, z));
+    for (const [k, q] of told.notes) {
+      let l;
+      if (k === 'crowd' && q[4]?.on === 'bridge') continue; // on a bridge of the map, of which no place knows
+      if (k === 'crowd')
+        l = Array.from({ length: 40 }, (_, i) =>
+          ((r) => [q[0] + r * cos(i * 2.4), q[1] + r * sin(i * 2.4)])((q[3] ?? 3) * Math.sqrt((i + 0.5) / 40)),
+        );
+      else if (k === 'seat') l = q[0].map(([x, , z]) => [x, z]);
+      else if (k === 'walk' || k === 'file') {
+        const P = (k === 'walk' ? q[0] : [q[0], q[1]]).map((p) => (p.length > 2 ? [p[0], p[2]] : p));
+        l = P.slice(1).flatMap(([x, z], i) => {
+          const [a, b] = P[i], n = ceil(hypot(x - a, z - b)) || 1; // prettier-ignore
+          return Array.from({ length: n + 1 }, (_, k) => [a + ((x - a) * k) / n, b + ((z - b) * k) / n]);
+        });
+      } else continue;
+      const what = { crowd: 'a crowd stands', seat: 'seats stand', walk: 'a walk leads', file: 'a file goes' }[k],
+        L = lost(l);
+      if (L.length > l.length * 0.08) (OWED[name]-- > 0 ? 0 : bad++, console.log(`${name}: ${what} over open water, ${round((100 * L.length) / l.length)} % of it, ${(deep(...L[0]) > 0 ? deep(...L[0]) : 3).toFixed(1)} m deep, at ${L[0].map((v) => v.toFixed(1)).join(' ')}`)); // prettier-ignore
     }
     for (const o of tell.values()) {
       const id = `${name}/${o.what}`, why = AIRY.find(([r]) => r.test(id)); // prettier-ignore

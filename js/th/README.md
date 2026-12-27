@@ -60,7 +60,7 @@ Pads count from the untouched land at the origin (or from `level`), later ones w
 `P.tick((dt, eye, t) => …)` runs before every picture while the place stands; `eye` in metres of the place, `t` the same clock.
 
 ## The clay (`g`)
-`box beam round ball tube plate sheet loft courses sweep flat quad tri`, `at each ring both push pop move turn tilt roll size`: see the comments in kit/mesh.js. `g.ink(material, colour, { p, q, age, glow })` sets what follows is made of; `kit/mats.js` lists the materials and what p and q do. `age` 0 new to 1 very old (black runs, moss, rust, silver teak); `g.lit(1)` or `glow`: how much of the floodlights it gets; `g.base(y)`: where its foot is, for damp and floodlight; `g.solid(false)`: nothing to bump into. A face gets its own borders and joints from its edges, so cut walls at real corners, not in between.
+`box beam round ball tube plate sheet loft courses sweep flat quad tri`, `at each ring both push pop move turn tilt roll size grow` (`grow(h)` is `size(h)` for masonry: bricks and plaster keep their real measure): see the comments in kit/mesh.js. `g.ink(material, colour, { p, q, age, glow })` sets what follows is made of; `kit/mats.js` lists the materials and what p and q do. `age` 0 new to 1 very old (black runs, moss, rust, silver teak); `g.lit(1)` or `glow`: how much of the floodlights it gets; `g.base(y)`: where its foot is, for damp and floodlight; `g.solid(false)`: nothing to bump into. A face gets its own borders and joints from its edges, so cut walls at real corners, not in between.
 
 ## Vocabulary
 - `roof.js`: `roof(g, { style: 'central'|'lanna'|'isan'|'south'|'plain', w, l, y, h, laps, front, back … })`, `chofa hanghong bargeboard pediment pyramid bracket`

@@ -532,7 +532,9 @@ function around(v) {
     over = other && sides[0] * other.lanes[0].o > 0,
     from = w.len - v.p;
   if (over && other.lanes.some((l) => l.q.some((u) => u.p < from + 4 && u.p > from - 45))) return;
-  v.dodge = sides[0] - b.mid - v.j;
+  // a long one swings out wider, as far as the street allows
+  const wide = Math.sign(sides[0] - b.o) * Math.max(0, v.wb - 3) * 0.08;
+  v.dodge = (Math.abs(sides[0] + wide) < half ? sides[0] + wide : sides[0]) - b.mid - v.j;
   v.past = b;
 }
 // pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks
@@ -653,8 +655,9 @@ export function step(dt) {
                 (v.past && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
               )
                 continue;
-              // behind one who stands, room enough to swing out, and for whoever looks over its shoulder
-              gap = Math.max(Math.abs(b.v) < 1 ? Math.min(g, Math.max(g - 4.5, 0.6)) : g, 0.05);
+              // behind one who stands, room enough to swing out, and for whoever looks over its shoulder. The tail of a bus comes
+              // across later than its front, so it starts from further back
+              gap = Math.max(Math.abs(b.v) < 1 ? Math.min(g, Math.max(g - 4.5 - Math.max(0, v.wb - 3), 0.6)) : g, 0.05);
               lv = Math.max(0, b.v);
               v.wall = d ? null : b;
             }

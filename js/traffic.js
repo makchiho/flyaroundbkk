@@ -21,10 +21,11 @@ import { home, O } from './land/frame.js';
 import { here } from './sky/index.js';
 import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
+import * as express from './traffic/express.js';
 import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
-export { net, sim, parked, river };
+export { net, sim, parked, river, express };
 export let count = 0;
 
 const { inst, emit, flush } = fleet;
@@ -321,6 +322,7 @@ export function update(dt, eye) {
     };
   if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
   mouths.tick(Math.min(dt, 0.2));
+  express.tick(Math.min(dt, 0.2), eye);
 
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);

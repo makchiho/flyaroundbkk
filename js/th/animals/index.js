@@ -329,15 +329,28 @@ const small = (b) => {
 // ---- the large ones of the sea ----
 const S = {},
   sp = newPose();
+// the small fish that travel before the mouth and round the head of a whale shark
+function pilots(o, s, long) {
+  const e = Math.cos(o.yaw),
+    f = -Math.sin(o.yaw);
+  for (let i = 0; i < 34; i++) {
+    const q = c.T * (0.35 + 0.3 * dice(s, i, 31)) + 6.28 * dice(s, i, 32),
+      on = long * (0.47 + 0.13 * dice(s, i, 33)) + 0.35 * Math.sin(q),
+      side = (dice(s, i, 34) + dice(s, i, 35) - 1) * long * 0.14 + 0.16 * Math.sin(q * 1.7 + i),
+      up = (dice(s, i, 36) + dice(s, i, 37) - 1.1) * long * 0.075 + 0.12 * Math.sin(q * 1.3);
+    swarm.swim('snapper', o.x + e * on - f * side, Math.min(o.level - 0.2, o.y + up), o.z + f * on + e * side, o.yaw + 0.2 * Math.sin(q * 1.1), 0, c.T * 13 + i, dice(s, i, 38), 0.11 + 0.1 * dice(s, i, 39), o.level, 0.07, 1); // prettier-ignore
+  }
+}
 function sea(h) {
   for (let m = 0; m < h.n; m++) {
     const o = dive(h, m, c, S);
     if (!o) continue;
     const K = KINDS[h.id],
       s = h.seed + m * 7919,
-      scale = 0.8 + 0.35 * dice(s, 21),
+      scale = h.id === 'whaleshark' ? 0.97 + 0.1 * dice(s, 21) : 0.8 + 0.35 * dice(s, 21),
       px = show.size(K, o.x, o.y - K.height * 0.5 * scale, o.z, scale);
     if (abs(px) < 6 || !px) continue;
+    if (h.id === 'whaleshark' && px > 60) pilots(o, s, K.size * scale);
     // splash where a dolphin breaks through
     const rigs = (h.rigs ??= []);
     const cast = show.want(h.id),
@@ -807,6 +820,15 @@ export function puppet(o) {
 }
 /** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
  *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
+/** the caves near by whose bats are out, for the ear: how many, 0 to 1, and where their ribbon is d metres from the mouth, in the scene */
+export const bats = () => {
+  const on = flocks.leaving(c.hour);
+  return on > 0
+    ? (spots ?? [])
+        .filter((s) => s.kind === 'bats' && s.d < 1200 && s.y !== undefined)
+        .map((s) => ({ id: s.E, on, at: (d) => ((p) => [s.x + p[0], s.y + p[1], s.z + p[2]])(flocks.ribbon(s, c.T, d, [0, 0, 0])) })) // prettier-ignore
+    : [];
+};
 export function choir(x, z, r) {
   c.choir = c.T + 2;
   return near(x, z, r)
@@ -849,5 +871,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

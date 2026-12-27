@@ -127,5 +127,8 @@ export function build(P) {
   spot('narrows', 'The Mekong', 'แม่น้ำโขง', 60, -40, 14, 'In the rains the river fills its bed from bank to bank, half a kilometre and more. In the dry months it runs in this channel alone. The other side is Laos.', 'หน้าฝนแม่น้ำเต็มฝั่งกว้างกว่าครึ่งกิโลเมตร หน้าแล้งเหลือเพียงร่องน้ำนี้ ฝั่งตรงข้ามคือประเทศลาว'); // prettier-ignore
   spot('landing', 'Boats up the river', 'ท่าเรือหางยาว', LOW.out[0], LOW.out[1], 6, 'A boat every few minutes. It follows the only water that is left in the dry months, some fifty to a hundred metres wide between walls of rock.', 'มีเรือออกทุกไม่กี่นาที แล่นไปตามร่องน้ำเดียวที่เหลือในหน้าแล้ง กว้างราวห้าสิบถึงหนึ่งร้อยเมตรระหว่างผาหิน'); // prettier-ignore
   P.sound('water', LANDING[0], 0.3, LANDING[1], { r: 60 });
+  if (low) P.sound('stream', 60, 0.3, -40, { r: 60, gain: 3 }); // the whole river goes through here
   P.sound('birds', -190, 14, 90, { r: 120 });
+  P.engines = 380; // the channel lies between walls of rock: a boat is heard when it is near (js/sound/underway.js)
+  if (low) for (const [x, z] of [[52, 12], [30, 4], [0, 0], [-60, 26], [-121, 41], [-151, 23]]) P.sound('hollows', x, height(x, z) ?? 0, z, { r: 26 }); // prettier-ignore
 }

@@ -82,7 +82,18 @@ export function hotel(g, U) {
       g.ink('metal', 0xc4c2b6, { age: 0.8 }).box(w * 0.1 + (i % 3) * 1.5, y, D * 0.05 + (i > 2 ? 1.6 : 0), 1, 0.85, 0.7);
   }
   if (s % 2) g.at(w * 0.24, y, D * 0.24, 0, 1, (g) => { g.ink('teak', 0x5a4030).both((g) => g.box(2.6, 0, 1.6, 0.16, 2.6, 0.16).box(2.6, 0, -1.6, 0.16, 2.6, 0.16)); g.ink('thatch').loft([[1, 0], [0.12, 1.9]], [[-3.5, -2.5], [3.5, -2.5], [3.5, 2.5], [-3.5, 2.5]].reverse()).ink('teak', 0x6a4830).box(0, 0, -0.6, 4, 1.05, 0.6); }); // prettier-ignore
-  g.at(0, H + 0.95, D / 2 + 0.1, 0, 1, (g) => U.sign(g, min(w * 0.6, 12), 1.5));
+  g.at(0, H + 0.95, D / 2 + 0.1, 0, 1, (g) => {
+    const l = min(w * 0.6, 12), n = round(l / 2); // prettier-ignore
+    U.sign(g, l, 1.5);
+    // seen from the roof: sheets of tin on a frame, held by struts, and a ladder for whoever changes the lamps
+    g.ink('iron', 0xa9adab, { age: 0.45 }).box(0, 0.01, -0.13, l - 0.06, 1.48, 0.05);
+    g.ink('steel', 0x7a7e80, { age: 0.6 });
+    for (const y of [0.06, 1.36]) g.box(0, y, -0.2, l, 0.08, 0.08);
+    for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * (l - 0.2); g.box(x, -0.95, -0.2, 0.08, 2.4, 0.08).beam([x, -0.92, -1.7], [x, 1.25, -0.24], 0.06); } // prettier-ignore
+    if (!g.fine) return;
+    for (const x of [-0.2, 0.2]) g.box(l * 0.3 + x, -0.95, -0.3, 0.04, 2.5, 0.04);
+    for (let i = 0; i < 8; i++) g.box(l * 0.3, -0.7 + i * 0.28, -0.3, 0.4, 0.03, 0.03);
+  });
 }
 /** a low restaurant by the sand: a deck, posts, tables, a roof of thatch in two gables, a kitchen at the back */
 export function shack(g, { w, d, seed: s }) {
