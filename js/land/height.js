@@ -738,6 +738,8 @@ function gullies(t, E, N, x, y, step) {
 let last = -1,
   lastH = 0;
 const STEP_UP = 0.8; // metres from one terrace to the next in a field
+const RISE = 1.1,
+  stair = (i) => (i + 0.36 * hash(i, 7, 71)) * RISE; // height of terrace i of a slope
 function paddies(t, E, N, h, wet, step) {
   const f = field(E, N),
     inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
@@ -746,7 +748,9 @@ function paddies(t, E, N, h, wet, step) {
     there = (e, n) => smoothAt(e < t.e + SIDE && n < t.n + SIDE ? t : tile(...tileOf(e, n)) || t, e, n),
     gx = there(E + 20, N) - h,
     gy = there(E, N + 20) - h,
-    steep = smooth(0.035, 0.07, Math.hypot(gx, gy) / 20);
+    // Wide steps on flat land, narrow terraces on a slope. Where one goes over into the other there is a bank a few metres wide: half of each
+    // over forty metres was level nowhere, and flooded rice stood on mounds of white water
+    steep = smooth(0.05, 0.058, Math.hypot(gx, gy) / 20);
   let flat = h;
   if (steep < 1) {
     // the level of the whole field is that of its middle
@@ -766,13 +770,16 @@ function paddies(t, E, N, h, wet, step) {
     flat = mix(h, flat, smooth(0.1, 0.9, f.edge)) + (step < 3 ? bund(f.edge, f.lane) : 0);
   }
   if (steep > 0) {
-    const rise = 0.9 + 0.5 * noise(E / 700, N / 700, 71),
-      q = h / rise,
-      i = Math.floor(q),
-      a = q - i;
+    // Each step has a height of its own, 0.7 to 1.5 m, the same wherever it is met. (A height that changed from place to place, counted from
+    // the sea, tilted every terrace: 500 m up the five hundredth step rose by a third of a metre with each metre one walked)
+    let i = Math.floor(h / RISE);
+    if (h < stair(i)) i--;
+    const lo = stair(i),
+      rise = stair(i + 1) - lo,
+      a = (h - lo) / rise;
     S.terrace = a;
     // level for four fifths of the way, then a bund and the wall down to the next
-    flat = mix(flat, (i + smooth(0.8, 0.97, a) + 0.22 * smooth(0.6, 0.72, a) * smooth(0.86, 0.78, a)) * rise, steep);
+    flat = mix(flat, lo + (smooth(0.8, 0.97, a) + 0.22 * smooth(0.6, 0.72, a) * smooth(0.86, 0.78, a)) * rise, steep);
   }
   return mix(h, flat, k);
 }
