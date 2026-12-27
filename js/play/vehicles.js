@@ -626,6 +626,7 @@ function tellTraffic() {
   const { foreign } = Tr.sim;
   foreign.length = 0;
   const put = (x, z, h, an, hl, hw, v) => foreign.push({ x, y: -z, h, an, hl, hw, v });
+  if (Tr.sim.driver) Tr.sim.driver.at = own && !own.S.water ? { x: own.x, y: -own.z, an: own.a, v: own.v } : null;
   if (own && !own.S.water) put(own.x, own.z, own.y, own.a, own.S.size[0] / 2, own.S.size[1] / 2, own.v);
   for (const s of stands)
     if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : 0); // prettier-ignore

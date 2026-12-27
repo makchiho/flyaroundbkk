@@ -94,7 +94,7 @@ export function panels({ me, S, ctx, hud }) {
     const mode = how.mode || 'foot',
       turn = ++asked;
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
-    if (mode !== 'fly') {
+    if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
         q = await desk.snap(E1, N1, 'car').catch(() => null);
@@ -234,9 +234,20 @@ export function panels({ me, S, ctx, hud }) {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
     if (mode === 'foot') {
-      const at = from();
-      if (ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
-      return void jump(...at, { mode });
+      // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
+      chosen = mode;
+      let [E1, N1] = from();
+      const q = await desk.snap(E1, N1, 'car').catch(() => null),
+        then = chosen;
+      chosen = null;
+      if (then !== mode) return away(then)();
+      if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
+      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      if (ctx.mods?.bird?.flying?.()) {
+        play.hover?.(...toScene(E1, N1));
+        ctx.mods.bird.leave();
+      }
+      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
     }
     chosen = mode;
     let [E1, N1] = from();

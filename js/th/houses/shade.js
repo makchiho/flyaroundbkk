@@ -140,7 +140,7 @@ void main() {
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
       a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);
     }
-    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room));
+    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room) * min(dirt * 2.5, 1.));
     rough_ = true;
   }
   if (m == ${M.plain}) {

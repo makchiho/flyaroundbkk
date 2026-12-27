@@ -96,16 +96,16 @@ export function fly(h, c, put, glow) {
     t = c.T,
     way = WAY[K.air];
   if (K.air === 'glow') {
-    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall]
+    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall, share of the height that the crown is broad, if known]
     const L = h.trees;
     if (!L?.length) return;
-    for (let m = 0; m < min(h.n, L.length * 36); m++) {
+    for (let m = 0; m < min(h.n, L.length * (h.site?.thick ?? 36)); m++) {
       const s = seed + m * 31,
         tree = m % L.length,
         at = L[tree],
         b = dice(s, 3) * TAU,
         up = 0.3 + 0.58 * dice(s, 8), // from the lowest leaves to near the top
-        r = at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
+        r = at[4] ? at[3] * at[4] * sin(PI * (0.3 + 0.62 * dice(s, 8))) * (0.97 + 0.14 * dice(s, 4)) : at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.75 : 0.55, 0.06, u);

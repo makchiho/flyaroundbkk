@@ -1,4 +1,5 @@
 // The page's side of the worker that looks things up (desk-worker.js). Every question is a promise; it starts with the first one.
+import { lines } from '../../traffic/closed.js';
 let worker = null,
   id = 0;
 const waiting = new Map();
@@ -18,7 +19,7 @@ const ask = (what, q) =>
   });
 export const desk = {
   /** from, to: [E, N]; how = { by, heading } -> a route as in js/play/route.js, or null */
-  route: (from, to, how) => ask('route', { from, to, ...how }),
+  route: (from, to, how) => ask('route', { from, to, shut: lines(), ...how }),
   /** The nearest point of a road one can drive on: { E, N, dir, d, c } or null */
   snap: (E, N, by) => ask('snap', { E, N, by }),
   /** { road, district, province } as [English, Thai] or null each */
