@@ -8,6 +8,7 @@ import { COUNT, BONE } from './rig.js';
 import { Goods, HELMET } from './goods.js';
 import { KEY } from './key.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
+import { swimming } from './swim.js';
 import { WHOLE_CAST_FS, WHOLE_CAST_VS, WHOLE_FS, WHOLE_VS } from './shade-whole.js';
 
 const v = (x) => ({ value: x }),
@@ -59,6 +60,22 @@ export function painting(url) {
     paintings.set(url, t);
   }
   return paintings.get(url);
+}
+/** reads a picture that is there already: (u, v) -> [red, green, blue], 0..1 */
+function reader(url) {
+  const { image } = painting(url),
+    c = document.createElement('canvas'),
+    w = (c.width = image.width),
+    h = (c.height = image.height),
+    g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(image, 0, 0);
+  const { data } = g.getImageData(0, 0, w, h);
+  return (u, v) => {
+    const x = Math.floor((u - Math.floor(u)) * w),
+      y = h - 1 - Math.floor((v - Math.floor(v)) * h),
+      i = (y * w + x) * 4;
+    return [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
+  };
 }
 const FLAT = new THREE.DataTexture(new Uint8Array([128, 128, 64, 255]), 1, 1); // stands in for a relief: no folds, a little shine
 FLAT.needsUpdate = true;
@@ -196,9 +213,11 @@ export class Figure {
     // a figure with feet of its own: the same corners with other triangles, see paint()
     this.soles = A.whole?.barefoot && { shod: index, bare: attr(A.whole.barefoot, 1), off: false };
     this.A = A;
+    this.swims = false;
+    this.painted?.[2].uSuit.value.set(0, 0, 0, 0);
   }
   /** the materials for a whole figure out of a file; whole: see body() in figures.js */
-  figure({ pictures, tones = [], hair, skin, eyes, lid, shoe, socks } = {}) {
+  figure({ pictures, tones = [], hair, skin, eyes, lid, shoe, socks, suit } = {}) {
     if (!this.painted) {
       const u = {
         ...this.u,
@@ -216,6 +235,9 @@ export class Figure {
         uLid: v(new V4()),
         uNeck: v(new V3()), // where it is closed without the head
         uShut: v(0),
+        uSuit: v(new V4()), // swimming clothes, see swim()
+        uRash: v(new V3()),
+        uShorts: v(new V3()),
       };
       this.painted = [
         this.marked(E.mat(WHOLE_VS, WHOLE_FS, u, { side: THREE.DoubleSide })),
@@ -225,6 +247,7 @@ export class Figure {
     }
     const [, , u] = this.painted;
     const { colours, masks, relief } = pictures ?? {};
+    if (suit) (u.uRash.value.fromArray(suit[0]), u.uShorts.value.fromArray(suit[1]));
     if (pictures) ((u.tColour.value = painting(colours)), (u.tMask.value = painting(masks)));
     if (this.relief !== relief) ((this.relief = relief), (this.worn = 0), (u.tRelief.value = FLAT));
     tones.forEach((q, i) => u.uTones.value[i].fromArray(q));
@@ -249,11 +272,32 @@ export class Figure {
       t.ready.then(() => (done(), this.relief === relief && (u.tRelief.value = t)), done);
     }
     const s = this.soles;
-    u.uSocks.value.w = unshod && !s ? 1 : 0;
+    u.uSocks.value.w = unshod && !s && !this.swims ? 1 : 0;
     if (!s || s.off === !!unshod) return;
     s.off = !!unshod;
     const index = s.off ? s.bare : s.shod;
     for (const { geometry: g } of this.meshes) (g.setIndex(index), g.setDrawRange(0, index.count));
+  }
+  /** a little of the work on them, while somebody is still on the beach. -> whether they are there */
+  sew() {
+    const w = this.A?.whole;
+    if (!w || !this.painted || w.swim) return !!w?.swim;
+    const { done, value } = (w.sewing ??= swimming(this.A, reader(w.pictures.masks))).next();
+    if (done) w.swim = value;
+    return done;
+  }
+  /** into swimming clothes and out of them: the same triangles with corners drawn in to the body, made when they are first wanted */
+  swim(on) {
+    const { A } = this;
+    if (!A?.whole || !this.painted || !!on === !!this.swims) return;
+    if (on) while (!this.sew());
+    const s = on && A.whole.swim;
+    this.swims = !!on;
+    this.painted[2].uSuit.value.set(on ? 1 : 0, s ? s.waist : 0, s ? s.hem : 0, s ? s.ankle : 0);
+    const at = on
+      ? (s.at ??= { position: attr(s.pos, 3), aN: attr(s.normal, 4), aSuit: attr(s.inside, 2) })
+      : { position: attr(A.pos, 3), aN: attr(A.whole.normal, 4) };
+    for (const { geometry: g } of this.meshes) for (const k in at) g.setAttribute(k, at[k]);
   }
   /** a helmet for a whole figure, whose hair has to go into it */
   helmet(on) {

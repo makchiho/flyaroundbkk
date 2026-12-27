@@ -7,6 +7,8 @@ import { hooks } from '../../hooks.js';
 import { shines } from '../../th/lamplight.js';
 import { SITES } from '../../th/animals/sites.js';
 import { toCountry } from '../../land/frame.js';
+import { land } from '../../land/index.js';
+import { old } from '../../land/height.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
@@ -121,6 +123,7 @@ class Person {
   /** puts these clothes on: at once if only colours change, else as soon as they are made. -> promise */
   async look(outfit) {
     // chosen while a helmet is on: that one stays on, and what was chosen is there when it comes off
+    this.bathes = false;
     if (this.bare) ((this.bare = whole(outfit)), (outfit = helmeted(outfit)));
     this.outfit = whole(outfit);
     const o = this.unshod ? unshod(this.outfit) : this.outfit,
@@ -409,7 +412,9 @@ class Person {
     if (this.A?.whole) this.A.whole.take(frame, f.bones);
     else f.bones.set(frame.m);
     f.helmet(this.helmet);
-    f.paint(mover.closed ?? 0, this.unshod);
+    this.change(dt, S);
+    f.swim(this.bathes);
+    f.paint(mover.closed ?? 0, this.unshod || this.bathes);
     f.goods.mask = this.reef && (S.mode === 'swim' || S.mode === 'dive'); // where there are corals to look at
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
@@ -430,6 +435,13 @@ class Person {
       this.shown();
     }
   }
+  /** whoever swims in the sea wears swimming clothes, and has changed again twenty seconds after coming out; a river takes one as one is */
+  change(dt, S) {
+    const wet = S.mode === 'swim' || S.mode === 'dive';
+    if (wet && this.sea) ((this.bathes = true), (this.dry = 0));
+    else if (this.bathes && !wet && ((this.dry += dt) > 20 || this.unshod)) this.bathes = false;
+    if (this.first && this.shore && !this.bathes) this.figure.sew();
+  }
   /** rain soaks whoever stands in it within half a minute, the sun takes ten to dry them; under a roof neither rain nor wind arrives */
   weather(dt, e, S) {
     if ((this.nextLook = (this.nextLook ?? 0) - dt) <= 0) {
@@ -449,6 +461,10 @@ class Person {
       this.shone = shines(x, z);
       const [E_, N_] = toCountry(x, z);
       this.reef = SITES.some((s) => s.kind === 'reef' && Math.hypot(s.E - E_, s.N - N_) < s.r + 80);
+      // water at the height of the sea; rivers of the country lie higher but for their mouths, and those of the old map of Bangkok are no sea
+      const sea = (a, b) => land.on && Math.abs(land.water(a, b) ?? 9) < 0.8 && !old(...toCountry(a, b));
+      this.sea = sea(x, z);
+      this.shore = this.sea || [[40, 0], [-40, 0], [0, 40], [0, -40]].some(([a, b]) => sea(x + a, z + b)); // prettier-ignore
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
         roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
