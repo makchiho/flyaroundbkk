@@ -9,6 +9,7 @@ import { materials, CHUNKS } from '../../th/kit/shade.js';
 import { Lettering } from '../../th/kit/lettering.js';
 import { geometry } from '../../th/kit/place.js';
 import { MODELS, tag } from './models.js';
+import { LOADS } from './loads.js';
 import I from './items.js';
 const RAD = Math.PI / 180,
   // glass over it: what it mirrors, more at the rim. It writes depth, or the sky would wipe it away
@@ -38,7 +39,7 @@ function lampOf() {
 const made = new Map(); // name -> { group, m }
 const board = (...a) => sheet.board(...a);
 function make(id, plain) {
-  const m = MODELS[id];
+  const m = MODELS[id] ?? { r: 26, mid: 5, draw: (g) => (g.size(10), LOADS[id](g)) };
   if (!look) {
     look = materials();
     look.u.uEyeL.value.set(0, 5, 10);
@@ -147,5 +148,28 @@ export function stools(L) {
     rest[i].visible = true;
   }
 }
+/** What is carried lies in the back of the pickup that is being driven (matrix: where that is, read when it is drawn, or it would trail a
+ *  picture behind). harm 0..1: how much has gone overboard. null: nothing */
+const loaded = new Map();
+let aboard = null;
+export const loads = (id) => id in LOADS;
+export function load(id, matrix, harm = 0) {
+  if (aboard && aboard !== id) loaded.get(aboard).visible = false;
+  aboard = id;
+  if (!id) return;
+  let g = loaded.get(id);
+  if (!g) {
+    loaded.set(id, (g = make(id, true).group));
+    g.matrixAutoUpdate = false;
+    for (const m of g.children) {
+      m.all = m.geometry.index.count;
+      m.onBeforeRender = () => m.matrixWorld.copy(g.of).scale(TENTH);
+    }
+  }
+  g.of = matrix;
+  g.visible = true;
+  for (const m of g.children) m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * (1 - 0.55 * harm)));
+}
+const TENTH = new THREE.Vector3(0.1, 0.1, 0.1);
 /** made before it is wanted, in a quiet moment */
 export const ready = (id) => MODELS[id] && !made.has(id) && made.set(id, make(id));
