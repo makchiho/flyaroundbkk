@@ -1,5 +1,6 @@
 // node --import ./tools/dev/drive/hook-game.mjs tools/test/mouths.mjs [-v]: every street that is closed to traffic at certain hours, with its real
-// surroundings: whoever is inside gets out at each barrier, and nobody gets in past one
+// surroundings: whoever is inside gets out at each barrier, nobody gets in past one, no way of the traffic leads through one, and none stands
+// on the carriageway of a street that is open
 import assert from 'node:assert/strict';
 import '../dev/drive/game.mjs';
 import { country, tile } from './city.mjs';
@@ -44,6 +45,18 @@ for (const c of closed.CLOSED) {
   const list = mouths.list(),
     hit = (x, y, h) =>
       Math.hypot(...solid.push(x, -y, 0.8, Math.max(h, land.at(x, -y)) + 0.3, 0.6, [0, 0, 0], false).slice(0, 2)) > 0.01;
+  // a street the traffic may use must not come near the middle or the ends of a barrier
+  for (const l of net.edges.values())
+    for (const e of l)
+      if (!e.shut && !e.still)
+        for (let s = 0; s <= e.len; s += 0.5) {
+          const q = net.at(e.ways[0], s, 0, [0, 0, 0, 0]);
+          for (const g of list)
+            for (const k of [-1, 0, 1]) {
+              const far = Math.hypot(q[0] - g.x + g.iy * g.half * k, q[1] - g.y - g.ix * g.half * k);
+              assert(far > e.w / 2 + 0.1, `${c.id}: traffic runs into the barrier at ${(g.x + O.x).toFixed()},${(g.y - O.z).toFixed()}: ${far.toFixed(1)} m from the middle of a street of ${e.w.toFixed(1)}`); // prettier-ignore
+            }
+        }
   let [out, kept, shut] = [0, 0, 0];
   for (const g of list) {
     const drive = (from, to) => {

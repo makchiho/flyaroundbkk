@@ -9,6 +9,7 @@ import { SKINNING } from './shade.js';
 import { linear, renderer } from './draw.js';
 import { made } from './index.js';
 import { paint } from './wardrobe.js';
+import { PEOPLE } from './figures.js';
 
 const FS = `
 precision highp float;
@@ -57,10 +58,22 @@ function ease_(at) {
   }
   return p;
 }
+/** whole figures have a picture of their face made beforehand, for every size */
+async function portrait(url, size) {
+  const c = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  try {
+    c.getContext('2d').drawImage(await new THREE.ImageLoader().loadAsync(url), 0, 0, size, size);
+    return c;
+  } catch {
+    return null;
+  }
+}
 let stage = null;
 const waiting = new Map();
 /** -> a promise of a canvas, size x size * 1.5, transparent; part: 'head' for a close look at hair and hats */
 export function picture(outfit, size = 128, { part = 'all' } = {}) {
+  const known = PEOPLE.find((q) => q.id === outfit?.figure);
+  if (known) return portrait(known.picture, size);
   const key = JSON.stringify([outfit, size, part]);
   if (!waiting.has(key)) {
     waiting.set(

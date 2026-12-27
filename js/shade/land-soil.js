@@ -114,6 +114,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
   else if (k == 25.) s.sat = .05;
   if (k < 3.5 || k == 10. || (k > 11.5 && k < 16.5 && k != 13.)) s.sat *= vivid(tint);
+  else if (k == 8.) s.sat *= smoothstep(.98, 1.2, tint.r / max(tint.g, .004));  // where the picture has still the green of the sea, sand is sand
   // the picture's colour, as bright as the ground's own, so that what is dark from above only because trees stand there stays light below
   float l = dot(tint, vec3(.3, .55, .15)) + .004;
   s.ca = mix(s.ca, tint * mix(1., dot(s.ca, vec3(.3, .55, .15)) / l, .5), s.sat);

@@ -182,3 +182,9 @@ Wat Arun beyond.
   metres and heights over its zero, `bearing` in degrees clockwise from its -z (270 is west with yaw 0). Only after a fall on foot of 4 m and more that began
   above `below` inside `poly`; they lie there for 1.3 s first. Then `node tools/places.mjs`. Pictures: `docs/thailand/shots/walk-15.jpg`. Not at the
   wheel yet, and the dark itself has only been tested in Node, not seen in a browser.
+- After a far jump the picture stays in the cloud until there is land to be seen over there (js/clouds.js), 25 real seconds at the longest, with a line that
+  says what it waits for: on foot, in flight (`journey()` in js/controls.js) and for a jump without a journey (`cover()`). Whoever has something else that must
+  stand first adds it: `need(id, [English, Thai], (x, z) => true when it is there)`. In Bangkok's own ground nothing waits. `land.shown()` is the measure: the
+  wide windows of the land half out, not all of it, for that took three times as long. Test: `node tools/test/clouds.mjs`; in a browser with late files:
+  `HOW=foot LAG=2 node tools/dev/walk/farjump.cjs walk OUT.png` (`HOW=fly` takes 7 min without a graphics card). Pictures: `docs/thailand/shots/walk-16.jpg`.
+  At the wheel: not looked at.

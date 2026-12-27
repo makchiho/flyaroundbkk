@@ -21,6 +21,7 @@ import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { old } from '../border.js';
+import { cover, covered } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
@@ -104,7 +105,14 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
 // has the ground made by hand come there, the measured streets round Siam too?
 const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
+// "Landing …" goes in the frame in which somebody stands, or gets on something instead, whichever way that came about
+let saying = false;
+function hush() {
+  if (saying) play.tell('hint', '', 0);
+  saying = false;
+}
 function arrive({ x, z, how }) {
+  hush();
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
@@ -154,6 +162,7 @@ function down(x, z) {
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(ctx.E.camera, x, z);
   goal = [x, z];
+  if (!ctx.still) cover(x, z);
 }
 // the picture stays in the air over there until play.enter() is called, however long that takes
 play.hover = (x, z) => {
@@ -196,6 +205,7 @@ play.mode_('foot', {
   },
   stop() {
     waiting = going = null;
+    hush();
     brink.forget();
     descent.end();
     hero?.hide?.();
@@ -210,15 +220,17 @@ play.mode_('foot', {
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
         waiting.told += 3;
-        waiting.said = true;
-        play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+        // (in the cloud there is a line already, js/clouds.js)
+        if (!covered()) {
+          saying = true;
+          play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+        }
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
+      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
-        if (waiting.said) play.tell('hint', '', 0); // one is there
         arrive(waiting);
       } else return;
     }
@@ -386,7 +398,9 @@ function pose(dt) {
     hero.head?.(!camera.view.eyes || !!play.lens);
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
+    if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
+    else if (walk.manner.lug) s.act = 'lug';
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
@@ -426,6 +440,7 @@ play.use('vehicle', (me, reach) => {
   return {
     id: 'in',
     ...(v.label || {}),
+    astride: v.astride,
     busy: v.busy,
     d: Math.hypot(x - me.x, z - me.z),
     go() {
