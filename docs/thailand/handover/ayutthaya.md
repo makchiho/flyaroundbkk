@@ -154,4 +154,13 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - Steam over the noodles is stronger and lit by the bulbs; the sandals behind the alms mat lay inside the slab, they lie on it now.
 - `hour=` is no step of `tools/play.js`, it only says so in the log. `tools/dev/ayutthaya/smoke.mjs`: `hour(h)` sets the clock, `arrive(id)` stands where a visitor arrives, `heights(id, points)`; `afloat.mjs`: `bow(name, seconds)` stands on the boat down the river.
 - **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist was set by hand: how often the live weather brings it on such a morning was not looked at.
-- Weak: the tar has no cracks or puddles; it begins at x = -62 with a straight edge; the tuk-tuk is still the one of Patong; nothing before the south gate of Phutthaisawan.
+- Weak: the tar has no cracks or puddles; it begins at x = -62 with a straight edge; nothing before the south gate of Phutthaisawan.
+
+## Twelfth round
+
+- **Flagstones** (`js/th/ayutthaya/ways.js`, `flags()`): the ways of Phanan Choeng stone by stone, in courses, darker where one walks, corners broken off at the edge, over a bed of gravel. Every stone is in `g.tread`, so it carries.
+- **The tuk-tuk of Ayutthaya** (`js/th/ayutthaya/frog.js`, `frog(g, colour, trim)`): three wheels, the round nose with two eyes, helmet roof, two benches. `skin(a, y, o)` gives a point of the nose for whatever is put on it. Only parked so far, nobody can ride it.
+- **Evening at the gate**: parasols fold and are tied, a cloth goes over the table, who sat gets up and walks off (`sunk` in `closing()`). The tables themselves stay where they are: they are solid.
+- Grass in the gravel is blades on earth hardly greener than the gravel. Flat patches of `lawn` with small ones round them were tried: they look like stickers.
+- The face of the great image does not show from the arrival, the door hides it, as doors of that hall do; left so.
+- Weak: a lamp post stands right before the flower table at Phanan Choeng; nothing before the south gate of Phutthaisawan; the tar of the market is plain.
