@@ -230,7 +230,7 @@ function forest(P) {
     const s = LONG * hash(i, 13), d = 13 + 46 * hash(i, 14), [x, z] = at(s, d); // prettier-ignore
     if (
       hypot(x - PX, z - PZ) < 21 ||
-      (z > 38 && x > -4 && x < 112) ||
+      (z > 14 && x > -14 && x < 112) || // the view from the gate
       CLIMB.some(([a, b], j) => j && seg(x, z, CLIMB[j - 1], [a, b]) < 4.5)
     )
       continue;
