@@ -19,6 +19,7 @@ const VIEWS = {
   oldtown: [100.501, 13.7517, 16, 80, 5, 3, 10],
   ratchaprasong: [100.5398, 13.744, 420, 30, 18, 20, 10.5],
   skyline: [100.529, 13.727, 5200, -20, 14, 60, 17.9],
+  flight: [100.5345, 13.7457, 120, 95, 25, 10, 17], // sixty metres up; only when asked for
 };
 (async () => {
   await slot(co);
@@ -37,7 +38,7 @@ const VIEWS = {
   p.setDefaultTimeout(600000);
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 300)));
-  const names = Object.keys(VIEWS).filter((n) => !only.length || only.includes(n));
+  const names = Object.keys(VIEWS).filter((n) => (only.length ? only.includes(n) : n !== 'flight'));
   await p.goto(
     `http://localhost:8800/${co}/index.html?still&live&stats&n=1${a.includes('--full') ? '' : '&lite'}&at=${VIEWS[names[0]].slice(0, 6)}`,
   );
