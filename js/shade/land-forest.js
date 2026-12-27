@@ -38,7 +38,7 @@ void main() {
   float kind = groundKind(spot), dens = 0., tall = 0., n = textureLod(tNoise, spot / 900., 2.).r;
   float sl = r2.y < .34 ? 5. : r2.y < .62 ? 2. : r2.y < .8 ? 3. : r2.y < .93 ? 4. : 0.;
   if (kind == 1.) { dens = .97; tall = 9. + 14. * n + 5. * r1.x * r1.x; if (fract(r2.x * 7.) > .93) sl = 12.; }
-  else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = 5.; }
+  else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = 16.; }
   else if (kind == 15.) { dens = .95; tall = 8.5 + r1.y; sl = 13.; }
   else if (kind == 16.) { dens = .8; tall = 13. + 5. * r1.y; sl = 13.; }
   else if (kind == 11.) { dens = 1.; tall = 6.5 + 2. * r1.y; sl = r2.y < .5 ? 2. : 5.; }
@@ -59,7 +59,7 @@ void main() {
 );
 s = swap(
   s,
-  'float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 16.), lamp = floor(aT.z / 4096.) / 15.;',
+  'float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;',
   'float th = tall * 7. * (1. + .16 * step(12., gap) + .2 * step(24., gap)), lamp = 0.;',
 );
 s = swap(s, 'float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;', 'float s = r1.y;');

@@ -1,10 +1,10 @@
-"""Draws data/trees2.webp: sixteen leaf, flower and frond sprites for js/trees.js, 512 px a tile (fronds are two tiles wide).
+"""Draws js/tree/leaves.webp: 32 leaf, flower and frond sprites for js/grow.js, 512 px a tile (fronds are two tiles wide).
 
 Red, green: the leaf's own tilt (x right, y up), 0.5 = flat.   Alpha: cover.
 Blue is a code shared with the tree shader: 0 to .2 wood, .25 to .6 leaf (dark to light), .65 to 1 flower (dark to light).
-usage: python3 leaves.py out.webp [preview.png]
+usage: python3 tools/leaves.py js/tree/leaves.webp [preview.png [numbers of the tiles to draw, e.g. 0,1]]
 """
-import math, random, sys
+import math, multiprocessing, random, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -12,7 +12,10 @@ T, SS = 512, 4
 
 
 class Tile:
-    def __init__(s, seed, w=1, h=1):
+    def __init__(s, seed, w=1, h=1, room=1):
+        """room: so many times more canvas than the tile will have, for fit() to choose from"""
+        s.room = room
+        w, h = w * room, h * room
         s.r = random.Random(seed)
         s.W, s.H = int(T * SS * w), int(T * SS * h)
         s.rgb = Image.new('RGB', (s.W, s.H), (128, 128, 90))
@@ -35,16 +38,19 @@ class Tile:
         s.la = Image.new('L', (s.W, s.H), 0)
         s.d, s.da, s.dl = ImageDraw.Draw(s.rgb), ImageDraw.Draw(s.a), ImageDraw.Draw(s.la)
 
+    def spot(s, x, y):
+        return (0.5 + (x - 0.5) / s.room) * s.W, (1 - (1 - y) / s.room) * s.H
+
     def poly(s, P, n, b):
-        q = [(x * s.W, y * s.H) for x, y in P]
+        q = [s.spot(x, y) for x, y in P]
         c = tuple(int(max(0, min(255, v))) for v in (127.5 + 127.5 * n[0], 127.5 + 127.5 * n[1], 255 * b))
         s.d.polygon(q, fill=c)
         s.da.polygon(q, fill=255)
         s.dl.polygon(q, fill=255)
 
     def line(s, P, w, n, b):
-        k = s.H / T
-        q = [(x * s.W, y * s.H) for x, y in P]
+        k = s.H / T / s.room
+        q = [s.spot(x, y) for x, y in P]
         c = tuple(int(max(0, min(255, v))) for v in (127.5 + 127.5 * n[0], 127.5 + 127.5 * n[1], 255 * b))
         w = max(1, int(w * k))
         for d, f in ((s.d, c), (s.da, 255), (s.dl, 255)):
@@ -81,6 +87,14 @@ class Tile:
 
     def done(s):
         s.layer(0.0)
+        if s.room > 1:
+            # the middle of the lower edge stays where it is; all else shrinks until nothing is cut off
+            a = np.asarray(s.a) > 0
+            xs, ys = np.where(a.any(0))[0], np.where(a.any(1))[0]
+            e = int(max(s.W / 2 - xs[0], xs[-1] - s.W / 2, (s.H - ys[0]) / 2) * 1.02) + 1
+            box = (s.W // 2 - e, s.H - 2 * e, s.W // 2 + e, s.H)
+            s.W = s.H = T * SS
+            s.rgb, s.a = s.rgb.crop(box).resize((s.W, s.H), Image.BILINEAR), s.a.crop(box).resize((s.W, s.H), Image.BILINEAR)
         rgb = np.asarray(s.rgb, np.float32) / 255
         a = np.asarray(s.a, np.float32)[..., None] / 255
         h, w = s.H // SS, s.W // SS
@@ -376,38 +390,237 @@ def frond(seed, n=78, L=0.40, hang=30, plume=False, w=9):
     return t.done()
 
 
-def main(out, preview=None):
-    A = np.zeros((4 * T, 4 * T, 4), np.float32)
+# ---- twigs that begin at the middle of the lower edge and grow upward: the cards of js/tree/ hang on the branches there ----
+# A spray is what one twig carries, near life size; a bough is a branch as long as an arm span with the same leaves, for trees further away.
+def grown(seed, leaves, twigs=5, reach=0.62, side=0.34, per=5, width=3.4, up=0.0, layers=3, spread=52, first=0.18):
+    """leaves(t, x, y, angle, tone, q) draws one leaf (or a tuft) at a node; q: 0 at the foot of its twig, 1 at the tip"""
+    t = Tile(seed, room=1.6)
+    r = t.r
+    for k in range(layers):
+        t.layer(0.42 if k else 0)
+        tone = 0.12 + 0.5 * k / max(1, layers - 1)
+        bend, x, y, a = r.uniform(-0.35, 0.35), 0.5, 1.0, 90 + r.uniform(-9, 9) * (1 if k else 0)
+        main = [(x, y, a)]
+        n = twigs * 2
+        for i in range(n):
+            a += bend * 60 / n + r.uniform(-7, 7)
+            x += math.cos(math.radians(a)) * reach / n
+            y -= math.sin(math.radians(a)) * reach / n
+            main.append((x, y, a))
+        sprigs = [(main[-1], 1.0, 0)]
+        for i in range(1, n):
+            q = i / n
+            if q >= first:
+                sprigs.append((main[i], q, 1 if (i + k) % 2 else -1))
+        t.twig([p[:2] for p in main], width * (1.2 - 0.2 * k))
+        for (x0, y0, a0), q, sd in sprigs:
+            l = side * (0.55 + 0.6 * math.sin(math.pi * (0.15 + 0.7 * q))) * r.uniform(0.75, 1.15) * (0.6 if sd == 0 else 1)
+            aa = a0 + sd * (spread + r.uniform(-14, 14)) * (1.15 - 0.45 * q)
+
+            def f(px, py, b, j, qq):
+                leaves(t, px, py, b, tone + r.gauss(0, 0.07), qq)
+
+            shoot(t, x0, y0, aa, l, per, f, width * 0.55)
+    return t.done()
+
+
+def pair(L, W, prof, spread=58, droop=0.0, tilt=0.42, rib=0.12, one=False, fold=0.34, tone=0.0):
+    """Simple leaves left and right of the twig"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        for sd in (-1, 1) if not one else (r.choice((-1, 1)),):
+            c = a + sd * (spread + r.uniform(-16, 16)) * (1 - 0.6 * q)
+            c += droop * (((-90 - c + 180) % 360) - 180)
+            l = L * r.uniform(0.72, 1.14) * (1 - 0.25 * q)
+            t.leaf(x, y, c, l, W * l / L * r.uniform(0.86, 1.1), b + tone + r.gauss(0, 0.09), prof=prof, bend=r.uniform(-0.3, 0.3), rib=rib, tilt=tilt, fold=fold)
+
+    return f
+
+
+def feather(L, leaf, pairs, fat, spread=62):
+    """Leaves twice divided, as rain trees, flame trees and tamarinds have them"""
+
+    def f(t, x, y, a, b, q):
+        sd = t.r.choice((-1, 1))
+        bipinnate(t, x, y, a + sd * (46 + t.r.uniform(-18, 18)) * (1 - 0.7 * q), L * t.r.uniform(0.75, 1.12), b, pairs=pairs, leaf=leaf, fat=fat, spread=spread)
+
+    return f
+
+
+OVAL = (0.0, 0.62, 1.0, 0.86, 0.42, 0.0)
+FULL = (0.15, 0.72, 0.98, 1.0, 0.84, 0.45, 0.0)
+LONG = (0.12, 0.62, 0.98, 1.0, 0.78, 0.4, 0.0)
+EGG = (0.1, 0.8, 1.0, 0.9, 0.5, 0.0)
+ROWS, COLS = 4, 8
+
+
+def pinnate(L, l, w, pairs, prof=EGG, droop=0.15):
+    """Leaves of several leaflets in pairs, with one at the end: angsana, golden shower"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        a += r.choice((-1, 1)) * (48 + r.uniform(-18, 18)) * (1 - 0.7 * q)
+        a += droop * (((-90 - a + 180) % 360) - 180)
+        S = L * r.uniform(0.75, 1.12)
+        for i in range(1, pairs + 1):
+            p = i / pairs
+            px, py = x + math.cos(math.radians(a)) * S * p, y - math.sin(math.radians(a)) * S * p
+            for sd in (-1, 1):
+                t.leaf(px, py, a + sd * (62 - 14 * p + r.uniform(-8, 8)), l * r.uniform(0.85, 1.1), w * r.uniform(0.9, 1.1), b + r.gauss(0, 0.08), prof=prof, bend=r.uniform(-0.2, 0.2))
+        t.leaf(px, py, a, l, w, b, prof=prof)
+
+    return f
+
+
+def whorl(L, W, per, prof=LONG, droop=0.32, squeeze=0.38, flush=0.0, rib=0.15):
+    """A tuft of leaves round the end of a shoot: mango, frangipani, mangrove, rubber with its threes"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        new = flush if r.random() < 0.22 else 0
+        for j in range(per):
+            c = 360 * j / per + r.uniform(-14, 14)
+            d = ((-90 - c + 180) % 360) - 180
+            c += droop * d
+            s = (1 - squeeze) + squeeze * abs(math.cos(math.radians(c)))
+            t.leaf(x, y, c, L * r.uniform(0.75, 1.1) * s, W * r.uniform(0.85, 1.1), b + new + r.gauss(0, 0.09), prof=prof, bend=-0.008 * d, rib=rib)
+
+    return f
+
+
+def three(L, W, stalk):
+    """Rubber: three leaflets on a long stalk, hanging"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        a += r.choice((-1, 1)) * r.uniform(30, 80) * (1 - 0.6 * q)
+        px, py = x + math.cos(math.radians(a)) * stalk, y - math.sin(math.radians(a)) * stalk
+        t.line([(x, y), (px, py)], 1.4, (0, 0), 0.42)
+        a += 0.45 * (((-90 - a + 180) % 360) - 180)
+        for k in (-52, 52, 0):
+            t.leaf(px, py, a + k + r.uniform(-9, 9), L * r.uniform(0.85, 1.1), W * r.uniform(0.9, 1.1), b + r.gauss(0, 0.09), prof=LONG, bend=r.uniform(-0.2, 0.2), rib=0.14)
+
+    return f
+
+
+def needles(L, per, spread, w=0.0042, droop=0.0, code=0.25):
+    """Pine: tufts of long needles; casuarina: strings of green twiglets that hang"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        for j in range(per):
+            c = a + r.uniform(-spread, spread)
+            c += droop * (((-90 - c + 180) % 360) - 180)
+            t.leaf(x, y, c, L * r.uniform(0.7, 1.12), w, b + r.gauss(0, 0.13), code, prof=(0.7, 1, 0.9, 0.6, 0.1), bend=r.uniform(-0.25, 0.25) - 0.1 * droop, rib=0, fold=0.1, tilt=0.3)
+
+    return f
+
+
+def blades(L, W, per):
+    """Bamboo: narrow leaves in small fans that point down"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        for j in range(per):
+            c = a + r.uniform(-60, 60)
+            c += 0.42 * (((-90 - c + 180) % 360) - 180)
+            t.leaf(x, y, c, L * r.uniform(0.7, 1.15), W * r.uniform(0.85, 1.15), b + r.gauss(0, 0.11), prof=(0.3, 1, 0.9, 0.6, 0.25, 0), bend=r.uniform(-0.3, 0.3), rib=0.1, fold=0.2)
+
+    return f
+
+
+def blossom(leaves, n, R, petal, cloud, tone=0.3, share=0.75):
+    """Bunches of flowers at the ends of the twigs, over a few leaves"""
+
+    def f(t, x, y, a, b, q):
+        r = t.r
+        if r.random() > share:
+            return leaves(t, x, y, a, b, q)
+        for i in range(n):
+            q_ = disc(r, cloud, 0.85)
+            flower5(t, x + q_[0], y + q_[1], R * r.uniform(0.8, 1.15), tone + b * 0.6 + r.gauss(0, 0.11), petal)
+
+    return f
+
+
+def tiles():
+    """number of the tile -> how to draw it (js/tree/kinds.js counts the same way): in pairs, a spray and a bough of the same leaves"""
+    fine = feather(0.26, 0.017, 7, 0.45)
+    return {
+        0: lambda: grown(101, feather(0.33, 0.040, 4, 0.52, 56), twigs=3, reach=0.66, side=0.22, per=2, width=3.6, layers=2, first=0.3),
+        1: lambda: grown(102, feather(0.135, 0.0165, 4, 0.55, 56), twigs=5, reach=0.72, side=0.38, per=5, width=3.6, layers=3),
+        # tamarind, flame tree: the finest leaves
+        2: lambda: grown(103, feather(0.34, 0.0215, 8, 0.42), twigs=3, reach=0.60, side=0.20, per=2, width=4),
+        3: lambda: grown(104, feather(0.15, 0.0115, 7, 0.5), twigs=5, reach=0.72, side=0.34, per=5, width=4),
+        # figs: thick, glossy, a leaf as long as a finger
+        4: lambda: grown(105, pair(0.17, 0.082, OVAL, 60, 0.12), twigs=4, reach=0.62, side=0.24, per=4, width=5),
+        5: lambda: grown(106, pair(0.064, 0.033, OVAL, 60, 0.12), twigs=6, reach=0.72, side=0.36, per=8, width=4.4),
+        # mango
+        6: lambda: grown(107, whorl(0.27, 0.056, 9, flush=0.3), twigs=3, reach=0.60, side=0.24, per=1, layers=3, width=5),
+        7: lambda: grown(108, whorl(0.115, 0.025, 8, flush=0.35), twigs=5, reach=0.72, side=0.36, per=3, width=4.2),
+        # yang na and the evergreen forest: large ovate leaves held out stiffly
+        8: lambda: grown(109, pair(0.24, 0.125, FULL, 62, 0.16, rib=0.10), twigs=3, reach=0.60, side=0.22, per=2, width=5),
+        9: lambda: grown(110, pair(0.088, 0.048, FULL, 62, 0.16), twigs=6, reach=0.72, side=0.36, per=6, width=4.4),
+        # teak: leaves like plates, few to a shoot
+        10: lambda: grown(111, pair(0.36, 0.215, FULL, 64, 0.30, rib=0.07), twigs=3, reach=0.60, side=0.12, per=1, layers=3, width=7),
+        11: lambda: grown(112, pair(0.155, 0.092, FULL, 64, 0.30, rib=0.08), twigs=5, reach=0.72, side=0.30, per=4, width=5),
+        # angsana, golden shower
+        12: lambda: grown(113, pinnate(0.30, 0.092, 0.048, 4), twigs=3, reach=0.60, side=0.20, per=2, width=4.5),
+        13: lambda: grown(114, pinnate(0.12, 0.040, 0.022, 4), twigs=5, reach=0.72, side=0.34, per=4, width=4),
+        # rubber
+        14: lambda: grown(115, three(0.20, 0.068, 0.13), twigs=3, reach=0.60, side=0.20, per=3, width=4.5),
+        15: lambda: grown(116, three(0.082, 0.030, 0.05), twigs=5, reach=0.72, side=0.34, per=5, width=4),
+        16: lambda: hanging(15),
+        17: lambda: frangipani(16),
+        18: lambda: grown(117, blades(0.15, 0.017, 5), twigs=5, reach=0.72, side=0.36, per=4, width=2.4),
+        19: lambda: broad(18, L=0.075, W=0.036, twigs=38, per=6, R=0.35),
+        20: lambda: grown(118, blossom(fine, 9, 0.026, 0.8, 0.065, 0.1, 0.8), twigs=5, reach=0.72, side=0.32, per=3, width=4),
+        21: lambda: shower(20),
+        22: lambda: grown(119, blossom(pair(0.10, 0.05, OVAL), 11, 0.028, 0.95, 0.07, 0.15, 0.92), twigs=5, reach=0.72, side=0.32, per=3, width=4),
+        23: lambda: banana(22),
+        24: lambda: frond(23),
+        26: lambda: frond(24, n=92, L=0.36, plume=True, w=7),
+        28: lambda: grown(120, needles(0.24, 5, 24, 0.0050, 0.30), twigs=6, reach=0.66, side=0.30, per=6, width=3),
+        29: lambda: grown(121, needles(0.21, 34, 78, 0.0052, 0.05), twigs=4, reach=0.66, side=0.22, per=2, width=7),
+        # mangrove: thick leaves in rosettes, pointing up
+        30: lambda: grown(122, whorl(0.150, 0.066, 7, EGG, droop=-0.22, rib=0.12), twigs=5, reach=0.70, side=0.30, per=2, width=4.5),
+        # what a teak keeps in the dry months: a few leaves like brown paper on bare shoots
+        31: lambda: grown(123, lambda t, x, y, a, b, q: pair(0.17, 0.095, FULL, 60, 0.5, rib=0.08, one=True)(t, x, y, a, b, q) if t.r.random() < 0.3 else None, twigs=6, reach=0.75, side=0.34, per=3, width=5.5),
+    }
+
+
+def one(i):
+    return tiles()[i]()
+
+
+def sheet(out, preview=None, only=None):
+    A = np.zeros((ROWS * T, COLS * T, 4), np.float32)
     A[..., :3] = (0.5, 0.5, 0.36)
-    put = lambda i, im: A.__setitem__((slice(i // 4 * T, i // 4 * T + T), slice(i % 4 * T, i % 4 * T + im.shape[1])), im)
-    put(0, feathery(11))
-    put(1, broad(12))
-    put(2, whorls(13, tip=0.35))
-    put(3, broad(14, L=0.050, W=0.032, twigs=66, per=8, droop=0.22, prof=(0.1, 0.8, 1.0, 0.9, 0.5, 0.0), R=0.36))
-    put(4, hanging(15))
-    put(5, frangipani(16))
-    put(6, bamboo(17))
-    put(7, broad(18, L=0.075, W=0.036, twigs=38, per=6, R=0.35))
-    put(8, flame(19))
-    put(9, shower(20))
-    put(10, trumpet(21))
-    put(11, banana(22))
-    put(12, frond(23))
-    put(14, frond(24, n=92, L=0.36, plume=True, w=7))
+    todo = [i for i in tiles() if not only or i in only]
+    with multiprocessing.Pool() as pool:
+        done = pool.map(one, todo, 1)
+    for i, im in zip(todo, done):
+        A[i // COLS * T : i // COLS * T + T, i % COLS * T : i % COLS * T + im.shape[1]] = im
     im = Image.fromarray((np.clip(A, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
     im.save(out, 'WEBP', quality=88, alpha_quality=85, method=6, exact=True)
     if preview:
-        bg = np.array([0.55, 0.65, 0.8])
-        b = A[..., 2:3]
-        leaf = np.array([0.10, 0.22, 0.04]) + (b - 0.25) * np.array([1.1, 1.5, 0.35])
-        fl = np.array([0.6, 0.1, 0.1]) + (b - 0.65) * np.array([1.0, 1.6, 1.0])
-        c = np.where(b < 0.22, np.array([0.3, 0.22, 0.15]), np.where(b < 0.63, leaf, fl))
-        n = A[..., :2] * 2 - 1
-        nz = np.sqrt(np.clip(1 - (n**2).sum(-1), 0, 1))
-        li = 0.45 + 0.75 * np.clip(n[..., 0] * -0.4 + n[..., 1] * 0.6 + nz * 0.7, 0, 1)
-        o = c * li[..., None] * A[..., 3:] + bg * (1 - A[..., 3:])
-        Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8)).save(preview)
+        show(A, preview)
+
+
+def show(A, preview):
+    bg = np.array([0.55, 0.65, 0.8])
+    b = A[..., 2:3]
+    leaf = np.array([0.10, 0.22, 0.04]) + (b - 0.25) * np.array([1.1, 1.5, 0.35])
+    fl = np.array([0.6, 0.1, 0.1]) + (b - 0.65) * np.array([1.0, 1.6, 1.0])
+    c = np.where(b < 0.22, np.array([0.3, 0.22, 0.15]), np.where(b < 0.63, leaf, fl))
+    n = A[..., :2] * 2 - 1
+    nz = np.sqrt(np.clip(1 - (n**2).sum(-1), 0, 1))
+    li = 0.45 + 0.75 * np.clip(n[..., 0] * -0.4 + n[..., 1] * 0.6 + nz * 0.7, 0, 1)
+    o = c * li[..., None] * A[..., 3:] + bg * (1 - A[..., 3:])
+    Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8)).save(preview)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    a = sys.argv[1:]
+    sheet(a[0], a[1] if len(a) > 1 else None, {int(x) for x in a[2].split(',')} if len(a) > 2 else None)

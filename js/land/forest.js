@@ -4,7 +4,7 @@ import { within } from '../border.js';
 import * as THREE from 'three';
 import { O } from './frame.js';
 import { hooks } from '../hooks.js';
-import { stand, fell, U } from '../trees.js';
+import { stand, fell, need, U } from '../trees.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
@@ -114,7 +114,9 @@ export function follow(eye, high) {
     if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1 }, (r) => take(k, r))) cells.set(k, { n: 0 });
   }
 }
-const span = [0, 0];
+const span = [0, 0],
+  FAR = [0, 2, 3, 4, 5, 12, 13, 16]; // the kinds js/shade/land-forest.js plants
+
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
   for (const r of rings) {
@@ -128,6 +130,7 @@ export function draw({ camera, high, sees }) {
       n = Math.min(r.most, list.length);
     for (let i = 0; i < n; i++)
       r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
+    if (n) need(FAR);
     r.g.instanceCount = n * 256;
     r.o.visible = n > 0 && U.tShotA.value !== null;
     r.a.clearUpdateRanges();

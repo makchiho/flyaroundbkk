@@ -1,0 +1,256 @@
+// Wood and leaves into triangles. A limb is one tube from where it leaves its mother branch to its tip: it begins inside the mother, bends out of her
+// direction, is thickest at the collar and borrows her roundness there, so that no seam shows. Bark runs along the limb at its true size.
+import { add, mul, dot, cross, len, unit, mix, lerp, clamp, smooth, UP, TAU } from './maths.js';
+export const COLS = 8,
+  ROWS = 4;
+/** corners of a tile on the sheet of leaves (tools/leaves.py), w tiles wide */
+export const tile = (i, w = 1) => [
+  ((i % COLS) + 0.004) / COLS,
+  (Math.floor(i / COLS) + 0.004) / ROWS,
+  ((i % COLS) + w - 0.004) / COLS,
+  (Math.floor(i / COLS) + 0.996) / ROWS,
+];
+const BARK = 0.8; // metres of bark on one tile of the sheet of barks
+// what a weight of the model may cost. edge: length of a side of a tube, thin: limbs below this radius are left out, skip: every so manieth node
+export const WEIGHTS = [
+  { edge: 0.09, most: 30, least: 3, thin: 0, fine: 0.22, fold: true },
+  { edge: 0.24, most: 12, least: 3, thin: 0.03, fine: 0.5, fold: false },
+  { edge: 0.5, most: 7, least: 3, thin: 0.07, fine: 1.2, fold: false },
+];
+/** the way of a limb: [{ p, r, m }], m: how much it still belongs to its mother (0..1), with her axis a -> b and radius R */
+export function way(N, limb) {
+  const P = [],
+    { at, from } = limb;
+  let mother = null;
+  if (from >= 0) {
+    const F = N[from],
+      C = N[at[0]],
+      heir = F.kids.reduce((a, k) => (N[k].r > N[a].r ? k : a), F.kids[0]),
+      axis = unit(add(N[heir].p, F.up >= 0 ? N[F.up].p : F.p, -1)),
+      gap = len(add(C.p, F.p, -1)),
+      p0 = add(F.p, axis, -Math.min(F.r * 0.9, gap * 0.4)),
+      t0 = mul(axis, gap * 0.9),
+      t1 = mul(at.length > 1 ? unit(add(N[at[1]].p, F.p, -1)) : C.d, gap * 0.8),
+      n = C.r < 0.012 ? 1 : F.r > 0.05 ? 4 : F.r > 0.02 ? 3 : 2;
+    mother = { p: F.p, axis, R: F.r };
+    for (let i = 0; i < n; i++) {
+      const q = i / n,
+        q2 = q * q,
+        q3 = q2 * q,
+        p = add(add(add(mul(p0, 2 * q3 - 3 * q2 + 1), t0, q3 - 2 * q2 + q), C.p, 3 * q2 - 2 * q3), t1, q3 - q2),
+        v = add(p, F.p, -1),
+        off = len(add(v, axis, -dot(v, axis))) / Math.max(F.r, 0.004);
+      P.push({ p, r: Math.min(C.r * (1 + 0.75 * Math.exp(-Math.max(0, off - 0.75) * 1.5)), F.r * 0.9) });
+    }
+  }
+  for (const j of at) P.push({ p: N[j].p, r: N[j].r });
+  P.mother = mother;
+  return P;
+}
+// between the nodes the limb is a curve, not a corner
+const between = (P, i, t) => {
+  const a = P[Math.max(0, i - 1)].p,
+    b = P[i].p,
+    c = P[i + 1].p,
+    d = P[Math.min(P.length - 1, i + 2)].p,
+    k = (j) =>
+      0.5 *
+      (2 * b[j] +
+        (c[j] - a[j]) * t +
+        (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
+        (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+  return [k(0), k(1), k(2)];
+};
+export class Mesh {
+  constructor(light, weight, H) {
+    Object.assign(this, { light, w: WEIGHTS[weight], weight, H, p: [], n: [], u: [], l: [], k: [], I: [], tubes: 0 });
+  }
+  // one corner. rank: which go first when the model hands over to a lighter one (0) and which last (1)
+  vert(q, N, uv, L, tone, flex, kind, dry, rank) {
+    const s8 = (x) => Math.max(-127, Math.min(127, Math.round(x * 127))),
+      c8 = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
+    this.p.push(q[0], q[1], q[2]);
+    this.n.push(s8(N[0]), s8(N[1]), s8(N[2]), s8(rank));
+    this.u.push(Math.round(clamp(uv[0]) * 65535), Math.round(clamp(uv[1]) * 65535));
+    this.l.push(c8(L[1] * 0.5 + 0.5), c8(L[2] * 0.5 + 0.5), c8(L[3] * 0.5 + 0.5), c8(L[0]));
+    this.k.push(c8(tone), c8(flex), kind, c8(dry));
+  }
+  /**
+   * P: [{ p, r }]; o.bark: sort of bark; o.flex: 0 stiff .. 1; o.swell(angle, height above ground, r): radius of a trunk with its roots;
+   * o.rank: when it goes
+   */
+  tube(P, { bark = 0, flex = 0, swell, rank = 1, sides, fine } = {}) {
+    const W = this.w,
+      m = P.length;
+    let rMax = 0;
+    for (const q of P) rMax = Math.max(rMax, q.r);
+    if (rMax < W.thin || m < 2) return;
+    // rings: at every node, and between them where the limb is thick enough for its bends to be seen
+    const Q = [];
+    fine ??= rMax > 0.1 ? Math.max(W.fine, rMax * 0.95) : 9;
+    const drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? 0.9 : rMax < 0.05 ? 0.4 : 0; // lighter models leave out nodes that lie close together
+    let since = 0;
+    for (let i = 0; i < m; i++) {
+      if (i) since += len(add(P[i].p, P[i - 1].p, -1));
+      if (i && i < m - 1 && since < drop && !(P.mother && i < 4 && !this.weight && rMax > 0.03)) continue;
+      since = 0;
+      Q.push(P[i]);
+      if (i === m - 1) break;
+      const l = len(add(P[i + 1].p, P[i].p, -1)),
+        k = Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9)));
+      if (!drop) for (let j = 1; j <= k; j++) Q.push({ p: between(P, i, j / (k + 1)), r: lerp(P[i].r, P[i + 1].r, j / (k + 1)) });
+    }
+    const S = sides ?? Math.round(clamp((TAU * rMax) / (W.edge * (rMax > 0.1 ? 1.35 : 1)), W.least, W.most)),
+      n = Q.length,
+      reps = Math.max(1, Math.round((TAU * rMax * (swell ? 0.8 : 1)) / BARK)),
+      M = P.mother,
+      b0 = this.p.length / 3,
+      V = [],
+      D = [];
+    let X = null,
+      v = this.tubes++ * 0.37; // no two limbs show the same stretch of bark
+    v -= Math.floor(v);
+    for (let i = 0; i < n; i++) {
+      const d = unit(add(Q[Math.min(n - 1, i + 1)].p, Q[Math.max(0, i - 1)].p, -1));
+      D.push(d);
+      if (!X) X = Math.abs(d[1]) > 0.8 ? [1, 0, 0] : UP;
+      X = unit(add(X, d, -dot(X, d)));
+      const Y = cross(d, X),
+        row = [];
+      for (let j = 0; j <= S; j++) {
+        const a = (j / S) * TAU,
+          e = add(mul(X, Math.cos(a)), Y, Math.sin(a)),
+          r = swell ? swell(Math.atan2(e[2], e[0]), Q[i].p[1], Q[i].r) : Q[i].r;
+        row.push({ p: add(Q[i].p, e, r), e });
+      }
+      V.push(row);
+    }
+    for (let i = 0; i < n; i++) {
+      if (i) v += (len(add(Q[i].p, Q[i - 1].p, -1)) * reps) / (TAU * Math.max(0.012, (Q[i].r + Q[i - 1].r) / 2));
+      const L = this.light(Q[i].p, [0, 0, 0], Q[i].r);
+      for (let j = 0; j <= S; j++) {
+        let { p, e } = V[i][j];
+        if (swell) {
+          // the slope of the flutes and of the spreading foot
+          const s = add(V[i][(j + 1) % S || (j + 1 > S ? 1 : 0)].p, V[i][j ? j - 1 : S - 1].p, -1),
+            t = add(V[Math.min(n - 1, i + 1)][j].p, V[Math.max(0, i - 1)][j].p, -1),
+            c = unit(cross(s, t));
+          e = dot(c, e) < 0 ? mul(c, -1) : c;
+        }
+        if (M) {
+          // near the mother: her roundness, so that light passes from her to the limb without a crease
+          const q = add(p, M.p, -1),
+            out = add(q, M.axis, -dot(q, M.axis)),
+            k = 1 - smooth(0.9, 1.9, len(out) / M.R);
+          if (k > 0) e = unit(add(mul(e, 1 - 0.85 * k), unit(out), 0.85 * k));
+        }
+        this.vert(p, e, [((j / S) * reps) / 16, v / 256], L, 0.5, flex * (0.35 + 0.65 * (i / (n - 1))), 40 + 20 * bark, 0, rank);
+      }
+      if (i) {
+        const b = b0 + (i - 1) * (S + 1);
+        for (let j = 0; j < S; j++) this.I.push(b + j, b + j + S + 1, b + j + 1, b + j + 1, b + j + S + 1, b + j + S + 2);
+      }
+    }
+  }
+  /** a card that hangs on its twig: foot, Y along it (its whole length), X half its width, face the way it looks */
+  card(c) {
+    const [u0, v0, u1, v1] = tile(c.tile),
+      L = this.light(add(c.foot, c.Y, 0.55), c.N, 0),
+      um = (u0 + u1) / 2,
+      b = this.p.length / 3,
+      put = (x, y, uv, N) => this.vert(add(add(c.foot, c.Y, y), c.X, x), N, uv, L, c.tone, c.flex, 0, c.dry || 0, c.rank);
+    if (this.w.fold) {
+      // folded along the twig like a half open book, and the tip hangs a little
+      const f = unit(cross(c.X, c.Y)),
+        up = f[1] < 0 ? mul(f, -1) : f,
+        w = len(c.X),
+        l = len(c.Y),
+        at = (x, y, uv) => {
+          const p = add(add(add(c.foot, c.Y, y), c.X, x), up, w * (0.16 - 0.34 * Math.abs(x)) * (c.bend ?? 1) - l * 0.1 * y * y);
+          this.vert(p, unit(add(c.N, c.X, (x * 0.3) / w)), uv, L, c.tone, c.flex * (0.6 + 0.4 * y), 0, c.dry || 0, c.rank);
+        };
+      at(-1, 0, [u0, v1]);
+      at(0, 0, [um, v1]);
+      at(1, 0, [u1, v1]);
+      at(-1, 1, [u0, v0]);
+      at(0, 1, [um, v0]);
+      at(1, 1, [u1, v0]);
+      this.I.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4);
+    } else {
+      put(-1, 0, [u0, v1], c.N);
+      put(1, 0, [u1, v1], c.N);
+      put(1, 1, [u1, v0], c.N);
+      put(-1, 1, [u0, v0], c.N);
+      this.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  }
+  /** a strip of a frond: four corners */
+  quad(q) {
+    const m = mul(add(add(q.p[0], q.p[1]), add(q.p[2], q.p[3])), 0.25),
+      L = this.light(m, q.N, 0),
+      b = this.p.length / 3;
+    q.p.forEach((v, i) => this.vert(v, q.Ns?.[i] || q.N, q.uv[i], L, q.tone, q.flex, 0, q.dry || 0, q.rank ?? 1));
+    this.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  done() {
+    const n = this.p.length / 3;
+    return {
+      p: new Float32Array(this.p),
+      n: new Int8Array(this.n),
+      u: new Uint16Array(this.u),
+      l: new Uint8Array(this.l),
+      k: new Uint8Array(this.k),
+      i: n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I),
+    };
+  }
+}
+// ---- light: how much gets through to a point from every side, kept as an average and a direction ----
+const DIRS = Array.from({ length: 18 }, (_, i) => {
+  const y = 1 - (2 * (i + 0.5)) / 18,
+    a = i * 2.39996,
+    q = Math.sqrt(1 - y * y);
+  return [Math.cos(a) * q, y, Math.sin(a) * q];
+});
+/** leaves: [{ p, a }] places and area of the foliage; R, H: how far the tree reaches */
+export function lightField(leaves, R, H, thick = 0.36) {
+  const G = 28;
+  R *= 1.05;
+  const cell = [(2 * R) / G, (H * 1.05) / G],
+    d = new Float32Array(G * G * G),
+    V = cell[0] * cell[1] * cell[0],
+    at = (x, y, z) => {
+      const i = Math.floor((x + R) / cell[0]),
+        j = Math.floor(y / cell[1]),
+        k = Math.floor((z + R) / cell[0]);
+      return i < 0 || j < 0 || k < 0 || i >= G || j >= G || k >= G ? -1 : (j * G + k) * G + i;
+    };
+  for (const { p, a } of leaves) {
+    const i = at(p[0], p[1], p[2]);
+    if (i >= 0) d[i] += a / V;
+  }
+  const st = Math.min(cell[0], cell[1]) * 1.05,
+    known = new Map();
+  return (p, N) => {
+    const o = add(p, N, st * 0.35),
+      key = Math.round(o[0] * 8) + ',' + Math.round(o[1] * 8) + ',' + Math.round(o[2] * 8),
+      old = known.get(key);
+    if (old) return old;
+    let a = 0;
+    const b = [0, 0, 0];
+    for (const w of DIRS) {
+      let s = 0;
+      for (let i = 0; i < 26; i++) {
+        const k = st * (i + 0.6),
+          j = at(o[0] + w[0] * k, o[1] + w[1] * k, o[2] + w[2] * k);
+        if (j < 0) break;
+        s += d[j];
+      }
+      const t = Math.exp(-s * st * thick);
+      a += t / 18;
+      for (let c = 0; c < 3; c++) b[c] += (3 * t * w[c]) / 18;
+    }
+    const r = [a, b[0], b[1], b[2]];
+    known.set(key, r);
+    return r;
+  };
+}

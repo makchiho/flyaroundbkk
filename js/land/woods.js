@@ -3,7 +3,7 @@
 import * as H from './height.js';
 import { kept } from '../th/pads.js';
 import { clear as tracks, clearNear } from '../th/transit/clear.js';
-import { slotOf, byBins } from '../species.js';
+import { slotOf, byBins, pack } from '../species.js';
 import { field } from './fields.js';
 import { hash, noise, clamp, smooth } from './noise.js';
 import { built, YARD, VERGE } from './built.js';
@@ -71,7 +71,7 @@ export async function woods({ a, b, thin = 1 }) {
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,
-      clamp(Math.round(h * 7), 4, 252) + 256 * kind + 4096 * mark,
+      pack(clamp(h, 0.6, 36), kind, mark / 7),
       Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
     );
   };

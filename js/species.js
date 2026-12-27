@@ -1,5 +1,5 @@
 import { CITY } from './city.js';
-// The sixteen kinds of tree, and the rule that decides which one stands where.
+// The kinds of tree, 32 at the most, and the rule that decides which one stands where.
 // H: height of the model in metres. wide: crown radius as a share of the height. bloom: share of these trees in flower.
 // Colours are linear reflectance, dark leaf to light leaf (a, b), dark petal to light petal (f, g), and bark (w).
 export const SPECIES = [
@@ -69,15 +69,18 @@ export const SPECIES = [
   { id: 'coconut', H: 13, wide: 0.33, bloom: 0, a: [0.03, 0.056, 0.012], b: [0.112, 0.136, 0.03], w: [0.16, 0.142, 0.118] },
   { id: 'royal', H: 14, wide: 0.27, bloom: 0, a: [0.022, 0.052, 0.012], b: [0.086, 0.132, 0.028], w: [0.25, 0.238, 0.21] },
   { id: 'banana', H: 4.5, wide: 0.52, bloom: 0, a: [0.038, 0.085, 0.013], b: [0.142, 0.21, 0.04], w: [0.12, 0.13, 0.05] },
+  // ---- the country's own (js/land/woods.js says where they grow) ----
+  { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
+  { id: 'sugar', H: 17, wide: 0.15, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
 ];
-// All sixteen places are taken in Bangkok. Out in the country two kinds that hardly grow there make room for two that make a landscape:
-// rubber in its rows, and the sugar palm of the dry fields (js/trees.js, abroad())
-export const WILD = {
-  7: { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
-  14: { id: 'sugar', H: 17, wide: 0.15, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
-};
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
-for (const i in WILD) slotOf[WILD[i].id] = +i;
+// How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
+//   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
+export const pack = (h, kind, lamp = 0) =>
+    Math.max(1, Math.min(255, Math.round(h * 7))) + 256 * kind + 8192 * Math.round(lamp * 7),
+  heightOf = (v) => (v & 255) / 7,
+  kindOf = (v) => (v >> 8) & 31,
+  lampOf = (v) => (v >> 13) / 7;
 
 // how likely each kind is for a given height and room to spread
 const W = (h, room) => {
@@ -164,8 +167,8 @@ function pathLamps(out, near, X0, Y0, S) {
       y = (out[i + 1] / 65535) * S;
     let d = 1e6;
     for (const q of L) d = Math.min(d, (q[0] - x) ** 2 + (q[1] - y) ** 2);
-    const k = Math.round(13 * Math.max(0, 1 - Math.sqrt(d) / 17));
-    if (k > out[i + 2] >> 12) out[i + 2] = (out[i + 2] & 4095) + 4096 * k;
+    const k = Math.round(6 * Math.max(0, 1 - Math.sqrt(d) / 17));
+    if (k > out[i + 2] >> 13) out[i + 2] = (out[i + 2] & 8191) + 8192 * k;
   }
   return L.map(([x, y]) => [X0 + x, 3.7, -(Y0 + y), 0.3]);
 }
@@ -201,15 +204,10 @@ export function wood(spots, near, X0, Y0, S) {
         Math.min(7, Math.round((Math.min(1.25, Math.max(0.6, (room + 2.2) / r)) * (0.86 + 0.28 * fr(seed * 13.7)) - 0.6) * 10)),
       ),
       R = r * (0.6 + 0.1 * wd),
-      lamp = Math.round(15 * Math.max(0, Math.min(1, 1 - (road - 5) / 16)));
+      lamp = Math.max(0, Math.min(1, 1 - (road - 5) / 16));
     const c = cy * n + cx;
     (grid.get(c) || grid.set(c, []).get(c)).push([x, y, (R * 0.74) ** 2]);
-    out.push(
-      (x / S) * 65535,
-      (y / S) * 65535,
-      Math.min(255, Math.round(h * 7)) + 256 * k + 4096 * lamp,
-      Math.floor(seed * 8191) * 8 + wd,
-    );
+    out.push((x / S) * 65535, (y / S) * 65535, pack(h, k, lamp), Math.floor(seed * 8191) * 8 + wd);
   }
   const a = Uint16Array.from(out);
   return { lamps: pathLamps(a, near, X0, Y0, S), ...byBins(a) };
