@@ -1,5 +1,5 @@
 // Who drives where: lanes, following distances, red lights, motorbikes filtering to the front.
-import { edges, light, redFor, at, wrap, link, forget, addCell, dropCell, busyZebra, clear as aside } from './net.js';
+import { edges, light, redFor, at, wrap, link, forget, addCell, dropCell, busyZebra, tight, clear as aside } from './net.js';
 import { TYPES, MODELS } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
@@ -345,7 +345,8 @@ function mind() {
       const n = beyond(v);
       if (n) due.set(n, (due.get(n) || 0) + v.L + 2);
     }
-    if (v.ed > v.el + 5 && !inside) continue;
+    const near = tight(w);
+    if (v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8) continue;
     if (!idle) hot.push(v);
     v.fx = Math.cos(v.an);
     v.fy = Math.sin(v.an);

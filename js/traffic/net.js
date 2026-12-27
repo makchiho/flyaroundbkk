@@ -302,7 +302,7 @@ export function link() {
     };
   for (const e of all) {
     for (const w of e.ways) {
-      w.next = null;
+      w.next = w.tight = null;
       w.sig = null;
       w.inner = false;
       w.zebra = [];
@@ -433,6 +433,36 @@ export function light(w, t) {
     v = w.grp ? u - s : u,
     T = w.grp ? J.cycle - s : s;
   return v < 0 || v > T ? 0 : v < T - 6 ? 2 : v < T - 3 ? 1 : 0;
+}
+// Roads that part or come together at a sharp angle share the ground for a while, some for a hundred metres: [from its start, before its end],
+// how far a lane of this way lies in one of another that begins or ends with it.
+const Pa = [0, 0, 0, 0],
+  Pb = [0, 0, 0, 0];
+export function tight(w) {
+  if (w.tight) return w.tight;
+  const far = (end) => {
+    let most = 0;
+    for (const u of end ? w.to.in : w.from.out) {
+      if (u.e === w.e || Math.cos(end ? u.a1 - w.a1 : u.a0 - w.a0) < 0.5) continue;
+      for (let d = 1, miss = 0; d < 180 && d < w.len && d < u.len && miss < 2; d += 5) {
+        let near = false;
+        for (const a of w.lanes) {
+          at(w, end ? w.len - d : d, a.o, Pa);
+          for (const b of u.lanes) {
+            at(u, end ? u.len - d : d, b.o, Pb);
+            if (
+              Math.hypot(Pa[0] - Pb[0], Pa[1] - Pb[1]) < (a.moto && b.moto ? 1 : a.moto || b.moto ? 1.6 : 2.4) &&
+              Math.abs(Pa[2] - Pb[2]) < 2.5
+            )
+              near = true;
+          }
+        }
+        near ? ((most = Math.max(most, d + 5)), (miss = 0)) : miss++;
+      }
+    }
+    return most;
+  };
+  return (w.tight = [far(false), far(true)]);
 }
 // how long the light has been red, in seconds, or 0 when it is not
 export function redFor(w, t) {
