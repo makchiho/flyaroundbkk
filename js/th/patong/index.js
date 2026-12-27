@@ -63,12 +63,12 @@ export function build(P) {
   P.flood(0xff9ad0, 0.45, 12);
 
   // ---- the houses of Bangla Road ----
-  // both sides of the street together, seven at a time
+  // both sides of the street together, four at a time
   {
     const L = [...H].sort((a, b) => a.s - b.s);
-    for (let i = 0; i < L.length; i += 7) {
-      const some = L.slice(i, i + 7);
-      P.part(`bangla ${i / 7 + 1}`, { near: 90, close: 14 }, function* (g) {
+    for (let i = 0; i < L.length; i += 4) {
+      const some = L.slice(i, i + 4);
+      P.part(`bangla ${i / 4 + 1}`, { near: 90, close: 11 }, function* (g) {
         for (const h of some) {
           g.push().move(h.x, y(h.x, h.z) + 0.05, h.z).turn(h.turn); // prettier-ignore
           venue(g, h);

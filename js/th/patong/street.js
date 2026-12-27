@@ -19,13 +19,13 @@ function bottles(g, w, seed) {
   for (let r = 0; r < 4; r++) {
     g.ink('lamp', 0x9a5420, { glow: 0.1 }).quad([-w / 2 + 0.05, 1.0 + r * 0.45, -0.115], [w / 2 - 0.05, 1.0 + r * 0.45, -0.115], [w / 2 - 0.05, 1.36 + r * 0.45, -0.115], [-w / 2 + 0.05, 1.36 + r * 0.45, -0.115]); // prettier-ignore
     g.ink('teak', 0x5a3a26).box(0, 0.95 + r * 0.45, 0, w, 0.04, 0.26, { under: true });
-    const n = round(w / (g.close ? 0.16 : 0.3));
+    const n = round(w / (g.close ? 0.18 : 0.3));
     for (let i = 0; i < n; i++) {
       const q = any(seed + i, r), h = 0.17 + 0.05 * any(i, seed), e = 0.034 + 0.01 * any(r, i); // prettier-ignore
       if (q > 0.88) continue; // a gap
       g.at((i + 0.5 + 0.3 * (any(i, r) - 0.5)) * (w / n) - w / 2, 0.99 + r * 0.45, 0.03 * (any(r + 3, i) - 0.5), 0, 1, (g) => {
         g.ink('glaze', [0x7a3412, 0x1e4a2a, 0xa8741c, 0x2a4a6a, 0xc8c4b0, 0x40180e, 0x5a2a4a][floor(q * 7.9)], { glow: 0.35 });
-        g.close ? g.round([[e, 0], [e, h * 0.95], [0.013, h * 1.28], [0.013, h * 1.6], [0, h * 1.6]], 7).ink('plain', 0xe8dcc0).box(0, h * 0.3, e - 0.012, e * 1.3, h * 0.45, 0.014) : g.box(0, 0, 0, e * 1.8, h * 1.35, e * 1.8, { no: 'yz' }); // prettier-ignore
+        g.close ? g.round([[e, 0], [e, h * 0.95], [0.014, h * 1.28], [0.014, h * 1.6]], 6).ink('plain', 0xe8dcc0).quad([-e * 0.6, h * 0.25, e + 0.001], [e * 0.6, h * 0.25, e + 0.001], [e * 0.6, h * 0.75, e + 0.001], [-e * 0.6, h * 0.75, e + 0.001], { E: false }) : g.box(0, 0, 0, e * 1.8, h * 1.35, e * 1.8, { no: 'yz' }); // prettier-ignore
       });
     }
   }
@@ -105,7 +105,7 @@ function room(g, U, w, d, h) {
           const q = any(i + r * 7, s + k), z = -0.7 - (i * (d - 1.2)) / n, y = 0.39 + r * 0.55, c = WARES[floor(any((i >> 1) + r * 5, s + k) * WARES.length)]; // prettier-ignore
           if (q < 0.12) continue;
           if (q > 0.7) g.ink('glaze', c).at(w / 2 - 0.27, y, z, 0, 1, (g) => g.round([[0.07, 0], [0.13, 0.1], [0.11, 0.22], [0.05, 0.28], [0.06, 0.32]], g.sides(9, 5))); // prettier-ignore
-          else for (let m = 0; m < (g.close ? 2 + floor(q * 6) : 1); m++) g.ink('cloth', WARES[(floor(q * 40) + m) % WARES.length], { age: 0.2 }).box(w / 2 - 0.27 + 0.02 * any(m, i), y + m * 0.052, z, 0.32, g.close ? 0.046 : 0.22, 0.3, { no: 'y' }); // prettier-ignore
+          else for (let m = 0; m < (g.close ? 1 + floor(q * 4) : 1); m++) g.ink('cloth', WARES[(floor(q * 40) + m) % WARES.length], { age: 0.2 }).box(w / 2 - 0.27 + 0.02 * any(m, i), y + m * 0.082, z, 0.32, g.close ? 0.074 : 0.22, 0.3, { no: 'y' }); // prettier-ignore
         }
       }
     });
