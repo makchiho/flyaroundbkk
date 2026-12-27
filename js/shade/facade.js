@@ -1,10 +1,12 @@
 // The surface of every ordinary building: shared set-up, one branch per building kind, then the glass.
+import { SHEETS, THATCH } from '../th/houses/rules.js';
 import { LOW_FN, TOWN_FN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, CANOPY, HALL } from './low.js';
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
 import { TEMPLE_PAINT } from '../th/kit/roofs.js';
 import { REAR } from '../th/houses/rules.js';
+const THATCH_INK = `vec3(${THATCH.map((v) => (v * 1.0).toFixed(3)).join(', ')})`;
 const FULL = `
 uniform sampler2D tPhoto;
 uniform vec4 uPh;  // xy origin, 1/size, on
@@ -205,7 +207,9 @@ vec3 building() {
     float tall = step(26., P.y - vFloor), seam = pulse((abs(N.x) > abs(N.z) ? v : u) / .4, 0., .18, max(fw.x, fw.y) / .4);
     vec3 con = mix(vec3(.42, .40, .37), vec3(.58, .56, .52), s2) * (.62 + .5 * nB.r + .25 * nB.g);
     vec3 tile = s3 < .30 ? vec3(.44, .15, .08) : s3 < .42 ? vec3(.10, .17, .33) : s3 < .54 ? vec3(.10, .26, .17) : s3 < .72 ? vec3(.34, .30, .27) : vec3(.52, .51, .49);
-    alb = flatR ? mix(con, rc, .40) : mix(rc, tile, k < 1.5 ? .55 : .35) * (.82 + .3 * nB.r) * (1. - .22 * seam);
+    bool palm = k > .5 && k < 1.5 && st > 11.5 && h11(s * 71.3 + .7) > ${SHEETS[12].toFixed(2)};  // thatch, as roofLook() of low.js has it
+    if (palm) tile = ${THATCH_INK};
+    alb = flatR ? mix(con, rc, .40) : mix(rc, tile, palm ? .85 : k < 1.5 ? .55 : .35) * (.82 + .3 * nB.r) * (1. - .22 * seam);
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border

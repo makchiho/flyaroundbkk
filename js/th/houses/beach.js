@@ -1,6 +1,22 @@
 // What stands on the sand in the south: the veranda of a hut on posts (HUT), and the bar under palm leaf with its lamps (BAR). The painted ones
 // are in houseWall() of js/shade/low.js: same posts, same railing, same counter.
-import { M, h11, rnd, pick, dim, timber, boards, concrete, facing, railing, stairs, risers, meets, roof, gables } from './parts.js';
+import {
+  M,
+  h11,
+  rnd,
+  pick,
+  dim,
+  timber,
+  boards,
+  concrete,
+  facing,
+  railing,
+  stairs,
+  risers,
+  meets,
+  roof,
+  gables,
+} from './parts.js';
 import { veranda as deepOf } from './rules.js';
 import * as T from './things.js';
 

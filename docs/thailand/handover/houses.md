@@ -230,3 +230,6 @@ in `js/shade/low.js` (the veranda is looked through to a wall that stands back, 
 Counted: Lipe 291 huts and 42 bars, Phi Phi 237 and 18, Railay with Ao Nang 395 and 19, Patong 280 and 8.
 Weak: many bars stand together on Lipe; no bar has a name; the south of Samet was not counted. Shops in place of motorcycle garages on islands
 without motorcycles are massage shops; from afar the painted sign may still show a garage.
+Stairs of raised houses (`meets()` in `parts.js`) end where the slope meets them, not at the lowest ground under the house.
+Looked at in the form for Windows (`&win=1`), day, night and rain: Dinso, Chiang Mai's temples, Yaowarat, the huts of Ao Nang: sound. `oldtown.mjs`
+after the shorter programs, th/frames and the huts: every view within 0.1 of what it was. Ko Kret is in `js/traffic/isles.js`, as strips.
