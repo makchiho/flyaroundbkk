@@ -2,8 +2,9 @@
 // half; they stand in the middle of their platforms; no track leaps. node tools/test/transit-city.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
-import { layout } from '../../js/th/transit/halls.js';
+import { layout, gates } from '../../js/th/transit/halls.js';
 import { bendOf } from '../../js/th/transit/city.js';
+import { hallOf, doorsAt } from '../../js/th/transit/passengers.js';
 const read = async (f) => {
     const b = await readFile(new URL('../../js/th/transit/data/' + f, import.meta.url));
     return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
@@ -25,6 +26,10 @@ for (const l of (await readLines(read)).filter((l) => l.city)) {
       bad.push(`${l.id}: no train stops at ${o.en}`);
       continue;
     }
+    // and the barrier is open at every door
+    const G = gates(o),
+      h = hallOf(q, halls);
+    for (const way of [1, -1]) if (doorsAt(h, q, 1, way).some((x) => !G.some(([a, b]) => x > a + 0.8 && x < b - 0.8))) bad.push(`${l.id} ${o.en}: a door behind the barrier`); // prettier-ignore
     for (const way of [1, -1])
       for (const x of [-42, -20, 0, 20, 42]) {
         l.course.at(q.s + x, Q);

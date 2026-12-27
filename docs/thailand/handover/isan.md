@@ -44,6 +44,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Phimai: the house beside the red tower, heights of outer wall and gates, single trees.
 - That Phanom: heights of the storeys, the ornament (own drawing), insides of the halls, the arch towards the river, the brick stupa.
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
+- Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.
@@ -172,6 +173,13 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - **Weak:** the cliff of the land in front of the heads has the pale rock of the engine, not this sandstone. The net of cracks is the one of the kit.
 
 ![Shortly after sunrise](../shots/isan-14.jpg)
+
+### Dan Sai: the masked ghosts of Wat Phon Chai
+- `js/th/dan-sai/mask.js`: four masks and two smocks of rags as plain shapes for any "pen": the crowd holds them as things (`THINGS`, taken into `js/th/folk/shapes.js`), the kit draws the same ones on the walls and on the figures. To add a mask, add a line to `GHOSTS`.
+- `dance.js`: the steps (`ghost go 0..7`, `ghost hop 0..7`; the number says mask and rags) and `spot(i, n, time)`, where each ghost is by the clock. Rehearsals 9:30 to 11 and 15:24 to 17:36, every day (`SHOW` in `index.js`).
+- From the open map: gate, lanes, outlines of hall, stupa and museum. **Guessed:** everything about how they look, which way the hall faces, the shed, the stalls, that somebody rehearses daily.
+- The form of the masks (basket hat bent open, long face, thin nose, horns, cloth) follows two openly licensed photographs on Wikimedia Commons ("Phi Ta Khon mask festival", CC BY-SA 3.0; "maschere dei geni del sole phi ta khon", CC BY 3.0), used to look at only; the painting on them is made up.
+- **Weak:** no procession on the feast days themselves; the music is only the drummers, no sound of bells; a dancer may stand without a mask for a moment after one arrives, until the crowd's fine figures are ready.
 
 ## Triangles
 

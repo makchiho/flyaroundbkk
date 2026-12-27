@@ -99,9 +99,10 @@ export function steer(a, b, r, land = () => false) {
   out.cost = least;
   return out;
 }
-// By hand: `berths`: how far along a pier the boat lies, where a jetty is in its way; `narrow`: [E, N, metres round it, way, how far
+// By hand: `land`: height above the sea of the street that ends at a pier, where it lies higher than the land under it; `berths`: how far along a pier the boat lies, where a jetty is in its way; `narrow`: [E, N, metres round it, way, how far
 // to the right of the line there]
 const HANDS = {
+  ayutthaya: { land: { 3: 5.5 } },
   thewet: { berths: { 0: -0.35 } },
   express: {
     narrow: [
@@ -208,6 +209,7 @@ export class Voyage {
         own: own ?? 1,
         berth: HANDS[d.id]?.berths?.[i] ?? berth ?? 0,
         hold: hold ?? 0,
+        land: HANDS[d.id]?.land?.[i],
         jetty: jetty ?? 30,
         guess: x === undefined,
       };

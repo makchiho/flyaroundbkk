@@ -23,7 +23,7 @@ const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, in
 let small = false,
   // hrtf: so many of the nearest sound with the real shape of a head, for headphones: the only thing
   // that tells front from back. The four together cost 1.5 to 2 % of a core in a busy street
-  CAP = { all: 32, beds: 12, loops: 8, engines: 4, hrtf: 4, bytes: 90e6 },
+  CAP = { all: 32, beds: 12, loops: 8, engines: 6, hrtf: 4, bytes: 90e6 },
   wets = {},
   lid,
   outside,
@@ -140,7 +140,7 @@ async function build(phone) {
     await within(ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI)), 8, 'the worklet');
     worklet = true;
     // a few more than may sound, for those that are just fading away
-    const n = CAP.engines + 3;
+    const n = CAP.engines + 5; // some are always fading out
     yard = new AudioWorkletNode(ctx, 'engines', { numberOfInputs: 0, numberOfOutputs: n, outputChannelCount: Array(n).fill(1) });
     free = Array.from({ length: n }, (_, i) => i);
   } catch {
@@ -192,7 +192,9 @@ let told = null;
 const USUAL = -38, // dB, what the background has where nothing is changed
   EVEN = 0.8, // how much of the difference goes
   wave = new Float32Array(2048),
-  used = { back: USUAL, gain: 0, at: 0 };
+  used = { back: USUAL, gain: 0, at: 0, calm: 0 };
+// 0..1: here the quiet is what there is to hear, and it stays quiet
+export const calm = (k) => (used.calm = k);
 function listen() {
   meter.getFloatTimeDomainData(wave);
   let e = 0;
@@ -204,7 +206,7 @@ function listen() {
   used.at = ctx.currentTime;
   if (now < -80) return; // nothing is on yet
   used.back += (now - used.back) * (1 - exp(-dt / (now < used.back ? 1.5 : 7)));
-  used.gain += (cl((USUAL - used.back) * EVEN, -2, 11) - used.gain) * (1 - exp(-dt / 2.5));
+  used.gain += (cl((USUAL - used.back) * EVEN * (1 - 0.65 * used.calm), -2, 11) - used.gain) * (1 - exp(-dt / 2.5));
   to(hark.gain, 10 ** (used.gain / 20), 0.3);
   count.ear = +used.gain.toFixed(1);
   count.back = +used.back.toFixed(1);
@@ -701,6 +703,7 @@ export class Motor {
     this.asked = false;
     if (!r) return;
     this.real = null;
+    this.rested = ctx.currentTime;
     to(r.line.g.gain, 0, sec / 3);
     setTimeout(() => {
       if (r.src) {
@@ -804,6 +807,7 @@ export function cover(k, water) {
 
 // ---- a few times a second: who sounds ----
 let turn = 0,
+  roar = 0, // the loudest engine of late
   most = 0.05; // how loud the loudest has been of late
 export function mix(engineFrames) {
   unduck();
@@ -835,11 +839,17 @@ export function mix(engineFrames) {
   });
   count.loops = n;
   const M = [...engines];
-  for (const e of M) e.rank = e.weigh() * (e.real ? 1.7 : 1) * (e.mine() ? 50 : 1);
+  for (const e of M) {
+    // whoever has a voice keeps it a little longer, and whoever has just lost it waits before asking again: nothing goes on and off
+    e.held = e.real ? 2 : ctx.currentTime - (e.rested ?? -9) < 4 ? 0.4 : 1;
+    e.rank = e.weigh() * e.held * (e.mine() ? 50 : 1);
+  }
   M.sort((a, b) => b.rank - a.rank);
   n = 0;
+  // among engines one that is 28 dB softer than another drowns in it. A gap in the traffic is no reason to fetch a far one for half a second
+  roar = max(roar * 0.93, ...M.map((e) => e.v.loud));
   M.forEach((e, i) => {
-    const want = i < CAP.engines && (e.mine() || e.v.loud * (e.real ? 1.4 : 1) > max(0.001, faint));
+    const want = i < CAP.engines && (e.mine() || e.v.loud * e.held > max(0.001, faint, 0.05 * roar));
     if (want) n++;
     want ? (e.wake(), e.follow()) : e.rest();
   });

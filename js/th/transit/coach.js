@@ -163,7 +163,7 @@ export function coach(lod, text) {
       b.ink(...dark).box(x - 0.66, 1.06, i, x + 0.66, 1.12, o);
       for (const e of [x - 0.66, x + 0.64]) b.box(e, SOLE, i, e + 0.02, 1.08, o);
       const [w0, w1] = z(x > 0 ? 0.95 : 0.72, 1.2);
-      b.ink(K.wheel, 0x1b1a1a, { more: R * 100 }).wheel(x, R, w0, w1, R, { n: lod ? 12 : 24 });
+      b.ink(K.wheel, 0x1b1a1a, { more: R * 100, seed: 1 }).wheel(x, R, w0, w1, R, { n: lod ? 12 : 24 });
     }
   if (lod > 1) return b;
 

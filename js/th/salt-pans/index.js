@@ -68,13 +68,13 @@ export function build(P) {
       }
     }
   });
-  P.part('beds', { near: 200, far: 1500, solid: false, cast: false }, (g) => {
-    for (const [a, b, c, d, what] of pans) {
-      if (what === 'brine') g.ink('water', 0x6a7a80);
+  // one stands on the salt and wades in the brine
+  for (const [name, solid, is] of [['salt', 'floor', false], ['brine', false, true]]) // prettier-ignore
+    P.part(name, { near: 200, far: 1500, solid, cast: false }, (g) => {
+      if (is) g.ink('water', 0x6a7a80);
       else g.ink('sand', 0xe6e4dc, { age: 0.1 });
-      g.flat([[a, b], [c, b], [c, d], [a, d]], 0.07); // prettier-ignore
-    }
-  });
+      for (const [a, b, c, d, what] of pans) if ((what === 'brine') === is) g.flat([[a, b], [c, b], [c, d], [a, d]], 0.07); // prettier-ignore
+    });
   P.still(-PANS.x[3], PANS.z[0], PANS.x[3], PANS.z[7], 0.07);
   // a rim of salt where the brine dries
   P.part('crust', { near: 60, far: 220, solid: false, cast: false }, (g) => {

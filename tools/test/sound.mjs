@@ -107,7 +107,10 @@ const th = new URL('../../js/th/', import.meta.url);
 for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
-      assert(sounds(kind, 40, 0, BANK).length, `${f} asks for an unknown sound: ${kind}`);
+      assert(
+        kind === 'still' || sounds(kind, 40, 0, BANK).length, // ('still' asks for silence)
+        `${f} asks for an unknown sound: ${kind}`,
+      );
 // the strokes are the same however the time is cut up
 const whole = strikes(77, 9, 1000, 1200),
   parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();
@@ -306,6 +309,14 @@ assert(whole.length > 18 && whole.length < 26);
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
     }
   }
+  // quiet on purpose: no birds of the plain and no cicadas on the high mountains, few calls in the mist; a street is no quiet place
+  const summit = { hour: 7, near: { forest: 0.5, grass: 0.5 }, trees: 0.6, high: 2140, region: 'north' },
+    plain = ambience({ ...summit, high: 300 }),
+    clear = ambience(summit),
+    misty = ambience({ ...summit, mist: 1 });
+  assert(clear.calls['bird.koel'] < 0.1 * plain.calls['bird.koel'] && clear.beds['cicada.noon'] < 0.01);
+  assert(misty.calls['bird.forest'] < 0.5 * clear.calls['bird.forest'] && misty.calls.drip > 5 && misty.calm > 0.9);
+  assert(ambience({ hour: 4.9, near: { town: 1 }, town: 0.9 }).calm < 0.05);
   // boats under way have an engine, their wakes and oars and those at anchor have none
   for (const n of ['long-tail 1', 'taxi 2', 'boat under way 1', 'boat of the trip 0', 'ferry 1', 'longtail'])
     assert(engineOf(n) === 'longtail', n);

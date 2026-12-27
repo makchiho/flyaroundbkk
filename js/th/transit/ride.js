@@ -230,7 +230,7 @@ const seats = () => {
   if (own) return own.filter((s) => !s.crew);
   const p = poolFor(part().name, 0);
   // nobody sits down on another player
-  return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || !play.online?.taken(...world(...s.hip))) : [];
+  return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || (!s.crew && !play.online?.taken(...world(...s.hip)))) : [];
 };
 const rects = (p) => p.model.walk || [];
 const floorAt = (p, x, z) => {
