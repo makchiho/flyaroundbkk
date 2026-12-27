@@ -7,7 +7,7 @@ import { hooks, later, spent } from '../hooks.js';
 import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
-import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
+import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
 import { NINE, ACROSS, DOWN, LOW } from './boardgrid.js';
@@ -1140,7 +1140,9 @@ function dressWall(r, b, w, out) {
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * bw - l / 2,
       key = unitKey(b.s, l, face, i),
-      R = (q) => rnd(key, q);
+      R = (q) => rnd(key, q),
+      first = sells ? owner(b.s, l, face, i, n, H) : -1, // two bays with one shop and one board
+      own = first < 0 ? R : (q) => rnd(unitKey(b.s, l, face, first), q);
     if (blocked(r, b, x + tx * u + nx * 1.1, z + tz * u + nz * 1.1)) continue;
     const style = upperStyle(R(3), town, H, b.st),
       paint = PAINT[Math.floor(R(1) * 13)].map((c) => c * (0.82 + 0.2 * R(2)));
@@ -1148,13 +1150,13 @@ function dressWall(r, b, w, out) {
       free = kerb > 0.4;
     // over the shop door
     if (street_ && g > 3.4 && sells) {
-      let ty = Math.floor(R(22) * 16);
-      if (town && ty === 11) ty = R(23) < 0.5 ? 2 : 12;
-      put('spill', u, 0.2, 0, bw - 0.34, 1, 4.5, ty, W1, R(21));
+      let ty = Math.floor(own(22) * 16);
+      if (town && ty === 11) ty = own(23) < 0.5 ? 2 : 12;
+      put('spill', u, 0.2, 0, bw - 0.34, 1, 4.5, ty, W1, own(21));
       const deep = Math.min(1.1 + R(40) * 1.1, Math.max(0.8, kerb + 0.5));
       if (R(41) < 0.36) put('awning', u, top - 0.42, 0.02, bw - 0.12, 1, deep, 0, pick(COLORS.canvas, R(42)), R(43));
       else if (R(41) < 0.5) put('leanto', u, top - 0.36, 0.02, bw - 0.02, 1, deep, 0, pick(COLORS.tin, R(42)), R(43));
-      if (R(44) < (cls < 4 ? 0.4 : 0.22) && H > 7.5) {
+      if (first < 0 && R(44) < (cls < 4 ? 0.4 : 0.22) && H > 7.5) {
         // upright sign at the party wall, its kind matched to the shop below
         const h = Math.min(H - g - 0.6, 2.2 + R(45) * 2.4),
           sh = Math.floor(R(22) * 16),
@@ -1221,7 +1223,8 @@ function dressWall(r, b, w, out) {
       if (fh < 2.4) break;
       // balconies pushed out over the street
       let out_ = 0;
-      if (style === 1 && !town && R(80) < 0.6) {
+      const board = first >= 0 && j === 1; // the big board hangs before the foot of this floor
+      if (style === 1 && !town && R(80) < 0.6 && !board) {
         out_ = 0.7 + R(81) * 0.4;
         put(R(82) < 0.6 ? 'balcony' : 'railing', u, y + 0.02, 0, bw - 0.24, 1, out_, 0, paint, R(83));
       }
@@ -1289,7 +1292,7 @@ function dressWall(r, b, w, out) {
           put('plant', u + (R(q + 14) - 0.5) * 1.6, y + 0.88, 0.26, s, s, s, 0, pick(COLORS.pots, R(q + 15)), R(q + 16));
         }
       }
-      if (R(q + 17) < (style === 4 ? 0.3 : 0.62)) {
+      if (R(q + 17) < (style === 4 ? 0.3 : 0.62) && !board) {
         const side = R(18) < 0.5 ? -1 : 1;
         put(
           'ac',
