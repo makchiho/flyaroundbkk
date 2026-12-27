@@ -144,8 +144,11 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - `mirrored()` looks four times: the picture is half size and unsmoothed, and light copings lay in ponds as a saw blade.
 - Trees in the air and lanes that are missing can mean old samples: run tools/dev/setup.sh ground again before looking for a fault.
 - `LAND_DEPTH` throws no shadow inside Bangkok's border: the bed's drop of 26 m there, itself never drawn, laid a dark strip over the water.
-- Sand near the feet: its slope is worked out for every dot (`slope_` in js/shade/land.js, by `andaman`): `dFdx` of the height goes in blocks of 2 x 2
-  dots, and low light made squares of them. Bare earth still has them. A woven pattern in half-shadow is only the shadow's dither: take n:24.
+- What lies loose near the feet has its slope worked out for every dot (`grainH()`, `dH` in js/shade/land.js): `dFdx` of the height goes in blocks of
+  2 x 2 dots, and low light made squares of them, on lawns a woven carpet. Use `dH` for anything new. A woven pattern in half-shadow is only the
+  shadow's dither: take n:24. Lawns: `hue_` (dry and lush patches), `way_.y` in `m` (the trodden strip along roads).
+- The photographs are shares of their own mean: brown earth in a green one is pink (`pale`, for SPROUTS).
+- A program asked for only at some places never comes by in tools/test/shaders.mjs: make it there by hand (`atOnce()` of js/land/patch.js).
   `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
