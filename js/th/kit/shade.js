@@ -215,13 +215,17 @@ void main() {
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
   vec4 n1 = ns(q * .043 + seed), n2 = ns(q.yx * .27 + seed * 3.);
   float wall = 1. - smoothstep(.25, .7, abs(up));
-  vec4 n3 = ns(vec2(vW.x * .47 + (vL.x + vL.z) * .06, vL.y * .021 + n2.b * .05) + seed);
+  // water falls straight down, whichever way the pattern runs over a body: seen from the side it lies open to, and at a corner from either
+  float flank = abs(N.x) / max(abs(N.x) + abs(N.z), 1e-3), k3 = smoothstep(.42, .58, flank + (n2.a - .5) * .3);
+  vec2 down = vec2(0., vL.y * .021 + n2.b * .05) + seed;
+  vec4 n3 = mix(ns(vec2(vL.x * .47 + vL.z * .06, 0.) + down), ns(vec2(vL.z * .47 + vL.x * .06 + .5, 0.) + down), k3);
 #ifndef WIN
   vec4 n4 = ns(q * 2.1);
 #else
   vec4 n4 = n2;
 #endif
-  vec4 n5 = ns(vec2(vW.x * .83 + n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.);  // thin runs of water
+  down = vec2(n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.;
+  vec4 n5 = mix(ns(vec2(vL.x * .83, 0.) + down), ns(vec2(vL.z * .83 + .5, 0.) + down), k3);  // thin runs of water
   float grit = (ns(q * 7.3).a - .5) * (1. - smoothstep(.001, .006, px)); // grains, for whoever stands before it
   float rise = 0.;  // metres that a layer lies higher than what is round it: plaster on brick, flakes of lime
   // ---- the stuff itself ----
@@ -471,6 +475,8 @@ void main() {
     // brightest where one looks straight at the flame behind the shade, and redder towards its rim
     float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
     glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1) * pow(uDim, 1.5);
+    // a naked flame: next to white, and at night the brightest thing after the lamps
+    if (abs(vX.x - .9) < .006) glow = vec3(1., .66, .27) * (3. + 11. * max(dusk, deep * .6)) * (.45 + .55 * core);
     alb *= .7;
   }
   if (IS(${KIND.neon}.)) {
@@ -526,13 +532,14 @@ void main() {
   if (burn > .001) {
     // floodlights stand on the ground three metres off, one every seven metres, and each wall is lit by the two nearest: a strong one from
     // one side, a weak one from the other. So ledges throw darkness upwards and every relief stands out
-    float hh = max(h, 0.), fall = 1.15 / (1. + pow(hh / uFlood.w, 1.3) * 3.2);
+    float hh = max(h, 0.), fall = .05 + 1.45 * exp(-hh / (uFlood.w * .27)); // bright at the foot, almost dark at the parasol
     vec2 o = side.xz / max(length(side.xz), .02);
     vec3 a = vec3(-o.y, 0., o.x), L1 = normalize(vec3(o.x, 0., o.y) * 2.2 + a * 3. - vec3(0., hh * .7 + 1.2, 0.)), L2 = normalize(vec3(o.x, 0., o.y) * 2.6 - a * 3.2 - vec3(0., hh * .7 + .6, 0.));
-    float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(.5, 6., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
-    vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Rv, L1), dot(Rv, L2)), 0.);
-    vec3 dif = alb * (1. - me * .75) * (nl.x * 1.05 + nl.y * .16 + .03),
-         spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(3.)), vec2(.80, .24)) * me);
+    float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(1., 13., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
+    vec3 aside = normalize(cross(Nw, vec3(.01, 1., .02))), Ra = normalize(Rv + (aside * foil.x + cross(aside, Nw) * foil.y) * .8 * me); // gold leaf, askew
+    vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
+    vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03),
+         spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
     c += (dif + spe) * uFlood.rgb * uDim * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;

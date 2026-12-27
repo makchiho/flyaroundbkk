@@ -137,7 +137,7 @@ in the viewer, all finest against by distance, at Chedi Luang (1.8 to 5 m), Phum
 the altar of Phra Singh in the game, nine pictures through the change, nothing was missing or jumped; the same good in an emulated phone (not a real one).
 
 Gold by lamplight (shade.js, `foil`): each leaf lies a little askew, more only for lamps. Seen in the game at 19:30 at Wat Phra Singh and round the chedi of Doi Suthep; a
-stronger tilt looked like peeling skin on an image, so do not raise it. In floodlight (Doi Suthep) gold is still rather even. Flames: `p` 0.9 is 229 in the buffer;
+stronger tilt looked like peeling skin on an image, so do not raise it. Floodlight falls off as exp(-height / (0.27 uFlood.w)) and gold leaves lie askew in it as under lamps; looked at in the game at Doi Suthep and Chedi Luang at 19:30, not at the other floodlit places. The warm pools of candles come from `g.flames` (halls.js, kept in the far model) through glow.js; people and the town's light map do not know them. `grow()` in mesh.js keeps the measure of masonry; flesh.js measures in real metres by itself and divides by `g.big`. Own figures of some places still use `size()` on masonry: sala-kaeo-ku/cement.js, pha-sorn-kaew, plai-laem/figures.js, si-satchanalai and sukhothai-mahathat. Flames: `p` 0.9 is 229 in the buffer;
 seen to move in the viewer, whose clock runs slowly, not timed in the game.
 
 Lawn (shade.js, `KIND.grass`): the relief has too few dots for one blade from near, so two finer layers of it lie over it below 9 mm a pixel. Seen in the viewer at Chedi Luang

@@ -21,6 +21,7 @@ const away = (p, a, b) => {
   return hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t, p[2] - a[2] - dz * t);
 };
 const FIT = Object.values(TABLE).map((t) => t.fit);
+const MASONRY = Object.keys(TABLE).map((k) => /^(wash|paint|brick|laterite|sandstone|stucco|marble|granite|terrazzo|concrete|slabs|bricks|setts|tiles|rock|ribbed)$/.test(k)); // prettier-ignore
 // metres after which the picture of a material begins again: round a column it goes a whole number of times, or it breaks off at the seam
 const LONG = Object.values(TABLE).map((t) => (t.fit || !t.u ? 0 : t.u));
 // one stick of timber out of the picture of planks (reliefs.js), whose ten columns of two boards are .16 m wide and 1.6 m long: how far each column is shifted
@@ -50,6 +51,8 @@ export class Shape {
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
     this.level = level;
     this.small = small;
+    this.flames = null; // where candles stand, for the light they throw: [x, y, z, w]; see Smith.far()
+    this.real = false; // grow()
     this.nooks = null; // what has asked for a part of its own: see nook()
     this.thrift = false; // on a phone: what is seen from very near may be drawn with half as much
     this.part = 0;
@@ -90,6 +93,10 @@ export class Shape {
   shows(size) {
     return size * this.scale >= this.small;
   }
+  // by how much the measures of the skin have to grow with the body: see grow()
+  get big() {
+    return this.real && MASONRY[this.c[3]] ? this.scale : 1;
+  }
   // how much larger the frame in use draws things
   get scale() {
     const m = this.m;
@@ -123,20 +130,23 @@ export class Shape {
    *  In copies and moving things there is no such choice, and all comes with the rest. See Smith.part() */
   nook(f, reach = 3) {
     if (!this.nooks || this.nooks.length >= this.nooks.room) return (f(this), this);
-    const { m, c, x, g: seed, foot, age, glow, hard, whole, edge } = this;
+    const { m, c, x, g: seed, foot, age, glow, hard, whole, edge, real } = this;
     this.nooks.push({
       reach,
-      f: (g) => (Object.assign(g, { m: [...m], c: [...c], x: [...x], g: seed, foot, age, glow, hard, whole, edge }), void f(g)),
+      f: (g) => (
+        Object.assign(g, { m: [...m], c: [...c], x: [...x], g: seed, foot, age, glow, hard, whole, edge, real }),
+        void f(g)
+      ),
     });
     return this;
   }
   // ---- where ----
   push() {
-    this.st.push([this.m, this.c, this.x, this.g, this.foot, this.age, this.glow, this.hard]);
+    this.st.push([this.m, this.c, this.x, this.g, this.foot, this.age, this.glow, this.hard, this.real]);
     return this;
   }
   pop() {
-    [this.m, this.c, this.x, this.g, this.foot, this.age, this.glow, this.hard] = this.st.pop();
+    [this.m, this.c, this.x, this.g, this.foot, this.age, this.glow, this.hard, this.real] = this.st.pop();
     return this;
   }
   // draws f in a frame of its own: at(x, y, z, degrees, scale, f)
@@ -196,6 +206,12 @@ export class Shape {
     this.m = this.m.map((q, i) => (i < 3 ? q * x : i < 6 ? q * y : i < 9 ? q * z : q));
     return this;
   }
+  /** as size(), but masonry keeps its measure: the bricks, the strokes of the trowel and the worn edges of a tall image are no larger than those of
+   *  a small one. size() enlarges them along with the body. Everything else (gold, cloth, carving, teak) is as after size() */
+  grow(x, y = x, z = x) {
+    this.real = true;
+    return this.size(x, y, z);
+  }
   // a point of the frame in use, in the frame of the part
   to(x, y, z) {
     const m = this.m;
@@ -238,6 +254,7 @@ export class Shape {
   // ---- one corner: place, normal, metres along and up, distances from the left, right, lower and upper edge, open sky 0..1, p ----
   v(p, n, u, w, e = FAR, ao = 1, own) {
     if (this.n >= this.cap) this.room(this.cap * 2);
+    const big = this.big;
     const m = this.m, k = this.n++, a = k * 3, b = k * 4, x = p[0], y = p[1], z = p[2]; // prettier-ignore
     this.P[a] = m[0] * x + m[3] * y + m[6] * z + m[9];
     const Y = (this.P[a + 1] = m[1] * x + m[4] * y + m[7] * z + m[10]);
@@ -251,7 +268,7 @@ export class Shape {
     this.N[b + 3] = round(127 * max(0, min(1, ao)));
     for (let i = 0; i < 4; i++) {
       this.C[b + i] = this.c[i];
-      this.E[b + i] = 2 * min(32767, round(max(0, e[i] * 250))) + this.edge; // odd: an edge one could run a finger along
+      this.E[b + i] = 2 * min(32767, round(max(0, e[i] * big * 250))) + this.edge; // odd: an edge one could run a finger along
     }
     // the second is odd for cloth and where nothing stops anyone: the camera goes through it too, so the shader leaves it out when it hides the
     // player. Never a part of a figure: no image of the Buddha comes apart before anybody
@@ -260,8 +277,8 @@ export class Shape {
     this.X[b + 1] = this.x[1];
     this.X[b + 2] = 255 * max(0, min(1, this.glow));
     this.X[b + 3] = this.part;
-    this.W[k * 2] = u;
-    this.W[k * 2 + 1] = w;
+    this.W[k * 2] = u * big;
+    this.W[k * 2 + 1] = w * big;
     this.G[k * 2] = round(20 * (this.foot ?? 0));
     this.G[k * 2 + 1] = round(max(0, min(1, this.age)) * 127) * 256 + (((this.g * 255) | 0) & 255);
     return k;
@@ -464,7 +481,7 @@ export class Shape {
     if (trunk) this.x = [keep[0], 0];
     for (let k = 0; k + 1 < Q.length; k++) {
       if (!slope(k)) continue;
-      const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), turns = full ? ((t1 - t0) * R) / (LONG[this.c[3]] || 1e9) : 0, T = (t1 - t0) * R * (turns > 0.72 ? round(turns) / turns : 1), base = this.n; // prettier-ignore
+      const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), turns = full ? (((t1 - t0) * R) / (LONG[this.c[3]] || 1e9)) * this.big : 0, T = (t1 - t0) * R * (turns > 0.72 ? round(turns) / turns : 1), base = this.n; // prettier-ignore
       for (const [j, s] of [
         [k, lo],
         [k + 1, hi],

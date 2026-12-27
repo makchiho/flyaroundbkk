@@ -124,7 +124,7 @@ function greatHall(P) {
 function tower(g, h) {
   const k = h / 7.4,
     gilt = (age = 0.35) => g.ink('gold', undefined, { age, glow: 0.7 });
-  g.push().size(k);
+  g.push().grow(k);
   gilt().courses(square(3.4), lotus(0.9, 0.2));
   g.push().move(0, 0.9, 0);
   g.at(0, 0, 0.1, 0, 1, (g) => buddha(g, 1.75, { manner: 'lanna', base: 0.24, o: { glow: 0.8 } }));
