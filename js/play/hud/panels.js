@@ -52,7 +52,7 @@ export function panels({ me, S, ctx, hud }) {
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
-        can: { drive: () => !!play.vehicles },
+        can: { drive: () => !!play.vehicles, evening: () => !play.story?.run },
       });
       over('map');
       map.show(p, o);

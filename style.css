@@ -384,6 +384,28 @@ header p {
   .fly #wings {
     display: flex;
   }
+  /* where one would land stands over the other three: its words are long, and nothing moves when they change */
+  #wings #land {
+    height: 50px;
+    padding: 0 18px;
+    border-radius: 25px;
+    white-space: nowrap;
+  }
+  #wings #land.can {
+    background: rgba(217, 19, 110, 0.82);
+  }
+  #wings #land::after {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (min-height: 481px) {
+  #wings #land {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 14px);
+  }
+}
+@media (pointer: coarse) {
   /* in the visitor's hands the four words of the wings are all there is */
   .fly #find,
   .fly #dock,

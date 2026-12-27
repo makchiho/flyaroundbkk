@@ -2,6 +2,7 @@
 // screen.js, touch.js, play.css. js/mods.js calls init(ctx) and update(dt).
 import { play } from '../index.js';
 import * as input from '../input.js';
+import { inner } from '../camera.js';
 import { hands, onHand, buzz } from '../input.js';
 import { toCountry, toScene, O } from '../../land/frame.js';
 import { screen } from './screen.js';
@@ -67,6 +68,11 @@ export async function init(c) {
   play.on('hint', (w, sec) => S.line(own(w), sec));
   play.on('place', () => (falling = 0));
   play.on('brought', brought);
+  // others first: what lies at hand is nearer than something that has yet to come
+  play.use('fetch', () =>
+    S.tukOn() ? { id: 'fetch', d: 90, say: { en: WORDS.fetch[0], th: WORDS.fetch[1] }, go: fetch } : null,
+  );
+  S.$('tuk').onclick = fetch;
   play.on('bump', (p = 0.5) => buzz(p, 60 + 120 * p));
   onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
   onWay((w) => {
@@ -139,16 +145,23 @@ const LOOK_ROUND = 40000, // so long nobody is spoken to
   CALM = 7000; // and so long nothing else may have been written
 let since = 0,
   loud = 0;
+function fetch() {
+  S.tuk(0);
+  play.vehicles?.bring?.('tuktuk');
+}
 function invite(now) {
+  if (S.tukOn() && (activity() !== 'foot' || mine || hud.story)) S.tuk(0);
   if (kept.told.could || !me.out) return;
   // whoever has found something needs no advice
   if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
   since ||= now;
   if (S.busy() || now < falling || hintDue) loud = now;
-  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot') return;
+  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot' || play.offer) return;
   once('could');
   const near = hud.marks.some((m) => m.story && hypot(m.E - me.E, m.N - me.N) < 900);
-  S.line(t(near ? 'could_story' : 'could_' + hands.kind), 8);
+  if (near) return S.line(t('could_story'), 8);
+  // no words, and nothing in the middle: its picture at the edge, to be pressed
+  S.tuk(6);
 }
 
 // ---- what was taken out of the garage and stands on the street ----
@@ -328,7 +341,7 @@ export const hourWords = (h) => {
   const m = round(h * 60) % 1440;
   return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
-// how to get out: always until somebody has done it once, later when it has stood for two seconds
+// how to get out: always until somebody has done it once, later when it has gone no faster than one walks for two seconds: let go, it rolls on for long
 let stood = 0,
   sat = false;
 function wayOut(now) {
@@ -338,7 +351,7 @@ function wayOut(now) {
   }
   sat = true;
   if (play.ride.way < 1) return ''; // still at the door: a press would do nothing
-  if (me.speed > 0.6) stood = 0;
+  if (me.speed > 2) stood = 0;
   else stood ||= now;
   return !kept.told.out || (stood && now - stood > 2000) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
@@ -354,6 +367,14 @@ function climbing(now) {
   return play.body?.mode === 'climb' || now - rose < 1500;
 }
 function words(now) {
+  if (!me.out) {
+    // in the air the third word of the wings says where one would come down, the same as the hint for a keyboard (js/play/below.js)
+    const o = play.offer?.id === 'down' ? play.offer : null,
+      b = document.getElementById('land'),
+      w = o ? own(o.say) : t('f_land');
+    if (b.textContent !== w) b.textContent = w;
+    b.classList.toggle('can', !!o);
+  }
   const R = play.ride,
     driving = !!R;
   S.root.classList.toggle('driving', driving);
@@ -367,19 +388,24 @@ function words(now) {
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   // what the third button would do
   const o = play.offer,
-    verb = !o
-      ? ''
-      : o.say
-        ? own(o.say)
-        : o.id === 'in' && own(o)
-          ? t(o.astride ? 'on_name' : 'in_name', { name: own(o) })
-          : WORDS[o.id]
-            ? t(o.id)
-            : own(o); // whoever offers something new brings its words along
-  const leave = o ? '' : wayOut(now);
-  S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
+    verb =
+      !o || o.id === 'fetch' // its button stands at the edge
+        ? ''
+        : o.say
+          ? own(o.say)
+          : o.id === 'in' && own(o)
+            ? t(o.astride ? 'on_name' : 'in_name', { name: own(o) })
+            : WORDS[o.id]
+              ? t(o.id)
+              : own(o); // whoever offers something new brings its words along
+  const out = wayOut(now), // asked always: it takes note of who has got out
+    leave = o ? '' : out;
+  const key = hands.kind === 'pad' ? 'X' : 'E';
+  S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
+  S.ask(key, o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
   pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb || leave);
   S.root.classList.toggle('facing', !!hud.facing);
+  if (hud.facing) S.root.classList.toggle('mirror', inner().hand < 0); // over the left shoulder: the player stands on the right
   S.hush = climbing(now);
   // the next corner
   const n = way.now;
