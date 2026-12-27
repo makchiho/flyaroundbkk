@@ -1,7 +1,7 @@
 // A painting on the bare flank of the first house, seen from the lane: a cat as large as a boat watches a fish. Our own drawing, in the flat colours of house paint.
 const { sin, cos, PI } = Math;
 export function painting(P, h) {
-  P.part('painting', { near: 90, close: 0, solid: false, cast: false }, (g) =>
+  P.part('painting', { near: 90, close: 0, solid: true, cast: false }, (g) =>
     // the flank looks to -z; x runs from the street (0) to the lake
     g.at(h.x, 0, h.z - h.w / 2 - 0.06, 180, 1, (g) => {
       const n = g.fine ? 40 : 14;
