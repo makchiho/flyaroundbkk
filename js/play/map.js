@@ -4,7 +4,7 @@ import { lay, want, fresh } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
 import { PROVINCES } from './hud/thailand.js';
-import { known, KINDS } from './hud/known.js';
+import { known, KINDS, EVENINGS } from './hud/known.js';
 import { t, own, other, lang, metres, minutes, tongueOf, dress } from './hud/say.js';
 import { kept, keep, once } from './hud/save.js';
 import { wishes } from './hud/wishes.js';
@@ -24,6 +24,7 @@ const HTML = `
   <div class="a-how" role="group">
     <button type="button" data-how="foot"></button><button type="button" data-how="drive"></button><button type="button" data-how="fly"></button>
   </div>
+  <p class="a-eve" hidden><button type="button" data-do="eve"></button><small></small></p>
   <div class="a-do">
     <button type="button" data-do="way"></button>
     <button type="button" data-do="pin"></button>
@@ -39,7 +40,7 @@ const HTML = `
   <button type="button" data-do="all"></button>
 </div>
 <button type="button" class="sheet-close" data-t="close"></button>`;
-export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } }) {
+export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, evening: () => true } }) {
   const root = document.createElement('div');
   root.id = 'atlas';
   root.className = 'sheet';
@@ -248,6 +249,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     $('[data-how=drive]').hidden = !can.drive();
     if (!p) return;
     tell(p);
+    if (EVENINGS.has(p.id) && !eve)
+      Promise.all([import('../th/lanna/evening.js'), import('./online/clock.js')]).then(
+        ([m, { clock }]) => ((eve = { ...m, day: () => clock.date() }), picked === p && tell(p)),
+        (e) => console.warn('evening', e),
+      );
     if (p.kind === '.' || !p.area) {
       const w = await desk.where(p.E, p.N).catch(() => null);
       if (picked !== p || !w) return;
@@ -259,6 +265,17 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       tell(p);
     }
   }
+  // the evening of the full moon of November, on any day: js/th/lanna/evening.js, fetched with the first card that offers it
+  let eve = null;
+  const evening = (p) => {
+    const at = eve && EVENINGS.has(p.id) && (can.evening?.() ?? true) ? eve.now() : undefined,
+      there = at?.id === p.id,
+      next = at === undefined ? null : eve.next(eve.day()).date;
+    $('.a-eve').hidden = at === undefined;
+    if (at === undefined) return;
+    $('.a-eve button').textContent = there ? t('today') : own(eve.evenings[p.id].say);
+    $('.a-eve small').textContent = `${own(there ? at.date : next)}, 19:30`;
+  };
   const pinOf = (p) => kept.pins.findIndex((q) => hypot(q[0] - p.E, q[1] - p.N) < 40);
   const tell = (p) => {
     const n = { en: p.name, th: p.th },
@@ -275,6 +292,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : p.line ? own(p.line) : ''; // prettier-ignore
     $('.a-line').classList.toggle('big', !!isGoal && !!way.route);
     $('[data-do=way]').textContent = isGoal ? t(way.route ? 'set_off' : way.none ? 'stop_way' : 'finding') : t('take_me');
+    evening(p);
     $('[data-do=pin]').textContent = t(pinOf(p) < 0 ? 'pin' : 'unpin');
   };
   root.addEventListener('click', (e) => {
@@ -295,6 +313,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       case 'all': {
         const w = whole();
         return goTo(w.E, w.N, w.k);
+      }
+      case 'eve': {
+        const there = eve.now()?.id === p.id;
+        shut();
+        return void (there ? eve.back() : eve.go(p.id));
       }
       case 'pin': {
         const i = pinOf(p);
@@ -449,6 +472,27 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     g.stroke();
     g.fillStyle = '#fff';
     g.fill();
+  };
+  // a paper lantern with its light: 12 pixels wide, over the place
+  const lantern = (x, y, R = 1) => {
+    const G = g.createRadialGradient(x, y - 9 * R, 0, x, y - 9 * R, 20 * R);
+    G.addColorStop(0, 'rgba(255,190,90,.75)');
+    G.addColorStop(1, 'rgba(255,150,60,0)');
+    g.fillStyle = G;
+    g.fillRect(x - 20 * R, y - 29 * R, 40 * R, 40 * R);
+    g.beginPath();
+    g.moveTo(x - 4 * R, y - 1 * R);
+    g.lineTo(x - 6 * R, y - 13 * R);
+    g.quadraticCurveTo(x, y - 20 * R, x + 6 * R, y - 13 * R);
+    g.lineTo(x + 4 * R, y - 1 * R);
+    g.closePath();
+    g.lineWidth = 3;
+    g.strokeStyle = INK.edge;
+    g.stroke();
+    g.fillStyle = '#ffd27a';
+    g.fill();
+    g.fillStyle = '#ff8a3c';
+    g.fillRect(x - 3 * R, y - 4 * R, 6 * R, 2.4 * R);
   };
   const NAMES = () => {
     // what deserves its name at this distance, the more important first
@@ -667,6 +711,14 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     };
     for (const m of marks())
       dot(m.E, m.N, m.kind === 'find' || m.kind === 'place' ? 3.5 : 5, m.kind === 'job' ? INK.way : m.kind === 'find' ? '#ffd36b' : m.colour || '#fff', m.kind === 'job' ? '#fff' : INK.edge); // prettier-ignore
+    for (const p of known) {
+      if (!EVENINGS.has(p.id) || p === picked) continue;
+      const x = X(p.E),
+        y = Y(p.N);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      lantern(x, y, cam.k > 900 ? 0.85 : 1.15);
+      drawn.push([x - 9, y - 22, x + 9, y + 2, p]);
+    }
     for (const p of kept.pins) {
       const x = X(p[0]),
         y = Y(p[1]);

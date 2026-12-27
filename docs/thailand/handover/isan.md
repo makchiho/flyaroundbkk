@@ -34,7 +34,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Known faults, worst first
 1. White walls look blue in the shade towards evening.
-2. `phanom-rung` from its dearest spot still draws 693k triangles (767k before the porches became three parts and the mandapa three). `mandapa` with 134k at level 2 is the dearest.
+2. `phanom-rung` draws 455k triangles from its dearest spot, `sala-kaeo-ku` 484k: little room left there under the 500k. `mandapa` with 104k at level 2 is the dearest part.
 3. The boat for hire is not at the same place for friends online: they see one sitting on the water without the boat under one.
 4. The engine box of the boats is plain; the boatman sits still.
 5. The terraces of the great stair at Phanom Rung are hollow. Nobody arrives in there any more, but nothing fills them.
@@ -46,6 +46,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
 - Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Phanom Rung: `way.js`, what stands along the way in from the road (gateposts, sign, ticket window, stalls). Road, main entrance, ticket window and footpath are the map's.
+- The lotus lake: the arch between two flowers and the eight metres of path from the road to the court. The road itself is the map's and was seen with its real tile; nobody parks before the arch.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.
@@ -68,7 +69,6 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Next
 1. The faults above, in their order.
-2. A long-tail boat to take out from the pier; smoke of incense and bells that ring at That Phanom.
 
 ## Sam Phan Bok
 
@@ -180,7 +180,11 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - `dance.js`: the steps (`ghost go 0..7`, `ghost hop 0..7`; the number says mask and rags) and `spot(i, n, time)`, where each ghost is by the clock. Rehearsals 9:30 to 11 and 15:24 to 17:36, every day (`SHOW` in `index.js`).
 - From the open map: gate, lanes, outlines of hall, stupa and museum. **Guessed:** everything about how they look, which way the hall faces, the shed, the stalls, that somebody rehearses daily.
 - The form of the masks (basket hat bent open, long face, thin nose, horns, cloth) follows two openly licensed photographs on Wikimedia Commons ("Phi Ta Khon mask festival", CC BY-SA 3.0; "maschere dei geni del sole phi ta khon", CC BY 3.0), used to look at only; the painting on them is made up.
-- **Weak:** no procession on the feast days themselves; the music is only the drummers, no sound of bells; a dancer may stand without a mask for a moment after one arrives, until the crowd's fine figures are ready.
+- **The feast** (`js/th/dan-sai-feast`, a place of its own like the night markets): it stands only while the lane round the temple is closed to cars (`dansai` in `js/traffic/closed.js`, 9 to 18 h, `only: feast`). `js/th/dan-sai/feast.js` says on which days: the weekend after the new moon between 5 June and 4 July, which meets the announced dates of 2018, 2022, 2023 and 2025 (20 June 2026 next). Two giants, 32 ghosts, the rocket on its cart; 9:30 to 11 and 15:24 to 17:36, as the sound knows it. Near the eye the dancers are people, further off doubles (`figure.js`, `P.copies().set()`). On any other day the board at the gate takes one there (`js/th/lanna/evening.js`, entry `dan-sai`: 16 h of the next such Saturday, and back); for who comes that way the procession is moved along so that it is just coming up to the gate, else it may be nine minutes away (`moved` in the feast's index.js; friends who come later see it elsewhere). The sky's day decides, not the calendar (`here.day`). The giants are three pieces each, skirt and arms swing late. For pictures: `(await import('/js/th/dan-sai/feast.js')).force.on = true` before the start.
+- Guessed: the way round the temple (the real one goes through the town), the order, the number of ghosts, stalls. Left out: the wooden phalluses, and the rockets are not fired.
+- **Weak:** doubles swing stiffly, and close by one may dance for some seconds until his finer body comes. The bells of the procession (`P.moving`) wait for `th/sound`.
+
+![The feast](../shots/isan-16.jpg)
 
 ## Triangles
 

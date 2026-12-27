@@ -6,6 +6,7 @@ import { scooter } from '../patong/grime.js';
 import { COPY } from '../kit/mats.js';
 import { any, hut, petrol, counter } from '../kata/coast.js';
 import { market, FROM, TO } from './market.js';
+import { morning } from './morning.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, hypot, atan2, max, min, round } = Math;
 // the waterline of the map from west to east
@@ -167,6 +168,7 @@ export function build(P) {
     if (q.kind !== 'hut') for (const e of q.kind === 'fish' ? [-2, 2] : [0]) P.crowd(q.x - 1.1 * sin(a) + e * cos(a), q.z - 1.1 * cos(a) - e * sin(a), 1, 0.2, { turn: q.turn }); // prettier-ignore
   }
   market(P, at);
+  morning(P, at);
   P.seat(Array.from({ length: 11 }, (_, i) => { const s = 26 + floor(i * 1.35) * 23.7 + (i % 2 ? 0.4 : -0.4), q = at(min(s, LONG - 82), -5.8); return [q.x, y(q.x, q.z) + 0.51, q.z, q.turn]; }).filter(([x, , z]) => { const m = at((FROM + TO) / 2, -5.8); return hypot(x - m.x, z - m.z) > (TO - FROM) / 2 + 2; })); // prettier-ignore
   // casuarinas: tall and thin over the walk
   for (let s = 10, i = 0; s < LONG - 60; s += 9 + 5 * any(i, 31), i++) {

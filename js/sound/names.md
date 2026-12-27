@@ -18,9 +18,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `wild`: 
 - `still`: 
 - `gong`: temple.gong every 90 s
+- `chinese shrine`: sticks.shake every 31 s, blocks.fall every 23 s, temple.gong every 140 s, talk.woman every 34 s
 - `drum`: temple.drum every 70 s
 - `chant`: temple.chant
 - `market`: crowd.market, crowd.night, vendor.call every 19 s, talk.woman every 8 s, mortar every 16 s, knife every 11 s
+- `flower market`: crowd.market, talk.woman every 7 s, talk.man every 13 s, knife every 11 s, laugh.woman every 45 s, vendor.call every 38 s
 - `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
 - `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
@@ -36,6 +38,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `canal`: water.lap
 - `fountain`: water.stream
 - `surf`: sea.wave every 7 s, water.lap
+- `far sea`: sea.far
+- `hollows`: wind.hollow, water.lap, drip every 7 s
 - `drip`: drip every 3 s
 - `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
 - `mountain birds`: bird.forest every 14 s, bird.hill every 34 s, bird.bulbul every 29 s, bird.owl every 90 s
@@ -71,6 +75,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## flame
 - `flame.breath` n 5, -36 at 1.2 m, to 14 m
+
+## bats
+- `bats.wings` goes on, -31 at 32 m, to 420 m
+- `bats.call` n 6, -43 at 10 m, to 80 m
 
 ## bird
 - `bird.wings` n 2, -28 at 12 m, to 320 m
@@ -163,6 +171,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## wind
 - `wind.leaves` goes on, -36 at 3 m, to 200 m
 - `wind.palm` goes on, -37 at 3 m, to 200 m
+- `wind.hollow` goes on, -37 at 6 m, to 160 m
 - `wind.high` goes on, -32 at 3 m, to 200 m
 - `wind.low` goes on, -33 at 3 m, to 200 m
 
@@ -329,6 +338,16 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.fold` n 6, -30 at 2.5 m, to 60 m
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
+## sticks
+- `sticks.shake` n 3, -33 at 4 m, to 45 m
+
+## blocks
+- `blocks.fall` n 4, -32 at 4 m, to 45 m
+
+## lift
+- `lift.ding` n 2, -33 at 2 m, to 35 m
+- `lift.hum` goes on, -38 at 2 m, to 35 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 
@@ -447,7 +466,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## street
 - `street.trio` goes on, -23 at 4 m, to 70 m
-- `street.alone` goes on, -26 at 3.5 m, to 70 m
+- `street.alone` goes on, -24 at 3.5 m, to 70 m
 
 ## clap
 - `clap.few` n 3, -30 at 3 m, to 50 m

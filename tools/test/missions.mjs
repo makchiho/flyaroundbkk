@@ -1,5 +1,7 @@
 // Plays every mission of js/play/missions/ from start to end without a picture, every answer once, with everything that can go wrong going
 // wrong, and checks what is said and where: node tools/test/missions.mjs [part of an id] [--times]
+import { STAMPS, CLOTHES, STATIONS } from '../../js/play/missions/gifts.js';
+import { CHOICES } from '../../js/play/hero/wardrobe.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { MISSIONS, mission, Book, LINES } from '../../js/play/missions/book.js';
 import { NEW } from '../../js/play/missions/save.js';
@@ -23,6 +25,16 @@ const LEGS = JSON.parse(readFileSync(new URL('./missions-legs.json', import.meta
   dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
 
 // ---- what is written ----
+// a name given twice in cast.js: the later one silently takes the place of the first, and the object cannot tell
+{
+  const text = readFileSync(new URL('../../js/play/missions/cast.js', import.meta.url), 'utf8'),
+    seen = new Set();
+  for (const [, id] of text.matchAll(/^  (\w+): (?:\{|one\()/gm)) {
+    if (seen.has(id)) bad('cast', id, 'is written twice');
+    seen.add(id);
+  }
+  if (seen.size < 100) bad('cast', 'only', seen.size, 'names found: does the test still read the file rightly?');
+}
 const THAI = 66, // letters that fit two rows of a phone, without the vowels above and below
   ENGLISH = 80;
 const KNOWN = new Set([...Object.keys(CAST), ...Object.keys(GUESTS), 'you', 'radio', 'crowd']);
@@ -66,6 +78,7 @@ for (const m of ALL) {
   if (m.then && !mission[m.then]) bad(id, 'then', m.then);
   for (const i of m.items ?? []) if (!ITEMS[i]) bad(id, 'item', i);
   if (m.gives?.car && !RIDES[m.gives.car]) bad(id, 'car', m.gives.car);
+  for (const [k, L] of [['stamp', { ...ITEMS, ...STAMPS }], ['outfit', CLOTHES], ['radio', STATIONS]]) if (m.gives?.[k] && !L[m.gives[k]]) bad(id, 'gives a', k, 'without a name', m.gives[k]); // prettier-ignore
   const n = m.online?.n;
   if (!n || n[0] < 1 || n[1] < n[0]) bad(id, 'online');
   const { steps, names } = flatten(m.steps);
@@ -263,6 +276,7 @@ if (!only) {
   let n = 0;
   for (let next = b.next(); next.length && n < 500; next = b.next()) (b.finish(next[0], 300), n++);
   if (n !== MISSIONS.length) bad('the book', 'ends after', n, 'of', MISSIONS.length);
+  for (const id in CLOTHES) for (const [part, word] of Object.entries(CLOTHES[id].look)) if (!CHOICES[part]?.list.some((q) => q.id === word)) bad('clothes', id, part, word); // prettier-ignore
   if (b.returned() !== 77 || Object.keys(ITEMS).length !== 77) bad('the book', 'gives back', b.returned());
 }
 console.log(wrong.length ? wrong.join('\n') + `\n${wrong.length} things wrong` : `missions: ${ALL.length} played, all well`);

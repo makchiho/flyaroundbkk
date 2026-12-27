@@ -225,7 +225,7 @@ export function* chong(
 /** A white chedi with a golden top, r: radius of its lowest terrace; 2.6 r high */
 export function shanChedi(g, r, { niches = true, light = true } = {}) {
   const k = r / 6;
-  g.push().size(k);
+  g.push().grow(k);
   white(g).courses(octagon(12), step(1, 0.14));
   g.push().move(0, 1, 0);
   white(g).courses(octagon(10.4), lotus(1.1, 0.22)).pop();

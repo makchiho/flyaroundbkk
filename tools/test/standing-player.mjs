@@ -95,9 +95,9 @@ for (const [name, x, y] of PLACES)
 console.log(
   `${places} places, ${T} s each: ${passed} drove past, ${touched} touched the standing player, ${stuck} places where somebody waited more than 40 s`,
 );
-// About one in two thousand, a long bus that comes round a corner, brushes past with up to ten centimetres. (No fixed dice here: it differs from run to run)
+// None in 27,700 since the long ones start their swing from further back. (No fixed dice here, it differs from run to run: one may still brush past)
 assert(
-  touched <= 3 && deepest < 0.15,
+  touched <= 1 && deepest < 0.15,
   `the traffic runs into a standing player: ${touched} times, up to ${deepest.toFixed(2)} m`,
 );
 assert(passed > places * T * 0.02, 'and it still gets past');

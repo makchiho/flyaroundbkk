@@ -63,7 +63,14 @@ export function watch({ E, C, mods }) {
     if (mode === 'map')
       return { ...all, ...at(C.t.x, C.t.z), up: round(C.h), d: round(C.d), yaw: round(C.yaw, 100), pit: round(C.pit, 100) };
     const { me, ride } = play;
-    return { ...all, mode: mode === 'drive' ? 'drive' : 'foot', ...at(me.x, me.z), yaw: round(me.yaw, 100), ride: ride?.id };
+    return {
+      ...all,
+      mode: mode === 'drive' ? 'drive' : 'foot',
+      ...at(me.x, me.z),
+      up: round(me.y),
+      yaw: round(me.yaw, 100),
+      ride: ride?.id,
+    };
   };
   setInterval(() => document.hidden || note(), 4000);
 }

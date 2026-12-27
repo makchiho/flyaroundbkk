@@ -140,6 +140,7 @@ export function place() {
       a = q[3] + (w.dir * way * (e.shut ? 1 : -1) > 0 ? 0 : Math.PI);
     gates.push({ x: q[0], y: q[1], h: q[2], ix: Math.cos(a), iy: Math.sin(a), half: (many * LONG * size) / 2, many, size, open: 0, want: 0 }); // prettier-ignore
   };
+  const ends = []; // the first piece of a street made by hand, which goes on without the traffic
   for (const l of edges.values())
     for (const e of l) {
       if (!e.shut) continue;
@@ -147,12 +148,14 @@ export function place() {
         const all = new Set([...n.out, ...n.in].map((w) => w.e)),
           own = [...all].filter((f) => f.shut);
         // at the end of the closed street across it, half-way along it across whatever comes in from the side
-        if (own.length === 1) all.size > 1 && mouth(e, n);
+        const m = n === e.a ? e.b : e.a;
+        if (own.length === 1 && all.size > 1 && [...m.out, ...m.in].every((w) => w.e === e)) ends.push([e, n]);
+        else if (own.length === 1) all.size > 1 && mouth(e, n);
         else if (own[0] === e) for (const f of all) if (!f.shut && f.len > 6) mouth(f, n);
       }
     }
   const known = gates.length;
-  for (const [e, n] of loose()) mouth(e, n);
+  for (const [e, n] of [...ends, ...loose()]) mouth(e, n);
   for (const g of gates.slice(known)) {
     g.key = Math.round(g.x + O.x) + ',' + Math.round(g.y - O.z);
     if (settled.has(g.key)) stand(g, settled.get(g.key));

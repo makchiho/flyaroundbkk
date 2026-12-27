@@ -18,12 +18,14 @@ import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
 import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
 import { home, O } from './land/frame.js';
+import { here } from './sky/index.js';
 import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
+import * as express from './traffic/express.js';
 import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
-export { net, sim, parked, river };
+export { net, sim, parked, river, express };
 export let count = 0;
 
 const { inst, emit, flush } = fleet;
@@ -161,7 +163,7 @@ let asked = 0;
 function hours(dt) {
   if ((asked -= dt) > 0) return;
   asked = 1.5;
-  closed.tick(hour, clock.date().weekday);
+  closed.tick(hour, clock.date().weekday, here.day); // a feast goes by the day the sky shows
 }
 
 // ---- set-up and streaming ----
@@ -320,6 +322,7 @@ export function update(dt, eye) {
     };
   if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
   mouths.tick(Math.min(dt, 0.2));
+  express.tick(Math.min(dt, 0.2), eye);
 
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);

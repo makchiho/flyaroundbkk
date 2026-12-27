@@ -6,8 +6,10 @@ import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
 import { BOATS, PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
-import { C } from './index.js';
+import { C, land } from './index.js';
 import { RIVER } from '../river.js';
+import { list } from '../th/list.js';
+import { site } from '../th/site.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 const meshes = [];
@@ -17,9 +19,11 @@ export const water = {
   uMurk: v([new V3(), new V3(), new V3()]),
   uReef: v(new THREE.Vector4(0, 0, 0, 0)), // a rock in the sea that is overgrown: x, z, how far it reaches, and how high the sand round it lies (js/th/animals/reef.js)
   uBeds: v(new THREE.Vector4()), // coral gardens on sand: where the scene stands in their waves (js/th/animals/reef.js, plant())
+  uPlot: v(new V3()), // a garden set by hand: x, z, radius
   uRich: v(0), // and how much grows in them, 0: none here
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
+  uSwell: v(1), // how open the sea is here: 1 on a coast, .12 in a bay that is closed on nearly every side
   uLotus: v(new THREE.Vector4()),
   uLotusBoat: v(BOATS),
 };
@@ -78,8 +82,42 @@ export function init(ctx, skins) {
 const [w0, s0] = geo(98.75, 10.6),
   [w1, s1] = geo(100.35, 6.3),
   long = Math.hypot(w1 - w0, s1 - s0);
+// Swell needs room. Of twelve directions, how many have open sea for 2300 m? Four or more: a coast (half of its directions are land).
+// None or one: Maya Bay, the lagoon of Ko Hong, a lake. One direction a frame, all at once after a jump. It may begin with 500 m of land, for
+// whoever stands behind the beach
+const ways = new Uint8Array(12);
+let still = null,
+  way = 0,
+  from = [1e9, 1e9];
+const free = (x, z, i) => {
+  const a = (i * Math.PI) / 6,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  let wet = false;
+  for (let d = 0; d <= 2300; d += d < 600 ? 60 : 100) {
+    const w = land.water(x + c * d, z + s * d);
+    if (w !== null && Math.abs(w) < 0.3) wet = true;
+    else if (wet || d > 500) return 0; // (the walls of Maya Bay are thin)
+  }
+  return 1;
+};
+function swell() {
+  const { x, z } = E.camera.position,
+    jump = Math.hypot(x + O.x - from[0], z + O.z - from[1]) > 1500 || E.Q.keen;
+  if (jump) for (let i = 0; i < 12; i++) ways[i] = free(x, z, i);
+  else ways[way] = free(x, z, way);
+  way = (way + 1) % 12;
+  if (jump || !way) from = [x + O.x, z + O.z];
+  // cliffs that a place has built itself are not in the ground: `calm: 300` in its place.js, metres round its origin
+  still ??= list.filter((p) => p.calm).map((p) => ({ ...site(p), r: p.calm }));
+  const shut = still.some((p) => Math.hypot(p.E - O.x - x, -p.N - O.z - z) < p.r);
+  const k = shut ? 0 : Math.min(1, Math.max(0, (ways.reduce((a, b) => a + b) - 1) / 3)),
+    to = 0.12 + 0.88 * k;
+  water.uSwell.value = jump ? to : water.uSwell.value + (to - water.uSwell.value) * 0.02;
+}
 /** once a frame: where that line is in the scene */
 export function place() {
+  swell();
   water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
   water.uLotus.value.set(PIER.E - O.x, -PIER.N - O.z, 0, Math.hypot(C.E - PIER.E, C.N - PIER.N) < 30000 ? 1 : 0);
 }

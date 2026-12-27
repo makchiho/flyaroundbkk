@@ -5,7 +5,7 @@
 import { country, guests } from '../andaman-life.js';
 import { plant } from './shops.js';
 const { sin, cos, PI, abs } = Math;
-const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2, TILES = 0xb5562c; // prettier-ignore
+const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2; // prettier-ignore
 
 /** a roof whose eaves and ridge rise towards both ends, w wide and d deep, its eaves at y and the ridge `rise` above them */
 function swallow(g, w, d, y, rise, lift = 0.75) {
@@ -16,7 +16,9 @@ function swallow(g, w, d, y, rise, lift = 0.75) {
       for (let i = 0; i < nx; i++)
         for (let k = 0; k < nz; k++) {
           const u = -1 + (2 * i) / nx, U = u + 2 / nx, v = k / nz, V = v + 1 / nz; // prettier-ignore
-          g.ink('tile', TILES, { age: 0.4 }).quad(at(u, V, 0.12), at(U, V, 0.12), at(U, v, 0.12), at(u, v, 0.12), { E: false });
+          g.ink('pantile', 0xa8482a, { age: 0.5 }).quad(at(u, V, 0.12), at(U, V, 0.12), at(U, v, 0.12), at(u, v, 0.12), {
+            E: false,
+          });
           if (g.fine)
             g.ink('paint', 0x7a241a, { age: 0.3, glow: 0.5 }).quad(at(u, v), at(U, v), at(U, V), at(u, V), { E: false });
         }
@@ -263,10 +265,15 @@ function wing(g) {
     .box(0, 0.25, -4.6, 5.0, 3.0, 6.6)
     .ink('granite', STONE)
     .box(0, 0.25, -1.28, 5.0, 0.7, 0.06);
-  g.ink('lacquer', 0x8a1f18)
-    .box(-1.1, 0.25, -1.27, 1.1, 2.2, 0.07)
-    .ink('granite', 0x6a7a70)
-    .box(-1.1, 2.45, -1.24, 1.4, 0.12, 0.12, { under: true });
+  g.ink('lacquer', 0x8a1f18).box(-1.1, 0.25, -1.29, 1.1, 2.2, 0.07);
+  // two leaves with sunk panels and rings of brass
+  if (g.fine)
+    for (const m of [-1, 1]) {
+      const x = -1.1 + m * 0.275;
+      for (const [y, h] of [[0.3, 0.75], [1.12, 0.22], [1.42, 0.95]]) g.ink('lacquer', 0x5e1410).box(x, y, -1.255, 0.4, h, 0.012).ink('lacquer', 0x9a2a1e).box(x, y + 0.05, -1.25, 0.3, h - 0.1, 0.014); // prettier-ignore
+      g.ink('plain', 0x1a0c0a).box(-1.1, 0.25, -1.252, 0.02, 2.2, 0.01).ink('bronze', 0xb08a40).ball(-1.1 + m * 0.08, 1.24, -1.235, 0.045, 0.045, 0.025, 8); // prettier-ignore
+    }
+  g.ink('granite', 0x6a7a70).box(-1.1, 2.45, -1.24, 1.4, 0.12, 0.12, { under: true });
   g.ink('room', 0x4a2a18, { seed: 0.7 }).quad([0.5, 1.2, -1.27], [1.7, 1.2, -1.27], [1.7, 2.3, -1.27], [0.5, 2.3, -1.27]);
   if (g.fine) for (let i = 0; i < 6; i++) g.ink('glaze', GREEN).box(0.6 + i * 0.2, 1.2, -1.24, 0.05, 1.1, 0.05);
   g.at(0, 0, -4.6, 0, 1, (g) => {
@@ -346,6 +353,9 @@ export function shrine(P, [cx, cz], turn) {
   lamp(0, 3.0, -5.6, 0.45, 0xffc890), lamp(-3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(0, 3, 5, 0.3, 0xffc090), lamp(-6.5, 3, 5, 0.2, 0xffb080), lamp(6.5, 3, 5, 0.2, 0xffb080); // prettier-ignore
   const [ux, uz] = out(0, 4), [ox, oz] = out(8.4, 5.4), [ix, iz] = out(0, -6.2); // prettier-ignore
   P.smoke([[ux, h + 1.2, uz, 0.8, 2], [ox, h + 3.3, oz, 0.35, 2], [ix, h + 1.8, iz, 0.4, 2]]); // prettier-ignore
+  // the lane stays outside
+  P.sound('chinese shrine', ix, h + 1.2, iz, { r: 22 });
+  P.sound('still', ...((p) => [p[0], h + 1, p[1]])(out(0, 0)), { r: 12 });
   P.here(() => import('./devout.js').catch((e) => console.error('devout', e.message)));
   // those who come of an evening: sticks held before the urn, somebody on the cushions, an old couple on a bench
   guests(P, [cx, cz], [7, 21.5], (folk, say) => {

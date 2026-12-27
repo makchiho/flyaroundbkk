@@ -32,6 +32,7 @@ for (const [name, F] of Object.entries(FIGURES)) {
     moves = read('moves-all-' + (F.fem ? 'f' : 'm'));
   assert.equal(h.levels.length, 3, name);
   assert(h.get('mask') && h.get('colour'), name + ' has colours for the coarsest level');
+  assert(F.suit?.length === 2 && h.tall > 1.4 && h.tall < 2.1, name + ' has clothes to swim in, and a height to lie down by');
   for (const p of ['-512', '-256', '-m', '-m-256']) assert(existsSync(file(F.file + p + '.webp')), F.file + p);
   for (const c of CLIPS) assert(moves.clips[c], `${name}: ${c}`);
   let bytes = 0;
