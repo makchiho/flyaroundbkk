@@ -315,7 +315,10 @@ async function boot() {
       if (late && E.Q.jobs === pace && now0() - late > 4000) ((late = 0), sharp().then(E.reground));
     } else if (first) tick(0);
     else {
-      E.Q.jobs = document.hidden ? 400 : 60; // a hidden tab gets one turn a second, and has nobody to keep waiting
+      // Nobody sees these frames, so most of each goes into building: three times what the rest of it takes, which on a slow machine is
+      // much. The bar still moves a few times a second. (A hidden tab gets one turn a second, and has nobody to keep waiting.)
+      const rest = Math.max(0, raw - E.Q.jobs);
+      E.Q.jobs = document.hidden ? 400 : Math.round(E.Q.jobs * 0.7 + 0.3 * Math.min(240, Math.max(60, 3 * rest)));
       spent += Math.max(0, Math.min(raw, 1500));
       // Behind the loading screen nothing is drawn until everything stands: the first picture has all the shaders to compile,
       // which can take seconds, and that time goes into building
