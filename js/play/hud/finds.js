@@ -6,7 +6,7 @@ const { hypot, abs, min, max } = Math,
   NEAR = 260, // metres up to which they are on the map
   STAY = 0.7; // seconds one has to be there: not in passing
 export class Finds {
-  /** o: standing (Map id -> place), kept (finds: { id: [day, English, Thai] }), today(), found(find, new) */
+  /** o: standing (Map id -> place), kept (finds: { id: [day, English, Thai] }), today(), found(find, new), more(): while one stays there */
   constructor(o) {
     Object.assign(this, o);
     this.list = [];
@@ -35,6 +35,7 @@ export class Finds {
         if (l < d && abs(f.y - me.y) < 4) ((d = l), (best = f));
       }
     if (best?.id !== this.at?.id) ((this.at = best), (this.stay = 0));
+    if (best && this.stay < 0) this.more?.();
     if (!best || this.stay < 0 || (this.stay += dt) < STAY) return;
     this.stay = -1; // told; again only after one has left
     const fresh = !this.kept.finds[best.id];
@@ -44,6 +45,25 @@ export class Finds {
   marks() {
     return this.list.map((f) => ({ E: f.E, N: f.N, kind: this.kept.finds[f.id] ? 'place' : 'find', label: f.name }));
   }
+}
+/** A long text in pieces of two or three short lines, to be said one after another: whole sentences, or in Thai whole phrases */
+export function pieces(s, most = 100) {
+  const thai = /[\u0e00-\u0e7f]/.test(s),
+    cut = (q, by) => {
+      const out = [];
+      for (const w of q.split(by)) {
+        const last = out.at(-1);
+        if (last && last.length + w.length < most) out[out.length - 1] = `${last} ${w}`;
+        else out.push(w);
+      }
+      return out;
+    };
+  if (s.length <= most) return s ? [s] : [];
+  if (thai) return cut(s, /\s+/);
+  // a sentence that is too long by itself is cut at a comma, and only then between words
+  return cut(s, /(?<=[.!?]["”’]?)\s+(?=[A-Z0-9“"฿])/).flatMap((q) =>
+    q.length <= most * 1.25 ? [q] : cut(q, /(?<=[,;:])\s+/).flatMap((r) => (r.length <= most * 1.25 ? [r] : cut(r, /\s+/))),
+  );
 }
 /** How long a line stays to be read */
 export const reading = (s) => min(14, max(5, 2 + s.length * 0.055));

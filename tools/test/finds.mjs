@@ -1,6 +1,7 @@
 // node tools/test/finds.mjs : things to find at the famous places, with two made-up places and a player who walks about between them
+import './shell.mjs';
 import assert from 'node:assert/strict';
-import { Finds, reading } from '../../js/play/hud/finds.js';
+import { Finds, pieces, reading } from '../../js/play/hud/finds.js';
 import { toCountry, O } from '../../js/land/frame.js';
 const place = (x, z, y0, points) => ({ y0, rows: { points }, toScene: (a, b) => [x + a - O.x, z + b - O.z] }),
   standing = new Map([
@@ -50,4 +51,24 @@ O.x = 80000;
 go(100 - 80000, 11);
 wait(1);
 assert.equal(told.length, 4, 'found in the other frame too');
-console.log('finds ok');
+// every text of a place that stands comes in pieces short enough for the foot of the picture, and not a word is lost
+const { places } = await import('../../js/th/index.js');
+const { readdirSync, readFileSync } = await import('node:fs');
+let n = 0;
+const text = (s) => {
+  const p = pieces(s);
+  assert.equal(p.join(' ').replace(/\s+/g, ' '), s.trim().replace(/\s+/g, ' '), 'no word is lost');
+  for (const q of p) assert.ok(q.length <= 125, `${q.length}: ${q}`);
+  n++;
+};
+const root = new URL('../../js/th/', import.meta.url);
+for (const p of places)
+  for (const f of ['index.js', 'points.js']) {
+    let s = '';
+    try {
+      s = readFileSync(new URL(`${p.id}/${f}`, root), 'utf8');
+    } catch {}
+    for (const m of s.matchAll(/(?:en|th): (['"`])((?:(?!\1)[^\\]|\\.)*)\1/g)) text(m[2].replace(/\\(.)/g, '$1'));
+  }
+assert.ok(n > 200 && readdirSync(root).length > 50, String(n));
+console.log(`finds ok, ${n} texts in pieces`);
