@@ -321,7 +321,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.9, mu, mix(gSt[0], gSt[3], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.24 + .56 * h) * (1. - .30 * D) +
+            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(gSt[0], gSt[3], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -459,7 +459,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
         float o = tower(p + sd * .22, i, true) * .42 + tower(p + sd * .75, i, false) * .85 + tower(p + sd * 1.8, i, false) * 1.5 +
                   tower(p + sd * 4., i, false) * 2.6;
         float h = sat(p.y / 11.);
-        vec3 li = glow(o * 1.9, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.24 + .56 * h) * (1. - .30 * D) +
+        vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                   uCity * .35 * exp(-p.y * .4);
         float ac = 1. - exp(-D * df * 3.6);
         C += B * ac * li;
@@ -668,6 +668,10 @@ void main() {
     cirrus(d, mu, S, A, L);
 #endif
   }
+  // from high up the feet of far clouds stand in the lowest rows, and the haze over the land takes its colour from there: they would be drawn
+  // out over the ground as columns. There the haze has swallowed them
+  float feet = mix(1., smoothstep(.014, .055, d.y), clamp(uEye * 2. - .3, 0., 1.));
+  S = mix(L * (1. - A), S, feet);
   L = L * A + S;
   L = mix(L, grey * vec3(.68, .60, .485), uBrown * (.60 + .37 * exp(-d.y * 2.2)));  // smoke lies before the clouds, too
   L *= mix(vec3(1.), vec3(1.07, .93, .70), uWarm * (.22 + .78 * pow(max(mu, 0.), 5.)));
@@ -683,7 +687,7 @@ void main() {
   // hold the glare round the sun to what a film could, so that the clouds in front of it keep their shape
   float x = max(L.r, max(L.g, L.b)) * uEx;
   // (it goes from orange over gold to pale: held back in its own colour it would be redder than the sky beside it, and no brighter)
-  L = mix(L, vec3(1., .84, .56) * x / uEx, .55 * smoothstep(.7, 4., x) * (1. - smoothstep(.75, .95, L.g / max(L.r, 1e-5))) * smoothstep(-.04, .02, uSun.y));
+  L = mix(L, vec3(1., .84, .56) * x / uEx, .55 * smoothstep(.7, 4., x) * (1. - smoothstep(.75, .95, L.g / max(L.r, 1e-5))) * smoothstep(-.04, .02, uSun.y) * smoothstep(.11, .05, uSun.y));
   if (x > 1.2) L = mix(L, vec3(x / uEx), .22 * smoothstep(1.5, 9., x)) * (1.2 + 1.5 * log(1. + (x - 1.2) / 1.5)) / x;
   gl_FragColor = vec4(L, A);
 }

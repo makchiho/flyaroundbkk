@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import * as E from '../engine.js';
 import * as X from '../shade/post.js';
 import { hooks } from '../hooks.js';
+import { home as inBangkok } from '../land/frame.js';
 
 export const presets = {
   film: { dof: 1, motion: 1, bloom: 1, halation: 1, streak: 1, grain: 1, vignette: 1, fringe: 1, soft: 1, grade: 1, adapt: 1 },
@@ -318,6 +319,7 @@ function build() {
     uGlass: v(new V4()),
     uGlow: v(new V4()),
     uTone: v(new V4()),
+    uPale: v(1),
     uWhite: v(new V3()),
     uPow: v(1),
     uLift: v(new V3()),
@@ -386,7 +388,7 @@ function finish(ctx, cur) {
     s.focus ? 1 : 0,
   );
   u.uE.value.set(ex, look.key, 0.35 * s.adapt, 0.7);
-  u.uDeep.value.set(1 - E.G.uNight.value, E.G.uNight.value).multiplyScalar(s.adapt); // a street full of neon is a bright place: the eye closes, and it is night again
+  u.uDeep.value.set(1 - E.G.uNight.value, inBangkok() ? 0 : E.G.uNight.value).multiplyScalar(s.adapt); // a street full of neon is a bright place: the eye closes, and it is night again. Not in Bangkok, which keeps the nights it has always had
   draw(P.meter, meter, ctx, 0);
 
   if (s.motion > 0 && q > 0 && T.move.height === h && dt > 0 && !ctx.cut && ctx.moved > 1e-5) {
@@ -506,6 +508,8 @@ function finish(ctx, cur) {
     0.2 * s.vignette,
   );
   u.uGlow.value.set(look.bloom * s.bloom * (1 - 0.5 * high), look.halo * s.halation, streak, look.grain * s.grain);
+  // only with the sun on the horizon: higher up it would bleach the gold of the evening, and by night neon. Bangkok keeps its own colours
+  u.uPale.value = inBangkok() ? 0 : (1 - step(0.5, 0.9, E.G.uNight.value)) * (1 - step(0.05, 0.11, E.G.uSun.value.y));
   u.uTone.value.set(ex, look.con + 0.2 * high * lerp(0.6, 1, s.grade), look.sat, look.warm);
   u.uPow.value = look.pow;
   u.uWhite.value.fromArray(look.white);
