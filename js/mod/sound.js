@@ -174,6 +174,7 @@ function listen() {
     () =>
       play(name, { ...feet(0.4), gain, bus: 'own' });
   game.on('splash', body('splash'));
+  game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));
@@ -319,13 +320,18 @@ const SOLE = {
   [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
   steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
 }; // prettier-ignore
+/** 0..1: how loud it is all round, a still lane or a busy street */
+const loud = () => ss(-50, -38, desk.count.back ?? -60);
 export function step(surface = 'asphalt', how = {}) {
   if (!playing) return;
   const w = mods?.weather?.now ?? {},
     s = SOLE[surface] ?? surface,
     g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
   const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
-  desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
+  let soft = g;
+  // where the street is loud the ear leaves one's own feet out; gravel, leaves and boards one hears all the same
+  if (!/gravel|wood|leaves|metal/.test(s)) soft *= 1 - 0.44 * loud();
+  desk.shot(name, { ...how, gain: soft, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
   // on wet ground a little splash with it
   if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
     desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
@@ -866,6 +872,7 @@ function survey(now, up, under) {
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
     under,
+    salt: !!shore,
     relief,
     room,
     wild,

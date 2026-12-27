@@ -154,6 +154,28 @@ export async function feast() {
   setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
   return log;
 }
+/** a dive beside a rock in the sea: the head goes under after ten seconds, and comes up when the breath is spent */
+export async function dive(id, a, b) {
+  const { standing } = await get('js/th/index.js');
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const [x, z] = standing.get(id).toScene(a, b);
+  for (let k = 0; k < 2; k++) {
+    play.enter('foot', { x, z });
+    await wait(8);
+  }
+  const log = [];
+  (async () => {
+    await wait(8);
+    camera.view.pitch = -0.9;
+    L.hands('w');
+    await wait(5);
+    camera.view.pitch = -0.05;
+    await wait(18);
+    L.hands('');
+  })();
+  setInterval(() => log.push([play.body.mode, play.me.y.toFixed(1), sound.probe.world.under, sound.probe.world.salt].join(' ')), 2500); // prettier-ignore
+  return log;
+}
 /** a minute's walk: from the street before the shop houses into the yard of the shrine, and there one stays */
 export async function shrine() {
   const { standing } = await get('js/th/index.js'),
@@ -226,6 +248,7 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
           w.room,
           'shut ' + w.shut.toFixed(2),
           w.cover.over,
+          'back ' + desk.count.back,
           Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03).map(([k, v]) => k.slice(5) + v.toFixed(2)).join(' '), // prettier-ignore
           ...sound.probe.bars.filter((r) => r.playing).map((r) => `bar ${r.shift} ${(20 * Math.log10((r.chain?.placed?.v?.loud ?? 0) + 1e-4)).toFixed(0)} dB`), // prettier-ignore
         ].join(' '),

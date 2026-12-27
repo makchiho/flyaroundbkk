@@ -729,11 +729,12 @@ function submerge(v, dt) {
   deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
-  deep.breathe(
+  const string = deep.breathe(
     dt,
     wet && body.mode === 'dive' ? [x + Math.sin(yaw) * 0.75, y + 0.95, z - Math.cos(yaw) * 0.75] : null,
     body.water ?? 0,
   );
+  if (string) play.tell('bubbles');
 }
 // a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
 let lid = null;
