@@ -66,6 +66,8 @@ const C = [
     [-118, 22],
     [-122, 18],
   ],
+  // no crown of the land's own forest hangs over the way
+  { poly: band(WAY, 10, 12).map(r1), grass: true },
   band(WAY, 1.9, 9).map(r1),
   band([[-9, 17, 0], ...STREAM], 4.2, 9).map(r1),
   ...EARTH.map((L) => band(L, 1.3, 10).map(r1)),
@@ -103,7 +105,7 @@ ${P.map((p) => '    ' + J(p) + ',').join('\n')}
 ${C.map((p) => '    ' + J(p) + ',').join('\n')}
   ],
   // lowland forest, where the map of the country sees plantations
-  ground: [{ kind: 7, poly: [[-60, -14], [-20, -14], [4, -18], [28, -12], [36, 8], [26, 30], [6, 40], [-14, 38], [-32, 36], [-58, 14]] }, { kind: 1, poly: ${JSON.stringify(wood)} }], // prettier-ignore
+  ground: [{ kind: 1, poly: ${JSON.stringify(wood)} }], // prettier-ignore
   about:
     'Warm water rises in the lowland forest of Khlong Thom and fills a pool the colour of an emerald. Lime has built its floor and its rim. People come here to swim among trees forty metres high, in one of the last lowland rainforests of the peninsula.',
 };

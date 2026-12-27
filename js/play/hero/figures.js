@@ -1,7 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
-import { rounded, smoothed, wrists } from './mend.js';
+import { elbows, rounded, smoothed, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
 import { light, tones } from '../../th/humans/looks.js';
@@ -81,8 +81,6 @@ const HER = {
  * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
-  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man', face: { ...HIM.face, collar: 0x322f1e } },
-  woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman', face: { ...HER.face, collar: 0xb65333 } },
   office: {
     en: 'Businessman',
     th: 'นักธุรกิจ',
@@ -139,6 +137,10 @@ export const FIGURES = {
   },
   blouse: { ...HER, face: { ...HER.face, collar: 0x98bfbc }, en: 'Woman', th: 'ผู้หญิง', wrist: 0.12, file: 'st-blouse' },
 };
+/** what is sent of a figure is its place in here, so nothing may ever move; the first two once were people in jackets too warm for here */
+export const SENT = ['shirt', 'blouse', 'office', 'shirt', 'blossom', 'blouse'];
+/** the name of a figure as it is now, or undefined */
+export const known = (name) => (Object.hasOwn(FIGURES, name ?? '') ? name : { man: 'shirt', woman: 'blouse' }[name]);
 /**
  * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
  * whoever once chose `man` or `woman`, then in jackets too warm for here, has the same person in a shirt or a blouse
@@ -205,13 +207,14 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
     pos: c.position.map((q) => q / k),
     uv: c.uv,
     bones: c.bones.map((b) => slot[b]),
-    shares: c.shares.slice(), // wrists() changes them
+    shares: c.shares.slice(), // elbows() and wrists() change them
     index: c.index,
     groups: [{ start: 0, count: c.index.length }],
     rest: K.rest,
     body: { tall: h.tall, fem },
     soft: [],
   };
+  if (wrist) elbows(A);
   wrists(A, wrist);
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   if (face?.chin) rounded(A.pos, A.whole.normal, face.chin);

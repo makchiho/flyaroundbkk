@@ -228,9 +228,13 @@ Wat Arun beyond.
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
 - Whoever comes nearer to the lens than 0.7 of its distance to the player (1.2 m at least, 2.1 m at most) dissolves by dots: js/traffic/gait.js and js/th/folk/index.js, the same
   rule in both. Picture: walk-26.jpg, the third.
+- E in the air before a place has been found: 6 ms of search at once, the rest in the next pictures (`seek()` in js/play/index.js, `hasty`). When something comes in the way during
+  the descent (`settling()`) the search for another place is still done in one go.
+- New cars on wide roads (`room()` of vehicles.js): 32 roads at Henri Dunant, Sukhumvit, Vibhavadi, Korat and Ratchadamnoen, all in a lane and the right way round. Measure:
+  tools/dev/walk/newcars.js.
+- The places in KNOWN of js/play/spot.js are fixed points: when something is built there, tools/test/landings.mjs says "no view" (the stairs of the walkway did that to two of them).
 - Whether cars drive at a place says `among(x, z, y)` in js/play/lanes.js, from the traffic's own carriageways: solid.street() knows one line for a wide road. Asked by pavement(),
-  spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk, and `room()`
-  of vehicles.js, which keeps left of the map's line.
+  spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk.
 - Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
