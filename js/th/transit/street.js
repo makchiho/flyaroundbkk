@@ -1,7 +1,7 @@
 // Songthaews, tuk-tuks and the old open buses of the street, to wave down and ride along in: they drive where the traffic takes them (js/traffic/sim.js), and stop
 // when one asks. While the player sits in one, the traffic moves on before the camera is set, not after it, so that
 // nothing trembles.
-import { play, camera } from '../../play/index.js';
+import { play, solid, camera } from '../../play/index.js';
 import { SPECS } from '../../play/vehicles-specs.js';
 import { O, geo } from '../../land/frame.js';
 import { transit, poolFor } from './index.js';
@@ -90,14 +90,14 @@ function trip(v) {
     here: (w) => (abs(w.v) < 0.25 ? { th: 'ริมถนน', en: 'at the roadside', E: w.E, N: w.N } : null),
     ahead: () => [],
     next: () => [],
-    beside,
+    beside: () => ashore(v),
     asks: off_ ? null : ask,
     naps:
       tour && !tour.there
         ? [{ label: { en: `Sleep until ${tour.to.en}`, th: `หลับจนถึง${tour.to.th}` }, use: () => (tour.t = LEG + 1) }]
         : null,
     end: () => {
-      const to = beside(v);
+      const to = ashore(v);
       mine = journey = null;
       off(to);
     },
@@ -139,6 +139,17 @@ function beside(v = mine ?? wants?.v) {
     d = v.W / 2 + 0.75,
     back = v.k === 'bus' ? (v.vr === 4 ? 2.2 : (kindOf(v)?.model.door[0] ?? DOOR[0])) : v.k === 'tuk' ? -0.2 : -v.wb / 2 - 0.6;
   return { x: (v.x + v.rx) / 2 + c * back - s * d, z: -((v.y + v.ry) / 2 + s * back + c * d), y: v.h, yaw: PI / 2 - v.an };
+}
+// where one is set down: over the kerb if it is near, or the motorbikes that squeeze past push one along
+function ashore(v) {
+  const b = beside(v),
+    k = kerb(Tr.net.edges, b.x, -b.z, 14);
+  if (!k) return b;
+  // to the left of its side, never under it where it stands close to the kerb
+  const out = -(k[0] - b.x) * sin(v.an) + (-k[1] - b.z) * -cos(v.an);
+  // and on a bridge there is nothing over the edge
+  const there = out > 0 && hypot(k[0] - b.x, -k[1] - b.z) < 6.5 && abs(solid.ground(k[0], -k[1], b.y + 1).y - b.y) < 0.4;
+  return there ? { ...b, x: k[0], z: -k[1] } : b;
 }
 const ask = () => (off_ = true);
 // brakes gently, and stands for as long as it takes

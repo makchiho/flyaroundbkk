@@ -97,7 +97,8 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .2 ms, 99 of 100 under 2.5 to 2.9 ms, the slowest 9 to 13 ms from run to run, 1 to 5 of 1200 over 6 ms. What is left: `clubs`/`seek` (wings.js, looks for the airfield near by, up to 9 ms), the first trains placed (5 to 7 ms), collecting rubbish. Aim: 6 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
-10. Phones get the same models; only distances shrink.
+10. Phones get the same models; only distances shrink, and at most five fellow passengers are drawn. Measured with `live.sh 8811 --full --phone --w 844 --h 390` (touch, no real phone): in the street at Nana 2.1 M triangles
+   and 329 calls, aboard a city train 2.5 M and 445 in one frame, in a bus 2.1 M and 319. The limit is 2 M and 350, so trains are over it. The ride from Nana to Siam works there.
 
 ## Cost
 Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million. That was a still, which draws the mirror and all shadow maps whole: about twice what it costs in play (tools/test/tris.mjs --drive).
@@ -175,5 +176,6 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
   an hour and a half a day, and the test did not see it: it only looked at the river of Bangkok. Now it looks at the sea over a whole day as well. What is left are courses that cross at sea, under a minute a day.
 - **Cooled city buses** (`cool.js`): `cool` (blue, orange, white) and `volt` (electric, low), models and seats from one builder, in the place of variants 2 and 3 of the traffic's bus; the paint comes from
   the livery (`bus...` in kinds.js). Their doors slide open once the bus stands because somebody asked, and shut when one has got on (`gape` in street.js). In the test page: `T.street('bus', { vr: 2 })`, 3 for the electric one.
-  They all show line 47, as the old bus does. Nobody stands in the aisle yet. Getting out through the open door with the keys has not been tried, only that it stops and opens.
+  They all show line 47, as the old bus does. Nobody stands in the aisle yet. Asked to stop, got out and seen it drive off with the keys only.
 - Wheels of road vehicles have tyres now (`seed: 1` with `K.wheel` in skin.js); before, the old bus and the coach ran on railway wheels.
+- Whoever gets off in the street is set down over the kerb if it is within 6.5 m and as high as the road (`ashore` in street.js); on the carriageway passing motorbikes pushed one along.
