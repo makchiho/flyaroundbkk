@@ -34,7 +34,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 - `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
 
 ## What has really been seen, and what never
-Seen in the viewer with the real shader, on a software renderer (`docs/thailand/shots/`kit-1.jpg` (a blessing in the great hall of Wat Phra Singh: monks on a dais, the family on their knees).jpg`, `kit-vocabulary.jpg`):
+Seen in the viewer with the real shader, on a software renderer (`docs/thailand/shots/kit-1.jpg` to `-3.jpg`, `kit-vocabulary.jpg`; `kit-1.jpg` is from the game: a blessing in the great hall of Wat Phra Singh, monks on a dais, the family on their knees):
 - the great materials of `stuff` at 1, 15 and 300 m by day, in low sun, at night and in rain; roof tiles and teak at 300 m and at night not again after their last change;
 - village-wat by day, at dusk and at night, inside and out; chaiwatthanaram, phra-singh, white-temple, phuket-old-town, ko-tapu, railay and maeklong in one or two views each.
 **Never seen**: the Windows version (compiled only), phones, a real graphics card, any place in the real game, whether you can walk up its stairs there, hitches while a place comes in, and whether Bangkok is unchanged with the loader running. Most places of others have only been set up in Node.
