@@ -126,7 +126,7 @@ function table(profile) {
     table((await c.send('Profiler.stop')).profile);
   }
   await shot('shown');
-  console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => window.B?.load))); // prettier-ignore
+  console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => ({ ...window.B?.load, programs: B.E.renderer.info.programs.length, code: B.E.renderer.info.programs.reduce((n, q) => n + q.cacheKey.length, 0), textures: B.E.renderer.info.memory.textures, shapes: B.E.renderer.info.memory.geometries })))); // prettier-ignore
   if (a.includes('--after')) {
     await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
     await shot('after');

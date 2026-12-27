@@ -59,6 +59,7 @@ export class Props {
     side = 2,
     order = 0,
     material = {},
+    name = '', // for whoever counts what is drawn: tools/test/tris.mjs
   }) {
     this.stands = vs === PROP_VS && stands;
     this.range = range;
@@ -76,6 +77,7 @@ export class Props {
     const u = { uRange: { value: range }, ...uniforms };
     this.u = u;
     this.mesh = new THREE.Mesh(g, mat(vs, COMMON + fs, u, { side, ...material }));
+    if (name) this.mesh.name = 'prop ' + name;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = order;
     this.mesh.across = 0; // metres of the largest of them: small ones are left out of the river's mirror by day (js/engine.js)

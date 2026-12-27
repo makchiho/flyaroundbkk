@@ -1600,6 +1600,7 @@ export async function init(ctx) {
     const [range, max, shadow] = SPEC[k],
       stain = k === 'stain';
     prop[k] = new Props({
+      name: k,
       geo: model(MODELS[k]),
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,
