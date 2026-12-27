@@ -743,7 +743,9 @@ void main() {
   c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vE + uSun * .05, uSun, .02));
   // inside a sleeve or a hem that stands open the day comes through the cloth, in its own colour: no dark hole
-  if (back) c += alb * mix(vec3(1.), sqrt(alb), .5) * (uSkyCol * .8 + uSunCol * .10 * max(uSun.y, 0.)) * (.4 + through);
+  // the turned-in edge is a sheet of its own (no girth) that shows its front: its two inner rings are the ones that lie in the shade
+  float within = back ? 1. : sewn && !shoe && girth < .01 ? smoothstep(.62, .48, vI.x) : 0.;
+  c += within * alb * mix(vec3(1.), sqrt(alb), .5) * (uSkyCol * .8 + uSunCol * .10 * max(uSun.y, 0.)) * (.4 + through);
   c += key(alb, M, V) * ao;
   gl_FragColor = vec4(c, 1.);
 }

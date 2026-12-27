@@ -352,4 +352,29 @@ for (const w of [1.5, 3, 5, -5]) {
     assert(Math.max(Math.abs(a.d), Math.abs(b.d)) < 0.95, `turning at ${w}: a foot is left behind`);
   }
 }
+// the edge of a neckline never runs back on itself: that is a small dark flap beside the neck
+{
+  const { dressed, measures } = await import('../../js/play/hero/build.js'),
+    { form } = await import('../../js/play/hero/form.js'),
+    { top } = await import('../../js/play/hero/garments.js'),
+    { tailor, rim } = await import('../../js/play/hero/cloth.js'),
+    { lines } = await import('../../js/play/hero/mesh.js'),
+    { OUTFITS, cut } = await import('../../js/play/hero/wardrobe.js');
+  for (const o of OUTFITS) {
+    const look = dressed(cut(o.look)),
+      { b, at } = measures(look);
+    if (look.dress) continue;
+    const g = top(form(b, at), at, look.top.cut),
+      st = g.step * 1.4,
+      m = tailor(g, lines(-0.66, 0.66, st), lines(0, 1.52, st), lines(-0.36, 0.42, st), 1),
+      next = rim(m),
+      way = (i, j) => [0, 1, 2].map((k) => m.P[j * 3 + k] - m.P[i * 3 + k]);
+    for (const [i, j] of next) {
+      if (m.P[i * 3 + 1] < 1.36 || Math.abs(m.P[i * 3]) > 0.15 || !next.has(j)) continue;
+      const u = way(i, j),
+        v = way(j, next.get(j));
+      assert(u[0] * v[0] + u[1] * v[1] + u[2] * v[2] > 0, `${o.id}: the neckline runs back on itself`);
+    }
+  }
+}
 console.log('hero ok');
