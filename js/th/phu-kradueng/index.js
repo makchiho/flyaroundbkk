@@ -6,9 +6,10 @@ import { bicycle } from '../sukhothai-mahathat/forms.js';
 import { noise, hash, clamp, smooth, mix } from '../../land/noise.js';
 import { BED, LENGTH, VIEW, back, line, nearest, out, spot } from './rim.js';
 import { pine } from './pine.js';
+import { PATH, bush, tussock } from './low.js';
 export { place } from './place.js';
 const { sin, cos, PI, max, min, floor, hypot, abs, atan2, ceil, round } = Math;
-const IN = 20; // metres of bare rock from the edge inwards, where it dives into the soil
+const IN = 31; // metres of bare rock from the edge inwards, where it dives into the soil
 const STONE = 0xa09280,
   FACE = [0xa8957a, 0x9a8a74, 0xb09a78, 0x8c7c68, 0xa58a6a, 0xb5a488]; // the beds: grey, buff, rusty
 // the slab: where it grows out of the rim, the way it points (towards the sunset of the cool months), half its width, how far it reaches out
@@ -26,7 +27,7 @@ export function build(P) {
   /** the top of the rock, w metres inside the edge */
   const top = (s, w) => {
     // inwards it dives into the soil: here sooner, there later, and from 12 m on hollows open where earth lies and grass grows
-    const [x, z] = spot(s, w), g = P.ground(x, z), rag = noise(x / 11, z / 11, 41) + 0.5 * noise(x / 3.7, z / 3.7, 42) + 0.25 * noise(x / 1.5, z / 1.5, 43), end = clamp(IN - 2.5 + 5 * rag, 13.5, IN); // prettier-ignore
+    const [x, z] = spot(s, w), g = P.ground(x, z), rag = noise(x / 11, z / 11, 41) + 0.5 * noise(x / 3.7, z / 3.7, 42) + 0.25 * noise(x / 1.5, z / 1.5, 43), end = clamp(19 + 11 * rag, 13.5, IN); // prettier-ignore
     const bare = smooth(end, end - 3.5, w), pit = smooth(11.5, 13.5, w) * smooth(-0.05, -0.3, noise(x / 4.1, z / 2.3, 44) * 0.75 + noise(x / 1.3, z / 1.1, 45) * 0.35); // prettier-ignore
     const own =
       crest(s) + 0.5 * (noise(x / 9, z / 9, 5) - 0.5) + 0.22 * (noise(x / 2.3, z / 2.3, 6) - 0.5) - 0.35 * smooth(1.6, 0, w) ** 2;
@@ -44,8 +45,8 @@ export function build(P) {
       g.ink('rock', STONE, { q: 0, age: 0.22 });
       const u = (t) => s1 + (s0 - s1) * t;
       // the floor, then the face
-      const flat = (a, b) => spot(u(a), IN * (1 - b) ** 1.3);
-      g.sheet((a, b) => { const [x, z] = flat(a, b); return [x, top(u(a), IN * (1 - b) ** 1.3), z]; }, 64 * half, 24, { U: (a, b) => flat(a, b).map((v) => v * 0.62) }); // prettier-ignore
+      const flat = (a, b) => spot(u(a), IN * (1 - b) ** 1.4);
+      g.sheet((a, b) => { const [x, z] = flat(a, b); return [x, top(u(a), IN * (1 - b) ** 1.4), z]; }, 64 * half, 32, { U: (a, b) => flat(a, b).map((v) => v * 0.62) }); // prettier-ignore
       yield;
       // bed by bed: a shelf from the one above, then its own front
       const deep = [];
@@ -127,12 +128,17 @@ export function build(P) {
     if (hash(i, 23) < 0.62) P.tree('pine', x, z, 13 + 9 * hash(i, 24), { lamp: 0, wide: 2 });
     else P.tree('young', x, z, 1.8 + 1.8 * hash(i, 25), { lamp: 0, wide: 1 });
   }
-  // low bushes in the grass and in the cracks behind the edge
-  for (let i = 0; i < 30; i++) {
-    const s = VIEW - 150 + 330 * hash(i, 41), w = 10 + 26 * hash(i, 42) ** 1.5, [x, z] = spot(s, w); // prettier-ignore
-    if (hypot(x - 14, z + 3) > 6 && huts.every((h) => hypot(x - h[0], z - h[1]) > 10))
-      P.tree('young', x, z, 0.7 + 0.8 * hash(i, 43), { lamp: 0, wide: 0.5 });
+  // dry grass in tussocks, thickest at the ends of the rock, and low bushes between them; not on the path along the rim
+  const tussocks = [[], []], bushes = []; // prettier-ignore
+  for (let i = 0; i < 4600; i++) {
+    const s = VIEW - 170 + 350 * hash(i, 41), w = 11 + 34 * hash(i, 42), [x, z] = spot(s, w); // prettier-ignore
+    if (abs(w - PATH(s)) < 1.5 || hypot(x - 16, z + 5) < 2.6 || huts.some((h) => hypot(x - h[0], z - h[1]) < 10) || noise(x / 9, z / 9, 45) < -0.45 + 0.6 * hash(i, 44)) continue; // prettier-ignore
+    const row = [x, P.ground(x, z) - 0.03, z, 360 * hash(i, 46), 0.4 + 0.85 * hash(i, 43) ** 1.5];
+    if (i % 47 === 0) bushes.push(row);
+    else tussocks[i % 2].push(row);
   }
+  tussocks.forEach((rows, k) => P.copies('tussocks ' + (k + 1), { near: 10, close: 4, far: 120, solid: false, cast: false }, (g) => tussock(g, k), rows)); // prettier-ignore
+  P.copies('bushes', { near: 30, close: 10, far: 180, solid: false }, bush, bushes);
   // ---- who waits for the sun ----
   const west = (atan2(-0.9, 0.42) * 180) / PI, sits = []; // prettier-ignore
   for (let i = 0; i < 15; i++) {
