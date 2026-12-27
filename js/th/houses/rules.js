@@ -32,7 +32,7 @@ import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
 export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4 };
-export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6 };
+export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
 // What the map knows about the use of a building of these kinds; 0: nothing
 export const USE = {SCHOOL: 1, CLINIC: 2, OFFICE: 3, RESORT: 4, WORKS: 5, FARM: 6, GLASS: 7, SHOP: 8, HOME: 9, FUEL: 10, SHRINE: 11, MONKS: 12, SPORT: 13}; // prettier-ignore
@@ -292,6 +292,7 @@ function style(k, o, r) {
     return S2.HOUSE;
   }
   if (k === 5) {
+    if (o.shed !== undefined) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
     if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
@@ -432,7 +433,8 @@ export function typify(cell, E0, N0, S, landKind = null) {
       fronts[at] = true;
     }
     // in the middle of Bangkok nearly every house is a shophouse, and its painter always took small houses and tall sheds for some too
-    if (!landKind && !o.ring && o.k !== 0 && !o.use && o.H > 4.4 && wasShop(o.k, o.s, o.H, Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2])) o.k = 0;
+    const old = Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2];
+    if (!landKind && o.k !== 0 && o.H > 4.4 && wasShop(o.k, o.s, o.H, old) && ((!o.ring && !o.use) || (old && o.k === 5 && (!o.use || o.use === USE.WORKS || o.use === USE.SHOP)))) o.k = 0;
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
     // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
@@ -442,6 +444,21 @@ export function typify(cell, E0, N0, S, landKind = null) {
       o.use = USE.RESORT;
       // rooms with a balcony on every side that has air before it
       fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
+    }
+    // The map calls every large plain outline a shed. In a town most of them are something else, by their size and the street before them:
+    // shophouses and workshops up to 400 m2, to 1500 m2 garages, dealers and markets with a painted front, and only the rest halls of sheet metal
+    if (landKind && o.k === 5 && !o.use) {
+      const d = hash(o.s, 23),
+        e = hash(o.s, 24);
+      if (best < 40 && cls < 8 && area < 400) {
+        if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
+        else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+        else ((o.shed = S5.GARAGE), (o.H = Math.min(o.H, 5)));
+      } else if (best < 40 && cls < 8 && area < 1500) {
+        o.shed = best < 14 && d < 0.18 ? S5.SHOPS : d < 0.3 ? S5.MARKET : S5.FRONT;
+        o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
+      } else o.H = Math.min(o.H, 5.5 + Math.min(area / 900, 3.5) + 0.5 * e);
+      o.low = true;
     }
     // who lives next door
     let near = 0,
@@ -465,13 +482,15 @@ export function typify(cell, E0, N0, S, landKind = null) {
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
     const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (o.ring) {
-      const { a: A } = poly;
+      const { a: A, p } = poly;
+      if (o.low) for (let v = o.ring[0]; v < o.ring[2]; v++) ((A[v * 5 + 4] = o.H), p[v * 3 + 1] > 0 && (p[v * 3 + 1] = o.H));
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
         const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
         A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + Math.min(o.s, 0.999);
       }
     } else {
       const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
+      if (o.low) b[o.i + 1] = Math.round(o.H * 20);
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   }
@@ -537,4 +556,6 @@ export const readPoly = (q) => {
 export const shops = (k, st) =>
   (k === 0 && st !== S0.TOWN && st !== S0.PLAIN) || (k === 2 && st === S2.SHOPS) || (k === 5 && st === S5.SHOPS);
 /** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
+// the bands over the doors of workshops and dealers
+export const SHOWN = [[0.06, 0.13, 0.36], [0.42, 0.05, 0.04], [0.05, 0.24, 0.12], [0.58, 0.36, 0.03], [0.5, 0.5, 0.48]]; // prettier-ignore
 export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];

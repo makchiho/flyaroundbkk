@@ -97,7 +97,7 @@ export class Survey {
     // look out from the middle and from both ends
     let free = FAR;
     for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
-    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free };
+    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free, street: front ? kerb : this.roads.from(x, z, nx, nz)[0] };
   }
   houses(q) {
     const [boxes, polys] = this.at.get(q) || [[], []],

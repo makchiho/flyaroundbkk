@@ -1,7 +1,7 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
-import { FIRMS, roofLook } from './rules.js';
+import { FIRMS, SHOWN, roofLook } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
 import { look } from './homes.js';
@@ -181,6 +181,7 @@ function flagpole(m, b) {
 }
 
 // ---- sheds ----
+const SHEET = [[0.13, 0.27, 0.42], [0.42, 0.42, 0.4], [0.15, 0.34, 0.22]]; // prettier-ignore
 export function shed(m, b, env, detail) {
   const fine = detail > 1,
     { s, st } = b,
@@ -188,7 +189,7 @@ export function shed(m, b, env, detail) {
     hs = h11(s * 57),
     low = st === S5.BARN ? 0.85 : 0,
     airy = st === S5.MARKET || st === S5.DOME || st === S5.BARN,
-    col = mix(hs < 0.45 ? [0.56, 0.57, 0.56] : hs < 0.6 ? [0.24, 0.36, 0.46] : hs < 0.74 ? [0.3, 0.44, 0.34] : hs < 0.88 ? [0.62, 0.58, 0.48] : [0.5, 0.27, 0.19], b.rc, 0.18), // prettier-ignore
+    col = mix(hs < 0.3 ? [0.56, 0.57, 0.56] : hs < 0.52 ? [0.66, 0.61, 0.48] : hs < 0.72 ? [0.4, 0.53, 0.42] : hs < 0.9 ? [0.24, 0.37, 0.5] : [0.5, 0.27, 0.19], b.rc, 0.18), // prettier-ignore
     steel = (m) => iron(m, col, s, 110, 20),
     blocks = (m) => m.ink([0.4, 0.39, 0.36], M.brick, s * 255, 1);
   for (const w of b.walls) {
@@ -220,21 +221,52 @@ export function shed(m, b, env, detail) {
     }
     // block work to breast height, steel above, roller doors
     const holes = [],
-      put = [];
+      put = [],
+      show = w.front && st === S5.FRONT, // a rendered front, glass and offices between the doors, a band for the name: show in shedWall(), js/shade/low.js
+      panes = [];
     for (let i = 0; i < n; i++) {
-      const key = unitKey(s, w.l, w.face, i);
-      if (H <= 4 || rnd(key, 1) >= (w.front ? (st === S5.GARAGE ? 0.9 : 0.55) : 0.12)) continue;
-      const c = -w.l / 2 + (i + 0.5) * bw,
+      const key = unitKey(s, w.l, w.face, i),
+        dr = rnd(key, 1),
+        c = -w.l / 2 + (i + 0.5) * bw;
+      if (show && dr >= 0.55) {
+        const e = Math.min(dr < 0.8 ? 2.1 : 1.3, bw / 2 - 0.1);
+        panes.push([[c - e, c + e, ...(dr < 0.8 ? [0.3, 3] : [1, 2.3])], key]);
+        continue;
+      }
+      if (H <= 4 || (dr >= (w.front ? (st === S5.GARAGE ? 0.9 : 0.55) : 0.12) && !(w.front && !show && i === Math.floor(n / 2)))) continue;
+      const
         e = Math.min(1.9, bw / 2 - 0.1),
         h = [c - e, c + e, 0, Math.min(4.1, H - 1)];
       holes.push(h);
       put.push([h, key]);
     }
-    blocks(m).pierced(-w.l / 2, w.l / 2, 0, Math.min(1.15, H), 0.03, holes, 0.25);
-    blocks(m).top(-w.l / 2, w.l / 2, 0, 0.03, Math.min(1.15, H));
-    steel(m).pierced(-w.l / 2, w.l / 2, 1.15, H, 0, holes, 0.22);
+    if (show) {
+      plaster(m, b, housePaint(h11(s * 31.7)), 0.6).pierced(-w.l / 2, w.l / 2, 0, H, 0, [...holes, ...panes.map(([h]) => h)].sort((p, q) => p[0] - q[0]), 0.25);
+      for (const [h, key] of panes) window(m, h[0], h[1], h[2], h[3], fine ? -0.14 : 0.014, { n: 3, r: rnd(key, 3), fine });
+      m.ink(SHOWN[Math.floor(h11(s * 8.3) * 4.99)], M.plain, 9, 40).box(-w.l / 2, w.l / 2, H - 1.35, H - 0.1, 0, fine ? 0.1 : 0.03, fine ? 'b' : 'budlr');
+      if (w.l > 6) {
+        const l = Math.min(w.l * 0.7, 6.6);
+        board(m, -l / 2, l / 2, H - 0.2 - l * 0.16, H - 0.2, fine ? 0.1 : 0.03, fine ? 0.06 : 0.02, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], h11(s * 3.7) <= 0.6 ? 1 : 0);
+      }
+      // a roof of sheets over the doors, on struts
+      if (w.free > 2.4)
+        for (const [h] of put) {
+          iron(m, SHEET[Math.floor(h11(s * 6.6) * 2.99)], s, 90, 12).quad([h[0] - 0.3, H - 1.75, 1.7], [h[1] + 0.3, H - 1.75, 1.7], [h[1] + 0.3, H - 1.4, 0], [h[0] - 0.3, H - 1.4, 0], null, true);
+          if (fine) for (const x of [h[0] - 0.1, h[1] + 0.1]) m.ink([0.35, 0.35, 0.35], M.steel).rod([x, H - 2.6, 0.02], [x, H - 1.78, 1.55], 0.02, 4);
+        }
+    } else {
+      blocks(m).pierced(-w.l / 2, w.l / 2, 0, Math.min(1.15, H), 0.03, holes, 0.25);
+      blocks(m).top(-w.l / 2, w.l / 2, 0, 0.03, Math.min(1.15, H));
+      steel(m).pierced(-w.l / 2, w.l / 2, 1.15, H, 0, holes, 0.22);
+    }
+    // the gutter under the eaves and its pipes down the corners
+    if (fine && !b.tris && w.face > 1) {
+      const y = H - (b.f.hr * b.f.ov) / (b.W / 2) - 0.02;
+      m.ink([0.6, 0.6, 0.58], M.steel).box(-w.l / 2, w.l / 2, y - 0.14, y, b.f.ov - 0.06, b.f.ov + 0.1, 'b');
+      if (!show) for (const x of [-w.l / 2 + 0.25, w.l / 2 - 0.25]) m.pipe([[x, y - 0.14, b.f.ov], [x, y - 0.6, 0.1], [x, 0.1, 0.1]], 0.05, 5);
+    }
     // louvres and clear sheets under the eaves
-    if (H > 5) {
+    if (H > 5 && !show) {
       m.ink([0.13, 0.14, 0.14], M.shutter, s * 255, 60, 2);
       const c = 3.2;
       for (let u = Math.ceil((-w.l / 2) / c) * c; u + c * 0.92 < w.l / 2; u += c) m.wall(u + c * 0.08, u + c * 0.92, H - 1.55, H - 0.55, 0.02); // prettier-ignore
@@ -283,9 +315,9 @@ export function shed(m, b, env, detail) {
     }
     // walls to bump into: between the doors
     let x = -w.l / 2;
-    for (const h of [...holes, [w.l / 2]]) (h[0] - x > 0.05 && m.solid(x, h[0], -0.12, 0.03, -b.drop - 0.4, H), (x = h[1]));
+    for (const h of [...holes, [w.l / 2, w.l / 2]]) (h[0] - x > 0.05 && m.solid(x, h[0], -0.12, 0.03, -b.drop - 0.4, H), (x = h[1]));
     // the firm's name along the front
-    if (s > 0.5 && w.front && w.l > 12 && H > 5) {
+    if (s > 0.5 && w.front && !show && w.l > 12 && H > 5) {
       const l = Math.min(w.l * 0.5, 14);
       board(m, -l / 2 - 0.06, l / 2 + 0.06, H - 0.66 - l * 0.16, H - 0.54, 0, 0.1, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], 0);
     }

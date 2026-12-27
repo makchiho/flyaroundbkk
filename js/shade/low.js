@@ -3,7 +3,7 @@
 // awnings, cages and air conditioners exactly where the painted wall expects them.
 
 import { CITY } from '../city.js';
-import { SHEETS, TILE_INK, SHEET_INK, FIRMS } from '../th/houses/rules.js';
+import { SHEETS, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
 import { ROOF_FORM } from './box.js';
 
 // The street of neon signs, east and north in metres (Yaowarat Road in Bangkok, where js/lm/yaowarat hangs its signs along it); empty if
@@ -406,7 +406,7 @@ vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, ve
     a = greyed(timber(h11(k < .5 ? s * 23. : s * 5.1)) * (.72 + .5 * h11(id + s * 17.))) * (.8 + .4 * ns(vec2(u * .3, v * .4)).r);
     a *= 1. - .5 * pulse(b, 0., .12, max(w.x, w.y) / .19) * mix(.3, 1., fine);
   } else if (shack || (k > 4.5 && k < 5.5) || k > 7.5) {
-    vec3 col = shack || k > 7.5 ? vec3(.40, .38, .35) : hs < .45 ? vec3(.56, .57, .56) : hs < .60 ? vec3(.24, .36, .46) : hs < .74 ? vec3(.30, .44, .34) : hs < .88 ? vec3(.62, .58, .48) : vec3(.50, .27, .19);
+    vec3 col = shack || k > 7.5 ? vec3(.40, .38, .35) : hs < .30 ? vec3(.56, .57, .56) : hs < .52 ? vec3(.66, .61, .48) : hs < .72 ? vec3(.40, .53, .42) : hs < .90 ? vec3(.24, .37, .50) : vec3(.50, .27, .19);
     a = mix(col, rc, .18) * mix(.96, .80 + .36 * abs(fract(u / .2) - .5) * 2., 1. - smoothstep(.04, .13, w.x)) * (.86 + .22 * h11(floor(u / .8) + s * 9.));
     a = mix(a, vec3(.27, .12, .06), smoothstep(.52, .8, ns(vec2(u * .19 + s, v * .07)).g) * .8);
   } else if (k > 6.5) {  // temple halls: red lacquer behind a gilded web that grows out of the middle
@@ -1140,6 +1140,7 @@ vec3 canopyWall(vec3 P, vec3 N, vec3 T, vec3 dT, float u, float v, float wl, flo
 }
 
 // ---- sheds and factories: ribbed steel over a block plinth, roller doors, a louvred clerestory ----
+const vec3 SHOWN[5] = vec3[5](${SHOWN.map((c) => `vec3(${c.map((v) => v.toFixed(3))})`)});  // bands over the doors
 vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float wl, float H, vec2 w, float dist, float s, float face, vec3 roofc, float st, bool front) {
   Wall o = bare(N);
   w = max(w, vec2(1e-3));
@@ -1156,7 +1157,7 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     o.gl = 1. - post;
     return finish(o, P, N);
   }
-  vec3 col = hs < .45 ? vec3(.56, .57, .56) : hs < .60 ? vec3(.24, .36, .46) : hs < .74 ? vec3(.30, .44, .34) : hs < .88 ? vec3(.62, .58, .48) : vec3(.50, .27, .19);
+  vec3 col = hs < .30 ? vec3(.56, .57, .56) : hs < .52 ? vec3(.66, .61, .48) : hs < .72 ? vec3(.40, .53, .42) : hs < .90 ? vec3(.24, .37, .50) : vec3(.50, .27, .19);
   col = mix(col, roofc, .18);
   float x = u / .2, keep = 1. - smoothstep(.04, .13, w.x), sh = floor(u / .8), row = floor(v / 2.4 + h11(sh) * .3);
   vec3 a = col * mix(.96, .80 + .36 * abs(fract(x) - .5) * 2., keep) * (.86 + .22 * h21(vec2(sh, row) + s * 9.));
@@ -1172,9 +1173,23 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     o.rough = .9;
     o.f0 = .04;
   }
+  bool show = front && st > 6.5;  // workshops, dealers, builders' merchants: a rendered front, glass and offices between the doors, a band for the name
+  if (show) {
+    a = house_paint(h11(s * 31.7)) * (.86 + .22 * ns(vec2(u, v) * .23).r);
+    o.N = N;
+    o.rough = .85;
+    o.f0 = .04;
+  }
   a = weather(a, u, v, H, s, 0., .6);
   float dr = uf(key, 1U);
-  if (dr < (front ? abs(st - 5.) < .5 ? .9 : .55 : .12) && H > 4.) {
+  if (show && dr >= .55) {
+    vec4 O = dr < .8 ? vec4(bw * .5 - 2.1, .3, bw * .5 + 2.1, 3.) : vec4(bw * .5 - 1.3, 1., bw * .5 + 1.3, 2.3);
+    float in_ = rect(vec2(X, v), O, w), wn = (X - O.x) / (O.z - O.x) * 3.;
+    o.pane = upstairs(vec2((X - O.x) / (O.z - O.x), (v - O.y) / (O.w - O.y)), vec3(d, 0.), uf(key, 3U), 0.);
+    o.gl = in_ * (1. - pulse(wn + .02, 0., .05, w.x)) * step(O.y + .06, v) * step(v, O.w - .06);
+    a = mix(a, vec3(.46, .47, .47), in_);
+  }
+  if (dr < (show ? .55 : front ? abs(st - 5.) < .5 ? .9 : .55 : .12) && H > 4. || front && !show && i == floor(n * .5) && H > 4.) {
     vec4 O = vec4(bw * .5 - 1.9, 0., bw * .5 + 1.9, min(4.1, H - 1.));
     vec2 p = vec2(X, v), q = p + d * .25;
     float in_ = rect(p, O, w), opn = clamp((mix(.55, .30, uNight) - uf(key, 2U)) * 8., 0., 1.), edge = O.w - .3;
@@ -1190,15 +1205,17 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     o.ao *= mix(1., .8, in_);
   }
   // louvres and clear sheets under the eaves, glowing when somebody is still at work
-  float band = span(v, H - 1.55, H - .55, w.y) * step(5., H), lv = band * pulse(u / 3.2, .08, .92, w.x / 3.2);
+  float band = show ? 0. : span(v, H - 1.55, H - .55, w.y) * step(5., H), lv = band * pulse(u / 3.2, .08, .92, w.x / 3.2);
   a = mix(a, vec3(.13, .14, .14) * (1. - .4 * pulse(v / .12, 0., .5, w.y / .12) * fine), lv);
   o.emis += lv * vec3(.85, .95, 1.) * uNight * .5 * step(.62, h11(s * 13.)) * (.6 + .5 * pulse(v / .12, 0., .5, w.y / .12));
-  if (s > .5 && front && wl > 12. && H > 5.) {  // the firm's name along the front
-    float sl = min(wl * .5, 14.);
-    vec4 R = vec4(-sl * .5, H - .6 - sl * .16, sl * .5, H - .6);
+  if (show) a = mix(a, SHOWN[int(h11(s * 8.3) * 4.99)], span(v, H - 1.35, H - .1, w.y));
+  if (show && wl > 6. || s > .5 && front && wl > 12. && H > 5.) {  // the firm's name along the front
+    float sl = show ? min(wl * .7, 6.6) : min(wl * .5, 14.), y1 = show ? H - .2 : H - .6;
+    vec4 R = vec4(-sl * .5, y1 - sl * .16, sl * .5, y1);
     float m = rect(vec2(u, v), R, w);
     vec2 q = (vec2(u, v) - R.xy) / (R.zw - R.xy);
     if (m > 0.) a = mix(a, signCell(float(FIRMS[int(h11(s * 3.1) * 7.99)]), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb * .75, m);
+    if (show) o.emis += a * m * uNight * 1.3 * step(h11(s * 3.7), .6);
   }
   o.alb = a;
   o.ao *= mix(.6, 1., smoothstep(0., 3., v));

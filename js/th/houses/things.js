@@ -137,16 +137,21 @@ export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
 };
 // a creeper that has climbed a wall, from x0 to x1 and up to h
 export const creeper = (m, x0, x1, h, r) => {
-  const n = Math.min(26, Math.ceil(((x1 - x0) * h) / 0.8)),
-    c = pick([0x3f6b2a, 0x55752f, 0x2f5a2c], r(300));
-  for (let i = 0; i < n; i++) {
-    const t = Math.sqrt(r(301 + i * 4)),
-      y = (1 - t) * h,
-      x = x0 + (x1 - x0) * (0.5 + (r(302 + i * 4) - 0.5) * (0.35 + 0.65 * t)),
-      k = 0.55 + 0.6 * r(303 + i * 4),
-      z = 0.05 + 0.16 * r(304 + i * 4);
-    m.ink(c, leaf, (i * 37) % 255, 5 + Math.floor(r(305 + i) * 4), 0);
-    m.quad([x - k, y - 0.15, z], [x + k, y - 0.15, z + 0.06], [x + k * 0.9, y + k * 1.7, 0.04 + z * 0.4], [x - k * 0.9, y + k * 1.7, 0.03], [0, 0, 1, 1]); // prettier-ignore
+  const c = [0x33591f, 0x3f6b2a, 0x2a4c22],
+    st = 0.42,
+    cx = (x0 + x1) / 2;
+  // patches of small leaves over one another, flat on the wall, the wider the higher; the edge is ragged of itself
+  for (let y = 0, j = 0; y < h; y += st, j++) {
+    const half = ((x1 - x0) / 2) * (0.25 + 0.75 * Math.sqrt(y / h)) * (0.8 + 0.4 * r(300 + j));
+    for (let x = -half, i = 0; x <= half; x += st, i++) {
+      const q = (n) => r(340 + j * 57 + i * 5 + n),
+        k = 0.42 + 0.22 * q(0),
+        X = cx + x + (q(1) - 0.5) * 0.3,
+        Y = y + (q(2) - 0.5) * 0.3,
+        z = 0.03 + 0.08 * q(3);
+      m.ink(c[(i + j * 2) % 3], leaf, (i * 37 + j * 91) % 255, 9 + ((i + j) % 4), 0);
+      m.quad([X - k, Math.max(Y - k, 0), z + 0.03], [X + k, Math.max(Y - k, 0), z + 0.05], [X + k, Y + k, z], [X - k, Y + k, z + 0.015], [0, 0, 1, 1]);
+    }
   }
   return m;
 };
