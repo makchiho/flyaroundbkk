@@ -72,7 +72,7 @@ function grill(g) {
   g.at(0.96, 0.79, 0.14, 8, 1, (g) => lot(g, 'fried', 0.15, 2));
 }
 // fruit, glasses with straws and bottles over the bar's counter, 1.36 m above the floor
-function drinks(g) {
+export function drinks(g) {
   g.solid(false);
   if (!g.fine) return g.ink('plain', 0xd8a03a).box(-0.7, 0, 0, 1.3, 0.16, 0.36);
   for (const [i, n] of ['pineapple', 'mango', 'dragon', 'orange'].entries()) g.at(-1.35 + i * 0.36, 0, -0.02, 0, 1, (g) => lot(g, n, 0.16, i)); // prettier-ignore
@@ -92,7 +92,7 @@ function drinks(g) {
   });
 }
 // a rail on two posts, full of shirts and sarongs
-const rail = (seed) => (g) => {
+export const rail = (seed) => (g) => {
   g.ink('steel', 0x9a9ca0).both((g) => g.box(0.86, 0, 0, 0.03, 1.72, 0.03).box(0.86, 0, 0, 0.05, 0.04, 0.5));
   if (!g.fine)
     return g
