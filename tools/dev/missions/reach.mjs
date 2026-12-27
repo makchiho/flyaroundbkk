@@ -20,6 +20,9 @@ const W=(await import(new URL('js/play/missions/world.js',document.baseURI).href
 const {toScene}=await import(new URL('js/land/frame.js',document.baseURI).href);
 if(story.run)story.quit();W.move('${place}',{ride:null,leap:true});
 let n=0;await T.run(1);while(!W.settled()&&n++<60)await T.run(.5);
+{const h=W.at('${place}'),[x,z]=toScene(h.E,h.N),walk=await import(new URL('js/play/walk.js',document.baseURI).href);
+// without a story nobody puts one exactly there: the game itself looks for the nearest pavement
+walk.put(x,z,0,h.y??solid.ground(x,z,play.me.y+1,{fixed:true}).y);let k=0;await T.run(1);while(!W.settled()&&k++<40)await T.run(.5)}
 const h=W.at('${place}'),[x0,z0]=toScene(h.E,h.N),R=90,S=2*R+1,seen=new Uint8Array(S*S);
 const y0=h.y??solid.ground(x0,z0,play.me.y+.6,{fixed:true}).y;
 let list=[[0,0,y0]],most=0,cells=0;seen[R*S+R]=1;

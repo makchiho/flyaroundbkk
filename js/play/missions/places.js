@@ -102,7 +102,7 @@ export default {
   // north
   'ayu-mahathat-gate': [3440.1, 67869.1, 'road', 83],
   'ayu-wall-mahathat': [3583.8, 67801.5, 'path', 84],
-  'ayu-wall-rat': [3463.9, 67985.1, 'path', 83],
+  'ayu-wall-rat': [3462.3, 67985.3, 'path', 83],
   'ayu-wall-thammikarat': [2914.7, 68026.8, 'path', 352],
   'ayu-pier-water': [1633.9, 66262.7, 'water'],
   'ayu-chai-water': [953.4, 66162.2, 'water'],
