@@ -289,8 +289,8 @@ function floor(out, near, X0, Y0, S) {
 const WIDEST = 11.5; // metres from trunk to rim: more than that hardly any tree in a town has
 export function wood(spots, near, X0, Y0, S) {
   const G = 10,
-    n = Math.ceil(S / G) + 1,
-    grid = new Map(),
+    n = Math.ceil(S / G) + 5, // two more on every side
+    grid = new Array(n * n),
     out = [];
   spots.sort((a, b) => b[2] - a[2]);
   let lush = false;
@@ -302,13 +302,16 @@ export function wood(spots, near, X0, Y0, S) {
     let ok = true;
     for (let j = -2; j <= 2 && ok; j++)
       for (let i = -2; i <= 2 && ok; i++) {
-        const q = grid.get((cy + j) * n + cx + i);
+        const q = grid[(cy + j + 2) * n + cx + i + 2];
         if (q)
-          for (const t of q)
-            if ((t[0] - x) ** 2 + (t[1] - y) ** 2 < t[2]) {
+          for (let e = 0; e < q.length; e += 3) {
+            const dx = q[e] - x,
+              dy = q[e + 1] - y;
+            if (dx * dx + dy * dy < q[e + 2]) {
               ok = false;
               break;
             }
+          }
       }
     if (!ok) continue;
     const [room, road] = near(x, y);
@@ -332,8 +335,7 @@ export function wood(spots, near, X0, Y0, S) {
       ),
       R = r * (0.6 + 0.1 * wd),
       lamp = Math.max(0, Math.min(1, 1 - (road - 5) / 16));
-    const c = cy * n + cx;
-    (grid.get(c) || grid.set(c, []).get(c)).push([x, y, (R * 0.74) ** 2]);
+    (grid[(cy + 2) * n + cx + 2] ??= []).push(x, y, (R * 0.74) ** 2);
     out.push((x / S) * 65535, (y / S) * 65535, pack(h, k, lamp), Math.floor(seed * 8191) * 8 + wd);
   }
   const a = Uint16Array.from(out);

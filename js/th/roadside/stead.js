@@ -74,12 +74,16 @@ export function instead(name) {
           R.push(paint.r, paint.g, paint.b, r[11], lean ? D.in(-lean, lean) : 0, lean ? D.in(-lean, lean) : 0, 0, 0);
         }, r);
       }
-      const kinds = Uint16Array.from(K),
-        o = Float32Array.from(R);
-      pile.set(id, { kinds, rows: o });
-      const flat = Float32Array.from(kinds, (_, i) => o[i * ROW + 1]);
-      solid.add(id, lift(shapes(NAMES, kinds, o, ROW), 0, 0, flat));
-      if (stands.length) stalls.set(id, stands, o);
+      lay(id, K, R, stands);
     },
   };
+}
+/** things of the catalogue at places of their own: K their numbers there, R rows as in pile.js, stands as stalls.js takes them */
+export function lay(id, K, R, stands) {
+  const kinds = Uint16Array.from(K),
+    o = Float32Array.from(R);
+  pile.set(id, { kinds, rows: o });
+  const flat = Float32Array.from(kinds, (_, i) => o[i * ROW + 1]);
+  solid.add(id, lift(shapes(NAMES, kinds, o, ROW), 0, 0, flat));
+  if (stands.length) stalls.set(id, stands, o);
 }

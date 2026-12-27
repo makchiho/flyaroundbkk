@@ -32,6 +32,9 @@ export class Radio {
       region: 'central',
       roof: false,
       held: false, // something else has the word for a moment
+      beside: false, // it may play while others do: the radios of a street of bars
+      shift: 0, // seconds: a tape of the same music that began at another time
+      rise: 0, // seconds in which it comes up
     });
     all.add(this);
   }
@@ -43,10 +46,10 @@ export class Radio {
     this.wake();
     return this;
   }
-  off() {
+  off(sec = 0.25) {
     if (!this.playing) return;
     this.playing = false;
-    this.silence(0.25);
+    this.silence(sec);
     this.desk.worker?.postMessage({ radio: { station: -1, run: this.run } });
     this.song = null;
   }
@@ -129,7 +132,7 @@ export class Radio {
       out = make('createGain'),
       noise = make('createGain');
     noise.gain.value = 0;
-    out.gain.value = this.level();
+    out.gain.value = this.rise ? 0 : this.level();
     [input, far, ...box, out].reduce((a, b) => (a.connect(b), b));
     noise.connect(box[0]);
     let placed = null;
@@ -173,10 +176,11 @@ export class Radio {
   begin(wait) {
     const c = this.build(),
       { ctx, worker, glide } = this.desk;
-    glide(c.out.gain, this.level(), 0.05);
+    glide(c.out.gain, this.level(), max(0.05, this.rise / 3));
     c.queue.forEach((s) => s.stop(ctx.currentTime + 0.12));
     c.queue = [];
     c.fade = ctx.currentTime + 0.05;
+    const old = this.run;
     this.run = ++runs;
     const at = clock.time() + wait;
     this.from = at;
@@ -186,7 +190,7 @@ export class Radio {
     this.song = null;
     this.asked = AHEAD;
     this.desk.listeners.radio = (m) => all.forEach((r) => r.take(m));
-    worker.postMessage({ radio: { ...this.wish(at), run: this.run, ahead: AHEAD } });
+    worker.postMessage({ radio: { ...this.wish(at + this.shift), run: this.run, ahead: AHEAD, beside: this.beside, old } });
   }
   wish = (time) => ({ station: list.indexOf(this.list[this.station]), time });
   take({ radio, n, time, ch, song }) {
@@ -198,7 +202,7 @@ export class Radio {
       s = ctx.createBufferSource();
     ch.forEach((d, i) => b.copyToChannel(d, i));
     // every piece has its moment on the clock; what comes too late is left out, so that nobody lags behind the others
-    const at = this.t0 + (time - this.from),
+    const at = this.t0 + (time - this.shift - this.from),
       late = ctx.currentTime + 0.01 - at,
       sec = n / rate;
     this.asked -= sec;

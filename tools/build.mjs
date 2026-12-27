@@ -75,7 +75,7 @@ async function pack(file, soon) {
     external: ['three'],
     plugins: [theCity],
   });
-  const { files, start } = await gather(r, soon || [[], []]);
+  const { files, start } = await gather(r, soon || [[], [], []]);
   for (const [to, text] of files) {
     const up = path.relative(path.dirname(to), path.join(out, 'js')).split(path.sep).join('/') || '.',
       at = text.includes('__at(') ? `const __at=p=>new URL(${JSON.stringify(up + '/')}+p,import.meta.url).href;` : '';
@@ -87,7 +87,7 @@ async function pack(file, soon) {
 /**
  * esbuild cuts the code wherever two things that are asked for later share some of it, which makes a hundred small files out of what every
  * visitor needs at once. Here they are put together again: one file with all that the entry needs before its first line runs and with
- * soon[0], and a second one with soon[1]. The names they give to others get a number in front, _3a is `a` of the third.
+ * soon[0], a second one with soon[1], and a third with soon[2], which the browser is not told of beforehand. The names they give to others get a number in front, _3a is `a` of the third.
  */
 async function gather({ metafile: meta, outputFiles }, soon) {
   const text = new Map(outputFiles.map((f) => [path.basename(f.path), f.text])), // the names of the pieces are hashes, so each is there once
@@ -112,6 +112,8 @@ async function gather({ metafile: meta, outputFiles }, soon) {
     });
   group(base, [...whole(entry), ...all(soon[0])]);
   group(base + '-soon', all(soon[1]));
+  const early = groups.length;
+  group(base + '-later', all(soon[2]));
   // points what a file asks for to where it is now; `self`: the file it goes into, inside which esbuild puts the pieces together
   const point = (code, self) => {
     const once = new Set();
@@ -168,7 +170,7 @@ async function gather({ metafile: meta, outputFiles }, soon) {
     files.push([path.join(dir, file), r.outputFiles[0].text]);
   }
   for (const f of outputFiles) if (!of.has(path.basename(f.path))) files.push([f.path, point(f.text, null)]);
-  return { files, start: groups.map(([file]) => `/js/c/${file}`) };
+  return { files, start: groups.slice(0, early).map(([file]) => `/js/c/${file}`) };
 }
 /** What an output needs before its first line runs: [files, does three.js belong to it] */
 function needs(meta, from) {
@@ -194,7 +196,9 @@ const START = [
     'th/folk/cast.js',
     'hero/ground.js',
   ],
-  [`extras/${extras}/page.js`, 'hero/furniture.js', 'th/folk/index.js', 'th/folk/close.js'],
+  [`extras/${extras}/page.js`, 'hero/furniture.js'],
+  // nobody comes close enough to have a face and a voice before the city is on show
+  ['th/folk/index.js', 'th/folk/close.js'],
 ];
 if (extras === 'bangkok')
   START[1].push(

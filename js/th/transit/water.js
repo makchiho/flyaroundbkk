@@ -15,6 +15,7 @@ export const TRADES = {
   car: { model: 'car', round: 85, top: 6.4, every: 1500, dwell: 300, stay: 560, right: 60, turn: 420, colours: [L.sky, L.jade, L.steel], th: 'เรือเฟอร์รี่', en: 'Car ferry' }, // prettier-ignore
   ferry: { model: 'ferry', round: 65, top: 11, every: 3000, dwell: 300, stay: 600, right: 50, turn: 260, colours: [L.sky, L.steel, L.coral], th: 'เรือโดยสาร', en: 'Passenger ship' }, // prettier-ignore
   fast: { model: 'ferry', round: 75, top: 14, every: 3600, dwell: 300, stay: 700, right: 60, turn: 300, colours: [L.purple, L.night], th: 'เรือเร็วโดยสาร', en: 'Fast ferry' }, // prettier-ignore
+  tail: { model: 'tail', alone: true, round: 18, top: 9, every: 1500, dwell: 120, stay: 300, right: 10, turn: 70, colours: [L.sky, L.jade, L.coral], th: 'เรือหางยาว', en: 'Long-tail boat' }, // prettier-ignore
   speed: { model: 'speed', round: 26, top: 15.5, every: 1800, dwell: 200, stay: 420, right: 30, turn: 140, colours: [L.coral, L.sky, L.yellow, L.jade], th: 'สปีดโบ๊ท', en: 'Speedboat' }, // prettier-ignore
 };
 export const HEAD = 6, // depth of the pontoon
