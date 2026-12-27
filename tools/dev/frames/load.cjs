@@ -173,12 +173,13 @@ function table(profile) {
     const seen = await p.evaluate(async ([E1, N1]) => {
       const t0 = performance.now(),
         s = () => +((performance.now() - t0) / 1000).toFixed(1),
-        root = document.querySelector('.a-there').parentElement,
+        there = () => document.querySelector('.a-there'), // the map is made when it is first asked for
         steps = [];
       B.mods.play.play.dive(E1, N1, { mode: 'foot', name: { en: 'There' } });
-      for (let last = ''; s() < 300 && !root.classList.contains('gone');) {
+      for (let last = ''; s() < 300 && !there()?.parentElement.classList.contains('gone');) {
         await new Promise((r) => setTimeout(r, 100));
-        const bar = document.querySelector('.a-there').children,
+        if (!there()) continue;
+        const bar = there().children,
           now = bar[4].textContent + ' ' + Math.round((bar[3].getAttribute('aria-valuenow') || 0) / 10) * 10;
         if (now !== last) steps.push([s(), (last = now)]);
       }
