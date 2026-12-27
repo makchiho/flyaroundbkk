@@ -40,7 +40,9 @@ function paint(t, jobs, after) {
     t.dispose();
     t.image = c;
     spent(t);
-    after?.(t.image.width / 2048);
+    const k = t.image.width / 2048; // before the canvas is emptied
+    renderer.initTexture(t); // to the card at once, or the canvas stays until the first shop comes near
+    after?.(k);
   });
 }
 // The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on

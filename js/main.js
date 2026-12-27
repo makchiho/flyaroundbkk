@@ -23,13 +23,14 @@ const $ = (q) => document.querySelector(q),
   still = P.has('still'),
   cv = $('#c');
 // Blocks of the hand-made district whose middle is within so many metres of the eye stand before the first picture
-const FIRST = 900;
+// (phones: fewer, and the others only after it: they would go up while the squares unpack, which is the highest moment of the memory)
+let FIRST = 900;
 let C;
 async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
   // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
-  if (coarse) (E.hands(1), (apart.reach = LIGHT ? 1500 : 2600));
+  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = FIRST + 20));
   if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {
@@ -408,6 +409,7 @@ async function boot() {
         $('#load').classList.add('done');
         gov.pause(2000);
         hold(false);
+        if (coarse) apart.reach = LIGHT ? 1500 : 2600; // now the rest of them
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))
