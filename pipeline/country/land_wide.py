@@ -149,7 +149,7 @@ def square(R, base, out, a, b, tiles):
             soft[r, c] = M[r, c]
     h = metres(soft[::4, ::4])
     h = np.where(h > metres(np.float32(30)), (h + 5) // 10 * 10, h)
-    arrays = {"h": pack16(h), "w": pack16(metres(level[::4, ::4])), "t": pack8(kind[::4, ::4]), "k": upward(K)}
+    arrays = {"h": pack16(h), "w": pack16(metres(np.where(kind == 1, 0, level)[::4, ::4])), "t": pack8(kind[::4, ::4]), "k": upward(K)}
     size = write(out / "mg" / f"{a}_{b}.png", arrays, {"v": 1, "tiles": found})
     path = out / "mc" / f"{a}_{b}.webp"
     save(P[::-1], path, 68)

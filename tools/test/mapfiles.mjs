@@ -1,11 +1,12 @@
-// node tools/test/mapfiles.mjs [folder] : reads the country's map tiles as the engine does and checks counts and known places
+// node tools/test/mapfiles.mjs [folder] [--all] : reads the country's map tiles as the engine does and checks counts and known places;
+// --all unpacks every single one, which takes a minute
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { geo } from '../../js/land/frame.js';
 import { mapIndex, has, mapTile, fileOf, unpack } from '../../js/land/mapfiles.js';
 import { bytes } from '../../js/data.js';
 
-const base = (process.argv[2] || new URL('../../th', import.meta.url).pathname) + '/map/';
+const base = (process.argv.slice(2).find((v) => v !== '--all') || new URL('../../th', import.meta.url).pathname) + '/map/';
 globalThis.fetch = async (url) => new Response(await readFile(url)); // files instead of a server
 
 const index = await mapIndex(base);
@@ -82,7 +83,7 @@ for (const [what, lon, lat, least, road] of places) {
   n++;
   assert(q.sum[0] + q.sum[1] + q.sum[2] + q.sum[3] > least, `${what}: only ${q.sum}`);
   if (road) assert(named(q, road), `${what}: no road called ${road}`);
-  const h = [...q.t.bh].map((v) => v / 20).sort((x, y) => x - y);
+  const h = [...q.t.bh, ...q.t.ph].map((v) => v / 20).sort((x, y) => x - y);
   assert(h[0] >= 2 && h[h.length >> 1] > 3 && h[h.length >> 1] < 9, `${what}: heights ${h[0]} ${h[h.length >> 1]}`);
   console.log(`  ${what}: tile ${q.a}_${q.b} in ${fileOf(q.a, q.b)}.png, ${q.sum}, highest ${h.at(-1)} m, ${q.t.bytes} bytes`);
 }
@@ -134,5 +135,22 @@ if (land) {
   const first = await mapTile(4 * A, 4 * B),
     second = await mapTile(4 * A + 1, 4 * B);
   assert(first.bytes > 0 && second.bytes === 0);
+}
+if (process.argv.includes('--all')) {
+  let tiles = 0,
+    houses = 0;
+  for (const [k, [mask]] of Object.entries(index.land))
+    for (let i = 0; i < 16; i++) {
+      if (!((mask >> i) & 1)) continue;
+      const [A, B] = k.split('_').map(Number),
+        t = await mapTile(A * 4 + (i & 3), B * 4 + (i >> 2)),
+        sum = (j) => t.c.reduce((s, c) => s + c[j], 0);
+      assert.equal(t.bx.length, sum(0) + sum(1) + sum(2), k);
+      for (const [name, j] of Object.entries({ pr: 3, px: 4, rn: 5, rx: 6, tx: 7 }))
+        assert.equal(t[name].length, sum(j), `${k} ${name}`);
+      tiles++;
+      houses += t.bx.length + t.pr.length;
+    }
+  console.log(`  all ${tiles} tiles unpacked, ${houses} houses`);
 }
 console.log(`map files ok: ${Object.keys(index.land).length} land tiles, ${n} places checked`);
