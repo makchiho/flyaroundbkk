@@ -138,15 +138,15 @@ export function strip(T, west, south, land) {
             N = Math.round(south + y),
             q = (n) => hash(E * 0.013, N * 0.017, n + side * 5);
           // stretches: three of four blocks of 90 m have houses
-          if (!on[i] || !on[i - 1] || hash(Math.floor(E / 90), Math.floor(N / 90), side) < 0.22) {
+          if (!on[i] || !on[i - 1] || hash(Math.floor(E / 90), Math.floor(N / 90), side) < 0.12) {
             t += 9;
             continue;
           }
           const what = q(1),
             // a row of shops, a guest house of two or three floors, a massage place or a restaurant by itself
             [k, L, W, H, use] =
-              what < 0.55 ? [0, 9 + 4 * Math.floor(q(2) * 4), 9 + 3 * q(3), q(4) < 0.45 ? 4.2 : 7.2, 0]
-              : what < 0.76 ? [2, 15 + 11 * q(2), 10 + 3 * q(3), q(4) < 0.6 ? 7 : 10, HOTEL]
+              what < 0.68 ? [0, 9 + 4 * Math.floor(q(2) * 5), 9 + 3 * q(3), q(4) < 0.45 ? 4.2 : 7.2, 0]
+              : what < 0.79 ? [2, 15 + 11 * q(2), 10 + 3 * q(3), 6.8, HOTEL]
               : [1, 8 + 4 * q(2), 6.5 + 2 * q(3), 4.4, 8], // prettier-ignore
             back = l.w / 2 + 3.5 + (k === 2 ? 3 : 0) + 2.5 * q(5) + W / 2,
             mx = x + (dx / len) * (L / 2),
@@ -190,7 +190,7 @@ export function strip(T, west, south, land) {
             bu: use,
           });
           count++;
-          t += L + (q(8) < 0.6 ? 1.6 + 2 * q(9) : 5 + 9 * q(9));
+          t += L + (q(8) < 0.75 ? 1.6 + 2 * q(9) : 5 + 7 * q(9));
         }
         left = t - len;
       }
