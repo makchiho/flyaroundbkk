@@ -193,7 +193,7 @@ function halls(P) {
   at('Ton Kaeo hall', 22.5, 17.9, 0, { w: 6.2, l: 14.6, wall: 2.8, bays: 4, aisles: 0, open: 'half', roof: { h: 4, head: 2.8 } }, image(1.5, 3.4), 45); // prettier-ignore
   at('south hall', -22.2, 14.8, -2.5, { w: 6.2, l: 15.2, wall: 2.9, bays: 4, aisles: 0, open: 'half', roof: { h: 4, head: 2.8 } }, image(1.5, 3.4), 45); // prettier-ignore
   // the shrine of the footprint: a white cube under a steep roof, in whose dark the chedi appears upside down on a cloth
-  P.part('shrine of the footprint', { near: 90 }, (g) => {
+  P.part('shrine of the footprint', { near: 90, close: 12 }, (g) => {
     g.push().move(-20, 0, -45.1).turn(3);
     g.ink('stucco', 0xe2d8c2, STUCCO).courses(square(4.8, 4.2), lotus(1.6, 0.26));
     hall(g.push().move(0, 1.6, 0), { style: 'lanna', w: 4, l: 3.6, floor: 0.05, wall: 2.6, bays: 1, porch: [0, 0], aisles: 0, front: 1, windows: false, steps: 0, altar: false, walls: OLD, roof: { ...ROOF, h: 3, front: 0, back: 0, chofaHeight: 1.1 } }); // prettier-ignore
@@ -203,7 +203,7 @@ function halls(P) {
     g.pop();
   });
   // the pavilion of the drum
-  P.part('drum pavilion', { near: 80 }, (g) => {
+  P.part('drum pavilion', { near: 80, close: 12 }, (g) => {
     g.at(-30.2, 0, 3.1, 90, 1, (g) => {
       sala(g, { style: 'lanna', w: 4, l: 5.6, floor: 0.5, wall: 2.7, roof: { ...ROOF, h: 2.4, board: 'teak' } });
       g.at(0, 0.5, 0.6, 90, 1, (g) => drum(g, 1.1));

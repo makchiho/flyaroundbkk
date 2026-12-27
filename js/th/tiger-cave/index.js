@@ -155,7 +155,7 @@ export function* build(P) {
       });
     }
   });
-  P.part('foot', { near: 160 }, (g) => {
+  P.part('foot', { near: 160, close: 12 }, (g) => {
     g.at(48.5, COURT, 72.2, 81, 1, (g) => {
       gate(g, 2.6, 6.6, { kind: 'roof' });
       g.push().move(0, 2.75, 0.45);
@@ -218,7 +218,7 @@ export function* build(P) {
     });
     if (g.fine) g.at(-190, T, -1.6, 90, 1, (g) => bells(g, 5, { gap: 1, h: 1.9 }));
   });
-  P.part('footprint', { near: 260 }, (g) => {
+  P.part('footprint', { near: 260, close: 12 }, (g) => {
     g.at(-189.4, T, 53.5, 90, 1, (g) => {
       sala(g, { w: 5.4, l: 6, floor: 0.4, wall: 3, bays: 2, roof: { laps: 1 } });
       // the print: a long shallow basin with the wheel in its middle
@@ -247,7 +247,7 @@ export function* build(P) {
   });
   P.flood(0xffc878, 1, 14);
   // ---- the hall before the cave ----
-  P.part('cave hall', { near: 240, close: 32 }, (g) => {
+  P.part('cave hall', { near: 240, close: 12 }, (g) => {
     g.at(55, COURT, 147.4, 81, 1, (g) => {
       hall(g, { style: 'central', w: 25, l: 32, floor: 0.6, wall: 5, bays: 6, porch: [1, 0], aisles: 2, open: 'half', steps: 6, windows: false, doors: false, roof: { laps: 3, h: 8.5, front: 1, back: 1, age: 0.4 }, altar: false, floorMat: ['marble', 0xd6d0c4, {}], P }); // prettier-ignore
     });
