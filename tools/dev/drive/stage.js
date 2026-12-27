@@ -130,7 +130,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     let best = 1e9,
       [w, p] = at,
       bp = p;
-    for (let s = p - 3; s < p + 10; s += 0.5) {
+    for (let s = max(0, p - 3); s < min(w.len, p + 10); s += 0.5) {
       const a = P(w, s),
         d = hypot(a[0] - me.x, a[1] + me.z);
       if (d < best) ((best = d), (bp = s));
@@ -217,6 +217,8 @@ window.onLane = async (id, cls = 2.5, look) => {
         }
       }
   if (!q) return 'no lane';
+  for (const s of [...play.vehicles.stands])
+    if (!s.driven && Math.hypot(s.x - q.x, s.z - q.z) < 300) play.vehicles.stands.splice(play.vehicles.stands.indexOf(s), 1); // what the last ride left on the road
   play.enter('drive', { ride: id, x: q.x, z: q.z, y: q.y, yaw: q.yaw, look, again: true });
   await go(0.6);
   return [q.c, q.w, Math.round(best)];

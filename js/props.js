@@ -11,7 +11,7 @@ import { G, mat, scene, shadowScene, S, GX, GY, alt } from './engine.js';
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build } from './build.js';
-import { ahead, stale, version } from './sector.js';
+import { ahead, stale, version, waits } from './sector.js';
 import { hooks } from './hooks.js';
 import { O, frameFor } from './land/frame.js';
 import { read } from './th/houses/rules.js';
@@ -133,7 +133,7 @@ export class Props {
   // called every frame by mods.js; refills only after the eye has moved a tenth of the range or has turned
   update(eye) {
     const still = this.at && this.at.distanceTo(eye) < this.range * 0.1;
-    if (still && !stale(this.ver, this.number)) return;
+    if ((still && !stale(this.ver, this.number)) || (this.at && waits(this.number))) return;
     this.ver = version();
     if (!still) this.at = (this.at || new THREE.Vector3()).copy(eye);
     const R = this.range * 1.1,
