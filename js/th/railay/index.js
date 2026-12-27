@@ -1,7 +1,7 @@
 // Railay and Phra Nang near Krabi: outlines of cliffs, beaches, ways, caves and piers from the open map; heights of the rocks are a little above
 // what the survey from space has, which rounds off everything steep (about 130 m for the headland of Phra Nang and 115 m for the western one).
 import { karst, rocks, stone } from '../karst.js';
-import { sand, foam, fleet, lane, palms, walkway, kayak } from '../andaman.js';
+import { sand, foam, fleet, lane, palms, walkway, kayak, bulbs } from '../andaman.js';
 import { taxi, bathers, climbers, paddlers, guests, country } from '../andaman-life.js';
 import { spiritHouse, lampPost, bench } from '../kit/parts.js';
 import { boat } from '../kit/town.js';
@@ -224,6 +224,7 @@ export function* build(P) {
       g.at(x, west(x, z), z, a, 1, (g) => bench(g, 1.8, 'teak'));
   });
   for (const [x, , z] of [PIER[0], PIER[1], [500, 0, 25.4], [575, 0, 55.6], PIER[2]]) P.lamp(x, 6.4, z + 1.3, 0.5);
+  bulbs(P, 'bulbs', [STREET], { zig: 1.9, every: 8, h: 3.3 });
   P.sound('water', -26, 0.5, -110, { r: 90 });
   P.sound('water', 150, 0.5, 556, { r: 80 });
   P.sound('birds', 60, 40, 300, { r: 160 });
