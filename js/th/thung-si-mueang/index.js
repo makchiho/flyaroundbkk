@@ -10,7 +10,7 @@ import { place, POND } from './place.js';
 import { stilts, house, roofs, FLOOR } from './library.js';
 export { place };
 const { sin } = Math;
-const WATER = -0.72; // a swimmer climbs out over 85 cm and no more
+const WATER = -0.62; // a swimmer climbs out over 85 cm and no more
 const WAY = 0.2; // z of the middle of the bridge
 export function build(P) {
   P.flood(0xffc07a, 0.9, 10);
@@ -30,7 +30,14 @@ function pond(P) {
     // the bank: a kerb of laterite under a coping of plaster
     const L = POND.map(([x, z]) => [x, 0, z]).reverse();
     g.ink('laterite', 0x84604c, { age: 0.75, glow: 0.7 }).sweep([[0, -2.6], [0, 0.02], [0.3, 0.02]], L, { closed: true, E: false }); // prettier-ignore
-    g.ink('wash', 0xd8d0c0, { age: 0.65 }).sweep([[-0.05, 0], [-0.05, 0.12], [1.05, 0.1], [1.05, -0.5]], L, { closed: true, E: false }); // prettier-ignore
+  });
+  // the coping is what a swimmer climbs out on
+  P.part('coping', { near: 160 }, (g) => {
+    POND.forEach(([x, z], i) => {
+      const [X, Z] = POND[(i + 1) % 4], l = Math.hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l, long = i % 2 ? 0 : 2.1; // prettier-ignore
+      // outwards is to the left of the way round
+      g.at((x + X) / 2 + v * 0.5, 0, (z + Z) / 2 - u * 0.5, (Math.atan2(u, v) * 180) / Math.PI, 1, (g) => g.ink('wash', 0xd8d0c0, { age: 0.65, glow: 0.7 }).box(0, -0.5, 0, 1.1, 0.61, l + long - 0.02).ink('laterite', 0x84604c, { age: 0.75, glow: 0.7 }).box(0.03, -2.7, 0, 1, 2.2, l + long - 0.1)); // prettier-ignore
+    });
   });
   P.part('bridge', { near: 120, close: 14 }, (g) => {
     // from the kerb on the east bank to the threshold, rising a little; two treads down to the court

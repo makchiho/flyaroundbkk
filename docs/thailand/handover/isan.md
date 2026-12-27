@@ -203,7 +203,7 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - `library.js` is the house (stilts, panels, brackets, three steps of roof, chests, bundles of palm leaf), `wagon.js` the candle, `index.js` pond, bridge, halls, people.
 - **From the open map:** outlines of pond, library (the eaves), bridge and both halls, the lane.
 - **Guessed:** every height, panels, windows, carving, the gable, that the gable looks to the bridge, the inside, which hall is which and how they look, the whole wagon. No picture could be fetched, so nobody has compared the library with a photograph. Do that first.
-- The water lies 72 cm below the bank, because a swimmer climbs out over 85 cm at most. The long strips in `clear` keep the poles away: a wire spans up to 60 m.
+- The water lies 62 cm below the bank, because a swimmer climbs out over 85 cm at most. The long strips in `clear` keep the poles away: a wire spans up to 60 m.
 - 270 m to the west stands `candle-float` of the missions, 900 m to the north their `candle-yard`; the wagon here is another one.
 - **Weak:** the two halls are the kit's; the third building with a map outline in the north is the city's own. The procession itself does not exist.
 
