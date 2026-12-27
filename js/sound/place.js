@@ -4,8 +4,9 @@
 // w: near = shares of the ground within some 200 m { forest, shrub, grass, crop, paddy, town, bare, sand, water, marsh, mangrove, orchard, rock },
 //   trees 0..1 (in towns too), town 0..1 density, road 0..1 how loud the nearest roads are, region, hour, weekday, month, rain, wet, wind 0..1,
 //   up = height of the ear above the ground, high = of the ground above the sea, sea = metres to the open sea, stream, fall, still = metres
-//   to running water, a waterfall, a canal or lake, roof = under a roof 0..1, park = in a large park of a town, under = head under water, speed = m/s through the air
+//   to running water, a waterfall, a canal or lake, roof = under a roof 0..1 (cover: which, see roofs.js), park = in a large park of a town, under = head under water, speed = m/s through the air
 import { dice } from '../play/online/clock.js';
+import { rainOn } from './roofs.js';
 const { exp, max, min, floor, hypot, PI, cos } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -101,7 +102,7 @@ export function ambience(w) {
     'rain.drops': rain * exp(-up / 22) * (1 - 0.6 * leafy) * (1 - 0.8 * roof),
     'rain.splash': (0.95 * rain ** 0.6 + 0.2 * max(wet - rain, 0)) * exp(-up / 14) * (1 - 0.7 * forest) * (1 - 0.8 * roof),
     'rain.leaves': rain ** 0.7 * leafy * exp(-up / 40) * (1 - 0.7 * roof),
-    'rain.roof': rain ** 0.6 * roof,
+    ...rainOn(rain, wet, w.cover ?? { over: roof ? 'tin' : null }),
     'water.under': 0,
   };
   const calls = {
@@ -129,7 +130,7 @@ export function ambience(w) {
     'temple.bell': cl(town * 1.6) * max(about(h, 4.2, 0.35), about(h, 17.4, 0.4)) * 22, 'temple.drum': cl(town * 1.6) * max(about(h, 11, 0.25), about(h, 18.6, 0.25)) * 16, 'temple.gong': cl(town * 1.6) * about(h, 17.6, 0.5) * 6,
     // far away over the land and the water
     'horn.train': cl(town + fields * 0.6) * (0.35 * day + night) * 1.6, 'horn.boat': near(w.still, 60, 900) * from(h, 6, 20) * 3 + exp(-sea / 900) * day * 2,
-    'sea.wave': 0, bamboo: cl(forest * 0.6 + village * 0.3) * ss(0.2, 0.8, wind) * 40, drip: roof * cl(wet * 1.2) * (1 - rain) * 90, 'monkey.chatter': ss(0.6, 1, forest) * day * 9,
+    'sea.wave': 0, bamboo: cl(forest * 0.6 + village * 0.3) * ss(0.2, 0.8, wind) * 40, drip: cl(roof + 0.7 * leafy) * cl(wet * 1.2) * (1 - rain) * 90, 'monkey.chatter': ss(0.6, 1, forest) * day * 9,
   };
   const live = min(1, low * 1.3) * (1 - 0.75 * ss(0.15, 0.7, rain));
   for (const k in calls) calls[k] = max(0, calls[k]) * (FAR.has(k) ? mid : live) * (k.startsWith('bird') || k === 'gibbon' ? dry : 1);

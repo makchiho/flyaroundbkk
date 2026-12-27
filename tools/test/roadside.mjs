@@ -28,7 +28,8 @@ function cells(T, a, b) {
   const out = [];
   let i = 0,
     r = 0,
-    v = 0;
+    v = 0,
+    q = 0;
   for (let k = 0; k < 16; k++) {
     const c = T.c[k],
       boxes = [],
@@ -41,8 +42,10 @@ function cells(T, a, b) {
         T.bw[i] / 50,
         (T.ba[i] / 65535) * Math.PI,
         T.bh[i] / 20,
-        T.bk[i],
+        T.bk[i] & 15,
       );
+    const points = [];
+    for (let e = q + (c[8] || 0); q < e; q++) points.push([(T.sx[q] / 65535 - 0.5) * S, (T.sy[q] / 65535 - 0.5) * S, T.sk[q]]);
     for (let n = c[5]; n--; r++) {
       const m = T.rn[r],
         x = [],
@@ -64,8 +67,11 @@ function cells(T, a, b) {
       mid: [-25500 + a * 5000 + ((k % 4) + 0.5) * S, -30000 + b * 5000 + ((k >> 2) + 0.5) * S],
       half: S / 2,
       roads,
+      points,
       boxes: Float32Array.from(boxes),
-      schools: boxes.flatMap((v, i) => (i % 7 === 6 && v === 2 && boxes[i - 4] > 2.6 * boxes[i - 3] ? [boxes[i - 6], boxes[i - 5]] : [])),
+      schools: boxes.flatMap((v, i) =>
+        i % 7 === 6 && v === 2 && boxes[i - 4] > 2.6 * boxes[i - 3] ? [boxes[i - 6], boxes[i - 5]] : [],
+      ),
       cover: null,
     });
   }
@@ -73,7 +79,8 @@ function cells(T, a, b) {
 }
 const total = {},
   dump = [];
-let most = 0;
+let most = 0,
+  shored = false;
 for (const [lon, lat] of places) {
   const [a, b] = geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000));
   if (!has(a, b)) {
@@ -105,6 +112,18 @@ for (const [lon, lat] of places) {
     }
     assert(bad <= o.K.length * 0.002, `${bad} things on the road in ${cell.mid}`);
     for (const s of o.stalls) assert(STANDS[s.kind]);
+    if (!cell.old && cell.boxes.length > 700 && !shored) {
+      // the same village by the sea: nets, traps and squid, and none without it
+      const n = 26,
+        sea = { n, step: (S + 1100) / n, a: new Uint8Array(n * n).map((_, i) => (i % n < 14 ? 1 : 0)) },
+        f = furnish({ ...cell, sea }),
+        fish = (o) => [...o.K].filter((k) => /^(net|crab|squidL|squidR|iceB|boatUp)/.test(KINDS[k].name)).length;
+      assert.equal(fish(o), 0);
+      assert(fish(f) > 5, 'nothing of fishing by the sea');
+      assert.deepEqual(furnish({ ...cell, sea }).rows, f.rows, 'not the same twice');
+      console.log('by the sea', fish(f), 'things of fishermen');
+      shored = true;
+    }
     n += o.K.length;
     stalls += o.stalls.length;
     signs += o.signs.length;

@@ -244,8 +244,7 @@ function body(b, px, dt) {
   if (!b.body) {
     const rig = cast.rig();
     rig.tips = b.tips;
-    b.body = { rig, feet: feetOf(rig), rel: null };
-    b.body.feet?.put(b.x / b.scale, b.y / b.scale, b.z / b.scale, b.yaw, () => b.y / b.scale);
+    b.body = { rig, feet: feetOf(rig), rel: null, flew: true };
   }
   const { rig, feet } = b.body,
     s = b.scale,
@@ -253,12 +252,8 @@ function body(b, px, dt) {
     air = (b.act === 'fly' && b.h.K.flies) || b.swims;
   pose.set(b.q);
   if (feet && !air) {
-    if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, () => b.y / s);
-    const flat = tan(b.slope),
-      ground =
-        big && !(b.I.h > 0.05)
-          ? (x, z) => b.floor(x, z, w)
-          : (x, z) => b.y / s + ((x - b.x / s) * cos(b.yaw) - (z - b.z / s) * sin(b.yaw)) * flat;
+    const ground = big && !(b.I.h > 0.05) ? (x, z) => b.floor(x, z, w) : b.plane();
+    if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, ground); // each foot on its own piece of ground
     feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
     if (big && b.kind !== 'chick')
       for (let i = 0; i < 4; i++)
@@ -304,7 +299,7 @@ const small = (b) => {
     b.y + (fly ? H * 0.4 : H * 0.62),
     b.z,
     b.yaw,
-    fly ? b.rise || 0 : b.kind === 'egret' ? 0.7 : 0.45,
+    fly ? b.rise || 0 : b.kind === 'egret' ? 0.3 : 0.45,
     b.bank || 0,
     fly ? b.flap || 0 : 0,
     fly ? 1 : b.air,
@@ -497,7 +492,8 @@ function live(h, dt) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;
     }
-    if (abs(px) < 42 && SMALL.has(b.kind)) small(b);
+    // a heron is all neck and legs: it keeps its own body for longer
+    if (abs(px) < (b.kind === 'egret' ? 20 : 42) && SMALL.has(b.kind)) small(b);
     else cand.push([abs(px), px, b]);
   }
 }

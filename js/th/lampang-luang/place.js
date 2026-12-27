@@ -20,6 +20,7 @@ export const place = {
     { poly: [[-38.5, -58], [34, -54.6], [35.8, 45], [5, 44], [12, 57], [14, 70], [0, 72], [-1, 63], [-12, 62], [-5, 43], [-46.6, 40.8], [-42, -11]], roads: true },
     [[-22, 54], [20, 54], [20, 69], [-22, 74]],
     [[-72, 2], [-46, 2], [-46, 34], [-72, 34]],
+    [[51, -122.6], [61, -122.4], [61, -117], [51, -117]], // the halt of the carriage in the village
   ],
   about:
     'A temple like a fort, on a low hill behind walls of brick. Its great hall, probably of 1476, has no side walls at all and is one of the oldest wooden buildings of the country.',

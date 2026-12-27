@@ -174,10 +174,18 @@ class Person {
     this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
-      const { look, wai } = (this.manners ??= new Manners()).step(dt, this.at, S, folk);
-      const { idle, brolly } = this.mover;
-      if (look) ((S = { ...S, look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
-      if (wai && !brolly.up) idle.act = 'wai';
+      const does = (this.manners ??= new Manners()).step(dt, this.at, S, folk),
+        { mover } = this,
+        { idle, brolly } = mover;
+      if (does.look) ((S = { ...S, look: does.look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
+      if (does.pose && !S.act) S = { ...S, act: does.pose };
+      if (does.wai && !brolly.up) idle.act = 'wai';
+      else if (does.tell && !brolly.up && !idle.act) ((idle.act = 'tell'), (this.manners.telling = false)); // a wai is finished first
+      // the mover takes these for one picture; a gesture may overrule them
+      if (does.smile !== undefined) mover.smile = does.smile;
+      if (does.nod) mover.nod = does.nod;
+      if (does.jaw) mover.jaw = does.jaw;
+      this.aside = does.turn ?? 0;
     }
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
@@ -351,6 +359,7 @@ class Person {
     u.uBeat.value = mover.time;
     this.hem(dt, L, u);
     u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
+    u.uGrin.value = mover.grin ?? 0;
     u.uSweat.value = S.hot ?? this.heat ?? 0;
     if (!this.posed) {
       this.posed = true;
@@ -392,6 +401,15 @@ class Person {
       s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
     w[0] = (air?.wind[0] ?? 0) * k - (s * e[8]) / this.k;
     w[2] = -(air?.wind[1] ?? 0) * k - (s * e[10]) / this.k;
+  }
+  /** radians to turn on the spot in this picture, towards whom one talks to or a camera; not for a little, the head does that */
+  faces(dt) {
+    const a = this.aside ?? 0,
+      far = Math.abs(a);
+    this.aside = 0;
+    if (far < 0.12) this.turns = false;
+    else if (far > 0.55) this.turns = true;
+    return this.turns ? Math.sign(a) * Math.min(far, 2.6 * dt, far * 5 * dt) : 0;
   }
   /** Whoever is caught by the rain takes out an umbrella, and puts it away to run, to use the hands or under a roof. S.umbrella: true or
    * false decides it instead */
@@ -472,6 +490,7 @@ export async function init() {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
   import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
+  import('../index.js').then(({ play }) => play.on('say', (o) => o.you && you().manners?.speaks(o.secs * 0.7)), () => {}); // prettier-ignore
   floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
   hooks.shift.push((dx, dz) => {
     for (const p of people) {
@@ -492,6 +511,7 @@ export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;
 export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
 export const pose = (state, dt) => you().pose(state, dt);
+export const faces = (dt) => you().faces(dt);
 export const sit = (ride, dt, seat, doing) => you().sit(ride, dt, seat, doing);
 export const aboard = (matrix) => you().aboard(matrix);
 export const stand = () => {};

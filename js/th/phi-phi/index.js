@@ -2,7 +2,7 @@
 // upper viewpoint, 186 m, is what its sign says; the survey from space sees only some 145 there, and the land here is a
 // little under the two.
 import { karst, rocks, stone } from '../karst.js';
-import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack } from '../andaman.js';
+import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack, bulbs } from '../andaman.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
 import { OUTER, RIM } from './coast.js';
@@ -290,6 +290,9 @@ export function* build(P) {
   );
   for (const [x, z] of posts) P.lamp(x, DECK + 4.2, z, 0.55, 0xfff0d8);
   P.lamp(V.x + 12, V.y + 3, V.z - 8, 0.3);
+  // the lanes under strings of bulbs, the beach bars too: here the night is the busy time
+  bulbs(P, 'bulbs', [QUAY, ...LANES], { y, zig: 1.7, every: 7, h: 3.3 });
+  bulbs(P, 'bar bulbs', BARS.length ? [BARS] : [], { y, zig: 1.2, every: 9, h: 3 });
   P.sound('water', -300, 0.5, 196, { r: 90 });
   P.sound('water', -200, 0.5, -150, { r: 90 });
   P.sound('market', -140, 5, 110, { r: 60 });

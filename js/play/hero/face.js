@@ -330,12 +330,12 @@ export function inside(F) {
         y = line + 0.014 - 0.034 * v,
         rim = max(abs(u), abs(v * 2 - 1)) ** 4;
       return [x, y + H, front(x * 0.9, line) - mix(0.034, 0.012, rim)];
-    }, () => 0.1), // prettier-ignore
+    }, () => 0.4), // prettier-ignore
     teeth: grid(32, 3, (u, v) => {
-      const x = u * F.mw * 0.8,
+      const x = u * F.mw * 0.9,
         gap = abs(sin(u * 4 * PI)) ** 0.4;
       return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0012 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
-    }, (i, j) => (i % 4 ? 1 : 0.45) * [0.25, 0.6, 0.8, 0.75][j]), // prettier-ignore
+    }, (i, j) => (i % 4 ? 1 : 0.6) * [0.55, 0.95, 1, 1][j] * (1 - 0.35 * abs(i / 16 - 1) ** 3)), // prettier-ignore
   };
 }
 /** is a point of the skin covered by the strips? */
