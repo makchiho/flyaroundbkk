@@ -293,8 +293,8 @@ export class Place {
     this.look.skin(o);
   }
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
-  sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
-    this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  sound(kind, x, y, z, { r = 40, gain = 1, every = 0, n } = {}) {
+    this.rows.sounds.push({ kind, x, y, z, r, gain, every, n });
   }
   /** a roof the rain is heard on. Iron and tiles over a head are found by themselves (rain.js), a hall of another stuff may be said: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
    *  loudest) or 'tile'. Nothing is drawn, and what is said here is not looked for again */
@@ -636,7 +636,7 @@ export class Place {
       at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }, // prettier-ignore
       few = this.small ? 0.5 : 1;
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
-    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
+    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0, kind]) => [...at(x, y - 0.47, z), T(t), kind]), p.how); // prettier-ignore
     if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
     if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few, who: p.who }); // prettier-ignore
   }

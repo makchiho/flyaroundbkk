@@ -149,12 +149,13 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
   return log; // it goes on being written: the scene prints it at its end
 }
 
-const stand = async (x, z, y) => {
+const stand = async (x, z, y, spot) => {
   for (let k = 0; k < 2; k++) {
     play.enter('map');
     await wait(0.3);
-    play.enter('foot', { x, z, ...(y !== undefined && { y }) });
-    await wait(1);
+    // spot: { id, y }, as somebody comes who has chosen the place on the map: they wait until its floor is there
+    play.enter('foot', { x, z, ...(spot ? { spot } : y !== undefined && { y }) });
+    await wait(spot ? 4 : 1);
   }
 };
 // The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
@@ -547,6 +548,16 @@ export async function raft(tour = false) {
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
 /** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+// The guitars of Bangla Road: from half a minute before the end of a song until the next one; half: the one who plays alone rests half a turn later
+export async function guitars(spot, half = false) {
+  const { BUSK, busked } = await get('js/sound/bank/pace.js'),
+    out = await survey('patong', 'clear', spot),
+    p = busked(clock.time(), half ? BUSK.cycle / 2 : 0),
+    to = 2 * BUSK.long - 34;
+  clock.set(clock.now() + ((to - p + BUSK.cycle) % BUSK.cycle) * 1000, 0, 'page');
+  await wait(3);
+  return out;
+}
 // The evening of Yi Peng on the bank of the Ping, from some seconds before many lanterns are let go at once; spot: metres of the place
 export async function yipeng(spot, id = 'ping') {
   const { force, risen } = await get('js/th/lanna/yipeng.js'),
@@ -603,7 +614,7 @@ export async function survey(id, sky = 'clear', spot = null) {
       a = spot ? { x: spot[0], z: spot[1], y: spot[2] } : (list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 });
     if (!p?.at) return 'no ' + id;
     await wait(8);
-    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
+    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y, spot ? undefined : { id, y: a.y ?? 0 });
   }
   await wait(15);
   const out = { me: [E.hour, +play.me.y.toFixed(1)] };
