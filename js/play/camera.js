@@ -56,13 +56,14 @@ export function swap() {
   else [far, view.zoom] = [view.zoom, 0.12];
 }
 /** does somebody standing at x, z hide the player's body at bx, bz from the lens at ex, ez, or fill the lens? */
-export function hides(x, z, ex, ez, bx, bz) {
+// wide: metres more to each side, for an umbrella
+export function hides(x, z, ex, ez, bx, bz, wide = 0) {
   const dx = bx - ex,
     dz = bz - ez,
     l = Math.hypot(dx, dz) || 1,
     on = ((x - ex) * dx + (z - ez) * dz) / l, // along the look
     off = Math.abs((x - ex) * dz - (z - ez) * dx) / l;
-  return on > -0.3 && on < l - 0.45 && off < 0.42 + 0.3 * Math.max(0, 1 - on / l);
+  return on > -0.3 && on < l - 0.45 && off < wide + 0.42 + 0.3 * Math.max(0, 1 - on / l);
 }
 // the free share of the way for something as thick as the near plane
 function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
@@ -182,7 +183,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const reach = chase
         ? w.back * cl(v.zoom, 0.6, 2.2)
         : w.back * v.zoom + (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug,
-      plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
+      // between two walls nearly straight behind: beside the shoulder it would soon scrape along one of them
+      plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1) * (1 - 0.6 * snug);
     if (plain) {
       // over the other shoulder where this one brushes along a wall; back again only when there is room for a while
       const here = airy(x, level, z, yaw, plain * hand, arm),
@@ -200,7 +202,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       pz = z + rz * side,
       lift = clear(x + rx * side, level, z + rz * side, px, py + 0.2, pz, 0.05) < 1 ? 0 : 1, // a low roof: do not rise into it
       top = level + (w.up || 0) * lift;
-    free = clear(px, top, pz, px - fx * (reach + 0.3), top - fy * (reach + 0.3), pz - fz * (reach + 0.3));
+    free = clear(px, top, pz, px - fx * (reach + 0.3), top - fy * (reach + 0.3), pz - fz * (reach + 0.3), 0.16 - 0.08 * snug);
     let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
     if (room > reach) room = reach;
     // it feels for walls to both sides and draws in before one comes between, rather than jumping
@@ -210,7 +212,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         const c = Math.cos(pitch),
           d = reach + 0.3,
           k = solid.ray(px, top, pz, px - Math.sin(yaw + a) * c * d, top - fy * d, pz + Math.cos(yaw + a) * c * d);
-        soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much);
+        // (between two walls close by it is near enough already)
+        soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
     // in at once, out again without haste
     if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
@@ -237,7 +240,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   v.ry = yaw;
   // where it was pushed up the look goes on to the same point
   if (!inside) {
-    const far = 14 - Math.min(1, over / 0.72) * 10, // from right above the head at what is just ahead
+    const far = 14 - Math.min(1, over / 0.4) * 10, // from right above the head at what is just ahead
       tx = v.x - fx * -far,
       ty = level + (w.up || 0) + fy * (far - arm),
       tz = v.z - fz * -far;
@@ -268,5 +271,6 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   }
   return v;
 }
+export const inner = () => ({ arm, over, side, snug, hand }); // for the tools
 // a sudden turn of what carries the view, or a jump of the frame of the scene
 export const shift = (dx, dz) => ((view.x += dx), (view.z += dz), (view.at[0] += dx), (view.at[2] += dz));

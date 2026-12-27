@@ -100,12 +100,17 @@ export class Engine {
       ka = 1 - exp(-6.5 * fall),
       kb = 1 - exp(-1.7 * fall),
       D = min(1000, max(8, floor(((2 * k.pipe) / 390) * sr))),
-      cut = (k.dull[0] + (k.dull[1] - k.dull[0]) * (0.25 * rev + 0.75 * pull * (0.4 + 0.6 * rev))) * (1 - 0.72 * p.inside),
+      cut =
+        (k.dull[0] + (k.dull[1] - k.dull[0]) * (0.25 * rev + 0.75 * pull * (0.4 + 0.6 * rev))) *
+        (1 - 0.72 * p.inside) *
+        (1 - 0.35 * min(1, over * 2)),
       kc = 1 - exp((-2 * PI * cut) / sr),
       str = alive * (0.34 + 0.66 * pull + 0.12 * over) * (0.75 + 0.5 * rev),
-      breath = k.breath * alive * (0.25 + 0.75 * pull),
+      breath = k.breath * alive * (0.25 + 0.75 * pull) * (1 - 0.6 * min(1, over * 2)), // the flap is shut
       tick = k.tick * (k.cyl ? alive : min(1, p.speed / 3)),
-      knock = (k.knock || 0) * alive * (0.75 - 0.35 * rev),
+      knock = (k.knock || 0) * alive * (0.75 - 0.35 * rev) * (1 - 0.9 * min(1, over * 3)), // no fuel, no knock
+      // a two-stroke that is not asked for anything fires only when enough fresh gas has come together: it stutters
+      stutter = k.stroke === 2 && pull < 0.2 ? 1 - pull * 5 : 0,
       v = p.speed,
       tyre = k.tyre * road[0] * min(1, v / 32) ** 1.25 * 0.34 * (1 - 0.45 * p.inside),
       stones = k.tyre * road[2] * min(1, v / 9),
@@ -137,7 +142,8 @@ export class Engine {
           phase -= 1;
           // no two firings are alike, least of all at idle; pushing it, they even out
           hit = unlike[which] * (1 + w * (0.1 + 0.16 * (1 - rev) * (1 - pull)));
-          if (over > 0.3 && w > 0.93 && rev > 0.35) hit *= 2.2;
+          if (over > 0.3 && w > 0.93 && rev > 0.35 && !k.knock) hit *= 2.2;
+          if (stutter) hit *= 1 + stutter * (w > 0.15 ? 0.7 : w > -0.3 ? -0.35 : -0.85);
           if (++which >= unlike.length) which = 0;
           kn = knock * hit;
         }

@@ -43,6 +43,13 @@ export function score(q, t, doorsOf) {
   }
   return out;
 }
+const P = [0, 0, 0, 0, 0];
+const on = (q, E, N) => {
+  q.line.course.at(q.s, P);
+  const x = (E - P[0]) * P[2] + (N - P[1]) * P[3],
+    z = (E - P[0]) * P[3] - (N - P[1]) * P[2];
+  return abs(x) < (q.rank <= 1 ? 125 : 80) && abs(z) < 16;
+};
 export class Platform {
   constructor(desk, toScene) {
     Object.assign(this, { desk, toScene, from: null });
@@ -55,11 +62,14 @@ export class Platform {
       if (l.city || !l.plan || !l.course) continue;
       for (const q of l.stations) {
         if (q.E === undefined || hypot(q.E - E, q.N - N) > 220) continue;
+        // on the platform or beside it: the street steps back while somebody speaks, as it does in the head of whoever waits for a train
+        const beside = on(q, E, N);
         for (const [at, name, x, up, gain, k] of score(q, t, doors)) {
           if (at < from || at >= t + AHEAD) continue;
           const speaks = name === 'station.announce',
             [e, n] = spot(q, sideOf(q, 1), x, speaks ? 4 : -1),
             [sx, sz] = this.toScene(e, n);
+          if (speaks && beside) this.desk.duck(0.5, 9.2, ['vehicles'], 0.5);
           this.desk.shot(name, {
             x: sx,
             y: railTop(l, q.s) + (speaks ? rise(q) : 0) + up,

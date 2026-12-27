@@ -1,6 +1,7 @@
-// One place while it stands: everything build(P) asks for goes through here. build() runs twice, here for what the page needs (lamps, trees,
-// people, rows of copies) and in the worker (smith.js), which works out the models: all parts at their simplest at once, in one mesh for the
-// distance, and each part again in full as the eye comes near, given back when it leaves.
+// One place while it stands: everything build(P) asks for goes through here. build() runs in the worker (smith.js), which writes down what the
+// page needs (lamps, trees, people, rows of copies: paper.js) and works out the models: all parts at their simplest at once, in one mesh for the
+// distance, and each part again in full as the eye comes near, given back when it leaves. Only where build() hands over functions (ticks, moving
+// things, skins with uniforms) it runs a second time here, in small steps, for nothing but those: see page().
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { from, later, places as jobsOf } from '../../hooks.js';
@@ -19,9 +20,10 @@ import { Pool, Sheet } from './pool.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
+import { NOTED, alive } from './paper.js';
 import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
-  { min, max, hypot, abs, floor, ceil } = Math;
+  { min, max, hypot, abs, floor, ceil, sin, cos } = Math;
 const phone = matchMedia('(pointer:coarse)').matches;
 const isGen = (o) => o && typeof o.next === 'function';
 /** buffers for the graphics card from what Shape.arrays() or the smith gives */
@@ -41,6 +43,14 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
   return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
 };
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
+// boats at anchor
+function rock(c, rest, eye, time) {
+  rest.forEach((p, i) => {
+    if (hypot(p[0] - eye.x, p[2] - eye.z) > c.rock) return;
+    const t = time * 0.9 + i * 1.7;
+    c.set(i, [p[0] + 0.12 * sin(t * 0.31), p[1] + 0.055 * sin(t) + 0.03 * sin(t * 1.9 + 1), p[2] + 0.12 * cos(t * 0.27), p[3] + 2.2 * sin(t * 0.37 + i), p[4], p[5]]); // prettier-ignore
+  });
+}
 let count = 0;
 export class Place {
   /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
@@ -63,6 +73,8 @@ export class Place {
     this.meshes = new Set();
     this.look = materials();
     this.letters = new Lettering();
+    this.live = 0; // calls with functions that build() has made here
+    this.passed = false; // has it given all of them?
     this.level = null; // viewer: everything at this level whatever the distance
     this.eye = [0, 1e6, 0];
     this.clock = 0;
@@ -115,8 +127,6 @@ export class Place {
    *  cast: false = throws no shadow (water, mist, what lies flat or stands far out), which saves a mesh. The same for copies and moves */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
-    if (this.parts.length >= CHUNKS)
-      throw new Error(`${this.id}: more than ${CHUNKS} parts; put small things together or use copies`);
     const p = {
       name,
       k: this.parts.length,
@@ -134,7 +144,8 @@ export class Place {
     this.parts.push(p);
     return p;
   }
-  /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1 */
+  /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1;
+   *  rock: they are boats at anchor and rock on the water for whoever is within so many metres */
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
     const c = {
@@ -150,6 +161,7 @@ export class Place {
       count: [0, 0, 0],
       at: null,
     };
+    const rest = [...rows]; // where they lie in still water
     // changes one of them while the place stands; all that changed is written once, at the next picture
     c.set = (i, row) => {
       c.rows[i] = row;
@@ -160,6 +172,7 @@ export class Place {
       c.at = null;
     };
     this.sets.push(c);
+    if (c.rock) this.tick((dt, eye, time) => rock(c, rest, eye, time));
     return c;
   }
   /** f(dt, eye, time) before every picture while the place stands; eye: { x, y, z } in metres of the place */
@@ -196,7 +209,7 @@ export class Place {
   }
   /** a lamp: a pool of light round it after dark and a point to be seen from afar. strength 1: a street lamp */
   lamp(x, y, z, strength = 0.4, colour = 0xffc27a, o = {}) {
-    this.rows.lamps.push({ x, y, z, s: strength, c: colour, r: o.r ?? 5 + 9 * strength, spark: o.spark !== false });
+    this.rows.lamps.push({ x, y, z, s: strength, c: colour, spark: o.spark !== false });
   }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres */
   flood(colour = 0xffb866, strength = 1, height = 14) {
@@ -280,44 +293,85 @@ export class Place {
       }),
     );
   }
-  // runs what may be a generator a step at a time, one job each
-  run(o, done) {
-    if (!isGen(o)) return done(o);
+  begin(build) {
+    this.state = 'build';
+    forge.fetch(this.spec); // while the heights are gathered
+    const { pads = [], clear = [] } = this.spec,
+      c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = Math.hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+      x = c.map((p) => p[0]),
+      z = c.map((p) => p[1]);
+    this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
+  }
+  // what the smith found written in build(): parts, copies, lamps, trees, people ...
+  adopt(build, { parts, sets, notes, live, skins }) {
+    for (const { name, ...o } of parts) this.part(name, o, null);
+    for (const { name, rows, ...o } of sets) this.copies(name, o, null, rows);
+    for (const [k, a] of notes) this[k](...a);
+    // after the last of the functions the rest of build() is left out; a rough one needs only the skins
+    const enough = this.rough ? skins : live;
+    if (!enough) return void (this.passed = true);
+    const o = build(this.page());
     const step = () => {
       const t = performance.now();
       let r;
-      do r = o.next();
-      while (!r.done && !r.value?.then && performance.now() - t < 2.5);
-      if (r.done) done(r.value);
-      else if (r.value?.then) r.value.then(() => this.later(step));
+      do r = isGen(o) ? o.next() : { done: true };
+      while (!r.done && this.live < enough && !r.value?.then && performance.now() - t < 2.5);
+      if (r.done || this.live >= enough) return void (this.passed = true);
+      if (r.value?.then) r.value.then(() => this.later(step));
       else this.later(step);
     };
-    step();
+    this.later(step);
   }
-  begin(build) {
-    this.state = 'build';
-    this.later(() =>
-      this.run(build(this), () => {
-        const { pads = [], clear = [] } = this.spec,
-          c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = Math.hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
-          x = c.map((p) => p[0]),
-          z = c.map((p) => p[1]);
-        this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
-      }),
-    );
+  /** the P of a build() that runs here only for its functions: what the smith has told already is passed over */
+  page() {
+    const place = this,
+      P = Object.create(this);
+    let i = 0, j = 0; // prettier-ignore
+    P.brief = true; // for what is dear to work out and only good for what has been told
+    const known = (o, name) => {
+      if (o?.name !== name)
+        throw new Error(`${place.id}: build() is not the same in the page as in the worker, from "${name}" on`);
+      return o;
+    };
+    P.part = (name) => known(place.parts[i++], name);
+    // rows that build() adds to it later have been told too
+    P.copies = (name) => Object.create(known(place.sets[j++], name), { rows: { value: [], writable: true } });
+    P.tick = (f) => (place.live++, place.tick(f));
+    P.moves = (...a) => {
+      place.live++;
+      const m = place.moves(...a);
+      if (place.state === 'on' && !place.rough) place.mover(m, place.movers.length - 1);
+      return m;
+    };
+    for (const k of NOTED)
+      P[k] = (...a) => {
+        if (!alive(k, a)) return;
+        place.live++;
+        place[k](...a);
+      };
+    P.still = () => {};
+    P.scatter = (plan, every, f, o) => grounds.scatter(P, plan, every, f, o);
+    return P;
   }
   // hands the place to the smith, with the heights of the land over a rectangle [x0, z0, x1, z1]
-  forge(build, [x0, z0, x1, z1], again = false) {
+  forge(build, [x0, z0, x1, z1], again = 0) {
     const ask = async (grid) => {
       try {
-        await forge.open(this.tag, this.spec, build, { grid, small: this.small, flat: this.flat });
-        const o = await forge.order(this.tag, 'far');
-        if (!o || this.state === 'gone') return;
         // it wanted to know the land further out than it was told: once more with all of that
-        const q = o.asked;
-        if (grid && q && !again && (q[0] < x0 - 2 || q[1] < z0 - 2 || q[2] > x1 + 2 || q[3] > z1 + 2))
-          return this.forge(build, [min(x0, q[0] - 4), min(z0, q[1] - 4), max(x1, q[2] + 4), max(z1, q[3] + 4)], true);
-        this.later(() => this.stand(o));
+        const beyond = ({ asked: q }) =>
+          grid && q && again < 2 && (q[0] < x0 - 2 || q[1] < z0 - 2 || q[2] > x1 + 2 || q[3] > z1 + 2)
+            ? (this.forge(build, [min(x0, q[0] - 4), min(z0, q[1] - 4), max(x1, q[2] + 4), max(z1, q[3] + 4)], again + 1), true)
+            : false;
+        const told = await forge.open(this.tag, this.spec, build, { grid, small: this.small, flat: this.flat });
+        if (this.state === 'gone' || beyond(told)) return;
+        const making = forge.order(this.tag, 'far');
+        if (!this.told) this.later(() => this.adopt(build, told));
+        this.told = told;
+        const o = await making;
+        if (!o || this.state === 'gone' || beyond(o)) return;
+        // a skin changes every material: nothing is shown before it is there
+        const show = () => (this.passed || this.live >= told.skins ? this.stand(o) : this.later(show));
+        this.later(show);
       } catch (e) {
         console.error('place', this.spec.id, e.stack || e);
       }
@@ -409,53 +463,19 @@ export class Place {
     }
     this.lay();
     this.tally.parts = this.parts.length;
-    this.pools();
+    if (o.glow) {
+      // the light of the lamps: see glow.js
+      const { at, w, h, a } = o.glow, t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.HalfFloatType); // prettier-ignore
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      this.look.u.tPool.value = t;
+      this.look.u.uPool.value.set(...at);
+    }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
     this.later(() => this.people());
     this.state = 'on';
     E.shadowsDirty();
-  }
-  // the lamps of the place as a map seen from above: colour, and in alpha the height of the ground they shine on
-  pools() {
-    const L = this.rows.lamps;
-    if (!L.length) return;
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; // prettier-ignore
-    for (const l of L) {
-      const r = l.r * 1.6;
-      x0 = min(x0, l.x - r);
-      x1 = max(x1, l.x + r);
-      z0 = min(z0, l.z - r);
-      z1 = max(z1, l.z + r);
-    }
-    const step = max(0.75, max(x1 - x0, z1 - z0) / 512), w = ceil((x1 - x0) / step) + 2, h = ceil((z1 - z0) / step) + 2, a = new Float32Array(w * h * 4), t = new Float32Array(w * h).fill(1e-9); // prettier-ignore
-    for (const l of L) {
-      const c = new THREE.Color(l.c), r = l.r * 1.6, y = this.under(l); // prettier-ignore
-      for (let j = max(0, floor((l.z - r - z0) / step)); j < min(h, ceil((l.z + r - z0) / step)); j++)
-        for (let i = max(0, floor((l.x - r - x0) / step)); i < min(w, ceil((l.x + r - x0) / step)); i++) {
-          const d = hypot(x0 + (i + 0.5) * step - l.x, z0 + (j + 0.5) * step - l.z) / l.r, e = max(0, 1 - d / 1.6), f = ((e * e) / (0.35 + d * d * 2.2)) * (0.5 + l.s), k = j * w + i; // prettier-ignore
-          a[k * 4] += c.r * f;
-          a[k * 4 + 1] += c.g * f;
-          a[k * 4 + 2] += c.b * f;
-          a[k * 4 + 3] += y * (f + 1e-6);
-          t[k] += f + 1e-6;
-        }
-    }
-    const o = new Uint16Array(a.length), H = THREE.DataUtils.toHalfFloat; // prettier-ignore
-    for (let k = 0; k < t.length; k++) {
-      for (let e = 0; e < 3; e++) o[k * 4 + e] = H(a[k * 4 + e]);
-      o[k * 4 + 3] = H(a[k * 4 + 3] / t[k]);
-    }
-    const q = new THREE.DataTexture(o, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
-    q.minFilter = q.magFilter = THREE.LinearFilter;
-    q.needsUpdate = true;
-    this.look.u.tPool.value = q;
-    this.look.u.uPool.value.set(x0, z0, 1 / (w * step), 1 / (h * step));
-  }
-  // the floor a lamp hangs over: the ground, or a terrace not far below it
-  under(l) {
-    const y = this.ground(l.x, l.z);
-    return l.y - y > 7 ? l.y - 4 : y;
   }
   // all that is not a mesh of ours stands in scene metres: said again after each move of the frame. Keys stay, so nothing is doubled
   furnish() {
@@ -713,14 +733,15 @@ export class Place {
         this.solid = true;
       });
     }
-    const show = this.look.u.uShow.value;
+    const show = this.look.u.uShow.value,
+      wish = [];
     for (const p of this.parts) {
       const d = gap(p.box, x, y, z);
       let want = d < p.near * k ? (p.close && d < p.close * k ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
       if (this.rough) want = 0;
-      if (want >= 1 && !p.state[1]) this.refine(p, 1);
-      if (want >= 2 && !p.state[2]) this.refine(p, 2);
+      if (want >= 1 && !p.state[1]) wish.push([d, p, 1]);
+      if (want >= 2 && !p.state[2]) wish.push([d + 1e4, p, 2]);
       const can = p.state[1] === 2 ? (p.state[2] === 2 ? 2 : 1) : 0,
         s = min(want, can),
         was = p.s;
@@ -734,7 +755,9 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
-    if (!this.rough && !this.hidden) {
+    // what is nearest comes first, and the finest only after all that is fine
+    for (const [, p, l] of wish.sort((a, b) => a[0] - b[0])) this.refine(p, l);
+    if (!this.rough && !this.hidden && this.passed) {
       this.files();
       for (const f of this.ticks) f(dt, { x, y, z }, time, E.hour);
     }
@@ -756,7 +779,7 @@ export class Place {
       this.pool.sort((k) => gap(this.parts[k].box, x, y, z), x, y, z);
     }
     for (const m of this.movers) {
-      if (!m.mesh) continue;
+      if (!m.mesh || !this.passed) continue;
       const on = hypot(m.at[0] - x, m.at[1] - y, m.at[2] - z) < m.far;
       for (const q of m.mesh) q.visible = on && !this.hidden;
       if (!on) continue;
@@ -778,6 +801,7 @@ export class Place {
   get idle() {
     return (
       this.state === 'on' &&
+      this.passed &&
       (this.lived || this.hidden) &&
       this.sets.every((c) => c.done && c.at) &&
       (this.rough || this.movers.every((m) => m.mesh)) &&

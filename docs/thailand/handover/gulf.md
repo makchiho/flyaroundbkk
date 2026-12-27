@@ -33,6 +33,7 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 - `pool: -0.7` at a pad of `place.js` says how high the water stands that a place draws itself (needs `level`): only then does one fall in and swim. Used by the floating market, Plai Laem and the Sanctuary; the moats of `sukhothai-mahathat`, `sa-si` and the pond of `white-temple` do not have it yet, there one still walks on the bed.
 - Maeklong's rails are those of js/th/transit. The last 100 m of every line had none until `level()` in transit/index.js asked for the last knot of the heights.
 - The awnings, struts, carts and people of Maeklong follow the train of the timetable (`drawnBack` in train.js): they fold some 20 m before its front and are let down again within 9 m behind its end.
+- The iron roofs of Maeklong rust sheet by sheet (`js/th/maeklong/rust.js`, a skin of 0.76 x 2.4 m sheets; `age` of the ink sets how far it has gone). Any place can take it over with `P.skin(RUST)`.
 - What looked like a tree in the sky (Samui, Maya Bay) was a flock of sixty pigeons on 16 m, each drawn larger with the distance (js/mod/air.js). They fly looser now and have no homes over water.
 - Everything that moves is a function of `clock.time()`; no random numbers.
 - Maeklong asks js/th/transit for the timetable; the train, track and timetable are theirs.

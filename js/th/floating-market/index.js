@@ -393,7 +393,7 @@ function boats(P) {
     for (const [x, d, c] of [[-24, -3.6, 0x2a6a9a], [-37, -3.5, 0xc8402a], [-50, -3.6, 0x2f7a4a], [-30, 3.6, 0xd89a28], [31, 3.6, 0x7a3a8a]]) g.at(x, WATER + 0.02, cross(x) + d, 90 + SLOPE, 1, (g) => boat(g, 10.5, { kind: 'longtail', colour: c })); // prettier-ignore
   });
   let folk = null, air = null; // prettier-ignore
-  if (typeof document !== 'undefined' && P.look) {
+  if (P.look && typeof document !== 'undefined') {
     import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('sellers', e.message));
     import('../market/smoke.js').then((m) => P.state !== 'gone' && (air = m.smoke(P, fires))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
   }

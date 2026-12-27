@@ -32,6 +32,7 @@ export const STANDS = {
   garlandStand: S('garland', at('พวงมาลัย'), { open: [5, 20] }),
   lottery: S('lottery', at('ลอตเตอรี่'), { stand: [0, 0.95], open: [8, 19], lamps: [] }),
   bottleRack: S('bottles', at('น้ำมันขวด'), { stand: [0, 0.9], open: [5, 22], lamps: [] }),
+  coinPump: S('handpump', at('น้ำมันขวด'), { stand: [0, 1.0], open: [0, 24], lamps: [[0, 0.3, 2.3, 0.16]] }),
   handPump: S('handpump', at('น้ำมันขวด'), { stand: [0, 1.0], open: [5, 22], lamps: [] }),
   tyreShop: S('tyres', at('ปะยาง'), { stand: [0.4, 1.9], keeper: [0.2, -0.1], open: [7, 22], lamps: [[0, 0.25, 2.2, 0.60]] }),
   bambooRice: S('khaolam', at('ข้าวหลาม'), { open: [7, 19], lamps: [] }),
