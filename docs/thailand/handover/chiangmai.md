@@ -87,8 +87,17 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   others who kept theirs), `mod/people.js` (`dry` for `seat`), `traffic/wardrobe.js` (`under()`).
 
 - Seen in the game: 19.4 h from the mats and close to the stage (all six dances), rain and phone settings at 19.8 h, garden and rehearsal at 11 h.
-- Weak: the light does not go down for the candle dance; one walks through guests and trays; the players sit but, far off, do not play; the long drums
+- `P.dim(k)` (kit/place.js, `uDim` in kit/shade.js): all lamps of a place give only that much light. The candle dance uses it (`dusk()` in dance.js); the
+  candles themselves are lamps of `folk/lamps.js` (now six at once, a candle is weaker and lights boards instead of tarmac). Seen at 19.2 h.
+- Guests on a mat who are only simple figures kneel upright (before: leaning back, legs forward) and hold no phone.
+- Music: js/sound/hall.js (owner `sound`) finds the band by the row `P.sound('northern band', ...)` of this place and plays a piece for each dance after
+  `on(time)`. Do not rename kind or place; whoever changes the length of a step in dance.js changes js/sound/bank/pace.js too.
+- Weak: one walks through guests and trays; the long drums
   are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
+
+- Bo Sang: the drying umbrellas slide from under the feet (only for the one who walks there; other people walk through) and roll back; the seven great
+  ones are solid while they are out. Walked through at 10 h in the game; not tried with a vehicle.
+- Chedi Luang: the bare shelters of the map along the lane east of the hall are cleared, shade trees stand there instead. The trees are made up.
 
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.

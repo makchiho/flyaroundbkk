@@ -110,3 +110,14 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - `alone: true` in `TRADES` (`js/th/transit/water.js`): boats of that kind lie at the middle of a pier.
 - Its first pier lies 235 m down the river from the axis of the temple, outside the loop of the ferry. For some hours it lay at x = -175, in that loop, and boats went through each other: `tour.mjs` had turned the place the wrong way round. It asks `site()` now. After any change to `COURSE`, the line of the long-tails, their beat or this pier, run it.
 - The long-tails have an awning of their own (`rig` in `life.js`, only the hull is the one of the kit): its posts stand between the benches, so that none is before the eye of who looks at the bank. Seen from the front bench at 17:18.
+
+## Seventh round
+
+- **From Chaiwatthanaram to the pier on foot** (`js/th/chaiwatthanaram/bank.js`): a paved walk with lamps, a small bridge and signs, from the quay of the temple to the pier of the island boat.
+- The island boat makes 4.7 m/s and waits 84 s at its two end piers (`top` in `js/th/transit/water.js`, `pipeline/country/transit_tour.mjs`). One ride from Chaiwatthanaram to Wat Phutthaisawan was made in the game at 17:36.
+- **Wat Phutthaisawan** (`js/th/phutthaisawan/`) and **Wat Phanan Choeng** (`js/th/phanan-choeng/`), both after the outlines of the open map, each at a pier of the boat. That the great image of Phanan Choeng looks east is read from the plan; no source says so. Its cloth is a part of `P.moves`.
+- The gangway of a pontoon does not end where the pier's point in `water.json` is: at Phutthaisawan at (64.4, 13.6), at Phanan Choeng at x = -11. After any change to a pier print the ground with `line()` of `stand.mjs`, then walk it with `go()` of `tools/dev/sukhothai/follow.mjs`. A gap of 70 cm before the lowest step looked whole in the picture and stopped everybody.
+- `tools/dev/ayutthaya/heights.mjs`: zero and level of the river for points. `eyes.mjs`: how far the camera is from the eyes of the own body; `steady()` for pictures aboard.
+- The body without a head aboard (sixth round) is made by the tool: the head is left out because the camera stands in it, and `play.js` moves the boat on between its slow frames without the camera.
+- Real, and open: standing aboard one sees a large brown slab at the lower edge of the picture, seemingly the own neck right under the camera (`body()` in `js/th/transit/ride.js` leaves out only the head).
+- Weak: nobody at the wheel of the island boat; the outer walls of the cloister at Phutthaisawan are plain red; its prang, cloister, lying image and ordination hall were seen close by on the test page more than in the game; nobody has climbed the stair of its prang.

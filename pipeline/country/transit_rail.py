@@ -386,7 +386,10 @@ MORE = {
     "airlink": [27952, 1, "สุวรรณภูมิ", "Suvarnabhumi", 2],
     "yellow": [48, 1, "ลาดพร้าว", "Lat Phrao", 3],
 }
+# stops of the old railway below the airport line, by their metres along it
+NOT = {"airlink": [1430, 3325, 6130, 11580, 20125]}
 for e in index["lines"]:
+    e["stations"] = [q for q in e["stations"] if q[0] not in NOT.get(e["id"], [])]
     if e["id"] in MORE:
         e["stations"] = sorted([*e["stations"], MORE[e["id"]]], key=lambda q: q[0])
 (OUT / "rail.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))

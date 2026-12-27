@@ -3,6 +3,7 @@
 // place of some lettering on the sheet, [u0, v0, u1, v1]. PLAN has what a passenger needs to know. Runs in Node.
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
+import { METRO } from './metro.js';
 const FLOOR = 1.12, // of the carriages
   SOLE = 0.92, // lower edge of the body
   W = 1.4, // half as wide
@@ -507,7 +508,12 @@ function sleeper(lod, text) {
   return b;
 }
 
-const full2 = (R) => [...R, ...R.slice().reverse().map(([x, y, z]) => [x, y, -z])];
+const full2 = (R) => [
+  ...R,
+  ...R.slice()
+    .reverse()
+    .map(([x, y, z]) => [x, y, -z]),
+];
 // what sits on the flat front of a railcar at x: the coloured band under the panes with its pale line, the door of the gangway, wipers, a lamp
 // over the panes, the number, and below the body the buffer beam in yellow and black with the guard that sweeps the rail
 function face(b, x, lod) {
@@ -591,7 +597,13 @@ function railcar(lod, text, cab) {
       cut = (x, sh, dy, back = 0) => ring(sh, dy).map(([z, y]) => [x - back * Math.max(0, (y - 2.86) / 0.8) ** 1.6, y, z]),
       full = (R) => [...R, ...R.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])]; // prettier-ignore
     b.ink(K.paint, 0xffffff, { slot: 2 }).loft(
-      [full(cut(x0, 1, 0)), full(cut(x0 + 0.3, 0.985, 0.02)), full(cut(x0 + 0.47, 0.96, 0.05, 0.08)), full(cut(x0 + 0.57, 0.93, 0.085, 0.16)), full(cut(x0 + 0.62, 0.9, 0.12, 0.26))],
+      [
+        full(cut(x0, 1, 0)),
+        full(cut(x0 + 0.3, 0.985, 0.02)),
+        full(cut(x0 + 0.47, 0.96, 0.05, 0.08)),
+        full(cut(x0 + 0.57, 0.93, 0.085, 0.16)),
+        full(cut(x0 + 0.62, 0.9, 0.12, 0.26)),
+      ],
       { closed: false, flip: true },
     );
     // the flat of the front up to the brow, and the brow itself in strips that lean back
@@ -988,4 +1000,5 @@ export const CARS = {
   pair: { make: (l, t) => wagon(l, t, 'pair'), half: 7.1, pitch: 15, bogies: 4.9, floor: 1.02 },
   tank: { make: (l, t) => wagon(l, t, 'tank'), half: 6.6, pitch: 14, bogies: 4.4, floor: 1.02 },
   hopper: { make: (l, t) => wagon(l, t, 'hopper'), half: 6.2, pitch: 13.2, bogies: 4, floor: 1.02 },
+  ...METRO,
 };

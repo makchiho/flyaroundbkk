@@ -145,10 +145,10 @@ export function* build(P) {
   );
   // ---- life ----
   // (those on the sand: `guests` in place.js)
-  P.crowd(38, 512, 8, 5, { y: 0.62 });
-  P.crowd(-1, 408, 6, 4, { y: 3.4 });
-  P.walk(WALK, { width: 1.4, perMetre: 0.13 });
-  P.walk(LOOP, { width: 1.4, perMetre: 0.1 });
+  P.crowd(38, 512, 8, 5, { y: 0.62, who: 'beach' });
+  P.crowd(-1, 408, 6, 4, { y: 3.4, who: 'beach' });
+  P.walk(WALK, { width: 1.4, perMetre: 0.13, who: 'beach' });
+  P.walk(LOOP, { width: 1.4, perMetre: 0.1, who: 'beach' });
   P.walk(
     [
       [-90, 1.8, 236],
@@ -156,7 +156,7 @@ export function* build(P) {
       [40, 1.8, 174],
       [74, 1.8, 112],
     ],
-    { width: 6, perMetre: 0.1 },
+    { width: 6, perMetre: 0.1, who: 'beach' },
   );
   P.lamp(10, 6, 381, 0.35);
   P.lamp(-4, 6, 401, 0.35);
