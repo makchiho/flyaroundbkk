@@ -289,7 +289,7 @@ void main() {
   if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = smoothstep(.80, .58, N.y);
-  wetness *= smoothstep(.86, .95, N.y);  // water lies level; the map has a paddy or two on a cliff
+  wetness *= smoothstep(.90, .965, N.y);  // water lies level: on the steps of a terrace, not on the walls between them
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
@@ -394,8 +394,9 @@ void main() {
     vec3 V = (uCam - vP) / d, R = reflect(-V, N);
     R.y = abs(R.y);
     float F = .02 + .98 * pow(1. - max(dot(N, V), .0), 5.);
-    vec3 r = envMap(R, .05);
-    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
+    // (the smallest ripples turn to the eye those of their sides that show the sky higher up, not the white haze above the horizon)
+    vec3 r = envMap(normalize(R + vec3(0., .16 * smoothstep(.25, .0, R.y), 0.)), .05);
+    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02, 0.);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
     if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky
