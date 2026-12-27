@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
 - **`node tools/test/skinsglsl.mjs [PLACE ...]`** (kit) really compiles the materials of every place in the browser, in the full variant, the one for Windows and the one for phones: about 20 seconds, so run it before every push that touches a `P.skin()`, js/shade/common.js or the kit. It names the place and the line, and also a uniform that a skin declares and nobody fills. In the game a place whose skin does not compile now stands there in the kit's plain look, with one line in the console, instead of vanishing.
 - **Halls too dark by day?** `P.flood(colour, strength, height, 3)`: the last number lets `P.lamp()` light a hall by day, where the sky does not reach. Nothing changes for places that leave it out. First used in Phra Singh.
 - **A carriage goes round the village at Lampang**, with a living pony and room for a guest (`js/th/lampang-luang/round.js`). What a place lets one ride in is now tested: `node tools/test/rides.mjs`. New in `P.rides`: `cabin.sit`, one sits down on getting on.
