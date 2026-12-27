@@ -15,6 +15,7 @@ import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
 import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
+import { hoots, talk } from '../../js/sound/railmarket.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -148,6 +149,17 @@ assert(whole.length > 18 && whole.length < 26);
   assert(loud({ umbrella: 1 })['rain.cloth'] > 0.8 && loud({ car: 1 })['rain.car'] > 0.8);
   for (const [k, v] of Object.entries(rainOn(0, 0, { over: 'tin', umbrella: 1, car: 1, tin: 1 })))
     assert(v < 1e-9 && BANK[k].loop, k);
+}
+
+// ---- the market on the rails ----
+{
+  // a train of 63 m comes in at 4 m/s, towards falling u; the ear is at 10
+  const at = (nose) => talk([[nose, nose + 63, 4, -1]], 10);
+  assert(at(200) === 1 && at(50) < 0.75 && at(20) < 0.1 && at(0) < 0.1, 'it falls silent before the train');
+  assert(at(-60) < 0.1 && at(-95) > 1 && at(-300) === 1, 'and talks the more behind it');
+  assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
+  assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
+  assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
 }
 
 // ---- the radio ----

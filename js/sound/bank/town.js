@@ -347,6 +347,21 @@ export const town = {
     const a = r.to(3.2, 4), b = a + r.to(0.5, 0.9), man = (sec, polite) => talk(sr, r, { who: 'man', sec, mood: 0.22, polite, pace: 0.8 });
     return tin(series(sr, 9, [[0.05, man(a, 0)], [b, man(r.to(2.6, 3.6), 1), 0.92]]), sr, r);
   } },
+  // Maeklong: poles knocked out of their feet, cloth gathered up, a cart run back on its little rails; and all of it let down again
+  'awning.fold': { n: 6, level: -30, ref: 2.5, reach: 60, make(sr, r) {
+    const d = secs(1.7, sr), cloth = (sec, f) => shape(filter(pink(sec * sr, r), sr, 'band', f, 0.6), (t) => ss(0, sec * 0.3, t) * ss(sec, sec * 0.6, t) * (0.6 + 0.4 * sin(TAU * r.to(5, 8) * t)), sr);
+    add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.06, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), 0.02 * sr, 0.7);
+    add(d, cloth(r.to(0.5, 0.9), r.to(1500, 2600)), 0.12 * sr, 1.1);
+    const roll = shape(filter(brown(0.8 * sr, r), sr, 'band', 260, 0.8), (t) => ss(0, 0.1, t) * ss(0.8, 0.6, t) * (0.55 + 0.45 * sin(TAU * 13 * t)), sr);
+    add(d, roll, r.to(0.3, 0.6) * sr, 0.9);
+    return add(d, knock(sr, r, 0.2, [[r.to(240, 340), 0.07, 1], [r.to(700, 1000), 0.04, 0.4]], 0.4), r.to(1.2, 1.4) * sr, 0.6);
+  } },
+  'awning.open': { n: 6, level: -30, ref: 2.5, reach: 60, make(sr, r) {
+    const d = secs(1.5, sr), flap = (t) => ss(0, 0.02, t) * exp(-t * 9);
+    add(d, shape(filter(brown(0.8 * sr, r), sr, 'band', 260, 0.8), (t) => ss(0, 0.1, t) * ss(0.8, 0.6, t) * (0.55 + 0.45 * sin(TAU * 13 * t)), sr), 0, 0.8);
+    add(d, shape(filter(pink(0.5 * sr, r), sr, 'low', r.to(1800, 2800), 0.7), flap, sr), r.to(0.5, 0.7) * sr, 1.3);
+    return add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.07, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), r.to(0.95, 1.15) * sr, 0.8);
+  } },
   'doors.slide': { n: 2, level: -32, ref: 3, reach: 40, make(sr, r) { const d = shape(filter(pink(1.1 * sr, r), sr, 'band', 900, 0.8), (t) => ss(0, 0.1, t) * ss(1, 0.8, t), sr); return add(d, knock(sr, r, 0.2, [[140, 0.12, 1], [520, 0.05, 0.3]], 0.4), 0.88 * sr, 0.8); } },
   'plane.jet': { loop: true, level: -15, ref: 60, reach: 6000, make(sr, r) {
     return both(() => { const d = noiseLoop(sr, r, 8, pink, ['low', 1500, 0.5], ['peak', 210, 0.7, 6]), p = r() * 9; add(d, noiseLoop(sr, r, 8, white, ['band', 2900, 9]), 0, 0.12); return slow(d, (t) => 1 + 0.16 * sin((TAU * 3 * t) / 8 + p) + 0.1 * sin((TAU * 7 * t) / 8 + p), sr); });
