@@ -98,6 +98,8 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - Shaders: slopes come from `vE` (place as seen from the eye), never from `vP`, which has steps of millimetres 40 km from the middle of the scene: black
   specks. Whoever uses SKIN_FS, CLOTH_FS or HAIR_FS with a vertex shader of their own (js/th/folk/close.js) has to set it.
 - The sleeve's flat pattern ends beside the armpit: `region()` in build.js and `seam` in CLOTH_FS know the same line; change both or a sawtooth shows.
+- A film instead of single pictures: `tools/dev/hero/film.sh OUT ground|stairs [outfit] [from second] [seconds]`, six pictures a second from behind, with
+  stay.cjs running. It showed at once what no picture had: shorts through the shirt when braking, legs crossed when turning (`docs/thailand/shots/hero-film.jpg`).
 - Hands with things: `docs/thailand/shots/hero-hands.jpg`. An umbrella is clasped like a handlebar (`clasped`, `TUBE` in limbs.js).
 - manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
   person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
