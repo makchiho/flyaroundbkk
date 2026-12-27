@@ -117,7 +117,7 @@ export function ambience(w) {
     'bird.nightjar': cl(fields + 0.6 * forest) * night * (1 - city) * 26, 'bird.owl': cl(leafy + 0.3 * fields) * night * 30,
     'bird.rooster': cl(village + 0.25 * fields) * (2.2 * about(h, 5.2, 1.6) + 0.35 * day) * 42, 'bird.hen': village * day * 20, 'bird.duck': cl((n.paddy || 0) + 0.3 * village) * day * 14,
     // whatever lives on walls and under roofs
-    'gecko.tokay': cl(village + 0.5 * leafy * (1 - forest) + 0.35 * forest + 0.15 * city * trees) * night * 16, 'gecko.house': cl(town * 1.3) * night * 46, 'frog.tree': cl(green) * night * max(wet, 0.4 * s.wet) * 60,
+    'gecko.tokay': cl(village + 0.5 * leafy * (1 - forest) + 0.7 * forest + 0.15 * city * trees) * night * 16, 'gecko.house': cl(town * 1.3) * night * 46, 'frog.tree': cl(green) * night * max(wet, 0.4 * s.wet) * 60,
     'dog.bark': cl(town * 1.2) * (0.45 + 0.7 * night) * 20, 'dog.howl': cl(village + 0.4 * city) * about(h, 1.5, 3.5) * 6, buffalo: cl(fields) * (where === 'isan' || where === 'north' || where === 'south' ? 1 : 0.5) * day * 5, cow: cl(fields) * day * 6,
     // streets
     'horn.far': city * busy * 130, 'vendor.truck': village * from(h, 7, 17) * 6 + city * from(h, 8, 17) * 2.5, 'vendor.call': cl(town) * from(h, 6.5, 19) * 9,
@@ -127,7 +127,7 @@ export function ambience(w) {
     tv: cl(town * 1.2) * from(h, 6, 23) * (0.5 + 0.5 * about(h, 19.8, 2.5)) * 26, fry: city * cl(from(h, 16.5, 22) + about(h, 11.8, 1.6) + 0.6 * about(h, 6.8, 1.2)) * 20, aircon: city * 26,
     'crowd.school': (weekday > 0 && weekday < 6 ? 1 : 0) * cl(town * 1.4) * max(about(h, 7.75, 0.35), about(h, 12.2, 0.6), 0.8 * about(h, 15.6, 0.4)) * 7,
     'temple.chant': cl(town * 1.6) * max(about(h, 17.8, 0.75), 0.8 * about(h, 4.8, 0.7)) * 4.5, 'temple.chimes': cl(town * 1.4) * 2.5 * ss(0.12, 0.6, wind),
-    'temple.bell': cl(town * 1.6) * max(about(h, 4.2, 0.35), about(h, 17.4, 0.4)) * 22, 'temple.drum': cl(town * 1.6) * max(about(h, 11, 0.25), about(h, 18.6, 0.25)) * 16, 'temple.gong': cl(town * 1.6) * about(h, 17.6, 0.5) * 6,
+    'temple.bell': cl(town * 1.6) * max(about(h, 4.2, 0.35), about(h, 17.4, 0.4)) * 22, 'temple.drum': cl(town * 1.6) * max(about(h, 11, 0.25), about(h, 18.6, 0.25), 0.9 * about(h, 5.6, 0.3)) * 16, 'temple.gong': cl(town * 1.6) * about(h, 17.6, 0.5) * 6,
     // far away over the land and the water
     'horn.train': cl(town + fields * 0.6) * (0.35 * day + night) * 1.6, 'horn.boat': near(w.still, 60, 900) * from(h, 6, 20) * 3 + exp(-sea / 900) * day * 2,
     'sea.wave': 0, bamboo: cl(forest * 0.6 + village * 0.3) * ss(0.2, 0.8, wind) * 40, drip: cl(roof + 0.7 * leafy) * cl(wet * 1.2) * (1 - rain) * 90, 'monkey.chatter': ss(0.6, 1, forest) * day * 9,
@@ -140,7 +140,9 @@ export function ambience(w) {
   if (w.under) { for (const k in beds) beds[k] *= 0.12; for (const k in calls) calls[k] = 0; beds['water.under'] = 1; }
   // people sleep, and so do most of their noises
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
-  return { beds, calls, lid: w.under ? 1 : 0 };
+  // the trees that swell and stop (fields.js): in the heat, loudest in the last light, fewer in the night
+  const cicadas = cl(ss(0.15, 0.7, forest) * (0.45 + 0.55 * s.hot) * cl(0.6 * noon + 0.25 * day + 1.1 * dusk + 0.4 * night) * dry * low * fair);
+  return { beds, calls, cicadas, lid: w.under ? 1 : 0 };
 }
 const FAR = new Set([
   'horn.far',

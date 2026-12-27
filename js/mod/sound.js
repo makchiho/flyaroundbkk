@@ -37,6 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
+import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { RailMarket } from '../sound/railmarket.js';
@@ -96,6 +97,7 @@ export function init() {
     desk.shift(dx, dz);
     passers.shift(dx, dz);
     beach.shift();
+    fields.shift();
     given = [];
     for (const s of spots) if (s.at) s.at = null;
   });
@@ -481,6 +483,7 @@ const passers = new Passers(desk, toCountry, toScene),
   crowd = new Crowd(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
+  fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene),
   railmarket = new RailMarket(desk),
   barRadio = new Radio(desk, () => playing),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
@@ -503,10 +506,20 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
+  fields.look(ear, ...toCountry(ear.x, ear.z), clock.time(), world, game.mode === 'foot' ? pace(ear) : 9);
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level);
+}
+// metres a second the player walks, between two looks
+let stood = null;
+function pace(ear) {
+  const t = clock.time(),
+    at = toCountry(ear.x, ear.z),
+    v = stood && t > stood.t ? hypot(at[0] - stood.at[0], at[1] - stood.at[1]) / (t - stood.t) : 0;
+  stood = { t, at };
+  return v < 12 ? v : 0;
 }
 // how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
@@ -753,6 +766,7 @@ function survey(now, up, under) {
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;
+  world.cicadas = a.cicadas;
   // those who talk behind walls are few where the street itself is full of people
   for (const k of ['talk.woman', 'talk.man', 'laugh.woman'])
     world.calls[k] *= (crowd.n > 0.5 ? 0.25 : 0.5) * min(1, railmarket.level);
