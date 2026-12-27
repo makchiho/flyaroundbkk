@@ -2,11 +2,11 @@
 // The beaches themselves are the land's (js/th/beach) and the houses behind the shops the map's. The single shops and their names are made up.
 import { granite, block, boulder, over, strewn } from '../granite.js';
 import { within } from '../karst-field.js';
-import { fleet, lane, bulbs, walkway } from '../andaman.js';
+import { fleet, lane, bulbs, walkway, keepers, inShop } from '../andaman.js';
 import { barbecue } from '../hua-hin-night/index.js';
 import { place, STREET, SIDE, KRA, USEN } from './place.js';
 export { place };
-const { floor, max, sin, cos, atan2, hypot, PI } = Math;
+const { floor, max, sin, atan2, hypot, PI } = Math;
 const SHAPES = [3, 14, 21].map(block);
 // n places along a line, evenly: f(x, z, ux, uz, i)
 const along = (L, n, f) => {
@@ -36,7 +36,7 @@ function tray(g) {
   g.solid(true);
 }
 export function build(P) {
-  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5 }) });
+  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5, stain: 1, lichen: 1 }) });
   const y = (x, z) => P.ground(x, z),
     sea = (x, z) => max(-1.6, P.ground(x, z));
   // ---- the street ----
@@ -45,22 +45,10 @@ export function build(P) {
   );
   const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.16 }); // prettier-ignore
   bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.2 });
-  // who sells, cooks and eats there: [across the shop, out of its front] in shares of its width and in metres
-  const at = ([X, Z, t], a, b, h = 0, more = 0) => ((r) => [X + a * cos(r) + b * sin(r), y(X, Z) + h, Z - a * sin(r) + b * cos(r), t + more])((t * PI) / 180); // prettier-ignore
-  const kitchens = shops.filter((q) => q[3] === 'food'),
-    EVENING = [16.5, 23.5];
-  P.copies('catch', { near: 26, close: 5, far: 130, solid: true }, tray, kitchens.map((q) => at(q, -q[4] * 0.2, 0.42))); // prettier-ignore
-  P.copies('grills', { near: 26, close: 5, far: 70, solid: true }, (g) => g.fine && barbecue(g), kitchens.map((q) => at(q, q[4] * 0.32, 0.4))); // prettier-ignore
-  for (const [i, q] of shops.entries()) {
-    const kind = q[3], w = q[4], one = (a, b, h, turn, hours) => { const [x, yy, z, t] = at(q, a, b, h, turn); P.crowd(x, z, 1, 0.05, { y: yy, turn: t, hours }); }; // prettier-ignore
-    if (kind === 'food') {
-      one(w * 0.32, -0.25, 0.25, 0, EVENING);
-      // at the tables that shack() puts there: stools 0.85 m to either side
-      const seats = [[-w * 0.27, -1.1], [w * 0.2, -1.2], [-w * 0.05, -2.8]].flatMap(([a, b], k) => [-1, 1].filter((_, j) => (i + k + j) % 4).map((s) => at(q, a + s * 0.85, b, 0.75, -90 * s))); // prettier-ignore
-      P.seat(seats, { hours: EVENING });
-    } else if (kind !== 'rest') one(0, -1.9, 0.25, 0, [9, 23]);
-    else one(w * 0.3, -0.7, 0.25, 0, [10, 23]);
-  }
+  const kitchens = shops.filter((q) => q[3] === 'food');
+  P.copies('catch', { near: 26, close: 5, far: 130, solid: true }, tray, kitchens.map((q) => inShop(q, -q[4] * 0.2, 0.42, 0, y))); // prettier-ignore
+  P.copies('grills', { near: 26, close: 5, far: 70, solid: true }, (g) => g.fine && barbecue(g), kitchens.map((q) => inShop(q, q[4] * 0.32, 0.4, 0, y))); // prettier-ignore
+  keepers(P, shops, { y });
   P.part('gate', { near: 220 }, (g) => {
     const [x, z] = [36, 172];
     g.at(x, y(x, z), z, 321, 1, (g) => {
@@ -120,6 +108,10 @@ export function build(P) {
   {
     const [x, z] = on(from, 0);
     P.sound('water', x, 0.5, z, { r: 90 });
+    P.sound('night market', 66, y(66, 137) + 1.6, 137, { r: 45 });
+    P.sound('night market', 116, y(116, 112) + 1.6, 112, { r: 40, gain: 0.8 });
+    P.sound('night market', 170, y(170, 85) + 1.6, 85, { r: 40, gain: 0.8 });
+    P.sound('beach bar', 34, y(34, 172) + 2.2, 172);
   }
   P.point({ id: 'walking-street', name: 'Walking Street', local: 'ถนนคนเดินหลีเป๊ะ', x: 62.5, z: 139, r: 6, kind: 'food', about: 'Roti with banana, fish on ice, a massage. It is quiet by day and full after sunset, when the boats are in.' }); // prettier-ignore
   P.point({ id: 'kra', name: 'Ko Kra', local: 'เกาะกระ', x: 660, z: -215, r: 7, kind: 'view', about: 'The islet off Sunrise Beach. At low tide the coral before it comes close under the surface: swim round it, never stand on it.' }); // prettier-ignore

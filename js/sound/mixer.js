@@ -290,6 +290,7 @@ function hear(v) {
       dz * (ear.rx * ear.fy - ear.ry * ear.fx)) *
     q;
   v.loud *= 1 - 0.45 * v.shut;
+  if (!(v.loud >= 0)) v.loud = 0; // a gain that is no number would silence all the others in mix()
   // the echo hardly grows weaker with distance, so far things are mostly echo
   v.echo = 0.9 * min(3, sqrt(max(1, d / ref))) * (1 - 0.3 * v.shut);
 }
@@ -777,19 +778,20 @@ export function room(name) {
 
 // ---- stepping back, and lids ----
 const ducked = {};
-export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music'], soft = 0.06) {
+/** soft, back: how many seconds it takes to step back, and to come forward again */
+export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music'], soft = 0.06, back = 0.35) {
   for (const b of which) {
     if (!bus[b]) continue;
     const until = ctx.currentTime + sec;
     if (ducked[b]?.until > until && ducked[b].k <= k) continue;
-    ducked[b] = { until, k };
+    ducked[b] = { until, k, back };
     to(bus[b].gain, SHARE[b] * (1 - k), soft);
   }
 }
 const unduck = () => {
   for (const b in ducked)
     if (ducked[b].until < ctx.currentTime) {
-      to(bus[b].gain, SHARE[b], 0.35);
+      to(bus[b].gain, SHARE[b], ducked[b].back);
       delete ducked[b];
     }
 };

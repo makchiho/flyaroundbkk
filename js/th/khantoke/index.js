@@ -308,12 +308,36 @@ function music(g) {
   });
 }
 // ---- who is there ----
+const TAKEN = SEATS.filter((_, i) => (i * 7) % 10 > 1);
+/** one walks round trays and guests, not through them, for as long as they are there */
+function settled(P) {
+  let solid = null, on = false; // prettier-ignore
+  const name = P.id + ':guests';
+  P.here(() => {
+    if (P.rough || typeof document === 'undefined' || !document.baseURI) return;
+    import('../../play/solid.js').then((m) => (solid = m)).catch(() => {});
+    const watch = setInterval(() => P.state === 'gone' && (clearInterval(watch), solid?.remove(name)), 1000);
+  });
+  const posts = [
+    ...TRAYS.flatMap(([x, y, z]) => [x, z, 0.4, y - 0.02, y + 0.34]),
+    ...TAKEN.flatMap(([x, y, z]) => [x, z, 0.26, y - 0.44, y + 0.85]),
+    ...MATS.slice(0, 4).flatMap(([x, z], i) => [[x - 0.82, z], [x - 0.05, z - 0.86], ...(i === 1 ? [] : [[x - 0.05, z + 0.86]])].flatMap(([x, z]) => [x, z, 0.3, FL, FL + 0.95])),
+  ]; // prettier-ignore
+  P.tick((dt, eye, time, hour) => {
+    const now = hour >= EVENING[0] && hour < EVENING[1];
+    if (!solid || now === on) return;
+    on = now;
+    if (on) solid.add(name, { x: P.at[0], y: P.y0, z: P.at[1], yaw: P.site.turn, posts });
+    else solid.remove(name);
+  });
+}
 function life(P) {
-  P.seat(SEATS.filter((_, i) => (i * 7) % 10 > 1), { hours: EVENING, dry: true }); // prettier-ignore
+  P.seat(TAKEN, { hours: EVENING, dry: true }); // prettier-ignore
   P.walk([[-27, 2.4], [-21, 1.6], [-13.6, 0]], { width: 1.4, perMetre: 0.14, hours: [17.5, 21.9] }); // prettier-ignore
   let D = null;
   P.here(() => import('./dance.js').then((m) => (D = m)).catch((e) => console.error('khantoke', e.message))); // prettier-ignore
   P.tick((dt, eye, time) => D && P.dim?.(D.dusk(D.on(time))));
+  settled(P);
   const at = (x, y, z, turn) => country(P, x, y, z, turn);
   // who works here and who came to eat; in the evening only
   guests(P, [3, 0], EVENING, (folk, say) => {
@@ -334,7 +358,7 @@ function life(P) {
     no = -1;
     const y = FL + 0.255;
     [['mat pluck', 7.3, ['sueng', 'L']], ['mat bars', 9, null], ['mat drum', 10.75, null]].forEach(([act, x, prop], i) =>
-      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, dry: true, role: 'drummer', act, sit: 0.05, same: true, star: 13, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
+      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, dry: true, role: 'drummer', act, sit: 0.05, same: true, star: 6, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
   }, (time) => {
     if (!D || !say) return;
     const now = D.on(time);

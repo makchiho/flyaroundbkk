@@ -1,5 +1,7 @@
 // node --expose-gc tools/test/memory.mjs [--phone] : what the page holds on to on a journey. Three places three times, then to and fro over the
 // edge between two frames: the third time must not need more than the second, and no step may take long. Runs for some minutes.
+// --phone: under two minutes, only what a phone holds on to at the three places on the second visit, against limits in MB (LIMITS). Whoever is
+// over them: tools/dev/memory/README.md says how to find what it is. The limits are lowered when something has been saved, never raised in passing.
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, said } from './dummy/page.mjs';
@@ -45,6 +47,14 @@ function kept() {
   });
   return { shapes: Math.round(shapes / 1e6), pictures: Math.round(pictures / 1e6) };
 }
+// what the page lets go of goes in several steps: shapes fall asleep, their packed copies come back, and only then can the rest be thrown away
+async function settled() {
+  for (let i = 0; i < 24; i++) {
+    tick(0.02);
+    await wait(250);
+    if (i % 6 === 5) globalThis.gc?.();
+  }
+}
 function say(name, ok) {
   globalThis.gc?.();
   const q = {
@@ -64,8 +74,9 @@ const PLACES = [
     ['phuket', 98.2965, 7.8965],
     ['bangkok', 100.5398, 13.744],
   ],
+  LIMITS = { 'chiang mai': 493, phuket: 450, bangkok: 530 }, // scripts and arrays together; 27 December: 478, 435, 515, never more than 4 apart
   rounds = [];
-for (let k = 0; k < 3; k++) {
+for (let k = 0; k < (phone ? 2 : 3); k++) {
   const now = {};
   for (const [name, lon, lat] of PLACES) {
     const [x, z] = B.ll(lon, lat);
@@ -73,9 +84,26 @@ for (let k = 0; k < 3; k++) {
     for (let i = 0; i < 60; i++) C.update(0.1);
     const ok = await quiet();
     for (let i = 0; i < 3; i++) tick(0.02);
+    if (phone && k) await settled();
     now[name] = say(name, ok);
   }
   rounds.push(now);
+}
+const end = () => {
+  const e = said.filter((q) => q[0] === 'error');
+  console.log(e.length ? 'memory: FAULTS ' + e[0].slice(1).join(' ').slice(0, 300) : 'memory ok');
+  process.exit(e.length ? 1 : 0);
+};
+if (phone) {
+  assert(globalThis.gc, 'node --expose-gc tools/test/memory.mjs --phone');
+  for (const [name] of PLACES) {
+    const q = rounds[1][name],
+      sum = q.heap + q.buffers;
+    assert(q.ok, name + ' arrives');
+    console.log(name.padEnd(12), sum, 'MB of', LIMITS[name]);
+    assert(sum <= LIMITS[name], `${name}: scripts and arrays take ${sum} MB, at most ${LIMITS[name]}`);
+  }
+  end();
 }
 // to and fro over an edge, 60 m a frame
 const [x0, z0] = B.ll(100.605, 14.03),
@@ -103,17 +131,8 @@ for (const [name] of PLACES) {
   const [first, a, b] = rounds.map((r) => r[name]); // the first round makes what stays for good: the third is held against the second
   assert(first.ok, name + ' arrives the first time');
   assert(a.ok && b.ok, name + ' arrives');
-  // a phone closes a page that takes too much: 242 and 273 on 27 December, 308 and 413 before the arrays were let go
-  if (phone && globalThis.gc)
-    for (const [k, most] of [
-      ['heap', 275],
-      ['buffers', 320],
-    ])
-      assert(b[k] <= most, `${name}: ${k} ${b[k]} MB, at most ${most}`);
   for (const k of ['shapes', 'pictures', 'geometries', 'textures', 'things'])
     assert(b[k] <= a[k] * 1.15 + 12, `${name}: ${k} grow from ${a[k]} to ${b[k]}`);
 }
 assert(jumps >= 2, 'the edge was crossed');
-const e = said.filter((q) => q[0] === 'error');
-console.log(e.length ? 'memory: FAULTS ' + e[0].slice(1).join(' ').slice(0, 300) : 'memory ok');
-process.exit(e.length ? 1 : 0);
+end();

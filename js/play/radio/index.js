@@ -133,7 +133,7 @@ export class Radio {
     [input, far, ...box, out].reduce((a, b) => (a.connect(b), b));
     noise.connect(box[0]);
     let placed = null;
-    if (this.where === 'stall') placed = new desk.Place(out, { ...this.spot, bus: 'music', ref: 2.2, reach: 90 });
+    if (this.where === 'stall') placed = new desk.Place(out, { ref: 2.2, ...this.spot, bus: 'music', reach: 90 });
     else out.connect(desk.bus.music);
     // the noise between the stations, always there, mostly unheard
     const n = ctx.createBuffer(1, ctx.sampleRate * 1.4, ctx.sampleRate),

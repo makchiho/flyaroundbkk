@@ -5,6 +5,8 @@ export const place = {
   lon: 98.9865,
   lat: 18.7885,
   yaw: 0,
+  level: 310.95, // the ground at the origin, said here because visitors arrive far from it
+  arrive: { x: 266, z: 762, yaw: 176 }, // where a visitor stands first, and which way they look
   reach: 2300,
   pads: [
     { x: 0, z: 0, r: 1.5, y: 0, soft: 3 },

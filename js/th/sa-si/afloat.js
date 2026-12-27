@@ -112,7 +112,7 @@ export function begin(P, o) {
     if (!purse.pay(PRICE, 'Krathong')) return play.tell('hint', { en: 'Not enough money', th: 'เงินไม่พอ' }, 4);
     take();
   };
-  play.use('krathong', (me, reach) => {
+  play.use('krathong' + (o.id ?? ''), (me, reach) => {
     if (!open() || busy) return null;
     const [x, z] = P.toLocal(me.x, me.z);
     if (!has) {
@@ -148,7 +148,7 @@ export function begin(P, o) {
     g.age += dt;
     // the push of the hands dies away, the slow water of the lake takes over
     const k = 1 - exp(-dt * 0.5),
-      s = 0.075,
+      s = o.flow ?? 0.075, // metres a second: a lake, or a river
       [u, v] = [o.drift[0] - g.x, o.drift[1] - g.z],
       l = hypot(u, v) || 1,
       calm = min(1, l / 8),
@@ -206,7 +206,7 @@ export function begin(P, o) {
           gone.push({ x: p[0], y: p[1], z: p[2], vx: (0.3 * d[0]) / l, vz: (0.3 * d[1]) / l, a: next++ * 2.4, age: 0 });
         }
         play.tell('splash', 0.05);
-        play.tell('afloat', { id: 'sa-si', n: next }); // for the stories: how many it has been this visit
+        play.tell('afloat', { id: o.id ?? 'sa-si', n: next }); // for the stories: how many it has been this visit
         play.tell('hint', { en: 'Thanks to the water, and pardon for what we took from it', th: 'ขอบคุณและขอขมาพระแม่คงคา' }, 6);
       } else if (t > RISE[1] - 0.05) busy = false;
     }

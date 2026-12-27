@@ -19,6 +19,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
 import { TIME } from '../../js/sound/bank/pace.js';
@@ -108,7 +109,7 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        kind === 'still' || sounds(kind, 40, 0, BANK).length, // ('still' asks for silence)
+        ['still', 'wild', 'beach bar'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
 // the strokes are the same however the time is cut up
@@ -317,6 +318,23 @@ assert(whole.length > 18 && whole.length < 26);
   assert(clear.calls['bird.koel'] < 0.1 * plain.calls['bird.koel'] && clear.beds['cicada.noon'] < 0.01);
   assert(misty.calls['bird.forest'] < 0.5 * clear.calls['bird.forest'] && misty.calls.drip > 5 && misty.calm > 0.9);
   assert(ambience({ hour: 4.9, near: { town: 1 }, town: 0.9 }).calm < 0.05);
+  // who has slept hears one thing after the other: nothing but the raft at first, a gibbon after some seconds, all of the morning after a minute
+  {
+    const heard = [],
+      w = new Waking({ shot: (n) => heard.push(n), duck() {} }),
+      at = { x: 0, y: 0, z: 0 };
+    w.look(at, 'foot', 21, 'cheow-lan', 0);
+    assert(w.open === 1);
+    for (let t = 1; t < 7; t += 0.1) w.look(at, 'sleep', 21 + t, 'cheow-lan', t);
+    assert(w.open === 0);
+    for (let t = 7; t < 12; t += 0.1) w.look(at, 'foot', 5.667, 'cheow-lan', t);
+    assert(w.open < 0.05 && heard.length === 1 && heard[0] === 'raft.creak');
+    for (let t = 12; t < 90; t += 0.1) w.look(at, 'foot', 5.68, 'cheow-lan', t);
+    assert(w.open === 1 && heard.filter((n) => n === 'gibbon').length === 3);
+    w.look(at, 'sleep', 14, 'cheow-lan', 100);
+    w.look(at, 'foot', 14, 'cheow-lan', 104);
+    assert(w.open === 1, 'a nap is no morning');
+  }
   // boats under way have an engine, their wakes and oars and those at anchor have none
   for (const n of ['long-tail 1', 'taxi 2', 'boat under way 1', 'boat of the trip 0', 'ferry 1', 'longtail'])
     assert(engineOf(n) === 'longtail', n);
