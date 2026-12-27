@@ -462,7 +462,7 @@ export function* build(P) {
   P.crowd(...yard(23, 4.6), 3, 1.6, { y: DECK });
   P.crowd(86, -78, 6, 2, { y: DECK });
   P.crowd(150, -95, 7, 4, { y: 0.8 });
-  P.crowd(-24, -86, 5, 2, { y: DECK });
+  P.crowd(-29, -99, 4, 0.7, { y: DECK });
   for (const L of [LANES[0].slice(3), LANES[1], LANES[6], LANES[18], LANES[12]]) P.walk(L.map(([x, z]) => [x, DECK, z]), { width: 1.5, perMetre: 0.1 }); // prettier-ignore
   P.walk(
     [

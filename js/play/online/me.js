@@ -133,7 +133,9 @@ export function mine(dt, { bird, aboard } = NOBODY) {
   slow.way = way;
   slow.turn += ((v > 0.4 && abs(bend) < 6 ? bend : 0) - slow.turn) * (1 - exp(-8 * dt));
   const body = m === 'foot' ? play.body?.act : null,
-    g = now < act.till ? act.n : body ? Math.max(0, ACTS.indexOf(body)) : 0;
+    // js/play/sleep.js: till morning; with friends in a room it is only a nap, and no hour changes
+    bed = m === 'sleep' ? ACTS.indexOf(play.online?.room ? 'sitfloor' : 'sleep') : 0,
+    g = bed || now < act.till ? bed || act.n : body ? Math.max(0, ACTS.indexOf(body)) : 0;
   return Object.assign(me, {
     E,
     N,
@@ -148,7 +150,7 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     mode,
     bits, // prettier-ignore
     act: g,
-    age: g ? (now < act.till ? (now - act.from) / 1000 : (play.body?.actTime ?? 0)) : 0,
+    age: g && !bed ? (now < act.till ? (now - act.from) / 1000 : (play.body?.actTime ?? 0)) : 0,
     on: mode === MODE.aboard ? aboard : null,
     seat: null, // prettier-ignore
   });

@@ -15,6 +15,7 @@ import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
+import { among } from './lanes.js';
 import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -237,6 +238,8 @@ function out(s) {
       w = side * (q.half + min(1, max(0.5, q.verge * 0.6)));
     kx = q.x - q.dz * w + q.dx * go;
     kz = q.z + q.dx * w + q.dz * go;
+    // the edge of the map's line may lie in the other carriageway: on until the cars end
+    for (let k = 0; k < 24 && among(kx, kz, s.y); k++) ((kx -= q.dz * side * 0.5), (kz += q.dx * side * 0.5));
   }
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
