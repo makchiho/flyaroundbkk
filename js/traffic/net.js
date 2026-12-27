@@ -166,7 +166,7 @@ function eased(room, len) {
   return { lo, hi, step, narrow };
 }
 // a lane keeps clear of the houses, and takes the middle where there is no room for that
-function clear(F, s, o) {
+export function clear(F, s, o) {
   const u = Math.max(0, Math.min(F.lo.length - 1.001, s / F.step)),
     i = Math.floor(u),
     t = u - i,
