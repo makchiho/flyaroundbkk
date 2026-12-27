@@ -23,7 +23,7 @@ registerHooks({
     if (own && n.endsWith('/engine.js')) return { url: 'data:text/javascript,' + encodeURIComponent(engine), shortCircuit: true };
     if (own && n.endsWith('/trees.js')) return { url: stub(['plant', 'uproot', 'growing', 'updateTrees']), shortCircuit: true };
     if (own && n.endsWith('/people.js'))
-      return { url: stub(['seat', 'crowd', 'walkway', 'remove', 'lead', 'outfitOf', 'strideOf']), shortCircuit: true };
+      return { url: stub(['seat', 'crowd', 'walkway', 'remove', 'file', 'lead', 'outfitOf', 'strideOf']), shortCircuit: true };
     if (own && n.endsWith('/lights.js')) return { url: stub(['addLamps', 'dropLamps', 'updateLights']), shortCircuit: true };
     if (own && n.endsWith('/solid.js')) return { url: stub(['add', 'remove']), shortCircuit: true };
     if (own && n.endsWith('/land/index.js'))

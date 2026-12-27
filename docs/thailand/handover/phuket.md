@@ -152,7 +152,31 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
 ## Arriving by plane, going to Promthep for the sunset
 
 `docs/thailand/shots/phuket-arriving.jpg`, eight pictures from the game (the player was put at each spot; the way between them was not driven): above the clouds, the west coast, the
-reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. What the row shows to be missing:
+reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. The airport's land side, a lawn and a bus
+shelter in that row, is built since (`phuket-airport`).
 
-1. The airport on the land side. No terminal one knows, no forecourt, no taxis: a lawn, a bus shelter and ordinary houses. The best arrival of the country ends there.
-2. Karon viewpoint (three bays; country metres -242432, -658048): a clearing in the wood without the view. It needs a terrace and the trees below it taken out.
+## Airports on their land side: `js/th/airport/`
+
+- `terminal.js`: `shape({ x0, x1, back, front, bulge, high, waves, swell, reach })`, then `roof walls columns inside` with it; `panes()` for `P.bump` where glass is left out to be seen
+  through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
+- `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
+- `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
+- `phuket-airport`: `airport: 'hkt'` and `arrive: [x, z, turn]` in place.js say where one should stand after a flight. **js/th/transit/ride.js `arrival()` does not read them yet**: until
+  then one gets off at the small aeroplanes on the apron.
+- Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
+
+## Karon viewpoint (`karon-viewpoint`)
+
+A round pavilion on a drum of concrete, a terrace round it, a fan of the hillside (`VIEW` in place.js) without forest: `ground` kind 2 there, since js/land/forest.js plants by the kind of
+the ground and does not ask `clear`. The nearest beach, Kata Noi, still lies hidden behind the ridge 250 m to the north, as the heights of the land have it.
+
+## Sunday market in Thalang Road (`thalang-market`)
+
+Stands on Sundays from 16 to 22 while `thalang` of js/traffic/closed.js is closed; its metres are those of `phuket-old-town`. Built by `market()` of js/th/walking-street with
+`edge` (tables along both kerbs, looking inwards), `hours`, `keep` (where the scooters of the old town stand) and a rest of kind `'show'`. The lane's own evening stands stay away while
+the road is closed (js/th/phuket-old-town/market.js), so the two are never there together. The lion (`lion.js`) goes by the clock alone from 16:48 to 21:12. To see it on another day
+of the week the date has to be a Sunday. Old town and market
+built together: 499k at the worst spot (x 97, z 32), so nothing more may be added to either without taking something away.
+
+Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
+
