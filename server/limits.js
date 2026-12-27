@@ -54,7 +54,8 @@ export const SIGHT = 1500,
   FRIENDS = 5000; // ms, those of one room, however far apart
 export const SEAM = 700; // so near the edge of an area one hears both sides
 // Top speeds in m/s by how one moves (js/play/online/wire.js, MODES), with room for falling, gusts and lag
-export const TOP = [16, 75, 10, 10, 8, 3, 30, 100, 50, 420, 330, 5];
+// (who sits may be rowed about: js/th/lotus-lake/ride.js, 5 m/s)
+export const TOP = [16, 75, 10, 10, 8, 6, 30, 100, 50, 420, 330, 5];
 
 const read = (env) => {
   try {
