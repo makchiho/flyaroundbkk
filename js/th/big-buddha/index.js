@@ -250,6 +250,7 @@ export function build(P) {
   });
 
   // ---- halls: the open one to the east, three pavilions to the north, the shop to the west ----
+  P.roof(72.5, 25.3, 104.4, 23, 46, y(72, 25) + 6, 'tile');
   P.part('assembly hall', { near: 240, close: 12 }, function* (g) {
     // across the slope as the map draws it
     const a = -14.4, Y = y(72, 25); // prettier-ignore
@@ -270,6 +271,7 @@ export function build(P) {
     });
   });
   const pav = [[14.8, -26.5, 62.5, 11.5, 17], [-1.0, -30.8, 62.5, 10.5, 17], [-14.6, -30.2, 62.5, 10, 15]]; // prettier-ignore
+  for (const [x, z, a, w, l] of pav) P.roof(x, z, a - 90, w, l, y(x, z) + 3.8, 'tile');
   P.part('pavilions', { near: 200, close: 12 }, (g) => {
     pav.forEach(([x, z, a, w, l], i) =>
       g.at(x, y(x, z) + 0.2, z, a - 90, 1, (g) => {
@@ -285,6 +287,7 @@ export function build(P) {
       }),
     );
   });
+  P.roof(-31.9, -6.7, 61.4 - 90, 11.4, 24, y(-31.9, -6.7) + 3.8, 'tile');
   P.part('shop', { near: 200, close: 12 }, (g) => {
     g.at(-31.9, y(-31.9, -6.7), -6.7, 61.4 - 90, 1, (g) => {
       shed(g, 11.4, 24, { h: 3.8, rise: 2.7, roof: 0x7a4a38, bays: 6 });
