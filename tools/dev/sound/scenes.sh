@@ -182,7 +182,7 @@ S[h-phra-singh]='{"at":[98.981862,18.788562],"hour":18,"sec":45,"warm":0,"js":"r
 S[h-phuket-lane]='{"at":[98.3892,7.885],"hour":19,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).shrine()"}'
 # a boat comes in at Sam Phan Bok, the procession of Dan Sai, and ten more places where one arrives
 S[i-landing]='{"at":[105.40207,15.793],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).landing()"}'
-S[i-feast]='{"at":[101.1490774,17.2745174],"hour":10.2,"sec":95,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).feast()"}'
+S[i-feast]='{"at":[101.1490774,17.2745174],"hour":16,"sec":95,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).feast()"}'
 S[i-big-buddha]='{"at":[98.3128,7.8277],"hour":11,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"big-buddha\")"}'
 S[i-chedi-luang]='{"at":[98.986571,18.786955],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chedi-luang\")"}'
 S[i-hua-hin]='{"at":[99.9547057,12.5673203],"hour":9.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-hin\")"}'
@@ -204,6 +204,17 @@ S[k-golden-triangle]='{"at":[100.082983,20.35251],"hour":17.5,"sec":45,"warm":0,
 S[k-mae-hong-son]='{"at":[97.9675,19.2985],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-hong-son\")"}'
 S[k-promthep]='{"at":[98.3053,7.76241],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"promthep\")"}'
 S[k-nong-wang]='{"at":[102.834294,16.408089],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"nong-wang\")"}'
+# ten more where one arrives
+S[l-chanthaburi-cathedral]='{"at":[102.118663,12.609207],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chanthaburi-cathedral\")"}'
+S[l-lotus-lake]='{"at":[103.033776,17.211125],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"lotus-lake\")"}'
+S[l-phanan-choeng]='{"at":[100.57875,14.34423],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanan-choeng\")"}'
+S[l-sakae-krang]='{"at":[100.030555,15.383841],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sakae-krang\")"}'
+S[l-sam-yot]='{"at":[100.614062,14.802926],"hour":16,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-yot\")"}'
+S[l-samui]='{"at":[100.0598,9.57083],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"samui\")"}'
+S[l-songkhla-old-town]='{"at":[100.588723,7.197889],"hour":19,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"songkhla-old-town\")"}'
+S[l-salt-pans]='{"at":[100.110764,13.497704],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"salt-pans\")"}'
+S[l-rawai]='{"at":[98.3275,7.773],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"rawai\")"}'
+S[l-village-wat]='{"at":[98.3625,18.4975],"hour":6,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"village-wat\")"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
