@@ -24,6 +24,7 @@ for (const n of [
   'st-shirt',
   'st-blossom',
   'st-blouse',
+  'st-uncle',
   'st-elder',
   'st-granny',
 ]) {
