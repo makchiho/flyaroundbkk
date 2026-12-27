@@ -226,9 +226,24 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
 - Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
 - Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the whole road on foot, the rock from a boat.
-- Weak: nobody but the player rides in the pickups. The mist over the mangroves at dawn is in js/sky/climate.js (thin
+- Passengers (`pair()` in shuttle.js): two in the last two seats, up 4.4 to 9 and 15.5 to 18.6 o'clock, down 6.6 to 11 and 17.6 to 20.8; in the middle of each rest one
+  pair has walked off along the track and the next comes. Headlights: `strays` of js/traffic.js with `bare`. Never `glass` in a vehicle: at night it is a lit room.
+- The mist over the mangroves at dawn is in js/sky/climate.js (thin
   valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock). The postcard is made with that fog.
 - Pickups (shuttle.js): three go up and down between the halt at the foot (609, 383) and the end of the track (-20, 90), a lap of 372 s, 22 s of rest at each
   end; sit in the back of any that stands. `ROAD` in place.js is the road as the *game* lays it (street() in js/play/solid.js), up to 11 m off the open map in
   the bends: if the road data or its smoothing changes, sample it again, or the cars drive beside it. Test: `node tools/test/rides.mjs samet-nangshe`.
 - Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.85 o'clock, live weather with `force`: clear, mist 0.4; `--clear` shows no valley fog).
+
+## Evening and rain, looked at anew
+
+- Twelve older places at their arrival, 19.5 o'clock clear and 17.5 in rain. Kata and Karon were dark: `bars` in `coast()` of js/th/kata/coast.js puts a bar on the upper sand
+  (counter, stools, bottles, bean bags, strings of bulbs; guests from 15.5, the low seats from 17), two on each beach; Karon's visitors look at one when they arrive.
+- `cloth` with `glow` left over from the ink before shines at night: say `glow: 0`.
+- Checking arrivals: tools that step the game's clock (48 s in 2 s of the wall) run past the 14 and 20 seconds of js/play/index.js, and one stands under the deck of Sarasin,
+  Rawai or Samet Nangshe. Use `HOW=foot:LON,LAT LAG=0 node tools/dev/walk/farjump.cjs` (real time). There, on a very slow machine: Sarasin and Rawai out of the cloud on
+  to the deck. Samet Nangshe: under the deck for one picture, then on it, since the cloud lifts after some 25 s and the fine land was not there yet.
+- Guests on the ground: js/th/kata/sand.js has the act `mat sand` (`l`, `r`: the friend sits on that side) for `folk.put` with `sit: 0.05`; two mats before each bar, 17 to 23.9.
+  On the edge of the lower deck of Samet Nangshe they sit with `sit: 0.42`, their feet 0.42 below the boards, legs under the rail (dawn and evening).
+- `P.sound('beach bar', ...)` at each bar is silent until js/sound/beach.js reads that kind (asked of `sound`).
+- Thalang market on foot from the street, 19.2 o'clock on a Sunday, four spots: good, nothing changed.

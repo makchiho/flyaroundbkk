@@ -37,6 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { kept } from '../th/pads.js';
 import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Underway } from '../sound/underway.js';
+import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
 import { Metro } from '../sound/metro.js';
@@ -396,6 +397,8 @@ function around(e, up) {
   still = stream = 1e9;
   let best = 1e9;
   shore = null;
+  // the sea is wide: of sixteen looks at 150 and 320 m a beach finds six or more in the water, a river that the tide reaches three or four
+  const wide = spots.filter((s) => s.at && s.r >= 150 && s.water !== null && abs(s.water) < 1.2).length > 4;
   for (const s of spots) {
     if (!s.at) continue;
     if (s.r <= 150) {
@@ -410,6 +413,7 @@ function around(e, up) {
     const d = hypot(s.at[0] - e.x, s.at[1] - e.z);
     // salt water lies at sea level and goes on; higher up it is a river, a lake or a stream
     if (
+      wide &&
       abs(s.water) < 1.2 &&
       spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)
     ) {
@@ -487,8 +491,10 @@ function traffic(e, up, dt) {
     m.was = v.v;
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
-    const back = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z) * 0.75;
-    m.near = (m.near ?? 1) + (0.08 + 0.92 * cl((edge - back) / (0.3 * edge)) - (m.near ?? 1)) * min(1, 4 * dt);
+    // it fades where it falls behind the others, at the end of hearing, and as the traffic takes it away: never cut off at full voice
+    const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z),
+      stays = cl((edge - 0.75 * d) / (0.3 * edge)) * cl((90 - d) / 30) * (1 - cl(2 * (v.fade ?? 0)));
+    m.near = (m.near ?? 1) + (0.05 + 0.95 * stays - (m.near ?? 1)) * min(1, 4 * dt);
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
     m.set({
       gain: 0.95 * m.here * m.here * m.near * (1 - 0.5 * court),
@@ -510,6 +516,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   crowd = new Crowd(desk),
   hall = new Hall(desk),
   lake = new Lake(desk),
+  waking = new Waking(desk),
   underway = new Underway(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
@@ -520,6 +527,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
 probe.passers = passers;
 probe.metro = metro;
+probe.bar = barRadio;
 probe.houses = houses;
 let transit = null,
   waiting = null,
@@ -536,10 +544,10 @@ function others(ear) {
   above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
-  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
+  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inn);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
-  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour);
+  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
   fields.look(
     ear,
     ...toCountry(ear.x, ear.z),
@@ -758,6 +766,7 @@ export function update(dt, eye) {
   }
   calls(ear);
   struck(ear, under);
+  waking.look(ear, game.mode, E.hour, Waking.near(ear, standing));
   surf(ear);
   shut += (shutIn() - shut) * (1 - Math.exp(-passed * 1.5)); // a step or two, not a switch
   desk.walled(under ? 0 : shut);
@@ -790,7 +799,7 @@ function survey(now, up, under) {
     wind = Array.isArray(now.wind)
       ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
       : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
-    town = max(near.town || 0, ss(8, 90, R.n), 0.55 * ss(3, 16, built(ear))),
+    town = wild ? 0 : max(near.town || 0, ss(8, 90, R.n), 0.55 * ss(3, 16, built(ear))),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     seems = under
@@ -827,6 +836,7 @@ function survey(now, up, under) {
     under,
     relief,
     room,
+    wild,
     mist: now.mist ?? 0,
     court,
   };
@@ -835,7 +845,9 @@ function survey(now, up, under) {
   const a = ambience(world);
   world.calls = a.calls;
   world.cicadas = a.cicadas;
-  desk.calm(a.calm);
+  // whoever has just woken hears the morning fill up, and the ear does not reach for it
+  desk.calm(max(a.calm, 1 - waking.open));
+  if (waking.open < 1) for (const k in a.beds) if (/^(chorus|insect|cicada|city|road)/.test(k)) a.beds[k] *= waking.open;
   // those who talk behind walls are few where the street itself is full of people
   for (const k of ['talk.woman', 'talk.man', 'laugh.woman'])
     world.calls[k] *= (crowd.n > 0.5 ? 0.25 : 0.5) * min(1, railmarket.level);
@@ -865,6 +877,7 @@ function calls(ear) {
     if (rate <= 0.01) continue;
     for (const c of due(name, rate, heardTo, t, CE, CN)) {
       // no family lives on the ground of a place made by hand, be it a temple, a station or a dinner hall
+      if ((c.k * 0.618) % 1 > waking.open) continue;
       if (HOUSES.test(name) && !name.startsWith('gecko') && !kept(c.E, c.N, 'house')) continue;
       const [x, z] = toScene(c.E, c.N),
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
@@ -893,6 +906,8 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
+  wild = false, // the houses here stand in the wild, P.sound('wild', ...)
+  inn = null, // the nearest P.sound('beach bar', ...): its radio is played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
@@ -901,15 +916,19 @@ function famous(ear, now) {
   ({ hush } = hall);
   given = [];
   court = 0;
+  inn = null;
+  wild = false;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
+    if (q.kind === 'beach bar' && d < 95 && !(inn?.d < d)) inn = { id: `${id},${i}`, d, at: { x, y, z } };
+    if (q.kind === 'wild' && d < r) wild = true;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
     // koels and mynas do not live on the high mountains
-    const kind = q.kind === 'birds' && y > 1500 ? 'mountain birds' : q.kind;
+    const kind = q.kind === 'birds' && (y > 1500 || wild) ? 'mountain birds' : q.kind;
     sounds(kind, r, q.every, desk.meta).forEach((s, j) => {
       const gain =
           s.gain *
@@ -960,6 +979,7 @@ function struck(ear, under) {
   crowd.call(from, t);
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
+      if ((n * 0.618) % 1 > waking.open) continue;
       // whoever calls sits now here, now there; a bell stays where it hangs
       const free = q.name.startsWith('bird') ? q.reach * 0.12 : 0;
       desk.shot(q.name, {

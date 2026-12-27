@@ -13,6 +13,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 - `bell`: temple.bell every 45 s
 - `bells`: temple.chimes
+- `beach bar`: 
+- `wild`: 
+- `still`: 
 - `gong`: temple.gong every 90 s
 - `drum`: temple.drum every 70 s
 - `chant`: temple.chant
@@ -31,6 +34,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `surf`: sea.wave every 7 s, water.lap
 - `drip`: drip every 3 s
 - `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
+- `mountain birds`: bird.forest every 14 s, bird.hill every 34 s, bird.bulbul every 29 s, bird.owl every 90 s
 - `pigeons`: bird.dove every 9 s, bird.flap every 21 s
 - `forest`: bird.forest every 11 s, bird.barbet every 28 s, bird.hill every 31 s, gecko.tokay every 60 s, cicada.forest
 - `cicadas`: cicada.noon

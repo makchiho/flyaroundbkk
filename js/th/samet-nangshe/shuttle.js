@@ -105,7 +105,7 @@ export function pickup(g, colour = COPY, wheels = false) {
   paint();
   g.both((g) => { for (let i = 2; i < roof.length; i++) g.tri([w, roof[0][1], roof[0][0]], [w, roof[i][1], roof[i][0]], [w, roof[i - 1][1], roof[i - 1][0]]); }); // prettier-ignore
   for (let i = 1; i < roof.length; i++) { const [a, b] = [roof[i - 1], roof[i]]; g.quad([-w, a[1], a[0]], [w, a[1], a[0]], [w, b[1], b[0]], [-w, b[1], b[0]]); } // prettier-ignore
-  g.ink('glass', 0x1e282e, { p: 0.2 }).quad([-0.76, 1.145, 1.455], [0.76, 1.145, 1.455], [0.72, 1.62, 0.95], [-0.72, 1.62, 0.95]).quad([0.7, 1.16, -0.125], [-0.7, 1.16, -0.125], [-0.7, 1.6, -0.055], [0.7, 1.6, -0.055]); // prettier-ignore
+  g.ink('glaze', 0x10161a).quad([-0.76, 1.145, 1.455], [0.76, 1.145, 1.455], [0.72, 1.62, 0.95], [-0.72, 1.62, 0.95]).quad([0.7, 1.16, -0.125], [-0.7, 1.16, -0.125], [-0.7, 1.6, -0.055], [0.7, 1.6, -0.055]); // prettier-ignore
   g.both((g) => g.quad([w + 0.01, 1.14, 1.3], [w + 0.01, 1.14, 0], [w + 0.01, 1.6, 0.06], [w + 0.01, 1.6, 0.88]));
   // the bed
   paint();
@@ -140,6 +140,12 @@ export function pickup(g, colour = COPY, wheels = false) {
   g.ink('plain', 0xf0ece0).box(0, 0.5, 2.72, 0.34, 0.14, 0.02).box(0, 0.52, -2.8, 0.34, 0.14, 0.02);
 }
 const PAINT = [0x2f5f8a, 0xd8d6cc, 0x9a2f26];
+// Their lamps, the pools of light on the road and the red behind come from js/traffic.js, as for all that drives: told anew in every frame, once taken
+let lit = [], lamps = false; // prettier-ignore
+const light = (show, eye) => {
+  for (const q of lit) show('pickup', (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2, q.x, q.y, q.z, q.a, 0, 0, q.up, 0, 0, 8 + (q.v < 0.3 ? 1 : 0) + 0.9, 40, true);
+  lit = [];
+}; // prettier-ignore
 export function shuttle(P) {
   const K = track(), G = plan(K), { n } = K; // prettier-ignore
   const point = (s) => {
@@ -179,9 +185,10 @@ export function shuttle(P) {
       const q = pose(time, i);
       return { p: [q.x, q.y, q.z], turn: (q.a * 180) / PI + 180, stop: q.stop, up: q.up };
     },
+    // the two seats at the back are those of the passengers, see below
     // prettier-ignore
     cabin: { half: 2.75, side: 0.92, floor: 0.66, back: 9, outside: { up: 1.6, pitch: -0.16, swing: 2 }, open: true, sit: true, walk: [[-2.5, -0.35, -0.4, 0.35]],
-      seats: [-0.6, -1.15, -1.7, -2.25].flatMap((x, k) => [-1, 1].map((s) => ({ hip: [x, 1.12, s * 0.6], f: 0, side: -s, view: 0.6 + 0.1 * k }))) },
+      seats: [-0.6, -1.15, -1.7].flatMap((x, k) => [-1, 1].map((s) => ({ hip: [x, 1.12, s * 0.6], f: 0, side: -s, view: 0.6 + 0.1 * k }))) },
     stops: [
       { th: 'จุดชมวิว', en: 'the viewpoint', ...step(0, 0.3, 335) },
       { th: 'เชิงเขา', en: 'the foot of the hill', ...step(1, -223.3, 270) },
@@ -193,15 +200,52 @@ export function shuttle(P) {
     all: P.moves('pickup ' + i, { at: [0, -60, 0], far: 700 }, (g) => pickup(g, c), () => {}),
     axles: AXLES.map((_, k) => P.moves(`axle ${i} ${k}`, { at: [0, -60, 0], far: 90 }, axle, () => {})),
   })); // prettier-ignore
-  let folk = null, sim = null; // prettier-ignore
+  let folk = null, sim = null, people = null; // prettier-ignore
   if (P.look && typeof document !== 'undefined') {
+    import('../../mod/people.js').then((m) => (people = m)).catch((e) => console.error('passengers', e.message));
     import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('driver', e.message));
     import('../../traffic/sim.js').then((m) => (sim = m)).catch((e) => console.error('traffic', e.message));
     // only on a real page: the tests in Node have none
+    if (document.baseURI && !lamps)
+      ((lamps = true),
+        import('../../traffic.js').then((m) => m.strays.push(light)).catch((e) => console.error('lamps', e.message)));
     if (document.baseURI) import('../../play/solid.js').then((m) => (solid = m)).catch((e) => console.error('road', e.message));
   }
   const boxes = PAINT.map(() => ({ x: 0, y: 0, h: 0, an: 0, hl: 2.75, hw: 0.92, v: 0 }));
-  P.tick((dt, eye, time) => {
+  // Two who travel together sit at the back, one opposite the other: up for the sunrise and again for the evening light, down when it is over. While the
+  // car rests one pair gets off and walks away along the track, and the next comes, so that nobody is there all of a sudden close by
+  const MID = REST[0] / 2, WAY = 8, TAIL = 3.1; // prettier-ignore
+  const pair = (q, t, i, hour, put) => {
+    const u = ((t % G.lap) + G.lap) % G.lap, on = q.stop === 0 ? u : q.stop === 1 ? u - G.halt : -1; // prettier-ignore
+    // legs are counted, and change in the middle of a rest: even ones go down, odd ones up
+    const leg = 2 * floor(t / G.lap) + (u < MID ? -1 : u < G.halt + MID ? 0 : 1);
+    if (!(leg & 1 ? (hour > 4.4 && hour < 9) || (hour > 15.5 && hour < 18.6) : (hour > 6.6 && hour < 11) || (hour > 17.6 && hour < 20.8))) return; // prettier-ignore
+    // how far behind the car they are: the first seconds and the last of a rest they sit
+    const off = on < 0 ? 0 : on < MID ? on - 1.5 : REST[0] - 2 - on, d = min(WAY, off * 1.05); // prettier-ignore
+    for (const k of [0, 1]) {
+      const n = 700 + ((((leg * 2 + k + i * 14) % 42) + 42) % 42), side = k ? 1 : -1; // prettier-ignore
+      if (d <= 0) put(side * 0.6, 0.62, -2.25, side * 90, n, folk.guest(n));
+      else {
+        const [x, z] = point(q.s - TAIL - d), s = sin(q.a), c = cos(q.a), w = -side * 0.38, X = x + c * w, Z = z - s * w; // prettier-ignore
+        const a = q.a + (on < MID ? PI : 0) + P.site.turn, seed = folk.seedOf(n), who = folk.guest(n), [e, f] = P.toScene(X, Z), still = d >= WAY; // prettier-ignore
+        // up over the step in the first half metre
+        const up = 0.62 * max(0, 1 - d / 0.6);
+        people.lead(
+          e,
+          height(q.s - TAIL - d) + up + P.y0,
+          f,
+          atan2(-cos(a), sin(a)),
+          still ? 0 : 1,
+          d / people.strideOf(1.05, seed, who),
+          1.05,
+          0,
+          seed,
+          who,
+        );
+      }
+    }
+  };
+  P.tick((dt, eye, time, hour) => {
     now = ride.t = time;
     for (let i = 0; i < CARS; i++) {
       const q = pose(time, i), s = sin(q.a), c = cos(q.a), { all, axles } = sets[i], far = hypot(eye.x - q.x, eye.z - q.z); // prettier-ignore
@@ -212,10 +256,9 @@ export function shuttle(P) {
         o.position.set(q.x + s * d, q.y + AXLES[k] * sin(q.up) + WHEEL, q.z + c * d);
         o.rotation.set((q.s * STEP) / WHEEL, q.a, 0, 'YXZ');
       });
-      if (far > 300) continue;
+      if (far > 450) continue;
       if (folk && far < 90) {
-        // the driver on the right; on some rounds somebody in the back
-        const put = (x, y, z, turn, who) =>
+        const put = (x, y, z, turn, who, clothes) =>
           folk.sit(
             P,
             q.x + s * z * cos(q.up) - c * x,
@@ -223,13 +266,16 @@ export function shuttle(P) {
             q.z + c * z * cos(q.up) + s * x,
             (q.a * 180) / PI + turn,
             who,
-            folk.seller(who),
+            clothes,
           );
-        put(0.4, 0.16, 0.45, 0, 320 + i);
+        // the driver, on the right
+        put(0.4, 0.16, 0.45, 0, 320 + i, folk.seller(320 + i));
+        if (people) pair(q, time + (i * G.lap) / CARS, i, hour, put);
       }
-      if (!sim) continue;
       const [X, Z] = P.toScene(q.x, q.z), [X1, Z1] = P.toScene(q.x + s, q.z + c); // prettier-ignore
-      sim.foreign.push(Object.assign(boxes[i], { x: X, y: -Z, h: P.y0 + q.y, an: atan2(Z - Z1, X1 - X), v: q.v }));
+      const an = atan2(Z - Z1, X1 - X);
+      if (lamps && lit.length < CARS) lit.push({ x: X, y: P.y0 + q.y, z: Z, a: an, up: q.up, v: q.v });
+      if (sim) sim.foreign.push(Object.assign(boxes[i], { x: X, y: -Z, h: P.y0 + q.y, an, v: q.v }));
     }
   });
 }
