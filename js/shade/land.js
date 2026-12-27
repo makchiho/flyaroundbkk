@@ -374,11 +374,6 @@ void main() {
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
-  if (uNight > .02 && d < 2400.) {
-    // the lamps of a street light its verge as well (lampPool() in js/shade/road.js)
-    float spill = lampSpill(vP.xz);
-    c += a * vec3(1., .72, .45) * uNight * spill * mix(.55, 1., uHere.x) * (.55 + .9 * textureLod(tNoise, vQ / 96., 1.).g) * .36 * (1. - smoothstep(1600., 2400., d));
-  }
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
   if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
