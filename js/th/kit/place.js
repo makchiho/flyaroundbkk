@@ -68,7 +68,7 @@ export class Place {
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y] of each still water
-    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], points: [] };
+    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], roofs: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
     this.look = materials(this.spec.id);
@@ -263,6 +263,11 @@ export class Place {
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
     this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  }
+  /** a roof the rain is heard on: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
+   *  loudest) or 'tile'. Nothing is drawn. Said here and not by shed() itself, which runs in the worker */
+  roof(x, z, turn, w, l, y = 3, of = 'tin') {
+    this.rows.roofs.push({ x, z, turn, w, l, y, of });
   }
   /** steam and smoke that rise from [x, y, z, strength 0..1, kind: 0 steam | 1 a grill | 2 incense], ...: say it once for all of them. A source that
    *  moves: js/th/market/smoke.js itself, inside P.here() */
