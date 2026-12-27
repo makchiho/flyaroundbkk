@@ -10,6 +10,7 @@ import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
+import { TOWN } from '../th/roadside/catalog.js';
 import * as solid from '../play/solid.js';
 
 // ---- the two painted sheets every facade reads; they start as one plain pixel ----
@@ -1389,6 +1390,7 @@ function dressRoof(r, b, out) {
 }
 // a wall with a gate along the edge of the plot, wherever a house looks on to a street and there is room for one
 function fence(r, b, w, out, R, gate) {
+  if (r.cell.wild && r.D.b.length / 4 < TOWN) return false; // villages have their own: js/th/roadside/country.js
   const [kerb] = street(r, w.x, w.z, w.nx, w.nz);
   if (kerb < 2.4 || kerb > 11) return false;
   const off = Math.min(kerb - 1.1, 3.5 + R(1) * 2),
@@ -1642,6 +1644,7 @@ export async function init(ctx) {
     const [range, max, shadow] = SPEC[k],
       stain = k === 'stain';
     prop[k] = new Props({
+      name: k,
       geo: model(MODELS[k]),
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,

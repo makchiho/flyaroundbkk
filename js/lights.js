@@ -95,6 +95,7 @@ const LAMP = 3.7; // how high the light of a path lamp is above its foot, as in 
 function paths(key, a, level) {
   if (!post) {
     post = new Props({
+      name: 'post',
       geo: model((b) =>
         b
           .ink(0x20302a, M.metal)
@@ -118,6 +119,7 @@ function paths(key, a, level) {
       ),
     );
     pool = new Props({
+      name: 'pool',
       geo: g,
       fs: POOL_FS,
       range: 1500,

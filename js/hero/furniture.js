@@ -437,6 +437,7 @@ export async function init() {
       kinds[name] =
         instead(name) ||
         new Props({
+          name,
           geo: model(MODELS[name]),
           range: less ? range * 0.5 : range,
           max: less ? max >> 1 : max,
