@@ -4,10 +4,19 @@ import { play } from '../index.js';
 import { kept, keep } from './save.js';
 import { t, own, other, metres, minutes } from './say.js';
 import { el } from './panes.js';
-import { choose, looks, people, who, worn } from './who.js';
+import { changes, choose, looks, people, who, worn } from './who.js';
 const word = (w, f, cls = 'word') => el('button', { type: 'button', className: cls, textContent: w, onclick: f }),
   row = (a, ...b) => el('div', { className: 'row' }, a instanceof Node ? a : el('span', { textContent: a }), ...b),
   text = (s, cls = '') => el('p', { className: cls, textContent: s });
+
+// the picture somebody brings along, or null; one that does not come leaves no broken frame
+const face = (p) => {
+  if (!p.picture) return null;
+  const img = el('img', { alt: '', decoding: 'async', width: 128, height: 128 });
+  img.onerror = () => img.remove();
+  img.src = p.picture;
+  return img;
+};
 
 const STATES = new Set(['joining', 'full', 'closed', 'old', 'rooms']);
 const flip = (name, on, f) => el('button', { type: 'button', className: 'switch', role: 'switch', 'aria-checked': String(!!on), 'aria-label': name, onclick: () => f(!on) }); // prettier-ignore
@@ -91,9 +100,12 @@ export function together(box, api) {
         draw();
         box.querySelector('button')?.focus({ preventScroll: true });
       };
-    H?.picture?.(H.outfit(), 240)
-      .then((c) => c && doll.append(c))
-      .catch(() => {});
+    const made = H && face(who(H));
+    if (made) doll.append(made);
+    else
+      H?.picture?.(H.outfit(), 240)
+        .then((c) => c && doll.append(c))
+        .catch(() => {});
     const name = el('p', {}, t('first_name') + ' ', el('b', { textContent: own(O.name) })),
       words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_place')), text(t('first_leave')));
     const pick = el('div', { className: 'pick' }, word(t('first_yes'), () => done(false), 'main'), word(t('alone'), () => done(true))); // prettier-ignore
@@ -144,7 +156,8 @@ export function wardrobe(box) {
       return { o, doll, b: el('button', { type: 'button' }, doll, el('span', { textContent: own(o) })) };
     },
     P = people(H).map(one),
-    W = H.OUTFITS.map(one);
+    W = (H.OUTFITS || []).map(one),
+    clothes = el('div', {}, el('h3', { textContent: t('clothes') }), list);
   // the old picture stays until the new one is there
   const draw = (q, look, size, how) =>
     H.picture?.(look, size, how)
@@ -156,7 +169,10 @@ export function wardrobe(box) {
     for (const q of P) q.b.setAttribute('aria-pressed', String(q.o === me));
     for (const q of W) q.b.setAttribute('aria-pressed', String(q.o === on));
   };
+  // nothing is drawn for somebody who cannot change
   const dolls = () => {
+    clothes.hidden = !changes(H);
+    if (clothes.hidden) return;
     for (const q of W) draw(q, (q.want = looks(H, who(H), q.o)), 240);
   };
   for (const q of P) {
@@ -166,16 +182,19 @@ export function wardrobe(box) {
       show();
       dolls();
     };
-    draw(q, (q.want = looks(H, q.o, H.OUTFITS[0])), 220, { part: 'head' });
+    const made = face(q.o);
+    if (made) q.doll.append(made);
+    else draw(q, (q.want = looks(H, q.o, H.OUTFITS?.[0])), 220, { part: 'head' });
     faces.append(q.b);
   }
   for (const q of W) {
     q.b.onclick = () => (choose(H, { wear: q.o.id }), show());
     list.append(q.b);
   }
+  faces.classList.toggle('only', !P.some((q) => changes(H, q.o)));
   show();
   dolls();
-  box.append(faces, el('h3', { textContent: t('clothes') }), list);
+  box.append(faces, clothes);
 }
 
 // the missions one can play, as cards: those at hand first, those already told last
