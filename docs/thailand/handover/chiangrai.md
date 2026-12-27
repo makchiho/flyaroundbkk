@@ -152,7 +152,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 ## Su Tong Pae (`js/th/su-tong-pae/`)
 - `line.js` holds the line of the bridge from the open map and the height of its floor. The last stretch, bend to hill, is drawn as one straight line (at most 1.3 m off the map), because `P.file` walks monks only from one point to one other.
 - The fields are the game's own: `ground: kind 5` over VALLEY, trees and houses cleared with `grass: true`. Water, stubble and young rice come from js/land by field. The stream under the bridge was in the game's land already.
-- Sourced: line, steps, places of the small houses, 2 m wide, floor of bamboo on given posts that are all different, about seven monks at six in the morning, golden image in the Burmese manner in a hall on the hill, open since 2012, a coffee shop at the temple end. The articles say 500 to 600 m; the map's bridge is 303 m, 421 m with the way up as walked.
+- Sourced: line, steps, places of the small houses, 2 m wide, floor of bamboo on given posts that are all different, about seven monks at six in the morning, golden image in the Burmese manner in a hall on the hill, open since 2012, a coffee shop at the temple end. The articles say 500 to 600 m; the bridge here is 298 m, 421 m with the way up as walked.
 - Guessed: rail, shelter at the bend, flags, boards, the shape of the hall (the kit of Chong Klang, made smaller), huts of the monks, height of the floor (some 1.5 m over the fields).
 - The monks go from 5:42 to 7:36, a little later than told, because in December it is light only then.
 - Walked in the game from the lane to the image, nothing stuck. Seen at 6:42, 7:03, 7:12, 9:00, 17:36 (emulated phone), 21:00. Not seen: rain, a real phone.
