@@ -21,6 +21,8 @@ and says what is guessed.
   measured), `devout.js` how one prays before the urn, `cafe.js` the room of every coffee house (`seatsOf` says where guests sit), `vine.js` bougainvillea out of folded bracts.
   Each vine is a part of its own, and the lanterns have no `close`: their boxes reach over the whole lane. 497 is near the limit: what is added to the lane needs something taken away.
 - Chalong: bells, stalls and the fruit stall are parts of their own, so that they switch to the finest level only near by.
+- Patong: the paving of the street and the forecourt lies in a part without solids, so thin floors (`P.bump({ floors })` in index.js) lie on it: only they keep the grass away, `ground` alone is
+  written over beside houses. They come a few seconds after the rest. The musicians have `star` in band.js: in a crowd only the nearest have whole bodies and things in their hands.
 - Promthep: three small pads after RIDGE take away a lump of the height model at (-16, 136); the paving of the terrace follows EDGE, the line of the wall.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.

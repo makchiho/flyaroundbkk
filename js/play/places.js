@@ -22,7 +22,7 @@ const set = (...a) => new Set(a),
       wood: set(H.deck),
       grass: set(H.bed),
     },
-    aK: { soft: set(K.lamp, K.sheet), metal: set(K.steel, K.step, K.comb, K.roof) },
+    aK: { step: set(K.step), soft: set(K.lamp, K.sheet), metal: set(K.steel, K.step, K.comb, K.roof) },
   },
   // names of shapes that are only light, water or air
   // (the lawn and the lane of Lumphini run on over its lakes, which are cut out only where it is drawn: one would walk on the water)

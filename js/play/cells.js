@@ -106,7 +106,7 @@ export class CellSource {
       for (let i = 0; i < D.a.length; i += 4) this.at(x0 + (D.a[i] / 65535) * S, z0 + S - (D.a[i + 1] / 65535) * S).box.push(i);
     if (this.step === 2 && D.poly) this.rings(D.poly);
     if (this.step === 3)
-      for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+      for (const L of [...(D.cars || []), ...(D.lanes || []), ...(D.decks || [])]) {
         for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
         for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] % 2 === 0) this.stands(L.piers, k);
       }
