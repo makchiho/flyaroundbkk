@@ -1762,7 +1762,7 @@ let still = false,
   since = 9;
 export async function init(ctx) {
   still = ctx.still;
-  const small = Q.near < 2000 && Q.load > 4000; // phones and tablets
+  const small = Q.slim; // phones and tablets
   if (small) far = near * 0.6;
   else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {

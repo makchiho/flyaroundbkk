@@ -350,6 +350,8 @@ async function drive({ city, country, brief, skins, mains }) {
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
       new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      const { Rocket } = await import('/js/play/missions/rocket.js');
+      new Rocket(E, null, {}); // the smoke of the rain festival's rocket
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);

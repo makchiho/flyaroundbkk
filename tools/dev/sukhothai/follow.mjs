@@ -8,6 +8,8 @@ import { TRAIL } from '../../../js/th/erawan-falls/ways.js';
 const { hypot, atan2, round } = Math;
 // the way up, from the road to the seventh level, over the three bridges
 const WAY = {
+  // up to the shelter, by the two fish, down to the fire mouth and up again, round the pit and out to the river
+  sangkhalok: () => [[-46, 2.6], [-36, 1.5], [-29, 1.4], [-16, 1.4], [-0.6, 2.2], [8, 1.4], [11, 3], [12.95, 3], [12.95, -1], [14.2, -2.2], [12.95, -1], [12.95, 3], [20, 3], [29, 2.8], [29, 1.6], [34, 1.6], [60, 4], [85, 3.6], [91.4, 3.2], [104.6, -8.6], [108.4, -8.6]], // prettier-ignore
   // over the ridge from one hill to the other, up the stair to the chedi and down again; and the last gate by itself
   fire: () => [[119, -128], [119.1, -135.7], [135.5, -188], [134, -193], [124, -196], [134, -193], [135.5, -188], [119.1, -135.7]], // prettier-ignore
   gold: () => [[125.9, -207], [110.9, -221], [97, -233.8], [15.2, -283.6], [-20, -303], [-52, -318], [-104, -343], [-109, -345], [-104, -343], [-52, -318], [-20, -303]],

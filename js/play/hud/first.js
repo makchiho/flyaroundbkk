@@ -21,13 +21,21 @@ export const first = {
   step: 'walk',
   placed: false,
 };
+// seconds after the first ride
+const LATER = [['radio', 5], ['view', 10], ['horn', 15], ['photo', 20]]; // prettier-ignore
 let H = null, // { me, S, hud }
   tuk = null, // what stands at the kerb: { s, E, N, driver }
   from = null, // where the first step was taken
   driven = 0, // metres
+  waits = 0, // seconds at a red light
+  sat = 0, // seconds at the wheel
   aim = null;
 // what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
-const NEAR = [['Erawan Shrine', 'ศาลท้าวมหาพรหม เอราวัณ', 100.5404, 13.7444]];
+// (to the shrine it is two long lights and a turn across the traffic, two minutes and more; to the square one light and to the left)
+const NEAR = [
+  ['Siam Square', 'สยามสแควร์', 100.5325, 13.7455],
+  ['Erawan Shrine', 'ศาลท้าวมหาพรหม เอราวัณ', 100.5404, 13.7444],
+];
 const SIGHTS = [...NEAR, ...FAMOUS.map((p) => [p[1], p[2], p[3], p[4]])].map(([en, th, lon, lat]) => {
   const [E, N] = geo(lon, lat);
   return { en, th, E, N };
@@ -37,17 +45,20 @@ export function begin(h) {
   if (!first.on) return;
   h.S.root.classList.add('first');
   play.on('place', () => {
-    if (!first.on || first.placed || play.mode !== 'foot') return;
+    if (!first.on || first.placed || (play.mode !== 'foot' && play.mode !== 'drive')) return;
     first.placed = true;
     if (play.story?.run) return over();
+    if (play.mode === 'drive') return; // at the wheel from the first second: tick() sees the ride and begins with it
     tuk = kerb(play.me);
     from = null;
     show('walk');
   });
   // only its mark, and no word
   h.hud.over.add('first', () => {
-    if (!first.on || h.hud.story) return [];
-    if (play.ride) return aim && way.goal ? [{ E: aim.E, N: aim.N, h: 9, kind: 'go', words: aim }] : [];
+    if (h.hud.story) return [];
+    // the aim keeps its name until one is there, also when all the rest has come
+    if (play.ride && aim && way.goal?.E === aim.E) return [{ E: aim.E, N: aim.N, h: 9, kind: 'go', words: aim }];
+    if (!first.on || play.ride) return [];
     return tuk ? [{ E: tuk.E, N: tuk.N, h: 2.5, kind: 'go', words: '', note: '' }] : [];
   });
 }
@@ -157,7 +168,7 @@ function ride() {
   }
   if (aim) lead(aim.E, aim.N, { en: aim.en, th: aim.th }, me, 'tuktuk', { near: 60, quiet: true });
   if (tuk?.driver) (tuk.driver.act(null), tuk.driver.face(me.E, me.N));
-  driven = 0;
+  driven = waits = sat = 0;
   show('go');
 }
 /** That was it, whichever way it ended: from now on everything is as for the others */
@@ -167,13 +178,16 @@ export function over() {
   for (const k of ['first', 'could', 'how-foot-touch', 'how-drive-touch', 'how-foot-keys', 'how-drive-keys', 'how-foot-pad', 'how-drive-pad']) once(k); // prettier-ignore
   H.S.root.classList.remove('first', 'show-walk', 'show-gas');
   if (first.step === 'go' && !H.hud.story) H.S.line('', 0); // the hint for the ride has had its time
-  H.hud.over.add('first', null);
+  // what it had hidden comes one after the other, so that each is seen to come
+  const { classList } = H.S.root;
+  for (const [k, s] of LATER) (classList.add('no-' + k), setTimeout(() => classList.remove('no-' + k), s * 1000));
 }
 /** Ten times a second; dt: seconds since the last time */
 export function tick(dt) {
   if (!first.on) return;
   const { me, S, hud } = H;
   if (hud.story) return over();
+  if (play.mode === 'drive' && play.ride) first.placed = true;
   if (!first.placed) return;
   if (play.mode === 'fly' || play.mode === 'map') return over();
   if (play.ride) {
@@ -181,8 +195,11 @@ export function tick(dt) {
     if (play.mode !== 'drive' || play.ride.way < 1) return;
     driven += me.speed * min(dt, 0.2);
     if (driven > 4) S.root.classList.remove('show-gas');
-    // there: the name of the sight is written by whoever shows the way. Without a sight half a kilometre is a ride
-    if (aim ? !way.goal : driven > 500) over();
+    // There, or a good stretch driven, or a minute gone, or at the first red light: that is half a minute with nothing to do, just the time for a stamp, a name
+    // and the radio. The way to the sight goes on being shown
+    sat += min(dt, 0.2);
+    waits = me.speed < 0.6 ? waits + min(dt, 0.2) : 0;
+    if ((aim && !way.goal && driven > 4) || driven > 300 || sat > 60 || (driven > 50 && waits > 3)) over();
     return;
   }
   if (first.step === 'go') {

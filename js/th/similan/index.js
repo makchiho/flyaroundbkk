@@ -42,11 +42,11 @@ export function build(P) {
     .forEach(([x, z, a, b, c], i) => loose[i % SHAPES.length].push([x, land(x, z) + b * 0.42, z, (i * 77) % 360, [a, b, c]]));
   // under water: what has rolled into the bay, with clefts to swim through; corals and fish come by themselves (js/th/animals/reef.js)
   const SUNK = [
-    [-96, -50, 4.6, 2.1, 3.2, 20], [-103.5, -47, 3.4, 1.7, 2.6, 70], [-99, -41.5, 4.2, 1.6, 2.4, 100], [-108, -40, 2.6, 1.9, 2.4, 10], [-112, -49, 3.8, 2.2, 3, 140], [-90, -42, 2.4, 1.2, 1.9, 60],
+    [-96, -50, 4.6, 2.1, 3.2, 20], [-104.1, -47, 3.4, 1.7, 2.6, 70], [-99, -41.5, 4.2, 1.6, 2.4, 100], [-108, -40, 2.6, 1.9, 2.4, 10], [-112, -49, 3.8, 2.2, 3, 140], [-90, -42, 2.4, 1.2, 1.9, 60],
     [-117, -40, 2, 1, 1.6, 0], [-104, -34, 2.2, 1.1, 1.7, 45], [-120, -53, 3, 1.8, 2.2, 80], [-172, 38, 5, 2.2, 3.4, 30], [-180, 44, 3.6, 1.9, 2.8, 110], [-174, 47.5, 3, 1.4, 2.2, 75],
     [-166, 45, 2.6, 1.7, 2, 0], [-186, 36, 4, 2, 2.6, 160], [-179, 31, 2.4, 1.2, 1.9, 50], [-163, 34, 1.9, 0.9, 1.5, 20],
   ]; // prettier-ignore
-  for (const [i, [x, z, a, b, c, t]] of SUNK.entries()) loose[i % SHAPES.length].push([x, -3.2 + b * 0.62, z, t, [a, b, c]]);
+  for (const [i, [x, z, a, b, c, t]] of SUNK.entries()) loose[i % SHAPES.length].push([x, P.ground(x, z) + b * 0.62, z, t, [a, b, c]]);
   SHAPES.forEach((s, k) => {
     const rows = [...slabs[k], ...loose[k], ...more.flatMap((l) => l[k])];
     P.copies(`granite ${k}`, { near: 24, close: 4, far: 700, solid: true }, boulder(s), rows);

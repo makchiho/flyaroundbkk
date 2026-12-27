@@ -387,8 +387,8 @@ export class Hall extends DurableObject {
     if (what === M.PLAY) {
       const g = readPlay(r, now);
       if (g.op >= OPS.length || g.game >= GAMES.length || !inside(g.E, g.N, 0) || r.left) return this.fault(p, now, 3);
-      // an evening is for the friends of the room, however near a stranger stands
-      const within = GAMES[g.game] === 'evening' ? -1 : g.op ? SIGHT : 400;
+      // an evening and a story are for the friends of the room, however near a stranger stands
+      const within = ['evening', 'story'].includes(GAMES[g.game]) ? -1 : g.op ? SIGHT : 400;
       if (p.may('play', now)) this.pass(p, new Out(32).u8(M.PLAY).u8(p.slot).bytes(b.subarray(1)), within);
       return;
     }
@@ -422,7 +422,7 @@ export class Hall extends DurableObject {
     Object.assign(p, { key, dev, tag, slot, E: (a + 0.5) * AREA, N: (b + 0.5) * AREA });
     this.slots[slot] = p;
     this.players = Math.max(this.players, this.all.size);
-    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1)).u8((this.env.WORLD === 'yes' ? KNOWS.world : 0) | KNOWS.evening)); // prettier-ignore
+    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1)).u8((this.env.WORLD === 'yes' ? KNOWS.world : 0) | KNOWS.evening | KNOWS.story)); // prettier-ignore
     this.save(p, now);
   }
   dress(p, r) {

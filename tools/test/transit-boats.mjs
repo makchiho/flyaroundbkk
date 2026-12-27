@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { water } from './city.mjs';
 import { readWater, clear } from '../../js/th/transit/water.js';
 import { BOATS } from '../../js/th/transit/boats.js';
+import { POSTS, mooring, doing, bollard, pieces, whistled } from '../../js/th/transit/rope.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url),
   read = async (f) => {
     const b = await readFile(new URL(f, base));
@@ -140,6 +141,63 @@ let t1 = performance.now(),
   c = 0;
 for (let i = 0; i < 1000; i++) for (const v of V) v.each(1e6 + i, (no, way, k, s) => (v.place(way, s, {}), c++));
 console.log(`all ${c / 1000} boats: ${((performance.now() - t1) / 1000).toFixed(4)} ms a frame`);
+// where one gets on lies at the pontoon (11 m to either side of its middle) while the boat stays; a car ferry's bow is at the end of its pier
+for (const v of V) {
+  const d = v.boat.door[0],
+    p = {};
+  for (let t = 4e6; t < 4e6 + v.round; t += 5) {
+    const m = mooring(v, 0, t);
+    if (!m || m.in > -2 || m.left < 3) continue;
+    v.each(t, (no, way, k, s) => no === 0 && v.place(way, s, p));
+    const q = m.station,
+      E = p.E + Math.cos(p.a) * d - q.E,
+      N = p.N + Math.sin(p.a) * d - q.N,
+      along = v.kind === 'car' ? Math.hypot(p.E - q.E, p.N - q.N) * 11 : Math.abs(E * Math.sin(q.out) - N * Math.cos(q.out));
+    ok(along < 11, v.id, q.en, 'one would board', along.toFixed(1), 'm from the middle of the pier');
+  }
+}
+// the rope at the stern: made fast only to a boat that lies still, never longer than a hand can throw, and one long whistle to every stop
+{
+  let held = 0,
+    far = 0,
+    most = 0;
+  for (const v of V) {
+    const post = POSTS[v.trade.model];
+    if (!post) continue;
+    const p = {},
+      q = {};
+    let long = 0,
+      stops = 0;
+    for (let t = 4e6; t < 4e6 + v.round; t += 0.25) {
+      const m = mooring(v, 0, t),
+        d = doing(m);
+      long += whistled(v, 0, t - 0.25, t).filter(Boolean).length;
+      if (m && m.in > 0 && m.in <= 0.25) stops++;
+      if (d.line < 0.02) continue;
+      ok(d.work > 0.99, v.id, 'rope out while nobody stands at it');
+      const at = (o, x) => v.each(x, (no, way, k, s) => no === 0 && v.place(way, s, o));
+      at(p, t);
+      const c = Math.cos(p.a),
+        s = Math.sin(p.a),
+        b = [1, -1]
+          .map((z) => [p.E + c * post.work[0] + s * z * post.work[1], p.N + s * post.work[0] - c * z * post.work[1]])
+          .map(([E, N]) => bollard(m.station, E, N))
+          .sort((a, z) => a[2] - z[2])[0];
+      far = Math.max(far, b[2]);
+      ok(b[2] < 6.5, v.id, m.station.en, 'bollard', b[2].toFixed(1), 'm away');
+      if (d.line > 0.98) {
+        held++;
+        at(q, t + 0.25);
+        ok(Math.hypot(q.E - p.E, q.N - p.N) < 0.1, v.id, m.station.en, 'moves at the rope');
+      }
+      const L = pieces([0, 1.7, 0], [b[2], 0.9, 0], d.line, d.taut, d.thrown);
+      most = Math.max(most, L.length);
+      ok(L.flat().every(Number.isFinite), 'a rope of', L.length);
+    }
+    ok(stops > 0 && long >= stops, v.id, long, 'long whistles at', stops, 'stops');
+  }
+  console.log('rope: held', held / 4, 's, bollard at most', far.toFixed(1), 'm away, at most', most, 'pieces');
+}
 void BOATS;
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);
