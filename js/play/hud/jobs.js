@@ -332,7 +332,8 @@ export function delivery(way, food) {
     onBump(j, p, J) {
       if (!j.riding) return;
       j.whole = max(0, j.whole - p * food.soft * 0.45);
-      if (food.soft > 0.4 && p > 0.3 && j.t - j.said > 6) ((j.said = j.t), J.w.say(['Something has spilt.', 'มีอะไรหกแล้ว'], 3));
+      if (food.soft > 0.4 && p > 0.3 && j.t - j.said > 6)
+        ((j.said = j.t), J.w.say(['Careful, some food spilt.', 'ระวัง อาหารหกแล้ว'], 3));
     },
     finish(j, J) {
       const late = max(0, -j.spare),
@@ -383,7 +384,7 @@ export function trial(d, way, best) {
     sits: [...TAXI, ...LIGHT],
     clock: 'up',
     steps: [
-      { sit: [...TAXI, ...LIGHT], words: ['Get into something with wheels', 'หารถสักคัน'] },
+      { sit: [...TAXI, ...LIGHT], words: ['Get into a car, tuk-tuk or scooter', 'หารถสักคัน'] },
       { at: [L[0], L[1]], name: d.title, stop: true, r: 20, words: ['To the start', 'ไปที่จุดเริ่ม'], mark: 'job' },
       { wait: 1, words: ['Three', 'สาม'], count: 3 },
       { wait: 1, words: ['Two', 'สอง'], count: 2 },
