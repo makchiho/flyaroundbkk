@@ -24,6 +24,7 @@ import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
+import { eye } from '../../th/fire-boat/state.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -90,7 +91,17 @@ export const W = {
     if (!sun) E.setHour(hour);
   },
   weather: (kind, sec = 6) => mods.weather?.set?.(kind, sec),
-  cue: (name, where) => mods.sound?.cue?.(name, where),
+  // what is carried is seen where there is room for it
+  cargo(what, harm) {
+    const r = play.ride;
+    if (play.mode !== 'drive' || r?.id !== 'pickup' || !things.loads(what)) return;
+    things.load(what, r.matrix, harm);
+    hauled = 3;
+  },
+  cue(name, where) {
+    if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
+    mods.sound?.cue?.(name, where);
+  },
   fade(k, sec = 0.8) {
     dark.style.transition = `opacity ${sec}s ease`;
     dark.style.opacity = k;
@@ -169,7 +180,9 @@ let pin = null,
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
   const [x, z] = toScene(e, n);
-  return solid.ground(x, z, y ?? land.at(x, z) + 1.2, G).y;
+  const g = solid.ground(x, z, y ?? land.at(x, z) + 1.2, G);
+  // a raft or a jetty over deep water lies far above the bed
+  return y === null && g.water !== null && g.water > g.y + 1.1 ? solid.ground(x, z, g.water + 1.2, G).y : g.y;
 };
 
 /** the ground itself, and the top of whatever stands on it */
@@ -342,12 +355,13 @@ W.beasts = (steps) => {
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
   if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
+  if (t.includes('"billy"')) play.animals?.ready?.('goat');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
   if (t.includes('"glasses"') && t.includes('"monkey"')) setTimeout(() => things.wear('glasses', null, true), 1500);
   if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
 };
 /** An animal with a part, behind the same handle as a person: the dog of the counter, the monkey of Lopburi */
-const PAWS = { nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
+const PAWS = { graze: 'graze', nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
   paws = (pose) => PAWS[pose] ?? 'stand';
 function furry(a, C) {
   if (!play.animals?.put) return null;
@@ -1013,9 +1027,12 @@ function shoot(dt) {
 }
 
 // ---- every frame ----
+let hauled = 0;
 /** before the mission's step */
 export function read(dt) {
   sense(dt);
+  // a load lies in the back for as long as the step says so; while time stands still nobody says anything
+  if (dt > 0 && hauled && !--hauled) things.load(null);
   // whoever was set down for a scene gets a camera of their own a moment later: the scene keeps the picture
   if (W.stage && play.mode !== 'map' && ctx.C.pilot !== shoot) ((before_ = ctx.C.pilot), (ctx.C.pilot = shoot));
   Object.assign(W, pressed, { shot, horn: !!play.input.horn });

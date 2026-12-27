@@ -263,6 +263,7 @@ export function* build(P) {
   );
   P.sound('chant', 1, 2.5, 57, { r: 45 });
   P.sound('bell', 24, 2, 20, { r: 60, every: 19 });
+  P.sound('still', 0, 0, 0, { r: 90 }); // the street stays outside the walls
   P.sound('birds', 60, 8, 30, { r: 80 });
   // ---- to find ----
   P.point({ id: 'bell', name: 'The great chedi', local: 'พระบรมธาตุเจดีย์', x: 24, z: 3.8, r: 6, kind: 'shrine', about: 'Fifty-six metres of white lime over brick, in the shape that came from Lanka with the monks. The tip is laid with gold that people have given over the centuries. In the third month they carry a cloth round it, hundreds of metres long, and wind it about the foot of the bell.' }); // prettier-ignore

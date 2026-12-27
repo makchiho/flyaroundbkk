@@ -241,5 +241,17 @@ Folding doors of the old town: one mesh for each group while they stand still, t
   (counter, stools, bottles, bean bags, strings of bulbs; guests from 15.5, the low seats from 17), two on each beach; Karon's visitors look at one when they arrive.
 - `cloth` with `glow` left over from the ink before shines at night: say `glow: 0`.
 - Checking arrivals: tools that step the game's clock (48 s in 2 s of the wall) run past the 14 and 20 seconds of js/play/index.js, and one stands under the deck of Sarasin,
-  Rawai or Samet Nangshe. Use `HOW=foot:LON,LAT LAG=0 node tools/dev/walk/farjump.cjs` (real time). There, on a very slow machine, a visitor to Sarasin is in the water below the
-  bridge for some 10 to 20 s, then is lifted on to it.
+  Rawai or Samet Nangshe. Use `HOW=foot:LON,LAT LAG=0 node tools/dev/walk/farjump.cjs` (real time). There, on a very slow machine: Sarasin and Rawai out of the cloud on
+  to the deck. Samet Nangshe: under the deck for one picture, then on it, since the cloud lifts after some 25 s and the fine land was not there yet.
+- Guests on the ground: js/th/kata/sand.js has the acts `mat sand` + ` l`, ` r` (cross-legged, the friend on that side), ` back` (leaning on both hands), ` side l/r` (lying,
+  the head to that side, a cushion 0.38 high under the elbow), ` lean l/r` (head on the friend's shoulder) and ` rest l/r` (the friend), for `folk.put` with `sit: 0.05`. `PAIRS` and
+  `WAYS` in coast.js say who does what on the two mats of each bar, 17 to 23.9. Mats are `carpet`, not `cloth`: only what one can stand on keeps the plants away.
+  On the edge of the lower deck of Samet Nangshe they sit with `sit: 0.42`, their feet 0.42 below the boards, legs under the rail (dawn and evening).
+- Patong at night: js/th/patong/band.js has the street musicians (a trio before the painted wall by the arch, one alone before the ring, 18 to 24) with their listeners, and the cooks
+  of the food stalls (16 to 24). The pools of light in the street are paler than the signs and of like strength (`pale`, `even` in index.js), or green swallows the faces.
+  `P.sound('street music', ...)` is silent until js/sound plays it (asked of `sound`). Patong stands at 488k triangles at its fullest spot: nothing more near x 121, z 5.
+- `P.sound('beach bar', x, y, z)`: the radio and the bottles of a bar, played by js/sound/beach.js (`sound`): the bars of Kata and Karon, and in Bangla Road one bar to every
+  fifty metres.
+- Karon: the map has strips of grass in the open sand; `ground` with `kind: 8` in place.js says it is sand. `grass: true` in `clear` KEEPS the grass of the map. One arrives at
+  z 676 before a gap in the sunshades, with the bar ahead on the right.
+- Thalang market on foot from the street, 19.2 o'clock on a Sunday, four spots: good, nothing changed.

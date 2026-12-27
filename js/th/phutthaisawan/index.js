@@ -1,7 +1,7 @@
 // Wat Phutthaisawan. Outlines, bearing, wall and gates: the open map (OpenStreetMap through Overture). The white prang in its cloister of gilded images, the
 // ruined vihara before it and the lying image in the south: Wikipedia and travellers' descriptions. Heights are worked out from the widths on the map.
 import { square } from '../kit/outline.js';
-import { cloister, frame, hall, sala, wall } from '../kit/halls.js';
+import { altar, cloister, frame, hall, sala, wall } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost, precinct } from '../kit/parts.js';
@@ -188,11 +188,13 @@ export function build(P) {
       yield* tower(g, bellTower(g, h, 3.2, { base: 'round', terrace: 0.03, tiers: 2, bell: 1.1, ink: BELL }), { seed: 61 + i, wear: 0.05, cell: 1, holes: 0.05 }); // prettier-ignore
       g.pop();
     })); // prettier-ignore
-  const small = (x, z, w, l, turn = 0) => (g) => g.at(x, 0, z, turn, 1, (g) => hall(g, { style: 'central', w, l, floor: 0.6, wall: 3.2, bays: Math.round(l / 3), porch: [1, 0], aisles: 0, front: 1, steps: 2, altar: true, walls: ['wash', undefined, { age: 0.35 }], roof: { laps: 2, front: 1, back: 0, field: 0xa85030, border: 'green', age: 0.4 } })); // prettier-ignore
+  const small = (x, z, w, l, turn = 0) => (g) => g.at(x, 0, z, turn, 1, (g) => hall(g, { style: 'central', w, l, floor: 0.6, wall: 3.2, bays: Math.round(l / 3), porch: [1, 0], aisles: 0, front: 1, steps: 2, altar: false, walls: ['wash', undefined, { age: 0.35 }], roof: { laps: 2, front: 1, back: 0, field: 0xa85030, border: 'green', age: 0.4 } })); // prettier-ignore
   P.part('rest hall', { near: 150, close: 18 }, (g) => g.at(38, 0, 21.3, 0, 1, (g) => sala(g, { w: 7.6, l: 9.4, bays: 3, aisles: 0, floor: 0.6, steps: 2.4 }))); // prettier-ignore
-  P.part('river halls', { near: 90, close: 6 }, (g) => (small(35.1, 59.4, 6.2, 13)(g), small(35.1, 81.8, 7.2, 17.6)(g)));
-  P.part('south hall', { near: 90, close: 6 }, (g) => small(-29.3, 81, 5.6, 12.6)(g));
-  P.part('west hall', { near: 90, close: 6 }, (g) => small(-29, -63.4, 5, 9)(g));
+  // each hall and each altar by itself: what lies on an altar is drawn to the last candle only for who stands before it
+  for (const [name, x, z, w, l] of [['north', 35.1, 59.4, 6.2, 13], ['river', 35.1, 81.8, 7.2, 17.6], ['south', -29.3, 81, 5.6, 12.6], ['west', -29, -63.4, 5, 9]]) {
+    P.part(`${name} hall`, { near: 90, close: 6 }, small(x, z, w, l));
+    P.part(`${name} altar`, { near: 26, close: 4 }, (g) => g.at(x, 0.6, z - l / 2 + 0.7 + w * 0.17, 0, 1, (g) => altar(g, w * 0.42, Math.min(1.98, w * 0.34))));
+  } // prettier-ignore
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['frangipani', 26, 60, 5], ['frangipani', 26, 72, 5.6], ['frangipani', -19, 38, 5], ['frangipani', 20, -44, 5.4], ['frangipani', 20, -56, 5], ['frangipani', -36, 24, 5.5], ['bodhi', -30, 98, 15], ['bodhi', 32, 98, 13], ['mango', -36, 4, 9], ['mango', -36, -22, 10], ['rain', -34, -36, 13], ['tamarind', 36, -56, 11], ['mango', 35, -72, 9], ['frangipani', 38.6, -32, 5], ['coconut', 56, 20, 11], ['coconut', 52, -28, 12], ['coconut', 60, 21, 10]]) P.tree(k, x, z, h); // prettier-ignore
   const posts = [[57.6, 4], [54.4, -14], [46, -16.6], [33.4, -14], [33.4, 28], [16, -34], [14.6, -58], [23.8, 56], [23.8, 78], [-21.8, 44], [-21.8, 72]]; // prettier-ignore

@@ -8,7 +8,8 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { hash } from '../../land/noise.js';
 import { country, guests } from '../andaman-life.js';
-import { GHOSTS, mask, rags } from './mask.js';
+import { GHOSTS, mask, rags, THINGS } from './mask.js';
+import { bring } from '../folk/more.js';
 export { place } from './place.js';
 const { sin, cos, PI } = Math;
 const Y = 0.2, // the yard
@@ -187,7 +188,8 @@ function workshop(P) {
 // ---- those who dance, and who beats the drums for them ----
 function dancers(P) {
   let D = null;
-  P.here(() => import('./dance.js').then((m) => (D = m)).catch((e) => console.error('dan-sai', e.message)));
+  // nobody is there before his mask is
+  P.here(() => D || Promise.all([import('./dance.js'), bring(THINGS)]).then(([m]) => (D = m)).catch((e) => console.error('dan-sai', e.message))); // prettier-ignore
   const N = 8;
   for (const [no, hours] of SHOW.entries()) {
     let troupe = [], say = null; // prettier-ignore
@@ -195,7 +197,7 @@ function dancers(P) {
       say = put;
       troupe = [];
       for (const [i, [x, z, t]] of [[-8.2, -14.4, 40], [-6.8, -15.6, 30], [-5.2, -16.6, 22]].entries())
-        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, star: 12, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
+        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, star: 14, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
     }, (time) => {
       if (!D || !say) return;
       for (let i = 0; i < N; i++) {
@@ -240,6 +242,8 @@ function life(P) {
   P.sound('birds', 20, 6, 0, { r: 60 });
   P.sound('chant', 25.5, 3, -14, { r: 24 });
   P.sound('crowd', 5, 1, -10, { r: 30, gain: 0.6 });
+  P.sound('ghost drums', -6.8, Y + 1, -15.5, { r: 90 });
+  P.sound('ghost bells', RING[0], Y + 0.9, RING[1], { r: 60 });
   P.point({ id: 'museum', name: 'The museum of the masks', local: 'พิพิธภัณฑ์ผีตาโขน', x: 11, z: 14, r: 4, kind: 'view', about: 'The hat is a basket in which sticky rice is steamed, bent open; the face is the broad foot of a palm leaf; the nose is carved from soft wood. The masks here are made up for this game after the build of the real ones.' }); // prettier-ignore
   P.point({ id: 'yard', name: 'The ghosts practise', local: 'ลานซ้อมผีตาโขน', x: 4, z: 0.6, r: 4, kind: 'view', about: 'A small rehearsal, mornings from half past nine and afternoons from half past three. When a prince came home whom all had thought dead, so the story goes, even the ghosts of the forest came along to the feast. The tin bells tell everybody that they are coming.' }); // prettier-ignore
   P.point({ id: 'workshop', name: 'Where masks are made', local: 'โรงทำหน้ากาก', x: SHED[0], z: SHED[1] - 4.6, r: 3.4, kind: 'view', about: 'The palm leaf has to dry for days before it takes the paint. Everybody paints as they like: no two masks are the same.' }); // prettier-ignore

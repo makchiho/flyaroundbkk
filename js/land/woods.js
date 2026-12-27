@@ -68,6 +68,12 @@ const home = (q, r, h, close) => {
         ? [6 + 3 * h, s.flame]
         : [10 + 5 * h, s.rain2];
 };
+// above a thousand metres it is too cold for what comes from the coast
+const garden = (E, N, ...how) => {
+  const [h, k] = home(...how);
+  if (![s.coconut, s.banana, s.frangipani, s.flame].includes(k) || H.sample(E, N, 2) < 1000) return [h, k];
+  return k === s.coconut ? [h, s.jungle2] : k === s.banana ? [h * 0.6, s.shrub] : [h, s.mango];
+};
 const ROUND = [[0, 0], [-4, -4], [4, 4], [4, -4], [-4, 4]]; // prettier-ignore
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 // bare: the teak has shed its leaves
@@ -141,7 +147,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
         yard = !!on && on(E, N) === YARD;
       if (yard && !(on.trees(E, N) && k === 6)) {
         // round a house people plant for themselves, whatever grows beyond the fence
-        if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+        if (r < 0.1) put(E, N, ...garden(E, N, q, r2, hash(i, j, 111), true), 0.95, r2);
       } else if (r < 0.6 && k !== 1 && k < 8 && alley(E, N) && about(E, N, 8.5, VERGE) && !about(E, N, 4.5, VERGE)) {
         // a stretch of road under flowering trees of one kind, planted by the district; now and then one of another
         const mine = alley(E, N);
@@ -193,6 +199,9 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             y < (low ? 0.45 : 0.15) ? s.hibiscus : y < 0.62 ? s.jungle2 : y < 0.8 ? s.young : pick(EVERGREEN, x),
             ...[1.25, hash(i, j, 139)],
           );
+          if (low)
+            for (const u of [0, 1])
+              put(E + 1.6 - 3.4 * u, N + 1.8 - 3 * y, 1.2 + 1.5 * hash(i, j, 143 + u), u ? s.hibiscus : s.young, 1.3, x);
           if (y > 0.86 && !about(E, N, 22, YARD)) put(E + 1.5 * x, N + 2.8, 6 + 4 * x, s.bamboo, 1.2, y);
         }
         // saplings and bushes between the trunks, in the open spots more than in the dark
@@ -213,7 +222,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             put(
               E,
               N,
-              ...(q < 0.05 ? [8 + 4 * r2, s.bamboo] : home(q, r2, hash(i, j, 111), about(E, N, 14, YARD))),
+              ...(q < 0.05 ? [8 + 4 * r2, s.bamboo] : garden(E, N, q, r2, hash(i, j, 111), about(E, N, 14, YARD))),
               0.95,
               hash(i, j, 110),
             );
@@ -233,9 +242,17 @@ export async function woods({ a, b, thin = 1, bare = false }) {
                 ? 4 + 5 * r2
                 : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 10 * q * q * q + (pines ? 5 : 0);
           if (pines && r > 0.92 - 0.55 * mesa) continue;
+          // in the cloud: trees low and broad, and tree ferns under them (an oil palm of a man's height has just their shape)
+          const cloud = pines ? 0 : smooth(1500, 2100, y);
+          if (cloud > 0 && hash(i, j, 141) < 0.3 * cloud) put(E + 2.6, N - 2.2, 2.6 + 2.8 * hash(i, j, 142), s.oilpalm, 0.9, r);
           put(
-            ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pines && r2 < 0.94 * mesa ? s.pine : pick(list, r2)],
-            ...[giant ? 1 : (wet > 0.5 ? 1 : 0.88) + 0.3 * hash(i, j, 109), hash(i, j, 110)],
+            ...[
+              E,
+              N,
+              Math.max(4, h * (1 - 0.22 * cloud)),
+              giant && cloud < 0.5 ? s.yang : low ? s.young : pines && r2 < 0.94 * mesa ? s.pine : pick(list, r2),
+            ],
+            ...[giant ? 1 : 0.18 * cloud + (wet > 0.5 ? 1 : 0.88) + 0.3 * hash(i, j, 109), hash(i, j, 110)],
           );
         }
       } else if (k === 11) put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), s.mangrove, 0.95 + 0.3 * r2, r2);
@@ -279,7 +296,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 6) {
         // towns bring their own trees with the map (th/map); in a village they are ours, round the houses and between them
         if (yard || r >= (on && !on.trees(E, N) ? 0.05 : 0)) continue;
-        put(E, N, ...home(q, r2, hash(i, j, 111), false), 0.95, r2);
+        put(E, N, ...garden(E, N, q, r2, hash(i, j, 111), false), 0.95, r2);
       } else if (k === 3 || k === 7 || k === 10 || k === 0) {
         if (r < (k === 3 ? 0.03 : 0.012)) put(E, N, 4 + 8 * q, pick(DRY, r2), 1, r2);
       }

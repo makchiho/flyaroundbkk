@@ -30,7 +30,9 @@ const paved = (x, z, y) => {
 };
 const free = (s, a, far) =>
   far * solid.ray(s.x, s.y + 1.5, s.z, s.x + Math.sin(a) * far, s.y + 1.5, s.z - Math.cos(a) * far, 0.35, true);
-const ahead = (s, yaw) => Math.min(free(s, yaw - 0.12, 24), free(s, yaw, 24), free(s, yaw + 0.12, 24));
+// (so close together that a kiosk ten metres away does not stand between two of them)
+const FAN = [0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15],
+  ahead = (s, yaw) => FAN.reduce((far, a) => (far < 6 ? far : Math.min(far, free(s, yaw + a, 24))), 24);
 export function faults(s, yaw) {
   let n = 0;
   // on the carriageway, or with a foot over the kerb
@@ -64,6 +66,9 @@ function known(x, z) {
 }
 const ALONG = [0, 5, -5, 11, -11, 19, -19, 30, -30],
   ACROSS = [0, 16, -16, 26, -26, 38, -38];
+/** ms: how long it may look, with something good in hand and with nothing; last: how the last search went, for the tests */
+export const tune = { ms: [45, 160] },
+  last = { tries: 0, of: 0, ms: 0, wrong: 0 };
 export function choose(x, z, yaw, sun = null, over = null) {
   if (Math.hypot(START[0] - O.x - x, -START[1] - O.z - z) < 1) return known(x, z);
   const o = over || { x, z },
@@ -81,6 +86,7 @@ export function choose(x, z, yaw, sun = null, over = null) {
   let best = first,
     most = -1e9,
     wrong = 9;
+  Object.assign(last, { tries: 0, of: tries.length });
   for (const [along, across] of tries) {
     const s = along || across ? walk.pavement(x + fx * along - fz * across, z + fz * along + fx * across, 10) : first,
       off = Math.hypot(s.x - first.x, s.z - first.z);
@@ -94,7 +100,9 @@ export function choose(x, z, yaw, sun = null, over = null) {
     }
     // it is a moment in which the picture stands: longer only as long as nothing good has been found
     const ms = performance.now() - t0;
-    if (ms > 160 || (ms > 45 && !wrong)) break;
+    Object.assign(last, { ms, wrong });
+    last.tries++;
+    if (ms > tune.ms[1] || (ms > tune.ms[0] && !wrong)) break;
   }
   return (wrong && district(x, z) && known(o.x, o.z)) || best;
 }

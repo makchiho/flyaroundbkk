@@ -196,6 +196,14 @@ float landR(vec2 xz) {
   float d = max(q.x, q.y);
   return landL(d < uLand[0].w ? 0 : d < uLand[1].w ? 1 : d < uLand[2].w ? 2 : d < uLand[3].w ? 3 : 4, xz).x;
 }
+// the nearest place of the table alone, a quarter of the reads
+float landQ(vec2 xz) {
+  vec2 q = abs(xz - uLandC);
+  float d = max(q.x, q.y);
+  int l = d < uLand[0].w ? 0 : d < uLand[1].w ? 1 : d < uLand[2].w ? 2 : d < uLand[3].w ? 3 : 4;
+  vec4 w = uLand[l];
+  return texelFetch(tLand, ivec2(l % 3, l / 3) * 512 + (ivec2(floor(vec2(xz.x - w.x, w.y - xz.y) * w.z + .5)) & 511), 0).r;
+}
 `;
 // The part that draws needs the page and three.js, so it is only fetched when the engine asks for it
 let show = null;

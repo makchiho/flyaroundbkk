@@ -167,7 +167,9 @@ for (const [name, p] of Object.entries(PLACES)) {
   const full = solid.stat.shapes;
   assert(inside() && edge(), 'plain houses are solid');
   assert(solid.homes(cell, 'a', { boxes: [i], rings: [0], solids }));
-  assert.equal(solid.stat.shapes, full, 'two out, two in');
+  assert.equal(solid.stat.shapes, full + 2, 'two out, two in, and their roofs stay');
+  const roof = solid.ground(mid[0] + hx, mid[1] + hz, 400).y;
+  assert(roof > 3.5, 'nobody falls through the roof of a house with rooms: ' + roof);
   assert(!inside(), 'one can stand in the room');
   assert.equal(solid.ground(mid[0] + hx, mid[1] + hz, 0.3).kind, 'wood');
   assert(solid.ray(mid[0] + hx, 1.5, mid[1] + hz, mid[0] + hx + 2, 1.5, mid[1] + hz) < 0.5, 'thin walls stop the view');
@@ -175,6 +177,14 @@ for (const [name, p] of Object.entries(PLACES)) {
   assert(!inside() && edge(), 'the other one is back');
   solid.homes(cell, 'a', null);
   assert(inside() && solid.stat.shapes === full, 'and both');
+  // after a jump far away the outlines are gone, and so may be all of the cell: nobody falls over that, and with them back it is plain again
+  const kept = D.poly;
+  const other = [...Array(kept.n?.length || 0).keys()].find((k) => k > 0 && kept.n[k] !== undefined) ?? 1;
+  D.poly = null;
+  assert(solid.homes(cell, 'b', { boxes: [], rings: [other * 4], solids: [] }), 'rooms for a house whose outline is gone');
+  assert(solid.homes(cell, 'b', null));
+  D.poly = kept;
+  assert(inside() && edge() && solid.stat.shapes === full, 'as if nothing had been');
   // a hut turned by 30 degrees with a door, a stair and a post
   const X = x + 5000,
     Z = z;

@@ -151,8 +151,8 @@ sukho-gate road sukhothai @99.7070,17.0175
 sukho-pond path sukhothai @99.7010,17.0180
 sukho-chedi roof sukhothai @99.7000,17.0190
 sukho-kiln path sukhothai -90640,362594
-thapboek-field road phetchabun 57900,347800
-thapboek-down road phetchabun 56300,349700
+thapboek-field road phetchabun 57808,348530
+thapboek-down road phetchabun 59322,347243
 # ---- north-east
 korat-warehouse side korat @102.1000,14.9760
 korat-crate field korat korat-warehouse+22,18
@@ -205,10 +205,14 @@ dansai-temple path loei @101.1510,17.2800
 tharae-church road tharae 386000,395150 cls=any
 tharae-road road tharae 386000,395350
 tharae-lake road tharae 385000,394950 cls=any
-nkp-bank shore nakhonphanom @104.7865,17.4060
-nkp-water water nakhonphanom @104.7885,17.4060 m=40
-nkp-fireboat water nakhonphanom 450250,414000 m=80
-ubon-workshop side ubon @104.8600,15.2390
+nkp-bank path nakhonphanom 450024,413850
+nkp-water water nakhonphanom 450032.5,413850
+nkp-tail water nakhonphanom 450112,413824
+nkp-lee water nakhonphanom 450146,413850
+nkp-eye water nakhonphanom 450108,413872
+nkp-fireboat water nakhonphanom 450103,413850
+ubon-workshop path ubonratchathani 464766.2,173161.2
+ubon-float path ubonratchathani 464603.2,172131.6
 ubon-road road ubon @104.8600,15.2385
 ubon-shade-1 road ubon @104.8620,15.2340
 ubon-shade-2 road ubon @104.8640,15.2300
@@ -403,3 +407,5 @@ drum-road road angthong drum-yard+0,0 cls=any
 tak-shell-1 shore tak tak-bank+0,24
 tak-shell-2 shore tak tak-bank+0,48
 tak-shell-3 shore tak tak-bank+0,72
+samila-party path songkhla 10176.6,-722208.6
+nora-mat path nakhonsithammarat -59487,-588376.8

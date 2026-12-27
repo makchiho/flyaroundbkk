@@ -133,6 +133,14 @@ hill shows a white void, not a fault.
 - `way()` in `trip.js` is checked against rafts, piers and banks only by hand (at least 3.8 m clear): after a change of `rafts()` measure again.
 - The monk's boat goes from 5:24 to 7:48, two boats with goods until the late morning, the market from 4:36 to 11.
 
+- **Kamphaeng Phet** (Wat Phra Kaeo and Wat Phra That): feet of chedis and halls and the paved way round them lie where the open map has them; numbers (32 elephants, 32 lions,
+  16 images in the ring) are from descriptions. **Worked out or arranged by eye**: every height, the line of the fence of standing stones and its gates, which elephants, lions
+  and images are left and how worn, the columns, colours, trees. The relic chedi and the one with lions were built from descriptions, not from drawings.
+- `fence()` in `stone.js` wants all gates for every stretch, also those another stretch sets the piers of (`piers = false`): two of them once ran on across six gates, and no
+  test noticed, only the walk did. After any change there walk through all eight: `follow.mjs`, a list of [x, z].
+- The worn images (`core()` in `stone.js`) are sheets with hollows; their `U` lays the laterite on in metres, without it the holes are drawn out into streaks.
+- The temples in the forest north of the city (Wat Chang Rob, Si Iriyabot) are only points in the open map: not built.
+
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,

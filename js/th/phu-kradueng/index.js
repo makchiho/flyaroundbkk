@@ -208,6 +208,7 @@ export function build(P) {
   const say = (id, name, local, x, z, y, r, en, th) => P.point({ id, name, local, x, z, y, r, kind: 'view', about: { en, th } });
   say('slab', 'Pha Lom Sak', 'ผาหล่มสัก', ...tip(1, 0), y0, 9, 'Everybody who has walked up wants to sit here once when the sun goes down. Mind the edge: below the slab there is nothing but air.', 'ใครเดินขึ้นมาถึงก็อยากมานั่งตรงนี้สักครั้งตอนตะวันลับฟ้า ระวังขอบผา ใต้แผ่นหินมีแต่อากาศ'); // prettier-ignore
   say('huts', 'Before the way back', 'ก่อนเดินกลับ', 104, -66, P.ground(104, -66), 14, 'The way back to the camp is long and dark. Eat something hot, and take a lamp.', 'ทางกลับที่พักทั้งไกลและมืด กินอะไรร้อน ๆ ก่อน แล้วอย่าลืมไฟฉาย'); // prettier-ignore
+  P.sound('wild', 0, 0, 0, { r: 1500 });
   P.sound('birds', -30, 4, -40, { r: 70 });
   P.sound('birds', 90, 4, -110, { r: 70 });
 }

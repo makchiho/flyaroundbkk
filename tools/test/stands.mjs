@@ -13,7 +13,8 @@ const settle = async (say) => {
     seen = [];
   let v = 0,
     n = 0;
-  for (; n < 900 && v < 1; n++) {
+  // (steps, not seconds: with other programs beside it a machine needs twice as many until the files are there)
+  for (; n < 2000 && v < 1; n++) {
     window.tick(1 / 30);
     v = E.stands(C.t);
     seen.push(v);

@@ -15,6 +15,14 @@ const line = (h, m, t, o) => {
     a = (K.v / R) * t * (dice(s, 2) < 0.5 ? 1 : -1) + dice(s, 3) * TAU,
     p = dice(s, 4) * TAU,
     r = R * (1 + 0.28 * sin(a * 2 + p) + 0.15 * sin(a * 3.7 + 2 * p)) + (herd ? (m % 3) * 1.7 : 0);
+  if (h.track) {
+    // round a rock, along its wall (sites.js)
+    const q = a * (R / (0.5 * (h.track.a + h.track.b))),
+      w = 0.9 * sin(q * 3 + p);
+    o[0] = cos(q) * (h.track.a + w);
+    o[1] = sin(q) * (h.track.b + w);
+    return o;
+  }
   o[0] = cos(a) * r + (herd ? 0 : (dice(s, 5) - 0.5) * 30);
   o[1] = sin(a) * r + (herd ? 0 : (dice(s, 6) - 0.5) * 30);
   return o;
