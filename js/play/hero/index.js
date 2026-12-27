@@ -393,6 +393,7 @@ class Person {
     const p = this.points;
     p.head = to('head', [0, 0.08, 0]);
     p.eyes = to('head', [0, 0.062, 0.085]);
+    this.figure.eyes = this.seated ? null : p.eyes; // see ready() in draw.js; in a vehicle the hands have to stay at the wheel
     p.chest = to('chest');
     p.hips = to('hips');
     p.handL = to('middle0L');
