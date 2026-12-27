@@ -19,7 +19,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
-import { Pool, Sheet } from './pool.js';
+import { Pool, Sheet, several, single } from './pool.js';
 import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
@@ -467,14 +467,14 @@ export class Place {
   }
   // a mesh, or the buffers for one of its own
   mesh(q, own, key) {
-    const a = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(false, true, own, key));
+    const a = q.isMesh ? q : several(q, (sort) => this.look.mat(false, true, own, key, sort));
     a.name = this.id;
     E.scene.add(a);
     return this.pose(a);
   }
   // the same for what casts shadows; test: see js/shadows.js
   caster(q, own, key, test) {
-    const b = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(true, true, own, key));
+    const b = q.isMesh ? q : single(q, this.look.mat(true, true, own, key));
     b.name = this.id;
     if (test) b.cast = test;
     E.shadowScene.add(b);

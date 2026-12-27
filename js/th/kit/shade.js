@@ -9,6 +9,7 @@ import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 import { CHUNKS } from './chunks.js';
+import { WATER, only } from './apart.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
@@ -401,7 +402,11 @@ void main() {
   gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   if (uWet * gWet > .001 && Nw.y > .5) gWet *= openSky(vP, 1.2, .35);  // a table under an awning stays dry
   // ---- things that are not quite solid ----
+#ifdef WET
+  {
+#else
   if (IS(${KIND.water}.)) {
+#endif
     if (uRefl < -.5) discard; // not in its own mirror
     vec2 w = vL.xz;
     // p: how still it lies. A breath of wind ruffles it in patches and leaves the rest like glass
@@ -419,8 +424,11 @@ void main() {
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
     c = mix(c, veil.rgb, veil.a); // mist that lies on it, if the place has a skin that says so
     gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames
+#ifndef WET
     return;
+#endif
   }
+#ifndef WET
   if (holes < 1. && holes <= g0) discard;
   if (IS(${KIND.sign}.)) {
     vec4 s = texture2D(tSign, vW);
@@ -515,6 +523,7 @@ void main() {
     c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 - .07 * leafy + (1.5 + 1.1 * leafy) * pow(gl, 3. + 2. * leafy))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);
+#endif
 }
 `;
 const SHADOW = `
@@ -560,14 +569,15 @@ function listen() {
     const log = [vs, fs].map((o) => gl.getShaderInfoLog(o)).join('\n'),
       why = (/ERROR:.*/.exec(log) || [gl.getProgramInfoLog(program) || 'unknown'])[0].trim(),
       uses = (m) => [...(r.properties.get(m).programs?.values() || [])].some((p) => p.program === program);
-    const text = [...looks.keys()].flatMap((have) => [...have.values()]).find((m) => m.fragmentShader !== FS && m.fragmentShader !== SHADOW && uses(m))?.fragmentShader; // prettier-ignore
+    const text = [...looks.keys()].flatMap((have) => [...have.values()]).find((m) => m.whole && m.whole !== FS && uses(m))?.whole; // prettier-ignore
     if (!text) return was ? was(gl, program, vs, fs) : console.error('a shader does not compile:', why, '\n' + gl.getShaderSource(fs)?.slice(0, 300)); // prettier-ignore
     refused.add(text);
     const names = new Set();
     for (const [have, name] of looks)
       for (const m of have.values())
-        if (m.fragmentShader === text) {
-          m.fragmentShader = FS;
+        if (m.whole === text) {
+          m.whole = FS;
+          m.fragmentShader = only(FS, m.sort);
           m.needsUpdate = true;
           names.add(name);
         }
@@ -604,12 +614,14 @@ export function materials(name = '') {
       return refused.has(text) ? FS : text;
     },
     have = new Map(),
-    // shade: throws shadows; lone: for a mesh by itself, with uniforms of its own (key says which), else for the pages of pool.js
-    get = (shade, lone = false, own = {}, key = '') => {
-      const k = [shade, lone, key].join();
+    // sort: for which of the materials, see apart.js; shade: throws shadows; lone: for a mesh by itself, with uniforms of its own (key says which), else for the pages of pool.js
+    get = (shade, lone = false, own = {}, key = '', sort = 0) => {
+      const k = [shade, lone, key, sort].join();
       if (!have.has(k)) {
-        const m = E.mat(VS, shade ? SHADOW : dressed(), { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
-        m.defines = { ...(lone && { LONE: 1 }), ...(shade && { SHADE: 1 }) }; // LONE: only so that the engine does not take the two for one program
+        const whole = shade ? '' : dressed(),
+          m = E.mat(VS, shade ? SHADOW : only(whole, sort), { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
+        m.defines = shade ? { SHADE: 1 } : sort === WATER ? { WET: 1 } : {};
+        Object.assign(m, { whole, sort });
         have.set(k, m);
       }
       return have.get(k);
