@@ -315,8 +315,23 @@ function walls(t) {
     }
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
-// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao, Pha Ngan, Samui)
-const GRANITE = new Set(['-3_-19', '-2_-21', '-2_-22', '-2_-23', '-3_-22', '-3_-23']);
+// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao, Pha Ngan, Samui, Phuket)
+const GRANITE = new Set([
+  '-3_-19',
+  '-2_-21',
+  '-2_-22',
+  '-2_-23',
+  '-3_-22',
+  '-3_-23',
+  '-12_-29',
+  '-12_-30',
+  '-12_-31',
+  '-12_-32',
+  '-11_-29',
+  '-11_-30',
+  '-11_-31',
+  '-11_-32',
+]);
 function cliffs(t) {
   let any = 0;
   for (let i = ROCK; i < t.mix.length; i += 4) any += t.mix[i] > 40;

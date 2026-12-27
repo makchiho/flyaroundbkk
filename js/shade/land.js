@@ -68,6 +68,8 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform vec3 uStone, uStoneOwn;  // colour of the rock in this part of the country, and round a place that names its own (js/land/soil.js)
+uniform vec4 uStoneAt;
 uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): its middle, half its side, 1 when it is there
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
@@ -436,17 +438,21 @@ void main() {
     float big = rock && px > .3 ? smoothstep(.3, .6, px) : 0., small_ = px > .3 && rock ? 0. : rock ? smoothstep(.3, .15, px) : 1.;
     wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? (px > .3 ? 1. / 160. : 1. / 9.) : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
     w1 = mix(vec4(1., 1., 1., .5), w1, big + small_);
-    float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
+    float lp = log2(max(px, 1e-4) * 512.);
+    // Seen along both axes of the map, and what is seen is mixed: measured along the wall itself, by its direction, a place thousands of metres from
+    // the middle jumped by streets with every bend, and the rock had the grain of sawn wood
+    vec2 side_ = abs(N.xz);
+    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     // rain has drawn dark and rust-red streaks down the limestone
-    float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
-    vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
+    float s1 = mix(textureLod(tNoise, q.xy / vec2(40., 420.), max(lp - 5.3, 0.)).r, textureLod(tNoise, q.zy / vec2(40., 420.) + vec2(.55, 0.), max(lp - 5.3, 0.)).r, turn_);
+    float s2 = mix(textureLod(tNoise, q.xy / vec2(96., 700.) + .3, max(lp - 6.4, 0.)).g, textureLod(tNoise, q.zy / vec2(96., 700.) + .8, max(lp - 6.4, 0.)).g, turn_);
+    vec3 stone = mix(uStone, uStoneOwn, uStoneAt.w * smoothstep(1.25, 1., length(vP.xz - uStoneAt.xy) / max(uStoneAt.z, 1.)));
+    vec3 c = rock ? stone * mix(1., .34, smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
     c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn + .35 * big) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
-    vec2 side_ = abs(N.xz);
-    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(25., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(25., 19.) + .4, max(lp - 4.4, 0.)), turn_);
     vec4 g2 = mix(textureLod(tNoise, q.xy / vec2(5.3333333, 5.3), max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / vec2(5.3333333, 5.3) + .2, max(lp - 2.4, 0.)), turn_);
     // the first repeats after 26 m: from afar larger patches, which do not, decide
