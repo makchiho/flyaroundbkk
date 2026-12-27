@@ -138,7 +138,7 @@ export class Place {
     this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
     this.look.u.uHome.value.copy(this.node).invert();
-    jobsOf.set(this.id, [[this.site.E, this.site.N]]);
+    jobsOf.set(this.id, [[this.site.E, this.site.N]]); // country metres, whatever the frame: on phones work far from the eye waits
   }
   toScene(x, z) {
     const { c, s } = this.site;

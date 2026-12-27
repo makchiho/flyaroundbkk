@@ -34,7 +34,7 @@ const AIRY = [
   [/erawan-falls\/trail/, 'steps of logs that lie a hand higher than the trodden earth between them'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
   [
-    /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
+    /(sunday-street|saturday-street|kad-kong-ta-street|thalang-market|chiang-khan-street)\//,
     'packed away at night: js/th/walking-street sets floors and walls by itself, section by section',
   ],
   [/hua-hin-night\/(goods|grills)/, 'packed away in the morning; the stands under them are solid'],
