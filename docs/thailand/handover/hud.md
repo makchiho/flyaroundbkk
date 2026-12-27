@@ -128,6 +128,13 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
   seen on the test page only (`couldstory`, `couldth`); the desktop and gamepad ones never.
 - Passing lines, offers and place names lie on a soft dark without an edge (`::before` in play.css), because a hint stood unreadable over a shop sign.
 - The words after sleeping belong to js/play/sleep.js. It does not speak of mist: at Samet Nangshe the sky had none that morning (`mist.on` in js/sky/mist.js was false).
+- A new stamp is small and lies at the upper left edge (on a phone under the small map) for 3 s, never while somebody talks, climbs or walks up stairs (`S.hush`). The desk
+  answers "where" with a new object each time; the wait before a province's stamp began anew with each, so it came late or never. todo.js now compares names.
+- In a talk in the street `camera()` of js/play/index.js hands `face` to js/play/camera.js: over the shoulder, the other one's face in the upper half (`hud-talk.jpg`). It waits 1.2 s while the
+  player looks about. `tools/test/walk.mjs talk` prints where both stand in the picture. On a phone stick and buttons go meanwhile (`#hud.facing`), the answers stand at the foot.
+- "Get out" / "Get off" is offered at the wheel until somebody has done it once (`kept.told.out`), later when the vehicle has stood for 2 s. On a phone there was no button for it.
+- On a machine with less than ten pictures a second people one talks with drift away: they walk by the shared clock, the game takes at most 0.1 s a picture. For pictures of a
+  talk put somebody there with `play.folk.put({ id, E, N, yaw, role })`.
 - Jobs use Math.random(): they are the player's own, nobody else sees them. What others see must go by `js/play/online/clock.js`.
 - `nets.js` and `areas.js` were written before `js/land/netfiles.js` and `js/land/placefiles.js` came; they read the same files. One reader would be enough.
 - Provinces are filled only when visited; borders are in the squares.

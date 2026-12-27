@@ -3,7 +3,9 @@
 import { country, guests } from '../andaman-life.js';
 import { bench, jar, pot } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
-import { hedge } from '../lanna/index.js';
+import { fern } from '../erawan-falls/rock.js';
+import { hedge, wood } from '../mae-salong/hedge.js';
+import { inside, rows } from '../mae-salong/rows.js';
 import { red, table as teaTable, stool as teaStool, TIMBER } from '../mae-salong/yunnan.js';
 import { crates, parasol, scales, spread, stool } from '../market/stalls.js';
 import { COPY } from '../kit/mats.js';
@@ -106,16 +108,35 @@ export function build(P) {
       for (let i = 0; i < 7; i++) g.ink('cloth', [0x3a5a8a, 0xd8d0c0, 0x8a2a36, 0x2a2a34, 0xc89a4a, 0xd8d0c0, 0x4a6a4a][i], { p: 0.1 }).box(-3 + i * 0.82, 2.75 + 0.12 * (i % 3), -9, 0.55, 0.84 - 0.12 * (i % 3), 0.02); // prettier-ignore
     }
   });
-  // under the terrace a little tea and a kitchen garden, down to the backs of the main street
-  P.part('garden', { near: 90, close: 12 }, (g) => {
-    const r = dice(21);
-    for (let i = 0; i < 9; i++)
-      for (let x = -20 + (i % 3); x < 27; x += 3.4) {
-        const z = 16.5 + i * 2.1 + 0.5 * sin(x * 0.2), y = P.ground(x + 1.6, z), q = P.ground(x + 3.3, z) - P.ground(x, z); // prettier-ignore
-        if (r() < 0.06 || Math.abs(q) > 2) continue;
-        g.at(x + 1.6, y - 0.12, z, 0, 1, (g) => hedge(g, [[-1.75, 0], [1.75, 0]], 0.95, i > 6 ? 0.45 : 0.75, i > 6 ? 0x6a8a3a : [0x466a2c, 0x4e7230, 0x426428][(i + (x | 0)) & 1])); // prettier-ignore
-      }
+  // under the terrace a little tea along the slope, down to the backs of the main street, and ferns where the wood drips
+  let garden = null;
+  P.part('garden', { near: 90, close: 7 }, (g) => {
+    garden ??= rows(P.ground, [[-21, 17.2], [-8, 16.4], [28, 16.4], [33, 23], [33, 35], [-23, 35.5]], [{ line: [[6, 14], [8, 24], [5, 38]], w: 1.3 }], 1.9).map((L) => L.map(([x, z]) => [x, P.ground(x, z) - 0.04, z])); // prettier-ignore
+    for (const pts of garden) (hedge(g, pts, 0, pts.length - 1), g.level === 1 && wood(g, pts, 0, pts.length - 1));
   });
+  const wild = dice(5), FIELD = [[-22, 16.2], [-8, 15.6], [29, 15.6], [34, 23], [34, 36], [-24, 36.5]], ferns = [], tufts = []; // prettier-ignore
+  for (let i = 0; i < 230; i++) {
+    const x = -20 + wild() * 41, z = 12.4 + 3.4 * wild() ** 1.4; // prettier-ignore
+    ferns.push([x, P.ground(x, z) - 0.03, z, wild() * 360, 0.5 + 0.7 * wild()]);
+  }
+  for (let i = 0; i < 3800; i++) {
+    const x = -40 + wild() * 78, z = 8 + wild() * 33; // prettier-ignore
+    if (
+      (abs(x) < 14 && z < 13.4) ||
+      (z < 13.8 && abs(x) > 13) ||
+      (x > 34 && z > 4 + (x - 36) * 1.6 - 6) ||
+      inside(FIELD, x, z) ||
+      (x < -25 && z > 13)
+    )
+      continue; // terrace, houses, ramp, tea
+    tufts.push([x, P.ground(x, z) - 0.04, z, wild() * 360, 0.7 + 0.8 * wild()]);
+  }
+  // the land shows bare earth wherever it is steep: a skin of grass over it, and where the earth breaks through it looks as it should
+  P.part('turf', { near: 160, close: 0, solid: false, cast: false }, (g) => {
+    for (const plan of [[[-24, 13.6], [31, 13.6], [35, 20], [40, 38], [-24, 38]], [[-13.5, 7.5], [13.5, 7.5], [13.5, 13.6], [-13.5, 13.6]], [[-39, 14.4], [-24, 14.4], [-24, 26], [-30, 26]]]) P.paving(g, plan, { mat: 'lawn', colour: 0x64783a, ink: { p: 0.35 }, lift: 0.1 }); // prettier-ignore
+  });
+  P.copies('ferns', { near: 22, close: 6, far: 110, cast: false }, fern, ferns);
+  P.copies('grass', { near: 16, close: 5, far: 90, cast: false }, tuft, tufts);
   // ---- lanterns: under the eaves, and on ropes over the street ----
   const hang = [];
   for (const h of HOUSES) for (let i = 0, n = h.w > 6 ? 3 : 2; i < n; i++) { const a = h.turn ? -1 : 1; hang.push([h.x + a * (i - (n - 1) / 2) * (h.w / n), 2.86, h.z + a * 1.5, i * 60, 1]); } // prettier-ignore
@@ -156,6 +177,16 @@ export function build(P) {
   P.sound('birds', 0, 3, 40, { r: 90 });
   P.point({ id: 'street', name: 'The morning market', local: 'ตลาดเช้า', x: 22, z: 1, r: 7, kind: 'food', about: 'It begins in the dark, by the light of the lanterns, and at nine it is over. Dough sticks with hot soy milk are the breakfast here; dip them.' }); // prettier-ignore
   P.point({ id: 'terrace', name: 'Terrace over the valley', local: 'ระเบียงชมหมอก', x: 0, y: 0.12, z: 9.5, r: 6, about: 'In the cold months the valley below is full of mist until the sun has climbed over the ridge opposite. The tea is on the house, for whoever sits down.' }); // prettier-ignore
+}
+/** a tuft of grass, half a metre wide, its blades bent outwards */
+function tuft(g) {
+  g.solid(false).ink('plain', 0x66803a, { glow: 0.3 });
+  const n = g.close ? 26 : g.fine ? 13 : 6, w = g.close ? 0.009 : g.fine ? 0.016 : 0.045; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, r = 0.04 + 0.2 * ((i * 0.618) % 1), h = 0.2 + 0.2 * ((i * 0.37) % 1), c = cos(a), s = sin(a), u = -s * w, v = c * w; // prettier-ignore
+    g.quad([r * c - u, 0, r * s - v], [r * c + u, 0, r * s + v], [r * 1.5 * c + u * 0.7, h * 0.6, r * 1.5 * s + v * 0.7], [r * 1.5 * c - u * 0.7, h * 0.6, r * 1.5 * s - v * 0.7], { E: false }); // prettier-ignore
+    g.tri([r * 1.5 * c - u * 0.7, h * 0.6, r * 1.5 * s - v * 0.7], [r * 1.5 * c + u * 0.7, h * 0.6, r * 1.5 * s + v * 0.7], [(r * 2 + 0.06) * c, h, (r * 2 + 0.06) * s], { E: false }); // prettier-ignore
+  }
 }
 /** the ramp down to the lane: setts between two low kerbs on walls of field stones. L: [x, z, width, height], from the street outwards */
 function lane(P, g, L) {

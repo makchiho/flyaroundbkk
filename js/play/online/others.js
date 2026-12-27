@@ -1,6 +1,6 @@
 // The other players as one sees them. The nearest few are built as finely as oneself: the body of js/play/hero/, the vehicles of js/play/garage/.
-// Everybody else travels with the crowd that is drawn anyway: people as passers-by (js/mod/people.js), vehicles as traffic (js/traffic.js, with
-// their shadows and lamps). Nothing of this costs a thing while nobody is near.
+// Further off everybody is the coarser file of the same figure (afar.js), and a passer-by of the crowd (js/mod/people.js) while that is on its
+// way or if they wear something else. Vehicles travel as traffic (js/traffic.js, with their shadows and lamps). Nothing of this costs a thing while nobody is near.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
@@ -10,6 +10,7 @@ import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
 import { ACTS } from './words.js';
 import * as craft from './craft.js';
+import * as afar from './afar.js';
 import { part } from './apart.js';
 import { kinds, FLYING, NONE, WET } from './me.js';
 const { PI, sin, cos, abs, min, max, hypot, atan, exp } = Math,
@@ -76,7 +77,7 @@ let ctx = null,
   garage = null;
 const bodies = [], // { a: from hero.extra(), who: Other or null, look, of: who wears it, ready }
   cars = []; // { it: from garage.make(), id, who }
-export const levels = { bodies: 0, cars: 0, crowd: 0, traffic: 0 }; // for the tests: how many are drawn in which way
+export const levels = { bodies: 0, cars: 0, afar: 0, crowd: 0, traffic: 0 }; // for the tests: how many are drawn in which way
 const hero = () => ctx?.play.hero;
 function dressed(b, o) {
   const look = o.look.look,
@@ -149,12 +150,30 @@ function car(o, id) {
 const ACT4 = { phone: 1, photo: 1, wai: 6, eat: 10, drink: 11, point: 9, wave: 9, cheer: 9 }, // what the arms of a passer-by can do instead
   POSE = { sitfloor: 3, dance: 4, stretch: 5, cheer: 4 },
   outfits = new Map();
+// which figure somebody is: a name of FIGURES in js/play/hero/figures.js, or null
+function figureOf(o) {
+  const look = o.look.look;
+  if (o.view.worn !== look && hero()) {
+    o.view.worn = look;
+    o.view.figure = null;
+    try {
+      if (look[0] === 1) o.view.figure = hero().unpack(look.slice(1)).figure ?? null;
+    } catch {
+      // from another version
+    }
+  }
+  return o.view.figure ?? null;
+}
 // a passer-by of the crowd in the place of a player; never a monk and never a child
 function crowd(P, o, x, y, z, yaw, dt, sitting) {
   const s = o.s,
     v = o.view,
     act = ACTS[s.act] || '',
-    arms = ACT4[act] ?? 0,
+    speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
+    figure = figureOf(o);
+  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting) ? 1 : 0; // then the crowd only gives the soft shade on the ground
+  if (!P || (drawn && (sitting || v.d > 120))) return;
+  const arms = ACT4[act] ?? 0,
     seed = 0.05 + ((o.tag % 9973) / 9973) * 0.9,
     key = (o.tag % 9973) * 64 + arms;
   let w = outfits.get(key);
@@ -162,10 +181,9 @@ function crowd(P, o, x, y, z, yaw, dt, sitting) {
     if (outfits.size > 300) outfits.clear();
     outfits.set(key, (w = P.outfitOf(seed, 'bench', arms)));
   }
-  const speed = sitting || o.view.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN);
   v.step = ((v.step ?? 0) + (speed * dt) / P.strideOf(max(speed, 0.6), seed, w)) % 1000;
-  P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0); // prettier-ignore
-  levels.crowd++;
+  P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0, drawn); // prettier-ignore
+  levels.crowd += 1 - drawn;
 }
 const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
 const LIST = [],
@@ -243,6 +261,7 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
 /** And how it looks. riding: whose vehicle I sit in */
 export function draw(others, dt, { riding, mine, people }) {
   for (const k in levels) levels[k] = 0;
+  afar.begin();
   craft.clear();
   const P = people?.lead ? people : null,
     keen = E.Q.near >= 2000;
@@ -336,7 +355,11 @@ export function draw(others, dt, { riding, mine, people }) {
     }
     const old = !b && bodies.find((q) => q.who === o);
     if (old) strip(old);
-    if (!P || v.d > 400) continue;
+    if (v.d > 400) {
+      const f = v.d < 1200 && figureOf(o);
+      if (f) afar.call(f); // so that it is there when they come nearer
+      continue;
+    }
     if (drives || o.host) {
       const hip = drives ? (seatsOf(v.id)[0] ?? [0, 0.8, 0]) : v.seat,
         q = at((drives ? v : (host.view ?? host)).matrix, [hip[0] + 0.04, hip[1] - 0.54, hip[2]]); // prettier-ignore
@@ -354,6 +377,7 @@ export function draw(others, dt, { riding, mine, people }) {
       );
   }
   list.length = n;
+  levels.afar = afar.end(keen ? afar.STEPS.fine : afar.STEPS.plain);
 }
 // what js/traffic.js draws for us and gives light and shadow, see strays there
 const list = [];
@@ -431,5 +455,7 @@ export function clear() {
   for (const c of cars) if (c.who) ((c.who = null), c.it.show(false));
   for (const b of bodies) if (b.who) strip(b);
   list.length = 0;
+  afar.begin();
+  afar.end(afar.STEPS.plain);
 }
 export { O, WET, LOOK_MAX };
