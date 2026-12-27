@@ -332,8 +332,11 @@ export const GUESTS = {
     low: ['trousers', '7a1f2a'],
     hair: ['long', '15110f'],
   }), // the villain of the same company
+  yot: one('พี่ยศ', 'Yot', 'man', 44, { top: ['polo', '2f6fb0'], low: ['trousers', '2c2f38'] }), // canal boat, her husband
   jit: one('พี่จิต', 'Jit', 'woman', 39, { top: ['vest', 'df7f34'], wear: ['helmet'] }), // motorcycle taxi, boat race
   nok: one('น้องนก', 'Nok', 'girl', 13, { top: ['school blouse', 'f5f4f1'] }),
+  nop: one('นพ', 'Nop', 'man', 29, { top: ['shirt', 'f4efe2'], low: ['trousers', '2c3347'] }), // marries this morning
+  fah: one('ฟ้า', 'Fah', 'woman', 28, { hair: ['long', '1c1614'], top: ['blouse', 'f3e2dc'], low: ['skirt', 'c9a35a'] }), // so does she
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market
   ami: one('อาหมี่', 'A-Mi', 'woman', 28, { top: ['Akha jacket', '1f2430'], wear: ['silver headdress'] }),
   pon: one('ลุงปอน', 'Uncle Pon', 'man', 65, { top: ['fisher shirt', '33425c'] }),
@@ -349,7 +352,8 @@ export const GUESTS = {
   euang: one('แม่เอื้อง', 'Mae Uang', 'woman', 66, { top: ['folk blouse', 'd9763f'] }),
   kret: one('พี่เกร็ด', 'Kret', 'man', 40, { top: ['tee', 'b3a07c'] }),
   nual: one('ป้านวล', 'Pa Nual', 'woman', 62, { top: ['blouse', '8fb0a4'] }),
-  kluea: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }),
+  kluea: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'] }),
+  hatted: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }), // the same, with his hat on
   chan: one('มิจันทร์', 'Mi Chan', 'woman', 52, { top: ['Mon blouse', 'e9c9c4'] }),
   ong: one('ช่างโอ่ง', 'Chang Ong', 'man', 58, { top: ['vest', 'f1efe9'] }),
   tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], muscle: 0.7 }),

@@ -55,7 +55,7 @@ function known(near, town) {
 }
 /* prettier-ignore */
 export function ambience(w) {
-  const { hour: h, near: seen = {}, trees = 0, town = 0, road = 0, rain = 0, wet = 0, wind = 0.25, up = 2, high = 0, sea = 1e9, roof = 0, park = 0, region: where = 'central', weekday = 3, month = 5 } = w,
+  const { hour: h, near: seen = {}, trees = 0, town = 0, road = 0, rain = 0, wet = 0, wind = 0.25, up = 2, high = 0, sea = 1e9, roof = 0, park = 0, mist = 0, court = 0, region: where = 'central', weekday = 3, month = 5 } = w,
     s = season(month, where),
     n = known(seen, town),
     low = exp(-max(0, up - 2) / 45), // how close to the ground, for small things
@@ -71,7 +71,11 @@ export function ambience(w) {
     city = ss(0.3, 0.8, town),
     busy = traffic(h),
     fair = 1 - 0.6 * roof,
-    quiet = 0.35 + 0.65 * from(h, 5.5, 23, 1.5);
+    quiet = 0.35 + 0.65 * from(h, 5.5, 23, 1.5),
+    // on the high mountains it is cool: no cicadas, few crickets, and none of the birds of the plain
+    cool = ss(1300, 1900, high),
+    // in the last hour of the night even the crickets thin out
+    small = about(h, 4.9, 1.1);
   const beds = {
     // traffic
     // it comes over the roofs everywhere, and it is twice as loud where a street is near
@@ -87,7 +91,7 @@ export function ambience(w) {
     // insects and frogs. Cicadas belong to the hot months and the heat of the day, and once more to the last light
     'cicada.noon': leafy * (1 - 0.65 * ss(0.4, 1, forest)) * (0.12 + 0.88 * s.hot) * cl(noon + 0.8 * dusk) * dry * low * fair,
     'cicada.forest': ss(0.25, 0.8, forest) * (0.4 + 0.6 * s.hot) * cl(0.55 * noon + 0.2 * day + 1.1 * dusk) * dry * exp(-up / 90) * fair,
-    cricket: cl(0.25 * leafy + 0.9 * green) * night * (1 - 0.8 * ss(0.15, 0.6, rain)) * low * fair * (1 - 0.35 * city),
+    cricket: cl(0.25 * leafy + 0.9 * green) * night * (1 - 0.8 * ss(0.15, 0.6, rain)) * low * fair * (1 - 0.35 * city) * (1 - 0.5 * small) * (1 - 0.6 * cool),
     'frog.paddy': cl(1.2 * (n.paddy || 0) + (n.marsh || 0) + 0.12 * green) * (0.12 + 0.88 * max(s.wet, wet)) * cl(night + 0.25 * wet) * (1 - 0.4 * rain) * low * fair,
     'frog.bull': cl(green * 1.1) * ss(0.35, 0.95, wet) * cl(night + 0.35) * (1 - 0.45 * rain) * low * fair,
     // wind
@@ -137,6 +141,18 @@ export function ambience(w) {
   };
   const live = min(1, low * 1.3) * (1 - 0.75 * ss(0.15, 0.7, rain));
   for (const k in calls) calls[k] = max(0, calls[k]) * (FAR.has(k) ? mid : live) * (k.startsWith('bird') || k === 'gibbon' ? dry : 1);
+  for (const k of PLAIN) calls[k] *= 1 - 0.95 * cool;
+  calls['bird.bulbul'] *= 1 - 0.6 * cool;
+  for (const k of ['cicada.noon', 'cicada.forest', 'cricket', 'insect.forest']) beds[k] *= 1 - 0.7 * mist;
+  for (const k of ['cicada.noon', 'cicada.forest']) beds[k] *= 1 - cool;
+  // in the mist birds call seldom and nothing is heard from far, but the trees drip
+  for (const k in calls) if (k.startsWith('bird') || FAR.has(k)) calls[k] *= 1 - 0.65 * mist;
+  beds['chorus.forest'] *= 1 - 0.6 * mist;
+  beds['chorus.village'] *= (1 - 0.6 * mist) * (1 - 0.8 * cool);
+  calls.drip = max(calls.drip, 26 * mist * cl(1.6 * leafy) * low);
+  // a court that asks for silence: P.sound('still', ...)
+  for (const k of ['city.wash', 'city.far', 'road.tyres', 'chorus.village']) beds[k] *= 1 - 0.6 * court;
+  if (court) for (const k in calls) if (HOUSES.test(k) || k === 'horn.far') calls[k] *= 1 - 0.9 * court;
   // in a park nobody fries, and no shutter stands open
   if (park) for (const k in calls) if (HOUSES.test(k)) calls[k] *= 1 - 0.9 * park;
   // under water nothing of it is left but the water itself
@@ -144,9 +160,21 @@ export function ambience(w) {
   // people sleep, and so do most of their noises
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
   // the trees that swell and stop (fields.js): in the heat, loudest in the last light, fewer in the night
-  const cicadas = cl(ss(0.15, 0.7, forest) * (0.45 + 0.55 * s.hot) * cl(0.6 * noon + 0.25 * day + 1.1 * dusk + 0.4 * night) * dry * low * fair);
-  return { beds, calls, cicadas, lid: w.under ? 1 : 0 };
+  const cicadas = cl(ss(0.15, 0.7, forest) * (0.45 + 0.55 * s.hot) * cl(0.6 * noon + 0.25 * day + 1.1 * dusk + 0.4 * night) * dry * low * fair) * (1 - cool) * (1 - 0.7 * mist);
+  // how far the quiet itself is to be heard, and the ear not to reach for more: in the wild, in mist and at the end of the night, in a court
+  const calm = max((1 - ss(0.05, 0.35, town)) * max(mist, 0.9 * small, 0.5 * cool), 0.8 * court) * (1 - rain);
+  return { beds, calls, cicadas, calm, lid: w.under ? 1 : 0 };
 }
+const PLAIN = [
+  'bird.koel',
+  'bird.myna',
+  'bird.sparrow',
+  'bird.dove',
+  'bird.spotted',
+  'bird.barbet',
+  'gecko.house',
+  'gecko.tokay',
+];
 const FAR = new Set([
   'horn.far',
   'horn.train',

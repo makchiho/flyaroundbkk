@@ -57,10 +57,65 @@ export const NAMES = [
   ['เรือนอวนเก่า', 'RUEAN UAN KAO GUESTHOUSE'],
   ['บ้านไข่เค็ม', 'BAAN KHAI KHEM ROOMS'],
 ];
+// ... and the bars on the sand, by the same rule
+export const BARS = [
+  ['บาร์ปูเมา', 'POO MAO BAR'],
+  ['ลมเอื่อยบาร์', 'LOM UEAI BAR'],
+  ['บาร์มะพร้าวหล่น', 'MAPHRAO LON BAR'],
+  ['บาร์เท้าเปล่า', 'THAO PLAO BAREFOOT BAR'],
+  ['บาร์ปลาหมึกยิ้ม', 'PLA MUEK YIM BAR'],
+  ['หาดหลังบ้านบาร์', 'HAT LANG BAAN BAR'],
+  ['บาร์น้าหมู', 'NA MOO BEACH BAR'],
+  ['บาร์ตะวันช้า', 'TAWAN CHA SUNSET BAR'],
+  ['บาร์เรือรั่ว', 'RUEA RUA BAR'],
+  ['บาร์หอยขม', 'HOI KHOM BAR'],
+  ['บาร์ทรายในรองเท้า', 'SAI NAI RONG THAO'],
+  ['เลข้างบาร์', 'LAY KHANG BAR'],
+
+  ['บาร์จั๊กจั่นทะเล', 'CHAKKACHAN LAY BAR'],
+  ['บาร์ฟองคลื่น', 'FONG KHLUEN BAR'],
+  ['บาร์เต่าไม่รีบ', 'TAO MAI RIP BAR'],
+  ['บาร์ใบตาลแห้ง', 'BAI TAN HAENG BAR'],
+  ['บาร์พี่หนวด', 'PHI NUAT BEACH BAR'],
+  ['บาร์สับปะรดเอียง', 'SAPPAROT IANG BAR'],
+  ['บาร์ดาวตกน้ำ', 'DAO TOK NAM BAR'],
+  ['บาร์ผ้าขาวม้า', 'PHA KHAO MA BAR'],
+  ['บาร์นกเงือกนอน', 'NOK NGUEAK NON BAR'],
+  ['บาร์น้ำขึ้น', 'NAM KHUEN BAR'],
+  ['บาร์สมอเก่า', 'SAMO KAO BAR'],
+  ['บาร์มะนาวสองลูก', 'MANAO SONG LUK BAR'],
+
+  ['บาร์กุ้งแดด', 'KUNG DAET BAR'],
+  ['บาร์เปลขาด', 'PLE KHAT HAMMOCK BAR'],
+  ['บาร์หิ่งห้อย', 'HING HOI BAR'],
+  ['บาร์ลุงเคี้ยง', 'LUNG KHIANG BAR'],
+  ['บาร์ปลาการ์ตูน', 'PLA KATUN BAR'],
+  ['บาร์คลื่นลูกที่เจ็ด', 'SEVENTH WAVE BAR'],
+  ['บาร์ใต้ต้นสน', 'TAI TON SON BAR'],
+  ['บาร์น้ำแข็งละลาย', 'NAM KHAENG LALAI'],
+  ['บาร์แมวเล', 'MAEO LAY BAR'],
+  ['บาร์จันทร์เสี้ยว', 'CHAN SIAO MOON BAR'],
+  ['บาร์เกลือกับพริก', 'KLUEA KAP PHRIK BAR'],
+  ['บาร์ไม้ลอย', 'MAI LOI DRIFTWOOD BAR'],
+
+  ['บาร์ม้าน้ำ', 'MA NAM BAR'],
+  ['บาร์สองเกลอ', 'SONG KLOE BAR'],
+  ['บาร์ลืมนาฬิกา', 'LUEM NALIKA BAR'],
+  ['บาร์ป้าติ๋ว', 'PA TIO BEACH BAR'],
+  ['บาร์หางกระเบน', 'HANG KRABEN BAR'],
+  ['บาร์มะม่วงหาว', 'MAMUANG HAO BAR'],
+  ['บาร์ฝนเดือนห้า', 'FON DUEAN HA BAR'],
+  ['บาร์ตะเกียงเรือ', 'TAKIANG RUEA BAR'],
+  ['บาร์กะลาสีหลับ', 'KALASI LAP BAR'],
+  ['บาร์ไก่ข้างหาด', 'KAI KHANG HAT BAR'],
+  ['บาร์สายรุ้งเก่า', 'SAI RUNG KAO BAR'],
+  ['บาร์นอนก่อน', 'NON KON BAR'],
+];
 export const BOARDS = [['#1d5a6b', '#fff'], ['#5a2f1a', '#f6dca0'], ['#24573a', '#f4f0d8'], ['#f1e7d0', '#8a2a1c'], ['#23406e', '#ffe9b0'], ['#f6c945', '#4a2410'], ['#e9f0ee', '#17616b']]; // prettier-ignore
 /** houses: [{ x, z, s, street }] of one cell in metres, street: how far it is to one; dozen: 0 to 3 -> the number of a name for each, or -1. The blocks
- *  of a resort share one reception: whoever stands back from the street has none if there is one within COMPOUND. Nor has a house for which no name is left */
-export function christen(houses, dozen = 0) {
+ *  of a resort share one reception: whoever stands back from the street has none if there is one within COMPOUND. Nor has a house for which no name is left.
+ *  alone: bars share nothing, there it is 0 */
+export function christen(houses, dozen = 0, alone = COMPOUND) {
   const has = [],
     out = houses.map(() => -1);
   for (const i of houses.map((_, i) => i).sort((p, q) => houses[p].street - houses[q].street)) {
@@ -72,7 +127,7 @@ export function christen(houses, dozen = 0) {
       far[o.n] = Math.min(far[o.n], d);
       next = Math.min(next, d);
     }
-    if (next < (h.street < STREET ? 14 : COMPOUND)) continue;
+    if (next < (h.street < STREET ? Math.min(14, alone) : alone)) continue;
     const from = Math.floor(h.s * 1e5) % DOZEN;
     for (let k = 0; k < DOZEN; k++) {
       const n = (from + k) % DOZEN;
