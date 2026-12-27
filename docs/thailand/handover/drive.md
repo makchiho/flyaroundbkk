@@ -160,6 +160,10 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Cost measured in triangles of the whole picture: worst view near Din Daeng +0.3 %, with many walls (Phloen Chit) +3.1 %, no draw call more. From the
   seat at dusk: shots/drive-tollway-seat.jpg. Not heard by anybody yet.
   The arm is two models: copies of the roadside pile can slope or lean but not turn, and a leaning one that lies flat is as thin as paper.
+- Foot of a ramp: where a way left the ground between two points of its line neither road nor deck was drawn (125 places, 2.1 km in six tiles round the
+  middle of Bangkok); `footed()` in js/worker.js adds a point there. Before the gates bars and arrows lie on the road. shots/drive-gate-light.jpg.
+- Light on the road at night: pools and tail lights in js/traffic/lights.js (the pool has to know the lamps of the road, or it turns into an orange disc),
+  the glint of the lamps in js/shade/road.js (`lampGlint`: measured from the slope of the road, much weaker on ramps).
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
