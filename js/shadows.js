@@ -11,6 +11,7 @@ import { hooks } from './hooks.js';
 import { land } from './land/index.js';
 const { Vector3: V3, Matrix4: M4 } = THREE;
 const SLICE = 260e3, // triangles a frame for a wide map in the making
+  SOON = 0.3, // seconds between two drawings of the small map for what has arrived
   TURN = [0.0012, 0.004, 0.01]; // how far the sun may turn before a map is out of date, radians
 const maps = [], // the three on show
   stage = new THREE.Scene(),
@@ -185,6 +186,8 @@ export function shadows(focus, dist, dt, all) {
     const moved = m.key !== want.key,
       turned = m.sun.distanceTo(s) / (all ? 1e-6 : TURN[i]);
     if (!moved && turned < 1 && m.ver === ver) continue;
+    // only something has come or gone: at the wheel that happens many times a second, and nobody misses its shadow that soon
+    if (!all && m.key && !i && !moved && turned < 1 && m.when < SOON) continue;
     if (all || !m.key) {
       whole(m, i);
       did++;
