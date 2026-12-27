@@ -192,6 +192,9 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - hero-six.jpg: the four at 1.5 m in Railay, Doi Suthep, Patong, Bangkok by lamplight, there in the rain, and Chiang Mai in the rain.
 - At night `settled()` in shade-whole.js takes a part of the lamps' tint off skin (most) and cloth, or skin beside strong lamps is flat orange.
   The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
+- `snorkel.js`: mask and snorkel, cut to each whole figure's face from its corners; worn while swimming or diving within a reef of js/th/animals/sites.js
+  (`goods.mask` in index.js), off on land and through one's own eyes. The pane has no glass. The clothes stay as they are (hero-dive.jpg).
+- After a change of when something is made also run `tools/test/shaders.mjs`.
 - Hands: `recorded.js` lays a relaxed `grip()` over the recorded fingers, which hang flat with the thumb ahead.
 - Barefoot in temple halls: `paint(shut, unshod)` swaps the index for `whole.barefoot`; figures without feet of their own (man, office) get socks.
 - Steep roofs: js/play/soup.js makes walls of slopes steeper than 53 degrees, so in the middle of a central Thai hall a look straight up finds the sky.
