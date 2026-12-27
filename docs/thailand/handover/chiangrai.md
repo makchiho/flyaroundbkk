@@ -2,7 +2,7 @@
 
 Branch `th/chiangrai`. Folders `js/th/ID/`, each with `place.js` (where, level ground, what is cleared, text) and `index.js` (`build(P)`).
 All six places of the list are built, plus one more: the summit of Doi Inthanon, 5 km from its chedis, is a place of its own.
-An eighth is new: the tea hills of Mae Salong.
+An eighth is new: the tea hills of Mae Salong. A ninth too: the morning market of Mae Salong.
 The first seven have been seen with materials, light and the real land on the test page. Each was also walked in the game itself, half a minute at most.
 
 ## What stands
@@ -16,6 +16,7 @@ The first seven have been seen with materials, light and the real land on the te
 | `phumin/` | Wat Phumin in Nan: cross-shaped hall on two nagas, four doors, four images back to back, library, long boat, house of the hells | 10k / 221k / 586k |
 | `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 12k / 126k / 292k |
 | `mae-salong/` | tea hills: `rows.js` lays hedges along the contours of the real land (three real outlines, 26 km of rows in one of them), `pick.js` = women who pick, a gesture of its own; tea house, terrace, pavilion, lookout | 25k / 68k without the tea, which the test cannot count (its land is flat) |
+| `mae-salong-market/` | the village street, 70 m, on the ground of the empty canopies by the long shed: `houses.js` (14 Yunnanese shophouses, the gate), `wares.js` (noodles, dough sticks, steamers, mats of greens, tea shelves), `index.js` (stalls, terrace, lanterns, folk). `mae-salong/yunnan.js` holds what both share (grey roofs, fretwork, lanterns, tea tables) | 176k at the worst spot, 17 draws |
 
 The limit of 500k is meant for level 1. Whole frames while walking in the game: 0.8 to 2.5 million triangles, 44 to 238 calls (play.js).
 
@@ -43,7 +44,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - Game, in rain, from a tuktuk on or beside the nearest road, and from the air at about 300 m: all seven, one or two pictures each (the two on Inthanon from the air in clear weather only).
 - Game, on foot, last round: the boardwalk's loop and its spur to the bog; Inthanon's garden pond swum across and climbed out of; the bog waded; Mae Salong's yard, terrace and tea house; Phumin in by the north door, round the images, out by the south door.
 - Mist in the game: `weather.set('mist', 0)` of js/mod/weather.js; `force` counts only while the weather is live, not after `--clear`.
-- The village of Mae Salong (the long shed and its car park about x -140, z 60) comes from the map and the general builders: bare sheds on a slope, empty canopies, nobody about at seven in the morning. Weakest part of the place.
+- The morning market of Mae Salong: its own `clear` (with `roads: true`) takes the map's canopies, small sheds and lane away; `js/aside.js` has no part in it. The long shed stays behind trees. Stalls, breakfast tables and steam are there from 5:24 to 9:12; they come and go only while the player is 24 m away. Tea is tasted from 9:24 to 17:30. Walked in the game at 5:42, 7:00 and 10:30 from the road to the far end and on to the terrace: nowhere stuck, 880k to 1180k triangles and 86 to 116 calls for the whole picture. Not tried: buying at a stall, going into each shop, rain, a phone. Seven or eight of ten hill folk wear the same striped dress in other colours: that is the kit's `hill` dress, and it shows in a crowd.
 - The land folds into sharp triangles where a lane is cut into a slope (its mesh is coarse); beside the tea house bushes hide it. Pads along the lane made it worse.
 - Game: Mae Salong's footpath down to the lookout, over the road; the White Temple's bridge at 18:33; past the great image at Sop Ruak and up the river in a longtail boat.
 - Never seen: Mae Salong in the game at night or in rain; the murals on a phone; the steps between levels while moving; frame rate on a real graphics card.
@@ -99,3 +100,5 @@ Run from the checkout. `D=tools/dev/chiangrai`.
     - Mae Hong Son in the blue hour: the zinc tiers with their strings of light doubled in the still lake, reeds near, mist on the hills.
     - The white temple in low sun after rain: from the forecourt along the bridge, glass glittering, the hall upside down in the pond.
     - Inthanon at sunrise: one chedi close with its flowers wet with dew, the other behind it above a sea of cloud.
+
+`chiangrai-6.jpg` (White Temple, 18:33) is new again with the thin veined lily leaves and flowers of 17 narrow petals; `chiangrai-7.jpg` is the market of Mae Salong at 7:00, `place=mae-salong-market&land=1&w=mist&h=7`, `eye(9.5,2.3,2.2,30,3.0,-1.6,62)`.

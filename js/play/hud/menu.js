@@ -36,8 +36,8 @@ export function menu(api) {
     now = w;
     title.textContent = t(w);
     inner.replaceChildren();
-    page.scrollTop = 0;
     root.classList.add('on-page');
+    page.scrollTop = 0; // only now: while it is hidden, as on a phone, it cannot be moved
     (PAGES[w] || api.pages[w])(inner, api);
     for (const b of nav.children) b.setAttribute('aria-current', String(b.dataset.page === w));
     title.focus({ preventScroll: true });

@@ -102,7 +102,7 @@ export function dressFor(r, role, kind = 'walk', act = null) {
   // and it is mostly the women of the house who are up before the monks come
   for (let i = 0, most = role === 'giver' && r() < 0.7 ? 8 : 0; i < most && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.giver);
   const q = read(row);
-  if (['giver', 'eater', 'cook'].includes(role) && grown(q, role)) row = redress(row, { wear: 0 }); // no mask at supper, no dark glasses at dawn
+  if (['giver', 'eater', 'cook'].includes(role) && grown(q, role)) row = redress(row, role === 'giver' ? { wear: 0, foot: 'bare' } : { wear: 0 }); // no mask at supper, no dark glasses at dawn
   if (!COSTUME[role] || !grown(q, role)) return row;
   const o = COSTUME[role](r, q.fem > 0.5);
   if (['dancer', 'drummer', 'hill', 'football', 'surfer', 'diver'].includes(role)) o.wear = 0; // no mask, no dark glasses

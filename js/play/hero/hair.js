@@ -166,8 +166,19 @@ export function hair(C, STUFF, SLOT) {
       },
     );
   // a parting runs straight, and there the hair lies to neither side
-  if (st.part !== undefined)
-    for (let i = 0; i < lid.P.length; i += 3) if (lid.P[i + 1] > MID[1] && abs(lid.P[i] - st.part) < g * 0.5) lid.P[i] = st.part;
+  if (st.part !== undefined) {
+    const { P, I } = lid,
+      top = (i) => P[i * 3 + 1] > MID[1],
+      off = (i) => P[i * 3] - st.part;
+    for (let i = 0; i < P.length / 3; i++) if (top(i) && abs(off(i)) < g * 0.5) P[i * 3] = st.part;
+    // no triangle may reach across: half-way the strands of both sides would cancel out, a black spot
+    for (let r = 0; r < 2; r++)
+      for (let i = 0; i < I.length; i++) {
+        const a = I[i],
+          b = I[i % 3 === 2 ? i - 2 : i + 1];
+        if (top(a) && top(b) && off(a) * off(b) < -1e-12) P[(abs(off(a)) < abs(off(b)) ? a : b) * 3] = st.part;
+      }
+  }
   const flat =
       st.part !== undefined
         ? (r, p) => [atan2(p[2] + 0.02, p[1] - MID[1]) * 0.09, abs(p[0] - st.part) + max(0, MID[1] - p[1]), 0.09]
@@ -184,7 +195,7 @@ export function hair(C, STUFF, SLOT) {
     ways = cap.from1.map((_, i) => {
       const p = at(cap.P, i),
         n = at(cap.N, i);
-      return st.part !== undefined && abs(p[0] - st.part) < 1e-5 ? square([0, 0, -1], n) : flow(p, n);
+      return st.part !== undefined && abs(p[0] - st.part) < 1e-5 && p[2] > -0.04 ? square([0, 0.7, -1], n) : flow(p, n);
     });
   R.hang(cap, STUFF.hair, SLOT.hair, {
     uv: (i) => cap.uvs[i],
