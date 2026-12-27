@@ -5,7 +5,9 @@ import { cabin } from '../inthanon/cabin.js';
 import { lanna } from '../kit/chedi.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
+import { nestFern, perched } from '../kit/ferns.js';
 import { square, step } from '../kit/outline.js';
+import { GIRTH, slotOf } from '../../species.js';
 export { place } from './place.js';
 const { sin, cos, max, min, round, hypot, atan2, PI } = Math;
 const DEG = 180 / PI;
@@ -99,53 +101,12 @@ function spray(g, x, y, z, r, h, n, tints, l = 0.3) {
     g.quad([X, Y, Z], [X + c * m * k + e * w, Y + l * dip + v * 0.08, Z + e * m * k - c * w], [X + c * l * k, Y + l * (dip * 2 - 0.25) + v * 0.12, Z + e * l * k], [X + c * m * k - e * w, Y + l * dip + v * 0.08, Z + e * m * k + c * w]); // prettier-ignore
   }
 }
-// an old tree furred with moss; its crown goes up into the leaves of the taller trees round it
-function mossy(g, k) {
-  const h = [5.6, 6.8, 4.8][k], r = [0.26, 0.32, 0.2][k], lean = [0.5, -0.4, 0.9][k], q = (i) => ((i * 7 + k * 5) % 11) / 11; // prettier-ignore
-  g.ink('bark', 0x56603a, { age: 0.8 });
-  const T = [[0, -0.4, 0, r * 1.9], [0.04, 0.35, 0, r * 1.2], [lean * 0.35, h * 0.4, 0.15, r], [lean * 0.6, h * 0.7, -0.1, r * 0.75], [lean, h, 0.2, r * 0.35]]; // prettier-ignore
-  g.tube(T, g.sides(8, 4), { smooth: g.fine ? 3 : 1 });
-  const limbs = [];
-  for (let i = 0; i < 6; i++) {
-    const a = i * 2.2 + k, t = 0.38 + i * 0.1, x = lean * t * 0.9, y = h * t, l = 1.5 + q(i) * 1.4; // prettier-ignore
-    const E = [x + cos(a) * l, y + 0.7 + q(i + 3) * 0.9, sin(a) * l], M = [x + cos(a) * l * 0.5, y + 0.18, sin(a) * l * 0.5]; // prettier-ignore
-    limbs.push([M, E, a]);
-    if (g.fine)
-      g.tube(
-        [
-          [x, y, 0, r * 0.5],
-          [...M, r * 0.36],
-          [...E, r * 0.14],
-        ],
-        5,
-        { smooth: 2 },
-      );
-  }
-  for (const [, E] of limbs) spray(g, ...E, 1.05, 0.6, g.close ? 88 : g.fine ? 44 : 9, [0x476a2a, 0x3c5c28, 0x5b7a34], g.close ? 0.3 : g.fine ? 0.42 : 0.95); // prettier-ignore
+// a trunk that fell long ago: moss all over, and small things growing out of it
+function fallen(g) {
+  g.ink('lawn', 0x4c5f22);
+  g.tube([[-2.6, 0.1, 0.1, 0.17], [-1.2, 0.16, 0, 0.21], [0.4, 0.17, 0.12, 0.22], [2.1, 0.06, -0.06, 0.27]], g.sides(9, 5), { smooth: g.fine ? 3 : 1 }); // prettier-ignore
   if (!g.fine) return;
-  // cushions of moss and tufts of fern along trunk and limbs, beards of lichen under them
-  for (let i = 0; i < 16; i++) {
-    const t = 0.02 + i * 0.048, a = i * 2.4 + k, c = Math.min(3, ((t * h) / (h * 0.36)) | 0), o = r * (0.95 - t * 0.5) * 0.8, s = r * (0.35 + 0.35 * q(i)); // prettier-ignore
-    const p = T[c + 1], n = T[Math.min(4, c + 2)], f = Math.max(0, Math.min(1, (t * h - p[1]) / (n[1] - p[1] || 1))); // prettier-ignore
-    g.ink('lawn', [0x4a5c26, 0x5a6c2c, 0x3f5224][i % 3]);
-    g.ball(p[0] + (n[0] - p[0]) * f + cos(a) * o, t * h, p[2] + (n[2] - p[2]) * f + sin(a) * o, s, s * (0.9 + q(i + 4)), s, 5);
-  }
-  for (const [M, E, a] of limbs) {
-    g.ink('lawn', 0x55682a).ball(M[0], M[1] + r * 0.2, M[2], 0.34, 0.09, 0.2, 6);
-    g.ink('leaf', 0x7d8c4a);
-    for (let i = 0; i < 4; i++) { const t = 0.2 + i * 0.22, x = M[0] + (E[0] - M[0]) * t, y = M[1] + (E[1] - M[1]) * t, z = M[2] + (E[2] - M[2]) * t; g.tri([x - 0.08, y, z], [x + 0.08, y, z], [x + 0.02, y - 0.45 - q(i) * 0.4, z]); } // prettier-ignore
-    frond(g.push().move(M[0], M[1] + 0.1, M[2]).turn(-a * DEG), 0.5, 5); // prettier-ignore
-    g.pop();
-  }
-}
-// a fern: n fronds that arch out and down
-function frond(g, l, n = 9) {
-  g.ink('plain', 0x4c7a2a, { age: 0.2 });
-  for (let i = 0; i < n; i++)
-    g.at(0, 0, 0, (i * 360) / n + i * 11, 0.8 + ((i * 3) % 4) * 0.1, (g) => {
-      const w = l * 0.13, a = [[0, 0.02], [l * 0.45, l * 0.52], [l * 0.85, l * 0.5], [l * 1.15, l * 0.18]]; // prettier-ignore
-      for (let k = 0; k < 3; k++) { const [p, q] = [a[k], a[k + 1]], u = w * [0.4, 1, 0.8][k], v = w * [1, 0.8, 0.05][k]; g.quad([p[0], p[1], u], [q[0], q[1], v], [q[0], q[1], -v], [p[0], p[1], -u]); } // prettier-ignore
-    });
+  for (let i = 0; i < 9; i++) g.ink('lawn', [0x5d7428, 0x46591f, 0x6d8030][i % 3]).ball(-2.3 + i * 0.52, 0.27 + 0.04 * (i % 3), 0.07 * ((i % 4) - 1.5), 0.24, 0.1, 0.17, 7); // prettier-ignore
 }
 // a rhododendron: a small crooked tree with trusses of red flowers
 function rhododendron(g) {
@@ -164,7 +125,17 @@ function rhododendron(g) {
       [0x3f5f2c, 0x34522a, 0x4d6c34],
       g.close ? 0.2 : g.fine ? 0.28 : 0.5,
     );
-    if (g.fine) for (let k = 0; k < 4; k++) g.ink('petal', 0xc4182c, { p: 1, glow: 0.4 }).ball(x + cos(k * 1.9 + i) * 0.4, y + 0.27 - (k % 2) * 0.12, z + sin(k * 1.9 + i) * 0.4, 0.13, 0.11, 0.13, 5); // prettier-ignore
+    // a truss: a ball of small open bells, pale inside
+    if (g.fine)
+      for (let k = 0; k < 3; k++) {
+        const X = x + cos(k * 2.1 + i) * 0.4, Y = y + 0.24 - (k % 2) * 0.12, Z = z + sin(k * 2.1 + i) * 0.4, n = g.close ? 11 : 6; // prettier-ignore
+        for (let b = 0; b < n; b++) {
+          const v = 0.95 - (1.35 * (b + 0.5)) / n, c = Math.sqrt(1 - v * v), a = b * 2.4, r = 0.075, d = [cos(a) * c, v, sin(a) * c]; // prettier-ignore
+          const p = [X + d[0] * r, Y + d[1] * r, Z + d[2] * r], u = [-sin(a), 0, cos(a)], w = [-v * cos(a), c, -v * sin(a)], l = g.close ? 0.045 : 0.07; // prettier-ignore
+          const at = (s, t) => [0, 1, 2].map((q) => p[q] + d[q] * 0.03 + (u[q] * s + w[q] * t) * l);
+          g.ink('petal', [0xb01226, 0x9c0f22, 0xc42638][b % 3], { p: 1 }).quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1));
+        }
+      }
   }
 }
 
@@ -251,25 +222,29 @@ export function build(P) {
     trail = [...walked(WAY_IN, 3), ...walked(SPUR, 3), ...walked(TOP, 3)],
     clear = (x, z) => off(x, z) > 1.5 && trail.every((p) => hypot(p[0] - x, p[1] - z) > 1.9);
   const wood = [[-84, -40], [-82, -62], [-90, -100], [-120, -118], [-166, -112], [-192, -94], [-198, -74], [-184, -40], [-130, -42]]; // prettier-ignore
-  const old = [[], [], []], ferns = [], cushions = []; // prettier-ignore
-  P.scatter(wood, 6.4, (x, z, q) => {
-    const d = off(x, z);
-    if (d < 1.9 || !clear(x, z) || hypot(x + 139, z + 91) < 6) return;
-    const y = P.ground(x, z);
-    if (d < 13) old[(q * 3) | 0].push([x, y, z, q * 1440, 0.85 + ((q * 7) % 1) * 0.4]);
-    if (((q * 13) % 1) < 0.62 && off(x + 1.5, z + 1.2) > 3.4 && clear(x + 1.5, z + 1.2)) P.tree(q < 0.5 ? 'rain2' : 'angsana', x + 1.5, z + 1.2, 8.5 + ((q * 5) % 1) * 4.5, { turn: q * 360, wide: 3 }); // prettier-ignore
+  // old crooked trees near enough to touch: their moss is painted by js/shade/tree.js, ferns sit on their trunks
+  const nests = [], logs_ = [], cushions = [], kinds = ['mango', 'tamarind', 'fig', 'angsana', 'mango']; // prettier-ignore
+  P.scatter(wood, 6.2, (x, z, q) => {
+    const d = off(x, z), kind = kinds[(q * 50) % 5 | 0], h = 7.5 + ((q * 7) % 1) * 6, thick = GIRTH[slotOf[kind]] * h; // prettier-ignore
+    if (d < 1.5 + thick || !clear(x, z) || hypot(x + 139, z + 91) < 6) return;
+    P.tree(kind, x, z, h, { turn: q * 360, wide: 5 });
+    if (d < 16) nests.push(...perched(x, P.ground(x, z), z, thick, 2 + ((q * 31) % 4 | 0), q * 97, 1.1));
+    // tree ferns stand in between, where it is wettest: see js/land/woods.js
+    if ((q * 13) % 1 < 0.62 && off(x + 2.4, z + 1.6) > 2.6 && clear(x + 2.4, z + 1.6)) P.tree('oilpalm', x + 2.4, z + 1.6, 2.6 + ((q * 5) % 1) * 3, { turn: q * 720, wide: 3 }); // prettier-ignore
+    if ((q * 23) % 1 < 0.3 && off(x - 3, z) > 4.4 && clear(x - 3, z)) logs_.push([x - 3, P.ground(x - 3, z), z, q * 900, 0.8 + ((q * 3) % 1) * 0.6]); // prettier-ignore
   }, { seed: 7 }); // prettier-ignore
-  P.scatter(wood, 1.9, (x, z, q) => {
+  P.scatter(wood, 1.5, (x, z, q) => {
     const d = off(x, z), wet = hypot(x + 139, z + 91);
-    if (d < 1.1 || (d > 9 && wet > 13) || !clear(x, z) || wet < 3.6) return;
-    (((q * 17) % 1) < (wet < 13 ? 0.2 : 0.55) ? ferns : cushions).push([x, P.ground(x, z) + 0.02, z, q * 720, 0.7 + ((q * 3) % 1) * 0.8]);
+    if (d < 1.1 || (d > 9 && wet > 13) || !clear(x, z) || wet < 3.6 || (q * 17) % 1 < 0.35) return;
+    cushions.push([x, P.ground(x, z) - 0.03, z, q * 720, 0.45 + ((q * 3) % 1) * 0.75]);
   }, { seed: 3 }); // prettier-ignore
-  old.forEach((rows, k) => P.copies('old trees ' + (k + 1), { near: 38, close: 9, far: 170, solid: true }, (g) => mossy(g, k), rows)); // prettier-ignore
-  P.copies('ferns', { near: 16, close: 0, far: 55 }, (g) => (g.solid(false), frond(g, 0.6, g.fine ? 9 : 4)), ferns); // prettier-ignore
+  P.copies('ferns on trunks', { near: 26, close: 7, far: 80, solid: false }, nestFern, nests);
+  P.copies('fallen trunks', { near: 30, close: 0, far: 120, solid: true }, fallen, logs_);
+  // peat moss: low swells that run into one another
   P.copies('moss', { near: 20, close: 0, far: 80 }, (g) => {
     g.solid(false).ink('lawn', COPY);
-    for (const [x, z, r] of [[0, 0, 0.5], [0.42, 0.2, 0.34], [-0.3, 0.34, 0.3]].slice(0, g.fine ? 3 : 1)) g.ball(x, 0, z, r, r * 0.42, r, g.fine ? 8 : 5); // prettier-ignore
-  }, cushions.map((r, i) => [...r, [0x7d9434, 0x6a8a2e, 0x75783a, 0x93a04a][i % 4]])); // prettier-ignore
+    for (const [x, z, r] of [[0, 0, 0.5], [0.46, 0.2, 0.36], [-0.34, 0.36, 0.33], [-0.2, -0.42, 0.28], [0.3, -0.38, 0.22]].slice(0, g.fine ? 5 : 1)) g.ball(x, 0, z, r, r * 0.3, r, g.fine ? 9 : 5); // prettier-ignore
+  }, cushions.map((r, i) => [...r, [0x54681f, 0x465c1e, 0x5f5f28, 0x6c7a2c][i % 4]])); // prettier-ignore
   const red = [[-83.6, -48], [-79, -33], [-63, -17.6], [-101, -50.6], [-86.6, -66], [-150, -43.6], [71, -49], [88.4, -53], [60, -25.6], [34, -5], [14.6, 2], [-8, -6], [-31.6, 5]]; // prettier-ignore
   P.copies('rhododendrons', { near: 40, close: 0, far: 220 }, rhododendron, red.map(([x, z], i) => [x, P.ground(x, z), z, i * 77, 0.9 + (i % 3) * 0.2])); // prettier-ignore
   for (const [x, z, h] of [[68, -60, 10], [92, -62, 11], [95, -52, 10], [90, -42, 11], [69, -42, 10], [60, -40, 11], [48, -10, 10], [30, -14, 11], [22, 4, 10], [-14, 22, 11], [-28, 20, 11], [8, 17, 12], [16, 10, 11], [-60, -36, 10], [-44, -35, 11], [-72, -30, 10], [-76, -16, 11]]) P.tree(z % 3 ? 'rain2' : 'rain', x, z, h); // prettier-ignore

@@ -13,12 +13,17 @@ float splint(vec2 w, float s, vec3 N, vec3 a, vec3 b, vec3 H, float seed) {
 }
 // all sizes together: a splinter is never drawn smaller than some four pixels: smaller ones the antialiasing takes for noise
 vec3 sparkle(vec2 w, vec3 N, vec3 a, vec3 b, vec3 P, float px) {
-  if (uSun.y < -.02 || uSunCol.r + uSunCol.b < 1e-3) return vec3(0.);
-  vec3 H = normalize(normalize(uCam - P) + uSun);
-  if (dot(N, H) < .55 || dot(N, uSun) < -.1) return vec3(0.);
-  float l = max(0., log2(max(px, 1e-4) * 4.4 / .03)), k = floor(l), q = .03 * exp2(k);
-  float g = mix(splint(w, q, N, a, b, H, k), splint(w, q * 2., N, a, b, H, k + 1.), l - k);
-  return g < .002 ? vec3(0.) : mix(uSunCol, vec3(dot(uSunCol, vec3(.33))), .45) * g * uSplinter * (.4 + .6 * shadow(P, N)) * shadow(P, N);
+  // one way out and one look at the shadow: with three and two the compiler of Windows takes twice as long
+  vec3 H = normalize(normalize(uCam - P) + uSun), c = vec3(0.);
+  if (uSun.y >= -.02 && uSunCol.r + uSunCol.b >= 1e-3 && dot(N, H) >= .55 && dot(N, uSun) >= -.1) {
+    float l = max(0., log2(max(px, 1e-4) * 4.4 / .03)), k = floor(l), q = .03 * exp2(k);
+    float g = mix(splint(w, q, N, a, b, H, k), splint(w, q * 2., N, a, b, H, k + 1.), l - k);
+    if (g >= .002) {
+      float sh = shadow(P, N);
+      c = mix(uSunCol, vec3(dot(uSunCol, vec3(.33))), .45) * g * uSplinter * (.4 + .6 * sh) * sh;
+    }
+  }
+  return c;
 }
 `;
 /** main: what is mirror on lace (frost), plaster (wash) and tiles (scale). lines: false: no strips along the edges of walls */

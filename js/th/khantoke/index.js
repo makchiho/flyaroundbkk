@@ -6,11 +6,11 @@ import { caneLantern, hedge, parasol } from '../lanna/index.js';
 import { roof } from '../kit/roof.js';
 import { COPY } from '../kit/mats.js';
 import { place } from './place.js';
+import { STAGE, WAY } from './stage.js';
 export { place };
 const { PI, sin, cos, abs } = Math;
 const FL = 0.35, // the floor of the hall
   HALL = { x0: -13, x1: 15.4, z: 8.4 }, // from, to, half its width
-  STAGE = { x: 9.3, x0: 6, x1: 13.1, z: 4.7, y: 0.8 },
   COLS = [-12.2, -7.8, -3.6, 0.6, 5, 9.4, 14.6],
   // trays on the mats before the stage, three guests round each
   MATS = [[3.5, -1.75], [3.5, 1.75], [2.4, -4.3], [2.4, 4.3], [0.4, -1.75], [0.4, 1.75]], // prettier-ignore
@@ -116,18 +116,16 @@ function kalae(g, x, y, z, h) {
 // ---- the stage ----
 const CURTAIN = Array.from({ length: 14 }, (_, i) => [cos((i / 14) * 2 * PI) * (i % 2 ? 0.1 : 0.07), sin((i / 14) * 2 * PI) * (i % 2 ? 0.17 : 0.12)]); // prettier-ignore
 function stage(g) {
-  const { x, x0, x1, z, y } = STAGE,
-    mid = (x0 + x1) / 2,
-    l = x1 - x0;
-  g.ink('teak', 0x9a6a40, { age: 0.12 }).box(mid, FL, 0, l, y - FL, z * 2);
+  const { x0, x1, z, y } = STAGE;
+  // one floor from its edge to behind the wall: a gap under the way out would be a sill to everybody's feet
+  const back = 15.15;
+  g.ink('teak', 0x9a6a40, { age: 0.12 }).box((x0 + back) / 2, FL, 0, back - x0, y - FL, z * 2);
   // red lacquer and gold leaf along its edge
   g.ink('stencil', 0x7a1610, { glow: 0.6, age: 0.1 }).box(x0 - 0.02, FL + 0.03, 0, 0.05, y - FL - 0.08, z * 2 - 0.1);
   g.ink('gold', undefined, { glow: 0.6, age: 0.15 }).box(x0 - 0.02, y - 0.05, 0, 0.08, 0.05, z * 2 + 0.06).box(x0 - 0.02, FL, 0, 0.08, 0.04, z * 2 + 0.06); // prettier-ignore
   for (const s of [-1, 1]) g.ink('teak', 0x7a5030, { age: 0.2 }).box(x0 + 0.5, FL, s * (z + 0.2), 0.8, 0.22, 0.5); // a step at either side
   // ---- the wall behind it: the front of a teak house, with a way out at either side ----
-  const W = x1 + 0.1,
-    wide = 1.25,
-    at = 3.25;
+  const { x: W, wide, at } = WAY;
   const wall = (z0, z1, y0, y1, mat, c, o = {}) => g.ink(mat, c, { age: 0.2, ...o }).box(W, y0, (z0 + z1) / 2, 0.1, y1 - y0, z1 - z0); // prettier-ignore
   wall(-at + wide / 2, at - wide / 2, y, 4.0, 'teak', 0x6a4028);
   for (const s of [-1, 1]) {
@@ -137,7 +135,7 @@ function stage(g) {
     // curtains drawn back to either side of the way out
     if (g.fine)
       for (const k of [-1, 1])
-        g.at(W, y, s * at + k * (wide / 2 - 0.09), 0, 1, (g) => g.ink('cloth', 0x8a1420, { age: 0.05 }).loft([[1, 0], [0.8, 0.8], [0.5, 1.05], [0.85, 1.4], [1.1, 2.15]], CURTAIN)); // prettier-ignore
+        g.at(W, y, s * at + k * (wide / 2 - 0.09), 0, 1, (g) => g.solid(false).ink('cloth', 0x8a1420, { age: 0.05 }).loft([[1, 0], [0.8, 0.8], [0.5, 1.05], [0.85, 1.4], [1.1, 2.15]], CURTAIN)); // prettier-ignore
   }
   g.push()
     .move(W - 0.06, 0, 0)
@@ -153,7 +151,6 @@ function stage(g) {
   if (g.fine) kalae(g, 0, y + 4.5, 0.1, 0.8);
   g.pop();
   // behind the wall the dancers wait for their turn
-  g.ink('teak', 0x7a5030, { age: 0.3 }).box(14.2, FL, 0, 1.9, y - FL, 9.6);
   g.ink('teak', 0x6a4028, { age: 0.35 }).box(HALL.x1 - 0.1, FL, 0, 0.08, 3.0, 15.8);
   // tiered parasols of gilt, flowers and brass before it
   for (const s of [-1, 1]) {
@@ -308,12 +305,36 @@ function music(g) {
   });
 }
 // ---- who is there ----
+const TAKEN = SEATS.filter((_, i) => (i * 7) % 10 > 1);
+/** one walks round trays and guests, not through them, for as long as they are there */
+function settled(P) {
+  let solid = null, on = false; // prettier-ignore
+  const name = P.id + ':guests';
+  P.here(() => {
+    if (P.rough || typeof document === 'undefined' || !document.baseURI) return;
+    import('../../play/solid.js').then((m) => (solid = m)).catch(() => {});
+    const watch = setInterval(() => P.state === 'gone' && (clearInterval(watch), solid?.remove(name)), 1000);
+  });
+  const posts = [
+    ...TRAYS.flatMap(([x, y, z]) => [x, z, 0.4, y - 0.02, y + 0.34]),
+    ...TAKEN.flatMap(([x, y, z]) => [x, z, 0.26, y - 0.44, y + 0.85]),
+    ...MATS.slice(0, 4).flatMap(([x, z], i) => [[x - 0.82, z], [x - 0.05, z - 0.86], ...(i === 1 ? [] : [[x - 0.05, z + 0.86]])].flatMap(([x, z]) => [x, z, 0.3, FL, FL + 0.95])),
+  ]; // prettier-ignore
+  P.tick((dt, eye, time, hour) => {
+    const now = hour >= EVENING[0] && hour < EVENING[1];
+    if (!solid || now === on) return;
+    on = now;
+    if (on) solid.add(name, { x: P.at[0], y: P.y0, z: P.at[1], yaw: P.site.turn, posts });
+    else solid.remove(name);
+  });
+}
 function life(P) {
-  P.seat(SEATS.filter((_, i) => (i * 7) % 10 > 1), { hours: EVENING, dry: true }); // prettier-ignore
+  P.seat(TAKEN, { hours: EVENING, dry: true }); // prettier-ignore
   P.walk([[-27, 2.4], [-21, 1.6], [-13.6, 0]], { width: 1.4, perMetre: 0.14, hours: [17.5, 21.9] }); // prettier-ignore
   let D = null;
   P.here(() => import('./dance.js').then((m) => (D = m)).catch((e) => console.error('khantoke', e.message))); // prettier-ignore
   P.tick((dt, eye, time) => D && P.dim?.(D.dusk(D.on(time))));
+  settled(P);
   const at = (x, y, z, turn) => country(P, x, y, z, turn);
   // who works here and who came to eat; in the evening only
   guests(P, [3, 0], EVENING, (folk, say) => {
@@ -334,7 +355,7 @@ function life(P) {
     no = -1;
     const y = FL + 0.255;
     [['mat pluck', 7.3, ['sueng', 'L']], ['mat bars', 9, null], ['mat drum', 10.75, null]].forEach(([act, x, prop], i) =>
-      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, dry: true, role: 'drummer', act, sit: 0.05, same: true, star: 13, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
+      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, dry: true, role: 'drummer', act, sit: 0.05, same: true, star: 6, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
   }, (time) => {
     if (!D || !say) return;
     const now = D.on(time);
