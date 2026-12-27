@@ -407,3 +407,5 @@ drum-road road angthong drum-yard+0,0 cls=any
 tak-shell-1 shore tak tak-bank+0,24
 tak-shell-2 shore tak tak-bank+0,48
 tak-shell-3 shore tak tak-bank+0,72
+samila-party path songkhla 10176.6,-722208.6
+nora-mat path nakhonsithammarat -59487,-588376.8

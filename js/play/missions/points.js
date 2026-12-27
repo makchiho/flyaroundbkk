@@ -26,6 +26,8 @@ export default {
   'nkp-bank': 'fire-boat/raft',
   'ubon-workshop': 'candle-yard/bench',
   'ubon-float': 'candle-float/front',
+  'samila-party': 'samila-tables/end',
+  'nora-mat': 'nora-ground/mat',
   'kret-stupa': 'koh-kret/stupa',
   'kret-kiln': 'koh-kret/kiln',
   'kachao-mid': 'kachao-walk/middle',
