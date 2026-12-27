@@ -52,7 +52,7 @@ export function panels({ me, S, ctx, hud }) {
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
-        can: { drive: () => !!play.vehicles },
+        can: { drive: () => !!play.vehicles, evening: () => !play.story?.run },
       });
       over('map');
       map.show(p, o);
@@ -130,7 +130,18 @@ export function panels({ me, S, ctx, hud }) {
     play.me.y = bare(x, z);
     // again: whoever is on foot or at the wheel already is put down there all the same
     // roam: nobody said which way to look, either way along the street will do; a place that has its own arrival says it
-    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, roam: roam && !spot, firm: how.firm, over: how.over, spot };
+    const at = {
+      x,
+      z,
+      yaw: how.yaw || 0,
+      sudden: true,
+      again: true,
+      roam: roam && !spot,
+      firm: how.firm,
+      over: how.over,
+      spot,
+      stood: how.stood,
+    };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
@@ -334,7 +345,7 @@ export function panels({ me, S, ctx, hud }) {
   // the page had to begin anew while somebody was out in the streets
   if (lost?.mode === 'foot' || lost?.mode === 'drive') {
     showMap();
-    dive(lost.E, lost.N, { mode: lost.mode, yaw: lost.yaw, ride: lost.ride, firm: true, found: true }).finally(
+    dive(lost.E, lost.N, { mode: lost.mode, yaw: lost.yaw, ride: lost.ride, firm: true, found: true, stood: lost.up }).finally(
       () => (document.getElementById('go').hidden = false),
     );
   }

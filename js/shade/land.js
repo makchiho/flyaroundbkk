@@ -68,6 +68,8 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform vec3 uStone, uStoneOwn;  // colour of the rock in this part of the country, and round a place that names its own (js/land/soil.js)
+uniform vec4 uStoneAt;
 uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): its middle, half its side, 1 when it is there
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
@@ -172,14 +174,17 @@ void main() {
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   vec2 dH = vec2(0.);  // what is known of the slope of H from dot to dot
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
+  vec2 lw = landW(vP.xz);
+  // the bed of a lake that stands above its water, in teeth along the bank, is land too
+  float dry_ = lw.y > -400. ? smoothstep(-.7, -.1, lw.x - lw.y) : 0.;
   if (k != 9. && k != 24.) {
     // the farther table knows the ground in squares of ten metres and more: nothing out there ends in steps. Water keeps to its shore
     vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
-    vec2 lw = landW(vP.xz);
-    a = tint = ashore(tint, lw.x - lw.y);
+    dry_ = 1.;
   }
+  a = tint = mix(tint, ashore(tint, lw.x - lw.y), dry_);
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
     Soil S = soilOf(k, 0., tint);
@@ -233,7 +238,7 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
-  vec2 sea_ = landW(vP.xz);
+  vec2 sea_ = lw;
   // sand is never greener than it is red: there the picture from space has the shallows beside it
   if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
   if (k == 9. && sea_.y > -400.) {
@@ -252,7 +257,7 @@ void main() {
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
-    vec2 sea = landW(vP.xz);
+    vec2 sea = lw;
     float under = k == 9. && abs(sea.y) < .3 && I.y < .24 ? 1. : 0.;  // (more than .24: a river or canal in reach of the tide, whose bed is mud)
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
@@ -352,7 +357,7 @@ void main() {
       f0 = .012;
     }
     // sand and earth by the water's edge
-    vec2 w = landW(vP.xz);
+    vec2 w = lw;
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
     if (k == 8. && w.y > -400.) {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
@@ -433,17 +438,21 @@ void main() {
     float big = rock && px > .3 ? smoothstep(.3, .6, px) : 0., small_ = px > .3 && rock ? 0. : rock ? smoothstep(.3, .15, px) : 1.;
     wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? (px > .3 ? 1. / 160. : 1. / 9.) : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
     w1 = mix(vec4(1., 1., 1., .5), w1, big + small_);
-    float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
+    float lp = log2(max(px, 1e-4) * 512.);
+    // Seen along both axes of the map, and what is seen is mixed: measured along the wall itself, by its direction, a place thousands of metres from
+    // the middle jumped by streets with every bend, and the rock had the grain of sawn wood
+    vec2 side_ = abs(N.xz);
+    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     // rain has drawn dark and rust-red streaks down the limestone
-    float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
-    vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
+    float s1 = mix(textureLod(tNoise, q.xy / vec2(40., 420.), max(lp - 5.3, 0.)).r, textureLod(tNoise, q.zy / vec2(40., 420.) + vec2(.55, 0.), max(lp - 5.3, 0.)).r, turn_);
+    float s2 = mix(textureLod(tNoise, q.xy / vec2(96., 700.) + .3, max(lp - 6.4, 0.)).g, textureLod(tNoise, q.zy / vec2(96., 700.) + .8, max(lp - 6.4, 0.)).g, turn_);
+    vec3 stone = mix(uStone, uStoneOwn, uStoneAt.w * smoothstep(1.25, 1., length(vP.xz - uStoneAt.xy) / max(uStoneAt.z, 1.)));
+    vec3 c = rock ? stone * mix(1., .34, smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
     c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn + .35 * big) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
-    vec2 side_ = abs(N.xz);
-    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(25., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(25., 19.) + .4, max(lp - 4.4, 0.)), turn_);
     vec4 g2 = mix(textureLod(tNoise, q.xy / vec2(5.3333333, 5.3), max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / vec2(5.3333333, 5.3) + .2, max(lp - 2.4, 0.)), turn_);
     // the first repeats after 26 m: from afar larger patches, which do not, decide
@@ -457,14 +466,14 @@ void main() {
     dH *= 1. - steep;
     ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
-  vec2 level = landW(vP.xz);
+  vec2 level = lw;
   float depth = level.y - vP.y;
   // (a cliff that the picture from space took for water, in its shade, is none)
   bool river = near <= 0. && N.y > (level.y > -400. ? .85 : .985) && (k == 24. || (k == 9. && level.y < -400.));
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
-    a = uEarth * .55;
+    a = mix(uEarth * .55, tint, .6);
   }
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
@@ -504,6 +513,7 @@ void main() {
         vec2 en = vec2(vP.x, -vP.z);
         float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
         bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
+        if (uPlot.z > 0.) bed = mix(bed, .6 + .16 * bed, smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
         bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
       }
       float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
@@ -518,7 +528,17 @@ void main() {
         rock = mix(rock, vec3(.10, .085, .05), bed * .65 * smoothstep(.42, .6, e1.r * .5 + e2.b * .5));
         rock = mix(rock, vec3(.035, .035, .045), smoothstep(.60, .68, e1.b * .5 + e3.b * .5) * .7);
         rock = mix(rock, mix(vec3(.26, .055, .24), vec3(.46, .15, .47), smoothstep(.3, .7, e3.g)), smoothstep(.48, .58, e1.g * .35 + e2.r * .4 + e3.b * .25) * smoothstep(.9, .6, N.y) * mix(.25, .9, andaman(vP.xz)));
-        rock = mix(rock, vec3(.17, .125, .13), .8 * smoothstep(8., 38., d)); // far off they are one dark colour, or the blue water makes a carpet of them
+        // further than single corals are drawn they thin out as patches: lumps of ochre, violet and pale brown with their shade below them
+        float grown = smoothstep(13., 24., d) * (1. - smoothstep(38., 72., d)) * max(reef, bed);
+        rock = mix(rock, vec3(.17, .125, .13), .75 * smoothstep(10., 45., d)); // the crusts themselves become one dark colour, or the blue water makes a carpet of them
+        if (grown > 0.) {
+          float l2 = max(log2(px * 130.), 0.);
+          vec4 g1 = textureLod(tNoise, e / 5.1 + .6, l2), g2 = textureLod(tNoise, e / 5.1 + .6 + vec2(0., .045), l2);
+          float lump = smoothstep(.53, .60, g1.r * .7 + g1.g * .3), below = smoothstep(.53, .60, g2.r * .7 + g2.g * .3);
+          vec3 of = mix(mix(vec3(.40, .33, .10), vec3(.25, .17, .42), smoothstep(.46, .54, e1.r)), vec3(.46, .36, .34), smoothstep(.55, .62, e1.g));
+          rock = mix(rock * (1. - .55 * below * grown), of * (.7 + .6 * g1.b), lump * grown);
+          H += .22 * lump * grown;
+        }
         rock *= (.55 + .9 * e3.r) * mix(vec3(1.), vec3(1.9, .88, 1.12), smoothstep(3., 15., d)); // the red that far water takes: as on the corals (reef.js)
         a = mix(a, rock * (1. + 1.1 * net * max(N.y, 0.)), stony);
         H += (.05 * e2.r + .02 * e3.r) * stony;

@@ -59,6 +59,36 @@ export const cut = (yaw = null, pitch) => {
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
+// Getting in and out it flies past what one has got out of. Straight it would skim over the roof, and that would fill the picture: so in a bow,
+// to a side or higher, whichever keeps the most distance. -> [to the right, up], metres in the middle of the way
+const BOWS = [[0, 0], [1.6, 0.3], [-1.6, 0.3], [0, 1.2], [2.8, 0.6], [-2.8, 0.6], [0, 2.2], [1.8, 1.6], [-1.8, 1.6]], // prettier-ignore
+  touch = [0, 0, 0];
+function bow(a, b) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    l = Math.hypot(dx, dz) || 1;
+  let best = BOWS[0],
+    least = 1e9;
+  for (const q of BOWS) {
+    let cost = Math.hypot(...q) * 0.35,
+      was = [a.x, a.y, a.z];
+    for (let k = 0.1; k < 0.95 && cost < least; k += 0.1) {
+      const h = 4 * k * (1 - k),
+        n = [a.x + dx * k - (dz / l) * q[0] * h, a.y + (b.y - a.y) * k + q[1] * h, a.z + dz * k + (dx / l) * q[0] * h];
+      if (ray(...was, ...n, 0) < 1) cost += 20;
+      for (const [r, much] of [
+        [0.35, 6],
+        [0.9, 1.5],
+        [1.5, 0.7],
+      ])
+        // prettier-ignore
+        if (solid.push(n[0], n[2], r, n[1] - r, r * 1.5, touch, false)[2]) cost += much;
+      was = n;
+    }
+    if (cost < least) ((least = cost), (best = q));
+  }
+  return [(-dz / l) * best[0], best[1], (dx / l) * best[0]];
+}
 let climb = 0; // metres it has risen to look over what has driven up behind
 let hop = 0; // metres it has risen over the roof of what you drive
 /** how much higher it has to be at x, y, z so as not to be inside that box: from a step away on, little by little */
@@ -364,14 +394,16 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   fresh = false;
   if (glide) {
     glide.long ??= 0.7 + 0.08 * Math.hypot(glide.x - v.x, glide.y - v.y, glide.z - v.z);
+    glide.bow ??= bow(glide, v);
     const k = (glide.t += dt) / glide.long,
       s = 1 - k * k * k * (k * (k * 6 - 15) + 10), // what is left of the old place
       d = [glide.x - v.x, glide.y - v.y, glide.z - v.z];
     if (k >= 1 || v.eyes || Math.hypot(...d) > 9) glide = null;
     else {
-      v.x += d[0] * s;
-      v.y += d[1] * s;
-      v.z += d[2] * s;
+      const h = 4 * s * (1 - s);
+      v.x += d[0] * s + glide.bow[0] * h;
+      v.y += d[1] * s + glide.bow[1] * h;
+      v.z += d[2] * s + glide.bow[2] * h;
       v.rx += (glide.rx - v.rx) * s;
       v.ry += turn(glide.ry - v.ry) * s;
       solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);

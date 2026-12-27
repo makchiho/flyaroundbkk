@@ -879,7 +879,7 @@ export function broken(g, s, l, t, y, h = 0.8, seed = 1) {
 /** a lion that sits upright and looks at +z, h high with its square base */
 export function lion(g, s, h) {
   const u = h / 1.86;
-  skin(g, s, 'block', { glow: 0.6 }).push().size(u);
+  skin(g, s, 'block', { glow: 0.6 }).push().grow(u);
   g.box(0, 0, 0, 0.66, 0.16, 1.0);
   g.tube([[0, 0.4, -0.28, 0.25], [0, 0.72, -0.13, 0.27], [0, 1.0, 0.06, 0.29], [0, 1.2, 0.12, 0.25]], 12); // prettier-ignore
   // the mane: a collar like a shield round the face, with a rim of locks

@@ -5,6 +5,7 @@ import * as H from '../../js/th/humans/index.js';
 import { FIGURES, body } from '../../js/play/hero/figures.js';
 import { BONE, SIDES } from '../../js/play/hero/rig.js';
 import { fin, snorkel } from '../../js/play/hero/snorkel.js';
+import { divide } from '../../js/play/hero/mend.js';
 import { swimwear } from '../../js/play/hero/swim.js';
 import { Frame } from '../../js/play/hero/pose.js';
 import { Mover } from '../../js/play/hero/motion.js';
@@ -53,14 +54,40 @@ for (const [name, F] of Object.entries(FIGURES)) {
     assert.ok(s.pos.every(Number.isFinite) && s.normal.every(Number.isFinite), name + ': the swimming clothes have holes');
     assert.ok(s.hem < s.waist - 0.12, name + ': shorts that are none');
     let far = 0;
-    // what is hair and skin is not known here, so only from the ankles to the waist, of what is drawn then
-    for (const c of A.whole.barefoot ?? A.pos.keys())
+    // what is hair and skin is not known here, so only from the ankles to the waist, of the corners there were before
+    for (let c = 0; c < A.pos.length / 3; c++)
       if (A.pos[c * 3 + 1] < s.waist && A.pos[c * 3 + 1] > 0.16)
         far = Math.max(far, Math.hypot(...[0, 1, 2].map((e) => s.pos[c * 3 + e] - A.pos[c * 3 + e])));
+    // divided triangles leave no cracks: an edge that lay between two of them still does
+    const loose = (pos, index) => {
+        const E = new Map(),
+          of = (i) => [0, 1, 2].map((e) => Math.round(pos[i * 3 + e] * 5000)).join();
+        for (let t = 0; t < index.length; t += 3)
+          for (let e = 0; e < 3; e++) {
+            const [a, b] = [of(index[t + e]), of(index[t + ((e + 1) % 3)])];
+            if (a !== b) E.set(a < b ? a + b : b + a, (E.get(a < b ? a + b : b + a) ?? 0) + 1);
+          }
+        return [...E.values()].filter((n) => n === 1).length;
+      },
+      before = A.whole.barefoot ?? A.index,
+      parts = divide(A, before, (P, i, j, l) => (l > 0.034 ? 0.5 : 0));
+    if (say) console.log(name, 'open edges', loose(A.pos, before), '->', loose(parts.pos, parts.index));
+    assert.ok(loose(parts.pos, parts.index) <= loose(A.pos, before) * 3 + 6, name + ': cracks between divided triangles');
+    assert.ok(s.index.length < before.length * 1.6, `${name}: ${s.index.length / 3} triangles to swim in`);
     assert.ok(far < 0.2, `${name}: a corner has gone ${far.toFixed(2)} m`);
     for (const q of SIDES) assert.ok(fin(A, q).pos.every(Number.isFinite), name + ': a fin with holes');
     if (say)
-      console.log(name, 'swimming clothes, farthest', far.toFixed(3), 'waist', s.waist.toFixed(2), 'hem', s.hem.toFixed(2));
+      console.log(
+        name,
+        'swimming clothes, farthest',
+        far.toFixed(3),
+        'waist',
+        s.waist.toFixed(2),
+        'hem',
+        s.hem.toFixed(2),
+        'triangles',
+        s.index.length / 3,
+      );
   }
   // ---- one recorded moment, by the reader's own way and by ours: the corners have to be in the same place ----
   for (const clip of ['stand', 'walk', 'run']) {

@@ -3,6 +3,7 @@
 import { ACTS, FIXED, PROP } from '../folk/acts.js';
 import { dressFor, redress } from '../folk/cast.js';
 import { AT, mix, ss } from '../folk/pose.js';
+import { CLOTH } from './mask.js';
 const { sin, cos, max, abs, floor, PI } = Math,
   TAU = 2 * PI, BEAT = 1.24; // prettier-ignore
 const to = (P, name, k, ...v) => v.forEach((x, j) => x !== null && (P[AT[name] + j] = mix(P[AT[name] + j], x, k)));
@@ -42,7 +43,6 @@ for (let i = 0; i < 8; i++)
     PROP[name + i] = ['ghost ' + (i % 4), 'head', 'rags ' + ((i >> 2) % 2), 'belly'];
   } // prettier-ignore
 
-const CLOTH = [[0xc62a22, 0x2456a0], [0xe9b32c, 0x7c2f86], [0x2a8a56, 0xc62a22], [0xe2701e, 0x1f4a86], [0xd85a8a, 0x2a8a56], [0x2456a0, 0xe9b32c], [0xf0e8d6, 0xc62a22], [0x7c2f86, 0xe2701e]]; // prettier-ignore
 /** what ghost i wears under its rags */
 export const dress = (i) => {
   let s = (i + 3) * 7919;

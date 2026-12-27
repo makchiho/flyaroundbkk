@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { shines } from '../../th/lamplight.js';
+import { salt } from './sea.js';
 import { SITES } from '../../th/animals/sites.js';
 import { toCountry } from '../../land/frame.js';
 import { land } from '../../land/index.js';
@@ -227,7 +228,13 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
-    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0, holy: S.holy ?? this.holy };
+    if (this.first)
+      S = {
+        ...S,
+        hot: S.hot ?? this.heat ?? 0,
+        holy: S.holy ?? this.holy,
+        view: this.deck || this.figure?.u.uBare.value > 0.5 ? null : E.camera.position,
+      };
     this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
@@ -415,7 +422,7 @@ class Person {
     f.helmet(this.helmet);
     this.change(dt, S);
     f.swim(this.bathes);
-    f.paint(mover.closed ?? 0, this.unshod || this.bathes);
+    f.paint(mover.closed ?? 0, mover.gaze.eye, this.unshod || this.bathes);
     // where there are corals to look at: put on with the head under water, and kept on until one is out
     const wet = S.mode === 'swim' || S.mode === 'dive';
     this.masked = wet && !!(this.masked || (S.mode === 'dive' && this.reef && this.sea));
@@ -442,8 +449,18 @@ class Person {
   /** whoever swims in the sea wears swimming clothes, and has changed again twenty seconds after coming out; a river takes one as one is */
   change(dt, S) {
     const wet = S.mode === 'swim' || S.mode === 'dive';
-    if (wet && this.sea) ((this.bathes = true), (this.dry = 0));
-    else if (this.bathes && !wet && ((this.dry += dt) > 20 || this.unshod)) this.bathes = false;
+    if (wet && this.sea) {
+      this.dry = 0;
+      if (!this.bathes) {
+        // one ducks under with the first stroke, and it happens down there; made by then, a step a picture
+        this.duck = (this.duck ?? 0) + dt;
+        const made = this.figure.sew();
+        if (made && (S.mode === 'dive' || this.duck > 0.55)) this.bathes = true;
+      } else if (this.duck) this.duck = this.duck > 1.1 ? 0 : this.duck + dt;
+    } else if (this.bathes && !wet && ((this.dry += dt) > 20 || this.unshod)) this.bathes = false;
+    if (!wet) this.duck = 0;
+    this.mover.duck =
+      S.mode === 'swim' && this.duck && this.figure.A?.whole ? Math.sin(Math.PI * Math.min(1, this.duck / 1.1)) : 0;
     if (this.first && this.shore && !this.bathes) this.figure.sew();
   }
   /** rain soaks whoever stands in it within half a minute, the sun takes ten to dry them; under a roof neither rain nor wind arrives */
@@ -467,7 +484,7 @@ class Person {
       this.reef = SITES.some((s) => s.kind === 'reef' && Math.hypot(s.E - E_, s.N - N_) < s.r + 80);
       // water at the height of the sea; rivers of the country lie higher but for their mouths, and those of the old map of Bangkok are no sea
       const sea = (a, b) => land.on && Math.abs(land.water(a, b) ?? 9) < 0.8 && !old(...toCountry(a, b));
-      this.sea = sea(x, z);
+      this.sea = salt(sea, x, z);
       this.shore = this.sea || [[40, 0], [-40, 0], [0, 40], [0, -40]].some(([a, b]) => sea(x + a, z + b)); // prettier-ignore
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
