@@ -347,16 +347,37 @@ export function seaside(E, N, landKind, known) {
   known.set(k, yes);
   return yes;
 }
-// the streets just over the edge of cell k of a tile of 4 x 4: a house by the edge often stands on one. Shifted to the middle of the cell
-export function beside(roads, k, S, reach = 48) {
+// the streets of the map as the table of a tile has them, by its 16 cells: enough for the houses of the tile next door
+export function mapped(T) {
+  const cells = [];
+  let r = 0,
+    p = 0;
+  for (const c of T.c) {
+    const L = [];
+    for (const end = r + c[5]; r < end; r++) {
+      const x = [],
+        y = [];
+      for (const to = p + T.rn[r]; p < to; p++) (x.push(T.rx[p] / 10), y.push(T.ry[p] / 10));
+      if (!(T.rf[r] & 48)) L.push({ x, y, w: T.rw[r] / 10, c: T.rc[r] }); // neither in a tunnel nor on a bridge
+    }
+    cells.push(L);
+  }
+  return cells;
+}
+// the streets just over the edge of cell k of a tile of 4 x 4: a house by the edge often stands on one. Shifted to the middle of the cell.
+// round: 'u_v' -> mapped() of the tile u to the east and v to the north
+export function beside(roads, k, S, round = null, reach = 48) {
   const out = [],
     R = S / 2 + reach;
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++) {
       const i = (k % 4) + u,
         j = (k >> 2) + v;
-      if ((!u && !v) || i < 0 || j < 0 || i > 3 || j > 3) continue;
-      for (const o of roads[j * 4 + i] || []) {
+      if (!u && !v) continue;
+      const a = Math.floor(i / 4),
+        b = Math.floor(j / 4),
+        there = a || b ? round?.get(a + '_' + b) : roads;
+      for (const o of there?.[(j & 3) * 4 + (i & 3)] || []) {
         if (o.c > 7 || o.h) continue;
         for (let e = 1; e < o.x.length; e++) {
           const x = [o.x[e - 1] + u * S, o.x[e] + u * S],
