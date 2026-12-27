@@ -380,7 +380,9 @@ void main() {
     float pl = clamp((k - t) / w + .5, 0., 1.), rim = clamp((k + .02 - t) / w + .5, 0., 1.) - pl;
     vec3 old = mix(vec3(.56, .51, .42), vec3(.24, .22, .19), clamp((n2.r - .35) * 1.6 + n3.g * .5, 0., 1.));
     // no two bricks alike: some burnt nearly black, some pale and soft
-    alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.25, .75, R.b)), .8);
+    // (by its place in the wall: the tile holds four to a course, and their row again and again drew waves over a long wall)
+    float row = floor(uv.y * 16.), one = mix(h21(mod(vec2(floor(at.x * 4. + .5 * mod(row, 2.)), row), 509.)), .5, smoothstep(.03, .10, px));
+    alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.2, .8, one)), .8);
     alb = mix(alb, old * (1. + (n4.b - .5) * .3), pl);
     alb *= 1. - .35 * rim;
     rise = .016 * smoothstep(-.004, .010, k - t);
