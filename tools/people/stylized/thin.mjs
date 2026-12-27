@@ -1,0 +1,4 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,textureCompress,prune,dedup} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';import sharp from 'sharp';
+const [,,a,b,want,px]=process.argv;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.read(a);await MeshoptSimplifier.ready;
+const n=()=>d.getRoot().listMeshes().flatMap(m=>m.listPrimitives()).reduce((s,p)=>s+(p.getIndices()?.getCount()??p.getAttribute('POSITION').getCount())/3,0);const n0=n();
+await d.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:+want/n0,error:.02}),textureCompress({encoder:sharp,targetFormat:'webp',resize:[+px,+px],quality:86}),dedup(),prune());await io.write(b,d);console.log(b,n0,'->',n());
