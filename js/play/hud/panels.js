@@ -92,6 +92,7 @@ export function panels({ me, S, ctx, hud }) {
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
       turn = ++asked;
+    if (mode !== 'fly') play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly') {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
