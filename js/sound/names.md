@@ -14,6 +14,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bell`: temple.bell every 45 s
 - `bells`: temple.chimes
 - `beach bar`: 
+- `street music`: 
 - `wild`: 
 - `still`: 
 - `gong`: temple.gong every 90 s
@@ -22,8 +23,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `market`: crowd.market, crowd.night, vendor.call every 19 s, talk.woman every 8 s, mortar every 16 s, knife every 11 s
 - `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
+- `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
 - `northern band`: band.north
+- `ghost drums`: dance.ghosts
+- `ghost bells`: dance.bells
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -64,6 +68,12 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bird.nightjar` n 3, -34 at 14 m, to 260 m
 - `bird.owl` n 3, -35 at 15 m, to 260 m
 - `bird.hornbill` n 3, -28 at 25 m, to 500 m
+
+## flame
+- `flame.breath` n 5, -36 at 1.2 m, to 14 m
+
+## bird
+- `bird.wings` n 2, -28 at 12 m, to 320 m
 - `bird.rooster` n 5, -24 at 12 m, to 420 m
 - `bird.hen` n 5, -35 at 4 m, to 40 m
 - `bird.duck` n 4, -31 at 6 m, to 90 m
@@ -426,12 +436,21 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `band.north` goes on, -24 at 4 m, to 130 m
 
 ## dance
+- `dance.ghosts` goes on, -23 at 7 m, to 260 m
+- `dance.bells` goes on, -27 at 5 m, to 150 m
 - `dance.lep` goes on, -24 at 6 m, to 130 m
 - `dance.dap` goes on, -23 at 6 m, to 130 m
 - `dance.tian` goes on, -27 at 6 m, to 130 m
 - `dance.drum` goes on, -20 at 6 m, to 130 m
 - `dance.mai` goes on, -24 at 6 m, to 130 m
 - `dance.wong` goes on, -23 at 6 m, to 130 m
+
+## street
+- `street.trio` goes on, -23 at 4 m, to 70 m
+- `street.alone` goes on, -26 at 3.5 m, to 70 m
+
+## clap
+- `clap.few` n 3, -30 at 3 m, to 50 m
 
 ## engines
 

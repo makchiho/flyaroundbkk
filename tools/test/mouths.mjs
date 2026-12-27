@@ -58,6 +58,26 @@ for (const c of closed.CLOSED) {
               assert(far > e.w / 2 + 0.1, `${c.id}: traffic runs into the barrier at ${(g.x + O.x).toFixed()},${(g.y - O.z).toFixed()}: ${far.toFixed(1)} m from the middle of a street of ${e.w.toFixed(1)}`); // prettier-ignore
             }
         }
+  // those of a street made by hand find their place when the houses are there; then nothing as wide as a car gets round them, 8 m to either side
+  if (list.some((g) => g.asks)) for (const [q, d] of cells) solid.cell(q, d);
+  for (const g of list) if (g.asks) solid.load(g.x, -g.y, 40);
+  for (let i = 0; i < 60; i++) mouths.tick(0.05);
+  for (const g of list) {
+    if (!g.key) continue;
+    assert(!(g.asks > 0), c.id + ': a barrier waits for its houses');
+    solid.load(g.x, -g.y, 20);
+    // (a single free point is the very middle between two things, where the pushes from both sides cancel out)
+    let free = 0;
+    for (let d = -8; d <= 8; d += 0.1) {
+      const x = g.x - g.iy * d,
+        y = g.y + g.ix * d;
+      free = hit(x, y, land.at(x, -y)) ? 0 : free + 1;
+      assert(
+        free < 2,
+        `${c.id}: a way round at ${(g.x + O.x).toFixed()},${(g.y - O.z).toFixed()}, ${d.toFixed(1)} m to the side`,
+      );
+    }
+  }
   let [out, kept, shut] = [0, 0, 0];
   for (const g of list) {
     const drive = (from, to) => {

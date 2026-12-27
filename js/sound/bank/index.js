@@ -6,7 +6,8 @@ import { town } from './town.js';
 import { hand } from './hand.js';
 import { north } from './north.js';
 import { dances } from './dances.js';
-export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances };
+import { street } from './street.js';
+export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances, ...street };
 // -> { ch: [Float32Array, ...], sr, gain }: with that gain it is as loud as its `level` says, heard from `ref` metres
 export function render(name, k, sr) {
   const s = BANK[name];

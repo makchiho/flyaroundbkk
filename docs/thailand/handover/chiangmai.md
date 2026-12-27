@@ -92,6 +92,9 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Guests on a mat who are only simple figures kneel upright (before: leaning back, legs forward) and hold no phone.
 - Music: js/sound/hall.js (owner `sound`) finds the band by the row `P.sound('northern band', ...)` of this place and plays a piece for each dance after
   `on(time)`. Do not rename kind or place; whoever changes the length of a step in dance.js changes js/sound/bank/pace.js too.
+- Dancers come and go through the two openings of the wall behind the stage (`stage.js` holds its measures, `plan()` in dance.js who takes which place). The floor runs on
+  under the wall in one piece: a gap of 15 cm there was a sill in the solid world, and until 27 December nobody who was in the hall when a dance began saw a dancer.
+  `node tools/test/khantoke.mjs` holds all six dances against the walls really built; a whole round in the game had everybody on the boards and nobody pushed aside.
 - Trays and guests are solid from 18 to 21.7 h (`settled()` in index.js, posts in js/play/solid.js).
 - One whole round with music, 440 s in the running game at 19.5 h: six pieces, seven rounds of applause, no error, no break, nothing dropped; peak -8 dB; drums 5 dB over the
   rest, the candle dance 2.6 dB below. 1606 footfalls lie 4 to 28 ms before the beat (measured 8 mm above the floor). The drum dance has no steps to measure.
@@ -112,10 +115,20 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   the crowd. A lantern in the hands lights faces and floor (`lamps.held` in folk/lamps.js), and in the mirror of the water it is five times as bright.
 - To see it: `js=return import('/NAME/js/th/lanna/yipeng.js').then((m) => (m.force(1), (m.when.t = 100390), m.tonight()))` in play.js at 19.4 h; a wave leaves this
   bank 29.6 s after every 80 s of a round of 720 s. By the calendar it is the full moon between 31 October and 29 November, less on two evenings either side.
+- `js/th/lanna/evening.js`: the evening of Yi Peng (`ping`) or Loy Krathong (`sa-si`) on any day, for one player: `go(id)`, `back()`, `now()`, `next(date)`,
+  `play.on('evening', (now, mine) => {})`. It sets the hour first (which stops the clock of all) and then the date, half past seven stands still. It ends
+  with sleep, with a story (unless `quiet`), after a jump out of the town, and on the road out in eight seconds of sky. The offers: at the board by the
+  stairs, on the quay, at the stall and the arrival of Wat Sa Si. The button in Anywhere is the hud's, the question to friends in a room is online's.
+- The people on the steps are groups (`seats` in index.js: `[x, y, z, turn, kind, group]`), kind 'child' sits lower or on a lap. Nobody lies back: the
+  figure of the crowd has no such pose. Whoever is far off holds the lantern with the arms of `ACT.bowl` and looks after it with `ACT.strap`.
+- The other bank: a walk of brick at WALK along BRINK. The road right behind the brink brings a bank of its own along (js/cut.js: 1 m down for each 1.5 m
+  out, up to 16 m), which is drawn over whatever a place cuts out there; so the walk lies at the foot of that slope and not nearer. The flower market of Ton Lamyai is
+  not there: it lies on the near side, upstream of the bridge.
+- Lines in files of others for this: kit/parts.js (`lantern` round when close), kit/shade.js (sun through paper), kit/place.js and js/mod/people.js
+  (`kind` in the rows of `seat`), sa-si/index.js (the offer).
 - `js/th/ping/hold.js`: three people at each of the eleven rings hold the hoop, lift it, let go and look after it (acts `hold lantern`, `after lantern`; how long each lantern has
   been in hand comes from yipeng.js in `P.rows.festival.state`). js/th/folk/company.js has room for forty such people in all: twelve rings of four left the ones on the stages out.
-  Only the finer bodies near the eye know the pose; the simple figures further off stand with their arms down.
-- Weak: nobody on the bridge or the east bank looks on. Not seen on a phone, nor in rain. Setting a krathong afloat was tried from the stall to the water.
+- Weak: not seen on a phone, nor in rain. Setting a krathong afloat was tried from the stall to the water.
 
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.

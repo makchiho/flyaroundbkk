@@ -8,3 +8,15 @@ export const TIME = {
   mai: { beat: 0.8, beats: 36, step: 1.6, land: 0.36 },
   wong: { beat: 0.4, beats: 64, step: 1.6, land: 0.36 },
 };
+// the ghosts of Dan Sai (js/th/dan-sai/dance.js) dance for hours without a beginning: what the clock shows at a moment is where their music is
+export const GHOSTS = { beat: 0.62, beats: 32, step: 1.24, land: 0.42 };
+export const ghostly = (t) => {
+  const long = GHOSTS.beat * GHOSTS.beats;
+  // (15 seconds and 0.036 more: how the people of js/th/folk who move together count, and the seed they share)
+  return ((((t % 5000) + 15.036 - GHOSTS.land * GHOSTS.step) % long) + long) % long;
+};
+// the guitars of the street (street.js, js/sound/buskers.js): 2.1 strokes a second, as the hand goes; the song twice, then a rest. 35 cycles are the
+// 5000 seconds after which the people begin to count anew
+export const BUSK = { step: 1 / 2.1, strokes: 128, long: 128 / 2.1, cycle: 300 / 2.1 };
+/** seconds into song and rest; the hand goes down half a stroke after the count of the people begins */
+export const busked = (t, shift = 0) => ((t % 5000) + 15.036 - 0.5 / 2.1 + shift) % BUSK.cycle;

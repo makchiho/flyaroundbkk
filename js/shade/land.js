@@ -93,10 +93,10 @@ vec2 sole(vec2 o) {
   float in_ = smoothstep(.006, -.014, e), heel = smoothstep(.30, .1, y), ball_ = smoothstep(.55, .72, y);
   return vec2(-.026 * in_ * (.62 + .38 * max(heel, ball_)) + .010 * smoothstep(-.002, .012, e) * smoothstep(.06, .015, e), in_);
 }
-// height of dry sand: its grain, and the dents of many feet
-float sandH(float l, vec2 q, float dent, float px, float lp, vec2 gx, vec2 gy) {
+// height of what lies loose: the grain of the two grounds a and b, b's share m, and on sand the dents of many feet
+float grainH(float a, float b, float m, vec2 q, float dent, float px, float lp, vec2 gx, vec2 gy) {
   float g = dent > 0. ? textureLod(tNoise, rounded(q / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., max(lp - 4.6, 0.)).a - .5 : 0.;
-  return textureGrad(tSoil, vec3(q / 2.4, l), gx / 1.2, gy / 1.2).a * .035 + g * dent;
+  return mix(textureGrad(tSoil, vec3(q / 2.4, a), gx / 1.2, gy / 1.2).a, textureGrad(tSoil, vec3(q / 3.2, b), gx / 1.6, gy / 1.6).a, m) * .035 + g * dent;
 }
 // where weed grows on the bed of the sea: whole stretches have none
 float meadow(vec2 xz) {
@@ -266,11 +266,21 @@ void main() {
       else if (i == 1) A2 = t;
       else B = t;
     }
+    // The photographs are kept in shares of their mean: among green sprouts brown earth is then "less green", which is pink
+    float pale = S.a == SPROUTS ? .7 : 0.;
+    A.rgb = mix(A.rgb, vec3(dot(A.rgb, vec3(.3, .55, .15))), pale);
+    A2.rgb = mix(A2.rgb, vec3(dot(A2.rgb, vec3(.3, .55, .15))), pale);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
+    // and where feet and wheels leave the road: a ragged strip along its edge, trodden through here, grown over there
+    m += smoothstep(.15, .95, way_.y + (n2.r - .5) * .9 + (n1.a - .5) * .5) * step(.01, way_.y) * .75;
     float swept = k == 6. ? smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) : 0.;  // a yard under the broom (js/land/paint.js)
     m = mix(smoothstep(.38, .62, m), 1., swept);
     vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55 * (1. - .8 * again)), cb = S.cb * B.rgb;
+    // no lawn is one green: dry where the soil is thin, lush where water stands, in patches of half a metre to three
+    float turf = S.a == GRASS ? 1. - .8 * again : 0., thirst = smoothstep(.36, .68, n2.g * .55 + n1.r * .45 + (n2.a - .5) * .25);
+    vec3 hue_ = mix(vec3(1.), mix(vec3(.80, .98, .80), vec3(1.45, 1.20, .84), thirst), turf);
+    ca *= hue_;
     if (swept > 0.) {
       // trodden smooth, the broom's strokes in wide arcs, and what has fallen from the trees since the morning
       cb = mix(cb, mix(uEarth, vec3(dot(uEarth, vec3(.4))), .25) * 1.25 * (.75 + .25 * B.rgb) * (.86 + .28 * n1.a), swept);
@@ -284,7 +294,16 @@ void main() {
       }
     }
     a = mix(ca, cb, m);
-    H = mix(A.a, B.a, m) * .035 * (1. - .6 * swept) * mix(.3, 1., smoothstep(.0004, .004, px));  // (magnified, its dots would be walls)
+    // The slope of its grain for every dot by itself: dFdx() is one for each four, and in low light beaches and lawns fell into squares, as if woven.
+    // Over more than a dot of the photograph, whose own grid would show otherwise
+    float dry = smoothstep(.45, .9, sea.x - sea.y + (n1.g - .5) * .3), dent = k == 8. && sea.y > -400. ? .10 * dry * (1. - smoothstep(.05, .2, px)) : 0., s0 = 0.;
+    float far_ = max(1., 3.6 / float(textureSize(tSoil, 0).x) / max(px, 1e-4)), m_ = k == 8. ? 0. : m;
+    for (int i = 0; i < 3; i++) {
+      float h_ = grainH(S.a, S.b, m_, qn + (i == 0 ? vec2(0.) : i == 1 ? gx : gy) * far_, dent, px, lp, gx, gy);
+      if (i == 0) s0 = h_;
+      else dH += (i == 1 ? vec2(1., 0.) : vec2(0., 1.)) * (h_ - s0) / far_;
+    }
+    dH *= (1. - .6 * swept) * (1. - .45 * turf * (1. - m));  // (as deep as earth it looked like moss)
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2) * (1. - swept), tint);
@@ -292,8 +311,8 @@ void main() {
     // (near by one looks between the blades down to where hardly any light comes; the further off, the more one sees only their tips)
     float tips = smoothstep(6., 45., d);
     lawn.w *= smoothstep(2., 14., d);
-    a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
-    H *= 1. - lawn.w * .7;
+    a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(vec3(1.), hue_, .55) * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
+    dH *= 1. - lawn.w * .7;
     // where a beach ends its sand has blown over the soil, and soil has washed down on the sand
     if (under < .5 && k != 9. && k < 24.5) {
       float s = shareOf(8., vP.xz + fray(n1, n2) * .8);
@@ -320,6 +339,7 @@ void main() {
       a = mix(a, a * .45 + vec3(.012, .012, .006), flood);
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
+      dH *= 1. - flood;
     }
     if (k == 11.) {
       // the last tide has left puddles between the roots, and the mud shines
@@ -327,6 +347,7 @@ void main() {
       a = mix(a * 1.15, a * .5 + vec3(.010, .011, .007), flood);
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
+      dH *= 1. - flood;
       rough = .86;
       f0 = .012;
     }
@@ -336,18 +357,8 @@ void main() {
     if (k == 8. && w.y > -400.) {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
       // twigs, leaves, bits of coral
-      float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
+      float up = w.x - w.y;
       vec4 g1 = textureLod(tNoise, rounded(qn / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, qn.yx / 6., max(lp - 2.6, 0.));
-      // Its slope for every dot by itself: dFdx(H) is one for each four, and in low light a beach fell into squares
-      float dent = .10 * dry * (1. - smoothstep(.05, .2, px)), s0 = 0.;
-      // (and over more than a dot of the photograph, whose own grid would show otherwise)
-      float far_ = max(1., 3.6 / float(textureSize(tSoil, 0).x) / max(px, 1e-4));
-      for (int i = 0; i < 3; i++) {
-        float h_ = sandH(S.a, qn + (i == 0 ? vec2(0.) : i == 1 ? gx : gy) * far_, dent, px, lp, gx, gy);
-        if (i == 0) s0 = h_;
-        else dH += (i == 1 ? vec2(1., 0.) : vec2(0., 1.)) * (h_ - s0) / far_;
-      }
-      H = 0.;
       H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
       a *= mix(1., .90 + .22 * g1.a, dry);
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
@@ -417,7 +428,11 @@ void main() {
     if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1, w2;
-    wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? 1. / 9. : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
+    // From some hundred metres off its cracks have run into one grey, and walls hung there like curtains: then the same look takes the rock
+    // in the large, ledges and hollows of twenty metres. Between the two sizes it says nothing for a moment
+    float big = rock && px > .3 ? smoothstep(.3, .6, px) : 0., small_ = px > .3 && rock ? 0. : rock ? smoothstep(.3, .15, px) : 1.;
+    wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? (px > .3 ? 1. / 160. : 1. / 9.) : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
+    w1 = mix(vec4(1., 1., 1., .5), w1, big + small_);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
     // rain has drawn dark and rust-red streaks down the limestone
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
@@ -425,7 +440,7 @@ void main() {
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
-    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
+    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn + .35 * big) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
@@ -438,9 +453,9 @@ void main() {
     leaf *= 1. - worn;
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
-    H = mix(H, w1.a * .12 + w2.a * .5, steep);
+    H = mix(H, w1.a * (.12 + 5. * big) + w2.a * .5, steep);
     dH *= 1. - steep;
-    ao = mix(ao, .55 + .5 * w2.a, steep);
+    ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
@@ -472,14 +487,42 @@ void main() {
     float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35) * (1. - .85 * fresh(level.y));
     // a diver has only the way down in this light: the way to the eye is drawn with the water (js/th/animals/deep.js), and sees ripples in the sand
     float dive = uCam.y < level.y ? 1. - fresh(level.y) : 0.;
+    vec3 rock = a;
     a *= bedLight(vP.xz, depth * (1. - .72 * dive), level.y) * (1. + 1.3 * net);
     rough = 1.;
     f0 = 0.;
     H *= .5;
+    dH *= .5;
     if (dive > 0.) {
       float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9.6, 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
       H += .016 * w * dive;
       a *= 1. + (.34 * w - .12) * dive;
+      // no rock in the warm sea is bare: crusts of pink, brown and ochre, dark sponge between them, and in the Andaman Sea the soft purple ones
+      // gardens on the sand, where the corals are planted: the ground between them is broken coral and low growth, further than single corals are drawn
+      float bed = 0.;
+      if (uRich > 0. && depth < 14.5) {
+        vec2 en = vec2(vP.x, -vP.z);
+        float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
+        bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
+        bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
+      }
+      float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
+        stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
+      if (stony > 0.) {
+        vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
+        vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
+        float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
+        rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
+        rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
+        rock = mix(rock, vec3(.42, .24, .05), smoothstep(.62, .66, by) * mix(.8, .22, bed));
+        rock = mix(rock, vec3(.10, .085, .05), bed * .65 * smoothstep(.42, .6, e1.r * .5 + e2.b * .5));
+        rock = mix(rock, vec3(.035, .035, .045), smoothstep(.60, .68, e1.b * .5 + e3.b * .5) * .7);
+        rock = mix(rock, mix(vec3(.26, .055, .24), vec3(.46, .15, .47), smoothstep(.3, .7, e3.g)), smoothstep(.48, .58, e1.g * .35 + e2.r * .4 + e3.b * .25) * smoothstep(.9, .6, N.y) * mix(.25, .9, andaman(vP.xz)));
+        rock = mix(rock, vec3(.17, .125, .13), .8 * smoothstep(8., 38., d)); // far off they are one dark colour, or the blue water makes a carpet of them
+        rock *= (.55 + .9 * e3.r) * mix(vec3(1.), vec3(1.9, .88, 1.12), smoothstep(3., 15., d)); // the red that far water takes: as on the corals (reef.js)
+        a = mix(a, rock * (1. + 1.1 * net * max(N.y, 0.)), stony);
+        H += (.05 * e2.r + .02 * e3.r) * stony;
+      }
     }
   }
   // small bumps, from the height of the pattern

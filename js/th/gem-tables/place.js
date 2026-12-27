@@ -6,6 +6,7 @@ export const place = {
   local: 'ตลาดพลอยจันท์',
   lon: 102.11687,
   lat: 12.608282,
+  arrive: { x: 0.3, z: 25, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 43.8,
   reach: 700,
   pads: [{ poly: [[-9, -11], [9, -11], [9, 27], [-9, 27]], y: 0, soft: 6 }], // prettier-ignore

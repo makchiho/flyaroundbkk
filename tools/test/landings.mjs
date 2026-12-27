@@ -14,6 +14,7 @@ const every = Math.max(1, Math.round(+process.argv[2]) || 1),
   { desk } = await import('../../js/play/hud/desk.js'),
   flight = await import('../../js/bird/flight.js'),
   bird = await import('../../js/mod/bird.js'),
+  spot = await import('../../js/play/spot.js'),
   wait = (ms) => new Promise((r) => setTimeout(r, ms)),
   f = (v) => +v.toFixed(1);
 for (let k = 0; k < 6000 && !(hooks.groundY && play.ctx); k++)
@@ -64,6 +65,7 @@ async function ground(x, z, r) {
   }
   throw new Error('no ground at ' + [x, z].map(f));
 }
+if (process.env.MS) spot.tune.ms = process.env.MS.split(',').map(Number); // MS=11,40: as on a machine four times as slow
 let stands = 0;
 play.on('place', () => stands++);
 const run = async (name, district) => {
@@ -110,7 +112,24 @@ const run = async (name, district) => {
     if (L.length) {
       bad++;
       for (const w of L) count[w] = (count[w] || 0) + 1;
-      if (loud && L.length) console.log(' ', name, p.map(f).join(' '), '->', f(me.x), f(me.z), 'yaw', f(me.yaw), L.join(', '));
+      const { tries, of, ms, wrong } = spot.last;
+      if (loud || bad < 9)
+        console.log(
+          ' ',
+          name,
+          `landing ${n - 1}, from`,
+          p.map(f).join(' '),
+          'street',
+          f(x),
+          f(z),
+          '->',
+          f(me.x),
+          f(me.z),
+          'yaw',
+          f(me.yaw),
+          L.join(', '),
+          `| looked at ${tries} of ${of} in ${ms.toFixed(0)} ms, thinks ${wrong} wrong`,
+        );
     }
   }
   console.log(`${name}: ${bad} of ${n} landings are bad, ${spots.size} different places`, JSON.stringify(count));
