@@ -12,6 +12,7 @@ import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
 import * as solid from '../../play/solid.js';
+import { pave } from '../../land/stream.js';
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
@@ -128,6 +129,7 @@ function forget(key) {
   const v = surveys.get(key);
   if (!v) return;
   for (const s of v.squares.values()) (drop(s.o), drop(s.old));
+  for (const q of v.squares.keys()) pave(`house ${key} ${q}`);
   for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
@@ -210,6 +212,16 @@ function fade(o, v, out, then) {
 const halt = (o) => {
   for (const g of going) if (g.o === o) going.delete(g);
 };
+// four corners each, from the middle of the cell -> as pave() wants them
+function spots(L, mid) {
+  const out = [];
+  for (let i = 0; i < L.length; i += 8) {
+    const [ax, az, bx, bz, cx, cz] = L.slice(i, i + 6),
+      l = Math.hypot(bx - ax, bz - az);
+    out.push(mid.x + O.x + (ax + cx) / 2, -(mid.z + O.z + (az + cz) / 2), (bx - ax) / l, (az - bz) / l, l / 2, Math.hypot(cx - bx, cz - bz) / 2);
+  }
+  return Float32Array.from(out);
+}
 function arrived(v, key, q, s, r, env, detail) {
   s.asked = 0;
   if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
@@ -224,6 +236,7 @@ function arrived(v, key, q, s, r, env, detail) {
   s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
+  if (r.bare.length && v.cell.wild) pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -235,6 +248,7 @@ function arrived(v, key, q, s, r, env, detail) {
 }
 function leave(v, key, q, s) {
   tell(v, q, null);
+  pave(`house ${key} ${q}`);
   v.squares.delete(q);
   if (!s.o) return;
   drop(s.old);
