@@ -140,6 +140,7 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
+  if (id == ${M.cloth} && veiled(vP)) discard;
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
