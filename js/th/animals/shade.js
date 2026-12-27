@@ -122,6 +122,13 @@ void main() {
       for (int i = -2; i <= 2; i++) q += nz3(b + fl * t * float(i), n, s, px).a * .2;
 #endif
       q = (q - .5) * 2.6 * smoothstep(s * .02, s * .004, px);
+      // further off the single strokes are too fine to see; what is left are the tufts they lie in
+      float s2 = s * 4.5, far = smoothstep(s * .006, s * .02, px) * smoothstep(s2 * .03, s2 * .008, px);
+      if (far > .01) {
+        float t2 = s2 / 85., w2 = 0.;
+        for (int i = -2; i <= 2; i++) w2 += nz3(b + fl * t2 * float(i), n, s2, px).a * .2;
+        q += (w2 - .5) * 2.8 * far;
+      }
       vec4 w = nz3(b, n, s * 9., px) - .5;
       a *= 1. + hair * (q * .55 + w.r * .5 + w.g * .25);
       N = normalize(N + normalize(vF.xyz + 1e-5) * q * .35 * hair);
@@ -139,7 +146,7 @@ void main() {
     float lid = smoothstep(-.02, .02, vS.x * 2.3 - 1.05 - vX.y * .95 + abs(vX.x) * .1);
     // the bright layer behind the retina throws light back to where it came from
     if (${K.shine === false ? 'false' : 'true'}) a += uNight * (1. - lid) * smoothstep(1.05, .9, pu) * vec3(.55, .75, .35) * .5;
-    a = mix(a, vL * .6, lid);
+    a = mix(a, mix(vL, vC, .75) * .62, lid);
     rough = mix(.06, .8, lid);
     gloss = 1.;
   } else if (m < 2.5) {

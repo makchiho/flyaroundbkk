@@ -11,7 +11,7 @@ const { max, min, round, sin, cos, PI, hypot, abs, sqrt, floor, ceil, atan2 } = 
 const stone = (w, l, r, t, c, b, age = 0.45, mat = 'sandstone') => ({
   wall: [mat, w, { age }],
   low: [mat, l, { age: age + 0.2 }],
-  roof: ['pantile', r, { age: 0.6 }],
+  roof: ['ribbed', r, { age: 0.6 }],
   top: ['carved', t, { age: age + 0.2 }],
   tier: ['sandstone', t, { age: age + 0.2 }],
   carve: ['carved', c, { age }],

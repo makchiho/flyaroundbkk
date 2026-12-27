@@ -47,8 +47,11 @@ The 45 places of the eight builders (as their branches were that evening) were s
 5. Reliefs: carvings, plaster and laterite are turned over tile by tile, courses of brick and rows of murals are moved (`flip`, `at` in shade.js). `sandstone`, `stencil` and roof tiles still repeat plainly.
 6. What a place costs near by: `node tools/dev/kit/cost.mjs -v PLACE`. Levels 1 and 2 of a gable differ only for who stands within some 12 m, so `close` of a hall need not be more. A gable behind a lower roof keeps its simple carving (`behind`).
 7. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
-8. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
-9. `rows.sounds` is filled, and nobody reads it yet.
+8. Roofs of ordinary temple halls: `js/th/kit/roofs.js` (plain numbers and the same table for a shader), eight kinds with shares for each part of the country. The shares are a judgement, not a count. Meant for `houses`; how it fits there is tried in `tools/dev/kit/temple-roofs.patch`, picture `shots/kit-roofs.jpg` (above near, below painted).
+9. What moves (`P.moves`) is drawn round a zero of its own: a shader that looks into a map of the place (lamps, eaves) takes `spot` and `home` in shade.js, never `vL`.
+10. Images at level 1 hold from 6 to 10 m on: from 1.28 m up they are the same net as near by, only coarser; a coloured robe is there at every level.
+11. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
+12. `rows.sounds` is filled, and nobody reads it yet.
 
 ## Decisions and dead ends
 - One shader for everything, with the material as a number at each corner; the reliefs are layers of one texture array. Splitting it would cost draw calls. Triangles must not span two materials.
