@@ -6,6 +6,7 @@ export const place = {
   lon: 99.962997,
   lat: 8.426915,
   yaw: 0,
+  arrive: { x: 0, z: 9.4, yaw: 0 }, // where a visitor stands first, and which way they look
   reach: 600,
   pads: [{ poly: [[-9, -8], [9, -8], [9, 11], [-9, 11]], y: 0, soft: 3 }], // prettier-ignore
   clear: [[[-9, -8], [9, -8], [9, 11], [-9, 11]]], // prettier-ignore

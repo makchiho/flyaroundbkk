@@ -787,7 +787,7 @@ void main() {
     vec3 P = uCam + v * t;
     vec4 l = lampMap(P.xz);
     vec2 fine = abs((P.xz - uLocA[0].xy) * uLocA[0].zw - .5);
-    if (max(fine.x, fine.y) < .5) l.rgb *= uFine;
+    l.rgb *= mix(uFine, 1., smoothstep(.39, .5, max(fine.x, fine.y)));  // not at once, or an edge stands in the sky; .39: RIM in js/th/lamplight.js
     float y = max(P.y - uFloor, 0.), up = max(P.y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
     g += l.rgb * (.7 * exp(-up / 13.) + .3 * exp(-up / 42.)) * a * dt * exp(-a * t);
   }
@@ -863,7 +863,8 @@ vec3 heavens(vec3 D) {
   float up = smoothstep(-.001, .003, D.y);
   // the sun's disc
   float mu = dot(D, uDay), e = acos(clamp(mu, -1., 1.));
-  if (uDay.y > -.05) r += uDisc * s.a * up * ((1. - smoothstep(.0052, .0066, e)) + .012 * exp(-e * 38.));
+  // in every colour a multiple of the sky about it: a red one before a white glow comes out of the film's curve as a dark spot
+  if (uDay.y > -.05) r += s.a * up * ((uDisc + r * 5.) * (1. - smoothstep(.0052, .0066, e)) + uDisc * .012 * exp(-e * 38.));
   // moon: a lit ball with its seas
   vec3 mx = normalize(cross(uMoon, uPole)), my = cross(mx, uMoon);  // its north towards the pole, so that it leans over as it sets
   vec2 q2 = vec2(dot(D, mx), dot(D, my)) / .0105;
@@ -987,7 +988,7 @@ void main() {
     // lights drawn against the sky keep their glow, dimmed by the air
     c = heavens(D) + c * exp(-900. * (uHaz.x + uHaz.y * .3));
     c = between(c, D, 90000., pan(skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb, 0.);
-    if (uNight > .02 && D.y < .5) c += streets(aerial(60000.));
+    if (uNight > .02 && D.y < .7) c += streets(aerial(60000.)) * smoothstep(.7, .3, D.y);  // cut off at once it left a round edge at thirty degrees
     if (uBeamC.x > 0.) {
       // through a row of doors the sun is white: its red disc gives way to the glare
       c *= 1. - .97 * uBeamSun.w * smoothstep(.99985, .99996, dot(D, uSun));

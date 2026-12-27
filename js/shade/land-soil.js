@@ -8,10 +8,11 @@ export const PLACE_GLSL = `
 // how far the satellite's picture may colour what grows: not where it shows tar, roofs or haze, for there is no grey grass
 #ifndef VIVID
 #define VIVID
-// beside a lake the satellite's dots are half water: no bank is teal. off: metres above the water
+// beside a lake the satellite's dots are half water: no bank is teal. off: metres above the water. And what is quite blue is the lake itself,
+// where the two maps do not agree about its shore: up to some 50 m no hill has that colour
 vec3 ashore(vec3 t, float off) {
-  float l = dot(t, vec3(.3, .55, .15));
-  return mix(t, max(l, .05) * vec3(1.12, 1.06, .52), smoothstep(-.05, .22, (t.b - t.r) / (t.b + .004)) * smoothstep(9., 5., off));
+  float l = dot(t, vec3(.3, .55, .15)), blue = (t.b - t.r) / (t.b + .004);
+  return mix(t, max(l, .05) * vec3(1.12, 1.06, .52), max(smoothstep(-.05, .22, blue) * smoothstep(9., 5., off), smoothstep(.3, .5, blue) * smoothstep(80., 45., off)));
 }
 float vivid(vec3 t) { float a = max(t.r, max(t.g, t.b)); return smoothstep(.22, .5, (a - min(t.r, min(t.g, t.b))) / (a + .002)); }
 // where grass has dried to straw: the picture is yellow there, on a green mountain it is not
@@ -48,10 +49,11 @@ export const SOIL_GLSL = `
 // how far the satellite's picture may colour what grows: not where it shows tar, roofs or haze, for there is no grey grass
 #ifndef VIVID
 #define VIVID
-// beside a lake the satellite's dots are half water: no bank is teal. off: metres above the water
+// beside a lake the satellite's dots are half water: no bank is teal. off: metres above the water. And what is quite blue is the lake itself,
+// where the two maps do not agree about its shore: up to some 50 m no hill has that colour
 vec3 ashore(vec3 t, float off) {
-  float l = dot(t, vec3(.3, .55, .15));
-  return mix(t, max(l, .05) * vec3(1.12, 1.06, .52), smoothstep(-.05, .22, (t.b - t.r) / (t.b + .004)) * smoothstep(9., 5., off));
+  float l = dot(t, vec3(.3, .55, .15)), blue = (t.b - t.r) / (t.b + .004);
+  return mix(t, max(l, .05) * vec3(1.12, 1.06, .52), max(smoothstep(-.05, .22, blue) * smoothstep(9., 5., off), smoothstep(.3, .5, blue) * smoothstep(80., 45., off)));
 }
 float vivid(vec3 t) { float a = max(t.r, max(t.g, t.b)); return smoothstep(.22, .5, (a - min(t.r, min(t.g, t.b))) / (a + .002)); }
 // where grass has dried to straw: the picture is yellow there, on a green mountain it is not

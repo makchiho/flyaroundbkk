@@ -43,7 +43,7 @@ const load = (f) => import(root + f),
   { COMMON } = await load('js/glsl.js');
 new Close({ big: 1, small: 1 });
 new Things(20);
-made.forEach((m, i) => (m.name = ['skin', 'cloth', 'hair', 'things'][i]));
+made.forEach((m, i) => (m.name = ['skin', 'sewn', 'hair', 'worn', 'things'][i]));
 made.push({ name: 'crowd', vertexShader: gait.VS, fragmentShader: COMMON + gait.FS });
 made.push({ name: 'shade', vertexShader: gait.SHADE_VS, fragmentShader: COMMON + gait.SHADE_FS });
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']

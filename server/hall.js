@@ -2,7 +2,7 @@
 // one as long as there are few players. It has no timers: it only runs when a message comes in and may sleep in between without anybody
 // losing the connection. What it has to know after waking is kept with each connection; nothing about players is ever stored.
 import { DurableObject } from 'cloudflare:workers';
-import { M, BYE, MODE, MODES, OPS, GAMES, VERSION, HIDDEN, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
+import { M, BYE, MODE, MODES, OPS, GAMES, KNOWS, VERSION, HIDDEN, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
 import { FIRST, SECOND, goodNumber, PHRASES, ACTS } from '../js/play/online/words.js';
 import { limits, today, midnight, RATES, LONG, PATIENCE, SIGHT, HIGH, EDGE, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
 const VEHICLES = new Set([MODE.drive, MODE.boat, MODE.fly]),
@@ -387,7 +387,9 @@ export class Hall extends DurableObject {
     if (what === M.PLAY) {
       const g = readPlay(r, now);
       if (g.op >= OPS.length || g.game >= GAMES.length || !inside(g.E, g.N, 0) || r.left) return this.fault(p, now, 3);
-      if (p.may('play', now)) this.pass(p, new Out(32).u8(M.PLAY).u8(p.slot).bytes(b.subarray(1)), g.op ? SIGHT : 400);
+      // an evening is for the friends of the room, however near a stranger stands
+      const within = GAMES[g.game] === 'evening' ? -1 : g.op ? SIGHT : 400;
+      if (p.may('play', now)) this.pass(p, new Out(32).u8(M.PLAY).u8(p.slot).bytes(b.subarray(1)), within);
       return;
     }
     if (what === M.BLOCK) {
@@ -420,7 +422,7 @@ export class Hall extends DurableObject {
     Object.assign(p, { key, dev, tag, slot, E: (a + 0.5) * AREA, N: (b + 0.5) * AREA });
     this.slots[slot] = p;
     this.players = Math.max(this.players, this.all.size);
-    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1)).u8(this.env.WORLD === 'yes' ? 1 : 0)); // prettier-ignore
+    p.send(new Out(32).u8(M.WELCOME).u8(VERSION).u8(slot).u32(tag).f64(now).u16(this.players).u8(Math.round(this.pace * 100)).u16(+p.hall.slice(1)).u8((this.env.WORLD === 'yes' ? KNOWS.world : 0) | KNOWS.evening)); // prettier-ignore
     this.save(p, now);
   }
   dress(p, r) {

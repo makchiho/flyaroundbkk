@@ -43,20 +43,20 @@ export function fish(S) {
       ...S.bones?.(L, X),
     },
     swing: {
-      ...Object.fromEntries(B.map(([n], i) => [n, { [tall]: [[0.05, 0.05, 0.1, 0.18, 0.26, 0.34][i] * a * (S.whale ? 0.8 : 1), i * 0.85, 0, 0], ...(S.whale ? { yaw: [0, 0, 0, 0.16] } : { yaw: [[0.05, 0.05, 0.1, 0.18, 0.26, 0.34][i] * a, i * 0.85, 0, i ? 0.22 : 0] }) }])), // prettier-ignore
+      ...Object.fromEntries(B.map(([n], i) => [n, { [tall]: [(S.wag ?? [0.05, 0.05, 0.1, 0.18, 0.26, 0.34])[i] * a * (S.whale ? 0.8 : 1), i * 0.85, 0, 0], ...(S.whale ? { yaw: [0, 0, 0, 0.16] } : { yaw: [(S.wag ?? [0.05, 0.05, 0.1, 0.18, 0.26, 0.34])[i] * a, i * 0.85, 0, i ? 0.22 : 0] }) }])), // prettier-ignore
       finR: { roll: [S.pec?.row ?? 0.12, 0.6, 0], yaw: [(S.pec?.row ?? 0.12) * 1.2, 2, 0] },
       ...S.swing,
     },
     build(F) {
-      const n = [26, 14, 7][F.fine],
-        seg = [16, 10, 6][F.fine],
+      const n = (S.rows ?? [26, 14, 7])[F.fine],
+        seg = (S.round ?? [16, 10, 6])[F.fine],
         P = line(S.profile, n);
       const [nose] = P,
         cap = [
           [nose[0] - 0.004, nose[1], 0.0002, 0.0002, 0.0002],
           [nose[0] - 0.003, nose[1], nose[2] * 0.7, nose[3] * 0.7, nose[4] * 0.7],
         ]; // the snout is closed
-      F.loft([...cap, ...P].map(([t, y, u, d, w]) => [X(t), y * L, u * L, d * L, w * L, S.square ?? 1]), seg, B, { over: S.over, skin: S.skinAt }); // prettier-ignore
+      F.loft([...cap, ...P].map(([t, y, u, d, w]) => [X(t), y * L, u * L, d * L, w * L, typeof S.square === 'function' ? S.square(t) : (S.square ?? 1)]), seg, B, { over: S.over, skin: S.skinAt, swell: S.swell }); // prettier-ignore
       // unpaired fins: outline points [share of the length at the root, height of the root, share at the edge, height of the edge]
       for (const f of S.fins || []) {
         const line = smooth(f.line, [4, 2, 1][F.fine]),
@@ -202,46 +202,117 @@ export const fusilier = {
     skin: `${sc(40)} ${REEF} rough = .22; gloss = 1.;`,
   }),
 };
-// ---- whale shark: a wide flat head, ridges along the flanks, a chequerboard of pale spots ----
+// ---- whale shark: a head broader and flatter than the body with the mouth right at the front, three ridges along each side, dots in rows
+// between pale bars, a clear line between back and belly, and a tail whose upper lobe stands up like a sail ----
+const RIDGE = [3 / 16, 5 / 16, 7 / 16]; // from the back down, in shares of half the round: they lie on corners of the mesh
 export const whaleshark = {
   id: 'whaleshark',
   en: 'Whale shark',
   th: 'ฉลามวาฬ',
   ...fish({
-    long: 7,
-    stiff: 0.8,
+    long: 8.5,
     solid: true,
-    square: 1.12,
-    profile: [[0, 0, 0.03, 0.029, 0.07], [0.018, 0.0, 0.041, 0.039, 0.08], [0.1, 0.002, 0.056, 0.05, 0.085], [0.22, 0.006, 0.07, 0.06, 0.078], [0.36, 0.008, 0.078, 0.066, 0.07], [0.52, 0.008, 0.066, 0.054, 0.054], [0.68, 0.01, 0.045, 0.036, 0.036], [0.8, 0.012, 0.026, 0.02, 0.024], [0.87, 0.016, 0.017, 0.014, 0.012]], // prettier-ignore
+    rows: [44, 20, 9],
+    round: [32, 16, 8],
+    square: (t) => 1.12 + 0.5 * ss(0.2, 0.03, t), // the head is a box with round corners
+    wag: [0.012, 0.012, 0.025, 0.07, 0.17, 0.26],
+    swell: (t, a) => 0.055 * RIDGE.reduce((m, r) => max(m, 1 - abs(a - r) * 16), 0) * ss(0.13, 0.26, t) * ss(0.93, 0.8, t),
+    profile: [[0, 0, 0.021, 0.025, 0.083], [0.012, 0.0, 0.027, 0.031, 0.093], [0.05, 0.002, 0.036, 0.04, 0.0985], [0.11, 0.004, 0.047, 0.048, 0.0965], [0.19, 0.007, 0.06, 0.056, 0.083], [0.32, 0.009, 0.071, 0.064, 0.073], [0.46, 0.009, 0.068, 0.058, 0.061], [0.6, 0.01, 0.053, 0.043, 0.046], [0.72, 0.012, 0.037, 0.029, 0.034], [0.81, 0.014, 0.025, 0.02, 0.026], [0.88, 0.018, 0.017, 0.014, 0.014]], // prettier-ignore
     fins: [
-      { line: [[0.845, 0.034, 0.985, 0.17], [0.858, 0.03, 0.965, 0.1], [0.868, 0.012, 0.91, 0.01], [0.862, 0.004, 0.935, -0.045], [0.85, 0.0, 0.93, -0.075]], limp: 1 },
-      { line: [[0.42, 0.078, 0.49, 0.155], [0.47, 0.075, 0.51, 0.12], [0.51, 0.07, 0.52, 0.085]], limp: 0.2 },
-      { line: [[0.66, 0.055, 0.7, 0.085], [0.7, 0.05, 0.72, 0.062]], limp: 0.2 },
+      { line: [[0.845, 0.036, 1.005, 0.215], [0.856, 0.033, 0.985, 0.15], [0.866, 0.024, 0.94, 0.07], [0.87, 0.014, 0.912, 0.014], [0.862, 0.006, 0.928, -0.035], [0.848, 0.002, 0.935, -0.085]], limp: 1 },
+      { line: [[0.41, 0.075, 0.49, 0.165], [0.46, 0.075, 0.515, 0.135], [0.505, 0.071, 0.525, 0.085]], limp: 0.2 },
+      { line: [[0.655, 0.052, 0.7, 0.088], [0.695, 0.046, 0.72, 0.062]], limp: 0.2 },
+      { line: [[0.7, -0.018, 0.74, -0.05], [0.73, -0.014, 0.75, -0.03]], limp: 0.2 },
     ], // prettier-ignore
-    pec: { at: [0.23, -0.035, 0.07], row: 0.14 },
+    pec: { at: [0.21, -0.03, 0.07], row: 0.09 },
     pairs: [
-      { line: [[0.215, -0.03, 0.062, 0.34, -0.075, 0.2], [0.25, -0.035, 0.064, 0.35, -0.072, 0.165], [0.285, -0.036, 0.062, 0.325, -0.05, 0.095]] },
-      { line: [[0.56, -0.04, 0.03, 0.6, -0.065, 0.06], [0.59, -0.036, 0.028, 0.61, -0.055, 0.042]], bone: 's3' },
-      { line: [[0.852, 0.02, 0.008, 0.87, 0.02, 0.02], [0.8, 0.012, 0.022, 0.8, 0.012, 0.036]], bone: 's5' },
+      { line: [[0.2, -0.026, 0.066, 0.345, -0.085, 0.215], [0.235, -0.032, 0.068, 0.355, -0.08, 0.175], [0.27, -0.034, 0.064, 0.32, -0.052, 0.1]] },
+      { line: [[0.55, -0.034, 0.03, 0.595, -0.062, 0.065], [0.585, -0.032, 0.028, 0.61, -0.05, 0.044]], bone: 's3' },
+      { line: [[0.875, 0.018, 0.008, 0.885, 0.018, 0.02], [0.78, 0.013, 0.022, 0.79, 0.013, 0.042]], bone: 's5' },
     ], // prettier-ignore
     finOver: () => [0, 0, 1],
-    eye: { at: [0.034, -0.002, 0.079], r: 0.0042, colour: [0.03, 0.03, 0.035] },
-    over: (t, a) => [0, ss(0.58, 0.72, a), 0],
+    eye: { at: [0.03, -0.004, 0.095], r: 0.0042, colour: [0.03, 0.03, 0.035] },
+    over: () => [0, 0, 0],
     skin: `
-      { float v = vX.y, t = vX.x, open = (1. - vK) * (1. - vK2);
-        // spots in rows between pale bars, small and dense on the head
-        float n1 = mix(80., 46., smoothstep(.05, .25, t)); vec2 u = vec2(t * n1, v * 11. + .5 * step(.5, fract(floor(t * n1) * .25 + .25)));
-        vec2 id = floor(u), c = fract(u) - .5 + (h22(id) - .5) * .3; float w = fwidth(u.x) + fwidth(u.y), k = smoothstep(1.2, .3, w);
-        float bar = step(.5, fract(id.x * .5 + .25)), spot = smoothstep(.27 + w * .5, .19 - w * .3, length(c)) * bar;
-        float line = smoothstep(.12, .05, abs(fract(t * n1 * .5) - .5) * 1.) * smoothstep(.52, .3, v) * .2;
-        a = mix(a, vec3(.55, .60, .60), clamp(spot + line, 0., 1.) * open * k);
-        a *= 1. + nz(b, 5.).r * .4;
-        // ridges
-        h = .05 * smoothstep(.03, .0, abs(v - .22)) + .05 * smoothstep(.03, .0, abs(v - .36)) * smoothstep(.1, .3, t);
-        // gill slits, the wide mouth
-        a *= 1. - .75 * (1. - vK2) * smoothstep(.0022, .0008, abs(fract(t * 55. - .5) - .5) / 55.) * step(.165, t) * step(t, .235) * smoothstep(.3, .36, v) * smoothstep(.62, .56, v);
-        a = mix(a, vec3(.01), (1. - vK2) * smoothstep(.006, .002, abs(t - .002)) * smoothstep(.40, .46, v) * smoothstep(.62, .56, v)); }
-      rough = .4; gloss = .5;`,
+      { float v = vX.y, t = .5 - b.x / 8.5, body = 1. - vK2, wob = nz(b, 7.).r;
+        float head = smoothstep(.20, .13, t), edge = .595 + .03 * wob - .05 * head;
+        a = mix(a, vec3(.040, .068, .092), vK2); // the fins are as dark as the back
+        a *= 1. + wob * .45 + nz(b, 1.6).r * .25;
+        // columns of dots with a pale bar between each two; on the head they stand close and there are no bars
+        float g = 27. * t + 46. * min(t, .165), row = mix(12., 20., head) * v;
+        float col = floor(g), jit = fract(col * .5) * 1.;
+        vec2 id = vec2(col, floor(row + jit)), c = vec2(g - col, fract(row + jit)) - .5 + (h22(id) - .5) * mix(.22, .5, head);
+        vec2 q = c * vec2(mix(.315, .116, head), mix(.155, .085, head)); // metres
+        float r = mix(mix(.050, .030, smoothstep(.1, .5, v)), .019, head) * (.8 + .4 * h22(id + 7.).x) * smoothstep(.93, .8, t), w = max(px * 1.4, .004);
+        float dots = smoothstep(r + w, r - w, length(q)) * smoothstep(.02, .06, t + .03 * step(.12, v));
+        float bw = .017 * (1. + 1.2 * nz(b, 2.5).g), bar = smoothstep(bw + w, bw - w, abs(fract(g + .5 + .10 * sin(v * 23. + col)) - .5) * .315) * (1. - head) * smoothstep(.52, .40, v) * smoothstep(.90, .8, t);
+        float upper = smoothstep(edge + .012, edge - .012, v) * body;
+        a = mix(a, vec3(.62, .68, .68), max(dots * .92, bar * .5) * upper);
+        // the belly
+        a = mix(a, vec3(.70, .72, .68) * (1. + .25 * wob), (1. - upper) * body);
+        // gill slits
+        a *= 1. - .8 * body * smoothstep(.0020, .0007, abs(fract((t - .15) / .0155) - .5) * .0155) * step(.15, t) * step(t, .2275) * smoothstep(.27, .33, v) * smoothstep(.60, .53, v);
+        // the mouth, a slit from corner to corner a little open, with a pale lower lip
+        float my = b.y / 8.5 + .0035 + .012 * smoothstep(.06, .09, abs(b.z) / 8.5), front = smoothstep(.012, .004, t) * body * smoothstep(.092, .086, abs(b.z) / 8.5);
+        a = mix(a, vec3(.60, .60, .56), front * smoothstep(.0125, .009, abs(my)) * .8);
+        a = mix(a, vec3(.006, .007, .009), front * smoothstep(.0062, .0050, abs(my))); }
+      rough = .42; gloss = .5;`,
+    extras(F, { L, X }) {
+      if (F.fine > 1) return;
+      // remoras, which ride along under the belly
+      for (const [t, y, z, l, bone] of [
+        [0.3, -0.066, 0.012, 0.6, 's1'],
+        [0.37, -0.064, -0.022, 0.45, 's2'],
+        [0.45, -0.058, 0.02, 0.52, 's2'],
+      ]) {
+        const x = X(t), Y = y * L, Z = z * L, r = l * 0.07; // prettier-ignore
+        F.tied(bone).ink([0.12, 0.14, 0.16], 0);
+        F.tube([[x + l * 0.5, Y, Z, r * 0.5], [x + l * 0.42, Y, Z, r * 0.9], [x + l * 0.2, Y - r * 0.3, Z, r], [x - l * 0.1, Y - r * 0.4, Z, r * 0.8], [x - l * 0.4, Y - r * 0.3, Z, r * 0.25]], 6); // prettier-ignore
+        F.fin([[x - l * 0.37, Y, Z], [x - l * 0.37, Y - r * 0.6, Z]], [[x - l * 0.52, Y + r * 1.3, Z], [x - l * 0.52, Y - r * 1.9, Z]], { ties: bone, cols: 1, matter: 0, over: () => [0, 0, 1] }); // prettier-ignore
+      }
+    },
+  }),
+};
+// ---- blacktip reef shark, half grown, as they patrol the shallows of a bay: sand coloured, a pale belly with a white band running up the flank, ink on
+// the tips of the fins ----
+export const blacktip = {
+  id: 'blacktip',
+  en: 'Blacktip reef shark',
+  th: 'ฉลามหูดำ',
+  ...fish({
+    long: 1.25,
+    solid: true,
+    rows: [26, 14, 7],
+    round: [16, 10, 6],
+    wag: [0.03, 0.03, 0.06, 0.13, 0.24, 0.36],
+    profile: [[0, 0.004, 0.008, 0.008, 0.016], [0.02, 0.004, 0.018, 0.016, 0.034], [0.07, 0.006, 0.034, 0.03, 0.046], [0.15, 0.01, 0.052, 0.046, 0.054], [0.27, 0.012, 0.068, 0.056, 0.058], [0.4, 0.012, 0.066, 0.054, 0.053], [0.54, 0.012, 0.05, 0.04, 0.039], [0.68, 0.014, 0.03, 0.026, 0.024], [0.78, 0.016, 0.018, 0.016, 0.015], [0.83, 0.02, 0.013, 0.012, 0.011]], // prettier-ignore
+    fins: [
+      { line: [[0.785, 0.03, 1.0, 0.185], [0.8, 0.028, 0.965, 0.115], [0.82, 0.02, 0.9, 0.045], [0.81, 0.008, 0.88, -0.02], [0.79, 0.004, 0.895, -0.075]], limp: 1 },
+      { line: [[0.33, 0.07, 0.435, 0.19], [0.38, 0.07, 0.45, 0.165], [0.43, 0.062, 0.47, 0.075]], limp: 0.1 },
+      { line: [[0.63, 0.044, 0.67, 0.078], [0.67, 0.036, 0.7, 0.05]], limp: 0.1 },
+      { line: [[0.63, -0.02, 0.67, -0.055], [0.67, -0.014, 0.7, -0.03]], limp: 0.1 },
+    ], // prettier-ignore
+    pec: { at: [0.24, -0.03, 0.045], row: 0.08 },
+    pairs: [
+      { line: [[0.22, -0.026, 0.044, 0.345, -0.062, 0.175], [0.255, -0.03, 0.044, 0.35, -0.058, 0.13], [0.29, -0.03, 0.04, 0.325, -0.044, 0.07]] },
+      { line: [[0.51, -0.03, 0.022, 0.55, -0.05, 0.055], [0.55, -0.026, 0.018, 0.57, -0.04, 0.03]], bone: 's3' },
+    ], // prettier-ignore
+    finOver: () => [0, 0, 1],
+    eye: { at: [0.062, 0.012, 0.0445], r: 0.0066, colour: [0.05, 0.05, 0.045] },
+    over: () => [0, 0, 0],
+    skin: `
+      { float v = vX.y, t = .5 - b.x / 1.25, y = b.y / 1.25, z = abs(b.z) / 1.25, wob = nz(b, 5.).r;
+        a = mix(a, vec3(.25, .205, .14), vK2) * (1. + .25 * wob);
+        // the pale belly runs up behind the ribs as a band towards the tail
+        float edge = .56 - .16 * smoothstep(.36, .52, t) + .14 * smoothstep(.62, .8, t);
+        a = mix(a, vec3(.66, .63, .54), smoothstep(edge - .05, edge + .05, v + .03 * wob) * (1. - vK2));
+        // ink on the tips, a pale hem below that of the back fin
+        float back = step(.3, t) * step(t, .5), tip = max(back * smoothstep(.142, .150, y), max(step(.6, t) * step(t, .75) * smoothstep(.062, .067, abs(y - .004)), step(.76, t) * max(smoothstep(-.050, -.056, y), smoothstep(.975, .985, t + .1 * (y - .185)))));
+        tip = max(tip, step(t, .4) * smoothstep(.146, .154, z));
+        a = mix(a, vec3(.50, .46, .38), back * vK2 * smoothstep(.118, .128, y) * .7);
+        a = mix(a, vec3(.012, .012, .014), tip * vK2);
+        a *= 1. - .6 * (1. - vK2) * smoothstep(.0022, .0008, abs(fract((t - .165) / .014) - .5) * .014) * step(.165, t) * step(t, .235) * smoothstep(.36, .42, v) * smoothstep(.62, .56, v); }
+      rough = .45; gloss = .4;`,
   }),
 };
 // ---- dolphins: the pink ones off Khanom ----

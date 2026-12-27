@@ -213,9 +213,23 @@ export function build(P) {
       g.pop();
     });
   });
-  P.part('bog', { near: 120, solid: false }, (g) => {
-    P.basin(g, Array.from({ length: 14 }, (_, i) => ((a) => [-139 + cos(a) * (3.4 + (i % 3) * 0.7), -91.5 - sin(a) * (2.4 + (i % 4) * 0.5)])((i / 14) * 2 * PI)), -3.22, { rim: 0, colour: 0x2a2a18 }); // prettier-ignore
+  // the bog: black puddles between cushions of peat moss, each as level as the ground lets it lie
+  const puddles = [];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4, d = 0.95 * Math.sqrt(i + 0.4), x = -139 + cos(a) * d * 1.25, z = -91.5 - sin(a) * d, r = 0.42 + ((i * 7) % 5) * 0.11; // prettier-ignore
+    puddles.push([x, z, r]);
+  }
+  P.part('bog', { near: 60, solid: false, cast: false }, (g) => {
+    g.ink('mud', 0x17130c, { age: 0.2 }); // no light of the sky comes down here
+    for (const [x, z, r] of puddles) {
+      const rim = Array.from({ length: 11 }, (_, k) => ((a, q) => [x + cos(a) * q, z - sin(a) * q])((k / 11) * 2 * PI, r * (0.8 + 0.3 * sin(k * 2.1 + x * 5)))), // prettier-ignore
+        y = rim.map(([x, z]) => P.ground(x, z)).sort((a, b) => a - b)[5];
+      g.flat(rim, y + 0.035);
+    }
   });
+
+  // tree ferns round it, old and young, where no crown hides theirs
+  for (const [x, z, h] of [[-133.8, -90, 4.6], [-134.6, -94.6, 3.3], [-138, -96.9, 5.2], [-142.6, -95.4, 3.9], [-144.9, -91.2, 4.8], [-143, -87, 3], [-137, -86.6, 4]]) P.tree('treefern', x, z, h, { turn: x * 77, wide: 4 }); // prettier-ignore
 
   // ---- the wood round the boardwalk ----
   const off = (x, z) => ring.reduce((m, p) => min(m, hypot(p[0] - x, p[2] - z)), 1e9),
@@ -230,12 +244,13 @@ export function build(P) {
     P.tree(kind, x, z, h, { turn: q * 360, wide: 5 });
     if (d < 16) nests.push(...perched(x, P.ground(x, z), z, thick, 2 + ((q * 31) % 4 | 0), q * 97, 1.1));
     // tree ferns stand in between, where it is wettest: see js/land/woods.js
-    if ((q * 13) % 1 < 0.62 && off(x + 2.4, z + 1.6) > 2.6 && clear(x + 2.4, z + 1.6)) P.tree('oilpalm', x + 2.4, z + 1.6, 2.6 + ((q * 5) % 1) * 3, { turn: q * 720, wide: 3 }); // prettier-ignore
+    if ((q * 13) % 1 < 0.62 && off(x + 2.4, z + 1.6) > 2.6 && clear(x + 2.4, z + 1.6)) P.tree('treefern', x + 2.4, z + 1.6, 2.6 + ((q * 5) % 1) * 3, { turn: q * 720, wide: 3 }); // prettier-ignore
     if ((q * 23) % 1 < 0.3 && off(x - 3, z) > 4.4 && clear(x - 3, z)) logs_.push([x - 3, P.ground(x - 3, z), z, q * 900, 0.8 + ((q * 3) % 1) * 0.6]); // prettier-ignore
   }, { seed: 7 }); // prettier-ignore
   P.scatter(wood, 1.5, (x, z, q) => {
     const d = off(x, z), wet = hypot(x + 139, z + 91);
-    if (d < 1.1 || (d > 9 && wet > 13) || !clear(x, z) || wet < 3.6 || (q * 17) % 1 < 0.35) return;
+    if (d < 1.1 || (d > 9 && wet > 13) || !clear(x, z) || (wet > 6 && (q * 17) % 1 < 0.35)) return;
+    if (puddles.some((p) => hypot(p[0] - x, p[1] - z) < p[2] * 0.8)) return;
     cushions.push([x, P.ground(x, z) - 0.03, z, q * 720, 0.45 + ((q * 3) % 1) * 0.75]);
   }, { seed: 3 }); // prettier-ignore
   P.copies('ferns on trunks', { near: 26, close: 7, far: 80, solid: false }, nestFern, nests);

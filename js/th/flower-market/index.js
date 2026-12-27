@@ -18,6 +18,11 @@ const EACH = 2.75,
   MINE = 31; // where Malai has hers
 /** a string of flowers from 0, 0, 0 down: white with orange, a red tassel or a rose at its end */
 const string = (g, l, c, r = 0.022) => {
+  // from a few metres on a string is a thin band in its colours
+  if (!g.close) {
+    c.slice(0, 2).forEach((k, i, all) => g.ink('plain', k).tube([[0, (-l * i) / all.length, 0, r], [0, (-l * (i + 1)) / all.length, 0, r]], 4)); // prettier-ignore
+    return void g.ink('plain', 0xb8203a).tube([[0, -l, 0, r * 1.3], [0, -l - 0.1, 0, 0.008]], 4); // prettier-ignore
+  }
   const n = g.close ? floor(l / 0.036) : floor(l / 0.1);
   for (let k = 0; k < n; k++) g.ink('plain', c[floor(k / (g.close ? 4 : 1.4)) % c.length]).ball(0, (-l * (k + 0.5)) / n, 0, r, (l / n) * 0.62, r, g.close ? 7 : 5); // prettier-ignore
   g.ink('plain', 0xb8203a).ball(0, -l - 0.02, 0, r * 1.35, 0.034, r * 1.35, 6);
@@ -49,7 +54,7 @@ export function build(P) {
   const local = ([x, z, t], u, y, v, ...more) => { const a = (t * PI) / 180; return [x + u * cos(a) + v * sin(a), y, z - u * sin(a) + v * cos(a), ...more]; }; // prettier-ignore
   // tables with baskets of flowers in three steps; four of them, taken in turn
   for (let q = 0; q < 4; q++)
-    P.copies(`tables ${q}`, { near: 55, close: 9, far: 170, solid: true }, (g) => {
+    P.copies(`tables ${q}`, { near: 26, close: 5.5, far: 170, solid: true }, (g) => {
       g.ink('teak', 0x7a5a3c, { age: 0.6 }).box(0, 0.4, 0, 2.3, 0.05, 1.15, { under: true });
       for (const x of [-1, 1]) for (const z of [-0.45, 0.45]) g.box(x * 1.05, 0, z, 0.07, 0.4, 0.07); // prettier-ignore
       g.ink('plain', [0x2f7a4a, 0x2a5f9a, 0xb8384a, 0xd8a030][q], { age: 0.3 }).quad([-1.16, 0.06, 0.6], [1.16, 0.06, 0.6], [1.16, 0.45, 0.59], [-1.16, 0.45, 0.59]);
@@ -61,12 +66,17 @@ export function build(P) {
   const tones = [0xf0b428, 0xf4efe0, 0xd84a78, 0xb82440, 0xe8782a, 0x8a4aa0, 0xf0c8d0];
   const buckets = [];
   for (const s of stalls) for (let i = 0; i < 5; i++) if (noise(s[3] * 9 + i) > 0.12) buckets.push(local(s, -0.98 + i * 0.49, 0, 0.92, noise(s[3] + i) * 360, 0.95 + 0.25 * noise(s[3] * 5 + i), tones[floor(noise(s[3] * 7 + (i >> 1)) * 6.99)])); // prettier-ignore
-  P.copies('buckets', { near: 32, close: 7, far: 110 }, (g) => {
+  P.copies('buckets', { near: 32, close: 4, far: 110 }, (g) => {
+    if (!g.close) {
+      g.ink('plain', 0x2a5a8a, { age: 0.4 }).round([[0.13, 0], [0.18, 0.3]], 7); // prettier-ignore
+      for (let i = 0; i < 4; i++) { const a = i * 1.57, x = 0.15 * sin(a), z = 0.15 * cos(a); g.ink('plain', COPY).ball(x, 0.55, z, 0.12, 0.07, 0.12, 5); } // prettier-ignore
+      return;
+    }
     g.ink('plain', 0x2a5a8a, { age: 0.4 }).round([[0.13, 0], [0.17, 0.3], [0.18, 0.3], [0.165, 0.26]], g.close ? 14 : 8); // prettier-ignore
     for (let i = 0; i < 4; i++) g.at(0.075 * sin(i * 1.57), 0.12, 0.075 * cos(i * 1.57), i * 90, 1, (g) => bunch(g.tilt(13), COPY));
   }, buckets); // prettier-ignore
   // a pole over each table with strings for sale, the tarpaulin and what holds it
-  P.copies('strings', { near: 45, close: 9, far: 130 }, (g) => {
+  P.copies('strings', { near: 45, close: 4, far: 130 }, (g) => {
     for (const x of [-1.2, 1.2]) g.ink('metal', 0x8a8e90, { age: 0.5 }).box(x, 0, 0.42, 0.04, 2.02, 0.04);
     g.tube([[-1.25, 2, 0.42, 0.018], [1.25, 2, 0.42, 0.018]], 6); // prettier-ignore
     const n = 15;
@@ -82,8 +92,12 @@ export function build(P) {
   // sacks of marigolds behind, some before
   const sacks = [];
   for (const s of stalls) for (let i = 0; i < 3; i++) if (noise(s[3] * 4 + i) > 0.35) sacks.push(local(s, -0.8 + i * 0.8, 0, -1.15 - 0.2 * noise(i + s[3]), noise(i + s[3]) * 360, 0.85 + 0.35 * noise(s[3] + 3 * i), [0xf0a01c, 0xe4700e, 0xf4c838][floor(noise(s[3] * 3 + i) * 2.99)])); // prettier-ignore
-  P.copies('sacks', { near: 35, close: 7, far: 120 }, (g) => {
-    const n = g.close ? 70 : 22;
+  P.copies('sacks', { near: 35, close: 4.5, far: 120 }, (g) => {
+    if (!g.close) {
+      g.ink('plain', COPY).ball(0, 0.32, 0, 0.33, 0.35, 0.33, 7);
+      return void g.ink('plain', 0xd8d4c4, { age: 0.3 }).round([[0.27, 0], [0.33, 0.12], [0.34, 0.3]], 7); // prettier-ignore
+    }
+    const n = 60;
     for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n, a = i * 2.4, r = Math.sqrt(1 - y * y); g.ink('plain', COPY).ball(0.3 * r * sin(a), 0.1 + 0.56 * y, 0.3 * r * cos(a), g.close ? 0.052 : 0.09, g.close ? 0.045 : 0.08, g.close ? 0.052 : 0.09, 6); } // prettier-ignore
     g.ink('plain', 0xd8d4c4, { age: 0.3 }).round([[0.27, 0], [0.33, 0.12], [0.33, 0.3], [0.345, 0.31], [0.31, 0.3]], 12); // prettier-ignore
   }, sacks); // prettier-ignore
@@ -139,7 +153,7 @@ export function build(P) {
       for (const k of [0, 180]) g.at(0, 3.75, 0, k, 1, (g) => P.sign(g.move(0, 0, 0.06), ['ปากคลองตลาด ตลาดดอกไม้', 'PAK KHLONG FLOWER MARKET · NEVER CLOSED'], 7.6, 1, { back: 0x1f5a3a, ink: 0xf6efd8, night: 0.6, thick: 0.06 })); // prettier-ignore
     });
   });
-  P.sound('market', 0, 1.5, 0, { r: 45, gain: 0.5 });
+  P.sound('flower market', 0, 1.5, 0, { r: 45, gain: 0.8 });
   const [px, pz] = on(MINE, 0.4);
   P.point({ id: 'malai', name: 'The garland stringer', local: 'ร้านป้ามาลัย', x: px, z: pz, r: 4, kind: 'food', about: 'A garland takes an hour to string, a day to wilt.' }); // prettier-ignore
 }

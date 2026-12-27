@@ -22,6 +22,12 @@ export const WEIGHTS = [
 ];
 /** for phones: the model at arm's length may cost some 15,000 triangles there */
 export const lighten = () => Object.assign(WEIGHTS[0], { edge: 0.36, most: 10, thin: 0.045, fine: 1.1, fold: false, slim: true });
+// the way a curve goes at b, between a and c: whichever is nearer counts for more. Where a short step meets a long one it must not swing past
+const heading = (a, b, c) => {
+  const x = add(b, a, -1),
+    y = add(c, b, -1);
+  return unit(add(mul(x, 1 / Math.max(1e-6, dot(x, x))), y, 1 / Math.max(1e-6, dot(y, y))));
+};
 /** the way of a limb: [{ p, r, m }], m: how much it still belongs to its mother (0..1), with her axis a -> b and radius R */
 export function way(N, limb) {
   const P = [],
@@ -35,7 +41,7 @@ export function way(N, limb) {
       gap = len(add(C.p, F.p, -1)),
       p0 = add(F.p, axis, -Math.min(F.r * 0.9, gap * 0.4)),
       t0 = mul(axis, gap * 0.9),
-      t1 = mul(at.length > 1 ? unit(add(N[at[1]].p, F.p, -1)) : C.d, gap * 0.8),
+      t1 = mul(at.length > 1 ? heading(F.p, C.p, N[at[1]].p) : C.d, gap * 0.8),
       n = C.r < 0.012 ? 1 : F.r > 0.05 ? 4 : F.r > 0.02 ? 3 : 2;
     mother = { p: F.p, axis, R: F.r };
     for (let i = 0; i < n; i++) {
@@ -61,17 +67,15 @@ export function way(N, limb) {
 }
 // between the nodes the limb is a curve, not a corner
 const between = (P, i, t) => {
-  const a = P[Math.max(0, i - 1)].p,
-    b = P[i].p,
+  const b = P[i].p,
     c = P[i + 1].p,
-    d = P[Math.min(P.length - 1, i + 2)].p,
-    k = (j) =>
-      0.5 *
-      (2 * b[j] +
-        (c[j] - a[j]) * t +
-        (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
-        (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
-  return [k(0), k(1), k(2)];
+    way = add(c, b, -1),
+    l = len(way),
+    u = i ? heading(P[i - 1].p, b, c) : unit(way),
+    v = i < P.length - 2 ? heading(b, c, P[i + 2].p) : unit(way),
+    t2 = t * t,
+    t3 = t2 * t;
+  return add(add(mul(b, 2 * t3 - 3 * t2 + 1), u, l * (t3 - 2 * t2 + t)), add(mul(c, 3 * t2 - 2 * t3), v, l * (t3 - t2)));
 };
 export class Mesh {
   constructor(light, weight, H) {
@@ -98,9 +102,12 @@ export class Mesh {
     for (const q of P) rMax = Math.max(rMax, q.r);
     if (rMax < W.thin || m < 2) return;
     // rings: at every node, and between them where the limb is thick enough for its bends to be seen
-    const Q = [];
+    const Q = [],
+      K = [];
     fine ??= rMax > 0.1 ? Math.max(W.fine, rMax * 0.95) : 9;
-    const drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? 0.5 : 0; // lighter models leave out nodes that lie close together
+    const arm = !this.weight && !W.slim,
+      // lighter models leave out nodes that lie close together
+      drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? (arm ? 0.25 : 0.5) : arm && rMax < 0.06 ? 0.12 : 0;
     let since = 0,
       last = null; // the way the limb went at the last node that was kept
     for (let i = 0; i < m; i++) {
@@ -112,14 +119,27 @@ export class Mesh {
         if (since < drop * (turn > 0.97 ? 2.2 : turn > 0.88 || rMax < 0.025 ? 1 : 0.45)) continue;
       since = 0;
       last = next;
-      Q.push(P[i]);
-      if (i === m - 1) break;
-      const l = len(add(P[i + 1].p, P[i].p, -1)),
-        on = i < m - 2 ? dot(next, unit(add(P[i + 2].p, P[i + 1].p, -1))) : 1,
-        // a twig that bends here or at the next node gets the curve too: at arm's length every corner shows
-        bent = !this.w.slim && P[i].r > 0.008 && Math.min(turn, on) < 0.94 ? 2 : 0,
-        k = Math.max(bent, Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9))));
-      if (!drop) for (let j = 1; j <= k; j++) Q.push({ p: between(P, i, j / (k + 1)), r: lerp(P[i].r, P[i + 1].r, j / (k + 1)) });
+      K.push(P[i]);
+    }
+    for (let i = 0; i < K.length; i++) {
+      Q.push(K[i]);
+      if (this.weight || i === K.length - 1 || (drop && !arm)) continue;
+      const { r } = K[i],
+        way = (j) => unit(add(K[j + 1].p, K[j].p, -1)),
+        l = len(add(K[i + 1].p, K[i].p, -1)),
+        turn = i ? dot(way(i - 1), way(i)) : 1,
+        on = i < K.length - 2 ? dot(way(i), way(i + 1)) : 1,
+        k = Math.min(6, Math.floor(l / (r > 0.06 || swell ? fine : 9))),
+        // a limb that bends here or at the next node gets the curve too, however thin: at arm's length every corner shows. Most of the bend
+        // lies close to the nodes, and so do these rings
+        bend = !arm || k > 2 || r < 0.007 || l < 0.05 ? 1 : Math.min(turn, on),
+        ts =
+          bend < 0.9
+            ? [0.12, 0.35, 0.65, 0.88]
+            : bend < 0.98
+              ? [0.2, 0.8]
+              : Array.from({ length: k }, (_, j) => (j + 1) / (k + 1));
+      for (const t of ts) Q.push({ p: between(K, i, t), r: lerp(r, K[i + 1].r, t) });
     }
     const S = sides ?? Math.round(clamp((TAU * rMax) / (W.edge * (rMax > 0.1 ? 1.35 : 1)), W.least, W.most)),
       n = Q.length,

@@ -169,6 +169,30 @@ export function build(P) {
       step: g.fine ? 1.5 : 6,
     });
   });
+  // the trail is trodden, not cut: tufts from both sides reach over its edge, thick here and sparse there
+  const TUFTS = [];
+  TRAIL.slice(1).forEach((b, i) => {
+    const a = TRAIL[i], l = hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; // prettier-ignore
+    for (let q = 0.2; q < l; q += 0.34)
+      for (const m of [-1, 1]) {
+        const n = TUFTS.length + i * 31 + q * 7, r = (k) => { const v = sin(n * 12.9898 + k * 78.233 + m) * 43758.5453; return v - Math.floor(v); }; // prettier-ignore
+        const x = a[0] + d[0] * q, z = a[1] + d[1] * q; // prettier-ignore
+        if (r(1) > 0.3 + 0.65 * rough(x * 0.21 + m * 5, z * 0.21)) continue;
+        const e = m * (0.58 + 0.42 * r(2)), X = x - d[1] * e, Z = z + d[0] * e; // prettier-ignore
+        // its blades lean over the way, more or less
+        TUFTS.push([X, y(X, Z) + 0.1, Z, (atan2(d[1] * m, -d[0] * m) * 180) / PI + 70 * (r(3) - 0.5), 0.7 + 0.8 * r(4), [0x7d8a35, 0x94903f, 0x66782c, 0xa8964a][Math.floor(r(5) * 4)]]);
+      }
+  }); // prettier-ignore
+  P.copies('tufts by the trail', { near: 9, close: 0, far: 55, cast: false }, (g) => {
+    const n = g.far ? 5 : g.fine ? 13 : 8; // prettier-ignore
+    g.solid(false).ink('plain', COPY, { glow: 0.55 });
+    for (let i = 0; i < n; i++) {
+      const A = i * 2.4, r = 0.05 + 0.012 * (i % 6), u = [sin(A) * r * 1.5, cos(A) * r], h = 0.17 + 0.05 * ((i * 5) % 4), out = [sin(A) * 0.12, 0.1 + cos(A) * 0.09 + 0.02 * (i % 4)], w = 0.011; // prettier-ignore
+      const p = [u[0], -0.08, u[1]], c = [u[0] + out[0] * 0.4, h * 0.72, u[1] + out[1] * 0.4], t = [u[0] + out[0] * 1.2, h, u[1] + out[1] * 1.5], s = [cos(A) * w, -sin(A) * w]; // prettier-ignore
+      const L = [p[0] - s[0], p[1], p[2] - s[1]], R = [p[0] + s[0], p[1], p[2] + s[1]], l = [c[0] - s[0] * 0.8, c[1], c[2] - s[1] * 0.8], q = [c[0] + s[0] * 0.8, c[1], c[2] + s[1] * 0.8]; // prettier-ignore
+      g.quad(L, R, q, l).quad(R, L, l, q).tri(l, q, t).tri(q, l, t);
+    }
+  }, TUFTS); // prettier-ignore
   // a rail along the way on the western edge
   const LINE = [[-24.4, -52], [-26.4, -20], [-21, -5], [-17.6, 10], [-17.2, 30], [-17.4, 48], [-17.4, 61]], posts = []; // prettier-ignore
   LINE.slice(1).forEach((b, i) => { const a = LINE[i], l = hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 2.6); for (let k = i ? 1 : 0; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; posts.push([x, y(x, z), z, atan2(b[0] - a[0], b[1] - a[1]) * (180 / PI)]); } }); // prettier-ignore

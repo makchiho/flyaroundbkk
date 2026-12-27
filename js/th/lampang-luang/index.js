@@ -116,7 +116,7 @@ function greatHall(P) {
     g.pop();
   });
   // the altars are parts of their own: nobody sees every lotus of them from the other end of the hall
-  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 4.6, 0.95, 3, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }))); // prettier-ignore
+  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 3.75, 0.95, 5, 0, 1, (g) => altar(g, 2.4, 1.7, { manner: 'lanna', attend: false }))); // prettier-ignore
   for (const z of [6, 16, 26]) for (const s of [-1, 1]) P.lamp(s * 3.4, 3.7, z, 0.45, 0xffc478, { spark: false });
   P.lamp(0, 3.4, 8, 0.8, 0xffb458, { spark: false });
 }
@@ -124,7 +124,7 @@ function greatHall(P) {
 function tower(g, h) {
   const k = h / 7.4,
     gilt = (age = 0.35) => g.ink('gold', undefined, { age, glow: 0.7 });
-  g.push().size(k);
+  g.push().grow(k);
   gilt().courses(square(3.4), lotus(0.9, 0.2));
   g.push().move(0, 0.9, 0);
   g.at(0, 0, 0.1, 0, 1, (g) => buddha(g, 1.75, { manner: 'lanna', base: 0.24, o: { glow: 0.8 } }));
@@ -196,12 +196,12 @@ function halls(P) {
     });
     P.part('altar of the ' + name, { near: 34, close: 2.5 }, (g) => g.at(x, 0, z, turn, 1, (g) => inside(g, null, o)));
   };
-  const image = (h, w = h * 2.2) => (g, H, o) => g.at(0, o.floor ?? 0.7, -o.l / 2 + 2.4, 0, 1, (g) => altar(g, w, h, { manner: 'lanna' })); // prettier-ignore
+  const image = (h, w = h * 2.2, attend = true) => (g, H, o) => g.at(0, o.floor ?? 0.7, -o.l / 2 + 2.4, 0, 1, (g) => altar(g, w, h, { manner: 'lanna', attend })); // prettier-ignore
   at('Nam Taem hall', 21.7, -13.7, 0, { w: 8.8, l: 21.4, wall: 2.9, bays: 6, aisles: 2, open: true, roof: { h: 5.6, front: 2, head: 3.2 } }, image(1.7), 70, (g) => {
     // painted boards under the eaves, the oldest that are left in the north
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) g.at(s * 4.2, 0.7, -8.9 + i * 3.56, s * 90, 1, (g) => (g.ink('mural', 0x94784e, { age: 0.7 }).box(0, 1.75, 0, 3.4, 0.95, 0.06), g.ink('teak', 0x4a2a1c, { age: 0.6 }).box(0, 1.65, 0, 3.4, 0.1, 0.12, { under: true }))); // prettier-ignore
   }); // prettier-ignore
-  at('hall of the Buddha', -20.3, -17.9, 0, { w: 8.8, l: 24, wall: 4.2, bays: 7, aisles: 2, windows: { w: 0.6, h: 1.5, y: 1.3 }, dress: 0x5a1610, roof: { h: 6, front: 2, head: 3.5 } }, image(3.1, 5.4)); // prettier-ignore
+  at('hall of the Buddha', -20.3, -17.9, 0, { w: 8.8, l: 24, wall: 4.2, bays: 7, aisles: 2, windows: { w: 0.6, h: 1.5, y: 1.3 }, dress: 0x5a1610, roof: { h: 6, front: 2, head: 3.5 } }, image(3.1, 5.4, [2.85, 0.6])); // prettier-ignore
   at('hall behind the chedi', 2.1, -42.7, 0, { w: 6.6, l: 13, wall: 3.3, bays: 4, aisles: 0, windows: { w: 0.6, h: 1.3, y: 0.9 }, roof: { h: 4.2, head: 2.9 } }, image(1.6, 3.6), 45); // prettier-ignore
   at('ordination hall', -31, -38, 3.4, { w: 6.6, l: 15.4, wall: 3.5, bays: 5, aisles: 0, windows: { w: 0.6, h: 1.4, y: 0.9 }, roof: { h: 4.4, head: 3 } }, image(1.7, 3.8), 45); // prettier-ignore
   at('Ton Kaeo hall', 22.5, 17.9, 0, { w: 6.2, l: 14.6, wall: 2.8, bays: 4, aisles: 0, open: 'half', roof: { h: 4, head: 2.8 } }, image(1.5, 3.4), 45); // prettier-ignore

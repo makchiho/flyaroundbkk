@@ -99,7 +99,7 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
       return [x + sin(f) * o, t, c * (c > 0 ? z0 : z1) + c * o + (c > 0 ? relief(x, t) * min(1, c * 2.5) : 0)];
     },
     at = (x, t, o = 0) => skin(asin(max(-1, min(1, x / form(t)[0]))), t, o);
-  g.push().size(k * wide, k, k);
+  g.push().grow(k * wide, k, k);
   const plain = !g.shows(0.7),
     fineFace = g.shows(0.16),
     tall = 4.86 * g.scale,
@@ -210,7 +210,7 @@ const image = solid(function (
     });
     g.move(0, h * base, 0);
   }
-  g.size(h);
+  g.grow(h);
   const cell = cellOf(g, h),
     whole = cell && bodyOf(g, ink, pose, cell, { robe, hands, shoulder });
   if (whole) crown(g, ink, pose, { manner, flame, eyes });
@@ -543,7 +543,7 @@ function paw(g, x, z) {
 export const singha = (g, h, o) => g.nook((g) => lion(g, h, o), 1.5 + 0.8 * min(5, h * g.scale));
 const lion = solid(function (g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
   const c = { glow: 0.7, age: 0.35, ...o }, body = () => g.ink(skin, colour, c), gilt = () => g.ink(trim, trim === 'gold' ? undefined : colour, c); // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   body();
   g.tube([[0, 0.16, -0.24, 0.13], [0, 0.26, -0.16, 0.165], [0, 0.4, -0.02, 0.165], [0, 0.54, 0.08, 0.17], [0, 0.66, 0.1, 0.14], [0, 0.76, 0.12, 0.12]], 12, { smooth: 3 }); // prettier-ignore
   g.both((g) => {
@@ -589,7 +589,7 @@ export const elephant = solid(function (
   { skin = 'wash', colour, half = false, trunk = 'down', o = {}, saddle = false } = {},
 ) {
   g.push()
-    .size(h)
+    .grow(h)
     .ink(skin, colour, { glow: 0.7, age: 0.5, ...(skin === 'brick' && { p: 0.75, q: 0.1 }), ...o });
   const z0 = half ? 0 : 0.55;
   g.push().move(0, 0, half ? 0.12 : 0);
@@ -617,7 +617,7 @@ export const elephant = solid(function (
 /** A yaksha, the giant that guards a gate, both hands on the club before it. h: height without the crown's spire. colour: its skin and its coat of mosaic */
 export const yaksha = solid(function (g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold', o = {} } = {}) {
   const c = { glow: 0.8, age: 0.15, ...o }, skin = () => g.ink('glaze', colour, c), cloth = (q = coat) => g.ink('china', q, c), gilt = () => g.ink(crown, undefined, c); // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   // legs apart, knees out, in greaves of mosaic
   g.both((g) => {
     cloth(colour);

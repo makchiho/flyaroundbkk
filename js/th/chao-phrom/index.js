@@ -3,6 +3,7 @@
 // x runs out over the water, 9.2 is the top of the gangway; z to the south. 0 is the street.
 import { country, guests } from '../andaman-life.js';
 import { alms } from '../ayutthaya/alms.js';
+import { closing } from '../ayutthaya/closing.js';
 import { bench, pot } from '../kit/parts.js';
 import { stand, supper, wire } from '../hua-hin-night/index.js';
 import { kitchen } from '../mae-salong-market/wares.js';
@@ -35,7 +36,6 @@ function roti(g) {
     if (g.close) for (let k = 0; k < 7; k++) g.tube([0, 1, 2, 3, 4].map((j) => [0.118 * cos(j * 0.8 + k), 0.03 + 0.022 * k, 0.103 * sin(j * 0.8 + k), 0.004]), 3); // prettier-ignore
     g.ink('plain', 0xf0f2f4).round([[0.018, 0.165], [0.05, 0.215], [0, 0.205]], 7);
   }); // prettier-ignore
-  g.at(0, 1.35, 0.62, 0, 1, (g) => hanging(g, 2, 'bags', 5));
 }
 /** what lies on a stall; 0 is the top of the table */
 function wares(P, g, is, i) {
@@ -43,8 +43,6 @@ function wares(P, g, is, i) {
   if (is === 'sea') g.ink('steel', 0xc0c6c8, { age: 0.2 }).box(0, 0, 0, 2.2, 0.06, 1.06).ink('plain', 0xe4ecee, { age: 0 }).box(0, 0.06, 0, 2.12, 0.03, 0.98).move(0, 0.09, 0); // prettier-ignore
   if (!g.fine) return void g.ink('plain', { veg: 0x5a8a34, fruit: 0xd89a3a, sea: 0xa8b4b8, sweets: 0xe0c070, flowers: 0xe8a030, gifts: 0xc8a868 }[is]).box(0, 0, 0, 2.1, 0.14, 0.95, { no: 'y' }); // prettier-ignore
   g.solid(false);
-  if (is === 'gifts') g.at(0, 1.35, 0.7, 0, 1, (g) => hanging(g, 2, 'bags', i));
-  if (is === 'veg' || is === 'fruit') g.at(0.95, 0, 0.3, -8, 0.8, (g) => scales(g, 0x2f7a5a));
   spread(g, is, is === 'veg' || is === 'fruit' ? 1.8 : 2.1, 1, i * 5 + 2, { R: 0.2, step: is === 'sea' ? 0 : 0.05, tags: P });
 }
 /** boards on beams and piles, a rail along the three sides of the water */
@@ -84,6 +82,14 @@ export function build(P) {
     g.at(6.6, 0, -3.75, 0, 1, (g) => board(P, g, ['ตลาดท่าน้ำเจ้าพรหม', 'RIVERSIDE MARKET'], 0x7a2a20));
     g.at(5.2, 0, 3.75, 0, 1, (g) => board(P, g, ['โรตีสายไหม ของฝาก', 'SWEETS TO TAKE HOME'], 0x2a5a4a));
   });
+  // the street as the end of a market is: dark tar, washed down every morning. The one of the map takes the light of its lamps as if it were sand
+  P.part('street', { near: 90, close: 16, cast: false }, (g) => {
+    g.solid(false);
+    const tar = { mat: 'granite', colour: 0x47443f, ink: { age: 0.35 } };
+    P.path(g, [[-62, 0], [-2.7, 0]], 3.1, { ...tar, lift: 0.035 });
+    // its last metres stand out over the bank: level with the street, not with the land below
+    P.paving(g, [[-3, -1.55], [8.4, -1.55], [8.4, 1.55], [-3, 1.55]], { ...tar, y: 0.017, lift: 0.036 });
+  });
   // ---- stalls: the frames stay, what is sold comes and goes ----
   const place = ([x, z, turn]) => [x, Y, z, turn];
   P.copies('stand', { near: 70, close: 16, far: 400, solid: true }, stand, STALLS.map((s) => [...place(s), 1, s[5]]));
@@ -113,18 +119,26 @@ export function build(P) {
   for (const [x, z] of WIRES) for (const k of [-3.4, 0, 3.4]) P.lamp(x, Y + 3.7, z + k, 0.4, 0xffd090, { spark: false });
   for (const s of STALLS) P.lamp(s[0] + 0.3, Y + 2.2, s[1], 0.3, 0xfff0d0, { spark: false });
   // ---- hours ----
-  const FIRES = [[KITCHEN[0], 1.4, KITCHEN[1] + 0.5, 1, 0], [KITCHEN[0], 1.4, KITCHEN[1] - 0.55, 0.8, 0]]; // prettier-ignore
+  const FIRES = [[KITCHEN[0], 1.4, KITCHEN[1] + 0.5, 2.6, 0], [KITCHEN[0], 1.4, KITCHEN[1] - 0.55, 2.2, 0]]; // prettier-ignore
   P.here((P) => {
-    import('../market/smoke.js').then((m) => P.state !== 'gone' && (P.steam = m.smoke(P, FIRES))).catch((e) => console.error('chao-phrom', e.message)); // prettier-ignore
+    import('../market/smoke.js').then((m) => P.state !== 'gone' && (P.steam = m.smoke(P, FIRES, { bulbs: [1.3, 1.1, 0.85] }))).catch((e) => console.error('chao-phrom', e.message)); // prettier-ignore
   });
-  let was = null, steam = null; // prettier-ignore
+  // one stall after the other opens and shuts; the noodles are the first and the last
+  const hung = STALLS.map(() => []);
+  const both = (name, f, is) => { const L = STALLS.map((s, i) => [s, i]).filter(([s]) => is.includes(s[3])), c = P.copies(name, { near: 26, close: 8, far: 90 }, f, L.map(([, i]) => goods[i][1])); L.forEach(([, i], k) => hung[i].push([c, k, goods[i][1]])); }; // prettier-ignore
+  both('bags', (g) => g.at(0, 1.35, 0.66, 0, 1, (g) => hanging(g, 2, 'bags', 5)), ['roti', 'gifts']);
+  both('scales', (g) => g.at(0.95, 0, 0.3, -8, 0.8, (g) => scales(g.solid(false), 0x2f7a5a)), ['veg', 'fruit']);
+  closing(P, 'stall', STALLS.map((s, i) => ({
+    at: goods[i][1], open: OPEN[0] - 0.4 + 0.05 * ((i * 3) % 7), shut: 19.2 + 0.1 * ((i * 4) % 7), colour: [0x3a6a9a, 0x8a8c84, 0x3a6a9a, 0xa8584a, 0x8a8c84, 0x4a7a5a, 0x3a6a9a][i],
+    stand: [s[0] - 0.95, Y, s[1] + 0.2, 90],
+    seller: { id: 'chao phrom ' + s[3], role: s[3] === 'flowers' ? 'flower' : 'market', hat: i % 3 === 1 ? 'ngob' : undefined, goods: GOODS[s[3]] },
+    // behind the tables, where no crates stand, out under the board and up the street
+    home: s[1] < 0 ? [[2.4, s[1]], [2.4, -7.42], [5.4, -7.42], [6.2, -3.4], [5, -1], [-34, -0.9]] : [[1.98, s[1]], [1.98, 4.3], [4.3, 4.3], [4.6, 3], [4.2, 1.1], [-34, 0.9]],
+  })), { goods: goods.map(([c, row]) => [[c, 0, row]]), hung }); // prettier-ignore
+  let steam = null;
   P.tick((dt, eye, time, h) => {
     const on = h >= OPEN[0] - 0.4 && h < OPEN[1];
     if (P.steam && steam !== on) (FIRES.forEach(([x, y, z], i) => P.steam.set(i, x, on ? y : y - 80, z)), (steam = on));
-    // nobody sees it being laid out or packed away
-    if (on === was || (was !== null && hypot(eye.x - 3, eye.z) < 34)) return;
-    was = on;
-    for (const [c, row] of goods) c.set(0, on ? row : [row[0], row[1] - 60, row[2], 0, 0.001]);
   });
   // ---- people ----
   P.here((P) => people(P));
@@ -134,7 +148,7 @@ export function build(P) {
   P.crowd(5.2, 6.2, 3, 0.7, { y: Y, hours: [8, 19.5], turn: -90 });
   P.sound('water', 9.4, -2, 0, { r: 26, gain: 0.5 });
   // the monks come down the street before the first noodles are sold
-  alms(P, [[-1.6, 0.02, -2.9, 0]]);
+  alms(P, [[-1.6, 0.052, -2.9, 0]]);
   P.point({ id: 'roti-sai-mai', name: 'Roti sai mai', local: 'โรตีสายไหม', x: 4.6, y: Y, z: 5.8, r: 2.6, kind: 'food', about: 'A thin pancake, green from pandan leaves, and a tuft of spun sugar rolled up in it. The families of Ayutthaya who make it came from the south.' }); // prettier-ignore
   P.point({ id: 'boat-noodles', name: 'Boat noodles', local: 'ก๋วยเตี๋ยวเรือ', x: 5.4, y: Y, z: KITCHEN[1], r: 2.6, kind: 'food', about: 'Once sold out of a boat, and the bowls are still small enough to be handed over the side. Nobody eats only one.' }); // prettier-ignore
 }
@@ -149,7 +163,6 @@ const GOODS = {
 };
 function people(P) {
   guests(P, [3, 0], OPEN, (folk, say) => {
-    STALLS.forEach((s, i) => say({ ...country(P, s[0] - 0.95, Y, s[1] + 0.2, 90), id: 'chao phrom ' + s[3], role: s[3] === 'flowers' ? 'flower' : 'market', hat: i % 3 === 1 ? 'ngob' : undefined, goods: GOODS[s[3]] })); // prettier-ignore
     say({ ...country(P, KITCHEN[0] - 0.85, Y, KITCHEN[1], 90), id: 'chao phrom noodles', role: 'cook', act: 'cook', goods: [{ th: 'ก๋วยเตี๋ยวเรือ', en: 'boat noodles', baht: 20 }] }); // prettier-ignore
     // two or three at each table
     TABLES.forEach(([x, z, a], i) => {
@@ -159,9 +172,11 @@ function people(P) {
         say({ ...country(P, x + 0.66 * sin(f), Y, z + 0.66 * cos(f), a + k * 90 + 180), id: `chao phrom table ${i} ${k}`, role: 'eater', act: (i + k) % 3 ? 'eat' : 'talk', sit: 0.45 }); // prettier-ignore
       }
     });
-    // who buys
+    say({ ...country(P, 8.75, Y, 9, 90), id: 'chao phrom rail', act: 'lean' });
+  });
+  // who buys, while there is something to buy
+  guests(P, [3, 0], [6.4, 19.15], (folk, say) => {
     say({ ...country(P, 4.7, Y, 5.5, -90), id: 'chao phrom buyer 1' });
     say({ ...country(P, 5.3, Y, -12, -90), id: 'chao phrom buyer 2', act: 'bag' });
-    say({ ...country(P, 8.75, Y, 9, 90), id: 'chao phrom rail', act: 'lean' });
   });
 }

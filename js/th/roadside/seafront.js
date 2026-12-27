@@ -113,3 +113,18 @@ export function evening(C, l, beach) {
       }
     }
 }
+/** A lamp on a post where a lane comes down to the sand: points along its upper edge as terrain.js finds them. Between them hang strings of bulbs, js/th/beach/lay.js */
+export function lanterns(C, points, boxes) {
+  const { ground: g, put } = C;
+  const mouths = [];
+  for (const l of C.lines) for (const s of [0, l.len]) mouths.push(l.at(s));
+  for (const [x, y, sea] of points) {
+    if (!mouths.some(([u, v]) => Math.hypot(u - x, v - y) < 16)) continue;
+    const a = sea + Math.PI / 2; // its front looks at the water
+    let near = 1e9;
+    for (let b = 0; b < boxes.length; b += 7) near = Math.min(near, Math.hypot(boxes[b] - x, boxes[b + 1] - y));
+    if (near > 60 || !g.claim(x, y, 0.5)) continue;
+    put('beachLamp', x, y, a);
+    C.lamps.push(...from(x, y, a, 0, -0.45), 2.3, 0.45);
+  }
+}
