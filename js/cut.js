@@ -190,6 +190,28 @@ void main() {
   gl_FragColor = w > 0. ? vec4(h, min(w, 1.), glow * glow, 0.) : vec4(0., 0., glow * glow, 0.);
   gl_FragDepth = w > 0. ? .9 - w * .8 : 1. - glow * .1;
 }`,
+  // the light once more, over all the roads: where two meet the brighter one counts, whichever lies on top (a maximum: the height is out of reach)
+  GLOW_FS = `
+varying vec2 vXZ;
+flat varying vec4 vA, vB;
+void main() {
+  vec2 e = vB.xy - vA.xy;
+  float t = clamp(dot(vXZ - vA.xy, e) / max(dot(e, e), 1e-4), 0., 1.), d = length(vA.xy + e * t - vXZ) - vB.w;
+  float glow = max(vA.w, 0.) * (1. - max(d, 0.) / 16.);
+  if (glow <= 0.) discard;
+  gl_FragColor = vec4(-1e4, 0., glow * glow, 0.);
+}`,
+  MOST = {
+    ...{
+      side: 2,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MaxEquation,
+    },
+    ...{ blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor },
+  },
   ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
   // houses only add to the last number
   ADD = {
@@ -211,7 +233,7 @@ hooks.drop.push((cell) => {
   if (!m) return;
   made.delete(cell);
   m.way?.geometry.dispose();
-  for (const o of [m.way, ...m.roofs]) o?.material.dispose();
+  for (const o of [m.way, m.glow, ...m.roofs]) o?.material.dispose();
 });
 function model(cell) {
   const b = beds.get(cell) || sort(cell);
@@ -236,12 +258,12 @@ function model(cell) {
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4));
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4));
     g.instanceCount = n;
-    if (m.way) m.way.geometry = g;
+    if (m.way) m.way.geometry = m.glow.geometry = g;
     else {
       const u = { ...uniforms, uMid: { value: new THREE.Vector2() }, uWin: { value: new THREE.Vector3() } };
       m.way = new THREE.Mesh(g, mat(WAY_VS, WAY_FS, u, { side: 2, depthFunc: THREE.LessDepth }));
-      m.way.frustumCulled = false;
-      m.way.matrixAutoUpdate = false;
+      m.glow = new THREE.Mesh(g, mat(WAY_VS, GLOW_FS, u, MOST));
+      for (const o of [m.way, m.glow]) o.frustumCulled = o.matrixAutoUpdate = false;
     }
   }
   return m;
@@ -317,6 +339,10 @@ function paint(s, u, L, x, z) {
       m.way.material.uniforms.uWin.value.set(u.x, u.y, u.z);
       r.render(m.way, cam);
     }
+  }
+  for (const c of L) {
+    const m = model(c);
+    if (m.way) r.render(m.glow, cam);
     if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.a.geometry), r.render(o, cam));
   }
   r.setRenderTarget(was);
