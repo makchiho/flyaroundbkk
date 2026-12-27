@@ -351,7 +351,7 @@ function life(P, H, at) {
   P.crowd(-26, -28.2, 5, 2.5, { y: 0.06, turn: 0, hours: [9, 20.5] }); // before the photographs
   P.crowd(-9, -3.4, 5, 1.8, { y: 0.04, turn: 0, snap: { share: 0.6 }, hours: [8.5, 20] }); // before the painting
   P.crowd(-43.5, -30, 6, 3, { y: 0.05, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] }); // the sun goes down
-  P.crowd(END - 5, PIER, 5, 1.6, { y: 0.08, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] });
+  P.crowd(END - 4.3, PIER, 5, 1.5, { y: 0.08, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] });
   P.crowd(-29, -8.4, 2, 0.8, { y: 0.03, turn: 0, hours: [9, 21] });
   P.seat([[END - 3, 0.5, PIER - 4.2, 0], [-46.2, 0.49, -18.3, -90], [-46.2, 0.49, -26.3, -90], [-46.2, 0.49, -37.7, -90]], { hours: [6, 21] }); // prettier-ignore
   for (const h of H) if (!h.shop.live && h.kind !== 'ruin' && h.n % 2) { const [x, z] = at(h, h.w * 0.1, -1.4); P.crowd(x, z, 1, 0.2, { y: 0.14, turn: h.turn, hours: [7, 21.5] }); } // prettier-ignore

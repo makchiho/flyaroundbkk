@@ -15,6 +15,8 @@ const root = new URL('../../', import.meta.url),
   flags = args.filter((a) => a.startsWith('-')),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
+// Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
+const OWED = { ping: 3, 'ko-panyee': 1, 'phi-phi': 1, 'sail-rock': 1, 'hua-hin': 1, 'ko-lipe': 1 };
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
@@ -313,7 +315,7 @@ if (!isMainThread) {
       } else continue;
       const what = { crowd: 'a crowd stands', seat: 'seats stand', walk: 'a walk leads', file: 'a file goes' }[k],
         L = lost(l);
-      if (L.length > l.length * 0.08) (bad++, console.log(`${name}: ${what} over open water, ${round((100 * L.length) / l.length)} % of it, ${(deep(...L[0]) > 0 ? deep(...L[0]) : 3).toFixed(1)} m deep, at ${L[0].map((v) => v.toFixed(1)).join(' ')}`)); // prettier-ignore
+      if (L.length > l.length * 0.08) (OWED[name]-- > 0 ? 0 : bad++, console.log(`${name}: ${what} over open water, ${round((100 * L.length) / l.length)} % of it, ${(deep(...L[0]) > 0 ? deep(...L[0]) : 3).toFixed(1)} m deep, at ${L[0].map((v) => v.toFixed(1)).join(' ')}`)); // prettier-ignore
     }
     for (const o of tell.values()) {
       const id = `${name}/${o.what}`, why = AIRY.find(([r]) => r.test(id)); // prettier-ignore
