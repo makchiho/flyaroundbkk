@@ -252,41 +252,48 @@ export function roost(site, c, put, most) {
     air = hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour),
     x0 = site.x + rows.x,
     z0 = site.z + rows.z,
-    tw = t * 1.5,
+    shift = (rows.frame = ((rows.frame ?? 0) + 1) % 4),
     turn = floor(t / 3);
   // what stays the same for one of them is worked out once
   if (rows.birds?.length !== n) rows.birds = Array.from({ length: n }, (_, m) => lodger(rows, m));
   const fuss = rows.turn !== turn;
   rows.turn = turn;
-  for (const b of rows.birds) {
+  for (let i = 0; i < n; i++) {
+    const b = rows.birds[i];
     if (sit >= b.when + 0.004) {
       if (fuss) b.fuss = dice(b.s, turn, 25) > 0.965;
       const f = b.fuss ? sin(t * 40) * 0.5 : 0;
       put('swallow', site.x + b.x, b.y, site.z + b.z, b.side, 0.88, 0, f, b.fuss ? 0.5 : 0, b.tone, b.size, 0);
     } else if (b.air < air) {
-      // as WAY.chase, and which way it goes by the derivative
-      const { a, p, q, R } = b,
-        k1 = a * tw + p,
-        k2 = 2.3 * a * tw + q,
-        k3 = 0.83 * a * tw + q,
-        k4 = 2.9 * a * tw + p,
-        vx = cos(k1) + 1.15 * cos(k2),
-        vz = 1.22 * cos(k4) - 0.83 * sin(k3);
-      put(
-        'swallow',
-        x0 + 0.85 * R * (sin(k1) + 0.5 * sin(k2)),
-        site.y + 17 + 61 * (0.5 + 0.32 * sin(1.3 * a * tw + p) + 0.18 * sin(4.1 * a * tw + q)),
-        z0 + 0.85 * R * (cos(k3) + 0.42 * sin(k4)),
-        atan2(-vz, vx),
-        0.45 * cos(1.3 * a * tw + p),
-        0.4 * sin(t + b.s),
-        wing('swallow', t, b.s, 0, b.fast, b.from),
-        1,
-        b.tone,
-        1,
-      );
+      // as WAY.chase, and which way it goes by the derivative. A path this wide hardly bends in four frames: each works its own out in every fourth
+      // and goes straight on in between, never for longer than seven hundredths of a second: a hand beside it at most
+      if (i % 4 === shift || !(t >= b.at && t - b.at < 0.07)) course(b, t);
+      const d = t - b.at;
+      put('swallow', x0 + b.X + b.vx * d, site.y + b.Y + b.vy * d, z0 + b.Z + b.vz * d, b.yaw, b.pitch, b.bank, wing('swallow', t, b.s, 0, b.fast, b.from), 1, b.tone, 1); // prettier-ignore
     }
   }
+}
+function course(b, t) {
+  const { p, q, R } = b,
+    v = b.a * 1.5,
+    u = v * t,
+    k1 = u + p,
+    k2 = 2.3 * u + q,
+    k3 = 0.83 * u + q,
+    k4 = 2.9 * u + p,
+    k5 = 1.3 * u + p,
+    k6 = 4.1 * u + q,
+    r = 0.85 * R;
+  b.at = t;
+  b.X = r * (sin(k1) + 0.5 * sin(k2));
+  b.Y = 17 + 61 * (0.5 + 0.32 * sin(k5) + 0.18 * sin(k6));
+  b.Z = r * (cos(k3) + 0.42 * sin(k4));
+  b.vx = r * v * (cos(k1) + 1.15 * cos(k2));
+  b.vy = 61 * v * (0.416 * cos(k5) + 0.738 * cos(k6));
+  b.vz = r * v * (1.218 * cos(k4) - 0.83 * sin(k3));
+  b.yaw = atan2(-b.vz, b.vx);
+  b.pitch = 0.45 * cos(k5);
+  b.bank = 0.4 * sin(t + b.s);
 }
 function lodger(rows, m) {
   const s = 90001 + m * 7919,

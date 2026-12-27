@@ -188,3 +188,6 @@ Wat Arun beyond.
   wide windows of the land half out, not all of it, for that took three times as long. Test: `node tools/test/clouds.mjs`; in a browser with late files:
   `HOW=foot LAG=2 node tools/dev/walk/farjump.cjs walk OUT.png` (`HOW=fly` takes 7 min without a graphics card). Pictures: `docs/thailand/shots/walk-16.jpg`.
   At the wheel: not looked at.
+- A press of "use" while the offer is gone for a moment (one is set down anew when ground made by hand arrives) is kept for half a second (`press()` in
+  js/play/index.js) and goes to the same offer within 3 m: same id, words and `of`. Whoever offers several things of one name should say which it is with
+  `of`. Tests: the end of tools/test/play.mjs, and `ONCE=1 node tools/test/rides.mjs doi-suthep` with a single press in that very moment.
