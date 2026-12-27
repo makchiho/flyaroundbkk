@@ -623,10 +623,15 @@ export function ui(C, still = false) {
   hint('');
   let begun = false,
     padded = false;
+  const words = still ? null : import('./play/hud/start.js');
   // the loading screen has gone
   const begin = () => {
     begun = true;
     seen = performance.now();
+    words?.then(
+      (m) => m.early(),
+      (e) => console.error('first words', e),
+    ); // the rest of the game is still on its way
     if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc for the map.', 9);
     else if (!bird.flying?.())
       hint(

@@ -790,6 +790,38 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   }
   return best;
 }
+// Cloth and the like: nobody bumps into it, but the camera should not stand in it. id -> rows [x, z, yaw as three.js turns it, half length,
+// half depth, bottom, top] in scene metres, which whoever sets them keeps up to date (js/th/maeklong). veiled(): the free share of the way, as ray()
+export const veils = new Map();
+export function veiled(ax, ay, az, bx, by, bz) {
+  let best = 1;
+  for (const rows of veils.values())
+    for (const [x, z, yaw, l, w, y0, y1] of rows) {
+      if (Math.abs(ax - x) > 12 || Math.abs(az - z) > 12) continue;
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw),
+        at = (X, Z) => [(X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c],
+        [p, q] = at(ax, az),
+        [u, v] = at(bx, bz);
+      let t0 = 0,
+        t1 = 1;
+      for (const [a, b, lo, hi] of [
+        [p, u, -l, l],
+        [q, v, -w, w],
+        [ay, by, y0, y1],
+      ]) {
+        const d = b - a;
+        if (Math.abs(d) < 1e-6) {
+          if (a < lo || a > hi) t0 = 2;
+          continue;
+        }
+        t0 = Math.max(t0, Math.min((lo - a) / d, (hi - a) / d));
+        t1 = Math.min(t1, Math.max((lo - a) / d, (hi - a) / d));
+      }
+      if (t0 > 0 && t0 < t1) best = Math.min(best, t0); // whoever stands in it already may look out
+    }
+  return best;
+}
 // the surface of the water at a place, or null on dry land
 export const wet = (x, z) => {
   const w = land.water(x, z) ?? pond(x + O.x, -(z + O.z));

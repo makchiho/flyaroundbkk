@@ -15,7 +15,7 @@ const { use } = await import(new URL('js/th/pads.js', R));
 use([]); // the land as it was
 const H = await import(new URL('js/land/height.js', R)),
   { geo } = await import(new URL('js/land/frame.js', R)),
-  { LENGTH, spot } = await import(new URL('js/th/phu-kradueng/rim.js', R)),
+  { LENGTH, VIEW, line, spot } = await import(new URL('js/th/phu-kradueng/rim.js', R)),
   { place } = await import(new URL('js/th/phu-kradueng/place.js', R));
 const [E, N] = geo(place.lon, place.lat);
 await H.need(E - 900, N - 900, E + 900, N + 900);
@@ -41,5 +41,26 @@ for (let s = 0; s < LENGTH; s += STEP) {
 console.log('  level: ' + H.at(E, N).toFixed(2) + ',');
 console.log('  pads: ' + JSON.stringify(pads) + ', // prettier-ignore');
 const all = Array.from({ length: Math.ceil(LENGTH / 24) + 1 }, (_, i) => Math.min(LENGTH, i * 24)),
-  clear = [...all.map((s) => round(spot(s, 21))), ...all.reverse().map((s) => round(spot(s, -4)))];
-console.log('  clear: ' + JSON.stringify([clear, [[-46, -50], [30, -46], [66, -50], [84, -112], [178, -112], [178, -56], [126, 20], [40, 4], [-20, -16]]]) + ', // prettier-ignore'); // prettier-ignore
+  strip = (a, b) => [...all.map((s) => round(spot(s, a))), ...[...all].reverse().map((s) => round(spot(s, b)))],
+  open = [[-46, -50], [30, -46], [66, -50], [84, -112], [178, -112], [178, -56], [126, 20], [40, 4], [-20, -16]]; // prettier-ignore
+// no blade on the bare edge; behind it the trees go and the grass stays
+console.log(
+  '  clear: ' +
+    JSON.stringify([strip(9, -4), { poly: strip(21, 9), grass: true }, { poly: open, grass: true }]) +
+    ', // prettier-ignore',
+);
+// bare earth where everybody stands, short trodden grass along the edge, dry grass of the uplands behind it
+const spots = [[30, -13, 9], [58, -37, 7], [92, -62, 11], [122, -52, 7], [-22, -34, 6], [-70, -72, 7]].map(([x, z, r]) => Array.from({ length: 9 }, (_, i) => { const a = (i * 2 * Math.PI) / 9, d = r * (0.75 + 0.5 * Math.abs(Math.sin(i * 7.3 + x))); return round([x + Math.cos(a) * d * 1.5, z + Math.sin(a) * d]); })); // prettier-ignore
+console.log('  ground: ' + JSON.stringify([...spots.map((poly) => ({ poly, kind: 7 })), { poly: strip(34, 5), kind: 6 }, { poly: strip(70, 34), kind: 2 }, { poly: open, kind: 2 }]) + ', // prettier-ignore'); // prettier-ignore
+// who has fallen off stands on top again, 9 m from the edge and looking out over it: [x, z, degrees from north, clockwise]
+const back = [],
+  PART = LENGTH / 6;
+for (let i = 0; i < 6; i++) {
+  const ends = [0, 0.25, 0.5, 0.75, 1].map((f) => (i + f) * PART),
+    pine = VIEW >= ends[0] && VIEW < ends[4],
+    s = pine ? VIEW : ends[2],
+    [, , ox, oz] = line(s),
+    p = pine ? [14, -3, -116] : round(spot(s, 9));
+  back.push({ poly: [...ends.map((v) => round(spot(v, 0))), ...[...ends].reverse().map((v) => round(spot(v, -140)))], below: Math.round(Math.min(...ends.map((v) => y(...spot(v, 12)))) - 8), to: pine ? p : [...p, Math.round((Math.atan2(ox, -oz) * 180) / Math.PI)] }); // prettier-ignore
+}
+console.log('  back: ' + JSON.stringify(back) + ', // prettier-ignore');

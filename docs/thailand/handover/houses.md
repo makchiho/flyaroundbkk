@@ -155,9 +155,26 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 
 ![Chaweng, Kata, a pool in Khao Lak, the yards of Maeklong](../shots/houses-guests.jpg)
 
-- `S2.HOTEL` (5) is what `USE.RESORT` becomes below 13 m outside dense towns: rooms along open corridors like flats, but cleaner, without washing, and with what `guests()` in `halls.js` adds: a roof and desk with the name over it, pots, motorbikes for hire, a pool behind the longer ones where 7.5 m are free. Four invented names lie in cell 50 of the poster sheet, the boards for hire and rooms in cell 52. Style 5 of kind 2 is not a house: test `abs(st - 4.) < .5`, not `st > 3.5`.
+- `S2.HOTEL` (5) is what `USE.RESORT` becomes below 13 m outside dense towns: rooms along open corridors like flats, but cleaner, without washing, and with what `guests()` in `halls.js` adds: a roof and desk with the name over it, pots, motorbikes for hire, a pool behind the longer ones where 7.5 m are free. The names lie in cells 64 to 75 of the poster sheet (names.js), the boards for hire and rooms in cell 52. Style 5 of kind 2 is not a house: test `abs(st - 4.) < .5`, not `st > 3.5`.
 - `share.js`: full squares are given to the nearest first until all have 470,000 triangles; what one stands in stays full, and plain squares beyond 60 m pay for it (the painted houses stay there). Only the densest rows of Bangkok come to that. `near.js` and `housecost.mjs` use the same function.
 - `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
 - `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
 - Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
-- Weak: grass grows through the edge of a pool; only four names; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+- Weak: grass grows through the edge of a pool; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+
+### Names, beds, and the eye in motion
+
+![Chaweng, Kata, a pool with beds, the halls round Hualamphong](../shots/houses-names.jpg)
+
+- `names.js`: 48 invented names in four dozens; adjoining cells take different dozens, `christen()` hands them out within a cell, so none comes twice within 300 m (`tools/test/hotels.mjs`, seven beaches). Blocks behind the street share the reception of their neighbour within 60 m: `b.name` is -1 and they have no desk, board or motorbikes.
+- `T.bed()` in `things.js`: a bed with a brick edge along the free walls of guest houses and of half the country's houses. The goods sheet is now 8 x 10 squares.
+- `tools/test/housemove.mjs`: an eye that walks and drives through 5_6, two squares built at a time. It found 531,000 triangles where the standing test saw 488,000, and squares that became full only 7 m from the eye. Now `ALWAYS` is 22 m, `PLENTY` 440,000. Set side by side, plain and full from 22 m on can hardly be told apart.
+- Bangkok: halls wider than 13 m with shops in front (some 2,600 in four tiles) had become flat rows; they are `S5.SHOPS` again, with the pitched iron roof they have on main. Compare more than the old town: 100.5140,13.7400 and 100.5180,13.7480 as well.
+
+### Old Bangkok in twelve views, and the frame of a jump
+
+- **`node tools/dev/houses/oldtown.mjs`** after every change of `js/worker.js`, `js/cut.js`, `js/aside.js` or `js/th/houses`: twelve views of old Bangkok beside main, side by side in `$THAI/shots/oldtown-1.jpg` to `-3.jpg` with a third picture of where they differ, and a number for each. Kept numbers: `oldtown.json`; `WORSE` means 1.5 more than when they were kept. The number says how different, not how good: look at the pictures before `--keep`.
+- It found at once what nobody had seen: the small houses of Nang Loeng and Thewet, tiled on main, had become flat rows. `typify()` now gives them `S0.SINO` or `S0.WOODROW` (`o.tiled`).
+- **Shadows without their things after a jump** (dark squares on the roofs): the lists of small things are filled for the direction of the eye, `lookRound()` in `js/sector.js`, which the engine only learns after they are filled. So the first frame after a jump or a cut drew the old direction: one frame in the game, the whole picture in `render.js --n 1`. Main has it too. `hooks.cut` in `js/hooks.js` is called by the engine when the view has jumped, before anything is drawn; props, the things along the roads and the hero district fill their lists anew there. Whoever keeps a list by `ahead()` should add himself. Test: `tools/test/lists.mjs`. The cars of `js/traffic/flow.js` are not in it: they are late by that one frame.
+- Pools: `m.tread(x0, x1, z0, z1)` in `mason.js` marks ground where no grass grows; near.js hands it to `pave()` of `js/land/stream.js`.
+- Leaves of kind 1 in `shade.js` are blades from one root (they were loose flakes). Guest houses with steps: desk and pots on the gallery, motorbikes on the ground.

@@ -115,7 +115,10 @@ export class Mesh {
       Q.push(P[i]);
       if (i === m - 1) break;
       const l = len(add(P[i + 1].p, P[i].p, -1)),
-        k = Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9)));
+        on = i < m - 2 ? dot(next, unit(add(P[i + 2].p, P[i + 1].p, -1))) : 1,
+        // a twig that bends here or at the next node gets the curve too: at arm's length every corner shows
+        bent = !this.w.slim && P[i].r > 0.008 && Math.min(turn, on) < 0.94 ? 2 : 0,
+        k = Math.max(bent, Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9))));
       if (!drop) for (let j = 1; j <= k; j++) Q.push({ p: between(P, i, j / (k + 1)), r: lerp(P[i].r, P[i + 1].r, j / (k + 1)) });
     }
     const S = sides ?? Math.round(clamp((TAU * rMax) / (W.edge * (rMax > 0.1 ? 1.35 : 1)), W.least, W.most)),

@@ -95,3 +95,4 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - Every place states its `level`.
 - `tools/test/skins.mjs`: names that a skin declares and the engine too. The engine once took `uWide`, and five places were gone.
 - Weak: the guests in the boats have no faces, only shape; seen from the next bench that shows.
+- Reeds and grass grow on the bank on both sides of the landing stages (`grass: true` strips in `clear`, `place.js`); the ways to the stages and the view across stay open. A row of pictures of one ride at 17:45: `shots/ayutthaya-ride.jpg`.

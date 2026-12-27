@@ -5,6 +5,8 @@ export const place = {
   lon: 99.955852,
   lat: 12.571233,
   yaw: 339.3, // x runs along the street, towards the sea
+  arrive: { x: 30, z: 0, yaw: 270 }, // where a visitor stands first, and which way they look
+  lay: true, // no monks among the bars and stalls of the evening
   reach: 700,
   level: 8.3, // the survey from space sees the roofs; the street lies about eight metres above the sea
   pads: [{ poly: [[-66,-9.5],[74,-10.5],[74,8.5],[-66,8.5]], y: 0, soft: 26, cap: true }],

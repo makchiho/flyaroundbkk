@@ -33,7 +33,10 @@ const blades = (g) => {
   g.solid(false).ink('plain', 0xff00ff, { age: 0.1 });
   for (let i = 0, n = g.close ? 30 : g.fine ? 16 : 5; i < n; i++) {
     const a = i * 2.399, r = 0.36 * Math.sqrt((i + 0.5) / n), h = 0.55 + 0.45 * ((i * 0.618) % 1), w = g.close ? 0.006 : 0.011, b = a * 3.7, k = 0.05 + 0.05 * ((i * 0.38) % 1); // prettier-ignore
-    const x = cos(a) * r, z = sin(a) * r, c = cos(b), s = sin(b);
+    const x = cos(a) * r,
+      z = sin(a) * r,
+      c = cos(b),
+      s = sin(b);
     g.tri([x - s * w, 0, z + c * w], [x + s * w, 0, z - c * w], [x + c * k, h, z + s * k], { E: false });
   }
 };
@@ -42,13 +45,16 @@ const fallen = (g) => {
   g.solid(false).ink('plain', 0xff00ff, { age: 0.3 });
   for (let i = 0; i < (g.fine ? 7 : 3); i++) {
     const a = i * 2.399, r = 0.12 + 0.13 * i, x = cos(a) * r, z = sin(a) * r, b = a * 1.7, c = cos(b) * 0.055, s = sin(b) * 0.055, up = 0.012 + 0.022 * ((i * 0.62) % 1); // prettier-ignore
-    g.quad([x - c, 0.008, z - s], [x + s * 0.45, up, z - c * 0.45], [x + c, 0.012, z + s], [x - s * 0.45, up, z + c * 0.45], { E: false });
+    g.quad([x - c, 0.008, z - s], [x + s * 0.45, up, z - c * 0.45], [x + c, 0.012, z + s], [x - s * 0.45, up, z + c * 0.45], {
+      E: false,
+    });
   }
 };
 /** lawn: outline; ponds: outlines with a kerb; ways: [[line, width], ...]; trees: [[x, z, height], ...]; free(x, z): paved ground beside the ways */
 export function lawn(P, { ponds, ways, trees, free = () => false, seed = 11 }) {
   const y = 0.03, rows = [], TINT = [0x86ad4c, 0x97b752, 0x7a9f44, 0xb0b064], main = ponds[0]; // prettier-ignore
-  const paved = (x, z) => ponds.some((p) => within(x, z, p)) || free(x, z) || ways.some(([l, w]) => near(x, z, l, false) < w / 2 + 0.12);
+  const paved = (x, z) =>
+    ponds.some((p) => within(x, z, p)) || free(x, z) || ways.some(([l, w]) => near(x, z, l, false) < w / 2 + 0.12);
   // along the kerbs
   for (const p of ponds)
     p.forEach((a, i) => {

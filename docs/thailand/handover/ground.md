@@ -82,6 +82,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 12. Flooded terraces on a slope look folded from some 60 m on: the mesh there is wider than their steps (country metres -245450, 491500, looking 260).
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
+14. From high above, the gusts on the far sea repeat every 320 m, and a thin line crosses it (country metres 7586, -13730, 900 m up, looking 180, fov 15).
+15. Rice standing in water near Pai (-222063, 614508, looking 110) has humps of pale water between the blades.
+
 ## Decisions, and roads not to walk again
 - The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
 - High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.
@@ -106,6 +109,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - `see.sh` without `-r` does not change the finer sheet of rock at Sam Phan Bok: js/land/patch.js copies the text of land.js when the page starts. A test there needs `-r`, or it shows the old picture and one believes it.
 - The faint dotted lines on that rock come from the relief (`H` in land.js). They show at three times the size (fov 18), not at the normal view; fading the wall pictures' share of `H` did not remove them.
 - The photographs of stone have burnt-out lichen; `soilTex()` turns it into pale spots.
+- A field leaves the ground by at most 0.4 m; on a slope it is parted into terraces (`paddies()`); edges.mjs keeps watch near Pai.
+- Brown stripes in the sea at Pattaya were the plate round Bangkok (`ground()` in js/engine.js), 60 km wider than the city and at height 0. `besideOld()` ends it at the border now. If something will not change its colour with land.js, it is not the land.
+- Rivers and canals in reach of the tide stand as low as the sea, so their level does not tell them from it. The water asks the table of the ground (24, `inland()` in js/shade/land-water.js), the bed asks the near table for the kind of water (second number, `waterKind` * 40), and sand on their banks becomes grass or mud (`silty()` in js/land/paint.js). Paknam's water is Bangkok's own.
+- Woods in the mirror (`hillsIn()`) were tried and taken out: six more reads, and no picture showed a gain.
 - `new THREE.Vector4()` has w = 1. A uniform whose w means "it is here" was on everywhere that way, and tore whole triangles out of the shallow sea.
 - Where no fine tile is, `sample()` answers from the coarse table, with the pads of the places.
 - The ground must have the same height whoever asks, in whatever order: never average two tiles, never keep what the first question found, never cut a

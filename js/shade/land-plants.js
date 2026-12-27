@@ -25,7 +25,6 @@ uniform vec2 uCorner;
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
-varying float vGl;  // light of the street lamps beside a road
 varying vec4 vLf;   // up the leaf, across it (1: half its greatest width), 0 blade 1 leaf 2 fern, a number of its own
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -47,11 +46,11 @@ Form formOf(float k, float stage, float r, float clump, float far, float sort) {
       if (r > .93) f = Form(.25, .16, .050, .5, .9, .4 + clump, 1.3, 0., vec3(.03, .05, .012), vec3(.09, .15, .03), .1);
     }
     else if (sort < .34) {
-      f = Form(0., .48, .009, 1.25, 1.3, clump * 1.1 + .12, 1.1, 0., vec3(.06, .07, .02), mix(vec3(.13, .18, .04), straw, .15 + .45 * r), .25);
-      if (r > .9) f = Form(1.05, .20, .050, .45, .8, .5 + clump, 1.3, 0., vec3(.04, .055, .014), vec3(.11, .16, .03), .1);
+      f = Form(0., .52, .009, 1.25, 1.3, clump * 1.1 + .34, 1.1, 0., vec3(.06, .07, .02), mix(vec3(.13, .18, .04), straw, .15 + .45 * r), .25);
+      if (r > .62) f = Form(.3 + 1.1 * fract(r * 37.), .27, .052, .5, .9, .42 + clump, 1.3, 0., vec3(.04, .055, .014), vec3(.11, .16, .03), .1);
     }
     else if (sort < .58) {
-      f = Form(0., .22, .006, 1.2, 1.2, clump * .8, 1.1, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
+      f = Form(0., .30, .007, 1.2, 1.2, clump * .8 + .3, 1.1, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
       if (r > .4) f = Form(.45 + 1.1 * fract(r * 37.), .30, .055, .6, 1., .55 + clump, 1.4, 0., vec3(.022, .042, .010), vec3(.075, .135, .026), .1);
     }
     else if (sort < .76) {
@@ -164,7 +163,6 @@ void main() {
   // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
-  vGl = uNight > .02 ? lampSpill(p) : 0.;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
@@ -211,11 +209,13 @@ void main() {
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
-`.replace('attribute vec4 aH;', 'uniform float uSouth;  // 1: rain all year\nuniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;');
+`.replace(
+  'attribute vec4 aH;',
+  'uniform float uSouth;  // 1: rain all year\nuniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;',
+);
 export const PLANT_FS = `
 varying vec3 vP, vN, vC;
 varying vec4 vB;
-varying float vGl;
 varying vec4 vLf;
 void main() {
   if (veiled(vP)) discard;
@@ -240,7 +240,6 @@ void main() {
   }
   gWet = .35;
   vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
-  c += col * vec3(1., .72, .45) * uNight * vGl * mix(.55, 1., uHere.x) * .45 * (.35 + .65 * vB.x);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += col * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));

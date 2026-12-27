@@ -1,5 +1,6 @@
 // The famous places of the country: which there are, and the loader that sets one up as the eye comes near and takes it down behind it.
 // How to make one: README.md. mods.js calls init() and update().
+import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
 import { C, land, levels } from '../land/index.js';
@@ -64,11 +65,18 @@ const known = (x, z) => {
   const d = Math.max(Math.abs(x + O.x - C.E), Math.abs(-(z + O.z) - C.N));
   return levels.some((w) => w.reach > d);
 };
+// A long place can be entered far from its origin: it stands as well once the fine land has come at one of its gates. Only for a place that
+// says its level, for the height at its origin is still coarse then
+const arrived = (p) =>
+  p.gates?.some(([x, z]) => {
+    const [E, N] = sites.get(p.id).toCountry(x, z);
+    return land.ready(E - O.x, -N - O.z);
+  });
 // what is to be done for a place within reach: nothing, 'rough' or 'fine'
 function wanted(p, eye) {
   if (coming.has(p.id) || failed.has(p.id) || next.has(p.id)) return null;
   const at = scene(p),
-    fine = land.ready(...at),
+    fine = land.ready(...at) || arrived(p),
     o = here.get(p.id);
   if (!o) return fine ? 'fine' : known(...at) ? 'rough' : null;
   if (o.state !== 'on') return null;
@@ -80,11 +88,14 @@ function wanted(p, eye) {
 export function init() {
   hooks.shift.push(() => [here, next].forEach((m) => m.forEach((o) => o.moved())));
 }
+// a market stands only while its street is closed to cars
+const open = (p) => !p.street || !closed.open(p.street);
 export function update(dt, eye) {
   if ((since += dt) > 0.3) {
     since = 0;
     const near = [];
     for (const p of list) {
+      if (!open(p)) continue;
       const d = away(p, eye),
         r = p.reach * (phone ? 0.6 : 1);
       if (d < r * (here.has(p.id) ? 1.25 : 1) + 150) near.push([d - r, p]);
@@ -107,13 +118,31 @@ export function update(dt, eye) {
     if (o.idle) swap(id, o);
   }
 }
+/** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
+ *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place */
+export function arrival(E, N, spots = []) {
+  const near = (e, n) => Math.hypot(e - E, n - N) < 40;
+  for (const p of list) {
+    const a = p.arrive,
+      s = sites.get(p.id);
+    if (!a || !(near(s.E, s.N) || spots.some(([id, e, n]) => id === a.of && near(e, n)))) continue;
+    const [e, n] = s.toCountry(a.x, a.z);
+    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0 };
+  }
+  return null;
+}
+/** how high the zero of a place lies in the scene, null while it does not stand */
+export const zero = (id) => here.get(id)?.y0 ?? null;
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it */
 export const stands = (x, z) =>
   list.every((p) => {
+    if (!open(p)) return true;
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
     const o = here.get(p.id);
-    return d > Math.min(p.reach, 260) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
+    // 260 m round its middle, further where one arrives further out (a pier: `start` in place.js)
+    const wide = Math.max(260, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60));
+    return d > Math.min(p.reach, wide) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
 const scene = (p) => {
   const s = sites.get(p.id);
