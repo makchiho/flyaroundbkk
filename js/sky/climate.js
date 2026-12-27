@@ -238,6 +238,13 @@ export function clearUp(air, k) {
   return out;
 }
 
+/** Low mist on ponds and slow rivers, 0..1: calm clear mornings of the cool season north of the Gulf, thickest at a quarter to six to a
+ *  quarter to seven, gone by eight. Cloud, rain and wind are left to whoever asks (mist.js) */
+export function lowMist(lat, day, hour) {
+  const { m } = season(0, 0, day);
+  return ss(13.9, 14.9, lat) * max(ss(9.4, 10, m), 1 - ss(1.3, 1.9, m)) * ss(3.5, 5.6, hour) * (1 - ss(6.8, 8, hour));
+}
+
 // ---- towns ----
 // Longitude, latitude and thousands of people of the towns whose lamps light the sky. Bangkok counts as several, for it is wide.
 /* prettier-ignore */

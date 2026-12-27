@@ -18,6 +18,7 @@ import { lift } from '../pads.js';
 import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
+import { basinAt } from '../../sky/mist.js';
 import { Pool, Sheet } from './pool.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
@@ -71,7 +72,7 @@ export class Place {
     this.movers = [];
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
-    this.waters = []; // [x0, z0, x1, z1, y] of each still water
+    this.waters = []; // [x0, z0, x1, z1, y, outline] of each still water
     this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], roofs: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -298,16 +299,31 @@ export class Place {
     this.extra.push(o);
   }
   /** says that still water lies there at height y, so that the world is seen in it: P.basin() does it by itself. The engine draws one such
-   *  picture at a time, for the water nearest to the eye */
-  still(x0, z0, x1, z1, y) {
-    const w = [x0, z0, x1, z1, y];
+   *  picture at a time, for the water nearest to the eye. On winter mornings low mist lies on it: plan [[x, z], ...] is its outline, if
+   *  it does not fill the rectangle */
+  still(
+    x0,
+    z0,
+    x1,
+    z1,
+    y,
+    plan = [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ],
+  ) {
+    // prettier-ignore
+    const w = [x0, z0, x1, z1, y, plan];
     if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
   mirrors(on) {
     if (on && (this.rough || this.hidden)) return;
-    this.waters.forEach(([x0, z0, x1, z1, y], i) => {
+    this.waters.forEach(([x0, z0, x1, z1, y, plan], i) => {
       const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
       E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
+      basinAt(this.id + ':' + i, on && { plan: plan.map(([x, z]) => this.toScene(x, z)), y: y + this.y0 });
     });
   }
   // plants strewn about: see grounds.js, which also has paving, path, basin and steps for the models
