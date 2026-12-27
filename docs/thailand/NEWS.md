@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **The modelling kit of the vehicles works in a worker** (`roadside`): js/traffic/kit.js has no three.js, js/traffic/mesh.js adds `geo()`. Nothing changes for who imports mesh.js.
+- **`copyTextureToTexture()` stops the main thread** (`roadside`): it asks the card for its state several times. For uploads that happen while one walks, write with `gl.texSubImage2D`
+  through `renderer.state.bindTexture`, as js/th/roadside/pile.js does.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
