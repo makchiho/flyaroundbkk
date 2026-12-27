@@ -25,7 +25,7 @@ const HER = {
   fem: 1,
   hair: 0x14110f,
   skin: 0xdaa27c,
-  arms: 0,
+  arms: -0.13,
   eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
   lid: 0xf6bc9c,
   shoe: [0.135, 0],
@@ -35,7 +35,7 @@ const HER = {
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
  * hair, skin: what the painted colours are replaced by, 0xRRGGBB
- * arms: by how much the upper arms hang closer than they were recorded, radians
+ * arms: by how much the upper arms hang closer than they were recorded, radians; less than 0: wider, clear of a flared hem
  * eyes: the painted ones in the pose of the corners, metres of the resting body: from the middle, height, half as wide, half as high, slant,
  *   and how far forward the face goes there: hair may hang in front;
  *   lid: the colour painted round them
@@ -62,16 +62,16 @@ export const FIGURES = {
   },
   shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
   blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
-  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' }, // in no menu yet
+  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' },
 };
 /**
  * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
- * whoever once chose `man`, then in a jacket too warm for here, has the same man in a shirt
+ * whoever once chose `man` or `woman`, then in jackets too warm for here, has the same person in a shirt or a blouse
  */
 export const PEOPLE = [
   ['young', 'blossom'],
   ['man', 'shirt'],
-  ['woman', 'woman'],
+  ['woman', 'blouse'],
   ['office', 'office'],
 ].map(([id, figure]) => ({
   id,
