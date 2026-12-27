@@ -223,6 +223,8 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
   const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
   if (deep > 2.6 && fine && edge > 0.7) {
     m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
+    // whoever minds the shop, a step inside, beside the way in
+    if (edge > 1.9 && !home) m.put(bw / 2, FLOOR, q, 0, (m) => m.keeper((r(91) < 0.5 ? -0.2 : 0.2) * (c - a), -0.7));
     piers(rec + d);
     m.solid(a, c, q - d, 0, -0.3, FLOOR, 2).solid(a, c, q - d - 0.1, q - d, 0, top);
   } else {

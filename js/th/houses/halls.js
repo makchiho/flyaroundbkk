@@ -389,12 +389,13 @@ function inside(m, b, fine) {
       });
   } else if (st === S5.BARN && fine) {
     // what is kept in the dry: sacks in piles, crates, a barrow's worth of cartons, somebody's scooter; a way stays free down the middle
-    const n = Math.min(12, Math.floor((L - 2) / 3.2));
+    const n = Math.min(18, Math.floor((L - 2) / 3.2)),
+      gap = (L - 2) / n;
     for (let i = 0; i < n; i++)
       for (const g of [-1, 1]) {
         const q = r(i * 7 + g + 100);
         if (q > 0.62) continue;
-        m.put((i - (n - 1) / 2) * 3.2, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
+        m.put((i - (n - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
       }
   } else if (st === S5.MARKET && fine) {
     // tiled slabs in rows, some with their goods laid out, some empty under a cloth
