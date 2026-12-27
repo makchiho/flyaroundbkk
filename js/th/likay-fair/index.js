@@ -105,7 +105,7 @@ export function build(P) {
     for (const [x, z, r] of [[-4.6, Z + 1.2, 0.34], [-3.8, Z + 1.3, 0.3]]) g.ink('lacquer', 0x7a2a1c).at(x, FLOOR, z, 0, 1, (g) => g.round([[r * 0.8, 0], [r, 0.35], [r * 0.8, 0.7]], 16).ink('plain', 0xe8dcc0).round([[r * 0.8, 0.7], [0, 0.71]], 16)); // prettier-ignore
   });
   // two towers of loudspeakers: a fair one cannot hear at the other end of the district is none
-  P.copies('speakers', { near: 90, far: 260 }, (g) => {
+  P.copies('speakers', { near: 90, far: 260, solid: true }, (g) => {
     for (let i = 0; i < 3; i++) {
       g.ink('plain', 0x1c1c20).box(0, i * 0.95, 0, 1.1, 0.92, 0.8);
       g.ink('plain', 0x3a3a40).ball(0, i * 0.95 + 0.42, 0.4, 0.32, 0.32, 0.03, 14);

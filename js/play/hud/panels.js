@@ -12,6 +12,7 @@ import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
+import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
@@ -98,7 +99,7 @@ export function panels({ me, S, ctx, hud }) {
       turn = ++asked;
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
-    if (spot) ([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true });
+    if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river; found: whoever asks has looked already
@@ -112,6 +113,9 @@ export function panels({ me, S, ctx, hud }) {
     if (mode === 'fly') {
       play.enter('map');
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
+      // under the map (dive) nobody sees it; else in the cloud until there is land to fly over
+      if (open !== 'dive') await cover(x, z);
+      if (turn !== asked) return;
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it

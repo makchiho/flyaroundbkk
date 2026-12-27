@@ -238,15 +238,26 @@ function rear(g, w, h0, h1, floors, wood, W, shutter, seed) {
     else g.ink('glass', undefined, { p: 1, seed: r(n + 5) });
     g.quad([-ww / 2, y, 0.03], [ww / 2, y, 0.03], [ww / 2, y + hh, 0.03], [-ww / 2, y + hh, 0.03]);
     g.ink(wood ? 'teak' : 'concrete', wood ? W[1] : undefined, { age: 0.6 });
-    g.box(0, y - 0.08, 0.06, ww + 0.2, 0.08, 0.14, { under: true, no: 'z' }).box(0, y + hh, 0.06, ww + 0.2, 0.08, wood ? 0.12 : 0.4, { under: true, no: 'z' });
+    g.box(0, y - 0.08, 0.06, ww + 0.2, 0.08, 0.14, { under: true, no: 'z' }).box(
+      0,
+      y + hh,
+      0.06,
+      ww + 0.2,
+      0.08,
+      wood ? 0.12 : 0.4,
+      { under: true, no: 'z' },
+    );
     if (!g.fine) return g.pop();
     g.both((g) => g.box(ww / 2 + 0.04, y, 0.05, 0.08, hh, 0.09, { no: 'zyY' })).box(0, y, 0.05, 0.05, hh, 0.06, { no: 'zyY' });
-    if (!wood && lit) for (let i = 1; i < 6; i++) g.ink('steel').box(-ww / 2 + (ww * i) / 6, y, 0.12, 0.018, hh, 0.018, { no: 'zyY' });
+    if (!wood && lit)
+      for (let i = 1; i < 6; i++) g.ink('steel').box(-ww / 2 + (ww * i) / 6, y, 0.12, 0.018, hh, 0.018, { no: 'zyY' });
     g.pop();
   };
   // the frame of posts and floors shows through the thin walls between
   if (!wood) {
-    g.ink('concrete', undefined, { age: 0.7 }).both((g) => g.box(w / 2 - 0.1, 0, 0.03, 0.2, h0 + h1 * (floors - 1), 0.08, { no: 'zy' }));
+    g.ink('concrete', undefined, { age: 0.7 }).both((g) =>
+      g.box(w / 2 - 0.1, 0, 0.03, 0.2, h0 + h1 * (floors - 1), 0.08, { no: 'zy' }),
+    );
     for (let f = 1; f <= floors; f++) g.box(0, h0 + h1 * (f - 1) - 0.3, 0.03, w, 0.28, 0.07, { under: true, no: 'zxX' });
   }
   for (let f = 1; f < floors; f++) {
@@ -392,6 +403,59 @@ const GOODS = {
 const basket = (g) => g.ink('bamboo').round([[0.15, 0], [0.19, 0.045], [0.205, 0.088], [0.208, 0.098], [0.197, 0.1], [0.185, 0.07]], 10, { full: true }); // prettier-ignore
 const tray = (g, r) => g.ink('bamboo').round([[r * 0.9, 0], [r, 0.022], [r * 0.97, 0.026], [r * 0.9, 0.012], [0, 0.012]], 10, { full: true }); // prettier-ignore
 const tone = (c, f) => [16, 8, 0].reduce((s, b) => s + (Math.min(255, Math.round(((c >> b) & 255) * f)) << b), 0);
+// the hem of a cover: hangs down in bows, a to b along the edge, seen from outside
+const hem = (g, at, bows, drop, p = 0.05) =>
+  g.sheet((u, v) => { const [x, y, z] = at(u), q = abs(sin(u * PI * bows)); return [x, y - (1 - v) * drop * (0.55 + 0.45 * q), z]; }, bows * 4, 1, { E: false, p: (u, v) => p * (1 - v) }); // prettier-ignore
+/** a market parasol on its pole: cloth that hangs between eight ribs, a hem in bows. r: from the pole to the rim, h: height of the tip */
+export function parasol(g, { r = 1.35, h = 2.38, colour = 0xd84a3a, other = 0xf0ece0, ribs = 8, foot = false } = {}) {
+  const half = PI / ribs, fall = r * 0.34, along = (v) => fall * v ** 1.35, // how far the cloth is down at v of the way out
+    skin = (u, v) => { const a = (2 * u - 1) * half, c = cos(half) / cos(a), q = 1 - (2 * u - 1) ** 2, R = r * v * c * (1 - 0.035 * q * v); return [R * sin(a), -along(v) - 0.05 * r * q * v * (1.25 - v), R * cos(a)]; }; // prettier-ignore
+  g.ink('steel').tube([[0, 0, 0, 0.019], [0, h + 0.03, 0, 0.019]], g.fine ? 7 : 4); // prettier-ignore
+  if (foot && g.fine) g.push().ink('concrete', 0x9a968c, { age: 0.6 }).round([[0.2, 0], [0.21, 0.05], [0.17, 0.09], [0.04, 0.1], [0.032, 0.26], [0, 0.26]], 12).pop(); // prettier-ignore
+  for (let i = 0; i < ribs; i++)
+    g.at(0, h, 0, (i * 360) / ribs, 1, (g) => {
+      g.ink('cloth', i & 1 ? other : colour, { age: 0.25 });
+      if (!g.fine) return g.tri(skin(0, 1), skin(1, 1), [0, 0, 0], { p: [0.03, 0.03, 0] });
+      g.sheet((u, v) => skin(u, 1 - v * 0.985), 4, 4, { E: false, p: (u, v) => 0.03 * (1 - v) * (1 - (2 * u - 1) ** 2) }); // prettier-ignore
+      hem(g, (u) => skin(u, 1), 3, 0.11, 0.04);
+      if (!g.close) return;
+      // the rib along the seam and the stay that holds it up
+      g.turn(180 / ribs).ink('steel');
+      g.tube([0.02, 0.35, 0.7, 1.015].map((v) => [0, -along(v) - 0.012, r * v, 0.0055]), 4); // prettier-ignore
+      g.tube([[0, -fall * 1.2, 0.02, 0.005], [0, -along(0.52) - 0.012, r * 0.52, 0.005]], 4); // prettier-ignore
+    });
+  if (g.close) g.ink('steel').round([[0.034, h - fall * 1.2 - 0.03], [0.034, h - fall * 1.2 + 0.03]], 8).ink('plain', other).round([[0.022, h], [0.028, h + 0.04], [0, h + 0.075]], 8); // prettier-ignore
+  return g;
+}
+/** a cloth stretched over a stall of width w on four poles, lower in front: it bellies between the rails, its hem hangs in bows */
+export function awning(
+  g,
+  w = 2,
+  { colour = 0xd84a3a, back = [2.32, -0.6], front = [1.98, 0.85], over = 0.15, posts = [-0.5, 0.7] } = {},
+) {
+  const [y0, z0] = back, [y1, z1] = front, W = w / 2 + over, yAt = (z) => y0 + ((y1 - y0) * (z - z0)) / (z1 - z0), // prettier-ignore
+    at = (u, v) => { const x = (2 * u - 1) * W, z = z1 + (z0 - z1) * v, k = max(0, min(1, (z - posts[0]) / (posts[1] - posts[0]))), q = 4 * k * (1 - k); return [x, yAt(z) - q * (0.075 + 0.02 * sin(u * 9 + w)) + 0.006 * (1 + sin(u * 23 + 1)) * (1 - q), z]; }; // prettier-ignore
+  g.ink('steel').both((g) => posts.forEach((z) => (g.fine ? g.tube([[w / 2, 0, z, 0.019], [w / 2, yAt(z) - 0.02, z, 0.019]], 7) : g.box(w / 2, 0, z, 0.04, yAt(z), 0.04)))); // prettier-ignore
+  g.ink('cloth', colour, { age: 0.3 });
+  if (!g.fine) return g.quad(at(0, 0), at(1, 0), at(1, 1), at(0, 1), { p: 0.04 });
+  g.sheet(at, 8, 7, { E: false, p: (u, v) => 0.05 * 4 * v * (1 - v) });
+  hem(g, (u) => at(u, 0), max(3, round(W * 5)), 0.16);
+  for (const [s, turn] of [[1, 0], [0, 1]]) hem(g, (u) => at(s, turn ? 1 - u : u), 4, 0.1, 0.03); // prettier-ignore
+  g.ink('steel');
+  for (const z of posts) g.tube([[-W, yAt(z) - 0.02, z, 0.014], [W, yAt(z) - 0.02, z, 0.014]], 6); // prettier-ignore
+  if (g.close)
+    g.both((g) => {
+      for (const z of posts)
+        g.ink('plain', 0x3a6ab0).tube(
+          [
+            [w / 2, yAt(z) - 0.075, z, 0.026],
+            [w / 2, yAt(z) - 0.03, z, 0.026],
+          ],
+          7,
+        );
+    }); // the string it is tied with, prettier-ignore
+  return g;
+}
 /** a stall: table with goods under a parasol or an awning. goods: 'fruit' 'veg' 'food' 'cloth' 'flowers' */
 export function stall(g, w = 2, { goods = 'fruit', cover = 'parasol', colour = 0xd84a3a, seed = 0 } = {}) {
   g.ink('teak', 0x8a6a48, { q: 1, age: 0.5 }).box(0, 0.68, 0, w, 0.05, 1.0, { under: true });
@@ -417,20 +481,8 @@ export function stall(g, w = 2, { goods = 'fruit', cover = 'parasol', colour = 0
           );
         }
       }
-  if (cover === 'parasol') {
-    g.ink('steel').tube([[0, 0, -0.55, 0.02], [0, 2.3, -0.55, 0.02]], 5); // prettier-ignore
-    const n = 8;
-    for (let i = 0; i < n; i++) g.ink('cloth', i & 1 ? 0xf0ece0 : colour).at(0, 2.35, -0.55, (i * 360) / n, 1, (g) => g.tri([-0.52, -0.42, 1.25], [0.52, -0.42, 1.25], [0, 0, 0], { p: [0.03, 0.03, 0] })); // prettier-ignore
-  } else if (cover === 'awning') {
-    g.ink('steel').both((g) => g.box(w / 2, 0, -0.5, 0.04, 2.3, 0.04).box(w / 2, 0, 0.7, 0.04, 2.0, 0.04));
-    g.ink('cloth', colour).quad(
-      [-w / 2 - 0.15, 1.98, 0.85],
-      [w / 2 + 0.15, 1.98, 0.85],
-      [w / 2 + 0.15, 2.32, -0.6],
-      [-w / 2 - 0.15, 2.32, -0.6],
-      { p: 0.04 },
-    );
-  }
+  if (cover === 'parasol') g.at(0, 0, -0.55, seed * 17, 1, (g) => parasol(g, { colour, foot: true }));
+  else if (cover === 'awning') awning(g, w, { colour });
   return g.solid(true);
 }
 /** a well, a rice barn, a cart: things of a village */
