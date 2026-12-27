@@ -174,7 +174,8 @@ export function screen() {
     slipEnd = performance.now() + sec * 1000;
   };
   const mark = $('stamp');
-  let markEnd = 0;
+  let markEnd = 0,
+    last = null;
   const waiting = []; // stamps that come down when nobody is speaking and nothing else is to be read
   const BUSY = '.h-talk.on,.h-slip.on,.h-card.on,.h-beat.on,.h-wide.on,.h-title.on,.h-again.on,.h-caption.on';
   /** A new stamp comes down on a corner of paper. svg: see panes.js */
@@ -202,7 +203,14 @@ export function screen() {
     }
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
-    if (waiting.length && !markEnd && !root.querySelector(BUSY)) press(...waiting.shift());
+    if (waiting.length || markEnd) {
+      const busy = root.querySelector(BUSY);
+      if (busy && markEnd) {
+        // words that come while it lies there go first; if it was only just put down, it comes again
+        if (markEnd - t0 > 2500) waiting.unshift(last);
+        ((markEnd = 0), show(mark, false));
+      } else if (!busy && !markEnd) press(...(last = waiting.shift()));
+    }
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));

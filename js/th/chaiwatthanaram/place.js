@@ -13,10 +13,10 @@ export const place = {
   ],
   clear: [
     [[-73, -110], [82, -110], [82, 123], [-73, 123]],
-    // the bank before the quay: grass and reeds stay, but for the way to the landing stage
-    [[-6, 123], [8, 123], [8, 138], [-6, 138]],
-    { poly: [[-73, 123], [-6, 123], [-6, 138], [-73, 138]], grass: true },
-    { poly: [[8, 123], [82, 123], [82, 138], [8, 138]], grass: true },
+    // the bank before the quay: grass and reeds stay at its ends; before the towers it is kept short, so that one sees them from a boat
+    [[-46, 123], [46, 123], [46, 138], [-46, 138]],
+    { poly: [[-73, 123], [-46, 123], [-46, 138], [-73, 138]], grass: true },
+    { poly: [[46, 123], [82, 123], [82, 138], [46, 138]], grass: true },
     { poly: [[-53, -55], [82, -55], [82, 121], [-53, 121]], roads: true },
     { poly: [[-34, 214], [-12, 214], [-12, 224], [-32, 224]], grass: true },
     { poly: [[16, 214], [30, 214], [28, 224], [16, 224]], grass: true },

@@ -541,7 +541,7 @@ function around(P) {
   // on the slope behind: lower than the terrace's own trees, so that the chedi stands free in the first view
   for (const [x, z, k, h] of [[2, 49, 'mango', 9], [10, 47, 'rain', 10], [19, 45, 'mango', 8.5], [28, 41, 'angsana', 9], [5, 59, 'fig', 12], [16, 57, 'angsana', 12], [27, 53, 'rain', 12], [10, 69, 'fig', 13], [24, 67, 'fig', 13], [-9, 47, 'mango', 9], [-14, 57, 'rain', 11], [-4, 66, 'fig', 13]]) P.tree(k, x, z, h, { wide: 6 }); // prettier-ignore
   leaves(P, trees.map(([x, z, k, h]) => [k, x, z, h]), T + 0.05); // prettier-ignore
-  P.copies('tree beds', { near: 60, far: 300 }, (g) => { const n = g.sides(18, 8); g.ink('wash', 0xe4d8c0, { age: 0.5 }).round([[1.25, 0], [1.25, 0.42], [1.02, 0.42], [1.02, 0.3]], n).ink('lawn', 0x5a6a30, { p: 0.4 }).round([[1.04, 0.32], [0, 0.36]], n); }, trees.map(([x, z]) => [x, T, z])); // prettier-ignore
+  P.copies('tree beds', { near: 60, far: 300, solid: true }, (g) => { const n = g.sides(18, 8); g.ink('wash', 0xe4d8c0, { age: 0.5 }).round([[1.25, 0], [1.25, 0.42], [1.02, 0.42], [1.02, 0.3]], n).ink('lawn', 0x5a6a30, { p: 0.4 }).round([[1.04, 0.32], [0, 0.36]], n); }, trees.map(([x, z]) => [x, T, z])); // prettier-ignore
 }
 
 function life(P) {

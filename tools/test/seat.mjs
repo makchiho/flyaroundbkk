@@ -38,6 +38,10 @@ if (given[0] !== '--one') {
   console.log('seat ok,', n, 'trees');
   process.exit(0);
 }
+// the squares of the woods as they come and go
+const { hooks } = await import('../../js/hooks.js'),
+  woods = new Map();
+hooks.wild.push((id, w) => id.startsWith('wild ') && (w?.t ? woods.set(id, w) : woods.delete(id)));
 const { open } = await import('./dummy/page.mjs'),
   { E, C } = await open(`?still&n=1&at=${given[1]},30,0,20,2&h=12&live`),
   solid = await import('../../js/play/solid.js'),
@@ -95,9 +99,19 @@ for (const t of drawn) {
     );
 }
 // somebody builds there (hooks.room): the trees go, from the picture and from what is solid, and come back when the thing is gone
-const { hooks } = await import('../../js/hooks.js'),
-  t = drawn.find((t) => t.h >= 6 && t.h < 30),
-  around = (l) => l.filter((q) => Math.hypot(q.x - t.x, q.z - t.z) < 11.5).length,
+// Only trees of the woods (hooks.wild) do so; those a town brings with its map stay
+const ours = (q) =>
+    [...woods.values()].some((w) => {
+      const u = ((q.x + O.x - w.x) / w.side) * 65535,
+        v = ((w.z - q.z - O.z) / w.side) * 65535;
+      if (u < 0 || v < 0 || u > 65535 || v > 65535) return false;
+      for (let i = 0; i < w.t.length; i += 4) if (Math.abs(w.t[i] - u) < 4 && Math.abs(w.t[i + 1] - v) < 4) return true;
+      return false;
+    }),
+  t = drawn.find((t) => t.h >= 6 && t.h < 30 && ours(t)),
+  wild = drawn.filter(ours),
+  around = (l) =>
+    l.filter((q) => wild.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 0.1) && Math.hypot(q.x - t.x, q.z - t.z) < 11.5).length,
   until = async (what) => {
     for (let i = 0; i < 200; i++, await wait(50)) {
       E.stream(E.camera.position, C.t);

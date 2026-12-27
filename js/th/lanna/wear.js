@@ -11,7 +11,7 @@ export function trodden(
   lines,
   { w = 0.8, y = 0.1, colour = 0x85764f, rim = ['lawn', 0x7f7c48, 0x74773f], seed = 7 } = {},
 ) {
-  P.part(name, { near: 70, solid: false }, (g) => {
+  P.part(name, { near: 70, solid: 'floor' }, (g) => {
     if (g.level === 0) return;
     const r = dice(seed);
     // a ragged patch, seven-sided, flat on the ground
@@ -42,12 +42,13 @@ export function relaid(
 ) {
   P.part(name, { near: 60, solid: false }, (g) => {
     if (g.level === 0) return;
-    const r = dice(seed);
+    const r = dice(seed), from = g.i; // prettier-ignore
     for (let i = 0; i < n; i++) {
       const w = step * (1 + ((r() * 3) | 0)), d = step * (1 + ((r() * 3) | 0)), x = x0 + round((r() * (x1 - x0 - w)) / step) * step, z = z0 + round((r() * (z1 - z0 - d)) / step) * step, k = r() < 0.6 ? 0.8 + r() * 0.12 : 1.06 + r() * 0.08; // prettier-ignore
       if (![[x, z], [x + w, z], [x, z + d], [x + w, z + d]].every((p) => keep(...p))) continue; // prettier-ignore
       g.ink(mat, shade(colour, k), { age: 0.3 + r() * 0.6 }).quad([x, y, z + d], [x + w, y, z + d], [x + w, y, z], [x, y, z]);
     }
+    g.tread.push([from, g.i]); // it carries, whatever lies under it
   });
 }
 /** fallen leaves and blossoms. trees: [kind, x, z, height] as for P.tree; y: height of the ground there, or a function of x and z */
