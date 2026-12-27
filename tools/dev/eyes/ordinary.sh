@@ -30,8 +30,8 @@ fishers|98.273094,8.862731,60|7.5|scooter||fishing village Ban Nam Khem, Phang N
 fishers-n|98.273094,8.862731,60|19.5|scooter||the same after dark
 town|100.735849,6.913214,224|7.5|scooter||market town Chana in the South
 town-n|100.735849,6.913214,224|19.5|scooter||the same after dark
-phayao|99.8925,19.1665,200|17|scooter||Phayao, near the lake
-phayao-n|99.8925,19.1665,200|19.5|scooter||the same after dark
+phayao|99.8990,19.1665,90|17|scooter||Phayao, near the lake
+phayao-n|99.8990,19.1665,90|19.5|scooter||the same after dark
 phrae|100.1403,18.1452,120|8|scooter||old town of Phrae
 phrae-n|100.1403,18.1452,120|19.5|scooter||the same after dark
 trang|99.6095,7.5575,90|8.5|scooter||middle of Trang
