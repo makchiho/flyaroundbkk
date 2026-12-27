@@ -6,6 +6,7 @@ import { DEPTH_GLSL, HILLS_GLSL } from './land-water.js';
 import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
 import { PARCEL_GLSL } from './parcels.js';
+import { RICE_GLSL } from '../land/rice.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
@@ -120,6 +121,7 @@ float stageOf(vec3 c, float seed) {
   if (warm > .16) return seed < .4 ? .8 : seed < .8 ? .95 : .1;
   return seed < .25 ? .25 : seed < .42 ? .1 : seed < .55 ? .36 : .95;
 }
+${RICE_GLSL}
 vec3 paddyAt(float s) {
   // mud that has stood under water for months is greyer than the earth of the uplands
   return s < .16 ? mix(uEarth, vec3(.175, .140, .098), .6) : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
@@ -218,12 +220,13 @@ void main() {
       // beyond the table of fields: the same parcels, worked out here; and where they are smaller than a dot, the colour of them all together.
       // The picture from space alone would leave a bare plain
       float fine = 1. - smoothstep(9., 34., px);
-      vec3 all_ = k == 5. ? vec3(.225, .178, .082) : mix(vec3(.225, .200, .080), uEarth, .3), c = all_;
+      vec3 all_ = k == 5. ? (uMonth > 6.5 && uMonth < 10.5 ? paddyAt(rice(0., .5)) : vec3(.225, .178, .082)) : mix(vec3(.225, .200, .080), uEarth, .3), c = all_;
       float bund = 0.;
       if (fine > 0.) {
         Parcel F = parcel(vec2(vP.x + uO.x, -vP.z - uO.y));
         vec2 m = vec2(F.mid.x - uO.x, -F.mid.y - uO.y);
         float s = stageOf(tintL(reach_ < uCover_[2].w * .95 ? 2 : 3, m).rgb, F.seed);
+        if (k == 5.) s = rice(s, F.seed);
         c = (k == 5. ? paddyAt(s) : cropAt(s)) * (.88 + .24 * fract(F.seed * 37.));
         bund = (1. - smoothstep(.4, 1. + px, F.edge)) * min(1., 1.6 / px);
         c = mix(c, vec3(.100, .115, .045), bund);
@@ -254,7 +257,7 @@ void main() {
     i_ -= step(lw.x, (i_ + .18 * sin(i_ * 2.399)) * 1.1);
     i_ += step((i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1, lw.x);
     float lo_ = (i_ + .18 * sin(i_ * 2.399)) * 1.1, up_ = (i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1;
-    float at_ = abs((lw.x - lo_) / (up_ - lo_) - .885), wall = 1. - smoothstep(.085 - wide_ * .5, .085 + wide_ * .5, min(at_, 1. - at_));
+    float half_ = clamp(lean_ * .82, .085, .25), at_ = abs((lw.x - lo_) / (up_ - lo_) - .97 + half_), wall = 1. - smoothstep(half_ - wide_ * .5, half_ + wide_ * .5, min(at_, 1. - at_));
     a = mix(a, mix(a * (.86 + .28 * fract(i_ * .618)), vec3(.075, .110, .032), wall), terr);
     N = normalize(mix(N, mix(vec3(0., 1., 0.), normalize(vec3(N.x / lean_ * .8, 1., N.z / lean_ * .8)), wall), terr));
     afar *= 1. - terr * wall;
@@ -603,6 +606,7 @@ void main() {
     f0 = mix(f0, .025, wetness);
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
+  gLoc = byLamps(vP.xz);
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;

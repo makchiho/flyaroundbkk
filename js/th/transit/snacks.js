@@ -1,5 +1,6 @@
 // What is sold in the aisle: a flat basket with grilled chicken between split bamboo, bags of sticky rice and of sauce. x forward, y up,
 // 0 where the hands hold it. Runs in Node.
+import { HIGH, SEG } from './rope.js';
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
 const ball = (S, x, y, z, r, flat, n = 8) => {
@@ -46,4 +47,22 @@ function basket(lod) {
   }
   return S;
 }
-export const SNACKS = { basket: { make: basket, half: 0.3, walk: null } };
+// a piece of the rope that a boat is held with, and a coil of it as it hangs from the hand or lies round a bollard
+const HEMP = 0xc9b487;
+const rope = () => new Shape().ink(K.net, HEMP).rod([-SEG / 2, 0, 0], [SEG / 2, 0, 0], 0.016, { n: 5 });
+/** of cast iron, y = 0 at its foot */
+export function bollard(S = new Shape()) {
+  S.ink(K.gear, 0x2c3a44).box(-0.18, 0, -0.18, 0.18, 0.03, 0.18, 'y');
+  return S.rod([0, 0, 0], [0, HIGH, 0], 0.09, { n: 9 }).rod([0, HIGH - 0.02, 0], [0, HIGH + 0.05, 0], 0.14, { n: 9, cap: true });
+}
+function coil() {
+  const S = new Shape().ink(K.net, HEMP);
+  for (let q = 0; q < 3; q++) S.pipe(Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 2 * Math.PI, r = 0.15 + 0.012 * q; return [Math.cos(a) * r, 0.026 * (q - 1), Math.sin(a) * r]; }), 0.015, 5); // prettier-ignore
+  return S;
+}
+export const SNACKS = {
+  basket: { make: basket, half: 0.3, walk: null },
+  rope: { make: rope, half: 0.2, walk: null },
+  bollard: { make: () => bollard(), half: 0.2, walk: null },
+  coil: { make: coil, half: 0.2, walk: null },
+};

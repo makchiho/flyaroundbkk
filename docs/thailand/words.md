@@ -1,0 +1,307 @@
+# Plain words
+
+The rule for every text of the interface: say what one does or what one sees, in short, normal words. No riddles, no allusions, and no word one has to know from Thailand unless it is a name with its meaning beside it.
+
+What was changed (English; the Thai says the same):
+
+## js/play/hud/say.js
+
+- Setting the scene -> Loading the story
+- Getting your shoes on -> Loading the street
+- Bringing the tuk-tuk round -> Loading your tuk-tuk
+- Warming up the engine -> Loading the sky
+- Unfolding the map -> Loading the map
+- Finding the place again -> Loading your last place
+- Take it for a ride -> Drive it
+- Somebody near here has a story for you: the pink bubble on the small map. -> Someone near here has a story to play. Follow the pink bubble on the small map.
+- Send for your tuk-tuk -> Bring my tuk-tuk here
+- Once more -> Play again
+- Nothing leaves from here. Stations and piers are on the map. -> No trains or boats here. Find a station or pier on the map.
+- Back to the street -> Back to the game
+- Stop the directions -> Stop directions
+- Take the pin away -> Remove the pin
+- Nothing by that name. Try a town, a temple, an island or a province. -> Nothing found. Try the name of a town, temple, island or province.
+- Set off -> Start
+- New way -> New route
+- Another one -> Take another
+- Camera without sway -> Steady camera
+- How fast you look round -> Camera speed
+- This phone will not say how it is held. -> Tilt steering does not work on this phone.
+- Take it -> Take the job
+- Leave it -> Quit
+- Take it out -> Drive this one
+- It is waiting on the street. Follow the mark. -> It is parked on the street. Follow the mark.
+- Yours -> You own this
+- That is the postcard: {name} -> Postcard photo done: {name}
+- As fine as the first one. -> You already have this postcard.
+- The right place. Come back when the light is better. -> Right place, wrong time of day. Try again at another hour.
+- Nearly the postcard of {name}. Closer. -> Postcard of {name}: go closer.
+- Nearly the postcard of {name}. Further back. -> Postcard of {name}: go further back.
+- Nearly the postcard of {name}. From the other side. -> Postcard of {name}: try from another side.
+- Nobody needs anything just here. Drive on a little. -> No jobs here. Drive on a little.
+- You have the country to yourself. -> You are playing alone.
+- The others cannot be reached just now. Everything else goes on. -> Cannot connect to other players right now. You can keep playing.
+- Looking for the others. -> Connecting to other players.
+- There are too many people about just now. You play alone until there is room. -> The game is full. You play alone until there is room.
+- The others are back tomorrow. Everything else goes on. -> Playing together works again tomorrow. You can keep playing.
+- There is a newer version. Load the page again to meet the others. -> There is a new version. Reload the page to play with others.
+- Meet among all the others -> Meet in the open game
+- Leave them -> Leave the group
+- {n} others out there -> {n} other players
+
+## js/play/hud/jobs.js
+
+- Get into something with wheels -> Get into a car, tuk-tuk or scooter
+- Something has spilt. -> Careful, some food spilt.
+
+## js/play/hud/jobs-data.js
+
+- {to}, please. If I fall asleep, that is a compliment. -> {to}, please. I worked all night.
+- {to}. Mind the eggs. -> {to}. Drive gently, I have eggs.
+- {to}! My exam began four minutes ago. -> {to}! Fast, I am late for my exam.
+- {to}. The fish is fresh now. In an hour it is not. -> {to}. Quickly, the fish must stay fresh.
+- {to}. Drive as if this were your own wedding. -> {to}. Drive gently, this is the wedding cake.
+- {to}. Yes. No, not you. {to}. -> {to}. Quickly, I have a meeting.
+- {to}! I am on after the comedian, and he is not funny. -> {to}! Fast, my show starts soon.
+- {to}. The tree gets the window seat. -> {to}. Drive gently, please, for the tree.
+- {to}. Is it still Thursday? -> {to}. I need to sleep.
+- {to}. Please do not touch the letter N. -> {to}. Drive gently, the paint is wet.
+- Ow. Was that a hole, or the end of the road? -> Ow! Watch the road, please.
+- My teeth were straighter this morning. -> That hurt!
+- We have brakes, I hope? -> Please brake earlier!
+- That one was parked. It could not have come from the left. -> You hit something!
+- I shall walk next time. -> Next time I will walk.
+- Slowly, please. I should like to arrive with both shoes. -> Slower, please!
+- Is somebody chasing us? -> Too fast!
+- Oh, this is fun. Do not tell my mother. -> This is fun!
+- A dog has just overtaken us. -> Can we go faster?
+- Lovely view of this one shop. -> Why have we stopped?
+- It rains like at my cousin’s wedding. -> What heavy rain.
+- At least the street is getting a wash. -> Careful, the road is wet.
+- The city is kinder at night. -> The city is nice at night.
+- There used to be a cinema here. -> I know this street.
+- Left here? No, no. You know best. -> Just follow the line.
+- Smoother than the Skytrain. Keep the change. -> Great drive! Keep the change.
+- You are an artist. This is for a coffee. -> You drive very well. Here is a tip.
+- Already? I had just got comfortable. -> That was fast. Thank you!
+- Solid ground! I never loved it so much. -> That was a rough ride.
+- I shall remember this. So will my back. -> My back hurts now.
+- It travels well. The customer asked for eleven chillies. -> Easy to carry.
+- Twelve boxes. Twelve hungry people. -> Twelve boxes for twelve people.
+- The lids are only decoration. -> It spills easily. Drive gently.
+- Hurry. For everybody’s sake. -> Hurry, it smells strong.
+- Only good while it crackles. -> Hurry, it must arrive hot.
+- An apology, by the look of the card. -> Drive gently, it breaks easily.
+- It is thirty-five degrees. -> Hurry, it melts.
+- Still steaming! You must have flown. -> Still hot! Thank you.
+- Perfect. The whole street will order from you. -> Perfect. Thank you!
+- It smells right. Thank you. -> It smells good. Thank you.
+- Interesting. It used to be in the bowl, yes? -> Half of it has spilt.
+- We shall eat it with a spoon, then. -> Oh no, it is a mess.
+- We have had supper in the meantime. The dog says thank you. -> Too late. We have already eaten.
+- Temples left, temples right, and the river. -> Race past temples and the river.
+- Two kilometres of neon. -> Race through Chinatown.
+- From the foot of the mountain to the naga stairs. -> Race up the mountain to the temple.
+- Every corner has a view and no railing. -> A mountain road with many bends.
+- 762 bends. Nobody has ever counted them twice. -> A mountain road with 762 bends.
+- The other half of the famous loop. -> A long mountain road.
+- Take a jacket. -> Up the highest mountain in Thailand.
+- The ridge road that motorcyclists dream of. -> A famous road along the mountain tops.
+- Up into the cloud and through it. -> A steep road up into the clouds.
+- Animals have the right of way. -> Through the national park. Watch for elephants.
+- The road by the sea everybody photographs. -> A road along the sea.
+- Steep on both sides, tuk-tuks in the middle. -> A steep road over the hill to the beach.
+- Fifty kilometres, and you are back. -> Fifty kilometres round the island.
+- Three whales in the forest. -> Three big rocks shaped like whales.
+- The nail in the sea. -> A tall thin rock in the sea.
+- Round the old town -> Old Town Race
+- Yaowarat to the Golden Mount -> Chinatown Race
+- Doi Suthep -> Temple Mountain Race
+- The Samoeng road -> Samoeng Mountain Race
+- Mae Malai to Pai -> Mountain Race to Pai
+- Pai to Mae Hong Son -> Race from Pai to Mae Hong Son
+- Up Doi Inthanon -> Highest Mountain Race
+- Road 1148 -> Mountain Top Race, Nan
+- Lom Sak to Khao Kho -> Khao Kho Mountain Race
+- Across Khao Yai -> National Park Race
+- The coast at Khung Wiman -> Sea Road Race
+- Over Patong hill -> Patong Hill Race
+- Round Ko Samui -> Ko Samui Island Race
+- A golden chedi on a green hill. -> A golden tower on a green hill.
+- Neon over Yaowarat. -> Chinatown at night.
+
+## js/play/radio/list.js
+
+- Siang Khaen Muan -> Northeast Folk
+- Luk Thung Ruang Thong -> Thai Country
+- Bangkok After Dark -> Bangkok Pop
+- Island Wave -> Island Reggae
+- The Ranat Court -> Thai Classical
+- Late Rain -> Calm Music
+- Southern Drums -> Southern Folk
+- Roads and News -> News and Traffic
+
+## js/play/hud/thailand.js
+
+- River, canals, ten thousand restaurants. -> The capital, with canals, temples and street food.
+- Lotus ponds and boat noodles. -> Lotus ponds and noodles sold from boats.
+- Durian orchards and the potters of Ko Kret. -> Durian orchards, and an island of potters.
+- Capital for four centuries, now brick and grass. -> The old capital, now ruins in a park.
+- Big Buddhas and drum makers. -> Very large Buddha statues, and drum makers.
+- A great dam and straw birds. -> A large dam, and giant birds made of straw.
+- Fruit in June, Ko Samet all year. -> Fruit farms, and the beach island Ko Samet.
+- White water in the rains. -> River rafting in the rainy season.
+- Gate to Isan: Khao Yai and Phimai. -> A national park with elephants, and an old stone temple.
+- A temple on a volcano, football below it. -> An old stone temple on a dead volcano.
+- Durian from volcanic soil. -> Durian farms on old volcanic soil.
+- First sunrise of the country, candles in July. -> The far east of Thailand, by the Mekong river.
+- Rockets shot at the sky for rain. -> Home of a rocket festival in May.
+- Shells older than the hills. -> A museum of very old fossil shells.
+- A lake that turns red with lotus. -> A lake full of pink water lilies in winter.
+- Cold nights, a flat-topped mountain, ghosts with masks. -> Cool mountains, and a festival of ghost masks.
+- Fireballs over the Mekong. -> A town on the Mekong river, facing Laos.
+- The navel of Isan. -> The middle of northeast Thailand.
+- A tower shaped like a flute. -> A tall tower shaped like a flute.
+- Dinosaur bones and praewa silk. -> Dinosaur bones and fine silk.
+- Indigo and castles of wax. -> Blue-dyed cloth, and a festival of wax castles.
+- Old walls, new coffee, mountains all round. -> An old walled town with mountains all round.
+- Longan and a golden chedi. -> Fruit farms and a golden temple tower.
+- Horse carriages and rooster bowls. -> Horse carriages, and bowls painted with roosters.
+- Langsat orchards on the Nan river. -> Fruit farms along the Nan river.
+- Whispering murals at the end of the road. -> A quiet mountain town with old wall paintings.
+- Sunset over a lake with a temple under it. -> A town beside a large lake.
+- White temple, blue temple, black house. -> Temples all in white and all in blue.
+- 1864 bends and sea of mist. -> Mountain roads with 1864 bends, and morning mist.
+- Two rivers become the Chao Phraya. -> Two rivers join here and flow to Bangkok.
+- Walls of diamond and sweet bananas. -> An old walled town, and sweet bananas.
+- The dawn of happiness, and lotus ponds. -> Ruins of an old capital, among lotus ponds.
+- Flying morning glory. -> A river town with a famous Buddha statue.
+- A crocodile called Chalawan. -> Home of an old story about a crocodile.
+- Cabbages above the clouds. -> Cabbage farms on high mountains.
+- Dragon jars and floating markets. -> Clay jars with dragons, and floating markets.
+- A bridge, a railway, emerald water. -> A famous railway bridge, and green waterfalls.
+- The tallest chedi, and sweet pomelo. -> The tallest temple tower in Thailand.
+- A market that folds up for the train. -> A market on the railway line.
+- Palm sugar and a hill of temples. -> Palm sugar, and a hill with temples.
+- Three bays in a row, the country at its narrowest. -> Three bays in a row, near the narrowest part of Thailand.
+- Shadow puppets and a great relic. -> Shadow puppets, and a very old temple.
+- A bay full of stone towers. -> A bay full of tall rocks.
+- Beaches, tin barons’ houses, sunset at the cape. -> Beaches, and an old town with colourful houses.
+- Samui, Pha-ngan, Tao, and rambutan. -> The islands Samui, Pha-ngan and Tao.
+- Hot springs and four hundred days of rain. -> Hot springs, and more rain than anywhere in Thailand.
+- Coffee, coral and the road south. -> Coffee farms and coral reefs.
+- A golden mermaid between lake and sea. -> A mermaid statue on the beach.
+- Shadow plays, and buffalo that swim. -> Shadow puppets, and buffalo that swim in the lake.
+- Streets laid out like a wheel, mist at Betong. -> A town with streets in the shape of a wheel.
+- The Temple of Dawn, clad in broken porcelain. -> A riverside temple covered in pieces of porcelain.
+- Forty-six metres of Reclining Buddha. -> A lying Buddha statue, 46 metres long.
+- 344 steps, bells on the way. -> A temple on a hill. 344 steps to the top.
+- Neon and the best supper in town. -> Bright signs and street food.
+- Trains to all four corners. -> Bangkok’s main railway station.
+- Where most visitors begin. -> Bangkok’s main airport.
+- The green lung in a bend of the river. -> A green park in a bend of the river.
+- Noodles from boat to boat, best before nine. -> People sell food from boats. Best before nine.
+- Awnings fold, the train passes, awnings open. -> A market where a train drives through.
+- Evening market, then fireflies. -> An evening market by the canal. Fireflies later.
+- Three rivers round a city of ruins. -> The ruins of the old capital.
+- A stone face held by roots. -> A stone Buddha head in the roots of a tree.
+- Three towers, several hundred monkeys. -> Three old towers with hundreds of monkeys.
+- The train that floats on a lake. -> A long dam with a railway across the lake.
+- Elephants cross the road here. Wait for them. -> A national park. Wild elephants cross the road.
+- A hundred and fifty metres in three leaps. -> A waterfall 150 metres high.
+- Curved spans are the old ones. -> The famous railway bridge from the Second World War.
+- Cut by hand. A place to be quiet. -> Prisoners of war and labourers dug this railway pass. Please be quiet.
+- A town that lives on bamboo. -> Houses that float on the river.
+- Seven steps of emerald water. -> A waterfall with seven green pools.
+- The tallest chedi of the land. -> The tallest temple tower in Thailand.
+- Deck chairs and crab. -> A long beach with seafood.
+- A red and cream station, a long beach. -> A beach town with an old railway station.
+- Sunlight falls on a pavilion under the ground. -> A small building inside a cave, lit by the sun.
+- A bay as round as a lime. -> A round bay with a calm beach.
+- It never quite goes to bed. -> A busy beach city with much nightlife.
+- All wood, still being carved. -> A huge building made only of carved wood.
+- Ships at anchor and three-wheeled taxis. -> A small island with three-wheeled taxis.
+- Sand that squeaks. -> An island with white beaches.
+- Jungle down to the beach. -> A large island with forest and beaches.
+- The quiet one. -> A quiet island with clear water.
+- The road by the sea everybody photographs. -> A famous road along the sea.
+- Older than Angkor Wat. -> An old stone temple, older than Angkor Wat.
+- Four mornings a year the sun shines through fifteen doors. -> An old stone temple on top of a hill.
+- Paintings three thousand years old above the Mekong. -> Cliff paintings, three thousand years old.
+- Three thousand holes in the bed of the Mekong. -> Rocks with thousands of round holes.
+- The heart of the Mekong plain. -> A tall white and gold temple tower.
+- From above they swim through the forest. -> Three huge rocks that look like whales.
+- Home of the masked ghosts. -> The temple of the ghost mask festival.
+- Wooden stairs round a red rock. Not for the dizzy. -> Wooden stairs up a high red rock.
+- December to February, before ten. -> A lake of pink flowers. Best on winter mornings.
+- Red spirals on five-thousand-year-old jars. -> Clay jars up to five thousand years old.
+- A garden of enormous concrete visions. -> A garden of giant statues.
+- Five hours up, pine trees on top. -> A flat mountain with pine trees. Five hours to climb.
+- Where Thailand gets frost. -> A cold mountain. Sometimes there is frost.
+- Cabbage fields in the clouds. -> Cabbage fields on a high mountain.
+- Five white Buddhas, one inside the other. -> A hilltop temple with five white Buddhas.
+- Rent a bicycle. -> The ruins of an old capital, in a park.
+- Loy Krathong on the pond, on any day. -> A temple in a pond. See the festival of floating lights.
+- Sukhothai without the visitors. -> Old temple ruins, few visitors.
+- Look through the fire mouth. -> Old ovens for making pottery.
+- Elephants of laterite. -> Old temples with stone elephants.
+- The largest waterfall, a long way in. -> The largest waterfall in Thailand, deep in the forest.
+- Old wood, a chedi upside down in a dark room. -> An old wooden temple behind high walls.
+- Tiny chedis on the tips of a cliff. -> Small white towers on top of a cliff.
+- 306 steps with a serpent on either side. -> The golden temple above Chiang Mai. 306 steps.
+- Yi Peng, the night of lanterns, on any day. -> In Chiang Mai. See it on any day.
+- Ninety metres, before the earthquake. -> A huge old temple tower, broken by an earthquake.
+- Coffee, then more coffee. -> Cafés, shops and young people.
+- The roof of Thailand, 2565 metres. -> The highest mountain in Thailand, 2565 metres.
+- Limestone against the stars. -> A steep mountain, good for seeing stars.
+- A hundred kilometres of corners. -> A mountain road, 100 kilometres round.
+- 762 bends from Chiang Mai. -> A small town in the mountains.
+- You walk up it, barefoot, in the water. -> A waterfall you can walk up.
+- A path as wide as two feet. -> Narrow paths on high red cliffs.
+- Tea and mist on a border lake. -> A village by a lake, with tea farms.
+- Bamboo across the rice. -> A long bamboo bridge over rice fields.
+- White as sugar, glass as frost. -> All white, covered in small mirrors.
+- All of it blue. -> All blue, inside and out.
+- Three countries, two rivers. -> Thailand, Laos and Myanmar meet here.
+- Lanterns and dough sticks before sunrise. -> An early morning market in the hills.
+- Oolong in rows along the ridge. -> Tea farms on the hills.
+- A finger pointing at the sunrise. -> A cliff to watch the sunrise from.
+- Dinner with a sunset. -> A large lake. Best at sunset.
+- A man whispers to a woman on the wall. -> A temple with famous old wall paintings.
+- The bend that looks like its number. -> A mountain road with a bend shaped like a 3.
+- Earth pillars and a ghost story. -> Strange tall pillars made of earth.
+- Half the island is learning to dive. -> A small island for diving.
+- Quiet twenty-nine nights a month. -> An island known for its big beach party.
+- Coconuts, and a road all the way round. -> A large island with beaches and coconut trees.
+- Round granite, and coconut caramel behind it. -> Famous rocks by the sea.
+- Climb a rope for half a kilometre, count the islands. -> Dozens of small green islands.
+- Limestone rising out of green water. -> A green lake with tall rocks.
+- Long beach, short street. -> A quiet town with a long beach.
+- Sail Rock and very blue water. -> Islands with clear blue water, good for diving.
+- Dive among purple corals. A whale shark, with luck. -> A diving spot with purple corals.
+- A lone rock in the Gulf with a whirl of fish round it. -> A rock in the open sea, with many fish.
+- Stone towers standing in green water. -> Tall rocks standing in green water.
+- The nail-shaped rock from the film. -> A tall thin rock known from a film.
+- A village on stilts with a floating pitch. -> A village on the water with a floating football pitch.
+- Get up at four for this one. -> A viewpoint over the bay. Best at sunrise.
+- Loud. -> A busy beach with much nightlife.
+- Tin money and pastel arcades. -> Streets of old, colourful houses.
+- The sunset. Come early. -> A cape, famous for its sunset.
+- Forty-five metres of white marble. -> A white Buddha statue, 45 metres high.
+- Only by boat. Climbers everywhere. -> A beach between cliffs, reached by boat.
+- Long-tail boats wait here. -> A beach where boats leave for the islands.
+- Resting, but you may look. -> A white beach between high cliffs.
+- 1237 steps, each a different height. -> A temple on a hill. 1237 steps to the top.
+- One road, many hammocks. -> A long, quiet island with many beaches.
+- Weddings under water. -> A small island with a white beach.
+- Closer to Langkawi than to Bangkok. -> A small island in the far south, with clear water.
+- A chedi said to throw no shadow. -> An old temple with a tall white tower.
+- The freshest air in the country. -> A village among green mountains.
+- Lotus, buffalo and a road on stilts. -> A lake with lotus flowers and water buffalo.
+- A bronze mermaid looks out to sea. -> A beach with a mermaid statue.
+- Fried chicken with crisp shallots. -> A big city, known for its fried chicken.
+- A glass walk over the mist. -> A glass walkway high above the mist.
+- Wat Rong Khun -> White Temple, Wat Rong Khun
+- Wat Rong Suea Ten -> Blue Temple, Wat Rong Suea Ten
+- Yaowarat -> Chinatown, Yaowarat
+- The Ping at Nawarat Bridge -> Lantern Festival

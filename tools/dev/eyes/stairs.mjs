@@ -25,9 +25,18 @@ const { E, C } = await open('?still&n=1&lite&at=100.53435,13.74627,160,0,25'),
   floor = (x, y) => solid.ground(x, -y, -0.3).y, // what lies in the street, not what stands on it
   paved = (x, y) => Math.abs(floor(x, y) - 0.15) < 0.12 && floor(x, y) > 0.08,
   free = (x, y, r, y0, y1) => (solid.push(x, -y, r, y0, y1 - y0, o), Math.hypot(o[0], o[1]) < 0.01),
+  // chosen by eye, so that the north pavement of Phloen Chit has two of its own and none stand side by side; walkway-edge.mjs walks them
+  SEEN = { 8: [[1149.91, 3.43], [1161.97, 5.27]], 10: [[1145.46, -25.57], [1157.51, -27.44]] }, // prettier-ignore
   taken = [],
   out = [];
 for (const [n, [a, b]] of old.entries()) {
+  if (SEEN[n]) {
+    const [h, f] = SEEN[n];
+    out.push(SEEN[n]);
+    for (let t = 0; t <= 1; t += 0.08) taken.push([h[0] + (f[0] - h[0]) * t, h[1] + (f[1] - h[1]) * t]);
+    console.log(n, 'chosen by eye');
+    continue;
+  }
   play.enter('foot', { x: a[0], z: -a[1], y: 0.2, yaw: 0, again: true });
   for (let i = 0; i < 200 && (i < 12 || E.stat.want || !E.idle() || !solid.ready(a[0], -a[1], 120)); i++) {
     updateMods(0, E.camera.position);
@@ -38,7 +47,7 @@ for (const [n, [a, b]] of old.entries()) {
   const l0 = Math.hypot(b[0] - a[0], b[1] - a[1]),
     was = [(b[0] - a[0]) / l0, (b[1] - a[1]) / l0];
   // 0: stands well; else the first thing that is wrong, and how far down it was
-  // soft: 1 has less room beside it, 2 no way past it either
+  // soft: 1 has less room beside it, 2 no way past it either, 3 something may touch its rail
   const fault = (h, u, soft = 0) => {
     const at = (s, v) => [h[0] + u[0] * s - u[1] * v, h[1] + u[1] * s + u[0] * v];
     // no wall between the head and the foot, looking over the balustrade
@@ -49,10 +58,10 @@ for (const [n, [a, b]] of old.entries()) {
       const [x, y] = at(t, 0);
       if (solid.ray(x, DECK_Y + 2.2, -y, x, 90, -y, 0.1, true) < 1) return ['a roof', t];
     }
-    for (let s = 1.1; s <= LONG + 1.5; s += 0.37) {
+    for (let s = 1.1; s <= LONG + 1.5; s += 0.15) {
       const up = Math.max(0, DECK_Y - (s / LONG) * DECK_Y),
-        wide = s > LONG ? [1.5, 1.2, 1][soft] : [1.15, 1.05, 1][soft];
-      for (const v of [-wide, 0, wide]) {
+        wide = s > LONG ? [1.5, 1.2, 1, 0.9][soft] : [1.15, 1.05, 1, 0.8][soft];
+      for (const v of [-wide, -wide / 2, 0, wide / 2, wide]) {
         const [x, y] = at(s, v);
         if (up < 5.2 && !paved(x, y)) return ['in the road', s];
         if (!free(x, y, soft ? 0.08 : 0.2, 0.55, up + 2)) return ['something stands there', s];
@@ -97,7 +106,9 @@ for (const [n, [a, b]] of old.entries()) {
   list.sort((p, q) => p[0] - q[0]);
   // near with all the room, near with less, further off
   const find = (far, soft) => list.find(([, h, u]) => Math.hypot(h[0] - a[0], h[1] - a[1]) < far && !fault(h, u, soft));
-  const hit = here ? (find(10, 0) ?? find(10, 1) ?? find(18, 0) ?? find(18, 1) ?? find(10, 2) ?? find(34, 0)) : list[0];
+  const hit = here
+    ? (find(10, 0) ?? find(10, 1) ?? find(18, 0) ?? find(18, 1) ?? find(10, 2) ?? find(10, 3) ?? find(34, 0))
+    : list[0];
   if (hit) {
     const [, h, u] = hit;
     out.push([h, [h[0] + u[0] * LONG, h[1] + u[1] * LONG]].map((p) => p.map((v) => +v.toFixed(2))));

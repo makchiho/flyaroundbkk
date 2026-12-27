@@ -123,6 +123,37 @@ for (const name of only ? [] : names.length ? names : all) {
     assert.ok(off < 0.25, `a palm that should lean to ${lean} is off by ${((off * 180) / Math.PI).toFixed(0)} degrees`);
   }
 }
+// on phones the work of places far from the eye waits (apart in js/hooks.js), that of the place one stands at never, whatever the frame
+{
+  const { O, geo } = await import(root + 'js/land/frame.js'),
+    { apart, from, later } = await import(root + 'js/hooks.js'),
+    was = { ...O },
+    done = [];
+  // Bangkok, Nan, Trang: the eye stands there, one place is 0.01 degrees north of it (a kilometre), the other 0.1
+  for (const [name, lon, lat, x, z] of [
+    ['bangkok', 100.5, 13.75, 0, 0],
+    ['nan', 100.77, 18.77, 80000, -560000],
+    ['trang', 99.6, 7.55, -80000, 720000],
+  ]) {
+    Object.assign(O, { x, z });
+    const at = (d) => new Place({ id: name + d, name: '', lon, lat: lat + d, reach: 100 }, { flat: true }),
+      [there, here] = [at(0.1), at(0.01)],
+      [E, N] = geo(lon, lat),
+      eye = { x: E - x, y: 2, z: -N - z },
+      work = () => {
+        for (let i = 0; i < 20; i++) runJobs(3, eye);
+        return done.join();
+      };
+    done.length = 0;
+    apart.reach = 2600;
+    for (const P of [there, here]) from(P.id, () => later(() => done.push(P.id)));
+    assert.equal(work(), here.id, `phone in ${name}: the place a kilometre away is to be made, the one at eleven waits`);
+    apart.reach = Infinity;
+    assert.equal(work(), here.id + ',' + there.id);
+  }
+  apart.reach = Infinity;
+  Object.assign(O, was);
+}
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
 const L = names.length ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
@@ -161,7 +192,8 @@ else if (L) {
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
     closed = await import(root + 'js/traffic/closed.js'),
-    seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
+    bare = (o) => ['khao-chong-phran'].includes(o.spec.id), // a hill of pads: the ground is the sight, nothing is built there
+    seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
     const { E, N } = site(p),
@@ -192,7 +224,7 @@ else if (L) {
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
     // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief), p.id + ' shows nothing from afar');
+    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore

@@ -185,7 +185,7 @@ void main() {
 export const BEHIND = `
 uniform sampler2D tD;
 uniform vec2 uFull, uOff, uNF;
-uniform float uFine;
+uniform float uFine, uGap;
 float deep() {
   float z = textureLod(tD, clamp(gl_FragCoord.xy / uFine + uOff, vec2(.5), uFull - .5) / uFull, 0.).r;
   return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x));
@@ -250,7 +250,7 @@ float roofed(vec3 L) {  // sun kept off by its own canopy
   return t < .06 ? 1. : 1. - smoothstep(-s, s, min(min(q.x + 1.6, 1.2 - q.x), .78 - abs(q.y)));
 }
 void main() {
-  if (deep() < vZ - .15) discard;
+  if (deep() < vZ - uGap) discard;
   int m = int(vM + .5);
   vec3 L = vL, V = normalize(uCam - vP), N = normalize(vN), O = normalize(vO), vl = normalize(uEye - L);
   if (dot(N, V) < 0. && (m == 6 || m == 7 || m == 24 || m == 25 || m == 9)) { N = -N; O = -O; }

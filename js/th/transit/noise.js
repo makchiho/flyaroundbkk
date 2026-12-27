@@ -3,6 +3,9 @@
 import { O } from '../../land/frame.js';
 import { consist } from './consist.js';
 import { passage } from './barrier.js';
+import * as afloat from './afloat.js';
+import { POSTS, whistled } from './rope.js';
+import { world } from './axes.js';
 let M,
   sound = null,
   was = null; // time of the last frame
@@ -54,6 +57,23 @@ export function update(eye, t) {
           }
       });
   }
+  // whoever stands at the stern of a river boat whistles it in, and off
+  if (was !== null && t > was && t - was < 1)
+    afloat.passing(E0, N0, 260, t, (v, no, w) => {
+      const p = POSTS[v.trade.model];
+      if (!p) return;
+      for (const long of whistled(v, no, was, t)) {
+        const [x, y, z] = world(w, p.work[0], v.boat.floor + 1.55, 0);
+        sound.play('whistle.guard', {
+          x,
+          y,
+          z,
+          gain: 0.8,
+          pitch: 1.04 + ((no * 3 + v.id.length) % 5) * 0.02,
+          ...(long ? {} : { last: 0.24 }),
+        });
+      }
+    });
   if (going.size > 80) going.clear();
   was = t;
 }

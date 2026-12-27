@@ -4,6 +4,7 @@ import { STALLS } from './stalls.js';
 import { SHRINES } from './shrines.js';
 import { PLACES } from './places.js';
 import { THINGS } from './things.js';
+import { BROUGHT } from './brought.js';
 import { FRONT } from './front.js';
 import { VILLAGE } from './village.js';
 import { YARDS } from './yards.js';
@@ -19,6 +20,7 @@ export const MODELS = {
   ...PLACES,
   ...THINGS,
   schoolRide: THINGS.scooter,
+  ...BROUGHT,
   ...FRONT,
   ...VILLAGE,
   ...YARDS,

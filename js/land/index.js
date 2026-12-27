@@ -149,6 +149,7 @@ export const four = (x = 0, y = 0, z = 0, w = 0) => ({
 });
 // what the shaders need, filled in by js/land/stream.js
 export const uniforms = {
+  uMonth: { value: 1 }, // js/land/rice.js
   tLand: { value: null },
   uLand: { value: STEPS.map((s) => four(0, 0, 1 / s, 0)) }, // west and north edge of a window in the scene, places to a metre, reach
   uLandC: { value: { x: 0, y: 0, isVector2: true } }, // the middle of them all

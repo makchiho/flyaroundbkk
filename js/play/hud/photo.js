@@ -5,6 +5,7 @@ import { play } from '../index.js';
 import { hands, onHand } from '../input.js';
 import { toCountry } from '../../land/frame.js';
 import { land } from '../../land/index.js';
+import { CITY } from '../../city.js';
 const { sin, cos, min, max, hypot, exp, atan2, asin, PI } = Math,
   REACH = 90; // metres the camera may go from where you stand
 /** ctx: { E, C } of the engine; where(): { road, district, province }; done(): the pane has closed; taken(picture info) */
@@ -101,7 +102,8 @@ export function photo({ E, C }, { where, done, taken }) {
     blob = clean = null;
     take.focus({ preventScroll: true });
   };
-  async function snap() {
+  // with: a picture with friends: { names, place, day }, then the names and the day stand on it too, and the print is what is kept
+  async function snap(ev, together) {
     if (!print.hidden) return;
     setTimeout(() => cam.shots++, 600);
     const c = E.renderer.domElement;
@@ -113,10 +115,26 @@ export function photo({ E, C }, { where, done, taken }) {
       P = document.createElement('canvas'),
       long = max(c.width, c.height),
       m = Math.round(long * 0.022),
-      foot = Math.round(long * 0.062);
+      foot = Math.round(long * 0.062),
+      small = `400 ${Math.round(foot * 0.3)}px Kanit, "Noto Sans Thai", sans-serif`,
+      row = foot * 0.42,
+      lines = [],
+      end = together && together.day + '   ' + CITY.title,
+      g = P.getContext('2d');
+    if (together) {
+      // as many names to a line as fit, the last one beside the day
+      g.font = small;
+      const wide = (s) => g.measureText(s).width;
+      for (const n of together.names) {
+        const l = lines.length ? lines.at(-1) + ', ' + n : n;
+        if (lines.length && wide(l) < c.width) lines[lines.length - 1] = l;
+        else lines.push(n);
+      }
+      if (wide(lines.at(-1)) + wide(end) + foot * 0.6 > c.width) lines.push('');
+    }
+    const low = Math.round(row * lines.length);
     P.width = c.width + 2 * m;
-    P.height = c.height + m + foot;
-    const g = P.getContext('2d');
+    P.height = c.height + m + foot + low;
     g.fillStyle = '#f7f4ec';
     g.fillRect(0, 0, P.width, P.height);
     g.drawImage(c, m, m);
@@ -129,6 +147,15 @@ export function photo({ E, C }, { where, done, taken }) {
     g.font = `400 ${Math.round(foot * 0.3)}px Kanit, "Noto Sans Thai", sans-serif`;
     if (under && wide + g.measureText(under).width + foot < c.width)
       g.fillText(under, m + wide + foot * 0.4, m + c.height + foot * 0.52);
+    if (together) {
+      g.font = small;
+      const y = m + c.height + foot * 0.95;
+      g.textAlign = 'right';
+      g.fillText(end, m + c.width, y + row * (lines.length - 1));
+      g.textAlign = 'left';
+      g.fillStyle = '#23272e';
+      lines.forEach((l, i) => g.fillText(l, m, y + row * i));
+    }
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       flash.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     name = place.replace(/[^\wก-๙]+/g, '-');
@@ -145,7 +172,7 @@ export function photo({ E, C }, { where, done, taken }) {
       share = can && el('button', { type: 'button', className: 'main', textContent: t('share') }),
       more = el('button', { type: 'button', className: 'word', textContent: t('retake') });
     save.onclick = () => {
-      const a = el('a', { href: URL.createObjectURL(clean), download: file.name });
+      const a = el('a', { href: URL.createObjectURL(together ? blob : clean), download: file.name });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     };
@@ -158,7 +185,7 @@ export function photo({ E, C }, { where, done, taken }) {
       word = taken?.({ E: Ee, N, y: cam.y, yaw: cam.yaw, pit: cam.pit, fov: cam.fov }, P);
     if (word) print.prepend(el('p', { className: 'lead', textContent: word }));
   }
-  take.onclick = snap;
+  take.onclick = () => snap();
   shut.onclick = () => hide();
   function hide() {
     if (!open) return;
@@ -176,6 +203,14 @@ export function photo({ E, C }, { where, done, taken }) {
     words,
     hide,
     snap,
+    /** stand it there: { x, y, z, yaw, pit, fov }, act: the gesture all make; count: what is written meanwhile */
+    aim({ count = '', act, ...at }) {
+      Object.assign(cam, at);
+      zoom.value = at.fov;
+      cam.act = act ?? null;
+      help.textContent = count;
+      help.classList.toggle('count', !!count);
+    },
     get open() {
       return open;
     },
@@ -203,6 +238,8 @@ export function photo({ E, C }, { where, done, taken }) {
       pilot = C.pilot;
       play.lens = cam; // the player poses for it: js/play/hero/manners.js
       cam.shots = 0;
+      cam.act = null;
+      help.classList.remove('count');
       C.pilot = fly;
       take.focus({ preventScroll: true });
     },

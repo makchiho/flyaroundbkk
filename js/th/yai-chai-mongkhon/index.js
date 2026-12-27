@@ -159,7 +159,7 @@ export function* build(P) {
       g.push().move(0, 0, -1.5);
       yield* worn(g, square(6, 3.9), lotus(1.3, 0.2), { seed: 70 + i, wear: 0.06 });
       g.move(0, 1.25, -0.2);
-      yield* robed(g, 5.2, { seed: 6 + i, tone: 0xddd6c8, age: 0.4, cell: 0.8 });
+      yield* robed(g, 5.2, { seed: 6 + i, tone: 0xddd6c8, age: 0.4, cell: 0.8, glow: 0.016 });
       g.pop();
       g.ink('lacquer', 0x561a12, { age: 0.4 }).box(0, 0, 1.6, 2.4, 0.75, 0.7);
       g.pop();

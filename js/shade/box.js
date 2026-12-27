@@ -55,11 +55,11 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
     if (fract(s * 13.7) < z.x) a.y = max(.5 - W / L * .45, .02);
     if (abs(st - 11.) < .5) a.w = .6;
   } else if (k < 2.5) {
-    bool hall = st > 3.5 || (st > 2.5 && W < 20.) || (abs(st - 2.) < .5 && s < .4);
+    bool pub = abs(st - 3.) < .5 || st > 5.5, hall = pub ? W < 20. : st > 3.5 || (abs(st - 2.) < .5 && s < .4);
     if (hall || (s < .18 && W < 16.)) {
       a.x = min(W * (st < .5 ? .13 : .24), 4.);
-      a.z = abs(st - 3.) < .5 ? 1.1 : .6;
-      if (st > 3.5) a.y = max(.5 - W / L * .45, .02);
+      a.z = pub ? 1.1 : .6;
+      if (st > 3.5 && !pub) a.y = max(.5 - W / L * .45, .02);
       b.x = max(H - a.x * .5, 3.);
     } else
       a.w = .8;

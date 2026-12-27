@@ -1,7 +1,7 @@
-// How the water of Erawan looks, and the lime it has built: a look of its own for the inks 'water', 'marble' (all that is white: falls, spray, air)
+// How the water of Erawan looks, and the lime it has built: a look of its own for the inks 'water', 'marble' (all that is white: falls, foam)
 // and 'rock' of this place. See P.skin() in js/th/kit/place.js and the end of the main shader in js/th/kit/shade.js.
 //   water   q = 1: its corners say how deep it is, how near a fall strikes it, how fast it runs (rock.js, pool()); else a ribbon of the brook
-//   marble  q = 0 the fall, .2 loose drops before it, .35 the foam where it strikes, .5 spray at its foot, .8 air in which the light of the sun hangs. p: how much of it
+//   marble  q = 0 the fall, .2 loose drops before it, .35 the foam where it strikes. p: how much of it
 //   rock    p: how wet
 import { M } from '../kit/mats.js';
 export const SHOAL = 16; // fish that can be seen at once
@@ -109,8 +109,15 @@ float carp(vec2 q, float way, float beat, float soft) {
     if (rate < .3) {
       // the fall. What is seen h metres under the lip left it sqrt(2 h / g) ago: threads grow longer by themselves on their way down and all of it
       // speeds up. The cover is what the threads leave of it, never a threshold: a hard edge in a stretched pattern is an upright bar
-      float fell = vE.x * 10., loose = step(.1, rate), burst = vE.z, big = min(vE.w * .2, 1.), beat = t - 1.35 * sqrt(.204 * (fell + .12));
-      float x = vW.x + (nz(vec2(vW.x * .06 + seed * 5., fell * .03), 3.).r - .5) * min(fell, 4.) * .35, broken = smoothstep(1.5, 9., fell);
+      float fell = vE.x * 10., loose = step(.1, rate), burst = vE.z, big = min(vE.w * .2, 1.);
+      // two ledges run crookedly across the rock behind it. Some of the water strikes them, bursts, is thrown aside and falls on from there
+      vec2 led = vec2(nz(vec2(vW.x * .045 + seed * 3., .3), 2.).r * 5.5 - .9, nz(vec2(vW.x * .06 + seed * 5., .7), 2.).g * 9. + .8) * mix(.35, 1., big);
+      vec2 hits = smoothstep(5., 9., vE.w) * smoothstep(.46, .62, vec2(nz(vec2(vW.x * .21 + seed, .1), 2.).a, nz(vec2(vW.x * .26 + seed * 2., .6), 2.).r)) * step(.3, led), past = fell - led;
+      float jump = dot(hits * smoothstep(0., .5, past), vec2(nz(vec2(vW.x * .33 + seed, .45), 2.).g, nz(vec2(vW.x * .41, .9 + seed), 2.).b) - .5);
+      float dash = dot(hits, smoothstep(-.06, .05, past) * exp(-max(past, 0.) * 2.6)), thin = dot(hits, smoothstep(.15, .5, past) * smoothstep(2.4, .7, past));
+      // it starts anew under a ledge
+      float beat = t - 1.35 * (sqrt(.204 * (fell - hits.x * max(past.x, 0.) + .12)) + sqrt(.204 * hits.x * max(past.x, 0.)));
+      float x = vW.x + jump * 1.5 + (nz(vec2(vW.x * .06 + seed * 5., fell * .03), 3.).r - .5) * min(fell, 4.) * .35, broken = min(1., smoothstep(1.5, 9., fell) + .6 * dash + .35 * thin);
       vec2 l3 = vec2(lod + 1.2, lod + 2.6);
       // where the lip lets much through and where little: that stays
       float much = smoothstep(.36, .64, nz(vec2(x * .19 + seed, fell * .012), 1.).r * .55 + nz(vec2(x * .52 + seed * 3., fell * .022 + .4), max(lod, 1.)).g * .45);
@@ -120,20 +127,21 @@ float carp(vec2 q, float way, float beat, float soft) {
       float side = smoothstep(-.12, mix(.25, .85, big), vE.y - .45 * burst * big + (nz(vec2(seed * 7. + step(0., vW.x) * .37, fell * .05 - t * .03), 3.).r - .5) * mix(.3, 1.3, big));
       float a = vX.x * mix(.80, .30 + 1.0 * much, smoothstep(.0, .8, fell * .5 + 1. - big)) * (.78 + .34 * pulse);
       a += (nz(vec2(x * .8 + seed * 2., beat * .28 + fell * .02), l3.x - 1.).a - .5) * 1.5 + thread * (.55 + .45 * broken) + hair * 1.0 - .04 * broken + drops * (.4 + 1.1 * broken) + burst * (.06 + puff * 1.5);
+      a += dash * (.30 + drops * 1.6) - thin * (.26 - hair * .8);
       // lower down it is as much air as water, and at the foot it stands in its own spray
       a += smoothstep(2.4, 0., vW.y) * big * (.16 + puff);
       a = mix(a, drops * 2.6 + hair * 1.6 + .30 * much * vX.x + .25 * burst - .22, loose) * side;
       a = clamp(a * 1.12 - .04, 0., 1.);
       if (a * mix(.95, .5, loose) <= g0) discard;
       // glassy green where it is thin and still whole, white where there is air in it
-      float air = clamp(.15 + smoothstep(.0, 2.5, fell) * .4 + a * .55 + burst * .5 + loose + hair, 0., 1.);
+      float air = clamp(.15 + smoothstep(.0, 2.5, fell) * .4 + a * .55 + burst * .5 + dash * .5 + loose + hair, 0., 1.);
       alb = mix(vec3(.36, .52, .47), vec3(.95, .975, .97), air);
       N = normalize(N + vec3(thread * 1.6 + hair, .6, puff * (.4 + burst)));
       ro = mix(.16, .6, air);
       slope = vec2(0.);
       ao = 1.;
-      glow = alb * soft * (.42 + .42 * a + .9 * (thread + hair));
-    } else if (rate < .4) {
+      glow = alb * soft * (.42 + .42 * a + .9 * (thread + hair) + .25 * dash);
+    } else {
       // foam: thick where the water strikes, further out a net of it that opens and is carried off
       vec2 q = vec2(vW.x, vW.y - t * .35);
       vec2 k = (nz(q * .21 + t * .03, lod).rg - .5) * 1.1;
@@ -148,27 +156,6 @@ float carp(vec2 q, float way, float beat, float soft) {
       slope = vec2(0.);
       ao = 1.;
       glow = alb * soft * .8;
-    } else {
-      // spray and air: hardly anything of each sheet, and only where the light of the sun comes through
-      vec3 V = normalize(uCam - vP);
-      // where one looks through them into the pool they are left out: each dot before moving water would stay a dot (see the foam)
-      float pooled = max(vW.y, 0.) * length(V.xz) / max(V.y, 1e-3), dry = V.y <= 0. ? 1. : smoothstep(rate < .65 ? 2.5 : 7., rate < .65 ? 6. : 14., pooled);
-      if (dry <= 0.) discard;
-      float face = smoothstep(.12, .55, abs(dot(V, normalize(mat3(modelMatrix) * vN)))), sh = shadow(vP, vec3(0.)), a;
-      if (rate < .65) {
-        float n = nz(vec2(vW.x * .10 + seed, vW.y * .10 - t * .035), 1.).r * .6 + nz(vec2(vW.x * .29 - t * .02, vW.y * .23 - t * .07 + seed), 1.).g * .4;
-        a = max(vX.x * smoothstep(.20, .66, n) * (.34 + .85 * smoothstep(3., 0., vW.y)) * face - .05, 0.); // a dot here and there would never become a haze
-        soft = uSkyCol * 1.05 + uSunCol * (sh * .42 + max(uSun.y, 0.) * .24);
-      } else {
-        float n = nz(vL.xy * .05 + vec2(t * .006, seed), 1.).g, ahead = pow(max(dot(-V, uSun), 0.), 4.);
-        // the leaves cut the light into shafts by their own shadow; they are strongest in the damp of the morning and when the sun is low
-        float low = mix(.45, 1., smoothstep(.80, .30, uSun.y));
-        a = max(vX.x * (.03 + .24 * smoothstep(.30, .65, n)) * face * smoothstep(3., 9., dist) * sh * low - .015, 0.);
-        soft = uSunCol * (.30 + 1.1 * ahead) + uSkyCol * .2;
-      }
-      if (a * dry * (1. - uNight) <= g0) discard;
-      gl_FragColor = vec4(soft * mix(vec3(1.), vec3(.86, 1., .82), step(.65, rate)), 1.); // not .98: the antialiasing needs many frames to make a haze of the dots
-      return;
     }
   }
   if (id == ${M.rock}) {

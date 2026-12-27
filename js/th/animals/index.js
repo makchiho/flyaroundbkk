@@ -767,7 +767,7 @@ const box = (b) => {
     x: b.x,
     z: b.z,
     y0: b.y,
-    y1: b.y + b.B.height * b.scale,
+    y1: b.y + max(1.3, b.B.height * b.scale), // never lower than a step (STEP_UP in play/solid.js), or a calf climbs its own back
     yaw: b.yaw,
     hl: L * b.scale * 1.15,
     hw: W * b.scale,
@@ -930,6 +930,8 @@ export const bats = () => {
         .map((s) => ({ id: s.E, on, at: (d) => ((p) => [s.x + p[0], s.y + p[1], s.z + p[2]])(flocks.ribbon(s, c.T, d, [0, 0, 0])) })) // prettier-ignore
     : [];
 };
+/** the ponies led by a place, for the ear (js/sound/hooves.js) */
+export const ponies = () => [...placed.values()].map((g) => g.beast).filter((b) => b.kind === 'pony' && b.here);
 /** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
  *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
 export function choir(x, z, r) {
@@ -974,5 +976,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, bats, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

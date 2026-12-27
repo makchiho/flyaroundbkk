@@ -15,14 +15,9 @@ export const base = (g, w, l, h, o = {}) => ruins.base(g, w, l, h, { colour: o.m
 export const ruinWall = (g, l, h, t, o) => ruins.ruinWall(g, l, h, t, { colour: BRICK, ...o });
 /** draws f in a frame h times as large, but with bricks, stains and worn edges at their real size: size() alone enlarges them along with the body */
 export function grown(g, h, f) {
-  const from = g.n;
-  g.push().size(h);
+  g.push().grow(h);
   f(g);
-  g.pop();
-  for (let i = from * 2; i < g.n * 2; i++) g.W[i] *= h;
-  // the lowest bit of each distance says something else
-  for (let i = from * 4; i < g.n * 4; i++) g.E[i] = 2 * min(32767, round((g.E[i] >> 1) * h)) + (g.E[i] & 1);
-  return g;
+  return g.pop();
 }
 /** what fell from a wall: a low heap of earth with grass on it, lumps of masonry that still hold together, single bricks round about. r in radius */
 export function rubble(g, r, n, { seed = 1, mat = 'brick', colour = BRICK, size = 0.3 } = {}) {
@@ -41,7 +36,7 @@ export function rubble(g, r, n, { seed = 1, mat = 'brick', colour = BRICK, size 
 /** a standing image in half relief, as the rain has left it: h high, its back on the wall at z = 0 */
 export function relief(g, h, seed = 1) {
   const [ink, k] = [stucco(0xb7a88e, 0.75), 0.94 + 0.12 * ruins.dice(seed)()]; // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   ink(g);
   g.round([[0.13, 0], [0.12, 0.05], [0.105 * k, 0.2], [0.11, 0.42], [0.092 * k, 0.56], [0.125, 0.7], [0.12, 0.77], [0.05, 0.81], [0.04, 0.84]], 10, { sz: 0.6 }); // prettier-ignore
   g.ball(0, 0.9, 0.015, 0.058, 0.075, 0.055, 9).ball(0, 0.975, 0.005, 0.026, 0.035, 0.026, 6);
