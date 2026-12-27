@@ -11,7 +11,7 @@ const sq = (w, l = w) => [[w / 2, l / 2], [w / 2, -l / 2], [-w / 2, -l / 2], [-w
 // f in a frame of its own: at x, z, turned, moved m along itself
 const at = (x, z, t, m, f) => function* (g) { g.push().move(x, 0, z).turn(t).move(m, 0, 0); yield* f(g); g.pop(); }; // prettier-ignore
 export function build(P) {
-  P.flood(0xffc88a, 1, 18);
+  P.flood(0xffe4c8, 0.8, 18);
   P.part('cell', { near: 260, close: 12 }, cell);
   P.part('tower', { near: 320, close: 12 }, (g) => K.tiers(g, S, 6, F + 13.2, 13.1, { n: 5, shape: (t) => 1 - 0.8 * t ** 1.95, bud: 0.2, ratio: 0.87, bulbs: 2, leafy: 1.05 })); // prettier-ignore
   for (const [name, t, z1, scene, over] of [['east porch', 90, 10.4, ['riders', 'yogi'], 'narai'], ['west porch', -90, 10.4, ['battle', 'riders'], 'buddha'], ['north porch', 180, 9.6, ['dance', 'battle'], 'deva']]) P.part(name, { close: 12 }, at(0, 0, t, 0, (g) => porch(g, z1, scene, over))); // prettier-ignore
