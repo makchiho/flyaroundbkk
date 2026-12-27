@@ -298,6 +298,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `mast.tune` n 3, -13 at 45 m, to 2300 m
 - `mast.murmur` n 6, -11 at 45 m, to 2300 m
 
+## awning
+- `awning.fold` n 6, -30 at 2.5 m, to 60 m
+- `awning.open` n 6, -30 at 2.5 m, to 60 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 

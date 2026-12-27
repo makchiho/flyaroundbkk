@@ -453,7 +453,7 @@ const ride = (m, p, S) => {
         ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]];
       // hand and forearm decide about each other: a few rounds, each half way
       for (let k = 0; k < 4; k++) {
-        const h = clasped(s, G, B, ahead);
+        const h = clasped(s, G, B, ahead, V.roll);
         m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along });
         q = m.c.of(p, 'fore' + s).p;
         ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));

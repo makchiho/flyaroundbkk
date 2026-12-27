@@ -128,6 +128,8 @@ export function open(phone) {
 }
 async function build(phone) {
   small = phone;
+  // to tell front from back costs a small machine too much
+  if ((navigator.hardwareConcurrency || 4) < 6) CAP.hrtf = 0;
   if (small) CAP = { all: 16, beds: 7, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
   ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();

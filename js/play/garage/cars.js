@@ -6,7 +6,7 @@ import { mix, ss, curve } from '../../traffic/mesh.js';
 import { shape, car } from '../../traffic/cars.js';
 import { Parts, PART } from './parts.js';
 // what things inside are made of, see TRIM_FS in skin.js
-export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12, needle: 13 }; // prettier-ignore
+export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12, needle: 13, dash: 14 }; // prettier-ignore
 const s2 = [1, -1],
   BLACK = [0.016, 0.016, 0.017],
   DARK = [0.03, 0.03, 0.032],
@@ -15,11 +15,11 @@ const s2 = [1, -1],
 // how each cabin is furnished: upholstery, its colour, colour of lining and of the lower dashboard
 const TRIMS = {
   taxi: { seat: M.leather, tone: [0.16, 0.14, 0.12], lining: [0.3, 0.29, 0.26], dash: [0.06, 0.056, 0.052], beads: 1 },
-  sedan: { seat: M.cloth, tone: [0.045, 0.045, 0.05], lining: [0.33, 0.32, 0.3], dash: [0.018, 0.018, 0.02] },
-  hatch: { seat: M.cloth, tone: [0.05, 0.052, 0.06], lining: [0.32, 0.31, 0.29], dash: [0.02, 0.02, 0.022] },
-  suv: { seat: M.leather, tone: [0.05, 0.045, 0.042], lining: [0.33, 0.32, 0.3], dash: [0.02, 0.02, 0.021] },
-  pickup: { seat: M.cloth, tone: [0.06, 0.058, 0.056], lining: [0.28, 0.275, 0.26], dash: [0.026, 0.026, 0.028] },
-  van: { seat: M.leather, tone: [0.22, 0.17, 0.12], lining: [0.34, 0.33, 0.3], dash: [0.03, 0.029, 0.028] },
+  sedan: { seat: M.cloth, tone: [0.045, 0.045, 0.05], lining: [0.33, 0.32, 0.3], dash: [0.042, 0.04, 0.039] },
+  hatch: { seat: M.cloth, tone: [0.05, 0.052, 0.06], lining: [0.32, 0.31, 0.29], dash: [0.045, 0.045, 0.047] },
+  suv: { seat: M.leather, tone: [0.05, 0.045, 0.042], lining: [0.33, 0.32, 0.3], dash: [0.048, 0.042, 0.037] },
+  pickup: { seat: M.cloth, tone: [0.06, 0.058, 0.056], lining: [0.28, 0.275, 0.26], dash: [0.052, 0.049, 0.046] },
+  van: { seat: M.leather, tone: [0.22, 0.17, 0.12], lining: [0.34, 0.33, 0.3], dash: [0.075, 0.066, 0.056] },
   sports: { seat: M.leather, tone: [0.13, 0.035, 0.018], lining: [0.02, 0.02, 0.021], dash: [0.014, 0.014, 0.015] },
   offroad: { seat: M.leather, tone: [0.1, 0.062, 0.035], lining: [0.24, 0.235, 0.22], dash: [0.024, 0.024, 0.024] },
 };
@@ -121,7 +121,7 @@ export function helm(b, { at, tilt, r }, T, near = true) {
     p = (u, v, w) => [at[0] - w * c + v * s, at[1] + v * c + w * s, at[2] + u]; // as the driver sees it; w towards the driver, top leans away
   b.of(PART.rim, () => {
     const n = near ? 40 : 18;
-    b.ink(BLACK, M.leather).tube(Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * 2 * Math.PI; return p(Math.sin(a) * r, Math.cos(a) * r, 0); }), 0.0155, near ? 9 : 5); // prettier-ignore
+    b.ink(BLACK, M.leather).tube(Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * 2.01 * Math.PI; return p(Math.sin(a) * r, Math.cos(a) * r, 0); }), 0.0155, near ? 9 : 5); // prettier-ignore
     b.ink(DARK, M.plastic);
     const spoke = (a, w0, w1) => {
       const u = Math.sin(a), v = Math.cos(a), row = (k, w, d) => [-1, 1].map((q) => p(u * k * r + v * w * q, v * k * r - u * w * q, d)); // prettier-ignore
@@ -137,7 +137,7 @@ export function helm(b, { at, tilt, r }, T, near = true) {
   // column and its two stalks
   b.ink(DARK, M.plastic);
   b.tube([p(0, 0, -0.05), p(0, -0.02, -0.2)], [0.045, 0.06], near ? 12 : 6);
-  if (near) for (const q of s2) b.tube([p(q * 0.04, 0.005, -0.075), p(q * 0.13, 0.02, -0.07), p(q * 0.155, 0.024, -0.066)], [0.005, 0.006, 0.0075], 6, { cap: true }); // prettier-ignore
+  if (near) for (const q of s2) b.tube([p(q * 0.04, 0.005, -0.075), p(q * (r - 0.055), 0.03, -0.07), p(q * (r - 0.012), 0.036, -0.062)], [0.006, 0.0075, 0.0095], 6, { cap: true }); // prettier-ignore
 }
 export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows = null } = {}) {
   const o = shape(C),
@@ -158,6 +158,11 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
     return !part || part === variant;
   });
   for (let i = 0; i < b.nv; i++) b.v[i * N + 9] %= 32;
+  // the block under the car reaches up through the floor in there: whoever sits in it sees feet, not that
+  for (let i = 0; i < b.nv; i++) {
+    const a = i * N;
+    if (Math.abs(b.v[a + 1] - o.low(0) - 0.3) < 1e-4 && Math.abs(b.v[a + 2]) < W / 2 - 0.35) b.v[a + 1] = o.low(0) + 0.07;
+  }
   // wipers come back as parts of their own
   b.sift((t, m) => {
     const p = b.mid(t);
@@ -228,6 +233,20 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
     });
     wipers.push({ at: p, axis: [Math.cos(slope), Math.sin(slope), 0] });
   });
+  // the bonnet ends where the windscreen stands: what runs on behind it would come up through the dashboard
+  const behind = (p) => p[0] - onGlass(p[2], 0, 0)[0] + 0.012,
+    lidOf = (t, m) => {
+      const p = b.mid(t);
+      return (
+        m === K.paint &&
+        Math.abs(p[2]) < zF - 0.03 &&
+        p[0] > cab.front[2] &&
+        p[1] > o.top(p[0]) - 0.03 &&
+        p[1] < onGlass(p[2], 0, 0)[1] + 0.06
+      );
+    };
+  b.cut(behind, lidOf);
+  b.sift((t, m) => !(lidOf(t, m) && behind(b.mid(t)) < 0));
   // ---- inside ----
   const t = new Parts(16000),
     [sx, rx, sy, dx] = C.seats,
@@ -291,8 +310,15 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
   // floor, tunnel, bulkheads
   const back = C.bed ? cab.rear[0] + 0.03 : van ? cab.rear[0] + 0.1 : rx - 0.42,
     zi = W / 2 - 0.12;
-  t.ink([0.035, 0.034, 0.033], M.carpet);
-  t.quad([dx + 0.3, floor, zi], [back, floor, zi], [back, floor, -zi], [dx + 0.3, floor, -zi], null, [0, 1, 0]);
+  t.ink([0.075, 0.07, 0.066], M.carpet);
+  t.quad(
+    [dx + 0.3, floor, zi + 0.07],
+    [back, floor, zi + 0.07],
+    [back, floor, -zi - 0.07],
+    [dx + 0.3, floor, -zi - 0.07],
+    null,
+    [0, 1, 0],
+  );
   t.quad(
     [dx + 0.3, floor, zi],
     [dx + 0.3, floor, -zi],
@@ -313,8 +339,8 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
         H = hood(z),
         fx = Math.min(cab.front[0], onGlass(z, 0, 0)[0]) - 0.015;
       return [
-        [Math.max(fx, dx + 0.12), Math.min(onGlass(z, 0, 0)[1] - 0.012, top - 0.01), z],
-        [dx + 0.14 + bend, top + H * 0.6, z],
+        [Math.max(fx, dx + 0.12), onGlass(z, 0, 0)[1] - 0.012, z],
+        [dx + 0.14 + bend, Math.max(top + H * 0.6, mix(top + H, onGlass(z, 0, 0)[1] - 0.012, 0.3)), z],
         [dx + 0.03 + bend - H * 0.7, top + H, z],
         [dx - 0.004 + bend - H * 0.9, top - 0.016 + H, z],
         [dx + 0.01 + bend + H * 0.7, top - 0.04 + H * 0.4, z],
@@ -325,7 +351,7 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
         [dx + 0.26, top - 0.34, z],
       ];
     };
-  t.ink(T.dash, M.plastic).sheet(zs.map(section), { hardJ: [3, 4], out: [dx + 0.3, belt - 0.15, 0] });
+  t.ink(T.dash, M.dash).sheet(zs.map(section), { hardJ: [3, 4], out: [dx + 0.3, belt - 0.15, 0] });
   // a bright line across it, vents, the middle with its screen and keys
   t.ink(STEEL, M.metal);
   for (const [z0, z1] of [[-0.94, -0.2], [0.2, 0.3]]) t.tube([z0, mix(z0, z1, 0.5), z1].map((u) => [dx - 0.012 + 0.05 * u * u, top - 0.152, u * zw]), 0.004, 5); // prettier-ignore
@@ -341,6 +367,56 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
   t.ink(BLACK, M.plastic).soft(dx + 0.006, top - 0.03, -0.0, 0.03, 0.15, 0.25, 0.01);
   t.ink([1, 1, 1], M.map).quad([dx - 0.0105, top - 0.095, -0.115], [dx - 0.0105, top - 0.095, 0.115], [dx - 0.0105, top + 0.035, 0.115], [dx - 0.0105, top + 0.035, -0.115], flat4, [-1, 0, 0]); // prettier-ignore
   t.ink([1, 1, 1], M.keys).quad([dx - 0.013, top - 0.235, -0.1], [dx - 0.013, top - 0.235, 0.1], [dx - 0.016, top - 0.17, 0.1], [dx - 0.016, top - 0.17, -0.1], flat4, [-1, 0, 0]); // prettier-ignore
+  // three knobs for the air, the switch of the hazard lights
+  for (const z of [-0.072, 0, 0.072]) {
+    const y = top - 0.258;
+    t.ink(STEEL, M.metal).tube([[dx + 0.02, y, z], [dx - 0.004, y, z]], 0.0245, 18, { cap: true }); // prettier-ignore
+    t.ink(DARK, M.plastic).tube([[dx + 0.02, y, z], [dx - 0.024, y, z]], [0.0215, 0.0195], 18, { cap: true }); // prettier-ignore
+    const a = z * 14,
+      q = (u, v) => [dx - 0.0248, y + u * Math.sin(a) + v * Math.cos(a), z + u * Math.cos(a) - v * Math.sin(a)];
+    t.ink([0.8, 0.82, 0.85], M.needle).quad(
+      q(-0.0012, 0.006),
+      q(0.0012, 0.006),
+      q(0.0012, 0.017),
+      q(-0.0012, 0.017),
+      null,
+      [-1, 0, 0],
+    );
+  }
+  t.ink([0.45, 0.02, 0.015], M.plastic).soft(dx - 0.012, top - 0.153, 0, 0.012, 0.016, 0.026, 0.003);
+  // what lies about: the slip from the car park under the windscreen, and for those who live by driving a telephone in its holder
+  {
+    const lie = (u, v, h) => {
+      const z = -zw * 0.62 + u,
+        x = dx + 0.155 + v;
+      return [x, top + 0.004 + h, z];
+    };
+    t.ink([0.72, 0.7, 0.64], M.liner).quad(
+      lie(-0.05, -0.028, 0),
+      lie(0.045, -0.036, 0),
+      lie(0.052, 0.03, 0.004),
+      lie(-0.043, 0.038, 0.004),
+      null,
+      [0, 1, 0],
+    );
+    t.ink([0.12, 0.12, 0.2], M.liner);
+    for (const v of [-0.018, -0.006, 0.006])
+      t.quad(
+        lie(-0.036, v, 0.003),
+        lie(0.03, v - 0.005, 0.003),
+        lie(0.03, v - 0.002, 0.003),
+        lie(-0.036, v + 0.003, 0.003),
+        null,
+        [0, 1, 0],
+      );
+  }
+  if (['taxi', 'pickup', 'van', 'songthaew'].includes(id))
+    t.put([dx - 0.03, top + 0.012, -0.185], [0.3, 0.12, 0], null, (m) => {
+      m.ink(BLACK, M.plastic).tube([[0.0, -0.03, 0], [0.05, -0.1, 0]], 0.008, 7); // prettier-ignore
+      m.soft(0, 0, 0, 0.011, 0.155, 0.078, 0.005);
+      m.soft(0.004, -0.02, 0, 0.014, 0.03, 0.094, 0.005);
+      m.ink([1, 1, 1], M.map).quad([-0.0062, -0.071, -0.035], [-0.0062, -0.071, 0.035], [-0.0062, 0.071, 0.035], [-0.0062, 0.071, -0.035], [[0.1, 0], [0.45, 0], [0.45, 1], [0.1, 1]], [-1, 0, 0]); // prettier-ignore
+    });
   // console with lever and hand brake
   const yc = sy + 0.03;
   t.ink(T.dash, M.plastic).soft((dx + sx) / 2 + 0.02, (floor + yc) / 2 - 0.02, 0, dx - sx + 0.2, yc - floor - 0.04, 0.2, 0.03);
