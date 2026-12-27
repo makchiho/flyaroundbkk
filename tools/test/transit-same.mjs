@@ -56,6 +56,9 @@ for (const [a, b] of [
   ['ubon', 'nongkhai'],
   ['south', 'namtok'],
   ['east', 'pattaya'],
+  ['south', 'padang'],
+  ['south', 'kantang'],
+  ['north', 'south'],
 ]) {
   // prettier-ignore
   const A = by[a],
@@ -74,8 +77,11 @@ for (const [a, b] of [
     });
   }
   guests += n;
-  worst = Math.max(worst, hit / n);
-  assert(hit / n < 0.012, `${b} on ${a}: ${((100 * hit) / n).toFixed(1)} % of its trains inside another`);
+  worst = Math.max(worst, hit / Math.max(n, 1));
+  assert(
+    hit / Math.max(n, 1) < 0.012,
+    `${b} on ${a}: ${((100 * hit) / Math.max(n, 1)).toFixed(1)} % of its trains inside another`,
+  );
 }
 console.log(`${metres / 1000} km on the rails of others, at most ${off.toFixed(1)} m beside them; ${stations} stations and ${crossings} crossings built once; at worst ${(100 * worst).toFixed(1)} % of ${guests} trains inside another`); // prettier-ignore
 console.log('all well');

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 const test = new URL('../../test/place.mjs', import.meta.url);
 let s = readFileSync(test, 'utf8');
-s = s.slice(0, s.indexOf('const only = ')).replaceAll('import.meta.url', JSON.stringify(test.href));
+s = s.slice(0, s.indexOf('const only = ')).replaceAll('import.meta.url', JSON.stringify(test.href)).replace('./shell.mjs', new URL('shell.mjs', test).href);
 const own = async () => {
   for (const name of names) {
     globalThis.calls = {};

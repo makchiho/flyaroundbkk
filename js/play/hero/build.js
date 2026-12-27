@@ -369,7 +369,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
     hem: () => 0,
     loose: (i) => loose(g, P3(e.P, i)),
     folds,
-    ao: (i) => (i < k ? 0.62 : [0.6, 0.35, 0.12][(i - k) % 3]),
+    ao: (i) => (i < k ? 0.62 : [0.62, 0.46, 0.34][(i - k) % 3]),
   });
 }
 
@@ -521,7 +521,10 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
         l = lid ? lid[i] : 0,
         free = 1 - abs(l),
         j = (jawAt ? jawAt[i] : jaw(x, y, z)) * h * free,
-        smile = 0.75 * near(x, y, z, fc.mw + 0.004, -0.07, 0.014, 0.016) * free,
+        // the corners of the mouth, and the cheeks that are pushed up by them
+        smile =
+          min(0.8, 0.75 * near(x, y, z, fc.mw + 0.004, -0.07, 0.014, 0.016) + 0.45 * near(x, y, z, 0.041, -0.043, 0.017, 0.015)) *
+          free,
         brow = 0.85 * near(x, y, z, 0.03, 0.024, 0.024, 0.012) * free;
       const L =
           [['head', h * (1 - j) * (1 - smile) * (1 - brow) * free], ['jaw', j * (1 - smile)], ['smile' + side, smile * h], ['brow' + side, brow * h * (1 - smile)], [(l > 0 ? 'lid' : 'sag') + side, abs(l)], ['neck', (1 - h) * k], ['chest', (1 - h) * (1 - k)]] // prettier-ignore

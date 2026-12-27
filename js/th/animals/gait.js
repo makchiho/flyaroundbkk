@@ -44,7 +44,7 @@ export class Feet {
       a = r[0] + lead;
     out[i * 3] = x + c * a + s * r[2];
     out[i * 3 + 2] = z - s * a + c * r[2];
-    out[i * 3 + 1] = ground(out[i * 3], out[i * 3 + 2]);
+    if (ground) out[i * 3 + 1] = ground(out[i * 3], out[i * 3 + 2]);
   }
   shift(dx, dz) {
     for (let i = 0; i < 12; i += 3) for (const A of [this.at, this.from]) ((A[i] += dx), (A[i + 2] += dz));
@@ -84,7 +84,7 @@ export class Feet {
       const o = i * 3,
         f = frac(this.phase - now.down[i]);
       let u = air[i];
-      this.home(i, x, z, yaw, 0, ground, HOME);
+      this.home(i, x, z, yaw, 0, null, HOME);
       const lead = fast * dir * (S / max(rate, 0.05)) * duty * 0.5, // half the way the body goes while the foot stands
         off = Math.hypot(at[o] - HOME[o], at[o + 2] - HOME[o + 2]);
       if (u < 0) {
@@ -104,6 +104,8 @@ export class Feet {
         this.own[i] = 1;
         u += dt / (0.3 * sqrt(h / 0.45));
       } else u = f >= duty ? max(u, (f - duty) / (1 - duty)) : 1;
+      // finer ground may have come under a foot that stands
+      if (u < 0) at[o + 1] = ground(at[o], at[o + 2]);
       if (u >= 0) {
         // where it will come down
         const rest = (1 - min(u, 1)) * (moving ? T * (1 - duty) : 0);

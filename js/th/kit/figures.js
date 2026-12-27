@@ -380,6 +380,7 @@ export const naga = solid(function (
   { heads = 5, skin = 'scales', colour = 0x2f8a54, belly = 0xe0b84a, trim = 'gold', wave = 0, o = {} } = {},
 ) {
   const c = { glow: 0.6, age: 0.25, ...o }, body = (g) => (skin === 'gold' ? g.ink('gold', undefined, c) : g.ink(skin, skin === 'wash' ? undefined : colour, c)), gilt = (g) => g.ink(trim, trim === 'gold' ? undefined : belly, c); // prettier-ignore
+  const face = (g) => (skin === 'scales' || skin === 'mosaic' ? g.ink('glaze', colour, c) : body(g)); // scales would run over a head like stripes
   let L = line;
   if (wave) {
     // the body rises and falls in humps
@@ -401,13 +402,22 @@ export const naga = solid(function (
     const Q = curve(L, 3);
     let s = 0;
     for (let i = 1; i < Q.length; i++) {
-      const a = Q[i - 1], q = Q[i], k = hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]); // prettier-ignore
+      // evenly along the body, wherever its points lie
+      const a = Q[i - 1], z = Q[i], k = hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]), t0 = (r * 2.1 - s) / k; // prettier-ignore
       s += k;
-      if (s < r * 1.3) continue;
-      s = 0;
-      const u = [(q[0] - a[0]) / k, (q[1] - a[1]) / k, (q[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, t = R * 0.9; // prettier-ignore
+      if (t0 > 1 || k < 1e-6) continue;
+      s = (s - r * 2.1) % (r * 2.1);
+      const q = a.map((v, m) => v + (z[m] - v) * t0);
+      const u = [(z[0] - a[0]) / k, (z[1] - a[1]) / k, (z[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, t = R * 0.9; // prettier-ignore
       const A = [q[0] - u[0] * t, q[1] - u[1] * t + R, q[2] - u[2] * t], B = [q[0] + u[0] * t, q[1] + u[1] * t + R, q[2] + u[2] * t], C = [q[0] - u[0] * t * 0.9, q[1] - u[1] * t + R * 2.1, q[2] - u[2] * t * 0.9]; // prettier-ignore
-      g.tri(A, B, C, { E: false }).tri(B, A, C, { E: false });
+      if (g.close) {
+        // a flame that bends back at its tip
+        const at = (k, j) => [0, 1, 2].map((m) => q[m] + u[m] * R * k + (m === 1 ? R * j : 0)); // prettier-ignore
+        g.tube([[...at(0.1, 0.75), R * 0.6], [...at(-0.15, 1.25), R * 0.42], [...at(-0.7, 1.75), R * 0.2], [...at(-0.75, 2.3), 0]], 4, { flat: 0.34, up: [u[2], 0, -u[0]] }); // prettier-ignore
+      } else {
+        const w = [u[2] * R * 0.22, 0, -u[0] * R * 0.22], S = [q[0] + w[0], q[1] + R, q[2] + w[2]], T = [q[0] - w[0], q[1] + R, q[2] - w[2]]; // prettier-ignore
+        for (const [a, b] of [[A, S], [S, B], [B, T], [T, A]]) g.tri(a, b, C, { E: false }); // prettier-ignore
+      }
     }
   }
   // the neck: up and forward, and the heads in a fan
@@ -425,7 +435,7 @@ export const naga = solid(function (
     g.push()
       .move(i * r * 0.5, h * 0.54, r * 1.7 - abs(i) * r * 0.12)
       .roll(a);
-    nagaHead(g, r * 0.62 * (heads === 1 ? 1.5 : 1), h * 0.46 * k, body, gilt);
+    nagaHead(g, r * 0.62 * (heads === 1 ? 1.5 : 1), h * 0.46 * k, body, face, gilt);
     g.pop();
   }
   return g.pop();
@@ -446,33 +456,78 @@ function scutes(g, C, r) {
     g.sheet((u, v) => { const a = (u * 2 - 1) * wide; return on(min(all, s0 + each * (1.18 * v - 0.12 * cos((u * 2 - 1) * 1.5))), a, r * (0.11 * (1 - v) + 0.02) * (0.35 + 0.65 * cos((u * 2 - 1) * 1.45))); }, 6, 2, { E: false, ao: (u, v) => 1 - 0.45 * v }); // prettier-ignore
   }
 }
-function nagaHead(g, r, h, body, gilt) {
+// a tongue of flame, thin from side to side: points [x, y, z, half width] in units of r
+const lick = (g, r, P, n = 4, flat = 0.42) => g.tube(P.map((p) => p.map((q) => q * r)), n, { smooth: 1, flat, up: [1, 0, 0] }); // prettier-ignore
+/** r: half as thick as the head is; h: from its root to the tip of a crest, or nearly. face: the ink of its smooth skin */
+function nagaHead(g, r, h, body, face, gilt) {
+  const Y = h * 0.66, tube = (P, n, o) => g.tube(P.map((p) => p.map((q) => q * r)), n, o); // prettier-ignore
   body(g);
-  g.tube(
+  g.tube([[0, 0, 0, r * 1.15], [0, Y * 0.45, r * 0.05, r * 0.95], [0, Y - r * 0.9, r * 0.2, r * 0.86], [0, Y - r * 0.3, r * 0.6, r * 0.7]], g.close ? 6 : 8, { smooth: g.close ? 1.3 : 2 }); // prettier-ignore
+  g.push().move(0, Y, 0);
+  // skull and upper jaw, the snout a little raised
+  face(g);
+  tube([[0, -0.9, -0.45, 0.3], [0, -0.35, 0, 0.85], [0, 0.1, 0.6, 0.92], [0, 0.15, 1.2, 0.76], [0, 0, 1.9, 0.54], [0, 0.05, 2.5, 0.4], [0, 0.22, 2.9, 0.28], [0, 0.42, 3.1, 0]], g.close ? 7 : 9, { smooth: g.close ? 1.3 : 2, up: [1, 0, 0], flat: 0.92 }); // prettier-ignore
+  if (!g.shows(r * 0.5)) {
+    gilt(g);
+    lick(g, r, [[0, 0.5, 0.4, 0.3], [0, 1.6, 0.2, 0.42], [0, 3.9, -0.1, 0]], 4); // prettier-ignore
+    return void g.pop();
+  }
+  tube([[0, -0.85, 0.4, 0.6], [0, -1.15, 1.2, 0.42], [0, -1.3, 1.9, 0.28], [0, -1.2, 2.3, 0.17], [0, -1.05, 2.5, 0]], g.close ? 5 : 7, { smooth: g.close ? 1 : 2 }); // prettier-ignore
+  g.ink('plain', 0x8a2018, { glow: 0.4 });
+  tube(
     [
-      [0, 0, 0, r * 1.15],
-      [0, h * 0.35, r * 0.1, r * 0.9],
-      [0, h * 0.58, r * 0.5, r * 0.85],
-      [0, h * 0.66, r * 1.4, r * 0.72],
-      [0, h * 0.66, r * 2.4, r * 0.5],
-      [0, h * 0.74, r * 3.0, r * 0.18],
+      [0, -0.6, 0.8, 0.42],
+      [0, -0.74, 1.5, 0.3],
+      [0, -0.86, 2.15, 0],
     ],
-    8,
-    { smooth: 2 },
-  ); // upper jaw
-  if (!g.shows(r * 0.5)) return;
-  g.tube([[0, h * 0.5, r * 0.7, r * 0.5], [0, h * 0.5, r * 1.6, r * 0.34], [0, h * 0.54, r * 2.3, r * 0.1]], 6); // prettier-ignore
+    4,
+  );
+  // the crest: tongues of flame one behind the other, swept up and back
   gilt(g);
-  // crest like a flame, brows, fangs
-  g.plate([[-r * 0.2, h * 0.6], [r * 1.3, h * 0.72], [r * 0.95, h * 0.86], [r * 0.5, h * 1.0], [r * 0.3, h * 1.3], [-r * 0.35, h * 1.05], [-r * 0.9, h * 0.75], [-r * 0.9, h * 0.45]].map(([z, y]) => [z, y]), 0, r * 0.22) && 0; // prettier-ignore
+  lick(g, r, [[0, 0.5, 0.5, 0.22], [0, 1.5, 0.35, 0.44], [0, 2.7, -0.15, 0.27], [0, 3.9, -0.05, 0]]); // prettier-ignore
+  lick(g, r, [[0, 0.2, -0.2, 0.25], [0, 1.1, -0.75, 0.38], [0, 2.1, -1.05, 0.2], [0, 2.9, -0.9, 0]]); // prettier-ignore
+  lick(g, r, [[0, 0.65, 1.25, 0.12], [0, 1.3, 1.1, 0.27], [0, 2.1, 0.75, 0]]); // prettier-ignore
+  lick(g, r, [[0, -0.8, -0.6, 0.2], [0, -0.1, -1.25, 0.3], [0, 0.9, -1.45, 0]]); // prettier-ignore
+  if (g.shows(r * 0.3))
+    lick(
+      g,
+      r,
+      [
+        [0, 0.35, 2.45, 0.06],
+        [0, 0.6, 2.9, 0.2],
+        [0, 1.05, 3.0, 0.14],
+        [0, 1.3, 2.7, 0],
+      ],
+      4,
+      0.7,
+    ); // the curl on the nose // prettier-ignore
   g.both((g) => {
-    g.tube([[r * 0.5, h * 0.74, r * 0.5, r * 0.16], [r * 0.62, h * 0.8, r * 1.1, r * 0.2], [r * 0.4, h * 0.84, r * 1.7, 0]], 5); // prettier-ignore
-    if (g.shows(r * 0.2)) {
-      g.ink('plain', 0xf4efe0).tube([[r * 0.3, h * 0.6, r * 2.2, r * 0.1], [r * 0.3, h * 0.52, r * 2.35, 0]], 4); // prettier-ignore
-      g.ink('glaze', 0x1a1410).ball(r * 0.56, h * 0.71, r * 1.35, r * 0.17);
-      gilt(g);
-    }
+    // brows that run out in a flame, fins behind the jaw
+    tube([[0.25, 0.72, 1.8, 0], [0.5, 0.74, 1.35, 0.16], [0.68, 0.88, 0.8, 0.2], [0.78, 1.25, 0.2, 0.12], [0.72, 1.7, -0.15, 0]], 4, { smooth: 1 }); // prettier-ignore
+    lick(g, r, [[0.62, -0.7, 0.6, 0.08], [0.9, -0.35, -0.1, 0.28], [1.15, 0.5, -0.5, 0]]); // prettier-ignore
+    if (!g.shows(r * 0.2)) return;
+    tube(
+      [
+        [0.72, -0.35, 0.7, 0.02],
+        [0.62, -0.32, 1.2, 0.08],
+        [0.46, -0.34, 1.9, 0.085],
+        [0.33, -0.2, 2.5, 0.075],
+        [0.16, 0.08, 2.95, 0.03],
+      ],
+      3,
+    ); // the lip // prettier-ignore
+    g.ink('plain', 0xf4efe0);
+    tube([[0.36, -0.3, 2.25, 0.11], [0.36, -0.92, 2.34, 0]], 2); // prettier-ignore
+    tube([[0.24, -1.05, 1.95, 0.09], [0.27, -0.5, 2.05, 0]], 2); // prettier-ignore
+    // an almond in a gilt rim, looking out from under the brow
+    const lid = g.close ? 7 : 5, E = Array.from({ length: lid }, (_, i) => { const a = (i / lid) * 2 * PI, u = cos(a); return [0.66 - 0.05 * u, 0.4 + sin(a) * 0.13 * (1 - 0.35 * u * u), 1.32 + 0.24 * u, 0.045]; }); // prettier-ignore
+    g.ink('plain', 0xe6d3a0).ball(r * 0.56, r * 0.4, r * 1.32, r * 0.13, r * 0.14, r * 0.23, 5);
+    g.ink('glaze', 0x100c0a).ball(r * 0.645, r * 0.41, r * 1.35, r * 0.07, r * 0.115, r * 0.105, 5);
+    gilt(g);
+    tube(E, 2, { closed: true, caps: false });
+    tube([E[E.length - 1], E[0]], 2, { caps: false });
   });
+  g.pop();
 }
 // four round toes with claws
 function paw(g, x, z) {
@@ -507,7 +562,9 @@ export const singha = solid(function (g, h, { skin = 'wash', colour, trim = 'gol
       // prettier-ignore
       for (let i = 0; i < n; i++) {
         const a = ((i / (n - 1)) * 1.5 + 0.75 - 0.0) * PI + PI / 2 - PI * 0.5, x = cos(a) * R, q = sin(a) * R; // prettier-ignore
-        g.tube([[x * 0.86, y - 0.035, z + q * 0.86, 0.004], [x * 0.95, y, z + q * 0.95, 0.03], [x * 1.12, y + s * 0.45, z + q * 1.12, 0.024], [x * 1.05, y + s, z + q * 1.15, 0]], 4); // prettier-ignore
+        // each flame flat against the neck, broad in the middle, its tip curling outwards; every other one is longer
+        const e = s * (i % 2 ? 1.12 : 0.92), F = [[0.86, -0.035, 0.012], [0.98, 0, 0.042], [1.09, 0.42, 0.046], [1.1, 0.78, 0.022], [1.24, 1.02, 0]].map(([k, v, w]) => [x * k, y + (v < 0 ? v : v * e), z + q * k, w]); // prettier-ignore
+        g.tube(F, 4, { smooth: g.close ? 1 : 0, flat: 0.5, up: [-sin(a), 0, cos(a)] });
       }
     g.tube([[0, 0.12, -0.34, 0.03], [0, 0.3, -0.36, 0.035], [0, 0.5, -0.24, 0.04], [0, 0.66, -0.2, 0.05], [0, 0.8, -0.24, 0]], 6, { smooth: 2 }); // prettier-ignore
     g.both((g) => g.tube([[0.004, 0.905, 0.31, 0], [0.028, 0.912, 0.262, 0.017], [0.09, 0.93, 0.2, 0.026], [0.14, 0.95, 0.1, 0]], 5).ball(0.075, 0.875, 0.215, 0.026).tube([[0.11, 0.9, 0.06, 0.04], [0.15, 0.98, 0.04, 0.0]], 5)); // prettier-ignore

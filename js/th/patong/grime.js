@@ -153,7 +153,7 @@ export function crates(g, k = 1) {
 /** a scooter on its stand, its front wheel to +z; 1.9 m long */
 export function scooter(g, colour) {
   const n = g.sides(16, 7);
-  for (const z of [0.64, -0.62]) g.at(0, 0.28, z, 0, 1, (g) => g.push().roll(90).ink('plain', 0x18181a).round([[0.2, -0.05], [0.28, -0.035], [0.28, 0.035], [0.2, 0.05]], n).ink('steel').round([[0.2, 0.02], [0, 0.05]], n).round([[0, -0.05], [0.2, -0.02]], n).pop()); // prettier-ignore
+  for (const z of [0.64, -0.62]) g.at(0, 0.28, z, 0, 1, (g) => g.push().roll(90).ink('plain', 0x18181a).round([[0.2, -0.05], [0.28, -0.035], [0.28, 0.035], [0.2, 0.05]], n).ink('steel', g.fine ? 0x8a8c90 : 0x3c3e42).round([[g.fine ? 0.12 : 0.2, 0.02], [0, 0.05]], n).round([[0, -0.05], [g.fine ? 0.12 : 0.2, -0.02]], n).pop()); // prettier-ignore
   const body = () => g.ink('glaze', colour, { age: 0.25 });
   body().loft([[0.8, 0.3], [1, 0.42], [1, 0.62], [0.82, 0.74]], [[0.15, -0.28], [0.14, -0.75], [0.05, -0.98], [-0.05, -0.98], [-0.14, -0.75], [-0.15, -0.28]]); // prettier-ignore
   g.box(0, 0.24, 0.02, 0.3, 0.09, 0.62, { under: true });

@@ -67,3 +67,29 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 ## Next
 1. The faults above, in their order.
 2. A long-tail boat to take out from the pier; smoke of incense and bells that ring at That Phanom.
+
+## Sam Phan Bok
+
+The open height data have only the surface of the Mekong here, so the bed is worked out by the place itself.
+
+- `js/th/sam-phan-bok/bed.js`: rock, sand and dry-season water in squares of 10 m, from pictures of Copernicus Sentinel-2 (credit in its head: "contains modified Copernicus Sentinel data").
+- `rock.js`: one sum for the height, the water and the colour of the bed. Used by the land's workers, the feet and `js/land/patch.js`. `place.js` switches it on with `relief: [x0, z0, x1, z1]`; any other place may do the same with a `rock.js` of its own that exports `part, height, water, sand, shoulder, tint, hue`.
+- `js/land/patch.js`: a sheet of 257 x 257 points, 24 cm apart (phones 161, 36 cm), round whoever is lower than 45 m. The land leaves that square out (`uRock`). 131k triangles, 2.5 ms a frame while it is made anew.
+- The river follows the real date (`TIDE`, by month): dry from about November to May, brown and over most of the rock in the rains. `setTide(y)` for tests, before the land is loaded, in the workers too.
+- Guessed: all heights of the rock (0.7 to 6 m over low water), the rise of the river (6.6 m), every single hole, where the mouse and the heart lie, the stalls, the sign and the boats. From the open map: the car park, the Emerald Pool, the outline of the channel.
+- Weak: beyond the sheet (30 m) holes have the 1.2 m corners of the land. At high water a strip may be missing in a pool near the bank. No way in by boat from Hat Salueng yet.
+
+### The boats of Sam Phan Bok
+
+`js/th/sam-phan-bok/boat.js`: three long-tail boats by the clock, 2.6 km up the narrow river and back, some nine minutes each way, a boat every six to seven minutes (`P.rides`; get on at the plank by the oil lamp). The course is the middle of the water that the satellite pictures show in the dry months; the landings, the speed and the timetable are guessed. One can ride only while the river is low (`river() < 1.2`): at high water the landings are drowned and the boats merely pass.
+
+- `node tools/test/place.mjs sam-phan-bok` does not see whether a hull touches rock: after a change of the course check depth (0.25 m under the hull, 6 m fore and aft) with `height()` of `rock.js`.
+- `tools/dev/isan/boat.mjs` moves the clock of the page to a moment of the timetable, so that nobody waits for a boat in a test.
+- A thing of `P.moves` disappears `far` metres from its `at`, not from where it is: `boat.js` therefore writes `at` anew in every picture.
+- Weak: the lamp at the landing lights boat and plank, but not the rock. Pools look white against a low sun.
+
+![The landing after dark](../shots/isan-7.jpg)
+
+## Triangles
+
+`node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.
