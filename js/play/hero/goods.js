@@ -15,7 +15,7 @@ const HAND = handFrame(),
   TINT = [255, 255, 255, 255];
 
 const RIBS = 8,
-  ROWS = 6,
+  ROWS = 5,
   ACROSS = 4,
   WIDE = 0.57,
   TOP = 0.84;
@@ -28,14 +28,14 @@ function dome(u, t, between) {
 }
 function umbrella() {
   const s = new Shape();
-  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 6, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
   // a curved handle, which hangs over the arm when it is not wanted
   const hook = [
     [0, 0.06, 0],
     [0, -0.1, 0],
   ];
-  for (let i = 1; i <= 5; i++) hook.push([0.03 - 0.03 * cos((i / 5) * PI), -0.1 - 0.036 * sin((i / 5) * PI), 0]);
-  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 7, [52, 25, 10]);
+  for (let i = 1; i <= 4; i++) hook.push([0.03 - 0.03 * cos((i / 4) * PI), -0.1 - 0.036 * sin((i / 4) * PI), 0]);
+  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 5, [52, 25, 10]);
   for (let k = 0; k < RIBS; k++) {
     const g = [],
       at = (i, j) => dome(i / ROWS, (TAU * (k + j / ACROSS)) / RIBS, sin((PI * j) / ACROSS));
@@ -53,7 +53,8 @@ function umbrella() {
       for (let j = 0; j < ACROSS; j++) {
         const q = g[i * (ACROSS + 1) + j],
           w = g[(i + 1) * (ACROSS + 1) + j];
-        s.index.push(q, w, w + 1, q, w + 1, q + 1);
+        s.index.push(q, w, w + 1);
+        if (i) s.index.push(q, w + 1, q + 1); // in the middle they are triangles
       }
     // a rib under every seam, a stay from the slider to its middle, a small tip beyond the cloth
     const t = (TAU * k) / RIBS,
@@ -72,7 +73,7 @@ function umbrella() {
       [0.011, TOP - 0.222],
       [0.006, TOP - 0.218],
     ],
-    7,
+    5,
     DARK,
   );
 }
