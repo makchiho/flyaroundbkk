@@ -3,7 +3,7 @@
 import * as H from './height.js';
 import { kept } from '../th/pads.js';
 import { clear as tracks, clearNear } from '../th/transit/clear.js';
-import { slotOf, byBins, pack } from '../species.js';
+import { slotOf, byBins, pack, GIRTH } from '../species.js';
 import { field } from './fields.js';
 import { hash, noise, clamp, smooth } from './noise.js';
 import { built, YARD, VERGE } from './built.js';
@@ -92,6 +92,8 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
     if (H.old(E, N) || (on && on(E, N) >= VERGE)) return;
     if (H.shoreAt(E, N) > -2.5 || !kept(E, N, 'tree') || tracks(E, N, h > 16 ? 7 : 3.5, 'tree')) return;
+    // right beside a road no trunk is wider than a door
+    if (GIRTH[kind] * h > 0.5 && (about(E, N, 6.5, VERGE) || about(E, N, 3.5, VERGE))) h = 0.5 / GIRTH[kind];
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,
@@ -136,13 +138,19 @@ export async function woods({ a, b, thin = 1, bare = false }) {
         H.waterKind(E, N) === 1 &&
         H.slope(E, N) < 0.3
       ) {
-        // behind the beach: coconuts, thickest where the sand ends
+        // behind the beach: where the sand ends a thicket of screw pine and sea hibiscus, coconuts leaning out of it, more palms further in
+        const near = k === 8 ? 30 : sand(E, N);
         if (
           inland > 7 &&
           r <
-            (k === 8 ? 0.05 : 0.42 * smooth(44, 4, sand(E, N)) + 0.12 * smooth(75, 14, inland)) *
+            (k === 8 ? 0.05 : 0.42 * smooth(44, 4, near) + 0.3 * smooth(16, 8, near) + 0.12 * smooth(75, 14, inland)) *
               (0.45 + 0.55 * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114)))
         ) {
+          if (near < 16 && hash(i, j, 125) < 0.62) {
+            if (r2 < 0.5) put(E, N, 3 + 2.6 * q, s.pandan, 0.9 + 0.3 * r2, hash(i, j, 110));
+            else put(E, N, 2.6 + 2.8 * q, s.hibiscus, 1 + 0.25 * r2, hash(i, j, 110));
+            continue;
+          }
           // here and there a grove of casuarinas instead, down to the sand
           if (noise(E / 260, N / 260, 116) > 0.18) {
             put(E, N, q < 0.15 ? 4 + 3 * r2 : 11 + 8 * r2, s.casuarina, 0.9 + 0.2 * r2, hash(i, j, 110));
@@ -154,7 +162,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             far = Math.floor(9.99 * hash(i, j, 110) * smooth(60, 9, inland)); // those in front lean most (js/shade/tree.js)
           if (palm)
             put(E, N, q < 0.1 ? 5 + 3 * r2 : 9 + 9 * r2, s.beachpalm, 0.9 + 0.2 * r2, (far + ((sea / 6.28318 + 1) % 1)) / 10, 1);
-          else put(E, N, 5 + 7 * r2, s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
+          else put(E, N, 5 + 7 * r2, k === 8 || q < 0.68 ? s.fig : s.hibiscus, 0.9 + 0.2 * r2, hash(i, j, 110));
         }
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
@@ -183,7 +191,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
               ? 26 + 9 * r2
               : low
                 ? 4 + 5 * r2
-                : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 7 * q * q + (pines ? 5 : 0);
+                : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 10 * q * q * q + (pines ? 5 : 0);
           put(
             ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pick(list, r2)],
             ...[giant ? 1 : (wet > 0.5 ? 1 : 0.88) + 0.3 * hash(i, j, 109), hash(i, j, 110)],
@@ -266,7 +274,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       if (h > hi) hi = h;
       if (hi - lo > 11) break;
     }
-    if (hi - lo > 11) out.splice(i, 4), (i -= 4);
+    if (hi - lo > 11) (out.splice(i, 4), (i -= 4));
   }
   if (!out.length) return { n: 0 };
   const o = byBins(Uint16Array.from(out)),
