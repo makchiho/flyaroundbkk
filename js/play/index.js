@@ -796,7 +796,7 @@ export async function init(c) {
       // as one was last time. The body and its pictures are fetched when somebody comes down, not while they still look on from the air
       dress = () => (
         (dress = null),
-        import('./hud/who.js').then((w) => void w.dress(h)).catch(() => void h.look(h.OUTFITS[0].look))
+        import('./hud/who.js').then((w) => void w.dress(h)).catch(() => void h.look?.(h.OUTFITS?.[0].look))
       );
       if (mine(play.mode) || hover) dress();
     },
