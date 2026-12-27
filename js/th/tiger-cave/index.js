@@ -135,7 +135,7 @@ export function* build(P) {
     plan: [[-214, -34], [-166, -38], [-120, -30], [-70, -34], [-40, -26], [-34, 8], [-60, 30], [-96, 52], [-130, 74], [-170, 92], [-208, 92], [-232, 60], [-236, 10]],
     h: 262, foot: 88, seed: 67, lean: 0.08, shoulder: 0.66, round: 0.6, hollow: 1.3,
     peaks: [[-190, 26, 276, 100], [-130, 30, 214, 60], [-84, 0, 190, 50]],
-    ways: [{ pts: under(flights.slice(split)).map(([x, y, z]) => [x, y - 0.06, z]), w: 4.6, up: 24, down: 60 }, { pts: [[-189, TOP - 1.5, -2], [-189, TOP - 1.5, 58]], w: 10, up: 14, down: 70 }],
+    ways: [{ pts: under(flights.slice(split)).map(([x, y, z]) => [x, y - 0.06, z]), w: 4.6, up: 24, down: 60 }, { pts: [[-189, TOP - 1.5, -2], [-189, TOP - 1.5, 58]], w: 10, up: 14, down: 70 }, { pts: [[-189, TOP - 0.7, -4], [-189, TOP - 0.7, 60]], w: 19, up: 14, down: 0 }], // the last only takes away: no rock through the paving
   }); // prettier-ignore
   // ---- the stair in six pieces ----
   ramps(P, flights);

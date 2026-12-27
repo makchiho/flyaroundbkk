@@ -174,7 +174,7 @@ export const FAMOUS = [
   ['khao-lak', 'Khao Lak', 'เขาหลัก', 98.2340, 8.6370, 'b', 5000, 'Long beach, short street.', 'หาดยาว ถนนสั้น'],
   ['similan', 'Similan Islands', 'หมู่เกาะสิมิลัน', 97.6430, 8.6530, 'i', 6000, 'Sail Rock and very blue water.', 'หินเรือใบกับน้ำสีฟ้า'],
   ['ao-phangnga', 'Phangnga Bay', 'อ่าวพังงา', 98.5010, 8.2750, 'w', 15000, 'Stone towers standing in green water.', 'เขาหินกลางทะเลเขียว'],
-  ['khao-phing-kan', 'Khao Phing Kan', 'เขาพิงกัน', 98.50058, 8.27453, 'i', 300, 'The nail-shaped rock from the film.', 'เขาตะปูในหนังสายลับ'],
+  ['khao-phing-kan', 'Khao Phing Kan', 'เขาพิงกัน', 98.50061, 8.27455, 'i', 300, 'The nail-shaped rock from the film.', 'เขาตะปูในหนังสายลับ'],
   ['ko-panyi', 'Ko Panyi', 'เกาะปันหยี', 98.5010, 8.3360, 'd', 350, 'A village on stilts with a floating pitch.', 'หมู่บ้านบนเสาและสนามบอลลอยน้ำ'],
   ['samet-nangshe', 'Samet Nangshe', 'เสม็ดนางชี', 98.4470, 8.2420, 'l', 300, 'Get up at four for this one.', 'ตื่นตีสี่เพื่อที่นี่'],
   ['patong', 'Patong', 'ป่าตอง', 98.2960, 7.8960, 'b', 2800, 'Loud.', 'คึกคัก'],
