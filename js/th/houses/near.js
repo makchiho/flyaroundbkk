@@ -38,7 +38,9 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
+  // 33 MB on the card, on a phone a quarter of that: its near houses end sooner and its dots are finer than anybody sees
+  const k = Q.slim ? 0.5 : 1,
+    c = Object.assign(document.createElement('canvas'), { width: SIZE[0] * k, height: SIZE[1] * k }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
@@ -47,6 +49,7 @@ function paint() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   const g = c.getContext('2d');
   g.fillStyle = '#8a8274';
+  g.scale(k, k);
   g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
@@ -63,7 +66,7 @@ function got(data) {
 }
 export async function init(ctx = {}) {
   still = !!ctx.still;
-  if (Q.near < 2000) ((reach = 60), (fine = 24));
+  if (Q.slim) ((reach = 60), (fine = 24)); // phones and tablets
   paint();
   shared = mat(NEAR_VS, SOLID, look(1));
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
