@@ -133,7 +133,13 @@ export function mane(C, STUFF, SLOT) {
     }
     return both(both(s, tip(x, z) - y, 0.006), y - H - 0.05, 0.01);
   };
-  const cap = (x, y, z) => skull(x, y, z) - thick(x, y, z),
+  // near its edge it stays a little above the skin until it has thinned out; where the two meet, the coarse skin would come through in spikes
+  const clear = fine ? 0.0022 : 0.003,
+    cap = (x, y, z) => {
+      const q = skull(x, y, z) - thick(x, y, z),
+        e = above(x, y, z, fem);
+      return e > 0.04 || e < -0.03 ? q : min(q, fc.skin(x, y, z) - clear * ss(-0.014, -0.006, e));
+    },
     lid = net(
       st.falls ? (x, y, z) => melt(cap(x, y, z), hangs(x, y, z), 0.006) : cap,
       lines(-0.135, 0.135, g),
@@ -188,7 +194,7 @@ export function mane(C, STUFF, SLOT) {
     ways = sheet.from1.map((_, i) => flow(at(sheet.P, i), at(sheet.N, i))),
     // behind, long hair has no hairline: thinned out there, the skin of the nape would show in a row of dots
     free = (p) =>
-      st.falls && (p[2] < -0.02 || (above(...p, fem) < 0.02 && skull(...p) > 0.003)) ? 1 : 0;
+      st.falls && (p[2] < -0.02 || (above(...p, fem) < 0.02 && skull(...p) > max(0, thick(...p)) + clear + 0.003)) ? 1 : 0;
   R.hang(sheet, STUFF.hair, SLOT.hair, {
     uv: (i) => sheet.uvs[i],
     way: (i) => ways[i],

@@ -148,3 +148,5 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   Monks for a picture: Phra Singh, arrive at 6:24; they stay when the clock is turned on.
 - Speech: jaw and lips in `talk()` of manners.js, counted from the beginning of the sentence; shut only between words.
 - Open: shoes stay on in the hall of a temple; the lower belt of the life jacket sinks into it; a dot of hair at the temple under a fringe.
+- Hairline of passers-by (mane.js): the cap stays `clear` above the coarse skin near its edge, and only what stands off further than the hair is thick
+  counts as hanging. Faces of passers-by without the country: `PAGE=js/th/folk/test.html` with `s.sh`, then `S.cast([...])`.
