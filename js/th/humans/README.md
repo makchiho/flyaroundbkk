@@ -33,6 +33,8 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 |---|---|---|---|
 | st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket) | hair, skin, top, trousers |
 | st-shaved | man | the same and `"shave":1`: without his beard | hair, skin, top, trousers |
+| st-shirt | man | as st-man and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
+| st-blossom | man | as st-shaved and `"shirt":"pattern"`: the same with small blossoms | hair, skin, top, trousers |
 | st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
 | st-athlete | female-athlete | | hair, skin, top, trousers |
 | st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |
