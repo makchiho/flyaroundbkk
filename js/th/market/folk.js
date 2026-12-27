@@ -23,6 +23,8 @@ export function seller(n, hat = true) {
   return D;
 }
 export const seedOf = (n) => ((n * 0.6180339) % 1) * 0.999 + 0.0005;
+/** y: where the feet stand; whoever sits on a bench (pose 7) has the seat LAP higher */
+export const LAP = 0.45;
 export function sit(P, x, y, z, turn, n, who, pose = 7) {
   const [X, Z] = P.toScene(x, z), a = (turn * Math.PI) / 180 + P.site.turn; // prettier-ignore
   people.lead(X, y + P.y0, Z, Math.atan2(-Math.cos(a), Math.sin(a)), 0, 0, 0.4, 0, seedOf(n), who, pose);
