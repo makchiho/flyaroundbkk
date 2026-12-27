@@ -475,11 +475,16 @@ export const plant = {
   gondola(x, y, h, { a = 0, color = 0xc98a22 } = {}) {
     return this.part('crane', x, y, h, { a, color });
   },
-  tree(x, y, h, H_ = 6, color = GREEN[this.made % 4]) {
-    return this.part('tree', x, y, h, { a: (this.made * 2.4) % 6.28, size: [H_ * 0.95, H_, H_ * 0.95], color });
+  tree(x, y, h, H_ = 6) {
+    const n = this.made++;
+    const kind = H_ < 4.5 ? ['frangipani', 'mango', 'young'][n % 3] : ['angsana', 'mango', 'trumpet', 'rain2', 'angsana'][n % 5];
+    this.grove.push([x, -y, H_, kind, (n * 2.4) % 6.28, 11, 4, h]);
+    return this;
   },
   palm(x, y, h, H_ = 7) {
-    return this.part('palm', x, y, h, { a: (this.made * 2.4) % 6.28, size: [Math.max(H_, 5.5), H_, Math.max(H_, 5.5)] });
+    const n = this.made++;
+    this.grove.push([x, -y, H_, 'coconut', (n * 2.4) % 6.28, 11, 4, h]);
+    return this;
   },
   shrub(x, y, h, s = 1, color = GREEN[this.made % 4]) {
     return this.part('shrub', x, y, h, { a: (this.made * 2.4) % 6.28, s, color });

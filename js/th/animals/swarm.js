@@ -23,6 +23,8 @@ const LOOK = {
   seaeagle: { span: 2.0, long: 0.75, wing: 0.9, chord: 0.4, tail: 0.2, fork: 0.5, bill: 0.06, neck: 0.1, fat: 0.14, mark: 2, c: [0x6a6e72, 0xf0eee8, 0x8a8e92, 0x5a5650] },
   hornbill: { span: 1.55, long: 1.15, wing: 0.95, chord: 0.38, tail: 0.38, bill: 0.17, neck: 0.12, fat: 0.1, mark: 1, c: [0x1a1a1c, 0xd8d0c0, 0x18181a, 0xd8b23a] },
   bat: { span: 0.28, long: 0.09, wing: 0.55, chord: 0.52, tail: 0.1, bill: 0.02, neck: 0.02, fat: 0.24, sort: 3, c: [0x2a211b, 0x33281f, 0x1c1613, 0x1a1411] },
+  swift: { span: 0.35, long: 0.15, wing: 0, chord: 0.2, tail: 0.22, fork: 0.15, bill: 0.02, neck: 0.02, fat: 0.15, mark: 0, c: [0x1d1b1c, 0x2b2728, 0x232021, 0x121112] },
+  fox: { span: 0.95, long: 0.24, wing: 0.5, chord: 0.46, tail: 0.02, bill: 0.05, neck: 0.07, fat: 0.24, sort: 3, c: [0x3a2416, 0x9a6230, 0x1d1613, 0x2a1b13] },
   butterfly: { span: 0.075, long: 0.028, wing: 1, chord: 1.15, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x2a1d14, 0xe8a23a, 0xe08a22, 0x15110e] },
   white: { span: 0.055, long: 0.02, wing: 1, chord: 1.1, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, c: [0x3a362e, 0xe8e6c8, 0xe6e2a8, 0x2a2822] },
   blue: { span: 0.11, long: 0.034, wing: 1, chord: 1.2, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x14120f, 0x3a88c8, 0x1c5a9a, 0x0e0e12] },
@@ -146,7 +148,8 @@ void main() {
     // folded along the body like a closed fan
     float ang = mix(2.05, .25, c) * side, rr = r * (1.12 - .5 * s);
     vec3 f = vec3(L * (.26 - .78 * s), rr * cos(ang) + r * .05, rr * sin(ang) * 1.02);
-    if (sort > .5) f = vec3(x, S * s, side * .06 * S * s);
+    if (sort > .5 && sort < 2.5) f = vec3(x, S * s, side * .06 * S * s);
+    if (sort > 2.5) f = vec3(L * (.30 - .86 * s), rr * 1.25 * cos(ang * 1.35), rr * 1.25 * sin(ang * 1.35)); // a bat wraps itself up
     p = mix(f, o, smoothstep(0., 1., open));
     n = vec3(0.);
   } else if (aPart < 2.5) {
@@ -294,7 +297,7 @@ varying vec2 vQ;
 varying float vI;
 void main() {
   vec3 e = iA.xyz + uAt - cameraPosition;
-  float d = length(e), r = max(.045, d * uPx * 2.2);
+  float d = length(e), r = max(.045, d * uPx * 4.2); // the bright heart is a fifth of it: about a pixel, however far
   vQ = position.xy;
   vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
   gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));

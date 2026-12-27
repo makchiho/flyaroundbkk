@@ -24,19 +24,34 @@ vec3 bedLight(vec2 xz, float depth, float level) {
 `;
 // hills in the mirror: along the ray R from P, in steps that grow, until the ground stands higher. r: what the sky shows there, sg: how rough
 export const HILLS_GLSL = `
-vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg) {
+// pit: 1 where the water stands in a hole of the rock (Sam Phan Bok), whose wall begins within a metre or two
+vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg, float pit) {
   vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
-  float a = 4. + 14. * ign(), hit = 0., y = 0.;
+  float a = mix(4. + 14. * ign(), .5 + .9 * ign(), pit), more = mix(2.4, 3.1, pit), least = mix(.8, .15, pit), hit = 0., y = 0.;
   for (int i = 0; i < 6; i++) {
     vec3 p = P + q * a;
     float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
-    if (hit < .5 && up > p.y && gr > P.y + .8) { hit = a; y = gr; }
-    a *= 2.4;
+    if (hit < .5 && up > p.y && gr > P.y + least) { hit = a; y = gr; }
+    a *= more;
   }
   if (hit < .5) return r;
   vec3 c = groundTint(P.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
   float far = exp(-hit * .00016);
   return mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
+}
+`;
+const INLAND = `
+// the same where the tide goes up a river or a canal, whose level says sea: there the table of what lies on the ground knows (24), 0 to 1 over
+// some 25 m, so that a mouth has no edge
+float inland(vec2 xz) {
+  float a = 0., n = 0.;
+  for (int i = 0; i < 5; i++) {
+    vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(12., 5.) : i == 2 ? vec2(-5., 12.) : i == 3 ? vec2(-12., -5.) : vec2(5., -12.);
+    float k = groundKind(xz + o);
+    a += float(k == 24.);
+    n += float(k == 24. || k == 9.);
+  }
+  return a / max(n, 1.);
 }
 `;
 const SWELL = `
@@ -57,12 +72,14 @@ export const SEA_VS = `
 precision highp float;
 precision highp int;
 ${LAND_GLSL}
+${COVER_GLSL}
+${INLAND}
 attribute vec4 iP;
 uniform vec4 uLook;
 uniform vec2 uCorner;
 uniform float uTime;
 uniform sampler2D tNoise;
-varying float vDry;
+varying float vDry, vCalm;  // vCalm: inland()
 varying vec3 vP, vW;  // vW: slope of the swell east and south, height of the swell
 varying vec2 vQ;
 ${SWELL}
@@ -86,9 +103,10 @@ void main() {
       vDry = 1.;
     }
   }
+  vCalm = d < 4000. && abs(h.y) < .8 ? inland(p) : 0.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    float k = (1. - smoothstep(260., 420., d)) * (1. - vCalm), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
     // no breaker rises where the bed drops away at once, at the foot of a cliff
     k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
     vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
@@ -109,7 +127,7 @@ uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green,
 uniform vec4 uRock;      // see js/shade/land.js
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
-varying float vDry;
+varying float vDry, vCalm;
 varying vec3 vP, vW;
 varying vec2 vQ;
 ${SWELL}
@@ -131,6 +149,7 @@ void main() {
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);
   in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
+  still = max(still, vCalm);  // (after the line above: only what stands higher is painted on the land from afar)
   // gusts, and lee under the shore
   vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
   float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
@@ -165,7 +184,7 @@ void main() {
   vec3 Nl = normalize(vec3(N.xz - vh * sg * .8 * (1. - ny), N.y).xzy), R = reflect(-V, Nl);
   R.y = abs(R.y);
   vec3 r = envMap(normalize(R), clamp(sg * 2.2, .03, .5));
-  if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg);
+  if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg, uRock.w > 0. && still > .5 && d < 150. ? 1. : 0.);
   vec4 near_ = mirrored(vP, N, d);
   r = mix(r, dot(r, vec3(.3, .5, .2)) * vec3(1.08, .98, .92), .55 * uNight * home);
   r = mix(r, near_.rgb, near_.a);

@@ -11,7 +11,7 @@ const dummy = {
     export const bird = { on: false, matrix: new Matrix4(), centre: new Vector3(), foot: new Vector4(), way: new Vector2() };
     export const setPose = () => {}, mark = () => {};`,
   'js/mods.js': `export const mods = globalThis.dummies.mods;`,
-  'js/play/places.js': `export const stat = {}, update = () => {};`,
+  'js/play/places.js': `export const stat = {}, update = () => {}, measured = () => true;`,
   'js/play/drive.js': `export const init = () => {};`,
   'js/play/around.js': `export const start = () => {}, update = (next) => (globalThis.dummies.next = next);`,
   'js/traffic/models.js': `export const TYPES = {};`,

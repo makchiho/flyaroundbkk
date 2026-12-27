@@ -8,7 +8,7 @@ import { normals, slope } from './mesh.js';
 
 export const HEAD = [0, 1.612, 0]; // where that middle lies in the resting body
 const E = [EYE[0] - HEAD[0], EYE[1] - HEAD[1], EYE[2] - HEAD[2]];
-export const EAR = 0.0695; // how far out the ears stand
+export const EAR = 0.0678; // how far out the ears stand
 export const BALL = 0.0136; // radius of an eyeball
 /** Faces: 1 is the average, or 0 for the things a face may do without */
 export const FACE = {
@@ -45,13 +45,13 @@ export function uneven(P) {
 }
 
 export function face(f) {
-  const j = f.jaw * mix(1, 0.86, f.fem),
-    ch = f.chin * mix(1, 0.84, f.fem),
-    br = f.brow * mix(0.62, 0.12, f.fem),
+  const j = f.jaw * mix(0.94, 0.77, f.fem),
+    ch = f.chin * mix(1, 0.8, f.fem),
+    br = f.brow * mix(0.62, 0, f.fem),
     ck = f.cheek * mix(1, 1.02, f.fem),
     old = f.old, // 0 grown up .. 1 old
     ns = f.nose * mix(1, 0.85, f.fem) * (1 + 0.07 * old),
-    lp = f.lip * mix(1, 1.12, f.fem) * (1 - 0.26 * old),
+    lp = f.lip * mix(1, 1.24, f.fem) * (1 - 0.26 * old),
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
     wide = 0.0139 * f.eye * mix(1, 1.04, f.fem), // half the opening of the eye
@@ -76,7 +76,7 @@ export function face(f) {
     const t = min(abs(x) / mw, 1),
       k = max(0, 1 - t ** 2.4) ** 0.72;
     return [
-      -0.0722 - 0.0007 * N2(x / 0.0052, 0) + 0.0004 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0004 * ss(0.45, 1, t),
+      -0.0722 - 0.0007 * N2(x / 0.0052, 0) + 0.0004 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0013 * ss(0.4, 1, t),
       0.0082 * lp * k * (1 - 0.17 * N2(x / 0.0034, 0) + 0.1 * N2((abs(x) - 0.0066) / 0.0045, 0)) * (1 - 0.18 * t),
       0.0101 * lp * k * (1 - 0.12 * t),
     ];
@@ -89,7 +89,7 @@ export function face(f) {
     x = abs(x);
     if (y < 0) y /= lo;
     let s = cran(x, y, z);
-    s = melt(s, ball(x, y, z, 0.0, -0.034, 0.03, mix(0.0495, 0.0465, f.fem) * mix(1, ck, 0.5), 0.066, 0.0445), 0.045);
+    s = melt(s, ball(x, y, z, 0.0, -0.034, 0.03, mix(0.0475, 0.0435, f.fem) * mix(1, ck, 0.5), 0.066, 0.0445), 0.045);
     s = melt(s, ball(X, y, z, 0.0405 * ck, -0.0225, 0.0475, 0.0225, 0.0175, 0.0235), 0.034); // cheekbone
     s = melt(s, bar(x, y, z, 0.046 * ck, -0.0175, 0.05, 0.0625, -0.01, 0.01, 0.0085, 0.007), 0.024); // its arch, back to the ear
     s = melt(s, bar(X, y, z, 0.0405 * j, -0.0645, 0.009, 0.0125 * j, -0.0965, 0.065, 0.0105, 0.0105), 0.028); // jaw
@@ -350,7 +350,7 @@ export function inside(F) {
       const x = u * F.mw * 0.9,
         gap = abs(sin(u * 4 * PI)) ** 0.25;
       return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0003 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
-    }, (i, j) => (i % 4 ? 1 : 0.86) * [0.7, 1, 1, 1][j] * (1 - 0.35 * abs(i / 16 - 1) ** 3)), // prettier-ignore
+    }, (i, j) => (i % 4 ? 1 : 0.86) * [0.75, 1, 1, 1][j] * (1 - 0.85 * abs(i / 16 - 1) ** 3)), // prettier-ignore
   };
 }
 /** is a point of the skin covered by the strips? */

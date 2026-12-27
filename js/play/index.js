@@ -11,7 +11,7 @@
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
-import { stat as shapes, update as shown } from './places.js';
+import { stat as shapes, update as shown, measured } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as descent from './descent.js';
@@ -98,7 +98,10 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   going = null, // on the way to a door: { x, z, yaw, then, t }
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
+  landed = null, // { x, z }: where one was set down last
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
+// has the ground made by hand come there, the measured streets round Siam too?
+const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
@@ -117,6 +120,7 @@ function arrive({ x, z, how }) {
   }
   camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
+  landed = { x: body.x, z: body.z };
   stand();
   play.tell('place', play.me);
 }
@@ -158,7 +162,7 @@ play.mode_('foot', {
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else if (how.firm && solid.ready(x, z, 30)) {
       // put down in a blink of dark: the street carries already, what is built by hand beside it may come later
-      early = !mods?.places?.stands?.(x, z);
+      blind = early = !laid(x, z);
       descent.end();
       arrive({ x, z, how });
     } else {
@@ -189,22 +193,25 @@ play.mode_('foot', {
         waiting.told += 3;
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
-      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       if ((come && (made || waiting.there > 8)) || waiting.since > 20) {
         early = !made;
-        blind = !come;
+        blind = !come || early;
         arrive(waiting);
       } else return;
     }
     // it began before the ground made by hand was there: once that has come, up on to it
-    if (early && !aloft && mods?.places?.stands?.(body.x, body.z) && solid.ready(body.x, body.z)) {
+    if (early && !aloft && laid(body.x, body.z) && solid.ready(body.x, body.z)) {
       early = false;
       const g = solid.ground(body.x, body.z, body.y + 2.5);
-      if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
+      // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
+      const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;
+      if (g?.kind === 'asphalt' && still && body.mode === 'foot') arrive({ x: body.x, z: body.z, how: { yaw: body.yaw } });
+      else if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
     // a house has come where the player stands: out of it, on to the nearest pavement
-    if ((blind || early) && !aloft && body.mode === 'foot' && solid.ready(body.x, body.z)) {
+    if (blind && !aloft && body.mode === 'foot' && solid.ready(body.x, body.z)) {
       blind = false;
       if (solid.inside(body.x, body.z, 0.1, body.y + 0.6, 0.9).length) arrive({ x: body.x, z: body.z, how: {} });
     }
@@ -237,6 +244,7 @@ play.mode_('foot', {
     }
     // cars and the like: they stop one, and what comes fast enough knocks one over
     for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
+    if (hero?.backs?.() && !going) input = { ...input, back: 0.45 };
     for (const n of walk.step(dt, input, yaw, camera.view.pitch)) {
       if (n === 'splash' || n === 'land' || n === 'fall' || n === 'climb' || n === 'jump') play.tell(n, body);
       if (n === 'fall') play.tell('bump', 0.6);
@@ -714,7 +722,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };

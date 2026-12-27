@@ -48,4 +48,16 @@ for (const [, D] of cells.slice(0, 3)) {
     }
 }
 for (const k of Object.keys(sum).sort()) console.log(k.padEnd(6), String(sum[k].n).padStart(5), 'x', Math.round(sum[k].tris / sum[k].n), 'triangles', (sum[k].solids / sum[k].n).toFixed(1), 'solids'); // prettier-ignore
+// a crowd of houses: what one stands before stays full, the rest pays; settled squares stay as they are
+{
+  const { share, PLENTY } = await import('../../js/th/houses/share.js'),
+    list = [...Array(26).keys()].map((i) => ({ d: i < 4 ? 0 : i * 6, c1: 10000, c2: 90000, has: 0 })),
+    sum = () => list.reduce((n, s) => n + [0, s.c1, s.c2][s.want], 0),
+    wants = () => share(list, 42).map((s) => s.want).join('');
+  const first = wants();
+  assert(/^2222/.test(first) && sum() <= PLENTY + 20000, first);
+  for (const s of list) s.has = s.want;
+  assert.equal(wants(), first);
+  assert(share([{ d: 0, c1: 0, c2: 0 }, { d: 41, c1: 900, c2: 0 }, { d: 43, c1: 900, c2: 0 }], 42).map((s) => s.want).join('') === '221'); // prettier-ignore
+}
 console.log('near houses ok');

@@ -18,6 +18,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   worked out column by column; cars where it is deeper than 7.5 m, scooters, tubs. `ground.js` bit 64 (`g.pave`, `g.walk`) is the pavement: slabs stop
   there. A front ignores the plan within 1.3 m of its own wall (whole metres take that strip for the house). `v` over 99 on a slab: metres to the
   lamps + 100, for the street light on it. `index.js` tells `pave()` of js/land/stream.js about all slabs, so that nothing grows through them.
+- `seafront.js`: before shops and guest houses within 520 m of the sea in a resort: one trade a door (`TRADES`), boards from the block `tour` (the
+  first printed sheet is 2240 high for it).
+- `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
+  by their own cell.
+- Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
 - Resort beaches (`RESORTS` in fishing.js, or many buildings over 11 m) have hardly any nets and traps.
 - `ground.js`: bit 32 of the plan is a bridge overhead; poles, lamps, wires and station lots keep off (`g.below`).
 - Phones and lite draw the cables in one draw (`FS(3)`, at most 1,500 strands), dots chosen by `ign()`; without the temporal antialiasing they are dotted.
@@ -98,7 +103,7 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 
 ## Known faults and doubts, worst first
 
-- Forecourts: on sloping streets some slabs stand up to 25 cm proud, like a step; blocks well back from the road keep their grass.
+- Forecourts: blocks well back from the road keep their grass.
 - Two neighbouring shops have the same board about once in 48 (16 trades, three boards each). The choice is written in js/shade/low.js,
   js/th/houses/shops.js and js/mod/signs.js, which must agree: a matter for `houses`. More boards would help more than another rule.
 - At 1080 lines a lit board can be read from about 30 m, not from 60.

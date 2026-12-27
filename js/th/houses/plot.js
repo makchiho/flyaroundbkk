@@ -1,6 +1,7 @@
 // Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
 // turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
-import { form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
+import { christen } from './names.js';
+import { S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
 export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
 const FAR = 9; // how far we look for the next house
 const lin = (v) => v ** 2.2;
@@ -39,8 +40,10 @@ function swallowed(a, b, S) {
 const SHELLS = new Set([0, 2, 6]);
 export class Survey {
   // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell; town(x, z): in Bangkok's old town?
-  constructor(D, S, town = () => false) {
+  // dozen: which names its guest houses take
+  constructor(D, S, town = () => false, dozen = 0) {
     this.town = town;
+    this.dozen = dozen;
     this.D = D;
     this.S = S;
     this.at = new Map(); // square: [boxes, outlines]
@@ -92,6 +95,26 @@ export class Survey {
       }
     }
   }
+  // the names of all guest houses of the cell, by where they stand
+  names() {
+    if (this.called) return this.called;
+    const { a, b, poly } = this.D,
+      all = [],
+      put = (x, z, s) => all.push({ x, z, s, street: Math.min(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => this.roads.from(x, z, u, v)[0])) }); // prettier-ignore
+    for (const [boxes, polys] of this.at.values()) {
+      for (const i of boxes) {
+        const { k, st } = read(b[i + 3]);
+        if (k === 2 && st === S2.HOTEL) put((a[i] / 65535 - 0.5) * this.S, (0.5 - a[i + 1] / 65535) * this.S, seedOf(a[i], a[i + 1], b[i]));
+      }
+      for (const o of polys) {
+        const { k, st, s } = readPoly(poly.a[o.ring[0] * 5 + 3]);
+        if (k === 2 && st === S2.HOTEL) put(o.x, o.z, s);
+      }
+    }
+    all.sort((p, q) => p.x - q.x || p.z - q.z);
+    const n = christen(all, this.dozen);
+    return (this.called = new Map(all.map((h, i) => [h.x + '_' + h.z, n[i]])));
+  }
   wall(x, z, nx, nz, l, face, front) {
     const [kerb, cls] = front ? this.roads.from(x, z, nx, nz) : [99, 9];
     // look out from the middle and from both ends
@@ -130,6 +153,7 @@ export class Survey {
     }
     for (const h of out) {
       h.town = this.town(h.x, h.z);
+      if (h.k === 2 && h.st === S2.HOTEL) h.name = this.names().get(h.x + '_' + h.z) ?? -1;
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);

@@ -78,7 +78,13 @@ vec4 soilTex(float l, vec2 q, float s, vec2 gx, vec2 gy) {
   // (only those of small dots: in a coarse one, laid over for its colour, it would draw squares)
   vec2 uv = rounded(q * s * n, step(.3, s) * (1. - smoothstep(.35, .9, max(length(gx), length(gy)) * s * n))) / n;
   vec4 t = textureGrad(tSoil, vec3(uv, l), gx * s, gy * s);
-  return vec4(pow(t.rgb, vec3(2.2)) * 5., t.a);
+  vec3 c = pow(t.rgb, vec3(2.2)) * 5.;
+  if (l == STONE || l == KARST) {
+    // lichen, burnt out in the photograph: glaring white with yellow and green rims. As pale grey-green spots
+    float y = dot(c, vec3(.3, .55, .15)), hot = smoothstep(1.3, 2.4, max(c.r, max(c.g, c.b)));
+    c = mix(c, vec3(1.42, 1.46, 1.30) * (.85 + .15 * min(y / 3., 1.)), hot);
+  }
+  return vec4(c, t.a);
 }
 // a, b: the two grounds; ca, cb: their colours; m: share of b; sat: how much of the colour comes from the satellite; rough: their shine
 struct Soil { float a, b, m, sat; vec3 ca, cb; };
