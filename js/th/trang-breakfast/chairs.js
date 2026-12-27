@@ -13,11 +13,12 @@ const load = () =>
           rooms.delete(P);
           continue;
         }
-        for (const [x, z, turn, high = 0.45, floor = 0] of rows) {
+        for (const row of rows) {
+          const [x, z, turn, high = 0.45, floor = 0] = row;
           const [X, Z] = P.toScene(x, z), d = hypot(X - me.x, Z - me.z), y = P.y0 + floor; // prettier-ignore
           if (d > 0.95 || d > (best?.d ?? 9) || abs(me.y - y) > 0.35) continue;
           const a = (turn * PI) / 180, [u, v] = P.toScene(x + sin(a), z + cos(a)); // prettier-ignore
-          best = { d, seat: { x: X, z: Z, y, high, yaw: atan2(u - X, Z - v), brink: true } }; // brink: whoever gets up steps back
+          best = { d, seat: { x: X, z: Z, y, high, yaw: atan2(u - X, Z - v), brink: true, of: P, row } }; // brink: whoever gets up steps back; of, row: for order.js
         }
       }
       return best && { id: 'sit', en: 'Sit down', th: 'นั่ง', d: best.d, go: () => walk.sit(best.seat) };
