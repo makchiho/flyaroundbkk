@@ -123,7 +123,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 `chiangrai-8.jpg` and `chiangrai-10.jpg` (Wat Ming Mueang, 11:00 and 18:36) were taken again without the lamp posts: `eye(-14.2,2.2,19.3,0,3.9,14.4,62)`. `chiangrai-9.jpg` is older: one of the lamp posts taken away since still stands small at its left.
 
-`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple at 18:36, from the plaza and inside: `place=blue-temple&land=1&w=clear&h=18.6`, `eye(-5.8,2,40.5,0,6.3,0,60)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
+`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple from the plaza at 19:00 and inside at 18:36: `place=blue-temple&land=1&w=clear&h=19` (18.6), `eye(-5.5,1.7,38,0,6,0,66)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
 
 ## The Blue Temple, second round
 
