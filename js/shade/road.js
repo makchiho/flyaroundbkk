@@ -302,6 +302,10 @@ void main() {
     a *= 1. - .35 * smoothstep(.5, .8, ns(vec2(vR.y * .09, vP.y * .05)).g);
     a *= 1. - .12 * pulse(vR.y / 12., 0., .03, fwidth(vR.y) / 12.);
     ao = N.y < -.3 ? .45 : .85;
+    if (vR.x > 98.) {   // the island round the foot of a pier: painted at its edge
+      if (abs(N.y) < .5) a = mix(vec3(.035), vec3(.62, .61, .57), smoothstep(-.02, .02, abs(fract(vR.y / 1.2) - .5) - .25)) * (.7 + .4 * n.r);
+      ao = .95;
+    }
     em = a * vec3(1., .62, .3) * uNight * .22;
   }
   if (dot(N, uCam - vP) < 0.) N = -N;

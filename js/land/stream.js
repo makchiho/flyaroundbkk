@@ -14,24 +14,25 @@ let gl,
 const waiting = new Map(), // number of a question -> what to do with the answer
   answers = [];
 export const stat = { asked: 0, came: 0, bytes: 0 };
+// A worker that gets up at its first question: a visit that begins inside Bangkok sees nothing of the land for a while
 function hand(name) {
-  const w = new Worker(
-    new URL(
-      'js/land/worker.js' + location.search.replace(/^\?.*\bmade\b.*/, '?made').replace(/^\?(?!made).*/, ''),
-      document.baseURI,
-    ),
-    {
-      type: 'module',
-      name,
+  let w = null;
+  const h = {
+    busy: 0,
+    postMessage(m) {
+      if (!w) {
+        const how = location.search.replace(/^\?.*\bmade\b.*/, '?made').replace(/^\?(?!made).*/, '');
+        w = new Worker(new URL('js/land/worker.js' + how, document.baseURI), { type: 'module', name });
+        w.onmessage = (e) => {
+          h.busy--;
+          answers.push(e.data);
+        };
+        w.onerror = (e) => console.error('land worker', e.message);
+      }
+      w.postMessage(m);
     },
-  );
-  w.onmessage = (e) => {
-    w.busy--;
-    answers.push(e.data);
   };
-  w.onerror = (e) => console.error('land worker', e.message);
-  w.busy = 0;
-  return w;
+  return h;
 }
 const ask = (w, msg, then) => {
   const id = ++number;

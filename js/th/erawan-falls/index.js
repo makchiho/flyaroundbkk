@@ -128,6 +128,15 @@ export function build(P) {
       }
     });
   });
+  P.part('seats of stone', { near: 60 }, (g) => {
+    for (const level of [1, 2, 3, 4, 5, 7]) {
+      const q = STEPS.find((q) => q.level === level);
+      rests(q, SIDE[level - 1], level).forEach(([x, z, turn], i) => {
+        g.ink('rock', i & 1 ? GREY : LIME, { q: 0.45, age: 0.6 });
+        g.at(...spot(q, x, z, 0), q.turn + turn, 1, (g) => g.at(0, 0, -0.2, 0, 1, (g) => g.round([[0.5, -0.5], [0.52, 0.1], [0.48, REST - 0.08], [0.4, REST - 0.005], [0, REST]], 9, { sx: 1, sz: 0.62 }))); // prettier-ignore
+      });
+    }
+  });
   const ferns = STEPS.flatMap((q, n) => ferny(q).map(([x, y, z, size], i) => [...spot(q, x, z, y), i * 77 + n, size, i % 3 ? 0x4c7a30 : 0x3d6a2c])); // prettier-ignore
   P.copies('fern', { near: 24, far: 130, cast: false }, fern, ferns);
   const hung = STEPS.flatMap((q, n) => hanging(q).map(([x, y, z, l], i) => [...spot(q, x, z, y), q.turn + ((i * 37 + n) % 40) - 20, [1.5, l, 1.5]])); // prettier-ignore
@@ -136,7 +145,7 @@ export function build(P) {
   for (const level of [1, 2, 3, 4, 5, 7]) {
     const q = STEPS.find((q) => q.level === level), s = SIDE[level - 1], [x, , z] = spot(q, s * (q.pool[0] + 2), outlet(q) - 3.5, 0); // prettier-ignore
     P.crowd(x, z, level < 4 ? 5 : 3, 1.7, { y: q.y + 0.35, turn: q.turn + 180 });
-    P.seat([0.17, 0.2, 0.24].slice(0, level < 5 ? 3 : 2).map((k) => { const [x, z] = shore(q, s > 0 ? k : 1 - k, 1.09); return [...spot(q, x, z, 0.3), q.turn + (s > 0 ? -90 : 90)]; })); // prettier-ignore
+    P.seat(rests(q, s, level).map(([x, z, turn]) => [...spot(q, x, z, REST), q.turn + turn])); // prettier-ignore
   }
   for (const line of TRAIL.slice(0, 5)) P.walk(line, { width: 1.1, perMetre: 0.025 });
   P.crowd(-172, 190, 5, 3);
@@ -154,6 +163,9 @@ const spot = (q, x, z, y) => {
   const [X, Z] = out(q, x, z);
   return [X, q.y + y, Z];
 };
+// where bathers sit: on flat stones at the very edge, their feet in the water. REST: height of the stone over it -> [x, z, which way they look]
+const REST = 0.36;
+const rests = (q, s, level) => [0.17, 0.2, 0.24].slice(0, level < 5 ? 3 : 2).map((k) => { const at = (r) => shore(q, s > 0 ? k : 1 - k, r), [x, z] = at(1.015), [u, w] = at(0.8); return [x, z, (atan2(u - x, w - z) * 180) / PI]; }); // prettier-ignore
 // logs across the trail where it is steep
 function logs(P, g, line) {
   g.ink('bark', 0x6a5440, { age: 0.7 });

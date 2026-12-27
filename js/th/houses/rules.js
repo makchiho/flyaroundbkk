@@ -231,11 +231,11 @@ export class Streets {
 }
 // a map of what is built, 1 bit for each 1.25 m, to look along a line of sight
 export class Plan {
-  constructor(S) {
+  constructor(S, bits = null) {
     this.n = 1024;
     this.k = this.n / S;
     this.S = S;
-    this.bits = new Uint8Array(this.n * this.n);
+    this.bits = bits?.fill(0) || new Uint8Array(this.n * this.n);
   }
   box(x, z, c, n, hl, hw, id) {
     const e = Math.abs(c) * hl + Math.abs(n) * hw,
@@ -394,6 +394,38 @@ function outlook(E, N, nx, nz, landKind) {
     }
   return n;
 }
+// Where guest houses stand side by side behind a beach, every second or third sets tables on the sand in the evening: of those with a wall that
+// looks at the sea over sand, low and with nothing between, no two within APART metres. -> [box or outline, number of the wall, x, z, nx, nz, l, ...];
+// the first is where the house begins in cell.a, or -1 - its first corner in poly.a. Built by dinner() of beach.js
+const APART = 60;
+function dine(cell, all, plan, roads, E0, N0, S, landKind) {
+  const L = [],
+    out = [],
+    inns = all.filter((o) => o.guests);
+  for (const o of inns) {
+    const ag = o.ring ? cell.poly.ag : cell.ag,
+      low = ag ? ag[(o.ring ? o.ring[0] : o.i / 4) * 2] : 0;
+    if (low > SHORE) continue;
+    const E = E0 + S / 2 + o.x,
+      N = N0 + S / 2 - o.z;
+    let best = null;
+    o.walls.forEach(([x, z, nx, nz, l], i) => {
+      if (l < 6 || plan.free(x, z, nx, nz, 9) < 6 || roads.from(x, z, nx, nz)[0] < 12) return;
+      let sand = false;
+      for (let d = 4; d <= 40 && !sand; d += 6) sand = landKind(E + x - o.x + nx * d, N - (z - o.z) - nz * d) === SAND;
+      const sea = sand ? outlook(E + x - o.x, N - (z - o.z), nx, nz, landKind) : 0;
+      if (sea > 3 && (!best || sea > best.sea)) best = { sea, w: [i, x, z, nx, nz, l] };
+    });
+    if (best) L.push({ o, w: best.w, r: hash(o.s, 31) });
+  }
+  for (const c of [...L].sort((p, q) => p.r - q.r)) {
+    const d = (q) => Math.hypot(q.w[1] - c.w[1], q.w[2] - c.w[2]);
+    if (inns.filter((o) => Math.hypot(o.x - c.w[1], o.z - c.w[2]) < 250).length < 3 || out.some((q) => d(q) < APART)) continue;
+    out.push(c);
+  }
+  return Float32Array.from(out.flatMap(({ o, w }) => [o.ring ? -1 - o.ring[0] : o.i, ...w]));
+}
+export const DINE = 7; // numbers to a terrace
 // the streets of the map as the table of a tile has them, by its 16 cells: enough for the houses of the tile next door
 export function mapped(T) {
   const cells = [];
@@ -435,11 +467,12 @@ export function beside(roads, k, S, round = null, reach = 48) {
     }
   return out;
 }
+let sheet = null; // a megabyte, used again for every cell
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
   const roads = new Streets([...(cell.cars || []), ...(cell.lanes || []), ...(more || [])]),
-    plan = new Plan(S),
+    plan = new Plan(S, (sheet ??= new Uint8Array(1024 * 1024))),
     all = [],
     beach = new Map(),
     byPlace = new Map();
@@ -447,7 +480,10 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     all.push(o);
     o.id = 1 + (all.length % 255);
     const k = Math.floor(o.x / 45) * 4099 + Math.floor(o.z / 45);
-    (byPlace.get(k) || byPlace.set(k, []).get(k)).push(o);
+    let l = byPlace.get(k);
+    if (!l) byPlace.set(k, (l = { all: [], at: [] }));
+    l.all.push(o);
+    l.at.push(o.x, o.z);
   };
   if (a)
     for (let i = 0; i < a.length; i += 4) {
@@ -557,9 +593,13 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       J = Math.floor(o.z / 45);
     look: for (let i = I - 1; i <= I + 1; i++)
       for (let j = J - 1; j <= J + 1; j++)
-        for (const q of byPlace.get(i * 4099 + j) || []) {
+        for (let l = byPlace.get(i * 4099 + j), e = 0, n = l?.all.length; e < n; e++) {
           if (near > 14 && (twins > 3 || o.k !== 1)) break look; // enough to know
-          if (q === o || (q.x - o.x) ** 2 + (q.z - o.z) ** 2 > 2025) continue;
+          const dx = l.at[e * 2] - o.x,
+            dz = l.at[e * 2 + 1] - o.z;
+          if (dx * dx + dz * dz > 2025) continue;
+          const q = l.all[e];
+          if (q === o) continue;
           near++;
           if (!o.ring && !q.ring && q.k === o.k && Math.abs(q.L - o.L) < o.L * 0.09 && Math.abs(q.W - o.W) < o.W * 0.09) twins++;
         }
@@ -616,6 +656,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       }
     }
     let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    o.guests = o.k === 2 && st === S2.HOTEL;
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
@@ -632,6 +673,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   }
+  if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
 // a cell has 25 x 25 squares, counted from the south-west; x, z from its middle
 export const square = (x, z, S) => {

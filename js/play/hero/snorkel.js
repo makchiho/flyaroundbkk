@@ -1,6 +1,7 @@
-// A diving mask with a snorkel for whole figures, cut to the face it sits on: one oval pane before eyes and nose, a dark skirt that follows the
+// Fins, and a diving mask with a snorkel for whole figures, cut to the face it sits on: one oval pane before eyes and nose, a dark skirt that follows the
 // cheeks and the brow, a strap over the hair, and the tube on the left, from the lips up past the crown. Metres from the joint of the head.
 import { Shape } from '../../th/folk/shapes.js';
+import { BONE } from './rig.js';
 import { cross, mix, ss, unit, abs, sin, cos, TAU } from './maths.js';
 
 const RUBBER = [9, 10, 12],
@@ -131,4 +132,32 @@ export function snorkel(A, joint) {
   s.tube([[-0.02, lips, bite - 0.012], [0, lips, bite - 0.002], [0.02, lips, bite - 0.012]], 0.0075, 8, RUBBER); // prettier-ignore
   s.tube([...curve, last], 0.0092, 10, RUBBER);
   return s.tube([under, last, last.map((q, e) => q + (q - under[e]) * 0.4)], 0.0112, 10, TIP);
+}
+/** a fin for one foot, metres from its ankle: a rubber shoe round the front of the foot, and the blade with a rail on either side */
+export function fin(A, s) {
+  const [ankle, toe] = ['foot', 'toe'].map((n) => A.bind[BONE[n + s]]),
+    d = unit([toe[0] - ankle[0], 0, toe[2] - ankle[2]]),
+    side = [d[2], 0, -d[0]],
+    // the longest toe, along the foot
+    long = Math.hypot(toe[0] - ankle[0], toe[2] - ankle[2]) + 0.105,
+    sole = -ankle[1],
+    out = new Shape(),
+    // along the foot, half as wide, half as high, its middle over the sole
+    rows = [[0.004, 0.052, 0.064, 0.054], [0.05, 0.06, 0.06, 0.05], [long - 0.05, 0.07, 0.045, 0.036], [long + 0.004, 0.066, 0.029, 0.024], [long + 0.03, 0.06, 0.008, 0.014], [long + 0.12, 0.076, 0.005, 0.012], [long + 0.3, 0.098, 0.003, 0.008]], // prettier-ignore
+    M = 16,
+    at = (x, y, z) => ankle.map((_, e) => d[e] * x + side[e] * z + (e === 1 ? sole + y : 0));
+  let was = null;
+  rows.forEach(([x, wide, high, up], j) => {
+    const now = Array.from({ length: M + 1 }, (_, i) => {
+      const a = (i / M) * TAU,
+        n = unit(at(0, cos(a) / high, sin(a) / wide).map((v, e) => v - (e === 1 ? sole : 0)));
+      return out.dot(at(x, up + cos(a) * high, sin(a) * wide), n, [...(j < 4 ? RUBBER : FRAME), 0]);
+    });
+    if (was) for (let i = 0; i < M; i++) out.index.push(was[i], now[i], now[i + 1], was[i], now[i + 1], was[i + 1]);
+    was = now;
+  });
+  const end = out.dot(at(long + 0.302, 0.008, 0), d, [...FRAME, 0]);
+  for (let i = 0; i < M; i++) out.index.push(was[i], end, was[i + 1]);
+  for (const q of [-1, 1]) out.tube(rows.slice(3).map(([x, wide, , up]) => at(x, up, q * wide)), 0.006, 6, RUBBER); // prettier-ignore
+  return out;
 }

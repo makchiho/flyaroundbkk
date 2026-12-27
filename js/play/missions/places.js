@@ -170,8 +170,10 @@ export default {
   'sukho-pond': [-90779.7, 361883.7, 'path', 115],
   'sukho-chedi': [-90816.1, 361876.7, 'roof'],
   'sukho-kiln': [-90639.8, 362594.1, 'path', 344],
-  'thapboek-field': [58050, 348011.6, 'road', 303],
-  'thapboek-down': [56295.1, 349738.3, 'road', 263],
+  'thapboek-field': [57807.8, 348529.5, 'road', 240],
+  'thapboek-rows': [57820.5, 348524.1, 'path', 150],
+  'thapboek-down': [59322, 347243.1, 'road', 95],
+  'thapboek-scale': [59333, 347220.6, 'path', 20],
   // north-east
   'korat-warehouse': [167951.7, 137981, 'side', 181],
   'korat-yard': [167972.7, 137988.5, 'field', 338],

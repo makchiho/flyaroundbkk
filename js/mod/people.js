@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import * as engine from '../engine.js';
 import { mat, scene, camera, cells, hour, Q, S, GX, GY } from '../engine.js';
 import { COMMON } from '../glsl.js';
-import { hooks, later } from '../hooks.js';
+import { hooks, later, unseen } from '../hooks.js';
 import { CITY } from '../city.js';
 import { giveWay, lane } from '../traffic/lane.js';
 import { cleared, inHero } from '../extras/ground.js';
@@ -741,7 +741,7 @@ export function init() {
       let n = 0;
       const t = setInterval(() => (kick(), (!hero || hero.built !== false || ++n > 200) && clearInterval(t)), 60);
       // those who come near the player get a mind, a face and a voice
-      later(() => import('../th/folk/index.js').then((m) => m.start()).catch((e) => console.error('folk', e.stack || e)));
+      unseen(() => import('../th/folk/index.js').then((m) => m.start()).catch((e) => console.error('folk', e.stack || e)));
     });
 }
 let pending = new Map(),

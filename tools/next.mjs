@@ -1,5 +1,6 @@
 // node tools/next.mjs : writes js/next/data, the streets next door that the bridges of Bangkok's squares have to keep off (js/next/index.js).
-// Run it again whenever data/t*.png or the reach of the piers (js/piers.js) changes. fresh() is for tools/test/next.mjs
+// Run it again whenever data/t*.png or the reach of the piers (js/piers.js) changes, or what is
+// mended and widened (js/seam.js, js/broad.js). fresh() is for tools/test/next.mjs
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 import { aside } from '../js/aside.js';
@@ -19,20 +20,20 @@ export async function fresh() {
       return known.get(id);
     },
     T = async (id) => table(new Response(await file(id))),
+    streets = (t, x, y) => (mend(t, x, y), broaden(t, x, y), t), // gentle() (js/flyover.js) only changes heights, which are not asked for here
     out = new Map();
   names.sort((a, b) => a.split('_')[0] - b.split('_')[0] || a.split('_')[1] - b.split('_')[1]);
   for (const id of names) {
     const [x, y] = id.split('_').map(Number),
-      own = await T(id), // changed below as the worker does it (js/worker.js), its neighbours are not
+      own = await T(id), // changed as the worker does it (js/worker.js), its neighbours as far as their streets go
       round = new Map();
     await fold(own, id);
-    mend(own, x, y);
-    broaden(own, x, y);
+    streets(own, x, y);
     aside(own);
     for (const q of wanted(rough(own))) {
       const [u, v] = q.split('_').map(Number),
         there = `${x + u}_${y + v}`;
-      if (names.includes(there)) round.set(q, await T(there));
+      if (names.includes(there)) round.set(q, streets(await T(there), x + u, y + v));
     }
     const rows = needed(own, round);
     if (rows.length) (out.get(fileOf(id)) || out.set(fileOf(id), []).get(fileOf(id))).push([id, rows]);
