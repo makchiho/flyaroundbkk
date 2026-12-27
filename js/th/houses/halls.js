@@ -356,63 +356,14 @@ function kept(m, r, q, i) {
   else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
   else T.scooter(m, (k) => r(k + i * 13));
 }
-// under an open roof: trusses, a floor, and the stalls of the market or the lines of the court
-function inside(m, b, fine) {
-  const { L, W, s, st, f } = b,
-    r = (n) => rnd(Math.floor(s * 1e6), n),
-    sky = m.sky;
-  m.push().at(b.x, b.y, b.z, b.yaw);
-  m.sky = sky * 0.55;
-  const court = st === S5.DOME;
-  concrete(m, court ? [0.2, 0.33, 0.27] : [0.38, 0.36, 0.33])
-    .box(-L / 2, L / 2, -b.drop - 0.4, FLOOR, -W / 2, W / 2)
-    .solid(-L / 2, L / 2, -W / 2, W / 2, -b.drop - 0.4, FLOOR, 2);
-  if (fine || st === S5.DOME) {
-    m.ink([0.36, 0.37, 0.37], M.steel);
-    for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i <= n; i++) {
-      const x = -L / 2 + 0.1 + (i * (L - 0.2)) / n,
-        y = f.wt - 0.35,
-        k = court ? 6 : 4;
-      if (!court) m.rod([x, y, -W / 2], [x, y, W / 2], 0.05, 4);
-      for (let q = 0; q < k; q++) {
-        const at = (e) => (court ? [x, y + Math.sin((e / k) * Math.PI) ** 0.8 * (f.hr + 0.1), -Math.cos((e / k) * Math.PI) * (W / 2)] : [x, y + (1 - Math.abs((e / k) * 2 - 1)) * f.hr, -W / 2 + (e / k) * W]); // prettier-ignore
-        m.rod(at(q), at(q + 1), 0.045, 4);
-        if (!court && q) m.rod([x, y, at(q)[2]], at(q), 0.03, 3);
-      }
-    }
-  }
-  if (court) {
-    m.ink([0.85, 0.85, 0.82], M.plain, 9, 20);
-    const l = Math.min(L / 2 - 1.2, 13),
-      w = Math.min(W / 2 - 1, 7);
-    for (const q of [-1, 0, 1]) m.top(q * l - 0.03, q * l + 0.03, -w, w, FLOOR + 0.006);
-    for (const q of [-1, 1]) m.top(-l, l, q * w - 0.03, q * w + 0.03, FLOOR + 0.006);
-    for (const q of [-1, 1])
-      m.put(q * (l + 0.6), FLOOR, 0, (-q * Math.PI) / 2, (m) => {
-        // hoop and board
-        m.ink([0.2, 0.3, 0.5], M.steel).block(0, 0, 0, 0.16, 3.1, 0.16).solid(-0.1, 0.1, -0.1, 0.1, 0, 3);
-        m.ink([0.86, 0.86, 0.84], M.plain).box(-0.9, 0.9, 2.8, 3.9, 0.35, 0.4, '').ink([0.75, 0.25, 0.08], M.plain, 0, 90);
-        for (let e = 0; e < 8; e++) m.rod([Math.cos(e * 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785) * 0.23], [Math.cos(e * 0.785 + 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785 + 0.785) * 0.23], 0.012, 3); // prettier-ignore
-      });
-  } else if (st === S5.BARN && fine) {
-    // what is kept in the dry: sacks in piles, crates, a barrow's worth of cartons, somebody's scooter; a way stays free down the middle
-    const n = Math.min(18, Math.floor((L - 2) / 3.2)),
-      gap = (L - 2) / n;
-    for (let i = 0; i < n; i++)
-      for (const g of [-1, 1]) {
-        const q = r(i * 7 + g + 100);
-        if (q > 0.62) continue;
-        m.put((i - (n - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
-      }
-  } else if (st === S5.MARKET && fine) {
-    for (let i = 0, n = Math.min(10, Math.max(1, Math.round(L / 5.5))); i < n; i++) T.tube(m, (i - (n - 1) / 2) * (L / n), f.wt - 0.42, r(i + 60) < 0.5 ? -W / 5 : W / 5, 1.2);
-  }
-  // what a roof on posts is for: mostly a market; else the rice buyer, the evening's badminton, chairs for the next fair, motorbikes
+// what a roof on posts is for, L metres of it: mostly a market; else the rice buyer, the evening's badminton, chairs for the next fair, motorbikes
+function under(m, b, L, r) {
+  const { W } = b;
   const what = r(90),
     nx = Math.min(14, Math.floor((L - 1) / 3)),
     gap = (L - 1) / nx;
-  if (st !== S5.MARKET || !fine) {
-  } else if (what > 0.9) {
+  for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i < n; i++) T.tube(m, (i - (n - 1) / 2) * (L / n), b.f.wt - 0.42, r(i + 60) < 0.5 ? -W / 5 : W / 5, 1.2);
+  if (what > 0.9) {
     for (let i = 0; i < Math.min(8, nx * 2); i++) if (r(i + 91) < 0.8) m.put((i - 3.5) * 0.85, FLOOR, -W / 2 + 1.6, 1.4 + r(i + 99) * 0.3, (m) => T.scooter(m, (k) => r(k + i * 13)));
   } else if (what > 0.8) {
     for (let i = 0; i < Math.min(10, nx * 2); i++)
@@ -459,6 +410,62 @@ function inside(m, b, fine) {
           if (q < 0.4) m.put(0.7, 0, -0.95, 0, (m) => T.stool(m));
         });
       }
+  }
+}
+// under an open roof: trusses, a floor, and the stalls of the market or the lines of the court
+function inside(m, b, fine) {
+  const { L, W, s, st, f } = b,
+    r = (n) => rnd(Math.floor(s * 1e6), n),
+    sky = m.sky;
+  // the detail goes by the middle of a hall: a long one has its things from afar too, or one would stand beside its empty end
+  fine ||= st !== S5.DOME && L > 36;
+  m.push().at(b.x, b.y, b.z, b.yaw);
+  m.sky = sky * 0.55;
+  const court = st === S5.DOME;
+  concrete(m, court ? [0.2, 0.33, 0.27] : [0.38, 0.36, 0.33])
+    .box(-L / 2, L / 2, -b.drop - 0.4, FLOOR, -W / 2, W / 2)
+    .solid(-L / 2, L / 2, -W / 2, W / 2, -b.drop - 0.4, FLOOR, 2);
+  if (fine || st === S5.DOME) {
+    m.ink([0.36, 0.37, 0.37], M.steel);
+    for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i <= n; i++) {
+      const x = -L / 2 + 0.1 + (i * (L - 0.2)) / n,
+        y = f.wt - 0.35,
+        k = court ? 6 : 4;
+      if (!court) m.rod([x, y, -W / 2], [x, y, W / 2], 0.05, 4);
+      for (let q = 0; q < k; q++) {
+        const at = (e) => (court ? [x, y + Math.sin((e / k) * Math.PI) ** 0.8 * (f.hr + 0.1), -Math.cos((e / k) * Math.PI) * (W / 2)] : [x, y + (1 - Math.abs((e / k) * 2 - 1)) * f.hr, -W / 2 + (e / k) * W]); // prettier-ignore
+        m.rod(at(q), at(q + 1), 0.045, 4);
+        if (!court && q) m.rod([x, y, at(q)[2]], at(q), 0.03, 3);
+      }
+    }
+  }
+  if (court) {
+    m.ink([0.85, 0.85, 0.82], M.plain, 9, 20);
+    const l = Math.min(L / 2 - 1.2, 13),
+      w = Math.min(W / 2 - 1, 7);
+    for (const q of [-1, 0, 1]) m.top(q * l - 0.03, q * l + 0.03, -w, w, FLOOR + 0.006);
+    for (const q of [-1, 1]) m.top(-l, l, q * w - 0.03, q * w + 0.03, FLOOR + 0.006);
+    for (const q of [-1, 1])
+      m.put(q * (l + 0.6), FLOOR, 0, (-q * Math.PI) / 2, (m) => {
+        // hoop and board
+        m.ink([0.2, 0.3, 0.5], M.steel).block(0, 0, 0, 0.16, 3.1, 0.16).solid(-0.1, 0.1, -0.1, 0.1, 0, 3);
+        m.ink([0.86, 0.86, 0.84], M.plain).box(-0.9, 0.9, 2.8, 3.9, 0.35, 0.4, '').ink([0.75, 0.25, 0.08], M.plain, 0, 90);
+        for (let e = 0; e < 8; e++) m.rod([Math.cos(e * 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785) * 0.23], [Math.cos(e * 0.785 + 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785 + 0.785) * 0.23], 0.012, 3); // prettier-ignore
+      });
+  } else if (st === S5.BARN && fine) {
+    // what is kept in the dry: sacks in piles, crates, a barrow's worth of cartons, somebody's scooter; a way stays free down the middle
+    const n = Math.min(18, Math.floor((L - 2) / 3.2)),
+      gap = (L - 2) / n;
+    for (let i = 0; i < n; i++)
+      for (const g of [-1, 1]) {
+        const q = r(i * 7 + g + 100);
+        if (q > 0.62) continue;
+        m.put((i - (n - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
+      }
+  } else if (st === S5.MARKET && fine) {
+    // a long roof has a use for every twenty metres
+    const n = Math.min(7, Math.max(1, Math.round(L / 20)));
+    for (let i = 0; i < n; i++) m.put((i - (n - 1) / 2) * (L / n), 0, 0, 0, (m) => under(m, b, L / n, (k) => r(k + i * 1009)));
   }
   m.sky = sky;
   m.pop();

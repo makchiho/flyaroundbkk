@@ -426,7 +426,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
     }
     // out in the country no wall over six metres that looks on a street is blank: corners and sides sell as well
     if (landKind && sells && o.k !== 1 && o.k !== 7)
-      fronts = fronts.map((f, i) => f || (o.walls[i][4] > 6 && far[i] < 12 && (!!o.ring || o.k === 5 || !fronts[i ^ 1])));
+      fronts = fronts.map((f, i) => f || (o.walls[i][4] > (o.ring && o.k === 5 ? 2.6 : 6) && far[i] < 12 && (!!o.ring || o.k === 5 || !fronts[i ^ 1])));
     if (!fronts.some((f) => f)) {
       let most = 0,
         at = 0;
