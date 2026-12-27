@@ -3,7 +3,7 @@
 // grain over the painted houses, and when all of it is there a texel of the cell's tNear tells the shaders to leave theirs out.
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
-import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
+import { mat, renderer, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
 import { hooks, spent, unseen } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
@@ -38,7 +38,9 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
+  // on a phone in half size from the start, and not only in the end as spent() would have it: that took 24 MB more while it was painted
+  const k = Q.slim ? 0.5 : 1,
+    c = Object.assign(document.createElement('canvas'), { width: SIZE[0] * k, height: SIZE[1] * k }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
@@ -47,12 +49,14 @@ function paint() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   const g = c.getContext('2d');
   g.fillStyle = '#8a8274';
+  g.scale(k, k);
   g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
-  // what lies on a shelf is seen from a few steps away, not in the first picture
-  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && spent(t))));
+  // what lies on a shelf is seen from a few steps away, not in the first picture. The last one hands the sheet to the card at once, which
+  // empties the canvas; nothing paints on it again. Left to the first near house that is drawn, whoever only flies would keep it for ever
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && renderer.initTexture(spent(t)))));
 }
 function got(data) {
   if (!data) return;
@@ -63,7 +67,7 @@ function got(data) {
 }
 export async function init(ctx = {}) {
   still = !!ctx.still;
-  if (Q.near < 2000) ((reach = 60), (fine = 24));
+  if (Q.slim) ((reach = 60), (fine = 24)); // phones and tablets
   paint();
   shared = mat(NEAR_VS, SOLID, look(1));
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
