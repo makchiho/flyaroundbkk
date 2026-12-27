@@ -54,7 +54,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
    Bangkok's old tiles are not raised at all
 4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
-5. From the seat, tips of the fingers show as loose bits under the rim of the wheel
+5. The dashboard from the seat is one dark mass, and its pillar is wide
 6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
@@ -70,6 +70,10 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - The ten minutes from the expressway at -1251, 794: along the deck at 80 km/h, down the ramp and 2 km through the city, 3.2 km in all. In the city the pilot
   waits in the queues, cuts corners and touches posts
 - Houses that reach into main streets are set back to the kerb, those in the middle of the road left out (js/aside.js)
+- Headlights on the ground multiply what is under them (`LIGHT` in js/traffic/lights.js: new = old x (1 + k)). `there` in the shader is a guess of the light that
+  is on the ground already; where it guesses too low the ground glows orange, so k is held down softly. Bikes have one narrow yellowish beam
+- "Get in" only belongs to what stands (under 0.5 m/s), your own car first, and is asked again at the door (`still()` in js/play/vehicles.js)
+- Parked cars out of Bangkok stand on the verge, one side of a lane only; `hooks.stuff` tells js/traffic.js where poles and stalls are, and a car in one is not there
 - Headlights on the ground fade to 30 % from 50 to 320 m (js/traffic/lights.js), or a town from above looks full of searchlights
 - js/land/built.js knows the roads that run over from the next tile; without that a jungle grew on route 1095
 - Hands: `clasp()` and `clasped()` in js/play/hero/limbs.js lay fingers on a tube of 16 mm; the numbers were fitted once to the bones of the hand. If a hand

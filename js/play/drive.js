@@ -111,7 +111,7 @@ function start(how = {}, was) {
 const boxOf = (s) => ({ x: s.x, z: s.z, y0: s.y, yaw: s.a, hl: s.S.size[0] / 2, hw: s.S.size[1] / 2, id: s });
 function sit(seated) {
   const { S, stand: s } = on;
-  s.driven = true;
+  s.driven = s.mine = true;
   s.car = null; // its driver has given it away
   s.asked = 0;
   on.rig = S.water ? new Boat(S) : new Rig(S);
@@ -225,7 +225,7 @@ function step(dt) {
     on.wait += dt;
     return;
   }
-  on.stand.driven = true;
+  on.stand.driven = on.stand.mine = true;
   const { S, rig } = on;
   world.wet = E.G.uWet.value;
   on.high = undefined;
