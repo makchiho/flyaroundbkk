@@ -1,8 +1,8 @@
 // Things done with the hands or the whole body on top of standing and walking. Each is a function of the seconds since it began.
-import { PI, TAU, clamp, cos, max, min, mix, qmul, sin, spin, ss, turn } from './maths.js';
+import { PI, TAU, clamp, cos, max, min, mix, qmul, sin, spin, ss, turn, unit } from './maths.js';
 import { BONE, SIDES } from './rig.js';
 import { get, set } from './pose.js';
-import { add_, grip } from './limbs.js';
+import { add_, clasp, clasped, grip } from './limbs.js';
 
 const X = [1, 0, 0],
   Y = [0, 1, 0],
@@ -426,13 +426,10 @@ export function umbrella(m, p, dt) {
     const gust = b.wind[i] * (0.8 + 0.5 * sin(t * 1.7 + i) * sin(t * 0.61 + 2 * i));
     b.lean[i] += (clamp(gust * 0.03, -0.2, 0.2) - b.lean[i]) * (1 - Math.exp(-4 * dt));
   }
-  m.c.reach(p, 'R', c.at(-0.15, 1.2 + 0.012 * sin(2 * TAU * m.feet.phase) * (m.swing ?? 0), 0.235), {
-    pole: c.way(-0.55, -1, -0.45),
-    palm: c.way(0.8, 0.05, -0.55),
-    along: c.way(0.5, 0.2, 0.8),
-    w,
-  });
-  grip(p, 'R', [0.62, 0.74, 0.76, 0.78, 0.8], { oppose: 0.8, w });
+  const at = c.at(-0.115, 1.215 + 0.012 * sin(2 * TAU * m.feet.phase) * (m.swing ?? 0), 0.31),
+    h = clasped('R', at, unit([0.1 + b.lean[0], 1, b.lean[1] - 0.04]), c.way(0.5, 0, 0.8));
+  m.c.reach(p, 'R', h.wrist, { pole: c.way(-0.55, -1, -0.45), palm: h.palm, along: h.along, w });
+  clasp(p, 'R', w, 1.16); // thinner than a handlebar
 }
 export const act = (m, p, name, t) => ACTS[name].do(m, p, t, ACTS[name].time);
 
@@ -443,7 +440,7 @@ function hold(m, p, w, c, tap) {
     along: c.way(-0.62, 0.62, 0.5),
     w,
   });
-  grip(p, 'L', [0.35, 0.42, 0.46, 0.5, 0.55], { oppose: 0.35, w });
+  grip(p, 'L', [0.3, 0.12, 0.13, 0.15, 0.18], { oppose: 0.1, tips: 2.6, w }); // flat behind the phone, the tips round its edge
   m.c.reach(p, 'R', c.at(-0.065, 1.265 - 0.008 * tap, 0.262), {
     pole: c.way(-0.8, -1, -0.35),
     palm: c.way(0.5, -0.3, 0.75),

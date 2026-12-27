@@ -349,6 +349,8 @@ export class Place {
         place.live++;
         place[k](...a);
       };
+    // what others look for on the place itself (the lifts: js/th/transit/hoist.js); say it before the tick that goes with it
+    Object.defineProperty(P, 'rides', { get: () => place.rides, set: (r) => (place.rides = r) });
     P.still = () => {};
     P.scatter = (plan, every, f, o) => grounds.scatter(P, plan, every, f, o);
     return P;

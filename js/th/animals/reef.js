@@ -8,7 +8,8 @@ import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { dice } from '../../play/online/clock.js';
 import { later } from '../../hooks.js';
-import { toCountry } from '../../land/frame.js';
+import { toCountry, toScene } from '../../land/frame.js';
+import { add, remove } from '../../play/solid.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
@@ -40,6 +41,12 @@ ${NOISE}
 // the shapes: u once round, t from the foot to the top
 vec3 shape(float k, float u, float t, float s) {
   float a = u * 6.2832, c = cos(a), d = sin(a), r, y;
+  if (k > 9.5) { // clam: two shells with folded lips, the flesh swells out between them
+    float fold = .16 * sin(a * 6. + 1.) * abs(c) + .05 * sin(a * 12.), q = t < .501 ? t * 2. : (t - .5) * 2.;
+    if (t < .501) { r = mix(.35, 1., sqrt(q)); y = .62 * q - .08 + fold * q; }
+    else { r = mix(1.04, .06, q); y = .56 + fold * (1. - q) + .16 * sin(q * 3.14) - .22 * q * q; }
+    return vec3(c * r, y, d * r * .55);
+  }
   if (k < 1.5 || k > 5.5) { // boulder, brain, rubble
     float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
     vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 2.2 : 1.7) + s * 9.) - .5, g = bump(e * 5.5 + s * 40.) - .5;
@@ -90,8 +97,10 @@ void main() {
   vL = p; // its own measure, for the pattern
   vK = vec3(k, s, iA.w);
   vN = M * normalize(n);
-  vP = iA.xyz + M * p * iA.w;
   vec3 off = uAt - cameraPosition;
+  // branches, leaves and fans duck away from a diver who swims into them
+  if (k > 3.5 && k < 8.5) p *= mix(.12, 1., smoothstep(.45, 1.15, length(iA.xyz + off + vec3(0., .45 * iA.w, 0.)) / iA.w));
+  vP = iA.xyz + M * p * iA.w;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * through(vP + off, iB.w + off.y, vWay), 1.);
 }`;
 const FS = `
@@ -113,9 +122,9 @@ void main() {
   float h = 0.; // relief, metres
 #ifdef BUSH
   if (k < 6.5) // staghorn: brown to olive with pale growing tips, some violet or blue
-    a = pick < .4 ? vec3(.30, .18, .07) : pick < .62 ? vec3(.36, .29, .10) : pick < .76 ? vec3(.16, .17, .42) : pick < .88 ? vec3(.40, .21, .32) : vec3(.14, .27, .17);
+    a = pick < .3 ? vec3(.33, .20, .08) : pick < .48 ? vec3(.40, .31, .10) : pick < .78 ? vec3(.33, .15, .50) : pick < .9 ? vec3(.17, .20, .52) : vec3(.48, .20, .36);
   else if (k < 7.5) // soft corals
-    a = pick < .35 ? vec3(.62, .16, .34) : pick < .6 ? vec3(.44, .16, .50) : pick < .8 ? vec3(.68, .30, .10) : vec3(.62, .55, .45);
+    a = pick < .34 ? vec3(.82, .10, .10) : pick < .62 ? vec3(.92, .34, .06) : pick < .78 ? vec3(.78, .14, .42) : pick < .9 ? vec3(.46, .16, .58) : vec3(.72, .62, .46);
   else // cauliflower
     a = pick < .45 ? vec3(.46, .20, .24) : pick < .75 ? vec3(.40, .30, .13) : vec3(.27, .32, .13);
   a = mix(a * .7, a * 1.15 + vec3(.24, .22, .20), smoothstep(.45, 1., vTip) * (k < 6.5 ? .9 : k < 7.5 ? .35 : .55));
@@ -152,16 +161,27 @@ void main() {
     a *= mix(1., .88 + .2 * smoothstep(-.7, .7, rib), f); h += .0022 * rib * f;
     a = mix(a, vec3(.58, .53, .38), smoothstep(.88, 1.04, R));
   } else if (k < 5.5) { // a net of fine branches: what lies between them is not there
-    a = pick < .5 ? vec3(.46, .09, .08) : pick < .8 ? vec3(.52, .27, .07) : vec3(.40, .13, .34);
-    float r = length(vL.xy), an = atan(vL.y, vL.x) * 26. + 3. * sin(r * 9. + s * 20.), f = smoothstep(.06, .02, px / vK.z);
-    float net = max(smoothstep(.45, .8, abs(sin(an * .5 * floor(1.5 + r * 2.)))), smoothstep(.6, .9, sin(r * 70. + 2. * sin(an))));
+    a = pick < .5 ? vec3(.70, .09, .07) : pick < .8 ? vec3(.78, .34, .06) : vec3(.52, .13, .44);
+    // ribs that fork on their way out, and fine rungs between them
+    float r = length(vL.xy), f = smoothstep(.05, .015, px / vK.z), lv = floor(log2(max(r, .03) * 9.)), many = 9. * exp2(max(lv, 0.));
+    float an = (atan(vL.y, vL.x) / 3.1416 + .035 * sin(r * 7. + s * 20.) + .10 * (n1 - .5) + .03 * (n2 - .5)) * many, cell = floor(an);
+    float rung = fract(r * 34. + 3.7 * fract(cell * .618) + 2. * n2);
+    float net = max(smoothstep(.31, .39, abs(fract(an) - .5)), step(rung, .19));
     if (mix(.62, net, f) < .45 + .1 * n1 || r > .95 + .16 * n2) discard;
+    a *= .75 + .5 * smoothstep(.27, .45, abs(fract(an) - .5)) * f; h += .004 * net * f;
     a *= .7 + .6 * n2;
+  } else if (k > 9.5) { // giant clam: a scaly shell, between its lips the flesh, blue, green or brown with bright spots
+    float in_ = smoothstep(.0, .06, vTip - .5);
+    vec3 f1 = pick < .4 ? vec3(.05, .13, .36) : pick < .7 ? vec3(.05, .22, .17) : vec3(.36, .22, .10);
+    a = mix(vec3(.46, .43, .36) * (.5 + .7 * n2), f1 * (.7 + .8 * n2), in_);
+    vec2 c = cups(m * 60.);
+    a = mix(a, vec3(.22, .50, .55), in_ * step(c.x, .24) * step(.45, c.y) * smoothstep(.006, .002, px) * .8);
+    a = mix(a, f1 * .25, in_ * smoothstep(.62, .56, vTip) * .8); a = mix(a, vec3(.02, .02, .03), smoothstep(.93, .98, vTip)); h += .004 * n3 + .01 * n2 * (1. - in_);
   } else { // rubble: dead pieces, turf and pink crusts on them
     a = mix(vec3(.38, .35, .29), vec3(.24, .22, .13), smoothstep(.3, .7, n2 + .3 * pick)); h += .012 * n2 + .004 * n3;
   }
   // nothing down there is all of one kind: pink crusts, turf in the hollows, pale scars
-  if (k < .5 || k > 2.5 && k < 3.5 || k > 5.5) {
+  if (k < .5 || k > 2.5 && k < 3.5 || k > 5.5 && k < 9.5) {
     float crust = bump(m * 4.3 + 50.) + .35 * (n2 - .5) + .12 * (n3 - .5), low = smoothstep(.75, .1, vL.y);
     a = mix(a, vec3(.42, .20, .25) * (.7 + .6 * n3), smoothstep(.70, .74, crust + .1 * low) * .85);
     a = mix(a, vec3(.16, .17, .07) * (.5 + n3), smoothstep(.60, .72, bump(m * 3.6 + 90.) * .8 + .3 * low + .15 * (n3 - .5)) * .9);
@@ -306,18 +326,20 @@ function plant(i, j, rich, w) {
       const q = d(4) + 0.12 * (dice(floor(E / 9), floor(N / 9), 5) - 0.5), // the same kinds stand together
         // tables and staghorn like the light, fans and sponges the depth
         kind =
-          q < 0.34
-            ? q < 0.17
+          q < 0.36
+            ? q < 0.16
               ? 6
-              : q < 0.25
+              : q < 0.28
                 ? 7
                 : 8
             : q < 0.52
-              ? 0
+              ? q < 0.385
+                ? 10
+                : 0
               : q < 0.62
                 ? 1
                 : q < 0.78
-                  ? deep < 8
+                  ? deep < 8 && q < 0.74
                     ? 2
                     : 5
                   : q < 0.9
@@ -327,7 +349,7 @@ function plant(i, j, rich, w) {
                         ? 3
                         : 5
                       : 0,
-        big = [0.9, 0.7, 0.85, 0.65, 0.6, 0.75, 0.95, 0.55, 0.45][kind] * (0.45 + 0.95 * d(6) ** 1.6),
+        big = [0.9, 0.7, 0.85, 0.65, 0.6, 0.75, 0.95, 0.6, 0.45, 0, 0.42][kind] * (0.45 + 0.95 * d(6) ** 1.6),
         size = Math.min(big, deep * 0.55);
       out.push([E, N, y - (kind < 2 ? 0.16 : 0.04) * size, level, kind, size, d(7) * 2 * PI, d(8)]);
       // plates stand in tiers, each a little to the side and smaller
@@ -343,16 +365,30 @@ function plant(i, j, rich, w) {
         for (let t = 0; t < floor(size * 7 * (kind ? 0.5 : 1)); t++) {
           const u = d(20 + t) * 2 * PI,
             r = 0.25 + 0.62 * d(30 + t),
-            w = [8, 7, 4, 8, 0, 6, 4, 7][floor(d(40 + t) * 8)],
-            S = size * (0.14 + 0.2 * d(50 + t));
+            w = [8, 7, 5, 8, 0, 6, 4, 7, 7, 5][floor(d(40 + t) * 10)],
+            S = size * (0.14 + 0.2 * d(50 + t)) * (w === 5 || w === 7 ? 1.35 : 1);
           out.push([E + cos(u) * r * size, N + sin(u) * r * size, y + size * 0.6 * Math.sqrt(1 - r * r) - S * 0.12, level, w, S, d(60 + t) * 2 * PI, d(70 + t)]); // prettier-ignore
         }
     }
-  return out;
+  return out.sort((a, b) => b[5] - a[5]); // the largest first: of a far square only those are looked at
+}
+// a diver swims round the heads, over the clams and under the plates: two round steps to a head, a disc to a plate
+function firm(key, L) {
+  const posts = [];
+  for (const [E, N, y, , kind, s] of L) {
+    if (s < 0.35 || (kind > 2 && kind !== 10)) continue;
+    const [x, z] = toScene(E, N);
+    if (kind === 2) posts.push(x, z, s * 0.85, y + s * 0.44, y + s * 0.58);
+    else if (kind === 10) posts.push(x, z, s * 0.7, y - 0.2, y + s * 0.6);
+    else posts.push(x, z, s * 0.88, y - 0.3, y + s * 0.42, x, z, s * 0.55, y - 0.3, y + s * 0.72);
+  }
+  if (posts.length) add('reef:' + key, { posts });
+  return L;
 }
 let at = null,
   waits = 0;
-export const forget = () => (at = null); // the scene is measured from another point
+export const list = () => [...tiles.values()].flatMap((l) => l ?? []); // for pictures and tests
+export const forget = () => (at = lived = null); // the scene is measured from another point
 let homes = []; // the corals near by that have fish, the nearest first
 // who lives over a coral: [look, size, at least, more, how high above it, how far they go]
 const OVER = [
@@ -362,42 +398,62 @@ const OVER = [
   ['banner', 0.2, 2, 1, 0.6, 1.4],
   ['parrot', 0.36, 1, 1, 0.35, 2.6],
 ];
-// every fish has a coral it keeps to: it darts about over it and gives way to a diver
-function guests(E, N, eye, T, swim) {
-  for (const [e, n, y, level, , size, turn, seed] of homes) {
-    const x = eye.x + e - E,
-      z = eye.z - n + N;
+// what each fish is and how it goes about, worked out once when the corals near by are chosen; the nearest corals come first
+const MOST = 700; // as many as the shoal can draw (swarm.js)
+let shoal = [],
+  lived = null; // where that was done
+function settle() {
+  shoal = [];
+  // over some of the large heads stands a cloud of small orange fish, all facing the same way into the swell
+  let crowds = 0;
+  for (const [E, N, y, level, kind, size, , seed] of homes) {
+    if (kind > 1 || size < 0.6 || seed > 0.16 || crowds > 1) continue;
+    crowds++;
+    const s = floor(seed * 1e6),
+      n = 90 + floor(70 * dice(s, 1));
+    for (let m = 0; m < n; m++) {
+      const a = 2 * PI * dice(s, m, 2),
+        r = size * (0.3 + 1.1 * Math.sqrt(dice(s, m, 3))),
+        up = dice(s, m, 5) ** 1.5;
+      shoal.push({ E: E + cos(a) * r * (1 - 0.5 * up), N: N + sin(a) * r * (1 - 0.5 * up), level, look: 'anthias', p: 6.28 * dice(s, m, 4), v: 0.5 + 0.4 * dice(s, m, 8), far: 0.16, y: y + size * (0.75 + 0.9 * up) + 0.1, tint: dice(s, m, 6), long: 0.075 + 0.045 * dice(s, m, 7), face: 0.4 + (dice(s, m, 9) - 0.5) * 0.7 }); // prettier-ignore
+    }
+  }
+  for (const [E, N, y, level, , size, turn, seed] of homes) {
     const s = floor(seed * 1e6),
       [look, long, least, more, up, roam] = OVER[floor(turn * 7.3) % OVER.length];
-    for (let m = least + floor(more * dice(s, 1)); m > 0; m--) {
-      const p = 6.28 * dice(s, m, 2),
-        v = (0.5 + 0.5 * dice(s, m, 3)) * (0.5 / roam ** 0.6),
-        a = T * v + p,
-        b = T * v * 1.7 + 2 * p,
-        far = size + roam * (0.3 + 0.7 * dice(s, m, 4));
-      let X = x + far * (0.75 * sin(a) + 0.3 * sin(b)),
-        Z = z + far * (0.75 * cos(a * 0.9) + 0.3 * cos(b));
-      const yaw = Math.atan2(0.675 * sin(a * 0.9) + 0.51 * sin(b), 0.75 * cos(a) + 0.51 * cos(b)),
-        dx = X - eye.x,
-        dz = Z - eye.z,
-        near = hypot(dx, dz);
-      if (near < 1 && eye.y < level + 0.5) ((X += (dx / (near + 0.05)) * (1 - near)), (Z += (dz / (near + 0.05)) * (1 - near)));
-      const Y = Math.min(level - 0.12, y + size * 0.7 + up * (0.4 + dice(s, m, 5)) + 0.08 * sin(T * 0.8 + p));
-      swim(
-        look,
-        X,
-        Y,
-        Z,
-        yaw,
-        0.1 * sin(T * 0.6 + p),
-        T * 11 + p,
-        dice(s, m, 6),
-        long * (0.75 + 0.5 * dice(s, m, 7)),
-        level,
-        0.07,
-        1,
-      );
+    for (let m = least + floor(more * dice(s, 1)); m > 0; m--)
+      if (shoal.push({
+        E, N, level, look,
+        p: 6.28 * dice(s, m, 2),
+        v: (0.5 + 0.5 * dice(s, m, 3)) * (0.5 / roam ** 0.6),
+        far: size + roam * (0.3 + 0.7 * dice(s, m, 4)),
+        y: y + size * 0.7 + up * (0.4 + dice(s, m, 5)),
+        tint: dice(s, m, 6),
+        long: long * (0.75 + 0.5 * dice(s, m, 7)),
+      }) >= MOST) return; // prettier-ignore
+  }
+}
+// every fish has a coral it keeps to: it darts about over it and gives way to a diver
+function guests(E, N, eye, T, swim) {
+  for (const f of shoal) {
+    const { p, far, level } = f,
+      a = T * f.v + p,
+      b = T * f.v * 1.7 + 2 * p,
+      c = cos(a * 0.9),
+      d = cos(b);
+    let X = eye.x + f.E - E + far * (0.75 * sin(a) + 0.3 * sin(b)),
+      Z = eye.z - f.N + N + far * (0.75 * c + 0.3 * d);
+    const yaw =
+        f.face !== undefined
+          ? f.face + 0.35 * sin(a)
+          : Math.atan2(0.675 * sin(a * 0.9) + 0.51 * sin(b), 0.75 * cos(a) + 0.51 * d),
+      dx = X - eye.x,
+      dz = Z - eye.z;
+    if (dx * dx + dz * dz < 1 && eye.y < level + 0.5) {
+      const near = Math.sqrt(dx * dx + dz * dz);
+      ((X += (dx / (near + 0.05)) * (1 - near)), (Z += (dz / (near + 0.05)) * (1 - near)));
     }
+    swim(f.look, X, Math.min(level - 0.12, f.y + 0.08 * sin(T * 0.8 + p)), Z, yaw, 0.1 * sin(T * 0.6 + p), T * 11 + p, f.tint, f.long, level, 0.07, 1); // prettier-ignore
   }
 }
 export function update(eye, T, sites, w, swim) {
@@ -423,11 +479,11 @@ export function update(eye, T, sites, w, swim) {
       waits++;
       later(() => {
         waits--;
-        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? plant(i, j, site.rich ?? 0.7, w) : []);
+        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site.rich ?? 0.7, w)) : []);
         at = null;
       });
     }
-  if (!at || hypot(at[0] - E, at[1] - N) > 4) {
+  if (!at || hypot(at[0] - E, at[1] - N) > 1.5) {
     at = [E, N];
     uAt.value.set(eye.x, eye.y, eye.z);
     for (const L of herds) for (const h of L) h.n = 0;
@@ -435,10 +491,12 @@ export function update(eye, T, sites, w, swim) {
     for (const [k, list] of tiles) {
       const [i, j] = k.split(',').map(Number);
       if (hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) > R + 40) {
-        if (list) tiles.delete(k);
+        if (list) (tiles.delete(k), remove('reef:' + k));
         continue;
       }
+      const least = 0.023 * (hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) - TILE * 0.71 - 14);
       for (const c of list ?? []) {
+        if (c[5] <= least) break;
         const d = hypot(c[0] - E, c[1] - N);
         // the far small ones would be a point or two in the haze of the water
         if (d < R && c[5] > (c[4] === 9 ? 0.03 * (d - 5) : 0.023 * (d - 14))) seen.push([d, c]);
@@ -447,6 +505,7 @@ export function update(eye, T, sites, w, swim) {
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
     seen.sort((a, b) => a[0] - b[0]);
     homes = seen.filter(([d, c]) => d < 30 && c[4] < 9 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
+    if (!lived || hypot(lived[0] - E, lived[1] - N) > 4 || !shoal.length) (settle(), (lived = [E, N]));
     for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
       const L = herds[kind > 5 && kind < 9 ? 1 : 0],
         fine = kind === 9 || size < 0.12 ? 9 : 0, // rubble needs no fine body

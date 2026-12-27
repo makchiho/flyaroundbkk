@@ -133,7 +133,8 @@ export function ledge(reach = 0.95, most = 2.25) {
   const b = body,
     fx = Math.sin(b.yaw),
     fz = -Math.cos(b.yaw);
-  if (solid.isHoly(b.x, b.z)) most = 0.7;
+  // a swimmer hangs 1.42 m under the surface and must get out over the kerb of a temple's pond
+  if (solid.isHoly(b.x, b.z)) most = b.mode === 'swim' ? 1.42 + 0.85 : 0.7;
   for (let d = 0.35; d <= reach; d += 0.15) {
     const x = b.x + fx * d,
       z = b.z + fz * d,

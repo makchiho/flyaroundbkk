@@ -213,17 +213,29 @@ for (const c of E.cells.values()) {
   net.dropCell(c.key);
 }
 E.cells.clear();
+const rooms = new Map();
+hooks.room.push((k, l) => (l ? rooms.set(k, l) : rooms.delete(k)));
 await visit('Chiang Mai', [Math.floor((EE + 25500) / 5000), Math.floor((NN + 30000) / 5000)].join('_'), [
   EE - O.x,
   330,
   -NN - O.z,
 ]);
+// the country's trees are told to keep clear of halls and gates, in country metres
+const roomy = [...rooms.values()].flatMap((l) => [...l]);
+say('halls and gates', pile.places('hall').length, pile.places('school').length, 'circles', roomy.length / 3);
+for (const k of ['hall', 'school'])
+  for (const [x, z] of pile.places(k))
+    assert(
+      roomy.some((E, i) => i % 3 === 0 && Math.hypot(E - x - O.x, roomy[i + 1] + z + O.z) < 0.1),
+      'no room for a ' + k,
+    );
 for (const c of [...E.cells.values()]) {
   E.cells.delete(c.key);
   for (const f of hooks.drop) f(c);
 }
 await wait(20);
 assert.equal([...stalls.all()].length, 0, 'the stands go with their cells');
+assert.equal(rooms.size, 0, 'and so does the room for them');
 say('longest job', longest.toFixed(1), 'ms');
 console.log('roadpage ok');
 process.exit(0);

@@ -207,7 +207,7 @@ async function boot() {
   // ---- live page ----
   await spotted;
   // sets the opening view before anything is streamed, so that the right part of the city arrives first
-  const page = ui(C);
+  const page = ui(C, still);
   const now0 = () => performance.now();
   let shown = false,
     late = 0, // when the city came on show, until the sharp ground has been sent for

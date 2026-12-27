@@ -30,6 +30,21 @@ const small = (d, sr, lo = 420, hi = 3400, k = 1) => {
   filter(filter(filter(d, sr, 'high', lo, 0.8), sr, 'low', hi, 0.9), sr, 'peak', (lo * hi) ** 0.5, 1.2, 5);
   return filter(drive(gain(d, 0.16 / rms(d)), k), sr, 'low', hi * 1.2, 0.7);
 };
+// a horn of tin on a mast: it rings by itself, hums while it is on, and crackles when it is switched
+const tin = (d, sr, r) => {
+  const o = small(d, sr, 480, 2700, 2.2),
+    n = o.length / sr;
+  filter(o, sr, 'peak', 1150, 3, 6);
+  for (let i = 0; i < o.length; i++) o[i] += 0.006 * sin(TAU * 300 * (i / sr)) * ss(0, 0.02, i / sr) * ss(n, n - 0.05, i / sr);
+  for (const t of [0.004, n - 0.06])
+    add(
+      o,
+      shape(filter(white(0.03 * sr, r), sr, 'band', 1400, 1), (q) => ss(0, 0.001, q) * exp(-q * 160), sr),
+      t * sr,
+      0.12,
+    );
+  return o;
+};
 // bronze: pairs of modes a hair apart, so that the tone swings
 const bronze = (sr, r, sec, f, list, swing = 0.7, soft = 0.0006) => {
   const L = [];
@@ -321,6 +336,16 @@ export const town = {
       horn = small(said, sr, 430, 3500, 1.3), d = secs(9.2, sr);
     for (const [t, g] of [[0, 1], [0.17, 0.4], [0.36, 0.22], [0.58, 0.1]]) add(d, horn, t * sr, g);
     return d;
+  } },
+  // the masts of the villages (js/sound/masts.js): three short tunes of our own on a cheap electric chime, and the headman, whom nobody
+  // understands; what a horn of tin makes of both: no lows, no highs, a rasp in the middle
+  'mast.tune': { n: 3, level: -13, ref: 45, reach: 2300, sr: VOICE, make(sr, r, k) {
+    const f = (s) => 494 * pow(2, s / 12), T = [[0, 5, 3, 10, 7], [7, 3, 5, 0, -2], [5, 10, 7, 12, 3]][(k ?? 0) % 3], D = [0, 0.42, 0.63, 1.26, 1.68];
+    return tin(series(sr, 4.6, T.map((s, i) => [D[i], glock(sr, f(s)), i === 4 ? 1 : 0.8])), sr, r);
+  } },
+  'mast.murmur': { n: 6, level: -11, ref: 45, reach: 2300, sr: VOICE, make(sr, r) {
+    const a = r.to(3.2, 4), b = a + r.to(0.5, 0.9), man = (sec, polite) => talk(sr, r, { who: 'man', sec, mood: 0.22, polite, pace: 0.8 });
+    return tin(series(sr, 9, [[0.05, man(a, 0)], [b, man(r.to(2.6, 3.6), 1), 0.92]]), sr, r);
   } },
   'doors.slide': { n: 2, level: -32, ref: 3, reach: 40, make(sr, r) { const d = shape(filter(pink(1.1 * sr, r), sr, 'band', 900, 0.8), (t) => ss(0, 0.1, t) * ss(1, 0.8, t), sr); return add(d, knock(sr, r, 0.2, [[140, 0.12, 1], [520, 0.05, 0.3]], 0.4), 0.88 * sr, 0.8); } },
   'plane.jet': { loop: true, level: -15, ref: 60, reach: 6000, make(sr, r) {
