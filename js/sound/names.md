@@ -288,6 +288,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## station
 - `station.announce` n 6, -24 at 7 m, to 190 m
 
+## mast
+- `mast.tune` n 3, -13 at 45 m, to 2300 m
+- `mast.murmur` n 6, -11 at 45 m, to 2300 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 
