@@ -5,6 +5,7 @@ import { COPY } from '../kit/mats.js';
 import { awning, bulb, crates, hanging, parasol, scales, spread, stool, strut, table, CLOTHS, PLASTIC } from '../market/stalls.js'; // prettier-ignore
 import { BOARDS, LOW, ROWS, STALLS } from './stock.js';
 import { beside, byRail, track } from './track.js';
+import { RUST } from './rust.js';
 import { drawnBack, listen, trains } from './train.js';
 import { station, tracks, dummy } from './station.js';
 import { hall, HALL, tint } from './hall.js';
@@ -27,6 +28,7 @@ const DABS = {
   food: 0xb87838,
 };
 export function build(P) {
+  P.skin(RUST);
   listen(P);
   const ground = (g) => {
     // worn concrete beside the rail, wet where the fish is sold
