@@ -168,6 +168,13 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Somebody on foot (`giveWay()`, `meets()` in sim.js): a driver with nobody else near did not look for people at all, and one in a bend only straight
   ahead. In the middle of a lane 50 of 210 went through whoever stood there. Now all drivers near by roll on in thought, tail included, and stop, or
   step aside by up to 0.9 m for whoever stands at the edge. tools/test/kerb.mjs: kerb 0 of 288, corners (-c) 0 of 332, in the lane (-m) 1 of 199.
+- Somebody walking: `meets(..., soon)` in js/traffic/sim.js looks at where the guest will be (`me.vx, me.vy` in js/play/around.js) when the vehicle gets
+  there. tools/test/cross.mjs (walks or runs straight off the pavement at the starting place and in other streets, `-s` in slow steps): 0 of 125, 0 of 300.
+- Bus stops: `stops` in js/traffic/sim.js, for now the shelters of data/hero-ground.json. A city bus in the kerb lane pulls up for 10 to 15 s with
+  `v.doors = true`; near the eye the next one is sent if none has come for 20 s. The model's doors do not move and nobody gets on yet.
+  tools/test/halts.mjs. In tests the signals follow the clock of the machine: move `performance.now` along, or a red lasts minutes.
+- Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
+  tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.
 - The farm truck (รถอีแต๋น) drives in Isan and the north, on class 2.5 and smaller, never in towns: `dok` in js/traffic/region.js (one in 25 or so early
   and late in the day, `day.h`, a third of that at noon, hardly any at night), 30 km/h (`SLOW` in sim.js), as `k: 'truck'`, because a pickup of variant 2

@@ -219,6 +219,7 @@ export function init() {
   });
   hooks.hour.push(() => (seen = null));
   // the lamps of the district's signals keep time with the cars
+  heroReady.then(() => sim.stops.push(...(hero?.data?.props?.shelter || []).map(({ x, y }) => ({ x, y })))).catch(() => {});
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
 }
 // metres to the nearest of a cell's roads that run far beyond it
@@ -320,7 +321,13 @@ export function update(dt, eye) {
         d = x * x + y * y;
       return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < 0);
     };
-  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
+  // right behind the back of somebody on foot, who does not stand there
+  const spot = (x, y, h) =>
+    sim.guests.length > 0 &&
+    Math.abs(h - eye.y) < 9 &&
+    (x - eye.x) * fwd.x + (-y - eye.z) * fwd.z < -3 &&
+    sim.guests.every((u) => Math.hypot(u.x - x, u.y - y) > 14);
+  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2), spot);
   mouths.tick(Math.min(dt, 0.2));
   express.tick(Math.min(dt, 0.2), eye);
 

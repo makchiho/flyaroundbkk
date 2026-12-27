@@ -632,6 +632,107 @@ function giveWay() {
     }
   }
 }
+// ---- bus stops: { x, y } in metres of Bangkok, the middle of a shelter. Whoever knows one pushes it. The city's buses stop there from the kerb lane ----
+export const stops = [];
+const MOTION = [0.9, 1.4]; // seconds from standing to open doors, and from shut ones to going on
+// where on a way they stop: how far along the front of the bus comes to stand, or nothing
+function halt(w) {
+  if (w.halts === stops.length) return w.halt;
+  w.halts = stops.length;
+  w.halt = null;
+  const l = w.lanes.find((q) => !q.moto);
+  if (!l || w.c > 5.5) return null;
+  for (const s of stops) {
+    let best = 8,
+      p = 0;
+    for (let d = 1; d < w.len; d += 2) {
+      const q = at(w, d, l.o, near),
+        m = Math.hypot(q[0] + O.x - s.x, q[1] - O.z - s.y);
+      if (m < best) ((best = m), (p = d));
+    }
+    // two shelters side by side are one stop, and the bus goes up to the one in front
+    if (p > 6 && p < w.len - 6 && (!w.halt || p > w.halt.p)) w.halt = { lane: l, p: p + 2.5, last: w.halt?.last ?? -99 };
+  }
+  return w.halt;
+}
+/** metres to where it stops for those who wait there; 1e3: goes by. Opens and shuts its doors (v.doors), which others may show and sound */
+function calls(v, w, dt) {
+  const h = halt(w);
+  v.doors = false;
+  if (!h || h.lane !== v.lane || v.called === h || v.vr === 4 || v.own || v.quit || (!v.due && (v.sd * 37.7) % 1 > 0.6))
+    return 1e3;
+  const s = h.p - v.p - v.nose;
+  if (s > 45 || (!v.stood && (s < -2 || s < (v.v * v.v) / 7))) return 1e3;
+  if (v.v < 0.1 && (s < 2.5 || v.stood)) {
+    const stay = 10 + ((v.sd * 91.3) % 1) * 5;
+    v.stood = (v.stood || 0) + dt;
+    v.doors = v.stood > MOTION[0] && v.stood < MOTION[0] + stay;
+    h.last = clock;
+    if (v.stood > MOTION[0] + stay + MOTION[1]) ((v.called = h), (v.stood = 0), (v.due = false));
+  }
+  return Math.max(s, 0.02);
+}
+// Where the player stands by a stop, no more than so many seconds pass without a bus: the next one is on its way, from where nobody looks
+let middle = null;
+const EVERY = 20; // and a red light or two on its way
+function summon(hidden, spot, first = false) {
+  const me = middle; // of what is simulated: the eye
+  if (!stops.length || !me) return;
+  let w = null,
+    h = null,
+    best = 160;
+  // the stop nearest to the eye that has had none for a while
+  for (const q of live) {
+    const g = halt(q);
+    if (!g || (!first && (Math.abs(clock - g.last) < EVERY || (g.next > clock && g.next < clock + 5)))) continue;
+    at(q, g.p, g.lane.o, near);
+    const d = Math.hypot(near[0] - me.x, near[1] - me.y);
+    if (d < best) [w, h, best] = [q, g, d];
+  }
+  if (!w) return;
+  h.next = clock + 4;
+  {
+    let coming = false;
+    for (const v of cars) coming ||= v.due === h;
+    if (coming) return;
+    // on this road already, if there is room for it behind the back of whoever looks
+    for (let p = Math.min(h.p - 45, w.len - 20); p > 8; p -= 4) {
+      const q = at(w, p + 5, h.lane.o, near),
+        [x, y, z] = q;
+      if (!first && (!spot?.(x, y, z) || !spot(...at(w, Math.max(0, p - 14), h.lane.o, near)))) continue;
+      const v = place(h.lane, first ? Math.min(p, 14) : p, { ...busFit(), sd: rnd() * 0.998 }, 6);
+      v.due = h;
+      v.v = v.v0 * 0.6;
+      return;
+    }
+    // back along what leads here
+    let k = w,
+      far = h.p;
+    const path = [h.lane];
+    for (let i = 0; i < 6 && far < 420; i++) {
+      const from = k.from.in.filter(
+        (q) => q.on && !q.dead && q.e !== k.e && q.c < 4.5 && !q.slim && q.lanes.some((l) => !l.moto),
+      );
+      if (!from.length) return;
+      const a = (q) => Math.abs(wrap(q.a1 - k.a0));
+      k = from.reduce((p, q) => (a(q) < a(p) ? q : p));
+      const l = k.lanes.find((q) => !q.moto);
+      far += k.len;
+      if (far > 70 && k.len > 16 && hidden(k)) {
+        const v = place(l, k.len * 0.5, { ...busFit(), sd: rnd() * 0.998 }, 8);
+        v.path = path.slice(0, 3);
+        v.due = h;
+        v.v = v.v0 * 0.6;
+        return;
+      }
+      path.unshift(l);
+    }
+  }
+}
+const busFit = () => {
+  const [col, tone, vr] = pick(BUS.filter((b) => b[2] !== 4));
+  return { k: 'bus', col, tone, vr };
+};
 let beat = 0;
 /** Takes a vehicle out of the traffic */
 export const leave = (v) => {
@@ -661,6 +762,7 @@ world.onJump.push(onTime);
 /** a short run lets queues form and gaps even out, before anybody has seen them */
 export function settle() {
   for (let i = 0; i < 14; i++) step(0.35);
+  summon(() => true, null, true);
   onTime();
 }
 export function step(dt) {
@@ -781,6 +883,14 @@ export function step(dt) {
           gap = v.block;
           lv = 0;
         }
+        // those who wait at the stop
+        if (v.k === 'bus' && stops.length) {
+          const s = calls(v, w, dt);
+          if (s + 0.8 * v.s0 < gap) {
+            gap = s + 0.8 * v.s0;
+            lv = 0;
+          }
+        }
         if (v.give < gap) {
           gap = v.give;
           lv = 0;
@@ -790,7 +900,7 @@ export function step(dt) {
           }
         }
         // coming up to the next street, take whichever of its suitable lanes is emptiest
-        if (i === 0 && rest < 14 && v.picked !== v.path[0] && v.path[0]) v.picked = v.path[0] = pickLane(v);
+        if (i === 0 && rest < 14 && v.picked !== v.path[0] && v.path[0] && !v.due) v.picked = v.path[0] = pickLane(v);
         // slow for the corner
         const t = v.path[0] ? Math.abs(wrap(v.path[0].way.a0 - w.a1)) : 0;
         if (t > 0.35 && rest < 30) v0 = Math.min(v0, Math.sqrt((t > 1 ? 16 : 40) + 3.4 * Math.max(rest, 0)));
@@ -960,6 +1070,7 @@ const clearWay = (w) => {
 };
 // wake the streets within R of a point (metres east and north), put the rest to sleep; gives how many were woken
 export function focus(x, y, R, dens) {
+  middle = { x, y };
   live = [];
   let woke = 0;
   for (const list of edges.values())
@@ -1038,7 +1149,8 @@ let pace = 3, // how fast traffic moves on average, m/s
   tick = 0;
 // Hold the numbers near what the hour calls for. Traffic flows in where streets enter the circle; elsewhere it changes only
 // where nobody is looking.
-export function regulate(dens, hidden, hurry, dt = 0) {
+// hidden(way), spot(x, y, h): does nobody see it
+export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
   if (!live.length) return;
   if (hurry) {
     // the hour was changed by hand: thin out or top up in proportion
@@ -1077,6 +1189,7 @@ export function regulate(dens, hidden, hurry, dt = 0) {
         squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
     }
     tick = 0;
+    summon(hidden, spot);
   }
   for (owed = Math.min(owed + (live.length * dt) / 0.8, 200); owed > 1; owed--) {
     const w = live[turn++ % live.length],
