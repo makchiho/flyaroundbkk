@@ -2,7 +2,7 @@
 // The roads are those of the route finder (th/net), so that this needs no browser.
 import './dummy/files.mjs';
 import { geo } from '../../js/land/frame.js';
-import { CITIES, lay, townAt, bound, ways } from '../../js/th/transit/cities.js';
+import { CITIES, lay, townAt, bound, ways, kerb } from '../../js/th/transit/cities.js';
 let bad = 0;
 const say = (ok, w) => ok || (bad++, console.log('BAD', w));
 lay(geo);
@@ -18,5 +18,20 @@ say(townAt(...geo(101.4, 14.45)) === null, 'a town in the middle of Khao Yai');
 const road = (y, c, a0) => ({ on: true, c, len: 200, X: [0, 100, 200], Y: [y, y, y], ways: [{ a0, cars: 1, y }, { a0: a0 + Math.PI, cars: 1, y }] }); // prettier-ignore
 const [w] = ways(new Map([['a', [road(0, 4, 0), road(150, 1, 0)]]]), 100, 0, 9000, 0);
 say(w.y === 150 && w.a0 === 0, 'the wrong road');
+// one gets off beside the smaller street, not on it and not at the trunk road
+const kb = kerb(
+  new Map([
+    [
+      'a',
+      [
+        { ...road(0, 1, 0), w: 14 },
+        { ...road(30, 3, 0), w: 8 },
+      ],
+    ],
+  ]),
+  130,
+  5,
+);
+say(kb && Math.abs(kb[1] - 25.1) < 0.01 && Math.abs(kb[0] - 130) < 0.01, 'not at the kerb: ' + kb);
 console.log(bad ? bad + ' faults' : `${CITIES.length} towns, all well`);
 process.exit(bad ? 1 : 0);

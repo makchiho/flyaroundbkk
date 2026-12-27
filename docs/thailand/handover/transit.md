@@ -20,6 +20,11 @@ State: joined to the page, runs, looked at in many places (list below). What nob
   takes the place of the painted one (`v.own` in js/traffic.js). `together.js` other players in the same carriage (js/play/online).
 - `lamps.js` hands the nearest dozen lamps of stations and piers to `skin.js`, which lights walls, roofs, trains and floor with them (`shine()` in shape.js says where
   one hangs). `balloons.js` (pure) and `dawn.js`: hot-air balloons at dawn over Chiang Mai, Chiang Rai, Pai and Pak Chong.
+- `journey.js` (pure), `cabin.js`, `clouds.js`: the window seat in an airliner, under three minutes between two airports with heights: take-off, sea of clouds,
+  landing. `ride.js` (`flight`, `airport`) runs it; `aloft.js` hides the airliners of the clock near it.
+- `coach.js`, `cities.js`, and `tour`, `cross`, `arrive` in `street.js`: the coach between 12 towns. Half a minute of road, eyes shut, half a minute of road, and one stands at
+  the kerb at the stop in the town. It keeps 21 m/s and hurries those in front of it (`hurry`). If its road ends or is unloaded, the journey goes on all the same.
+- `points.js`: points wherever a line leaves another: long sleepers, frog, check rails, lever. Lines that begin on the rails of another are listed in `SAME` (lines.js).
 - `noise.js` engine, joints and horn. The mode of whoever rides is called **`aboard`**: `ride` belongs to js/play/online/ride.js.
 - `data/` made by `pipeline/country/transit_*`: fetch, rail, water, air (Python), then piers, air, clear (`.mjs`). Each head says how and in which order.
 
@@ -33,7 +38,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - `node tools/dev/transit/draw.mjs out.png 400 300 "{make:CARS.third.make(0,text),eye:[14,4,9],at:[0,2,0]}"`: a model in seconds, no browser. Magenta = a face
   wound the wrong way (or seen from inside). `docs/thailand/shots/transit-craft.jpg` was made so.
 - Tests, all well, a second each: `tools/test/transit.mjs`, `transit-flight`, `transit-boats`, `transit-air`, `transit-waiting` (people), `transit-signals` (no train
-  passes a red light or an open crossing), `transit-balloons`, `transit-trees` (needs the samples of the land), `transit-tunnels` (and the bus).
+  passes a red light or an open crossing), `transit-balloons`, `transit-trees` (needs the samples of the land), `transit-tunnels` (and the bus), `transit-journey` (flight), `transit-coach`, `transit-points`, `transit-same`.
 - `node tools/dev/transit/page.mjs`: compiles the shaders (needs glslangValidator) and runs 13 places with a stand-in engine. Takes up to two minutes.
 - `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
@@ -42,7 +47,10 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Good to very good: Tham Krasae from the open door (shots/transit-1); third class at sunset with the seller and flooded fields (transit-3); a lit train in the rain
   at Nakhon Pathom (transit-2); balloons over Chiang Mai at dawn (transit-4); inside the old Bangkok bus with passengers; signals at dusk; the express pier Si Phraya
   with people and a boat; the ferry at Phi Phi; Nakhon Lampang at night in rain; the end of the line at Chiang Mai; the Kwai bridge; a songthaew ride in Bangkok.
-- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no fine land tiles there yet), aircraft from close by.
+- Also: the flight (transit-7, transit-8), the coach from Bangkok to Chiang Mai from getting on to the kerb (transit-9), points at Taling Chan and Hat Yai, the southern mouth
+  of the Khun Tan tunnel on fine land. `lid` in way.js closes the hill over the first 34 m behind a mouth; it is smooth and bare beside the woods around it.
+- Not looked at: the other five tunnels and the northern mouth, points at Hua Lamphong, Bang Sue and Thung Song, coaches between any other two towns, getting on an airliner at
+  its stand and leaving it on the apron, the four airports without heights.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
 - Pictures are taken with the clock held. Two faults came from that: rain under roofs (the map of roofs needs one frame), and dots on people. The dots are the dither of a body
@@ -71,19 +79,19 @@ js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` a
 then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: the antialiasing takes passengers along with the player's train), js/th/folk/index.js (who keeps the finer body), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
-js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
+js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/traffic/sim.js (`add` takes `fit`, `place()` puts one vehicle on a lane), js/sound/passers.js (`VOICE.cabin`, one's own flight), js/mod/sound.js (muffled in a flight), js/cut.js (only cells whose pieces changed are sorted again), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
-2. Not built: points; coaches and cooled buses one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
+2. Not built: cooled city buses one can ride in (they drive in the traffic, but have painted windows);
    helicopters that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
    (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
    as before; decide first whether ours replace them or keep away from them.
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
-6. Airports: 20 (with the two of Bangkok, which lie at 0) have heights from the surveyed land in `air.json`; the other 12 (Hat Yai, Surat Thani, U-Tapao, Trat, Buri Ram, Sakon Nakhon, Loei, Trang, Ranong, Narathiwat, Chumphon, Mae Sot) have no fine land tile under the whole runway yet and measure what is there when somebody comes near. When th/land gets more tiles: `node pipeline/country/transit_air.mjs`. In the middle of Phuket's runway the land is up to 7 m off: a curve of three numbers cannot follow it.
-7. Single frames while loading: signals and index of a new line are now worked out one after the other (Kaeng Khoi from 12 to 3 ms in Node); the first frame of all, at the start, still takes 20 to 30 ms. The usual frame is .1 to .9 ms.
+6. Airports: 28 have heights in `air.json`. Sakon Nakhon, Trang, Narathiwat and Mae Sot had no fine land under the whole runway in the samples; run `node pipeline/country/transit_air.mjs` when they do.
+7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .3 ms, 99 of 100 under 5 ms, but the very first frames still 19 to 25 ms (first train placed: heights and curves of its line), 4 to 7 of 1200 over 6 ms. Aim: 6 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
 10. Phones get the same models; only distances shrink.
@@ -102,10 +110,10 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
 2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
-3. Tunnels on real ground: none of the six lies in a fine land tile yet (Khun Tan, line `north` s 674060-675450, needs `-6_27`). Seen on the coarse land: the portal stands free on a bank before a bare hill, and the hill is lower than the portal at the short tunnels. Look again once the tiles exist: does the hill close over the portal and stay out of the bore? Of 3847 km of line 1328 km have fine land.
+3. The other tunnels on fine land, and something growing on the closed hill over the mouths.
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
-6. Coaches and cooled city buses to ride in (the old open one is done); a window seat in an airliner; points at the stations.
+6. Cooled city buses to ride in.
 7. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,

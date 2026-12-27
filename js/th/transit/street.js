@@ -9,7 +9,7 @@ import { emit } from './many.js';
 import { SEATS, WALK, FLOOR, DOOR } from './bus.js';
 import { aboard, off, doze } from './ride.js';
 import { COACH } from './coach.js';
-import { CITIES, lay, townAt, bound, ways } from './cities.js';
+import { CITIES, lay, townAt, bound, ways, kerb } from './cities.js';
 import { land } from '../../land/index.js';
 const { cos, sin, hypot, abs, min, max, PI } = Math,
   SOFT = 1.9; // how hard it brakes for somebody at the roadside, m/s2
@@ -82,7 +82,13 @@ function trip(v) {
     to: tour?.to ?? NOWHERE,
     parts: [{ name: k.name ?? 'road', model, at: 0, turned: false }],
     roll: (dt) => (Tr.roll(dt), tour && travel(tour, dt)),
-    when: () => (alive(v) ? body(v, W) : null),
+    when: () => {
+      if (alive(v)) return body(v, W);
+      if (!tour || !W.E) return null;
+      // the road it was on is gone: the journey goes on all the same
+      if (!tour.asleep) tour.there ? arrive(tour) : cross(tour);
+      return W;
+    },
     place: (i, w, out) => Object.assign(out, w),
     here: (w) => (abs(w.v) < 0.25 ? { th: 'ริมถนน', en: 'at the roadside', E: w.E, N: w.N } : null),
     ahead: () => [],
@@ -93,7 +99,11 @@ function trip(v) {
       tour && !tour.there
         ? [{ label: { en: `Sleep until ${tour.to.en}`, th: `หลับจนถึง${tour.to.th}` }, use: () => (tour.t = LEG + 1) }]
         : null,
-    end: () => ((mine = null), (journey = null), off(beside())),
+    end: () => {
+      const to = beside(v);
+      mine = journey = null;
+      off(to);
+    },
   };
 }
 // whoever tidies up the streets does not see that somebody sits in it: back into the row
@@ -163,19 +173,57 @@ function travel(j, dt) {
   if (!mine) return;
   // a red light is not the journey: that time counts for a third
   j.t += mine.v < 2 ? dt / 3 : dt;
-  if (off_) {
-    // it stands: whoever does not get up is woken
+  if (!off_) hurry(mine);
+  else if (j.there && !j.asleep) {
+    // it stands: whoever does not get up is woken, at the stop in the middle of the town
+    j.late = (j.late ?? 0) + dt;
     j.rest = mine.v < 0.25 ? (j.rest ?? 0) + dt : 0;
-    if (j.there && j.rest > 5 && !j.asleep) {
-      j.asleep = true;
-      doze(() => mine && transit.riding()?.trip.end(), { en: `Welcome to ${j.to.en}`, th: `ยินดีต้อนรับสู่${j.to.th}` });
-    }
-  } else if (j.t > LEG) j.there ? (off_ = true) : cross(j); // there it draws in at the side
+    if (j.rest > 4 || j.late > 16) arrive(j);
+  }
+  if (!off_ && j.t > LEG) j.there ? (off_ = true) : cross(j); // there it draws in at the side
+}
+// it keeps its pace, and so do those right in front of it, or half a minute is a queue
+const PACE = 21;
+function hurry(v) {
+  const q = v.lane?.q;
+  if (!q || v.lane.way.c > 3.5) return;
+  for (let i = q.indexOf(v), first = i; i >= 0 && q[i].p - v.p < 90 && first - i < 8; i--)
+    if (q[i].v0 < PACE) q[i].v0 = PACE + (first - i) * 0.4;
+}
+function arrive(j) {
+  const { to } = j;
+  j.asleep = true;
+  let snapped = false;
+  doze(
+    () => {
+      if (mine) (go(mine), (mine.own = false));
+      mine = journey = null;
+      off_ = false;
+      play.enter('foot', { x: to.E - O.x, z: -to.N - O.z });
+    },
+    { en: `Welcome to ${to.en}`, th: `ยินดีต้อนรับสู่${to.th}` },
+    () => {
+      const x = to.E - O.x,
+        y = to.N + O.z;
+      if (!land.ready(x, -y) || Tr.sim.alive() === 0) return false;
+      const k = !snapped && kerb(Tr.net.edges, x, y);
+      if (k) ((snapped = true), play.enter('foot', { x: k[0], z: -k[1], yaw: PI / 2 - k[2] }));
+      return true;
+    },
+  );
 }
 // a coach of the traffic on a big road near that point (country metres) that leads towards another; null as long as there is none
-function board(E, N, E1, N1) {
-  const [w] = ways(Tr.net.edges, E - O.x, N + O.z, E1 - O.x, N1 + O.z);
+function board(E, N, E1, N1, since) {
+  const x = E - O.x,
+    y = N + O.z,
+    [w] = ways(Tr.net.edges, x, y, E1 - O.x, N1 + O.z);
   if (!w) return null;
+  // the road itself, and what follows on it: streets arrive piece by piece
+  const m = w.e.X.length >> 1,
+    there =
+      hypot(w.e.X[m] - x, w.e.Y[m] - y) < 260 + w.len / 2 &&
+      (w.len > 400 || w.to.out.some((q) => q.e !== w.e && q.on && q.c < 3.5));
+  if (!there && performance.now() - since < 12000) return null;
   const lanes = w.lanes.filter((l) => !l.moto),
     lane = lanes[0] ?? w.lanes[0],
     v = Tr.sim.place(lane, min(26, w.len * 0.5), { k: 'bus', col: [0.7, 0.68, 0.66], vr: 4, tone: 0, sd: 0.37 }, 160);
@@ -187,6 +235,7 @@ function board(E, N, E1, N1) {
 function cross(j) {
   if (j.asleep) return;
   j.asleep = true;
+  const since = performance.now();
   doze(
     () => {
       go(mine);
@@ -203,7 +252,7 @@ function cross(j) {
       if (!arrived(j.to.E1, j.to.N1)) return false;
       journey = j;
       j.asleep = false;
-      return !!board(j.to.E1, j.to.N1, j.to.E, j.to.N);
+      return !!board(j.to.E1, j.to.N1, j.to.E, j.to.N, since);
     },
   );
 }
@@ -214,6 +263,7 @@ export function tour(to) {
     j = { from, to, t: 0, there: false };
   if (!from) return;
   poolFor('coach', 0);
+  const since = performance.now();
   // the streets of the town are left out: it begins where the road is open
   doze(
     () => play.enter('foot', { x: from.E1 - O.x, z: -from.N1 - O.z }),
@@ -221,7 +271,7 @@ export function tour(to) {
     () => {
       if (!arrived(from.E1, from.N1)) return false;
       journey = j;
-      return !!board(from.E1, from.N1, to.E, to.N);
+      return !!board(from.E1, from.N1, to.E, to.N, since);
     },
   );
 }

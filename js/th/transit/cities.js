@@ -29,6 +29,29 @@ export function bound(from, sd) {
   if (k >= L.length) return from?.id === 'bangkok' ? CITIES[1] : CITIES[0];
   return L[k];
 }
+/** the edge of the nearest street at which one can stand, [x, y, direction of the street], or null: edges as in ways() */
+export function kerb(edges, x, y, most = 400) {
+  let best = null;
+  for (const list of edges.values())
+    for (const e of list) {
+      if (!e.on || e.c < 1.5 || e.len < 25) continue; // not beside a trunk road
+      for (let i = 1; i < e.X.length; i++) {
+        const dx = e.X[i] - e.X[i - 1],
+          dy = e.Y[i] - e.Y[i - 1],
+          l = Math.hypot(dx, dy);
+        if (l < 1) continue;
+        const t = Math.max(0.1, Math.min(0.9, ((x - e.X[i - 1]) * dx + (y - e.Y[i - 1]) * dy) / l / l)),
+          px = e.X[i - 1] + dx * t,
+          py = e.Y[i - 1] + dy * t,
+          d = Math.hypot(px - x, py - y);
+        if (d > (best?.d ?? most)) continue;
+        // on the side where one wanted to be
+        const o = ((x - px) * -dy + (y - py) * dx < 0 ? -1 : 1) * ((e.w ?? 6) / 2 + 0.9);
+        best = { d, at: [px - (dy / l) * o, py + (dx / l) * o, Math.atan2(dy, dx)] };
+      }
+    }
+  return best?.at ?? null;
+}
 /** the roads a coach may begin on, best first: ways of js/traffic/net.js that lead towards `to` and are long and wide */
 export function ways(edges, x, y, tx, ty) {
   const L = [];
