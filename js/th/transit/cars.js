@@ -526,7 +526,7 @@ function face(b, x, lod) {
   b.ink(K.gear, 0xb8b6ae).box(x + 0.028, 1.5, 0.24, x + 0.06, 1.64, 0.27, 'x');
   // lamp and hood over the door
   b.ink(K.gear, 0x2a2c2e).rod([x - 0.32, 3.2, 0], [x + 0.08, 3.2, 0], 0.13, { n: 12 });
-  b.ink(K.lamp, 0xfff3d8, { light: 1, seed: 3 }).rod([x, 3.2, 0], [x + 0.07, 3.2, 0], 0.11, { n: 12, cap: true });
+  b.ink(K.lamp, 0xfff3d8, { light: 1, seed: x > 0 ? 1 : 2 }).rod([x, 3.2, 0], [x + 0.07, 3.2, 0], 0.11, { n: 12, cap: true });
   // steps, handrails and wipers
   for (const s of [1, -1]) {
     b.ink(K.gear, 0x1b1c1d).rod([x + 0.03, 1.93, s * 0.62], [x + 0.035, 2.5, s * (0.62 + 0.24)], 0.011, { n: 4 });
