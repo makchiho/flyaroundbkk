@@ -481,6 +481,20 @@ const soi = (L, houses, k) => {
   return to === L ? L : { ...to, ...worth(to, 0.12, 1) };
 };
 const UNLIT = 128; // a road without lamps
+// The lines of a cell in one buffer: on their own its hundreds of streets and lanes are thousands of small ones, which weigh more than what is in them
+function together(cell) {
+  const all = [...(cell.cars ?? []), ...(cell.lanes ?? [])].flatMap((L) =>
+      Object.keys(L)
+        .filter((k) => L[k] instanceof Float32Array)
+        .map((k) => [L, k]),
+    ),
+    one = new Float32Array(all.reduce((n, [L, k]) => n + L[k].length, 0));
+  let at = 0;
+  for (const [L, k] of all) {
+    one.set(L[k], at);
+    L[k] = one.subarray(at, (at += L[k].length));
+  }
+}
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
 function lanes(T, tx, ty, W, pins) {
   const cells = [],
@@ -1061,6 +1075,7 @@ if (self.name !== 'static')
         self.postMessage({ id, plans }, [...new Set(all.filter(Boolean).map((a) => a.buffer))]);
         return;
       }
+      cells.forEach(together);
       self.postMessage({ id, cells, bytes: T.bytes }, tr);
     } catch (err) {
       self.postMessage({ id, err: String(err) });

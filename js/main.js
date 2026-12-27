@@ -142,7 +142,7 @@ async function boot() {
     if (D.water) E.water(D.water);
     got++;
   };
-  early.forEach((e) => w.onmessage(e));
+  early.splice(0).forEach((e) => w.onmessage(e));
   // a file that not every city has
   const json = (f) =>
     grab('data/' + f)

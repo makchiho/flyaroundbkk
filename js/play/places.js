@@ -8,7 +8,7 @@ import * as solid from './solid.js';
 import arun from '../lm/arun/clear.js';
 import palace from '../lm/palace/clear.js';
 import pho from '../lm/pho/clear.js';
-import { Soup, blocksSoon } from './soup.js';
+import { Soup, pack, blocksSoon } from './soup.js';
 import { M } from '../build.js';
 import { K } from '../rail/shade.js';
 import { H } from '../hero/solid.js';
@@ -80,7 +80,7 @@ function shape(g, name = '', { flat = false, mesh = null } = {}) {
   const work = () => {
     if (gone) return void stat.waiting--;
     if (!soup.run(3000)) return void jobs.unshift({ f: work, of });
-    const s = soup.done();
+    let s = soup.done();
     stat.waiting--;
     stat.shapes++;
     stat.tris += soup.n;
@@ -88,6 +88,7 @@ function shape(g, name = '', { flat = false, mesh = null } = {}) {
     stat.walls += s.walls.length / 6;
     stat.floors += s.floors.length / 9;
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
+    s = pack(s);
     const put = () => solid.add(id, { ...s, x: -O.x, z: -O.z }); // in Bangkok's metres, wherever the scene is measured from
     put();
     if (mesh) seen.push({ id, mesh, put, box: s.box, on: true });

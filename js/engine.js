@@ -526,6 +526,20 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
       o = add(...a);
     here(o.a, o.b);
     if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
+    // who stands on it has read it by now (js/play/places.js): what never changes stays on the card only
+    if (!g.boundingSphere && g.attributes.position?.array) g.computeBoundingSphere();
+    for (const a of [g.index, ...Object.values(g.attributes)]) {
+      const b = a?.isInterleavedBufferAttribute ? a.data : a;
+      // (rows of copies are written anew now and then)
+      if (
+        b &&
+        b.usage === THREE.StaticDrawUsage &&
+        !b.isInstancedBufferAttribute &&
+        !b.isInstancedInterleavedBuffer &&
+        !Object.hasOwn(b, 'onUploadCallback')
+      )
+        b.onUploadCallback = letGo;
+    }
     return o;
   };
 export { here, stay, slide, settled };

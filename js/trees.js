@@ -159,6 +159,9 @@ const WEIGHTS = [
   ['near', 48],
   ['mid', 250],
 ];
+function letGo() {
+  this.array = null;
+}
 function settle(g) {
   const size = U.uSize.value[g.slot].set(g.r, g.y, 0);
   slots[g.slot] = {};
@@ -176,6 +179,8 @@ function settle(g) {
     G.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 4));
     G.instanceCount = 0;
     G.boundingSphere = new THREE.Sphere(new V3(), 1e5);
+    // the model stays on the card only
+    for (const a of [G.index, ...['position', 'aN', 'aU', 'aL', 'aK'].map((k) => G.attributes[k])]) a.onUploadCallback = letGo;
     const u = { ...U, uSlot: v(g.slot), uLod: v(lod) },
       mesh = new THREE.Mesh(G, E.mat(NEAR_VS, COMMON + NEAR_FS, u, { side: 2 }));
     mesh.name = 'tree ' + name; // tools/test/tris.mjs counts by name
@@ -239,6 +244,7 @@ function shoot(slot) {
   const g = new THREE.BufferGeometry(),
     src = slots[slot].near.G;
   g.setIndex(src.index);
+  g.boundingSphere = src.boundingSphere; // three.js would look for it after the corners have gone to the card
   for (const k of ['position', 'aN', 'aU', 'aL', 'aK']) g.setAttribute(k, src.attributes[k]);
   const m = new THREE.Mesh(g, shotM),
     { x: R, y: Y } = U.uSize.value[slot],

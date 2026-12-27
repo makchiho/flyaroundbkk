@@ -30,6 +30,8 @@ const metres = (h) => {
   for (let i = 0; i < h.length; i++) o[i] = files.BASE + files.UNIT * h[i];
   return o;
 };
+// The same for the wide sheets, which stay as whole numbers, half the memory: metres are made where they are read, wrap() in height.js
+const coarse = (h) => ({ h, base: files.BASE, unit: files.UNIT });
 const key = (A, B) => A + '_' + B;
 /** Everything about a tile: h heights and nh how many in a row, w surface of the water and t what water it is (513 x 513), k cover, s shore */
 export async function land(A, B) {
@@ -64,7 +66,7 @@ export async function far() {
   if (!T) return null;
   const { e, n, step, cols, pe, pn, pstep, pcols } = T.c,
     shores = files.farShore(T),
-    h = metres(files.heights(T)),
+    h = files.heights(T),
     k = T.k ? files.cover(T) : null;
   // asked for once (js/land/height.js keeps it): only T.c is wanted again, for the picture
   T.h = T.k = T.d = T.s = null;
@@ -74,7 +76,7 @@ export async function far() {
     n,
     step,
     w: cols,
-    h,
+    ...coarse(h),
     k,
     pe,
     pn,
@@ -91,7 +93,7 @@ export async function mid(a, b) {
   const k = T.k ? files.cover(T) : null;
   return {
     ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
-    h: metres(files.heights(T, 513)),
+    ...coarse(files.heights(T, 513)),
     k,
     nk: k ? Math.sqrt(k.length) : 0,
   };

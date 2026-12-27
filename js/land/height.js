@@ -370,8 +370,9 @@ const wrap = (f, E, N) => {
     u = x - i,
     v = y - j,
     q = j * f.w + i,
-    h = f.h;
-  return mix(mix(h[q], h[q + 1], u), mix(h[q + f.w], h[q + f.w + 1], u), v);
+    { base = 0, unit = 1 } = f,
+    h = (i) => Math.fround(base + unit * f.h[i]);
+  return mix(mix(h(q), h(q + 1), u), mix(h(q + f.w), h(q + f.w + 1), u), v);
 };
 const mids = new Map();
 /** Squares of 80 km with heights 156 m apart, for everything between twenty and ninety kilometres away */

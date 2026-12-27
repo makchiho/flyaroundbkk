@@ -108,6 +108,17 @@ export class Soup {
   }
 }
 
+/** What done() gives in half the memory: walls and floors counted in steps of a centimetre or less from the middle of the shape, as add() in
+ *  solid.js reads them. The longest shapes stay in metres */
+export function pack(s) {
+  const { box } = s,
+    step = Math.max(...[0, 1, 2].map((k) => box[k + 3] - box[k]), 1) / 65000;
+  if (step > 0.01) return s;
+  const from = [0, 1, 2].map((k) => (box[k] + box[k + 3]) / 2),
+    whole = (a, axes) => Int16Array.from(a, (v, i) => Math.round((v - from[axes[i % axes.length]]) / step));
+  return { ...s, walls: whole(s.walls, [0, 2, 0, 2, 1, 1]), floors: whole(s.floors, [0, 1, 2]), step, from };
+}
+
 // A shape that stands in many places (js/props.js, columns and statues of temples), as a few upright blocks:
 // [[x, z, halfLength, halfWidth, y0, y1], ...] in its own metres. What hangs higher than a man counts for nothing, so a lamp post is its post
 // and a shelter its posts and bench. blocksSoon() is a generator that stops every few hundred triangles, blocks() does it at once.
