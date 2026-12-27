@@ -28,6 +28,7 @@ const DATA = new URL('js/th/transit/data/', root),
   };
 function sort(T, tx, ty) {
   const rails = [],
+    decks = [],
     streets = [],
     boxes = [],
     rings = [];
@@ -51,6 +52,7 @@ function sort(T, tx, ty) {
       for (let j = 0; j < n; j++, v++) P.push([x0 + S / 2 + T.rx[v] / 10, y0 + S / 2 + T.ry[v] / 10, up ? T.rh[h++] / 4 : 0]);
       if (T.rc[r] < 6 && T.rw[r] > 24 && !(T.rf[r] & 32))
         for (let j = 1; j < n; j++) streets.push([...P[j - 1], ...P[j], T.rw[r] / 20]);
+      if (up && T.rc[r] < 7 && T.rw[r] > 24) decks.push({ w: T.rw[r] / 20, P });
       if (up && T.rc[r] >= 7) rails.push({ c: T.rc[r], w: T.rw[r] / 10, P });
     }
     for (const e = p + np; p < e; p++)
@@ -61,7 +63,7 @@ function sort(T, tx, ty) {
         if (!i) rings.push({ P, h: T.ph[p] / 20, k: T.pk?.[p] });
       }
   }
-  return { rails, streets, boxes, rings };
+  return { rails, decks, streets, boxes, rings };
 }
 const { lines } = JSON.parse(await readFile(new URL('rail.json', DATA))),
   out = [],
@@ -246,6 +248,20 @@ for (const l of lines) {
         break;
       }
     }
+    // what crosses above it: the roof keeps below that
+    let over_ = 99;
+    for (const q of T)
+      for (const L of [...q.rails, ...q.decks])
+        for (let i = 1; i < L.P.length; i++)
+          for (let m = 0; m <= 1; m += 0.1) {
+            const e = L.P[i - 1][0] + (L.P[i][0] - L.P[i - 1][0]) * m - o.E,
+              n_ = L.P[i - 1][1] + (L.P[i][1] - L.P[i - 1][1]) * m - o.N,
+              h = L.P[i - 1][2] + (L.P[i][2] - L.P[i - 1][2]) * m,
+              x = e * vx + n_ * vy,
+              y = -e * vy + n_ * vx;
+            if (h > o.up + 3 && Math.abs(x) < o.l + 6 && Math.abs(y) < o.w + 5) over_ = Math.min(over_, h);
+          }
+    if (over_ < 60) o.top = +(over_ - 2.2).toFixed(1); // the lower edge of a bridge
     // houses that reach into the hall
     o.bad = homes.filter((B) => B.h > floor - 1 && [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9].some((x) => [-1, -0.5, 0, 0.5, 1].some((y) => inside(x * long + shift, curve(x * long) + z0 + y * w, B)))).map((B) => [+B.E.toFixed(1), +B.N.toFixed(1), +B.h.toFixed(0)]); // prettier-ignore
     o.out = mine.map((B) => [+B.E.toFixed(1), +B.N.toFixed(1)]);
@@ -254,7 +270,7 @@ for (const l of lines) {
   }
 }
 if (process.argv.includes('--list')) {
-  for (const o of out) console.log(o.line.padEnd(9), o.en.padEnd(26), 'up', o.up, 'l', o.l, 'w', o.w, 't', o.t.join(' '), 'lifts', o.lf.length, 'st', o.st.length, o.st.map((q) => q[2]).join(' '), 'out', o.out.length, 'bad', o.bad.map((q) => q[2]).join(' '), 'bend', o.bend ? Math.max(...o.bend.slice(2, 11).map(Math.abs)).toFixed(1) : 0, o.miss); // prettier-ignore
+  for (const o of out) console.log(o.line.padEnd(9), o.en.padEnd(26), 'up', o.up, 'l', o.l, 'w', o.w, 't', o.t.join(' '), 'lifts', o.lf.length, 'st', o.st.length, o.st.map((q) => q[2]).join(' '), 'out', o.out.length, 'bad', o.bad.map((q) => q[2]).join(' '), 'top', o.top ?? '-', 'bend', o.bend ? Math.max(...o.bend.slice(2, 11).map(Math.abs)).toFixed(1) : 0, o.miss); // prettier-ignore
   for (const q of left) console.log('left out:', q.join(' | '));
 }
 for (const o of out) delete o.miss;

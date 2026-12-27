@@ -26,7 +26,7 @@ const STONE = 0xadaeab,
   EVEN = K.leg; // a smooth surface without dust and chips (nothing here is drawn in)
 export function hall(o, text) {
   const S = new Shape(),
-    L = LOOK[o.kind],
+    L = { ...LOOK[o.kind] },
     band = BAND[o.line] ?? L.band,
     fine = !o.lod,
     { l, w, uv } = o,
@@ -40,8 +40,13 @@ export function hall(o, text) {
     island = t[t.length - 1] - t[0] > 9,
     in_ = mono ? 3.55 : t[t.length - 1] + EDGE, // where the platforms begin, on both sides of the tracks
     n = Math.max(2, Math.round((2 * l) / L.bay)),
-    bay = (2 * l) / n,
-    lamp = [];
+    bay = (2 * l) / n;
+  // below a bridge that crosses it the roof is flatter
+  if (o.top) {
+    const room = o.top - P - (L.ridge ? 1 : 0.4) - 0.3;
+    if (room < L.eave + L.rise) ((L.eave = Math.min(L.eave, Math.max(2.5, room - 1))), (L.rise = Math.max(0.35, room - L.eave)));
+    if (room < 3.2) L.ridge = 0;
+  }
   // everything follows the line
   if (o.bend) {
     const at = (x) => {
