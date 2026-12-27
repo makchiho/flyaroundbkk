@@ -42,7 +42,23 @@ function index(places) {
 const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
 const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
 // off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null, guests = 0, shallow = false }) {
+function pad({
+  x = 0,
+  z = 0,
+  r,
+  w,
+  d,
+  turn = 0,
+  poly,
+  y = 0,
+  soft = 8,
+  cap = false,
+  dry = false,
+  soil = 0,
+  pool = null,
+  guests = 0,
+  shallow = false,
+}) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     box = poly && boxOf(poly),
@@ -249,7 +265,13 @@ export function kept(E, N, what) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
     for (const c of q.clear)
-      if ((what !== 'road' || c.roads) && !(what === 'blade' && c.grass) && (what !== 'parked' || c.parked) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0)
+      if (
+        (what !== 'road' || c.roads) &&
+        !(what === 'blade' && c.grass) &&
+        (what !== 'parked' || c.parked) &&
+        !beside(c.box, x, z) &&
+        outside(c.poly, x, z) <= 0
+      )
         return false;
   }
   return true;
