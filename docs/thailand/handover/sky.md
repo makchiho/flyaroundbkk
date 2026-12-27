@@ -124,7 +124,9 @@ The city was measured before the last changes to mist and lens, which touch neit
 - The low sun: its disc is a multiple of the sky round it in every channel (`heavens()`), or the film curve makes it a dark spot in the haze.
 - Mist needs sixteen frames to lose its grain. After a jump `stepMist` takes several looks in one frame (8, 4, 2) and averages them.
 - Fog at dawn swings between thin (most mornings) and thick (about one in three) by `still` in climate.js; Bangkok itself stays thin.
-- Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. The first version; its look has not been judged yet.
+- Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. Judged at Erawan's fourth pool at 8.5 h
+  (`P.damp(28, 21, -112, 17, 10)`): shafts through the leaves on to the water, best with the sun ahead and to one side. Keep a pocket below the
+  crowns, or the haze in front of the leaves turns flat. Not seen yet: inside a hall, more than one pocket at once, its cost on a real card.
 - Microsoft's compiler: its time grows faster than the size of a program, so several small ones beat one big one. Long `else if` chains (forty and
   more) run out of memory: four chains with a counter instead (js/th/transit/skin.js). Clothes are drawn in four sorts (`sortOf()`, close.js).
   tools/test/shaders.mjs reports shaders as missed when the machine is busy: run it alone before believing that.
