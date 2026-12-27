@@ -13,6 +13,7 @@ export const QUAY = [[-330, 152], [-279, 141], [-223, 157], [-133, 201], [-35, 2
     [[-252, 68], [-187, 71], [-187, 55], [-144, 54], [-103, 54]],
     [[-62, -46], [-25, -103], [55, -155], [75, -188], [60, -216], [53, -267], [60, -311]],
   ],
+  PIERS = [[[-331, 150], [-357, 231]], [[-416, 238], [-344, 230]], [[-404, 230], [-392, 302]], [[-358, 226], [-345, 300]]],
   BARS = [[-340, -24], [-218, -98], [-46, -286]]; // prettier-ignore
 const strip = (L, w) => {
   // an outline w metres to both sides of a line
@@ -48,11 +49,15 @@ export const place = {
     { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
   clear: [
+    // the pier is drawn here: no road of the map with its poles along it
+    { poly: [[-322, 158], [-338, 222], [-336, 296], [-412, 302], [-420, 230], [-366, 222], [-346, 152]], roads: true }, // prettier-ignore
     WALL,
     DALUM,
     NORTH,
     SOUTH,
     { poly: strip(QUAY, 9), roads: true },
+    // the map draws the pier as streets, on banks of earth in the sea below its deck
+    ...PIERS.map((L) => ({ poly: strip(L, 11), roads: true })),
     ...LANES.map((L) => ({ poly: strip(L, 8.5), roads: true })),
     strip(BARS, 10),
     [[-420, 120], [-300, 120], [-290, 178], [-420, 178]],

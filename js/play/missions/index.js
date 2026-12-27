@@ -8,7 +8,8 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { W, me } from './world.js';
-import { Run } from './engine.js';
+import { Run, sofar } from './engine.js';
+import { flatten } from './steps.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
 import { who, CAST } from './cast.js';
@@ -42,6 +43,16 @@ export const story = {
       W.fade(1, 0);
       W.move(p, { ride: null, leap: true });
       arrive = 0.6;
+    }
+    // or to where it was left
+    if (left) {
+      const o = sofar(flatten(m.steps).steps, left.i, W),
+        q = o.at && W.at(o.at);
+      if (q && Math.hypot(q.E - me.E, q.N - me.N) > 400) {
+        W.fade(1, 0);
+        W.move(o.at, { ride: o.ride, leap: true });
+        arrive = 0.6;
+      }
     }
     run = new Run(m, W, { book, from: left });
     show();
