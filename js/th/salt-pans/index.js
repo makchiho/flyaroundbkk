@@ -69,7 +69,11 @@ export function build(P) {
     }
   });
   // one stands on the salt and wades in the brine
-  for (const [name, solid, is] of [['salt', 'floor', false], ['brine', false, true]]) // prettier-ignore
+  for (const [name, solid, is] of [
+    ['salt', 'floor', false],
+    ['brine', false, true],
+  ])
+    // prettier-ignore
     P.part(name, { near: 200, far: 1500, solid, cast: false }, (g) => {
       if (is) g.ink('water', 0x6a7a80);
       else g.ink('sand', 0xe6e4dc, { age: 0.1 });
@@ -127,7 +131,7 @@ export function build(P) {
       g.ink('iron', 0x8a8078, { age: 0.9 });
       const e = l + 1.3, v = w + 0.9; // prettier-ignore
       g.quad([-v, H - 1.1, e], [0, H + 2.1, e], [0, H + 2.1, -e], [-v, H - 1.1, -e], { two: true }).quad([0, H + 2.1, e], [v, H - 1.1, e], [v, H - 1.1, -e], [0, H + 2.1, -e], { two: true }); // prettier-ignore
-      g.ink('teak', 0x7a6450, { age: 0.8 }).tri([-w, H - 0.7, -l], [w, H - 0.7, -l], [0, H + 1.9, -l], { two: true });
+      g.ink('teak', 0x7a6450, { age: 0.8 }).tri([-w, H - 0.97, -l], [w, H - 0.97, -l], [0, H + 1.9, -l], { two: true });
       // what is saved
       g.ink('sand', SALT);
       const n = 22, m = 10; // prettier-ignore

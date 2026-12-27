@@ -6,6 +6,7 @@ import { rmSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { Bot, socket, sleep, ask, URL_ } from './bots.mjs';
 import {
+  GAMES,
   M,
   BYE,
   MODE,
@@ -184,6 +185,26 @@ const PARTS = {
         assert.equal(order(a), [b, a, c].map((x) => x.net.tag).join());
         assert.equal(order(b), order(a));
         assert.equal(order(c), order(a));
+      },
+      async 'an evening is offered to the friends of the room only, and a game nobody knows to no one'() {
+        const code = newCode(),
+          a = bot({ seed: 51, E: 0, N: 32000, code, open: true }),
+          b = bot({ seed: 52, E: -100000, N: 300000, code, open: true }),
+          c = bot({ seed: 53, E: 3, N: 32000 }),
+          word = (game) => ({ op: 0, game, id: 7, E: 0, N: 32000, t: a.net.clock.now(), x: 1 }),
+          heard = (x, game) => x.heard.filter((h) => h[0] === 'play' && h[2].game === game).length,
+          eve = GAMES.indexOf('evening');
+        await until(() => other(b, a)?.friend && other(c, a)?.s, 'the friend and the stranger');
+        assert(a.net.evenings && a.net.world, 'the server does not say what it knows');
+        a.net.play(word(eve));
+        await until(() => heard(b, eve), 'the evening');
+        await sleep(400);
+        assert.equal(heard(c, eve), 0, 'a stranger hears of it');
+        a.net.play(word(GAMES.length));
+        a.net.play(word(GAMES.indexOf('photo')));
+        await until(() => heard(c, GAMES.indexOf('photo')), 'the photo');
+        assert.equal(heard(b, GAMES.length) + heard(c, GAMES.length), 0, 'passed on what it does not know');
+        assert(a.net.state === 'on', 'thrown out for one word');
       },
       async 'a taxi for a real guest'() {
         const guest = partner({ seed: 41, E: 0, N: 28000, mode: MODE.foot }),

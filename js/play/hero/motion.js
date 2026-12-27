@@ -2,6 +2,7 @@
 //   const m = new Mover(rest, { tall, fem, seed });  m.step(dt, { x, y, z, yaw }, state, ground) -> m.pose, m.fold, m.events
 // Each frame: the feet find their places, the hips follow, trunk, arms and head are laid over that, a gesture over those, the change from
 // one way of moving to another is smoothed away, and at the end the legs reach for the feet once more.
+import { Gaze } from './gaze.js';
 import { PI, TAU, abs, atan2, clamp, cos, dice, ease, hypot, mad, max, min, mix, qinv, qmul, sin, slerp, spin, ss, sub, turn, unit, wrap } from './maths.js'; // prettier-ignore
 import { BODY, BONE, SIDES } from './rig.js';
 import { get, set, still } from './pose.js';
@@ -42,7 +43,7 @@ export class Mover {
     this.squash = 0;
     this.squashV = 0;
     this.spinning = 0;
-    this.gaze = { yaw: 0, pitch: 0, eye: [0, 0], blink: 2, next: 1, at: [0, 0] };
+    this.gaze = new Gaze(() => this.rnd());
     this.idle = { t: 0, side: 1, want: 1, next: 3, act: null, wait: 7 };
     this.shut = 0;
     this.act = null; // { name, t }
@@ -276,26 +277,10 @@ export class Mover {
       held = 1;
     }
     this.face = null;
-    // glances
-    g.next -= dt;
-    if (g.next < 0) {
-      const still_ = this.sp < 0.3 && this.mode === 'foot';
-      g.at =
-        held || this.rnd() < 0.35
-          ? [0, 0]
-          : [(this.rnd() - 0.5) * (still_ ? 1.7 : 0.6), (this.rnd() - 0.45) * (still_ ? 0.4 : 0.2)];
-      g.next = 0.8 + this.rnd() * (still_ ? 3.2 : 2.2);
-      if (this.rnd() < 0.5) g.blink = min(g.blink, 0.05);
-    }
-    if (!held) ((yaw += g.at[0]), (pitch += g.at[1]));
-    const e = ease(this.sp > 2 ? 7 : 5, dt || 1);
-    g.yaw += (yaw - g.yaw) * e;
-    g.pitch += (pitch - g.pitch) * e;
-    if (!dt) ((g.yaw = yaw), (g.pitch = pitch));
+    g.step(dt, { yaw, pitch, held: !!held, face: !!S.look, calm: this.sp < 0.3 && this.mode === 'foot' });
     // the head's own turn, against whatever the trunk does; the neck takes a good third of it
     if (!this.stiff) {
-      const lead = clamp(g.yaw, -1.25, 1.25) * 0.82,
-        want = qmul(spin([0, 1, 0], lead), spin([1, 0, 0], g.pitch * 0.75)),
+      const want = qmul(spin([0, 1, 0], g.head[0]), spin([1, 0, 0], g.head[1])),
         level = this.level ?? 1;
       let q = qmul(qinv(level > 0.99 ? chest.r : slerp(ONE, chest.r, level)), want);
       const a = 2 * Math.acos(clamp(abs(q[3]), 0, 1));
@@ -308,22 +293,11 @@ export class Mover {
     this.stiff = false;
     this.level = 1;
     this.nod = 0;
-    // eyes run ahead of the head and jump from point to point
-    const ex = clamp(yaw - g.yaw * 0.82, -0.42, 0.42),
-      ey = clamp(pitch - g.pitch * 0.75, -0.25, 0.3);
-    if (abs(ex - g.eye[0]) + abs(ey - g.eye[1]) > 0.045 || held) {
-      const j = ease(38, dt || 1);
-      g.eye[0] += (ex - g.eye[0]) * j;
-      g.eye[1] += (ey - g.eye[1]) * j;
-    }
     const eye = qmul(spin([0, 1, 0], g.eye[0]), spin([1, 0, 0], g.eye[1]));
     set(p, 'eyeL', eye);
     set(p, 'eyeR', eye);
-    // blinking: shut quickly, open a little slower; the upper lid follows the eye up and down
-    g.blink -= dt;
-    if (g.blink < -0.2) g.blink = 1.6 + this.rnd() * 3.8;
-    const b = g.blink < 0 ? ss(0, 0.06, -g.blink) * ss(0.2, 0.1, -g.blink) : 0,
-      shut = max(b, this.shut),
+    // the upper lid follows the eye up and down
+    const shut = max(g.shut, this.shut),
       glad = ss(0.4, 1, this.grin ?? 0), // a smile that is meant reaches the eyes
       narrow = max(this.squint ?? 0, glad * 0.8),
       lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + narrow * 0.035;
@@ -331,7 +305,7 @@ export class Mover {
       set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
-    this.closed = shut; // for eyes that are only painted, see shade-whole.js
+    this.closed = max(shut, 0.32 * ss(0.05, 0.3, g.eye[1])); // for eyes without lids of their own, see shade-whole.js
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
     const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),

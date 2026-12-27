@@ -149,12 +149,13 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
   return log; // it goes on being written: the scene prints it at its end
 }
 
-const stand = async (x, z, y) => {
+const stand = async (x, z, y, spot) => {
   for (let k = 0; k < 2; k++) {
     play.enter('map');
     await wait(0.3);
-    play.enter('foot', { x, z, ...(y !== undefined && { y }) });
-    await wait(1);
+    // spot: { id, y }, as somebody comes who has chosen the place on the map: they wait until its floor is there
+    play.enter('foot', { x, z, ...(spot ? { spot } : y !== undefined && { y }) });
+    await wait(spot ? 4 : 1);
   }
 };
 // The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
@@ -547,6 +548,48 @@ export async function raft(tour = false) {
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
 /** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+// Two metres before the first glass lift that stands, on the pavement
+export async function lift() {
+  const { transit } = await get('js/th/transit/index.js');
+  for (let k = 0; k < 60 && !transit.lifts?.all()?.length; k++) await wait(1);
+  const s = transit.lifts.all()[0],
+    w = transit.lifts.place(s, clock.time(), {}),
+    [x, z] = frame.toScene(w.E, w.N);
+  play.enter('foot', { x: x + 2.5, z });
+  await wait(25);
+  return { off: Math.hypot(play.me.x - x, play.me.z - z), rise: s.rise };
+}
+// On the ground under the ribbon of bats, 60 metres from their cave
+export async function dusk() {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js'),
+    { loops } = await get('js/sound/mixer.js');
+  for (let k = 0; k < 90 && !mods.animals?.bats?.().length; k++) await wait(1);
+  const under = () => mods.animals.bats()[0].at(60),
+    off = () => ((p) => Math.hypot(play.me.x - p[0], play.me.z - p[2]))(under());
+  // the mouth is looked for again when finer ground has come
+  for (let k = 0, still = 0; k < 14 && still < 3; k++) {
+    await wait(6);
+    if (off() < 25) still++;
+    else {
+      const [x, , z] = under();
+      play.enter('foot', { x, z, y: land.at(x, z) + 0.3 });
+      still = 0;
+    }
+  }
+  const wings = [...loops].find((l) => l.name === 'bats.wings');
+  return { real: !!wings?.real, d: wings?.v.d, shut: wings?.v.shut, up: under()[1] - play.me.y, off: off() };
+}
+// The guitars of Bangla Road: from half a minute before the end of a song until the next one; half: the one who plays alone rests half a turn later
+export async function guitars(spot, half = false) {
+  const { BUSK, busked } = await get('js/sound/bank/pace.js'),
+    out = await survey('patong', 'clear', spot),
+    p = busked(clock.time(), half ? BUSK.cycle / 2 : 0),
+    to = 2 * BUSK.long - 34;
+  clock.set(clock.now() + ((to - p + BUSK.cycle) % BUSK.cycle) * 1000, 0, 'page');
+  await wait(3);
+  return out;
+}
 // The evening of Yi Peng on the bank of the Ping, from some seconds before many lanterns are let go at once; spot: metres of the place
 export async function yipeng(spot, id = 'ping') {
   const { force, risen } = await get('js/th/lanna/yipeng.js'),
@@ -603,7 +646,7 @@ export async function survey(id, sky = 'clear', spot = null) {
       a = spot ? { x: spot[0], z: spot[1], y: spot[2] } : (list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 });
     if (!p?.at) return 'no ' + id;
     await wait(8);
-    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
+    await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y, spot ? undefined : { id, y: a.y ?? 0 });
   }
   await wait(15);
   const out = { me: [E.hour, +play.me.y.toFixed(1)] };

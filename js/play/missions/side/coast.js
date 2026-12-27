@@ -131,7 +131,7 @@ export default [
         ['timsam', 'แปดสิบคน เรียนจบพร้อมกันหกสิบปีก่อน ฟันรวมกันสามร้อยซี่', 'Eighty old classmates, sixty years on. About three hundred teeth between them.'],
       ], { scene: { hour: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'dimsum-road', { as: 'steam' }),
-      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 110, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
+      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 160, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
         [['timsam', '(วิทยุ) เลี้ยวขวาแล้วขนมจีบไหลซ้าย จำไว้', '(radio) Turn right and the dumplings slide left. Remember that.', { at: 0.1 }]],
         [['timsam', '(วิทยุ) เมืองเก่าถนนแคบ ลุงฝั่งขวาไม่เคยหลบใคร', '(radio) Old town, narrow streets. The gentleman on the right yields to nobody.', { at: 0.45 }]],
       ], oops: { spill: ['ซาลาเปากลิ้งลงทะเลสาบ มันลอยนะ', 'The buns are in the lake. They float, though.'] } }), // prettier-ignore
@@ -284,7 +284,10 @@ export default [
           at: 'nora-mat',
           cast: { nora: [0, 3.4, 180, 'dance'] },
           you: [1.7, -1.6, 340],
-          shots: { 0: ['spot', [-1.7, -0.9, 1.25], [0, 3.4, 1.2], 42, 0.4], 1: ['spot', [-2.4, -6.2, 1.5], [0.3, 3.4, 1.4], 48, 1] },
+          shots: {
+            0: ['spot', [-1.7, -0.9, 1.25], [0, 3.4, 1.2], 42, 0.4],
+            1: ['spot', [-2.4, -6.2, 1.5], [0.3, 3.4, 1.4], 48, 1],
+          },
         },
         ['crowd', '(กลองเงียบไปหนึ่งจังหวะ แล้วเธอก็ยกมือทั้งสองข้าง)', '(the drums miss one beat, and she lifts both hands)', { wait: 5 }],
         ['nora', 'คืนนี้นกมีปีกสองข้าง', 'Tonight the bird has both her wings.', { wait: 5 }],

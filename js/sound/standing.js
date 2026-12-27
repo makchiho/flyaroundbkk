@@ -31,6 +31,7 @@ export const KINDS = {
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
+  'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)
   wild: () => [], // houses in the wild: no town noises, no birds of the plain (place.js)
   still: () => [], // a court behind walls and trees: the street and the houses round it are soft there (place.js)
   gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],
@@ -38,6 +39,8 @@ export const KINDS = {
   chant: () => [go('temple.chant', service, 0.9)],
   // people
   market: () => [go('crowd.market', open), go('crowd.night', evening, 0.7), now('vendor.call', 19, open, 0.8), now('talk.woman', 8, sum(open, evening), 0.8), now('mortar', 16, open, 0.7), now('knife', 11, open, 0.7)],
+  // Pak Khlong Talat never closes, and most is sold between midnight and dawn
+  'flower market': () => [go('crowd.market', sum(0.45, late, (h) => 0.55 * about(4, 3)(h)), 0.8), now('talk.woman', 7), now('talk.man', 13), now('knife', 11), now('laugh.woman', 45), now('vendor.call', 38, always, 0.5)],
   'night market': () => [go('crowd.night', evening), go('fry', evening, 0.8), now('wok.clank', 9, evening), now('vendor.call', 23, evening, 0.7), now('laugh.woman', 26, evening, 0.7)],
   crowd: () => [go('crowd.hall', sum(open, evening)), now('talk.man', 12, open), now('talk.woman', 11, open), now('laugh.child', 40, day)],
   // a street where people go out at night, until three in the morning

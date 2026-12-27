@@ -48,6 +48,10 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Bats } from '../sound/bats.js';
+import { Paddles } from '../sound/paddles.js';
+import { Lifts } from '../sound/lifts.js';
+import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
 import { madeRoofs, outside, roofsAt } from '../sound/roofs.js';
@@ -108,6 +112,8 @@ export function init() {
     lake.shift();
     underway.shift();
     metro.shift(dx, dz);
+    lifts.shift();
+    bats.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -521,6 +527,10 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
+  lifts = new Lifts(desk),
+  bats = new Bats(desk),
+  paddles = new Paddles(desk),
+  buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
@@ -546,6 +556,7 @@ function others(ear) {
   }
   lid = carriage();
   above(ear);
+  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
@@ -554,6 +565,8 @@ function others(ear) {
   if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
+  paddles.look(ear, standing, clock.time());
+  bats.look(ear, mods?.animals?.bats?.());
   lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
   fields.look(
     ear,
@@ -836,7 +849,7 @@ function survey(now, up, under) {
     up,
     high: land.at(ear.x, ear.z),
     sea,
-    still,
+    still: afloat() ? 5 : still,
     stream: stream < 1e8 ? stream : undefined,
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
@@ -914,6 +927,7 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
+  players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
   inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
@@ -924,6 +938,7 @@ function famous(ear, now) {
   given = [];
   court = 0;
   inns = [];
+  players = [];
   wild = false;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
@@ -931,6 +946,7 @@ function famous(ear, now) {
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
     if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
+    if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
@@ -976,6 +992,9 @@ function famous(ear, now) {
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
+  buskers.look(ear, players, clock.time(), E.hour);
+  hush = min(hush, buskers.hush);
+  beach.soft = buskers.soft;
   const day = clock.date().weekday,
     [CE, CN] = toCountry(ear.x, ear.z);
   MARKS.forEach(([kind, e, n, r, o], i) => {
@@ -1020,10 +1039,13 @@ const words = new Map(),
     if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
     return n;
   };
+/** water on all sides within 150 m: a village on stilts, a boat, the end of a long pier */
+const afloat = () => !!shore && (world?.near?.water ?? 0) > 0.85;
 // Each wave where the sand is nearest, one after the other, as slowly as the wind lets them. A beach is a line, not a point: twice as far away
 // it is only 3 dB softer, and a wave does not break everywhere at once.
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;
+  if (afloat()) return; // nothing to break on: it laps under the boards
   // the south-west monsoon throws itself on the Andaman side from May to October
   const swell =
       world.wind +

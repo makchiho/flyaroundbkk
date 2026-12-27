@@ -1,6 +1,6 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Thirteen places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
+Fourteen places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
@@ -17,7 +17,8 @@ Thirteen places by hand; two of them for the evening: `hua-hin-night` and `ampha
 | `ang-thong` | 2k / 3k (without wood, land and boats) | morning, on foot in the game: viewpoint, two spots on the trail, beach, beside the pier |
 | `hin-ta` | 3k / 36k | morning, on foot in the game: arrival, among the rocks, lane of the shops, view deck |
 | `nang-yuan` | 4k / 9k (without wood, land and boats) | morning, late light and night from the viewpoint, on foot in the game: beach, bar, stair, footbridge, pier with the boat of the timetable |
-| `mahathat-nakhon` | 21k / 279k, with the eye in the court up to 500k: no more there | morning, late light and night on foot in the game: arrival, gate, court, gallery, stair hall, great hall, from the air at dusk |
+| `mahathat-nakhon` | 21k / 215k, dearest spot 489k (great hall; `tools/dev/worst.mjs`): no more there | morning, late light and night on foot in the game: arrival, gate, court, gallery, stair hall, great hall, from the air at dusk |
+| `songkhla-old-town` | 9k / 145k, dearest spot 176k (`worst.mjs`) | morning, late light, dusk and night on foot in the game: arrival, road, mill, lane, quay, pier, swimming in the lake |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
@@ -92,6 +93,11 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - `hin-ta`: the granite is a skin of its own (`granite()` in js/th/granite.js, shared with Ko Nang Yuan and Similan). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
 - `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land; `node tools/dev/gulf/lane.mjs ROUTE` says where a boat of the timetable comes within 60 m of a shore (this one: nowhere).
 
+### Songkhla Old Town
+- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
+- From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.
+- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill, quay and lane is lowered to -0.6 so that no grass comes through the floors.
+
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
 2. Some houses of the map near Plai Laem and Pattaya have flat black or white openings on the ground floor.
@@ -107,4 +113,11 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 ## Next
 1. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+- Mahathat: the small chedis have a finest model within 4.5 m (rounder, a jar of incense and a lotus at the foot towards +z).
+
+Postcards: `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+
+### Arrivals
+- Every place on land has an `arrive` or shares its site with one that has (chiang-khan-street with chiang-khan, thalang-market with phuket-old-town), but for the places of `missions` that get theirs there. phang-nga-rocks and phra-wat-noi are rocks in the sea: nothing to stand on, so none.
+- Bangkok's sights without a place.js: js/th/sights.js. Tilts of the first look: `arrive.pitch`, sheet docs/thailand/shots/gulf-first-looks.jpg.
+- Open: likay-fair lies across a canal south of z 8 (shots/gulf-likay-canal.jpg): people, strings and the arch hang over water or stand in houses there. Told to `missions`.

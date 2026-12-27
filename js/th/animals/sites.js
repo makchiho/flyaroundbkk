@@ -4,7 +4,7 @@ import { list } from '../list.js';
 const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
 // Schools that keep to a place on a rock in the open sea: kind, how many, middle [east, north, height] in metres from the site, half length and half
 // width of the round they swim, metres up and down, how thick the stream is, how much of the round it fills
-// turtle: one that grazes along the wall: middle, half length and half width of its round, how deep
+// turtle: one that grazes along the wall: middle, half length and half width of its round, how deep; whaleshark: the same, further out
 const RICHELIEU = [
   ['snapper', 120, [10, 4, -9], 5, 3.2, 2.6, 1.5, 1],
   ['fusilier', 150, [0, -30, -8], 20, 33, 1.5, 1.6, 0.3],
@@ -19,6 +19,12 @@ const SAIL = [
 const OVER = (y) => [
   ['fusilier', 110, [0, 0, y], 13, 9, 0.9, 1.1, 0.45],
   ['snapper', 60, [3, -4, y - 0.7], 3.2, 2.4, 1, 0.8, 1],
+  ['sergeant', 70, [-7, 5, y - 0.3], 4, 3, 1.1, 1, 1],
+];
+// the same for water of three metres
+const LOW = [
+  ['snapper', 50, [3, -4, -1.6], 3.2, 2.4, 0.7, 0.8, 1],
+  ['sergeant', 80, [-5, 4, -1.4], 5, 3.4, 0.8, 1.1, 1],
 ];
 export const SITES = [
   // forests under protection
@@ -85,22 +91,38 @@ export const SITES = [
   S('reef', 99.8135, 10.1185, 900, { rich: 1 }), // Ko Nang Yuan
   S('reef', 97.64, 8.65, 4000, { rich: 1 }), // Similan
   S('reef', 97.88, 9.43, 4000, { rich: 1 }), // Surin
-  S('reef', 98.0235, 9.3645, 150, { rich: 1.15, wall: 'soft', schools: RICHELIEU, turtle: [0, -12, 28, 18, [4, 8.5]] }), // Richelieu Rock, all purple; js/th/richelieu
-  S('reef', 99.9885, 9.9445, 130, { rich: 1, wall: 'mixed', schools: SAIL, turtle: [-8, -32, 16, 18, [4, 8]] }), // Sail Rock; js/th/sail-rock
+  S('reef', 98.0235, 9.3645, 150, {
+    rich: 1.15,
+    wall: 'soft',
+    schools: RICHELIEU,
+    turtle: [0, -12, 28, 18, [4, 8.5]],
+    whaleshark: [0, -4, 54, 48, [2.4, 6]],
+  }), // Richelieu Rock, all purple; js/th/richelieu
+  S('reef', 99.99046, 9.945, 130, {
+    rich: 1,
+    wall: 'mixed',
+    schools: SAIL,
+    turtle: [-8, -32, 16, 18, [4, 8]],
+    whaleshark: [-4, -16, 38, 42, [2.4, 6]],
+  }), // Sail Rock; js/th/sail-rock
   S('reef', 98.77, 7.74, 3500, { rich: 0.9 }), // Phi Phi
   S('reef', 99.3, 6.53, 3500, { rich: 1 }), // Adang
   S('shoal', 97.64777, 8.66931, 60, { schools: OVER(-5) }), // Similan, off the bay below the Sail Rock
   S('shoal', 99.30129, 6.48479, 60, { schools: OVER(-2.4) }), // Lipe, off Pattaya Beach
-  S('shoal', 99.81543, 10.1164, 60, { schools: OVER(-3.4) }), // Ko Nang Yuan, off the eastern beach
+  S('shoal', 99.81491, 10.11649, 60, { schools: OVER(-1.9) }), // Ko Nang Yuan, the Japanese gardens in the eastern bay
+  S('shoal', 97.64705, 8.66647, 60, { schools: LOW }), // Similan, in the bay itself
+  S('shoal', 99.31177, 6.49324, 60, { schools: LOW }), // Lipe, before Ko Kra
+  S('shoal', 98.766, 7.6785, 200, { blacktip: [-62, -110, 40, 30, [-0.45, -0.9], 5] }), // Maya Bay: young reef sharks before the beach
+  S('garden', 99.81479, 10.11649, 45),
+  S('garden', 99.31218, 6.49324, 42), // Lipe, before Ko Kra
+  S('garden', 97.64723, 8.66642, 45), // Similan, the bay below the Sail Rock
   S('reef', 99.303, 6.487, 1900, { rich: 0.8 }), // Lipe, all round
   S('reef', 98.37, 7.6, 2500, { rich: 0.8 }), // Racha
   S('reef', 102.4, 11.97, 6000, { rich: 0.7 }), // Ko Chang, Ko Rang
   S('reef', 99.98, 9.6, 9000, { rich: 0.6 }), // Samui
   S('reef', 100.02, 9.75, 7000, { rich: 0.6 }), // Phangan
   S('reef', 100.95, 12.57, 3500, { rich: 0.6 }), // Samae San
-  S('whaleshark', 99.8142, 10.1802, 1, { one: true }), // Chumphon Pinnacle, Sail Rock, Richelieu Rock
-  S('whaleshark', 99.9885, 9.9445, 1, { one: true }),
-  S('whaleshark', 98.0235, 9.3645, 1, { one: true }),
+  S('whaleshark', 99.8142, 10.1802, 1, { one: true }), // Chumphon Pinnacle; those of Sail Rock and Richelieu Rock have their round (above)
   S('dolphin', 99.868, 9.262, 2600), // the pink ones off Khanom
   S('dolphin', 100.95, 13.42, 2500), // Bang Pakong in the cool months
   S('turtle', 97.65, 8.57, 2500),

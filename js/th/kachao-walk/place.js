@@ -8,6 +8,7 @@ export const place = {
   local: 'ทางแคบ บางกะเจ้า',
   lon: 100.56781,
   lat: 13.693332,
+  arrive: { x: 152, z: 45.6, yaw: 253 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 900,
   pads: [
