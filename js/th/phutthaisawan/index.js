@@ -129,7 +129,7 @@ export function build(P) {
   run('west end', 22.2, -G, 0, 2 * (G - 22.2));
   run('east', -19.6, G, 180, 2 * (G - 19.6));
   run('east end', 20.9, G, 180, 2 * (G - 20.9));
-  P.copies('gilded image', { near: 16, close: 3.4, far: 160 }, (g) => {
+  P.copies('gilded image', { near: 16, close: 3.4, far: 160, solid: true }, (g) => {
     g.ink('mosaic', 0x7a2a24, { age: 0.2, glow: 0.4 }).box(0, 0, 0, 1.36, 0.3, 1.05).ink('gold', undefined, { age: 0.25, glow: 0.5 }).box(0, 0.3, 0, 1.2, 0.34, 0.92, { top: [0.9, 0.9] }).box(0, 0.64, 0, 1.3, 0.12, 0.98); // prettier-ignore
     g.at(0, 0.76, 0, 0, 1, (g) => buddha(g, 1.3, { pose: 'earth', skin: 'gold', o: { glow: 0.6, age: 0.2 } }));
   }, rows.filter(([x, , z]) => Math.hypot(Math.abs(x) - G, Math.abs(z) - G) > 5)); // prettier-ignore
