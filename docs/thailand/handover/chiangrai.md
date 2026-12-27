@@ -46,7 +46,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
-2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 414k, Blue Temple 372k.
+2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 399k, Blue Temple 372k.
 3. Houses on slopes stand on a foot of concrete as high as the ground falls under them (`floor()` in js/worker.js, up to 4 m and more). Looked at closely at the Golden Triangle: plain, but right. None left at Mae Hong Son since the town was levelled.
 4. Mae Salong: the mist lies only in the bottom of the valley, not as a sea below the terrace: `over` in js/sky/mist.js needs the eye 500 m over the floor, here it is about 195. Two tiles are missing in the samples: land -4_37 (from 650 m north) and map -4_36 (houses, roads). Tea can be walked through. `trumpet` stands in for cherry trees. Tea house and terrace are designs of our own. The White Temple's canal and moat: nobody has swum there.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
