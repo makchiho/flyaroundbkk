@@ -1,6 +1,7 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
 import { back as lost } from '../../again.js';
 import { play } from '../index.js';
+import { START } from '../spot.js';
 import { hold, grab, release, onHand } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
 import { FAMOUS } from './thailand.js';
@@ -226,7 +227,8 @@ export function panels({ me, S, ctx, hud }) {
   };
   // The opening flight goes on until there is a street to step down to: whoever left it at once hung in the air over the roofs until the
   // ground was built. The word stays lit meanwhile
-  let chosen = null;
+  let chosen = null,
+    first = true; // nobody has come down yet
   // At Siam, where the first flight goes, the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of
   // the afternoon on the houses ahead and a free road. East, north, heading
   const LANE = [483, -327, 0.14];
@@ -244,12 +246,17 @@ export function panels({ me, S, ctx, hud }) {
       chosen = null;
       if (then !== mode) return away(then)();
       if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
-      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      // the first time over Siam: where the first picture is a good one
+      const start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
+      first = false;
+      if (start) [E1, N1] = START;
+      else if (q && q.d < 400) [E1, N1] = [q.E, q.N];
       if (ctx.mods?.bird?.flying?.()) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();
       }
       const [x, z] = toScene(...above);
+      if (start) return void jump(E1, N1, { mode, yaw: START[2], roam: false, found: true });
       return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, roam: true, found: true, over: { x, z } });
     }
     chosen = mode;
