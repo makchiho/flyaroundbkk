@@ -76,6 +76,11 @@ export function* build(P) {
       if (way.some((q) => hypot(q[0] - x, q[1] - z) < r * 1.2 + 1.4)) continue;
       heaps[i % 5].push([x, max(-1.2, G(x, z)) + r * 0.18, z, hash(i, 5) * 360, [r * (0.9 + 0.5 * hash(i, 6)), r * (0.7 + 0.4 * hash(i, 7)), r], [0xb09c84, 0xa6937e, 0xb8a48c][i % 3]]);
     }
+  // and on the bare band under the viewpoint
+  for (let i = 0; i < 34; i++) {
+    const t = 16 + 104 * hash(i, 11), x = TOP.x + 0.05 * t + (hash(i, 12) - 0.5) * (22 + 0.3 * t), z = TOP.z - t, r = 0.7 + 2.6 * hash(i, 13) ** 2; // prettier-ignore
+    if ([...even(STAIR, 3), ...way].every((q) => hypot(q[0] - x, q[1] - z) > r * 1.2 + 1.6)) heaps[i % 5].push([x, G(x, z) + r * 0.12, z, hash(i, 14) * 360, [r * 1.25, r * 0.85, r], [0xb09c84, 0xa6937e, 0xb8a48c][i % 3]]);
+  }
   heaps.forEach((rows, k) => P.copies('boulders ' + k, { near: 60, far: 1500, close: 14 }, (g) => boulder(g, 1, 0.8, 1, k + 3), rows));
   // ---- the pile of boulders on the southern island: the largest ones carry those who look ----
   const PILE = [[0, 0, 5.2, 4.4, 3.2, 0, 2], [-6.4, 2.6, 3.6, 3, 2.9, 1.3, 40], [6.6, 1.4, 3.4, 3.2, 2.6, 0.5, 110], [1.6, 6.6, 4.4, 3.6, 3.2, 2.2, 70], [-4.6, 8, 3, 3, 2.6, 1.6, 10], [8.4, 7.2, 2.6, 3, 2.2, -0.6, 60], [-9.6, -2.4, 2.4, 2, 1.6, -2.2, 20], [5.4, -5.4, 2.2, 1.8, 1.4, -2.6, 80], [-3.4, -6.4, 2.4, 1.8, 1.5, -3.2, 130]]; // prettier-ignore
@@ -107,7 +112,7 @@ export function* build(P) {
   // its end runs up over the back of the pile
   up.splice(up.length - 1, 1, [TOP.x - 7.6, HIGH - 3.1, TOP.z - 4.6], [TOP.x - 5.4, HIGH - 1.7, TOP.z - 3.6], [TOP.x - 3.2, HIGH - 0.05, TOP.z - 1.6]);
   for (let i = 0; i + 1 < up.length; i += 24)
-    P.part('stair ' + i, { near: 90, close: 0 }, (g) => walkway(g, up.slice(i, i + 25), { w: 1.6, mat: 'slabs', colour: 0xb0a08a, rail: 'rope', pile: 0, thick: 0.6, age: 0.7 }));
+    P.part('stair ' + i, { near: 90, close: 0 }, (g) => walkway(g, up.slice(i, i + 25), { w: 1.6, mat: 'slabs', colour: 0x8f8472, rail: 'rope', pile: 0, thick: 0.6, age: 0.7 }));
   P.part('pier', { near: 220, close: 0 }, (g) => {
     const o = { w: 2.6, mat: 'teak', colour: 0x9a8260, rail: 'rope', piles: 3.6, down: () => -7 };
     walkway(g, [[97.4, G(97.4, 149.8) + 0.1, 149.8], ...PIER.map(([x, z]) => [x, 1.9, z])], o);
@@ -138,7 +143,7 @@ export function* build(P) {
   for (let i = 0; i < 9; i++) shade.push([8 + i * 7.2, G(8 + i * 7.2, 158 - i * 1.55), 158 - i * 1.55, 190 + 10 * hash(i, 9), 1, [0xf0e6d2, 0x3f9fa8, 0xf0e6d2, 0xe8a94a][i % 4]]);
   P.copies('parasols', { near: 60, far: 700, close: 0 }, parasol, shade.filter(([x, , z]) => G(x, z) > 0.4));
   palms(P, [[-12, 128], [2, 126], [20, 138], [34, 136]], 8, { seed: 7 });
-  palms(P, [[52, 138], [76, 138], [104, 132]], 9, { seed: 9 });
+  palms(P, [[50, 134], [76, 130], [104, 126]], 9, { seed: 9 });
   // ---- boats ----
   fleet(P, 'longtails', 'longtail', [[26, 186, 20, 0x2f7fb8], [40, 192, 14, 0xd8452f], [54, 188, 25, 0x2f9a62], [118, 214, 60, 0xe8b02c], [-74, 150, 200, 0xd8452f], [-84, 172, 190, 0x2f7fb8]], { near: 90 }); // prettier-ignore
   fleet(P, 'speedboats', 'speedboat', [[164, 212, 110], [150, 226, 100], [196, 236, 40]], { near: 110 });
