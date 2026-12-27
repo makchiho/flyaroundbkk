@@ -86,6 +86,7 @@ const does = {
     return pack(f.pieces[n].make());
   },
   async car({ name, lod, table }) {
+    if (!MODELS[name]) throw new Error('no model ' + name);
     return pack(MODELS[name].make(lod, letters(table)));
   },
   async tie() {

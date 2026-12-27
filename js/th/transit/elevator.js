@@ -48,7 +48,15 @@ export function cabin() {
   return S;
 }
 export const LIFT = {
-  elevator: { make: cabin, half: HALF - 0.2, pitch: 3, side: HALF - 0.2, floor: FLOOR, walk: [[-0.6, -0.6, 0.6, 0.6]] },
+  elevator: {
+    make: cabin,
+    half: HALF - 0.2,
+    pitch: 3,
+    side: HALF - 0.2,
+    floor: FLOOR,
+    seats: [],
+    walk: [[-0.6, -0.6, 0.6, 0.6]],
+  },
 };
 
 // ---- in the page ----

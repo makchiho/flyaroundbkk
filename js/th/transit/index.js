@@ -17,6 +17,7 @@ import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { world } from './axes.js';
+import { haze } from './haze.js';
 import { carried, theirs } from './way.js';
 import { LOW, HIGH } from './places.js';
 import * as bed from './bed.js';
@@ -634,6 +635,8 @@ export async function init() {
     Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {
       transit.club = a.club;
       parts.push(r.update);
+      const far = haze(E.Q);
+      parts.push((dt) => far(dt, home() && play.mode === 'aboard' && ['train', 'road'].includes(transit.riding()?.trip.kind)));
       const aside = guard({ play, walk, solid, O, near, passing, placeCar, put: (l, s) => r.put(l.stations.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))) }); // prettier-ignore
       parts.push((dt, eye, t) => aside(t));
       import('./hoist.js').catch(tell); // the lifts of the places
