@@ -22,3 +22,8 @@ export function watch(id) {
 }
 /** the place in the row, the level, the frame; of: how many were finished in all; firm: how many when one could be put down */
 export const seen = (name) => JSON.stringify({ of: done.length, firm, found: done.map(([n, l, f], i) => [i + 1, n, l, f]).filter((d) => d[1] === name) }); // prettier-ignore
+/** what is drawn now of the parts whose name holds one of the words: name, level, the state of its levels (2 = there); and how many models are asked for and wait */
+export async function drawn(id, ...words) {
+  const p = (await import('../../../js/th/index.js')).standing.get(id);
+  return JSON.stringify({ asked: p.asked, waits: p.waits, parts: p.parts.filter((q) => words.some((w) => q.name.includes(w))).map((q) => [q.name, q.s, q.state.join('')]) }); // prettier-ignore
+}

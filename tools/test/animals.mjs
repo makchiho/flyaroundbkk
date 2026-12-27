@@ -39,6 +39,9 @@ const W = {
   way: () => 1,
   dry: (x, z) => wet(x, -z) === null,
   push() {},
+  bare: (x, z) => w.at(x, -z),
+  clear: () => 1,
+  room: () => true,
 };
 // ---- 1. squares: the same twice, everybody lives somewhere ----
 const herds = [];
@@ -721,7 +724,8 @@ for (const kind of ['dog', 'cat', 'hen']) {
 }
 // ---- macaques at food laid out for them: they reach for it, eat it sitting, and now and then one runs off; without food nothing changes ----
 {
-  const top = 0.35, flat = { ...W, ground: (x, z) => (hypot(x, z) < 0.8 ? top : 0), water: () => null, dry: () => true }; // prettier-ignore
+  const top = 0.35, flat = { ...W, ground: (x, z) => (hypot(x, z) < 0.8 ? top : 0),
+    bare: () => 0, water: () => null, dry: () => true }; // prettier-ignore
   const perch = [1.2, 1.3, 1.25].map((r, i) => Object.assign([r * cos(i * 2), r * sin(i * 2), 0], { nest: 'n' + i, top: 0 })),
     food = [{ E: 0, N: 0, top, r: 0.8, from: 7, to: 17 }];
   const real = herds.find((h) => h.id === 'macaque');
@@ -736,6 +740,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
       z: 0,
       way: [],
       nests: perch.map((q) => [q]),
+      seats: (m) => [m, 0],
       jumps: true,
       site: { perch, food },
     };
@@ -745,6 +750,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
       c.T += c.dt;
       B.forEach((b, k) => {
         const { x: X, z: Z, mode, act } = b;
+        b.near = 50;
         b.step(c, false);
         if (i) jump = max(jump, hypot(b.x - X, b.z - Z));
         if (b.act === 'grab' && act !== 'grab') grabs++;
@@ -752,7 +758,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
         if (b.act === 'grab' && b.grab > 0.5) turned = max(turned, abs(Math.atan2(Math.sin(b.yaw - Math.atan2(b.z, -b.x)), Math.cos(b.yaw - Math.atan2(b.z, -b.x))))); // prettier-ignore
         if (b.mode === 'away' && mode !== 'away') (runs++, (was[k] = [b.x, b.z]));
         if (b.mode === 'away') most = max(most, hypot(b.x - was[k][0], b.z - was[k][1]));
-        if (hypot(b.x, b.z) > 2) high = max(high, abs(b.y));
+        if (hypot(b.x, b.z) > 2 && !b.climbs) high = max(high, abs(b.y));
       });
     }
     if (hour === 20) ok(!grabs && !runs, 'they take fruit that is no longer there');
@@ -764,6 +770,78 @@ for (const kind of ['dog', 'cat', 'hen']) {
     }
     ok(jump < 0.3, 'jumps by ' + jump.toFixed(2));
   }
+}
+// ---- a troop whose nests come and go by the hour: everybody has a seat of its own, only those who lose theirs move, one after the other; before
+// somebody's eyes they walk, leap and climb to it, three at most at a time, and nobody jumps ----
+{
+  const { seating } = await import('../../js/th/animals/seats.js');
+  // a roof 5 m high at x 10 to 14, a table 0.4 m high round 0, 0, a meadow
+  const high = (x, z) => (x > 10 && x < 14 && abs(z) < 6 ? 5 : abs(x) < 1.5 && abs(z) < 1 ? 0.5 : 0);
+  const flat = {
+    ...W,
+    ground: (x, z, y = 0) => (high(x, z) <= y + 0.5 ? high(x, z) : 0),
+    bare: () => 0,
+    water: () => null,
+    dry: () => true,
+    room: (x, y, z, r) =>
+      !(high(x, z) > y + 0.5 || [1, -1].some((i) => high(x + i * r, z) > y + 0.5 || high(x, z + i * r) > y + 0.5)),
+    clear(x, y, z, u, v, q) {
+      for (let k = 0; k <= 40; k++)
+        if (high(x + ((u - x) * k) / 40, z + ((q - z) * k) / 40) > y + ((v - y) * k) / 40) return k / 40;
+      return 1;
+    },
+  };
+  const nest = (name, L, from, to) => L.map(([x, y, z]) => Object.assign([x, -z, y], { nest: name, top: y, from, to }));
+  const N = [
+    nest('roof', [[12, 5, -4], [12, 5, -1.5], [12, 5, 1], [12, 5, 3.5]], 18, 15.5),
+    nest('table', [[-1, 0.5, 0], [0, 0.5, 0], [1, 0.5, 0]], 15.5, 18),
+    nest('by it', [[0, 0, 2], [-2.5, 0, 0]], 15.5, 18),
+    nest('meadow', [[-6, 0, 5], [-7, 0, 6], [-5, 0, 7]]),
+  ]; // prettier-ignore
+  const T = seating(N, 7, 5);
+  let doubled = 0, wrong = 0, moved = 0; // prettier-ignore
+  for (let h = 0; h < 24; h += 0.05) {
+    const L = Array.from({ length: 7 }, (_, m) => T(m, h).join());
+    if (new Set(L).size < 7 && ((h > 0.5 && h < 15.5) || (h > 16.1 && h < 18) || h > 18.6)) doubled++;
+    const real = L.map((q) => N[q.split(',')[0]][0].nest);
+    if (h > 16.05 && h < 18 && real.includes('roof')) wrong++;
+    if (h > 18.55 && real.some((q) => q === 'table' || q === 'by it')) wrong++;
+  }
+  for (let m = 0; m < 7; m++) if (T(m, 12)[0] === 3 && T(m, 17) + '' !== T(m, 12) + '') moved++;
+  ok(
+    !doubled && !wrong && !moved,
+    `seats: ${doubled} times two on one, ${wrong} times in a nest that is closed, ${moved} moved without need`,
+  );
+  const h = { ...herds.find((h) => h.id === 'macaque'), key: 'test', seed: 5, n: 8, E: 0, N: 0, x: 0, z: 0, way: [], nests: N, seats: T, jumps: true, site: {} }; // prettier-ignore
+  const c = { T: 9000, dt: 1 / 30, hour: 15.4, x: { rain: 0, wet: 0 }, me: { x: 0, y: 0, z: 25, v: 0, still: 9 }, cars: [], w: flat, say() {} }; // prettier-ignore
+  const B = Array.from({ length: 8 }, (_, m) => new Beast(h, m)), acts = new Set(); // prettier-ignore
+  let jump = 0, most = 0, late = 0, sunk = 0, walked = 0; // prettier-ignore
+  const run = (minutes, upto) => {
+    for (let i = 0; i < minutes * 1800; i++) {
+      c.T += c.dt;
+      if (c.hour < upto) c.hour += c.dt / 900; // four times as fast as the day
+      for (const b of B) {
+        const o = [b.x, b.y, b.z], was = b.here; // prettier-ignore
+        b.near = 50;
+        b.step(c, false);
+        if (!was) continue;
+        jump = max(jump, hypot(b.x - o[0], b.y - o[1], b.z - o[2]));
+        acts.add(b.act);
+        if (!b.climbs && b.mode === 'calm') sunk = max(sunk, flat.ground(b.x, b.z, b.y + 0.3) - b.y, b.y - high(b.x, b.z));
+      }
+      const go = B.filter((b) => b.trip).length;
+      most = max(most, go);
+      if (go) walked++;
+    }
+    late = B.filter((b) => (b.I.nest !== undefined ? hypot(b.x - b.I.E, b.z + b.I.N) > 1.7 : true)).length;
+  };
+  run(12, 17);
+  ok(!late && acts.has('climb') && acts.has('leap'), `${late} never came to the table; ${[...acts]}`);
+  run(12, 19);
+  ok(!late, late + ' never came back to the roof');
+  ok(most <= 3 && walked > 100, `${most} on the way at once`);
+  ok(jump < 0.3, 'a macaque on the way jumps by ' + jump.toFixed(2));
+  ok(sunk < 0.6, 'a macaque sits in the air or in the ground: ' + sunk.toFixed(2));
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);
