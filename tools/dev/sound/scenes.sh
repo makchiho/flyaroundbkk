@@ -116,6 +116,20 @@ S[b-pattaya]='{"at":[100.867,12.921],"hour":10,"sec":60,"warm":0,"js":"return (a
 S[q-samet]='{"at":[98.4386,8.2393],"hour":4.9,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"samet-nangshe\")"}'
 S[q-inthanon]='{"at":[98.4797,18.5533],"hour":7,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"inthanon\", \"mist\")"}'
 S[q-white]='{"at":[99.7631,19.8242],"hour":17.4,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"white-temple\")"}'
+# a night in the raft hut and in the tent, and the first two minutes after it
+S[n-raft]='{"at":[98.7087,8.9971],"hour":21,"sec":130,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).night(\"cheow-lan\")"}'
+S[n-tent]='{"at":[98.4386,8.2393],"hour":21,"sec":130,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).night(\"samet-nangshe\")"}'
+# where no tape had been
+S[d-lipe]='{"at":[99.304,6.488],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-lipe\")"}'
+S[d-lipe-street]='{"at":[99.304,6.488],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-lipe\", \"clear\", [62, 140])"}'
+S[d-nangyuan]='{"at":[99.8142,10.1185],"hour":9.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"nang-yuan\")"}'
+S[d-nakhon]='{"at":[99.966185,8.411004],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mahathat-nakhon\")"}'
+S[d-whale]='{"at":[103.8138637,18.2507423],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hin-sam-wan\")"}'
+S[d-amphawa]='{"at":[99.954975,13.425059],"hour":18.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"amphawa\")"}'
+S[d-suthep]='{"at":[98.92157,18.804954],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"doi-suthep\")"}'
+S[d-kradueng]='{"at":[101.72669,16.8598],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phu-kradueng\")"}'
+S[d-sukhothai]='{"at":[99.703697,17.016882],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sukhothai-mahathat\")"}'
+S[d-patong]='{"at":[98.295,7.894],"hour":21,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"patong\")"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'
