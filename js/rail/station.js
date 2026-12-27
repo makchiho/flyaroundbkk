@@ -518,7 +518,7 @@ function rib(B, F, u, V, z, d = 0.22, w = 0.07) {
 }
 // ---- passengers ----
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const WAIT = 300, // everyone takes every second train
+const WAIT = 2 * HEAD, // everyone takes every second train
   RIDE = 0.5;
 // Passengers of one platform edge. at(door, row) = place in the queue as v; ways(r) = { up: rows of a route from the street to the platform's
 // lane, down: the same back, lane: v of the lane, top: u where it arrives }

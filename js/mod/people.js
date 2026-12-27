@@ -3,8 +3,8 @@
 //
 // What they look like is in ../traffic: figure.js (shapes), wardrobe.js (who wears what), gait.js (how they move and are lit).
 //
-//   walkway(key, [[x, y, h], ...], { width, perMetre })   adds a stream of walkers along any line, plan metres and height
-//   crowd(key, x, y, h, n, radius, facing, { hall })      adds a standing group;   remove(key) takes either away again. hall: they kneel in a temple, barefoot
+//   walkway(key, [[x, y, h], ...], { width, perMetre, who })   adds a stream of walkers along any line, plan metres and height
+//   crowd(key, x, y, h, n, radius, facing, { hall, who }) adds a standing group;   remove(key) takes either away again. hall: they kneel in a temple, barefoot. who: rowsFor()
 //   seat(key, [[x, y, h, facing], ...])                   people on stools
 //   file(key, [x, y, h], [x, y, h], n, { who, gap, pace })  monks and the like, one behind the other
 //   lead(...)                                             someone who is moved by another module, told anew every frame (stations)
@@ -124,7 +124,9 @@ const outfit = (r, kind, o = null) => {
 };
 // an empty list of rows for the people round a place, in the numbers of a key
 export const lay = new Set(); // keys of crowds without monks: a market beside a temple
-const rowsFor = (key, x, y) => {
+// (who: most of them are of this role of js/th/folk/cast.js, the rest are guests as in the street: 'beach' for those on the sand)
+const rowsFor = (key, x, y, who) => {
+  if (who) return Object.assign([], { who: (r) => (r() < 0.85 ? who : 'tourist') });
   const [fx, fz] = frameFor(key),
     role = locals(x + fx, y - fz)?.role;
   return Object.assign([], { who: role && lay.has(key) ? (r) => ((r = role(r)) === 'monk' ? 'walker' : r) : role });
@@ -250,9 +252,9 @@ hooks.shift.push((dx, dz) => {
   dirty();
 });
 
-export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
+export function walkway(key, pts, { width = 3, perMetre = 0.3, who } = {}) {
   const r = dice(seedOf(key, ...pts[0])),
-    o = rowsFor(key, ...pts[0]);
+    o = rowsFor(key, pts[0][0], pts[0][1], who);
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay, ah = 0] = pts[i - 1],
       [bx, by, bh = 0] = pts[i],
@@ -289,9 +291,9 @@ const kneelers = (o, r, rows) => {
     o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, 2, KNEELS, ...visitor(r, role));
   }
 };
-export function crowd(key, x, y, h, n, radius, facing, { hall = false } = {}) {
+export function crowd(key, x, y, h, n, radius, facing, { hall = false, who } = {}) {
   const r = dice(seedOf(key, x, y)),
-    o = rowsFor(key, x, y);
+    o = rowsFor(key, x, y, who);
   if (hall) {
     kneelers(o, r, places(r, n, radius, facing ?? 0).map(([e, m, f]) => [x + e, y + m, h, f])); // prettier-ignore
     return put(key, o);

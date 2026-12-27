@@ -1,7 +1,7 @@
 // The lines of the country: their curves, stations and timetables. js/th/transit/data is written by pipeline/country/transit_rail.py.
 // No drawing here, runs in Node: read(name) -> ArrayBuffer brings a file.
 import { Course } from './course.js';
-import { plan, each, departures, arrivals, where, ahead, LOOP } from './timetable.js';
+import { plan, each, departures, arrivals, where, ahead, stay, since, LOOP } from './timetable.js';
 
 // what runs, how fast, and where it stops
 const upTo = (r) => (q) => q.rank <= r;
@@ -40,6 +40,7 @@ const RULES = {
 //   straight: [from, to, a point, another, blend]: dead straight there along the line through two points of the country, easing in and out over so many metres;
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
+  silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
   south: { plain: ['Hua Hin'], moved: { 'Hua Hin': 221250 }, level: [219710] },
@@ -69,6 +70,7 @@ const SAME = {
 }; // prettier-ignore
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
 
+const CROSS = 90; // metres a train takes from one track to the other
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export class Line {
   constructor(meta) {
@@ -147,6 +149,8 @@ export class Line {
       this.plan = plan(this.course, this.stations, {
         top: 28,
         dwell: this.city ? 24 : 42,
+        pull: this.city ? 0.9 : undefined,
+        side: this.city ? 0.9 : undefined,
         free: this.city,
         ends: this.city ? 60 : 200,
         ...R,
@@ -163,7 +167,12 @@ export class Line {
   }
   // where the middle of a train stands at either end: at the station, but with all of the train on the track
   ends(order) {
-    const half = this.city ? 48 : order.length === 1 ? 64 : 154,
+    // in the city the platforms are where they are, and the rails go on behind them
+    if (this.city) {
+      const L = this.stations;
+      return { tail: this.hand.tail, from: L[0].s - (this.hand.tail ?? 0), to: this.len - L[L.length - 1].s };
+    }
+    const half = order.length === 1 ? 64 : 154,
       put = (a, b, x) => {
         const q = this.stations.find((q) => Math.abs(q.s - x) <= 700);
         return Math.max(a, Math.min(b, q ? q.s : x));
@@ -220,10 +229,65 @@ export class Line {
     if (this.plan) each(this.plan, t, a, b, f);
   }
   departures(station, t, n) {
-    return departures(this.plan, station.s, t, n).map((d) => ({ ...d, line: this, train: this.train(d.no, d.way) }));
+    return departures(this.plan, station.s, t, n)
+      .map((d) => ({ ...d, line: this, train: this.train(d.no, d.way) }))
+      .filter((d) => d.train.to !== station);
   }
   arrivals(station, t, n) {
     return arrivals(this.plan, station.s, t, n).map((d) => ({ ...d, line: this }));
+  }
+  /** the two tracks of a line through the city, from data/decks.json */
+  tracks(d) {
+    this.rails = d;
+    // where trains that turn change over to the other track: the last place before the station at which the two lie side by side
+    const S = this.stations,
+      from = (s, k) => {
+        for (let q = 55; q < 900; q += 10) if (this.lie(s + k * q, 1)[0] - this.lie(s + k * q, -1)[0] < 5.6 && this.lie(s + k * (q + CROSS), 1)[0] - this.lie(s + k * (q + CROSS), -1)[0] < 5.6) return q; // prettier-ignore
+        return 60;
+      };
+    this.over = [from(S[0].s, 1), from(S[S.length - 1].s, -1)];
+  }
+  // [metres to the left of the course, height above the street, or -1 under it] of the track for that way
+  lie(s, way) {
+    const { step, l, r, h, hr } = this.rails,
+      q = Math.max(0, Math.min(l.length - 1.001, s / step)),
+      i = Math.floor(q),
+      f = q - i,
+      at = (A) => (A[i] + (A[i + 1] - A[i]) * f) / 100,
+      H = way < 0 && hr ? hr : h;
+    return [at(way > 0 ? l : r), H[i] < 0 || H[i + 1] < 0 ? -1 : at(H)];
+  }
+  /** do the rails there belong to the viaduct made by hand? */
+  made(s) {
+    return (this.rails.own ?? []).some(([a, b]) => s > a && s < b);
+  }
+  /** the same for one train: at the end of the line it comes in on the track on which it will leave */
+  track(s, way) {
+    const a = this.lie(s, way),
+      S = this.stations,
+      tail = this.hand.tail;
+    let far = 1e9;
+    if (way > 0) far = S[S.length - 1].s - s - this.over[1];
+    else if (!tail) far = s - S[0].s - this.over[0];
+    // or, where it turns behind the station, it changes over when it comes back
+    if (tail && way > 0 && s < S[0].s) far = s - S[0].s + tail - 45;
+    if (far > CROSS) return a;
+    const b = this.lie(s, -way),
+      m = smooth((CROSS - far) / CROSS);
+    return [a[0] + (b[0] - a[0]) * m, a[1] < 0 ? -1 : a[1] + (b[1] - a[1]) * m];
+  }
+  /** on which side of a train that way the platform is: 1 right, -1 left, as everywhere that has one on either side of the tracks */
+  doors(q, way) {
+    if (q.en === 'Siam') return (this.id === 'silom' ? -1 : 1) * way; // one platform between the two lines, on both floors
+    const S = this.stations,
+      over = q === S[S.length - 1] ? way > 0 : q === S[0] && !this.hand.tail && way < 0; // it stands on the track of the others
+    return (q.island ? 1 : -1) * (over ? -1 : 1);
+  }
+  stay(no, way, t) {
+    return stay(this.plan, no, way, t);
+  }
+  since(q, way, t, m, first) {
+    return since(this.plan, q.s, way, t, m, first);
   }
   where(no, way, t, out) {
     return where(this.plan, no, way, t, out);
@@ -238,12 +302,15 @@ export class Line {
   train(no, way) {
     const kind = this.kindOf(no),
       stops = this.plan.meets,
-      end = way > 0 ? stops[stops.length - 1].station : stops[0].station;
+      end = (way > 0 ? stops[stops.length - 1].station : stops[0].station) ?? (this.city ? this.stations[0] : null);
     return { id: `${this.id}:${no}:${way}`, kind, to: end };
   }
 }
 export async function readLines(read) {
   const { lines } = JSON.parse(new TextDecoder().decode(await read('rail.json')));
+  // trains of the city stop in the middle of the hall, whatever the map says (pipeline/country/transit_decks.mjs)
+  const stops = JSON.parse(new TextDecoder().decode(await read('stops.json')));
+  for (const m of lines) stops[m.id]?.forEach((s, i) => s !== null && (m.stations[i][0] = s));
   const L = lines.map((m) => new Line(m));
   // [metres along the line, angle to it in degrees, width, rank 0 path .. 5 main road], see pipeline/country/transit_cross.py
   const cross = JSON.parse(new TextDecoder().decode(await read('cross.json')));
