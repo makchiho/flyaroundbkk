@@ -107,7 +107,7 @@ export function screen() {
   const line = $('line');
   let lineEnd = 0;
   S.line = (words, sec = 5) => {
-    if (words) line.textContent = words;
+    if (words || !sec) line.textContent = words || ''; // without seconds it goes at once, not in a fade
     show(line, !!words);
     lineEnd = performance.now() + sec * 1000;
   };

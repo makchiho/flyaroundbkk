@@ -35,6 +35,8 @@ const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup
 export const modelFor = (id) => MODEL[id] || id;
 export const nameOf = (m, variant) => (m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] ? m : null));
 const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
+/** One gets on it, not in: a saddle, no floor */
+export const astride = (id) => !!SPECS[id]?.two || id === 'jetski' || id === 'samlor';
 export const labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
 let Tr = null,
   crowd = null; // js/mod/people.js draws the drivers who have got out
@@ -171,7 +173,7 @@ export function near(x, y, z, r = 4) {
   const { ride } = best,
     S = SPECS[ride.id];
   const d = doorOf(best, S, x, z);
-  return { ride, ...d, way: roundTo(best, x, z, d.door[0], d.door[2]), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), busy: false }; // prettier-ignore
+  return { ride, ...d, way: roundTo(best, x, z, d.door[0], d.door[2]), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), astride: astride(ride.id), busy: false }; // prettier-ignore
 }
 
 /** Is what near() has offered still where its door was? Else it has driven on */
@@ -659,6 +661,6 @@ export function start(ctx) {
   Tr = ctx.Tr;
   import('../mods.js').then((m) => (crowd = m.mods.people));
   Tr.strays.push(draw);
-  play.vehicles = { near, still, hail, solids, list, bring, stands, piers };
+  play.vehicles = { near, still, astride, hail, solids, list, bring, stands, piers };
 }
 export { others };
