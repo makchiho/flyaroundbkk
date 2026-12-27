@@ -5,6 +5,7 @@ import { karst, rocks, stone } from '../karst.js';
 import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack } from '../andaman.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
+import { OUTER, RIM } from './coast.js';
 export { place };
 const DECK = 2.7,
   PIER = [[-334, DECK, 160], [-357, DECK, 229]],
@@ -24,6 +25,20 @@ export function* build(P) {
   const big = { tile: 200, cells: [25, 4, 2], near: 420, close: 40, trees: 13, tall: [7, 14], crags: 0.8, foot: -5, notch: 3.2 };
   const wall = yield* karst(P, 'ton sai wall', { ...big, plan: WALL, h: 158, seed: 91, lean: 0.05, shoulder: 0.56, round: 0.42, hollow: 1.2, peaks: [[-985, 760, 140, 150], [-890, 880, 150, 170], [-860, 980, 136, 140], [-740, 1100, 122, 140], [-760, 1260, 146, 170], [-760, 1370, 134, 140], [-900, 660, 96, 90]] }); // prettier-ignore
   const dalum = yield* karst(P, 'loh dalum wall', { ...big, plan: DALUM, h: 98, seed: 95, lean: 0.05, shoulder: 0.58, round: 0.42, peaks: [[-950, -480, 90, 110], [-965, -320, 98, 110], [-960, -190, 88, 100], [-985, -580, 66, 80]] }); // prettier-ignore
+  // the back of the island, seen from every boat that comes from Phuket
+  yield* karst(P, 'outer coast', {
+    ...big,
+    plan: OUTER,
+    h: 170,
+    relief: RIM,
+    seed: 97,
+    lean: 0.05,
+    crags: 0.35,
+    hollow: 1.3,
+    trees: 15,
+    tile: 360,
+    cells: [36, 5, 2.5],
+  });
   const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320 }),
     south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320 });
   foam(P, 'surf north', (x, z) => Math.max(north(x, z), dalum.f(x, 0, z)), [-960, -650, 40, 60], {

@@ -73,7 +73,7 @@ export function build(P) {
     mover.o.updateMatrix();
     for (const q of mover.mesh || []) q.matrixWorld.copy(q.matrix.multiplyMatrices(P.node, mover.o.matrix));
   };
-  if (typeof window !== 'undefined' && P.look) hire(P, round, own, under).catch((e) => console.error('boat for hire', e.stack || e));
+  if (P.look && typeof window !== 'undefined') hire(P, round, own, under).catch((e) => console.error('boat for hire', e.stack || e));
   company(P, under, sail, own);
   life(P);
 }
@@ -181,7 +181,7 @@ function boards(g, l) {
 const THWARTS = [1.44, 0.36, -0.72, -1.8], STERN = -3.1; // prettier-ignore
 function company(P, under, sail, own) {
   let folk = null;
-  if (typeof document !== 'undefined' && P.look) import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('guests', e.message)); // prettier-ignore
+  if (P.look && typeof document !== 'undefined') import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('guests', e.message)); // prettier-ignore
   const JACKET = [0xf0641c, 0xe8502c, 0xf07a1c].map((c) => ((c >> 16) & 255) + 256 * ((c >> 8) & 255) + 65536 * (c & 255));
   const had = new Map();
   const guest = (n) => {

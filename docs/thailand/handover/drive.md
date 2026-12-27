@@ -63,6 +63,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Mountain roads: heights are evened out by distance, not by points (js/roadbed.js). `node tools/dev/drive/grades.mjs lon,lat` prints how steep and how kinked
   the roads of a tile are; main roads should stay under 17 % for 99 % of their length. Cuttings are limited by the true ground, see tools/test/hills.mjs
 - Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
+- `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road. It cuts bends, so it
+  touches railings and oncoming cars that wait for it; that is the pilot, not the road
+- Trees on car streets are not planted (`tarmac()` in js/worker.js); a few whose street belongs to the next square of the map remain
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
   streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else

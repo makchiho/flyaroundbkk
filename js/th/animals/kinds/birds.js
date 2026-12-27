@@ -99,13 +99,13 @@ export const sparrow = {
   ...bird({
     body: [0.044, 0.0225, 0.022],
     y0: 0.056,
-    tilt: 0.42,
+    tilt: 0.3,
     size: 0.15,
     height: 0.1,
-    neck: [[0.038, 0.081, 0.0165], [0.043, 0.087, 0.0145]], // prettier-ignore
-    head: [0.049, 0.0935, 0.0128],
+    neck: [[0.04, 0.0745, 0.0142], [0.048, 0.082, 0.0112]], // prettier-ignore
+    head: [0.0525, 0.0885, 0.0128],
     skull: [1.12, 0.98, 0.95],
-    bill: { at: [0.0605, 0.0912], long: 0.0105, r: 0.0042, drop: 0.12, colour: [0.02, 0.018, 0.018], blunt: 1.1 },
+    bill: { at: [0.064, 0.0862], long: 0.0105, r: 0.0042, drop: 0.12, colour: [0.02, 0.018, 0.018], blunt: 1.1 },
     eye: { r: 0.0021, at: [0.42, 0.12, 0.82] },
     leg: { hip: [0, 0.048, 0.011], knee: [0.014, 0.035, 0.013], hock: [-0.006, 0.02, 0.011], foot: [0.004, 0.0025, 0.011], toe: 0.0145, r: 0.0012, bare: 0.9, thigh: 0.0075, colour: [0.35, 0.2, 0.14] }, // prettier-ignore
     wing: { arm: 0.022, fore: 0.027, hand: 0.018, chord: 0.042, long: 0.055, prim: 9, sec: 8, fan: 1.2, folded: 0.078, shape: [0.62, 0.76, 0.9, 1, 0.98], high: 0.3 }, // prettier-ignore
@@ -190,13 +190,13 @@ const raptor = (S) =>
   bird({
     body: [0.15, 0.066, 0.064],
     y0: 0.22,
-    tilt: 0.75,
+    tilt: 0.6,
     size: 0.56,
     height: 0.42,
-    neck: [[0.1, 0.33, 0.045], [0.11, 0.35, 0.037]], // prettier-ignore
-    head: [0.128, 0.372, 0.029],
+    neck: [[0.108, 0.312, 0.037], [0.124, 0.336, 0.0265]], // prettier-ignore
+    head: [0.144, 0.358, 0.029],
     skull: [1.18, 0.9, 0.88],
-    bill: { at: [0.156, 0.368], long: 0.036, r: 0.0115, drop: 0.25, hook: 1, high: 1.15, colour: [0.32, 0.32, 0.26], blunt: 1.8 },
+    bill: { at: [0.172, 0.354], long: 0.036, r: 0.0115, drop: 0.25, hook: 1, high: 1.15, colour: [0.32, 0.32, 0.26], blunt: 1.8 },
     eye: { r: 0.006, at: [0.45, 0.2, 0.68], colour: [0.25, 0.1, 0.02] },
     leg: { hip: [0.0, 0.17, 0.034], knee: [0.05, 0.13, 0.042], hock: [-0.01, 0.066, 0.034], foot: [0.012, 0.012, 0.034], toe: 0.045, r: 0.0065, bare: 0.8, thigh: 0.024, colour: [0.62, 0.5, 0.1], stout: 0.8, talon: 2.4 }, // prettier-ignore
     wing: { arm: 0.13, fore: 0.17, hand: 0.11, chord: 0.2, long: 0.3, prim: 10, sec: 12, fan: 1.3, folded: 0.42, shape: [0.62, 0.78, 0.92, 1, 0.9], slim: 2.0, taper: 0.55, waist: 0.92, high: 0.3 }, // prettier-ignore

@@ -214,6 +214,7 @@ void main() {
   if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = smoothstep(.80, .58, N.y);
+  wetness *= smoothstep(.86, .95, N.y);  // water lies level; the map has a paddy or two on a cliff
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
@@ -225,13 +226,17 @@ void main() {
     vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
-    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, .7 - .4 * worn);
+    float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
+    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
     vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
-    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - w2.a) * .10 - .03) * (rock ? 1. : .8);
+    // the first repeats after 26 m: from afar larger patches, which do not, decide
+    float g0 = mix(textureLod(tNoise, q.xy / vec2(233., 141.), max(lp - 7.4, 0.)).r, textureLod(tNoise, q.zy / vec2(233., 141.) + .7, max(lp - 7.4, 0.)).r, turn_);
+    g1.b = mix(mix(g0, g1.b, .3), g1.b, tile);
+    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - mix(.5, w2.a, tile)) * .10 - .03) * (rock ? 1. : .8);
     leaf *= 1. - worn;
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
@@ -240,7 +245,8 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  // (a cliff that the picture from space took for water, in its shade, is none)
+  bool river = near <= 0. && N.y > (level.y > -400. ? .85 : .985) && (k == 24. || (k == 9. && level.y < -400.));
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
@@ -250,17 +256,17 @@ void main() {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space
     N = vec3(0., 1., 0.);
-    if (k == 24.) {
-      float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
-      a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
-    } else a *= .8;
+    float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
+    a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
     rough = .22;
     f0 = .02;
   } else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
     if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
+    // rivers, moats and ponds lie on dark mud; with the bright ground of their banks they would look like a lawn
+    a = mix(a, vec3(.050, .046, .026), .85 * fresh(level.y) * smoothstep(.05, .7, depth));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
-    float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35);
+    float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35) * (1. - .85 * fresh(level.y));
     a *= bedLight(vP.xz, depth, level.y) * (1. + 1.3 * net);
     rough = 1.;
     f0 = 0.;
