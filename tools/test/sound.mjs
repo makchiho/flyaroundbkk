@@ -22,7 +22,7 @@ import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
-import { TIME } from '../../js/sound/bank/pace.js';
+import { GHOSTS, TIME, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
@@ -309,6 +309,13 @@ assert(whole.length > 18 && whole.length < 26);
         foot = ((at % 5000) + 15) / step - land;
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
     }
+  }
+  // the ghosts of Dan Sai: a stroke falls when a foot comes down, 0.42 of the way through their double step
+  for (const t of [3e7, 3e7 + 77.7, 3e7 + 4990]) {
+    const { beat, beats, step, land } = GHOSTS;
+    assert(Math.abs((beat * beats) / step - 16) < 1e-9);
+    const foot = ((t % 5000) + 15.036) / step - land;
+    assert(Math.abs(((((ghostly(t) / step - foot) % 1) + 1.5) % 1) - 0.5) < 1e-6);
   }
   // quiet on purpose: no birds of the plain and no cicadas on the high mountains, few calls in the mist; a street is no quiet place
   const summit = { hour: 7, near: { forest: 0.5, grass: 0.5 }, trees: 0.6, high: 2140, region: 'north' },
