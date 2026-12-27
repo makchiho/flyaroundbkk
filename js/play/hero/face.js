@@ -159,7 +159,7 @@ export function face(f) {
     let s = both(max(n - 0.0025, -n - mix(0.0065, 0.003, ss(0.62, 0.85, k))), rim, 0.002);
     s = melt(s, hypot(rim + 0.0026, n - 0.001) - 0.0031 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
     // the inner ridge, forked above, only behind the bowl
-    s = melt(s, hypot((k - 0.64) * 0.0165, n - 0.0004) - 0.0023 * ss(-0.022, -0.012, v) * ss(0.0075, 0.0005, u) - 0.0002, 0.0026);
+    s = melt(s, hypot((k - 0.64) * 0.0165, n - 0.0004) - 0.0034 * ss(-0.022, -0.012, v) * ss(0.0075, 0.0005, u) - 0.0002, 0.0018);
     s = melt(s, bar(u, v, X, 0.0115, 0.0035, 0.0052, 0.0005, 0.0022, 0.0034, 0.0021, 0.0012), 0.003); // where the rim begins, in the bowl
     s = melt(s, ball(u, v, X, 0.0116, -0.0062, 0.0052, 0.0034, 0.0056, 0.0036), 0.005); // the flap over the hole
     s = melt(s, ball(u, v, X, 0.0012, -0.0165, 0.0072, 0.0052, 0.003, 0.0028), 0.004); // its counterpart

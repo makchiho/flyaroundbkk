@@ -25,6 +25,8 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 - `tools/dev/gulf/page.sh open PLACE [--train]`, then `page.sh shot out.png "await hour(8); await eye(x,y,z, tx,ty,tz, fov)" ...`, `again` after a change, `close`. `PORT=8812` for a second page; not more than two. **Write `await`**, else the picture is black.
 - `--train` brings the real train to Maeklong: `await trainAt(4, -1)` stops the clock with its front 4 m from the middle, coming in; `trainAt(null)` nobody near.
 - `tools/dev/gulf/walk.sh PLACE x,z,yaw HOUR "put=x,z,yaw,height; 5 w; shot=name"` walks in the whole game and says where the player stood in metres of the place. `put=` sets the player down exactly, `play.js` alone moves a start to the nearest way of the map.
+- `train=20` in walk.sh turns the shared clock on to the next arriving train of the timetable whose front is 20 m along the rail of Maeklong; from then on time runs with the steps. The best spot for the player is `put=-12,-1.85,100`: north of the rail, between the baskets and the train.
+- `tools/dev/gulf/above.sh PLACE HOUR x,z,distance ...` looks straight down on a place in the whole game: the quickest way to see what of the map stands where it should not.
 - A white floor in a picture means the eye is under the ground: the town of Pattaya lies 2.6 m above the zero of its place.
 - `js/th/list.js` must be made again (`page.sh` does it) before the workers know changed pads. It is not committed.
 
@@ -51,9 +53,9 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 4. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly.
 5. Maeklong: traffic does not stop for the train at the crossing.
 6. The bare twigs at the ends of frangipani boughs hang down like hooks when one stands under the tree (js/trees.js, not ours).
-7. The beaches of Pattaya and Hua Hin and the pier were not walked; nothing was seen on a phone.
+7. The beach of Hua Hin was not walked; nothing was seen on a phone.
 
 ## Next
-1. The beaches on foot. 2. Fish that crowd round the bridges of Plai Laem.
+1. Hua Hin's beach on foot. 2. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, `gulf-3.jpg` Guanyin at dusk.
+Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk.
