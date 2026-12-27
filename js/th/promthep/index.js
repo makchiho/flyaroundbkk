@@ -161,8 +161,9 @@ export function build(P) {
     P.path(g, [[-2.4, -37], [-9.1, -38.6], [-13.1, -61.1], [-5.4, -72.5], [-2.9, -81.6], [6.9, -99.5], [24.6, -93.4], [61.7, -81.1], [75, -77.1]], 2.2, { ...o, edge: 0 }); // prettier-ignore
     P.path(g, [[8, 50], [20, 47.4], [28, 48]], 2.4, o); // prettier-ignore
     P.path(g, TRAIL, 1.5, {
-      mat: 'mud',
-      colour: 0xa8845c,
+      mat: 'gravel', // trodden earth with grit in it
+      colour: 0x97734c,
+      ink: { age: 0.35 },
       // the land is drawn in larger triangles than the way: with less lift it comes up through it in shards
       lift: 0.16,
       smooth: g.fine ? 4 : 0,
@@ -183,6 +184,17 @@ export function build(P) {
         TUFTS.push([X, y(X, Z) + 0.1, Z, (atan2(d[1] * m, -d[0] * m) * 180) / PI + 70 * (r(3) - 0.5), 0.7 + 0.8 * r(4), [0x7d8a35, 0x94903f, 0x66782c, 0xa8964a][Math.floor(r(5) * 4)]]);
       }
   }); // prettier-ignore
+  // stones the feet have laid bare, mostly at the sides
+  const STONES = [];
+  TUFTS.forEach(([x, , z], i) => {
+    if (i % 9 !== 4) return;
+    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.13 * r * r; // prettier-ignore
+    STONES.push([x, y(x, z) + 0.15, z, i * 77, [s * 1.5, s, s * 1.15], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
+  });
+  P.copies('stones in the trail', { near: 9, close: 0, far: 45, cast: false }, (g) => {
+    const Q = [[1, 0.1], [0.35, 0.95], [-0.6, 0.75], [-0.95, -0.15], [-0.3, -0.9], [0.65, -0.7]]; // prettier-ignore
+    g.solid(false).ink('granite', COPY).loft([[1, -0.6], [0.94, 0.25], [0.5, 0.75], [0.02, 0.8]], Q);
+  }, STONES); // prettier-ignore
   P.copies('tufts by the trail', { near: 9, close: 0, far: 55, cast: false }, (g) => {
     const n = g.far ? 5 : g.fine ? 13 : 8; // prettier-ignore
     g.solid(false).ink('plain', COPY, { glow: 0.55 });

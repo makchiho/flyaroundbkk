@@ -5,7 +5,7 @@
 import { country, guests } from '../andaman-life.js';
 import { plant } from './shops.js';
 const { sin, cos, PI, abs } = Math;
-const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2, TILES = 0x9a3f22; // prettier-ignore
+const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2; // prettier-ignore
 
 /** a roof whose eaves and ridge rise towards both ends, w wide and d deep, its eaves at y and the ridge `rise` above them */
 function swallow(g, w, d, y, rise, lift = 0.75) {
@@ -16,7 +16,9 @@ function swallow(g, w, d, y, rise, lift = 0.75) {
       for (let i = 0; i < nx; i++)
         for (let k = 0; k < nz; k++) {
           const u = -1 + (2 * i) / nx, U = u + 2 / nx, v = k / nz, V = v + 1 / nz; // prettier-ignore
-          g.ink('tile', TILES, { age: 0.4 }).quad(at(u, V, 0.12), at(U, V, 0.12), at(U, v, 0.12), at(u, v, 0.12), { E: false });
+          g.ink('pantile', 0xa8482a, { age: 0.5 }).quad(at(u, V, 0.12), at(U, V, 0.12), at(U, v, 0.12), at(u, v, 0.12), {
+            E: false,
+          });
           if (g.fine)
             g.ink('paint', 0x7a241a, { age: 0.3, glow: 0.5 }).quad(at(u, v), at(U, v), at(U, V), at(u, V), { E: false });
         }
