@@ -91,12 +91,27 @@ export class Smith {
       g = new Shape(level);
     g.thrift = this.P.small;
     g.part = k;
+    // the finest model leaves out what is to be a part of its own: see Shape.nook()
+    if (level === 2) {
+      g.nooks = [];
+      g.nooks.room = p.nooks ? p.nooks.length : CHUNKS - this.P.parts.length;
+    }
     await finish(p.f(g));
     while (g.st.length) g.pop();
     let hits = null;
-    if (level === 1 && g.i) hits = hitsOf(g, p.solid, this.stands);
+    if (level === 1 && g.i && !p.of) hits = hitsOf(g, p.solid, this.stands);
     if (hits && !hits.walls.length && !hits.floors.length) hits = null;
-    return this.out(g, { hits });
+    return this.out(g, { hits, nooks: g.nooks?.length ? this.split(p, g.nooks) : null });
+  }
+  // new parts from what a model has set apart; the same ones when it is made again
+  split(p, nooks) {
+    p.nooks ??= nooks.map(({ f, reach }, i) => {
+      const g = new Shape(1), q = { name: `${p.name}, ${i + 1}`, k: this.P.parts.length, of: p.k, near: p.near, close: reach, solid: false, cast: p.cast, f }; // prettier-ignore
+      f(g);
+      this.P.parts.push(q);
+      return { ...q, f: null, box: g.n ? g.bounds() : p.box };
+    });
+    return p.nooks;
   }
   async copy(k, level) {
     const c = this.P.sets[k],

@@ -4,6 +4,7 @@
 //   passing(key, t, hour)    where the long-tail off that square of the beach is: { off, along } in metres, or null; the same for everybody
 //   new Beach(desk, toScene, radios)  .look(ear, E, N, t, hour, squares, quiet)   twice a second; squares: 'i_j' -> what lay() made of it;
 //                                     quiet: the player listens to something else; inns: [{ id, d, at }], the bars of places made by hand
+//                                     .soft        0..1: how loud the bars may be, less where somebody plays in the street
 //                                     .shift()     the scene has a new origin
 import { dice } from '../play/online/clock.js';
 import { andaman } from '../th/beach/lay.js';
@@ -25,7 +26,7 @@ export function passing(key, t, hour) {
 }
 export class Beach {
   constructor(desk, toScene, radios) {
-    Object.assign(this, { desk, toScene, radios, on: new Map(), hull: null, boat: null, of: null, was: 0 });
+    Object.assign(this, { desk, toScene, radios, on: new Map(), soft: 1, hull: null, boat: null, of: null, was: 0 });
   }
   look(ear, E, N, t, hour, squares, quiet, inns = []) {
     const bars = [...inns];
@@ -66,6 +67,7 @@ export class Beach {
         on.delete(id);
       }
     for (const bar of wanted) if (!on.has(bar.id)) this.start(bar);
+    for (const r of on.values()) r.volume?.((r.loud ?? 0) + (0.7 * this.soft - (r.loud ?? 0)) * 0.4);
     const near = wanted.reduce((a, b) => (a?.d < b.d ? a : b), null);
     if (near && t - from < 3) {
       const [x, y, z] = this.where(near);

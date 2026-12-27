@@ -1001,7 +1001,7 @@ export function fetchAhead(x, z, much = 6) {
       return k;
     });
   // the workers get up meanwhile and fetch the small things they need besides, or that would only begin when the squares are there
-  for (let i = 0; i < Math.min(most, first.length); i++) {
+  for (let i = 0; i < Math.min(crew(), first.length); i++) {
     const w = hand();
     if (!w) break;
     w.k = 'up'; // or the next one asked for would be the same
@@ -1161,6 +1161,9 @@ export const idle = () =>
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
+// A visit begins with four squares, and with three hands everybody would wait for the fourth: one more behind the loading screen, but not on phones,
+// which have less room
+const crew = () => (Q.early && most > 2 ? 4 : most);
 function hand() {
   let w = workers.find((w) => !w.k);
   if (w?.did > 4) {
@@ -1169,7 +1172,7 @@ function hand() {
     workers.splice(workers.indexOf(w), 1);
     w = null;
   }
-  if (w || workers.length >= most) return w;
+  if (w || workers.length >= crew()) return w;
   w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
@@ -1191,7 +1194,8 @@ function handOut() {
 }
 function dismiss() {
   const t = performance.now();
-  if (workers.some((w) => w.k)) slack = t;
+  if (workers.some((w) => w.k) || ahead.size)
+    slack = t; // squares on their way will want them
   else if (workers.length && t - slack > 2000) workers.splice(0).forEach((w) => w.terminate());
 }
 function onTile(e) {
@@ -1675,7 +1679,8 @@ const run = (stage, src) => {
   for (const p of hooks.pass[stage]) if (!p.on || p.on()) src = p.run(ctx, src) || src;
   return src;
 };
-export async function init(canvas, small) {
+/** listed(): called once it is known which squares there are, long before the engine stands */
+export async function init(canvas, small, listed) {
   // Right after a crash, or with many tabs open, a browser may refuse the first time and agree a moment later
   for (let i = 0; !renderer; i++)
     try {
@@ -1706,7 +1711,9 @@ export async function init(canvas, small) {
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
-  await begin();
+  [index] = await Promise.all([grab('data/index.json').then((r) => r.json()), begin()]);
+  most = small || !Q.mirror ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+  listed?.();
   await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
@@ -1761,7 +1768,6 @@ export async function init(canvas, small) {
   for (const k in P) P[k].name = k;
   P.plain.last = true;
   initLights();
-  index = await (await grab('data/index.json')).json();
   if (country.on) {
     // what lies beyond the border is the country's now (js/border.js)
     const inside = (is, n) => (k) =>
@@ -1781,7 +1787,6 @@ export async function init(canvas, small) {
   }
   for (const k of index.quad || []) quad.add(k);
   for (const k of index.wet || []) wet.add(k);
-  most = small || !Q.mirror ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
 }
 // ---- when the viewer leaves the frame ----
 // Graphics cards count in short numbers, so the scene is measured from a point that is never far from the eye (js/land/frame.js). When that
