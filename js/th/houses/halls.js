@@ -182,6 +182,7 @@ function flagpole(m, b) {
 }
 
 // ---- sheds ----
+export const POST = [[0.46, 0.45, 0.42], [0.2, 0.32, 0.42], [0.5, 0.48, 0.42], [0.18, 0.32, 0.24]]; // of roofs on posts: concrete or painted
 const SHEET = [[0.13, 0.27, 0.42], [0.42, 0.42, 0.4], [0.15, 0.34, 0.22]]; // prettier-ignore
 export function shed(m, b, env, detail) {
   const fine = detail > 1,
@@ -204,10 +205,14 @@ export function shed(m, b, env, detail) {
       steel(m)
         .wall(-w.l / 2, w.l / 2, top, H, 0)
         .back(-w.l / 2, w.l / 2, top, H, -0.02);
-      m.ink([0.4, 0.4, 0.38], M.steel);
+      m.ink(POST[Math.floor(h11(s * 29) * 3.99)], M.plain, 9, 20);
       for (let i = 0; i <= n; i++) {
         const x = Math.max(-w.l / 2 + 0.1, Math.min(w.l / 2 - 0.1, -w.l / 2 + i * bw));
-        m.block(x, 0, -0.1, 0.18, top + 0.1, 0.18, 'du').solid(x - 0.1, x + 0.1, -0.2, 0, 0, H);
+        m.block(x, 0, -0.1, 0.2, top + 0.1, 0.2, 'du').solid(x - 0.1, x + 0.1, -0.2, 0, 0, H);
+      }
+      if (!low && w.front && w.l > 9 && h11(s * 19) < 0.7) {
+        const l = Math.min(w.l * 0.6, 4.4);
+        board(m, -l / 2, l / 2, H - 0.02 - l * 0.16, H - 0.02, 0.03, 0.05, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], h11(s * 3.7) <= 0.6 ? 1 : 0);
       }
       if (low) {
         blocks(m).box(-w.l / 2, w.l / 2, 0, low, -0.12, 0, 'dlr');
@@ -400,17 +405,47 @@ function inside(m, b, fine) {
         m.put((i - (n - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
       }
   } else if (st === S5.MARKET && fine) {
+    for (let i = 0, n = Math.min(10, Math.max(1, Math.round(L / 5.5))); i < n; i++) T.tube(m, (i - (n - 1) / 2) * (L / n), f.wt - 0.42, r(i + 60) < 0.5 ? -W / 5 : W / 5, 1.2);
+  }
+  // what a roof on posts is for: mostly a market; else the rice buyer, the evening's badminton, chairs for the next fair, motorbikes
+  const what = r(90),
+    nx = Math.min(14, Math.floor((L - 1) / 3)),
+    gap = (L - 1) / nx;
+  if (st !== S5.MARKET || !fine) {
+  } else if (what > 0.9) {
+    for (let i = 0; i < Math.min(8, nx * 2); i++) if (r(i + 91) < 0.8) m.put((i - 3.5) * 0.85, FLOOR, -W / 2 + 1.6, 1.4 + r(i + 99) * 0.3, (m) => T.scooter(m, (k) => r(k + i * 13)));
+  } else if (what > 0.8) {
+    for (let i = 0; i < Math.min(10, nx * 2); i++)
+      m.put((i - 4.5) * 0.7, FLOOR, -W / 2 + 1.4, 0, (m) => {
+        for (let k = 0, n = 3 + Math.floor(r(i + 91) * 6); k < n; k++) m.put(0, k * 0.09, k * 0.012, 0, (m) => m.ink([0xb3261c, 0x2c5fa8][i >> 2 & 1], M.plain, 0, 130).block(0, 0.42, 0, 0.42, 0.035, 0.42).block(0, 0.48, -0.19, 0.4, 0.36, 0.03)); // prettier-ignore
+        T.chair(m, [0xb3261c, 0x2c5fa8][i >> 2 & 1]);
+      });
+    for (const x of [-2.2, 0, 2.2]) m.put(x, FLOOR, 0, 0, (m) => T.table(m, 1.8, 0.75));
+  } else if (what > 0.68 && W > 8 && L > 14) {
+    // a net between two posts, and the lines of the court
+    m.ink([0.3, 0.3, 0.3], M.steel).rod([0, 0, -3.1], [0, 1.6, -3.1], 0.025, 5).rod([0, 0, 3.1], [0, 1.6, 3.1], 0.025, 5);
+    m.ink([0.75, 0.75, 0.7], M.mesh, 6).quad([0, 0.85, 3.1], [0, 0.85, -3.1], [0, 1.55, -3.1], [0, 1.55, 3.1], null, true);
+    m.ink([0.85, 0.85, 0.82], M.plain, 9, 20);
+    for (const x of [-6.7, -2, 2, 6.7]) m.top(x - 0.02, x + 0.02, -3.05, 3.05, FLOOR + 0.006);
+    for (const z of [-3.05, 3.05]) m.top(-6.7, 6.7, z - 0.02, z + 0.02, FLOOR + 0.006);
+    for (const x of [-1, 1]) m.put(x * (L / 2 - 1.2), FLOOR, W / 2 - 1, x, (m) => T.bench(m));
+  } else if (what > 0.52) {
+    // the rice buyer: sacks on both sides, the scale and a table before them
+    for (let i = 0; i < nx; i++) for (const g of [-1, 1]) if (r(i * 7 + g + 100) < 0.7) m.put((i - (nx - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.5), g > 0 ? Math.PI : 0, (m) => kept(m, r, 0.1, i));
+    m.put(0, FLOOR, 0, 0.3, (m) => (m.ink([0.2, 0.34, 0.5], M.plain, 0, 90).block(0, 0, 0, 0.6, 0.14, 0.8).block(0, 0.14, -0.36, 0.08, 0.95, 0.06).block(0, 1.05, -0.36, 0.34, 0.34, 0.1), m.ink([0.9, 0.9, 0.86], M.plain).box(-0.13, 0.13, 1.09, 1.35, -0.31, -0.305, ''))); // prettier-ignore
+    m.put(1.6, FLOOR, 0.2, 0, (m) => T.table(m));
+    m.put(1.6, FLOOR, -0.5, 0, (m) => T.chair(m));
+  } else {
     // tiled slabs in rows, some with their goods laid out, some empty under a cloth
-    const nx = Math.min(8, Math.floor(L / 3)),
-      nz = Math.min(4, Math.floor(W / 3.4));
+    const nz = Math.min(4, Math.floor(W / 3.4));
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < nz; j++) {
         const q = r(i * 9 + j);
-        m.put((-(nx - 1) / 2 + i) * 3, FLOOR, (-(nz - 1) / 2 + j) * 3.4, j % 2 ? Math.PI : 0, (m) => {
+        m.put((-(nx - 1) / 2 + i) * gap, FLOOR, (-(nz - 1) / 2 + j) * 3.4, j % 2 ? Math.PI : 0, (m) => {
           m.ink([0.66, 0.7, 0.68], M.tile, 9, 15, 20, 80)
             .box(-1.1, 1.1, 0, 0.8, -0.55, 0.55, 'd')
             .solid(-1.1, 1.1, -0.55, 0.55, 0, 0.8);
-          if (q < 0.55) {
+          if (q < 0.68) {
             m.ink(0xffffff, M.goods, 6 + Math.floor(r(i + j * 5) * 2), 3).quad(
               [-1, 0.9, 0.5],
               [1, 0.9, 0.5],
@@ -419,7 +454,7 @@ function inside(m, b, fine) {
               [0, 0, 2, 1],
             );
             T.bulb(m, 0, 2.2, 0, 120);
-          } else if (q < 0.8)
+          } else if (q < 0.86)
             m.ink(pick([0x3f6f8d, 0x9a3a2a, 0x3f7a4a], r(i + 77)), M.cloth, 9, 6).box(-1.12, 1.12, 0.45, 0.86, -0.57, 0.57, 'd');
           if (q < 0.4) m.put(0.7, 0, -0.95, 0, (m) => T.stool(m));
         });

@@ -453,7 +453,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   if (!front || H < 2.8) {
     // ---- blank party wall: render, brick showing through, drain pipes, the odd window, a faded painted advert ----
     // Behind a row (rear) every owner has a kitchen and a bathroom window on each floor and paint of his own. As in side(), js/th/houses/shops.js
-    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .42 : .62);
+    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .22 : .55);
     float gone = .60 + .17 * abs(sin(s * 40.)), br = smoothstep(gone, gone + .07, ns(vec2(u * .035 + s * 5., v * .05)).b * .8 + ns(vec2(u * .21, v * .23)).g * .2);
     float row = floor(v / .085), jt = max(pulse(v / .085, 0., .16, w.y / .085), pulse(u / .23 + .5 * mod(row, 2.), 0., .07, w.x / .23));
     vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(u / .23 + .5 * mod(row, 2.)), row)));
@@ -485,6 +485,11 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       o.pane = mirror_(inn, N, V, P, .07, 0.);
       a = mix(a, vec3(.42, .42, .40), fr);
       a *= 1. - .5 * span(cf.x, r.x, r.z, .1) * smoothstep(1.4, 0., r.y - cf.y) * step(cf.y, r.y) * ns(vec2(u * 1.3, v * .1)).r;
+    }
+    if (rear && v < H - .8 && ci.y > .5) {  // below a window up there hangs the machine of the air conditioner, or the washing
+      float hv = h21(ci * 1.3 + s * 71.), sq = (cf.x - .5) / .32;
+      a = mix(a, vec3(.62, .62, .59) * mix(1., .35, smoothstep(.17, .15, length(cf - vec2(1.05, .68)))), rect(cf, vec4(.7, .45, 1.45, .92), w) * step(hv, .34));
+      a = mix(a, house_paint(h21(vec2(floor(sq), ci.x) + s)) * 1.1, rect(cf, vec4(.5, .42, bw * .62, .98), w) * step(.7, hv) * pulse(sq, .06, .86, w.x / .32) * step(.25, h11(floor(sq) * 3.3 + ci.y + s)));
     }
     for (int q = 0; q < 2; q++) {
       float px = (h11(s * 71. + float(q) * 3.7) - .5) * wl * .9, pw = q == 0 ? .055 : .035, x = (u - px) / pw;
@@ -1156,7 +1161,8 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     float post;
     o.pane = below(vec2(X, v), dT.xy / max(dT.z, .09), bw, H - .7, 13., w, s, post) * (low_ > 0. ? .8 : 1.15)
       + vec3(.8, .95, 1.) * uNight * .05 * step(low_, 0.) * step(h11(s * 13.), uLitP * .5) * step(.55, h11(i * 3.7 + s * 41.)) * smoothstep(0., H, v);  // a tube here and there where a market is still open; barns are dark
-    o.alb = vec3(.40, .40, .38);
+    float pc = h11(s * 29.) * 3.99;  // POST in js/th/houses/halls.js
+    o.alb = pc < 1. ? vec3(.46, .45, .42) : pc < 2. ? vec3(.20, .32, .42) : pc < 3. ? vec3(.50, .48, .42) : vec3(.18, .32, .24);
     o.gl = 1. - post;
     return finish(o, P, N);
   }

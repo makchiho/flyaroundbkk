@@ -41,7 +41,7 @@ export const plaster = (m, b, c, dirt = 0.7) => {
 // the bare side of a row: brick shows through where the render has gone
 export const party = (m, b) => {
   const s = Math.floor(b.s * 65535);
-  return m.ink(mix(housePaint(h11(b.s * 47 + 1)), [0.47, 0.45, 0.42], 0.62), M.wall, s >> 8, s & 255, Math.min(255, b.f.wt * 4), 146); // prettier-ignore
+  return m.ink(mix(housePaint(h11(b.s * 47 + 1)), [0.47, 0.45, 0.42], 0.55), M.wall, s >> 8, s & 255, Math.min(255, b.f.wt * 4), 146); // prettier-ignore
 };
 export const boards = (m, b, c, w = 19, old = 95) => m.ink(c, M.wood, b.s * 255, w, old);
 export const iron = (m, c, s, rust = 150, rib = 19) => m.ink(c, M.sheet, s * 255, rust, rib);
