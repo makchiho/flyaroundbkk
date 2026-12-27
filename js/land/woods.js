@@ -107,7 +107,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,
-      pack(clamp(h, 0.6, 36), kind, mark / 7),
+      pack(clamp(h, 0.6, 47), kind, mark / 7),
       Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
     );
   };
@@ -237,7 +237,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             giant = !pines && q > 0.965 - 0.02 * south,
             low = !giant && hash(i, j, 119) < (pines && mesa > 0.5 ? 0.08 : 0.24), // young ones waiting for a gap
             h = giant
-              ? 26 + 9 * r2
+              ? 26 + (9 + 8 * south) * r2 // the giants of the southern rainforest stand forty metres high
               : low
                 ? 4 + 5 * r2
                 : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 10 * q * q * q + (pines ? 5 : 0);

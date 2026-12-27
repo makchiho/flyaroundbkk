@@ -59,7 +59,7 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
 - Far crowns (`js/shade/land-forest.js`) are stretched to fill their gap, up to nine times, but only in closed wood, where they make a roof. On open
   land (`loose`) at most twice, and a third taller from 12 m of gap on: the groves of Phu Chi Fa lay there as flat plates.
 - `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see.
-- A tree is at most 36 m high: the height has eight bits, a seventh of a metre each. A taller one is drawn at 36 m, whole.
+- A tree is at most 47 m high: the height has eight bits, sevenths of a metre up to 32 m, half metres beyond. Read it with `heightOf()`.
 - Beach palms in lamplight 1 of 7 lean and bend up again (`LEAN`); sugar palms have round fans, their dead ones are grey.
 - The sheet of tree pictures: `SHEET` in `js/shade/tree.js`, rows and columns, read by both sides. When only one side knew of two new rows, every distant tree lost its head and all tests passed; `tools/test/pictures.mjs` now compares the two.
 - Limbs at arm's length: `tube()` in `js/tree/mesh.js` first drops nodes, then curves between those that stay, with rings close to the bends. Costs a sixth more than before; phones have the old way.

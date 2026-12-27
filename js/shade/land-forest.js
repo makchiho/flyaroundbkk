@@ -89,7 +89,7 @@ void main() {
       ['teak', 0.12],
     ])};
     if (fract(r2.x * 7.) > .95) sl = ${K('bamboo')};
-    else if (fract(r2.x * 11.) > .955 && above < 850.) { sl = ${K('yang')}; tall = 26. + 8. * r1.x; }
+    else if (fract(r2.x * 11.) > .955 && above < 850.) { sl = ${K('yang')}; tall = 26. + (8. + 8. * south) * r1.x; }
   }
   else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = ${K('rubber')}; }
   else if (kind == 15.) { dens = .95; tall = 8. + 2. * r1.y; sl = ${K('oilpalm')}; }
@@ -132,7 +132,7 @@ s = swap(
 );
 s = swap(
   s,
-  'float h = th / 7., k = h / z3.y;',
+  'float h = th > 224.5 ? th * .5 - 80. : th / 7., k = h / z3.y;  // heightOf() in js/species.js',
   'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), loose ? 2. : tall < 4.6 ? 1.6 : 9.));  // only a closed wood is a roof: a bush or a grove on open land is no pancake',
 );
 s = swap(s, 'float share = pow(uFar / max(ds, 1.), 2.2), rank = (float(gl_InstanceID) + .5) / uCount;', '');

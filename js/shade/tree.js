@@ -369,7 +369,7 @@ void main() {
     if (dug.y > .9 && dug.x < -1.5) th = 0.;  // it stood where the way itself runs now, or over the mouth of a tunnel
   }
   vRoot = o.y;
-  float h = th / 7., k = h / z3.y;
+  float h = th > 224.5 ? th * .5 - 80. : th / 7., k = h / z3.y;  // heightOf() in js/species.js
   vec3 c = o + vec3(0., h * .5, 0.);
   float ds = length(c - uEye), sun = step(.5, length(uFace));
   // the buffer is sorted with the most visible trees first (stand() in trees.js), so the place in it says who goes
