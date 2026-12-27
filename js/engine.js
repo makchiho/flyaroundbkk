@@ -708,7 +708,7 @@ class Cell {
     }
     if (D.e) {
       // the same with fewer edges, for the distance: drawn together with the rest of the file (slabs())
-      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK;
+      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK && !this.early;
       this.e = { ...D.e, x: x + S / 2, z: z - S / 2 };
       this.plainer = true;
     }
@@ -749,7 +749,7 @@ class Cell {
     this.street = on && !mirror && d < 9000 && !bare ? 1 : -1;
     if (this.deck) {
       const far = this.plainer && d > (mirror ? 250 : PLAIN_DECK);
-      this.deck.a.visible = on && !far && !inland;
+      this.deck.a.visible = on && !far && !inland && !this.early;
       this.flat = !this.plainer || (far && !on) || inland ? -1 : +far;
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
@@ -1063,8 +1063,11 @@ export function stream(eye, focus) {
   while (upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
-    j.f.cells.push(arrive(...j.a));
+    const c = arrive(...j.a);
+    c.early = true; // its viaducts wait until the far ones go, or two rows of piers stand side by side
+    j.f.cells.push(c);
     if (j.last) {
+      for (const q of j.f.cells) q.early = false;
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
       if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));

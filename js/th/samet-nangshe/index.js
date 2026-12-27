@@ -5,7 +5,8 @@ import { COPY } from '../kit/mats.js';
 import { flag, pot } from '../kit/parts.js';
 import { bulbs } from '../andaman.js';
 import { minibus, telescope } from '../promthep/things.js';
-import { place } from './place.js';
+import { pickup, shuttle } from './shuttle.js';
+import { place, TENTS } from './place.js';
 export { place };
 const { sin, cos, PI, hypot, max, round } = Math;
 const TOP = 2.2,
@@ -153,6 +154,7 @@ function hut(g, P) {
     P.sign(g, ['กาแฟ โจ๊ก ไข่ลวก', 'COFFEE BEFORE SUNRISE'], 3.6, 0.5, { back: 0x2f4a3a, ink: 0xf4e8c8, night: 0.9 }),
   );
   if (!g.fine) return;
+  g.solid(false);
   // the urn, the cloth filter, glasses, eggs, jars, a gas ring with its pot, the blackboard
   g.ink('steel', 0xc4c8ca).round([[0, 1.08], [0.24, 1.08], [0.25, 1.5], [0.2, 1.58], [0.05, 1.62], [0, 1.64]], 16, { at: [2.4, -1.9] }).round([[0, 1.08], [0.2, 1.08], [0.22, 1.32], [0.23, 1.33], [0, 1.31]], 16, { at: [2.35, 1.9] }); // prettier-ignore
   for (let i = 0; i < 14; i++) g.ink('glass', 0xcfe0dc).round([[0.03, 1.08], [0.036, 1.19]], 8, { at: [2.25 + 0.1 * (i % 2), -1.3 + 0.1 * i] }); // prettier-ignore
@@ -164,8 +166,10 @@ function hut(g, P) {
   );
   g.ink('lamp', 0xffd090, { p: 1 });
   for (const z of [-1.8, 0, 1.8]) g.ball(1.2, 2.3, z, 0.07, 0.1, 0.07, 8);
+  g.solid(true);
 }
 export function build(P) {
+  shuttle(P);
   P.flood(0xffd8a8, 0.6, 8);
   P.part('upper deck', { near: 170, close: 20 }, (g) => {
     deck(g, P, -13.5, 9, -14.5, 13, TOP);
@@ -289,9 +293,6 @@ export function build(P) {
     }
   });
   // ---- the tents ----
-  const TENTS = [];
-  for (let i = 0; i < 11; i++) if (i !== 5) TENTS.push([-24.6 + 0.5 * dice(i), -38 + i * 7.6, dice(i, 1)]); // prettier-ignore
-  for (let i = 0; i < 10; i++) TENTS.push([-34 + 0.7 * dice(i, 4), -35 + i * 7.7, dice(i, 5)]);
   const COL = [0xd8602a, 0x2f7f8a, 0x7a9a3a, 0xd8a428, 0x4a5f9a, 0xa8443c];
   P.copies('boards under the tents', { near: 60, far: 500, close: 0, solid: true }, (g) => g.ink('teak', 0x8f7850, { age: 0.6 }).box(0, -0.4, 0.3, 3, 0.52, 3.9), TENTS.map(([x, z, r]) => [x, CAMP, z, 90 + (r - 0.5) * 14])); // prettier-ignore
   P.copies('tents', { near: 80, close: 15, far: 900, solid: true }, tent, TENTS.map(([x, z, r], i) => [x, CAMP + 0.12, z, 90 + (r - 0.5) * 14, 0.94 + 0.12 * r, COL[(i * 5 + round(r * 3)) % 6]])); // prettier-ignore
@@ -306,8 +307,8 @@ export function build(P) {
       g.pop();
     });
     for (const [x, z] of [
-      [-20.8, 3],
-      [-20.8, -7],
+      [-20.8, 2.9],
+      [-20.8, -2.9],
     ])
       g.at(x, CAMP, z, 0, 1, (g) => pot(g, 0.6));
     // the fire that burned last night, stones and ash, logs round it
@@ -324,7 +325,26 @@ export function build(P) {
     [8.2, TOP, -9.2, 76],
   ]);
   P.part('flag', { near: 200 }, (g) => g.at(-15.6, 3.4, -9.5, 0, 1, (g) => flag(g, 7, 1.8)));
-  P.copies('shuttles', { near: 90, far: 500, solid: true }, (g) => minibus(g, COPY), [[-29, 0.25, 92, 178, 1, 0xe8e6de], [-24.6, 0.25, 92.4, 182, 1, 0x9aa8b0], [-12, 0.25, 87, 96, 1, 0xd8d4c8]]); // prettier-ignore
+  P.copies('shuttles', { near: 90, far: 500, solid: true }, (g) => minibus(g, COPY), [[-36.6, 0.25, 91, 178, 1, 0xe8e6de], [-33.2, 0.25, 91.6, 182, 1, 0x9aa8b0]]); // prettier-ignore
+  // the foot of the hill: a roof, benches, the board with the times, one pickup that is being washed
+  const LOW_Y = -223.38;
+  P.part('halt', { near: 120, close: 16 }, (g) => g.at(608, LOW_Y, 393.6, 180, 1, (g) => {
+    g.ink('concrete', 0xb4aa98, { age: 0.5 }).box(0, -0.3, 0, 6.4, 0.42, 3.2);
+    g.ink('teak', POST, { age: 0.5 });
+    for (const x of [-2.9, 0, 2.9]) for (const z of [-1.35, 1.35]) g.box(x, 0.12, z, 0.14, 2.5 - z * 0.14, 0.14);
+    for (const s of [-1, 1]) g.quad(...(s > 0 ? [[-3.5, 2.42, 2], [3.5, 2.42, 2], [3.5, 3.0, -2], [-3.5, 3.0, -2]] : [[-3.5, 2.97, -2], [3.5, 2.97, -2], [3.5, 2.39, 2], [-3.5, 2.39, 2]])); // prettier-ignore
+    g.ink('iron', 0x7a8a8c, { age: 0.6 }).quad([-3.6, 2.46, 2.1], [3.6, 2.46, 2.1], [3.6, 3.06, -2.1], [-3.6, 3.06, -2.1]);
+    g.ink('teak', 0x84603c, { age: 0.4 }).box(0, 0.5, -1.1, 5.4, 0.07, 0.46, { under: true });
+    for (const x of [-2.4, 0, 2.4]) g.box(x, 0.12, -1.1, 0.1, 0.4, 0.4);
+    g.at(0, 1.72, 1.52, 0, 1, (g) => P.sign(g, ['รถขึ้นจุดชมวิวเสม็ดนางชี', 'PICKUPS TO THE VIEWPOINT'], 4.4, 0.62, { back: 0x2f4a3a, ink: 0xf4e8c8, night: 0.9 })); // prettier-ignore
+    g.at(2.1, 1.0, -1.3, 0, 1, (g) => P.sign(g, ['รถออกทุกสองนาที', 'EVERY FEW MINUTES'], 1.3, 0.5, { back: 0xf0ead8, ink: 0x3a3026 })); // prettier-ignore
+  })); // prettier-ignore
+  P.copies('pickups at rest', { near: 90, far: 400, solid: true }, (g) => pickup(g, COPY, true), [
+    [599.4, LOW_Y, 391.6, 160, 1, 0x4a6a4a],
+  ]);
+  P.lamp(608, LOW_Y + 2.2, 392.6, 0.6);
+  P.seat([[606.4, 180], [607.6, 180], [609.6, 180]].map(([x, t]) => [x, LOW_Y + 0.57, 394.7, t]), { hours: [4, 18] }); // prettier-ignore
+  P.crowd(613, 391, 3, 1.2, { y: LOW_Y, hours: [4.2, 17.5] });
   // ---- light before the sun ----
   bulbs(P, 'bulbs', [[[-13, 12.6], [8.6, 12.6]], [[-13, -14], [8.6, -14]], [[0.2, -28], [0.2, -15]]], { y: () => TOP, h: 2.7, every: 7, light: 0.3, near: 200 }); // prettier-ignore
   for (const [x, z] of [

@@ -1,4 +1,4 @@
-// node tools/dev/trees/windows.mjs DIR : writes the shaders of the trees as Windows gets them, for   SHADERS=DIR tools/windows-shaders/run.sh
+// node tools/dev/trees/windows.mjs DIR : writes the shaders of the trees and of the ground they stand on as Windows gets them, for   SHADERS=DIR tools/windows-shaders/run.sh
 // (a minute, where the whole page takes ten). Whether they are within its three seconds is known only from there.
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -12,6 +12,8 @@ const { COMMON } = await import(root + 'js/shade/common.js'),
   tr = await import(root + 'js/shade/tree.js'),
   fo = await import(root + 'js/shade/land-forest.js'),
   pl = await import(root + 'js/shade/land-plants.js'),
+  la = await import(root + 'js/shade/land.js'),
+  gr = await import(root + 'js/shade/ground.js'),
   types = ['sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow']
     .map((t) => `precision highp ${t};`)
     .join(' '),
@@ -26,6 +28,8 @@ uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographi
     pictures: [tr.TREE_VS, COMMON + tr.TREE_FS],
     forest: [fo.FOREST_VS, COMMON + tr.TREE_FS],
     undergrowth: [pl.PLANT_VS, COMMON + pl.PLANT_FS],
+    land: [la.LAND_VS, COMMON + la.LAND_FS],
+    'old-ground': [gr.FLAT_VS, COMMON + gr.GROUND_FS],
     'near-shadow': ['#define SHADE\n' + tr.NEAR_VS, tr.NEAR_SH],
   };
 fs.mkdirSync(dir, { recursive: true });

@@ -42,6 +42,8 @@ export const granite = ({ dark = '.30, .225, .155', light = '.42, .335, .25', ow
     age = 0.;
   }
 `;
+/** with its own colours: `P.skin({ main: GRANITE })` once, first thing in build(P); it is the material `rock` from then on */
+export const GRANITE = granite();
 // How far a block reaches from its middle along d (length 1): a box with round corners, cut flat along a few of the planes granite splits by
 export function block(seed) {
   const r = dice(seed), planes = []; // prettier-ignore
