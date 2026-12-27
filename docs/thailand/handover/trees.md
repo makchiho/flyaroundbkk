@@ -61,6 +61,10 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
 - Sugar palms: `dry` and `sweet` (30 km round Ban Lat, Phetchaburi) in `js/land/woods.js`, repeated in `js/shade/land-forest.js`: change both.
 - A card leans back only for an eye above its middle; from below it stands upright, or the foot of a tall tree lifts off the ground. A field with few
   trees never shows such faults, all are models there: look in a wood, where the 250 models are used up within some 25 m.
+- Phones (`slim` in `js/trees.js`): one kind is grown at a time, the nearest first, each in a worker of its own that goes when it has delivered, and
+  none before the programs that photograph them are there. Arm and near models exist only for kinds within 25 m and go 12 s after the last such
+  tree was left; until they are there the middling models stand in. Pictures are 96 x 80 a view, bark is half size. `held()` says what is on the card:
+  some 48 MB (was 92; 29 of them the two sheets of pictures, 11 the leaves). The worker takes 25 MB at most (was 102).
 - `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see.
 - A tree is at most 47 m high: the height has eight bits, sevenths of a metre up to 32 m, half metres beyond. Read it with `heightOf()`.
 - Beach palms in lamplight 1 of 7 lean and bend up again (`LEAN`); sugar palms have round fans, their dead ones are grey.

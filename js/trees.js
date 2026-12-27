@@ -50,12 +50,37 @@ export const U = {
   tShotB: v(null),
 };
 let E,
+  studied = false, // the programs that photograph the models are there
   todo = 0, // models still to be grown and photographed
   shots,
   grower, // the worker that grows them
   ready,
   slim = false; // the models were grown for a phone
-export const growing = () => todo > 0;
+// On phones only the kinds round the visitor are waited for, the others come one by one while the world is on show
+export const growing = () => (slim ? early() : todo > 0);
+/** for the tools: millions of bytes the trees have on the graphics card */
+export function held() {
+  const size = (g) => (g ? g.userData.bytes : 0),
+    t = {
+      arm: 0,
+      near: 0,
+      mid: 0,
+      pictures: 0,
+      bark: 0,
+      leaves: 0,
+      kinds: 0,
+      close: close.size,
+      waiting: line.size,
+      worker: !!grower,
+    };
+  for (const s of slots) if (s) (t.kinds++, ['arm', 'near', 'mid'].forEach((k) => (t[k] += size(s[k]?.G) / 1e6)));
+  const wide = (q, n = 1) => (q?.image ? (q.image.width * q.image.height * n * 4 * 4) / 3e6 : 0);
+  t.pictures = wide(shots.a.texture) + wide(shots.b.texture);
+  t.bark = wide(U.tBark.value, U.tBark.value.image.depth);
+  t.leaves = wide(U.tLeaf.value) || (slim ? 11.2 : 44.7); // the card alone has them by then
+  t.all = t.arm + t.near + t.mid + t.pictures + t.bark + t.leaves;
+  return t;
+}
 const slots = [], // per kind: { arm, near, mid } instanced meshes
   asked = new Set(),
   stands = new Map(); // per cell or planted group: { x, z, S, t, bins }
@@ -63,8 +88,8 @@ const [ACROSS, DOWN] = SHEET;
 
 export function initTrees(engine, small) {
   E = engine;
-  const tw = small ? 128 : 256,
-    th = small ? 96 : 192;
+  const tw = small ? 96 : 256,
+    th = small ? 80 : 192;
   U.uTreePx.value.y = th;
   const o = {
     generateMipmaps: false,
@@ -82,17 +107,45 @@ export function initTrees(engine, small) {
   U.tShotB.value = shots.b.texture;
   U.tBark.value = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1);
   U.tBark.value.needsUpdate = true;
-  grower = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' });
+  slim = small;
+  hire();
   ready = Promise.all([E.loadTex('js/tree/leaves-half.webp').then((t) => (U.tLeaf.value = t)), studio()]);
+  grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href, small });
+  busy = slim;
+  // nothing is grown on phones before it can be photographed: the start is when their memory is shortest
+  ready.then(() => {
+    studied = true;
+    if (slim) next();
+  });
+}
+function hire() {
+  grower = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' });
   grower.onmessage = async (e) => {
     const g = e.data;
-    if ('bark' in g) return later(() => bark(g));
+    if (slim) quit(); // what it has piled up goes with it
+    if ('bark' in g)
+      return later(() => {
+        bark(g);
+        done();
+      });
     if (g.err) {
       console.error('tree', SPECIES[g.slot].id, g.err);
-      todo--;
-      return;
+      if (g.part === CLOSE)
+        close.set(g.slot, Infinity); // not again
+      else todo--;
+      return done();
     }
     await ready;
+    if (slim)
+      return later(() => {
+        settle(g);
+        if (g.part === CLOSE) return done();
+        shoot(g.slot);
+        drop(g.slot, ['near']); // it was only there to be photographed
+        todo--;
+        finish(!line.size);
+        done();
+      });
     later(() => {
       settle(g);
       shoot(g.slot);
@@ -102,9 +155,84 @@ export function initTrees(engine, small) {
   grower.onerror = (e) => {
     console.error('grow', e.message);
     todo = 0;
+    if (slim) quit();
+    line.clear();
+    done();
   };
-  slim = small;
-  grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href, small });
+}
+// ---- phones: one kind at a time, the nearest first, and the models for close up only while somebody stands beside such a tree ----
+const FAR = 'far', // what is seen in the pictures, and the model that is photographed for them
+  CLOSE = 'close',
+  PART = { [FAR]: [1, 2], [CLOSE]: [0, 1] };
+const line = new Map(), // kinds still to be grown -> metres to the nearest square that has them
+  close = new Map(), // kinds that are there for close up, or on their way -> when such a tree was last near
+  here = new V3(1e9, 0, 0); // the eye
+let busy = false; // a worker is out, or what it brought is being put up
+const early = () => {
+  if (busy && todo > line.size) return true;
+  for (const d of line.values()) if (d < 900) return true;
+  return false;
+};
+function quit() {
+  grower?.terminate();
+  grower = null;
+}
+function done() {
+  busy = false;
+  if (slim) next();
+}
+function next() {
+  if (busy || !studied) return;
+  let slot = -1,
+    part = CLOSE;
+  for (const k of close.keys()) if (!slots[k].arm?.G && close.get(k) < Infinity) slot = k;
+  if (slot < 0) {
+    part = FAR;
+    for (const [k, d] of line) if (slot < 0 || d < line.get(slot)) slot = k;
+  }
+  if (slot < 0) return;
+  if (part === FAR) line.delete(slot);
+  busy = true;
+  hire();
+  grower.postMessage({ slot, small: true, part, weights: PART[part] });
+}
+const NONE = new THREE.BufferGeometry();
+function drop(slot, names) {
+  for (const name of names) {
+    const s = slots[slot][name];
+    if (!s?.G) continue;
+    s.G.dispose();
+    s.G = null;
+    s.mesh.geometry = NONE;
+    if (s.shade) s.shade.geometry = NONE;
+    s.n = 0;
+    s.mesh.visible = false;
+    if (s.shade) s.shade.visible = false;
+  }
+}
+// L: the trees round the eye, the nearest first. How far the close models may reach: not as far as a tree whose kind has none yet
+function closeBy(L) {
+  const now = performance.now();
+  let reach = 1e3,
+    n = 0;
+  const seen = new Set();
+  for (const c of L) {
+    if (c.d > 25) break;
+    const k = kindOf(c.k);
+    if (!slots[k]) continue;
+    if (!slots[k].arm?.G) reach = Math.min(reach, c.d);
+    if (seen.has(k) || n >= 4) continue;
+    seen.add(k);
+    n++;
+    if (close.get(k) !== Infinity) close.set(k, now);
+  }
+  for (const [k, t] of close)
+    if (!seen.has(k) && t < Infinity && (now - t > 12000 || close.size > 6) && slots[k].arm?.G) {
+      drop(k, ['arm', 'near']);
+      close.delete(k);
+    }
+  next();
+  return reach;
 }
 // The leaves at their full size, 1.8 MB, come when the city is on show, and to the card in eight strips, each a job of its own.
 // Phones and small pages keep the half size that the first picture was made with.
@@ -156,13 +284,15 @@ function bark({ bark: d, w, h, err }) {
   U.tBark.value = t;
 }
 /** kinds that are about to be seen: a model is grown the first time somebody asks for it */
-export function need(kinds) {
+export function need(kinds, d = 800) {
   for (const k of kinds)
     if (!asked.has(k) && SPECIES[k]) {
       asked.add(k);
       todo++;
-      grower.postMessage({ slot: k });
-    }
+      if (slim) line.set(k, d);
+      else grower.postMessage({ slot: k });
+    } else if (line.get(k) > d) line.set(k, d);
+  if (slim) next();
 }
 
 // ---- one kind of tree has been grown ----
@@ -177,10 +307,11 @@ function letGo() {
 }
 function settle(g) {
   const size = U.uSize.value[g.slot].set(g.r, g.y, 0);
-  slots[g.slot] = {};
+  slots[g.slot] ??= {};
   for (const [lod, [name, cap]] of WEIGHTS.entries()) {
-    const m = g[name],
-      G = new THREE.InstancedBufferGeometry();
+    const m = g[name];
+    if (!m) continue;
+    const G = new THREE.InstancedBufferGeometry();
     G.setIndex(new THREE.BufferAttribute(m.i, 1));
     G.setAttribute('position', new THREE.BufferAttribute(m.p, 3));
     G.setAttribute('aN', new THREE.BufferAttribute(m.n, 4, true));
@@ -192,8 +323,17 @@ function settle(g) {
     G.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 4));
     G.instanceCount = 0;
     G.boundingSphere = new THREE.Sphere(new V3(), 1e5);
+    G.userData.bytes = Object.values(m).reduce((n, q) => n + (q?.byteLength || 0), 0);
     // the model stays on the card only
     for (const a of [G.index, ...['position', 'aN', 'aU', 'aL', 'aK'].map((k) => G.attributes[k])]) a.onUploadCallback = letGo;
+    const old = slots[g.slot][name];
+    if (old) {
+      // it was here before: only the shape had been let go of
+      Object.assign(old, { G, b, n: 0 });
+      old.mesh.geometry = G;
+      if (old.shade) old.shade.geometry = G;
+      continue;
+    }
     const u = { ...U, uSlot: v(g.slot), uLod: v(lod) },
       mesh = new THREE.Mesh(G, E.mat(NEAR_VS, COMMON + NEAR_FS, u, { side: 2 }));
     mesh.name = 'tree ' + name; // tools/test/tris.mjs counts by name
@@ -209,7 +349,7 @@ function settle(g) {
       shade.grain = 8;
       E.shadowScene.add(shade);
     }
-    if (!lod) doze(G); // the finest one is for arm's length only
+    if (!lod && !slim) doze(G); // the finest one is for arm's length only
     slots[g.slot][name] = { G, b, mesh, shade, n: 0, cap };
   }
   return size;
@@ -323,7 +463,7 @@ function shoot(slot) {
   r.setRenderTarget(null);
   r.autoClear = auto;
 }
-function finish() {
+function finish(last = true) {
   const r = E.renderer;
   for (const t of [shots.a, shots.b]) {
     r.initRenderTarget(t);
@@ -334,7 +474,7 @@ function finish() {
     r.state.unbindTexture();
   }
   scn.clear();
-  big.dispose(); // comes back by itself if another kind is grown later
+  if (last) big.dispose(); // comes back by itself if another kind is grown later
   E.shadowsDirty();
   at = null;
 }
@@ -357,7 +497,8 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground, planted = false
   const n = t.length / 4,
     kinds = new Set();
   for (let i = 2; i < t.length; i += 4) kinds.add(kindOf(t[i]));
-  need(kinds);
+  // metres from the eye to the square
+  need(kinds, here.x > 1e8 ? 0 : Math.hypot(Math.max(x - here.x, 0, here.x - x - S), Math.max(z - S - here.z, 0, here.z - z)));
   const sorted = new THREE.InstancedBufferAttribute(show, 4, false);
   sorted.onUploadCallback = () => (sorted.array = null); // read by nothing but the card
   g.setAttribute('aT', sorted);
@@ -478,6 +619,8 @@ export function season(m) {
   month = m;
   for (const k in SEASON) U.uBloom.value[slotOf[k]] = SEASON[k][m - 1];
 }
+// the models of a kind that are there
+const weights = (s) => (s ? [s.arm, s.near, s.mid].filter((b) => b?.G) : []);
 export function updateTrees(eye, cam, Q) {
   if (looks++ % 600 === 0) {
     const m = clock.date().month;
@@ -492,7 +635,8 @@ export function updateTrees(eye, cam, Q) {
       sharp = 2;
     }
   }
-  if (todo) return;
+  here.copy(eye);
+  if (todo && !slim) return;
   cam.getWorldDirection(D);
   if (models !== (Q.treeModels !== false)) at = null;
   models = Q.treeModels !== false;
@@ -551,32 +695,37 @@ export function updateTrees(eye, cam, Q) {
   goal[1] = models ? Math.min(upto(most[1], 1e3) / 1.16, R * 0.3) : 0.01;
   // a computer on its light level has the full models: too heavy for it at arm's length
   goal[0] = models && (slim || !phone) ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
+  if (slim && models) {
+    const free = closeBy(L) / 1.16;
+    goal[0] = Math.min(goal[0], free);
+    goal[1] = Math.min(goal[1], free);
+  }
   const n = U.uNear.value;
   // a reach that shrinks has to do so at once, before the places of the models are gone; one that grows takes its time
   if (first && n.z < 0.1) n.fromArray(goal);
   n.set(Math.min(n.x, goal[0] * 1.15), Math.min(n.y, goal[1] * 1.15), Math.min(n.z, goal[2]));
-  for (const s of slots) if (s) s.arm.n = s.near.n = s.mid.n = 0;
+  for (const s of slots) for (const b of weights(s)) b.n = 0;
   for (const c of L) {
     if (c.d > goal[2]) break;
     const S = slots[kindOf(c.k)];
-    if (!S) continue;
+    if (!S?.mid) continue;
     const seed = (c.s >> 3) / 8192,
       y = c.dig ? c.y + (dig.at?.(c.x, c.z) ?? 0) : c.y;
     if (y !== y) continue;
-    if (c.d < 60) awake(S.arm.G);
+    if (c.d < 60 && !slim) awake(S.arm.G);
     for (const [b, on] of [
       [S.arm, c.d <= goal[0] * 1.15],
       [S.near, c.d <= goal[1] * 1.15],
       [S.mid, c.d >= Math.min(goal[1], n.y) * 0.74],
     ])
-      if (on && b.n < b.cap)
+      if (on && b?.G && b.n < b.cap)
         b.b.array.set([c.x, c.z, c.h, seed * 62.8318 + c.up, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), y], b.n++ * 8);
   }
   for (const s of slots)
     if (s)
-      for (const b of [s.arm, s.near, s.mid]) {
+      for (const b of weights(s)) {
         b.G.instanceCount = b.n;
-        b.mesh.visible = b.n > 0 && (b !== s.arm || awake(b.G));
+        b.mesh.visible = b.n > 0 && (b !== s.arm || slim || awake(b.G));
         if (b.shade) b.shade.visible = b.n > 0;
         b.b.clearUpdateRanges();
         b.b.addUpdateRange(0, b.n * 8);
@@ -595,7 +744,11 @@ export function mirrorTrees(on) {
   const n = U.uNear.value;
   if (on) {
     kept.copy(n);
-    hidden = slots.flatMap((s) => (s ? [s.arm.mesh, s.near.mesh, s.mid.mesh].filter((m) => m.visible) : []));
+    hidden = slots.flatMap((s) =>
+      weights(s)
+        .map((b) => b.mesh)
+        .filter((m) => m.visible),
+    );
     n.set(0.005, 0.01, 0.02);
     hidden.forEach((m) => (m.visible = false));
   } else if (hidden) {
