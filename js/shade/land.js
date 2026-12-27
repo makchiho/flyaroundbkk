@@ -197,7 +197,7 @@ void main() {
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
     vec2 sea = landW(vP.xz);
-    float under = k == 9. && abs(sea.y) < .3 ? 1. : 0.;
+    float under = k == 9. && abs(sea.y) < .3 && I.y < .24 ? 1. : 0.;  // (more than .24: a river or canal in reach of the tide, whose bed is mud)
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
