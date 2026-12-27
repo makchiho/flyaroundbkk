@@ -315,8 +315,8 @@ function walls(t) {
     }
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
-// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao)
-const GRANITE = new Set(['-3_-19']);
+// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao, Pha Ngan, Samui)
+const GRANITE = new Set(['-3_-19', '-2_-21', '-2_-22', '-2_-23', '-3_-22', '-3_-23']);
 function cliffs(t) {
   let any = 0;
   for (let i = ROCK; i < t.mix.length; i += 4) any += t.mix[i] > 40;
@@ -507,6 +507,12 @@ export function middling(E, N) {
   const m = g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
   return m > 0 ? m * rise(E, N) : m;
 }
+// Granite comes down to the sea as a slope. Only there: how far the sea is nobody knows beyond 500 m, and the 600 m of Samui's mountain were cut
+// down to 230. By a stream there is no such slope either
+const granite = (t, E, N, s, h) => {
+  const inland = Math.max(smooth(-150, -330, s), smooth(0.05, 0.6, Math.abs(surface(t, E, N))));
+  return mix(Math.min(h, 0.8 - s * (0.62 + 0.2 * noise(E / 41, N / 41, 43))), h, inland);
+};
 
 // ---- the heights themselves ----
 // the smooth curve through four heights (Catmull and Rom): passes through each of them, without a kink
@@ -608,7 +614,7 @@ export function sample(E, N, step = 0, padded = true) {
   // the shore
   const s = shore(t, E, N);
   S.shore = s;
-  if (t.round && s < 0) h = Math.min(h, 0.8 - s * (0.62 + 0.2 * noise(E / 41, N / 41, 43)));
+  if (t.round && s < 0) h = granite(t, E, N, s, h);
   if (s > -60 && !dry(E, N)) {
     const w = (S.near = surface(t, E, N));
     if (s > 0) {
@@ -910,12 +916,13 @@ export function even(E, N) {
   // The last steps to the sea as sample() has them, or a causeway runs over heaps of earth as high as the trees that were measured there. A road
   // lies a little above the tide, whatever the survey says; behind the beach it goes over into the land by itself
   const s = shore(t, E, N);
-  if (s > -150 && Math.abs(surface(t, E, N)) < 0.05) {
-    const x = (E - t.e) / STEP,
-      y = (N - t.n) / STEP,
-      rock = lerp(t.mix, 4, ROCK, x, y) / 255;
-    if (h > 4 && h < 60 && rock < 0.4) h = crowns(t, E, N, waterfront(t, E, N, h, rock), rock);
-    if (s > -60 && !dry(E, N)) {
+  const x = (E - t.e) / STEP,
+    y = (N - t.n) / STEP,
+    rock = lerp(t.mix, 4, ROCK, x, y) / 255;
+  if (h > 4 && h < 60 && rock < 0.4) h = crowns(t, E, N, waterfront(t, E, N, h, rock), rock);
+  if (t.round && s < 0) h = granite(t, E, N, s, h);
+  if (s > -60 && Math.abs(surface(t, E, N)) < 0.05) {
+    if (!dry(E, N)) {
       h = bank(t, E, N, Math.max(0, -s), x, y, h, 0, rock);
       if (s > 0) h = mix(h, Math.min(h, 2.5), smooth(0, 12, s)); // what stands there in the survey are masts and mangroves
       h = Math.max(h, 1.2 * smooth(-45, -20, s));

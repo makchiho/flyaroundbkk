@@ -58,7 +58,7 @@ for (const [town, E0, N0, most] of [
 const some = [];
 for (let A = -14; A < 28; A++) for (let B = -34; B < 45; B++) if (hash(A, B, 5) < (process.env.ALL ? 1 : 0.06)) some.push([A, B]);
 for (const [A, B] of some) (await line(A, B, true), await line(A, B, false));
-console.log(`${pairs} edges, ${n} places, ${bad.length} steps`, bad.slice(0, 100).join("  "));
+console.log(`${pairs} edges, ${n} places, ${bad.length} steps`, bad.slice(0, 100).join('  '));
 assert(pairs > 5, 'no tiles to be tested');
 // (between two fields there is a real one now and then, and it may lie on the line)
 assert(bad.length <= n / 5000, 'the ground has a step between two tiles');
