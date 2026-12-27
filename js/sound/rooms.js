@@ -15,11 +15,12 @@ export const ROOMS = {
   forest: { long: [0.8, 1.1, 0.7], first: [], rise: 0.11, wet: 0.2 },
   valley: { long: [1.6, 1.8, 0.6], first: [[0.42, 0.5], [0.61, 0.4], [0.93, 0.3], [1.4, 0.2]], rise: 0.2, wet: 0.16, smear: 0.07 },
 };
+// One channel: the desk makes it wide (mixer.js), for half the work
 export function echo(name, sr, small = false) {
   const R = ROOMS[name],
     T = R.long.map((t) => (small ? min(t, 1.1) : t)),
     sec = max(...T) * 0.8 + (R.first.length ? R.first[R.first.length - 1][0] : 0);
-  return [0, 1].map((c) => {
+  return [0].map((c) => {
     const r = dice(hash(name, c)),
       o = secs(sec, sr);
     // three bands, each dying at its own pace
