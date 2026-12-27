@@ -45,7 +45,15 @@ function sort(cell) {
           (at[j * N + q] ??= []).push(k);
     };
   for (const L of [...(cell.plan.cars || []), ...(cell.plan.lanes || [])]) {
-    if (!L.g || L.f & (4 | BRIDGE | TUNNEL) || L.c > 8.5) continue;
+    if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
+    if (L.h) {
+      // a low bridge along a hillside: the ground is taken away where it stands above the deck, and never filled up
+      for (let i = 1; i < L.x.length; i++)
+        if (Math.min(L.h[i - 1], L.h[i]) < 4)
+          put(L.x[i - 1], L.y[i - 1], L.g[i - 1] + L.h[i - 1] - 0.4, L.x[i], L.y[i], L.g[i] + L.h[i] - 0.4, L.w / 2 + SHOULDER, -1); // prettier-ignore
+      continue;
+    }
+    if (L.f & (4 | BRIDGE)) continue;
     for (let i = 1; i < L.x.length; i++)
       put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & 8 ? 0.5 : 1);
   }
@@ -66,7 +74,7 @@ function sort(cell) {
 let best = 0,
   bed = 0;
 function look(cell, x, y, raw) {
-  const { P, at } = beds.get(cell) || sort(cell),
+  const { P, K, at } = beds.get(cell) || sort(cell),
     here = at[(Math.floor((y + S / 2) / G) + 1) * N + Math.floor((x + S / 2) / G) + 1];
   if (here)
     for (const k of here) {
@@ -76,8 +84,9 @@ function look(cell, x, y, raw) {
         t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (y - P[i + 1]) * dy) / (dx * dx + dy * dy || 1))),
         d = Math.hypot(P[i] + dx * t - x, P[i + 1] + dy * t - y) - P[i + 6];
       if (d > WIDEST) continue;
-      const h = P[i + 2] + (P[i + 5] - P[i + 2]) * t,
-        w = d <= 0 ? 1 - d * 1e-3 : 1 - d / Math.min(WIDEST, Math.max(1.5, Math.abs(h - raw) * BANK)); // the nearer of two roads
+      const h = P[i + 2] + (P[i + 5] - P[i + 2]) * t;
+      if (K[k] < 0 && h > raw) continue;
+      const w = d <= 0 ? 1 - d * 1e-3 : 1 - d / Math.min(WIDEST, Math.max(1.5, Math.abs(h - raw) * BANK)); // the nearer of two roads
       if (w > best) [best, bed] = [w, h];
     }
 }
@@ -135,8 +144,8 @@ void main() {
   float t = clamp(dot(vXZ - vA.xy, e) / max(dot(e, e), 1e-4), 0., 1.), d = length(vA.xy + e * t - vXZ) - vB.w;
   if (d > ${WIDEST}.) discard;
   float raw = landH(vXZ), h = mix(vA.z, vB.z, t) - raw, w = d <= 0. ? 1. - d * 1e-3 : 1. - d / clamp(abs(h) * ${BANK}, 1.5, ${WIDEST}.);
-  if (w <= 0.) discard;
-  gl_FragColor = vec4(h, min(w, 1.), d < -${SHOULDER} ? vA.w : 0., 0.);
+  if (w <= 0. || (vA.w < 0. && h > 0.)) discard;
+  gl_FragColor = vec4(h, min(w, 1.), d < -${SHOULDER} ? abs(vA.w) : 0., 0.);
   gl_FragDepth = 1. - w * .9;
 }`,
   ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',

@@ -3,6 +3,7 @@
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
+import { girth, crown } from '../land/boulders.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
 import { form, read } from '../th/houses/rules.js';
 const S = 1250,
@@ -43,6 +44,18 @@ export class WildSource {
         y = this.y[k / 4];
       if (r >= 0.03) put(new Post(...this.place(k), r, y - 1, y + h * 0.75, 'wood'));
     }
+  }
+}
+// The boulders of a square (js/land/boulders.js)
+export class StoneSource {
+  constructor({ x, z, side, stones }) {
+    Object.assign(this, { n: 1, side, x0: x, z0: z - side, stones, ready: true, bins: new Map([[0, stones]]) });
+  }
+  sort() {
+    return true;
+  }
+  make(i, j, put) {
+    for (const s of this.stones) put(new Post(s.E, -s.N, girth(s), s.y - 1, s.y + crown(s), 'rock'));
   }
 }
 export class CellSource {

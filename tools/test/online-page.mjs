@@ -6,8 +6,9 @@ const root = new URL('../../', import.meta.url).href;
 registerHooks({
   resolve: (s, c, next) => (s === 'three' ? next(root + 'lib/three.module.min.js', c) : next(s, c)),
 });
-/** Socket: what stands in for the browser's WebSocket. -> { S, go, play, online, hints, heard, texts, ... } */
-export async function page(Socket) {
+/** Socket: what stands in for the browser's WebSocket. met: the button "Play together" has been pressed; hash: the link; kept: what the device
+ *  remembers. -> { S, go, play, online, hints, heard, texts, ... } */
+export async function page(Socket, { met = true, hash = '', kept = {} } = {}) {
   const box = () => ((m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }))(new Map()), // prettier-ignore
     ears = {},
     on = (e, f) => (ears[e] ??= []).push(f),
@@ -17,7 +18,7 @@ export async function page(Socket) {
     hostname: 'localhost',
     origin: 'http://localhost:8800',
     pathname: '/',
-    hash: '',
+    hash,
   });
   set('document', { hidden: false, baseURI: 'http://localhost:8800/', addEventListener: on, createElement: () => ({ style: {}, getContext: () => null }), querySelector: () => null, body: {} }); // prettier-ignore
   set('window', globalThis);
@@ -25,6 +26,7 @@ export async function page(Socket) {
   set('addEventListener', on);
   set('history', { replaceState: (_, __, u) => (location.hash = u.includes('#') ? u.slice(u.indexOf('#')) : '') });
   set('localStorage', box());
+  for (const k in kept) localStorage.setItem(k, kept[k]);
   set('sessionStorage', box());
   set('WebSocket', Socket);
   const get = (p) => import(root + p),
@@ -138,6 +140,7 @@ export async function page(Socket) {
     Tr: { strays, sim: { cars: [] }, parked: new Map() },
     mods: { people: { lead: () => P.led++, outfitOf: () => 0, strideOf: () => 1.4 }, bird: null },
   });
+  if (met) P.online.meet();
   /** real trains (js/th/transit/) without their pictures. read(name of the file) -> bytes, ids: which lines */
   P.trains = async (read, ids) => {
     const [t, ride, { readLines }, together] = await Promise.all(

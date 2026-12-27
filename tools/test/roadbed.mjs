@@ -46,4 +46,18 @@ const F = line([[0, 0], [100, 0], [200, 0]], { f: BRIDGE | 4, h: Float32Array.of
 beds([F], { at: (E) => (Math.abs(E - 1100) < 60 ? -4 : 2 + (E - 1000) / 100), box: [-1e6, -1e6, 1e6, 1e6] });
 const mid = F.x.findIndex((x) => x > 99);
 assert(Math.abs(top(F, 0) - 2) < 1e-4 && Math.abs(top(F, -1) - 4) < 1e-4 && Math.abs(top(F, mid) - 9) < 0.5 && F.h[mid] > 12);
+// up a steep mountain with the points of the map now close together, now far apart: no steeper than a highway is, and no kinks
+const way = [0];
+for (let i = 0; way.at(-1) < 900; i++) way.push(way.at(-1) + [3, 4, 22, 11, 2, 5, 18][i % 7]);
+const M = line(
+  way.map((x) => [x, 0]),
+  { c: 3 },
+);
+beds([M], { at: (E) => 500 + (E - 1000) * 0.1 + 5 * Math.sin(E / 26), box: [-1e6, -1e6, 1e6, 1e6] });
+const rise = [...M.g].slice(1).map((g, i) => (g - M.g[i]) / (M.x[i + 1] - M.x[i])),
+  kink = Math.max(...rise.slice(1).map((g, i) => Math.abs(g - rise[i])));
+assert(
+  Math.max(...rise.map(Math.abs)) < 0.17 && kink < 0.07,
+  `a mountain road: ${Math.max(...rise).toFixed(2)}, kink ${kink.toFixed(2)}`,
+);
 console.log('roadbed ok');

@@ -242,7 +242,9 @@ const describe = (name, how, m = meta[name] || {}) => ({
   loud: 0,
   d: 0,
 });
-const blocked = (v) => (v.d < 1.5 || v.d > 260 ? 0 : ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z) < 0.97 ? 1 : 0);
+// what the player does or sits in has no wall before it, not even on a river that lies lower than the land the map knows there
+const blocked = (v) =>
+  v.bus === 'own' || v.d < 1.5 || v.d > 260 || ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97 ? 0 : 1;
 
 // ---- once ----
 const shots = [];
@@ -362,7 +364,7 @@ export class Loop {
     v.z = this.z;
     v.gain = this.gain;
     v.cut = this.cut ?? this.how.cut;
-    v.shut += (this.shut - v.shut) * 0.35;
+    v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) v.loud = v.gain * v.base;
     else {
       const was = v.d;
@@ -422,6 +424,8 @@ export class Loop {
 
 // ---- engines ----
 export const engines = new Set();
+// as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
+const FULL = { longtail: 7, speedboat: 5, jetski: 4, bus: 5, truck: 5, ferry: 8 };
 let seeds = 1;
 export class Motor {
   constructor(kind, how = {}) {
@@ -441,7 +445,7 @@ export class Motor {
   }
   start() {
     this.off = false;
-    this.how.ref ??= 3.2;
+    this.how.ref ??= FULL[this.kind] ?? 3.2;
     if (ctx && this.p.speed < 1)
       shot('starter', { x: this.x, y: this.y, z: this.z, bus: this.mine() ? 'own' : 'vehicles', gain: 0.8 });
     this.crank = ctx ? ctx.currentTime + 0.6 : 0;
@@ -472,7 +476,7 @@ export class Motor {
     v.y = this.y ?? ear.y;
     v.z = this.z;
     v.gain = this.gain;
-    v.shut += (this.shut - v.shut) * 0.35;
+    v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) return (v.loud = v.gain * v.base);
     const was = v.d;
     hear(v);
@@ -492,7 +496,7 @@ export class Motor {
         processorOptions: { kind: this.kind, seed: this.seed },
       });
     node.connect(line.g);
-    this.real = { line, node, surface: '' };
+    this.real = { line, node, surface: '', from: ctx.currentTime };
     count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -505,12 +509,14 @@ export class Motor {
     const { line, node } = this.real,
       { p } = this,
       cranking = this.crank > ctx.currentTime;
+    // there are few engines at a time, and they change places: nobody shall hear the change
+    this.v.scale = this.v.bus === 'own' ? 1 : cl((ctx.currentTime - this.real.from) / 0.7);
     line.set(k);
     to(node.parameters.get('rpm'), this.off || cranking ? 0 : p.rpm * (this.shift || 1), 0.03);
     for (const q of ['load', 'speed', 'slip', 'inside']) to(node.parameters.get(q), p[q], 0.05);
     if (p.surface !== this.real.surface) node.port.postMessage((this.real.surface = p.surface));
   }
-  rest(sec = 0.3) {
+  rest(sec = 0.9) {
     const r = this.real;
     if (!r) return;
     this.real = null;

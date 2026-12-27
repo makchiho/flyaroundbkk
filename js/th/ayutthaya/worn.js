@@ -311,9 +311,10 @@ export function* wornColumn(g, r, h, { seed = 1, sides = 8, cell, plaster, wear 
   yield* worn(g, P, [[r * 0.22, 0], [r * 0.22, r * 0.5], [0, r * 0.7], [0, h]], { seed, wear, bite: r * 0.3, holes: 0.1, cell: cell ?? max(0.45, r * 1.2), plaster, small: true, ...o, top: broken(seed, max(0.15, h - top), h, { step: 0.16 }) }); // prettier-ignore
 }
 const lvSides = (g, n) => (g.fine ? n : min(n, 6));
-/** a steep stair of old bricks: w wide, from the height h down to y0 at its foot; it comes down towards +z from the top edge at z = 0. run: how far it reaches */
-export function wornStair(g, w, h, run, { seed = 1, y0 = 0, rise = 0.24, cheeks = 0, wear = 0.05 } = {}) {
+/** a steep stair of old bricks: w wide, from the height h down to y0 at its foot; it comes down towards +z from the top edge at z = 0. run: how far it reaches; ramp: its steps are not solid */
+export function wornStair(g, w, h, run, { seed = 1, y0 = 0, rise = 0.24, cheeks = 0, wear = 0.05, ramp = false } = {}) {
   const r = dice(seed), n = max(2, round((h - y0) / rise)), t = run / n, H = (h - y0) / n; // prettier-ignore
+  if (ramp) g.push().solid(false); // too steep for the knees: the place lays a slope under the feet with P.bump()
   if (!g.fine) g.quad([-w / 2, y0, run], [w / 2, y0, run], [w / 2, h, 0], [-w / 2, h, 0]);
   else
     for (let i = 0; i < n; i++) {
@@ -325,6 +326,7 @@ export function wornStair(g, w, h, run, { seed = 1, y0 = 0, rise = 0.24, cheeks 
         g.quad([a, y - d, z - e], [b, y - d, z - e], [b, y - d, z - t - 0.12], [a, y - d, z - t - 0.12]);
       }
     }
+  if (ramp) g.pop();
   // its sides, down to the ground
   g.both((g) => g.quad([w / 2, y0, run], [w / 2, y0, 0], [w / 2, h, 0], [w / 2, y0 + H * 0.6, run], { E: false }));
   if (cheeks && g.level) g.both((g) => { const c = w / 2 + cheeks / 2; g.quad([c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, h + 0.22, -0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, -0.1], [c + cheeks / 2, h + 0.22, -0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1]).quad([c - cheeks / 2, y0, -0.1], [c - cheeks / 2, y0, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c - cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1]); }); // prettier-ignore

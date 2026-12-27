@@ -1,6 +1,8 @@
 // On foot: walking, running, jumping, climbing, swimming, falling over and getting up. Pure logic on js/play/solid.js, no three.js:
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
+import { O } from '../land/frame.js';
+import { kept } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -62,9 +64,17 @@ export function put(x, z, yaw = body.yaw, y = null) {
 }
 // a floor overhead: a hall, or the hollow under a terrace from which there is no way out
 const covered = (x, z, y) => [1.2, 2.4, 3.6].some((up) => solid.ground(x, z, y + up).y > y + 1);
+// Height to begin at: the bare land, or a beach, a deck or a terrace made by hand up to 2 m above it, if that is wide enough to stand on
+function firm(x, z) {
+  const y = solid.bare(x, z),
+    up = solid.ground(x, z, y + 1.6).y;
+  if (up < y + 0.4) return y;
+  for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(solid.ground(x + u, z + w, up + 0.1).y - up) > 0.45) return y; // prettier-ignore
+  return up;
+}
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60, sky = true) {
-  const free = (px, pz, y = solid.bare(px, pz), deck = true) => {
+  const free = (px, pz, y = firm(px, pz), deck = true) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
         X = px + o[0],
         Z = pz + o[1],
@@ -77,7 +87,9 @@ export function pavement(x, z, reach = 60, sky = true) {
         }
       return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y)) ? [X, Z, q.y] : null;
     },
-    s = solid.street(x, z, reach);
+    // where a place made by hand has taken the map's streets away it has its own: right there then
+    own = !kept(x + O.x, -(z + O.z), 'road'),
+    s = own ? null : solid.street(x, z, reach);
   if (s) {
     const side = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1;
     // beside the carriageway, the near side first, a little up and down the street if something stands there
@@ -90,7 +102,7 @@ export function pavement(x, z, reach = 60, sky = true) {
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
   }
-  // no street: the nearest free spot, in widening rings
+  // no street, or not the map's: the nearest free spot, in widening rings
   for (let r = 0; r < reach; r += 1.5)
     for (let a = 0; a < 12; a++) {
       const q = free(x + Math.sin((a * TURN) / 12) * r, z + Math.cos((a * TURN) / 12) * r);
@@ -99,7 +111,7 @@ export function pavement(x, z, reach = 60, sky = true) {
     }
   // nowhere under the open sky: then under a roof
   if (sky) return pavement(x, z, reach, false);
-  return { x, z, y: solid.ground(x, z, solid.bare(x, z)).y, yaw: 0 };
+  return { x, z, y: solid.ground(x, z, firm(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
 export function knock(vx, vz) {

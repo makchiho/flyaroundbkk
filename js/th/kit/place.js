@@ -240,7 +240,7 @@ export class Place {
     return g;
   }
   /** a look of its own for some material of this place: glsl: functions, main: code just before the relief is lit (see shade.js for what is at
-   *  hand there), uniforms: { name: { value } } or a function that gives them. Call it first of all */
+   *  hand there), after: code when all is lit, for what lies in the air before it, uniforms: { name: { value } } or a function that gives them. Call it first of all */
   skin(o) {
     this.look.skin(o);
   }
@@ -769,7 +769,7 @@ export class Place {
   }
   /** have the walls and floors round a place of the scene come, so that somebody can be put down there? */
   firm(X, Z) {
-    if (this.state !== 'on' || !this.solid) return false;
+    if (this.state !== 'on' || !this.lived || !this.solid) return false;
     const [x, z] = this.toLocal(X, Z);
     return this.parts.every((p) => !p.solid || p.near < 40 || gap(p.box, x, p.box[1], z) > 8 || p.state[1] === 2);
   }

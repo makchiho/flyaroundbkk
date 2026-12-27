@@ -88,8 +88,10 @@ export function beast(S) {
       t.flow ??= part === 'fore' || part === 'hind' || part === 'foot' ? [-0.15, -1, 0] : part === 'tail' ? (S.tailFlow ?? [-0.6, -0.8, 0]) : q.tag > 2 && q.tag < 7 ? [-c, -s + 0.2, 0.25] : part === 'neck' ? [-0.75, -0.6, 0] : [-1, -0.3, 0]; // prettier-ignore
       t.hair ??= 0.6;
       if (q.tag > 2 && q.tag < 7) {
-        const d = hypot(o.u - eye.at[0], (o.v - eye.at[1]) * 1.2) / (eye.r / face);
-        if (d < 1.4 && z > skull[2] * 0.25) return { ...t, skin: [0.022, 0.017, 0.014], own: ss(1.4, 1.1, d), hair: 0 };
+        // whose eyes look forward has a narrow rim, measured in depth as well, or half the face would be black from the front
+        const rim = eye.rim ?? 1.4,
+          d = hypot(o.u - eye.at[0], (o.v - eye.at[1]) * 1.2, eye.rim ? (o.w - eye.at[2]) * 0.8 : 0) / (eye.r / face);
+        if (d < rim && z > skull[2] * 0.25) return { ...t, skin: [0.022, 0.017, 0.014], own: ss(rim, rim - 0.3, d), hair: 0 };
       }
       return t;
     },
@@ -145,10 +147,16 @@ export function beast(S) {
         tag: 5,
       });
       b.rod('head', at(0.62, -(mz[1] / face) * 0.72, (mz[1] / face) * 1.05), at(1.02, -(mz[1] / face) * 0.62, (mz[1] / face) * 0.5), mz[1] * 0.07, mz[1] * 0.07, { cut: true, k: mz[1] * 0.16 }); // prettier-ignore
-      b.egg('head', at(...eye.at, eye.at[2] + (eye.r / face) * 0.55), [eye.r * 1.25, eye.r * 0.9, eye.r * 0.75], [0.3, lean], {
-        cut: true,
-        k: eye.r * 0.9,
-      });
+      b.egg(
+        'head',
+        at(...eye.at, eye.at[2] + (eye.r / face) * 0.55),
+        [1.25, 0.9, 0.75].map((q) => q * eye.r * (eye.cut ?? 1)),
+        [0.3, lean],
+        {
+          cut: true,
+          k: eye.r * 0.9,
+        },
+      );
       if (S.nostril)
         b.egg('head', at(...S.nostril), [mz[1] * 0.3, mz[1] * 0.15, mz[1] * 0.17], [0.6, lean - 0.3], {
           cut: true,

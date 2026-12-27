@@ -66,7 +66,7 @@ export function* build(P) {
   }); // prettier-ignore
   // ---- boats ----
   // they come in south of the hills, stern to the sea, bow on the sand
-  fleet(P, 'longtails', 'longtail', [[-52, 60, 318], [-47.5, 57, 322], [-43, 53, 316], [-39, 60, 330], [-57, 67, 326], [-20, 104, 60], [6, 118, 100], [-122, -118, 40], [-30, -190, 200]]); // prettier-ignore
+  fleet(P, 'longtails', 'longtail', [[-52, 60, 318], [-47.5, 57, 322], [-43, 53, 316], [-39, 60, 330], [-57, 67, 326], [-20, 104, 60], [6, 118, 100], [-152, -64, 40], [-30, -190, 200]]); // prettier-ignore
   fleet(
     P,
     'speedboats',

@@ -16,7 +16,8 @@ node tools/test/mapfiles.mjs              # reads what was made and checks known
 ```
 
 `map.py` works on blocks of 40 km, famous places first, then the most built-up; each block is a step of its own (`blocks/I_J.json` in the work
-folder says what it holds and which version of the program made it). One process needs up to 2 GB; a block takes from a few seconds to four minutes.
+folder says what it holds and which version of the program made it). One process needs up to 2 GB; a block takes from a few seconds to four minutes. The whole country: 442 blocks,
+20,515 tiles, 39.4 million buildings, 587 MB, some three hours with two processes.
 Nothing large is kept on disk: every source is read by the parts a block needs.
 
 - `map_base.py` places, borders, writing files; `map_fetch.py` Overture by its groups of rows; `map_ways.py` numbers and lanes of the roads

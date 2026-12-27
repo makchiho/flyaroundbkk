@@ -682,6 +682,8 @@ void main() {
   A *= 1. - f;
   // hold the glare round the sun to what a film could, so that the clouds in front of it keep their shape
   float x = max(L.r, max(L.g, L.b)) * uEx;
+  // (it goes from orange over gold to pale: held back in its own colour it would be redder than the sky beside it, and no brighter)
+  L = mix(L, vec3(1., .84, .56) * x / uEx, .55 * smoothstep(.7, 4., x) * (1. - smoothstep(.75, .95, L.g / max(L.r, 1e-5))) * smoothstep(-.04, .02, uSun.y));
   if (x > 1.2) L = mix(L, vec3(x / uEx), .22 * smoothstep(1.5, 9., x)) * (1.2 + 1.5 * log(1. + (x - 1.2) / 1.5)) / x;
   gl_FragColor = vec4(L, A);
 }
@@ -912,13 +914,14 @@ vec3 between(vec3 c, vec3 D, float d, vec3 H, float vis) {
   }
   if (uMisty > .5) {
     // the quarter-size picture of the mist, laid on so that it stops at edges
-    vec2 u = vUv / uSPx - .5, f = fract(u);
+    // (three by three, or the grain of its steps shows as a weave)
+    vec2 u = vUv / uSPx, f = fract(u) - .5, a = .5 * (.5 - f) * (.5 - f), b = .75 - f * f;
     vec4 s = vec4(0.);
-    float w = 1e-5, z = min(d, 60000.);
-    for (int i = 0; i < 4; i++) {
-      vec2 o = vec2(i & 1, i >> 1), g = (floor(u) + .5 + o) * uSPx;
-      float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y);
-      k = (k + .02) * exp(-abs(textureLod(tShaft, g, 0.).z - min(Z(vUv), 60000.)) / (z * .06 + 1.));
+    float w = 1e-5, z = min(d, 60000.), zv = min(Z(vUv), 60000.);
+    for (int i = 0; i < 9; i++) {
+      vec2 o = vec2(i % 3, i / 3) - 1., g = (floor(u) + .5 + o) * uSPx;
+      float k = (o.x < -.5 ? a.x : o.x < .5 ? b.x : 1. - a.x - b.x) * (o.y < -.5 ? a.y : o.y < .5 ? b.y : 1. - a.y - b.y);
+      k = (k + .01) * exp(-abs(textureLod(tShaft, g, 0.).z - zv) / (z * .06 + 1.));
       s += textureLod(tMist, g, 0.) * k;
       w += k;
     }
@@ -985,12 +988,19 @@ void main() {
   c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
   c += street;
   c += flashAir(D) * (1. - T);
-  // wet asphalt steams when the sun comes back: rags a metre high, best seen against the light
-  if (uSteam > .01 && P.y - uGround < 6.) {
-    float h = max(P.y - uGround, 0.), dep = min(d, 1.3 / max(abs(D.y), .015)) * exp(-h / 1.1) * smoothstep(3., 14., d);
-    vec2 q = P.xz * .045 + D.xz * h * .02;
-    float n = textureLod(tNoise, q - vec2(0., uTime * .006), 1.).g * .6 + textureLod(tNoise, q * 3.1 + uTime * vec2(.011, -.017), 1.).r * .4;
-    c = mix(c, uNear * 1.3 + H * .25 + uSunCol * (.05 + .35 * pow(mu, 5.)) * sh.x, uSteam * (1. - exp(-dep * .035 * smoothstep(.42, .72, n))));
+  // wet asphalt steams when the sun comes back: rags no higher than a man that hang one behind the other, best seen against the light
+  if (uSteam > .01 && uCam.y - uGround < 40.) {
+    float od = 0., far = min(d, 160.), k = log(max(far, 3.) / 2.5) / 6.;
+    for (int i = 0; i < 6; i++) {
+      float t = 2.5 * exp(k * (float(i) + .5));
+      vec3 q = uCam + D * t;
+      float h = q.y - uGround;
+      if (h < -3. || h > 5.) continue;
+      vec2 w = q.xz * .031 + vec2(h * .05, float(i) * .37) - vec2(.004, .002) * uTime;
+      float n = textureLod(tNoise, w, 0.).g * .62 + textureLod(tNoise, w * 3.3 + vec2(.012, -.02) * uTime + h * .09, 0.).r * .38;
+      od += smoothstep(.50, .74, n) * exp(-max(h, 0.) / .9) * t * k * smoothstep(2.5, 7., t);
+    }
+    c = mix(c, uNear * 1.1 + H * .2 + uSunCol * (.03 + .30 * pow(mu, 5.)) * sh.x, .55 * (1. - exp(-od * .035 * uSteam)));
   }
   c = between(c, D, d, H, 1. - sh.x);
   if (uBeamC.x > 0.) c += beamLight(uCam - uBeamAt.xyz, D, d, dot(D, uSun));

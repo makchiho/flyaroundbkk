@@ -80,6 +80,7 @@ if (!P.has('half')) {
   hero.look(hero.random(P.get('half') === 'a' ? 11 : 24));
   await people.init({ E, C, Tr });
   await online.init({ E, C, Tr, mods: { people }, play });
+  online.online.meet();
   const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
   function move(dt) {
     const { me } = play;

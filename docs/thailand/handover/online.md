@@ -40,6 +40,12 @@ All pass with the messages as they are now, after the last merge of `thailand` (
   too fast, wrong origin and old pages; `full`: the world is full, the day's share is used up; `halls`: several halls and their borders
 - `server/pages.mjs`: the real client twice, one device 47 s slow: walk, drive side by side at 60 km/h (0.3 to 0.5 m off), bump, phrase, the right seat on
   both sides, taxi with pay, photo, convoy, race, hide, play alone, room by link, two in one running train (within 6 cm of their places)
+- `online-gone`: the world full, closed, silent, forbidden, of another version, or gone while one sits on a back seat: the game goes on alone, no
+  word, no error. It found that an outdated page asked at every picture
+- `online-gate`: no connection of any kind before the button "Play together", whatever else is done, nor by a friend's link
+- `online-stride`: nobody does the splits after a pause of the page or at three pictures a second (it was up to 3.9 m between the feet)
+- `online-apart`: which cars fade and which stay. In the whole game (Yaowarat, a friend in the road, one crossing, one driving against the traffic)
+  335 pictures had a car of mine where a friend was, and in none of them was it to be seen
 - `online-words`, `online-track`, `online-aboard`, `online-bodies` (225,000 frames, 20 kinds of vehicles in every make), `online-same` with and without `map`
 
 ## State of the picture
@@ -53,7 +59,8 @@ Thalang Road in Phuket from the pillion of a scooter, from behind and through th
 
 ## What is known to be weak, worst first
 1. Two people at two computers have never tried it. Everything here was drawn slowly on a machine without a graphics card
-2. Traffic is each page's own: a friend may drive through a car that only you see. On purpose (the cost), and one gets used to it, but in a jam it shows
+2. Traffic is each page's own. A car that only you see fades where a friend is (`apart.js`), and drivers stop for friends on foot, so nobody stands in a
+   car any more; but two friends still do not see the same cars. Shared ones would need one page that steers them for the others
 3. In a train a friend is shown 0.4 s late and at worst 1.8 m from their place (a message lost just when they turn round), 8 cm on average
 4. Aeroplanes flown by others: seen from the ground only; the airscrew turns at one speed, the burner is on or off. Airliners cannot be boarded at all
 5. `online-same.mjs` does not cover boats, buses, planes and animals, nor the hand-made middle of Bangkok
@@ -77,6 +84,10 @@ Thalang Road in Phuket from the pillion of a scooter, from behind and through th
 - Messages may be changed freely (look, moves) as long as nothing is online. After that: higher `VERSION`, server and page together
 
 ## Lines of ours in files of others
+`js/traffic.js`, `js/traffic/shade.js`, `shade-win.js` (`car.fade`: flags from 32 on), `js/play/vehicles.js`, `js/mod/sound.js`, `js/th/folk/aboard.js` (a car that
+has faded is not solid, not heard and carries nobody);
+`js/play/hero/motion.js`, `gait.js` (`carry`: the feet come along when the body has gone further than the legs had time for);
+`js/play/hud/rooms.js`, `say.js`, `play.css` (`first`: what the others see of me; its button is the only way in), `js/play/hud/index.js` (opens it for whoever comes by a link);
 `js/mods.js` (entry); `js/mod/people.js` (`settle()`: seed from country metres); `js/traffic/net.js` (phase of the lights from country metres);
 `js/traffic/sim.js` and `js/traffic.js` (`settle()`, `onTime`, jumps of the clock); `js/mod/weather.js` (`spot`, `cut` after a jump, how wet the streets
 already are); `js/play/drive.js` (`play.online?.doing` to `hero.sit`); `js/play/hero/index.js` (`sit` with a gesture, `aboard`), `motion.js` (looped

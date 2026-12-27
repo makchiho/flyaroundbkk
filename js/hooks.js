@@ -4,7 +4,7 @@ export const hooks = {
   data: [], //   (D, x0, z0, size, file) => {}   box data about to be uploaded, may be rewritten: a cell (file undefined) or a distant 5 km stand-in
   cell: [], //   (cell, D) => {}   a 1250 m cell has arrived; D is the worker's raw data (see data notes in props.js)
   drop: [], //   (cell) => {}      the cell is leaving
-  wild: [], //   (id, { x, z, side, t, y } or null) => {}  trees outside the city stand in a square (js/land/forest.js), or go: x, z its south-west corner in country metres, z minus north; t, y as woods.js in the worker gives them
+  wild: [], //   (id, { x, z, side, t, y } or null) => {}  trees outside the city stand in a square (js/land/forest.js), or go: x, z its south-west corner in country metres, z minus north; t, y as woods.js in the worker gives them; or { x, z, side, stones } for boulders (js/land/boulders.js)
   water: [], //  ({ top, bank, quay }) => {}  the water of Bangkok as js/static.js makes it, once
   shape: [], //  (geometry, name, { flat, mesh }) => {}  a shape modelled for Bangkok whose corners are still in memory; flat: it is only ground
   props: [], //  (props, key, rows or null, frame the rows are measured from) => {}  the many of one kind in a cell (js/props.js), null when they go
@@ -60,6 +60,17 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
+let held = null;
+export const unseen = (f) => {
+  const j = { f, of: owner };
+  (held || jobs).push(j);
+  return j;
+};
+export const hold = (on) => {
+  if (on) held ??= [];
+  else if (held) (jobs.push(...held), (held = null));
+};
 export const from = (name, f) => {
   const was = owner;
   owner = name;
@@ -84,6 +95,7 @@ export const queue = () => ({
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?
+export const left = (eye, reach) => jobs.reduce((n, j) => n + (!j.of || (!rests(j.of) && away(j.of, eye) < reach)), 0);
 export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
 // everything that belongs to no place, to the end (see recentre() in js/engine.js)
 export function runPlain() {
