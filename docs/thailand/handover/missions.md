@@ -48,6 +48,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 
 - **Ground first.** A mission whose place comes from the map by script stands in a lane, a pond or between houses more often than not. What cured the poor ones was always the same: a small place of their own in `js/th/` (one or two hours), one point linked in `points.js`, an ending scene there. Compute (E,N) with `lonlat`/`geo`, never guess
 - Built this way: `football pitch`, `pai-launch`, `ridge-school`, `likay-fair`, `gem-tables`, `cathedral`, `kachao-walk`, `koh-kret` (stupa and path real; kiln and sizes made up), `flower-market` (the lane is the real one), `wedding-yard`, `drum-yard`, `drum-school`, `jar-landing`, `salt-pans` (these five made up on open ground of the map), `fire-boat` (made up, on the real Mekong; the eye of the naga is lit by `W.cue('fireboat')` through `js/th/fire-boat/state.js`)
+- `candle-yard` and `candle-float` (field real, all else made up) share `js/th/kit/wax.js`: angel, face, crown, candle, petals
 - On water give the place `level` (the surface, not the bed: ask `solid.ground(x, z, 200).water`), and lay a slab under every deck of boards: one falls through a gap of 2 cm
 - Inside old Bangkok ("home") tiles do not ask `js/th` for `clear`: add `js/lm/NAME/clear.js` and one line in `js/lm/clear.js`
 - Shots: `spot` [right, ahead, up] from and to, relative to the place of the scene, is the one that tells stories. Whoever stands nearer than about 1.6 m to the lens is hidden: a `close` made by hand must keep off that far
@@ -58,7 +59,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - The robot follows the drawn route and, when stuck, is lifted 30 m along it. It drives badly in traffic: that it loses a load says nothing about a player
 
 ## Known faults, worst first
-1. About half of the 88 have been watched from start to card: `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom}` (of the last ones the long drives only in part). `side/{phitsanulok,sukhothai}` half. **The others only pass the test in Node**
+1. About half of the 88 have been watched from start to card: `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}` (of the last ones the long drives only in part). `side/{phitsanulok,sukhothai}` half. **The others only pass the test in Node**
 2. Long drives with a load have not been judged by a human hand; the one down from Doi Suthep (`north/shoe`) looks too hard
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
 4. `north/mailbag` rides in the dark at 06:36; a pickup tips over on slopes; in `side/kret` a pillar of a house stands close to the path
@@ -86,7 +87,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - From drive the rides of fault 6 and seats for company; from animals a dog that follows; from transit `W.train`: riding along inside; from people the figures of `bodies.js` seen once close up
 
 ## The next steps
-1. Watch the ones of fault 1 that have map data here: `side/{phetchabun,ubon,songkhla,nakhonsi}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`; give each a place and an ending where it has none
+1. Watch the ones of fault 1 that have map data here: `side/{phetchabun,songkhla,nakhonsi}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`; give each a place and an ending where it has none
 2. A human hand on the drives with a load
 3. Two players in `bkk/stool`, with online
 

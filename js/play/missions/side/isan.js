@@ -221,21 +221,33 @@ export default [
     steps: [
       meet('thian', 'ubon-workshop', ['เอาหน้านางฟ้าไปหาช่างเทียน', 'Take the angel’s face to Chang Thian'], [
         ['thian', 'หน้านาง! ...อย่ายืนกลางแดด! เข้ามา! เข้ามา!', 'Her face! ...Not in the SUN! Come in! Come in!', { act: 'beckon' }],
-        ['thian', 'ขบวนออกบ่ายสาม ตัวเธออยู่ทุ่งศรีเมืองแล้ว ขาดแต่หน้า', 'The parade’s at three. The rest of her is at Thung Si Mueang already.'],
+        ['thian', 'ขบวนออกบ่ายสาม ตัวเธออยู่ทุ่งศรีเมืองแล้ว สภาพเดียวกับตัวนี้', 'Parade’s at three. She’s at Thung Si Mueang already. Looking like this one.'],
         ['thian', 'ไปทีละร่ม ร่มไม้ถึงร่มไม้ อย่าอยู่กลางแดดนาน', 'Go from shade to shade. Don’t linger in the open.'],
-      ], { scene: { hour: 13.6, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { at: 'ubon-workshop', cast: { thian: [-0.9, 1.4, 200] }, you: [0.5, 0, 340], hour: 13.6, sky: 'clear', shots: {
+        0: ['spot', [2.6, -3.6, 1.8], [-1.4, 3, 1.15], 52, 0.3], 1: ['spot', [-0.6, 0.6, 1.5], [-2, 3.8, 1.6], 42, 0.3], 2: ['close', 'thian'],
+      } } }), // prettier-ignore
       ride('tuktuk', 'ubon-road', { as: 'waxtuk' }),
       go('ubon-shade-1', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ไปร่มแรก', 'To the first shade'], music: 'race', oops: { time: ['จมูกเริ่มย้อย! กลับไปแช่เย็นก่อน', 'Her nose is going! Back to the fridge.'] } }), // prettier-ignore
       go('ubon-shade-2', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ร่มที่สอง', 'The second shade'], talk: [['thian', '(วิทยุ) พูดกับเธอด้วยนะ ใจเย็น ๆ อะไรแบบนั้น', '(radio) Talk to her. Tell her to stay cool. That kind of thing.']], oops: { time: ['คิ้วไปแล้ว! เริ่มใหม่!', 'There go the eyebrows! Again!'] } }), // prettier-ignore
       go('ubon-parade', { by: ['tuktuk', 'flytuk'], r: 14, time: 110, goal: ['ไปทุ่งศรีเมือง', 'To Thung Si Mueang'] }),
-      say(
-        ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!'],
-        [
-          'thian',
-          '(วิทยุ) ฉันแกะให้เธอหน้าเฉย ...แดดมันแก้ให้',
-          '(radio) I carved her solemn. ...The sun corrected me.',
-          { mood: 'soft' },
-        ],
+      scene(
+        {
+          at: 'ubon-float',
+          cast: { thian: [-0.9, 1.6, 20] },
+          you: [0.7, 1.1, 350],
+          hour: 15,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [2.2, 1.4, 3.3], [0.05, 6, 3.72], 24, 0.25],
+            1: ['spot', [-3.6, -6.5, 1.5], [-1, 6, 3.4], 58, 0.6],
+            2: ['close', 'thian'],
+            3: ['spot', [7.5, -5, 2.4], [-3.4, 6.4, 3.7], 56, 1.2],
+          },
+        },
+        ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!', { wait: 3 }],
+        ['thian', 'ฉันแกะให้เธอหน้าเฉยนะ', 'I carved her solemn, you know.'],
+        ['thian', '...แดดมันแก้ให้', '...The sun corrected me.', { mood: 'soft' }],
+        ['thian', 'ปีหน้าจะแกะให้ยิ้มตั้งแต่แรก', 'Next year she smiles from the start.', { wait: 3.4 }],
       ),
     ],
   }),

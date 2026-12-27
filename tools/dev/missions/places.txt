@@ -211,7 +211,8 @@ nkp-tail water nakhonphanom 450112,413824
 nkp-lee water nakhonphanom 450146,413850
 nkp-eye water nakhonphanom 450108,413872
 nkp-fireboat water nakhonphanom 450103,413850
-ubon-workshop side ubon @104.8600,15.2390
+ubon-workshop path ubonratchathani 464766.2,173161.2
+ubon-float path ubonratchathani 464603.2,172131.6
 ubon-road road ubon @104.8600,15.2385
 ubon-shade-1 road ubon @104.8620,15.2340
 ubon-shade-2 road ubon @104.8640,15.2300
