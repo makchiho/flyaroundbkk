@@ -101,6 +101,15 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - Stills: near.js builds on the page itself when `ctx.still`, so that one picture has everything.
 - Reading a country tile in Node takes 2 GB; beside a whole-city picture that got browsers killed. sketch.mjs refuses below 5 GB of free memory.
 
+### Halls, shops and lanes (kind 5), 27 December
+- The map calls every large plain outline a shed (kind 5). `typify()` in rules.js decides by size, street and neighbours: under 400 m2 a row, a house or a garage; to 1500 m2 (and most larger ones right by a street) `S5.FRONT`: rendered front, sign band, glass, roller doors with a canopy, iron only at the sides; the rest halls, lower than the map says. `o.H` may be lowered (`o.low`), which is written back into the cell. Homes over 21 m long become rows or flats.
+- Out in the country a wall over 12 m within 9 m of a lane sells too. Any other wall over `REAR` (15 m) is a back with windows and doors; signs.js uses the same rule.
+- The front that counts as the main one, with real rooms behind it, is the longest by the street. Shops on both sides of a deep row share its depth.
+- `m.keeper(x, z)` marks where somebody minds a shop; near.js puts the nearest three there through js/th/folk.
+- Never give `M.plain` a third and fourth number: they are the hub of a fan, and the thing starts to turn (that was the window frames hanging in the air).
+- At night halls are dark but for a lamp over the door. Measured: stretches of 100 m of street with two or more blank walls: Nan 0.4 -> 0.1 %, Korat 2.3 -> 0.3 %. "Blank" there means sheds of iron and sides without windows; it does not see a gable of iron beside a painted front.
+- `node tools/dev/houses/what.mjs LON,LAT EAST,NORTH` lists the houses round a spot with kind, style and size.
+
 ## Between the parts
 - `walk`: near.js and signs.js give solids with `solid.homes(cell, name, { boxes, rings, solids })`. It is in `thailand` and merged here; the shapes of plain
   boxes in js/play/cells.js come from `form()`, their floor and drop from `ag` (for outlines `ag[...+1] % 64`). doors.mjs passes against it.
