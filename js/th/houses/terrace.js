@@ -1,16 +1,7 @@
 // Houses on a slope: where the ground before a front lies more than 0.6 m below the floor, a walk with a rail runs along it on a wall that
 // holds the hill, one flight of steps leads down, water pipes stick out, and something grows at the foot.
-import {
-  M,
-  FLOOR,
-  h11,
-  concrete,
-  footing,
-  flight,
-  way,
-  railing,
-} from "./parts.js";
-import * as T from "./things.js";
+import { M, FLOOR, h11, concrete, footing, flight, way, railing } from './parts.js';
+import * as T from './things.js';
 
 // In the frame of a wall (facing()). deep: how far out the walk should reach. True if one stands there now, false if ordinary steps will do
 export function terrace(m, b, w, fine, deep = 1.5) {
@@ -32,27 +23,10 @@ export function terrace(m, b, w, fine, deep = 1.5) {
     const a = -l + (w.l * i) / N,
       e = a + w.l / N,
       low = Math.min(g(a, D), g(e, D), g(a, 0), g(e, 0)) - 0.4;
-    if (low < top - 0.3)
-      footing(m, b).box(
-        a,
-        e,
-        low,
-        top - 0.14,
-        0,
-        D,
-        (i ? "l" : "") + (i < N - 1 ? "r" : "") + "dbu",
-      );
+    if (low < top - 0.3) footing(m, b).box(a, e, low, top - 0.14, 0, D, (i ? 'l' : '') + (i < N - 1 ? 'r' : '') + 'dbu');
   }
   m.ink([0.45, 0.43, 0.4], M.yard, 0).top(-l, l, 0, D + 0.06, top);
-  concrete(m, [0.5, 0.48, 0.45]).box(
-    -l - 0.05,
-    l + 0.05,
-    top - 0.14,
-    top,
-    0,
-    D + 0.06,
-    "bu",
-  );
+  concrete(m, [0.5, 0.48, 0.45]).box(-l - 0.05, l + 0.05, top - 0.14, top, 0, D + 0.06, 'bu');
   m.solid(-l, l, 0, D, -b.drop - 0.4, top, 2);
   const c = [[0.5, 0.52, 0.52], [0.12, 0.24, 0.2], [0.42, 0.42, 0.4], [0.16, 0.22, 0.34]][Math.floor(r(1) * 3.99)]; // prettier-ignore
   let gap = null,
@@ -76,33 +50,15 @@ export function terrace(m, b, w, fine, deep = 1.5) {
       top - 0.01,
       D,
       D + FLIGHT,
-      "dbu",
+      'dbu',
     );
-    concrete(m, [0.5, 0.48, 0.45]).top(
-      x - 0.55,
-      x + 0.55,
-      D + 0.05,
-      D + FLIGHT,
-      top - 0.005,
-    );
+    concrete(m, [0.5, 0.48, 0.45]).top(x - 0.55, x + 0.55, D + 0.05, D + FLIGHT, top - 0.005);
     m.solid(x - 0.55, x + 0.55, D, D + FLIGHT, -b.drop - 0.4, top, 2);
     if (n) flight(m, x + dir * 0.55, D, FLIGHT, top, dir, [0.45, 0.43, 0.4]);
     // the landing is open only towards the steps
     if (n > 2) {
-      railing(
-        m,
-        x - 0.55,
-        x + 0.55,
-        top,
-        D + FLIGHT - 0.05,
-        c,
-        0.95,
-        false,
-        fine,
-      );
-      m.put(x - dir * 0.52, 0, D, Math.PI / 2, (m) =>
-        railing(m, -FLIGHT, 0, top, 0, c, 0.95, false, fine),
-      );
+      railing(m, x - 0.55, x + 0.55, top, D + FLIGHT - 0.05, c, 0.95, false, fine);
+      m.put(x - dir * 0.52, 0, D, Math.PI / 2, (m) => railing(m, -FLIGHT, 0, top, 0, c, 0.95, false, fine));
     }
     const far = x + dir * (0.55 + n * 0.28);
     busy = [Math.min(x - 0.55, far) - 0.2, Math.max(x + 0.55, far) + 0.2];
@@ -120,25 +76,12 @@ export function terrace(m, b, w, fine, deep = 1.5) {
       [x - 0.09, low - 0.1, D + 0.008],
       [x + 0.08, low - 0.1, D + 0.008],
     );
-    m.face(
-      [x - 0.035, y, D + 0.008],
-      [x + 0.08, low - 0.1, D + 0.008],
-      [x + 0.035, y, D + 0.008],
-    );
-    m.ink([0.5, 0.52, 0.52], M.plain, 9, 90).rod(
-      [x, y, D - 0.05],
-      [x, y - 0.02, D + 0.13],
-      0.04,
-      7,
-    );
+    m.face([x - 0.035, y, D + 0.008], [x + 0.08, low - 0.1, D + 0.008], [x + 0.035, y, D + 0.008]);
+    m.ink([0.5, 0.52, 0.52], M.plain, 9, 90).rod([x, y, D - 0.05], [x, y - 0.02, D + 0.13], 0.04, 7);
   }
   // beds and creepers at the foot, clear of the steps
   if (room > D + 0.9)
-    for (
-      let i = 0, n = Math.max(1, Math.round(w.l / 2.4)), s = w.l / n;
-      i < n;
-      i++
-    ) {
+    for (let i = 0, n = Math.max(1, Math.round(w.l / 2.4)), s = w.l / n; i < n; i++) {
       const a = -l + i * s,
         x = a + s / 2,
         y = g(x, D + 0.3),
@@ -146,9 +89,7 @@ export function terrace(m, b, w, fine, deep = 1.5) {
       if ((a < busy[1] && a + s > busy[0]) || top - y < 0.5) continue;
       if (q(1) < 0.45) m.put(x, 0, D, 0, (m) => T.bed(m, -s / 2, s / 2, -y, q));
       if (q(2) < 0.4 && top - y > 1.1)
-        m.put(x, y, D, 0, (m) =>
-          T.creeper(m, -s * 0.45, s * 0.45, Math.min(top - y - 0.1, 2.6), q),
-        );
+        m.put(x, y, D, 0, (m) => T.creeper(m, -s * 0.45, s * 0.45, Math.min(top - y - 0.1, 2.6), q));
     }
   return true;
 }

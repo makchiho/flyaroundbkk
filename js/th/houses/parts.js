@@ -357,7 +357,13 @@ export function roof(m, b, fine) {
   m.sky = sky;
   // boards along the eaves and up the verges, caps on the ridge, gutters
   const edge =
-      k === 5 ? [0.45, 0.45, 0.43] : (sheet && st !== S1.VILLA) || (k === 1 && (st === S1.TEAK || st === S1.STILT)) ? dim(wood, 0.9) : h11(s * 4.4) < 0.4 ? [0.62, 0.6, 0.55] : wood,
+      k === 5
+        ? [0.45, 0.45, 0.43]
+        : (sheet && st !== S1.VILLA) || (k === 1 && (st === S1.TEAK || st === S1.STILT))
+          ? dim(wood, 0.9)
+          : h11(s * 4.4) < 0.4
+            ? [0.62, 0.6, 0.55]
+            : wood,
     th = sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
   m.ink(edge, M.wood, 30, 40, 60, 255);
   m.box(-X, X, y0 - th, y0 - 0.005, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, y0 - 0.005, -Z - 0.012, -Z + 0.02, 'lr');
@@ -422,13 +428,22 @@ function onRoof(m, w, W, r, fine) {
       a = Math.min(z0, z1),
       e = Math.max(z0, z1),
       c = SHEET_INK[Math.floor(r(6) * 5.99)];
-    iron(m, c, r(7), 170).quad([-w / 2 + 0.2, back > 0 ? 2.1 : 2.5, e], [w / 2 - 0.2, back > 0 ? 2.1 : 2.5, e], [w / 2 - 0.2, back > 0 ? 2.5 : 2.1, a], [-w / 2 + 0.2, back > 0 ? 2.5 : 2.1, a], null, true);
+    iron(m, c, r(7), 170).quad(
+      [-w / 2 + 0.2, back > 0 ? 2.1 : 2.5, e],
+      [w / 2 - 0.2, back > 0 ? 2.1 : 2.5, e],
+      [w / 2 - 0.2, back > 0 ? 2.5 : 2.1, a],
+      [-w / 2 + 0.2, back > 0 ? 2.5 : 2.1, a],
+      null,
+      true,
+    );
     m.ink([0.36, 0.36, 0.35], M.steel);
     for (const p of [-w / 2 + 0.3, w / 2 - 0.3]) for (const z of [a + 0.1, e - 0.1]) m.block(p, 0, z, 0.07, 2.15, 0.07, 'du');
   } else if (r(8) < 0.4) m.ink([0.62, 0.62, 0.59], M.plain, 9, 40).block(x - 0.2, 0.1, -back * (W * 0.2), 0.8, 0.6, 0.35, '');
   if (!fine) return;
   if (r(9) < 0.12) T.washing(m, -w / 2 + 0.4, w / 2 - 0.4, 1.7, -back * W * 0.3, (k) => r(k + 20));
-  if (r(10) < 0.1) for (let k = 0; k < 2; k++) m.put(x - k * 0.55, 0, -back * (W / 2 - 0.6), 0, (m) => T.plant(m, (q) => r(q + 40 + k * 9), 0.8));
+  if (r(10) < 0.1)
+    for (let k = 0; k < 2; k++)
+      m.put(x - k * 0.55, 0, -back * (W / 2 - 0.6), 0, (m) => T.plant(m, (q) => r(q + 40 + k * 9), 0.8));
 }
 // a flat roof behind its parapet, one owner's stretch after the other
 export function flat(m, b, fine) {
@@ -441,7 +456,8 @@ export function flat(m, b, fine) {
     const x = -L / 2 + i * bw;
     concrete(m, mix(SLAB(b.k > 2.5 ? frac(s * 7.3) : h21(i * 1.7 + 3, s * 91)), b.rc, 0.35)).top(x, x + bw, -W / 2, W / 2, y);
     if (i && b.k < 2.5) plaster(m, b, paint, 1.1).block(x, y, 0, 0.12, Math.max(0.3, p), W - 0.2, 'dbf');
-    if (b.k < 2.5 && W > 5 && bw > 2.8) m.put(x + bw / 2, y, 0, 0, (m) => onRoof(m, bw, W, (k) => h21(i * 3.1 + k, s * 57), fine));
+    if (b.k < 2.5 && W > 5 && bw > 2.8)
+      m.put(x + bw / 2, y, 0, 0, (m) => onRoof(m, bw, W, (k) => h21(i * 3.1 + k, s * 57), fine));
   }
   if (p <= 0) return m;
   // inside and top of the parapet; its outside belongs to the walls
@@ -471,7 +487,8 @@ export function traced(m, b) {
 export const facing = (m, b, w) => m.at(w.x, b.y, w.z, w.yaw);
 // the foot of a wall where the ground falls away
 export function plinth(m, b, w, out = 0.05) {
-  if (b.drop <= 0.6) return concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
+  if (b.drop <= 0.6)
+    return concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
   return footing(m, b).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, -0.1, -0.1, out, 'dblr');
 }
 // what holds a house up on a slope: squared stones, render stained by the rain, or grey blocks
