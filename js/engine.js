@@ -1325,6 +1325,7 @@ let mirror,
   afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
+export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
@@ -1380,7 +1381,8 @@ function drawMirror(focus, cut) {
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
   // itself, and the walls that rise from it are drawn whole.
-  if (e.y < 0.02 !== afloat) {
+  // (sooner when the player swims: a hand above that height the near plane would cut a hole into it)
+  if (e.y < (swims.on ? 0.34 : 0.02) !== afloat) {
     afloat = !afloat;
     for (const b of [...shores, ...probes]) {
       b.position.y = b.matrix.elements[13] = afloat ? WL : 0;

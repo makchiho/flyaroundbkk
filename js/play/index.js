@@ -17,6 +17,7 @@ import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { old } from '../border.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -442,6 +443,7 @@ let deep = null;
 const floor = {};
 function submerge(v, dt) {
   const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
+  if (ctx.E.swims) ctx.E.swims.on = wet;
   if (wet && !deep) {
     deep = {};
     import('./deep.js').then(
@@ -451,7 +453,9 @@ function submerge(v, dt) {
   }
   if (!deep?.under) return;
   const top = wet ? body.water : null;
-  deep.under(top !== null && v.y < top ? top : null, !home(), solid.ground(v.x, v.z, v.y - 1.2, floor).y);
+  // only the old map of Bangkok has rivers without a bed; the country's land goes on under water
+  const bare = old(...toCountry(v.x, v.z));
+  deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
   deep.breathe(
@@ -513,6 +517,7 @@ export async function init(c) {
       around?.update('map');
       if (ctx.C.pilot === pilot) ctx.C.pilot = null;
       ctx.E.camera.closest = undefined;
+      if (ctx.E.swims) ctx.E.swims.on = false;
       deep?.under?.(null);
       mods.lens?.focusOn?.(null);
       mods.lens?.preset?.(mods.lens.current);
