@@ -58,8 +58,6 @@ async function boot() {
   yipeng.stand.all = () => [P];
   if (q.has('land')) {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
-    const [X, Z] = [s.E - O.x, -s.N - O.z];
-    E.camera.position.set(X, 400, Z);
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
@@ -81,7 +79,7 @@ async function boot() {
     reshade,
     yipeng,
   });
-  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  await look(...(place.look || [0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14]));
   await patterns();
   await settle();
   note.textContent = `${place.name}  ${place.local}`;
@@ -130,7 +128,7 @@ async function show(name, from) {
   P = null;
   await stand(from ? { ...place, id: `../../..${from}/${name}` } : place, build);
   if (from) return;
-  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  await look(...(place.look || [0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14]));
   note.textContent = `${place.name}  ${place.local}`;
 }
 const within = (P, [x, z]) => {

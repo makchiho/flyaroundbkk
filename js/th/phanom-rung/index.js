@@ -7,7 +7,7 @@ const S = K.STONE.rose, L = K.STONE.laterite, W = { ...L, carve: S.low, block: S
 const F = 1.2, AVENUE = -12.7, STAIR = { z: 87.5, y: -0.8, l: 8.2, h: 2.08, n: 5 }; // prettier-ignore
 const door = { w: 1.05, h: 2.1 };
 export function build(P) {
-  P.flood(0xffb870, 0.9, 16);
+  P.flood(0xffd4a4, 0.85, 16);
   // ---- the tower and its rooms ----
   P.part('cell', { near: 260, close: 12 }, cell);
   P.part('tower', { near: 320, close: 10 }, (g) => K.tiers(g, S, 5.35, F + 10.6, 15.2, { n: 5, shape: (t) => (1 - t ** 1.25) ** 0.86, bud: 0.2, ruin: 0.06 })); // prettier-ignore
@@ -398,7 +398,7 @@ function life(P) {
   let s = 11;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647, kinds = ['rain', 'tamarind', 'mango', 'angsana', 'fig', 'tamarind']; // prettier-ignore
   for (let z = 96; z < 345; z += 11) for (const q of [-1, 1]) for (const d of [13, 24]) { const x = q * (d + r() * 6), Z = z + r() * 8; if (x > 34 && Z > 292) continue; P.tree(kinds[(r() * 6) | 0], x, Z, 9 + r() * 8, { turn: r() * 360 }); } // prettier-ignore
-  for (const [x, z, h] of [[-38, 52, 13], [33, 58, 15], [-28, 76, 14], [27, 82, 12], [-41, 20, 14], [36, -8, 13], [-39, -20, 12], [30, -33, 14], [-12, -36, 13], [8, -38, 11]]) P.tree(kinds[(r() * 6) | 0], x, z, h, { turn: r() * 360 }); // prettier-ignore
+  for (const [x, z, h] of [[-38, 52, 13], [33, 58, 15], [-28, 76, 14], [27, 82, 12], [-43, 20, 11], [38, -2, 10], [-46, -34, 8], [45, -44, 8]]) P.tree(kinds[(r() * 6) | 0], x, z, h, { turn: r() * 360 }); // prettier-ignore
   // they wait for the sun behind the west door
   P.crowd(-4.6, -18.6, 4, 1.5, { turn: 0 });
   P.crowd(4.9, -18.2, 5, 1.7, { turn: 0 });

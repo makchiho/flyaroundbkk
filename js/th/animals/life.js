@@ -140,7 +140,8 @@ export class Beast {
     const { h, t, I, s } = this,
       { K } = h,
       { w, dt, me } = c;
-    where(h, this.m, c.T, c.hour, c.x, I);
+    if (h.lead) h.lead(c, I);
+    else where(h, this.m, c.T, c.hour, c.x, I);
     const [tx, tz] = w.scene(I.E, I.N);
     this.gone = I.gone;
     // back in its place at once only where nobody sees it
@@ -164,6 +165,8 @@ export class Beast {
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
+    } else if (h.lead) {
+      // sent by a story: neither afraid nor distracted
     } else if (
       d < shy &&
       this.mode !== 'flee' &&
@@ -232,8 +235,10 @@ export class Beast {
       if (this.mode === 'eat' && !f && now > this.fed) this.mode = 'come';
     } else {
       const e = hypot(tx - this.x, tz - this.z);
-      want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
+      if (h.lead) want = I.v;
+      else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
+      if (h.lead && !want && I.act === 'go') act = 'stand';
       if (!want && !LOW.has(I.act)) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
@@ -250,7 +255,7 @@ export class Beast {
   // How high it is at a place. The perches of a troop are heights over the bare ground, the plinth below them included: at rest it sits just there,
   // on the way it keeps to what is firm under the line from one to the next
   level(x, z, I, w) {
-    if (!this.h.jumps) return w.ground(x, z) + (I.h || 0);
+    if (!this.h.jumps) return w.ground(x, z, this.h.lead ? (this.here ? this.y + 0.3 : this.floorY) : undefined) + (I.h || 0);
     const line = (w.bare ?? w.ground)(x, z) + (I.h || 0);
     return I.v ? w.ground(x, z, line - 1) : line;
   }
@@ -430,11 +435,14 @@ export class Beast {
         (this.nextLook = now + 1.5 + 4 * dice(this.s, 81, floor(now))));
     const me = c.me,
       watch = act !== 'sleep' && act !== 'graze' && act !== 'peck' && this.d < max(7, t.shy[1] * 1.6);
-    const at = watch
-      ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
-      : this.v > 0.3
-        ? this.gaze * 0.3
-        : this.gaze;
+    const eyes = this.eyes && this.eyes !== 'me' ? c.w.scene(...this.eyes) : null;
+    const at = eyes
+      ? cl(turnTo(atan2(-(eyes[1] - this.z), eyes[0] - this.x) - this.yaw), -1.2, 1.2)
+      : watch || (this.eyes && act !== 'sleep')
+        ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
+        : this.v > 0.3
+          ? this.gaze * 0.3
+          : this.gaze;
     this.look += (at - this.look) * min(1, dt * (watch ? 4 : 2.2));
     q[P.look] += this.look * calm;
     // eyelids
@@ -453,8 +461,9 @@ export class Beast {
     const id = this.h.id;
     if (id === 'dog') {
       const glad =
-        this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0;
-      this.glad = (this.glad || 0) + (glad - (this.glad || 0)) * min(1, dt * 4);
+          this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0,
+        happy = max(glad, act === 'sleep' ? 0 : this.wags || 0);
+      this.glad = (this.glad || 0) + (happy - (this.glad || 0)) * min(1, dt * 4);
       q[P.side] += this.glad * 0.75 * sin(now * 19);
       q[P.bend] += this.glad * 0.09 * sin(now * 19 + 0.6);
       q[P.ear] += this.glad * 0.5;

@@ -1,7 +1,7 @@
 # Handover: other players
 
 For whoever takes over the other players. Read `docs/thailand/BRIEF.md` first, then this, then `js/play/online/SEAMS.md` (what the other parts call),
-`server/README.md` and `server/COST.md`.
+`server/README.md` and `server/COST.md`. What a stranger can do to a child: `docs/thailand/SAFETY.md`.
 
 **Two sentences before all others.** There is no server: nothing has ever been put on Cloudflare, the owner knows the costs and has not decided. Until
 the owner has said yes to the lead, nobody deploys, logs in at Cloudflare or touches that account; everything is tried with `wrangler dev` on this

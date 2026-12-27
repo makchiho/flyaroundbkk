@@ -95,6 +95,7 @@ export class Place {
     this.at = [x, z];
     this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
+    this.look.u.uHome.value.copy(this.node).invert();
     jobsOf.set(this.id, [[x, -z]]);
   }
   toScene(x, z) {

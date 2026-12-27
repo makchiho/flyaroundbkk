@@ -96,7 +96,7 @@ export function mine(dt, { bird, aboard } = NOBODY) {
       ({ x, y, z, yaw, pitch, roll, vx, vy, vz } = c);
       bits |= (c.busy ? BIT.engine : 0) | (c.air ? 0 : BIT.ground);
     }
-  } else if (m === 'guest')
+  } else if (m === 'guest' || ride?.guest)
     mode = MODE.sit; // as somebody's guest: ride.js moves me along
   else if (aboard) {
     mode = MODE.aboard;
