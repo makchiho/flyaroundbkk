@@ -10,7 +10,7 @@ import { lotus, polygon } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
 import { cabin } from './cabin.js';
 export { place } from './place.js';
-const { sin, cos, tan, PI, round, max, hypot, atan2 } = Math;
+const { sin, cos, tan, PI, round, min, max, hypot, atan2 } = Math;
 const DEG = 180 / PI;
 const UP = 0.5; // the ground of both platforms
 
@@ -162,6 +162,19 @@ function flight(P, g, a, b, w, { roofed = false } = {}) {
   g.pop();
 }
 
+/** where feet go on such a flight: up fifteen steps, level over the landing, up again; the same sums as above */
+function climb(a, b) {
+  const l = hypot(b[0] - a[0], b[2] - a[2]), H = b[1] - a[1], n = round(H / 0.165), runs = Math.ceil(n / 15), tread = (l - 1.4 * (runs - 1)) / n, out = []; // prettier-ignore
+  const at = (d, k) => out.push([a[0] + ((b[0] - a[0]) * d) / l, a[1] + (H * k) / n, a[2] + ((b[2] - a[2]) * d) / l]);
+  for (let r = 0; r < runs; r++) {
+    const d = r * (15 * tread + 1.4),
+      k = min(n, 15 * (r + 1));
+    at(d, 15 * r);
+    at(d + (k - 15 * r - 1) * tread, k);
+  }
+  return out;
+}
+
 // ---- gardens ----
 const NORTH = [[-50.5, -31.4], [-63.5, -23.9], [-69.8, -17], [-83.2, -11.8], [-95.9, -17.1], [-102.5, -30.3], [-114.2, -40.8], [-103.3, -52], [-94, -64], [-82, -62], [-76, -52], [-60, -50], [-49, -44]]; // prettier-ignore
 const SOUTH = [[-60.8, 85.1], [-46.5, 76.9], [-28.9, 81.4], [-13, 92.6], [-7.6, 102.7], [-14.9, 127.7], [-38.5, 132.4], [-51.3, 124.5], [-65.2, 122.1], [-75.7, 109.7], [-74.2, 96.2]]; // prettier-ignore
@@ -211,6 +224,7 @@ export function build(P) {
   P.part('stairs', { near: 240 }, (g) => {
     flight(P, g, [0.6, -11.95, 53], [-11.7, UP - 0.4, 17.8], 4);
     flight(P, g, [5.1, -11.95, 75.5], [8.7, UP + 0.05, 109], 4);
+    flight(P, g, [55.6, -11.95, 44.8], [46.6, -4.85, 32.8], 1.8); // from the car park up to the lawn
   });
   P.part('moving stairs', { near: 240 }, (g) => {
     flight(P, g, [-6.8, -11.95, 55.3], [-19.8, -0.6, 20.6], 3.6, { roofed: true });
@@ -246,11 +260,18 @@ export function build(P) {
     way([[-12.1, 105.8], [-5, 107], [-2, 109.6]], 1.8, { lift: 0.12 }); // prettier-ignore
     way([[-46, -38.9], [-36.9, -31.6], [-22, -27.6], [-11.4, -22.7], [1.7, -6.2]], 1.8, { smooth: 3 }); // prettier-ignore
     way([[-59.4, -40.5], [-46, -38.9]], 1.8, { mat: 'granite' }); // prettier-ignore
-    way([[7.9, 4.7], [16.5, 8.4], [22.6, 13.2], [25.6, 18.6], [31.4, 22.4], [39.6, 24], [47.4, 30.4], [52.1, 37.6], [55.8, 42]], 1.8, { smooth: 3 }); // prettier-ignore
+    way([[7.9, 4.7], [16.5, 8.4], [22.6, 13.2], [25.6, 18.6], [31.4, 22.4], [39.6, 24.6], [44.2, 29.6], [46.6, 32.8]], 1.8, { smooth: 3 }); // prettier-ignore
     way([[-11.7, 18], [-19.6, 7], [-22.8, 5.6]], 3); // prettier-ignore
     way([[-11.7, 17.8], [-8.4, 13.6], [-3.3, 9.8]], 2); // prettier-ignore
     way([[13.2, -1.3], [7.9, 4.7], [2.9, 9.9], [-3.3, 9.8], [-6.8, 7.2], [-7.6, 2.2], [-4.6, -6.1], [1.7, -6.2], [4.6, -3.8], [11.6, -5], [13.2, -1.3]], 1.8, { smooth: 3 }); // prettier-ignore
     way([[-8, 56], [-17, 54]], 2.6); // prettier-ignore
+    way(
+      [
+        [50.4, 45.6],
+        [56, 45.4],
+      ],
+      2.4,
+    ); // from the square to the small stair
   });
   P.part('pond', { near: 200 }, (g) => {
     P.basin(g, POND, -1.35, { calm: 0.9, rim: 0.5, high: 0.2, deep: 0.5, mat: 'rock', colour: 0x31504a });
@@ -320,8 +341,8 @@ export function build(P) {
   P.crowd(-54, 101, 5, 2.2, { turn: 60 });
   P.crowd(NORTHERN[0], NORTHERN[1] + 4.4, 3, 1.2, { y: UP + 2.83, turn: 180 });
   P.crowd(SOUTHERN[0], SOUTHERN[1] + 5, 4, 1.6, { y: UP + 3.23, turn: 180 });
-  P.walk([[0.6, -11.9, 54], [-11.7, 0.2, 17.8]], { width: 2.6, perMetre: 0.2 }); // prettier-ignore
-  P.walk([[5.1, -11.9, 76], [8.7, 0.6, 109]], { width: 2.6, perMetre: 0.2 }); // prettier-ignore
+  P.walk(climb([0.6, -11.95, 53], [-11.7, UP - 0.4, 17.8]), { width: 2.6, perMetre: 0.2 });
+  P.walk(climb([5.1, -11.95, 75.5], [8.7, UP + 0.05, 109]), { width: 2.6, perMetre: 0.2 });
   P.walk(LOOP_N.slice(2, 22), { width: 1.2, perMetre: 0.1 });
   P.walk(LOOP_S, { width: 1.2, perMetre: 0.1 });
   P.walk([[54, 82], [36, 58], [16, 58], [0, 62]], { width: 3, perMetre: 0.16 }); // prettier-ignore

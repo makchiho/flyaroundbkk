@@ -10,10 +10,39 @@ export const place = {
   pads: [
     // the heights of the map reach over the road here: a shelf for the road at the foot of the hill, then the bed of the river, then the terrace on its bank
     { poly: [[-34, -34], [-34, 14], [62, -10], [62, -62], [12, -34], [-14, -30]], y: 0, soft: 34 }, // prettier-ignore
+    {
+      poly: [
+        [-34, -34],
+        [-34, 14],
+        [-90, 0],
+        [-90, -26],
+      ],
+      y: -0.4,
+      soft: 30,
+      cap: true,
+    }, // no hillock beside the terrace
     { poly: [[62, -62], [62, -34], [106, -70], [106, -108]], y: 1, soft: 30 }, // prettier-ignore
     { poly: [[106, -108], [106, -80], [181, -138], [181, -168]], y: 4, soft: 26 }, // prettier-ignore
     { poly: [[-66, 15], [-40, 27], [-20, 34], [8, 35], [30, 26], [48, 10], [66, -4], [92, 14], [92, 230], [-66, 230]], y: -15, soft: 3, cap: true }, // prettier-ignore
-    { poly: [[82, -2], [100, -21], [120, -40], [140, -55], [160, -69], [180, -88], [200, -103], [220, -113], [250, -124], [280, -140], [280, 230], [82, 230]], y: -12, soft: 32, cap: true }, // beside the terrace a bank of earth, not a cliff
+    {
+      poly: [
+        [82, -2],
+        [100, -21],
+        [120, -40],
+        [140, -55],
+        [160, -69],
+        [180, -88],
+        [200, -103],
+        [220, -113],
+        [250, -124],
+        [280, -140],
+        [280, 230],
+        [82, 230],
+      ],
+      y: -12,
+      soft: 32,
+      cap: true,
+    }, // beside the terrace a bank of earth, not a cliff
     { x: 0, z: 0, r: 8, y: 0, soft: 3 },
     { poly: [[-64, -38], [-64, 13], [-40, 25], [-20, 32], [8, 33], [30, 23], [44, 7], [54, -7], [56, -40], [34, -30], [12, -16], [-1, -12], [-15, -12], [-35, -18]], y: 0, soft: 2.5 }, // prettier-ignore
     { x: -93, z: -13, r: 9, y: -1, soft: 6 },
@@ -21,9 +50,47 @@ export const place = {
     { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 40, soft: 16 }, // the old temple above it
   ],
   clear: [
-    { poly: [[64, -8], [70, -24], [92, -44], [112, -62], [134, -78], [154, -92], [174, -112], [196, -128], [220, -138], [250, -150], [280, -164], [280, -130], [220, -110], [160, -66], [100, -18]], grass: true }, // the slope of the bank
-    { poly: [[-92, -34], [-92, 30], [-60, 22], [-58, -30]], grass: true }, // no house on the edge of the bank, beside the terrace
-    { poly: [[104, -194], [134, -194], [142, -150], [120, -92], [84, -84], [44, -92], [74, -150]], grass: true }, // the view from the hill down to the rivers
+    {
+      poly: [
+        [64, -8],
+        [70, -24],
+        [92, -44],
+        [112, -62],
+        [134, -78],
+        [154, -92],
+        [174, -112],
+        [196, -128],
+        [220, -138],
+        [250, -150],
+        [280, -164],
+        [280, -130],
+        [220, -110],
+        [160, -66],
+        [100, -18],
+      ],
+      grass: true,
+    }, // the slope of the bank
+    {
+      poly: [
+        [-92, -34],
+        [-92, 30],
+        [-60, 22],
+        [-58, -30],
+      ],
+      grass: true,
+    }, // no house on the edge of the bank, beside the terrace
+    {
+      poly: [
+        [104, -194],
+        [134, -194],
+        [142, -150],
+        [120, -92],
+        [84, -84],
+        [44, -92],
+        [74, -150],
+      ],
+      grass: true,
+    }, // the view from the hill down to the rivers
     { poly: [[-60, -31], [-60, 12], [-40, 24.6], [-20, 32], [8, 33], [30, 24], [46, 9], [44, -30], [34, -27], [12, -15], [-1, -11], [-15, -11], [-35, -17]] }, // prettier-ignore
     { poly: [[-104, -24], [-104, -2], [-83, -2], [-83, -24]] }, // prettier-ignore
     { poly: [[108, -192], [108, -172], [128, -172], [128, -192]] }, // prettier-ignore
