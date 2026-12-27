@@ -1,6 +1,7 @@
 #!/bin/bash
 # The same walk through ordinary Thailand every time: same spots, hours and views, so that the sheets of two days can be laid side by side.
 #   tools/dev/eyes/ordinary.sh CHECKOUT [NAME ...]      walk (all, or the ones named); CHECKOUT is a name in the workshop, e.g. eyes
+#   HOUR=18.5 tools/dev/eyes/ordinary.sh CHECKOUT ...   the same at another hour: the run is then called COMMIT@18.5
 #   tools/dev/eyes/ordinary.sh compare RUN RUN [NAME ...]  the older left, the newer right, one sheet for each name
 #   tools/dev/eyes/ordinary.sh list                     the names
 # Pictures: S/shots/ordinary/RUN/NAME.png, RUN is the commit of the checkout (with + if it has changes); sheets: S/shots/ordinary/OLD-NEW/NAME.jpg
@@ -64,13 +65,14 @@ co=${1:?which checkout? e.g. ordinary.sh eyes}; shift
 [ -e "$S/$co" ] || { echo "no $S/$co"; exit 1; }
 run=$(git -C "$S/$co/" rev-parse --short=8 HEAD)
 [ -n "$(git -C "$S/$co/" status --porcelain -- js index.html | head -1)" ] && run=$run+
+run=$run${HOUR:+@$HOUR}
 mkdir -p "$O/$run"
 bad=0
 while IFS='|' read -r n at h r more what; do
   [ $# -gt 0 ] && [[ " $* " != *" $n "* ]] && continue
   case $r in sea) w=$sea ;; lane) w=$lane ;; *) w=${ride//RIDE/$r} w=${w//YAW/${at##*,}} ;; esac
   # shellcheck disable=SC2086
-  if (cd "$S/tools" && node play.js "$co" "$O/$run/$n.png" --at "$at" --mode foot --hour "$h" $more --full --most 8 --w 960 --h 540 "$w" </dev/null >"$O/$run/$n.log" 2>&1); then
+  if (cd "$S/tools" && node play.js "$co" "$O/$run/$n.png" --at "$at" --mode foot --hour "${HOUR:-$h}" $more --full --most 8 --w 960 --h 540 "$w" </dev/null >"$O/$run/$n.log" 2>&1); then
     echo "$run $n: $what$(grep -c 'CONSOLE\|FAIL' "$O/$run/$n.log" | sed 's/^0$//;s/^\([1-9].*\)/, \1 errors in the log/')"
   else
     echo "$run $n: FAILED, see $O/$run/$n.log"; bad=1

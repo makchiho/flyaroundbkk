@@ -363,6 +363,7 @@ function ground(c, src) {
     u.uOwn.value.copy(f.u.uOwn.value);
     u.uOwnAt.value.copy(f.u.uOwnAt.value);
     u.uMid.value.copy(at);
+    if (f.low) u.uMid.value.y -= 99; // a pair of shoes: there is no body over them
     'LR'.split('').forEach((s, i) => joint(f, 'foot' + s, u.uFeet.value[i], [0, -0.075, 0.06]));
     r.setRenderTarget(src);
     r.render(quad, flat);

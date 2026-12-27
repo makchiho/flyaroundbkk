@@ -1,11 +1,13 @@
 // The houses afloat on the Sakae Krang at Uthai Thani, with the temple on the one bank and the morning market on the other. Banks, footbridge and the
 // buildings of the temple stand where the open map has them (OpenStreetMap by way of Overture Maps, ODbL); the river's height is that of the land data.
-import { cages, DECK, DEEP, green, ladder, pandan, punt, raft, skiff } from './raft.js';
+import { basket, cages, DECK, DEEP, dipnet, green, ladder, pandan, punt, raft, SHEETS, skiff, traps } from './raft.js';
 import { temple } from './temple.js';
 import { FIRES, OPEN, SELLERS, landing, quay, town } from './town.js';
 import { trip } from './trip.js';
+import { floats, heave } from './wake.js';
 import { cargo, paddle, SEAT, SEAT_Y } from '../market/boats.js';
 import { dice } from '../kit/ruins.js';
+import { toCountry } from '../../land/frame.js';
 import { DEG, EAST, KINDS, LONG, WATER, WEST, line, rafts } from './lay.js';
 export { place } from './place.js';
 const { sin, cos, hypot, atan2, max, min, floor } = Math;
@@ -16,17 +18,19 @@ export const of = (q, x, z) => [
   q.z - x * sin(q.turn / DEG) + z * cos(q.turn / DEG),
 ];
 export function build(P) {
-  const smoke = houses(P);
+  const H = houses(P);
   const T = temple(P);
   town(P);
-  P.smoke([...smoke, ...FIRES]); // the market's fires are known only now
+  P.smoke([...H.smoke, ...FIRES]); // the market's fires are known only now
   const q = quay(landing, -15.7),
     o = quay(landing, -13.4),
     [bx, bz] = T.put(0, 15.4),
     [cx, cz] = T.put(0, 13.4);
   // the bow looks downstream at the landing, and upstream at the temple
-  trip(P, { x: q.x, z: q.z, a: q.turn - 90, out: [o.x, WATER + DECK, o.z], yaw: 0 }, { x: bx, z: bz, a: T.turn - 90, out: [cx, WATER + DECK, cz], yaw: 0 }); // prettier-ignore
-  life(P, T);
+  const plan = trip(P, { x: q.x, z: q.z, a: q.turn - 90, out: [o.x, WATER + DECK, o.z], yaw: 0 }, { x: bx, z: bz, a: T.turn - 90, out: [cx, WATER + DECK, cz], yaw: 0 }); // prettier-ignore
+  floats(P, H, plan);
+  cocks(P, H.domes);
+  life(P, T, plan);
   shoal(P, T);
 }
 /** the fish before the hall afloat, and what one throws to them (feed.js, in the page) */
@@ -54,11 +58,13 @@ function shoal(P, T) {
   });
   P.point({ id: 'fish', name: 'The fish of the temple', local: 'วังมัจฉา', x: stand[0], y: WATER + DECK, z: stand[1], r: 3, kind: 'view', about: { en: 'Nobody catches fish before a temple. A bag of food costs ten baht.', th: 'เขตอภัยทาน ห้ามจับสัตว์น้ำ อาหารปลาถุงละสิบบาท' } }); // prettier-ignore
 }
+/** for each kind a corner of the deck where nothing stands */
+const SPOT = [[-5.1, 1.2], [0.5, 2.7], [5, 0.7], [3.9, -1.2], [0, 3], [4.4, 2.7]]; // prettier-ignore
 function houses(P) {
-  const rows = Array.from({ length: KINDS }, () => []), ways = [], beds = [], nets = [], boats = [], smoke = []; // prettier-ignore
+  const rows = Array.from({ length: KINDS }, () => []), ways = [], beds = [], nets = [], boats = [], smoke = [], domes = [], dry = []; // prettier-ignore
   const HUES = [0x8a6a48, 0x3a7a58, 0x2a708a, 0xb8402c, 0xd0c8b0];
   for (const q of LINE) {
-    rows[q.k].push([q.x, WATER, q.z, q.turn, 1, undefined, q.r[0] * 0.5]);
+    rows[q.k].push([q.x, WATER, q.z, q.turn, 1, SHEETS[(q.seed * 5 + floor(q.r[3] * 3)) % SHEETS.length], q.r[0] * 0.2]);
     // the way ashore starts where the bank is high enough, further up where it is flat
     const x = (q.r[1] - 0.5) * (LONG[q.k] - 4), high = (d) => ((p) => P.ground(p[0], p[1]))(of(q, x, -DEEP / 2 - d)) - WATER - DECK - 0.03; // prettier-ignore
     let d = 8.1;
@@ -66,32 +72,71 @@ function houses(P) {
     const top = max(0.5, min(7.5, high(d))), [lx, lz] = of(q, x, -DEEP / 2 - d); // prettier-ignore
     ways.push([lx, WATER + DECK + 0.05 + top, lz, q.turn, [1, top / 4.3, d / 8.1]]);
     const edge = DEEP / 2;
-    if (q.r[2] < 0.34) ((p) => beds.push([p[0], WATER, p[1], q.turn + 4 * (q.r[0] - 0.5)]))(of(q, (q.r[3] - 0.5) * 5, edge + 1.7)); // prettier-ignore
+    if (q.r[2] < 0.34)
+      ((p) => beds.push([p[0], WATER, p[1], q.turn + 4 * (q.r[0] - 0.5)]))(of(q, (q.r[3] - 0.5) * 5, edge + 1.7)); // prettier-ignore
     else if (q.r[2] < 0.6) ((p) => nets.push([p[0], WATER, p[1], q.turn]))(of(q, (q.r[3] - 0.5) * 3, edge + 3.1));
-    else ((p) => boats.push([p[0], WATER + 0.03, p[1], q.turn + 90 + (q.r[0] < 0.5 ? 180 : 0) + 6 * (q.r[3] - 0.5), 1, HUES[floor(q.r[0] * 5)]]))(of(q, (q.r[3] - 0.5) * 6, edge + 0.75)); // prettier-ignore
+    // everybody has a boat: along the edge where that is free, else at the corner with its bow to the house
+    const free = q.r[2] >= 0.6, e = q.r[0] < 0.5 ? 1 : -1, [bx, bz] = free ? of(q, (q.r[3] - 0.5) * 6, edge + 0.75) : of(q, e * (LONG[q.k] / 2 - 0.35), edge + 1.6); // prettier-ignore
+    boats.push([bx, WATER + 0.03, bz, q.turn + (free ? 90 * e : 180) + 6 * (q.r[3] - 0.5), 1, HUES[floor(q.r[0] * 5)]]);
+    const [sx, sz] = SPOT[q.k];
+    if (q.r[1] > 0.8) ((p) => domes.push([p[0], WATER + DECK, p[1], q.turn]))(of(q, sx, sz));
+    else if (q.r[1] > 0.42) ((p) => dry.push([p[0], WATER + DECK, p[1], q.turn + 90 * (q.r[3] < 0.5)]))(of(q, sx, sz));
     if (q.r[0] > 0.72) ((p) => smoke.push([p[0], WATER + DECK + 1.2, p[1], 0.7, 1]))(of(q, LONG[q.k] * 0.3, 1.4));
     ((p) => P.lamp(p[0], WATER + DECK + 1.9, p[1], 0.32, 0xffc890))(of(q, 0.4, 2.2)); // prettier-ignore
   }
-  rows.forEach((r, k) => P.copies('raft ' + k, { near: 75, close: 13, far: 1400, solid: true }, (g) => raft(g, k), r));
+  const sets = rows.map((r, k) => P.copies('raft ' + k, { near: 75, close: 13, far: 1400, solid: true }, (g) => raft(g, k), r));
   P.copies('ladders', { near: 60, close: 0, far: 500, solid: true }, ladder, ways);
+  P.copies('basket', { near: 30, close: 7, far: 60 }, basket, domes);
+  P.copies('fish traps', { near: 30, close: 7, far: 60 }, (g) => traps(g), dry);
   P.copies('pandanus', { near: 45, close: 8, far: 500 }, pandan, beds);
   // green between the rafts and before some of them, along the piers and the temple's bank
-  const r = dice(61), leaves = []; // prettier-ignore
+  const r = dice(61), leaves = [], lifts = []; // prettier-ignore
   for (const bank of [EAST, WEST]) {
     const L = line(bank, 9);
     for (let i = 8; i < L.length - 8; i += 7 + floor(16 * r())) {
       const p = L[i], d = 1.7 + r() * 0.8, x = p.x + p.nx * d, z = p.z + p.nz * d; // prettier-ignore
       if (LINE.some((q) => hypot(q.x - x, q.z - z) < LONG[q.k] / 2 + 2.6 && hypot(q.x - x, q.z - z) < 9.6)) continue;
       if (hypot(x + 128, z - 47) < 9 || hypot(x + 36, z - 2) < 11) continue;
+      if (lifts.length < 9 && r() < 0.45 && lifts.every((l) => hypot(l[0] - x, l[2] - z) > 30)) {
+        lifts.push([p.x + p.nx * 1.2, WATER, p.z + p.nz * 1.2, atan2(p.nx, p.nz) * DEG]);
+        continue;
+      }
       leaves.push([x, WATER, z, atan2(p.nx, p.nz) * DEG + 8 * (r() - 0.5), [0.8 + 0.5 * r(), 1, 0.8 + 0.6 * r()]]);
     }
   }
   P.copies('green afloat', { near: 40, close: 9, far: 700, solid: false }, green, leaves);
   P.copies('fish cages', { near: 60, close: 0, far: 600, solid: true }, cages, nets);
-  P.copies('skiffs', { near: 40, close: 0, far: 400, rock: 140 }, skiff, boats);
-  return smoke;
+  P.copies('lift nets', { near: 60, close: 14, far: 500 }, dipnet, lifts);
+  const skiffs = P.copies('skiffs', { near: 40, close: 0, far: 400 }, skiff, boats);
+  return { rows, sets, boats, skiffs, domes, smoke };
 }
-function life(P, T) {
+/** a cock under each basket near the eye: a real one of the animals, who crows and turns his head */
+function cocks(P, domes) {
+  const here = domes.map(() => null);
+  let A = null, asked = false, wait = 0; // prettier-ignore
+  P.tick((dt, eye) => {
+    if ((wait -= dt) > 0) return;
+    wait = 0.7;
+    domes.forEach(([x, y, z, turn], i) => {
+      const d = hypot(x - eye.x, z - eye.z);
+      if (d < 45 && !asked) {
+        asked = true;
+        Promise.all([import('../animals/index.js'), import('../animals/kinds/index.js')])
+          .then(([a, k]) => (A = { put: a.animals.put, body: k.KINDS.rooster }))
+          .catch((e) => console.warn('cocks', e.message));
+      }
+      if (d < 40 && A && !here[i]) {
+        const [X, Z] = P.toScene(x, z), [E, N] = toCountry(X, Z); // prettier-ignore
+        here[i] = A.put({ kind: 'hen', id: 'krang cock ' + i, E, N, y: P.y0 + y, yaw: (turn + i * 77) / DEG, pose: 'stand' });
+        Object.assign(here[i].beast, { kind: 'rooster', B: A.body, set: 0, scale: 1 }); // among the animals he only comes with his hens
+      } else if (d > 55 && here[i]) {
+        here[i].remove();
+        here[i] = null;
+      }
+    });
+  });
+}
+function life(P, T, plan) {
   // who sits on the edge of a raft with the feet over the water, who stands about on it
   const sitters = [];
   for (const q of LINE) {
@@ -143,7 +188,7 @@ function life(P, T) {
       if (i) sit(SEAT_Y, folk.seller(600 + i));
       else if (monk) sit(0.21, monk, 3); // cross-legged on the board
     });
-    if (now > 5.5 && now < 21) for (const [x, z, turn, k] of sitters) if (hypot(x - eye.x, z - eye.z) < 130) folk.sit(P, x, WATER + DECK, z, turn, 700 + k, folk.guest(700 + k)); // prettier-ignore
+    if (now > 5.5 && now < 21) for (const [x, z, turn, k] of sitters) if (hypot(x - eye.x, z - eye.z) < 130) folk.sit(P, x, WATER + DECK + (hypot(x - eye.x, z - eye.z) > 18 ? 0.8 * heave(plan, x, z, t) : 0), z, turn, 700 + k, folk.guest(700 + k)); // prettier-ignore
     if (now > OPEN[0] && now < OPEN[1] + 6) SELLERS.forEach(([x, y, z, turn], i) => (now < OPEN[1] || i % 3 === 0) && hypot(x - eye.x, z - eye.z) < 110 && folk.sit(P, x, y, z, turn, 800 + i, folk.seller(800 + i))); // prettier-ignore
   });
   const Y = 0.53, p = (s, d) => ((q) => [q.x, Y, q.z])(quay(s, d)); // prettier-ignore

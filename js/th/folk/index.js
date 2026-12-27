@@ -270,7 +270,8 @@ function step(dt) {
       shoulder &&
       !p.with &&
       p.far < 6 &&
-      hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0);
+      (Math.hypot(p.x - eye.x, p.z - eye.z) < 1.2 ||
+        hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
@@ -327,9 +328,12 @@ function carry() {
     p.place = [p.x, p.y, p.z];
   }
 }
+// under a roof on the ground of a temple, on a raised floor
+const inHall = ({ x, y, z }) =>
+  solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1;
 // a body for somebody who has just woken up
 function ready(p) {
-  p.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+  p.fit = p.who.close ? fit(p.look, 0, p.who, inHall(p)) : null;
   if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;

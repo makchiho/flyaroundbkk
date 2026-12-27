@@ -95,6 +95,7 @@ export function panels({ me, S, ctx, hud }) {
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
+      roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
@@ -117,7 +118,8 @@ export function panels({ me, S, ctx, hud }) {
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
     play.me.y = bare(x, z);
     // again: whoever is on foot or at the wheel already is put down there all the same
-    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm, spot };
+    // roam: nobody said which way to look, either way along the street will do; a place that has its own arrival says it
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, roam: roam && !spot, firm: how.firm, over: how.over, spot };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
@@ -225,7 +227,8 @@ export function panels({ me, S, ctx, hud }) {
       chosen = mode;
       let [E1, N1] = from();
       want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
-      const q = await desk.snap(E1, N1, 'car').catch(() => null),
+      const above = [E1, N1],
+        q = await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
       if (then !== mode) return away(then)();
@@ -235,7 +238,8 @@ export function panels({ me, S, ctx, hud }) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();
       }
-      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
+      const [x, z] = toScene(...above);
+      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, roam: true, found: true, over: { x, z } });
     }
     chosen = mode;
     let [E1, N1] = from(),

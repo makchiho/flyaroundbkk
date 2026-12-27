@@ -50,6 +50,7 @@ export const cut = (yaw = null) => {
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
+let climb = 0; // metres it has risen to look over what has driven up behind
 let hop = 0; // metres it has risen over the roof of what you drive
 /** how much higher it has to be at x, y, z so as not to be inside that box: from a step away on, little by little */
 export function above(b, x, y, z) {
@@ -186,9 +187,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (!chase && (gap += dt) >= 0) {
       // across the view, and along it
       const free = (dx, dz) =>
-          2.4 *
-          (ray(x, level, z, x + dx * 2.4, level, z + dz * 2.4, 0) +
-            ray(x, level, z, x - dx * 2.4, level, z - dz * 2.4, 0)),
+          2.4 * (ray(x, level, z, x + dx * 2.4, level, z + dz * 2.4, 0) + ray(x, level, z, x - dx * 2.4, level, z - dz * 2.4, 0)),
         tight = free(rx, rz) < 2 || free(rz, -rx) < 2;
       if (tight === close) gap = 0;
       if (fresh || gap > (close ? 3 : 0.25)) ((close = tight), (gap = 0));
@@ -216,7 +215,26 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       pz = z + rz * side,
       lift = clear(x + rx * side, level, z + rz * side, px, py + 0.2, pz, 0.05) < 1 ? 0 : 1, // a low roof: do not rise into it
       top = level + (w.up || 0) * lift;
-    free = clear(px, top, pz, px - fx * (reach + 0.3), top - fy * (reach + 0.3), pz - fz * (reach + 0.3), 0.16 - 0.08 * snug);
+    if (chase) {
+      // a van or a bus close behind, in the queue at the lights: rather over it than forward on to the player's own roof
+      const l = reach + 1.5,
+        to = (up) => [px, top, pz, px - fx * l, top - fy * l + up * (l / reach), pz - fz * l];
+      let need = 0;
+      if (clear(...to(0)) < 1 && solid.ray(...to(0), 0.35, true) === 1)
+        need = [0.6, 1.2, 1.8].find((up) => clear(...to(up)) === 1) ?? 1.2;
+      climb += (need - climb) * ease(fresh ? 1e9 : need > climb ? 3.5 : 1, dt);
+      if (climb < 0.01) climb = 0;
+    } else climb = 0;
+    const rise = climb / reach;
+    free = clear(
+      px,
+      top,
+      pz,
+      px - fx * (reach + 0.3),
+      top + (rise - fy) * (reach + 0.3),
+      pz - fz * (reach + 0.3),
+      0.16 - 0.08 * snug,
+    );
     let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
     if (room > reach) room = reach;
     // it feels for walls to both sides and draws in before one comes between, rather than jumping
@@ -225,7 +243,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       for (const [a, much] of FEEL) {
         const c = Math.cos(pitch),
           d = reach + 0.3,
-          k = ray(px, top, pz, px - Math.sin(yaw + a) * c * d, top - fy * d, pz + Math.cos(yaw + a) * c * d);
+          k = ray(px, top, pz, px - Math.sin(yaw + a) * c * d, top + (rise - fy) * d, pz + Math.cos(yaw + a) * c * d);
         // (between two walls close by it is near enough already)
         soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
@@ -234,7 +252,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (soon < arm) arm += (soon - arm) * ease(5, dt);
     else if (room >= arm) arm += (Math.min(room, soon) - arm) * ease(fresh ? 1e9 : 2.6, dt);
     v.x = px - fx * arm;
-    v.y = top - fy * arm;
+    v.y = top + (climb ? Math.max(climb * 0.8, rise * arm) : 0) - fy * arm;
     v.z = pz - fz * arm;
     // squeezed up against the head it looks over it, not through the hair
     // (and over somebody who lies there from further up: the body is long)
@@ -274,8 +292,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
     // with little room behind the head would sink out of the lower edge: it stays in the lower third, unless the player looks up
     if (!chase) {
-      const head = Math.atan2(level + 0.05 - v.y, Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw))),
-        most = head + v.fov * (Math.PI / 360) * 0.62;
+      const head = Math.atan2(
+          level + (w.rise ? -0.45 : 0.05) - v.y,
+          Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw)),
+        ),
+        most = head + v.fov * (Math.PI / 360) * (w.rise ? 0.3 : 0.62); // (a body on the ground nearer to the middle)
       const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
       dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
       v.rx -= dip;

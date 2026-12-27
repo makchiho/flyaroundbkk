@@ -2623,7 +2623,7 @@ body:has(#go .chosen) {
   }
 }
 /* a passing word stands above what is offered, which has its place to itself */
-#hud:has(.h-ask.on) > .h-line {
+#hud:not([data-hand='touch']):has(.h-ask.on) > .h-line {
   bottom: calc(max(24%, var(--b) + 88px) + 44px);
 }
 /* a low window: everything a size smaller, the keys in one row at the very foot */
@@ -2653,5 +2653,20 @@ body:has(#go .chosen) {
   }
   #hud:not([data-hand='touch']) .h-caption b {
     font-size: 26px;
+  }
+}
+/* a small phone held upright: the stamp fits between the name of the place and the words, clear of the thumbs */
+@media (max-width: 760px) and (min-height: 481px) and (max-height: 740px) {
+  #hud[data-hand='touch'] .h-stamp,
+  #hud[data-hand='touch']:has(.h-turn.on) .h-stamp {
+    top: calc(var(--t) + var(--mini) + 72px);
+  }
+  #hud[data-hand='touch'] .h-stamp svg {
+    width: 68px;
+    height: 68px;
+    margin-bottom: 5px;
+  }
+  #hud[data-hand='touch'] .h-stamp span {
+    font-size: 14px;
   }
 }

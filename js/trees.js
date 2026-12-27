@@ -340,7 +340,9 @@ const quad = {
 const TREE_F = COMMON + TREE_FS;
 // show: the same trees, the most visible first, so that a far square can be drawn from the first part of its list
 // ground: (x, z) => height, or the heights made already, { t, show }
-export function stand(key, x, z, S, t, bins, show, uFar, ground) {
+// planted: by hand, on a ledge or a roof perhaps: these stay where they are when the ground is cut for a road (js/cut.js, which fills `dig`)
+export const dig = { at: null };
+export function stand(key, x, z, S, t, bins, show, uFar, ground, planted = false) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = quad.i;
   g.setAttribute('position', quad.p);
@@ -359,7 +361,7 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground) {
     foot = Y ? Y.reduce((m, y) => Math.min(m, y), 1e9) : 0;
   if (Y) g.setAttribute('aY', new THREE.InstancedBufferAttribute(ground.show || rise(show), 1));
   g.boundingSphere = new THREE.Sphere(new V3(x + S / 2, 10 + (top + foot) / 2, z - S / 2), S * 0.72 + 40 + (top - foot) / 2);
-  const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n) };
+  const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n), uDig: v(+(!!Y && !planted)) };
   stands.set(key, { x, z, S, t, bins, g, n, Y, top, u });
   at = null;
   const o = E.add(g, E.mat(TREE_VS, TREE_F, u, { side: 2 }), E.mat(TREE_VS, TREE_SH, u, { side: 2 }));
@@ -426,7 +428,7 @@ export function plant(key, rows, { ground, far } = {}) {
       );
     ground = { t: rise(t), show: rise(show) };
   }
-  const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground);
+  const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground, true);
   planted.set(key, o);
   // and nobody walks through them (js/play/solid.js)
   const y =
@@ -525,6 +527,7 @@ export function updateTrees(eye, cam, Q) {
           c.h = h;
           c.k = t[q + 2];
           c.s = t[q + 3];
+          c.dig = s.u.uDig.value;
         }
     }
   const L = cand.slice(0, m).sort((a, b) => a.d - b.d),
@@ -543,15 +546,17 @@ export function updateTrees(eye, cam, Q) {
     if (c.d > goal[2]) break;
     const S = slots[kindOf(c.k)];
     if (!S) continue;
+    const seed = (c.s >> 3) / 8192,
+      y = c.dig ? c.y + (dig.at?.(c.x, c.z) ?? 0) : c.y;
+    if (y !== y) continue;
     if (c.d < 60) awake(S.arm.G);
-    const seed = (c.s >> 3) / 8192;
     for (const [b, on] of [
       [S.arm, c.d <= goal[0] * 1.15],
       [S.near, c.d <= goal[1] * 1.15],
       [S.mid, c.d >= Math.min(goal[1], n.y) * 0.74],
     ])
       if (on && b.n < b.cap)
-        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), c.y], b.n++ * 8);
+        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), y], b.n++ * 8);
   }
   for (const s of slots)
     if (s)
