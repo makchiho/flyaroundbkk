@@ -88,7 +88,7 @@ export function build(P) {
       P.sign(g.move(0, 0.75, 0.02), ['วัดต้นตาล', 'WAT TON TAN'], 1.9, 0.75, { back: 0x4a3424, ink: 0xf4ead0 });
     });
   });
-  P.copies('floodlight', { near: 40, far: 90 }, (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.34, 0.26, 0.16).ink('lamp', 0xffd090).box(0, 0.15, -0.09, 0.28, 0.2, 0.02), [[-7, 0, 5, 0], [7, 0, 5, 0], [-12, 0, -4, -50], [12, 0, -4, 50], [0, 0, 33, 0], [-11, 0, 27, -90], [11, 0, 27, 90]]); // prettier-ignore
+  P.copies('floodlight', { near: 40, far: 90 }, (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.34, 0.26, 0.16).ink('lamp', 0xffd090).box(0, 0.15, -0.09, 0.28, 0.2, 0.02), [[-7, 0, 5, 0], [7, 0, 5, 0], [-12, 0, -4, -50], [12, 0, -4, 50], [4.6, 0, 33.4, 20], [-11, 0, 27, -90], [11, 0, 27, 90]]); // prettier-ignore
 
   // ---- trees: sugar palms, a tamarind, a fig that has begun on the wall ----
   for (const [k, x, z, h] of [['fig', -24.5, -27, 15], ['tamarind', 24, 38, 13], ['rain', 38, -14, 16], ['royal', -36, 30, 15], ['royal', -38, 24, 17], ['royal', 36, 52, 16], ['royal', 41, 30, 14], ['flame', -22, 44, 8], ['shrub', 14, 44, 1.6], ['shrub', -9, -29, 1.8], ['shrub', 26, -7, 1.7]]) P.tree(k, x, z, h); // prettier-ignore

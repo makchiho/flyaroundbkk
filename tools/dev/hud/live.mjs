@@ -18,7 +18,7 @@ const b = await chromium.launch({
   p = await x.newPage(),
   t0 = Date.now(),
   sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
-p.setDefaultTimeout(170000);
+p.setDefaultTimeout(400000);
 // frames stand still while a picture is taken or something is touched, or those never get their turn
 await p.addInitScript(() => {
   const r = window.requestAnimationFrame.bind(window),
@@ -29,7 +29,25 @@ await p.addInitScript(() => {
     if (!on) for (const f of held.splice(0)) r(f);
   };
 });
+// what somebody had who has been here before: KEPT='{"last":[E,N,yaw,"foot",null]}'
+if (process.env.KEPT) await p.addInitScript((s) => localStorage.setItem('thailand-1', s), process.env.KEPT);
+// NET=1: what the workers of the map fetch, when they asked for it and when it was there
+if (process.env.NET) p.on('worker', (w) => /ink|desk/.test(w.url()) && console.log(sec(), 'worker', w.url().split('/').pop()));
+if (process.env.NET)
+  for (const [e, f] of [
+    ['request', (r) => r],
+    ['requestfinished', (r) => r],
+    ['requestfailed', (r) => r],
+  ])
+    // prettier-ignore
+    x.on(e, (r) => /th\/(land|net|map|areas)|water\.png/.test(f(r).url()) && console.log(sec(), e, r.url().split('/').slice(-3).join('/')));
 let told = 0;
+// what the page saves lies beside the pictures
+p.on('download', async (d) => {
+  const to = `${S}/shots/${out}-${d.suggestedFilename()}`;
+  await d.saveAs(to);
+  console.log(sec(), 'saved', to);
+});
 p.on('pageerror', (e) => console.log(sec(), 'PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
 p.on(
   'console',

@@ -25,20 +25,21 @@ const home = v(new THREE.Vector3()), // where the scene lies in the country; z: 
   bare = () => [1, 2, 3, 4].includes(clock.date().month);
 const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
 export const stat = { trees: 0, cells: 0, crowns: 0 };
-// side of a square in units of the quadtree (2^n); distances [0 there, all there, still there, gone]
+// side of a square in units of the quadtree (2^n); crowns along it, 10 to 20 m apart (on phones 16); distances [0 there, all there, still there, gone]
 const RINGS = [
-    { n: 2, d: [330, 900, 1500, 2100] },
-    { n: 3, d: [1500, 2100, 3200, 4300] },
-    { n: 4, d: [3200, 4300, 6200, 8500] },
+    { n: 2, row: 16, d: [330, 900, 1500, 2100] },
+    { n: 3, row: 24, d: [1500, 2100, 3200, 4300] },
+    { n: 4, row: 32, d: [3200, 4300, 6200, 8500] },
   ],
   rings = [];
 export function init(ctx) {
   ({ E, ask, phone } = ctx);
   if (phone) far.value = 240;
   for (const r of RINGS) {
+    const row = phone ? 16 : r.row;
     const g = new THREE.InstancedBufferGeometry(),
       most = 420,
-      a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4, false, 256).setUsage(THREE.DynamicDrawUsage),
+      a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4, false, row * row).setUsage(THREE.DynamicDrawUsage),
       d = r.d.map((x) => (phone ? x * 0.55 : x));
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -48,7 +49,7 @@ export function init(ctx) {
     const m = E.mat(
         FOREST_VS,
         COMMON + TREE_FS,
-        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)) },
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row) },
         { side: 2 },
       ),
       o = new THREE.Mesh(g, m);
@@ -57,7 +58,7 @@ export function init(ctx) {
     o.frustumCulled = false;
     o.matrixAutoUpdate = false;
     E.scene.add(o);
-    rings.push({ ...r, d, g, a, o, most });
+    rings.push({ ...r, all: row * row, d, g, a, o, most });
   }
 }
 // Rooms that others ask for (hooks.room): no tree stands there. key -> spots, E N radius
@@ -233,11 +234,11 @@ export function draw({ camera, high, sees }) {
     for (let i = 0; i < n; i++)
       r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
     if (n) need(FAR);
-    r.g.instanceCount = n * 256;
+    r.g.instanceCount = n * r.all;
     r.o.visible = n > 0 && U.tShotA.value !== null;
     r.a.clearUpdateRanges();
     r.a.addUpdateRange(0, n * 4);
     r.a.needsUpdate = true;
-    stat.crowns += n * 256;
+    stat.crowns += n * r.all;
   }
 }

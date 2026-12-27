@@ -299,6 +299,22 @@
 .h-keys kbd:last-of-type {
   margin-right: 8px;
 }
+.h-photo {
+  display: none;
+  right: calc(var(--r) - 8px);
+  top: calc(var(--t) + 44px);
+  width: 48px;
+  height: 48px;
+}
+.h-photo svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(5, 8, 12, 0.7));
+}
 .h-menu {
   display: none;
   right: calc(var(--r) - 8px);
@@ -331,8 +347,8 @@
   transition-duration: 1.4s;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-over, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card) {
-  display: none;
+#hud.air > :not(.h-over, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo) {
+  display: none !important; /* the thumbs' rules below ask for more: the page has buttons of its own for flying */
 }
 
 /* ---- thumbs ---- */
@@ -468,7 +484,7 @@
   --b: max(22px, calc(env(safe-area-inset-bottom) + 6px));
 }
 #hud[data-hand='touch'] .pads,
-#hud[data-hand='touch'] .h-menu,
+#hud[data-hand='touch'] :is(.h-menu, .h-photo),
 #hud[data-hand='touch'] .h-quit {
   display: block;
 }
@@ -1432,7 +1448,7 @@
   }
 }
 /* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
-body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-say, .pads, .stick) {
+body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
   opacity: 0;
   visibility: hidden;
 }
@@ -1733,6 +1749,10 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 .h-wide::after {
   bottom: 0;
+}
+/* what is said stands in the picture, not on the bar */
+#hud.wide > .h-talk {
+  bottom: max(calc(var(--b) + 18px), calc(9.5vh + 16px));
 }
 #hud.wide > :not(.h-wide, .h-talk, .h-title, .h-again) {
   opacity: 0;
@@ -2499,4 +2519,101 @@ body:has(#go) #fly {
 }
 .stick.dash .knob {
   box-shadow: 0 0 0 3px var(--lit);
+}
+#hud.under > .h-radio {
+  visibility: hidden !important; /* on a phone it asks to be seen whatever happens */
+}
+/* behind a finished picture nothing of the camera */
+.f-bar:has(~ .f-print:not([hidden])),
+.f-print:not([hidden]) ~ .f-help {
+  opacity: 0;
+  pointer-events: none;
+}
+/* the word on how to fly stands under the tuk-tuk, not on it */
+@media (min-width: 760px) {
+  .fly #hint {
+    bottom: 44px;
+  }
+}
+/* four words are the beginning; the page's own advice would be a fifth */
+body:has(#go):not(.play, .fly) #hint {
+  visibility: hidden;
+}
+/* chosen: it stays lit while the way down is made, the others step back */
+#go:has(.chosen) button:not(.chosen) {
+  opacity: 0.35;
+}
+#go .chosen::after {
+  transform: none;
+  animation: go-on 1.4s ease-in-out infinite alternate;
+}
+@keyframes go-on {
+  from {
+    transform: scaleX(0.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #go .chosen::after {
+    animation: none;
+  }
+}
+/* the blink between the air and the street */
+.h-blink {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #05080c;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.h-blink.shut {
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+/* once a word is chosen the page's own dock has nothing more to say, even if the tap has woken it */
+body:has(#go .chosen) {
+  :is(header, #find, #dock, #names) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #go {
+    transform: none;
+  }
+}
+/* a picture from the air: the button stands where it does on a phone, and the words for flying step aside for the camera */
+#hud.air .h-photo {
+  display: block;
+  top: calc(var(--t) - 8px);
+}
+.fly.reading :is(#wings, #hint, #names) {
+  visibility: hidden;
+}
+/* a low or narrow window: the keys stand beside the small map, not over two lines in the middle, and what is offered stands above them */
+#hud .h-ask {
+  bottom: max(24%, calc(var(--b) + 88px));
+}
+@media (max-width: 1100px) {
+  .h-keys {
+    left: calc(var(--l) + var(--mini) + 24px);
+    right: var(--r);
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+}
+/* a stamp comes down below the next corner of the way, never on it */
+#hud:has(.h-turn.on) .h-stamp {
+  top: max(24%, calc(var(--t) + 120px));
+}
+@media (max-width: 760px) {
+  #hud[data-hand='touch']:has(.h-turn.on) .h-stamp {
+    top: 42%;
+  }
+}
+@media (max-height: 480px) {
+  #hud:has(.h-turn.on) .h-stamp,
+  #hud[data-hand='touch']:has(.h-turn.on) .h-stamp {
+    top: calc(var(--t) + 84px);
+  }
 }

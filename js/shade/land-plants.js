@@ -40,8 +40,13 @@ Form formOf(float k, float stage, float r, float clump, float far, float sort) {
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) {
     // the floor of a forest is not the same everywhere: dry hills under grass and bamboo shoots, slopes of saplings, damp hollows of ginger,
-    // and ferns where it is cool. sort: 0 dry to 1 wet
-    if (sort < .34) {
+    // and ferns where it is cool. sort: 0 dry to 1 wet, below 0 the plain
+    if (sort < 0.) {
+      // on the plain it is no jungle but orchards and the ground behind the houses: rough grass, weeds, hardly a broad leaf
+      f = Form(0., .16 + .34 * clump, .005, 1.3, 1., clump * 1.3 + .1, 1., 0., vec3(.05, .07, .02), mix(vec3(.14, .20, .045), straw, .35 * r), .25);
+      if (r > .93) f = Form(.25, .16, .050, .5, .9, .4 + clump, 1.3, 0., vec3(.03, .05, .012), vec3(.09, .15, .03), .1);
+    }
+    else if (sort < .34) {
       f = Form(0., .48, .009, 1.25, 1.3, clump * 1.1 + .12, 1.1, 0., vec3(.06, .07, .02), mix(vec3(.13, .18, .04), straw, .15 + .45 * r), .25);
       if (r > .9) f = Form(1.05, .20, .050, .45, .8, .5 + clump, 1.3, 0., vec3(.04, .055, .014), vec3(.11, .16, .03), .1);
     }
@@ -51,7 +56,7 @@ Form formOf(float k, float stage, float r, float clump, float far, float sort) {
     }
     else if (sort < .76) {
       f = Form(.05, .42, .036, .95, 1.5, clump * .8 + .1, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
-      if (r > .6) f = Form(.35 + .6 * fract(r * 41.), .62, .060, 1.05, 1.7, .5 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+      if (r > .6) f = Form(.35 + .6 * fract(r * 41.), .62, .060, 1.05, 1.7, .12 + .8 * clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
     }
     else {
       f = Form(.04, .38 + .28 * fract(r * 53.), .036, 1.05, 1.5, clump * 1.2 + .1, 1.7, 0., vec3(.018, .038, .009), vec3(.062, .125, .024), .1);
@@ -84,7 +89,11 @@ Form formOf(float k, float stage, float r, float clump, float far, float sort) {
     f.dens = clump * 1.25 - .22; f.len = .06 + .16 * clump * clump + .22 * step(.93, r); f.wid = .0035; f.hi = mix(f.hi, straw, .25);
   }
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
-  else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
+  else if (k == 8.) {
+    // beach morning glory: runners over the last sand, round leaves close to the ground, here and there a mauve flower
+    f = Form(.03, .13, .085, .55, .6, clump * 1.6 - .95, 3.2, 0., vec3(.05, .075, .02), vec3(.115, .20, .045), .05);
+    if (r > .94) { f.y0 = .09; f.len = .07; f.up = 1.2; f.lo = vec3(.30, .10, .28); f.hi = vec3(.62, .30, .58); }
+  }
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
   else if (k == 11.) {
     f = Form(0., .17, .012, 1.56, .02, .5 + clump * .4, 2.5, 0., vec3(.05, .042, .032), vec3(.12, .10, .075), 0.);  // breathing roots
@@ -118,13 +127,16 @@ void main() {
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .8) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);
+  if (k == 6. && r3 < smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) * .97) return;  // a swept yard, see js/shade/land.js
   // light falls on the bank beside a road through the woods: grass and weeds take it
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   // damp and cool lie in patches of some hundred metres, more of them up high; the ground of a hill in the far north dries out below 700 m
   float sort = textureLod(tNoise, q / 390., 0.).g * .75 + (n1.r - .5) * .3 + .12 + smoothstep(700., 1300., landW(p).x) * .5;
   sort = mix(sort, .36 + .5 * sort, uSouth);
+  if (landW(p).x < 22. + 14. * (n1.g - .5) && uSouth < .5) sort = -1.;
   clump += .25 * uSouth * step(.5, wooded(k) ? 1. : 0.);
   Form f = formOf(k, I.y, r4, clump, d, sort);
+  if (k == 8.) { vec2 h = landW(p); f.dens += .95 * smoothstep(1.4, 2.6, h.x - h.y + (n1.b - .5) * 1.4) * smoothstep(.25, .6, clump + .2); }
   if (bank > 0.) { f.dens = .92; f.len = .22 + .26 * r2; f.hi = mix(vec3(.17, .235, .05), vec3(.38, .30, .13), r1 * .7); }
   // broad leaves: the strip is drawn wide and the outline is cut out of it dot by dot, or they look like folded paper
   float leaf = uHill.z < 2. && k != 11. && (f.y0 > .3 || f.wid > .015) ? 1. : 0.;
