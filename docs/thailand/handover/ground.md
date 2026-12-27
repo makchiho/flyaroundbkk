@@ -213,7 +213,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Near houses and roads the ground stays low and rises away from them at 1.1 at most. `feet.mjs` counts what is wrong there. What stands on the very top
   is lifted with the hill. Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
 - Tall forest may pass for a hill; among hills the rule asks for 46 m instead of 28 for that reason.
-- Test: `node tools/test/hills.mjs`.
+- Test: `node tools/test/lost-hills.mjs`.
 
 ## Memory of the worker
 
