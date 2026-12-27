@@ -90,6 +90,7 @@ function cells(T, a, b) {
 const total = {},
   dump = [];
 let most = 0,
+  spared = 0,
   shored = false;
 for (const [lon, lat] of places) {
   const [a, b] = geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000));
@@ -122,6 +123,16 @@ for (const [lon, lat] of places) {
     }
     assert(bad <= o.K.length * 0.002, `${bad} things on the road in ${cell.mid}`);
     for (const s of o.stalls) assert(STANDS[s.kind]);
+    if (!cell.old) {
+      // the same streets on an island without cars: nothing with a motor or for drivers, and stands and signs still know their things
+      const f = furnish({ ...cell, mid: [-190400, -664400] }),
+        kind = (r) => KINDS[f.K[r]].name;
+      for (const k of f.K) assert(!/^(pickup|fruitTruck|caneTruck|tractor|carport|scooter|winStand|sign[RWSGB]|signal|pump)/.test(KINDS[k].name), 'on an island without cars: ' + KINDS[k].name); // prettier-ignore
+      for (const s of f.stalls) assert.equal(kind(s.row), s.kind);
+      for (const s of f.signs) assert(s.row < f.K.length);
+      assert(f.lampOf.length * 4 === f.lamps.length && f.lampOf.every((i) => i < f.stalls.length));
+      spared += o.K.length - f.K.length;
+    }
     if (!cell.old && cell.boxes.length > 700 && !shored) {
       // the same village by the sea: nets, traps and squid, and none without it
       const n = 26,
@@ -150,6 +161,7 @@ for (const [lon, lat] of places) {
   }
   console.log(`${lon}, ${lat}: tile ${a}_${b}: ${n} things, ${stalls} stands, ${signs} signs`);
 }
+assert(spared > 0, 'nothing was taken out where there are no cars');
 console.log('longest cell', most.toFixed(0), 'ms');
 if (process.env.LIST) console.log(Object.entries(total).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')); // prettier-ignore
 if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
