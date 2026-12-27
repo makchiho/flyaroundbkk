@@ -257,6 +257,13 @@ export function roof(g, o) {
       age: S.age,
       glow: 0.2,
     });
+    // under it a beam, where the two slopes of boards meet: no line of daylight or of white ridge between them
+    if (g.fine && soffit && !T[0][0]) {
+      const y = hang(T[0], 0.02)[1] - 0.09, x = hang(T[0], 0.02)[0]; // prettier-ignore
+      soffit(g);
+      g.quad([-x * 1.3, y - 0.015, A], [x * 1.3, y - 0.015, A], [x * 1.3, y - 0.015, Z], [-x * 1.3, y - 0.015, Z], { ao: 0.45 });
+      ink(g, S.cap || (S.board === 'gold' || S.board === 'mosaic' || S.board === 'stucco' ? 'wash' : S.mat), { colour: S.capColour, age: S.age, glow: 0.2 }); // prettier-ignore
+    }
     if (g.fine)
       g.tube([[0, T[0][1] + r * 0.4, A], [0, T[0][1] + r * 0.4, Z]], 6, { r, up: [0, 1, 0] }); // prettier-ignore
     else g.box(0, T[0][1] - r, (A + Z) / 2, r * 2, r * 2.2, Z - A, { top: [0.4, 1] });

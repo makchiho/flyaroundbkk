@@ -89,6 +89,10 @@ export function build(P) {
   {
     const [x, z] = on(from, 0);
     P.sound('water', x, 0.5, z, { r: 90 });
+    P.sound('night market', 66, y(66, 137) + 1.6, 137, { r: 45 });
+    P.sound('night market', 116, y(116, 112) + 1.6, 112, { r: 40, gain: 0.8 });
+    P.sound('night market', 170, y(170, 85) + 1.6, 85, { r: 40, gain: 0.8 });
+    P.sound('beach bar', 34, y(34, 172) + 2.2, 172);
   }
   P.point({ id: 'walking-street', name: 'Walking Street', local: 'ถนนคนเดินหลีเป๊ะ', x: 62.5, z: 139, r: 6, kind: 'food', about: 'Roti with banana, fish on ice, a massage. It is quiet by day and full after sunset, when the boats are in.' }); // prettier-ignore
   P.point({ id: 'kra', name: 'Ko Kra', local: 'เกาะกระ', x: 660, z: -215, r: 7, kind: 'view', about: 'The islet off Sunrise Beach. At low tide the coral before it comes close under the surface: swim round it, never stand on it.' }); // prettier-ignore
