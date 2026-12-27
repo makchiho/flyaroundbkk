@@ -13,7 +13,7 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 
 | place | far | shown at most | draws | what |
 | --- | --- | --- | --- | --- |
-| `phra-singh` | 19.8k | 555k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
+| `phra-singh` | 19.8k | 450k | 16 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
 | `chedi-luang` | 19.0k | 561k | 26 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
 | `tha-phae` | 3.8k | 74k | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
@@ -48,7 +48,7 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 - In the game: `node S/tools/play.js chiangmai out.png --en E,N,YAW --how '{"y":HEIGHT}' ...`. Without `y` it puts you on the nearest pavement, 50 m away.
   Doi Suthep, foot of the stair: `--en -173915.1,559238.6,92 --how '{"y":1023.4}'`. Tha Phae: `--en -166185,557342.7,273 --how '{"y":309.5}'`.
 - Triangles really shown: `node tools/dev/chiangmai/shown.mjs ID ...`. It counts the finest models round the eye as well;
-  the limit of 500k in `place.mjs` is for level 1 alone. Since gables carry carved tendrils (kit/scroll.js) the four temples show 500k to 560k from their dearest
+  the limit of 500k in `place.mjs` is for level 1 alone. Since gables carry carved tendrils (kit/scroll.js) the four temples show 450k to 560k from their dearest
   standpoint, 290k to 430k from the middle one. `close` was made shorter for it; the rest is the hall one stands in.
 - Test: `node tools/test/place.mjs doi-suthep` (all six say "all well", after the merge of `thailand`). Imports: `S/tools/links.sh chiangmai` (silent).
 - Numbers: `node tools/dev/chiangmai/pads.mjs ID` land inside each pad and water in it; `node tools/dev/chiangmai/stair.mjs` ground against stair, terrace and
