@@ -244,6 +244,23 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
+  // Terraces beyond the finest table, which alone has them in its heights (paddies() of js/land/height.js, the same steps): level ground, a wall of
+  // grass, level ground
+  float lean_ = length(N.xz) / max(N.y, .1), wide_ = px * lean_ / 1.1;
+  vec2 to_ = abs(vP.xz - uLandC);
+  float terr = k == 5. ? smoothstep(.050, .065, lean_) * smoothstep(.80, .98, max(to_.x, to_.y) / max(uLand[0].w, 1.)) * (1. - smoothstep(.3, .8, wide_)) : 0.;
+  if (terr > 0.) {
+    float i_ = floor(lw.x / 1.1);
+    i_ -= step(lw.x, (i_ + .18 * sin(i_ * 2.399)) * 1.1);
+    i_ += step((i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1, lw.x);
+    float lo_ = (i_ + .18 * sin(i_ * 2.399)) * 1.1, up_ = (i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1;
+    float at_ = abs((lw.x - lo_) / (up_ - lo_) - .885), wall = 1. - smoothstep(.085 - wide_ * .5, .085 + wide_ * .5, min(at_, 1. - at_));
+    a = mix(a, mix(a * (.86 + .28 * fract(i_ * .618)), vec3(.075, .110, .032), wall), terr);
+    N = normalize(mix(N, mix(vec3(0., 1., 0.), normalize(vec3(N.x / lean_ * .8, 1., N.z / lean_ * .8)), wall), terr));
+    afar *= 1. - terr * wall;
+  }
+  // in reach of the finest table the banks are in the ground, and grass holds them
+  if (k == 5.) a = mix(a, vec3(.075, .110, .032), smoothstep(.16, .34, lean_) * (1. - terr) * .8);
   vec2 sea_ = lw;
   // sand is never greener than it is red: there the picture from space has the shallows beside it
   if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
@@ -268,6 +285,7 @@ void main() {
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
+    if (k == 5.) ridge = max(ridge, smoothstep(.14, .30, lean_ + (n2.b - .5) * .1));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
     vec4 A = vec4(0.), A2 = A, B = A;
