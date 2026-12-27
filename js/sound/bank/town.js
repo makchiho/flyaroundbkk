@@ -198,6 +198,20 @@ export const town = {
     }
     return small(o, sr, 380, 3300, 1.6);
   } },
+  // a kiln fired with wood: the draught roars low in the mouth, the logs crackle, now and then one snaps or slides down
+  'fire.kiln': { loop: true, level: -31, ref: 3, reach: 70, make: (sr, r) => {
+    const sec = 13, snap = (f, a, q) => shape(filter(white(0.02 * sr, r), sr, 'band', f, 1.1), (t) => a * exp(-t * q) * ss(0, 0.0003, t), sr);
+    const g = round(sr, sec, 10, (k, put) => {
+      for (let j = 0; j < 26; j++) put(snap(r.to(900, 4200), r.to(0.08, 0.3), r.to(500, 1100)), r() * sec, 1);
+      // they come in bursts
+      for (let t = r() * sec, i = 0; i < 9; i++, t += r.to(0.01, 0.09)) put(snap(r.to(1200, 3000), r.to(0.2, 0.7), 420), t, 1);
+      if (k % 5 === 0) put(modes(0.2, sr, [[r.to(210, 290), 0.05, 0.9], [r.to(560, 700), 0.03, 0.5]], 0.0008), r() * sec, 0.5);
+    });
+    return g.map((d) => {
+      const p = r() * 9, roar = noiseLoop(sr, r, sec, brown, ['low', 340, 0.6], ['high', 55]);
+      return add(slow(gain(roar, 0.14 / rms(roar)), (t) => 1 + 0.3 * sin((TAU * 3 * t) / sec + p) + 0.18 * sin((TAU * 17 * t) / sec), sr), gain(d, 0.7));
+    });
+  } },
   'wok.clank': { n: 6, level: -33, ref: 2, reach: 40, make(sr, r) {
     const L = [], f = r.to(900, 1500);
     for (let i = 0, t = 0, k = r.int(2, 5); i < k; i++, t += r.to(0.11, 0.24)) L.push([t, knock(sr, r, 0.35, [[f, 0.16, 0.5], [f * 2.32, 0.2, 0.35], [f * 3.9, 0.12, 0.22], [f * 5.6, 0.07, 0.12]], 0.25, 5000), r.to(0.4, 1)]);

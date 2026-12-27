@@ -35,6 +35,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
 - `waterfall`: water.fall
+- `fire`: fire.kiln
 - `water film`: water.film
 - `stream`: water.stream
 - `canal`: water.lap
@@ -281,6 +282,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## radio
 - `radio.news` goes on, -39 at 1.6 m, to 26 m
+
+## fire
+- `fire.kiln` goes on, -31 at 3 m, to 70 m
 
 ## wok
 - `wok.clank` n 6, -33 at 2 m, to 40 m

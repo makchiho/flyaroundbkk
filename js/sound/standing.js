@@ -62,6 +62,8 @@ export const KINDS = {
   // so named are also beaches, rivers and lakes: they are wide, and lap; the waves themselves come from the shore (surf() in js/mod/sound.js)
   water: (r) => (r >= 50 ? KINDS.canal() : KINDS.stream()),
   waterfall: () => [go('water.fall')],
+  // a wood fire in the mouth of a kiln, from dusk to dawn as js/th/sangkhalok lights it
+  fire: () => [go('fire.kiln', (h) => (h >= 17.3 || h < 6.3 ? 1 : 0))],
   // a thin skin of water over a wide rock
   'water film': () => [go('water.film')],
   stream: () => [go('water.stream')],
