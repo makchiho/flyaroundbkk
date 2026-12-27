@@ -11,10 +11,12 @@ import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
-import { raise } from './flyover.js';
+import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { S, rough, next } from './next/index.js';
+import { mend } from './seam.js';
 import { Houses, between, room } from './soi.js';
+import { fold, feet } from './th/transit/city.js';
 const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
@@ -76,8 +78,9 @@ export function ribbons(L, o, ox = 0, oy = 0) {
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }
 // every street of a tile and of those around it, for the piers of a line that runs through many cells; from the corner of the tile
-function under(own, round) {
+function under(own, round, more) {
   const f = new Field();
+  for (const L of more) f.add(L); // the stairs of stations
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
@@ -712,6 +715,8 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
+      if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
+      if (!W) mend(T, tx, ty);
       aside(T);
       let round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
@@ -754,6 +759,7 @@ if (self.name !== 'static')
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
+        gentle(T);
         houses = standing(T);
         // the streets next door, where an elevated line of this tile runs on over them
         round = await beyondEdge;
@@ -1027,7 +1033,7 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
-          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round);
+          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           for (const [L, x, y] of draw) ribbons(L, o, x, y);

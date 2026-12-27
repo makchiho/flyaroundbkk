@@ -193,6 +193,7 @@ let quarter = null,
 /** The lamps of places round the eye, as for lay(), or null when none are near. The steps of a generator, for steps() */
 export function* places(place, map) {
   guest = !!place;
+  G.uFine.value = place ? 0.5 : 1; // single lamps under a dark sky: the air between them glows less than over a street full of signs
   if (place) yield* lay({ ...place, slot: 0, at: [512, 0] }, map);
   else if (quarter) yield* lay(...quarter);
   else G.uLocA.value[0].set(1e6, 0, 1, 1);

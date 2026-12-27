@@ -35,7 +35,7 @@ void body_(inout Eye e, vec3 o, vec3 d, vec3 p, float sd, bool wheel) {   // som
   float t = egg(o, d, c, vec3(.098, .125, .08));
   if (t < 90.) {
     vec3 n = normalize((o + d * t - c) / vec3(.098, .125, .08));
-    near_(e, t, n.y > .28 + n.x * .50 - .55 * step(.55, fract(sd * 91.)) * step(n.x, .15) ? hair : skin, n);
+    near_(e, t, n.y > .30 + n.x * .62 - (n.x < .22 ? .42 + .75 * step(.5, fract(sd * 91.)) : 0.) ? hair : skin, n);
   }
   // chest, shoulders, neck: rounded as one, so that no seam shows between them
   float t2 = egg(o, d, p + vec3(.01, .16, 0.), vec3(.125, .36, .175)), t3 = egg(o, d, p + vec3(.01, .385, 0.), vec3(.095, .10, .225));

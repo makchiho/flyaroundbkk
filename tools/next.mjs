@@ -3,28 +3,30 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 import { aside } from '../js/aside.js';
+import { mend } from '../js/seam.js';
+import { fold } from '../js/th/transit/city.js';
 import { table } from '../js/data.js';
 import { rough, wanted, needed, write, fileOf } from '../js/next/index.js';
-const root = new URL('../', import.meta.url);
+const root = new URL('../', import.meta.url),
+  net = globalThis.fetch;
+globalThis.fetch = (u, o) => (String(u).startsWith('file:') ? readFile(new URL(u)).then((b) => new Response(b)) : net(u, o));
 export async function fresh() {
   const names = (await readdir(new URL('data/', root))).map((f) => /^t(\d+_\d+)\.png$/.exec(f)?.[1]).filter(Boolean),
     known = new Map(),
-    T = (id) => {
-      if (!known.has(id))
-        known.set(
-          id,
-          readFile(new URL(`data/t${id}.png`, root))
-            .then((b) => table(new Response(b)))
-            .then((T) => (aside(T), T)), // as the worker does: stations over a street hang above it
-        );
+    file = (id) => {
+      if (!known.has(id)) known.set(id, readFile(new URL(`data/t${id}.png`, root)));
       return known.get(id);
     },
+    T = async (id) => table(new Response(await file(id))),
     out = new Map();
   names.sort((a, b) => a.split('_')[0] - b.split('_')[0] || a.split('_')[1] - b.split('_')[1]);
   for (const id of names) {
     const [x, y] = id.split('_').map(Number),
-      own = await T(id),
+      own = await T(id), // changed below as the worker does it (js/worker.js), its neighbours are not
       round = new Map();
+    await fold(own, id);
+    mend(own, x, y);
+    aside(own);
     for (const q of wanted(rough(own))) {
       const [u, v] = q.split('_').map(Number),
         there = `${x + u}_${y + v}`;

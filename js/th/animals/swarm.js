@@ -108,7 +108,14 @@ void main() {
   vec4 A = uL[k], B = uL[k + 1], C = uL[k + 2], K = uL[k + 3];
   float L = A.y, S = A.x * .5, open = iC.y, u = position.x, w = position.y, sd = iC.z, sort = C.y;
   vec3 p = vec3(0.), n = vec3(0., 1., 0.);
-  float r = C.x * L * .5;
+  float r = C.x * L * .5 * (1. + .6 * (1. - open) * step(B.y, -1.)); // a swallow on a wire fluffs itself up
+  // never thinner than a pixel, or a cloud of swallows sixty metres up dissolves in the sky: far off the wings are broader and the body thicker
+  vec3 e = iA.xyz + uAt - cameraPosition;
+  float pix = min(length(e), 500.) * uPx / iA.w, bird = 1. - step(.5, sort) * step(sort, 2.5);
+  float big = iA.w * max(1., pix * mix(2.2, 5.5, bird) / A.x);
+  pix *= iA.w / big;
+  A.w *= mix(1., clamp(pix * 2.6 / (A.w * S), 1., 3.), bird * open);
+  r *= mix(1., clamp(pix * .9 / r, 1., 3.), bird);
   // what stands up although the body is tilted: the neck of a heron, everybody's legs
   mat2 level = mat2(cos(iB.y), -sin(iB.y), sin(iB.y), cos(iB.y));
   if (aPart < .5) {
@@ -168,9 +175,6 @@ void main() {
   }
   float cy = cos(iB.x), sy = sin(iB.x), cp = cos(iB.y), sp = sin(iB.y), cb = cos(iB.z), sb = sin(iB.z);
   mat3 M = mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(cp, sp, 0., -sp, cp, 0., 0., 0., 1.) * mat3(1., 0., 0., 0., cb, sb, 0., -sb, cb);
-  vec3 e = iA.xyz + uAt - cameraPosition;
-  // never thinner than a pixel or two, or far flocks would flicker
-  float big = iA.w * max(1., min(length(e), 500.) * uPx * 2.2 / A.x);
   p = M * p * big;
   vP = iA.xyz + p;
   vN = M * n;

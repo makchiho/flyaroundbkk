@@ -214,7 +214,7 @@ function sellers(P) {
   guests(P, [0, 0], OPEN, (folk, say) => {
     STALLS.forEach(
       ([x, z, theme, how], i) =>
-      say({ ...country(P, x + 0.2, 0.06, z + (how === 'mat' ? 0.85 : 1.0), 180), id: 'salong ' + i, role: 'hill', hat: i % 3 === 1 ? 'ngob' : undefined, act: ['talk', 'sit', 'give'][i % 3] === 'sit' || how === 'mat' ? 'sit' : 'talk', sit: how === 'mat' || i % 3 === 1 ? 0.24 : undefined, goods: theme === 'fruit' || theme === 'local' ? fruit : veg }), // prettier-ignore
+      say({ ...country(P, x + 0.2, 0.06, z + (how === 'mat' ? 0.85 : 0.8), 180), id: 'salong ' + i, role: ['hill', 'farmer', 'market'][i % 3], hat: i % 3 === 1 ? 'ngob' : undefined, act: ['talk', 'sit', 'give'][i % 3] === 'sit' || how === 'mat' ? 'sit' : 'talk', sit: how === 'mat' || i % 3 === 1 ? 0.24 : undefined, goods: theme === 'fruit' || theme === 'local' ? fruit : veg }), // prettier-ignore
     );
   });
   guests(P, [0, 0], SHOPS, (folk, say) => {

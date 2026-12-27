@@ -173,3 +173,15 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - Wheel, handlebar and a ledge are in that test too. Stairs with recordings are tried with numbers only.
 - The monks of `blessing` (js/th/folk/scenes.js) kneel, with a robe cut to the knee (`kneels` in fit.js); docs/thailand/shots/hero-monk.jpg.
 - `tools/dev/hero/climb.mjs` draws the way up on to a ledge without a browser.
+
+## Whole figures out of files
+- `hero.look({ figure: 'man' })`, `'woman'` or `'office'`: person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. `PEOPLE` in `figures.js` puts them into the menu, where they take the place of the two bodies made here; take that word out of the exports of `index.js` and those are back.
+- `node tools/test/figures.mjs --say`: recordings against the file's own way of reading them, slip and depth of the soles from 0 to 6 m/s.
+- On the stage: `await shot({ wear: { figure: 'man' }, v: 1.4, t: 2 })`. In a street: docs/thailand/shots/hero-man-street.jpg.
+- `pack()` carries the figure: bit 4 of the first byte, its number in the second. FIGURES only grows at the end.
+- Their pictures for the menu are cut from the stage: js/play/hero/people/.
+- Helmet: a thing like those in the hands (`HELMET`, kind `helmet` in goods.js), on where a seat has `helmet: true`; the hair is pressed into its room by the corners' program. Lids and socks are only colour, laid over the picture in `shade-whole.js` (`over`); where eyes and shoes are painted stands in FIGURES. `eyes` there also has how far forward the face goes, or hair in front would be painted as lid.
+- `arms` in FIGURES: the upper arms hang that much closer than recorded. From 3 m/s up `sprint` is mixed in, a real run of 5 m/s, played 1.2 to 1.3 times as fast at a full sprint.
+- Tried in the browser as a visitor: the page "Character", all three, close, walk; saved choices of before (`who: woman, wear: temple`, and ones that no longer exist). In the game (`inout.js`): car, tuk-tuk and scooter, in and out.
+- Missing: glances (no bones for eyes); in temples the socks have the shape of a shoe and no pair is left at the door. Not looked at: night, rain, friends online.
+- The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.
