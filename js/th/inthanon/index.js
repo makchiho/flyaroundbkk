@@ -339,8 +339,8 @@ export function build(P) {
   P.crowd(-90, -56, 5, 2, { turn: 150 }); // the picture of both chedis over the flowers
   P.crowd(-84, -22, 4, 2);
   P.crowd(-54, 101, 5, 2.2, { turn: 60 });
-  P.crowd(NORTHERN[0], NORTHERN[1] + 4.4, 3, 1.2, { y: UP + 2.83, turn: 180 });
-  P.crowd(SOUTHERN[0], SOUTHERN[1] + 5, 4, 1.6, { y: UP + 3.23, turn: 180 });
+  P.crowd(NORTHERN[0], NORTHERN[1] + 4.4, 3, 1.2, { y: UP + 2.83, turn: 180, hall: true });
+  P.crowd(SOUTHERN[0], SOUTHERN[1] + 5, 4, 1.6, { y: UP + 3.23, turn: 180, hall: true });
   P.walk(climb([0.6, -11.95, 53], [-11.7, UP - 0.4, 17.8]), { width: 2.6, perMetre: 0.2 });
   P.walk(climb([5.1, -11.95, 75.5], [8.7, UP + 0.05, 109]), { width: 2.6, perMetre: 0.2 });
   P.walk(LOOP_N.slice(2, 22), { width: 1.2, perMetre: 0.1 });

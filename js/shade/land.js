@@ -61,7 +61,8 @@ uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): it
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
-uniform vec4 uStep[28];  // footprints of the player in the sand (js/th/beach/prints.js): x, z from uNear, the way they point, how deep; [0].w: how many
+uniform vec4 uStep[28];  // footprints of the player in the sand (js/th/beach/prints.js): x, z from uNear, the way they point (turned by 10 for a left foot), whole
+// seconds of age + how deep; [0].w: how many
 varying vec3 vP;
 uniform vec3 uNear;
 uniform vec2 uCorner;
@@ -73,6 +74,13 @@ float ebbed(vec2 q, float up) {
   float f = uTime * .92 + textureLod(tNoise, q / 240., 2.).r * 16., s = clamp(up / .15, -1., 1.);
   if (up > .15) return 99.;
   return mod(f - (3.14159265 - asin(s)), 6.2831853) * step(sin(f), s) / .92;
+}
+// one footprint, a sole from heel to toes with its inner side hollow; o: from its middle, y the way it points, x to the outer side -> height, how much pressed
+vec2 sole(vec2 o) {
+  float y = clamp((o.y + .13) / .27, 0., 1.), half_ = mix(.034, .047, smoothstep(.25, .72, y)), mid = .010 * smoothstep(.15, .45, y) * smoothstep(.75, .5, y);
+  float e = length(vec2(max(abs(o.x - mid) - half_ + .03, 0.), max(abs(o.y - .005) - .105, 0.))) - .03;  // metres out of its edge
+  float in_ = smoothstep(.006, -.014, e), heel = smoothstep(.30, .1, y), ball_ = smoothstep(.55, .72, y);
+  return vec2(-.026 * in_ * (.62 + .38 * max(heel, ball_)) + .010 * smoothstep(-.002, .012, e) * smoothstep(.06, .015, e), in_);
 }
 // height of dry sand: its grain, and the dents of many feet
 float sandH(float l, vec2 q, float dent, float px, float lp, vec2 gx, vec2 gy) {
@@ -300,15 +308,16 @@ void main() {
       H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
       a *= mix(1., .90 + .22 * g1.a, dry);
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
-      a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
+      a = mix(a, mix(vec3(.17, .125, .085), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .55);
     }
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
-    float sheen = 0., film = 0., rise = w.x - w.y;
+    float sheen = 0., film = 0., rise = w.x - w.y, gone_ = 99.;
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
       float since = ebbed(vQ, rise + (n2.g - .5) * .02);
+      gone_ = since;
       film = exp(-since * .30);
       sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1));
       a *= mix(1., .62, exp(-since * .22)) * mix(1., .86, smoothstep(.30, .16, rise + (n1.g - .5) * .08));
@@ -326,20 +335,24 @@ void main() {
     f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
     dH *= 1. - .92 * sheen;
-    // footprints: a heel and a ball pressed in, a low rim round them; in wet sand they fill and shine
+    // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
     if (k == 8. && d < 26. && uStep[0].w > 0.) {
+      float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
       for (int i = 1; i < 28; i++) {
         if (uStep[i].w <= 0.) continue;
         vec2 o = vR.xz - uStep[i].xy;
-        if (dot(o, o) > .05) continue;
-        float cs = cos(uStep[i].z), sn = sin(uStep[i].z);
-        o = vec2(o.x * cs + o.y * sn, o.x * sn - o.y * cs);  // y: the way the foot points
-        float r_ = min(length((o - vec2(0., .055)) / vec2(.052, .075)), length((o + vec2(0., .075)) / vec2(.038, .048)));
-        r_ = min(r_, length((o - vec2(0., -.01)) / vec2(.030, .09)));
-        float tread_ = (1. - smoothstep(.75, 1.05, r_)) * uStep[i].w, rim = smoothstep(.95, 1.15, r_) * (1. - smoothstep(1.2, 1.6, r_)) * uStep[i].w;
-        H += rim * .006 - tread_ * .016;
-        a *= 1. - .34 * tread_;
-        ao *= 1. - .35 * tread_;
+        if (dot(o, o) > .06) continue;
+        float left_ = uStep[i].z > 5. ? -1. : 1., t_ = uStep[i].z - (left_ < 0. ? 10. : 0.), cs = cos(t_), sn = sin(t_), age = floor(uStep[i].w), deep_ = fract(uStep[i].w) / .95 * soft_;
+        deep_ *= age <= gone_ ? 1. : age <= gone_ + 6.8 ? .38 : 0.;
+        vec2 X = vec2(cs, sn) * left_, Y = vec2(sn, -cs), p_ = vec2(dot(o, X), dot(o, Y));
+        vec2 h_ = sole(p_);
+        const float E = .003;
+        vec2 g_ = vec2(sole(p_ + vec2(E, 0.)).x, sole(p_ + vec2(0., E)).x) - h_.x;
+        dH *= 1. - h_.y * min(deep_, 1.);  // the sole presses the grain flat
+        vec2 lean_ = (X * g_.x + Y * g_.y) / E * deep_ * (1. - smoothstep(.02, .05, px));
+        dH += vec2(dot(lean_, gx), dot(lean_, gy));
+        a *= 1. - .26 * h_.y * min(deep_, 1.);
+        ao *= 1. - .35 * h_.y * min(deep_, 1.);
       }
     }
     wetness = max(mix(afar, flood, near), film * near * .8);

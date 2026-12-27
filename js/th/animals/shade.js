@@ -102,7 +102,7 @@ void main() {
   vec3 P = vP.xyz + uAt, V = uAt + vP.xyz - uCam, b = vB.xyz, n = normalize(vM), N = normalize(vN);
   float d = length(V), px = d * .0009 / vS.w, m = vB.w, own = vA.w, seed = vS.y, marks = vS.z, h = 0., rough = .82, gloss = 0., thin = 0., ao = vP.w;
   V /= -d;
-  if (!gl_FrontFacing && m > 5.) N = -N;
+  if (!gl_FrontFacing${K.afloat ? '' : ' && m > 5.'}) N = -N;
   vec3 a = vA.rgb, c1 = vC, c3 = vL;
   gWet = 0.;
 #define nz(p, s) (nz3(p, n, s, px) - .5)
@@ -195,9 +195,13 @@ void main() {
   }
   ${K.last || ''}
   vec3 c = lit(a, N, P, rough, 0., mix(.02, .045, clamp(gloss, 0., 1.)), ao);
-  // edges of a coat catch the light behind it
+  ${
+    K.afloat
+      ? '' // no coat, or the back of every fin would shine
+      : `// edges of a coat catch the light behind it
   float rim = pow(1. - max(dot(N, V), 0.), 3.) * (m < .5 ? vF.w : 0.);
-  c += a * rim * ao * (uSkyCol * .5 + uSunCol * .12 * max(dot(-V, uSun) + .3, 0.));
+  c += a * rim * ao * (uSkyCol * .5 + uSunCol * .12 * max(dot(-V, uSun) + .3, 0.));`
+  }
   // light through ears, wings and single hairs
   if (thin > 0.) c += a * (m < .5 ? vec3(1.3, .55, .4) : vec3(1.)) * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
   ${K.afloat ? 'if (sunk(vWay, vX.w, c)) discard;' : ''}

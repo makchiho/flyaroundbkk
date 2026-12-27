@@ -7,6 +7,9 @@ vec4 B(int i) { return uB[(vS.x < .5 ? 3 : min(int(vS.x + .5), 4) - 1) * 9 + i];
 #define LAMP_R .095
 `;
 export const BIG = `
+#define KERB(z) ((z) < -.3)
+// no seats where the doors are
+bool way_(float x) { vec4 D = B(2); return abs(x - D.x) < D.y + .42 || D.w > 0. && abs(x - D.z) < D.w + .42; }
 vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
   vec4 W = B(0), E = B(1), F = B(3), X = B(4);
   bool cab = E.z > 4.5, old = E.z < 1.5, coach = E.z > 3.5 && !cab;
@@ -48,6 +51,7 @@ vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
     float ta = clamp((z - o.z) * i.z, 0., t), x = o.x + d.x * ta;
     float r = floor((x - x0) / pitch), cx = x0 + (r + .5) * pitch, h = h21(vec2(r * 1.7 + 3., float(c) * 5.3 + floor(sd * 997.)));
     if (cx > xe + .5 || cx < xr) continue;
+    if (!cab && c < 4 && KERB(z) && way_(cx)) continue;
     if (c < 4) {
       float lean = .16;
       vec3 os = o, ds = d;
@@ -73,7 +77,7 @@ vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
         float cx = d.x < 0. ? xe - pitch * (float(c) + .5) : xr + .4 + pitch * (float(c) + .5), ta = (cx - o.x) * i.x, z = o.z + d.z * ta;
         if (ta < 0. || ta > t) continue;
         float zc = (abs(z) < .30 ? 0. : abs(z) < .71 ? .50 : .92) * sign(z), h = h21(vec2(float(c) * 1.7 + 41., zc * 5.3 + floor(sd * 997.)));
-        if (zc == 0. && (coach || h > .45)) continue;
+        if (zc == 0. ? coach || h > .45 : KERB(zc) && way_(cx)) continue;
         if (zc != 0.) { k = crate(o, d, vec3(cx - .2, y0 + .78, zc), vec3(.05, .34, .20), n); near_(e, k, seat, n); }
         if (h < rate) body_(e, o, d, vec3(cx, y0 + (zc == 0. ? .92 : .46), zc), h * 7.7 + sd, false);
       }

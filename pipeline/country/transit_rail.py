@@ -379,5 +379,15 @@ for id, th, eng, kind, words, stops in CITY:
         print(id, e)
         continue
     write(id, th, eng, kind, L)
+# where the map names a line's last stop otherwise or puts it too far from the track, and its trains would go nowhere: [metres along, side, th, en, rank]
+MORE = {
+    "blue": [45, 1, "ท่าพระ", "Tha Phra", 3],
+    "purple": [20650, -1, "คลองบางไผ่", "Khlong Bang Phai", 3],
+    "airlink": [27952, 1, "สุวรรณภูมิ", "Suvarnabhumi", 2],
+    "yellow": [48, 1, "ลาดพร้าว", "Lat Phrao", 3],
+}
+for e in index["lines"]:
+    if e["id"] in MORE:
+        e["stations"] = sorted([*e["stations"], MORE[e["id"]]], key=lambda q: q[0])
 (OUT / "rail.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
 print("rail.json", (OUT / "rail.json").stat().st_size)
