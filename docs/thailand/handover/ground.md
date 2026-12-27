@@ -79,7 +79,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
 11. `crowns()` in height.js works across tile edges now; measured by numbers, not looked at there.
 
-12. Flooded fields against the light are plain white from a man's height (country metres -245450, 491500, looking 350 at 16:30).
+12. Flooded terraces on a slope look folded from some 60 m on: the mesh there is wider than their steps (country metres -245450, 491500, looking 260).
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 ## Decisions, and roads not to walk again
