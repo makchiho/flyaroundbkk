@@ -112,7 +112,8 @@ export function screen() {
     lineEnd = performance.now() + sec * 1000;
   };
   const keys = $('keys');
-  let keysEnd = 0;
+  let keysEnd = 0,
+    keysFrom = 0;
   /** rows: [[['W','A','S','D'], 'walk'], ...]; or one line of words for thumbs */
   S.keys = (rows, sec = 12) => {
     if (rows)
@@ -125,10 +126,11 @@ export function screen() {
         }),
       );
     show(keys, !!rows);
-    keysEnd = performance.now() + sec * 1000;
+    keysFrom = performance.now();
+    keysEnd = keysFrom + sec * 1000;
   };
-  /** Whoever is under way needs the keys only a little longer */
-  S.moving = (t0) => keysEnd > t0 + 5000 && (keysEnd = t0 + 5000);
+  /** Whoever is under way has found the keys: they go, once they have been there long enough to be read */
+  S.moving = (t0) => (keysEnd = Math.min(keysEnd, Math.max(keysFrom + 2500, t0 + 700)));
   const now = $('now');
   S.now = (clock, sky) => (write(now.children[0], clock), write(now.children[1], sky));
   const cash = $('money');

@@ -1,5 +1,14 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **New: the floating houses of Uthai Thani** (`sakae-krang`, by `sukhothai`): 77 raft houses, Wat Ubosatharam, a morning market, a boat past the rafts that one rides, fish to feed.
+  Rafts for other rivers: `raft(g, 0..5)`, `cages`, `pandan`, `green`, `ladder` in `js/th/sakae-krang/raft.js`. `play.tell('afloat', { id, n })` (Sa Si) and
+  `play.tell('fed', { id, left })` tell stories what the player did.
+- **`P.copies` are hollow unless you say `solid: true`** (parts are solid by themselves): 77 rafts one fell through, seen by nobody in the pictures. Boxes by hand: `P.bump`.
+  `tools/dev/sukhothai/afloat.mjs` shows how to ask every copy whether it bears and whether one gets there.
+- **Dry grass grows through paving**: give the pad `soil: 17`, or the place `ground: [{ poly, kind: 17 }]`: rock on which nothing grows.
+- **`tools/test/rides.mjs` waits until the floors at a stop are there** (`P.firm`): before, whoever landed on a raft far from the middle of a place fell through.
+- **A place that stands only while its street is closed to traffic**: `street: 'ratchadamnoen'` in place.js, an id of `js/traffic/closed.js`. First used by the two walking streets of Chiang Mai (`sunday-street`,
+  `saturday-street`). **Monks in every crowd near a temple?** `lay: true` in place.js keeps them out of a market or a food court.
 - **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.

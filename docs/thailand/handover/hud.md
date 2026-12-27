@@ -53,6 +53,11 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- The menu was read as by somebody who has never played, and its unclear words changed. "Real weather" was tried and is untrue: the weather is worked out from place, season and hour. An offer without a word in say.js shows the words it brings along.
+- Drive from the start screen begins in a lane chosen by hand (`LANE` in panels.js, open sky, sun on the houses ahead); within 700 m of it only. On foot the way down is `js/play/descent.js`; the search for a pavement that used to be here is gone.
+- Once in about eight visits the player was set down among the cars at Siam; why is not proven. Two ways it could happen are closed in js/play/index.js (the first is the likelier; the kerbs are normally drawn after 9 s): `roomy()` took a place further along although there was no pavement within reach there, and the ground round Siam answers before its kerbs are drawn, all asphalt (`measured()` in places.js waits for `built`; whoever is set down before it all the same and has not moved is put on the pavement once it is there). `tools/dev/walk/landing.mjs` cannot show it: without a canvas there are no kerbs at Siam at all, and it always lands in the lane there.
+- While the blink is shut nothing may be asked of the worker (`found` skips the look-up): on a slow machine that answer alone kept it dark for many seconds.
+- In low windows (under 560 px) the small map, keys, offer and speed are a size smaller. The keys go 0.7 s after the first movement, but stay 2.5 s at least.
 - The small map is drawn before the picture lifts: `want()` orders its squares while the opening flight goes on, `covered()` says whether something, however coarse, is there.
 - The camera works from the air too, by the button or P: the tuk-tuk hangs still meanwhile, because the camera takes over `C.pilot`; its keys are caught on the way down (capture), else E would land the tuk-tuk behind it.
 - The loading screen stays in the page as `#load.done`. Asking for `#load` alone left M over the city dead for a while.
@@ -64,7 +69,6 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - "Go on where you were" seen: name, bar, arrival at Doi Saket. Its ground is drawn ahead while the first words stand; that last step was only seen to load.
 - The hills on the map south of N 530000 at Doi Inthanon stay soft: th/land/ has 43 tiles and 10 wide squares, and none there.
 - The first step (`away()` in panels.js): the chosen word stays lit and the opening flight goes on until the street below carries (at most 8 s of a running picture, 12 s by the clock); then a blink of dark, in which the rest is made firm in one go, and one stands on the pavement or sits at the wheel. Before that the camera flew down through the station, or hung at the height of its tracks until everything around was built. `firm` in js/play/index.js lets "on foot" begin although the places around are not finished.
-- `kerb()` looks for the pavement by its height, because Siam is built by hand and tells nobody where its pavements are; the nearest road snaps to the strip in the middle.
 - Open, belongs to driving: standing at the start, a car that queues up behind pushes the camera on to the roof of the tuk-tuk, and once the tuk-tuk itself was moved 14 m on to the kerb without a key being touched.
 - The file that Save writes was looked at: the picture alone (`hud-photo.jpg`). live.mjs keeps what the page saves.
 - `jump()` sets the height to the ground first: with the height of the flight the tuk-tuk was set down on the roof of the station.
