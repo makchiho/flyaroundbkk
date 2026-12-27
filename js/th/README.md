@@ -62,6 +62,7 @@ Pads count from the untouched land at the origin (or from `level`), later ones w
 ## Vocabulary
 - `roof.js`: `roof(g, { style: 'central'|'lanna'|'isan'|'south'|'plain', w, l, y, h, laps, front, back … })`, `chofa hanghong bargeboard pediment pyramid bracket`
 - `halls.js`: `hall(g, { style, w, l, floor, wall, bays, porch, aisles, open, colonnade, altar … })`, `sala cloister platform wall frame column altar offerings candle vase`
+- `flowers.js`: `bloom(g, x, y, z, r, colour, kind)`: a flower with petals instead of a ball, for buckets, arches, vases and sacks. kind: `mum`, `rose`, `leaf`. It looks up; `g.at(x, y, z, turn, 1, (g) => bloom(g.tilt(60), 0, 0, 0, r, colour))` lets it look elsewhere. From afar it is a ball again
 - `chedi.js`: `chedi` (bell), `lanna`, `lotusBud` (Sukhothai), `prang` (slim 0 Khmer … 1 Bangkok), `that` (north-east), `srivijaya`, `niche rings bellShape chattra`; `skin`: 'gold' 'wash' 'brick' 'carved' 'china' … or a function
 - `figures.js`: `buddha(g, h, { pose: 'earth'|'meditation'|'standing'|'walking'|'reclining', skin, manner, robe, base })`, `naga singha elephant yaksha throne head`
 - `parts.js`: `precinct` (walls that follow the land), `gate`, `nagaStair`, `sema bell bells drum belfry lantern tung flag lampPost jar pot bench spiritHouse`

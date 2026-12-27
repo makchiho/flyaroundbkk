@@ -13,12 +13,17 @@ float splint(vec2 w, float s, vec3 N, vec3 a, vec3 b, vec3 H, float seed) {
 }
 // all sizes together: a splinter is never drawn smaller than some four pixels: smaller ones the antialiasing takes for noise
 vec3 sparkle(vec2 w, vec3 N, vec3 a, vec3 b, vec3 P, float px) {
-  if (uSun.y < -.02 || uSunCol.r + uSunCol.b < 1e-3) return vec3(0.);
-  vec3 H = normalize(normalize(uCam - P) + uSun);
-  if (dot(N, H) < .55 || dot(N, uSun) < -.1) return vec3(0.);
-  float l = max(0., log2(max(px, 1e-4) * 4.4 / .03)), k = floor(l), q = .03 * exp2(k);
-  float g = mix(splint(w, q, N, a, b, H, k), splint(w, q * 2., N, a, b, H, k + 1.), l - k);
-  return g < .002 ? vec3(0.) : mix(uSunCol, vec3(dot(uSunCol, vec3(.33))), .45) * g * uSplinter * (.4 + .6 * shadow(P, N)) * shadow(P, N);
+  // one way out and one look at the shadow: with three and two the compiler of Windows takes twice as long
+  vec3 H = normalize(normalize(uCam - P) + uSun), c = vec3(0.);
+  if (uSun.y >= -.02 && uSunCol.r + uSunCol.b >= 1e-3 && dot(N, H) >= .55 && dot(N, uSun) >= -.1) {
+    float l = max(0., log2(max(px, 1e-4) * 4.4 / .03)), k = floor(l), q = .03 * exp2(k);
+    float g = mix(splint(w, q, N, a, b, H, k), splint(w, q * 2., N, a, b, H, k + 1.), l - k);
+    if (g >= .002) {
+      float sh = shadow(P, N);
+      c = mix(uSunCol, vec3(dot(uSunCol, vec3(.33))), .45) * g * uSplinter * (.4 + .6 * sh) * sh;
+    }
+  }
+  return c;
 }
 `;
 /** main: what is mirror on lace (frost), plaster (wash) and tiles (scale). lines: false: no strips along the edges of walls */
@@ -32,7 +37,7 @@ export const mirrors = ({ lines = true, scroll = 3.6 } = {}) => `
   vec2 inside = smoothstep(vec2(.5), vec2(.42), abs(fract(cell) - .5));
   float cut = inside.x * inside.y;
   if (frost > .5) {
-    alb = vC.rgb * (.58 + .24 * R.b); // white leaves room above it for what glitters
+    alb = vC.rgb * (.70 + .26 * R.b); // white, with a little room above it for what glitters
     me = 0.; ro = .55;
     float ground = smoothstep(.34, .08, m) * (1. - stem * large);
     bits = ground * mix(.42, step(.56, chip.x) * cut, fade);
@@ -42,8 +47,8 @@ export const mirrors = ({ lines = true, scroll = 3.6 } = {}) => `
     float rim = smoothstep(.0, .3, B2.a) * smoothstep(.8, .45, B2.a) * large; // each stem is lined with mirror
     bits = max(bits, rim * mix(.7, cut, fade));
   }
-  if (wash > .5) alb *= .80;
-  if (scale > .5) alb *= .72;
+  if (wash > .5) alb *= .95;
+  if (scale > .5) alb *= .84;
   if (wash > .5 && ${lines ? '1' : '0'} == 1) {
     float e = min(vE.z, vE.w), s = min(min(vE.x, vE.y), e), k = step(.45, min(hi, wide)) * step(e, 9.);
     float strip = band(e, .13, fwidth(e) + 1e-4) - band(e, .08, fwidth(e) + 1e-4);

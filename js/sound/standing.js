@@ -28,6 +28,8 @@ export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
   bells: () => [go('temple.chimes')],
+  'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
+  wild: () => [], // houses in the wild: no town noises, no birds of the plain (place.js)
   still: () => [], // a court behind walls and trees: the street and the houses round it are soft there (place.js)
   gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],
   drum: () => [now('temple.drum', 70, sum(0.3, about(11, 0.6), about(18.5, 0.8)), 0.7)],

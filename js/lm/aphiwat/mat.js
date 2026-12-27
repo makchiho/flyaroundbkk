@@ -573,26 +573,35 @@ const SHEET = [
 // the timetable on the platforms: time, two scripts, platform, remark; the first line is the heading
 const at = {};
 export const box = (k) => at[k];
+const face = (px) => `500 ${px}px Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
+/** where each stands on the sheet; the sheet itself, 12 MB, is painted when somebody comes near: letters() */
 export async function lettering() {
+  const x = document.createElement('canvas').getContext('2d');
+  await Promise.race([document.fonts.load('500 60px Kanit', 'กA'), new Promise((r) => setTimeout(r, 4000))]).catch(() => 0);
+  for (const [k, text, X, Y, w, h, px] of SHEET) {
+    x.font = face(px);
+    const wide = x.measureText(text).width,
+      l = Math.min(wide, w - 16);
+    at[k] = [X / 2048, 1 - (Y + h) / SHEET_H, (X + l + 16) / 2048, 1 - Y / SHEET_H, (l + 16) / h];
+  }
+}
+export function letters() {
   const c = Object.assign(document.createElement('canvas'), { width: 2048, height: SHEET_H }),
     x = c.getContext('2d');
   x.fillRect(0, 0, 2048, SHEET_H);
   x.fillStyle = '#fff';
   x.textBaseline = 'middle';
-  await Promise.race([document.fonts.load('500 60px Kanit', 'กA'), new Promise((r) => setTimeout(r, 4000))]).catch(() => 0);
-  for (const [k, text, X, Y, w, h, px] of SHEET) {
-    x.font = `500 ${px}px Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
-    const q = Math.min(1, (w - 16) / x.measureText(text).width),
-      l = x.measureText(text).width * q;
+  for (const [, text, X, Y, w, h, px] of SHEET) {
+    x.font = face(px);
+    const q = Math.min(1, (w - 16) / x.measureText(text).width);
     x.save();
     x.translate(X + 8, Y + h / 2);
     x.scale(q, q);
     x.fillText(text, 0, 0);
     x.restore();
-    at[k] = [X / 2048, 1 - (Y + h) / SHEET_H, (X + l + 16) / 2048, 1 - Y / SHEET_H, (l + 16) / h];
   }
   TIMES.forEach((line, i) => {
-    x.font = `500 ${i ? 32 : 24}px Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
+    x.font = face(i ? 32 : 24);
     line.forEach((word, j) => x.fillText(word, [14, 150, 458, 806, 872][j], PAGE + 26 + i * 48, [120, 296, 330, 56, 148][j]));
   });
   const t = new THREE.CanvasTexture(c);

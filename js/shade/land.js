@@ -184,7 +184,7 @@ void main() {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
     Soil S = soilOf(k, 0., tint);
     vec3 young = vec3(.052, .078, .022) * (.7 + .6 * textureLod(tNoise, vQ / 20., max(log2(px * 24.), 0.)).b);
-    a = mix(mix(mix(S.ca, S.cb, S.m) * .8, young, (k == 1. ? .72 : .25) * smoothstep(15., 60., d)), tint, smoothstep(uWoods * .7, uWoods, d));
+    a = mix(mix(mix(S.ca, S.cb, S.m) * .8, young, (k == 1. ? .92 : .25) * smoothstep(14., 55., d)), tint, smoothstep(uWoods * .7, uWoods, d));
   }
   if (d < 5000.) {
     // what is smaller than a dot of the satellite's picture: patches in the grass and on the fields, and in a town gardens between yards
