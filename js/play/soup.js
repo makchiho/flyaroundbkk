@@ -100,9 +100,11 @@ export class Soup {
         if (h > (far ? 0.8 : least) && (!far || Math.hypot(w[2] - w[0], w[3] - w[1]) > 0.7))
           W.push(w[0], w[1], w[2], w[3], w[s], w[s + 1]);
       }
-    this.lines = null;
-    if (!W.length && !this.F.length) return null;
-    return { walls: new Float32Array(W), floors: new Float32Array(this.F), kinds: new Uint8Array(this.K), box: this.box };
+    const { F, K, box } = this;
+    // whoever still holds the soup holds no copy of the shape any more: together they were 85 MB on a phone (tools/dev/memory/)
+    this.p = this.index = this.m = this.lines = this.F = this.K = null;
+    if (!W.length && !F.length) return null;
+    return { walls: new Float32Array(W), floors: new Float32Array(F), kinds: new Uint8Array(K), box };
   }
 }
 
