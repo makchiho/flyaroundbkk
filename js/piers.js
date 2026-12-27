@@ -64,6 +64,32 @@ export class Field {
     return this.map.get(Math.floor(x / G) * 65536 + Math.floor(y / G)) || NONE;
   }
 }
+/** The same seen from some kilometres off: a plain row down the middle. Whether one stands three metres further left nobody sees from there, and
+ *  to find that out for all of Bangkok took ten seconds of every visit */
+export function row(L) {
+  const rail = L.c >= 8,
+    every = rail ? 28 : 34,
+    th = rail ? 1.7 : 1.5,
+    r = rail ? 0.85 : Math.min(1.5, 0.7 + L.w * 0.05),
+    low = L.g ? -2 : 0,
+    out = [];
+  let next = every / 2,
+    d = 0;
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1],
+      dy = L.y[i] - L.y[i - 1],
+      l = Math.hypot(dx, dy) || 1;
+    for (; next < d + l; next += every) {
+      const t = (next - d) / l,
+        mix = (a) => (a ? a[i - 1] * (1 - t) + a[i] * t : 0),
+        up = mix(L.h),
+        foot = mix(L.g);
+      if (up >= 4.2) out.push(mix(L.x), mix(L.y), Math.atan2(-dx, -dy), r, r * 0.85, foot + low, foot + up - th, 0, 0);
+    }
+    d += l;
+  }
+  return Float32Array.from(out);
+}
 /** L: a line with heights h above the ground (js/worker.js); all: the lines around it, or a Field of them in which the 0, 0 of L lies at X, Y
  *  -> Float32Array of parts */
 export function piers(L, all, X = 0, Y = 0) {

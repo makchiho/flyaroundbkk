@@ -561,14 +561,22 @@ export { here, stay, slide, settled };
 // Many shapes share buffers: every group of trees has the same square, every crowd the same body. Throwing one away deletes them, and whichever shape
 // was drawn last loses them for good, because its list of buffers (the vertex array) is still the bound one: it is never drawn again. The
 // others keep theirs. So nothing is bound while something is thrown away.
+// (Which of them are gone is noted here: asking the graphics card, isVertexArray(), waits until it has done everything it was given before.)
 function unbind(gl) {
   const T = THREE.BufferGeometry.prototype,
-    dispose = T.dispose;
+    dispose = T.dispose,
+    remove = gl.deleteVertexArray;
+  let bound = null;
+  gl.deleteVertexArray = function (o) {
+    if (o === bound) bound = null;
+    return remove.call(this, o);
+  };
   T.dispose = function () {
-    const bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     gl.bindVertexArray(null);
     dispose.call(this);
-    if (bound && gl.isVertexArray(bound)) gl.bindVertexArray(bound);
+    if (bound) gl.bindVertexArray(bound);
+    bound = null;
   };
 }
 const kill = (o) => {
@@ -1019,12 +1027,15 @@ function unpack(w, k, raw, among) {
   w.k = k;
   w.did = (w.did || 0) + 1;
   busy++;
-  w.f = {};
-  files.set(k, w.f);
+  const f = {};
+  files.set(k, f);
+  (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
   w.postMessage({ id: k, url: tileURL(k), raw, soon: tileURL(k) ? soon(k) : null, among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
-// come while it is being drawn, for they are half of the work. null: all of them
+// come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
+// beyond the squares (Quarter.lacks). null: all of them
+const DEEP = 3300;
 let opening = null;
 const facing = new V3();
 function soon(k) {
@@ -1039,7 +1050,7 @@ function soon(k) {
       const x = GX + (a * 4 + (i % 4) + (j % 6) / 5) * S - o.x,
         z = -(GY + (b * 4 + (i >> 2) + Math.floor(j / 6) / 5) * S) - o.z,
         d = Math.hypot(x, z);
-      yes = d < 1250 || x * o.dx + z * o.dz > d * wide;
+      yes = d < 1250 || (d < DEEP && x * o.dx + z * o.dz > d * wide);
     }
     if (yes) list.push(i);
   }
@@ -1048,7 +1059,7 @@ function soon(k) {
 /** The first picture is on its way: now for what it does not show */
 export function rest() {
   opening = null;
-  for (const w of workers) if (w.rest) w.postMessage({ rest: true });
+  for (const w of workers) if (w.tiles?.size) w.postMessage({ rest: true });
 }
 let streamed = 0,
   high = 0; // of the eye above the ground
@@ -1212,7 +1223,7 @@ let most = 2,
 const crew = () => (Q.early && most > 2 ? 4 : most);
 function hand() {
   let w = workers.find((w) => !w.k);
-  if (w?.did > 4) {
+  if (w?.did > 4 && !w.tiles.size) {
     // a fresh one is quickly made, and what the old one has piled up, a hundred megabytes and more, goes with it
     w.terminate();
     workers.splice(workers.indexOf(w), 1);
@@ -1227,8 +1238,7 @@ function another() {
   workers.push(w);
   return w;
 }
-/** So many of them get up right away. A browser cannot start one while the page stands still, and that it does for seconds when the graphics card
- *  gets its first work: whoever is not awake by then fetches nothing until it is over */
+/** So many of them get up right away, while the page itself is still being set up: a browser starts one only when the page takes a breath */
 export function wake(n) {
   slack = performance.now();
   while (workers.length < n) another();
@@ -1239,49 +1249,48 @@ const ask = (msg) => new Promise((got) => asks.push({ msg, got }));
 function handOut() {
   while (asks.length) {
     const small = !!asks[0].msg.coarse,
-      w = hand() || (small && workers.find((w) => (w.k === 'small' || w.rest) && !(w.got?.length > 2)));
+      w = hand() || (small && workers.find((w) => w.k === 'small' && w.got.length < 3));
     if (!w) return;
     const { msg, got } = asks.shift();
     // The plainer shapes are worked out at one go, so a few of them may lie ready with a worker: a page that is busy looks after it only now and then
-    if (!w.rest) w.k = small ? 'small' : 'ask';
+    w.k = small ? 'small' : 'ask';
     (w.got ??= []).push(got);
     w.postMessage(msg);
   }
 }
 function dismiss() {
   const t = performance.now();
-  if (workers.some((w) => w.k) || ahead.size)
+  if (workers.some((w) => w.k || w.tiles?.size) || ahead.size)
     slack = t; // squares on their way will want them
   else if (workers.length && t - slack > 2000) workers.splice(0).forEach((w) => w.terminate());
 }
 function onTile(e) {
   const w = e.target,
     k = e.data.id;
-  if (w.got?.length) {
+  const f = (e.data.cells || e.data.err) && w.tiles?.get(k);
+  if (!f) {
     const f = w.got.shift();
-    if (!w.got.length && !w.rest) w.k = null;
+    if (!w.got.length) w.k = null;
     stat.bytes += e.data.bytes || 0;
     f(e.data);
     return;
   }
-  const { which, more } = e.data,
-    second = w.rest;
-  w.rest = !!more;
-  if (more && !opening) w.postMessage({ rest: true });
-  if (!more) {
-    w.k = null;
-    busy--;
-  }
+  // after the first part of a square the worker is free for another one: two workers would wait for ever with two squares half done
+  const { which, more } = e.data;
+  if (w.k === k) w.k = null;
+  if (!more) (w.tiles.delete(k), busy--);
+  else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
     return;
   }
-  const f = files.get(k);
   stat.bytes += e.data.bytes || 0;
-  if (!f || f !== w.f) return; // let go of meanwhile
+  if (files.get(k) !== f) return; // let go of meanwhile
+  const second = !!f.cells;
   f.cells ??= [];
   const [a, b] = k.split('_').map(Number);
   if (!e.data.cells.length) f.sheets = []; // nothing there
+  f.lacks = more ? new Set([...Array(16).keys()].filter((i) => !which.includes(i))) : null;
   const part = { cells: [], second };
   e.data.cells.forEach((D, i, all) =>
     upl.push({ a: [a * 4 + (which[i] % 4), b * 4 + (which[i] >> 2), D], f, k, part, last: i === all.length - 1 }),
@@ -1292,11 +1301,14 @@ const settle = (q) => {
   if (q && !home()) for (let i = 0; i < q.length; i += 4) ((q[i] -= O.x), (q[i + 2] -= O.z));
 };
 const groups = new Map();
-const far = (k, on) =>
+const far = (k, on) => {
+  const { lacks = null } = files.get(k) || {}; // cells of it that are still to come: their houses stay (Quarter)
   (groups.get(k) || []).forEach((m) => {
     m.a.visible = on;
     if (m.b) m.b.visible = on;
+    m.a.lacks = on ? null : lacks;
   });
+};
 export const farAdd = (k, m) => {
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(m);
@@ -2006,7 +2018,14 @@ class Quarter {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
       [lo, hi] = D.ag ? span(D.ag) : [0, 0],
-      s = { D, on: true, box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)) };
+      s = {
+        D,
+        i,
+        j,
+        on: true,
+        lacks: null,
+        box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)),
+      };
     // places within the file become places within the square
     const { n } = this,
       part = 65535 / n;
@@ -2025,8 +2044,25 @@ class Quarter {
         set visible(on) {
           show(on);
         },
+        // hidden but for the houses in these cells of the square
+        set lacks(cells) {
+          s.lacks = cells;
+        },
       },
     };
+  }
+  // the houses of a set in the cells that are still to come
+  left({ D, lacks, i, j }) {
+    const { n } = this,
+      cell = (v, o) => Math.min(3, Math.floor(((v / 65535) * n - (o & (n - 1))) * 4)),
+      a = [],
+      b = [];
+    for (let q = 0; q < D.a.length; q += 4)
+      if (lacks.has(cell(D.a[q], i) + 4 * cell(D.a[q + 1], j))) {
+        a.push(...D.a.subarray(q, q + 4));
+        b.push(...D.b.subarray(q, q + 4));
+      }
+    return { a, b };
   }
   move(dx, dz) {
     this.u.uCell.value.x += dx;
@@ -2037,7 +2073,7 @@ class Quarter {
   }
   build() {
     this.old = false;
-    const L = this.sets.filter((s) => s.on),
+    const L = this.sets.flatMap((s) => (s.on ? s : s.lacks ? { ...s, D: this.left(s) } : [])),
       n = L.reduce((n, s) => n + s.D.a.length, 0),
       room = new THREE.Box3(),
       at = { aA: new Uint16Array(n), aB: new Uint16Array(n) };

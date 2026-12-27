@@ -218,7 +218,7 @@ async function major() {
   const out = {},
     tr = [];
   for (const k in G) {
-    const o = { g: soup(), e: soup(), all: G[k] };
+    const o = { g: soup(), e: soup(), far: true };
     G[k].sort((a, b) => a.c - b.c).forEach((L) => outside(L).forEach((l) => ribbons(l, o)));
     out[k] = {};
     for (const s of ['g', 'e'])

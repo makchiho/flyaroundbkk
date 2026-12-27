@@ -6,7 +6,7 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { piers, Field, PART } from './piers.js';
+import { piers, row, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { peaceful } from './th/houses/trades.js';
 import { LANES } from './tree/lanes.js';
@@ -64,7 +64,8 @@ function worth({ x, y, h, g }, off, up) {
   return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
-// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of
+// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of; o.far: seen from
+// afar only, they stand in a plain row
 export function ribbons(L, o, ox = 0, oy = 0) {
   if (L.h && !L.cut && !L.g) {
     const P = pieces(L, ox, oy); // where a modelled bridge brings its own deck, this one stops
@@ -76,7 +77,7 @@ export function ribbons(L, o, ox = 0, oy = 0) {
     }
   }
   if (!tidy(L)) return;
-  if (L.h) L.piers = piers(L, o.under || o.all || [], o.X, o.Y);
+  if (L.h) L.piers = o.far ? row(L) : piers(L, o.under || o.all || [], o.X, o.Y);
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }
@@ -727,7 +728,7 @@ function ready(id) {
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }
 let lines = null,
-  resting = null; // called when the rest of a square may follow
+  resting = []; // called when the rest of a square may follow
 // where the houses, outlines, roads, trees and points of each cell begin in the lists of a tile
 function begins(T) {
   const at = { b: 0, pi: 0, rg: 0, pv: 0, ri: 0, rv: 0, rh: 0, ti: 0, si: 0 };
@@ -747,7 +748,7 @@ function begins(T) {
 }
 if (self.name !== 'static')
   self.onmessage = async (e) => {
-    if (e.data.rest) return resting?.();
+    if (e.data.rest) return resting.splice(0).forEach((go) => go());
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
@@ -838,8 +839,7 @@ if (self.name !== 'static')
         if (soon && cells.length === soon.length) {
           // the others are not in sight: they wait until the first picture is on its way (js/engine.js)
           send(soon.length);
-          await new Promise((go) => (resting = go));
-          resting = null;
+          await new Promise((go) => resting.push(go));
         }
         let { b, pi, rg, pv, ri, rv, rh, ti, si } = from[k];
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
