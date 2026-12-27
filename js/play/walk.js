@@ -301,7 +301,7 @@ export function step(dt, i, yaw, pitch = 0) {
     goal *= Math.max(0.25, Math.cos(Math.min(Math.abs(off), 1.4)));
     const pull = goal > b.speed ? (b.speed < 1.2 ? 9 : 5.5) : goal ? 9 : 11;
     b.speed += cl(goal - b.speed, -pull * dt, pull * dt);
-    if (b.speed < 0.02 && !goal) b.speed = 0;
+    if (b.speed < 0.02 && !goal) b.speed = i.back ? -i.back : 0; // back: a slow step away from whom one faces, m/s
     b.vx = Math.sin(b.yaw) * b.speed;
     b.vz = -Math.cos(b.yaw) * b.speed;
   } else if (air && way !== null && !down) {

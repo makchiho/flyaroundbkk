@@ -345,10 +345,10 @@ bool oldSide(vec2 p) {
   float n = textureLod(tNoise, p * .0021, 0.).r * .6 + textureLod(tNoise, p * .013, 0.).g * .4;
   return e / 400. > .09 + .82 * smoothstep(.3, .7, n) + (ign() - .5) * .16;
 }
-// just outside, where the country's ground is as flat as Bangkok's and must have the place to itself
+// outside, where the country's ground must have the place to itself
 bool besideOld(vec2 p) {
   vec2 a = min(p - uOld.xy, uOld.zw - p);
   float e = min(a.x, a.y);
-  return e <= 0. && e > -3600.;
+  return e <= 0.;  // however far: the plate round the city lies at height 0 and hid the bed of the sea as far as Pattaya
 }
 `;
