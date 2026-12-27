@@ -580,7 +580,8 @@ play.mode_('aboard', {
     const h = T.here(now);
     if (h !== said) {
       said = h;
-      if (h && t - (me.told ?? 0) > 5) play.tell('hint', { en: h.en, th: h.th }, 4);
+      // the name of a stop. "At the roadside" alone, at every red light, is none
+      if (h && T.kind !== 'road' && t - (me.told ?? 0) > 5) play.tell('hint', { en: h.en, th: h.th }, 4);
       me.told = t;
     }
     if (play.input.use) offer()?.go();
