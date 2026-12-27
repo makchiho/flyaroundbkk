@@ -165,7 +165,7 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 
 - `js/play/hero/bones.js`: `new Skeleton(bones, tall)` finds the bones by name (Biped, Mixamo, humanoid, and Hips/Spine02/Spine01/Spine), makes a
   resting body with the figure's own lengths (`.rest`, for `Mover` and `Frame`), turns recordings into poses (`.clip(pictures, rate, speed)`) and puts
-  a finished pose on to their bones (`.take(frame)` -> `.m`, three rows of four per bone, which `Figure` can carry: at most 96 bones).
+  a finished pose on to their bones (`.take(frame)` -> `.m`, three rows of four per bone, which `Figure` can carry: at most 117 bones).
 - `js/play/hero/recorded.js`: on foot with recordings, used when `mover.clips = { idle, pace: new Pace([walk, run]) }` is set. All else (gestures,
   looking round, seats, swimming, climbing) runs as before and lands on their bones.
 - `tools/test/bones.mjs` (`--say` prints the numbers) walks stick figures. Seen by nobody yet: no picture exists.
