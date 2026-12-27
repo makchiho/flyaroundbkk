@@ -19,12 +19,13 @@ export async function stage(id, s, lon, lat, yaw = 0) {
   car = veh.leave({ id, x: q.x, z: q.z, a, look: { seed: 0.31 } });
   // to the right of the nose is (sin a, cos a)
   play.enter('foot', { x: q.x + Math.sin(a) * 2.6 * s - Math.cos(a) * 1.2, z: q.z + Math.cos(a) * 2.6 * s + Math.sin(a) * 1.2, y: car.y, yaw: Math.PI / 2 - a }); // prettier-ignore
-  for (let k = 0; k < 40; k++) {
-    await settle(20);
+  const mine = () => veh.near(play.me.x, play.me.y, play.me.z, 4)?.ride.v === car && play.offer?.id === 'in';
+  for (let k = 0; k < 600; k++) {
+    if (k % 30 === 0) await settle(20);
     tick(1 / 30);
-    if (play.offer?.id === 'in' && k > 10) break;
+    if (mine() && k > 10) break; // others who stop there may be offered first
   }
-  if (play.offer?.id !== 'in') return 'no car offered: ' + JSON.stringify(state());
+  if (!mine()) throw new Error('no car offered: ' + play.offer?.id + ' ' + play.mode);
   play.offer.go();
   return state();
 }
