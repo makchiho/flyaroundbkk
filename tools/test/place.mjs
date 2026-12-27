@@ -139,9 +139,14 @@ else if (L) {
   // and in no picture may the place be missing, or stand there twice
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
+    closed = await import(root + 'js/traffic/closed.js'),
     seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
+    // a market stands only while its street is closed to cars
+    const shut = closed.CLOSED.find((c) => c.id === p.street);
+    assert.ok(shut || !p.street, p.id + ' waits for a street that is never closed');
+    if (shut) closed.tick(shut.from + 1, shut.days[0]);
     const { E, N } = site(p),
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
@@ -153,7 +158,8 @@ else if (L) {
     world.known = true;
     await until(far, () => get() && seen(get()));
     const rough = get();
-    assert.ok(rough.rough && rough.tally.far > 0, p.id + ' shows nothing from afar');
+    // (a market lies low between the houses and has no outline of its own)
+    assert.ok(rough.rough && (shut || rough.tally.far > 0), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore

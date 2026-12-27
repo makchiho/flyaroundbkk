@@ -92,7 +92,7 @@ export function panels({ me, S, ctx, hud }) {
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
-      roam = how.yaw === undefined,
+      roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
@@ -230,7 +230,7 @@ export function panels({ me, S, ctx, hud }) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();
       }
-      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
+      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, roam: true, found: true });
     }
     chosen = mode;
     let [E1, N1] = from(),
