@@ -5,6 +5,7 @@ export const place = {
   lon: 100.88913,
   lat: 12.97277,
   yaw: 310,
+  arrive: { of: 'sanctuary', x: -45, z: 130, y: 11.8, yaw: 19 }, // where a visitor stands first, and which way they look
   reach: 2500,
   level: 6, // the court lies about six metres above the sea
   pads: [

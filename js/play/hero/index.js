@@ -7,6 +7,7 @@ import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
+import { leave } from './left.js';
 import { Manners } from './manners.js';
 import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
@@ -107,16 +108,18 @@ class Person {
   }
   /** puts these clothes on: at once if only colours change, else as soon as they are made. -> promise */
   async look(outfit) {
-    const o = whole(outfit),
-      was = this.outfit;
-    this.outfit = o;
+    this.outfit = whole(outfit);
+    const o = this.unshod ? unshod(this.outfit) : this.outfit,
+      was = this.wears;
+    this.wears = o;
     if (was && this.A && shape(was) === shape(o)) return this.colour(o);
     const A = await made(o, this.first ? 1 : 0.5, this.first);
-    if (!A || this.outfit !== o || this.gone) return;
+    if (!A || this.wears !== o || this.gone) return;
+    const same = this.A && ['rest', 'body', 'soft'].every((k) => JSON.stringify(this.A[k]) === JSON.stringify(A[k]));
     this.A = A;
     this.figure ??= new Figure(this.first);
     this.figure.wear(A);
-    this.dress(A.rest, A.body, A.soft);
+    if (!same) this.dress(A.rest, A.body, A.soft); // else only the shoes are others, and the step goes on
     this.colour(o);
     this.shown();
   }
@@ -146,8 +149,24 @@ class Person {
     this.show(false);
     if (this.first) E.ride.on = false;
   }
+  /** Nobody walks into the hall of a temple with shoes on. They stay where one came under the roof, and are put on again on the way out */
+  async threshold(inn) {
+    if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
+    this.unshod = inn;
+    const { A, figure, k } = this,
+      at = (this.door = { ...this.at });
+    if (!inn) this.pair = this.pair?.free();
+    await this.look(this.outfit);
+    if (!inn || !this.unshod || this.gone || !A || this.pair || this.A === A) return;
+    // beside the way, on the same floor
+    const spot = [0.42, -0.42, 0].map((q) => [at.x + Math.cos(at.yaw) * q, at.z + Math.sin(at.yaw) * q]),
+      level = ([x, z]) => Math.abs(floor_(x, z, at.y + 0.3).y - at.y) < 0.06,
+      [x, z] = spot.find(level) ?? spot[2];
+    this.pair = leave(A, figure, { x, y: floor_(x, z, at.y + 0.3).y, z, yaw: at.yaw + 0.12 }, k);
+  }
   free() {
     this.gone = true;
+    this.pair?.free();
     this.figure?.free();
     this.figure = null;
     people.delete(this);
@@ -384,6 +403,18 @@ class Person {
             : 1;
       this.holy = !!solid_?.isHoly(x, z);
       this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
+      // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
+      const { at } = this,
+        roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
+        inn =
+          this.hall &&
+          !this.seated &&
+          at.y > solid_.bare(at.x, at.z) + 0.12 &&
+          [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length > 2; // prettier-ignore
+      if (this.holy && this.first && !this.ahead && this.outfit) ((this.ahead = true), made(unshod(this.outfit), 1)); // so that it is ready at the door
+      if (!this.holy) this.ahead = false;
+      this.outs = this.hall ? 0 : (this.outs ?? 0) + 1;
+      if (inn || this.outs > 1) this.threshold(!!inn);
     }
     // in the hall of a temple the lamps burn at night
     const lit = (this.hall ?? 0) * E.G.uNight.value,
@@ -481,6 +512,7 @@ class Person {
     u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
   }
 }
+const unshod = (o) => ({ ...o, feet: 'bare' });
 /** in a cool cabin */
 const car_ = (p) => !!p.deck || p.seated?.seat.style === 'car';
 // the weather over the page and what is solid in it, known once init() has run
@@ -509,8 +541,9 @@ export async function init() {
         p.mover.shift(dx, dz);
         p.soft.shift(dx, dz);
         if (p.at) ((p.at.x += dx), (p.at.z += dz));
+        if (p.door) ((p.door.x += dx), (p.door.z += dz));
       }
-      for (const f of [p.figure]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
+      for (const f of [p.figure, p.pair]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
       for (const m of [p.last, p.seated ? null : p.glide?.from]) if (m) ((m.elements[12] += dx), (m.elements[14] += dz)); // prettier-ignore
     }
   });
