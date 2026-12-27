@@ -118,7 +118,7 @@ export function form(k, st, s, L, W, H) {
       f.wt = Math.max(H - f.hr * 0.6, 2.4);
     } else if (st === S0.GLASS) f.par = 0.9;
     else if (s < 0.22) ((f.hr = Math.min(W * 0.22, 1.6)), (f.ov = 0.25));
-    else f.par = s > 0.35 ? 0.7 : 0;
+    else f.par = s > 0.35 ? 0.42 : 0; // higher ones make a tray of every shop, seen from above
     // a single one, deeper than it is wide, slopes down to its street
     if (f.hr > 0 && W < 7.5 && L > 1.3 * W) f.rl = Math.max(0.5 - (W / L) * 0.45, 0.02);
   } else if (k === 1) {
@@ -166,10 +166,10 @@ export const h11 = (p) => {
   return frac(p);
 };
 // { sheet, kd, ink, rust }: the same sums as roofLook() in js/shade/low.js. rc: the colour seen from the air, linear
-export function roofLook(k, st, s, rc) {
+export function roofLook(k, st, s, rc, W = 0) {
   const r = h11(s * 71.3 + 0.7),
     kd = h11(s * 33.7 + 0.3),
-    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
+    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? (st !== S0.SINO && r < 0.7) || W > 13 : r < 0.5,
     m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4], // prettier-ignore
     lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
   return { sheet, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), 0.52)) };
@@ -295,6 +295,7 @@ function style(k, o, r) {
     if (o.shed !== undefined) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
+    if (use === USE.MONKS && !city) return S5.MARKET; // the open sala of a temple
     if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
     if (use === USE.SHOP) return sells && H > 6 ? S5.SHOPS : S5.MARKET;
     if (use === USE.WORKS) return A > 700 && !city && r(13) < 0.12 ? S5.MILL : S5.STORE;
@@ -423,9 +424,15 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
     }
-    // out in the country a long wall by a lane sells as well, though the end of the row lies a little nearer to a street
+    // out in the country no wall over six metres that looks on a street is blank: corners and sides sell as well
     if (landKind && sells && o.k !== 1 && o.k !== 7)
-      fronts = fronts.map((f, i) => f || (o.walls[i][4] > 12 && far[i] < 9 && (!!o.ring || !fronts[i ^ 1])));
+      fronts = fronts.map((f, i) => f || (o.walls[i][4] > (o.ring && o.k === 5 ? 2.6 : 6) && far[i] < 12 && (!!o.ring || o.k === 5 || !fronts[i ^ 1])));
+    // ... and the short walls round a corner are painted with the front they join
+    if (landKind && sells && o.ring && o.k === 5) {
+      const n = fronts.length;
+      for (let q = 0; q < 2; q++)
+        fronts = fronts.map((f, i) => f || (o.walls[i][4] < 11 && [i + 1, i + n - 1].some((e) => fronts[e % n] && o.walls[i][2] * o.walls[e % n][2] + o.walls[i][3] * o.walls[e % n][3] > 0.2)));
+    }
     if (!fronts.some((f) => f)) {
       let most = 0,
         at = 0;
@@ -470,9 +477,10 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (landKind && o.k === 5) {
       const d = hash(o.s, 23),
         e = hash(o.s, 24),
-        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && near > 5),
+        plain = !o.use || o.use === USE.WORKS || o.use === USE.OFFICE || (o.use === USE.FARM && (near > 5 || (near > 0 && area > 1200))),
         street = best < 40 && cls < 8;
-      if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+      if (o.use === USE.CLINIC) ((o.k = 2), (o.H = Math.min(o.H, area < 600 ? 4.4 : 7.6))); // nobody is nursed in a hall of sheet metal
+      else if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
       else if (plain && street && area < 400) {
         if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
         else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
@@ -480,7 +488,8 @@ export function typify(cell, E0, N0, S, landKind = null) {
       } else if (plain && street && (area < 1500 || (best < 14 && d < 0.75))) {
         o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.24 ? S5.MARKET : S5.FRONT;
         o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
-      } else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
+      } else if ((plain || o.use === USE.FARM) && (near > 5 || (near > 0 && area > 1200)) && best < 60 && (o.use === USE.FARM || Math.max(o.L, o.W) > 3.6 * Math.min(o.L, o.W))) o.shed = S5.MARKET; // no cowshed in the middle of a town
+      else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
       if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;
       o.low = true;
     }
@@ -495,6 +504,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
     const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
+    if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
       const { a: A, p } = poly;
       if (o.low) for (let v = o.ring[0]; v < o.ring[2]; v++) ((A[v * 5 + 4] = o.H), p[v * 3 + 1] > 0 && (p[v * 3 + 1] = o.H));

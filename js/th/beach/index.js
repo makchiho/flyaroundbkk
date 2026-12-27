@@ -14,6 +14,7 @@ import { shapes, lift } from '../roadside/solids.js';
 import { KINDS } from '../roadside/catalog.js';
 import { hash } from '../../land/noise.js';
 import { lay, SIDE } from './lay.js';
+import * as life from './life.js';
 const { ROW } = pile,
   REACH = 520,
   names = KINDS.map((k) => k.name),
@@ -63,7 +64,8 @@ function set(key, made) {
     let y = t.y,
       gx = 0,
       gz = 0;
-    if (!afloat) {
+    if (afloat) gx = 100;
+    else {
       const upright = t.name === 'beachBar' || t.name === 'swingPalm' || t.name === 'volley' || t.name === 'beachFlag';
       const L = h(-reach, 0),
         R = h(reach, 0),
@@ -91,6 +93,7 @@ function visit(key, made, list, H) {
     seats = [],
     late = shut();
   people.remove(id);
+  life.set(key, made.folk);
   list.forEach((t, i) => {
     const [x, z] = sc(t.E, t.N),
       c = Math.cos(t.a),
@@ -103,8 +106,6 @@ function visit(key, made, list, H) {
       const [a, b, h, f] = at(0.4, 0.2, 0, 0);
       people.crowd(id, a, b, h, 1, 0.2, f);
     }
-    if (t.name === 'loungers' && !late && hash(i, 3, Math.round(t.N)) < 0.4)
-      seats.push(at(hash(i, 4, 5) < 0.5 ? -0.62 : 0.62, 0.55, 0.4 - 0.47, 0));
   });
   if (seats.length) people.seat(id, seats);
   const { edge } = made;
@@ -130,11 +131,13 @@ function visit(key, made, list, H) {
 }
 const drop = (key) => {
   people.remove('@beach ' + key);
+  life.drop(key);
   pile.drop('@beach ' + key);
   solid.remove('@beach ' + key);
 };
 export function update(eye) {
   if (!cover.a || alt() > 900) return;
+  life.update(eye, hour);
   const E = eye.x + O.x,
     N = -(eye.z + O.z),
     away = (i, j) => Math.hypot((i + 0.5) * SIDE - E, (j + 0.5) * SIDE - N);

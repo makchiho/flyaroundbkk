@@ -1,0 +1,74 @@
+// Who lies on the loungers, bathes, swims and plays football on a beach (lay.js says where). Told to js/th/folk when somebody comes near:
+// it shows them within some forty metres and dresses them. All hours and courses follow from the shared clock.
+import { O } from '../../land/frame.js';
+import { cutLand } from '../../cut.js';
+import { clock } from '../../play/online/clock.js';
+import { G } from '../../engine.js';
+const { sin, cos, hypot, PI, round } = Math;
+const NEAR = 70, // of the eye, before anybody is put there
+  LAZY = { hat: 0, gear: 0, foot: 'bare' };
+const sets = new Map(); // square -> [{ ...of lay.js, key, put }]
+let folk = null,
+  asked = false,
+  due = 0;
+export function set(key, list) {
+  drop(key);
+  if (list?.length) sets.set(key, list.map((q, i) => ({ ...q, key: `@beach ${key} ${i}`, put: null }))); // prettier-ignore
+}
+const go = (q) => {
+  q.put?.remove();
+  q.put = null;
+};
+export function drop(key) {
+  sets.get(key)?.forEach(go);
+  sets.delete(key);
+}
+function call() {
+  if (asked) return;
+  asked = true;
+  Promise.all([import('../folk/index.js'), import('./acts.js')])
+    .then(([m]) => (folk = m.folk))
+    .catch((e) => console.error('beach', e.stack || e));
+}
+const HOURS = { lounge: [8.5, 18.2], wade: [7.5, 18.4], swim: [6.5, 18.2], ball: [16, 18.6] };
+const TURN = 2.2; // radians a minute of whoever swims a round of nine metres
+const course = (q, t) => {
+  const a = q.E * 7 + (t * TURN) / 60 / 1.2;
+  return [q.E + 9 * sin(a), q.N + 9 * cos(a), a + PI / 2];
+};
+function come(q) {
+  const { E, N, y, a: yaw } = q,
+    seed = round(E * 3 + N);
+  if (q.as === 'ball') return folk.scene('sandball', { E, N, yaw: yaw + PI / 2, seed, key: q.key });
+  if (q.as === 'swim') {
+    const [e, n, a] = course(q, clock.time());
+    return folk.put({ id: q.key, E: e, N: n, y: y - 0.1, yaw: a, role: 'beach', act: 'swim', wear: LAZY, mute: true });
+  }
+  if (q.as === 'wade') return folk.put({ id: q.key, E, N, y, yaw, role: 'beach', act: 'wade', wear: LAZY });
+  // a lounger looks along yaw; the body lies 0.62 to one side of its middle
+  const X = E + cos(yaw) * 0.62 * q.side,
+    Z = N - sin(yaw) * 0.62 * q.side;
+  // the height of the sand, not of the lounger that stands on it
+  return folk.put({ id: q.key, E: X, N: Z, y: cutLand(E - O.x, -N - O.z), yaw, role: 'beach', act: 'lounge', wear: LAZY });
+}
+export function update(eye, hour) {
+  const E = eye.x + O.x,
+    N = -(eye.z + O.z),
+    look = (due = (due + 1) % 20) === 0,
+    wet = G.uRain.value > 0.15;
+  for (const list of sets.values())
+    for (const q of list) {
+      if (look) {
+        const d = hypot(q.E - E, q.N - N),
+          [a, b] = HOURS[q.as],
+          want = d < NEAR + (q.put ? 12 : 0) && hour >= a && hour < b && !wet;
+        if (want) call();
+        if (want && !q.put && folk?.minds) q.put = come(q);
+        else if (!want && q.put) go(q);
+      }
+      if (q.put && q.as === 'swim') {
+        const [e, n, a] = course(q, clock.time());
+        q.put.move(e, n, q.y - 0.1, a);
+      }
+    }
+}
