@@ -203,8 +203,8 @@ export const FAMOUS = [
   ['ko-lipe', 'Ko Lipe', 'เกาะหลีเป๊ะ', 99.3040, 6.4880, 'i', 1500, 'Closer to Langkawi than to Bangkok.', 'ใกล้ลังกาวีกว่ากรุงเทพ'],
   ['wat-mahathat-nst', 'Wat Phra Mahathat, Nakhon Si Thammarat', 'วัดพระมหาธาตุ นครศรีธรรมราช', 99.9661, 8.4116, 't', 250, 'A chedi said to throw no shadow.', 'พระธาตุไร้เงา'],
   ['kiriwong', 'Khiri Wong', 'คีรีวง', 99.7790, 8.4330, 'd', 1000, 'The freshest air in the country.', 'อากาศดีที่สุดในประเทศ'],
-  ['thale-noi', 'Thale Noi', 'ทะเลน้อย', 100.1250, 7.7760, 'w', 4000, 'Lotus, buffalo and a road on stilts.', 'บัว ควาย และสะพานยาวข้ามทะเลสาบ'],
-  ['samila', 'Samila Beach', 'หาดสมิหลา', 100.5960, 7.2130, 'b', 1500, 'The mermaid combs her hair.', 'นางเงือกหวีผม'],
+  ['thale-noi', 'Thale Noi', 'ทะเลน้อย', 100.1233, 7.7818, 'w', 4000, 'Lotus, buffalo and a road on stilts.', 'บัว ควาย และสะพานยาวข้ามทะเลสาบ'],
+  ['samila', 'Samila Beach', 'หาดสมิหลา', 100.5960, 7.2130, 'b', 1500, 'A bronze mermaid looks out to sea.', 'นางเงือกทองมองทะเล'],
   ['hat-yai', 'Hat Yai', 'หาดใหญ่', 100.4747, 7.0086, 'd', 4000, 'Fried chicken with crisp shallots.', 'ไก่ทอดหาดใหญ่'],
   ['betong', 'Aiyerweng, Betong', 'ทะเลหมอกอัยเยอร์เวง', 101.1822, 5.9773, 'm', 1000, 'A glass walk over the mist.', 'ทางเดินกระจกเหนือหมอก'],
 ];

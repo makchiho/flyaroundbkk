@@ -697,7 +697,7 @@ const box = (b) => {
     x: b.x,
     z: b.z,
     y0: b.y,
-    y1: b.y + b.B.height * b.scale,
+    y1: b.y + max(1.3, b.B.height * b.scale), // never lower than a step (STEP_UP in play/solid.js), or a calf climbs its own back
     yaw: b.yaw,
     hl: L * b.scale * 1.15,
     hw: W * b.scale,
