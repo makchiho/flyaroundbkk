@@ -1,6 +1,6 @@
 // The way of the raised path through the gardens: from the street (s = 0) to the yard of the old woman. Points in metres of the place, one every
 // two metres: [x, z, heading in x, heading in z].
-const KNOTS = [[150, 45], [120, 36], [85, 28], [62, -10], [36, -34], [8, -15], [-10, 20], [-42, 36], [-72, 15], [-84, -25], [-110, -50], [-142, -42], [-162, -28]]; // prettier-ignore
+const KNOTS = [[138.5, 41.5], [120, 36], [85, 28], [62, -10], [36, -34], [8, -15], [-10, 20], [-42, 36], [-72, 15], [-84, -25], [-110, -50], [-142, -42], [-162, -28]]; // prettier-ignore
 const knot = (i) => {
   const n = KNOTS.length;
   if (i < 0) return KNOTS[0].map((v, k) => 2 * v - KNOTS[1][k]);

@@ -8,7 +8,7 @@ export const place = {
   local: 'ทางแคบ บางกะเจ้า',
   lon: 100.56781,
   lat: 13.693332,
-  arrive: { x: 152, z: 45.6, yaw: 253 }, // where a visitor stands first, and which way they look
+  arrive: { x: 137.6, z: 41.2, yaw: 253 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 900,
   pads: [
@@ -20,7 +20,7 @@ export const place = {
   clear: [
     // every third stretch is wider, or no sun would ever fall on the path
     ...Array.from({ length: Math.ceil(LONG / 24) }, (_, i) =>
-      strip(i * 24, Math.min(LONG, i * 24 + 25), ...(i % 3 === 1 ? [-8.5, 7.5] : [-3.3, 3.3]), 6),
+      strip(i * 24, Math.min(LONG, i * 24 + 25), ...(i % 3 === 1 ? [-8.5, 7.5] : i ? [-3.3, 3.3] : [-5, 7.5]), 6),
     ),
     [[X - 14, Z - 14], [X + 14, Z - 14], [X + 14, Z + 14], [X - 14, Z + 14]], // prettier-ignore
   ],
