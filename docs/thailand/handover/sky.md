@@ -17,6 +17,11 @@ The job: light and weather that make people stop and take a picture, anywhere in
 - `js/ui.js`: leaving the map or the bird switches to `followClock()` and `'live'`, unless the visitor has set hour or weather by hand. The button "As it is" is in index.html and in the menu of the game.
 - Tests: `tools/test/sky.mjs` (almanac, climate, storms), `tools/test/firstlight.mjs` (no number in the light may be not a number, at four places, four dates, all weathers).
 
+**A first visit** (`js/sky/welcome.js`, asked by `js/ui.js`): the opening flight is always fair; a first visit stays fair for ten minutes and
+passes over within five into the shared weather. It begins at 16:30 and the clock runs on from there; "Now" gives the real hour. A mission's
+own weather and clock win, a room with friends ends it at once, "As it is" too. Kept on the device: `flyaround.first`, when it began. Pictures
+made with `?still` are not touched. The clearing itself is `clearUp()` in `js/sky/climate.js`. Test: `tools/test/welcome.mjs`.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).
@@ -56,6 +61,11 @@ The city was measured before the last changes to mist and lens, which touch neit
 9. Far storm towers at dusk (18.6) are dark shapes whose feet dissolve in the haze and can look torn off.
 
 ## Decisions and dead ends
+
+- Pale, sharp shards on wet streets beside plants and people were not wrong mirror rays: `lawn()` in `js/shade/rain.js` asks the neighbourhood
+  for grass, and a pot plant or a shirt answered, so its outline stayed dry. Near the eye only what lies within 9 cm of the ground may answer
+  now, and people never. Left over: a small patch at the foot of some pots; a steep lawn close by may show its bare spots wet. The change to
+  the mirror rays (`hid` in TRACE_FS) made no visible difference at that spot; it stays for rays that come out behind something.
 - three.js drops the filters given to WebGL3DRenderTarget: set them on `t.texture` (done in `volume()`), or the clouds are read in blocks.
 - The light must never lean on something the first frame has not set. `setHour` runs before the eye has a place: a missing height made the first picture black. `firstlight.mjs` guards it.
 - Clouds go by seconds since midnight times a wind that changes from day to day only. When the weather goes live they jump by tens of kilometres: the painted pictures are shifted with the jump and dissolve. Without that the sky smeared into plain white: this was the "milky noon".
