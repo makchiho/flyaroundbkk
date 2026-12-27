@@ -6,6 +6,7 @@ import { KEEP } from '../place.js';
 import { hooks } from '../hooks.js';
 import { home, O } from '../land/frame.js';
 import { mixOf, local } from './region.js';
+import { carless } from '../th/roadside/carless.js';
 import { clock as world } from '../play/online/clock.js';
 export const cars = new Set();
 export let clock = world.time(); // the lights are the same for all players
@@ -164,11 +165,8 @@ const SPEED = (c) => (c < 0.5 ? 23 : c < 1.5 ? 18 : c < 2.5 ? 13 : c < 3.5 ? 11.
 const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5 ? 0.066 : c < 4.5 ? 0.048 : 0.007),
   LOADM = (c) => (c < 1.5 ? 0.006 : c < 4.5 ? 0.042 : 0.008) * BIKES;
 // what drives on a way, by the middle of it
-const mix = (w) => {
-  if (w.mix !== undefined) return w.mix;
-  const i = w.e.X.length >> 1;
-  return (w.mix = mixOf(w.e.X[i] + O.x, w.e.Y[i] - O.z));
-};
+const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z],
+  mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
 const SLOW = { etan: 4.4, peddler: 3.3 };
 const pose = [0, 0, 0, 0];
@@ -828,9 +826,11 @@ export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
 const thick = (w) =>
-  (w.thick ??= home()
-    ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
-    : EMPTY(w.e));
+  (w.thick ??= carless(...where(w))
+    ? 0 // an island where nothing drives
+    : home()
+      ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
+      : EMPTY(w.e));
 const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
 const want = (w, dens) =>
   (w.e.shut || w.e.still ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
@@ -987,7 +987,7 @@ export function regulate(dens, hidden, hurry, dt = 0) {
     for (const w of gates) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
-      if (load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
+      if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
         squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
     }
     tick = 0;

@@ -22,6 +22,7 @@ import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
 import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
+import { carless } from './th/roadside/carless.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
 export let count = 0;
@@ -51,7 +52,9 @@ function park(cell, small) {
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
-      there = mixOf(ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z),
+      at = [ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z];
+    if (carless(...at)) continue;
+    const there = mixOf(...at),
       p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
       // out of Bangkok there is a verge: in a lane a car stands on that, one here and one there
