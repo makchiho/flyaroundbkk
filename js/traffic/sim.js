@@ -357,6 +357,8 @@ function mind() {
       for (let j = j0; j < j0 + 3; j++)
         for (let u = grid[slot(i, j)]; u; u = u.more) {
           if (u === v || u.lane === v.lane) continue;
+          // the street below an elevated road is another world
+          if (Math.abs((u.h || 0) - (v.h || 0)) > 2.5) continue;
           // no part of it within the nine metres that sees() looks at
           const dx = u.x - v.x,
             dy = u.y - v.y,

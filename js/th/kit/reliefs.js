@@ -214,20 +214,22 @@ const LIST = {
     ];
   },
   grass: (u, v) => {
-    // short blades lying every way, seen from above: each springs from its own spot, and rises towards its tip
-    let h = 0, t = 0.3; // prettier-ignore
-    for (let k = 0; k < 3; k++) {
-      const p = 25 + k * 7, x = u * p, y = v * p, i0 = floor(x), j0 = floor(y); // prettier-ignore
+    // fine blades in tufts, seen from above: those of a tuft bend the same way, more or less, and each rises towards its tip out of the dark
+    const n = fbm(u, v, 9, 9, 3, 137), lie = fbm(u, v, 7, 7, 2, 138) * TAU * 2.5; // prettier-ignore
+    let h = 0, t = 0.12; // prettier-ignore
+    for (let k = 0; k < 5; k++) {
+      const p = 31 + k * 5, x = u * p, y = v * p, i0 = floor(x), j0 = floor(y); // prettier-ignore
       for (let j = j0 - 1; j < j0 + 2; j++)
         for (let i = i0 - 1; i < i0 + 2; i++) {
-          const I = ((i % p) + p) % p, J = ((j % p) + p) % p, a = hash(I, J, 130 + k) * TAU, X = x - i - hash(I, J, 133 + k), Y = y - j - hash(I, J, 136 + k), c = cos(a), s = sin(a), l = (X * c + Y * s) / 0.95 + 0.5; // prettier-ignore
+          const I = ((i % p) + p) % p, J = ((j % p) + p) % p, X = x - i - hash(I, J, 133 + k), Y = y - j - hash(I, J, 136 + k); // prettier-ignore
+          if (X * X + Y * Y > 0.42) continue;
+          const a = lie + (hash(I, J, 130 + k) - 0.5) * 3.4, c = cos(a), s = sin(a), l = (X * c + Y * s) / 1.25 + 0.5; // prettier-ignore
           if (l < 0 || l > 1) continue;
-          const id = hash(I, J, 139 + k), w = 0.2 * (1 - 0.75 * l), b = 1 - abs(Y * c - X * s) / w, q = b * (0.25 + 0.75 * l) * (0.55 + 0.45 * id); // prettier-ignore
-          if (b > 0 && q > h) ((h = q), (t = 0.3 + 0.34 * id * (0.4 + 0.6 * l) + 0.1 * b));
+          const id = hash(I, J, 139 + k), w = 0.095 * (1 - 0.8 * l * l), b = 1 - abs(Y * c - X * s + (l - 0.5) ** 2 * (id - 0.5) * 0.9) / w, q = min(1, b * 1.6) * (0.2 + 0.8 * l) * (0.5 + 0.5 * id); // prettier-ignore
+          if (b > 0 && q > h) ((h = q), (t = 0.2 + 0.42 * l * (0.55 + 0.45 * id) + 0.08 * b));
         }
     }
-    const n = fbm(u, v, 9, 9, 3, 137);
-    return [h * 0.016 + n * 0.012, t + (n - 0.5) * 0.16, id2(u, v)];
+    return [h * 0.0085 + n * 0.012, t + (n - 0.5) * 0.2, id2(u, v)];
   },
   rock: (u, v) => {
     // limestone: beds and cracks, runnels cut by rain
