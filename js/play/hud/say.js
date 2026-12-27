@@ -214,6 +214,10 @@ export const WORDS = {
     'Nobody can write to you. There are only ready-made phrases and gestures, and nobody is asked for a real name.',
     'ไม่มีใครพิมพ์ข้อความหาคุณได้ มีแค่ประโยคสำเร็จรูปกับท่าทาง และไม่มีการถามชื่อจริง',
   ],
+  first_place: [
+    'The streets and houses are real. Do not show anybody where you live or go to school.',
+    'ถนนและบ้านในเกมมีอยู่จริง อย่าพาใครไปดูว่าบ้านหรือโรงเรียนของคุณอยู่ที่ไหน',
+  ],
   first_leave: [
     'You can leave at any time: switch on “Play alone” at the top of this page. If somebody bothers you, choose “Hide” beside their name.',
     'เลิกเล่นด้วยกันได้ทุกเมื่อ แค่เปิด “เล่นคนเดียว” ที่ด้านบนของหน้านี้ ถ้ามีใครกวนใจ กด “ซ่อน” ข้างชื่อเขา',
