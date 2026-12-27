@@ -18,6 +18,7 @@ const Y = 0.2, // the yard
   RING = [1.5, -5.5], // where they dance
   SHOW = [[9.5, 11], [15.4, 17.6]]; // prettier-ignore
 export function build(P) {
+  board(P);
   dancers(P);
   P.flood(0xffd8a0, 0.8, 10);
   P.part('yard', { near: 160, solid: false, cast: false }, (g) => {
@@ -157,6 +158,27 @@ function workshop(P) {
   P.copies('bare masks', { near: 12, close: 3, far: 60, solid: false }, (g) => mask(pen(g), bare, g.close ? 0.9 : 0), [[x - 2.4, Y + 1.0, z - 2.2, 60], [x - 2.4, Y + 1.0, z - 1.2, 75], [x - 2.4, Y + 1.0, z - 0.2, 90], [x + 2.4, Y + 1.0, z - 2.4, -70]].map(([a, b, c, t]) => [a, b, c, t, 0.95])); // prettier-ignore
   P.part('mask stands', { near: 30, solid: false }, (g) => { for (const [a, c] of [[-2.4, -2.2], [-2.4, -1.2], [-2.4, -0.2], [2.4, -2.4]]) g.ink('teak', 0x6a4a30).tube([[x + a, Y + 0.34, z + c, 0.02], [x + a, Y + 1.05, z + c, 0.02]], 6).box(x + a, Y + 0.34, z + c, 0.3, 0.04, 0.3); }); // prettier-ignore
   P.lamp(x, Y + 2.6, z, 0.5, 0xffe2b8);
+}
+// a board by the gate: whoever comes on another day can go to that of the feast from here
+const BOARD = [-9.4, 3.4, -142];
+function board(P) {
+  const [x, z, t] = BOARD, y = P.ground(x, z); // prettier-ignore
+  P.part('board of the feast', { near: 60, solid: true }, (g) => g.at(x, y, z, t, 1, (g) => {
+    for (const s of [-1, 1]) g.ink('teak', 0x6a4426, { age: 0.4 }).box(s * 0.92, -0.3, 0, 0.09, 2.35, 0.09);
+    g.box(0, 0.85, 0, 1.76, 1.0, 0.05, { under: true });
+    for (const s of [0, 180]) { g.push().turn(s).move(0, 0.88, 0.03); P.sign(g, ['งานผีตาโขน มิ.ย. – ก.ค.', 'THE GHOSTS WALK IN JUNE OR JULY'], 1.7, 0.94, { back: 0x7a1a12, ink: 0xf4dc98 }); g.pop(); } // prettier-ignore
+    // a little roof of thatch, and a mask on it
+    for (const s of [-1, 1]) g.ink('thatch', undefined, { age: 0.3 }).quad([-1.15, 2.2, 0], [-1.15, 1.95, s * 0.34], [1.15, 1.95, s * 0.34], [1.15, 2.2, 0]).quad([1.15, 2.19, 0], [1.15, 1.94, s * 0.34], [-1.15, 1.94, s * 0.34], [-1.15, 2.19, 0]); // prettier-ignore
+    g.push().move(0, 2.5, 0.1).size(0.9);
+    mask(pen(g), GHOSTS[1], g.close ? 1 : 0);
+    g.pop();
+  })); // prettier-ignore
+  let asked = false;
+  P.tick((dt, eye) => {
+    if (asked || typeof document === 'undefined' || Math.hypot(eye.x - x, eye.z - z) > 160) return;
+    asked = true;
+    import('../lanna/evening.js').then((m) => m.offer(P, 'dan-sai', [[x - 0.9, z - 1.1, y]])).catch((e) => console.warn('evening', e)); // prettier-ignore
+  });
 }
 // ---- those who dance, and who beats the drums for them ----
 function dancers(P) {

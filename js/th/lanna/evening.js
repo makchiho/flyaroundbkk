@@ -1,4 +1,5 @@
-// The evening of the full moon of November, on any day: Yi Peng in Chiang Mai, Loy Krathong in Sukhothai. It is a night or two in the year, and
+// The evening of the full moon of November, on any day: Yi Peng in Chiang Mai, Loy Krathong in Sukhothai; and the afternoon on which the ghosts of
+// Dan Sai go round (an entry may have its own `hour`, `line` and `next`). It is a night or two in the year, and
 // nobody should have to wait for it. Whoever goes there has half past seven of that evening, with the date and the moon it really has, for
 // themselves alone; until they leave the town, sleep, begin a story, or go back at the same spot.
 //
@@ -17,6 +18,7 @@ import { geo, toCountry } from '../../land/frame.js';
 import { dayOf } from '../../sky/almanac.js';
 import { here } from '../../sky/index.js';
 import { fullMoon } from './yipeng.js';
+import { next as ghosts } from '../dan-sai/feast.js';
 const { hypot, max, min } = Math;
 export const HOUR = 19.5;
 const add = (o) => (([o.E, o.N] = geo(o.lon, o.lat)), o);
@@ -24,18 +26,25 @@ const add = (o) => (([o.E, o.N] = geo(o.lon, o.lat)), o);
 export const evenings = {
   ping: add({ lon: 99.004123, lat: 18.787238, town: 9000, name: { en: 'Yi Peng', th: 'ยี่เป็ง' }, say: { en: 'Go to the evening of Yi Peng', th: 'ไปคืนยี่เป็ง' } }), // prettier-ignore
   'sa-si': add({ lon: 99.701338, lat: 17.019723, town: 5000, name: { en: 'Loy Krathong', th: 'ลอยกระทง' }, say: { en: 'Go to the evening of Loy Krathong', th: 'ไปคืนลอยกระทง' } }), // prettier-ignore
+  'dan-sai': add({ lon: 101.1490774, lat: 17.2745174, town: 2500, hour: 16, name: { en: 'Phi Ta Khon', th: 'ผีตาโขน' }, say: { en: 'Go to the day of the ghosts', th: 'ไปวันงานผีตาโขน' }, line: { en: 'The feast of the masked ghosts', th: 'งานบุญหลวง' }, next: () => dated(ghosts()) }), // prettier-ignore
 };
 const line = { en: 'The full moon of November', th: 'คืนเพ็ญเดือนสิบสอง' };
-for (const e of Object.values(evenings)) e.line = line;
+for (const e of Object.values(evenings)) e.line ??= line;
+const nextOf = (id) => evenings[id].next?.() ?? next(clock.date());
+const hourOf = (id) => evenings[id].hour ?? HOUR;
 const MONTHS = 'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ');
 /** the next such evening from a day on, this one included: { day, date: { en, th } } */
 export function next({ year, month, day }) {
   const from = dayOf(year, month, day);
   let full = fullMoon(year);
   if (full < from) full = fullMoon(year + 1);
-  const d = new Date(Date.UTC(2000, 0, 1) + full * 864e5),
+  return dated(full);
+}
+const ENGLISH = 'January February March April May June July August September October November December'.split(' ');
+function dated(day) {
+  const d = new Date(Date.UTC(2000, 0, 1) + day * 864e5),
     [y, m, n] = [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
-  return { day: full, date: { en: `${n} ${m === 9 ? 'October' : 'November'} ${y}`, th: `${n} ${MONTHS[m]} ${y + 543}` } };
+  return { day, date: { en: `${n} ${ENGLISH[m]} ${y}`, th: `${n} ${MONTHS[m]} ${y + 543}` } };
 }
 let on = null, // { id, day, date, was: { follow, hour, day, t }, quiet }
   busy = false,
@@ -60,11 +69,11 @@ function lids(k, sec) {
 
 // ---- the day and the hour ----
 function set(id, quiet) {
-  const { day, date } = next(clock.date()),
+  const { day, date } = nextOf(id),
     was = on?.was ?? { follow: E.following(), hour: E.hour, day: here.day, t: clock.time() };
   on = { id, day, date, was, quiet };
   // the hour first: by hand, or the clock of all would put its own date back
-  E.setHour(HOUR);
+  E.setHour(hourOf(id));
   E.setDay(day);
   last = null;
   watch ??= setInterval(look, 500);
@@ -85,7 +94,8 @@ const tell = (mine) => play.tell('evening', now(), mine);
 /** is it still that evening? */
 function look() {
   if (!on || busy) return;
-  if (E.following() && performance.now() < on.sure && play.mode !== 'sleep') return void (E.setHour(HOUR), E.setDay(on.day));
+  if (E.following() && performance.now() < on.sure && play.mode !== 'sleep')
+    return void (E.setHour(hourOf(on.id)), E.setDay(on.day));
   const [e, n] = toCountry(play.me.x, play.me.z),
     { E: E0, N: N0, town } = evenings[on.id];
   if (E.following() || here.day !== on.day || (play.story?.run && !on.quiet)) return void (unset(), tell(true));
@@ -117,7 +127,7 @@ function look() {
 }
 
 // ---- there and back ----
-const words = (date, name) => (play.tell('hint', { en: `${name.en}, the full moon of November: ${date.en}`, th: `${name.th} ${line.th} ${date.th}` }, 7)); // prettier-ignore
+const words = (date, { name, line: l }) => play.tell('hint', { en: `${name.en}, ${l.en[0].toLowerCase() + l.en.slice(1)}: ${date.en}`, th: `${name.th} ${l.th} ${date.th}` }, 7); // prettier-ignore
 export async function go(id, { quiet = false, with: friends = false } = {}) {
   const e = evenings[id];
   if (on?.id === id && !busy) return true;
@@ -143,10 +153,10 @@ export async function go(id, { quiet = false, with: friends = false } = {}) {
     // the sky is painted anew and the people of the evening come, behind closed eyes
     await wait(2);
     // the first steps on foot of a visit start the clock of everyday (js/ui.js): the evening has the last word
-    if (E.following() || here.day !== on.day) (E.setHour(HOUR), E.setDay(on.day));
+    if (E.following() || here.day !== on.day) (E.setHour(hourOf(on.id)), E.setDay(on.day));
     on.sure = performance.now() + 5000;
     lids(0, 3);
-    if (!quiet) words(on?.date ?? next(clock.date()).date, e.name);
+    if (!quiet) words(on?.date ?? nextOf(id).date, e);
   } finally {
     lids(0, 3);
     busy = false;
@@ -180,8 +190,8 @@ export function offer(P, id, spots, r = 2.6) {
     for (const [x, z, y] of spots) if (Math.abs(me.y - P.y0 - y) < 1.5) d = min(d, hypot(u - x, v - z));
     if (d > max(r, reach)) return null;
     if (on) return on.id !== id ? null : { id: 'evening', say: { en: 'Back to today', th: 'กลับสู่วันนี้' }, d, go: () => void back() };
-    if (next(clock.date()).day === here.day) return null;
+    if (nextOf(id).day === here.day) return null;
     return { id: 'evening', say: e.say, d, go: () => void go(id) };
   });
 }
-play.evening = { evenings, go, back, now, next: () => next(clock.date()) };
+play.evening = { evenings, go, back, now, next: (id = 'ping') => nextOf(id) };

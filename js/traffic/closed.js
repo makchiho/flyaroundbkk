@@ -2,7 +2,7 @@
 // (js/traffic/mouths.js) and the route planner leads past. A function of the clock alone, so it is the same for everybody. No three.js.
 //
 //   { id, name: [English, Thai], days: [0 = Sunday, ...], from, to: hours, over 24 for after midnight, line: [E, N, ...] country metres,
-//     only: () => is this a day of the feast? (left out: every week) }
+//     only: (date) => is this a day of the feast? (left out: every week) }
 //
 // The line runs from junction to junction along the middle of the street, as in th/net/. Whoever builds a market there asks open(id).
 import { feast } from '../th/dan-sai/feast.js';
@@ -22,20 +22,20 @@ export const CLOSED = [
   { id: 'chaikhong', name: ['Chiang Khan Walking Street', 'ถนนคนเดินเชียงคาน'], days: [0, 1, 2, 3, 4, 5, 6], from: 17, to: 22,
     line: [115678, 460551, 115700, 460566, 115775, 460619, 115819, 460644, 115863, 460662, 115909, 460679, 115975, 460700, 116028, 460711, 116074, 460724, 116092, 460730, 116177, 460756] },
   // the lane round Wat Phon Chai while the ghosts go through it
-  { id: 'dansai', name: ['The way of the ghosts', 'ขบวนแห่ผีตาโขน'], days: EVERY, from: 9, to: 18, only: () => feast(),
+  { id: 'dansai', name: ['The way of the ghosts', 'ขบวนแห่ผีตาโขน'], days: EVERY, from: 9, to: 18, only: (date) => feast(date),
     line: [62946, 391195, 62949, 391178, 62954, 391169, 62963, 391163, 62979, 391160, 63000, 391161, 63013, 391166, 63025, 391179, 63026, 391253, 63001, 391251, 62984, 391248, 62968, 391238, 62953, 391220, 62949, 391212, 62946, 391195] },
 ];
 const shut = new Set();
 /** f() is called whenever a street has been closed or opened */
 export const onChange = [];
-export const due = (c, hour, day) =>
+export const due = (c, hour, day, date) =>
   ((c.days.includes(day) && hour >= c.from && hour < c.to) || (c.days.includes((day + 6) % 7) && hour + 24 < c.to)) &&
-  (!c.only || c.only());
-/** hour 0..24, day 0 = Sunday, in Thailand */
-export function tick(hour, day) {
+  (!c.only || c.only(date));
+/** hour 0..24, day 0 = Sunday, in Thailand; date: the day the sky shows, as js/sky/almanac.js counts, else it is today */
+export function tick(hour, day, date) {
   let any = false;
   for (const c of CLOSED)
-    if (due(c, hour, day) !== shut.has(c)) {
+    if (due(c, hour, day, date) !== shut.has(c)) {
       shut.has(c) ? shut.delete(c) : shut.add(c);
       any = true;
     }
