@@ -1,6 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
 - **`P.path()` carries** (kit, grounds.js; found by `ayutthaya`). Its faces looked down, so in 53 places one walked through the slabs and stood on the land below, by `lift`. If you worked round it, take that out. What you lay yourself and put into `g.tread` must look up as well: `floors.mjs` now says "faces of a way or a floor look down". A `P.crowd()` on such a way needs its height: `y: P.ground(x, z) + lift` (done at Pattaya, Promthep; at Pai the crowd moved out of the floor of the pavilion).
+- **For the owners of Sala Kaeo Ku, Pha Sorn Kaew, Plai Laem and Si Satchanalai**: `size(h)` in your own figures is `grow(h)` now (cement.js, index.js:79, figures.js:22, guard.js), one word each: concrete, plaster and marble keep their real grain. Shapes are the same.
 - **Columns with gold patterns** (`column()` and halls with `mat: 'stencil'`, kit): the pattern ends at a gilded ring above a plain lacquer foot. Lawns are dry in tufts, no longer in large pale clouds.
 - **Stalls that close for the night** (`ayutthaya`, js/th/ayutthaya/closing.js): the cloth is drawn over the goods, the seller takes a bag and walks home, one stall after the other, by the hour. Any market can use it.
 - **`hour=` is no step of tools/play.js**: pictures taken after such a step show the hour the job started with. Use `--hour`, or `hour(h)` as in tools/dev/ayutthaya/smoke.mjs.
