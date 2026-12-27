@@ -22,6 +22,10 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 
 `P.update` of each takes under 0.1 ms in 95 of 100 frames (Node, empty engine). Frame rate on a real graphics card or phone: never measured.
 
+- A place without `level` takes its height from the shaped land at its origin: a pad there must have `y: 0`, or all of the place sinks or rises with it (Doi Suthep
+  lay 30 cm low and the soil came through its terrace).
+- `clear` asks where the middle of a house of the map lies, not its walls.
+- The market at Chiang Mai Gate: stalls along the wall, bulbs, and a floor with tables and stools where the map has a house.
 - `js/th/lanna/wear.js`: ways trodden into lawns, slabs laid anew, fallen leaves. The heights given must be those of the lawn or paving (its `lift`).
 - `js/th/lanna/yipeng.js`: Yi Peng, on the evening of the full moon of the twelfth month and two evenings either side: sky lanterns over the town by the
   clock of all players, oil lamps, and guests who come for the evening. `force(1)` makes it a festival now, `when.t` sets its clock. A place says with
@@ -58,12 +62,12 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
 - In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
   in rain through the gate and down the street, and the front court of Phra Singh.
-- Never: the forts Katam and Ku Hueang, Suan Dok and Suan Prung gates and the evening market from close by; the lift in motion; rain at the other temples; the small
+- Never: the lift in motion; rain at the other temples; the small
   halls from inside; sound; a real phone or graphics card.
 
 ## Known faults and weak spots, worst first
 1. Lampang: outside its trees the slope and the fields round it are bare; the village is not there. Its white gate and lions are very even.
-2. The elephants of Chedi Luang are barely to be read as elephants.
+2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.
 5. Paving and lawns are large even surfaces. They need stains, leaves and wear.

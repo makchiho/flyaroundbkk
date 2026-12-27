@@ -106,6 +106,17 @@ T.lunch = async (id, s, o = {}) => {
       if (m) {
         const d = (hit.q.x - m.hip[0]) * m.f,
           comes = hit.q.way * m.f * (p.turned ? -1 : 1) < 0;
+        // o.full: so many passengers at least on the benches in front, up to 7 m away
+        const { taken } = await import(url('riders.js')),
+          { poolFor } = await import(url('index.js')),
+          near = (p.model.seats || poolFor(p.name, 0)?.seats || []).filter((q, n) => {
+            const f = (q.hip[0] - m.hip[0]) * m.f;
+            return q !== m && f > 0.4 && f < 7 && taken(hit.trip.key, hit.q.part, n, p.name);
+          }).length;
+        if (near < (o.full ?? 0)) {
+          t += 4;
+          continue;
+        }
         if (d > (o.from ?? 1.2) && d < (o.to ?? 2.8) && (o.comes === undefined || comes === o.comes)) {
           // everybody needs a few seconds to be there
           T.clock = t - 5;

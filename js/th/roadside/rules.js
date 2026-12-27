@@ -14,6 +14,7 @@
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
 //      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
+import { yards } from './yards.js';
 import { KINDS } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -31,7 +32,20 @@ const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
 
 const STOOLS = [0xc8321e, 0x2f6ea8, 0xe0a81c, 0x2f8f5c, 0xd8437a, 0xc8321e];
 
-export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], trees = [], cover, points = [], shut }) {
+export function furnish({
+  mid,
+  half,
+  old = false,
+  month = 1,
+  roads,
+  boxes,
+  fronts = [],
+  walls = [],
+  trees = [],
+  cover,
+  points = [],
+  shut,
+}) {
   const [ME, MN] = mid,
     K = [],
     R = [],
@@ -143,7 +157,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     else highway(C, l);
   }
   corners(C);
-  if (!old) entrances(C);
+  if (!old) (entrances(C), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),
