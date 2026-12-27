@@ -19,7 +19,7 @@ exports.slot = async (co, light = false) => {
     fs.renameSync(key + process.pid, key);
     const line = fs.readdirSync(Q).filter((f) => f.endsWith('.json') && f.endsWith('.light.json') === light).map((f) => read(path.join(Q, f))).filter((q) => q && now - q.beat < 5000 && alive(q.pid)).sort((a, b) => a.t0 - b.t0);
     const pos = line.findIndex((q) => q.pid === process.pid);
-    if (now - said > 6e4) { said = now; console.log(`queue: place ${pos + 1} of ${line.length}. From the lead: waiting longer than 110 s is allowed now. Run this in the background, up to 20 minutes, one job per checkout. First come, first served; your place is kept for 5 minutes if the job is cut off.`); }
+    if (now - said > 6e4) { said = now; console.log(`queue: place ${pos + 1} of ${line.length}. Waiting longer than 110 s is normal here (tools/dev/queue.js): run it in the background, up to 20 minutes, one job per checkout. First come, first served; your place is kept for 5 minutes if the job is cut off.`); }
     // enough memory left (MB)? A whole city takes about 3 GB; without it the system kills the browser. Who comes first waits at most 6 minutes for it.
     if (pos === 0 && !first) first = now;
     const room = +(/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8')) || [0, 0])[1] / 1024 > (light ? 2600 : 4200) || (first && now - first > 36e4);

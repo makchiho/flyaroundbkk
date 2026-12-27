@@ -4,13 +4,14 @@
 //     cars      private cars, taxis and pickups      trucks    the songthaews of an island and whoever brings the goods
 //     bikes     motorbikes                           sidecars  motorbikes with a side-car as the taxis of the place
 //
-// foot: handcarts, bicycles and boats only. bikes: motorbikes and side-cars. small: songthaews and motorbikes, no cars of one's own.
+// foot: handcarts, bicycles and boats only. bikes: motorbikes and side-cars. lanes: motorbikes and bicycles. small: songthaews and motorbikes, no cars of one's own.
 // Judged from what is commonly known of these islands, not counted; a police pickup or a dust cart on one of them is left out. The boxes, west, south,
 // east, north, lie in the sea all round, but for Railay: a part of the mainland behind cliffs that only boats reach, whose box ends 580 m
-// south of the last road. Ko Kret, in the river north of Bangkok, has no cars either and is not here: a box would take in both banks.
+// south of the last road, and for Ko Kret in the river north of Bangkok: strips from bank to bank.
 const KINDS = {
   foot: { cars: false, trucks: false, bikes: false, sidecars: false },
   bikes: { cars: false, trucks: false, bikes: true, sidecars: true },
+  lanes: { cars: false, trucks: false, bikes: true, sidecars: false },
   small: { cars: false, trucks: true, bikes: true, sidecars: false },
 };
 // prettier-ignore
@@ -26,6 +27,16 @@ export const ISLES = [
   { name: 'Ko Muk', kind: 'bikes', box: [-135600, -708400, -130000, -701500] },
   { name: 'Ko Phayam', kind: 'bikes', box: [-234800, -448500, -227500, -438000] },
   { name: 'Ko Bulon Le', kind: 'bikes', box: [-107900, -766900, -105200, -763300] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6850, 18900, -5820, 19080] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-7030, 18800, -5620, 18900] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-7050, 18700, -5320, 18800] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-7050, 18600, -4620, 18700] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6990, 18100, -4380, 18600] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6800, 17900, -4400, 18100] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6650, 17700, -4480, 17900] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6420, 17500, -4520, 17700] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-6080, 17400, -4580, 17500] },
+  { name: 'Ko Kret', kind: 'lanes', box: [-5650, 17300, -4680, 17400] },
   { name: 'Ko Samet', kind: 'small', box: [98900, -136600, 104300, -127600] },
   { name: 'Ko Lan', kind: 'small', box: [24900, -95000, 29700, -87700] },
 ];

@@ -64,7 +64,7 @@ export function init({ E, own, phone, mirror }) {
     if (!r || r.part < 0.99) return null;
     foot.y = r.y;
     foot.water = r.water > r.y + 0.01 ? r.water : null;
-    foot.kind = r.sand > 0.5 ? 'sand' : 'rock';
+    foot.kind = r.sand > 0.5 ? 'sand' : r.kind === 1 ? 'earth' : 'rock';
     return foot;
   });
 }

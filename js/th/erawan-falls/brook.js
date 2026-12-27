@@ -36,9 +36,10 @@ export function pans(ground, line, top = 1e9, head = []) {
 export function cascade(P, g, line, top, head) {
   const { Q, N, pans: all } = pans(P.ground, line, top, head), seed = Q[0][0] * 0.13; // prettier-ignore
   // f metres along, s to the side (right is negative as one looks down it); the dams bow downstream
-  const wide = (f) => 1.45 + 0.7 * noise(f * 0.13, seed + 3) + (top === undefined ? 0 : 1.2 * ease(3.5, 0.5, f));
+  // (each side for itself: here it lies broad and still, there it squeezes through)
+  const wide = (f, side = 1) => 1 + 1.35 * ease(0.25, 0.75, noise(f * 0.1, seed + side * 7)) + 0.5 * (noise(f * 0.47, seed - side * 5) - 0.3) + (top === undefined ? 0 : 1.2 * ease(3.5, 0.5, f)); // prettier-ignore
   const at = (f, s, y) => {
-    const i = max(0, min(Q.length - 2, Math.floor(f))), t = f - i, m = (k) => N[i][k] + (N[i + 1][k] - N[i][k]) * t, nx = m(0), nz = m(1), bow = 0.5 * max(0, 1 - (s / wide(f)) ** 2) * min(1, f / 3); // prettier-ignore
+    const i = max(0, min(Q.length - 2, Math.floor(f))), t = f - i, m = (k) => N[i][k] + (N[i + 1][k] - N[i][k]) * t, nx = m(0), nz = m(1), bow = 0.5 * max(0, 1 - (s / wide(f, Math.sign(s) || 1)) ** 2) * min(1, f / 3); // prettier-ignore
     return [
       Q[i][0] + (Q[i + 1][0] - Q[i][0]) * t + nx * s - nz * bow,
       y,
@@ -60,7 +61,7 @@ export function cascade(P, g, line, top, head) {
   const S = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1];
   for (const p of all)
     grid(g, p.rows.length - 1, 6, (k, j) => {
-      const [f, y, since, drop, dam] = p.rows[k], s = S[j] * (wide(f) + 0.12), q = at(f + (dam ? lobe(dam, s) : 0), s, y); // prettier-ignore
+      const [f, y, since, drop, dam] = p.rows[k], s = S[j] * (wide(f, Math.sign(S[j]) || 1) + 0.12), q = at(f + (dam ? lobe(dam, s) : 0), s, y); // prettier-ignore
       return [
         q,
         [0, 1, 0],
@@ -72,10 +73,10 @@ export function cascade(P, g, line, top, head) {
     });
   // ---- over the dams ----
   for (let i = 0; i + 1 < all.length; i++) {
-    const a = all[i], b = all[i + 1], drop = a.y - b.y, W = wide(a.to), k0 = i + 1; // prettier-ignore
-    const chance = (k) => noise(i * 1.7 + k * 3.1, seed + k), split = (chance(1) - 0.5) * W * 0.9; // prettier-ignore
+    const a = all[i], b = all[i + 1], drop = a.y - b.y, W1 = wide(a.to, -1), W2 = wide(a.to, 1), W = (W1 + W2) / 2, mid = (W2 - W1) / 2, k0 = i + 1; // prettier-ignore
+    const chance = (k) => noise(i * 1.7 + k * 3.1, seed + k), split = mid + (chance(1) - 0.5) * W * 0.9; // prettier-ignore
     // one veil or two, with green lime between them
-    const veils = chance(2) > 0.42 ? [[-W * (0.6 + 0.4 * chance(3)), split - 0.12 - 0.3 * chance(4)], [split + 0.12 + 0.3 * chance(5), W * (0.6 + 0.4 * chance(6))]] : [[-W * (0.55 + 0.45 * chance(3)), W * (0.55 + 0.45 * chance(6))]]; // prettier-ignore
+    const veils = chance(2) > 0.42 ? [[mid - W * (0.6 + 0.4 * chance(3)), split - 0.12 - 0.3 * chance(4)], [split + 0.12 + 0.3 * chance(5), mid + W * (0.6 + 0.4 * chance(6))]] : [[mid - W * (0.55 + 0.45 * chance(3)), mid + W * (0.55 + 0.45 * chance(6))]]; // prettier-ignore
     const over = (s) => max(...veils.map(([p, q]) => ease(p - 0.15, p + 0.1, s) * ease(q + 0.15, q - 0.1, s)));
     veils.forEach(([p0, p1], v) => {
       if (p1 - p0 < 0.35) return;
@@ -90,21 +91,40 @@ export function cascade(P, g, line, top, head) {
     g.ink('rock', RIM, { q: 0.12, age: 0.35 });
     g.sheet(
       (u, v) => {
-        const s = (u * 2 - 1) * (W + 0.3), top = a.y - 0.02 + 0.13 * (1 - over(s)), y = b.y - 0.3 + (top - b.y + 0.3) * v; // prettier-ignore
+        const s = mid + (u * 2 - 1) * (W + 0.3), top = a.y - 0.02 + 0.13 * (1 - over(s)), y = b.y - 0.3 + (top - b.y + 0.3) * v; // prettier-ignore
         return at(a.to + lobe(k0, s) - 0.05 + 0.2 * (1 - v) + 0.12 * (noise(s * 2.1 + i, v * 2) - 0.5), s, y);
       },
       10,
       2,
       { p: () => 0.9 },
     );
+    const hard = g.i; // from here on it carries. Not the falling water: steep as a slide, it would stand in the way like a rail
+    // its crest, a hand under the water, on which one can stand; and inside the fall as many ledges as it takes to step up there
+    const top = (s) => a.y - 0.03 + 0.13 * (1 - over(s)), foot = at(a.to + 0.7, mid, 0), high = max(drop + 0.16, a.y - P.ground(foot[0], foot[2])), ledges = Math.ceil(high / 0.36) - 1; // prettier-ignore
+    for (let k = 0; k <= ledges; k++) {
+      const h = (high * k) / (ledges + 1),
+        t = h / drop,
+        far = k ? (t < 1 ? 0.35 * t ** (2 / 3) - 0.02 : 0.33 + 0.24 * (t - 1)) : 0.1; // behind the veil, and under the water below it
+      g.sheet(
+        (u, v) => {
+          const s = mid + (u * 2 - 1) * (W + 0.3); // prettier-ignore
+          return at(a.to + lobe(k0, s) + far - (k ? 0.24 : 0.42) * v, s, top(s) - h - (k ? 0 : 0.05 * v));
+        },
+        10,
+        1,
+        { p: () => 0.9 },
+      );
+    }
     // a stone or two at its ends, where it holds on
     for (const side of [-1, 1]) {
       const c = chance(side + 9);
       if (c < 0.45) continue;
-      const r = 0.2 + 0.45 * (c - 0.45), p = at(a.to + 0.3 * c, side * (W + 0.1 + 0.4 * chance(side + 12)), a.y - 0.02); // prettier-ignore
+      const r = 0.2 + 0.45 * (c - 0.45), p = at(a.to + 0.3 * c, mid + side * (W + 0.1 + 0.4 * chance(side + 12)), a.y - 0.05 - r * 0.3); // prettier-ignore
       g.at(p[0], p[1], p[2], 0, 1, (g) => boulder(g, 0, 0, 0, r, i + side, c > 0.6 ? GREY : LIME, 8));
     }
+    g.tread.push([hard, g.i]);
   }
+  const banks = g.i;
   // ---- the banks it has built, above its water by a hand and down into the ground outside ----
   g.ink('rock', LIME, { q: 0.35, age: 0.5 });
   const R = rows.filter(([f]) => f > 2),
@@ -115,7 +135,7 @@ export function cascade(P, g, line, top, head) {
     g.sheet(
       (u, v) => {
         const k = round(u * n), [f, y, , , dam] = R[k], row = side > 0 ? round(v * 3) : 3 - round(v * 3), [o, h] = OUT[row], w = noise(f * 0.8, side * 9 + seed); // prettier-ignore
-        const s = side * (wide(f) + o * (0.5 + w) + (row > 1 ? 0.5 * (noise(f * 2.3, row + side * 4) - 0.5) : 0)), p = at(f + (dam ? lobe(dam, side * wide(f)) : 0), s, y + h + (h > 0 ? 0.12 * w : 0)); // prettier-ignore
+        const s = side * (wide(f, side) + o * (0.5 + w) + (row > 1 ? 0.5 * (noise(f * 2.3, row + side * 4) - 0.5) : 0)), p = at(f + (dam ? lobe(dam, side * wide(f, side)) : 0), s, y + h + (h > 0 ? 0.12 * w : 0)); // prettier-ignore
         if (h < -1) p[1] = min(P.ground(p[0], p[2]) - 0.12, y + 0.1);
         return p;
       },
@@ -123,4 +143,5 @@ export function cascade(P, g, line, top, head) {
       3,
       { p: (_, v) => (side > 0 ? 1 - v : v) * 0.8 },
     );
+  g.tread.push([banks, g.i]);
 }
