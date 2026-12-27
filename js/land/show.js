@@ -10,7 +10,7 @@ import * as sea from './sea.js';
 import * as stones from './stones.js';
 import * as patch from './patch.js';
 import { OLD } from '../border.js';
-import { loadSoil, soil, earthAt } from './soil.js';
+import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
 import { select, sight } from './quadtree.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
@@ -204,6 +204,7 @@ export function draw({ camera }) {
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   near.value.set(Math.round((e.x + O.x) / 480) * 480 - O.x, Math.round(e.y / 64) * 64, Math.round((e.z + O.z) / 480) * 480 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
+  stoneAt(e.x + O.x, -e.z - O.z, O);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv),
     there = G.uStand.value,

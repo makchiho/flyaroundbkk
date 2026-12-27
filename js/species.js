@@ -96,16 +96,18 @@ export const SPECIES = [
     g: [0.95, 0.78, 0.16],
     w: [0.13, 0.115, 0.095],
   },
+  // number 32 has no room in the five bits of a tree: see pack()
+  { id: 'treefern', H: 4.6, wide: 0.5, bloom: 0, a: [0.018, 0.052, 0.012], b: [0.07, 0.142, 0.026], w: [0.05, 0.036, 0.025] },
 ];
 // radius of the trunk for every metre of the tree's height, by kind (js/tree); 0: nothing to bump into
 export const GIRTH = [
   ...[0.031, 0.037, 0.041, 0.031, 0.029, 0.024, 0, 0.013, 0.028, 0.018, 0.018, 0.032, 0.075, 0.012, 0.02, 0.06, 0.008, 0.012],
-  ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006, 0.026, 0],
+  ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006, 0.026, 0, 0.018],
 ];
 // how much wider than its trunk a tree is at the foot, buttresses and all, as drawn (tools/dev/trees/feet.mjs; props of banyan and mangrove only in part)
 export const FOOT = [
   ...[1.2, 1.4, 1.5, 1.2, 1.2, 1.4, 0, 1, 1.3, 1.2, 1.1, 1, 1, 1.4, 1.1, 1, 1.2, 1.4, 1.1, 1],
-  ...[1.6, 1.4, 1.4, 1.3, 2.4, 1.3, 1.7, 2.4, 1.5, 1, 2.6, 0],
+  ...[1.6, 1.4, 1.4, 1.3, 2.4, 1.3, 1.7, 2.4, 1.5, 1, 2.6, 0, 1.7],
 ];
 // what share of them is in flower, January to December: pink trumpet trees at the end of the cool season, golden shower in the hot one,
 // flame trees until the rains are well under way. Out of season a few flower all the same, as planted ones do. Others: SPECIES.bloom all year
@@ -117,10 +119,19 @@ export const SEASON = {
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
 //   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
-export const pack = (h, kind, lamp = 0) =>
-    Math.max(1, Math.min(255, Math.round(h * 7))) + 256 * kind + 8192 * Math.round(lamp * 7),
+// The tree fern of the cloud forest is an oil palm in the faintest lamplight (1 of 7), which no oil palm ever stands in
+const PALM = slotOf.oilpalm;
+export const FERN = slotOf.treefern;
+export const pack = (h, kind, lamp = 0) => {
+    const l = Math.round(lamp * 7);
+    return (
+      Math.max(1, Math.min(255, Math.round(h * 7))) +
+      256 * (kind === FERN ? PALM : kind) +
+      8192 * (kind === FERN ? 1 : kind === PALM && l === 1 ? 0 : l)
+    );
+  },
   heightOf = (v) => (v & 255) / 7,
-  kindOf = (v) => (v >> 8) & 31,
+  kindOf = (v) => (((v >> 8) & 255) === PALM + 32 ? FERN : (v >> 8) & 31),
   lampOf = (v) => (v >> 13) / 7;
 
 // how likely each kind is for a given height and room to spread

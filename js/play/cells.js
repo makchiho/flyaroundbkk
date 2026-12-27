@@ -1,6 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH, FOOT } from '../species.js';
+import { GIRTH, FOOT, kindOf } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -45,9 +45,9 @@ export class WildSource {
   make(i, j, put) {
     for (const k of this.bins.get(j * this.n + i) || []) {
       const h = (this.t[k + 2] & 255) / 7,
-        r = GIRTH[(this.t[k + 2] >> 8) & 31] * h,
+        r = GIRTH[kindOf(this.t[k + 2])] * h,
         y = this.y[k / 4];
-      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[(this.t[k + 2] >> 8) & 31]);
+      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[kindOf(this.t[k + 2])]);
     }
   }
 }
@@ -258,7 +258,8 @@ export class CellSource {
       { ag } = this.D.poly,
       y = ag ? ag[from * 2] : 0,
       down = ag ? (ag[from * 2 + 1] % 64) + 1 : 2; // above 64: the square it stands in (js/th/houses/rules.js)
-    put(new Outline(Float64Array.from(E), y - down, y + H));
+    // (one over a street begins there: js/aside.js)
+    put(new Outline(Float64Array.from(E), p[from * 3 + 1] > 1 ? y + p[from * 3 + 1] : y - down, y + H));
   }
   // the edge of a road at point i: how far to go sideways for one metre of width, as ribbon() in js/worker.js does it
   edge(L, i) {
@@ -361,11 +362,11 @@ export class CellSource {
   tree(i, put) {
     const { t } = this.D,
       h = (t[i + 2] & 255) / 7,
-      r = GIRTH[(t[i + 2] >> 8) & 31] * h;
+      r = GIRTH[kindOf(t[i + 2])] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,
       y = this.foot(x, z);
-    stem(put, x, z, y, h, r, FOOT[(t[i + 2] >> 8) & 31]);
+    stem(put, x, z, y, h, r, FOOT[kindOf(t[i + 2])]);
   }
 }

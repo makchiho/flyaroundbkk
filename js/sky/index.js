@@ -674,7 +674,13 @@ function relight() {
     lumS = (T[0] * 0.3 + T[1] * 0.55 + T[2] * 0.15) * 6.4 * up0 * day,
     dim = 0.3 - 0.16 * Math.max(storm, 0.8 * squall), // what a rain deck lets through
     late = ss(-0.2, -0.07, sy) * (1 - ss(-0.03, 0.05, sy)), // after sunset the thin places of the deck still let cold light through
-    over = [0.95, 1, 1.05].map((t, k) => t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) + [0.012, 0.018, 0.031][k] * late * deck);
+    over = [0.95, 1, 1.05].map(
+      (t, k) =>
+        t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) +
+        [0.012, 0.018, 0.031][k] * late * deck +
+        // far from every lamp a rainy night is still not black: the road shows, and trees stand against the cloud
+        [0.0105, 0.0135, 0.021][k] * nt * dark,
+    );
   // hail and a deep cloud with a low sun behind it: green before the storm
   sky.uLie.value.w = day * ss(0.5, 0.95, weather?.ahead ?? 0) * (1 - ss(0.45, 0.8, sy));
   // under a low deck the lamps of a small town come back from the cloud right over them, where in clear air they are lost to space
@@ -697,7 +703,7 @@ function relight() {
     );
   A = mix3(
     clear,
-    over.map((q, k) => q * 0.95 + city[k] * 0.3 + nt * (1 - 0.6 * dark) * [0.004, 0.006, 0.011][k]),
+    over.map((q, k) => q * 0.95 + city[k] * 0.3 + nt * (1 + 3.4 * dark) * [0.004, 0.006, 0.011][k]),
     deck,
   );
   sky.uAmb.value.set(...dome.map((q, k) => q + nt * [0.002, 0.003, 0.007][k]));
@@ -830,7 +836,10 @@ function relight() {
   );
   // a bow needs a low sun behind the eye and rain in front of it
   AIR.uBow.value = day * ss(0.665, 0.58, sy) * (1 - shut) * (1 - 0.6 * smog);
-  AIR.uDisc.value.set(...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * Math.max(q, 0.002) ** 0.6 * (1 - shut)));
+  // low in the haze the sun must still outshine the sky round it, or it stands there like a stain on the lens
+  AIR.uDisc.value.set(
+    ...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * (1 + [2, 2.5, 3][k] * gold) * Math.max(q, 0.002) ** 0.6 * (1 - shut)),
+  );
   AIR.uGlare.value.set(0.1 + 0.3 * gold, day * (0.55 + 0.3 * gold) * (1 - shut), (1 - 0.7 * smog) * (1 - sheet), 2.2);
 
   // exposure: a bright noon, a dusk that is allowed to be dark, and weather that takes light away

@@ -88,7 +88,18 @@ function look() {
   if (E.following() && performance.now() < on.sure && play.mode !== 'sleep') return void (E.setHour(HOUR), E.setDay(on.day));
   const [e, n] = toCountry(play.me.x, play.me.z),
     { E: E0, N: N0, town } = evenings[on.id];
-  if (E.following() || here.day !== on.day || (play.story?.run && !on.quiet)) return void (unset(), tell(true));
+  if (play.story?.run && !on.quiet) {
+    // a story begins, perhaps right here: in a blink it is the day it belongs to
+    busy = true;
+    lids(1, 0.3);
+    return void setTimeout(() => {
+      unset();
+      busy = false;
+      lids(0, 1.2);
+      tell(true);
+    }, 350);
+  }
+  if (E.following() || here.day !== on.day) return void (unset(), tell(true));
   // on the map one only looks about; the place where one stands stays the same
   if (play.mode === 'map') return void (last = null);
   const jumped = last && hypot(e - last[0], n - last[1]) > 1500;

@@ -91,6 +91,8 @@ export function pads() {
     );
     add(box(q, -W - 2, W + 2, -15, q.drop > 3 ? -5.5 : -3.2), q.y + q.drop + 0.1, 2);
   }
+  // behind a sill over which one pool runs into the next the land stays under water: its bank would look out between the veils in dark points
+  for (const q of STEPS) if (q.fed === 'pool') add(box(q, -q.w * 0.46, q.w * 0.46, -2.6, -0.3), q.y + q.drop - 0.3, 0.8);
   // from the seventh to the lip of the sixth it is only a few steps, and the shoulder of the lower fall would lie across the brook
   {
     const hi = STEPS.find((q) => q.level === 7), lo = STEPS.findLast((q) => q.level === 6), a = out(hi, 0, outlet(hi) + 5), b = out(lo, 0, -12), l = hypot(b[0] - a[0], b[1] - a[1]), n = 4; // prettier-ignore

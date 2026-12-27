@@ -75,6 +75,69 @@ export async function shop({ rain = 'storm' } = {}) {
   })();
   return log;
 }
+/** a way on foot at the place p from a to b, [x, z] in its metres, round walls and posts: corners a few metres apart, or null */
+export async function way(p, a, b, wide = 110) {
+  const { solid } = await get('js/play/index.js'),
+    { ray } = await get('js/play/solid.js'),
+    [ax, az] = a.map(Math.round),
+    [bx, bz] = b.map(Math.round),
+    from = new Map([[`${ax},${az}`, null]]),
+    free = (x, z) => {
+      const [X, Z] = p.toScene(x, z),
+        y = solid.ground(X, Z, p.y0 + 1.5).y,
+        q = solid.push(X, Z, 0.45, y + 0.35, 1.4);
+      // not through the shops, whose doors are open: nothing overhead
+      return Math.abs(y - p.y0) < 2.5 && Math.hypot(q[0], q[1]) < 0.05 && ray(X, y + 1.5, Z, X, y + 30, Z) > 0.99;
+    };
+  let rim = [[ax, az]],
+    hit = null;
+  while (rim.length && !hit) {
+    const next = [];
+    for (const [x, z] of rim) {
+      if (Math.hypot(x - bx, z - bz) < 1.5) hit = [x, z];
+      for (const [i, k] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        // prettier-ignore
+        const to = `${x + i},${z + k}`;
+        if (from.has(to) || Math.hypot(x + i - bx, z + k - bz) > wide || !free(x + i, z + k)) continue;
+        from.set(to, [x, z]);
+        next.push([x + i, z + k]);
+      }
+    }
+    rim = next;
+  }
+  if (!hit) return null;
+  const L = [];
+  for (let q = hit; q; q = from.get(`${q[0]},${q[1]}`)) L.unshift(q);
+  return L.filter((_, i) => i % 3 === 0 || i === L.length - 1);
+}
+/** a minute's walk: from the street before the shop houses into the yard of the shrine, and there one stays */
+export async function shrine() {
+  const { standing } = await get('js/th/index.js'),
+    id = 'phuket-old-town',
+    gate = [-153, 68];
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  for (let k = 0; k < 2; k++) {
+    play.enter('map');
+    await wait(0.3);
+    const [x, z] = p.toScene(...gate);
+    play.enter('foot', { x, z, y: p.y0 + 0.3 });
+    await wait(10); // the walls round it
+  }
+  let L = null;
+  for (const start of [[-150, 14], [-165, 14], [-180, 14], [-130, 14], [-110, 15], [-165, 90], [-185, 60]]) if ((L = await way(p, gate, start))) break; // prettier-ignore
+  if (!L) return 'no way out of the yard';
+  // the last hundred metres of it, half a minute on foot
+  const walk = L.slice(0, 34).reverse();
+  const log = await through(id, walk.map((q, i) => [...q, i ? (i === walk.length - 1 ? 40 : 0) : 6]), { rain: 'clear', used: 15 }); // prettier-ignore
+  log.push('way ' + walk.join(' '));
+  return log;
+}
 export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, hop = false, train = 0 } = {}) {
   const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get));
   for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
@@ -548,6 +611,38 @@ export async function raft(tour = false) {
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
 /** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+// Two metres before the first glass lift that stands, on the pavement
+export async function lift() {
+  const { transit } = await get('js/th/transit/index.js');
+  for (let k = 0; k < 60 && !transit.lifts?.all()?.length; k++) await wait(1);
+  const s = transit.lifts.all()[0],
+    w = transit.lifts.place(s, clock.time(), {}),
+    [x, z] = frame.toScene(w.E, w.N);
+  play.enter('foot', { x: x + 2.5, z });
+  await wait(25);
+  return { off: Math.hypot(play.me.x - x, play.me.z - z), rise: s.rise };
+}
+// On the ground under the ribbon of bats, 60 metres from their cave
+export async function dusk() {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js'),
+    { loops } = await get('js/sound/mixer.js');
+  for (let k = 0; k < 90 && !mods.animals?.bats?.().length; k++) await wait(1);
+  const under = () => mods.animals.bats()[0].at(60),
+    off = () => ((p) => Math.hypot(play.me.x - p[0], play.me.z - p[2]))(under());
+  // the mouth is looked for again when finer ground has come
+  for (let k = 0, still = 0; k < 14 && still < 3; k++) {
+    await wait(6);
+    if (off() < 25) still++;
+    else {
+      const [x, , z] = under();
+      play.enter('foot', { x, z, y: land.at(x, z) + 0.3 });
+      still = 0;
+    }
+  }
+  const wings = [...loops].find((l) => l.name === 'bats.wings');
+  return { real: !!wings?.real, d: wings?.v.d, shut: wings?.v.shut, up: under()[1] - play.me.y, off: off() };
+}
 // The guitars of Bangla Road: from half a minute before the end of a song until the next one; half: the one who plays alone rests half a turn later
 export async function guitars(spot, half = false) {
   const { BUSK, busked } = await get('js/sound/bank/pace.js'),
@@ -630,6 +725,7 @@ export async function survey(id, sky = 'clear', spot = null) {
       }
     for (const e of now) had.set(e, e.v.loud);
   }, 250);
+  out.shut = sound.probe.world.shut;
   let n = 0;
   setInterval(() => {
     n++;

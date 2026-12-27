@@ -294,6 +294,7 @@ export default [
   }),
   side({
     id: 'side/phetchabun',
+    after: [], // one of the three that are open from the beginning
     name: ['กะหล่ำไม่มีเบรก', 'Cabbages Have No Brakes'],
     about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
     at: 'thapboek-rows',

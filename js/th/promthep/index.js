@@ -161,14 +161,50 @@ export function build(P) {
     P.path(g, [[-2.4, -37], [-9.1, -38.6], [-13.1, -61.1], [-5.4, -72.5], [-2.9, -81.6], [6.9, -99.5], [24.6, -93.4], [61.7, -81.1], [75, -77.1]], 2.2, { ...o, edge: 0 }); // prettier-ignore
     P.path(g, [[8, 50], [20, 47.4], [28, 48]], 2.4, o); // prettier-ignore
     P.path(g, TRAIL, 1.5, {
-      mat: 'mud',
-      colour: 0xa8845c,
+      mat: 'gravel', // trodden earth with grit in it
+      colour: 0x97734c,
+      ink: { age: 0.35 },
       // the land is drawn in larger triangles than the way: with less lift it comes up through it in shards
       lift: 0.16,
       smooth: g.fine ? 4 : 0,
       step: g.fine ? 1.5 : 6,
     });
   });
+  // the trail is trodden, not cut: tufts from both sides reach over its edge, thick here and sparse there
+  const TUFTS = [];
+  TRAIL.slice(1).forEach((b, i) => {
+    const a = TRAIL[i], l = hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; // prettier-ignore
+    for (let q = 0.2; q < l; q += 0.34)
+      for (const m of [-1, 1]) {
+        const n = TUFTS.length + i * 31 + q * 7, r = (k) => { const v = sin(n * 12.9898 + k * 78.233 + m) * 43758.5453; return v - Math.floor(v); }; // prettier-ignore
+        const x = a[0] + d[0] * q, z = a[1] + d[1] * q; // prettier-ignore
+        if (r(1) > 0.3 + 0.65 * rough(x * 0.21 + m * 5, z * 0.21)) continue;
+        const e = m * (0.58 + 0.42 * r(2)), X = x - d[1] * e, Z = z + d[0] * e; // prettier-ignore
+        // its blades lean over the way, more or less
+        TUFTS.push([X, y(X, Z) + 0.1, Z, (atan2(d[1] * m, -d[0] * m) * 180) / PI + 70 * (r(3) - 0.5), 0.7 + 0.8 * r(4), [0x7d8a35, 0x94903f, 0x66782c, 0xa8964a][Math.floor(r(5) * 4)]]);
+      }
+  }); // prettier-ignore
+  // stones the feet have laid bare, mostly at the sides
+  const STONES = [];
+  TUFTS.forEach(([x, , z], i) => {
+    if (i % 9 !== 4) return;
+    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.07 * r * r; // prettier-ignore
+    STONES.push([x, y(x, z) + 0.06, z, i * 77, [s * 1.6, s * 0.8, s * 1.25], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
+  });
+  P.copies('stones in the trail', { near: 9, close: 0, far: 45, cast: false }, (g) => {
+    const Q = [[1, 0.1], [0.35, 0.95], [-0.6, 0.75], [-0.95, -0.15], [-0.3, -0.9], [0.65, -0.7]]; // prettier-ignore
+    g.solid(false).ink('granite', COPY).loft([[1, -0.6], [0.94, 0.25], [0.5, 0.75], [0.02, 0.8]], Q);
+  }, STONES); // prettier-ignore
+  P.copies('tufts by the trail', { near: 9, close: 0, far: 55, cast: false }, (g) => {
+    const n = g.far ? 5 : g.fine ? 13 : 8; // prettier-ignore
+    g.solid(false).ink('plain', COPY, { glow: 0.55 });
+    for (let i = 0; i < n; i++) {
+      const A = i * 2.4, r = 0.05 + 0.012 * (i % 6), u = [sin(A) * r * 1.5, cos(A) * r], h = 0.17 + 0.05 * ((i * 5) % 4), out = [sin(A) * 0.12, 0.1 + cos(A) * 0.09 + 0.02 * (i % 4)], w = 0.011; // prettier-ignore
+      const p = [u[0], -0.08, u[1]], c = [u[0] + out[0] * 0.4, h * 0.72, u[1] + out[1] * 0.4], t = [u[0] + out[0] * 1.2, h, u[1] + out[1] * 1.5], s = [cos(A) * w, -sin(A) * w]; // prettier-ignore
+      const L = [p[0] - s[0], p[1], p[2] - s[1]], R = [p[0] + s[0], p[1], p[2] + s[1]], l = [c[0] - s[0] * 0.8, c[1], c[2] - s[1] * 0.8], q = [c[0] + s[0] * 0.8, c[1], c[2] + s[1] * 0.8]; // prettier-ignore
+      g.quad(L, R, q, l).quad(R, L, l, q).tri(l, q, t).tri(q, l, t);
+    }
+  }, TUFTS); // prettier-ignore
   // a rail along the way on the western edge
   const LINE = [[-24.4, -52], [-26.4, -20], [-21, -5], [-17.6, 10], [-17.2, 30], [-17.4, 48], [-17.4, 61]], posts = []; // prettier-ignore
   LINE.slice(1).forEach((b, i) => { const a = LINE[i], l = hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 2.6); for (let k = i ? 1 : 0; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; posts.push([x, y(x, z), z, atan2(b[0] - a[0], b[1] - a[1]) * (180 / PI)]); } }); // prettier-ignore
@@ -193,7 +229,7 @@ export function build(P) {
     const s = g.fine ? 3 : 11, lift = g.fine ? 0.8 : 1.6, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
     const h = (i, j) => { const k = i * 4096 + j; if (!H.has(k)) H.set(k, y(X0 + i * s, Z0 + j * s)); return H.get(k); }; // prettier-ignore
     // q: how far from the trail, for the shader, which opens the grass there and near the eye, where the blades of the land take over
-    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; let d = 6; for (let t = 1; t < TRAIL.length; t++) d = Math.min(d, toLine(TRAIL[t - 1], TRAIL[t], x, z)); g.ink('lawn', 0x8f8440, { p: 0.55, q: d / 6, age: 0.8 }); id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
+    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; let d = 6; for (let t = 1; t < TRAIL.length; t++) d = Math.min(d, toLine(TRAIL[t - 1], TRAIL[t], x, z)); FIELD.forEach((p, t) => (d = Math.min(d, 0.5 * toLine(FIELD.at(t - 1), p, x, z)))); g.ink('lawn', 0x8f8440, { p: 0.55, q: d / 6, age: 0.8 }); id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
       if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;

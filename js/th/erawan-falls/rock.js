@@ -347,15 +347,20 @@ export function fern(g) {
 /** roots and creepers that hang from the edge of the rock, 1 m long */
 export function creeper(g) {
   g.solid(false);
-  const n = g.close ? 9 : g.fine ? 6 : 2;
+  const n = g.close ? 9 : g.fine ? 7 : 3;
   for (let i = 0; i < n; i++) {
-    const x = (i / n - 0.45) * 0.5, l = 0.5 + 0.5 * hash(i, 21), z = 0.03 + 0.06 * hash(i, 22), w = 0.03 + 0.03 * hash(i, 23); // prettier-ignore
-    g.ink('plain', i % 3 ? 0x3a5e22 : 0x55622c);
-    // a string of leaves, in short crossed pieces
-    const m = g.fine ? 6 : 2;
+    const x = (i / n - 0.45) * 0.55, l = 0.45 + 0.55 * hash(i, 21), z = 0.03 + 0.07 * hash(i, 22), at = (t) => [x + 0.03 * sin(t * 5 + i * 2.3), -t * l, z + 0.02 * sin(t * 4 + i)]; // prettier-ignore
+    const m = g.close ? 15 : g.fine ? 10 : 4, big = g.fine ? 1 : 2.2; // prettier-ignore
+    if (g.fine) {
+      g.ink('plain', 0x4a3f2a);
+      for (let k = 0; k < 3; k++) { const [a, b, c] = at(k / 3), [u, v, w] = at((k + 1) / 3); g.quad([u - 0.004, v, w], [u + 0.004, v, w], [a + 0.005, b, c], [a - 0.005, b, c], { E: false }); } // prettier-ignore
+    }
+    // leaves to the left and to the right by turns, each hanging from its stalk to a point, smaller towards the end
     for (let k = 0; k < m; k++) {
-      const a = -(k / m) * l, b = a - (l / m) * 0.92, u = x + 0.025 * sin(k * 2.1 + i), v = i + k * 1.3; // prettier-ignore
-      g.quad([u - w * cos(v), b, z - w * sin(v)], [u + w * cos(v), b, z + w * sin(v)], [u + w * 1.3 * cos(v), a, z + w * sin(v)], [u - w * 1.3 * cos(v), a, z - w * sin(v)], { E: false }); // prettier-ignore
+      const t = (k + 0.3 + 0.5 * hash(i, k)) / m, [a, b, c] = at(t), s = (k & 1 ? 1 : -1) * big * (0.75 + 0.5 * hash(k, i + 40)) * (1.1 - 0.5 * t), f = 0.03 * (hash(k, i + 60) - 0.3); // prettier-ignore
+      g.ink('plain', [0x3a5e22, 0x4d7029, 0x2f4f20, 0x5f7a30][(i + k * 3) % 4], { glow: 0.2 });
+      const p = [a, b, c], q = [a + 0.062 * s, b - 0.052 * abs(s), c + f + 0.02], r = [a + 0.05 * s, b + 0.004, c + f], o = [a + 0.014 * s, b - 0.036 * abs(s), c + 0.014]; // prettier-ignore
+      s > 0 ? g.quad(p, o, q, r, { E: false }) : g.quad(p, r, q, o, { E: false });
     }
   }
   return g.solid(true);
