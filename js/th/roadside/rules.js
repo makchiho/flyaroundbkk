@@ -106,6 +106,7 @@ export function furnish({
     if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
     // every third scooter carries something, every second table has stools of its own colour
     if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
+    if (name.startsWith('scooter')) v = Math.floor(hash(x * 10, y * 10, 11) * 16); // its number plate
     if (name === 'tables' && col === 0xffffff) col = STOOLS[Math.floor(h * STOOLS.length)];
     K.push(NO[name]);
     R.push(

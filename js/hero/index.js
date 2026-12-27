@@ -1,7 +1,8 @@
 // The hero district, Siam to Ploenchit. Every block is a file with `export default function (k)` (or function*, which is run in steps);
 // k is its Kit. Blocks are built nearest first, in small jobs between frames.
 import { G, Q, dbg, shadowsDirty } from '../engine.js';
-import { later, from, places } from '../hooks.js';
+import { hooks, later, from, places } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { heroData } from './list.js';
 import { Styles } from './style.js';
 import { presets } from './styles.js';
@@ -82,6 +83,7 @@ export function raise(k, f, done) {
     });
   end();
 }
+hooks.cut.push((eye) => sys && home() && (sys.field.update(eye), sys.signs.update(eye)));
 export function update(dt, eye) {
   if (!sys) return;
   RES.value.set(dbg.T.w, dbg.T.h);
