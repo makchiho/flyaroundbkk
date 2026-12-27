@@ -730,6 +730,8 @@ export function update(dt) {
     slow = 0.4;
     now_and_then(dt);
   }
+  if (net.others.size) games.had = true;
+  else if (net.state === 'on') games.had = false;
   // the list for the interface, in place
   const now = performance.now();
   let n = 0;
@@ -779,7 +781,33 @@ export async function init(c) {
     if (document.hidden) hidden = setTimeout(() => net.want && (leave(), forget()), 60e3);
   });
   if (!old) write(local, 'flyaround.device', [...device]);
-  net.on('state', () => {
+  // The line in the middle of the game: a word only to somebody who was not alone, one when it goes and one when all is well again
+  const ALONE = {
+    slow: ['The line is slow. The others stand still for a while, you can go on.', 'สัญญาณช้า คนอื่นจะหยุดนิ่งสักพัก คุณเล่นต่อได้เลย'],
+    joining: ['The line to the others is gone. You go on alone until it is back.', 'หลุดจากคนอื่นแล้ว เล่นคนเดียวต่อไปก่อนจนกว่าจะต่อได้อีก'],
+    full: [
+      'There are too many people about just now. You go on alone until there is room.',
+      'ตอนนี้คนเต็มแล้ว เล่นคนเดียวไปก่อนจนกว่าจะมีที่ว่าง',
+    ],
+    closed: ['The others are back tomorrow. You go on alone.', 'เจอคนอื่นได้อีกทีพรุ่งนี้ เล่นคนเดียวต่อได้ตามปกติ'],
+  };
+  ALONE.down = ALONE.joining;
+  let missed = null, // what I have been told of it
+    soon = 0;
+  const lost = (why, wait) => {
+    clearTimeout(soon);
+    soon = setTimeout(() => missed !== why && ALONE[why] && net.want && ((missed = why), hint(...ALONE[why], 7)), wait);
+  };
+  const well = () => {
+    clearTimeout(soon);
+    if (missed) hint('You are with the others again', 'กลับมาอยู่กับคนอื่นแล้ว');
+    missed = null;
+  };
+  net.on('slow', (slow) => (slow ? lost('slow', 0) : well()));
+  net.on('state', (state, was) => {
+    if (state === 'on') well();
+    else if (state === 'alone' || state === 'old') ((missed = null), clearTimeout(soon));
+    else if (missed || (was === 'on' && (room || games.had))) lost(state, state === 'joining' || state === 'down' ? 6000 : 0);
     // what the server says about an open world
     if (net.state === 'on' || net.state === 'rooms')
       ((S.world = { ok: net.state === 'on' && net.world, at: Date.now() }), keep());
