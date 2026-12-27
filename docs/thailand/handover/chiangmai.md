@@ -65,7 +65,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   a `place.js`: `node tools/places.mjs`. The lead commits that file, this part does not: `git checkout js/th/list.js` before a commit.
 
 ## What was really looked at, and what never
-- Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. Not seen: night, rain, the springs in the game, the village in the game, arriving by car.
+- Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
 - The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.
 - On the real land: Doi Suthep (day, dawn over mist, stair, terrace, cloister), Tha Phae (evening of Yi Peng), Lampang Luang (afternoon, dusk, night,
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
@@ -93,6 +93,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang: the surveyed heights are level there, so `level` and the pads raise the hill (7.6 m, from coarse height data). The great hall is "probably of 1476", and the texts say so. Tha Phae: rebuilt 1985 and 1986 (sources differ by a year).
 
 ## Decisions and dead ends
+- A place whose `build()` hands over no function (`P.tick`, `P.moves` ...) is not run in the page at all: an `import()` in it (smoke, sellers) then never happens. One empty `P.tick(() => {})` is enough.
 - Lift: a gate before each cabin opens only while that cabin stands there. The barrier is firm all the time, since one gets on with the key, not by walking.
 - Triangles are ruled by `near` and `close` of each part. Before making a part finer, look at these two numbers; split what stands apart into parts of its own.
 - A part that draws nothing at level 0 used to count as standing in the middle of the place and vanished near by; the smith now asks its finer levels where it is.
