@@ -144,6 +144,8 @@ void main() {
   vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
   vec3 p = R * (position * vec3(k * w, k, k * w));
+  // on a slope the ground falls away under the foot: what is below the soil goes down four times as far
+  if (position.y < 0. && aK.z > .08) p.y *= 4.;
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
   vL = vec4(R * (aL.xyz * 2. - 1.), aL.w);
   float A = clamp(.55 + .45 * (length(uWind.xy) - 1.2), .4, 2.4);

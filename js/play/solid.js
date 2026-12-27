@@ -265,6 +265,7 @@ const drop = (id) => {
   s.alive = false;
   sources.delete(id);
   news.tell(s);
+  for (const f of hooks.floor) f(id, null);
 };
 export const cell = (c, D) => {
   uncell(c);
@@ -478,6 +479,8 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
       },
     });
   source(id, q);
+  if (floors?.length || boxes?.length)
+    for (const f of hooks.floor) f(id, { X, Z, y, c, s, floors, boxes, kinds, around: [x0, z0, x1, z1] });
 }
 export const remove = drop;
 // The same small thing in many places. rows of 12 as in js/props.js: x, y, z, yaw, size in x, y, z, ...; blocks: see soup.js
