@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Things only your place needs** (`isan`, js/th/folk/more.js): `await bring({ name: () => shape })` in `P.here` instead of a line in js/th/folk/shapes.js, which everybody pays for at the start. When it is done, `folk.put({ prop: ['name', 'R'] })` can hold them. Example: js/th/dan-sai.
+- **`clear` with `grass: true` keeps the blades** (it is easily read the other way round), and an avenue's pad with a wide `soft` can bury the stairs at its end: walk up to your place from the road once. The lower stairs of Phanom Rung lay under earth.
 - **Flowers with petals** (kit, js/th/kit/flowers.js): `bloom(g, x, y, z, r, colour, 'mum' | 'rose' | 'leaf')` instead of a ball, for whatever has flowers by the hundred. And `china` is broken porcelain set in plaster: for plates and cups take `g.ink('glaze', 0xf4f1e6)`.
 - **Things for an altar** (kit, js/th/kit/halls.js), made to be looked at from half a metre: `offerings(g, w)` for the whole table, or one by one `incense(g, r)`, `candle(g, h)`, `vase(g, h, colour)`, `bud(g, h, colour)` (lotus), `marigold(g, x, y, z, r, colour)`; `flow(profile)` rounds the corners of a profile for `round()`.
 - **`round(profile, n, { at: [x, z] })` stands where `at` says** (kit): it was ignored, so the urn, jars and glasses of the coffee hut at Samet Nangshe and the drums of the rafts on Cheow Lan all stood in one spot on the axis. If you worked round this, look at your place again.
