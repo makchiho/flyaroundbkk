@@ -121,11 +121,11 @@ stay behind when the scene moves to another frame. By their attributes they belo
 
 ## The next steps
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.
-2. Round signs that stand before the name of a lane; the lower half of the kilometre stones is bare concrete with a hard edge.
+2. The lower half of the kilometre stones: white print meets weathered paint in a hard line.
 3. The bare yards behind the lanes, together with `houses`.
 4. A market worth a detour: a roof of tarpaulins, a crowd between the rows, steam against the light. `market()` in `rules.js` has the rows,
    bulbs across the aisle, tables and boxes.
-5. Chatuchak and the rest of Bangkok next to `main`; poles, planters, crates and bins of `stead.js` one by one.
+5. More of Chatuchak and the rest of Bangkok next to `main`; the things of `stead.js` in the hand-made districts from close by.
 6. Cost on a phone and at full quality on a real card.
 
 Postcards, all at full quality in the real page near Chiang Mai: `docs/thailand/shots/roadside-1.jpg` the wrapped tree in low sun, `-2` a noodle cart
