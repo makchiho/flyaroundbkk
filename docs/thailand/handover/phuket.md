@@ -148,3 +148,11 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
    for their guests; js/th/kit/place.js does not take them up yet, so all stay all day. A few leaning palms want `lean` in `P.tree`.
 5. Sarasin: the shores at both ends, boats that go somewhere.
 6. Big Buddha: monkeys on the way up, monks at the morning round.
+
+## Arriving by plane, going to Promthep for the sunset
+
+`docs/thailand/shots/phuket-arriving.jpg`, eight pictures from the game (the player was put at each spot; the way between them was not driven): above the clouds, the west coast, the
+reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. What the row shows to be missing:
+
+1. The airport on the land side. No terminal one knows, no forecourt, no taxis: a lawn, a bus shelter and ordinary houses. The best arrival of the country ends there.
+2. Karon viewpoint (three bays; country metres -242432, -658048): a clearing in the wood without the view. It needs a terrace and the trees below it taken out.
