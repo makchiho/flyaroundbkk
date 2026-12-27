@@ -205,6 +205,27 @@ export const bed = (m, x0, x1, drop, r) => {
   }
   return m;
 };
+// a clipped hedge along x from x0 to x1, h high, its middle at z = 0: a dark core with sheets of small leaves on all sides of it
+export const hedge = (m, x0, x1, h, r) => {
+  const n = Math.max(1, Math.round((x1 - x0) / 0.7)),
+    st = (x1 - x0) / n,
+    c = pick([0x3f7030, 0x4c7d35, 0x35602f, 0x5a7f2e], r(0)),
+    k = st * 0.72;
+  if (x1 - x0 < 0.4) return m;
+  const y = Array.from({ length: n + 1 }, (_, i) => m.ground(x0 + i * st, 0)); // it goes up and down with the ground
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i + 0.5) * st,
+      q = (j) => r(1 + i * 5 + j),
+      t = h + 0.1 * (q(0) - 0.5);
+    m.push().move(0, (y[i] + y[i + 1]) / 2, 0);
+    m.ink([0.05, 0.1, 0.025], plain, 0, 10).box(x - st / 2, x + st / 2, -0.3, h - 0.05, -0.19, 0.19, (i ? 'l' : '') + (i < n - 1 ? 'r' : '') + 'd');
+    m.ink(c, leaf, q(1) * 255, 11, 0);
+    for (const e of [1, -1]) m.quad([x - e * k, -0.05, e * 0.27], [x + e * k, -0.05, e * 0.27], [x + e * k, t + 0.06, e * 0.19], [x - e * k, t + 0.06, e * 0.19], [0, 0, 1, 1]);
+    m.quad([x - k, t - 0.05, 0.36], [x + k, t - 0.05, 0.36], [x + k, t - 0.02, -0.36], [x - k, t - 0.02, -0.36], [0, 0, 1, 1]);
+    m.pop();
+  }
+  return m.solid(x0, x1, -0.22, 0.22, Math.min(...y) - 0.3, Math.max(...y) + h);
+};
 export const plants = (m, r, l, n = 4) => {
   for (let i = 0; i < n; i++) m.put((i + 0.5) * (l / n) - l / 2 + (r(i + 40) - 0.5) * 0.15, 0, (r(i + 50) - 0.5) * 0.15, r(i + 60) * 6, (m) => plant(m, (q) => r(q * 7 + i * 13), 0.75 + r(i + 70) * 0.7)); // prettier-ignore
   return m;
