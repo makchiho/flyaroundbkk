@@ -369,7 +369,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
     hem: () => 0,
     loose: (i) => loose(g, P3(e.P, i)),
     folds,
-    ao: (i) => (i < k ? 0.62 : [0.6, 0.35, 0.12][(i - k) % 3]),
+    ao: (i) => (i < k ? 0.62 : [0.62, 0.46, 0.34][(i - k) % 3]),
   });
 }
 

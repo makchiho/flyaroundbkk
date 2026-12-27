@@ -63,15 +63,19 @@ export function build(P) {
   P.flood(0xff9ad0, 0.45, 12);
 
   // ---- the houses of Bangla Road ----
-  // both sides of the street together, seven at a time
+  // both sides of the street together, three at a time
   {
     const L = [...H].sort((a, b) => a.s - b.s);
-    for (let i = 0; i < L.length; i += 7) {
-      const some = L.slice(i, i + 7);
-      P.part(`bangla ${i / 7 + 1}`, { near: 90, close: 14 }, function* (g) {
+    for (let i = 0; i < L.length; i += 3) {
+      const some = L.slice(i, i + 3);
+      P.part(`bangla ${i / 3 + 1}`, { near: 75, close: 5 }, function* (g) {
         for (const h of some) {
           g.push().move(h.x, y(h.x, h.z) + 0.05, h.z).turn(h.turn); // prettier-ignore
-          venue(g, h);
+          // white chalk on a dark board
+          venue(g, {
+            ...h,
+            write: (g, lines, w, t) => P.sign(g, lines, w, t, { back: 0x20231f, ink: 0xf4efe0, night: 0.5, thick: 0.03 }),
+          });
           for (const e of [0, 1]) flank(g, h, e ? 1 : -1, h.low[e], h.low[e] < 1 && (h.s < 40 || h.k % 2 === e));
           // the name: a lit board over the open front, another upright at the pillar for those who come along
           const w = min(h.w * 0.78, 4.6), at = h.top === 'frame' ? h.h1 + h.floors * 3.3 + 0.75 : h.h1 - 0.62; // prettier-ignore
