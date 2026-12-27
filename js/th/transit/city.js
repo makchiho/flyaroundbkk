@@ -11,6 +11,19 @@ export const known = () =>
     .catch((e) => (console.warn('halls', e), (L = []))));
 /** the list, if it has come */
 export const list = () => L;
+let spans = null;
+const decks = () =>
+  (spans ??= fetch(new URL('./data/viaducts.json', import.meta.url))
+    .then((r) => r.json())
+    .then((d) => (laid = d))
+    .catch((e) => (console.warn('viaducts', e), {})));
+let laid = {};
+/** the viaducts of the city's trains in cell k of a tile, as the lines js/worker.js makes bridges of; after fold() */
+export const viaducts = (tile, k) =>
+  (laid[tile]?.cells[k] ?? []).map(([w, c, ...P]) => {
+    const pick = (o) => Float32Array.from({ length: P.length / 3 }, (_, i) => P[i * 3 + o] / 10);
+    return { x: pick(0), y: pick(1), h: pick(2), w: w / 10, c, f: 4 };
+  });
 const slabs = () => (L.slabs ??= L.flatMap((o) => o.out));
 const on = (x, y) => slabs().some((q) => Math.abs(q[0] - x) < 1.5 && Math.abs(q[1] - y) < 1.5);
 /** is this outline of the map one of them? For the far view (js/static.js); known() first */
@@ -18,6 +31,8 @@ export const slab = (x, y) => !!L && on(x, y);
 /** the same in a tile of the city (T as in js/worker.js, tile '5_6'), before its houses are moved out of the streets */
 export async function fold(T, tile) {
   await known();
+  // the map's raised tracks make room for viaducts without holes, see viaducts()
+  for (const r of (await decks())[tile]?.drop ?? []) T.rw[r] = 0;
   const [fx, fy] = tile.split('_').map(Number),
     x0 = -25500 + fx * 5000,
     y0 = -30000 + fy * 5000;
@@ -46,13 +61,14 @@ export async function fold(T, tile) {
       }
   }
 }
-/** where the stairs and lifts of stations stand in and near a tile, as streets that no leg of a bridge may stand in (js/piers.js): [line, x, y] for
+/** where the stairs and lifts of stations stand in and near a tile, and the viaducts, as streets that no leg of a bridge may stand in (js/piers.js): [line, x, y] for
  *  Field.add, from the corner of the tile. After fold() */
 export function feet(tile) {
   const [fx, fy] = tile.split('_').map(Number),
     x0 = -25500 + fx * 5000,
     y0 = -30000 + fy * 5000,
     out = [];
+  for (let k = 0; k < 16; k++) for (const v of viaducts(tile, k)) out.push({ ...v, x: v.x.map((q) => q + ((k % 4) + 0.5) * 1250), y: v.y.map((q) => q + ((k >> 2) + 0.5) * 1250) }); // prettier-ignore
   for (const o of L || []) {
     if (o.E < x0 - 300 || o.E > x0 + 5300 || o.N < y0 - 300 || o.N > y0 + 5300) continue;
     const c = Math.cos(o.a),

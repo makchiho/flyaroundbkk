@@ -14,6 +14,7 @@ const { table } = await import(root + 'js/data.js'),
   GY = -30000,
   STEP = 10,
   EASE = 90,
+  GRADE = 0.04,
   BEAM = 2, // from the middle of a monorail to each of its two beams, as js/th/transit/halls.js leaves room for
   RAIL = 0.35, // the rails above the deck of the map
   { tracks, STATIONS } = await import(root + 'js/rail/line.js'),
@@ -37,6 +38,7 @@ function rails(T, tx, ty) {
       const up = T.rf[r] & 4,
         P = [];
       for (let j = 0; j < T.rn[r]; j++, v++) P.push([x0 + T.rx[v] / 10, y0 + T.ry[v] / 10, up ? T.rh[h++] / 4 : 0]);
+      if (up && T.rc[r] >= 8) (out.all ??= []).push({ r, P, c: T.rc[r] });
       // below 8 m it is the old railway beside it
       if (up && T.rc[r] >= 8)
         for (let j = 1; j < P.length; j++) if (P[j][2] > 8 && P[j - 1][2] > 8) out.push([...P[j - 1], ...P[j]]);
@@ -61,6 +63,80 @@ const cut = (t, [E, N, ux, uy]) => {
 const halls = JSON.parse(await readFile(new URL('halls.json', DATA))),
   stops = {},
   T = tracks();
+// The viaducts themselves, without a hole, for the builder of the city's bridges (js/worker.js): by tile and by cell of it, [width, class, x, y, h, x, y, h ...]
+// in decimetres from the middle of the cell, h of the deck above the street; and which lines of the map they take the place of.
+const spans = {},
+  slabs = []; // [E, N, direction] every ten metres of them
+function viaduct(l, c, { L, R, H, HR, n, made, under }) {
+  const Q = [0, 0, 0, 0, 0],
+    put = (w, P) => {
+      if (P.length < 2) return;
+      // as few points as will do: within 6 cm
+      const thin = (a, b) => {
+        let far = 0.06,
+          m = -1;
+        for (let i = a + 1; i < b; i++) {
+          const f = Math.hypot(P[i][0] - P[a][0], P[i][1] - P[a][1]) / (Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1]) || 1),
+            d = Math.hypot(...[0, 1, 2].map((k) => P[i][k] - P[a][k] - (P[b][k] - P[a][k]) * f));
+          if (d > far) ((far = d), (m = i));
+        }
+        return m < 0 ? [P[b]] : [...thin(a, m), ...thin(m, b)];
+      };
+      const K = [P[0], ...thin(0, P.length - 1)];
+      let was = null,
+        now;
+      for (let i = 1; i < K.length; i++) {
+        // cut where it leaves a cell
+        const [a, b] = [K[i - 1], K[i]],
+          cut = [0, 1];
+        for (const k of [0, 1])
+          for (let g = Math.ceil((Math.min(a[k], b[k]) - [GX, GY][k]) / S); [GX, GY][k] + g * S < Math.max(a[k], b[k]); g++)
+            cut.push(([GX, GY][k] + g * S - a[k]) / (b[k] - a[k]));
+        cut.sort((p, q) => p - q);
+        for (let j = 1; j < cut.length; j++) {
+          if (cut[j] - cut[j - 1] < 1e-6) continue;
+          const at = (f) => a.map((v, k) => v + (b[k] - v) * f),
+            m = at((cut[j] + cut[j - 1]) / 2),
+            u = Math.floor((m[0] - GX) / S),
+            v = Math.floor((m[1] - GY) / S),
+            key = `${u}_${v}`,
+            dm = (p) => [p[0] - GX - (u + 0.5) * S, p[1] - GY - (v + 0.5) * S, p[2]].map((q) => Math.round(q * 10));
+          if (key !== was) {
+            now = [Math.round(w * 10), l.kind === 'arl' ? 8 : 9, ...dm(at(cut[j - 1]))];
+            (((spans[`${u >> 2}_${v >> 2}`] ??= { cells: {} }).cells[(u & 3) + (v & 3) * 4] ??= []).push(now), (was = key));
+          }
+          now.push(...dm(at(cut[j])));
+        }
+      }
+    },
+    runs = [[], [], []]; // both tracks on one deck, the left one, the right one
+  const end = (k) => (put(k ? 4.6 : runs[0].w, runs[k]), (runs[k] = []));
+  for (let i = 0; i < n; i++) {
+    c.at(i * STEP, Q);
+    const p = (o, h) => [Q[0] - Q[3] * o, Q[1] + Q[2] * o, h - RAIL],
+      gap = L[i] - R[i],
+      gone = made(i) || under(i * STEP) || H[i] < 1,
+      one = !gone && gap < 7 && Math.abs(H[i] - HR[i]) < 0.3;
+    if (!gone) slabs.push([Q[0], Q[1], Q[2], Q[3], l.kind === 'arl' ? 7 : 18]);
+    const w = 4.6 + Math.max(...L.slice(i, i + 1).map((v, k) => v - R[i + k]));
+    if (one) {
+      // a deck is as wide all along; where the tracks part by more than half a metre the next begins
+      if (runs[0].length && Math.abs(w - runs[0].w) > 0.5) {
+        const last = p((L[i] + R[i]) / 2, H[i]);
+        runs[0].push(last);
+        end(0);
+      }
+      if (!runs[0].length) runs[0].w = w;
+      runs[0].push(p((L[i] + R[i]) / 2, H[i]));
+      if (runs[1].length) (runs[1].push(p(L[i], H[i])), runs[2].push(p(R[i], HR[i])), end(1), end(2));
+    } else {
+      if (runs[0].length) end(0);
+      if (gone) (end(1), end(2));
+      else (runs[1].push(p(L[i], H[i])), runs[2].push(p(R[i], HR[i])));
+    }
+  }
+  [0, 1, 2].forEach(end);
+}
 const { lines } = JSON.parse(await readFile(new URL('rail.json', DATA))),
   out = {},
   Q = [0, 0, 0, 0, 0],
@@ -113,6 +189,11 @@ for (const l of lines) {
     R[i] ??= mine[0];
     L[i] ??= mine[mine.length - 1];
   }
+  // where the map loses the viaduct it lets it down to the street first: that is no slope of the line
+  for (const [from, to, d] of [[0, n - 1, 1], [n - 1, 0, -1]]) // prettier-ignore
+    for (let i = from; i !== to; i += d)
+      if (H[i] !== null && H[i + d] === null && !pin[0].has(i))
+        for (let j = i; H[j] !== null && !pin[0].has(j) && Math.abs(i - j) < 40 && (H[j] < low + 3 || (H[j - d] ?? 0) - H[j] > 0.2); j -= d) L[j] = R[j] = H[j] = HR[j] = null; // prettier-ignore
   // in a hall as high as the hall: where the map has lost the track, or lets it down to the street at the end of the line
   for (const o of halls)
     if (o.line === l.id) {
@@ -162,6 +243,7 @@ for (const l of lines) {
     if (x < 0) continue;
     for (let k = 0; k < 6; k++) (c.at(x, Q), (x += (o.E - Q[0]) * Q[2] + (o.N - Q[1]) * Q[3]));
     c.at(x, Q);
+    o.x = x;
     const mid = -(o.E - Q[0]) * Q[3] + (o.N - Q[1]) * Q[2],
       t = l.kind === 'mono' ? [-BEAM, BEAM] : o.t,
       want = [mid + Math.max(...t), mid + Math.min(...t), o.up + RAIL, o.up + RAIL],
@@ -172,11 +254,33 @@ for (const l of lines) {
       [L, R, H, HR].forEach((A, k) => pin[k & 1].has(i) || (A[i] += (want[k] - A[i]) * f));
     }
   }
+  // no steeper than GRADE: near a hall it decides, elsewhere the higher place does, for below are streets
+  const fixed = new Map();
+  for (const o of halls)
+    if (o.line === l.id && o.x !== undefined) for (let i = Math.max(0, Math.ceil((o.x - o.l - 10) / STEP)); i <= Math.min(n - 1, (o.x + o.l + 10) / STEP); i++) fixed.set(i, o.up + RAIL); // prettier-ignore
+  // and at the mouth of a tunnel it is down in the street
+  for (let i = 1; i < n; i++) if (under(i * STEP) !== under((i - 1) * STEP)) fixed.set(under(i * STEP) ? i - 1 : i, RAIL), (H[under(i * STEP) ? i - 1 : i] = HR[under(i * STEP) ? i - 1 : i] = RAIL); // prettier-ignore
+  [H, HR].forEach((A, k) => {
+    const own = pin[k],
+      held = [...fixed, ...[...own].map((i) => [i, A[i]])].sort((a, b) => a[0] - b[0]),
+      g = GRADE * STEP,
+      free = (i) => !fixed.has(i) && !own.has(i) && !under(i * STEP);
+    for (let r = 0; r < 2; r++) {
+      for (const d of [1, -1])
+        for (let i = d > 0 ? 1 : n - 2; i >= 0 && i < n; i += d) if (free(i)) A[i] = Math.max(A[i], A[i - d] - g);
+      for (const [j, h] of held) for (const d of [1, -1]) for (let i = j + d, q = 1; i >= 0 && i < n && free(i); i += d, q++) A[i] = Math.max(h - g * q, Math.min(h + g * q, A[i])); // prettier-ignore
+    }
+    for (let r = 0; r < 12; r++) {
+      const B = A.slice();
+      for (let i = 1; i < n - 1; i++) if (free(i)) A[i] = (B[i - 1] + 2 * B[i] + B[i + 1]) / 4;
+    }
+  });
   const cm = (A) => A.map((v) => Math.round(v * 100));
   const deep = (A) => cm(A).map((h, i) => (known && !under(i * STEP) ? h : -1));
   out[l.id] = { step: STEP, l: cm(L), r: cm(R), h: deep(H) };
   if (pin[1].size) out[l.id].hr = deep(HR);
   // where the viaduct made by hand has rails of its own: [from, to] in metres
+  viaduct(l, c, { L, R, H, HR, n, made: (i) => pin[0].has(i) && pin[1].has(i), under });
   const own = [...pin[0]].filter((i) => pin[1].has(i)).sort((a, b) => a - b),
     runs = [];
   for (const i of own) runs.length && i - runs[runs.length - 1][1] < 1.5 ? (runs[runs.length - 1][1] = i) : runs.push([i, i]);
@@ -205,5 +309,42 @@ for (const l of lines) {
   }
   console.log(l.id.padEnd(10), `${l.len} m, track found for ${((known / n) * 100).toFixed(0)} %, ${out[l.id].h.filter((h) => h < 0).length * STEP} m under the ground, steepest ${(steep * 100).toFixed(1)} %, sharpest swing ${side.toFixed(2)} m, tracks ${gap.toFixed(1)} m apart, heights ${Math.min(...H).toFixed(1)} to ${Math.max(...H).toFixed(1)}`); // prettier-ignore
 }
+// what the map has there itself: every raised track that runs along ours for most of its length
+const near = new Map();
+for (const q of slabs) {
+  const k = Math.floor(q[0] / 40) + '_' + Math.floor(q[1] / 40);
+  near.has(k) ? near.get(k).push(q) : near.set(k, [q]);
+}
+const beside = ([x, y], [ux, uy]) => {
+  for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of near.get(Math.floor(x / 40) + u + '_' + (Math.floor(y / 40) + v)) ?? []) if (Math.abs((x - q[0]) * q[2] + (y - q[1]) * q[3]) < 6 && Math.abs((y - q[1]) * q[2] - (x - q[0]) * q[3]) < q[4] && Math.abs(ux * q[2] + uy * q[3]) > 0.9) return true; // prettier-ignore
+  return false;
+};
+let gone = 0;
+for (let i = 0; i < 11; i++)
+  for (let j = 0; j < 11; j++) {
+    const drop = [];
+    for (const { r, P } of (await tile(i, j)).all ?? []) {
+      let on = 0,
+        all = 0;
+      for (let m = 1; m < P.length; m++) {
+        const [a, b] = [P[m - 1], P[m]],
+          d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
+        for (let q = 5; q < d + 5; q += 10) {
+          const f = Math.min(1, q / d);
+          (all++, (on += beside([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [(b[0] - a[0]) / d, (b[1] - a[1]) / d])));
+        }
+      }
+      if (on > all * 0.6) drop.push(r);
+    }
+    gone += drop.length;
+    if (drop.length) (spans[`${i}_${j}`] ??= { cells: {} }).drop = drop;
+  }
+console.log(
+  Object.values(spans).flatMap((q) => Object.values(q.cells).flat()).length,
+  'pieces of viaduct in the place of',
+  gone,
+  'of the map',
+);
+await writeFile(new URL('viaducts.json', DATA), JSON.stringify(spans) + '\n');
 await writeFile(new URL('stops.json', DATA), JSON.stringify(stops) + '\n');
 await writeFile(new URL('decks.json', DATA), JSON.stringify(out) + '\n');
