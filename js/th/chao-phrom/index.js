@@ -110,7 +110,7 @@ function street(P) {
     }
   }); // prettier-ignore
   // water that has not run off yet, in the hollows
-  const q = dice(77), pools = Array.from({ length: 13 }, (_, i) => { let x = -24 + 2.4 * i + 1.4 * q(); if (abs(x + 2.8) < 1.6) x -= 1.9; const s = 0.5 + 0.8 * q(), z = (i % 2 ? 1 : -1) * (W - 0.36 * s - 0.1 - 0.5 * q()); return [x, up(x, z) + 0.004, z, (q() - 0.5) * 16, [s * 1.5, 1, s * 0.6], 0]; }); // prettier-ignore
+  const q = dice(77), pools = Array.from({ length: 13 }, (_, i) => { const x = -24 + 2.4 * i + 1.4 * q(), s = 0.5 + 0.8 * q(), z = (i % 2 ? 1 : -1) * (W - 0.36 * s - 0.1 - 0.5 * q()); return [x, up(x, z) + 0.004, z, (q() - 0.5) * 16, [s * 1.5, 1, s * 0.6], 0]; }).filter(([x]) => abs(x + 2.8) > 2); // none where the land falls away // prettier-ignore
   const wet = P.copies('wet', { near: 34, close: 12, far: 90, cast: false }, (g) => {
     // damp tar round it, a little of it shining: waves have no place on two millimetres of water
     const blot = (r, h, e) => g.flat(Array.from({ length: 44 }, (_, i) => { const a = (-i * 2 * PI) / 44, k = 0.5 * r * (1 + 0.17 * sin(2 * a + 1 + e) + 0.09 * sin(3 * a + 2) + 0.05 * sin(7 * a + e)); return [k * cos(a), k * sin(a)]; }), h); // prettier-ignore
