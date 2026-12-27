@@ -138,22 +138,22 @@ export default [
       scene(
         {
           at: 'samila-party',
-          cast: { somsi: [0.75, 1.1, 230], wichai: [-0.7, 1.3, 140], timsam: [1.5, -0.6, 300] },
+          cast: { somsi: [0.75, 1.1, 230], tawichai: [-0.7, 1.3, 140], timsam: [1.5, -0.6, 300] },
           you: [-1.1, -0.5, 20],
           hour: 6.4,
           sky: 'clear',
           shots: {
             0: ['spot', [-2.2, -5, 1.95], [0.6, 7, 0.9], 56, 0.4],
             1: ['close', 'somsi'],
-            2: ['close', 'wichai'],
-            3: ['two', 'somsi', 'wichai'],
+            2: ['close', 'tawichai'],
+            3: ['two', 'somsi', 'tawichai'],
             4: ['spot', [-7.5, 3, 3.4], [2.6, 8, 0.8], 58, 1.2],
           },
         },
         ['timsam', 'ร้อยเข่ง! ร้อน! ...นับแล้วครบ', 'A hundred baskets! Hot! ...All there, I counted.'],
         ['somsi', 'เธอ! ฉันจำเธอได้! เธอลอกการบ้านฉัน!', 'YOU! I remember you! You copied my homework!', { act: 'point' }],
         [
-          'wichai',
+          'tawichai',
           'หกสิบปีแล้วสมศรี ...แล้วข้อสามเธอก็ผิด',
           'That’s sixty years ago, Somsi. ...And you got question three wrong.',
           { wait: 2.6 },
