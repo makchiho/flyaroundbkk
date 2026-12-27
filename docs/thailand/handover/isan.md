@@ -151,6 +151,8 @@ while `chaikhong` is closed to cars (js/traffic/closed.js).
 - **Guessed:** which house stands where (the open map knows only some thirty footprints), all names over the doors, the terraces, the slope of stone.
 - The net of the land is wide-meshed: next to a cut it rises through a pavement. So the promenade takes its height from the land a step further in (`top` in `bank()`),
   and the land is cut away under its outer half (`pads`).
+- A picture taken right after arriving shows people blue and dark: the map that carries lamplight to them (js/th/lamplight.js) is made in the frames after the first
+  one. Take two pictures a second apart and look at the second.
 - After every change of `pads` in a place.js run `node tools/places.mjs`: the land reads js/th/list.js, not place.js.
 - **Weak:** the three temples of the street and its ends towards Soi 5 and Soi 20 are the ordinary town of the map. The backs of the houses are plain.
 
