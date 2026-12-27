@@ -7,7 +7,6 @@ import { jetty } from '../kit/town.js';
 import {
   base,
   bellChedi,
-  bicycle,
   brick,
   image,
   lotusPatch,
@@ -19,11 +18,15 @@ import {
 } from '../sukhothai-mahathat/forms.js';
 import { morning } from '../sukhothai-mahathat/mist.js';
 import { rect, row, tonight } from '../sukhothai-mahathat/candles.js';
+import { bikes } from '../sukhothai-mahathat/bikes.js';
 import { place } from './place.js';
 export { place };
 const { sin, cos, PI, hypot } = Math;
 const [, , LAKE, ISLAND, ISLET, POOL] = place.pads.map((p) => p.poly);
 const WATER = -0.7;
+// where the player buys a krathong and sets it afloat (afloat.js): the stall, and the end of the landing below the kerb
+const STALL = { x: -15, z: 46.6 }, DOCK = { x: -15, z0: 58.5, z1: 61.6, y: -0.58, w: 3.4 }; // prettier-ignore
+const MINE = 9; // rows of the lit krathongs that belong to the player
 const FLOOR = ['bricks', 0x866a58, { age: 0.85 }];
 const COURT = { z: 0, w: 34.4, l: 34.8, h: 0.55 },
   HALL = { x: 0.5, z: 29.6, w: 19.6, l: 25.4, h: 0.95 },
@@ -140,7 +143,7 @@ export function build(P) {
       P.sign(g.move(0, 0.85, 0), ['วัดสระศรี', 'WAT SA SI'], 2.3, 0.72, { back: 0x5a3a28, ink: 0xf2e4c4 });
     });
   });
-  P.copies('bicycle', { near: 24, far: 90 }, (g) => bicycle(g, 0x8a3a2a), Array.from({ length: 6 }, (_, i) => [-90.4, 0, -3 - i * 0.65, 90 + (i % 3) * 5, 1])); // prettier-ignore
+  bikes(P, Array.from({ length: 6 }, (_, i) => [-90.4, 0, -3 - i * 0.65, 90 + (i % 3) * 5, 1]), 0x8a3a2a); // prettier-ignore
   const spots = [[-10.5, 10.5, 135, COURT.h], [10.5, 10.5, -135, COURT.h], [-10.5, -10.5, 45, COURT.h], [10.5, -10.5, -45, COURT.h], [-25, 11.4, 180], [-36, 1.4, 90], [-2.6, 25.6, 180, HALL.h], [3.6, 25.6, 180, HALL.h], [-24.7, 17.4, 180], [-6.6, 96, 160], [9.6, 96, 200]]; // prettier-ignore
   P.copies('floodlight', { near: 30, far: 80 }, (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.34, 0.26, 0.16).ink('lamp', 0xffd090).box(0, 0.15, 0.09, 0.28, 0.2, 0.02), spots.map(([x, z, t, y = 0]) => [x, y, z, t])); // prettier-ignore
   for (const [x, z] of [[0, 14.8], [0.5, 27], [0.5, 38], [-24.7, 17], [-38, 3], [-60, 2.8], [-82, 2.8], [2, 52], [2, 74], [1.4, 96], [15, 0], [0, -20], [-25, 10], [38, 46]]) P.lamp(x, 1.1, z, 0.35, 0xffb25e, { spark: false }); // prettier-ignore
@@ -161,19 +164,46 @@ export function build(P) {
     const [x, z, R] = [[-24, 66, 26], [-24, 72, 34], [-66, 8, 24], [30, 92, 44], [-58, 60, 60], [0, 40, 150]][n % 6], a = d() * 2 * PI, r = R * d() ** 0.8; // prettier-ignore
     const u = x + r * cos(a),
       v = z + r * sin(a);
-    if (wet(u, v) && !home.some((p) => hypot(p[0] - u, p[1] - v) < 0.9)) home.push([u, v]);
+    if (wet(u, v) && !(Math.abs(u - DOCK.x) < 3 && v < DOCK.z1 + 2.5) && !home.some((p) => hypot(p[0] - u, p[1] - v) < 0.9))
+      home.push([u, v]);
   }
   const float = (i, t) => {
     const k = t / 40 + i;
     return [home[i][0] + 0.55 * sin(k), WATER + 0.02, home[i][1] + 0.55 * cos(k * 0.8), (t * 2 + i * 70) % 360, 1];
   };
   const away = (i) => [home[i][0], WATER, home[i][1], 0, 1e-4]; // so small that it is nowhere drawn
-  const boats = P.copies(
-    'krathong',
-    { near: 26, far: 260 },
-    krathong,
-    home.map((_, i) => (i < FEW ? float(i, 0) : away(i))),
+  const boats = P.copies('krathong', { near: 26, far: 260 }, krathong, [
+    ...home.map((_, i) => (i < FEW ? float(i, 0) : away(i))),
+    ...Array.from({ length: MINE }, () => away(0)),
+  ]);
+  stage(P);
+  const wares = Array.from({ length: 9 }, (_, i) => [STALL.x - 0.6 + (i % 5) * 0.3, 0.8, STALL.z + 0.02 + 0.27 * (i > 4) + 0.03 * (i % 2), i * 50, 1]); // prettier-ignore
+  P.copies('krathong unlit', { near: 26, far: 90 }, (g) => krathong(g, false), wares); // prettier-ignore
+  // the one in the player's hands: afloat.js says where
+  const HELD = [DOCK.x, -30, DOCK.z1]; // out of sight, under the ground
+  const [heldCold, heldLit] = [false, true].map((lit) =>
+    P.moves(
+      'krathong in the hands' + (lit ? ', lit' : ''),
+      { at: HELD, far: 300, cast: false },
+      (g) => krathong(g, lit),
+      () => {},
+    ),
   );
+  let mine = null, asked = false; // prettier-ignore
+  P.tick((dt, eye, time, hour) => {
+    if (mine) return mine(dt, eye, time, hour);
+    if (asked || hypot(eye.x - STALL.x, eye.z - STALL.z) > 150) return;
+    asked = true;
+    import('./afloat.js')
+      .then((m) => {
+        mine = m.begin(P, {
+          cold: heldCold.o, lit: heldLit.o, away: HELD, afloat: [boats, home.length, MINE], stall: STALL, water: WATER, drift: [-29, 78],
+          landing: { x: DOCK.x, z: DOCK.z1 - 0.42, to: [DOCK.x, DOCK.z1 + 5] },
+          wet: (x, z) => wet(x, z) && !(Math.abs(x - DOCK.x) < DOCK.w / 2 + 0.2 && z < DOCK.z1 + 0.15),
+        }); // prettier-ignore
+      })
+      .catch((e) => console.warn('sa-si afloat', e));
+  });
   let turn = 0, there = FEW; // prettier-ignore
   P.tick((dt, eye, time) => {
     const want = Math.round(FEW + (home.length - FEW) * tonight());
@@ -184,7 +214,10 @@ export function build(P) {
     for (let n = 0; n < 6; n++) boats.set((turn = (turn + 1) % there), float(turn, time));
   });
   // lamps on the kerbs of both islands and round the terraces, and those who come for the evening
-  const landing = (x, z) => (Math.abs(z - 2.8) < 1.6 && x < -40) || (Math.abs(x - 2) < 1.4 && z > 50 && z < 74);
+  const landing = (x, z) =>
+    (Math.abs(z - 2.8) < 1.6 && x < -40) ||
+    (Math.abs(x - 2) < 1.4 && z > 50 && z < 74) ||
+    (Math.abs(x - DOCK.x) < 1.8 && z > 50 && z < 60);
   P.festival({
     lamps: [
       ...row(ISLAND, 0.05, { every: 1, inset: -0.35, skip: landing }),
@@ -234,15 +267,76 @@ const edge = (g, plan, out) => {
 };
 const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
 const throne = (g, w, d, h) => (brick(g, 0.6, 0.25), g.courses(square(w, d), lotus(h, h * 0.13, { band: 2 }).map(([a, b, c]) => [a - h * 0.13, b, c ?? 1]))); // prettier-ignore
-/** a krathong: a slice of banana stem in folded leaves, flowers, three sticks of incense and a candle; 24 cm across */
-function krathong(g) {
+// the stall with its wares, and the landing of planks close over the water, a step below the kerb
+function stage(P) {
+  P.part('stall', { near: 120, close: 16 }, (g) => {
+    g.push().move(STALL.x, 0, STALL.z);
+    g.ink('teak', 0x8a6a48, { age: 0.5 });
+    g.box(0, 0.74, 0.12, 1.7, 0.05, 0.86);
+    for (const x of [-0.78, 0.78]) for (const z of [-0.24, 0.48]) g.box(x, 0, z, 0.06, 0.74, 0.06);
+    g.box(0, 0.28, 0.12, 1.5, 0.04, 0.7);
+    g.solid(false);
+    // a white cloth before it, banana leaves on it
+    g.ink('cloth', 0xece4d2).box(0, 0.3, 0.56, 1.7, 0.47, 0.012);
+    g.ink('leaf', 0x4f7a34);
+    for (let i = 0; i < 4; i++)
+      g.at(-0.6 + i * 0.4, 0.795 + i * 0.002, 0.14, 8 * (i % 2 ? 1 : -1), 1, (g) => g.box(0, 0, 0, 0.44, 0.006, 0.8));
+    // four poles of bamboo and a roof of cloth in stripes
+    g.ink('teak', 0xb09a5e, { age: 0.3 });
+    for (const x of [-1.05, 1.05]) for (const z of [-0.95, 0.85]) g.box(x, 0, z, 0.05, z < 0 ? 2.12 : 2.36, 0.05);
+    for (let i = 0; i < 6; i++) {
+      const a = -1.2 + i * 0.4, b = a + 0.4; // prettier-ignore
+      g.ink('cloth', i % 2 ? 0xe9e0cc : 0xb8472e).quad([a, 2.38, 1.05], [b, 2.38, 1.05], [b, 2.1, -1.1], [a, 2.1, -1.1], {
+        E: false,
+      });
+      g.quad([a, 2.18, 1.07], [b, 2.18, 1.07], [b, 2.38, 1.05], [a, 2.38, 1.05], { E: false });
+    }
+    // baskets with leaves and flowers under it
+    if (g.fine)
+      for (const [x, c] of [[-0.45, 0xd8862a], [0, 0xc9546e], [0.45, 0xe7d8c8]]) {
+        g.at(x, 0, 0.1, 0, 1, (g) => g.ink('bamboo', 0xa98a52).round([[0.13, 0.32], [0.19, 0.46], [0.17, 0.46]], 10));
+        g.ink('leaf', c);
+        for (let i = 0; i < 7; i++) g.ball(x + 0.09 * cos(i * 0.9), 0.46, 0.1 + 0.09 * sin(i * 0.9), 0.045, 0.035, 0.045, 5);
+      } // prettier-ignore
+    g.ink('metal', 0x2a2a2a).box(0, 1.98, 0.1, 0.02, 0.2, 0.02).ink('lamp', 0xffc98a).ball(0, 1.94, 0.1, 0.05, 0.065, 0.05, 6);
+    g.solid(true);
+    g.at(1.55, 0, 0.55, -14, 1, (g) => {
+      g.ink('teak', 0x7a5a3a, { age: 0.4 }).box(0, 0, -0.03, 0.05, 1.0, 0.05);
+      P.sign(g.move(0, 0.8, 0), ['กระทง ๒๐ บาท', 'KRATHONG 20'], 0.8, 0.4, { back: 0x3a5a34, ink: 0xf6ecd0 });
+    });
+    g.pop();
+  });
+  P.lamp(STALL.x, 1.9, STALL.z + 0.2, 0.3, 0xffc27a, { spark: false });
+  P.part('landing', { near: 160, close: 20 }, (g) => {
+    const { x, z0, z1, y, w } = DOCK;
+    g.ink('teak', 0x8a7056, { age: 0.65 });
+    for (let z = z0 + 0.3; z < z1 - 0.05; z += 0.2) g.box(x, y - 0.05, z + 0.095, w, 0.05, 0.186);
+    g.box(x, y + 0.24, z0 + 0.2, 1.8, 0.06, 0.42);
+    for (const s of [-1, 1]) {
+      g.box(x + s * 0.8, y, z0 + 0.2, 0.08, 0.24, 0.36);
+      g.box(x + s * (w / 2 - 0.2), y - 0.2, (z0 + z1) / 2, 0.12, 0.15, z1 - z0 - 0.1);
+      for (const z of [z0 + 0.45, z1 - 0.12]) g.box(x + s * (w / 2 + 0.06), y - 1.9, z, 0.13, z > z1 - 0.2 ? 2.75 : 2.15, 0.13);
+    }
+    // an oil lamp on each of the outer posts
+    g.solid(false);
+    for (const s of [-1, 1]) g.at(x + s * (w / 2 + 0.06), y + 0.85, z1 - 0.12, 0, 1, (g) => g.ink('plain', 0xa05a34).round([[0.03, 0], [0.075, 0.05], [0.06, 0.06], [0, 0.045]], 10).ink('lamp', 0xffa030).ball(0, 0.095, 0, 0.018, 0.04, 0.018, 6)); // prettier-ignore
+    g.solid(true);
+  });
+  P.lamp(DOCK.x, DOCK.y + 1.1, DOCK.z1 - 0.2, 0.07, 0xffa648, { spark: false });
+}
+/** a krathong: a slice of banana stem in folded leaves, flowers, three sticks of incense and a candle; 24 cm across. lit: does the candle burn? */
+function krathong(g, lit = true) {
   g.solid(false).ink('plain', 0x3f7a34).round([[0.1, -0.03], [0.13, 0.03], [0, 0.04]], g.fine ? 10 : 6); // prettier-ignore
   // from afar the flame is larger than it is, or it would fall between the points of the picture
-  if (!g.fine) return g.ink('lamp', 0xff9a30).ball(0, 0.15, 0, 0.05, 0.085, 0.05, 4);
+  if (!g.fine)
+    return !lit
+      ? g.ink('leaf', 0xd08a3a).ball(0, 0.05, 0, 0.08, 0.04, 0.08, 5).solid(true)
+      : g.ink('lamp', 0xff9a30).ball(0, 0.15, 0, 0.05, 0.085, 0.05, 4);
   g.ring(12, (g) => g.tri([0.045, 0, 0.115], [0, 0.12, 0.15], [-0.045, 0, 0.115], { E: false }).tri([-0.045, 0, 0.115], [0, 0.12, 0.15], [0.045, 0, 0.115], { E: false })); // prettier-ignore
   // the candle shines on its flowers and through its wax
-  g.ink('lamp', 0x7a3606).ring(5, (g) => g.ball(0, 0.06, 0.07, 0.03, 0.025, 0.03, 5));
-  g.ink('lamp', 0x8a5a28).round([[0.012, 0.04], [0.012, 0.14], [0, 0.145]], 5); // prettier-ignore
+  g.ink(lit ? 'lamp' : 'leaf', lit ? 0x7a3606 : 0xe08a2a).ring(5, (g) => g.ball(0, 0.06, 0.07, 0.03, 0.025, 0.03, 5));
+  g.ink(lit ? 'lamp' : 'plain', lit ? 0x8a5a28 : 0xf0dca0).round([[0.012, 0.04], [0.012, 0.14], [0, 0.145]], 5); // prettier-ignore
+  if (!lit) return g.solid(true);
   return g.ink('lamp', 0xffa030).ball(0, 0.175, 0, 0.018, 0.038, 0.018, 6).solid(true);
 }
 // does a point lie within a ring of the map, at least m metres from its edge? m < 0: or as near to it from outside

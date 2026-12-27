@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture
+  of the whole body (`play.use`, `purse`, `hero.points`, a new entry in `ACTS`); it is fetched by a tick only once somebody is near, so that neither the worker nor the first picture needs it.
+  A thing in the hands is a `P.moves`, not a copy: copies leave a shadow of themselves in the picture when they move fast. Bicycles: `bikes(P, rows)` of
+  `js/th/sukhothai-mahathat/bikes.js` makes a row of them something to hire, at any place.
+- **`tools/dev/sukhothai/ride.mjs` rides along the way the interface shows**, on whatever one sits, and says where one stood still.
 - **Black specks close to the eye far from the middle of the scene** (found by `people`): a position in float32 has steps of 2 to 4 mm at 40 km, so within 3 m of the eye `dFdx(vP)` or `fwidth(vP)` is 0 in places, the bump normal is divided by zero and the pixel turns black. Never seen at Yaowarat, always at Maeklong. Cure: a varying `vR` = position minus `uCam`, worked out in the vertex shader, and slopes from `vR`. Whoever has `dFdx(vP)` in a shader: look from 1 to 2 m at a place far from the middle.
 - **A cell may have no houses, no streets or no trees**: `D.b`, `cell.cars` and the like are then undefined. Ask with `?.` (three faults of this kind in one night, one lost whole map tiles). `node tools/test/tiles.mjs 60` builds tiles from all over the country.
 - **How dear is my place at its worst spot?** `node tools/dev/worst.mjs PLACE --parts` (by `ayutthaya`). Limit 500k triangles.
