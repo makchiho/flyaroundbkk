@@ -1,10 +1,12 @@
 // The surface of every ordinary building: shared set-up, one branch per building kind, then the glass.
+import { SHEETS, THATCH } from '../th/houses/rules.js';
 import { LOW_FN, TOWN_FN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, CANOPY, HALL } from './low.js';
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
 import { TEMPLE_PAINT } from '../th/kit/roofs.js';
 import { REAR } from '../th/houses/rules.js';
+const THATCH_INK = `vec3(${THATCH.map((v) => (v * 1.0).toFixed(3)).join(', ')})`;
 const FULL = `
 uniform sampler2D tPhoto;
 uniform vec4 uPh;  // xy origin, 1/size, on
@@ -200,12 +202,14 @@ vec3 building() {
   float st = k < 2.5 || k > 4.5 ? vT.x : 0.;
   bool shop = vT.z > -.5 ? vT.z > .5 && ((k < .5 && abs(st - 3.) > .5 && st < 5.5) || (k > 1.5 && k < 2.5 && st < .5) || (k > 4.5 && k < 5.5 && st > 5.5))
                          : k < .5 || (k > 1.5 && k < 2.5 && (s < .5 || H < 19. || town)) || (k > .5 && k < 1.5 && town) || (k > 4.5 && k < 5.5 && H > 6. && (town || s < .5));
-  bool stilt = k > .5 && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1.), wood = stilt || (k < .5 && abs(st - 1.) < .5) || (k > .5 && k < 1.5 && (abs(st - 6.) < .5 || abs(st - 8.) < .5 || (abs(st - 2.) < .5 && v > 3.)));
+  bool stilt = k > .5 && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1.), wood = stilt || (k < .5 && abs(st - 1.) < .5) || (k > .5 && k < 1.5 && (abs(st - 6.) < .5 || abs(st - 8.) < .5 || st > 11.5 || (abs(st - 2.) < .5 && v > 3.)));
   if (roof) {
     float tall = step(26., P.y - vFloor), seam = pulse((abs(N.x) > abs(N.z) ? v : u) / .4, 0., .18, max(fw.x, fw.y) / .4);
     vec3 con = mix(vec3(.42, .40, .37), vec3(.58, .56, .52), s2) * (.62 + .5 * nB.r + .25 * nB.g);
     vec3 tile = s3 < .30 ? vec3(.44, .15, .08) : s3 < .42 ? vec3(.10, .17, .33) : s3 < .54 ? vec3(.10, .26, .17) : s3 < .72 ? vec3(.34, .30, .27) : vec3(.52, .51, .49);
-    alb = flatR ? mix(con, rc, .40) : mix(rc, tile, k < 1.5 ? .55 : .35) * (.82 + .3 * nB.r) * (1. - .22 * seam);
+    bool palm = k > .5 && k < 1.5 && st > 11.5 && h11(s * 71.3 + .7) > ${SHEETS[12].toFixed(2)};  // thatch, as roofLook() of low.js has it
+    if (palm) tile = ${THATCH_INK};
+    alb = flatR ? mix(con, rc, .40) : mix(rc, tile, palm ? .85 : k < 1.5 ? .55 : .35) * (.82 + .3 * nB.r) * (1. - .22 * seam);
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
@@ -285,8 +289,8 @@ vec3 building() {
       win = 0.;
     }
     if (wood) alb = mix(mix(vec3(.24, .13, .07), vec3(.36, .27, .19), s3), vec3(.13, .09, .06), pulse(v / .19, 0., .14, fw.y / .19)) * (.8 + .4 * st_.r);
-    bool roofed = (k > 7.5 && k < 8.5 && v < H - .3) || (k > 4.5 && k < 5.5 && abs(st - 2.5) < 1. && v < H - .7);
-    if (roofed || (stilt && v < 1.9)) {  // open between the posts: shaded ground from above, daylight from the side
+    bool roofed = (k > 7.5 && k < 8.5 && v < H - .3) || (k > 4.5 && k < 5.5 && abs(st - 2.5) < 1. && v < H - .7) || (wood && st > 12.5 && v > 1.05 && v < H - .3);
+    if (roofed || (wood && v < (stilt ? 1.9 : st > 11.5 && st < 12.5 ? 1.05 : 0.))) {  // open between the posts: shaded ground from above, daylight from the side
       alb = mix(mix(vec3(.17, .16, .10), vec3(.075, .06, .045), smoothstep(.02, .20, V.y)), roofed ? vec3(.34) : vec3(.20, .13, .08), pulse((u + wl * .5) / (roofed ? 5. : bay.x) + .03, 0., roofed ? .04 : .06, w.x));
       win = 0.;
     }

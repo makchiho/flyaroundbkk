@@ -57,5 +57,6 @@ export const HIGH = 1.15; // of the path over the gardens
 export const rise = (s) => HIGH * Math.min(1, Math.max(0.02, s / 10), Math.max(0.02, (LONG - s) / 9));
 // the ditch of the gardens on its left, in pieces: [from, to]; planks cross where it breaks off
 export const DITCH = Array.from({ length: Math.floor((LONG - 44) / 26) }, (_, i) => [24 + i * 26, 24 + i * 26 + 23]);
-export const WATER = -0.42;
+// The old ground of Bangkok is flat and cannot be dug: the water stands a hand above it, between low banks
+export const WATER = 0.07;
 export const YARD = [-176, -20];

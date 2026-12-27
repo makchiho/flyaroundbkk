@@ -449,6 +449,7 @@ export function init() {
     STEPS[i++](mesh);
     if (i < STEPS.length) return later(go);
     add(scene, mesh.geo(), VS, FS, { side: 2 });
+    mesh.v = mesh.i = null; // room for sixty thousand corners, and what is drawn is a copy
     ready = true;
   };
   go();

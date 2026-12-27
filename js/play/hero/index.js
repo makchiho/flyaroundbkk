@@ -394,6 +394,7 @@ class Person {
     const p = this.points;
     p.head = to('head', [0, 0.08, 0]);
     p.eyes = to('head', [0, 0.062, 0.085]);
+    if (this.figure) this.figure.eyes = this.seated ? null : p.eyes; // see ready() in draw.js; in a vehicle the hands have to stay at the wheel
     p.chest = to('chest');
     p.hips = to('hips');
     p.handL = to('middle0L');
@@ -587,8 +588,8 @@ const you = () => (me ??= (people.add((me = new Person(true))), me));
 export const self = () => you();
 export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
-/** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
-export async function init() {
+/** The first outfit is put on here, and the game goes on while it is made; later: whoever calls does that when a body is needed */
+export async function init({ later } = {}) {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
   import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
@@ -608,7 +609,7 @@ export async function init() {
     }
   });
   hooks.draw.push(() => ready());
-  if (!you().outfit) look(OUTFITS[0].look);
+  if (!later && !you().outfit) look(OUTFITS[0].look);
 }
 export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;

@@ -342,7 +342,7 @@ function mind() {
   for (const v of cars) {
     const w = v.lane.way,
       idle = w.far && rest;
-    if (!idle) v.block = v.ahead = v.zip = 1e3;
+    if (!idle) v.zip = 1e3;
     const inside = w.inner || (w.sig && w.len - v.p < w.stop);
     if (inside) {
       const n = beyond(v);
@@ -357,9 +357,12 @@ function mind() {
       const l = joint.get(w.to);
       l ? l.push(v) : joint.set(w.to, [v]);
     }
-    if (v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8) continue;
-    // whoever stands at a red light is seen by others, but has nothing to look out for
-    if (!idle && !(v.v < 0.05 && w.sig && !inside && light(w, clock) === 0)) hot.push(v);
+    const alone = v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8,
+      // whoever stands at a red light is seen by others, but has nothing to look out for
+      looks = !idle && !alone && !(v.v < 0.05 && w.sig && !inside && light(w, clock) === 0);
+    if (looks) hot.push(v);
+    else if (!idle) v.block = v.ahead = 1e3;
+    if (alone) continue;
     v.fx = Math.cos(v.an);
     v.fy = Math.sin(v.an);
     const k = slot(Math.floor(v.x / 12), Math.floor(v.y / 12));
@@ -405,7 +408,13 @@ function mind() {
       }
     }
   }
-  for (const v of hot) {
+}
+// The other half of it, most of it in the step after: mind() says who has to look about, here they do. All in one step made every second one twice as long
+function look(from, to) {
+  for (let n = Math.floor(hot.length * from), end = Math.floor(hot.length * to); n < end; n++) {
+    const v = hot[n];
+    if (!cars.has(v)) continue;
+    v.block = v.ahead = 1e3;
     const x = v.x + v.fx * 3,
       y = v.y + v.fy * 3,
       i0 = Math.floor(x / 12) - 1,
@@ -428,7 +437,7 @@ function mind() {
           const spare = !along ? 0.25 : v.lane.moto || u.lane.moto ? -0.12 : 0,
             g = sees(v, u, spare);
           // nose to nose, one of the two goes first
-          if (g > 99 || (v.sd < u.sd && sees(u, v, spare) < 99)) continue;
+          if (g > 99 || (v.sd < u.sd && sees(u, v, spare) < 99) || !cars.has(u)) continue;
           if (along) v.ahead = Math.min(v.ahead, Math.max(0.05, g));
           else v.block = Math.min(v.block, Math.max(0.05, g));
         }
@@ -818,7 +827,10 @@ export function step(dt) {
     v.ry = y - (dy / d) * v.wb;
     v.rh += (v.h - v.rh) * Math.min(1, (v.go || 0) / v.wb + (v.h ? 0 : 1));
   }
-  if (++beat & 1) mind();
+  if (++beat & 1) {
+    mind();
+    look(0, 0.25); // so that both steps weigh the same
+  } else look(0.25, 1);
   giveWay();
 }
 // streets fuller than others of their kind: f(east, north) gives how many times as full, for the middle of a street

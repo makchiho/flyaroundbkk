@@ -1,7 +1,11 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
-- **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the tiles for the true heights, and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
+- **`round(profile, n, { at: [x, z] })` stands where `at` says** (kit): it was ignored, so the urn, jars and glasses of the coffee hut at Samet Nangshe and the drums of the rafts on Cheow Lan all stood in one spot on the axis. If you worked round this, look at your place again.
+- **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the land's worker for the true heights (some seconds more after a jump: only where it is needed), and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
 - **Falling water must not be solid** (`sukhothai`): with `solid: 'floor'` a face with a slope near 51 degrees stands in the way like a rail. Use `solid: false` and put what carries into `g.tread` (`[from g.i, to g.i]`).
+- **Beds one can sleep in** (`phuket`, js/play/sleep.js): `beds: [[x, z, y, yaw], ...]` in your place.js, plain data: where one stands beside the bed or the
+  door of the tent, its floor over the zero of the place, what one looks at from there. The game offers "Sleep until dawn": six seconds of stars, 5:40,
+  and the clock runs on from there; with friends in one room only a nap, the clock stays. Test: `node tools/test/sleep.mjs`.
 - **`carpet`, a new material** (kit): `g.ink('carpet', undefined, { age }).box(...)` lays a woven carpet with a border, flowers and wear; `age` is how trodden. Gold on lacquer (`stencil`) is laid leaf by leaf and catches the lamps. Lamps under a roof light people less, and `shines(x, z)` in lamplight.js says whether they reach a spot.
 - **`play.js --en` under a roof needs `--how '{"y":H}'`**, or it sets you down beside the building.
 - **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.

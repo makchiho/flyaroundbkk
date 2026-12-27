@@ -1,5 +1,6 @@
 // node tools/test/roadside.mjs [folder with map/] [lon,lat ...] : lays out the roadside of real map tiles and checks that nothing stands on
 // a road or in a house, that all kinds have models, and that two runs give the same. With DUMP=file it writes what it found, as JSON
+import { trodden, WALKED } from '../../js/traffic/isles.js';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { geo } from '../../js/land/frame.js';
@@ -165,4 +166,12 @@ assert(spared > 0, 'nothing was taken out where there are no cars');
 console.log('longest cell', most.toFixed(0), 'ms');
 if (process.env.LIST) console.log(Object.entries(total).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')); // prettier-ignore
 if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
+{
+  // lanes on an island without cars are narrow and flagged; streets on the mainland, bridges and big roads come back untouched
+  const lane = (c, f, ox, oy, h = null) => ({ x: [0, 9], y: [0, 0], h, w: 5.6, c, f, ox, oy });
+  const a = trodden(lane(5, 0, -190400, -664400)),
+    b = trodden(lane(6, 72, -190400, -664400));
+  assert(a.w === 3.4 && a.f === WALKED && b.w === 1.8 && b.f === (72 | WALKED));
+  for (const l of [lane(5, 0, 0, 0), lane(3, 0, -190400, -664400), lane(5, 4, -190400, -664400, [5, 5])]) assert.equal(trodden(l), l);
+}
 console.log('roadside ok');

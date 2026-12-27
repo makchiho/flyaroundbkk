@@ -1,13 +1,12 @@
 // The rafts under the wall: a plank way on bamboo and drums along the shore, eleven huts with their porches over the deep water, a hall to eat in,
 // a deck to jump from, and a roofed gangway to the bank. Metres of the rafts, see at() in place.js: x along the shore, z out over the lake.
 import { bulbs } from '../andaman.js';
-import { at, O, TURN } from './place.js';
+import { at, HUTS, O, TURN } from './place.js';
 const { sin, PI, abs, floor } = Math;
 export const WALK = 0.5; // the planks over the water
-const FLOOR = 0.66, FIRST = -39.5, STEP = 5.1, HUTS = 11; // prettier-ignore
+const FLOOR = 0.66;
 const BANK = -33.5; // where the gangway meets the shore
-/** the middle of each hut, [x, z] */
-export const hutsFor = () => Array.from({ length: HUTS }, (_, i) => [FIRST + i * STEP, 3.3]);
+export const hutsFor = () => HUTS;
 const dice = (i, k = 0) => (((sin(i * 91.7 + k * 47.3) * 43758.5) % 1) + 1) % 1;
 // a roof of palm leaf, its ridge along z: thick at the eaves, ragged there, its gable poles crossed over the ridge
 function leaf(g, w, l, y, rise, { over = 0.55, green = 0, seed = 1 } = {}) {
