@@ -29,6 +29,7 @@ uniform float uGo, uBare;  // uBare 1: without the head, for the view through it
 varying vec3 vP, vE, vN;
 varying vec4 vT;
 varying vec2 vUv;
+varying float vGone;
 void main() {
   mat4 m = bones(tBones);
   mat3 R = mat3(uRoot);
@@ -42,7 +43,7 @@ void main() {
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
   float head = 0.;
   for (int i = 0; i < 4; i++) head += abs(aBones[i] - ${BONE.head}.) < .5 ? aShares[i] : 0.;
-  if (uBare > .5 && head > .3) gl_Position = vec4(0., 0., 2., 1.);
+  vGone = uBare > .5 && head > .3 ? 1. : 0.; // not moved away: skin that reaches from the neck into the head would be drawn out with it
 }
 `;
 export const WHOLE_FS = `
@@ -52,7 +53,9 @@ ${STYLED}
 varying vec3 vP, vE, vN;
 varying vec4 vT;
 varying vec2 vUv;
+varying float vGone;
 void main() {
+  if (vGone > 0.) discard;
   vec3 N = normalize(gl_FrontFacing ? vN : -vN);
   gl_FragColor = vec4(styledLight(vP, vE, N, vT, vUv, own(vE, N, .0055)), 1.);
 }

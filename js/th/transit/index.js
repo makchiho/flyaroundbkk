@@ -164,7 +164,7 @@ async function rails(l) {
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) taken.add(cell(p[0] + a * 14, p[1] + b * 14));
   }
   T.skipTrains((x, z) => home() && taken.has(cell(x + O.x, -(z + O.z))));
-  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: transit.time, cars: (f) => cars.forEach((c) => f(...c)) }); // prettier-ignore
+  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: () => transit.time(), cars: (f) => cars.forEach((c) => f(...c)) }); // prettier-ignore
 }
 let cars = []; // of the city's trains, as they stand just now: [x, y, z, direction, speed, is it the first]
 const SEEN = 3000, // trains

@@ -214,8 +214,7 @@ function inside(b, m, lod, cab, text) {
       b.ink(EVEN, 0xe2b13c, { light: 0.9 }).pipe([[x, 2.8, s * 0.72], [x - 0.055, 2.7, s * 0.72], [x + 0.055, 2.7, s * 0.72], [x, 2.8, s * 0.72]], 0.009, 4); // prettier-ignore
     }
   }
-  for (const x of [...D, ...D.slice(1).map((x, i) => (x + D[i]) / 2)])
-    b.ink(...STEEL).rod([x, FLOOR, 0], [x, 3.23, 0], 0.017, { n: 8 });
+  for (const x of posts(D)) b.ink(...STEEL).rod([x, FLOOR, 0], [x, 3.23, 0], 0.017, { n: 8 });
   // over the doors the line with its stations, beside them a notice; the lamp that blinks when they close
   const uv = text('ระวังช่องว่างระหว่างรถกับชานชาลา\nMind the gap', 'notice'),
     S = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]; // prettier-ignore
@@ -303,11 +302,11 @@ function car(m, lod, text, cab) {
     for (const q of [[[g, FLOOR], [t, FLOOR], [t, 3.2], [g, 3.2]], [[-t, FLOOR], [-g, FLOOR], [-g, 3.2], [-t, 3.2]], [[-g, top], [g, top], [g, 3.24], [-g, 3.24]]]) f(q, WHITE, x - s * 0.04, -s); // prettier-ignore
     f([[g, m.skirt], [g, FLOOR], [-g, FLOOR], [-g, m.skirt]], [EVEN, 0x5a6165]); // prettier-ignore
     b.ink(K.gear, 0x2b3033, { light: 0.6 });
-    const e0 = min(x - s * 0.04, x + s * 0.16),
-      e1 = max(x - s * 0.04, x + s * 0.16);
+    const e0 = min(x - s * 0.06, x + s * 0.16), // stands out a little from the wall
+      e1 = max(x - s * 0.06, x + s * 0.16);
     for (const k of [1, -1]) b.box(e0, FLOOR - 0.05, k * g, e1, top + 0.12, k * (g + 0.12));
     b.box(e0, top, -g, e1, top + 0.12, g);
-    b.ink(K.floor, 0x6b7072, { light: 0.7 }).box(e0, FLOOR - 0.05, -g, e1, FLOOR + 0.004, g);
+    b.ink(K.floor, 0x8a8780, { light: 0.8, more: 1 }).box(e0, FLOOR - 0.05, -g, e1, FLOOR + 0.004, g);
   }
   if (cab) nose(b, m, lod);
   if (lod > 1) {
@@ -331,7 +330,9 @@ function car(m, lod, text, cab) {
   b.seats = inside(b, m, lod, cab, text);
   return b;
 }
+const posts = (D) => [...D, ...D.slice(1).map((x, i) => (x + D[i]) / 2)];
 const plan = (m, cab) => ({
+  posts: posts(m.doors),
   half: m.half,
   pitch: m.half * 2 + 0.3,
   bogies: m === BIG ? 7.4 : 4.2,
