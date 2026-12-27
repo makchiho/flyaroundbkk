@@ -43,7 +43,11 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
 }
 const light = async ({ A, B }) => ({ came: await H.loadLight(A, B) });
 const jobs = { heights, light, woods, ...paint.jobs };
+let atWork = 0;
+// between two jobs, never within one: it has asked for its tiles and reads them now
+setInterval(() => atWork || H.tidy(30000), 5000);
 onmessage = async ({ data }) => {
+  atWork++;
   try {
     const o = await jobs[data.do](data);
     postMessage(
@@ -54,5 +58,7 @@ onmessage = async ({ data }) => {
     );
   } catch (e) {
     postMessage({ id: data.id, err: String(e.stack || e) });
+  } finally {
+    atWork--;
   }
 };

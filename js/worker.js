@@ -8,6 +8,7 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { piers, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
+import { peaceful } from './th/houses/trades.js';
 import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
@@ -15,6 +16,7 @@ import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
+import { trodden } from './traffic/isles.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
 import { fold, feet, viaducts } from './th/transit/city.js';
@@ -516,6 +518,20 @@ const soi = (L, houses, k) => {
   return to === L ? L : { ...to, ...worth(to, 0.12, 1) };
 };
 const UNLIT = 128; // a road without lamps
+// The lines of a cell in one buffer: on their own its hundreds of streets and lanes are thousands of small ones, which weigh more than what is in them
+function together(cell) {
+  const all = [...(cell.cars ?? []), ...(cell.lanes ?? [])].flatMap((L) =>
+      Object.keys(L)
+        .filter((k) => L[k] instanceof Float32Array)
+        .map((k) => [L, k]),
+    ),
+    one = new Float32Array(all.reduce((n, [L, k]) => n + L[k].length, 0));
+  let at = 0;
+  for (const [L, k] of all) {
+    one.set(L[k], at);
+    L[k] = one.subarray(at, (at += L[k].length));
+  }
+}
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
 function lanes(T, tx, ty, W, pins) {
   const cells = [],
@@ -542,7 +558,8 @@ function lanes(T, tx, ty, W, pins) {
       if (m < 2 || f & TUNNEL) continue;
       if (ours({ x, y, h, c: T.rc[ri] }, ox, oy, W.rails)) continue;
       const name = T.rq[ri] ? T.names[T.rq[ri] - 1] : null; // [English, Thai, number], for the signs along it
-      L.push(...gaps(soi({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, houses, k), W));
+      const lane = trodden({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name });
+      L.push(...gaps(soi(lane, houses, k), W));
     }
     cells.push(L);
   }
@@ -1035,8 +1052,11 @@ if (self.name !== 'static')
             }
           }
           if (!W)
-            for (const L of viaducts(id, k))
-              draw.push([L, GX + (tx * 4 + (k % 4) + 0.5) * S, GY + (ty * 4 + (k >> 2) + 0.5) * S]);
+            for (const line of viaducts(id, k)) {
+              const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
+                oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
+              for (const L of outside(line, ox, oy)) draw.push([L, ox, oy]);
+            }
           if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
@@ -1085,6 +1105,10 @@ if (self.name !== 'static')
           cell.tb = q.bins;
           cell.ts = q.show;
           cell.paths = Float32Array.from(q.lamps.flat());
+          if (q.grow && !W) {
+            cell.grow = q.grow; // js/land/floors.js
+            tr.push(q.grow.a.buffer);
+          }
           tr.push(q.t.buffer, q.bins.buffer, q.show.buffer);
           if (W) {
             const rise = (a) =>
@@ -1097,6 +1121,7 @@ if (self.name !== 'static')
           }
         }
         typify(cell, ox, oy, S, W?.kind, cell.beside);
+        if (W) peaceful(cell, ox + S / 2, oy + S / 2, S);
         if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],
@@ -1140,6 +1165,7 @@ if (self.name !== 'static')
         self.postMessage({ id, plans }, [...new Set(all.filter(Boolean).map((a) => a.buffer))]);
         return;
       }
+      cells.forEach(together);
       self.postMessage({ id, cells, bytes: T.bytes }, tr);
     } catch (err) {
       self.postMessage({ id, err: String(err) });

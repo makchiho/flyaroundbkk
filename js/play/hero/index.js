@@ -394,6 +394,7 @@ class Person {
     const p = this.points;
     p.head = to('head', [0, 0.08, 0]);
     p.eyes = to('head', [0, 0.062, 0.085]);
+    if (this.figure) this.figure.eyes = this.seated ? null : p.eyes; // see ready() in draw.js; in a vehicle the hands have to stay at the wheel
     p.chest = to('chest');
     p.hips = to('hips');
     p.handL = to('middle0L');
@@ -458,8 +459,8 @@ class Person {
       if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
-    // in the hall of a temple the lamps burn at night; where js/th/lamplight.js brings them to people they need no light besides
-    const lit = this.shone ? 0 : (this.hall ?? 0) * E.G.uNight.value,
+    // in the hall of a temple the lamps burn at night; as far as js/th/lamplight.js brings them to people they need no light besides
+    const lit = (1 - (this.shone ?? 0)) * (this.hall ?? 0) * E.G.uNight.value,
       room = KEY.uRoom.value;
     this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
     room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
@@ -587,8 +588,8 @@ const you = () => (me ??= (people.add((me = new Person(true))), me));
 export const self = () => you();
 export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
-/** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
-export async function init() {
+/** The first outfit is put on here, and the game goes on while it is made; later: whoever calls does that when a body is needed */
+export async function init({ later } = {}) {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
   import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
@@ -608,7 +609,7 @@ export async function init() {
     }
   });
   hooks.draw.push(() => ready());
-  if (!you().outfit) look(OUTFITS[0].look);
+  if (!later && !you().outfit) look(OUTFITS[0].look);
 }
 export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;

@@ -66,6 +66,11 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
   make room. It is written in `data-says` and drawn by the style sheet, since `dress()` replaces the text of a button.
 - A narrow window with a keyboard (up to 680 wide, last block of play.css): map and speed along the foot, keys or street name over the speed, what is offered over the
   map. Pictures `narrow*` in tools/dev/hud/shots.sh; settings and large map at 360x640 are `small*en` and `small*th`.
+- Large map on a phone: `--seen` is the height left above the phone's keyboard (visualViewport), the list of what was found ends there; it is chosen by a click, not
+  by the first touch, so that it can be scrolled. A route is fitted between the search field and the foot when no card is open. Pictures `findkeys*`, `routemap*`,
+  and `page*` for the pages of the menu; stories and departures only exist in the running game.
+- All pages of the menu share one column (`--page`, 640 px; only the passport is wider), small text is 14 px, corners are 6 px. Pictures of every page at 390x844 and
+  1280x720: `eye*p` and `eye*w` in tools/dev/hud/shots.sh. The photo page only opens in the running game.
 - The speech bubble on the small map (kind 'tale') is the nearest of `hud.marks` with `story`, or `play.story.giver` ({ E, N, label }) if set. The large map has them all.
 - What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
   sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing

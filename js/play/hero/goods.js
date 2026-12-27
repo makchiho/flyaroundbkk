@@ -205,7 +205,7 @@ function place(kind, m) {
   if (kind === 'umbrella') {
     // held upright: the wrist gives way; it leans back over the shoulder, beside the ear and not before the face, and into the wind
     const lean = m.brolly.lean,
-      y = unit([mix(h.y[0], 0, 0.85) - 0.05 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.13 + lean[1]]),
+      y = unit([mix(h.y[0], 0, 0.85) - 0.11 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.13 + lean[1]]),
       z = unit(cross(h.x, y)); // prettier-ignore
     const { p } = m.c.of(m.pose, 'handR');
     return { p: add(p, h.x.map((q, i) => q * TUBE[0] + h.z[i] * TUBE[1])), x: cross(y, z), y, z }; // prettier-ignore

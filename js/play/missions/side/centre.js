@@ -1,5 +1,12 @@
 // Bangkok's corners and the river plain: small things, taken home.
 import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+// both of them on the bank below the bridge, his boat behind them
+const FINISH = {
+  at: 'saensaep-end',
+  cast: { jit: [-0.9, 2.2, 160], yot: [0.9, 2.4, -150] },
+  you: [0, 0, 0],
+  stands: [['yot', 'longtail', 'saensaep-moor']],
+};
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -73,35 +80,74 @@ export default [
     online: { n: [1, 6], how: 'versus' },
     gives: { baht: 600, outfit: 'win-vest' },
     steps: [
-      meet('jit', 'saensaep-win', ['คุยกับพี่จิต วินมอเตอร์ไซค์', 'Talk to Jit at the taxi rank'], [
-        ['jit', 'ผัวขับเรือ ฉันขับวิน กินข้าวไม่เคยสงบ', 'My husband drives the canal boat. I drive this. Dinner is never peaceful.'],
-        ['jit', 'เขาว่าคลองไม่มีไฟแดง ฉันว่าคลองไม่มีทางลัด', 'He says canals have no red lights. I say canals have no shortcuts.'],
-        ['jit', 'วันนี้หลังฉันไม่ดี เธอขี่แทน อย่าให้ฉันแพ้ในบ้านตัวเอง', 'My back’s bad today. You ride. Don’t make me lose in my own home.', { act: 'give' }],
-      ], { scene: { hour: 17.2 } }), // prettier-ignore
-      ride('scooter', 'saensaep-win', { as: 'win' }),
-      race('pon', ['saensaep-win', 'saensaep-mid', 'saensaep-end'], {
-        kind: 'scooter',
+      meet(
+        'jit',
+        'saensaep-win',
+        ['คุยกับพี่จิต วินมอเตอร์ไซค์ ริมคลองแสนแสบ', 'Talk to Jit, on the bank of the canal'],
+        [
+          ['jit', 'ผัวขับเรือ ฉันขับวิน กินข้าวไม่เคยสงบ', 'My husband drives the canal boat. I drive this. Dinner is never peaceful.'],
+          ['yot', 'คลองไม่มีไฟแดง', 'A canal has no red lights.', { look: 'jit' }],
+          ['jit', 'คลองไม่มีทางลัด เก้าปีแล้ว!', 'A canal has no shortcuts. Nine YEARS, Yot!', { look: 'yot' }],
+          ['jit', 'วันนี้หลังฉันไม่ดี เธอขี่แทน อย่าให้ฉันแพ้ในบ้านตัวเอง', 'My back’s bad today. You ride. Don’t make me lose in my own home.', { act: 'give' }],
+        ],
+        {
+          scene: {
+            hour: 16.2,
+            at: 'saensaep-win',
+            cast: { jit: [-0.9, 1.1, 150], yot: [1.1, 1.3, -150] },
+            you: [0, -1.1, 0],
+            stands: [['yot', 'longtail', 'saensaep-boat']],
+            shots: { 0: ['spot', [3.6, -4, 1.9], [-0.9, 3, 0.9], 50, 0.4], 1: ['close', 'yot'], 2: ['spot', [2.9, -1.2, 1.6], [-0.1, 1.3, 1.3], 40, 0.2], 3: ['close', 'jit'] },
+          },
+        },
+      ), // prettier-ignore
+      ride('scooter', 'saensaep-bike', { as: 'win' }),
+      race('yot', ['saensaep-win', 'saensaep-mid', 'saensaep-end'], {
+        kind: 'longtail',
+        other: ['saensaep-boat', 'saensaep-moor'],
         by: 'scooter',
-        pace: 11.5,
+        pace: 10,
         lost: 'lost',
-        goal: ['ไปถึงท่าปลายทางก่อนเรือ', 'Beat the boat to the last pier'],
+        r: 14,
+        goal: ['ไปถึงสะพานอโศกก่อนเรือ', 'Beat the boat to the Asok bridge'],
         music: 'race',
         talk: [
           [['jit', '(วิทยุ) เขาออกแล้ว! คนลงเรือยังไม่ทันนั่งเลย!', '(radio) He’s off! They haven’t even sat down yet!', { at: 0 }]],
           [['jit', '(วิทยุ) ฟุตบาทไม่ใช่ถนนนะ ฉันถือ', '(radio) The pavement is not a road. I’m strict about that.', { at: 0.4 }]],
-          [['jit', '(วิทยุ) เห็นหลังคาเรือไหม โบกมือให้เขา ช้า ๆ', '(radio) See his roof? Wave. Slowly.', { at: 0.75 }]],
+          [
+            [
+              'jit',
+              '(วิทยุ) เร็วอีก! ...ไม่ใช่เธอ ฉันพูดกับ... ช่างเถอะ',
+              '(radio) Faster! ...Not you. I was talking to... never mind.',
+              { at: 0.7 },
+            ],
+          ],
         ],
       }),
-      say(['jit', 'ชนะ! คืนนี้ฉันเลือกช่อง!', 'WON! Tonight I choose the channel!']),
+      scene(
+        FINISH,
+        ['jit', 'ชนะ! คืนนี้ฉันเลือกช่อง!', 'WON! Tonight I choose the channel!', { act: 'cheer' }],
+        ['yot', 'ฉันจอดรับแม่ค้าสองท่า', 'I stopped twice. For ladies with shopping.'],
+      ),
       jump('end'),
       label('lost'),
-      say(['jit', 'แพ้สิบวินาที เดี๋ยวจะบอกเขาว่าเธอเป็นนักท่องเที่ยว', 'Ten seconds. I’ll tell him you were a tourist.']),
+      scene(
+        FINISH,
+        ['yot', 'อ้าว มาแล้วเหรอ กินข้าวหรือยัง', 'Oh. You’re here. Have you eaten?'],
+        ['jit', 'เธอเป็นนักท่องเที่ยว ไม่นับ!', 'They’re a tourist, Yot. It doesn’t COUNT.', { look: 'yot' }],
+      ),
       label('end'),
-      say([
-        'jit',
-        'เอาเสื้อวินไป ใส่แล้วรถทุกคันจะหลบ หรือไม่หลบ ลองดู',
-        'Take a vest. Wear it and every car makes way. Or doesn’t. Try it.',
-      ]),
+      scene(
+        {
+          ...FINISH,
+          keep: true,
+          shots: { 0: ['close', 'yot'], 1: ['close', 'jit'], 3: ['spot', [-5.5, -3.2, 2], [0.8, 4, 0.6], 52, 0.4] },
+        },
+        ['yot', 'ถามเขาสิ ว่าเขามายังไง', 'Ask her how she got here.', { look: 'jit' }],
+        ['jit', '...', '...', { wait: 2.4 }],
+        ['jit', '...เรือ', '...By boat.', { mood: 'soft' }],
+        ['jit', 'ก็หลังฉันไม่ดี! เอาเสื้อวินไป แล้วห้ามบอกใคร', 'My BACK is bad! Here, have a vest. And tell nobody.', { act: 'give' }],
+      ),
     ],
   }),
   side({
@@ -213,14 +259,19 @@ export default [
     steps: [
       meet('malai', 'pakkhlong-market', ['พบป้ามาลัยที่ปากคลองตลาด', 'Meet Pa Malai at the flower market'], [
         ['malai', 'ร้อยพวงมาลัยมาห้าสิบปี ไม่เคยรู้ว่าปลายทางเป็นใคร', 'Fifty years I’ve strung these. I never learn where they go.'],
-        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'I know this one. A boy ordered it. He marries this morning. He’s broke.'],
+        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'This one I know. A boy ordered it. He marries this morning. He’s broke.'],
         ['malai', 'ฉันบอกว่าลดราคา ...ร้อยเปอร์เซ็นต์', 'I told him there’s a discount. ...A hundred per cent.', { act: 'give' }],
-      ], { scene: { hour: 4.4 } }), // prettier-ignore
+        ['malai', 'ไป ก่อนมะลิจะเหลือง', 'Go. Before the jasmine turns.', { act: 'point' }],
+      ], { scene: { hour: 4.9, sky: 'clear', at: 'pakkhlong-market', cast: { malai: [0.2, 1.5, 185] }, you: [-0.5, -0.1, 20], shots: {
+        0: ['spot', [-5.5, -1.6, 1.7], [1.5, 1.8, 1.25], 50, 0.5], 1: ['insert', 'garland'], 2: ['close', 'malai'], 3: ['over', 'you', 'malai'],
+      } } }), // prettier-ignore
       ride('scooter', 'pakkhlong-road', { as: 'jasmine' }),
       go('wedding-lane', {
         by: 'scooter',
         r: 12,
-        time: 400,
+        hour: 6.6,
+        quick: 240,
+        time: 480,
         carry: 'garland',
         goal: ['พามาลัยข้ามเมืองก่อนพิธี', 'Carry the garland across town before the ceremony'],
         music: 'dawn-drive',
@@ -243,9 +294,42 @@ export default [
           ],
         ],
       }),
-      say(
-        ['crowd', 'มาลัยมาแล้ว! เจ้าบ่าวล่ะ!', 'The garland’s here! Where’s the groom!'],
-        ['tonkhao', '(วิทยุ) เจอแล้ว อยู่ในห้องน้ำ แหวนก็อยู่ด้วย', '(radio) Found him. He’s in the bathroom. So is the ring.'],
+      go('wedding-yard', {
+        by: 'foot',
+        r: 3,
+        goal: ['เข้าไปหลังตึก', 'Take it in, behind the shops'],
+        talk: [
+          [
+            ['tonkhao', '(วิทยุ) เจอเจ้าบ่าวแล้ว อยู่ในห้องน้ำ แหวนก็อยู่ด้วย', '(radio) Found the groom. He’s in the bathroom. So is the ring.', { at: 0.1 }], // prettier-ignore
+          ],
+        ],
+      }),
+      scene(
+        {
+          at: 'wedding-yard',
+          cast: { nop: [0.5, 1.5, 235], fah: [-0.55, 1.6, 150] },
+          you: [0, -0.5, 0],
+          hour: 6.95,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [0.6, -5.6, 1.9], [0, 2, 1.35], 48, 0.6],
+            1: ['close', 'fah'],
+            2: ['insert', 'garland'],
+            3: ['close', 'nop'],
+            4: ['spot', [2.5, -0.3, 1.45], [0.7, -1.6, 0.72], 36, 0.2],
+            6: ['close', 'fah'],
+            7: ['spot', [0.25, 5, 1.75], [0.15, -3, 1.05], 48, -0.5],
+          },
+          music: 'krathong',
+        },
+        ['nop', 'ผมอยู่ในห้องน้ำชั่วโมงนึง นึกว่าฟ้าจะเปลี่ยนใจ', 'I hid in the bathroom for an hour. I thought she’d change her mind.'],
+        ['fah', 'ฉันยืนอยู่หน้าห้องน้ำ ชั่วโมงเดียวกัน', 'I was outside the bathroom. Same hour.'],
+        ['fah', 'ใครร้อยคะ ...สวยจัง', 'Who made this? ...Look at it.'],
+        ['nop', 'ป้าเขาไม่ยอมบอกชื่อ แล้วก็ไม่ยอมเอาเงิน', 'She wouldn’t tell me her name. She wouldn’t take my money, either.'],
+        ['nop', 'เราเลยเว้นเก้าอี้ไว้ตัวนึง แถวหน้า', 'So we kept a chair. Front row.', { wait: 3, act: 'point' }],
+        ['malai', '(วิทยุ) ...ฉันใส่ผ้ากันเปื้อนอยู่นะ', '(radio) ...I’m in my apron.', { wait: 3.4 }],
+        ['fah', 'มาทั้งผ้ากันเปื้อนเลยค่ะ', 'Then come in your apron.', { mood: 'soft' }],
+        ['malai', '(วิทยุ) ห้าสิบปี ...เพิ่งรู้ว่ามันไปไหน', '(radio) Fifty years. ...So this is where they go.', { wait: 3, mood: 'soft' }],
       ),
     ],
   }),
@@ -282,25 +366,43 @@ export default [
     id: 'side/kret',
     name: ['หม้อเอียง', 'The Leaning Pot'],
     about: ['หม้อดินใบหนึ่ง ปั้นเอียงโดยตั้งใจ หรือไม่ตั้งใจ', 'A clay pot that leans. On purpose, or not.'],
-    at: 'kret-pier',
+    at: 'kret-stupa',
     who: 'kret',
-    minutes: 7,
+    minutes: 3,
     items: ['nonthaburi'],
     gives: { baht: 450, stamp: 'koh-kret' },
     steps: [
-      meet('kret', 'kret-pier', ['พบพี่เกร็ดที่ท่าเรือเกาะเกร็ด', 'Meet Kret at the island pier'], [
-        ['kret', 'หม้อเอียงเหมือนเจดีย์เอียงเลย ปู่ทำเลียนแบบ', 'It leans like our leaning stupa. My grandfather copied it.'],
-        ['kret', 'คนอื่นว่าเสีย ปู่บอกว่าน้ำก็ไม่ได้ตรงนี่', 'People said it was spoiled. He said, the river isn’t straight either.', { mood: 'soft' }],
-        ['kret', 'เอาไปเตาเผาอีกฝั่งเกาะให้หน่อย ใส่ตะกร้าจักรยาน', 'Could you take it to the kiln round the far side? In the bicycle basket.'],
-      ]), // prettier-ignore
-      ride('bicycle', 'kret-pier', { as: 'pots' }),
-      go('kret-kiln', { by: 'bicycle', carry: 'pot', r: 10, goal: ['ปั่นรอบเกาะไปที่เตาเผา', 'Cycle round the island to the kiln'], music: 'garden', talk: [
-        [['kret', 'เกาะนี้ไม่มีรถยนต์ มีแต่คนมอญ หมา แล้วก็ทอดมันหน่อกะลา', 'No cars on this island. Just Mon families, dogs and fishcakes.', { at: 0.1 }]],
-        [['kret', 'เจอทางแคบ คนถือถาดขนมไปก่อนเสมอ', 'Where it’s narrow, whoever carries sweets goes first.', { at: 0.6 }]],
+      meet('kret', 'kret-stupa', ['พบพี่เกร็ดที่เจดีย์เอียง เกาะเกร็ด', 'Meet Kret at the leaning stupa'], [
+        ['kret', 'หม้อเอียงเหมือนเจดีย์เอียงเลย ปู่ปั้นไว้', 'It leans like our leaning stupa. My grandfather made it.'],
+        ['kret', 'คนอื่นว่าเสีย ปู่บอกว่าแม่น้ำก็ไม่ได้ตรงนี่', 'People said it was spoiled. He said, the river isn’t straight either.', { mood: 'soft' }],
+        ['kret', 'เอาไปที่เตาเผาให้หน่อย ใส่ตะกร้าจักรยาน ค่อย ๆ ไป', 'Could you take it to the kiln? In the bicycle basket. Gently.'],
+        ['kret', 'ผมไปทางลัด คุณไปทางสวย', 'I’ll take the short way. You take the pretty one.', { act: 'point' }],
+      ], { scene: { hour: 17.1, sky: 'clear', at: 'kret-stupa', cast: { kret: [1, 1.7, 215] }, you: [-0.5, 0, 25], shots: {
+        0: ['spot', [-2.6, -6.2, 1.3], [1.4, 6, 3.7], 58, 0.5], 1: ['insert', 'leaner'], 2: ['close', 'kret'],
+      } } }), // prettier-ignore
+      ride('bicycle', 'kret-bike', { as: 'pots' }),
+      go('kret-kiln', { by: 'bicycle', carry: 'pot', r: 7, way: 'kret-bike', goal: ['ปั่นเลียบแม่น้ำไปที่เตาเผา', 'Cycle along the river to the kiln'], music: 'garden', talk: [
+        [['kret', '(ตะโกน) เกาะนี้ไม่มีรถยนต์ มีแต่คนมอญ หมา แล้วก็ทอดมันหน่อกะลา', '(shouts) No cars on this island! Just Mon families, dogs and fishcakes!', { at: 0.06 }]],
+        [['kret', '(วิทยุ) เจอทางแคบ คนถือถาดขนมไปก่อนเสมอ', '(radio) Where it’s narrow, whoever carries sweets goes first.', { at: 0.5 }]],
       ] }), // prettier-ignore
-      say(
-        ['kret', 'วางตรงนั้น ...เอียงแล้วพอดีกับพื้นเอียงเลย', 'Put it there. ...Look. The floor leans the other way.'],
-        ['kret', 'ปู่วัดไว้แล้วนี่หว่า', 'He MEASURED it. The old devil.'],
+      scene(
+        {
+          at: 'kret-kiln',
+          cast: { kret: [-1.3, 1.5, 100] },
+          you: [0.3, -0.2, 20],
+          shots: {
+            0: ['spot', [3.2, -3.4, 1.8], [-1.2, 2, 1], 50, 0.3],
+            1: ['close', 'kret'],
+            2: ['insert', 'upright'],
+            3: ['close', 'kret'],
+          },
+          music: 'garden',
+        },
+        ['kret', 'มาแล้วเหรอ ...ไม่ร้าวเลย', 'There you are. ...Not a crack in it.'],
+        ['kret', 'วางตรงช่องว่างนั้น ปู่เว้นไว้ตั้งแต่ปี 2500', 'Put it there, in the gap. He’s kept that gap since 1957.', { act: 'point' }],
+        ['kret', '...ตรง', '...It’s straight.', { wait: 3 }],
+        ['kret', 'พื้นมันเอียงมาตลอด ปู่วัดไว้แล้วนี่หว่า', 'It’s the FLOOR that leans. He measured it. The old devil.'],
+        ['kret', 'ทั้งเกาะหัวเราะหม้อใบนี้มาหกสิบปี', 'This whole island laughed at that pot for sixty years.', { mood: 'soft' }],
       ),
     ],
   }),
@@ -310,24 +412,50 @@ export default [
     about: ['ฝนกำลังมา เกลือทั้งนากองอยู่กลางแจ้ง', 'Rain is coming, and a whole field of salt lies in the open.'],
     at: 'salt-hut',
     who: 'kluea',
-    minutes: 5,
+    minutes: 1,
     items: ['samutsakhon'],
     gives: { baht: 600, stamp: 'salt' },
     steps: [
       meet('kluea', 'salt-hut', ['คืนหมวกงอบให้ลุงเกลือ', 'Return the palm-leaf hat to Uncle Kluea'], [
-        ['kluea', 'งอบฉัน! ...ใส่ไม่ทันแล้ว ดูนั่น', 'My hat! ...No time to wear it. Look at that.', { act: 'point' }],
+        ['kluea', 'หมวกฉัน! ...ใส่ไม่ทันแล้ว ดูนั่น', 'My hat! ...No time to wear it. Look at that.', { act: 'point' }],
         ['kluea', 'เกลือสี่เดือน ฝนสิบนาที เดาซิใครชนะ', 'Four months of salt. Ten minutes of rain. Guess who wins.'],
         ['kluea', 'เอากระบะไป ขนกองที่เหลือเข้ายุ้ง', 'Take the pick-up. Get the last heaps into the barn.'],
-      ], { scene: { hour: 15.6, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { at: 'salt-hut', cast: { kluea: [0.6, 1.2, 200] }, you: [-0.4, 0, 10], hour: 16.2, sky: 'haze', shots: {
+        0: ['spot', [3.2, -4.6, 1.9], [-1.5, 8, 1.2], 56, 0.5], 1: ['close', 'kluea'], 2: ['spot', [-6, 9, 7], [2, 60, 0], 50, 1.4],
+      } } }), // prettier-ignore
       ride('pickup', 'salt-road', { as: 'saltcar' }),
-      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 14, time: 240, sky: 'storm', slow: 60, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
+      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 8, time: 80, sky: 'storm', slow: 80, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
         'salt-heap-1': [['kluea', 'ตักเร็ว! อย่าเอาดินมาด้วย! ...เอามานิดหน่อยก็ได้!', 'Shovel! Not the mud! ...All right, a bit of mud!']],
         'salt-heap-2': [['kluea', 'เมฆมันเดินเร็วกว่าเมียฉันอีก!', 'That cloud’s moving faster than my wife!']],
       } }), // prettier-ignore
-      go('salt-barn', { by: 'pickup', r: 14, time: 40, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
-      say(
-        ['kluea', '...ทัน เม็ดแรกตกบนหลังคาพอดี ฟังสิ', '...Made it. First drop on the roof. Listen.'],
-        ['kluea', '(ใส่งอบ) ค่อยยังชั่ว', '(puts the hat on) That’s better.'],
+      go('salt-barn', { by: 'pickup', open: true, r: 7, time: 32, stop: true, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
+      scene(
+        {
+          at: 'salt-inside',
+          cast: { kluea: [-0.75, 0.9, 20] },
+          you: [0.6, 0.7, 350],
+          hour: 16.6,
+          sky: 'storm',
+          shots: {
+            0: ['spot', [0.2, -2.2, 1.75], [0, 6, 1.35], 58, 0.2],
+            1: ['close', 'kluea'],
+            2: ['two', 'kluea', 'you'],
+            3: ['insert', 'hat'],
+          },
+        },
+        ['kluea', '...ทัน เม็ดแรกตกบนหลังคาพอดี ฟังสิ', '...Made it. First drop on the roof. Listen.', { wait: 3.4 }],
+        ['kluea', 'เมียฉันบอกว่าปลูกข้าวสิ ข้าวไม่ละลาย', 'My wife says grow rice. Rice doesn’t dissolve.'],
+        ['kluea', 'ฉันบอกว่า ข้าวไม่ใส่เกลือ ใครจะกิน', 'I say, and who’d eat it without salt?', { act: 'laugh' }],
+        ['kluea', 'เออ ...หมวก', 'Right. ...The hat.', { act: 'take' }],
+      ),
+      scene(
+        {
+          at: 'salt-inside',
+          cast: { hatted: [-0.75, 0.9, 20], kluea: [0, -46, 0] },
+          you: [0.6, 0.7, 350],
+          shots: { 0: ['spot', [-0.2, 6.5, 1.6], [-0.05, 0.6, 1.4], 40, 0.3] },
+        },
+        ['hatted', 'ในยุ้งไม่มีแดด ไม่มีฝน ...แต่ค่อยยังชั่ว', 'No sun in here. No rain either. ...That’s better, though.', { wait: 3.6 }],
       ),
     ],
   }),
@@ -420,12 +548,17 @@ export default [
         ['klong', 'ได้ยินไหม มันควรเป็นตุ้ม-ตุ้ม หกปีแล้ว', 'Hear that? It ought to be boom-BOOM. Six years.'],
         ['klong', 'ไม้มันมีคู่ ใช้ไม้อื่น กลองมันรู้', 'They’re a pair. I tried another. The drum knew.'],
         ['klong', 'เอ้า เธอถือข้างนั้น ฉันถือข้างนี้', 'Come on. You take that one. I’ll take this.', { act: 'give' }],
-      ]), // prettier-ignore
+      ], { scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 20] }, you: [0.9, 0.9, 330], hour: 16.4, sky: 'clear', shots: {
+        0: ['spot', [3.6, -1.2, 1.5], [-0.3, 2.8, 1.05], 46, 0.5], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
+      } } }), // prettier-ignore
       cook('drum', [
         [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
         [4, 'left', 'ตุ้ม', 'Boom'], [5, 'right', 'ตุ้ม', 'Boom'], [6, 'left', 'ตุ้ม', 'Boom'], [6.5, 'left', 'ตุ้ม', 'Boom'], [7, 'up', 'ชู', 'Up!'],
         [8, 'left', 'ตุ้ม', 'Boom'], [8.5, 'right', 'ตุ้ม', 'Boom'], [9, 'left', 'ตุ้ม', 'Boom'], [9.5, 'right', 'ตุ้ม', 'Boom'], [10, 'use', 'ปัง!', 'BANG!'],
-      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums', goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
+      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums',
+        scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 12] }, you: [0.62, 1.62, 348], hour: 16.4 },
+        shots: { 0: ['spot', [2.9, -1.5, 1.6], [0, 2.6, 1.1], 46, 0.3], 5: ['spot', [-3, 0.4, 1.3], [0, 2.2, 1.2], 44, 0.3], 10: ['spot', [0, -2.6, 1.5], [0, 2.4, 1.15], 46, 0] },
+        acts: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [i, ['klong', 'drum']])), goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
       say(
         ['klong', 'นั่นแหละ! ...ได้ยินไหม หมาทั้งหมู่บ้านดีใจ', 'THAT’S it! ...Hear that? Every dog in the village is pleased.'],
         [
@@ -444,14 +577,56 @@ export default [
         [['klong', 'ขับนิ่ม ๆ มันตื่นเต้นแล้วจะดังเอง', 'Gently. When it’s excited it goes off by itself.', { at: 0.15 }]],
         [['klong', 'หลานฉันเกิดมาก็ได้ยินแต่ ตุ้ม...', 'My grandson has only ever heard BOOM...', { at: 0.5 }], ['klong', '...เขาเดินทีละก้าวแล้วหยุด หมอก็หาสาเหตุไม่เจอ', '...He walks one step and waits. The doctors were baffled.']],
       ] }), // prettier-ignore
-      say(
-        ['klong', 'ตุ้ม-ตุ้ม!', 'Boom-BOOM!', { act: 'drum', wait: 2 }],
-        [
-          'crowd',
-          '(เด็กทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)',
-          '(a whole school dances, on both beats, for the first time)',
-          { wait: 3 },
-        ],
+      scene(
+        {
+          at: 'drum-floor',
+          cast: {
+            klong: [-0.62, 1.1, 12],
+            dino: [-1.7, -2.2, 20],
+            pupil1: [-3.1, -1.5, 40],
+            pupil2: [2.7, -1.7, 330],
+            nok: [1.6, -2.9, 340],
+          },
+          you: [0.62, 1.1, 348],
+          hour: 16.8,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [3.4, -5.4, 1.9], [-0.4, 1.2, 1.1], 50, 0.6],
+            1: ['spot', [1.7, 0.2, 1.35], [-1, -2.6, 0.85], 54, 0.3],
+          },
+          music: 'drums',
+        },
+        ['klong', 'ตุ้ม ...', 'BOOM. ...', { act: 'drum', wait: 2 }],
+        ['dino', '...', '...', { wait: 2 }],
+        ['you', '...ตุ้ม', '...BOOM.', { act: 'drum', wait: 2 }],
+      ),
+      scene(
+        {
+          at: 'drum-floor',
+          cast: { klong: [-0.62, 1.1, 12], dino: [-1.7, -2.2, 20], pupil1: [-3.1, -1.5, 40], pupil2: [2.7, -1.7, 330], pupil3: [1.4, -3.1, 340], pupil4: [-0.4, -3.3, 10], nok: [3.8, -0.2, 300] }, // prettier-ignore
+          you: [0.62, 1.1, 348],
+          hour: 16.8,
+          shots: {
+            0: ['spot', [-1.8, 3.0, 1.65], [-0.68, 1.05, 1.5], 27, 0.1],
+            1: ['close', 'dino'],
+            2: ['spot', [-1.5, 2.9, 1.75], [-0.95, -0.6, 1.2], 46, 0.3],
+          },
+          keep: true,
+        },
+        ['klong', 'หลานฉันรอจังหวะนี้มาหกปี', 'My grandson has waited six years for that one.'],
+        ['dino', 'ตา... มันมีต่อด้วยเหรอ', 'Grandpa... there’s MORE of it?', { mood: 'soft' }],
+        ['klong', 'มีอีกเยอะเลย', 'There’s a lot more of it.', { act: 'laugh', mood: 'soft' }],
+      ),
+      scene(
+        {
+          at: 'drum-floor',
+          cast: { klong: [-0.62, 1.1, 12, 'drum'], dino: [-1.2, -1.7, 20, 'dance'], pupil1: [-2.9, -1.5, 60, 'dance'], pupil2: [2.7, -1.7, 330, 'dance'], pupil3: [1.4, -3.1, 200, 'dance'], pupil4: [-2.2, -3.4, 90, 'dance'], nok: [3.8, -0.2, 300, 'dance'] }, // prettier-ignore
+          you: [0.62, 1.1, 348, 'drum'],
+          hour: 16.8,
+          shots: { 0: ['spot', [-4.4, -5.6, 1.9], [0, -0.6, 0.85], 50, 0.9] },
+          music: 'drums',
+        },
+        ['crowd', '(ทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)', '(a whole school dances, on both beats, for the first time)', { wait: 5 }], // prettier-ignore
       ),
     ],
   }),
@@ -531,7 +706,7 @@ export default [
     steps: [
       meet('ong', 'jar-works', ['พบช่างโอ่งที่โรงปั้น', 'Meet the potter at the jar works'], [
         ['ong', 'มังกรห้าเล็บ ฉันปั้นสี่ แล้วเล็บที่ห้าก็หายไปกับรถไฟ', 'Five claws. I’d made four. The fifth went off on a train.'],
-        ['ong', 'ลูกค้าบอกว่าไม่เป็นไร ฉันบอกว่ามังกรเป็นไร', 'The customer said never mind. I said, the dragon minds.', { mood: 'soft' }],
+        ['ong', 'ลูกค้าบอกว่าไม่เป็นไร ฉันบอกว่ามังกรเป็นไร', 'The customer said never mind. I said, the dragon minds.', { mood: 'soft', shot: ['insert', 'dragonjar'] }],
         ['ong', '(ติดเล็บ) ...อ้า ทีนี้ต้องส่งแล้ว ช้าไปสิบเอ็ดปี', '(presses the claw on) ...Ahh. Now it must be delivered. Eleven years late.'],
       ]), // prettier-ignore
       ride('pickup', 'jar-road', { as: 'jar' }),
@@ -539,13 +714,34 @@ export default [
         [['ong', 'ลูกระนาดข้างหน้า! โอ่งร้องไห้เป็นนะ!', 'Speed bump! Jars can cry, you know!', { at: 0.2 }]],
         [['ong', 'ข้างในโอ่งเย็นเสมอ ตอนเด็กฉันซ่อนตัวในนั้น', 'It’s always cool inside a jar. I used to hide in them.', { at: 0.6 }]],
       ], oops: { spill: ['เสียงร้าว ...โอเค ยังไม่ร้าว แต่มันกลัวแล้ว เอาใหม่', 'A crack. ...No, all right. But it’s frightened now. Again.'] } }), // prettier-ignore
-      say(
+      scene(
+        {
+          at: 'jar-landing',
+          cast: { local1: [-0.75, 1.5, 60], ong: [0.95, 1.3, 290] },
+          you: [1.9, 0.2, 320],
+          hour: 17.4,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [-3.6, -3.4, 1.7], [0.2, 2.4, 1], 50, 0.6],
+            1: ['close', 'local1'],
+            2: ['insert', 'dragonjar'],
+            3: ['close', 'ong'],
+            4: ['two', 'local1', 'ong'],
+            5: ['spot', [2.2, -5.4, 2.2], [0, 2.4, 1], 54, -0.7],
+          },
+          music: 'dusk',
+        },
+        ['local1', 'สั่งไว้ห้าใบ ตอนลูกสาวแต่ง ได้มาสี่', 'We ordered five for our daughter’s wedding. Four came.'],
         [
           'local1',
-          'โอ่งที่สั่งไว้ตอนแต่งงาน! ...ตอนนี้หลานฉันจะแต่งแล้ว',
-          'The jar we ordered for our wedding! ...It’s our grandson’s turn now.',
+          'ตาแก่บอกว่าไม่เป็นไร แล้วก็เว้นที่ไว้สิบเอ็ดปี',
+          'My husband said never mind. He kept the space for eleven years.',
+          { mood: 'soft' },
         ],
-        ['ong', 'งั้นก็ตรงเวลา', 'Then it’s on time.'],
+        ['local1', 'หนึ่ง สอง สาม สี่ ...ห้า ครบ', 'One, two, three, four... five. All there.', { act: 'count' }],
+        ['ong', 'ขอโทษที่ช้า งานแต่งเลิกไปนานแล้ว', 'I’m sorry it’s late. The wedding’s long over.'],
+        ['local1', 'ใครว่า พรุ่งนี้หลานสาวแต่ง', 'Says who? Our granddaughter’s is tomorrow.', { act: 'laugh' }],
+        ['ong', '...งั้นก็มาก่อนเวลา', '...Then I’m early.', { wait: 3 }],
       ),
     ],
   }),
