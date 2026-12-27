@@ -186,6 +186,8 @@ float swell(vec2 p) {
   f = f * f * f * (f * (f * 6. - 15.) + 10.);
   return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y) - .5;
 }
+// the grain of skin: the noise does not quite meet itself at the edge of its tile, and a jump in height would draw a line across a forehead
+float pore(vec2 p) { return swell(p * 4.); }
 float fold(vec2 p) { float a = swell(p) / .15; return 1. / (1. + a * a); }
 float ridge(vec2 p, float px) { float a = noise(p, px) / .062; return 1. / (1. + a * a); }
 `;
@@ -298,10 +300,10 @@ void main() {
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
   alb = mix(alb, uBrow, brow * .86);
   if (head) alb = mix(alb, uBrow * .5, vI.z / 255.);  // the roots of the lashes, and the dark between the lips
-  rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
+  rough = mix(mix(.56, .46, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
-  relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
-  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + sure * noise(flat_ * 7.3, px * 7.3) * .0005;
+  relief = (pore(flat_ * 21.) * .00012 + pore(mat2(.8, .6, -.6, .8) * flat_ * 47. + .7) * .00007) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
+  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + sure * pore(flat_ * 7.3) * .0003 * smoothstep(.004, .001, px);
   float old = max(-uFace2.w, 0.);
   if (old > 0.) {
     // lines across the forehead, between the brows, at the corners of the eyes; fine ones on neck and hands; spots the sun has left
@@ -331,7 +333,7 @@ void main() {
   relief += brow * .0003 - beard * dots * .00004 * fine;
   rough += (noise(flat_ * 13., px * 13.)) * .22 + knuckle * .08;
   // ---- the eye: white, iris seen through the clear part, wet all over ----
-  vec3 E = N;
+  vec3 E = N;  // the clear part over the iris bulges: it catches a lamp or the sky from more sides than the white does
   float iris = 0., lid = 1.;
   {
     vec3 v = normalize(vT);
@@ -351,6 +353,8 @@ void main() {
     // the lids throw their shade on the ball, most of all the upper one
     float y = e.y + g.y * 1.36;
     lid = mix(.28, 1., smoothstep(.52, .02, y)) * mix(.55, 1., smoothstep(-.62, -.3, y)) * mix(.55, 1., smoothstep(1.4, .9, abs(e.x + g.x * 1.36)));
+    vec3 out_ = normalize(E - v * dot(E, v) + 1e-5);
+    if (eye) E = normalize(E + out_ * .30 * smoothstep(.66, .5, r0) * smoothstep(0., .5, r0));
     if (eye) { alb = col; iris = ring; ao = lid * vI.x; rough = .3; relief = 0.; pink = 0.; }
   }
   vec3 M = press(N, relief);
@@ -366,7 +370,7 @@ void main() {
   gGlow = .25;
   // light that has been under the skin comes out red, and most where the surface turns away
   vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
-  vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
+  vec3 c = lit(alb, M, vP, rough, 0., eye ? .010 : .019, 1.) * mix(a3, vec3(1.), .0);
   c += lamplight(alb, M, V, vP, eye ? .25 : rough, .028, eye ? lid : ao, eye ? .6 : .35, 1.);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.25, .12, .08);
@@ -384,10 +388,13 @@ void main() {
   c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .24 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
   if (!eye) f *= smoothstep(-.02, .16, n0) * (vSlot == 3 ? .3 : 1.);  // no glitter on edges that face away from the sun
-  c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
+  c += uSunCol * sh * self * f * (eye ? ggx(E, V, uSun, .13) * lid : .72 * ggx(M, V, uSun, rough) + .28 * ggx(M, V, uSun, rough * .66)) * mix(.4, 1., ao);
   if (eye) {
-    float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
-    c += envMap(reflect(-V, N), .12) * fr * lid * lid * vI.x * .8;
+    // wet: the sky stands in it as a small bright window, cut off below by the ground and above by the lid
+    float fr = .03 + .6 * pow(1. - max(dot(E, V), 0.), 5.);
+    vec3 R = reflect(-V, E);
+    c += envMap(R, .12) * fr * lid * lid * vI.x * .8;
+    c += mix(vec3(dot(uSkyCol, vec3(.33))), uSkyCol, .4) * smoothstep(.30, .40, R.y) * smoothstep(.74, .64, R.y) * smoothstep(.27, .17, abs(dot(R, normalize(vec3(-V.z, 0., V.x) + 1e-5)) + .24)) * 1.1 * lid * vI.x;
   }
   c += key(alb, eye ? N : M, V) * (eye ? lid : ao);
   gl_FragColor = vec4(c, 1.);
@@ -681,6 +688,7 @@ void main() {
     float sharp = 1. - smoothstep(.35, 1.1, w);
     a = mix(clamp(end * (1.15 - .75 * x * x), 0., 1.), smoothstep(-.25, .25, end * 1.25 - f) * step(.001, end), sharp);
     a *= smoothstep(1.02, .80, abs(vUv.x));
+    a *= smoothstep(.02, .30, v + (r - .5) * .16 * sharp - .04 * x * x);  // it grows out of the hair below: a blunt root would lie there like a tile
     one = mix(.5 + clump * .5, r, sharp);
     deep = (f * .45) * sharp;
   } else {
@@ -689,7 +697,7 @@ void main() {
     float lump = noise(vec2(u.x * 5., u.y * .6), px * 5.);
     one = clamp(.5 + lump * 1.1 + (h11(mod(c, 997.)) - .5) * .7 * sharp, 0., 1.);
     deep = abs(fract(s) - .5) * .8 * sharp;
-    a = smoothstep(.0, .35, one * .8 + (vI.y - .0085) * 52.);  // the hairline is no edge: it thins out over a finger's breadth
+    a = smoothstep(.0, .35, one * .42 + .2 * noise(u * vec2(9., 2.1), px * 9.) + (vI.y - .0068) * 75.);  // the hairline is no edge: it thins out over a finger's breadth
   }
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
