@@ -37,7 +37,7 @@
     <div id="day" role="group" aria-label="Time of day">
       <label id="clock" for="time"><output id="hm" for="time">18:42</output></label>
       <input id="time" type="range" min="0" max="24" step="0.05" value="18.7" aria-label="Time of day">
-      <button id="now" type="button">Now</button>
+      <button id="now" type="button" data-t="now">Real time</button>
       <button id="run" type="button" aria-pressed="false">Run the day</button>
     </div>
     <div id="sky" role="radiogroup" aria-label="Weather">
@@ -45,7 +45,7 @@
       <button type="button" role="radio" data-k="haze" aria-checked="false" tabindex="-1">Haze</button>
       <button type="button" role="radio" data-k="rain" aria-checked="true" tabindex="0">Rain</button>
       <button type="button" role="radio" data-k="storm" aria-checked="false" tabindex="-1">Storm</button>
-      <button type="button" role="radio" data-k="live" aria-checked="false" tabindex="-1">As it is</button>
+      <button type="button" role="radio" data-k="live" data-t="live" aria-checked="false" tabindex="-1">By season</button>
     </div>
     <div id="look" role="group" aria-label="Picture and sound">
       <button id="film" type="button" aria-pressed="true">Film look</button>
