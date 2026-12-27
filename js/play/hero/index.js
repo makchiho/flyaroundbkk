@@ -4,6 +4,7 @@ import { KEY } from './key.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
+import { shines } from '../../th/lamplight.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
@@ -440,6 +441,7 @@ class Person {
             : 1;
       this.holy = !!solid_?.isHoly(x, z);
       this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
+      this.shone = shines(x, z);
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
         roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
@@ -455,8 +457,8 @@ class Person {
       if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
-    // in the hall of a temple the lamps burn at night
-    const lit = (this.hall ?? 0) * E.G.uNight.value,
+    // in the hall of a temple the lamps burn at night; where js/th/lamplight.js brings them to people they need no light besides
+    const lit = this.shone ? 0 : (this.hall ?? 0) * E.G.uNight.value,
       room = KEY.uRoom.value;
     this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
     room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
