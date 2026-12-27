@@ -4,10 +4,10 @@
 import { TAU, addLoop, add, filter, hz, modes, white } from '../dsp.js';
 import { BAND } from '../../play/radio/inst.js';
 const { sin, floor, exp, pow } = Math;
-const STEPS = [0, 2, 4, 7, 9], // five notes to the octave
+export const STEPS = [0, 2, 4, 7, 9], // five notes to the octave
   GROUND = 62,
-  BEAT = 60 / 71,
-  pitch = (n) => GROUND + 12 * floor(n / 5) + STEPS[((n % 5) + 5) % 5];
+  BEAT = 60 / 71;
+export const pitch = (n) => GROUND + 12 * floor(n / 5) + STEPS[((n % 5) + 5) % 5];
 // three lines of sixteen beats: [step, beats], null is a breath
 const LINES = {
   a: [[4, 2], [5, 1], [4, 1], [3, 3], [2, 1], [3, 1.5], [4, 0.5], [6, 2], [5, 3], [null, 1]], // prettier-ignore
@@ -15,7 +15,7 @@ const LINES = {
   c: [[2, 2], [3, 1], [5, 1], [4, 3], [3, 1], [2, 1], [1, 1], [2, 1], [3, 1], [2, 3], [null, 1]], // prettier-ignore
 };
 // a drum of the size of two fists: the open stroke in the middle, and the flat of the hand
-const pong = (sr, f, v) => modes(0.6, sr, [[f, 0.42, v], [f * 1.52, 0.2, 0.4 * v], [f * 2.1, 0.12, 0.25 * v], [f * 0.92, 0.09, 0.6 * v]], 0.002), // prettier-ignore
+export const pong = (sr, f, v) => modes(0.6, sr, [[f, 0.42, v], [f * 1.52, 0.2, 0.4 * v], [f * 2.1, 0.12, 0.25 * v], [f * 0.92, 0.09, 0.6 * v]], 0.002), // prettier-ignore
   tup = (sr, r, f, v) => {
     const w = white(floor(0.05 * sr), r);
     for (let i = 0; i < w.length; i++) w[i] *= 0.5 * v * exp(-i / sr / 0.009);
