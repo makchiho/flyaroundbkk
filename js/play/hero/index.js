@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { shines } from '../../th/lamplight.js';
+import { salt } from './sea.js';
 import { SITES } from '../../th/animals/sites.js';
 import { toCountry } from '../../land/frame.js';
 import { land } from '../../land/index.js';
@@ -227,7 +228,13 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
-    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0, holy: S.holy ?? this.holy };
+    if (this.first)
+      S = {
+        ...S,
+        hot: S.hot ?? this.heat ?? 0,
+        holy: S.holy ?? this.holy,
+        view: this.deck || this.figure?.u.uBare.value > 0.5 ? null : E.camera.position,
+      };
     this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
@@ -415,7 +422,7 @@ class Person {
     f.helmet(this.helmet);
     this.change(dt, S);
     f.swim(this.bathes);
-    f.paint(mover.closed ?? 0, this.unshod || this.bathes);
+    f.paint(mover.closed ?? 0, mover.gaze.eye, this.unshod || this.bathes);
     // where there are corals to look at: put on with the head under water, and kept on until one is out
     const wet = S.mode === 'swim' || S.mode === 'dive';
     this.masked = wet && !!(this.masked || (S.mode === 'dive' && this.reef && this.sea));
@@ -477,10 +484,7 @@ class Person {
       this.reef = SITES.some((s) => s.kind === 'reef' && Math.hypot(s.E - E_, s.N - N_) < s.r + 80);
       // water at the height of the sea; rivers of the country lie higher but for their mouths, and those of the old map of Bangkok are no sea
       const sea = (a, b) => land.on && Math.abs(land.water(a, b) ?? 9) < 0.8 && !old(...toCountry(a, b));
-      // salt is where such water goes on in most directions: a river as low as that near its mouth has banks
-      let wide = 0;
-      if (sea(x, z)) for (let i = 0; i < 12; i++) wide += sea(x + 250 * Math.sin(i * 0.5236), z + 250 * Math.cos(i * 0.5236));
-      this.sea = wide > 4;
+      this.sea = salt(sea, x, z);
       this.shore = this.sea || [[40, 0], [-40, 0], [0, 40], [0, -40]].some(([a, b]) => sea(x + a, z + b)); // prettier-ignore
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,

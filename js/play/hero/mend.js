@@ -105,56 +105,72 @@ function hung(A, a, b, t) {
  */
 export function* dividing(A, index, cut) {
   const from = A.pos.length / 3,
-    L = { pos: [...A.pos], uv: [...A.uv], normal: [...A.whole.normal], tangent: [...A.whole.tangent], bones: [...A.bones], shares: [...A.shares] },
-    size = { pos: 3, uv: 2, normal: 4, tangent: 4 }; // prettier-ignore
-  const half = new Map(),
-    middle = (a, b, t) => {
-      const key = a < b ? a * 1e6 + b : b * 1e6 + a;
-      if (!half.has(key)) {
-        for (const n in size)
-          for (let e = 0; e < size[n]; e++) L[n].push(L[n][a * size[n] + e] * (1 - t) + L[n][b * size[n] + e] * t);
-        for (const [bone, share] of hung(L, a, b, t)) (L.bones.push(bone), L.shares.push(share));
-        half.set(key, L.pos.length / 3 - 1);
-      }
-      return half.get(key);
-    };
-  const todo = [],
-    done = [];
-  let work = 0;
-  for (let t = 0; t < index.length; t += 3) todo.push([index[t], index[t + 1], index[t + 2], 0]);
-  while (todo.length) {
-    if (++work % 700 === 0) yield;
-    const [a, b, c, deep] = todo.pop(),
-      T = [a, b, c],
-      far = (i, j) => hypot(...[0, 1, 2].map((e) => L.pos[i * 3 + e] - L.pos[j * 3 + e]));
-    let best = -1,
-      at = 0,
-      long = 0;
-    if (deep < 18)
-      for (let e = 0; e < 3; e++) {
-        const [i, j] = [T[e], T[(e + 1) % 3]],
-          t = cut(L.pos, i, j, far(i, j));
-        // a hem first, then the longest: of two neighbours both choose the same edge sooner or later
-        if (t && (t !== 0.5 ? 9 : far(i, j)) > long) ((best = e), (at = t), (long = t !== 0.5 ? 9 : far(i, j)));
-      }
-    if (best < 0) {
-      done.push(a, b, c);
-      continue;
+    size = { pos: 3, uv: 2, normal: 4, tangent: 4, bones: 4, shares: 4 },
+    was = { pos: A.pos, uv: A.uv, normal: A.whole.normal, tangent: A.whole.tangent, bones: A.bones, shares: A.shares },
+    L = {},
+    half = new Map(); // edge -> the corner in it
+  let room = 0,
+    count = from,
+    work = 0;
+  const grow = (n) => {
+    room = n;
+    for (const k in size) {
+      const a = new was[k].constructor(n * size[k]);
+      a.set(L[k] ?? was[k]);
+      L[k] = a;
     }
-    const [i, j, k] = [T[best], T[(best + 1) % 3], T[(best + 2) % 3]],
-      m = middle(i, j, at);
-    todo.push([i, m, k, deep + 1], [m, j, k, deep + 1]);
-  }
-  return {
-    pos: new Float32Array(L.pos),
-    uv: new A.uv.constructor(L.uv),
-    normal: new Float32Array(L.normal),
-    tangent: new Float32Array(L.tangent),
-    bones: new Uint8Array(L.bones),
-    shares: new Uint8Array(L.shares),
-    index: new Uint32Array(done),
-    from,
   };
+  grow(Math.ceil(from * 1.6));
+  yield;
+  const middle = (a, b, t) => {
+    const key = a < b ? a * 1e6 + b : b * 1e6 + a,
+      had = half.get(key);
+    if (had !== undefined) return had;
+    if (count === room) grow(room * 2);
+    for (const k of ['pos', 'uv', 'normal', 'tangent'])
+      for (let e = 0, n = size[k]; e < n; e++) L[k][count * n + e] = L[k][a * n + e] * (1 - t) + L[k][b * n + e] * t;
+    hung(L, a, b, t).forEach(([bone, share], e) => ((L.bones[count * 4 + e] = bone), (L.shares[count * 4 + e] = share)));
+    half.set(key, count);
+    return count++;
+  };
+  const far = (i, j) =>
+      hypot(L.pos[i * 3] - L.pos[j * 3], L.pos[i * 3 + 1] - L.pos[j * 3 + 1], L.pos[i * 3 + 2] - L.pos[j * 3 + 2]),
+    done = [],
+    todo = [];
+  for (let t = 0; t < index.length; t += 3) {
+    todo.push(index[t], index[t + 1], index[t + 2], 0);
+    while (todo.length) {
+      if (++work % 250 === 0) yield;
+      const deep = todo.pop(),
+        c = todo.pop(),
+        b = todo.pop(),
+        a = todo.pop(),
+        T = [a, b, c];
+      let best = -1,
+        at = 0,
+        long = 0;
+      if (deep < 18)
+        for (let e = 0; e < 3; e++) {
+          const i = T[e],
+            j = T[(e + 1) % 3],
+            l = far(i, j),
+            w = cut(L.pos, i, j, l);
+          // a hem first, then the longest: of two neighbours both choose the same edge sooner or later
+          if (w && (w !== 0.5 ? 9 : l) > long) ((best = e), (at = w), (long = w !== 0.5 ? 9 : l));
+        }
+      if (best < 0) {
+        done.push(a, b, c);
+        continue;
+      }
+      const [i, j, k] = [T[best], T[(best + 1) % 3], T[(best + 2) % 3]],
+        m = middle(i, j, at);
+      todo.push(i, m, k, deep + 1, m, j, k, deep + 1);
+    }
+  }
+  yield;
+  const out = { index: new Uint32Array(done), from };
+  for (const k in size) out[k] = L[k].slice(0, count * size[k]);
+  return out;
 }
 /** all of it at once */
 export function divide(...a) {
