@@ -18,7 +18,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
-import { cocks, ride, swell } from '../../js/sound/fields.js';
+import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
@@ -237,6 +237,20 @@ assert(whole.length > 18 && whole.length < 26);
   for (let t = 1000; t < 1100; t += 0.5) steps += cocks(t, t + 0.5, 5000, 5000, 0.8).length;
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
+  assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
+  // the cock one sees takes its turn, with one cry for each opening of the beak, and nobody crows beside it unseen
+  {
+    const cries = [],
+      beaks = [],
+      F = new Fields({ shot: (name, how) => cries.push([name, how]), ground: () => 0, Loop: class {} }, (E, N) => [E, -N]),
+      beast = { id: 'hen,0', x: 5010, y: 0, z: -5000, d: 10, E: 5010, N: 5000, no: 17 },
+      beasts = { choir: () => [beast], crow: (id, s) => beaks.push(s) };
+    for (let t = 1000; t < 1600; t += 0.5)
+      F.look({ x: 5000, y: 1, z: -5000 }, 5000, 5000, t, { up: 1, hour: 5.3, town: 0, calls: { 'bird.rooster': 80 } }, 0, beasts);
+    const near = cries.filter(([, q]) => Math.hypot(q.x - 5000, q.z + 5000) < 60);
+    assert(near.length > 4 && near.length === beaks.length, `${near.length} cries, ${beaks.length} beaks`);
+    assert(near.every(([, q]) => q.x === 5010) && cries.length > 4 * near.length, 'the round goes on far away');
+  }
   let loud = 0,
     still = 0,
     fall = 0,
