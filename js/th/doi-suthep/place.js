@@ -32,9 +32,10 @@ export const place = {
     { poly: [[17.3, -65.1], [27.9, -57.9], [23.3, -51.1], [12.7, -58.3]], y: -8.6, soft: 8 },
     { poly: [[12.7, -58.3], [23.3, -51.1], [18.7, -44.4], [8.1, -51.6]], y: -5.7, soft: 8 },
     { poly: [[-21, -178], [1, -173], [-2, -161], [-23, -166]], y: -46, soft: 4 },
-    // the terrace round the cloister, drawn in from its walls where they stand high over the slope; the court of the chedi
+    // the terrace round the cloister, drawn in from its walls where they stand high over the slope (the court of the chedi has its own floor)
     { poly: [[17, -44], [26, -44.5], [34, -38], [30, -24], [27, 15], [22, 26], [13, 33.5], [3, 36.5], [-24, 37.5], [-24, 59], [-46, 62], [-46, 18], [-44.5, 17], [-44.5, -12], [-38, -20], [-37.5, -38], [-38.2, -68], [-29, -68], [-30, -40], [-24, -41], [-4, -47], [9, -50]], y: -1.95, soft: 4 },
-    { poly: [[-17.4, -21.2], [17.4, -21.2], [17.4, 21.2], [-17.4, 21.2]], y: -0.3, soft: 0.7 },
+    // the land at the origin gives the whole place its height: exactly 0, out of sight under the chedi
+    { x: 0, z: 0, r: 1.5, y: 0, soft: 2.5 },
   ],
   clear: [
     { poly: [[18, -46], [27, -50], [40, -39], [35, -22], [32, 16], [26, 30], [15, 38], [4, 41], [-19.8, 41], [-19.8, 65], [-51.5, 68], [-51.5, 17.6], [-44.6, 16], [-44.6, -12], [-38.5, -19], [-37.8, -38], [-39, -70], [-28, -70], [-29.8, -41], [-24, -42], [-4, -48.6], [9, -52]], roads: true },
@@ -44,6 +45,8 @@ export const place = {
     [[-23, -180], [3, -174], [-3, -160], [-27, -66], [-43, -66]],
     // the hall below the terrace, and the great trees of the slope that hid the chedi from the south-east
     [[40, -50], [58, -50], [58, -13], [40, -13]],
+    // sheds that would look over the cloister from behind
+    [[-19.6, 42], [36, 42], [36, 78], [-19.6, 78]],
     [[31, 14], [40, 20], [34, 42], [18, 52], [4, 50], [4, 40], [15, 37], [25, 29]],
   ],
   about:
