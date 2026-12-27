@@ -278,10 +278,10 @@ function boats(P) {
       wakes.set([x, z, s, c], i * 4);
       F.set(i, [x, WATER + 0.012 * sin(T * 1.6 + i * 2), z, turn, 1, v.colour]);
       if (!folk || !near) return;
-      folk.sit(P, x + s * -3.1, WATER + 0.42, z + c * -3.1, turn, 340 + i, folk.seller(340 + i));
-      if (open) BENCHES.forEach((b, k) => { for (const e of [-0.21, 0.21]) { const n = 360 + i * 10 + k * 2 + (e > 0 ? 1 : 0); if (n % 6) folk.sit(P, x + s * b + c * e, WATER + 0.28, z + c * b - s * e, turn, n, folk.guest(n)); } }); // prettier-ignore
+      folk.sit(P, x + s * -3.1, WATER + 0.42 - folk.LAP, z + c * -3.1, turn, 340 + i, folk.seller(340 + i));
+      if (open) BENCHES.forEach((b, k) => { for (const e of [-0.21, 0.21]) { const n = 360 + i * 10 + k * 2 + (e > 0 ? 1 : 0); if (n % 6) folk.sit(P, x + s * b + c * e, WATER + 0.28 - folk.LAP, z + c * b - s * e, turn, n, folk.guest(n)); } }); // prettier-ignore
     });
-    if (folk && near && open) cooks.forEach(([x, y, z, t], i) => hypot(x - eye.x, z - eye.z) < 150 && folk.sit(P, x, y, z, t, 300 + i, folk.seller(300 + i)));
+    if (folk && near && open) cooks.forEach(([x, y, z, t], i) => hypot(x - eye.x, z - eye.z) < 150 && folk.sit(P, x, y - folk.LAP, z, t, 300 + i, folk.seller(300 + i)));
   });
 }
 
@@ -289,7 +289,7 @@ function life(P) {
   // trees that lean over the water below the last houses: there the fireflies are
   const r = dice(5);
   for (const side of [-1, 1])
-    for (let z = B + 5; z < END + 26; z += 6.6 + 2 * r()) P.tree(['rain2', 'mango', 'tamarind'][floor(r() * 3)], edge(side, z) + side * (2.3 + 1.2 * r()), z, 7.5 + 3.5 * r(), { wide: 5, lamp: 0 }); // prettier-ignore
+    for (let z = B + 5; z < END + 26; z += 6.6 + 2 * r()) P.tree(['mango', 'tamarind'][floor(r() * 2)], edge(side, z) + side * ((side < 0 ? 4.2 : 2.6) + r()), z, 7.5 + 3.5 * r(), { wide: 5, lamp: 0 }); // prettier-ignore
   for (const [x, z] of [[-19, 1.5], [18, 60], [20, -46], [-18, -43]]) P.tree('mango', x, z, 8);
   const way = (side, a, b) => [[edge(side, a) + side * 1.75, QUAY + 0.03, a], [edge(side, (a + b) / 2) + side * 1.75, QUAY + 0.03, (a + b) / 2], [edge(side, b) + side * 1.75, QUAY + 0.03, b]]; // prettier-ignore
   // first the few who are there at any hour, then those who come for the market

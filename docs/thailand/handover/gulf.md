@@ -45,6 +45,9 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - Maeklong: the voices of the market fall to 0.28 while the train is at them and return with the awnings (`VOICES` in index.js). The horn is js/th/transit/noise.js, two calls, 13 s and 5 s before the crossing.
 - Amphawa: line, width and footbridge of the canal are those of the open map; houses, signs and wares are ours. Open from 14:30 to 22 h every day (`OPEN`), in truth only from Friday to Sunday. The fireflies are those of js/th/animals (`sites.js`): they choose the trees nearest to the water, so the trees below z 100 stand there for them, with `lamp: 0`, because lit trees swallow them.
 - `veils` in js/play/solid.js: boxes the camera keeps out of though one can walk through them. Maeklong fills them in with the folded awnings within 12 m of the eye; `veiled()` leaves out a box in which the player stands.
+- `folk.sit` takes the height of the feet, the seat is `folk.LAP` higher; `P.seat` takes the seat.
+- `planted()` in js/th/animals/index.js gives the fireflies the trees of places with the breadth of their crowns; `thick` in sites.js: how many in one tree.
+- Do not reset `js/th/list.js` while a picture of the game is being taken: the place is then missing.
 - `P.moves` is hidden by the distance to its `at`. What travels far must change that very array as it goes (the legs of the led ponies, beach.js); before, they walked without legs.
 - Film of a pass, six pictures a second: `gulf-train.mp4`. Taken with walk.sh from the lane `put=0.6,-2.1,96`, `train=27`, then 200 times `0.1667;shot`. At `put=-12,-1.85` a folded awning hides the train.
 - Sand of Hua Hin is `ground` in place.js; the strip in beach.js is only for the viewer without land.
@@ -64,9 +67,10 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 4. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly.
 5. Maeklong: traffic does not stop for the train at the crossing.
 6. The bare twigs at the ends of frangipani boughs hang down like hooks when one stands under the tree (js/trees.js, not ours).
-7. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
+7. Bare banks of the Mae Klong and its canals (13.4240, 99.9546) have surf like the sea, seen while the place was not standing; js/land or js/shade, not ours.
+8. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
 
 ## Next
 1. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-train.mp4`.
+Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
