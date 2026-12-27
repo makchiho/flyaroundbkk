@@ -37,6 +37,8 @@ export const place = {
   lat: 7.74,
   level: 0, // heights are metres above the sea
   reach: 6000,
+  // under the roof of the pier, not on the sand beside it
+  start: [[-342, 182, 4], [-352, 214, 6], [-349, 262, 7], [-398, 264, 7]], // prettier-ignore
   pads: [
     { poly: SHELF, y: -5, soft: 14, cap: true },
     { poly: [[-640, 70], [-480, 24], [-300, -50], [-200, -120], [-40, -300], [0, -380], [70, -470], [110, -330], [150, -260], [195, -170], [215, -60], [190, 90], [90, 320], [45, 385], [-20, 250], [-100, 220], [-342, 155], [-470, 145], [-620, 195]], y: 3.2, soft: 130, cap: true }, // prettier-ignore

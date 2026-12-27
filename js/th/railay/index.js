@@ -110,7 +110,6 @@ export function* build(P) {
         g.ink('plain', [0xe8a020, 0xf0ece0, 0xd84a7a][i % 3]).ball(0, 0.16, 0, 0.13, 0.11, 0.13, 7);
         g.pop();
       }
-      g.ink('cloth', 0xd8407a).box(0, 1.7, 0.42, 0.9, 0.12, 0.05).ink('cloth', 0xe8b030).box(0, 1.56, 0.43, 0.9, 0.1, 0.05);
     });
   }); // prettier-ignore
   // the water of the hidden lagoon
