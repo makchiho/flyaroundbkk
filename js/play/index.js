@@ -10,6 +10,8 @@
 //                                           of: which one it is, if there are several of the same name
 //                                           A shop, a food stall or a ticket gate is one call of this.
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
+//   play.low(name, { E, N, y, r, en, th })  something low to look into or to look up to from below: kneeling down is offered there, without a key
+//                                           for it on a phone; null takes it away. Everywhere else it is C, or the left stick pressed
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
 import { stat as shapes, update as shown, measured } from './places.js';
@@ -30,7 +32,8 @@ import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
-  spots = new Map();
+  spots = new Map(),
+  lows = new Map();
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   blind = false, // and before the houses
@@ -49,7 +52,17 @@ export const play = {
   offer: null, // what "use" would do now: { id, en, th }
   paused: false,
   read: null, // js/play/input.js: called first in every step to fill input
-  input: { move: [0, 0], look: [0, 0], run: false, jump: false, use: false, brake: false, horn: false, lights: false },
+  input: {
+    move: [0, 0],
+    look: [0, 0],
+    run: false,
+    jump: false,
+    duck: false,
+    use: false,
+    brake: false,
+    horn: false,
+    lights: false,
+  },
   vehicles: null, // js/play/vehicles.js puts itself here: near(), hail(), solids()
   view: camera.view,
   body: walk.body,
@@ -65,6 +78,7 @@ export const play = {
     }),
   use: (name, f) => (f ? uses.set(name, f) : uses.delete(name)),
   spot: (name, s) => (s?.go ? spots.set(name, s) : spots.delete(name)),
+  low: (name, s) => (s ? lows.set(name, s) : lows.delete(name)),
   act: (name, seconds) => walk.act(name, seconds),
   enter(name, how = {}) {
     if (!modes.has(name)) return false;
@@ -339,7 +353,15 @@ play.mode_('foot', {
   },
   camera() {
     const low =
-        body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
+        body.mode === 'sit'
+          ? 1.15
+          : body.mode === 'down'
+            ? 0.7
+            : body.mode === 'swim'
+              ? 1.5
+              : body.mode === 'dive'
+                ? 1.1
+                : 1.42 - 0.62 * body.low,
       e = hero?.points?.eyes;
     if (aloft) {
       const p = whistle.seat();
@@ -354,7 +376,7 @@ play.mode_('foot', {
       speed: Math.hypot(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
       fall: body.mode === 'air' ? body.vy : 0,
-      back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
+      back: body.mode === 'swim' ? 4.2 : 2.9 - 0.7 * body.low + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
       rise: body.mode === 'down' ? 1.3 : 0,
@@ -362,8 +384,12 @@ play.mode_('foot', {
       view: 'over',
       under: body.mode === 'dive' ? body.water : null,
       eye: e
-        ? [e[0], e[1], e[2]]
-        : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
+        ? [e[0], e[1] + (body.y + 0.8 - e[1]) * body.low, e[2]] // crouching the eyes go lower than the figure can
+        : [
+            body.x + Math.sin(body.yaw) * 0.08,
+            body.y + (body.mode === 'sit' ? 1.15 : EYE - 0.8 * body.low),
+            body.z - Math.cos(body.yaw) * 0.08,
+          ],
     };
   },
 });
@@ -651,6 +677,7 @@ function pose(dt) {
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
     if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
+    if (b.low) s.crouch = Math.max(s.crouch ?? 0, b.low);
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     else if (walk.manner.lug) s.act = 'lug';
     if (b.mode === 'climb') {
@@ -778,13 +805,23 @@ function offers(dt) {
       const d = Math.hypot(s.E - E, s.N - N);
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
+    if (body.duck)
+      best ??= { id: 'rise', en: 'Get up', th: 'ลุกขึ้น', say: { en: 'Get up', th: 'ลุกขึ้น' }, d: 1, go: () => walk.duck(false) };
+    else if (!best)
+      for (const [name, s] of lows)
+        if (s.of?.state === 'gone') lows.delete(name);
+        else if (Math.hypot(s.E - E, s.N - N) < (s.r || 1.5) && Math.abs((s.y ?? me.y) - me.y) < 1.5) {
+          const say = { en: s.en ?? 'Kneel down', th: s.th ?? 'ย่อตัวลง' };
+          best = { id: 'duck', ...say, say, d: 1, go: () => walk.duck(true) };
+        }
     if (!best && body.speed < 0.4) {
       const s = walk.bench() ?? walk.brink();
       if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
     }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
+      if (l && l.high > 0.7 && !body.duck)
+        best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
     best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };

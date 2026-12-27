@@ -10,6 +10,8 @@ const R = 0.28, // half as wide as the shoulders
   G = 12.5, // a little more than the earth's: a jump feels slow otherwise
   WALK = 1.55,
   TIPTOE = 1.05,
+  CREEP = 0.85,
+  SHORT = 1.42, // how tall the figure is when it crouches (js/play/hero/modes.js)
   JOG = 3.4,
   SPRINT = 6.4,
   TURN = Math.PI * 2;
@@ -35,10 +37,25 @@ export const body = {
   ledge: null,
   knock: null,
   seat: null,
+  duck: false, // crouching, by one's own wish; low: how far down one is, 0..1
+  low: 0,
   breath: 1, // 1 rested, 0 spent: never told, it only makes a very long sprint a little slower
 };
 /** How a story has the player walk: soft: on tiptoe unless the key for running is held; lug: something heavy in both arms */
 export const manner = { soft: false, lug: false };
+/** Down, or up again: false if there is no room for it over the head */
+export function duck(on = !body.duck) {
+  const b = body;
+  if (on === b.duck) return true;
+  if (on ? b.mode !== 'foot' || manner.lug : !room()) return false;
+  b.duck = on;
+  return true;
+}
+const room = () => {
+  const b = body,
+    o = solid.push(b.x, b.z, R - 0.06, b.y + SHORT - 0.1, TALL - SHORT + 0.1);
+  return Math.hypot(o[0], o[1]) < 0.02 && solid.ray(b.x, b.y + 0.7, b.z, b.x, b.y + TALL, b.z) >= 1;
+};
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began
@@ -64,6 +81,8 @@ export function put(x, z, yaw = body.yaw, y = null) {
   b.y = y !== null && y - g.y > 0.6 ? y : g.y;
   b.water = g.water;
   b.seat = b.ledge = b.knock = null;
+  b.duck = false;
+  b.low = 0;
   to(b.y > g.y + 0.6 ? 'air' : 'foot');
 }
 // a floor overhead: a hall, or the hollow under a terrace from which there is no way out
@@ -259,6 +278,7 @@ export function brink(reach = 0.9) {
 export function sit(seat) {
   const b = body;
   b.seat = seat;
+  b.duck = false;
   b.vx = b.vy = b.vz = b.speed = 0;
   to('sit');
 }
@@ -277,7 +297,13 @@ export function step(dt, i, yaw, pitch = 0) {
   b.time += dt;
   b.actTime += dt;
   if (b.actFor && b.actTime > b.actFor) b.act = b.actFor = null;
-  want = i.jump ? 0.16 : Math.max(0, want - dt);
+  // crouching: the key, and up again by it, by a jump or by running, if there is room over the head
+  if (i.duck) duck();
+  else if (b.duck && (i.jump || i.run) && duck(false) && i.jump) i = { ...i, jump: false };
+  if (b.mode !== 'foot') b.duck = false;
+  b.low += cl((b.duck ? 1 : 0) - b.low, -4.5 * dt, 4.5 * dt);
+  const tall = b.duck ? SHORT : TALL;
+  want = i.jump && !b.duck ? 0.16 : Math.max(0, want - dt);
   const push = Math.min(1, Math.hypot(i.move[0], i.move[1])),
     way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;
   if (b.mode === 'sit') {
@@ -299,13 +325,15 @@ export function step(dt, i, yaw, pitch = 0) {
     deep = b.water !== null ? cl((b.water - b.y) / 1.1, 0, 1) : 0;
   let goal = 0;
   if (way !== null && !down) {
-    goal = manner.soft
-      ? (i.run ? JOG : TIPTOE) * cl(push * 1.15, 0, 1)
-      : i.run
-        ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
-        : push < 0.6
-          ? WALK * (0.55 + push * 0.75)
-          : JOG * cl(push * 1.15, 0, 1);
+    goal = b.duck
+      ? CREEP * cl(push * 1.15, 0, 1)
+      : manner.soft
+        ? (i.run ? JOG : TIPTOE) * cl(push * 1.15, 0, 1)
+        : i.run
+          ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
+          : push < 0.6
+            ? WALK * (0.55 + push * 0.75)
+            : JOG * cl(push * 1.15, 0, 1);
     goal *= 1 - deep * 0.65;
     if (g.ny < 0.97 && g.ny > 0) goal *= 1 - cl((Math.sin(b.yaw) * -g.nx - Math.cos(b.yaw) * -g.nz) * 0.9, -0.1, 0.6); // uphill
   }
@@ -373,7 +401,7 @@ export function step(dt, i, yaw, pitch = 0) {
     let x = b.x + b.vx * h,
       z = b.z + b.vz * h;
     const lift = b.mode === 'air' ? 0.25 : STEP;
-    solid.push(x, z, R, b.y + lift, TALL - lift, p);
+    solid.push(x, z, R, b.y + lift, tall - lift, p);
     if (Math.hypot(p[0], p[1]) > R + 0.2) {
       // something has come over us, or a corner too narrow: stay
       stuck += h;
