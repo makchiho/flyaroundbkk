@@ -60,6 +60,17 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
+let held = null;
+export const unseen = (f) => {
+  const j = { f, of: owner };
+  (held || jobs).push(j);
+  return j;
+};
+export const hold = (on) => {
+  if (on) held ??= [];
+  else if (held) (jobs.push(...held), (held = null));
+};
 export const from = (name, f) => {
   const was = owner;
   owner = name;
@@ -84,6 +95,7 @@ export const queue = () => ({
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?
+export const left = (eye, reach) => jobs.reduce((n, j) => n + (!j.of || (!rests(j.of) && away(j.of, eye) < reach)), 0);
 export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
 // everything that belongs to no place, to the end (see recentre() in js/engine.js)
 export function runPlain() {

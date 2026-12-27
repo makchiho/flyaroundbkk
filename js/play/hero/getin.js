@@ -15,7 +15,7 @@ const along = (keys, w) => {
 };
 /**
  * ride: door, side (1 the right door), hinge: [right, left] each { at, len }; hip: of the seat; high: hips above the soles when standing.
- * -> { at: [x, y, z] of the point between the feet, yaw from straight ahead, positive to the right, sit 0..1, feet: { out, in }, hand }
+ * -> { at: [x, y, z] of the point between the feet, yaw from straight ahead, positive to the right, sit 0..1, takes 0..1 how far the hands are at the wheel, feet: { out, in }, hand }
  * feet: { p, yaw, w }: a spot on the road and how much of it is still true; out is the one on the side of the door.
  * hand: { p, w } the place on the door that the outer hand holds
  */
@@ -65,6 +65,7 @@ export function doorway(ride, hip, high, w) {
     at,
     yaw: wrap(yaw),
     sit,
+    takes: ss(0.6, 0.86, w), // the wheel, once one sits
     bow: Math.exp(-(((w - 0.62) / 0.13) ** 2)),
     feet: { out: O, in: inner },
     hand: { p, w: clamp(holds) },

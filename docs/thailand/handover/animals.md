@@ -2,7 +2,7 @@
 
 Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grown in code, movement worked out in code, nothing downloaded.
 
-**In one line:** 36 kinds are modelled and move, the whole country knows who lives where, the logic is tested in Node, and **the living world has never been drawn in a browser**. This branch switches it on (one line in `js/mods.js`). Take the first picture before it goes into `thailand`; if it is not ready, take `animals` out of `mods` there.
+**In one line:** 36 kinds are modelled and move, the whole country knows who lives where, and the living world has been looked at in the city, in the country, at night and under water; it is switched on.
 
 ## Files
 | file | what |
@@ -17,55 +17,57 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, catfish piers, reefs, dolphins, whale sharks |
 | `life.js` | `Beast`: follows `where`, answers to the player, vehicles, food; posture, gaze, tail, ears, blinking. Pure |
 | `flocks.js`, `swimmers.js` | paths of all that stays in the air or in the water, functions of the clock |
-| `reef.js` | corals: seven sorts, four draw calls, only near a reef |
+| `reef.js` | corals: seven sorts, four draw calls, only near a reef; small fish that keep to one coral each |
+| `deep.js` | the eye under water: colour, sight, the window overhead, shafts of sun. A full-screen pass, only while the eye is under the surface |
+| `smoke.js` | the evening flight of a bat cave, thousands in one ribbon, placed by the graphics card alone |
+| `woods.js` | where the trees really stand, for fireflies |
+| `clutter.js` | things standing about that are not solid (goods of a market): nobody settles in them |
 | `world.js` | the only file that asks land, solid, cables and lamps |
+| `guests.js` | one animal placed by hand, for stories |
 | `index.js` | squares come and go, drawing, sounds, `play.animals` |
 | `kinds/` | the kinds; `kinds/index.js` lists them with their coats |
 | `test.html`, `test.js` | empty stage: `look`, `put`, `shot` |
 
+For stories: `play.animals.put({ kind: 'dog', E, N, y, yaw, pose, coat, marks, tips })` places one animal by hand and returns a handle: `act('sit', yaw)`, `walk([[E, N], ...], { v, then, yaw }, done)`, `follow()`, `look('me' | [E, N])`, `glad(1)`, `remove()`, and `x y z E N d busy doing hidden`. All of it at the top of `guests.js`. It is not frightened, keeps to the heel, sits down when the player stops, is gone in a vehicle and there again afterwards. Not for birds, fish and swarms. The dog Tok: `coat: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3], pose: 'sit' | 'sleep'` (`shots/animals-tok.jpg`).
+
 For the others: `play.animals.near(x, z, r)` -> `[{ id, kind, en, th, x, y, z, d, can, doing }]`; `play.animals.act(id, 'feed' | 'pet' | 'photo')`; `play.on('animal', f)` with `what`: fed, petted, met, snatched. The use key offers to stroke dogs, cats, cattle. Large animals are boxes in `play.movers` and `Tr.sim.guests`, so cars wait. A macaque snatches when `play.body.act` is eat or drink.
 
-Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (worker), `js/lights.js` (exports `lampSets`), `js/mod/cables.js` (exports `sets`).
+Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (worker), `js/lights.js` (exports `lampSets`), `js/mod/cables.js` (exports `sets`), `js/play/places.js` (lakes of Lumphini are not walkable), `js/play/solid.js` (`watered`), `js/mod/signs.js` (`wares`), `js/lm/yaowarat/goods.js` (tells `clutter`), `js/lm/lumphini/lake.js` (own lizards removed).
 
 ## How to look
 ```
-node tools/test/animals.mjs                                   # 1 min: same twice, no leaps, feet, joints, cars, numbers
-node tools/test/animalsglsl.mjs                               # 10 s: every shader through glslangValidator (apt: glslang-tools)
-node tools/test/page.mjs                                      # 2 min: the whole page on a card that draws nothing
-tools/dev/animals/kinds.sh out.png "-40,12" 2.2 '' dog cow    # shapes without a browser, 10 s a kind
-tools/dev/animals/poses.sh dog out.png "-40,14,2.2,0,.2,0" sit lie "v1.2@.25"
-node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"         # whole part on the real ground, no picture: who, how many, ms
-node S/tools/page.js animals S/shots/a.png js/th/animals/test.html --w 900 --h 560 --n 3 \
-  "await look('elephant',{yaw:-45,pit:4})" "await look('dog',{row:6,sets:1,gap:.9,dist:4,marks:1})" "await look('reef',{row:4,sets:1})"
-node S/tools/render.js animals S/shots/c.png --lite --n 6 --js "$(cat tools/dev/animals/seek.js)" \
-  "100.4875,13.7265,30,30,12,1 @9.3 dog #await seek('dog',{d:3.2,yaw:35,pit:12})"
+node tools/test/animals.mjs            # 1 min, 168 checks: same twice, no leaps, feet, joints, cars, seats on the wires
+node tools/test/animalsglsl.mjs        # 10 s, 46 shaders through glslangValidator (apt: glslang-tools)
+tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
+node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms
+python3 tools/dev/animals/names.py     # do the coordinates of sites.js lie where the open map has the name?
+# a browser that stays open; every look after the first takes seconds:
+node tools/dev/animals/stay.cjs animals 8902 "index.html?still&n=1&lite&at=100.5085,13.7405,30,30,12,1" 800 450 &
+curl localhost:8902/run --data-binary @tools/dev/animals/city.js
+curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,yaw:35,pit:12})'
 ```
-The drawings without a browser show form and base colours, **not** the patterns, relief and gloss of the shaders (stripes, scars, scales, wrinkles).
+`city.js` gives `goto_`, `fill_`, `who_`, `find_`, `to_` and the free eye `eye_([x,y,z],[x,y,z],{fov})`. Start the browser anew after a change; the tool empties its cache. When a place has moved the origin, scene coordinates noted before are worthless: ask `world.js` again.
 
 ## Seen, and not seen
-- **Seen in a browser** (`shots/animals-browser-old.jpg`): dog, buffalo, elephant and macaque on the empty stage, all in an older version. Elephant and buffalo skin was far too deep and shiny there, one ear edge stood up. Since then: relief cut, its slope limited, roughness raised where it is steep, ear rim lowered, buffalo belly and neck heavier. **That repair has not been seen in a browser.**
-- **Seen without a browser** (`shots/animals-shapes|beasts|low|sea|poses.jpg`): the form of nearly every kind, egret in flight and hunting too. Best: buffalo, cow, goat, deer, macaque, gibbon, monitor, whale shark.
-- **Never seen at all:** `swarm.js` and `reef.js` (the corals; the kind `reef` is a fish), the coats with `marks` (scars, patches, brindle, tabby), half-folded ears, sight through water, fireflies, bats, swallows on wires, geckos on walls, squirrels on cables, anything in the city or the country, by night, in rain.
-- **Tested in Node:** soles slide 0.00 mm; dogs, cats, hens, macaques and goats leap clear of a car at 14 m/s; the same square twice gives the same animals; no jumps. `dry.mjs` was run at Chiang Mai, Karon, Racha and Doi Suthep, with stubs for engine, sound and weather.
-- **Shaders:** all 44 compile, also in the version for Windows, and every uniform of the herds and corals is given. The first run of this check found that all skins would have failed (hash functions defined twice, also in `shade/common.js`): run it after every change to a shader. It says nothing about how things look.
-- `page.mjs` starts and moves between frames with the animals switched on; at its spot on Bangkok's rim, on a card that draws nothing.
-- After the last merge `animals`, `walk`, `sound`, `jobs`, `worker` and `frame` in `tools/test/` passed (`walk` and `sound` one merge earlier) and `links.sh` is silent.
+- **City:** dogs, cats, sparrows, pigeons, mynas in Yaowarat by day and evening; monitors before the swan boats of Lumphini; swallows on the wires of Si Lom at dusk.
+- **Country:** the macaques of Phra Prang Sam Yot on plinth, lawn and running; bats out of Khao Luk Chang; fireflies in the trees of Amphawa; the reef of Ko Tao from above, in the water and looking up.
+- **Stage:** elephant skin at 1, 3 and 10 m, turtle, ray, whale shark, gibbon, cats, macaques.
+- **Not seen in the world:** geckos on walls, squirrels on cables, egrets with buffalo, a herd on a slope, whale shark at its site, anything in rain, a real phone, a real graphics card.
 
 ## Cost
-Thinking 2 µs an animal, feet and bones 4 to 5 µs; the whole part 0.3 to 1.3 ms a frame in Node without `solid`'s streets and houses. A body has about 10,700 triangles near, 3,000 at middle distance, 1,000 to 1,800 far, shadow included. Time on a graphics card: not measured. Counted in `dry.mjs`: up to 6,000 on land with few bodies in view, 153,000 and 8 calls over a reef. The budget is 300,000 triangles, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many kinds together may pass 25. Look at `play.animals.stat`.
+On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 281,000 over the thickest reef of Ko Tao in full quality. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.
 
 ## Known faults, worst first
-1. Nothing beyond the empty stage has been drawn (above). The shaders compile, but nobody knows how the small ones and the corals look.
-2. Elephant skin: judge it again at 1, 3 and 10 metres before anything else.
-3. In Bangkok animals live only within 300 m, where `solid` is ready. Plans made far off in the country are made again when houses arrive, so an animal may change place at about 300 m.
-4. The first animal of a kind appears only when its body is grown (seconds); until then nothing stands there.
-5. Legs may be too short by up to 30 % of the height for a moment in sharp turns (the test allows it).
-6. Lying dog: haunch a little high. Loaf cat has no visible tail. Sleeping ones lie on the ground without pressing into grass.
-7. Reef depth: the sea bed in the samples was a flat 3 m round Racha, so reefs all look alike and a whale shark barely fits.
-8. Coordinates in `sites.js` are from memory; caves, roosts, piers and sanctuaries are good to some hundred metres. Check with `plan.py`.
-9. Lumphini's monitors are drawn by `js/lm/lumphini/`; ours may double them. High pigeon and egret lines over Bangkok are in `js/mod/air.js`.
+1. Under water nearly the whole budget is spent on corals and fish: a whale shark or turtle beside them may pass it. Not measured on a phone (there it has 0.45 of the corals).
+2. Khao Chong Phran is flat in the ground data, so its bats rise from among the trees. The coordinate is right by the open map.
+3. An animal over a new level (stairs, plinth) looks for its height through `life.level`; only Sam Yot has been checked.
+4. In Bangkok animals live only within 300 m, where `solid` is ready. Plans made far off in the country are made again when houses arrive, so an animal may change place at about 300 m.
+5. The first animal of a kind appears only when its body is grown (seconds).
+6. Legs may be too short by up to 30 % of the height for a moment in sharp turns (the test allows it).
+7. The tail of the loaf cat sticks up a little. Sleepers lie on the grass without pressing it down.
+8. No line where the surface cuts the eye: the picture changes at once on diving.
 
-Not begun: egrets behind the plough (they do follow buffalo), hens leading chicks in a row, nests, dung and tracks, splashes and rings on water, hoof dust, animals on the hud's map, fear of thunder.
+Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splashes round swimmers, hoof dust, animals on the hud's map, fear of thunder.
 
 ## Decisions and dead ends
 - Place is a function of clock and square; only the answer to a player differs, and every animal finds back into the common course. Do not use `Math.random()`, and do not store steps: `where` must answer for any second without the ones before.
@@ -77,20 +79,16 @@ Not begun: egrets behind the plough (they do follow buffalo), hens leading chick
 
 ## Who waits for whom
 - From us: `missions` and `hud` can use `play.animals` (feeding, photographs). Neither does yet.
-- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them for the troop 11 m from its middle. Never run with the place standing.
-- `sound`: names from `js/sound/names.md` are played through `mod/sound.js`; not heard. `ground`: deeper sea and reef flats would help much.
+- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them; every macaque has one of its own.
+- `sound`: names from `js/sound/names.md` are played through `mod/sound.js`; not heard.
 - `people`, `drive`: vehicles of the player are avoided through `play.movers`.
 
-## The next ten steps
-1. `page.js` with elephant, elephant head, buffalo, dogs in six coats, cats, monitor, turtle, whale shark, reef fish. Repair the skin until it is right at one metre.
-2. Look at `swarm` and `reef` on the empty stage (`test.js` has no way to show the herds yet) at arm's length and at 30 metres.
-3. `render.js --lite` in a Thonburi soi (100.4875, 13.7265): dog asleep, pigeons, cat on a wall, squirrel, geckos at night. Read the console.
-4. Check that Bangkok is as before without animals in view, then measure `stat`, triangles, calls and milliseconds.
-5. Lopburi: troop on the perches; `play.js` with `act('eat')` and the theft.
-6. Chiang Mai fields: buffalo in the wallow with egrets; then a herd on a slope.
-7. Phuket: crabs, then under water at a reef; sort out the light down there with `ground`.
-8. Dusk: swallows on the wires of Si Lom (October to March only), bats, fireflies at Amphawa.
-9. Contact: wet hoof prints, dust, rings and splashes, grass pressed down under sleepers.
-10. Drive through a herd and past dogs with `play.js`; phones; then "ready to merge".
+## The next steps
+1. Rain, a phone and a real graphics card: look, and measure.
+2. Chiang Mai fields: buffalo in the wallow with egrets; then a herd on a slope.
+3. Geckos on lit walls, squirrels on cables.
+4. Rings round swimming monitors and turtles that come up for air; a line where the surface cuts the eye.
+5. The theft at Sam Yot with `play.body.act = 'eat'`; dogs and vehicles with `play.js`.
+6. Dust under hooves, grass pressed down under sleepers.
 
-**Postcards:** (1) golden hour: buffalo standing in the wallow, wet backs against the sun, egrets lifting off, hills in haze. (2) night: fireflies flashing together in the mangroves of Amphawa, doubled in still water, a gecko on a lit post in front. (3) close enough to touch: an old soi dog asleep on warm tiles, torn ear, whiskers, dust, a scooter wheel behind.
+**Postcards:** `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.

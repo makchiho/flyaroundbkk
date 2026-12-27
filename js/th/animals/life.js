@@ -140,7 +140,8 @@ export class Beast {
     const { h, t, I, s } = this,
       { K } = h,
       { w, dt, me } = c;
-    where(h, this.m, c.T, c.hour, c.x, I);
+    if (h.lead) h.lead(c, I);
+    else where(h, this.m, c.T, c.hour, c.x, I);
     const [tx, tz] = w.scene(I.E, I.N);
     this.gone = I.gone;
     // back in its place at once only where nobody sees it
@@ -164,6 +165,8 @@ export class Beast {
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
+    } else if (h.lead) {
+      // sent by a story: neither afraid nor distracted
     } else if (
       d < shy &&
       this.mode !== 'flee' &&
@@ -187,7 +190,7 @@ export class Beast {
       else if (this.seed < 0.45) {
         // some cannot let a scooter pass without a word
         const q = c.cars.find(
-          (q) => abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
+          (q) => !q.runner && abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
         );
         if (q && now > (this.quiet || 0))
           ((this.mode = 'chase'), (this.till = now + 2.2 + 2 * this.seed), (this.car = q), (this.quiet = now + 45));
@@ -232,8 +235,10 @@ export class Beast {
       if (this.mode === 'eat' && !f && now > this.fed) this.mode = 'come';
     } else {
       const e = hypot(tx - this.x, tz - this.z);
-      want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
+      if (h.lead) want = I.v;
+      else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
+      if (h.lead && !want && I.act === 'go') act = 'stand';
       if (!want && !LOW.has(I.act)) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
@@ -247,10 +252,17 @@ export class Beast {
     this.sound(c, act);
     this.pose(c, act, far);
   }
+  // How high it is at a place. The perches of a troop are heights over the bare ground, the plinth below them included: at rest it sits just there,
+  // on the way it keeps to what is firm under the line from one to the next
+  level(x, z, I, w) {
+    if (!this.h.jumps) return w.ground(x, z, this.h.lead ? (this.here ? this.y + 0.3 : this.floorY) : undefined) + (I.h || 0);
+    const line = (w.bare ?? w.ground)(x, z) + (I.h || 0);
+    return I.v ? w.ground(x, z, line - 1) : line;
+  }
   place(x, z, I, w) {
     this.x = x;
     this.z = z;
-    this.y = w.ground(x, z) + (I.h || 0);
+    this.y = this.level(x, z, I, w);
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
@@ -277,7 +289,7 @@ export class Beast {
         a = rx * fx + rz * fz,
         b = rx * -fz + rz * fx, // to its right
         r = q.hw + 0.5 + this.B.size * this.scale * 0.35;
-      if (a < -q.hl || a > q.hl + 2 + v * 2.1 || abs(b) > r || abs(q.y0 - this.y) > 3) continue;
+      if (a < -q.hl || a > q.hl + (q.runner ? 1 + v * 0.45 : 2 + v * 2.1) || abs(b) > r || abs(q.y0 - this.y) > 3) continue;
       const side = (b < 0 ? -1 : 1) * (r + 1.3 - abs(b));
       return [this.x - fz * side + fx * 0.4, this.z + fx * side + fz * 0.4];
     }
@@ -330,7 +342,12 @@ export class Beast {
     // the ground under it, and how it slopes
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
-      y = high && I.top !== undefined ? I.top : w.ground(this.x, this.z, this.y) + high;
+      y =
+        high && I.top !== undefined
+          ? I.top
+          : this.h.jumps && this.mode === 'calm'
+            ? this.level(this.x, this.z, I, w)
+            : w.ground(this.x, this.z, this.y) + high;
     const wet = w.water(this.x, this.z);
     let on = y;
     this.swims = 0;
@@ -418,11 +435,14 @@ export class Beast {
         (this.nextLook = now + 1.5 + 4 * dice(this.s, 81, floor(now))));
     const me = c.me,
       watch = act !== 'sleep' && act !== 'graze' && act !== 'peck' && this.d < max(7, t.shy[1] * 1.6);
-    const at = watch
-      ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
-      : this.v > 0.3
-        ? this.gaze * 0.3
-        : this.gaze;
+    const eyes = this.eyes && this.eyes !== 'me' ? c.w.scene(...this.eyes) : null;
+    const at = eyes
+      ? cl(turnTo(atan2(-(eyes[1] - this.z), eyes[0] - this.x) - this.yaw), -1.2, 1.2)
+      : watch || (this.eyes && act !== 'sleep')
+        ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
+        : this.v > 0.3
+          ? this.gaze * 0.3
+          : this.gaze;
     this.look += (at - this.look) * min(1, dt * (watch ? 4 : 2.2));
     q[P.look] += this.look * calm;
     // eyelids
@@ -441,8 +461,9 @@ export class Beast {
     const id = this.h.id;
     if (id === 'dog') {
       const glad =
-        this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0;
-      this.glad = (this.glad || 0) + (glad - (this.glad || 0)) * min(1, dt * 4);
+          this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0,
+        happy = max(glad, act === 'sleep' ? 0 : this.wags || 0);
+      this.glad = (this.glad || 0) + (happy - (this.glad || 0)) * min(1, dt * 4);
       q[P.side] += this.glad * 0.75 * sin(now * 19);
       q[P.bend] += this.glad * 0.09 * sin(now * 19 + 0.6);
       q[P.ear] += this.glad * 0.5;
@@ -526,7 +547,7 @@ export class Beast {
         dz = cz - me.z,
         d = hypot(dx, dz),
         shy = (me.v > 2.4 ? t.shy[1] : me.still > 3 ? t.shy[0] * 0.5 : t.shy[0]) * (this.tame ? 0.3 : 1) + K.r,
-        near = c.cars.some((q) => abs(q.v || 0) > 2 && hypot(q.x - cx, q.z - cz) < K.r + 3);
+        near = c.cars.some((q) => !q.runner && abs(q.v || 0) > 2 && hypot(q.x - cx, q.z - cz) < K.r + 3);
       if ((d < shy && abs(me.y - this.y) < 8 && I.air < 0) || (near && I.air < 0)) {
         const a = atan2(dz, dx) + (dice(h.seed, 90, floor(now)) - 0.5) * 1.6,
           far_ = 12 + shy;

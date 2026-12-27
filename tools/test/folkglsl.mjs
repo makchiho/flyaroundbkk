@@ -20,11 +20,14 @@ globalThis.Worker = class {
   postMessage() {}
 };
 globalThis.made = [];
+// the real text of the mark for the antialiasing, for the shaders take it in
+const MARK = /export const MARK = (`[^`]*`);/.exec(fs.readFileSync(new URL('js/engine.js', root), 'utf8'))[1];
 const ENGINE = `import * as THREE from '${three}';
 export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,
   scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),
   mat=(vs,fs)=>{const m={vertexShader:vs,fragmentShader:fs};made.push(m);return m},
-  moving=(m)=>{m.fragmentShader=m.fragmentShader.replace(/}\\s*$/,'gl_FragColor.a=.98;}');return m};`;
+  moving=(m)=>{m.fragmentShader=m.fragmentShader.replace(/}\\s*$/,'gl_FragColor.a=.98;}');return m};
+export const MARK=${MARK};`;
 registerHooks({
   resolve(name, c, next) {
     if (name === 'three') return { url: three, shortCircuit: true };

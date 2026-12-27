@@ -106,6 +106,22 @@ export function tufts(lines, every = 1.1, seed = 810) {
     }
   return rows;
 }
+/** short grass along both edges of walks, for P.copies(…, tuft, rows): [line, width] each; not: (x, z) => true where none grows */
+export function verge(ways, not = () => false, every = 0.55, seed = 820) {
+  const q = dice(seed), rows = []; // prettier-ignore
+  for (const [L, w] of ways)
+    for (let i = 1; i < L.length; i++) {
+      const [a, b] = [L[i - 1], L[i]], l = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; // prettier-ignore
+      for (let d = 0; d < l; d += every * (0.3 + 1.4 * q())) {
+        const s = (q() < 0.5 ? -1 : 1) * (w / 2 + 0.02 + 0.5 * q() ** 2), x = a[0] + u[0] * d - u[1] * s, z = a[1] + u[1] * d + u[0] * s; // prettier-ignore
+        // none on another walk
+        const on = ways.some(([M, v]) => M.some((c, k) => { if (!k) return false; const e = M[k - 1], m = hypot(c[0] - e[0], c[1] - e[1]), t = min(1, max(0, ((x - e[0]) * (c[0] - e[0]) + (z - e[1]) * (c[1] - e[1])) / m / m)); return hypot(x - e[0] - (c[0] - e[0]) * t, z - e[1] - (c[1] - e[1]) * t) < v / 2; })); // prettier-ignore
+        const r = 0.22 + 0.3 * q(), y = q() * 360; // prettier-ignore
+        if (!on && !not(x, z)) rows.push([x, 0.02, z, y, r]);
+      }
+    }
+  return rows;
+}
 /** heaps of fallen bricks: [[x, z, how wide], ...] */
 export const heaps = (g, list, seed = 800) => {
   if (!g.fine) return;

@@ -110,16 +110,20 @@ function limbs(T, root, dirRoot, targets, o) {
     } else {
       // rooted inside the trunk, so that no gap shows where the two meet
       P.push(add(root, dirRoot, -2 * N[0].r));
-      R.push(N[0].r * 0.98);
+      R.push(N[0].r * 0.7);
     }
     const start = N[i].l;
+    let fork = 0; // where the last side limb leaves
     for (let j = i; j >= 0;) {
       P.push(N[j].p);
       R.push(N[j].r);
       const K = N[j].kids.slice().sort((a, b) => N[b].r - N[a].r);
+      if (K.length > 1) fork = R.length - 1;
       for (const q of K.slice(1)) go(q, j);
       j = K.length ? K[0] : -1;
     }
+    // from there on it thins to a twig, or it would end like a sawn beam
+    for (let j = fork + 1; j < R.length; j++) R[j] = Math.max(o.tip * 0.5, R[j] * (1 - (0.85 * (j - fork)) / (R.length - 1 - fork)));
     if (P.length > 1)
       T.tube(P, R, { sides: R[0] > 0.16 ? 8 : R[0] > 0.07 ? 5 : 4, near: R[0] < 0.05, flex: Math.min(1, start / (T.H * 0.7)) });
   };
@@ -131,9 +135,10 @@ function trunk(T, h, r, lean, o = {}) {
   const a = T.r() * 6.2832,
     P = [],
     R = [],
+    Q = [0, 0.05, 0.13, 0.26, 0.42, 0.6, 0.8, 1], // close together at the foot, where the roots spread
     n = 7;
   for (let i = 0; i <= n; i++) {
-    const q = i / n,
+    const q = Q[i],
       b = Math.sin(q * 2.6 + a) * lean * 0.4;
     P.push([
       Math.cos(a) * lean * q * h + b * Math.sin(a) * h * 0.5,
@@ -142,8 +147,18 @@ function trunk(T, h, r, lean, o = {}) {
     ]);
     R.push(r * (1 + (o.flare ?? 0.7) * Math.exp(-q * 7) - 0.12 * q));
   }
-  T.tube(P, R, { sides: 10, bark: 1 });
-  return P[n];
+  // it closes in a shoulder from which the limbs leave: an open end would stand round them like a collar
+  const top = P[n],
+    d = unit(add(top, P[n - 1], -1));
+  for (const [up, k] of [
+    [0.8, 0.8],
+    [1.5, 0.42],
+  ]) {
+    P.push(add(top, d, r * up));
+    R.push(r * k);
+  }
+  T.tube(P, R, { sides: 12, bark: 1 });
+  return top;
 }
 
 // Broad-leaved trees: a dome of foliage pads carried by limbs.

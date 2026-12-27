@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { hooks } from '../../hooks.js';
-import { ahead, stale, version } from '../../sector.js';
+import { ahead, stale, version, waits } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
 export const ROW = 16;
@@ -260,7 +260,8 @@ function fill(eye, up) {
   stats.tris = (A.n * BIG + B.n * SMALL) / 3;
   stats.shade = (SA.n * BIG + SB.n * SMALL) / 3;
   const all = stats.tris + stats.shade;
-  if (all > PLENTY) ease = Math.max(0.55, ease * 0.9);
+  // half way there at once, the rest with the next step; back again only slowly, so that it does not swing
+  if (all > PLENTY) ease = Math.max(0.5, ease * Math.min(0.95, (PLENTY / all) ** 1.5));
   else if (all < PLENTY * 0.7) ease = Math.min(1, ease / 0.95);
   stats.fills++;
   stats.ms = performance.now() - t0;
@@ -273,10 +274,12 @@ export function update(eye, up = eye.y) {
   if (todo.length) todo.shift()(); // one model a frame is written into the texture
   const step = 3 + Math.max(0, up) * 0.05,
     moved = !at || at.distanceTo(eye) > step;
+  if (at && waits(4)) return;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
   if (dirty) shadowsDirty();
   dirty = false;
   ver = version();
   at = (at || new THREE.Vector3()).copy(eye);
   fill(eye, up);
+  if (stats.tris + stats.shade > PLENTY * 1.05 && ease > 0.5) at.y = 1e6; // far too much: again with the next picture
 }

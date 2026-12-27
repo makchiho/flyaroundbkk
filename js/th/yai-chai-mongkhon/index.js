@@ -18,9 +18,11 @@ const LOOKS = [
   { seed: 3, tone: 0xdad3c4, age: 0.35, cell: 1.3, robe: 0xeaae2a },
 ];
 // floodlights: the great chedi from its court and from the corners, the stair, the viharn, the reclining image: [x, y, z, turn, strength, metres they carry, tilt]
-const LIGHTS = [[19.6, 0, 8, 90, 0.6, 12, 50], [19.6, 0, -8, 90, 0.6, 12, 50], [-19.6, 0, 8, -90, 0.6, 12, 50], [-19.6, 0, -8, -90, 0.6, 12, 50], [8, 0, -19.4, 180, 0.6, 12, 50], [-8, 0, -19.4, 180, 0.6, 12, 50], [5, 0, 32.4, 0, 0.7, 13, 44], [-5, 0, 32.4, 0, 0.7, 13, 44], [-12, 0, -40, -90, 0.8, 9, 34], [12, 0, -40, 90, 0.8, 9, 34], [44, 0, 95.6, 0, 0.8, 9, 34], [55, 0, 95.6, 0, 0.8, 9, 34], [36, 0, 1, -90, 0.8, 9, 34], [-38, 0, 8, 90, 0.8, 9, 34], [-38, 0, -28, 90, 0.8, 9, 34], [27, 0.6, 31, 42, 0.85, 34, 58], [-27, 0.6, 31, -42, 0.85, 34, 58], [27, 0.6, -26, 136, 0.85, 34, 58], [-27, 0.6, -26, -136, 0.85, 34, 58]]; // prettier-ignore
+const LIGHTS = [[19.6, 0, 8, 90, 0.6, 12, 50], [19.6, 0, -8, 90, 0.6, 12, 50], [-19.6, 0, 8, -90, 0.6, 12, 50], [-19.6, 0, -8, -90, 0.6, 12, 50], [8, 0, -19.4, 180, 0.6, 12, 50], [-8, 0, -19.4, 180, 0.6, 12, 50], [5, 0, 32.4, 0, 0.7, 13, 44], [-5, 0, 32.4, 0, 0.7, 13, 44], [-11.4, 0, -40, -90, 0.8, 9, 34], [12, 0, -40, 90, 0.8, 9, 34], [44, 0, 95.6, 0, 0.8, 9, 34], [55, 0, 95.6, 0, 0.8, 9, 34], [36, 0, 1, -90, 0.8, 9, 34], [-38, 0, 8, 90, 0.8, 9, 34], [-38, 0, -28, 90, 0.8, 9, 34], [27, 0.6, 31, 42, 0.85, 34, 58], [-27, 0.6, 31, -42, 0.85, 34, 58], [27, 0.6, -26, 136, 0.85, 34, 58], [-27, 0.6, -26, -136, 0.85, 34, 58]]; // prettier-ignore
+// walks of brick; earth and straw spread from them into the lawn (../ayutthaya/skin.js)
+const WALKS = [[[60, 68], [60, -71], [-54, -73], [-54, 52], [-10, 52]], [[14, -72], [15, -29]], [[-13, -72], [-13, -30]], [[0, -84], [0, -72]], [[-13, -36], [-54, -36]], [[60, -56], [68, -55.5]]]; // prettier-ignore
 export function* build(P) {
-  P.skin(skin(LIGHTS));
+  P.skin(skin(LIGHTS, WALKS.map((l) => [l, 2.2])));
   P.flood(0xffc484, 0.9, 34);
   yield* before(LOOKS, robed);
   // ---- the ground ----
@@ -29,7 +31,7 @@ export function* build(P) {
     P.paving(g, [[-23, -22.6], [23, -22.6], [23, 37], [-23, 37]], { mat: 'bricks', colour: 0x94604a, ink: { age: 0.95 }, lift: 0.05, cell: 14 }); // prettier-ignore
     P.paving(g, [[-13, 44], [13, 44], [13, 101], [-13, 101]], { mat: 'slabs', colour: 0xa89a88, ink: { age: 0.7 }, lift: 0.05, cell: 12 }); // prettier-ignore
     const o = { mat: 'bricks', colour: 0x9a5e44, ink: { age: 0.8 }, lift: 0.07, step: 14 };
-    for (const l of [[[60, 68], [60, -71], [-54, -73], [-54, 52], [-10, 52]], [[14, -72], [15, -29]], [[-13, -72], [-13, -30]], [[0, -84], [0, -72]], [[-13, -36], [-54, -36]], [[60, -56], [68, -55.5]]]) P.path(g, l, 2.2, o); // prettier-ignore
+    for (const l of WALKS) P.path(g, l, 2.2, o); // prettier-ignore
     P.path(
       g,
       [
@@ -230,7 +232,7 @@ export function* build(P) {
   });
 
   // ---- the ordination hall, in use, under a roof of tiles ----
-  P.part('ubosot', { near: 200, close: 18 }, function* (g) {
+  P.part('ubosot', { near: 200, close: 12 }, function* (g) {
     g.push().move(0, 0, 66.7);
     hall(g, { style: 'central', w: 12.6, l: 34, floor: 1.3, wall: 6.6, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, front: 2, back: 1, steps: g.level ? 6 : 0, columns: { r: 0.36, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xd6cfc0, {}], roof: { laps: 2, front: 2, back: 2, field: 0xb84a24, border: 'green', age: 0.25 }, altar: !!g.level, P }); // prettier-ignore
     yield;

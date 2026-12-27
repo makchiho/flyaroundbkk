@@ -1,6 +1,6 @@
 // Birds, bats, insects and fish by the hundred: one simple body for all that fly and one for all that swim, given its proportions, colours and
 // wing beat by the kind. Each is one instance; two sizes of detail. The few close by are drawn with their full models (js/th/animals/show.js).
-//   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, size, level);
+//   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, metres, level);
 //   glow(x, y, z, strength); end()
 import * as THREE from 'three';
 import { Q, mat, scene, renderer } from '../../engine.js';
@@ -283,6 +283,9 @@ void main() {
   vQ = position.xy;
   vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
   gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));
+  // its light finds a way past the leaf in front of it: as deep as if it were a metre nearer
+  vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * e * (1. - min(1., .3 * d) / d), 1.);
+  gl_Position.z = q.z / q.w * gl_Position.w;
 }`;
 const GLOW_FS = `
 varying vec2 vQ;
@@ -342,7 +345,7 @@ export function init() {
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
-  glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(500 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
+  glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(1400 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
   glows.o.renderOrder = 2;
 }
 export function begin(camera) {
@@ -376,11 +379,12 @@ export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1,
   C.array[o + 2] = seed;
   C.array[o + 3] = down;
 }
-export function swim(look, x, y, z, yaw, pitch, phase, seed, size, level, clear = 0.2, strong = 1) {
+// long: the length of this one in metres
+export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear = 0.2, strong = 1) {
   if (fish.n >= fish.max) return;
   const o = fish.n++ * 4,
     [A, B, C] = fish.a;
-  A.array.set([x - eye.x, y - eye.y, z - eye.z, size], o);
+  A.array.set([x - eye.x, y - eye.y, z - eye.z, long / FISH[look].long], o);
   B.array.set([yaw, pitch, phase % 6.2831853, strong], o);
   C.array.set([fishAt[look], seed, level - eye.y, clear], o);
 }

@@ -6,6 +6,7 @@ import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
 import { SITES } from '../../js/th/animals/sites.js';
 import { fly, stream, roost, school } from '../../js/th/animals/flocks.js';
 import { dive } from '../../js/th/animals/swimmers.js';
+import { guest } from '../../js/th/animals/guests.js';
 import { grow } from '../../js/th/animals/flesh.js';
 let bad = 0,
   sums = 0;
@@ -187,9 +188,55 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   const t = performance.now();
   stream(s, cc, put, 2600);
   roost(s, cc, put, 2400);
+  // the roost at night: everybody on a wire, nobody on another's seat, shoulder to shoulder
+  const spans = Array.from({ length: 200 }, (_, i) => {
+      const x = (i >> 2) * 32 - 800,
+        z = (i & 3) * 0.7;
+      return [x, 10, z, x + 32, 10, z, 0.5, 32, 0];
+    }),
+    sat = [];
+  roost({ x: 0, y: 0, z: 0, wires: spans }, { hour: 20, T: 5000, cool: true }, (_, x, y, z) => sat.push([z.toFixed(1), x]), 2400);
+  sat.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  ok(sat.length === 2400, sat.length + ' swallows at the roost');
+  ok(!sat.some((p, i) => i && p[0] === sat[i - 1][0] && p[1] - sat[i - 1][1] < 0.08), 'two swallows on one seat');
+  ok(Math.max(...sat.map((p) => p[1])) - Math.min(...sat.map((p) => p[1])) < 260, 'the roost is thin');
   console.log('air and water:', n, 'bodies, bats and swallows', (performance.now() - t).toFixed(1), 'ms');
   ok(!nan, nan + ' without numbers');
   ok(n > 1000, 'the air is empty');
+}
+// a dog sent by a story: along its points, sits down there, comes along at the heel, is gone in a vehicle and back afterwards
+{
+  const me = { x: 60, y: 0, z: 0, v: 0, still: 0, yaw: 0, drive: false },
+    cc = { T: 9000, dt: 1 / 30, hour: 9, x: { rain: 0, wet: 0 }, me, cars: [], w: W, say() {}, calm: true },
+    g = guest({ kind: 'dog', E: 40, N: 60, yaw: 1, pose: 'sleep', coat: 3 }, (x, z) => [x, -z]),
+    run = (s, f) => { for (let i = 0; i < s * 30; i++) (f?.(), (cc.T += cc.dt), (me.y = W.ground(me.x, me.z)), g.beast.step(cc, false)); }; // prettier-ignore
+  run(2);
+  ok(g.doing === 'sleep' && hypot(g.E - 40, g.N - 60) < 0.01, 'guest does not sleep where it was put');
+  let done = 0;
+  g.walk([[44, 60], [44, 66]], { v: 1.2, then: 'sit', yaw: 2 }, () => done++); // prettier-ignore
+  run(25);
+  ok(
+    done === 1 && g.doing === 'sit' && hypot(g.E - 44, g.N - 66) < 0.4,
+    `guest at ${g.E.toFixed(1)}, ${g.N.toFixed(1)} ${g.doing} ${done}`,
+  );
+  ((me.x = 46), (me.z = -66));
+  g.follow();
+  let most = 0;
+  run(40, () => ((me.z -= 1.5 / 30), (me.v = 1.5), cc.T > 9035 && (most = max(most, g.d))));
+  ok(most < 3.5, `guest falls ${most.toFixed(1)} m behind`);
+  run(12, () => (me.v = 0));
+  ok(g.doing === 'sit' && g.d < 3, `guest ${g.doing} at ${g.d.toFixed(1)} m when the player rests`);
+  run(20, () => ((me.drive = true), (me.x += 15 / 30), (me.v = 15)));
+  ok(g.hidden, 'guest does not ride along');
+  run(1, () => ((me.drive = false), (me.v = 0)));
+  ok(!g.hidden && g.d < 3, 'guest does not get out');
+  const own = guest({ kind: 'dog', E: 0, N: 0, coat: [0xa67c54, '92683f', 0xcdb596, 0x2e241d] }, (x, z) => [x, -z]).beast.own;
+  ok(JSON.stringify(own) === JSON.stringify(COATS.dog[0]), 'colours given by hand differ from the same in the list');
+  ok(
+    abs(own[1][1] - (0x68 / 255) ** 2.2) < 1e-9 && COATS.dog.flat(2).every((q) => q > 0.001 && q <= 1),
+    'colours of the coats are wrong',
+  );
+  for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

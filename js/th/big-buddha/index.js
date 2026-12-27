@@ -5,14 +5,14 @@ import { buddha, throne } from '../kit/figures.js';
 import { nagaStair, bells, flag, lampPost, bench, gate, pot, drum } from '../kit/parts.js';
 import { column, offerings } from '../kit/halls.js';
 import { stall } from '../kit/houses.js';
-import { image } from './body.js';
 export { place } from './place.js';
-const { PI, sin, cos, hypot, max, min, round, atan2 } = Math;
+const { PI, sin, cos, hypot, max, min, round, ceil, atan2 } = Math;
+const mix = (a, b, t) => a + (b - a) * t;
 const CX = 1.2,
   CZ = -3.3; // the middle of the statue
 const EAST = 90; // he looks east
 const R = 17.6; // the round terrace
-const MARBLE = 0xf2f0ea;
+const MARBLE = 0xdad6cc;
 const around = (r, n, from = 0, to = 360) => Array.from({ length: n + (to - from < 360 ? 1 : 0) }, (_, i) => { const a = ((from + ((to - from) * i) / n) * PI) / 180; return [CX + r * cos(a), CZ + r * sin(a)]; }); // prettier-ignore
 
 // a petal of marble w wide and h high, its foot at 0, 0, 0, leaning out towards +z; down: it hangs
@@ -27,7 +27,7 @@ function petal(g, w, h, out, down) {
 function base(g) {
   const n = g.sides(48, 16), ring = (rs) => g.round(rs, n); // prettier-ignore
   const skin = (c = MARBLE) => g.ink('marble', c, { age: 0.18, glow: 0.9 });
-  skin(0xe9e6de);
+  skin(0xd2cdc2);
   const doors = 12, r = 11.4, h = 5.6; // prettier-ignore
   if (!g.fine)
     ring([
@@ -50,7 +50,7 @@ function base(g) {
       g.push().move(0, 0.6, r);
       const open = i % 3 === 0, a = open ? 1.25 : 0.8, top = open ? 2.4 : 2.2, foot = open ? 0 : 0.7; // prettier-ignore
       const arch = Array.from({ length: 9 }, (_, k) => [-a * cos((k / 8) * PI), top + a * 0.75 * sin((k / 8) * PI)]);
-      skin(0xe9e6de).plate([[-l / 2, 0], [l / 2, 0], [l / 2, h - 0.6], [-l / 2, h - 0.6]], -0.3, 0.6, { holes: [[[a, foot], [-a, foot], ...arch]] }); // prettier-ignore
+      skin(0xd2cdc2).plate([[-l / 2, 0], [l / 2, 0], [l / 2, h - 0.6], [-l / 2, h - 0.6]], -0.3, 0.6, { holes: [[[a, foot], [-a, foot], ...arch]] }); // prettier-ignore
       if (!open)
         g.ink('glass', 0x4a5a60, { p: 0.7, seed: i * 0.1 }).plate([[-a, foot], [a, foot], ...[...arch].reverse()], -0.35, 0);
       const B = arch.map(([x, y]) => [x * 1.2, top + (y - top) * 1.25]);
@@ -98,9 +98,8 @@ function base(g) {
 }
 // his skin: marble in small slabs, their joints seen from near
 const stone = (g, what) => {
-  if (what === 'eye') return g.ink('marble', 0xf4f2ec, { glow: 0.9 });
-  if (what === 'pupil' || what === 'lip') return g.ink('marble', what === 'lip' ? 0xe2dcd2 : 0xb8b2a8, { glow: 0.7 });
-  return g.ink('marble', { robe: 0xefece4, hair: 0xe6e3db }[what] ?? 0xf6f4ef, { age: 0.1, glow: 1 });
+  if (what === 'eye') return g.ink('marble', 0xb8b2a8, { glow: 0.5 }); // in the shadow of the lowered lid
+  return g.ink('marble', { robe: 0xd4cfc4, hair: 0xc9c4b8 }[what] ?? 0xdcd8ce, { age: 0.16, glow: 1 });
 };
 // a balustrade of marble along points [x, z] at height y: posts with lotus buds, turned balusters between
 function balustrade(g, line, y, { h = 0.95, gap = 2.4 } = {}) {
@@ -183,13 +182,8 @@ export function build(P) {
       g.at(0, 0.95, 2.4, 0, 1, (g) => offerings(g, 2));
     });
   });
-  P.part('statue', { near: 1500, close: 90 }, function* (g) {
-    g.push().move(CX, top, CZ).turn(EAST).move(0, 0, -2.2);
-    // he sits under the open sky: what leans over his chest and arms is he himself, no roof (see cover.js)
-    const from = g.i;
-    yield* image(g, 26.6, stone);
-    g.bare.push([from, g.i]);
-    g.pop();
+  P.part('statue', { near: 1500, close: 90 }, (g) => {
+    g.at(CX, top, CZ, EAST, 1, (g) => g.at(0, 0, -2.2, 0, 1, (g) => buddha(g, 26.6, { pose: 'earth', skin: stone, flame: 3, shoulder: 1.12 }))); // prettier-ignore
   });
 
   // ---- the round terrace with its balustrade, on a wall over the slope ----
@@ -232,7 +226,7 @@ export function build(P) {
   // ---- the golden image and the marble slabs with names, on the southern terrace ----
   P.part('golden image', { near: 170, close: 20 }, (g) => {
     const Y = y(4, 30);
-    P.paving(g, Array.from({ length: 24 }, (_, i) => [4 + 8.6 * cos((i / 24) * 2 * PI), 30 + 8.6 * sin((i / 24) * 2 * PI)]), { mat: 'marble', colour: 0xd8d2c4, lift: 0.08, y: Y }); // prettier-ignore
+    P.paving(g, Array.from({ length: 24 }, (_, i) => [4 + 8.6 * cos((i / 24) * 2 * PI), 30 + 8.6 * sin((i / 24) * 2 * PI)]), { mat: 'marble', colour: 0xd8d2c4, lift: 0.1, y: Y }); // prettier-ignore
     g.at(4, Y + 0.08, 32, EAST, 1, (g) => {
       g.ink('marble', 0xe4dfd2, { age: 0.2 }).box(0, 0, 0, 7.6, 0.7, 5.6).box(0, 0.7, 0, 6.8, 0.6, 4.8);
       g.at(0, 1.3, -0.2, 0, 1, (g) => buddha(g, 5.4, { pose: 'earth', skin: 'gold', base: 0.2 }));
@@ -304,8 +298,15 @@ export function build(P) {
 
   // ---- the round court between terrace, halls and golden image, and beds along the great stair ----
   P.part('court', { near: 260, solid: false, cast: false }, (g) => {
-    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.045, cell: 2.5 };
-    P.paving(g, [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]], o); // prettier-ignore
+    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.06, cell: 1 };
+    const edge = [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]]; // prettier-ignore
+    // a ring round the terrace of marble, whose floor it must not reach under: strips from its rim out to the edge
+    const rim = ([x, z]) => { const f = (R - 0.5) / hypot(x - CX, z - CZ); return [CX + (x - CX) * f, CZ + (z - CZ) * f]; }; // prettier-ignore
+    const wide = (p) => hypot(p[0] - CX, p[1] - CZ) > R - 0.4;
+    edge.forEach((a, i) => {
+      const b = edge[(i + 1) % edge.length], n = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 3), on = (k) => [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]; // prettier-ignore
+      for (let k = 0; k < n; k++) if (wide(on(k)) && wide(on(k + 1))) P.paving(g, [on(k), on(k + 1), rim(on(k + 1)), rim(on(k))], o); // prettier-ignore
+    });
   });
   P.part('beds', { near: 110, close: 18, solid: false }, (g) => {
     // low hedges with flowers behind them on both sides of the stair, terraces of stone that hold the slope
@@ -410,13 +411,10 @@ export function build(P) {
   // ---- trees, people, sound ----
   const T = [['frangipani', -3, 24, 4.5], ['frangipani', 12, 33, 4], ['fig', -17, 22, 11], ['fig', 24, 22, 9], ['flame', 36, 34, 7], ['frangipani', 22, -20, 4], ['shrub', 20, 15, 1.4], ['coconut', 104, 38, 9], ['coconut', 111, 26, 8], ['frangipani', 108, 6, 4], ['frangipani', 114, -14, 3.6], ['royal', 78, -17, 8], ['royal', 70, -14.5, 8], ['royal', 70, 4.5, 8], ['royal', 82, 5.2, 8], ['flame', -26, 14, 7], ['shower', -22, -45, 7], ['shower', 44, -40, 7], ['frangipani', 30, 12, 4.5], ['frangipani', 38, -20, 4.2], ['frangipani', 46, -22, 4.8], ['frangipani', 34, 6, 4], ['shrub', 28, -27, 1.6], ['shrub', 36, -30, 1.4], ['shrub', 52, -24, 1.7], ['shower', 58, 8, 6], ['frangipani', 54, -20, 4.4], ['shrub', 44, 8, 1.5], ['flame', 33, -26, 6], ['frangipani', -20, 30, 4.4], ['shrub', -12, 38, 1.5], ['frangipani', -30, -8, 4.6], ['shower', -32, 8, 7]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => P.tree(k, x, z, h, { turn: i * 47 }));
-  P.walk(
-    [
-      [88, -6],
-      [64, -5.2],
-    ],
-    { width: 6, perMetre: 0.12 },
-  );
+  // up from the terrace over the bay, and the great stair with its seven landings, at the height of the steps
+  const FOOT = CX + R - 0.1 + 41, climb = [[92, -19.52, -6], [76.8, -19.5, -5.4], [63.5, -13.1, -5.2], [FOOT, -13.12, -5.2]]; // prettier-ignore
+  for (let k = 0; k < 8; k++) climb.push([FOOT - k * 5.4 - 0.1, -13.06 + k * 1.65, -5.2], [FOOT - k * 5.4 - 3.2, -13.06 + (k + 1) * 1.65, -5.2]); // prettier-ignore
+  P.walk([...climb, [16.4, 0.06, -5.2]], { width: 3.4, perMetre: 0.24 });
   P.walk(
     [
       [-46, -44.6],

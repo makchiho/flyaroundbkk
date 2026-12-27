@@ -4,7 +4,8 @@ import { TYPES } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
 import { hooks } from '../hooks.js';
-import { home } from '../land/frame.js';
+import { home, O } from '../land/frame.js';
+import { mixOf, local } from './region.js';
 import { clock as world } from '../play/online/clock.js';
 export const cars = new Set();
 export let clock = world.time(); // the lights are the same for all players
@@ -59,6 +60,13 @@ const PAINT = [
     [[0.7, 0.68, 0.66], 0, 4],
     [[0.05, 0.03, 0.2], 2, 4],
   ].filter((b) => CITY.tuktuks || b[2] !== 1),
+  // between the towns: coaches, and few of the old open buses
+  COACH = [
+    [[0.7, 0.68, 0.66], 0, 4],
+    [[0.05, 0.03, 0.2], 2, 4],
+    [[0.7, 0.68, 0.66], 5, 4],
+    [[0.72, 0.27, 0.02], 2, 1],
+  ],
   // motorbikes for every one that threads through the queues of Bangkok
   BIKES = CITY.motorbikes ?? 0.12,
   TUK = [
@@ -76,9 +84,10 @@ const bike = () => {
       ? { vr: 2, tone: 2 + ((rnd() * 4) | 0) }
       : { vr: rnd() < 0.3 ? 1 : 0, tone: 0 };
 };
-// parked: no drivers wanted, so no buses and few taxis
-export function outfit(c, moto, parked = false) {
-  const r = rnd();
+// parked: no drivers wanted, so no buses and few taxis. M: what drives in that part of the country (region.js), null in Bangkok
+export function outfit(c, moto, parked = false, M = null) {
+  const r = rnd(),
+    there = M && local(M, c, moto, parked, rnd);
   let k,
     col = pick(PAINT),
     vr = 0,
@@ -86,7 +95,8 @@ export function outfit(c, moto, parked = false) {
   if (moto) {
     k = 'moto';
     ({ vr, tone } = bike());
-  } else if (c > 4.5)
+  } else if (there) k = there.k;
+  else if (c > 4.5)
     k =
       r < 0.46
         ? 'sedan'
@@ -120,17 +130,18 @@ export function outfit(c, moto, parked = false) {
                   : r < 0.985
                     ? 'tuk'
                     : 'truck';
+  if (there?.col || there?.m) return { sd: rnd() * 0.998, col, ...there };
   if (k === 'tuk' && !CITY.tuktuks) k = 'suv';
-  if (k === 'sedan' && rnd() < (parked ? 0.12 : 0.6) * (CITY.taxiShare ?? 0.25)) {
+  if (k === 'sedan' && rnd() < (parked ? 0.12 : 0.6) * (there ? there.cab : (CITY.taxiShare ?? 0.25))) {
     vr = 1;
     [col, tone] = pick(TAXI);
-  } else if (k === 'bus') [col, tone, vr] = pick(BUS);
+  } else if (k === 'bus') [col, tone, vr] = pick(there ? COACH : BUS);
   else if (k === 'tuk') {
     [col, tone] = pick(TUK);
     vr = rnd() < 0.6 ? 1 : 0;
   } else if (k === 'pickup') {
     const q = rnd();
-    vr = q < 0.55 ? 0 : q < 0.72 ? 1 : q < 0.86 ? 2 : 3;
+    vr = there ? there.vr : q < 0.55 ? 0 : q < 0.72 ? 1 : q < 0.86 ? 2 : 3;
     if (vr === 2) col = rnd() < 0.5 ? [0.45, 0.02, 0.02] : [0.02, 0.1, 0.3];
   } else if (k === 'truck') {
     const q = rnd();
@@ -152,11 +163,18 @@ const SPEED = (c) => (c < 0.5 ? 23 : c < 1.5 ? 18 : c < 2.5 ? 13 : c < 3.5 ? 11.
 // vehicles per lane-metre when the road is full, and motorbikes per gap-metre
 const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5 ? 0.066 : c < 4.5 ? 0.048 : 0.007),
   LOADM = (c) => (c < 1.5 ? 0.006 : c < 4.5 ? 0.042 : 0.008) * BIKES;
+// what drives on a way, by the middle of it
+const mix = (w) => {
+  if (w.mix !== undefined) return w.mix;
+  const i = w.e.X.length >> 1;
+  return (w.mix = mixOf(w.e.X[i] + O.x, w.e.Y[i] - O.z));
+};
 const pose = [0, 0, 0, 0];
 function add(lane, p, i) {
   const w = lane.way,
-    fit = outfit(w.c, lane.moto),
-    size = TYPES[fit.k].size,
+    fit = outfit(w.c, lane.moto, false, mix(w)),
+    side = fit.m === 'cart',
+    size = side ? [1.95, 1.5] : TYPES[fit.k].size,
     m = lane.moto,
     big = fit.k === 'bus' || fit.k === 'truck',
     v = {
@@ -167,11 +185,11 @@ function add(lane, p, i) {
       L: size[0],
       wb: m ? 1.2 : size[0] * 0.58,
       nose: (size[0] - (m ? 1.2 : size[0] * 0.58)) / 2, // bodywork ahead of the front axle, which is what p measures
-      v0: SPEED(w.c) * (0.82 + rnd() * 0.3) * (m ? 1.12 : big ? 0.82 : fit.k === 'tuk' ? 0.85 : 1),
+      v0: SPEED(w.c) * (0.82 + rnd() * 0.3) * (m ? 1.12 : side ? 0.62 : big ? 0.82 : fit.k === 'tuk' ? 0.85 : 1),
       f: 0.8 + rnd() * 0.45, // how close this driver follows
       a: m ? 2.8 : big ? 1 : 1.7,
       s0: m ? 0.55 + rnd() * 0.5 : 1.5 + rnd() * 1.3,
-      j: m ? (rnd() - 0.5) * 0.3 : big ? 0 : (rnd() - 0.5) * 0.3,
+      j: side ? -0.45 : m ? (rnd() - 0.5) * 0.3 : big ? 0 : (rnd() - 0.5) * 0.3,
       path: [],
       ex: 0,
       ey: 0,
@@ -723,13 +741,14 @@ const thick = (w) =>
   (w.thick ??= home()
     ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
     : EMPTY(w.e));
-const want = (w, dens) => w.len * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * LOADM(w.c));
+const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
+const want = (w, dens) => w.len * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {
   if (w.len < 26) return; // the inside of a junction fills by itself
   const red = redFor(w, clock);
   for (const lane of w.lanes) {
-    const rate = (lane.moto ? LOADM(w.c) : LOAD(w.c)) * dens * thick(w);
+    const rate = (lane.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w);
     if (!rate) continue;
     let p = w.len - 1,
       n = 0;
@@ -806,7 +825,7 @@ export function regulate(dens, hidden, hurry, dt = 0) {
         for (const l of w.lanes) for (const v of [...l.q]) if (rnd() > (W * 1.05) / have) leave(v);
       } else if (have < W * 0.6)
         for (const l of w.lanes) {
-          const m = Math.round(((l.moto ? LOADM : LOAD)(w.c) * dens * thick(w) * w.len - l.q.length) * 0.9 + rnd() - 0.5);
+          const m = Math.round(((l.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w) * w.len - l.q.length) * 0.9 + rnd() - 0.5);
           for (let k = 0; k < m; k++) squeeze(l);
         }
     }
