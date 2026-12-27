@@ -1,8 +1,9 @@
 // The surface of every ordinary building: shared set-up, one branch per building kind, then the glass.
-import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, CANOPY, HALL } from './low.js';
+import { LOW_FN, TOWN_FN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, CANOPY, HALL } from './low.js';
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
+import { TEMPLE_PAINT } from '../th/kit/roofs.js';
 import { REAR } from '../th/houses/rules.js';
 const FULL = `
 uniform sampler2D tPhoto;
@@ -177,7 +178,7 @@ vec3 pal(float s) {
   c = mix(c, vec3(.60, .66, .62), step(.70, s));
   return mix(c, vec3(.84, .83, .81), step(.80, s));
 }
-${IN_TOWN}
+${TOWN_FN}${TEMPLE_PAINT}
 vec3 building() {
   float k = vI.x, s = vI.y, L = vS.x, W = vS.y, H = vS.z;
   vec3 N = normalize(vN), P = vP, V = uCam - P;
@@ -208,7 +209,7 @@ vec3 building() {
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
-      alb = templeRoof(vT.w, s3, e + .9, vU.x, max(fw.x, fw.y), rough, f0);
+      alb = templePaint(e + .9, vU.x, max(fw.x, fw.y), rough, f0);
     }
     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
     if (vI.z > 9.5) {  // the end of a pitched roof is a wall
@@ -314,4 +315,6 @@ vec3 building() {
   return col;
 }
 `;
+// stands before COMMON: leaves out what js/shade/common.js keeps for the ground, the mirror over hot asphalt and the map of what hangs overhead
+export const FAR_HOUSE = WIN ? '#define HOUSE 2\n' : '';
 export const FACADE = WIN ? SLIM : FULL;

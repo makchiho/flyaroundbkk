@@ -17,7 +17,7 @@ import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet } from './th/transit/city.js';
+import { fold, feet, viaducts } from './th/transit/city.js';
 const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
@@ -85,7 +85,7 @@ function under(own, round, more) {
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
-        for (const M of l) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
+        for (const M of l) if (M.w) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
       });
   return f;
 }
@@ -1024,7 +1024,7 @@ if (self.name !== 'static')
             const line = soi({ x, y, h, w: T.rw[ri] / 10, c, f }, houses, k);
             const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
               oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
-            if (ours(line, ox, oy, await tracks)) continue;
+            if (!line.w || ours(line, ox, oy, await tracks)) continue;
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {
@@ -1034,6 +1034,9 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
+          if (!W)
+            for (const L of viaducts(id, k))
+              draw.push([L, GX + (tx * 4 + (k % 4) + 0.5) * S, GY + (ty * 4 + (k >> 2) + 0.5) * S]);
           if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
