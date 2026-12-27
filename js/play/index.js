@@ -98,21 +98,29 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
-// where to stand near x, z: on the pavement, and if the way to look is known, not with the back so close to a wall that the picture
-// would be taken over the player's ear: a little further up or down the street then
+// where to stand near x, z: on the pavement, and if the way to look is known, where the first picture is a good one: room for the camera
+// behind (else it is taken over the player's ear), nothing right ahead, and rather in the sun. A little up or down the street, or across it
 function roomy(x, z, yaw) {
   const first = walk.pavement(x, z);
   if (yaw === undefined) return first;
+  const fx = Math.sin(yaw),
+    fz = -Math.cos(yaw),
+    sun = ctx?.E.sky?.uSun?.value,
+    t0 = performance.now();
   let best = first,
     most = -9;
-  for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15]) {
-    const s = along ? walk.pavement(x + Math.sin(yaw) * along, z - Math.cos(yaw) * along, 12) : first,
-      off = Math.hypot(s.x - first.x, s.z - first.z);
-    if (off > 24 || Math.abs(s.y - first.y) > 1.5) continue;
-    const free = camera.room(s.x, s.y + 1.5, s.z, yaw, 3.4);
-    if (free - off * 0.04 > most) ((most = free - off * 0.04), (best = s));
-    if (!along && free > 3) break;
-  }
+  for (const across of [0, 16, -16, 26, -26])
+    for (const along of [0, 5, -5, 11, -11]) {
+      const s = across || along ? walk.pavement(x + fx * along - fz * across, z + fz * along + fx * across, 10) : first,
+        off = Math.hypot(s.x - first.x, s.z - first.z),
+        y = s.y + 1.5;
+      if (off > 45 || Math.abs(s.y - first.y) > 1.5) continue;
+      const ahead = Math.min(...[-0.12, 0, 0.12].map((a) => 24 * solid.ray(s.x, y, s.z, s.x + Math.sin(yaw + a) * 24, y, s.z - Math.cos(yaw + a) * 24))), // prettier-ignore
+        lit = sun?.y > 0.05 && solid.ray(s.x, y, s.z, s.x + sun.x * 90, y + sun.y * 90, s.z + sun.z * 90) === 1,
+        worth = camera.room(s.x, y, s.z, yaw, 3.4) * 1.5 + ahead * 0.12 + (lit ? 1.2 : 0) - off * 0.04;
+      if (worth > most) ((most = worth), (best = s));
+      if (performance.now() - t0 > 60) return best;
+    }
   return best;
 }
 function arrive({ x, z, how }) {
@@ -545,6 +553,23 @@ function submerge(v, dt) {
     body.water ?? 0,
   );
 }
+// a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
+let lid = null;
+function blink(shut) {
+  if (shut === !!lid || typeof document === 'undefined' || !document.body) return;
+  if (shut) {
+    lid = document.createElement('div');
+    lid.className = 'h-blink';
+    document.body.append(lid);
+    lid.offsetWidth;
+    lid.classList.add('shut');
+  } else {
+    const old = lid;
+    lid = null;
+    old.classList.remove('shut');
+    setTimeout(() => old.remove(), 700);
+  }
+}
 function turnTo(c, p) {
   c.position.set(p.x, p.y, p.z);
   c.rotation.order = 'YXZ';
@@ -556,6 +581,7 @@ function pilot(dt) {
   const { E, C } = ctx;
   const over = waiting ?? hover;
   if (over && descent.active()) {
+    blink(false);
     const { x, z } = over,
       p = descent.hang(drawn(dt));
     turnTo(E.camera, p);
@@ -574,6 +600,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
+  blink(descent.dark());
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
@@ -670,7 +697,7 @@ export async function init(c) {
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
-      if (!mine(name)) hand();
+      if (!mine(name)) (hand(), blink(false));
       if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
