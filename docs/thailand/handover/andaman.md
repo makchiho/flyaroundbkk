@@ -15,12 +15,12 @@ and the Tiger Cave stair also in the running game. Everything seen so far came f
 | `js/th/railay/` | Railay and Phra Nang: headland with cave and dripstone, hidden lagoon, Thaiwand, north wall, islets, two beaches, path, lane, floating pier |
 | `js/th/maya-bay/` | the whole of Ko Phi Phi Leh, the bay, boardwalk, floating pier behind, sharks |
 | `js/th/ko-panyee/` | 227 houses on piles from their footprints (`houses.js`), mosque, school, floating pitch, piers, fish farm, its rock |
-| `js/th/phi-phi/` | isthmus with two beaches, lanes, pier with ferries, great walls on both bays, two viewpoints with their stairs. Other houses are the map's |
+| `js/th/phi-phi/` | isthmus with two beaches, lanes, pier with ferries, great walls on both bays, two viewpoints with their stairs. Other houses are the map's. `coast.js`: the sheer outer coast of the western half, a band whose rim takes its heights from the survey (`relief`) |
 | `js/th/tiger-cave/` | cliff and peak, a stair of exactly 1,237 steps with a number at every hundredth, terrace with the golden image, chedi and footprint, cave behind a hall, pagoda, stair and path to the valley |
 | `tools/dev/andaman/` | helpers, below |
 
 Triangles by `tools/test/place.mjs` (with the eye in the place; no trees, no people): far / near:
-ko-tapu 10k / 180k. railay 15k / 100k. maya-bay 18k / 155k. ko-panyee 15k / 338k. phi-phi 21k / 112k. tiger-cave 22k / 288k.
+ko-tapu 10k / 180k. railay 15k / 100k. maya-bay 18k / 155k. ko-panyee 15k / 338k. phi-phi 25k / 112k. tiger-cave 22k / 288k.
 Whole frame in the game at Ko Tapu, full quality: 1.7 to 2.1 million triangles, 31 to 45 draw calls.
 
 ## How to look
@@ -49,11 +49,11 @@ Never seen: the middle of the night, anything on a real card or on Windows.
    that is js/th/kit/place.js, `kit`'s. What costs most in the worker now is `thin()`.
 2. Some big slabs of rock end in a flat facet with a straight edge (the "tooth" over the beach of Khao Phing Kan, about x -54, y 18, z -58).
 3. On the nail there is a dark rectangle of shadow whose origin was not found. Block culling in `skin()` is not the cause.
-4. phi-phi: the hills between the modelled walls and the land are the survey's, round and without cliffs.
-5. tiger-cave: steps are bare concrete; no monkeys; walls of the gorge to the valley are plain; where things stand on the terrace, and which way
+4. phi-phi: the eastern half is the survey's round wooded hills throughout; far shape 25.5k triangles, just over the limit.
+5. tiger-cave: steps are bare concrete; walls of the gorge to the valley are plain; where things stand on the terrace, and which way
    the image looks, is a guess, as are height and storeys of the pagoda.
 6. ko-panyee has lanes of 47k triangles in one part (above the 40k agreed): cut it in two.
-7. Interiors are rows of shelves. Nobody cooks, no laundry, no cats.
+7. Interiors are rows of shelves. Nobody is seen cooking; no cats at Ko Panyee.
 8. Inside the peak of tiger-cave is a hollow with the survey's hill in it; one gets there only by a jump of a test that ignores the height.
 9. A few shrubs at the rims of Maya Bay still stand a little off the far shape of the rock (its cells are 27 m).
 
@@ -85,15 +85,18 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - Shared code changed from here: `unbind()` in js/engine.js (shapes with shared buffers no longer vanish), `hooks.bare` (at sea nothing is waited
   for), `firm()` in kit/place.js and walk.js (one begins on made ground, not under it), no blur behind boats, wake, breakers end at cliffs.
 
+- On foot over water `firm()` in js/play/walk.js looks up to 3 m above the sea: else one began under the planks of Ko Panyee, swimming.
+
 ## Waiting for each other
-- From us: `limestone()` has been seen and looks right (`dry` goes in, `leaf` comes out). `animals` could give monkeys at tiger-cave and Phra Nang.
+- From us: `limestone()` has been seen and looks right (`dry` goes in, `leaf` comes out). Macaques are at tiger-cave (js/th/animals/sites.js and the points `perch`).
 - From others: nothing blocks. The pictures need `th/` tiles of Phang Nga and Krabi for the land round the places.
 
 ## The next steps
 1. Frame time and compile on a real card, and on Windows.
 2. The middle of the night.
 3. Look at Maya Bay and Phi Phi from the ground as at Ko Tapu.
-4. Life: cooks, laundry, nets, football on the floating pitch, monkeys on the stair, swifts at the cliffs, spray.
+4. Life: a cook at the stove, football on the floating pitch, swifts at the cliffs, spray. The scenes of js/th/folk (`nets`, `noodles`, `football`)
+   cannot be asked for from a place yet.
 5. Night: squid boats with green lamps on the horizon, glowing plankton at Maya Bay.
 
 Postcards still to aim for:
