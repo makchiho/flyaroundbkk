@@ -93,6 +93,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang: the surveyed heights are level there, so `level` and the pads raise the hill (7.6 m, from coarse height data). The great hall is "probably of 1476", and the texts say so. Tha Phae: rebuilt 1985 and 1986 (sources differ by a year).
 
 ## Decisions and dead ends
+- Lift: a gate before each cabin opens only while that cabin stands there. The barrier is firm all the time, since one gets on with the key, not by walking.
 - Triangles are ruled by `near` and `close` of each part. Before making a part finer, look at these two numbers; split what stands apart into parts of its own.
 - A part that draws nothing at level 0 used to count as standing in the middle of the place and vanished near by; the smith now asks its finer levels where it is.
 - Floodlight: `P.flood(colour, strength, height)`. Dark brick wants 2 to 3. `g.base(y)` puts the lights on a terrace.
@@ -106,4 +107,5 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 ## Between the parts
 - Changed in files of others: `js/th/kit/smith.js` (`extent`: where a part is that has no far model), `js/th/kit/place.js` (`P.file`, `P.festival`, the hour as fourth argument of what is given to `P.tick`),
   `js/th/kit/paper.js` (both do nothing there), `js/mod/people.js` (`file()`), `js/mods.js` (yipeng), `js/th/view.js` (yipeng, `show(name, from)`, `window.patience`).
+- `js/th/kit/place.js`, `page()`: `P.rides` goes to the place itself; since the notes of the worker are played back it was lost and no lift could be ridden.
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.
