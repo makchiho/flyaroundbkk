@@ -202,6 +202,7 @@ export function mind(eye) {
       if (!q || Math.abs(q.o) > Math.max(5, X.w)) continue;
       const c = Math.abs(Math.sin(q.a - X.a));
       if (c < 0.35) continue; // beside the line, not across it
+      if (e.over && net.at(e.ways[0], q.s, 0, [0, 0, 0, 0])[2] > X.h + 3) continue; // on a bridge over the line
       for (const w of e.ways) {
         X.ways.push(w);
         if (w.zebra.some((z) => z.rail === X)) continue;

@@ -12,6 +12,8 @@ vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
   pool = mix(pool, .62, smoothstep(3., 12., fs));
   // close by, asphalt stays asphalt; from far off each street has to glow as a line
   float far = smoothstep(.3, 3., fs);
+  // where the night is dark the lamps of small streets are few and weak, and the eye is wide open: at a city's strength they shone white
+  lc *= mix(c < 3.5 ? .6 : .3, 1., uHere.x * uHere.x);
   return lc * pool * uNight * (c < 3.5 ? mix(1.5, 5.2, far) : c < 5.5 ? mix(1.05, 2.1, far) : mix(.8, 1.3, far));
 }
 `;

@@ -10,7 +10,13 @@ The way of a cell: `index.js` waits for a cell of the map near the eye (900 m, p
 houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` everything is set on the ground (`cutLand`) in slices of 1.5 ms ->
 `pile.js` (drawing), `solids.js` (what one runs into), `addLamps`, `signs.js`, `stalls.js`, wires (`js/mod/cables.js`).
 
-- `rules.js` lays out a cell; markets and petrol stations are in it. `along.js` poles, lamps, rails, bends, kilometre stones, stops, footbridges;
+- `fuel.js`: petrol stations. The map's canopy (kind 8, short side over 6.5 m, 90 to 1,100 m2) within 48 m of a petrol point is the roof: band, white
+  ceiling, lamps, islands, pumps, concrete to the road, shop, coffee, toilets where a lot is free. No canopy: a lot of 46 x 36 m, as before.
+- `fishing.js`: what fishermen keep (nets, crab traps, squid, ice boxes, boats on trestles), within 520 m of the open sea (`C.sea`, a coarse grid
+  from `collect.js`; needs 12 % of water round the house, so that a river does not count). Neighbours within 70 m share a trade.
+- `ground.js`: bit 32 of the plan is a bridge overhead; poles, lamps, wires and station lots keep off (`g.below`).
+- Phones and lite draw the cables in one draw (`FS(3)`, at most 1,500 strands), dots chosen by `ign()`; without the temporal antialiasing they are dotted.
+- `rules.js` lays out a cell; markets are in it. `along.js` poles, lamps, rails, bends, kilometre stones, stops, footbridges;
   `corners.js` direction boards, lanes' names, village gates, taxi stands; `life.js` carts, scooters, bins, seasonal stands, boards, rice drying.
 - `ground.js` what is free: a plan of a cell in square metres (road, house, yard), and circles round what has been put. `lines.js` a road as a line
   with `at`, `beside`, `piece`; `dice()` the same chance for everybody. `towns.js`, `names.js` real towns with distances, invented villages.

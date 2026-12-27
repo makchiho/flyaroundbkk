@@ -19,11 +19,12 @@ export const shared = {
 const HEAD = `
 attribute vec4 aC, aK;
 attribute vec2 aS;
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vR; // vR: from the eye, for slopes: far from the middle of the scene vP has steps of millimetres
 varying vec2 vS;
 varying vec4 vC;
 flat varying vec4 vK;
 uniform float uTime, uNight, uDot;
+uniform vec3 uCam;
 // A lamp seen as a spot of light that never gets smaller than a dot. seed: 0 on with the lights inside, 1 the headlamps, 2 the tail lamps,
 // 3 always, 4 a flash every second, 5 at night, 6 at night and running towards smaller s; more: how large, 1/50 m; s, t: its corner
 vec4 lamp(vec4 p, int fl) {
@@ -69,7 +70,9 @@ void main() {
   } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
     p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
   } else if (k == ${K.flap}) {  // a ramp let down while the doors are open; s, t: the place seen from its hinge, w: how far, 1/50 radian
-    float f = float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+    // seed 2 and 3: the flaps and the plates on the wing of an airliner, which go as far as the hundreds and the hundred thousands of iC.y say
+    float f = aK.y < 1.5 ? float((fl >> 4) & 1) : aK.y < 2.5 ? mod(iC.y, 1000.) * .01 : floor(iC.y / 1000.) * .01;
+    f *= (aK.w - 128.) * .02;
     p.xy += turn(aS, f) - aS;
     n.xy = turn(n.xy, f);
   } else if (k == ${K.leg}) p *= 1. - float((fl >> 5) & 1);  // wheels and legs that are drawn in
@@ -89,6 +92,7 @@ void main() {
   p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iA.xyz;
   vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   vP = (modelMatrix * vec4(p, 1.)).xyz;
+  vR = vP - uCam;
   vS = aS;
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   if (slot > 0) vC.rgb = uLiv[int(iB.z + .5) * 4 + slot - 1];
@@ -105,6 +109,7 @@ void main() {
   vL = position;
   vN = normal;
   vP = (modelMatrix * vec4(position, 1.)).xyz;
+  vR = vP - uCam;
   vS = aS;
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   vK = aK;
@@ -117,7 +122,7 @@ void main() {
 }`;
 const LIB = `
 #define LAMPS 12
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vR; // vR: from the eye, for slopes: far from the middle of the scene vP has steps of millimetres
 varying vec2 vS;
 varying vec4 vC;
 flat varying vec4 vK, vI;
@@ -142,7 +147,7 @@ export const SKIN_FS =
   LIB +
   `
 void main() {
-  vec3 N = normalize(vN), V = uCam - vP, a = vC.rgb, e = vec3(0.);
+  vec3 N = normalize(vN), V = -vR, a = vC.rgb, e = vec3(0.);
   float d = length(V), s = vS.x, t = vS.y, li = vC.a, ro = .5, me = 0., f0 = .04, ao = 1.;
   V /= d;
   bool back = dot(N, V) < 0.;
@@ -272,12 +277,12 @@ void main() {
     a *= mix(1., .72 + .5 * r, near) * (.75 + .4 * q.r);
     a *= 1. - .5 * pulse(p.y, 0., .16, w.y);
     a = mix(a, vec3(.045, .042, .03), .55 * smoothstep(.55, .8, texture2D(tNoise, vS * .05 + .3).g));
-    N = normalize(N + (dFdx(vP) * dFdx(s) + dFdy(vP) * dFdy(s)) / max(fw.x * fw.x, 1e-8) * c * .35);
+    N = normalize(N + (dFdx(vR) * dFdx(s) + dFdy(vR) * dFdy(s)) / max(fw.x * fw.x, 1e-8) * c * .35);
     ro = .7;
   } else if (k == ${K.sheet}) {
     // corrugated sheets, ribs down the slope, joined every 80 cm, rust creeping from the ends
     float p = s / .076, w = fw.x / .076, c = sin(p * 6.2832) * clamp(1.15 - w * 1.7, 0., 1.);
-    vec3 T = dFdx(vP) * dFdx(s) + dFdy(vP) * dFdy(s);
+    vec3 T = dFdx(vR) * dFdx(s) + dFdy(vR) * dFdy(s);
     N = normalize(N + T / max(length(T), 1e-6) * c * .40);
     float rust = smoothstep(.52, .78, texture2D(tNoise, vS * vec2(.17, .06) + sd * .13).g + .10 * g.r);
     a *= .85 + .2 * q.r;
@@ -398,7 +403,7 @@ void main() {
   float in_ = li;
   gGlow = 1. - in_;
   // and no clouds are mirrored in the walls
-  ro = mix(ro, max(ro, .85), in_);
+  ro = mix(ro, max(ro, k == ${K.hull} ? 1. : .85), in_);
   f0 *= 1. - .8 * in_;
   vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
@@ -441,7 +446,7 @@ void main() {
     gl_FragColor = vec4(vC.rgb * (exp(-r * r * 7.) * 9. + exp(-r * 4.) * .5) * smoothstep(1., .7, r) * (.12 + .88 * uNight), 0.);
     return;
   }
-  vec3 N = normalize(vN), V = uCam - vP;
+  vec3 N = normalize(vN), V = -vR;
   float d = length(V);
   V /= d;
   if (dot(N, V) < 0.) N = -N;
