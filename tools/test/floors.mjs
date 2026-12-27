@@ -30,7 +30,6 @@ const AIRY = [
     /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
     'packed away at night: js/th/walking-street sets floors and walls by itself, section by section',
   ],
-  [/erawan-falls\/brook/, 'dams of a brook: they carry, and one steps up over the ledges inside the fall'],
   [/hua-hin-night\/(goods|grills)/, 'packed away in the morning; the stands under them are solid'],
   [/maeklong\/(goods|carts|row)/, 'folded away for each train'],
   [/floating-market\/(hulls|cargo|goods)/, 'boats that are paddled about, and what lies in them or on a counter'],
