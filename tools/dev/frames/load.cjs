@@ -1,4 +1,4 @@
-// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
 // page's own count, js/main.js), when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
@@ -51,10 +51,34 @@ const server = require('http').createServer((q, res) => {
     line.push({ res, body, at: 0, l });
   }, +opt('ms', 40));
 });
+// what the scripts of a page have worked on
+let home = '';
+function table(profile) {
+  const by = new Map(profile.nodes.map((n) => [n.id, n])),
+    self = new Map(),
+    whole = new Map(),
+    name = (n) =>
+      `${n.callFrame.functionName || '(nameless)'} ${n.callFrame.url.replace(home, '')}:${n.callFrame.lineNumber + 1}`,
+    add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+  for (const n of profile.nodes) for (const k of n.children || []) by.get(k).up = n;
+  profile.samples.forEach((id, i) => {
+    const ms = profile.timeDeltas[i] / 1000,
+      seen = new Set();
+    add(self, name(by.get(id)), ms);
+    for (let n = by.get(id); n; n = n.up) if (!seen.has(name(n))) (seen.add(name(n)), add(whole, name(n), ms));
+  });
+  for (const [t, m] of [
+    ['by themselves', self],
+    ['with all they call', whole],
+  ]) {
+    console.log(`milliseconds, ${t}:`);
+    for (const [k, v] of [...m].sort((x, y) => y[1] - x[1]).slice(0, 45)) console.log(`${v.toFixed(0).padStart(8)}  ${k}`);
+  }
+}
 (async () => {
   await slot(co);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const home = `http://127.0.0.1:${server.address().port}/`;
+  home = `http://127.0.0.1:${server.address().port}/`;
   const b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
@@ -91,27 +115,7 @@ const server = require('http').createServer((q, res) => {
   if (!done)
     console.log('what stands:', await p.evaluate(() => JSON.stringify({ load: B.load, stat: B.E.stat, idle: B.E.idle(), dressed: B.E.dressed(), queue: B.queue().left, bar: document.querySelector('#loadText')?.textContent, kits: Object.entries(B.mods.hero?.hero?.kits || {}).map(([k, v]) => [k, v.made, v.pending, v.stat?.finish]) }))); // prettier-ignore
   if (a.includes('--profile')) {
-    const { profile } = await c.send('Profiler.stop'),
-      by = new Map(profile.nodes.map((n) => [n.id, n])),
-      self = new Map(),
-      whole = new Map(),
-      name = (n) =>
-        `${n.callFrame.functionName || '(nameless)'} ${n.callFrame.url.replace(home, '')}:${n.callFrame.lineNumber + 1}`,
-      add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
-    for (const n of profile.nodes) for (const k of n.children || []) by.get(k).up = n;
-    profile.samples.forEach((id, i) => {
-      const ms = profile.timeDeltas[i] / 1000,
-        seen = new Set();
-      add(self, name(by.get(id)), ms);
-      for (let n = by.get(id); n; n = n.up) if (!seen.has(name(n))) (seen.add(name(n)), add(whole, name(n), ms));
-    });
-    for (const [t, m] of [
-      ['by themselves', self],
-      ['with all they call', whole],
-    ]) {
-      console.log(`milliseconds, ${t}:`);
-      for (const [k, v] of [...m].sort((x, y) => y[1] - x[1]).slice(0, 45)) console.log(`${v.toFixed(0).padStart(8)}  ${k}`);
-    }
+    table((await c.send('Profiler.stop')).profile);
   }
   await shot('shown');
   console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => window.B?.load))); // prettier-ignore
@@ -119,6 +123,78 @@ const server = require('http').createServer((q, res) => {
     await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
     await shot('after');
     console.log('then:', JSON.stringify(await p.evaluate(() => ({ mode: B.mods.play.play.mode, play: !!B.mods.play.play.ctx, screen: !!B.mods.hud.hud?.S, stories: !!B.mods.play.play.missions, flying: B.mods.bird.flying(),  jobs: B.queue().left })))); // prettier-ignore
+  }
+  if (a.includes('--jump')) {
+    await c.send('Profiler.enable');
+    await c.send('Profiler.setSamplingInterval', { interval: 2000 });
+    await c.send('Profiler.start');
+    const seen = await p.evaluate(
+      async ({ lon, lat, most }) => {
+        const { E, C } = B,
+          { O } = await import(new URL('js/land/frame.js', document.baseURI).href),
+          known = new Set(E.renderer.info.programs),
+          gaps = [],
+          made = [],
+          x = (lon - 100.531) * 108100 - O.x,
+          z = -(lat - 13.7475) * 110600 - O.z;
+        if (B.mods.bird.flying()) B.mods.bird.leave();
+        await new Promise((r) => setTimeout(r, 100));
+        C.set({ x, z, y: 0, d: 260, yaw: 0.4, pit: 0.3 });
+        // who draws with a program that is not ready, and how long that takes
+        const gl = E.renderer.getContext(),
+          log = gl.getProgramInfoLog.bind(gl),
+          par = gl.getExtension('KHR_parallel_shader_compile'),
+          waits = [];
+        gl.getProgramInfoLog = (q) => {
+          const done = par ? gl.getProgramParameter(q, par.COMPLETION_STATUS_KHR) : 'cannot be asked',
+            t = performance.now(),
+            r = log(q),
+            ms = performance.now() - t;
+          if (ms > 30 || done === false) {
+            const who = [];
+            for (const S of [E.scene, ...E.stages])
+              S.traverse((o) => {
+                for (const m of [o.material].flat())
+                  if (m && E.renderer.properties.get(m).currentProgram?.program === q) who.push(o.name || o.type);
+              });
+            waits.push([
+              Math.round(t - t0),
+              Math.round(ms),
+              done,
+              [...new Set(who)].slice(0, 4).join(', '),
+              new Error().stack
+                .split('\n')
+                .slice(2)
+                .map((l) => /at (\S+)/.exec(l)?.[1])
+                .filter((n) => n?.length > 3)
+                .slice(0, 7)
+                .join(' < '),
+            ]);
+          }
+          return r;
+        };
+        const t0 = performance.now();
+        for (let last = t0, full = 0; last - t0 < most * 1000 && !(full && last - full > 5000);) {
+          await new Promise(requestAnimationFrame);
+          const t = performance.now(),
+            v = E.stands(C.t);
+          if (t - last > 400) gaps.push([Math.round(last - t0), Math.round(t - last), +v.toFixed(2)]);
+          for (const q of E.renderer.info.programs)
+            if (!known.has(q)) (known.add(q), made.push([Math.round(t - t0), q.name || q.type]));
+          if (v === 1) full ||= t;
+          last = t;
+        }
+        const far = Math.hypot(C.t.x + O.x - (lon - 100.531) * 108100, C.t.z + O.z + (lat - 13.7475) * 110600);
+        return { gaps, made, waits, stands: E.stands(C.t), far };
+      },
+      { lon: +opt('jump', '').split(',')[0], lat: +opt('jump', '').split(',')[1], most: +opt('most', 150) },
+    );
+    if (seen.far > 2000) console.log(`ERROR it never got there: ${seen.far.toFixed(0)} m away`);
+    console.log('jumped; standstills [begins at ms, lasts ms, how far it stands]:', JSON.stringify(seen.gaps));
+    for (const w of seen.waits) console.log('waited for a program:', JSON.stringify(w));
+    console.log(`${seen.made.length} new programs:`, JSON.stringify(seen.made), 'stands', seen.stands);
+    table((await c.send('Profiler.stop')).profile);
+    await shot('jumped');
   }
   const all = L.filter((q) => q.to && q.to < shown).sort((x, y) => x.to - y.to),
     load = await p.evaluate(() => window.B?.load),

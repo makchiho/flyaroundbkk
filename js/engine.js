@@ -196,8 +196,22 @@ const wanting = new Map(); // material -> what waits for it, and the layers it b
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
 const twin = new WeakMap(),
   crowd = []; // everything in a scene, used again every frame
+// More that is new than one frame hands over: out of the picture as well until its turn comes -> its layers
+const queued = new Map();
+// The programs of the generated houses are needed wherever one goes. three.js throws a program away with the last material that uses it, which
+// is what a far jump does to them all: a material of their own, which never goes, keeps them.
+const keep = (o, S) => {
+  const m = o.material,
+    k = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { _listeners: undefined });
+  k.uniforms = Object.fromEntries(Object.keys(m.uniforms).map((u) => [u, { value: null }]));
+  o.material = k;
+  renderer.compile(o, camera, S);
+  o.material = m;
+};
 function warm(most = 1) {
   let n = 0;
+  for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
+  queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
     let size = 0;
     for (const o of S.children) crowd[size++] = o;
@@ -212,7 +226,10 @@ function warm(most = 1) {
         if (w && o.layers.mask) (w.push([o, o.layers.mask]), (o.layers.mask = 0));
         continue;
       }
-      if (n >= most) continue;
+      if (n >= most) {
+        if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
+        continue;
+      }
       warmed.add(m);
       let f = sources.get(m.vertexShader);
       if (!f) sources.set(m.vertexShader, (f = new Map()));
@@ -226,7 +243,10 @@ function warm(most = 1) {
         continue;
       }
       k.set(kind, m);
+      // the program may go with it: then the next one asks anew
+      m.addEventListener('dispose', () => k.get(kind) === m && k.delete(kind));
       renderer.setRenderTarget(T.main); // a program for a target is not the one for the screen
+      if (o.name.startsWith('cell ')) keep(o, S);
       renderer.compile(o, camera, S);
       renderer.setRenderTarget(null);
       n++;
@@ -235,10 +255,13 @@ function warm(most = 1) {
     }
     crowd.length = size; // keeps nothing that has left
   }
+  let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
+    if (shown >= 2 && !Q.early && !Q.keen) break;
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
     for (const [o, mask] of w) o.layers.mask = mask;
     wanting.delete(m);
+    shown++;
   }
   return n;
 }
@@ -1044,7 +1067,15 @@ export function stands({ x, z } = camera.position) {
   return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
 }
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
+  !queued.size &&
+  !land.busy?.() &&
+  !busy &&
+  !upl.length &&
+  !pbusy &&
+  !atWork() &&
+  !growing() &&
+  !asks.length &&
+  !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
