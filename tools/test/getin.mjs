@@ -25,8 +25,12 @@ play.tell = (what, ride, ...more) => {
   if (what === 'ride' && ride) born = Math.hypot(ride.matrix.elements[12] - q.x, ride.matrix.elements[14] - q.z);
   return tell(what, ride, ...more);
 };
+// a body that only writes down where it is told to sit: without one, whatever is wrong there would go unnoticed
+const sat = [];
+play.hero = { show() {}, hide() {}, head() {}, sit: (r) => sat.push([r.way, r.side, !!r.hinge]) };
 for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
   born = 1e9;
+  sat.length = 0;
   try {
     play.enter('drive', { ride, x: q.x, z: q.z, y: solid.ground(q.x, q.z, 0).y, yaw, again: true });
     tick(1);
@@ -39,6 +43,19 @@ for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
     go(0.05, { use: true });
     tick(4);
     check(ride, 'lets you out', play.mode === 'foot', play.mode);
+    check(
+      ride,
+      'has a body in it all the way',
+      sat.length > 60 && sat.every(([w]) => w >= 0 && w <= 1),
+      `${sat.length} pictures`,
+    );
+    check(ride, 'lets it out by degrees', sat.filter(([w]) => w > 0 && w < 1).length > 5);
+    if (ride === 'taxi')
+      check(
+        ride,
+        'has a door that opens',
+        sat.every((q) => q[2]),
+      );
     const g = solid.ground(play.me.x, play.me.z, play.me.y);
     check(
       ride,
