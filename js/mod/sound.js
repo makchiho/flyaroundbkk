@@ -988,6 +988,14 @@ function famous(ear, now) {
     });
   };
   for (const [id, p] of standing) {
+    // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
+    if (p.at)
+      p.moving?.forEach((q, j) =>
+        q.at(clock.time()).forEach(([a, b], k) => {
+          const [x, z] = p.toScene(a, b);
+          source(id, 1000 + 10 * j + k, q, x, p.y0 + p.ground(a, b) + 1, z);
+        }),
+      );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
