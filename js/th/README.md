@@ -9,6 +9,7 @@ export const place = {
   yaw: 90,                     // compass bearing, clockwise from north, of its -z. 0: x is east, -z north. A temple that faces east has yaw 270
   reach: 1500,                 // metres at which it is set up (its simplest model shows from there)
   whole: true,                 // only for a long place with narrow valleys: built on the true heights, not on the drawn land (fine only round the eye); a jump ends in the cloud until it stands
+  beds: [[x, z, y, yaw]],      // beds one can sleep in (js/play/sleep.js): where one stands beside it, its floor, the bearing one looks at
   gates: [[x, z]],              // only for a long place with a `level`: further spots, far from the origin, where one may enter it
   pads: [{ x: 0, z: 0, r: 30, y: 0, soft: 10 }, { poly: [[-60, -40], [60, -40], [60, 80], [-60, 80]], y: 0 }],
                                // ground made level at y metres over the origin. Later ones win. Always one at the origin with y 0

@@ -216,6 +216,11 @@ function boats(P) {
       C.set(i, [q[0] - sin(k) * 4.4, 0, q[2] - cos(k) * 4.4, q[3], 1]);
     });
   });
+  // for their engines (js/sound/underway.js): copies have no name of their own
+  P.afloat = () => {
+    const [F, S] = at(clock.time());
+    return [...F.map((q, i) => ({ id: 'ferry ' + i, x: q[0], z: q[2] })), ...S.map((q, i) => ({ id: 'speedboat ' + i, x: q[0], z: q[2] }))];
+  };
   P.moves('parachute', { at: [250, 36, -560], far: 1800 }, (g) => chute(g.solid(false)), (o) => {
     const t = clock.time(), w = 0.036, q = t * w - 60 / 150, x = 250 + 170 * cos(q), z = -560 + 120 * sin(q); // prettier-ignore
     const [bx, , bz] = at(t)[1][0];

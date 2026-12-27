@@ -38,7 +38,7 @@ function rails(T, tx, ty) {
       const up = T.rf[r] & 4,
         P = [];
       for (let j = 0; j < T.rn[r]; j++, v++) P.push([x0 + T.rx[v] / 10, y0 + T.ry[v] / 10, up ? T.rh[h++] / 4 : 0]);
-      if (up && T.rc[r] >= 8) (out.all ??= []).push({ r, P, c: T.rc[r] });
+      if (up && T.rc[r] >= 8) (out.all ??= []).push({ r, P, c: T.rc[r], w: T.rw[r] / 10 });
       // below 8 m it is the old railway beside it
       if (up && T.rc[r] >= 8)
         for (let j = 1; j < P.length; j++) if (P[j][2] > 8 && P[j - 1][2] > 8) out.push([...P[j - 1], ...P[j]]);
@@ -67,6 +67,34 @@ const halls = JSON.parse(await readFile(new URL('halls.json', DATA))),
 // in decimetres from the middle of the cell, h of the deck above the street; and which lines of the map they take the place of.
 const spans = {},
   slabs = []; // [E, N, direction] every ten metres of them
+// a line, cut where it leaves a cell
+function store(w, kind, K) {
+  let was = null,
+    now;
+  for (let i = 1; i < K.length; i++) {
+    // cut where it leaves a cell
+    const [a, b] = [K[i - 1], K[i]],
+      cut = [0, 1];
+    for (const k of [0, 1])
+      for (let g = Math.ceil((Math.min(a[k], b[k]) - [GX, GY][k]) / S); [GX, GY][k] + g * S < Math.max(a[k], b[k]); g++)
+        cut.push(([GX, GY][k] + g * S - a[k]) / (b[k] - a[k]));
+    cut.sort((p, q) => p - q);
+    for (let j = 1; j < cut.length; j++) {
+      if (cut[j] - cut[j - 1] < 1e-6) continue;
+      const at = (f) => a.map((v, k) => v + (b[k] - v) * f),
+        m = at((cut[j] + cut[j - 1]) / 2),
+        u = Math.floor((m[0] - GX) / S),
+        v = Math.floor((m[1] - GY) / S),
+        key = `${u}_${v}`,
+        dm = (p) => [p[0] - GX - (u + 0.5) * S, p[1] - GY - (v + 0.5) * S, p[2]].map((q) => Math.round(q * 10));
+      if (key !== was) {
+        now = [Math.round(w * 10), kind, ...dm(at(cut[j - 1]))];
+        (((spans[`${u >> 2}_${v >> 2}`] ??= { cells: {} }).cells[(u & 3) + (v & 3) * 4] ??= []).push(now), (was = key));
+      }
+      now.push(...dm(at(cut[j])));
+    }
+  }
+}
 function viaduct(l, c, { L, R, H, HR, n, made, under }) {
   const Q = [0, 0, 0, 0, 0],
     put = (w, P) => {
@@ -83,31 +111,7 @@ function viaduct(l, c, { L, R, H, HR, n, made, under }) {
         return m < 0 ? [P[b]] : [...thin(a, m), ...thin(m, b)];
       };
       const K = [P[0], ...thin(0, P.length - 1)];
-      let was = null,
-        now;
-      for (let i = 1; i < K.length; i++) {
-        // cut where it leaves a cell
-        const [a, b] = [K[i - 1], K[i]],
-          cut = [0, 1];
-        for (const k of [0, 1])
-          for (let g = Math.ceil((Math.min(a[k], b[k]) - [GX, GY][k]) / S); [GX, GY][k] + g * S < Math.max(a[k], b[k]); g++)
-            cut.push(([GX, GY][k] + g * S - a[k]) / (b[k] - a[k]));
-        cut.sort((p, q) => p - q);
-        for (let j = 1; j < cut.length; j++) {
-          if (cut[j] - cut[j - 1] < 1e-6) continue;
-          const at = (f) => a.map((v, k) => v + (b[k] - v) * f),
-            m = at((cut[j] + cut[j - 1]) / 2),
-            u = Math.floor((m[0] - GX) / S),
-            v = Math.floor((m[1] - GY) / S),
-            key = `${u}_${v}`,
-            dm = (p) => [p[0] - GX - (u + 0.5) * S, p[1] - GY - (v + 0.5) * S, p[2]].map((q) => Math.round(q * 10));
-          if (key !== was) {
-            now = [Math.round(w * 10), l.kind === 'arl' ? 8 : 9, ...dm(at(cut[j - 1]))];
-            (((spans[`${u >> 2}_${v >> 2}`] ??= { cells: {} }).cells[(u & 3) + (v & 3) * 4] ??= []).push(now), (was = key));
-          }
-          now.push(...dm(at(cut[j])));
-        }
-      }
+      store(w, l.kind === 'arl' ? 8 : 9, K);
     },
     runs = [[], [], []]; // both tracks on one deck, the left one, the right one
   const end = (k) => (put(k ? 4.6 : runs[0].w, runs[k]), (runs[k] = []));
@@ -117,7 +121,8 @@ function viaduct(l, c, { L, R, H, HR, n, made, under }) {
       gap = L[i] - R[i],
       gone = made(i) || under(i * STEP) || H[i] < 1,
       one = !gone && gap < 7 && Math.abs(H[i] - HR[i]) < 0.3;
-    if (!gone) slabs.push([Q[0], Q[1], Q[2], Q[3], l.kind === 'arl' ? 7 : 18]);
+    // (where it is made by hand there is a deck as well)
+    if (!gone || (made(i) && !under(i * STEP))) slabs.push([Q[0], Q[1], Q[2], Q[3], l.kind === 'arl' ? 7 : 18]);
     const w = 4.6 + Math.max(...L.slice(i, i + 1).map((v, k) => v - R[i + k]));
     if (one) {
       // a deck is as wide all along; where the tracks part by more than half a metre the next begins
@@ -319,22 +324,32 @@ const beside = ([x, y], [ux, uy]) => {
   for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of near.get(Math.floor(x / 40) + u + '_' + (Math.floor(y / 40) + v)) ?? []) if (Math.abs((x - q[0]) * q[2] + (y - q[1]) * q[3]) < 6 && Math.abs((y - q[1]) * q[2] - (x - q[0]) * q[3]) < q[4] && Math.abs(ux * q[2] + uy * q[3]) > 0.9) return true; // prettier-ignore
   return false;
 };
-let gone = 0;
+let gone = 0,
+  kept = 0;
 for (let i = 0; i < 11; i++)
   for (let j = 0; j < 11; j++) {
     const drop = [];
-    for (const { r, P } of (await tile(i, j)).all ?? []) {
+    for (const { r, P, c, w } of (await tile(i, j)).all ?? []) {
+      const rest = [[]];
       let on = 0,
         all = 0;
       for (let m = 1; m < P.length; m++) {
         const [a, b] = [P[m - 1], P[m]],
-          d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
-        for (let q = 5; q < d + 5; q += 10) {
-          const f = Math.min(1, q / d);
-          (all++, (on += beside([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [(b[0] - a[0]) / d, (b[1] - a[1]) / d])));
+          d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6,
+          n = Math.max(1, Math.ceil(d / 10)),
+          at = (f) => a.map((v, k) => v + (b[k] - v) * f);
+        for (let q = 0; q < n; q++) {
+          const ours = beside(at((q + 0.5) / n), [(b[0] - a[0]) / d, (b[1] - a[1]) / d]);
+          (all++, (on += ours));
+          if (ours) rest.at(-1).length && rest.push([]);
+          else rest.at(-1).push(...(rest.at(-1).length ? [] : [at(q / n)]), at((q + 1) / n));
         }
       }
-      if (on > all * 0.6) drop.push(r);
+      if (!on) continue;
+      const long = (R) => R.reduce((n, p, i) => n + (i && Math.hypot(p[0] - R[i - 1][0], p[1] - R[i - 1][1])), 0);
+      drop.push(r);
+      // what of it goes on elsewhere stays: a branch to the sheds, the line beyond the last station
+      for (const R of rest) if (long(R) > 40) (store(w, c, R), (kept += long(R)));
     }
     gone += drop.length;
     if (drop.length) (spans[`${i}_${j}`] ??= { cells: {} }).drop = drop;
@@ -343,7 +358,9 @@ console.log(
   Object.values(spans).flatMap((q) => Object.values(q.cells).flat()).length,
   'pieces of viaduct in the place of',
   gone,
-  'of the map',
+  'of the map, of which',
+  Math.round(kept),
+  'm go on elsewhere',
 );
 await writeFile(new URL('viaducts.json', DATA), JSON.stringify(spans) + '\n');
 await writeFile(new URL('stops.json', DATA), JSON.stringify(stops) + '\n');

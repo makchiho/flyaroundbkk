@@ -163,6 +163,7 @@ export function cellOf(g, h) {
 }
 // How the folds of a robe of cloth run: [across them, along them, how deep 0..1]; the shader draws them. From the left shoulder they fan out over
 // the trunk; over the lap they run along the legs, and in standing they fall straight. A gilded robe clings and has none, as on the old images.
+// Angles are the same to the left and to the right (abs), or they would jump by a whole turn at the back.
 // Between the two ways lies a strip without any: no triangle of the net may reach from one into the other
 const fan = (x, y, sx, sy) => [Math.atan2(x - sx, sy - y), hypot(x - sx, y - sy)];
 const seatedFolds = ([x, y, z]) => {
@@ -170,10 +171,10 @@ const seatedFolds = ([x, y, z]) => {
   return [a, d, y > 0.21 ? k * ease(0.05, 0.16, d) : 0.7 * ease(0.175, 0.11, y)];
 };
 const standingFolds = ([x, y, z]) => {
-  const k = ease(0.54, 0.64, y), [a, d] = y > 0.48 ? fan(x, y, 0.12, 0.86) : [Math.atan2(x, z), y]; // prettier-ignore
+  const k = ease(0.54, 0.64, y), [a, d] = y > 0.48 ? fan(x, y, 0.12, 0.86) : [abs(Math.atan2(x, z)), y]; // prettier-ignore
   return [a, d, y > 0.48 ? k * ease(0.03, 0.09, d) : ease(0.42, 0.3, y)];
 };
-const lyingFolds = ([x, y, z]) => [Math.atan2(y - 0.09, z) * 1.3, x, 0.8 * ease(-0.24, -0.16, x)];
+const lyingFolds = ([x, y, z]) => [abs(Math.atan2(z, y - 0.09)) * 1.3, x, 0.8 * ease(-0.24, -0.16, x)];
 // the body, its robe a little thicker than the skin, with a hem along every edge
 function dress(g, ink, b, cell, where, robe) {
   const cloth = () => (ink(g, 'robe'), robe && g.ink('cloth', robe, { glow: 0.6 }));

@@ -1,5 +1,6 @@
 // Boats that are under way at the places made by hand (P.moves() of js/th/*/): each has an engine while it moves, and for a few seconds after. Whoever
-// builds a boat needs to do nothing: its name says what it is, its place from one look to the next how fast it goes. Those of the timetable
+// builds a boat needs to do nothing: its name says what it is, its place from one look to the next how fast it goes. (Boats that are P.copies() are told
+// with P.afloat = () => [{ id: 'speedboat 1', x, z }, ...].) Those of the timetable
 // (js/th/transit/) are in passers.js, those of Cheow Lan in lake.js.
 //   engineOf(name)        'longtail', 'speedboat' or null for what has no engine: wakes, oars, kayaks, rafts, sails, what lies at anchor
 //   new Underway(desk)    .look(ear, places, t)   twice a second; places: standing of js/th/index.js
@@ -13,6 +14,7 @@ export function engineOf(name) {
   if (/speed ?boat/i.test(name)) return 'speedboat';
   return /long-?tail|\bboat\b|^taxi|ferry/i.test(name) ? 'longtail' : null;
 }
+const at = ({ x, y, z }) => ({ x, y, z });
 export class Underway {
   constructor(desk) {
     Object.assign(this, { desk, known: new Map(), motors: new Map(), was: 0 });
@@ -22,13 +24,14 @@ export class Underway {
       near = [];
     this.was = t;
     for (const p of places.values()) {
-      if (!p.at || !p.movers?.length || p.id === 'cheow-lan') continue;
+      if (!p.at || !(p.movers?.length || p.afloat) || p.id === 'cheow-lan') continue;
       if (hypot(p.at[0] - ear.x, p.at[1] - ear.z) > (p.reach ?? 1000) + FAR) continue;
-      for (const m of p.movers) {
-        const kind = engineOf(m.name);
+      const boats = p.movers.map((m) => ({ m, name: m.name, ...at(m.o.position) }));
+      for (const b of p.afloat?.() ?? []) boats.push({ m: p.id + b.id, name: b.id, y: 0, ...b });
+      for (const { m, name, x, y, z } of boats) {
+        const kind = engineOf(name);
         if (!kind) continue;
-        const { x, y, z } = m.o.position,
-          q = this.known.get(m) ?? { x, z, v: 0, still: 1e9 },
+        const q = this.known.get(m) ?? { x, z, v: 0, still: 1e9 },
           go = dt > 0.2 && dt < 3 ? hypot(x - q.x, z - q.z) / dt : 0;
         // a leap is a new round, not a journey
         q.v += ((go < 30 ? go : 0) - q.v) * 0.5;

@@ -249,7 +249,8 @@ for (const m of ALL) {
   if (Math.abs(min - m.minutes) > Math.max(1, m.minutes * 0.2)) bad(m.id, `says ${m.minutes} minutes, takes ${min.toFixed(1)}`);
   r.run.steps.forEach((s, i) => {
     if (s.time && r.spent[i] > s.time * 0.85) bad(m.id, i, s.do, s.to ?? '', `needs ${r.spent[i] | 0} of ${s.time} s`);
-    if (s.time && r.spent[i] && r.spent[i] < s.time * 0.4)
+    // short ones are judged by eye: this robot knows neither corners nor turning round
+    if (s.time > 90 && r.spent[i] && r.spent[i] < s.time * 0.4)
       bad(m.id, i, s.do, s.to ?? '', `has ${s.time} s and needs only ${r.spent[i] | 0}`);
   });
   if (times)

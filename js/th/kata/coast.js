@@ -5,7 +5,7 @@ import { boat } from '../kit/town.js';
 import { stall } from '../kit/houses.js';
 import { umbrella, mat, guard } from '../patong/things.js';
 import { scooter } from '../patong/grime.js';
-const { sin, cos, PI, floor, atan2, hypot, max, min } = Math;
+const { sin, cos, PI, floor, atan2, hypot, max, min, abs } = Math;
 export const any = (n, k = 0) => { const x = sin(n * 71.7 + k * 143.1) * 43758.5453; return x - floor(x); }; // prettier-ignore
 /** x of a line [[z, x], ...] at z */
 export const along = (L, z) => { let i = 1; while (i < L.length - 1 && L[i][0] < z) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]); }; // prettier-ignore
@@ -67,6 +67,66 @@ export function counter(g, P, lines, colour, w = 2.6) {
   g.at(0, 0.18, 0.31, 0, 1, (g) => P.sign(g, lines, w * 0.9, 0.62, { back: 0xf6f0de, ink: 0x1c4a6a }));
 }
 
+/** a bar on the sand, 5 m wide, open to +z where the sea is: counter of split bamboo, shelf with bottles, thatch, six stools, poles with strings of bulbs, low tables
+ *  with bean bags and a candle in a glass. Its floor at 0; ground(x, z): the sand there */
+export const STOOLS = [-2, -1.2, -0.4, 0.4, 1.2, 2].map((x) => [x, 1.95]);
+export const TABLES = [[-3.4, 5.6], [0.2, 6.6], [3.7, 5.4]]; // prettier-ignore
+const BAG = 0.98; // from the middle of a table to who sits at it
+const POLES = [[-5.6, 3.2], [-4.6, 8.6], [0, 9.6], [4.8, 8.4], [5.6, 3]]; // prettier-ignore
+export function bar(g, P, name, ground = () => 0) {
+  const CANE = [0xb8945a, 0xa8844c, 0xc4a468];
+  for (const x of [-2.5, 2.5]) for (const z of [-1.5, 1.3]) g.ink('teak', 0x6a4e34, { age: 0.6 }).round([[0.09, -0.9], [0.075, 2.7]], g.sides(7, 4), { at: [x, z] }); // prettier-ignore
+  g.ink('teak', 0x7a5230, { age: 0.3 }).box(0, 1.06, 1.12, 5.2, 0.07, 0.62, { under: true });
+  g.ink('bamboo', 0xa8844c, { age: 0.3 }).box(0, -0.6, 1.1, 4.9, 1.66, 0.12).box(0, -0.6, -1.5, 5, 2.9, 0.08);
+  if (g.fine) for (let i = 0; i < 25; i++) g.ink('bamboo', CANE[i % 3]).box(-2.4 + i * 0.2, -0.4, 1.19, 0.17, 1.4, 0.06, { no: 'yYz' }); // prettier-ignore
+  // three shelves of bottles before a warm back wall
+  for (const [r, y] of [0.95, 1.4, 1.85].entries()) {
+    g.ink('teak', 0x8a6238).box(0, y, -1.32, 4.4, 0.04, 0.26, { under: true });
+    if (g.fine) for (let i = 0; i < 17; i++) { const c = [0x2f7a4a, 0xc87a28, 0xe8d8a8, 0x8a2a24, 0x3a78a8, 0xd8a83a][floor(any(i, r + 3) * 6)], h = 0.2 + 0.1 * any(i, r + 9); g.at(-2.05 + i * 0.255, y + 0.04, -1.32, 0, 1, (g) => g.ink('glaze', c, { glow: 0.55 }).round([[0.045, 0], [0.045, h * 0.62], [0.016, h * 0.8], [0.016, h]], g.sides(6, 4))); } // prettier-ignore
+  }
+  // the roof: two slopes, thick at the edge, in three steps of leaves
+  for (const s of [1, -1]) {
+    const Z = (t) => s * (2.5 - 2.5 * t), Y = (t) => 2.35 + 1.75 * t; // prettier-ignore
+    for (let i = 0; i < 3; i++) {
+      const t = i / 3, u = (i + 1) / 3, d = 0.07 * (2 - i), e = 3.35 - 0.06 * i; // prettier-ignore
+      const Q = [[-e * s, Y(t) + d, Z(t)], [e * s, Y(t) + d, Z(t)], [e * s, Y(u) + d, Z(u)], [-e * s, Y(u) + d, Z(u)]]; // prettier-ignore
+      g.ink('thatch', [0x8a7450, 0x94805a, 0x9c8860][i], { age: 0.6 }).quad(...Q).quad([Q[0][0], Q[0][1] - 0.15, Q[0][2]], [Q[1][0], Q[1][1] - 0.15, Q[1][2]], Q[1], Q[0]); // prettier-ignore
+    }
+    g.ink('bamboo', 0xb89a60, { glow: 0.35 }).quad([-3.3 * s, 4.08, 0], [3.3 * s, 4.08, 0], [3.3 * s, 2.3, 2.45 * s], [-3.3 * s, 2.3, 2.45 * s]); // prettier-ignore
+  }
+  for (const s of [1, -1]) g.ink('bamboo', 0x9a7a48, { age: 0.4 }).tri([s * 2.6, 2.4, 2.2 * s], [s * 2.6, 2.4, -2.2 * s], [s * 2.6, 4.0, 0]); // prettier-ignore
+  g.at(0, 2.02, 2.36, 0, 1, (g) => P.sign(g, name, 3.6, 0.46, { back: 0x1c4a52, ink: 0xffe6b0 }));
+  if (!g.fine) return;
+  for (const x of [-1.5, 0, 1.5]) g.ink('lamp', 0xffb860, { glow: 1 }).ball(x, 2.25, 0.7, 0.13, 0.17, 0.13, 8).ink('rope', 0x2a2420).box(x, 2.4, 0.7, 0.015, 1.1, 0.015); // prettier-ignore
+  for (const [i, [x, z]] of STOOLS.entries()) {
+    const y = ground(x, z);
+    g.ink('teak', [0x9a6c42, 0x8a5e38][i % 2]).round([[0.17, y + 0.66], [0.17, y + 0.71], [0, y + 0.71]], g.sides(10, 6), { at: [x, z] }); // prettier-ignore
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.beam([x + a * 0.17, y - 0.1, z + b * 0.17], [x + a * 0.09, y + 0.67, z + b * 0.09], 0.032); // prettier-ignore
+  }
+  for (const [i, [x, z]] of TABLES.entries()) {
+    const y = ground(x, z);
+    g.ink('teak', 0x8a6040, { age: 0.3 }).round([[0.36, y + 0.42], [0.36, y + 0.46], [0, y + 0.46]], g.sides(14, 8), { at: [x, z] }).box(x, y - 0.1, z, 0.1, 0.53, 0.1); // prettier-ignore
+    g.ink('cloth', [0xb0482e, 0x2a6a7a, 0xc88a2a][i], { p: 0.2, glow: 0 }).box(x, y - 0.03, z, 3, 0.05, 2);
+    // bean bags, the back away from the table
+    for (const [k, e] of [-1, 1].entries())
+      g.ink('cloth', [0xe0b040, 0xc84a3a, 0x3a8a88][(i + k) % 3], { p: 0.4, glow: 0 })
+        .ball(x + e * BAG, y + 0.16, z, 0.46, 0.28, 0.46, g.sides(12, 7))
+        .ball(x + e * (BAG + 0.27), y + 0.42, z, 0.2, 0.32, 0.36, g.sides(10, 6));
+    g.ink('lamp', 0xffa040, { glow: 1 }).ball(x, y + 0.52, z, 0.045, 0.06, 0.045, 6);
+  }
+  // bulbs from the eaves to the poles and from pole to pole
+  const top = POLES.map(([x, z]) => [x, ground(x, z) + 2.9, z]);
+  for (const [x, y, z] of top) g.ink('teak', 0x8a6c48, { age: 0.5 }).box(x, y - 3.2, z, 0.07, 3.25, 0.07);
+  const runs = [[[-3.2, 2.5, 2.4], top[0]], ...top.slice(1).map((q, i) => [top[i], q]), [top[4], [3.2, 2.5, 2.4]], [[-1.6, 2.55, 2.45], top[1]], [[0, 2.55, 2.45], top[2]], [[1.6, 2.55, 2.45], top[3]]]; // prettier-ignore
+  for (const [a, b] of runs) {
+    const l = hypot(b[0] - a[0], b[2] - a[2]), q = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.32 * l * t * (1 - t), a[2] + (b[2] - a[2]) * t]; // prettier-ignore
+    g.ink('rope', 0x26221e).tube(Array.from({ length: 7 }, (_, i) => [...q(i / 6), 0.01]), 3); // prettier-ignore
+    const n = max(3, Math.round(l / 0.75));
+    g.ink('lamp', 0xffc070, { glow: 1 });
+    for (let i = 1; i < n; i++) { const [x, y, z] = q(i / n); g.ball(x, y - 0.06, z, 0.045, 0.06, 0.045, 5); } // prettier-ignore
+  }
+}
+
 /** a low folding chair of wood and canvas, its seat 0.45 high, looking to +z */
 function chair(g) {
   g.solid(false).ink('teak', 0xa87c50).both((g) => { g.beam([0.27, 0, 0.26], [0.27, 0.5, -0.24], 0.035).beam([0.27, 0, -0.3], [0.27, 0.46, 0.26], 0.035).beam([0.27, 0.42, -0.2], [0.27, 0.98, -0.42], 0.035); }); // prettier-ignore
@@ -75,8 +135,8 @@ function chair(g) {
   for (const q of [Q, R]) g.quad(...q).quad(...[...q].reverse());
 }
 /** One beach that looks to the west. shore: [[z, x of the waterline, x of the end of the sand]], north to south; road: [[z, x]] behind it;
- *  from, to: z of the furnished stretch; gaps: [[z0, z1]] of open sand; boats: [[z, colour]]; surf: boards for hire; seed */
-export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = false, seed = 1, sea = 0 }) {
+ *  from, to: z of the furnished stretch; gaps: [[z0, z1]] of open sand; boats: [[z, colour]]; surf: boards for hire; bars: [[z, [name]]] on the sand; seed */
+export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = false, bars = [], seed = 1, sea = 0 }) {
   const y = P.ground, SEA = shore.map((r) => [r[0], r[1]]); // prettier-ignore
   // x at d metres before the middle of the road, measured square to it; nothing stands nearer than 7 m
   const kerb = (z, d) => along(road, z) - d * hypot(1, (along(road, z + 8) - along(road, z - 8)) / 16);
@@ -93,6 +153,7 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
       for (const k of [0, 1]) {
         const w = along(LAND, z) - along(SEA, z), X = at(z, 0) + max(13, w * 0.42) + k * 6 + 0.6 * any(s, k), Z = z + (k ? 2.2 : 0) + 0.5 * any(s, 5 + k); // prettier-ignore
         if (any(s * 3 + k, seed) < 0.1 || X > along(LAND, Z) - 3) continue;
+        if (bars.some((q) => abs(q[0] - Z) < 8.5)) continue;
         shades.push([X, y(X, Z) - 0.05, Z, 50 * any(s, k * 3), 1, c]);
         for (const e of [-0.6, 0.6]) { const x = X + t[0] * e + 0.4, q = Z + t[1] * e; mats.push([x, y(x, q) + 0.02, q, turn + 5 * (any(s, e) - 0.5), 1, [0xf0e8d4, 0x5aa0c0, 0xe8d090, 0xe0e8e0, 0xd88a6a][(floor(s / 9) + seed) % 5]]); } // prettier-ignore
       }
@@ -144,6 +205,24 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
         yield;
       }
     });
+  }
+  // the bars: on the upper sand, open to the sea; the evening meets there
+  for (const [i, [z, name]] of bars.entries()) {
+    const { turn } = T(z), x = at(z, 0.8), h = y(x, z) + 0.05, r = (turn * PI) / 180; // prettier-ignore
+    const out = (u, v) => [x + u * cos(r) + v * sin(r), z - u * sin(r) + v * cos(r)];
+    P.part('bar ' + (i + 1), { near: 160, close: 14 }, (g) => g.at(x, h, z, turn, 1, (g) => bar(g, P, name, (u, v) => y(...out(u, v)) - h))); // prettier-ignore
+    const sit = [];
+    for (const [k, [u, v]] of STOOLS.entries()) if (k !== 2) { const [X, Z] = out(u, v); sit.push([X, y(X, Z) + 0.71, Z, turn + 180 + 30 * (any(k, i + z) - 0.5)]); } // prettier-ignore
+    P.seat(sit, { hours: [15.5, 1.5] });
+    const low = [];
+    TABLES.forEach(([u, v], k) => { for (const e of k === i % 3 ? [] : [-1, 1]) { const [X, Z] = out(u + e * (BAG - 0.05), v); low.push([X, y(X, Z) + 0.42, Z, turn - e * 90]); } }); // prettier-ignore
+    P.seat(low, { hours: [17, 0.5] });
+    const [bx, bz] = out(0.6, 0.1);
+    P.crowd(bx, bz, 1, 0.2, { turn });
+    const [cx, cz] = out(3.9, 3.4);
+    P.crowd(cx, cz, 3, 0.8, { turn: turn + 200, hours: [16.5, 1] });
+    for (const [u, v, k, w] of [[0, 1.6, 0.9, 2.3], [-3.2, 6.4, 0.38, 2.4], [3.2, 6.2, 0.38, 2.4]]) { const [X, Z] = out(u, v); P.lamp(X, y(X, Z) + w, Z, k, 0xffbc70, { r: 8 }); } // prettier-ignore
+    P.sound('market', x, h + 1, z, { r: 45, gain: 0.35 });
   }
   // a walk behind the sand, with coconuts and shade trees on both its sides
   const line = [];

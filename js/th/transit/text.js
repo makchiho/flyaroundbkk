@@ -15,6 +15,7 @@ const STYLES = {
   livery: { px: 76, w: 700, ink: '#ffffff', gap: 4 },
   notice: { px: 34, w: 400, ink: '#a02020', paper: '#f1ece0', pad: 14 },
   stop: { px: 80, w: 600, ink: '#ffffff', gap: 4 },
+  led: { px: 60, w: 600, ink: '#ff9d2e', gap: 6 }, // lamps on a black board
   sign: { px: 44, w: 500, ink: '#ffffff', paper: '#1c4b8c', pad: 16 },
 };
 let c, tex, soft;
@@ -185,6 +186,7 @@ const WORDS = [
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
   ['หยุด', 'stop'],
   ['47  คลองเตย', 'sign'],
+  ['47  คลองเตย', 'led'],
   ['กรุงเทพฯ - เชียงใหม่', 'sign'],
   ['LOM TAI AIR', 'livery'],
   ['MEKHALA', 'livery'],
