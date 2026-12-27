@@ -36,17 +36,21 @@ async function boot() {
     // phones and tablets
     sheets.small = true;
     Object.assign(E.Q, {
+      slim: true,
       shadow: 1024,
       mirror: false,
       tier: 0,
-      trees: 1100,
-      near: 1700,
-      mid: 4800,
-      load: 5200,
+      trees: 1000,
+      near: 1400,
+      mid: 3200,
+      load: 1700,
+      rise: 0.8,
+      most: 2000,
+      plan: 1500,
       photo: 1024,
-      wide: 9000,
+      wide: 6000,
       out: Math.min(devicePixelRatio || 1, 2),
-    });
+    }); // a square is 5 km wide: with these four to six of them are there at a time, further out stands the skyline
   }
   if (P.has('lite')) Object.assign(E.Q, { near: 1100, mid: 2200, load: 1500, trees: 700, shadow: 1024, tier: 1 }); // quick test renders
   if (LIGHT)
@@ -55,11 +59,12 @@ async function boot() {
       mirror: false,
       tier: 0,
       photo: 1024,
-      trees: 900,
-      near: 1500,
-      mid: 3800,
-      load: 4200,
-      wide: 8000,
+      trees: coarse ? 600 : 900,
+      near: coarse ? 900 : 1500,
+      mid: coarse ? 2000 : 3800,
+      load: coarse ? 600 : 4200,
+      wide: coarse ? 4000 : 8000,
+      ...(coarse && { rise: 0.3, most: 600, plan: 900, out: Math.min(devicePixelRatio || 1, 1.5) }),
     }); // it has failed here before
   E.Q.keen = still && !P.has('live');
   if (still) stayAwake();

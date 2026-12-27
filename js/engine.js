@@ -99,11 +99,15 @@ export const Q = {
   near: 3200,
   mid: 8000,
   load: 9000,
+  rise: 2.2, // and so much further for every metre the eye rises,
+  most: 9000, // but no more than this
+  plan: 3400, // how far off the outlines are kept from which shops, pavements, roofs and crowds are laid out
   jobs: 3,
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
   landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
+  slim: false, // phones: nothing is kept ready that is not in sight
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
 }; // quality; the governor moves these
@@ -232,6 +236,8 @@ const keep = (o, S) => {
 const inside = () => Q.early && !Q.keen && home() && within(camera.position.x - 8000, -camera.position.z - 8000, 16000);
 // The same for whoever is set down in the streets by a jump: no fields and no hills are seen from there, so nobody waits for them
 const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8000, 16000);
+// On phones the country stays away as long as one is well inside Bangkok and not high above it: a hundred and fifty megabytes for hills behind the haze
+const town = ({ x, z }) => Q.slim && !Q.keen && home() && high < 1500 && within(x - 9000, -z - 9000, 18000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
@@ -1076,7 +1082,7 @@ export function stream(eye, focus) {
   TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    all = Q.load + Math.min(high * 2.2, 9000),
+    all = Q.load + Math.min(high * Q.rise, Q.most),
     R = Q.early || Q.landing ? Math.min(Q.load, 3200) : all; // what is there already stays
   const want = [],
     call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
@@ -1149,24 +1155,23 @@ export function stream(eye, focus) {
   photoStream(px, pz, eye);
   // behind the loading screen of Bangkok line and processor belong to the city: the hills are far away, ten megabytes of them. Near the border
   // they come as soon as the first squares of the city are there
-  if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
+  if (!inside() && !town(eye) && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
   // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
-  if (!inside()) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  if (!inside() && !town(eye)) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
-const PLAN = 3400;
 function plans() {
   const lack = new Map();
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > PLAN * 1.35 && !atWork()) {
+      if (!c.wild && c.d > Q.plan * 1.35 && !atWork()) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
-    } else if (c.d < PLAN && !c.asked) {
+    } else if (c.d < Q.plan && !c.asked) {
       const k = (c.cx >> 2) + '_' + (c.cy >> 2);
       c.asked = true;
       (lack.get(k) || lack.set(k, []).get(k)).push(c);
@@ -1227,7 +1232,7 @@ const crew = () => Math.min(cap, Q.early && most > 2 ? 4 : most);
 export const hands = (n) => (cap = n);
 function hand() {
   let w = workers.find((w) => !w.k);
-  if (w?.did > 4 && !w.tiles.size) {
+  if (w?.did > (Q.slim ? 0 : 4) && !w.tiles.size) {
     // a fresh one is quickly made, and what the old one has piled up, a hundred megabytes and more, goes with it
     w.terminate();
     workers.splice(workers.indexOf(w), 1);
