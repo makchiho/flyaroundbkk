@@ -2,6 +2,7 @@
 // Every corner carries its distance from the four edges of its face, so the shader lays borders, joints and petals by itself.
 // All angles are degrees. turn(90) brings what looked at you (+z) to look right (+x).
 import { M, TABLE } from './mats.js';
+import { planks } from './reliefs.js';
 const { cos, sin, hypot, PI, max, min, round, abs, ceil, floor, sqrt } = Math,
   RAD = PI / 180;
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -19,6 +20,13 @@ const away = (p, a, b) => {
     t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy + (p[2] - a[2]) * dz) / l2; // prettier-ignore
   return hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t, p[2] - a[2] - dz * t);
 };
+const FIT = Object.values(TABLE).map((t) => t.fit);
+// one stick of timber out of the picture of planks (reliefs.js), whose ten columns of two boards are .16 m wide and 1.6 m long: how far each column is shifted
+const chance = (a, b = 0, c = 0) => {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 912783421);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
 const COLS = [['P', Float32Array, 3], ['N', Int8Array, 4], ['C', Uint8Array, 4], ['X', Uint8Array, 4], ['W', Float32Array, 2], ['E', Uint16Array, 4], ['G', Int16Array, 2]]; // prettier-ignore
 export const ATTR = { P: 'position', N: 'aN', C: 'aC', X: 'aX', W: 'aW', E: 'aE', G: 'aG' };
 export class Shape {
@@ -27,6 +35,7 @@ export class Shape {
     this.level = level;
     this.small = small;
     this.part = 0;
+    this.edge = 0;
     this.n = this.i = 0;
     this.cap = 0;
     this.I = new Uint32Array(cap * 3);
@@ -206,7 +215,7 @@ export class Shape {
     this.N[b + 3] = round(127 * max(0, min(1, ao)));
     for (let i = 0; i < 4; i++) {
       this.C[b + i] = this.c[i];
-      this.E[b + i] = min(65535, max(0, e[i] * 500));
+      this.E[b + i] = 2 * min(32767, round(max(0, e[i] * 250))) + this.edge; // odd: an edge one could run a finger along
     }
     this.X[b] = own === undefined ? this.x[0] : 255 * own;
     this.X[b + 1] = this.x[1];
@@ -251,6 +260,19 @@ export class Shape {
   // corners as seen from outside: lower left, lower right, upper right, upper left. o: N four normals, U four [along, up], E four edge
   // distances or false for none, s: added to the four distances (a face that goes on beyond its edge), ao: one number or four, p: four
   quad(a, b, c, d, o = {}) {
+    if (this.c[3] === M.teak && this.level && !o.U && !o.stick && o.u === undefined) {
+      // squared timber and single boards are one piece: the grain runs along them and there is no joint in them
+      const l = hypot(...sub(b, a)) || hypot(...sub(c, d)), h = hypot(...sub(d, a)), s = this.scale, short = min(l, h), long = max(l, h); // prettier-ignore
+      if (short * s < 0.36 && long > short * 2.2) {
+        const at = this.to(...a), k = (j) => chance(round(at[0] * 50), round(at[1] * 50) + 977 * j, round(at[2] * 50)), i = floor(k(0) * 10), half = floor(k(1) * 2), run = min(1.46, long * s), free = 1.46 - run, // prettier-ignore
+          v = 3.2 * (half / 2 - planks(i)) + 0.07 + free * k(2), r = long * s > 1.46 * 3 ? long * s : run, // a very long one has joints after all
+          x0 = 0.16 * i + 0.012, x1 = x0 + 0.136, lies = l > h, keep = this.x, U = lies ? [[x0, v], [x0, v + r], [x1, v + r], [x1, v]] : [[x0, v], [x1, v], [x1, v + r], [x0, v + r]]; // prettier-ignore
+        this.x = [keep[0], 0];
+        this.quad(a, b, c, d, { ...o, U, N: o.N, stick: true });
+        this.x = keep;
+        return this;
+      }
+    }
     const P = [a, b, c, d],
       N = o.N,
       f = N && o.U ? null : unit(cross(sub(c, a), sub(d, b)));
@@ -299,6 +321,7 @@ export class Shape {
   // box standing on y, centred on x and z: length, height, depth. o.top: size of its upper face (1, or [x, z]); o.no: faces left out, of
   // 'xXyYzZ' (capital: the positive side; y, the underside, is left out unless o.under)
   box(x, y, z, l, h, w, o = {}) {
+    this.edge = this.level && o.E === undefined && !o.s ? 1 : 0;
     const a = l / 2, b = w / 2, t = o.top ?? 1, A = a * (t[0] ?? t), B = b * (t[1] ?? t), Y = y + h, no = o.no || ''; // prettier-ignore
     if (!no.includes('Z')) this.quad([x - a, y, z + b], [x + a, y, z + b], [x + A, Y, z + B], [x - A, Y, z + B], o);
     if (!no.includes('z')) this.quad([x + a, y, z - b], [x - a, y, z - b], [x - A, Y, z - B], [x + A, Y, z - B], o);
@@ -306,10 +329,12 @@ export class Shape {
     if (!no.includes('x')) this.quad([x - a, y, z - b], [x - a, y, z + b], [x - A, Y, z + B], [x - A, Y, z - B], o);
     if (!no.includes('Y')) this.quad([x - A, Y, z + B], [x + A, Y, z + B], [x + A, Y, z - B], [x - A, Y, z - B], o);
     if (o.under) this.quad([x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b], { ...o, ao: 0.5 });
+    this.edge = 0;
     return this;
   }
   // squared timber from a to b, w wide and h high
   beam(a, b, w = 0.2, h = w, o = {}) {
+    this.edge = this.level ? 1 : 0;
     const d = unit(sub(b, a)),
       e = abs(d[1]) > 0.99 ? [1, 0, 0] : unit(cross([0, 1, 0], d)),
       f = cross(d, e),
@@ -327,14 +352,16 @@ export class Shape {
         P(b, -1, 1),
         o,
       );
+    this.edge = 0;
     return this;
   }
   // Round body: prof = [[radius, height], ...] from below upwards. seg: sides at 20 m; o.arc: [from, to] degrees (0 looks right, 90 at you);
   // o.sx, o.sz: squash. Gentle bends are shaded smooth, sharp ones stay sharp
   round(prof, seg = 16, o = {}) {
     const n = this.round_(seg, max(...prof.map((p) => p[0])), o.least ?? 5), [t0, t1] = (o.arc || [0, 360]).map((q) => q * RAD), sx = o.sx ?? 1, sz = o.sz ?? 1, full = !o.arc; // prettier-ignore
-    const Q = lean(prof, (this.small * (this.level ? 0.12 : 0.6)) / this.scale),
-      L = [0];
+    let Q = lean(prof, (this.small * (this.level ? 0.12 : 0.6)) / this.scale);
+    if (this.close && !o.full && !FIT[this.c[3]] && max(...prof.map((p) => p[0])) * this.scale < 0.8) Q = turned(Q, this.scale);
+    const L = [0];
     for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
     const slope = (k) => {
         const [a, b] = [Q[k], Q[k + 1]];
@@ -344,6 +371,10 @@ export class Shape {
         const a = slope(k), b = slope(o); // prettier-ignore
         return a && b && dot(a, b) > 0.55 ? unit([a[0] + b[0], a[1] + b[1], 0]) : a;
       };
+    // a round post is one trunk: the picture of one board goes there and back round it, and no joint crosses it
+    const thick = max(...Q.map((p) => p[0])), tall = L[L.length - 1], trunk = this.level && full && this.c[3] === M.teak && thick * this.scale < 0.3 && tall > thick * 4; // prettier-ignore
+    const legs = 2 * max(1, round((PI * thick * this.scale) / 0.136)), at = this.to(0, Q[0][1], 0), col = floor(chance(round(at[0] * 50), round(at[2] * 50)) * 10), v0 = 3.2 * (1 - planks(col)) + 0.07, long = min(1.46, tall * this.scale) / tall, keep = this.x; // prettier-ignore
+    if (trunk) this.x = [keep[0], 0];
     for (let k = 0; k + 1 < Q.length; k++) {
       if (!slope(k)) continue;
       const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), T = (t1 - t0) * R, base = this.n; // prettier-ignore
@@ -354,7 +385,8 @@ export class Shape {
         // prettier-ignore
         for (let i = 0; i <= n; i++) {
           const t = t0 + ((t1 - t0) * i) / n, c = cos(t), q = sin(t), u = (T * i) / n, r = Q[j][0]; // prettier-ignore
-          this.v([c * r * sx, Q[j][1], q * r * sz], [(c * s[0]) / sx, s[1], (q * s[0]) / sz], full ? -u : u, L[j], full ? [T - u, u, j > k ? H : 0, j > k ? 0 : H] : [u, T - u, j > k ? H : 0, j > k ? 0 : H], Q[j][2] ?? 1); // prettier-ignore
+          const tri = trunk ? ((i / n) * legs) % 2 : 0;
+          this.v([c * r * sx, Q[j][1], q * r * sz], [(c * s[0]) / sx, s[1], (q * s[0]) / sz], trunk ? 0.16 * col + 0.012 + 0.136 * (tri > 1 ? 2 - tri : tri) : full ? -u : u, trunk ? v0 + L[j] * long : L[j], full ? [T - u, u, j > k ? H : 0, j > k ? 0 : H] : [u, T - u, j > k ? H : 0, j > k ? 0 : H], Q[j][2] ?? 1); // prettier-ignore
         }
       for (let i = 0; i < n; i++) {
         const a = base + i, d = a + n + 1; // prettier-ignore
@@ -362,12 +394,13 @@ export class Shape {
         if (Q[k + 1][0] > 1e-4) this.face(a, d, d + 1);
       }
     }
+    this.x = keep;
     return this;
   }
   ball(x, y, z, rx, ry = rx, rz = rx, seg = 10) {
     const n = max(3, round(this.round_(seg, max(rx, ry, rz)) * 0.6)),
       P = Array.from({ length: n + 1 }, (_, i) => [max(sin((i / n) * PI), 1e-5), -cos((i / n) * PI)]);
-    return this.at(x, y, z, 0, [rx, ry, rz], (g) => g.round(P, seg));
+    return this.at(x, y, z, 0, [rx, ry, rz], (g) => g.round(P, seg, { full: true }));
   }
   // Body of flat sides over a plan: plan = [[x, z], ...] in metres (see outline.js), prof = [[out, height], ...]: how far each course stands
   // out from the plan. A third number is the open sky a course sees. o.ink: [[from course, material, colour, options], ...]
@@ -605,6 +638,34 @@ export function swell(P, d) {
   });
 }
 // smooth curve through all points (any number of coordinates), k steps to each piece
+// a turned body drawn with few points gets those between where it swells: only where three pieces of like length bend gently
+function turned(P, scale) {
+  const n = P.length, D = [], len = [], o = [P[0]]; // prettier-ignore
+  for (let i = 0; i + 1 < n; i++) {
+    const x = P[i + 1][0] - P[i][0], y = P[i + 1][1] - P[i][1], l = hypot(x, y); // prettier-ignore
+    len.push(l);
+    D.push([x / (l || 1), y / (l || 1)]);
+  }
+  const bend = (i) => D[i - 1][0] * D[i][0] + D[i - 1][1] * D[i][1],
+    soft = (i) => i === 0 || i === n - 1 || (bend(i) > 0.55 && max(len[i - 1], len[i]) < 3 * min(len[i - 1], len[i])),
+    dir = (i, j) => {
+      if (i === 0 || i === n - 1) return D[j];
+      const x = D[i - 1][0] + D[i][0], y = D[i - 1][1] + D[i][1], l = hypot(x, y); // prettier-ignore
+      return [x / l, y / l];
+    };
+  for (let i = 0; i + 1 < n; i++) {
+    const [a, b] = [P[i], P[i + 1]];
+    if (n > 3 && len[i] > 1e-5 && soft(i) && soft(i + 1)) {
+      const s = dir(i, i), t = dir(i + 1, i), sag = (len[i] * scale * hypot(t[0] - s[0], t[1] - s[1])) / 8, m = min(3, ceil(sqrt(sag / 0.005))); // prettier-ignore
+      for (let j = 1; j < m; j++) {
+        const u = j / m, v = u * u, w = v * u, f = (k) => (2 * w - 3 * v + 1) * a[k] + (w - 2 * v + u) * len[i] * s[k] + (3 * v - 2 * w) * b[k] + (w - v) * len[i] * t[k]; // prettier-ignore
+        o.push([max(0, f(0)), f(1)]);
+      }
+    }
+    o.push(b);
+  }
+  return o;
+}
 export function curve(P, k = 4, closed = false) {
   if (k < 2 || P.length < 3) return P;
   const n = P.length, o = [], at = (i) => (closed ? P[(i + n) % n] : P[max(0, min(n - 1, i))]); // prettier-ignore

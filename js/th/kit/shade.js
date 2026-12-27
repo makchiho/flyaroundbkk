@@ -8,7 +8,7 @@ import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-import { CHUNKS } from './smith.js';
+import { CHUNKS } from './chunks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
@@ -106,6 +106,7 @@ void main() {
   vX = vec4(aX.xyz / 255., aN.w);
   vW = aW;
   vE = aE / 500.;
+  vC.a += .25 * mod(aE.x, 2.);
   vG = vec3(foot, age, seed);
 #ifdef SHADE
   const bool on = true;
@@ -140,12 +141,25 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
+  if (id == ${M.cloth} && veiled(vP)) discard;
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
   vec3 N = normalize(vN);
   if (gl_FrontFacing == uTurned > .5) N = -N;
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
+  // nothing made by hand ends in a line without width: the last millimetres of a box or beam bend over to its next side
+  float rub = 0.;
+  if (fract(vC.a) > .1 && px < .008) {
+    vec3 ex = dFdx(vL), ey = dFdy(vL), rx = cross(ey, N), ry = cross(N, ex);
+    vec3 S = rx * dFdx(vE.x) + ry * dFdy(vE.x), Z = rx * dFdx(vE.z) + ry * dFdy(vE.z);
+    S *= inversesqrt(max(dot(S, S), 1e-20)); Z *= inversesqrt(max(dot(Z, Z), 1e-20));
+    float b = min(.004 + .005 * texture2D(tNoise, vL.xy * .9 + vL.z).g, .12 * min(vE.x + vE.y, vE.z + vE.w));
+    vec4 r = clamp(1. - vE / max(b, 1e-4), 0., 1.);
+    r *= r * (1. - smoothstep(.002, .008, px));
+    N = normalize(N + (r.y - r.x) * S + (r.w - r.z) * Z);
+    rub = max(max(r.x, r.y), max(r.z, r.w));
+  }
   // ---- where on the pattern ----
   vec2 uv = vW;
   if (IS(${KIND.wood}.) && vX.y > .5) uv = uv.yx;
@@ -345,6 +359,7 @@ void main() {
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
     rise = -.004 * smoothstep(-.006, .006, k - t) * step(.2, age);
   }
+  alb *= 1. + rub * .22; // and hands and feet keep it clean
   alb *= 1. + grit * .5 * step(me, .5) * step(.5, ro);
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does

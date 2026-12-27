@@ -475,16 +475,28 @@ function pilot(dt) {
     m = modes.get(play.mode),
     w = m?.camera?.(dt);
   if (!w) {
-    if (veil) E.G.uVeil.value.w = veil = 0;
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
     return;
   }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
-  // what moves or hangs between the eye and the player is left out, not when one sees with their eyes or rides
-  veil += ((play.mode === 'foot' && !v.eyes && v.back > 1 ? 1 : 0) - veil) * Math.min(1, dt * 5);
-  E.G?.uVeil?.value.set(v.at[0], v.at[1], v.at[2], veil < 0.01 ? 0 : veil);
+  // what stands loose between the eye and the player is left out, not when one sees with their eyes
+  const chase = w.view === 'chase',
+    behind = chase || (play.mode === 'foot' && !v.eyes);
+  veil += ((behind && v.back > 1 ? 1 : 0) - veil) * Math.min(1, dt * 5);
+  if (E.G?.uVeil) {
+    // of a vehicle the end that is nearer
+    const k = chase ? Math.min(0.5, 2.2 / v.back) : 0;
+    E.G.uVeil.value.set(
+      v.at[0] + (v.x - v.at[0]) * k,
+      v.at[1] + (v.y - v.at[1]) * k,
+      v.at[2] + (v.z - v.at[2]) * k,
+      veil < 0.01 ? 0 : veil,
+    );
+    E.G.uWide.value = chase ? 1.7 : 1;
+  }
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);

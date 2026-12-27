@@ -189,3 +189,45 @@ export function between(L, houses, ox = 0, oy = 0) {
     w = open.length ? Math.max(SLIM, Math.min(L.w, open[Math.floor(open.length * 0.2)] * 2)) : L.w;
   return { ...L, x, y, w: Math.round(w * 10) / 10 };
 }
+/**
+ * The free room beside a street: null if no house reaches into it, else [lo, hi, lo, hi, ...] at even distances from one end to the other, metres
+ * to the left of its line (lo below hi). lo = hi where a house stands right across it. For the lanes, see js/traffic/net.js
+ */
+const APART = 3;
+export function room(L, houses, ox = 0, oy = 0) {
+  const n = L.x.length,
+    D = [0];
+  for (let i = 1; i < n; i++) D.push(D[i - 1] + Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]));
+  const len = D[n - 1],
+    m = Math.max(2, Math.round(len / APART) + 1),
+    side = Math.min(FAR, Math.ceil((L.w / 2 + 1.3) / FINE)), // so far off its line a lane may be moved
+    out = new Float32Array(m * 2);
+  if (len < 1) return null;
+  let any = false;
+  for (let i = 0, j = 1; i < m; i++) {
+    const s = (len * i) / (m - 1);
+    while (j < n - 1 && D[j] < s) j++;
+    const l = D[j] - D[j - 1] || 1,
+      ux = (L.x[j] - L.x[j - 1]) / l,
+      uy = (L.y[j] - L.y[j - 1]) / l,
+      t = s - D[j - 1];
+    let lo = -side,
+      hi = side;
+    if (houses.across(L.x[j - 1] + ux * t + ox, L.y[j - 1] + uy * t + oy, -uy, ux)) {
+      // the gap nearest to the line, not one behind the next house
+      let k = 0;
+      while (k <= side && dent[FAR + k] && dent[FAR - k]) k++;
+      if (k > side) lo = hi = 0;
+      else {
+        const at = dent[FAR + k] ? -k : k;
+        lo = hi = at;
+        while (lo > -side && !dent[FAR + lo - 1]) lo--;
+        while (hi < side && !dent[FAR + hi + 1]) hi++;
+      }
+      if (lo * FINE > -L.w / 2 || hi * FINE < L.w / 2) any = true;
+    }
+    out[i * 2] = lo * FINE;
+    out[i * 2 + 1] = hi * FINE;
+  }
+  return any ? out : null;
+}
