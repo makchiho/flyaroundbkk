@@ -62,6 +62,40 @@ assert.deepEqual(aside(T), [0, 0]);
 const before = north(T, 0);
 assert.notDeepEqual(aside(T, next), [0, 0], 'a street next door counts');
 assert(T.bl[0] === 0 || north(T, 0) !== before || T.bw[0] < 1200);
+// houses kept as outlines: [kind, height, ring in metres from the middle of the cell]
+const shapes = (...list) => {
+  const T = tile([]);
+  T.c[0][3] = list.length;
+  T.c[0][4] = list.reduce((n, o) => n + o[2].length, 0);
+  return Object.assign(T, {
+    pk: Uint8Array.from(list, (o) => o[0]),
+    ph: Uint16Array.from(list, (o) => o[1] * 20),
+    pr: new Uint8Array(list.length).fill(1),
+    pn: Uint16Array.from(list, (o) => o[2].length),
+    px: Int16Array.from(list.flatMap((o) => o[2].map((q) => q[0] * 20))),
+    py: Int16Array.from(list.flatMap((o) => o[2].map((q) => q[1] * 20))),
+  });
+};
+const L = (x, y, l, w) => [[x, y], [x + l, y], [x + l, y + w], [x + l / 2, y + w], [x + l / 2, y + w * 1.5], [x, y + w * 1.5]]; // prettier-ignore
+T = shapes([2, 6, L(0, 3, 12, 8)], [2, 6, L(100, 20, 12, 8)], [5, 9, L(200, 1, 80, 40)], [5, 9, L(300, -30, 40, 40)], [6, 17, L(400, -40, 160, 60)], [1, 5, L(-100, -3, 8, 4)]); // prettier-ignore
+assert.deepEqual(aside(T), [3, 1]);
+const ring = (p) => {
+  const v = T.pn.slice(0, p).reduce((n, q) => n + q, 0);
+  return Array.from({ length: T.pn[p] }, (_, i) => [T.px[v + i] / 20, T.py[v + i] / 20]);
+};
+assert(
+  Math.min(...ring(0).map((q) => q[1])) > 4.9 && Math.max(...ring(0).map((q) => q[1])) > 16.9,
+  'a small one is set back whole',
+);
+assert.deepEqual(ring(1), L(100, 20, 12, 8), 'one beside the street stays');
+assert(
+  Math.min(...ring(2).map((q) => q[1])) > 4.9 && Math.max(...ring(2).map((q) => q[1])) === 61,
+  'a hall is cut along the kerb',
+);
+assert(ring(3).every((q) => q[1] < -4.9) || ring(3).every((q) => q[1] > 4.9), 'of one that lies across it a side is left');
+assert(T.hang[4].l === 80 && T.ph[4] === 340 && ring(4).length === 6, 'an elevated station hangs over the street');
+assert.equal(T.ph[5], 0, 'a hut in the road is left out');
+assert.equal(T.c[0][4], T.px.length);
 {
   const { fresh } = await import('../next-aside.mjs'),
     { DOOR } = await import('../../js/next/aside.js');
