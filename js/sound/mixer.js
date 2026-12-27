@@ -146,7 +146,8 @@ const USUAL = -38, // dB, what the background has where nothing is changed
 function listen() {
   meter.getFloatTimeDomainData(wave);
   let e = 0;
-  for (let i = 0; i < wave.length; i++) e += wave[i] * wave[i];
+  // less half of the sample before: what chirps at 4 kHz counts 3 dB more than a voice, as it does for the ear
+  for (let i = 1; i < wave.length; i++) e += (2 * wave[i] - wave[i - 1]) ** 2;
   // (a closed window is no quiet place)
   const now = 10 * Math.log10(e / wave.length + 1e-12) - 20 * Math.log10(outside.gain.goal ?? 1),
     dt = min(0.5, ctx.currentTime - used.at);

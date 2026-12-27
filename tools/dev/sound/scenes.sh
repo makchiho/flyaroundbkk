@@ -31,7 +31,8 @@ S[chiangmai]='{"at":[98.9870,18.7880],"hour":9,"sec":30,"warm":25}'
 S[khaoyai]='{"en":[-184128,550591,60],"hour":9,"sec":30,"warm":25}'
 S[phuket]='{"at":[98.2950,7.8960],"hour":17,"sec":30,"warm":25}'
 S[isan]='{"at":[103.6500,16.0500],"hour":21,"sec":30,"warm":25}'
-[ "$1" = regions ] && set -- bangkok central chiangmai khaoyai phuket isan
+S[paddylong]='{"en":[216458,170591,60],"hour":20.5,"sec":30,"warm":25}'
+[ "$1" = regions ] && set -- bangkok central chiangmai khaoyai phuket isan paddylong
 A=(yaowarat tuktuk train park longtail bus station) B=(beach forest forestnight village north scooter passing plane boat)
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 run() { local port=$1; shift; for n in "$@"; do node tools/dev/sound/live.mjs "$n" "${S[$n]}" "$port" >"$W/live-$n.log" 2>&1; done; }
