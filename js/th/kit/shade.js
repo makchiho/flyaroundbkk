@@ -453,7 +453,10 @@ void main() {
     // brightest where one looks straight at the flame behind the shade, and redder towards its rim
     float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
     glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1) * pow(uDim, 1.5);
-    alb *= .7;
+    // paper and frosted glass: no shine, and never quite of one thickness
+    ro = .95;
+    f0 = .012;
+    alb *= .56 + .28 * n1.g;
   }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));
