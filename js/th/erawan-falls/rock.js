@@ -123,33 +123,63 @@ export function falling(g, q) {
   const { lip, face } = shape(q);
   g.solid(false);
   q.veils.forEach(([a, b], i) => {
-    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(4, Math.round(wide * 2)) : 2, m = g.fine ? Math.round(8 + min(30, q.drop * 1.9)) : 5; // prettier-ignore
-    const top = q.drop + (q.fed === 'pool' ? 0.02 : 0.2);
+    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(6, Math.round(wide * 2.4) + 2) : 2, m = g.fine ? Math.round(8 + min(44, q.drop * 2.2)) : 5; // prettier-ignore
+    const top = q.drop + (q.fed === 'pool' ? 0.02 : 0.2),
+      spare = min(0.7, 0.12 + q.drop * 0.05); // room at both sides, in which the edge wanders
     // rows of points from the lip down: the water never goes back under a ledge, it falls past it
-    const rows = [];
-    for (let j = 0; j <= m; j++)
+    const rows = [], hits = []; // prettier-ignore
+    for (let j = 0; j <= m; j++) {
+      hits.push([]);
       rows.push(
         Array.from({ length: n + 1 }, (_, k) => {
-          const x = x0 + (wide * k) / n, y = top - ((top + 0.05) * j) / m, over = rows[j - 1]?.[k]; // prettier-ignore
-          const z = max(face(x, min(y, lip(x))) + 0.09, over ? over[2] + (q.form === 'step' ? 0.02 : 0.1 / (1 + j * 0.25)) : -9);
-          return [x, y, z];
+          const x = x0 - spare + ((wide + 2 * spare) * k) / n, y = top - ((top + 0.05) * j) / m, over = rows[j - 1]?.[k]; // prettier-ignore
+          const h = min(y, lip(x)),
+            own =
+              max(
+                face(x, h),
+                ...(g.fine
+                  ? [face(x - 0.22, h), face(x + 0.22, h), face(x, max(0, h - 0.24)), face(x, min(lip(x), h + 0.24))]
+                  : []),
+              ) + 0.11,
+            fly = over ? over[2] + (q.form === 'step' ? 0.02 : 0.1 / (1 + j * 0.25)) : -9;
+          // where a ledge stands in its way it bursts, and is white for a while below that
+          hits[j].push(max(over ? 0.72 * hits[j - 1][k] : 0, over ? ease(0.05, 0.5, own - fly) : 0));
+          return [x, y, max(own, fly)];
         }),
       );
-    // it narrows and frays towards the sides; p is how much water there is
-    const full = q.drop > 12 ? 0.8 : q.form === 'domes' ? 0.7 : 0.9;
-    for (const layer of g.fine && q.drop > 3 ? [0, 1] : [0]) {
+    }
+    // vX.x: how much water there is; e: metres fallen / 10, metres from the nearer edge, how it has burst, the wall's height
+    const full = q.drop > 12 ? 0.86 : q.form === 'domes' ? 0.78 : 0.92;
+    for (const layer of g.fine && q.drop > 1.6 ? [0, 1] : [0]) {
       // a second skin of loose drops a little before the first
       g.ink('marble', 0xe6f1ee, { q: layer ? 0.2 : 0, seed: (i * 0.37 + layer * 0.5) % 1 });
       grid(g, n, m, (k, j) => {
-        const p = rows[m - j][k], s = min(1, (min(k, n - k) / n) * 4 + 0.12), t = 1 - j / m; // prettier-ignore
-        return [[p[0] + layer * (k / n - 0.5) * wide * 0.18 * t, p[1], p[2] + layer * (0.1 + 0.35 * t)], [0, 0.35, 0.93], p[0], p[1], full * s, [t * 10, 0, 0, 0]]; // prettier-ignore
+        const p = rows[m - j][k], t = 1 - j / m, x = p[0], edge = min(x - x0, x1 - x), burst = hits[m - j][k]; // prettier-ignore
+        return [[x + layer * (k / n - 0.5) * wide * 0.14 * t, p[1], p[2] + layer * (0.1 + 0.3 * t + 0.25 * burst)], [0, 0.35, 0.93], x, p[1], full, [(top - p[1]) * 0.1, edge, burst, q.drop]]; // prettier-ignore
+      });
+    }
+    // where it strikes: foam that boils up and drifts away over the pool
+    if (g.fine) {
+      const W = wide + 2.4 + q.drop * 0.08, N = max(6, Math.round(W * 1.6)), D = min(4.6, 1.5 + q.drop * 0.22), M = 6; // prettier-ignore
+      g.ink('marble', 0xf4f8f6, { q: 0.35, seed: (i * 0.41) % 1 });
+      grid(g, N, M, (k, j) => {
+        const x = (x0 + x1) / 2 + (k / N - 0.5) * W, t = 1 - j / M, foot = rows[m][max(0, min(n, Math.round(((x - x0 + spare) / (wide + 2 * spare)) * n)))][2]; // prettier-ignore
+        const out = max(0, x0 - x, x - x1), z = foot - 0.35 + D * t, near = min(1, hypot(out * 0.9, max(0, z - foot - 0.1)) / D); // prettier-ignore
+        return [
+          [x, 0.03 + 0.1 * max(0, 1 - near * 3.5), z],
+          [0, 1, 0],
+          x,
+          z,
+          max(0, 1 - near) * min(1, 2.5 * t + 0.4),
+          [near, 0, 0, 0],
+        ];
       });
     }
     // over the sill it comes as a clear sheet
     const tongue = (d) => [0.12, max(0, 1.6 - d), 0.9, 1];
     g.ink('water', SHALLOW, { q: 1 });
     grid(g, n, 3, (k, j) => {
-      const x = x0 + (wide * k) / n, z = rows[0][k][2] + 0.02; // prettier-ignore
+      const x = rows[0][k][0], z = rows[0][k][2] + 0.02; // prettier-ignore
       return [[x, top + 0.012, z - 3 * (j / 3)], [0, 1, 0], x, -j, 0, tongue(j)];
     });
   });
@@ -171,7 +201,7 @@ export function air(g, q) {
         [0, 0, 1],
         x,
         high * t,
-        side * (1 - t) ** 1.4 * min(1, 0.4 + q.drop * 0.08),
+        side * (1 - t) ** 1.1 * min(1, 0.5 + q.drop * 0.1),
       ];
     });
   }

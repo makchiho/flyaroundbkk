@@ -19,6 +19,7 @@ export function build(P) {
   ground(P);
 
   // ---- the great hall of 1925, the first thing one sees from the street ----
+  P.roof(0, 0, 0, 16.5, 46, 7.9, 'tile');
   P.part('great hall', { near: 240, close: 5 }, function* (g) {
     const o = { w: 14.7, l: 44, floor: 1.5, wall: 6.4, bays: 11, porch: [2, 1], front: 3, back: 1, steps: 0, altar: false, walls: WHITE, inner: ['wash', 0xf2ead8, { age: 0.15 }], columns: { r: 0.36, mat: 'stencil', colour: 0x7a1a12 }, windows: { w: 1.5, h: 2.7, y: 1.3 }, doors: { w: 2.1, h: 3.9 }, brow: 1.25, frame: { crown: 'flame', skin: 'gold' }, floorMat: ['tiles', 0xb9a58c, { age: 0.2 }] }; // prettier-ignore
     const H = vihara(g, { ...o, roof: { h: 8.9, front: 2, back: 1, field: CLAY, board: 'gold', comb: 0.6, gable: 'gable', ground: 0x6e1712, head: 5.6, bands: 3, age: 0.4, chofaHeight: 2.6, capColour: 0xefe8da } }); // prettier-ignore
@@ -47,6 +48,7 @@ export function build(P) {
   P.lamp(0, 5, 20, 0.6, 0xffc890, { spark: false });
 
   // ---- the ubosot stands across the axis, a door to the south and one to the north, a gilded shrine in its middle ----
+  P.roof(0.2, -39.6, 90, 12, 31, 5.4, 'tile');
   P.part('ubosot', { near: 160, close: 8 }, function* (g) {
     g.push().move(0.2, 0, -39.6).turn(90);
     const o = { w: 10.2, l: 29.6, floor: 1.1, wall: 4.3, bays: 9, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 2.6, altar: false, walls: ['wash', 0xf4eee0, { age: 0.35, glow: 0.7 }], columns: { r: 0.27, mat: 'stucco', colour: 0xd8b060 }, windows: { w: 1.1, h: 1.9, y: 1.0 }, brow: 1 }; // prettier-ignore

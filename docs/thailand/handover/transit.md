@@ -47,10 +47,11 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Good to very good: Tham Krasae from the open door (shots/transit-1); third class at sunset with the seller and flooded fields (transit-3); a lit train in the rain
   at Nakhon Pathom (transit-2); balloons over Chiang Mai at dawn (transit-4); inside the old Bangkok bus with passengers; signals at dusk; the express pier Si Phraya
   with people and a boat; the ferry at Phi Phi; Nakhon Lampang at night in rain; the end of the line at Chiang Mai; the Kwai bridge; a songthaew ride in Bangkok.
-- Also: the flight (transit-7, transit-8), the coach from Bangkok to Chiang Mai from getting on to the kerb (transit-9), points at Taling Chan and Hat Yai, the southern mouth
-  of the Khun Tan tunnel on fine land. `lid` in way.js closes the hill over the first 34 m behind a mouth; it is smooth and bare beside the woods around it.
-- Not looked at: the other five tunnels and the northern mouth, points at Hua Lamphong, Bang Sue and Thung Song, coaches between any other two towns, getting on an airliner at
-  its stand and leaving it on the apron, the four airports without heights.
+- Also: the flight (transit-7, transit-8), the coach from Bangkok to Chiang Mai from getting on to the kerb (transit-9), points at Taling Chan and Hat Yai, the tunnels:
+  both mouths of Khun Tan and its inside, one mouth each of the other three of `north`, of `buayai` and of `south` 777695. `lid` in way.js closes the hill over the first 34 m behind
+  a mouth; grass lies on it, but nothing grows there.
+- Not looked at: the other mouths, `south` 212440 and 14360, `mahachai`, points at Hua Lamphong, Bang Sue and Thung Song, coaches between any other two towns, getting on an airliner at
+  its stand and leaving it on the apron, the four airports whose heights came last.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
 - Pictures are taken with the clock held. Two faults came from that: rain under roofs (the map of roofs needs one frame), and dots on people. The dots are the dither of a body
@@ -83,7 +84,7 @@ js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` a
 then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: the antialiasing takes passengers along with the player's train), js/th/folk/index.js (who keeps the finer body), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
-js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/traffic/gait-win.js (`vE`), js/traffic/sim.js (`add` takes `fit`, `place()` puts one vehicle on a lane), js/sound/passers.js (`VOICE.cabin`, one's own flight), js/mod/sound.js (muffled in a flight), js/cut.js (only cells whose pieces changed are sorted again), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
+js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/traffic/gait-win.js (`vE`), js/traffic/sim.js (`add` takes `fit`, `place()` puts one vehicle on a lane), js/sound/passers.js (`VOICE.cabin`, one's own flight), js/mod/sound.js (muffled in a flight), js/cut.js (only cells whose pieces changed are sorted again; `dig`), js/trees.js, js/shade/tree.js, js/shade/land.js, js/shade/road.js, js/engine.js (`RAILS`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
@@ -94,8 +95,8 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
-6. Airports: 28 have heights in `air.json`. Sakon Nakhon, Trang, Narathiwat and Mae Sot had no fine land under the whole runway in the samples; run `node pipeline/country/transit_air.mjs` when they do.
-7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .3 ms, 99 of 100 under 5.7 to 6.1 ms, the slowest 10 to 25 ms from run to run (first trains placed, first pools made), 10 to 13 of 1200 over 6 ms. Aim: 6 ms.
+6. Airports: all have heights now. Sakon Nakhon, Trang, Narathiwat and Mae Sot were last and have not been looked at since.
+7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .2 ms, 99 of 100 under 2.5 to 2.9 ms, the slowest 9 to 13 ms from run to run, 1 to 5 of 1200 over 6 ms. What is left: `clubs`/`seek` (wings.js, looks for the airfield near by, up to 9 ms), the first trains placed (5 to 7 ms), collecting rubbish. Aim: 6 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
 10. Phones get the same models; only distances shrink.
@@ -114,7 +115,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
 2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
-3. The other tunnels on fine land, and something growing on the closed hill over the mouths.
+3. Something growing on the closed hill over the mouths of tunnels; inside, the track is lit as if by day, weeds grow in the ballast and petals fall.
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
 6. Cooled city buses to ride in.
@@ -140,3 +141,16 @@ Riding the bus street at Si Phraya in play: 2.0 M triangles and 317 calls a fram
 - A pond mirrors only what rises a degree above its bank (`lost` and `pose` in js/engine.js, as the river did).
 - Where there is no house or road for 5 km the game has no cell, and js/cut.js did nothing there: tracks without bank or cutting, weeds on the platform. It now makes `bare` cells wherever `lay()` puts something.
 - The bank ends under the soil (`SHOULDER` in bed.js, `foot` in way.js). Ballast and bank take the photographed grounds of the land (`ground()` in skin.js).
+
+## Tunnels, cuttings, city trains (27 December, later)
+- Trees stood on the uncut land: over cuttings they hung in the air. Now `cutAt` lowers them in js/shade/tree.js (`uDig`) and `dig.at` (js/cut.js) those that are models; who stood where the
+  way itself runs is left out. Trees that a place plants (`plant()`) stay as they are.
+- What has been dug shows earth, never limestone (`dug` in js/shade/land.js).
+- **A second track in the sky** came from the far view of the country (js/distance.js): it stays wherever the map has no tile, and that is where the tunnels are. Its rails now begin 1,400 m from the eye
+  (`RAILS` in js/engine.js, `uPh.w` -1 in js/shade/road.js). On phones our own tracks reach 750 m only: between 750 and 1,400 m there is none.
+- `laid(E, N)` in clear.js: does a track of ours run there, be it in a tunnel? The worker asks this for the map's rails; `free` says yes above a tunnel, where houses may stand.
+- The 21 piers of `drive-blocked.json`: one is left, at -1135.7, 396.2 of the scene (`node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/blocked.mjs`).
+- **City trains, measured** (js/rail; the eye at a window, `T.bill`, half past five in the afternoon): Siam 3.4 million triangles and 530 calls in the worst frame, Ratchadamri 5.2 and 899, by Sala Daeng 4.4 and 874,
+  by Chong Nonsi 4.7 to 5.8 and 947 to 1,020. Over the budget of 4 million and 700 calls. The mirror takes 1.3 to 1.7 million and about 300 to 350 calls of it, at Sala Daeng for the lake in Lumphini Park
+  (`lost`, `pose(mirror)`, `waterNear` in js/engine.js); then `cell box`, 0.9 to 1 million. The hand-made track ends at Chong Nonsi, so a ride from Siam to Saphan Taksin does not exist,
+  and nobody can get into these trains: the eye was put there. Milliseconds on a real card: not measured. `frames/trace.cjs` is not in the tree.

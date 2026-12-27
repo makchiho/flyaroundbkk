@@ -33,7 +33,8 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
   // left and right pass into each other in the middle, softly where one sheet of cloth covers both
   vec2 f = mix(uFold.yw, uFold.xz, smoothstep(vec2(-1.), vec2(1.), position.xx / vec2(.05, aInfo.y > 3.5 && aInfo.y < 4.5 ? .13 : .02)));
   p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5;
-  n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  // for hair aTurnA is the way its strands run, no fold: with the arms up it would turn the normal round
+  n = aN.xyz + (aTurnA.xyz * (abs(aInfo.x - 13.) < .5 ? 0. : f.x) + aTurnB.xyz * f.y) * 2.;
   if (aInfo.y > 3.5 && aInfo.y < 4.5) {
     // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
     float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));

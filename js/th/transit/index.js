@@ -64,6 +64,18 @@ const table_ = (line) => {
   if (!g) grades.set(line, (g = new Float32Array(Math.ceil(line.len / grade.KNOT) + 2).fill(NaN)));
   return g;
 };
+// what the page has looked up itself: a train of twelve cars asks for the same places forty times a frame. For a second, for finer land may come
+const rough = new Map(); // line -> Map(knot -> height)
+let roughAt = 0;
+const guess = (line, i) => {
+  const t = performance.now();
+  if (t - roughAt > 1000) (rough.clear(), (roughAt = t));
+  let m = rough.get(line);
+  if (!m) rough.set(line, (m = new Map()));
+  let y = m.get(i);
+  if (y === undefined) m.set(i, (y = landAt(line, Math.min(line.len, i * grade.KNOT))));
+  return y;
+};
 const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
@@ -82,7 +94,7 @@ export function railTop(line, s) {
 }
 const top_ = (line, s) => {
   const g = table_(line),
-    h = (i) => (g[i] === g[i] ? g[i] : landAt(line, Math.min(line.len, i * grade.KNOT)));
+    h = (i) => (g[i] === g[i] ? g[i] : guess(line, i));
   h.land = landAt;
   return grade.railTop(line, s, h);
 };
@@ -283,8 +295,8 @@ async function lay1(key, l, i) {
     if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
     wanted.set(key, 'there');
     tieList.set(key, d.ties);
-    ground(key, l, a, b);
     E.shadowsDirty();
+    later(() => wanted.get(key) === 'there' && ground(key, l, a, b));
   });
 }
 async function put(key, l, q) {
@@ -369,6 +381,8 @@ export function pool(name, lod) {
   return p;
 }
 /** how high the platforms of a station are above the rails */
+/** is it up on a viaduct? */
+export const raised = (q) => carried(q.line, q.s) === 'deck';
 export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);

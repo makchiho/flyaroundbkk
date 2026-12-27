@@ -1,7 +1,7 @@
 // How the water of Erawan looks, and the lime it has built: a look of its own for the inks 'water', 'marble' (all that is white: falls, spray, air)
 // and 'rock' of this place. See P.skin() in js/th/kit/place.js and the end of the main shader in js/th/kit/shade.js.
 //   water   q = 1: its corners say how deep it is, how near a fall strikes it, how fast it runs (rock.js, pool()); else a ribbon of the brook
-//   marble  q = 0 the fall, .2 loose drops before it, .5 spray at its foot, .8 air in which the light of the sun hangs. p: how much of it
+//   marble  q = 0 the fall, .2 loose drops before it, .35 the foam where it strikes, .5 spray at its foot, .8 air in which the light of the sun hangs. p: how much of it
 //   rock    p: how wet
 import { M } from '../kit/mats.js';
 export const SHOAL = 16; // fish that can be seen at once
@@ -105,31 +105,56 @@ float carp(vec2 q, float way, float beat, float soft) {
   }
   if (id == ${M.marble}) {
     float t = uTime, lod = clamp(log2(px * 512. * .25), 0., 7.), a, rate = vX.y;
-    vec3 soft = uSkyCol * .55 + uSunCol * max(uSun.y, 0.) * .10;
-    if (rate < .4) {
-      // the fall: strands that hold together at the lip and come apart on their way down
-      float fell = vE.x * .1, loose = step(.1, rate);
-      vec2 u = vec2(vW.x + .10 * sin(vW.y * .9 + seed * 9.) * fell, vW.y - .8 * fell);
-      float broad = nz(vec2(u.x * .16 + seed, u.y * .020 + t * .10), lod).r, strand = nz(vec2(u.x * .50 + seed * 3., u.y * .050 + t * .27), lod + .5).g,
-            fine = nz(vec2(u.x * 1.5 + seed * 7., u.y * .13 + t * .60), lod + .5).r, drops = nz(vec2(u.x * 1.9, u.y * .55 + t * 1.7 + seed), lod).b;
-      float body = broad * .46 + strand * .36 + fine * .18, thick = vX.x * (1.75 - .30 * fell) + (body - .5) * 2.8 - .62;
-      thick = mix(thick, vX.x * .5 + (drops - .5) * 2.2 + (strand - .5) * 1.6 - .50 + .2 * fell, loose);
-      float on = smoothstep(.0, .60, thick) * mix(.97, .5, loose);
+    vec3 soft = uSkyCol * .78 + uSunCol * max(uSun.y, 0.) * .20; // light goes through water with air in it
+    if (rate < .3) {
+      // the fall: strands that hold together at the lip and come apart on their way down. Nothing about it is straight: its edge wanders, and
+      // over a ledge it bursts and spreads
+      float fell = vE.x, loose = step(.1, rate), burst = vE.z, high = min(vE.w * .1, 1.);
+      float quick = sqrt(max(fell * 10., .02));
+      vec2 u = vec2(vW.x + (nz(vec2(seed * 5., vW.y * .030), 5.).r - .5) * .6 * fell, vW.y);
+      float broad = nz(vec2(u.x * .16 + seed, u.y * .022 + t * .10), lod).r, strand = nz(vec2(u.x * .46 + seed * 3., u.y * .045 + t * .24), lod + .5).g,
+            fine = nz(vec2(u.x * 1.5 + seed * 7., u.y * .12 + t * .55), lod + .5).r, drops = nz(vec2(u.x * 1.9, u.y * .55 + t * 1.5 + seed), lod).b,
+            puff = nz(vec2(u.x * .62 + seed, u.y * .34 + t * .62), lod).g;
+      // what has gone over the lip together falls together: pulses that run down it
+      float pulse = nz(vec2(u.x * .05 + seed, u.y * .035 + t * .16), 1.).a;
+      float ragged = (nz(vec2(seed * 7. + step(0., vW.x) * .37, vW.y * .06 + t * .04), 4.).r - .5) * (.5 + 1.2 * min(fell, 1.)) + (strand - .5) * (.35 + .6 * min(fell, 1.));
+      float side = smoothstep(-.10, .30 + .25 * fell, vE.y + ragged + .22 * burst + .12 * fell);
+      float body = broad * .40 + strand * .34 + fine * .26;
+      float thick = vX.x * (1.66 - .12 * high * min(fell, 1.6)) + (body - .5) * mix(3.0, 2.1, high * min(fell, 1.)) + (pulse - .5) * .7 - .62 + burst * (.35 + (puff - .5) * 1.4);
+      thick = mix(thick, vX.x * (.32 + .55 * burst) + (drops - .5) * 2.4 + (strand - .5) * 1.7 - .42 + .12 * min(quick, 3.), loose);
+      thick = thick * side - (1. - side) * .5;
+      float on = smoothstep(.0, .62, thick) * mix(.96, .5, loose);
       if (on <= g0) discard;
-      alb = mix(vec3(.62, .76, .74), vec3(.95, .97, .96), smoothstep(.1, 1., thick + (fine - .5) * .8));
-      N = normalize(N + vec3((strand - .5) * .9, .75, 0.));
-      ro = .5;
+      // glassy green where it is thin and still whole, white where there is air in it
+      float air = clamp(smoothstep(.0, .22, fell) * .55 + smoothstep(.25, 1.2, thick) * .35 + burst * .8 + loose + (fine - .5) * .7, 0., 1.);
+      alb = mix(vec3(.36, .52, .47), vec3(.96, .98, .97), air);
+      N = normalize(N + vec3((strand - .5) * 1.3 + (fine - .5) * .5, .7, (puff - .5) * burst));
+      ro = mix(.16, .6, air);
       slope = vec2(0.);
       ao = 1.;
-      glow = alb * soft;
+      glow = alb * soft * (.62 + .6 * strand);
+    } else if (rate < .4) {
+      // foam: thick where the water strikes, further out a net of it that opens and is carried off
+      vec2 q = vec2(vW.x, vW.y - t * .35);
+      vec2 k = (nz(q * .21 + t * .03, lod).rg - .5) * 1.1;
+      float a = nz((q + k) * .33, lod).r * .55 + nz((q.yx - k) * .8 + t * .05, lod).g * .45, cell = fold(nz((q + k) * .24 + 7., lod).b);
+      float boil = nz(vec2(vW.x * .7, vW.y * .7) + vec2(sin(t * 1.3), cos(t * 1.1)) * .12, lod).g;
+      float thick = vX.x * vX.x * 1.7 + (a - .5) * 2.2 + (cell - .6) * 1.1 * (1. - vX.x) - .55 + (boil - .5) * vX.x;
+      if (smoothstep(0., .5, thick) * smoothstep(.0, .12, vX.x) * .95 <= g0) discard;
+      alb = mix(vec3(.72, .84, .80), vec3(.97, .98, .97), smoothstep(.1, .9, thick));
+      N = normalize(vec3((a - .5) * 1.2, 1., (boil - .5) * 1.2));
+      ro = .6;
+      slope = vec2(0.);
+      ao = 1.;
+      glow = alb * soft * .8;
     } else {
       // spray and air: hardly anything of each sheet, and only where the light of the sun comes through
       vec3 V = normalize(uCam - vP);
       float face = smoothstep(.12, .55, abs(dot(V, normalize(mat3(modelMatrix) * vN)))), sh = shadow(vP, vec3(0.)), a;
       if (rate < .65) {
         float n = nz(vec2(vW.x * .10 + seed, vW.y * .10 - t * .035), 1.).r * .6 + nz(vec2(vW.x * .29 - t * .02, vW.y * .23 - t * .07 + seed), 1.).g * .4;
-        a = vX.x * smoothstep(.30, .75, n) * .55 * face;
-        soft += uSunCol * sh * .30;
+        a = vX.x * smoothstep(.22, .70, n) * .62 * face;
+        soft = uSkyCol * 1.05 + uSunCol * (sh * .42 + max(uSun.y, 0.) * .24);
       } else {
         float n = nz(vL.xy * .05 + vec2(t * .006, seed), 1.).g, ahead = pow(max(dot(-V, uSun), 0.), 4.);
         a = vX.x * (.03 + .10 * smoothstep(.35, .7, n)) * face * smoothstep(3., 9., dist) * sh;
@@ -150,12 +175,12 @@ float carp(vec2 q, float way, float beat, float soft) {
          fine = mix(nz(vec2(ua.x * .83, ua.y * .16), lod), nz(vec2(ub.x * .83, ub.y * .16), lod), side),
          grain = nz(mix(vL.xz, mix(ua, ub, side), steep) * .55, lod), pit = nz(mix(vL.xz, mix(ua, ub, side), steep) * 1.7, lod + 1.);
     float drape = hang.r * .6 + fine.g * .4;
-    slope = slope * .10 + vec2((fine.r - .5) * 1.1 + (hang.g - .5) * .8, (grain.g - .5) * .9) * mix(.35, 1., steep) + (pit.rg - .5) * .9;
-    vec3 young = mix(vec3(.52, .42, .26), vec3(.70, .62, .46), drape), aged = mix(vec3(.13, .125, .11), vec3(.34, .31, .25), drape);
-    float years = smoothstep(.38, .62, n1.r * .5 + n2.g * .3 + hang.b * .3 - wet * .22);
-    vec3 r = mix(young, aged, years) * (.62 + .60 * fine.g) * (.72 + .56 * grain.r) * mix(.45, 1., smoothstep(.30, .44, pit.b)); // full of holes, as tufa is
+    slope = slope * .10 + vec2((fine.r - .5) * 1.1 + (hang.g - .5) * .8, (grain.g - .5) * .6) * mix(.35, 1., steep) + (pit.rg - .5) * .5;
+    vec3 young = mix(vec3(.56, .47, .32), vec3(.84, .78, .64), drape), aged = mix(vec3(.17, .165, .145), vec3(.44, .41, .34), drape);
+    float years = smoothstep(.42, .68, n1.r * .42 + n2.g * .2 + hang.b * .48 - wet * .20);
+    vec3 r = mix(young, aged, years) * (.66 + .62 * fine.g) * (.84 + .32 * grain.r) * mix(.62, 1., smoothstep(.27, .42, pit.b)); // full of holes, as tufa is
     r = mix(r, r * vec3(1.12, .82, .55), smoothstep(.5, .7, hang.a) * .5);
-    alb = mix(alb, r * mix(vec3(1.), vC.rgb / max(max(vC.r, vC.g), .1), .6), .88);
+    alb = mix(alb, r * mix(vec3(1.06), vC.rgb / max(max(vC.r, vC.g), .1), .35), .92);
     // moss: a fur on every shoulder, and in hanging tufts beside the water
     float fur = smoothstep(.46, .62, n2.r * .45 + grain.b * .22 + n1.b * .25 + max(up, 0.) * .30 + wet * (1. - wet) * .55 - .08);
     vec3 green = mix(vec3(.035, .070, .012), vec3(.13, .20, .030), grain.g * .7 + n2.b * .5);

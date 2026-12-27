@@ -102,8 +102,8 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec2 q = mod(P.xz, 1000.);
   float patch_ = textureLod(tNoise, q * .061 + .7, WLOD(px, .061)).b;
   float film = smoothstep(.0, .30, uWet * 1.25 - (1. - uRain) * smoothstep(.35, .62, patch_) * .42);
-  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 2.5, 3.4, .9);
-  film *= mix(.58, 1., open);  // under cover only what tyres and feet carry in
+  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 1.6, 1.3, .6);  // an awning over a table is a roof too
+  film *= mix(.2, 1., open);  // under cover only what tyres and feet carry in
   pud = puddle(P.xz, px) * film * open;
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);

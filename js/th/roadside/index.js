@@ -91,6 +91,7 @@ function room(key, K, rows) {
   });
   if (spots.length) for (const f of hooks.room) f('@road ' + key, Float64Array.from(spots));
 }
+hooks.cut.push((eye) => ready && pile.update(eye, alt()));
 export function update(eye) {
   if (!ready) return;
   const up = alt();

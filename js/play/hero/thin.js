@@ -5,6 +5,7 @@
 const { abs, hypot, max, min } = Math;
 const MOST = 0.0011; // metres: farther no surface may leave its place, weighed as below
 // how dear a millimetre is: by slot, see SLOT in build.js. The face is looked at from near
+const HAIR = 13; // see STUFF in build.js
 const DEAR = { 1: 1.5, 2: 2.6, 3: 1.6 };
 
 /** a heap of numbers with their price, the cheapest first; one whose price has changed is put in again and the old entry recognised by `at` */
@@ -47,7 +48,7 @@ class Heap {
 }
 
 export function thin(A, goal, most = MOST) {
-  const { pos, nrm, bones, shares, info, foldA, foldB, index: I } = A,
+  const { pos, nrm, bones, shares, info, foldA, foldB, turnA, index: I } = A,
     n = pos.length / 3;
   let left = I.length / 3;
   if (left <= goal) return A;
@@ -129,6 +130,8 @@ export function thin(A, goal, most = MOST) {
     if (info[a] !== info[b] || info[a + 1] !== info[b + 1]) return 9;
     const turn = (nrm[a] * nrm[b] + nrm[a + 1] * nrm[b + 1] + nrm[a + 2] * nrm[b + 2]) / 16129;
     if (turn < 0.82) return 9;
+    // hair to the left and to the right of a parting: between them the strands would cancel out, a black spot
+    if (info[a] === HAIR && turnA[a] * turnA[b] + turnA[a + 1] * turnA[b + 1] + turnA[a + 2] * turnA[b + 2] < 8000) return 9;
     const l = hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
     if (l > 0.045) return 9;
     let s = 0;
