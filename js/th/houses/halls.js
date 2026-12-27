@@ -1,7 +1,8 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
-import { FIRMS, SHOWN, roofLook } from './rules.js';
+import { FIRMS, SHOWN, roofLook, isPublic } from './rules.js';
+import { front } from './front.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
 import { dinner } from './beach.js';
 import * as T from './things.js';
@@ -14,16 +15,33 @@ import { stair, shop, tower, firstFlight, letShop, doorPaint } from './entry.js'
 export function block(m, b, env, detail) {
   const fine = detail > 1,
     { s, st } = b,
-    school = st === S2.SCHOOL,
+    school = isPublic(st),
     hotel = st === S2.HOTEL,
     flats = st === S2.FLATS || hotel,
     hs = h11(s * 57),
-    paint = school ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3) : flats ? mix(housePaint(hs), hotel ? [0.86, 0.83, 0.74] : [0.74, 0.73, 0.69], hotel ? 0.2 : 0.5) : mix([0.78, 0.77, 0.74], housePaint(hs), 0.5), // prettier-ignore
-    trim = school ? (hs < 0.4 ? [0.12, 0.26, 0.46] : hs < 0.7 ? [0.44, 0.2, 0.1] : [0.12, 0.36, 0.22]) : [0.46, 0.47, 0.47],
+    clinic = st === S2.CLINIC,
+    seat = st > S2.CLINIC, // the authorities, and what has no name
+    paint = clinic
+      ? mix([0.8, 0.82, 0.79], housePaint(hs), 0.1)
+      : seat
+        ? mix([0.82, 0.77, 0.64], housePaint(hs), 0.14)
+        : school
+          ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3)
+          : flats
+            ? mix(housePaint(hs), hotel ? [0.86, 0.83, 0.74] : [0.74, 0.73, 0.69], hotel ? 0.2 : 0.5)
+            : mix([0.78, 0.77, 0.74], housePaint(hs), 0.5),
+    trim = clinic
+      ? pick([[0.1, 0.36, 0.26], [0.14, 0.34, 0.52]], hs) // prettier-ignore
+      : seat
+        ? hs < 0.4 ? [0.42, 0.14, 0.09] : hs < 0.7 ? [0.36, 0.24, 0.12] : [0.14, 0.3, 0.24] // prettier-ignore
+        : school
+          ? hs < 0.4 ? [0.12, 0.26, 0.46] : hs < 0.7 ? [0.44, 0.2, 0.1] : [0.12, 0.36, 0.22] // prettier-ignore
+          : [0.46, 0.47, 0.47],
+    old = hotel ? 0.12 : clinic ? 0.22 : seat ? 0.38 : 0.75, // how much the rains have left on the walls
     H = b.f.wt,
     floors = Math.max(1, Math.floor(H / (flats ? 2.95 : 3.5) + 0.4)),
     fh = H / floors,
-    render = (m) => plaster(m, b, paint, hotel ? 0.12 : 0.75),
+    render = (m) => plaster(m, b, paint, old),
     lived = flats && !hotel, // stairs and shops: entry.js
     leaf = lived && b.reg > 0 ? doorPaint(s, paint) : woodPaint(h11(s * 7.7));
   for (const w of b.walls) {
@@ -48,7 +66,7 @@ export function block(m, b, env, detail) {
           const x = -w.l / 2 + i * bw,
             key = unitKey(s, w.l, w.face, i + 16 * j);
           holes.push([x + 0.13, x + bw - 0.13, y, y + top]);
-          rooms.push({ x, key, way: lived && stair(b, i, n), sells: lived && shop(b, i, j, n) });
+          rooms.push({ x, key, way: (lived || school) && stair(b, i, n), sells: lived && shop(b, i, j, n) });
         }
         render(m).pierced(-w.l / 2, w.l / 2, y, y + fh, 0, holes, 0.2);
         if (school) m.ink(trim, M.plain, 9, 20).wall(-w.l / 2, w.l / 2, y + fh - 0.3, y + fh - 0.06, 0.012);
@@ -151,8 +169,9 @@ export function block(m, b, env, detail) {
         else if (j) m.ink(dim(paint, 0.95), M.plain, 9, 10).box(-w.l / 2, w.l / 2, y - 0.06, y + 0.06, 0, 0.05, 'blr');
       }
     }
-    if (open && lived)
-      for (let i = 0; i < n; i++) if (stair(b, i, n)) tower(m, b, w, -w.l / 2 + i * bw, bw, fh, floors, paint, near && !high);
+    if (open && (lived || school))
+      for (let i = 0; i < n; i++)
+        if (stair(b, i, n)) tower(m, b, w, -w.l / 2 + i * bw, bw, fh, floors, paint, near && !high, school && { trim, old });
     if (!open) m.solid(-w.l / 2, w.l / 2, -0.12, 0, -b.drop - 0.4, H);
     if (b.f.par > 0) render(m).wall(-w.l / 2, w.l / 2, H, H + b.f.par, 0);
     if (fine)
@@ -161,7 +180,8 @@ export function block(m, b, env, detail) {
     m.pop();
   }
   top(m, b, fine, render);
-  if (school && fine && b.main.kerb > 9) flagpole(m, b);
+  if (school && b.reg > 0) front(m, b, detail, trim, paint, fh);
+  else if (school && fine && b.main.kerb > 9) flagpole(m, b);
   if (hotel) guests(m, b, fine);
   if (b.dine) dinner(m, b, fine);
 }
@@ -265,9 +285,10 @@ function top(m, b, fine, ink) {
   return m.pop();
 }
 // the pole every school has before its middle door, on a stepped foot
-function flagpole(m, b) {
+export function flagpole(m, b, x = 0) {
   const w = b.main;
-  facing(m.push(), b, w).move(0, -b.drop, Math.min(w.free - 1, 7));
+  facing(m.push(), b, w).move(x, 0, Math.min(w.free - 1, 7));
+  m.move(0, m.ground(0, 0, -b.drop), 0);
   concrete(m, [0.72, 0.71, 0.68]).block(0, 0, 0, 2, 0.2, 2).block(0, 0.2, 0, 1.4, 0.2, 1.4).block(0, 0.4, 0, 0.8, 0.25, 0.8);
   m.solid(-1, 1, -1, 1, 0, 0.2, 1).solid(-0.4, 0.4, -0.4, 0.4, 0, 0.65);
   m.ink([0.75, 0.75, 0.74], M.steel).rod([0, 0.6, 0], [0, 8.5, 0], 0.05, 7, 0.03);

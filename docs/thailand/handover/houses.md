@@ -276,8 +276,15 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 - **Large and broad (kind 6) in the country**: `broad()` in rules.js makes it a SCHOOL block (galleries, doors, louvres; for hospitals and offices too)
   unless `th/map/` says shop (stays a mall), farm or works (hall). Towers under 24 m become flats and offices. Before that the painter of malls drew one
   of three fronts by lot, with panes 5 m high round every wall. Schools over 20 m deep have a flat roof: `form()` and `roofForm()`.
+- **Public buildings** are `isPublic(st)` in rules.js: SCHOOL, and in the country CLINIC, SEAT (the authorities) and PUBLIC (nobody has named it), each
+  with its own paint in `block()` of halls.js and `blockWall()` of low.js: change both. `front.js` builds the porch, the board (names: `CALLED` in names.js,
+  rows of four in the last three cells of the sheet, which has 12 rows now), hedges, the flag; `stair()` in entry.js the stair in the middle, painted from afar too.
+- `near.js` passes the streets of the next cells on (`beside`): before, a house at the edge of a cell did not know the street before it.
+- Weak: no gate or wall at the street, no sports ground, no motorbikes under a roof; every front has its middle in the same form.
 - What stays a mall or a tower out there: `uAfar` (1 over 40 km from Bangkok) puts a garage at the foot of a tower, panes only at the way in; a mall has
   doors in the middle of its front, posters beside them, blind sides. Bangkok keeps all of its glass.
+
+![Phrae before and after, a school in Trang, a hospital in Phrae, offices in Korat, by night, Phrae and Phatthalung from above](../shots/houses-fronts.jpg)
 
 ![Phrae twice, a store and a tower in Chiang Mai: before on the left, after on the right](../shots/houses-public.jpg)
 - `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the

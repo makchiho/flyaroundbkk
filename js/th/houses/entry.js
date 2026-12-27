@@ -1,11 +1,13 @@
 // The way into a block that many people live in: a stair behind a lattice, letter boxes, a guard's table, a little roof, a path, motorbikes. In the
 // country only (b.reg > 0). Flats with galleries have a stair every fifth bay and a shop below; js/shade/low.js paints the same: blockWall()
 import { M, FLOOR, h11, pick, mix, dim, housePaint, plaster, concrete, iron, door, steps, board, facing } from './parts.js';
+import { isPublic } from './rules.js';
 import { room } from './rooms.js';
 import { NINE } from '../../mod/boardgrid.js';
 import * as T from './things.js';
 
-export const stair = (b, i, n) => b.reg > 0 && n > 3 && i % 5 === 2;
+// a school, a hospital has one behind its porch, and in a very long front one more every ten bays
+export const stair = (b, i, n) => b.reg > 0 && (isPublic(b.st) ? n > 6 && (i - (n >> 1)) % 10 === 0 : n > 3 && i % 5 === 2);
 export const shop = (b, i, j, n) => b.reg > 0 && !j && n > 5 && h11(b.s * 23) < 0.55 && i < (n > 8 ? 2 : 1);
 // doors in a colour of their own: warm ones in a cool wall, cool ones in a warm wall
 export const doorPaint = (s, c) => {
@@ -32,23 +34,25 @@ function guard(m, x, z, r) {
   }, 0.6); // prettier-ignore
 }
 // the stair of a block of flats, in front of bay x .. x + bw of its galleries
-export function tower(m, b, w, x, bw, fh, floors, paint, fine) {
+// pub: of a public building, in the colour of its trim, with wider openings and neither letter boxes nor a guard
+export function tower(m, b, w, x, bw, fh, floors, paint, fine, pub = null) {
   const H = b.f.wt,
     r = (n) => h11(b.s * 41.3 + x * 0.37 + n * 5.1),
     a = x + 0.08,
     e = x + bw - 0.08,
     c = x + bw / 2,
     Z = 0.4,
-    tone = mix(paint, doorPaint(b.s, paint), 0.42),
+    sl = pub ? 1.1 : 0.55,
+    tone = pub ? mix(paint, pub.trim, 0.6) : mix(paint, doorPaint(b.s, paint), 0.42),
     up = b.f.hr > 0 ? H - 0.02 : H + b.f.par + 0.3,
     slots = Array.from({ length: floors - 1 }, (_, j) => [
-      c - 0.55,
-      c + 0.55,
+      c - sl,
+      c + sl,
       (j + 1) * fh + fh * 0.33,
       (j + 1) * fh + fh * 0.33 + 1.25,
     ]),
     sky = m.sky;
-  plaster(m, b, tone, 0.75).pierced(a, e, 0, up, Z, [[c - 0.7, c + 0.7, 0, HEAD], ...slots], 0.14);
+  plaster(m, b, tone, pub ? pub.old * 0.8 : 0.75).pierced(a, e, 0, up, Z, [[c - 0.7, c + 0.7, 0, HEAD], ...slots], 0.14);
   m.box(a, e, -0.3 - b.drop, up, 0, Z, 'bfud');
   if (b.f.hr <= 0) concrete(m, [0.56, 0.55, 0.52]).box(a - 0.08, e + 0.08, up, up + 0.12, -0.5, Z + 0.1, '');
   m.sky = -0.11;
@@ -65,7 +69,7 @@ export function tower(m, b, w, x, bw, fh, floors, paint, fine) {
     .box(c - 0.7, c + 0.7, -0.3 - b.drop, FLOOR, 0, Z, 'bd')
     .solid(c - 0.7, c + 0.7, 0, Z, -0.3, FLOOR, 2);
   m.lamp(c, 2.45, Z + 1.3, 0.12);
-  if (!fine) return;
+  if (!fine || pub) return;
   concrete(m, [0.58, 0.57, 0.54]).box(a, e, 2.45, 2.56, Z, Z + 1.15, 'b');
   T.tube(m, c, 2.45, Z + 0.5, 0.6);
   boxes(m, c + 0.8, Z, Math.floor((e - c - 0.85) / 0.27));

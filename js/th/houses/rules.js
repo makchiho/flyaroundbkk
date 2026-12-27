@@ -33,7 +33,9 @@
 import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11, HUT: 12, BAR: 13}; // prettier-ignore
-export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5 };
+export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5, CLINIC: 6, SEAT: 7, PUBLIC: 8 };
+/** long floors behind galleries: schools, hospitals, the authorities, and what nobody has named; the last three stand in the country only */
+export const isPublic = (st) => st === 3 || st > 5;
 export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
 // What the map knows about the use of a building of these kinds; 0: nothing
@@ -137,9 +139,9 @@ export function form(k, st, s, L, W, H) {
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
   } else if (k === 2) {
-    if ((st === S2.SCHOOL && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+    if ((isPublic(st) && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
       f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
-      f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
+      f.ov = isPublic(st) ? 1.1 : 0.6;
       f.rl = st === S2.HOUSE || st === S2.HOTEL ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
       f.wt = Math.max(H - f.hr * 0.5, 3);
     } else f.par = 0.8;
@@ -260,6 +262,8 @@ export class Plan {
   }
 }
 
+const named = (use) =>
+  use === USE.SCHOOL ? S2.SCHOOL : use === USE.CLINIC ? S2.CLINIC : use === USE.OFFICE ? S2.SEAT : S2.PUBLIC;
 // the types of the kinds: r(n) draws numbers for this house; o: what is known about it
 function style(k, o, r) {
   const { L, W, H, reg, near, twins, wet, E, N, cls, use } = o,
@@ -291,13 +295,13 @@ function style(k, o, r) {
   }
   if (k === 2) {
     if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
-    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? S2.SCHOOL : S2.OFFICE;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? named(use) : S2.OFFICE;
     if (use === USE.RESORT) return !city && H < 13 ? S2.HOTEL : S2.FLATS;
     if (use === USE.SHOP && o.sells) return S2.SHOPS;
-    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
+    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return city ? S2.SCHOOL : S2.PUBLIC;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
-    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.SCHOOL) : S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.PUBLIC) : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
@@ -476,7 +480,7 @@ function broad(o, b, poly) {
   if (o.k !== 6) {
     if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
   } else if (o.use === USE.FARM || o.use === USE.WORKS) o.k = 5;
-  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = S2.SCHOOL));
+  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = named(o.use)));
 }
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
