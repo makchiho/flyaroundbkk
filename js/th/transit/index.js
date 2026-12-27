@@ -507,7 +507,12 @@ export function pool(name, lod) {
     p = null;
     ask('car', { name, lod, table: table() })
       .then((d) =>
-        later(() => pools.set(k, Object.assign(many(d, MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }))),
+        later(() =>
+          pools.set(
+            k,
+            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }),
+          ),
+        ),
       )
       .catch(tell);
   }
