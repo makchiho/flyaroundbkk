@@ -164,6 +164,17 @@ S[e-sala-kaeo-ku]='{"at":[102.7825449,17.8873677],"hour":10,"sec":45,"warm":0,"j
 S[e-sam-phan-bok]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\")"}'
 S[e-sanctuary]='{"at":[100.88913,12.97277],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sanctuary\")"}'
 S[e-hua-hin-night]='{"at":[99.955852,12.571233],"hour":20,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-hin-night\")"}'
+S[f-flowers-4]='{"at":[100.496468,13.74105],"hour":4,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"flower-market\")"}'
+S[f-phanom-rung]='{"at":[102.940256,14.531904],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[f-railay-noon]='{"at":[98.838,8.01],"hour":12,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
+S[f-mae-salong]='{"at":[99.625942,20.166008],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-salong-market\")"}'
+S[f-inthanon-dawn]='{"at":[98.4797,18.5533],"hour":6,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"inthanon\")"}'
+S[f-amphawa-boats]='{"at":[99.954975,13.425059],"hour":19.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"amphawa\")"}'
+# in the hall of Hua Lamphong, and under the bats of a cave by Khao Yai at dusk
+S[f-hall]='{"at":[100.516714,13.7387],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-lamphong\",undefined,[0,-30,1])"}'
+S[f-bats]='{"at":[101.361,14.5274],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
+# by the water at Sam Phan Bok, where the boats land
+S[f-narrows]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\",undefined,[50,-30])"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'

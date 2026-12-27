@@ -153,7 +153,7 @@ export function build(P) {
       for (const k of [0, 180]) g.at(0, 3.75, 0, k, 1, (g) => P.sign(g.move(0, 0, 0.06), ['ปากคลองตลาด ตลาดดอกไม้', 'PAK KHLONG FLOWER MARKET · NEVER CLOSED'], 7.6, 1, { back: 0x1f5a3a, ink: 0xf6efd8, night: 0.6, thick: 0.06 })); // prettier-ignore
     });
   });
-  P.sound('market', 0, 1.5, 0, { r: 45, gain: 0.5 });
+  P.sound('flower market', 0, 1.5, 0, { r: 45, gain: 0.8 });
   const [px, pz] = on(MINE, 0.4);
   P.point({ id: 'malai', name: 'The garland stringer', local: 'ร้านป้ามาลัย', x: px, z: pz, r: 4, kind: 'food', about: 'A garland takes an hour to string, a day to wilt.' }); // prettier-ignore
 }
