@@ -351,6 +351,9 @@ export function shrine(P, [cx, cz], turn) {
   lamp(0, 3.0, -5.6, 0.45, 0xffc890), lamp(-3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(0, 3, 5, 0.3, 0xffc090), lamp(-6.5, 3, 5, 0.2, 0xffb080), lamp(6.5, 3, 5, 0.2, 0xffb080); // prettier-ignore
   const [ux, uz] = out(0, 4), [ox, oz] = out(8.4, 5.4), [ix, iz] = out(0, -6.2); // prettier-ignore
   P.smoke([[ux, h + 1.2, uz, 0.8, 2], [ox, h + 3.3, oz, 0.35, 2], [ix, h + 1.8, iz, 0.4, 2]]); // prettier-ignore
+  // the lane stays outside
+  P.sound('chinese shrine', ix, h + 1.2, iz, { r: 22 });
+  P.sound('still', ...((p) => [p[0], h + 1, p[1]])(out(0, 0)), { r: 12 });
   P.here(() => import('./devout.js').catch((e) => console.error('devout', e.message)));
   // those who come of an evening: sticks held before the urn, somebody on the cushions, an old couple on a bench
   guests(P, [cx, cz], [7, 21.5], (folk, say) => {
