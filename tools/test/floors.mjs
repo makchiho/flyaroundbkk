@@ -302,7 +302,7 @@ if (!isMainThread) {
       lost = (l) => l.filter(([x, z]) => open(x, z) && !under(x, z));
     for (const [k, q] of told.notes) {
       let l;
-      if (k === 'crowd' && q[4]?.on) continue; // (on: 'bridge' and the like: something of the open map carries them)
+      if (k === 'crowd' && q[4]?.on === 'bridge') continue; // on a bridge of the map, of which no place knows
       if (k === 'crowd')
         l = Array.from({ length: 40 }, (_, i) =>
           ((r) => [q[0] + r * cos(i * 2.4), q[1] + r * sin(i * 2.4)])((q[3] ?? 3) * Math.sqrt((i + 0.5) / 40)),
