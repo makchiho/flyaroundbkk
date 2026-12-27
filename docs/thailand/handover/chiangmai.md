@@ -214,3 +214,18 @@ the brook above, feet on the rock to the centimetre; each level from below, the 
 the picnic mats, the stalls from 20 m, the brook above and below, the spring. **Never looked at:** rain, a phone, the way down by foot, other players.
 **Weak:** one climbs upright as on a road, without a hand on the rope (a pose for steep ground is the hero's); other visitors keep their shoes on
 and stand in the pools with bags; the brook below ends in the wood after 50 m; the lime is soft when seen from less than two metres.
+
+## Lampang: Kad Kong Ta (`js/th/kad-kong-ta`, `js/th/kad-kong-ta-street`)
+The old market street on the Wang, 250 m of it, x along the street, the river towards -z.
+- `plan.js` where the houses stand (`ROWS`: kinds in their order, each row stretched to fill its gap), `house.js` nine kinds, `fret.js` the fretwork
+  (`lace`, `spandrel`, `fan`, `rail`, `barge`: cut hole by hole from near, a strip of the kit's `lattice` further off; use it elsewhere),
+  `bridge.js` the White Bridge, `ways.js` the carriages.
+- The carriages run on `js/th/lanna/round.js`, made out of `lampang-luang/round.js`: `carriages(P, { id, line, halts, stops, other })`. `other` is a second way with
+  the same timetable, here the river road while the market stands. A carriage changes over only outside the part in which the two ways differ.
+- The market is a place of its own, open while `kongta` in `js/traffic/closed.js` is closed: Saturday and Sunday, 17 to 22 h.
+- **From the open map:** line of the street and its lanes, both bridges with width and height of the deck, the river road, the other bank.
+- **Published:** the street was the market of the teak trade, Burmese, Chinese, northern and European manners side by side; the bridge was finished in 1917,
+  has four bows and white cockerels at its heads.
+- **Guessed:** every single house, its place and colours; the height of the bows, parapets, piers, lamps of the bridge; where the carriages halt; what is
+  sold. The bridge bears other emblems as well, which are left out on purpose; it is called by its popular name only.
+- The roadway of the bridge is the map's; `bridge.js` dresses it (parapets round the map's own, girders, bows, piers).

@@ -134,7 +134,7 @@ export function house(
   },
 ) {
   // prettier-ignore
-  const r = dice(seed * 71 + 5), teak = (m = 'teak', o = {}) => g.ink(m, wood, { age: 0.3, ...o }), edge = (m = 'teak', o = {}) => g.ink(m === 'teak' ? 'metal' : m, trim, { age: 0.16, glow: 0.35, ...o }), doors = (o = {}) => g.ink('metal', leaf, { age: 0.12, ...o }), wall = (o = {}) => g.ink('paint', lower, { age: 0.26 + 0.08 * (seed % 3), glow: 0.4, ...o }), skin = (k = 0.45) => g.ink(mat, roof, { age: k }); // prettier-ignore
+  const r = dice(seed * 71 + 5), teak = (m = 'teak', o = {}) => g.ink(m, wood, { age: 0.3, ...o }), edge = (m = 'teak', o = {}) => g.ink(m === 'teak' ? 'plain' : m, trim, { age: 0.16, glow: 0.35, ...o }), doors = (o = {}) => g.ink('paint', leaf, { age: 0.16, ...o }), wall = (o = {}) => g.ink('paint', lower, { age: 0.26 + 0.08 * (seed % 3), glow: 0.4, ...o }), skin = (k = 0.45) => g.ink(mat, roof, { age: k }); // prettier-ignore
   const masonry = kind === 'stucco' || kind === 'villa', H = F + H0 + H1, y1 = F + H0, T = 0.24; // prettier-ignore
   // the plinth with a step along the street, the side walls and the back
   g.ink('concrete', 0xa59d8e, { age: 0.6 }).box(0, -0.6, -d / 2 + 0.3, w, 0.6 + F, d + 0.6, { no: 'Z' });
@@ -358,12 +358,12 @@ function villa(g, { w, d, y1, H, kindOf, wall, edge, doors, skin, r }) {
   if (g.level) { edge().box(0, H - 0.12, 0.83, w + 1.66, 0.15, 0.05); g.at(0, H - 0.1, 0.84, 0, 1, (g) => lace(g, edge, w + 1.6, 0.3, 1)); g.ink('paint', 0xf0ead8, { age: 0.4 }).quad([w / 2 + 0.8, H - 0.02, 0.8], [-w / 2 - 0.8, H - 0.02, 0.8], [-w / 2 - 0.8, H - 0.02, 0], [w / 2 + 0.8, H - 0.02, 0]); } // prettier-ignore
 }
 export const KINDS = [
-  { kind: 'gable', w: 9.6, d: 15, seed: 1, trade: 'china', kindOf: 0, lower: 0xeadfc4, leaf: 0x3f6a58, trim: 0xf0e8d4, roof: 0x8f4e38 },
-  { kind: 'stucco', w: 10.4, d: 16, seed: 2, trade: 'cloth', lower: 0xd9b878, trim: 0xf6eeda, leaf: 0x2f5a5a, roof: 0x8a4a36 },
+  { kind: 'gable', w: 9.6, d: 15, seed: 1, trade: 'china', kindOf: 0, lower: 0xeadfc4, leaf: 0x3c5c4c, trim: 0xf0e8d4, roof: 0x8f4e38 },
+  { kind: 'stucco', w: 10.4, d: 16, seed: 2, trade: 'cloth', lower: 0xd9b878, trim: 0xf6eeda, leaf: 0x34524e, roof: 0x8a4a36 },
   { kind: 'long', w: 13.2, d: 12, seed: 3, trade: 'jars', kindOf: 1, trim: 0xb58a58, leaf: 0x6a4630, roof: 0x7e4a3a },
-  { kind: 'narrow', w: 6.6, d: 15, seed: 4, trade: 'tea', kindOf: 2, lower: 0xe6d9bc, trim: 0xd8c08c, leaf: 0x7a3226, roof: 0x9a9388, mat: 'iron' },
+  { kind: 'narrow', w: 6.6, d: 15, seed: 4, trade: 'tea', kindOf: 2, lower: 0xe6d9bc, trim: 0xd8c08c, leaf: 0x5c2a20, roof: 0x9a9388, mat: 'iron' },
   { kind: 'gable', w: 7.8, d: 14, seed: 5, trade: 'tea', open: false, kindOf: 2, lower: 0xb9cbbd, trim: 0xf2ecdc, leaf: 0x56402e, roof: 0x9a9388, mat: 'iron' },
-  { kind: 'stucco', w: 8.2, d: 14, seed: 6, trade: 'jars', lower: 0xe8e2d2, trim: 0xc9a27a, leaf: 0x7a4a30, roof: 0x7e4a3a },
+  { kind: 'stucco', w: 8.2, d: 14, seed: 6, trade: 'jars', lower: 0xe8e2d2, trim: 0xc9a27a, leaf: 0x6a4630, roof: 0x7e4a3a },
   { kind: 'villa', w: 11.4, d: 11, seed: 7, open: false, kindOf: 0, lower: 0xf0ebdc, trim: 0xfaf6ea, leaf: 0x3a6a5a, roof: 0x8f4e38 },
   { kind: 'plain', w: 7.4, d: 12, seed: 8, below: 'planks', above: 'shutters', roof: 0x9a938a },
   { kind: 'plain', w: 8.8, d: 13, seed: 9, below: 'cafe', above: 'gallery', roof: 0x8a5a40 },

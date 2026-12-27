@@ -1,5 +1,5 @@
 // The White Bridge at the end of the street: four bows of concrete over the Wang. Its line, width and the height of its deck are the open map's, which goes on
-// drawing the roadway; that there are four bows and white cockerels at its heads is published. How high the bows rise, rails, piers and lamps are guessed.
+// drawing its roadway underneath; that there are four bows and white cockerels at its heads is published. How high the bows rise, rails, piers and lamps are guessed.
 const { hypot, atan2, PI, abs } = Math;
 export const S = [133.8, -9.7],
   N = [159.3, -139.5]; // its two ends
@@ -15,23 +15,34 @@ export const on = (x, z) => {
   return [(S[0] + N[0]) / 2 + u * z + v * x, (S[1] + N[1]) / 2 + v * z - u * x];
 };
 /** a cockerel, the beast of Lampang, h high, looking to +z */
-export function cock(g, h = 1, body = ['wash', WHITE]) {
-  const k = h; // prettier-ignore
-  const ink = () => g.ink(body[0], body[1], { age: 0.3, glow: 0.6 });
-  g.push().size(k);
+export function cock(g, h = 1) {
+  const ink = () => g.ink('wash', WHITE, { age: 0.15, glow: 0.6 }), red = () => g.ink('paint', 0xb03024, { age: 0.2 }); // prettier-ignore
+  // rings from the rump over the breast up the neck to the crown: [z, y, half width, half height, how far the ring leans forward]
+  const L = [[-0.3, 0.56, 0.02, 0.03, 0], [-0.24, 0.53, 0.09, 0.1, 0], [-0.1, 0.46, 0.15, 0.17, 0.1], [0.05, 0.45, 0.165, 0.19, 0.35], [0.15, 0.53, 0.14, 0.16, 0.8], [0.18, 0.66, 0.095, 0.11, 1.35], [0.19, 0.78, 0.062, 0.07, 1.5], [0.215, 0.86, 0.056, 0.064, 1.2], [0.25, 0.905, 0.045, 0.05, 0.8], [0.285, 0.92, 0.012, 0.015, 0.5]]; // prettier-ignore
+  g.push().size(h);
   ink().sheet((u, v) => {
-    const a = u * 2 * PI, L = [[-0.27, 0.5, 0.03], [-0.16, 0.45, 0.13], [0, 0.4, 0.17], [0.12, 0.47, 0.15], [0.17, 0.62, 0.095], [0.19, 0.76, 0.068], [0.23, 0.86, 0.06], [0.29, 0.87, 0.02]], q = v * (L.length - 1), i = Math.min(L.length - 2, Math.floor(q)), f = q - i, [z, y, r] = L[i].map((c, j) => c * (1 - f) + L[i + 1][j] * f); // prettier-ignore
-    const tilt = v > 0.45 ? 0.15 : 1; // prettier-ignore
-    return [Math.cos(a) * r * 0.8, y + Math.sin(a) * r * tilt, z + Math.sin(a) * r * (1 - tilt) * -1];
-  }, g.sides(12, 6), g.fine ? 14 : 7, { wrap: true }); // prettier-ignore
-  // sickle feathers of the tail
-  const n = g.fine ? 7 : 3;
+    const q = v * (L.length - 1), i = Math.min(L.length - 2, Math.floor(q)), f = q - i, [z, y, a, b, t] = L[i].map((c, j) => c * (1 - f) + L[i + 1][j] * f), w = u * 2 * PI, s = Math.sin(w) * b; // prettier-ignore
+    return [Math.cos(w) * a, y + s * Math.cos(t), z - s * Math.sin(t)];
+  }, g.sides(14, 6), g.fine ? 18 : 9, { wrap: true }); // prettier-ignore
+  // sickle feathers of the tail, high and falling back
+  const n = g.fine ? 9 : 4;
   for (let i = 0; i < n; i++) {
-    const f = n > 1 ? i / (n - 1) : 0, x = ((i % 3) - 1) * 0.035; // prettier-ignore
-    ink().tube([[x * 0.4, 0.5, -0.2, 0.03], [x, 0.66 + 0.18 * (1 - f), -0.3 - 0.04 * f, 0.035], [x * 1.6, 0.74 + 0.16 * (1 - f) - 0.16 * f, -0.42 - 0.05 * f, 0.03], [x * 2, 0.62 - 0.26 * f, -0.54 + 0.02 * f, 0.008]], 5, { smooth: 3 }); // prettier-ignore
+    const f = i / (n - 1), x = ((i % 3) - 1) * 0.05; // prettier-ignore
+    ink().tube([[x * 0.3, 0.54, -0.2, 0.04], [x, 0.8 - 0.12 * f, -0.3 - 0.05 * f, 0.042], [x * 1.4, 0.92 - 0.3 * f, -0.43 - 0.06 * f, 0.036], [x * 1.8, 0.8 - 0.36 * f, -0.56 - 0.02 * f, 0.026], [x * 2, 0.6 - 0.32 * f, -0.6 + 0.02 * f, 0.006]], 5, { smooth: 3 }); // prettier-ignore
   }
-  // comb, beak, wattles, wings, legs
-  g.ink('paint', 0xb03024, { age: 0.3 }).plate([[0.16, 0.9], [0.3, 0.9], [0.31, 0.96], [0.275, 0.94], [0.255, 1.0], [0.225, 0.95], [0.2, 0.99], [0.175, 0.94], [0.14, 0.95]].map(([a, b]) => [a, b]), 0, 0.02); // prettier-ignore
+  g.both((g) => {
+    ink().ball(0.145, 0.48, -0.03, 0.035, 0.1, 0.17, g.sides(9, 5));
+    g.ink('paint', 0xd8a038).box(0.07, 0, 0.02, 0.035, 0.3, 0.035).box(0.07, 0, 0.06, 0.05, 0.03, 0.17);
+  });
+  // comb and wattle, beak
+  red().at(0, 0, 0, -90, 1, (g) => g.plate([[0.13, 0.9], [0.2, 0.92], [0.27, 0.95], [0.315, 0.93], [0.32, 0.985], [0.285, 0.97], [0.27, 1.05], [0.235, 0.98], [0.2, 1.06], [0.175, 0.97], [0.13, 1.02], [0.12, 0.95]], 0, 0.028)).ball(0, 0.83, 0.285, 0.018, 0.05, 0.022, 6); // prettier-ignore
+  g.ink('paint', 0xd8a038).tube(
+    [
+      [0, 0.905, 0.27, 0.024],
+      [0, 0.895, 0.345, 0.004],
+    ],
+    5,
+  );
   g.pop();
 }
 export function bridge(P) {
@@ -65,6 +76,9 @@ export function bridge(P) {
           // the block in which two bows meet, over a pier
           for (const s of c < 3 ? [-1, 1] : [-1, 1]) ink().box(BOW, -1.2, z0 + s * (SPAN / 2 - 0.45), 0.8, 2.5, 0.92).box(BOW, 1.3, z0 + s * (SPAN / 2 - 0.45), 0.96, 0.14, 0.94); // prettier-ignore
         });
+        // a roadway of its own a finger over the map's, which leaves a gap where the bank falls away
+        g.ink('concrete', 0x4a4a4e, { age: 0.2 }).box(0, -0.7, z0, 7.4, 0.74, SPAN, { no: 'zZ', under: true });
+        if (g.level) for (let i = 0; i < 5; i++) g.ink('plain', 0xd8a828).box(0, 0.03, z0 + (i - 2) * (SPAN / 5), 0.12, 0.016, SPAN / 5 - 2.6, { no: 'y' }); // prettier-ignore
         if (c < 3) {
           // a pier: two legs and a wall between them, pointed against the stream, on a foot in the river
           const z = z0 + SPAN / 2;
@@ -80,7 +94,7 @@ export function bridge(P) {
             const z = s * (LONG / 2 + 0.75);
             ink().box(4.5, -1, z, 1.25, 1.55, 1.25).box(4.5, 0.55, z, 1.0, 1.95, 1.0).box(4.5, 2.5, z, 1.3, 0.16, 1.3).box(4.5, 2.66, z, 1.05, 0.2, 1.05); // prettier-ignore
             if (g.fine) for (const q of [-1, 1]) g.ink('wash', 0xd9d4c6, { age: 0.5 }).box(4.5, 0.85, z + q * 0.505, 0.62, 1.3, 0.012).box(4.5 + q * 0.505, 0.85, z, 0.012, 1.3, 0.62); // prettier-ignore
-            if (g.level) g.at(4.5, 2.86, z, s > 0 ? -25 : 205, 1, (g) => cock(g, 1.15));
+            if (g.level) g.at(4.5, 2.86, z, s > 0 ? 0 : 180, 1, (g) => cock(g, 1.45));
             ink().beam([4.6, 0.3, z + s * 0.5], [6.6, 0.3, z + s * 4.6], 0.36, 1.5);
           });
         }

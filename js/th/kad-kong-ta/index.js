@@ -8,7 +8,7 @@ import { bench, bicycle, lantern, plant } from '../chiang-khan/index.js';
 import { house as plain } from '../chiang-khan/house.js';
 import { carriage } from '../lanna/carriage.js';
 import { carriages } from '../lanna/round.js';
-import { bridge, on } from './bridge.js';
+import { bridge, on, TURN } from './bridge.js';
 import { house, KINDS } from './house.js';
 import { CROSS, FRONT, lay, placer, ruler, STREET } from './plan.js';
 import { way } from './ways.js';
@@ -75,9 +75,9 @@ function before(P, lots, here) {
   P.copies('bicycles', { near: 45, close: 9 }, bicycle, bikes);
   P.copies('garden walls', { near: 80, close: 12, solid: true }, (g) => {
     const W = () => g.ink('wash', 0xf0ebdc, { age: 0.7 });
-    g.both((g) => { W().box(3.75, -0.2, 0, 3.6, 1.0, 0.24).box(3.75, 0.8, 0, 3.7, 0.08, 0.34); for (const x of [1.75, 5.6]) W().box(x, -0.2, 0, 0.42, 2.05, 0.42).box(x, 1.85, 0, 0.56, 0.12, 0.56); if (g.fine) for (let i = 0; i < 18; i++) g.ink('metal', 0x2c3a34).box(2.1 + i * 0.193, 0.88, 0, 0.022, 0.72, 0.022, { no: 'yY' }); g.ink('metal', 0x2c3a34).box(3.7, 1.5, 0, 3.4, 0.04, 0.04); }); // prettier-ignore
+    g.both((g) => { W().box(3.75, -0.2, 0, 3.6, 1.0, 0.24).box(3.75, 0.8, 0, 3.7, 0.08, 0.34); for (const x of [1.75, 5.6]) W().box(x, -0.2, 0, 0.42, 2.05, 0.42).box(x, 1.85, 0, 0.56, 0.12, 0.56); if (g.fine) for (let i = 0; i < 18; i++) g.ink('metal', 0x2c3a34, { age: 0.1 }).box(2.1 + i * 0.193, 0.88, 0, 0.022, 0.72, 0.022, { no: 'yY' }); g.ink('metal', 0x2c3a34, { age: 0.1 }).box(3.7, 1.5, 0, 3.4, 0.04, 0.04); }); // prettier-ignore
     // the gate stands open
-    for (const s of [-1, 1]) g.at(s * 1.52, 0, -0.1, s * 74, 1, (g) => { g.ink('metal', 0x2c3a34).box(-s * 0.7, 0.1, 0, 1.4, 0.05, 0.04).box(-s * 0.7, 1.55, 0, 1.4, 0.05, 0.04); if (g.fine) for (let i = 0; i < 9; i++) g.box(-s * (0.08 + i * 0.157), 0.1, 0, 0.025, 1.5, 0.025, { no: 'yY' }); }); // prettier-ignore
+    for (const s of [-1, 1]) g.at(s * 1.52, 0, -0.1, s * 74, 1, (g) => { g.ink('metal', 0x2c3a34, { age: 0.1 }).box(-s * 0.7, 0.1, 0, 1.4, 0.05, 0.04).box(-s * 0.7, 1.55, 0, 1.4, 0.05, 0.04); if (g.fine) for (let i = 0; i < 9; i++) g.box(-s * (0.08 + i * 0.157), 0.1, 0, 0.025, 1.5, 0.025, { no: 'yY' }); }); // prettier-ignore
     g.ink('slabs', 0xb3a894, { age: 0.6 }).box(0, -0.1, -2.2, 2.4, 0.16, 4.6);
   }, walls); // prettier-ignore
   P.part('signs', { near: 60 }, (g) => {
@@ -106,7 +106,7 @@ function life(P, lots, here) {
   for (const side of [-1, 1])
     P.walk(L.map(([x, z]) => [x, z + side * 4.1]), { width: 1.1, perMetre: 0.07, hours: [6.5, 22.5] }); // prettier-ignore
   P.walk([[-46, -5], [-46, 5.6]], { width: 3, perMetre: 0.12, hours: [8, 21] }); // prettier-ignore
-  P.walk([on(3, 62), on(3, -62)], { width: 0.7, perMetre: 0.03, hours: [6, 22] });
+  for (const [z, n] of [[-22, 2], [8, 3], [30, 1]]) { const [x, Z] = on(-2.9, z); P.crowd(x, Z, n, 0.4, { y: -0.12, turn: TURN + 90, on: 'bridge', snap: { share: 0.4 }, hours: [7, 21] }); } // prettier-ignore
   lots.forEach((l, i) => { if (i % 4 === 1 && KINDS[l.k].kind !== 'villa') { const [x, y, z, t] = here(l.s + 1, l.side * (l.off - 0.9), l.side < 0 ? 0 : 180); P.crowd(x, z, 2, 0.6, { y: y + 0.14, turn: t + 180, snap: { share: 0.4 }, hours: [8, 21] }); } }); // prettier-ignore
   P.sound('birds', -30, 6, -40, { r: 45 });
   P.sound('market', -20, 1.6, 0, { r: 35, gain: 0.4 });
