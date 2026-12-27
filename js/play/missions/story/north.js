@@ -214,7 +214,7 @@ export default [
         ['prasit', 'อย่าเพิ่งเอาออกมา ขึ้นรถก่อน จะเป่าต้องเป่าให้ถูกที่', 'Not here. Get on. A last whistle has to be blown in the right place.', { act: 'beckon' }],
       ], { scene: { hour: 17.4, sky: 'rain' } }), // prettier-ignore
       train('lampang-platform', 'khuntan-platform', {
-        arrive: 18.45,
+        arrive: 18.3,
         sky: 'rain',
         music: 'night-train',
         talk: [
