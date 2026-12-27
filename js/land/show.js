@@ -13,7 +13,7 @@ import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight, UNIT } from './quadtree.js';
 import { WEST, SOUTH } from './height.js';
-import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE } from '../shade/land.js';
+import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, UNSOAKED } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
 import { mirror } from '../shade/mirror.js';
 const v = (value) => ({ value });
@@ -117,8 +117,7 @@ export async function init(ctx) {
   // the one for the distance first: it is there in a third of the time, and stands in for the other until that has come
   // (those for near by are made when the first square asks for them: the plains never need the one with beaches and cliffs)
   sheets = [];
-  sheets[BEYOND] = pair(FAR + COMMON + LAND_FS);
-  if (E.Q.keen) TEXT.forEach((t, p) => (sheets[p] = pair(t + COMMON + LAND_FS))); // a still has no time to ask
+  if (E.Q.keen) ((soaked = true), TEXT.forEach((_, p) => ask(p))); // a still has no time to ask
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
@@ -189,7 +188,8 @@ export function follow(eye) {
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
   // Behind the loading screen nothing is drawn yet: what the first picture will stand on is asked for already
-  if (!drawn && up < NEAR)
+  if (sheets) ask(BEYOND);
+  if (sheets && !drawn && up < NEAR)
     for (let i = 0; i < 9; i++) ask(needs(eye.x + (i % 3) * 80 - 100, eye.z + ((i / 3) | 0) * 80 - 60, UNIT));
   forest.follow(eye, up);
   stones.follow(eye, up);
@@ -200,7 +200,7 @@ const PLAIN = 0,
   SLOPE = 1,
   WHOLE = 2,
   BEYOND = 3,
-  TEXT = [DRY + GENTLE, DRY, ''],
+  TEXT = [DRY + GENTLE, DRY, '', FAR],
   GENTLY = 0.85; // metres a block of 16 posts may rise: less than it takes to show rock on its steepest side (`steep` in js/shade/land.js)
 // Which program a square near the eye needs, by the blocks it lies in and those round it
 function needs(x, z, s) {
@@ -223,9 +223,28 @@ function needs(x, z, s) {
     }
   return slope ? SLOPE : PLAIN;
 }
-const ask = (p) => (sheets[p] ??= pair(TEXT[p] + COMMON + LAND_FS));
+const ask = (p) => (sheets[p] ??= pair((soaked ? '' : UNSOAKED) + TEXT[p] + COMMON + LAND_FS));
+// The first rain: programs that know of it are made beside the others and take their place as they come. They stay, for they do for dry days too
+let soaked = false,
+  coming = [];
+function rains() {
+  if (!soaked && G.uWet.value > 0.001) {
+    const old = sheets;
+    soaked = true;
+    sheets = [];
+    old.forEach((_, p) => ask(p));
+    [sheets, coming] = [old, sheets];
+  }
+  for (const [p, two] of coming.entries()) {
+    if (!ready(two)) continue;
+    for (const o of sheets[p]) E.scene.remove(o); // (not disposed of: all sheets share the corners of their squares)
+    sheets[p][0].material.dispose();
+    sheets[p] = two;
+    delete coming[p];
+  }
+}
 let drawn = false;
-const ready = (k) => sheets[k] && sheets[k][0].layers.mask && E.renderer.properties.get(sheets[k][0].material).currentProgram; // (else it is still being worked on: warm() in js/engine.js)
+const ready = (two) => two && two[0].layers.mask && E.renderer.properties.get(two[0].material).currentProgram; // (else it is still being worked on: warm() in js/engine.js)
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
@@ -234,6 +253,8 @@ export function draw({ camera }) {
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   drawn = true;
+  ask(BEYOND);
+  rains();
   look.value.set(e.x, e.z, up, K);
   G.uStand.value = Math.min(levels[4].reach, cover.layers[4].reach);
   G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
@@ -252,7 +273,7 @@ export function draw({ camera }) {
   // which program a square takes: the one for near the eye where any of it lies within NEAR metres and the finest table of kinds knows it all
   const { x: cx, y: cz } = uniforms.uLandC.value,
     knows = cover.layers[0].reach * 0.85,
-    there_ = [PLAIN, SLOPE, WHOLE].map(ready),
+    there_ = [PLAIN, SLOPE, WHOLE].map((p) => ready(sheets[p])),
     trod = own.uStep.value[0].w > 0,
     out = (v, a, b) => Math.max(a - v, 0, v - b),
     close = (x, z, s, lo, hi) =>

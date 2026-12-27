@@ -52,6 +52,7 @@ const land = await import(R + 'land.js'),
 check('land', land.LAND_VS, true);
 check('land', COMMON + land.LAND_FS, false);
 check('land far', land.FAR + COMMON + land.LAND_FS, false);
+check('land before rain', land.UNSOAKED + land.DRY + COMMON + land.LAND_FS, false);
 check('land dry', land.DRY + COMMON + land.LAND_FS, false);
 check('land plain', land.DRY + land.GENTLE + COMMON + land.LAND_FS, false);
 check('plants', pl.PLANT_VS, true);

@@ -61,7 +61,9 @@ export const NEAR = 260,
   // Near the eye it has up to three: a square with no water anywhere near does without beach and bed, one without a slope also without the walls.
   // What stands between these switches must come to nothing there, or squares would show their edges
   DRY = '#define DRY\n',
-  GENTLE = '#define GENTLE\n';
+  GENTLE = '#define GENTLE\n',
+  // and until it rains for the first time none of them knows of rain, a fifth of the compiler's work
+  UNSOAKED = '#define UNSOAKED\n';
 export const LAND_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
