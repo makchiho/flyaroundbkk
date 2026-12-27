@@ -23,7 +23,9 @@ export const place = {
     // the park and the way round the lake, the ground of the temples and the road before them, the bed of the lake
     { poly: [[-50, -123], [-54, -115], [-70, -61], [-76, -41], [-75, -32], [-62, -10], [-48, 7], [41, -3], [76, -3], [84, -12], [100, -15], [107, -17], [116, -22], [123, -28], [127, -44], [127, -63], [121, -77], [115, -86], [104, -100], [88, -107], [75, -122], [40, -136], [27, -142], [15, -142], [-29, -139], [-44, -136]], y: -0.8, soft: 9 }, // prettier-ignore
     { poly: [[-46, 3], [-41.5, 1.6], [40.9, -8], [76, -8.6], [92, 0], [97, 26], [91, 60], [65, 80], [53, 90], [34.5, 98], [-35, 84], [-43, 29]], y: 0, soft: 3 }, // prettier-ignore
-    { poly: wider(LAKE, 2.4), y: -2.4, soft: 0.6 }, // prettier-ignore
+    // the bed slopes down under the stone edge. A cliff there would let the bank of the road stand up as a ridge: its map has only a dot a metre
+    { poly: wider(LAKE, -0.3), y: -3.2, soft: 3.7, cap: true },
+    { poly: wider(LAKE, -0.3), y: -3.2, soft: 0.4, dry: true, pool: -1.45 },
   ],
   clear: [
     { poly: [[-41.5, 8], [73, 0.5], [92, 12], [96, 28], [88, 59], [63, 79], [52, 89], [34.5, 97], [-33.5, 82], [-41, 29]], roads: true }, // prettier-ignore

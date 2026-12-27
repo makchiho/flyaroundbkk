@@ -26,6 +26,7 @@ export function photo({ E, C }, { where, done, taken }) {
     pilot = null,
     fov0 = 50,
     blob = null,
+    clean = null,
     name = '';
   const words = () => {
     dress(root);
@@ -96,7 +97,7 @@ export function photo({ E, C }, { where, done, taken }) {
   onHand('pad', (i) => open && (i === 0 ? (print.hidden ? snap() : again()) : i === 1 && (print.hidden ? hide() : again())));
   const again = () => {
     print.hidden = true;
-    blob = null;
+    blob = clean = null;
     take.focus({ preventScroll: true });
   };
   async function snap() {
@@ -130,7 +131,12 @@ export function photo({ E, C }, { where, done, taken }) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       flash.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     name = place.replace(/[^\wก-๙]+/g, '-');
-    blob = await new Promise((ok) => P.toBlob(ok, 'image/jpeg', 0.92));
+    // kept: the picture alone, as the camera saw it. Passed on: the print, with the name of the place under it
+    const alone = document.createElement('canvas');
+    ((alone.width = c.width), (alone.height = c.height));
+    alone.getContext('2d').drawImage(P, -m, -m);
+    const jpeg = (from) => new Promise((ok) => from.toBlob(ok, 'image/jpeg', 0.92));
+    [blob, clean] = await Promise.all([jpeg(P), jpeg(alone)]);
     const file = new File([blob], name + '.jpg', { type: 'image/jpeg' }),
       can = navigator.canShare?.({ files: [file] });
     P.className = 'f-paper';
@@ -138,7 +144,7 @@ export function photo({ E, C }, { where, done, taken }) {
       share = can && el('button', { type: 'button', className: 'main', textContent: t('share') }),
       more = el('button', { type: 'button', className: 'word', textContent: t('retake') });
     save.onclick = () => {
-      const a = el('a', { href: URL.createObjectURL(blob), download: file.name });
+      const a = el('a', { href: URL.createObjectURL(clean), download: file.name });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     };
