@@ -1055,7 +1055,8 @@ if (self.name !== 'static')
             for (const line of viaducts(id, k)) {
               const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
                 oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
-              for (const L of outside(line, ox, oy)) draw.push([L, ox, oy]);
+              // no traffic there, but one can land on them: js/play/cells.js
+              for (const L of outside(line, ox, oy)) (draw.push([L, ox, oy]), (cell.decks ??= []).push(L));
             }
           if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
