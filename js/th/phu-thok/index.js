@@ -3,6 +3,7 @@
 // from there a natural bridge of stone and one of wood to a chapel on a rock of its own, the sixth level half on planks let into the cliff, forest on the top.
 // Guessed: everything's exact place and measure, the look of the chapel.
 import { noise, hash, clamp, smooth } from '../../land/noise.js';
+import { country, guests } from '../andaman-life.js';
 import { hall, sala, candle, offerings } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bush, tussock } from '../phu-kradueng/low.js';
@@ -228,7 +229,7 @@ function forest(P) {
   for (let i = 0; i < 150; i++) {
     const s = LONG * hash(i, 13), d = 13 + 46 * hash(i, 14), [x, z] = at(s, d); // prettier-ignore
     if (
-      hypot(x - PX, z - PZ) < 14 ||
+      hypot(x - PX, z - PZ) < 21 ||
       (z > 38 && x > -4 && x < 112) ||
       CLIMB.some(([a, b], j) => j && seg(x, z, CLIMB[j - 1], [a, b]) < 4.5)
     )
@@ -256,14 +257,30 @@ function foot(P) {
 }
 function life(P) {
   const day = [6, 17.5];
-  for (const [s, n] of [[HM - 6, 3], [150, 2], [NORTH + 12, 3]]) { const [x, y, z] = on5(s, 0.2); P.crowd(x, z, n, 1.1, { y, hours: day, snap: { share: 0.3, hours: day } }); } // prettier-ignore
+  for (const [s, n] of [[HM - 6, 3], [150, 2], [NORTH + 12, 3]]) { const [x, y, z] = on5(s, 0.2); P.crowd(x, z, n, 1.1, { y, hall: false, hours: day, snap: { share: 0.3, hours: day } }); } // prettier-ignore
   { const [x, y, z, t] = on5(HM, -1.6); P.crowd(x, z, 4, 1.4, { y, turn: t + 180, hall: true, hours: [6, 17] }); } // prettier-ignore
   P.crowd(-16, 219, 5, 3, { hours: day });
   P.crowd(-26, 196, 3, 1.4, { y: P.ground(-26, 196) + 0.4, hours: day });
-  for (const [s, y] of [[60, FOUR], [196, FOUR], [350, FOUR], [80, SIX], [205, SIX]]) { const [x, z] = at(s, lies(s, y) + WIDE / 2); P.crowd(x, z, 1, 0.2, { y, hours: day, snap: { share: 0.6, hours: day } }); } // prettier-ignore
+  for (const [s, y] of [[60, FOUR], [196, FOUR], [350, FOUR], [80, SIX], [205, SIX]]) { const [x, z] = at(s, lies(s, y) + WIDE / 2); P.crowd(x, z, 1, 0.2, { y, hall: false, hours: day, snap: { share: 0.6, hours: day } }); } // prettier-ignore
   const say = (id, name, local, x, z, y, r, en, th) => P.point({ id, name, local, x, z, y, r, kind: 'view', about: { en, th } });
   { const [x, z] = at(150, lies(150, SIX) + 0.8); say('six', 'The sixth level', 'ชั้นที่ 6', x, z, SIX, 7, 'A plank and a half wide, and between the boards you see the trees from above. Keep to the rock.', 'กว้างแค่ไม้กระดานไม่กี่แผ่น มองลอดร่องไม้เห็นยอดไม้อยู่ข้างล่าง เดินชิดผาไว้'); } // prettier-ignore
   say('summit', 'The seventh level', 'ชั้นที่ 7', SUMMIT[0], SUMMIT[2], SUMMIT[1], 9, 'No more stairs, no shrine, no view to speak of: a wood, and the wind in it.', 'ไม่มีบันไดแล้ว ไม่มีศาลา มีแต่ป่ากับเสียงลม'); // prettier-ignore
+  // towards evening, and early, one monk sweeps the ledge before the bridge: a step, a few strokes, a step
+  for (const [no, hours] of [
+    [6, 7.4],
+    [16.4, 18.3],
+  ].entries()) {
+    let q = null;
+    const where = (time) => { const t = (time / 9) % 28, k = t < 14 ? t : 28 - t, i = floor(k), s = NORTH - 9 + 1.1 * (i + smooth(0.8, 1, k - i)), [x, z, u, v] = at(s, wall(s, -0.05) - 1.9); return country(P, x, FIVE, z, atan2(u, v) * deg - (t < 14 ? 50 : -50)); }; // prettier-ignore
+    guests(P, [out(0)[0], out(0)[1]], hours, (folk, put) => (q = put({ ...where(0), id: 'phu-thok sweeper ' + no, role: 'monk', act: 'sweep', same: true, star: 12 })), (time) => { // prettier-ignore
+      if (!q) return;
+      const w = where(time);
+      q.move(w.E, w.N, w.y, w.yaw);
+    }); // prettier-ignore
+  }
+  P.sound('wind', 55, 26, -75, { r: 70 });
+  P.sound('leaves', 60, 22, -60, { r: 60 });
+  P.sound('forest', 5, FOOT + 6, -90, { r: 90 });
   P.sound('birds', 40, 24, -70, { r: 90 });
   P.sound('birds', -10, -50, 120, { r: 80 });
 }
