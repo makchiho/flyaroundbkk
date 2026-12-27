@@ -93,7 +93,7 @@ ${ROOF}
   float sty0 = k < 2.5 || k > 4.5 ? vT.x : 0.;
   bool front = typed ? vT.z > .5 : isFront(!(L == 14. && vI.z < .5), vI.z, L, W);
   // the back of a row: opposite its front; of an outline any long wall that is none
-  bool rear = !front && (vT.z > .2 || (L == 14. && vI.z < .5 && wl > ${REAR.toFixed(1)}));
+  bool rear = !front && (vT.z > .2 || wl > ${REAR.toFixed(1)});
   bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && abs(sty0 - 6.) < .5) : isShop(k, s, H, P.xz);
   if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}

@@ -423,6 +423,9 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
     }
+    // out in the country a long wall by a lane sells as well, though the end of the row lies a little nearer to a street
+    if (landKind && sells && o.k !== 1 && o.k !== 7)
+      fronts = fronts.map((f, i) => f || (o.walls[i][4] > 12 && far[i] < 9 && (!!o.ring || !fronts[i ^ 1])));
     if (!fronts.some((f) => f)) {
       let most = 0,
         at = 0;
@@ -475,7 +478,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
         else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
         else ((o.shed = S5.GARAGE), (o.H = Math.min(o.H, 5)));
       } else if (plain && street && (area < 1500 || (best < 14 && d < 0.75))) {
-        o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.3 ? S5.MARKET : S5.FRONT;
+        o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.24 ? S5.MARKET : S5.FRONT;
         o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
       } else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
       if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;

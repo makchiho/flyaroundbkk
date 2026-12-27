@@ -116,7 +116,7 @@ export class Survey {
         s = seedOf(a[i], a[i + 1], b[i]),
         f = form(k, st, s, L, W, b[i + 1] / 20);
       const walls = [[c, -n, L, W], [-c, n, L, W], [n, c, W, L], [-n, -c, W, L]].map(([nx, nz, d, l], face) => this.wall(x + (nx * d) / 2, z + (nz * d) / 2, nx, nz, l, face, fronts < 0 || !!((fronts >> face) & 1))); // prettier-ignore
-      for (const w of walls) w.rear = !w.front && walls[w.face ^ 1].front;
+      for (const w of walls) w.rear = !w.front && (walls[w.face ^ 1].front || w.l > REAR);
       out.push({ k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
     }
     for (const o of polys) {

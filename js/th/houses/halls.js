@@ -252,8 +252,8 @@ export function shed(m, b, env, detail) {
       // a roof of sheets over the doors, on struts
       if (w.free > 2.4)
         for (const [h] of put) {
-          iron(m, SHEET[Math.floor(h11(s * 6.6) * 2.99)], s, 90, 12).quad([h[0] - 0.3, H - 1.75, 1.7], [h[1] + 0.3, H - 1.75, 1.7], [h[1] + 0.3, H - 1.4, 0], [h[0] - 0.3, H - 1.4, 0], null, true);
-          if (fine) for (const x of [h[0] - 0.1, h[1] + 0.1]) m.ink([0.35, 0.35, 0.35], M.steel).rod([x, H - 2.6, 0.02], [x, H - 1.78, 1.55], 0.02, 4);
+          iron(m, SHEET[Math.floor(h11(s * 6.6) * 2.99)], s, 90, 12).quad([h[0] - 0.3, H - 2.05, 1.6], [h[1] + 0.3, H - 2.05, 1.6], [h[1] + 0.3, H - 1.4, 0], [h[0] - 0.3, H - 1.4, 0], null, true);
+          if (fine) for (const x of [h[0] - 0.1, h[1] + 0.1]) m.ink([0.35, 0.35, 0.35], M.steel).rod([x, H - 2.75, 0.02], [x, H - 2.03, 1.45], 0.02, 4);
         }
     } else {
       blocks(m).pierced(-w.l / 2, w.l / 2, 0, Math.min(1.15, H), 0.03, holes, 0.25);

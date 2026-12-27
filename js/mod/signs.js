@@ -973,7 +973,7 @@ const boxWalls = (b) =>
     l,
     face,
     front: b.front(face),
-    rear: !b.front(face) && b.front(face ^ 1),
+    rear: !b.front(face) && (b.front(face ^ 1) || l > REAR),
   }));
 const inside = (b, x, z) => {
   if (b.poly) {
