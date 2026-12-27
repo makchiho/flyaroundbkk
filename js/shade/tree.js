@@ -128,8 +128,10 @@ varying vec3 vK;
 varying vec2 vU, vW;
 flat varying vec4 vI;
 flat varying float vOpen, vRoot;
+flat varying vec2 vStem;
 void main() {
   vRoot = iB.w;
+  vStem = iA.xy;
   float q = cos(iA.w), r = sin(iA.w), k = iA.z / uSize[int(uSlot)].y, w = iB.z, s = iB.x;
   vec3 o = vec3(iA.x, iB.w, iA.y);  // iB.w: height of the ground
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
@@ -164,6 +166,12 @@ varying vec3 vK;
 varying vec2 vU, vW;
 flat varying vec4 vI;
 flat varying float vOpen;
+flat varying vec2 vStem;
+// where the leaves give way to the eye, a limb that hangs down into the view would stay behind bare, with a blunt end
+bool bareLimb(float far, float g) {
+  float low = 1. - smoothstep(.2, 1.4, vP.y - uCam.y), off = smoothstep(1., 1.8, distance(vP.xz, vStem));
+  return g < low * off * (1. - smoothstep(vOpen * .9, vOpen * 1.2, far));
+}
 // A model grows its leaves with its height: on a tree of 20 m they would be half a metre long. Close up every spray is filled with smaller ones of
 // its own kind, in two layers; the large one only says where there are leaves. u: place in the picture (4 x 4 sprays)
 vec4 sprays(vec2 u, vec2 ux, vec2 uy, vec4 t, float s) {
@@ -191,6 +199,7 @@ float finer(float tall, float far, float e) { return far < mix(20., 34., e) && u
 void main() {
   float g = ign(), far = length(uCam - vP), gn = 0.;
   if (uLod < .5 ? g < vI.w : (g >= vI.z || g < vI.w)) discard;
+  if (veiled(vP) || vK.z >= 1. && uWide > 0. && bareLimb(far, g)) discard;
   bool leaf = vK.z < 1.;
   vec3 N = normalize(vN), px = dFdx(vP), py = dFdy(vP), a = vec3(1.);
   vec2 ux = dFdx(vU), uy = dFdy(vU);
@@ -233,6 +242,7 @@ void main() {
   float g = ign(), far = length(uCam - vP), gn = 0.;
   // geometry and pictures share the dots between them while they change places
   if (uLod < .5 ? g < vI.w : (g >= vI.z || g < vI.w)) discard;
+  if (veiled(vP) || vK.z >= 1. && uWide > 0. && bareLimb(far, g)) discard;
   vec3 N = normalize(vN), px = dFdx(vP), py = dFdy(vP);
   float code = .1, bark = 0., tone = vK.x;
   if (vK.z < 1.) {

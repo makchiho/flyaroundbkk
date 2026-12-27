@@ -75,12 +75,16 @@ With pictures:
   `{x:5622,z:701,y:0,yaw:1.5}`).
 - Narrow gaps: `shots/walk-6.jpg` (Yaowarat, through a gap .96 m wide and back). Between two walls the camera stands 1.6 m away, nearly straight behind
   and feels less for walls beside it (`snug` in js/play/camera.js); beside the shoulder it was pressed to .6 m and the player fell out of the picture.
-- What moves or hangs before the lens: `uVeil` (set in js/play/index.js, only on foot over the shoulder). `veiled(P)` in js/shade/common.js leaves out
-  cloth and things in hands dot by dot, within about 2 m of the eye and near the line to the player: folk/things.js, roadside/shade.js, hero/solid.js,
-  hero/furniture.js, mod/signs.js. `unveiled(P)` in js/traffic/gait.js leaves out whole people of the crowd with their umbrellas; the finer bodies have `hides`.
-  Whoever stands further than 2 m from the lens stays. `shots/walk-7.jpg`: Yaowarat in the rain, each pair with and without. Not in it: cloth of js/th/kit.
+- Nothing loose stands between lens and player. `uVeil` and `uWide` are set in js/play/index.js, on foot over the shoulder and behind a vehicle.
+  `veiled(P)` in js/shade/common.js leaves out, dot by dot, what lies in a cone from the lens to the player, and whatever comes nearer to the lens than .8 m, so
+  that the near limit cuts nothing open. Used by: shade/tree.js, shade/land-plants.js, roadside/shade.js, hero/furniture.js, mod/signs.js,
+  folk/things.js, and only the cloth of hero/solid.js. `unveiled(P)` in js/traffic/gait.js leaves out whole people; the finer bodies have `hides`.
+  `bareLimb` in shade/tree.js: a limb at eye level goes where the leaves give way. Walls, houses and js/th/kit are not in it: there the camera comes nearer.
+  `shots/walk-7.jpg` Yaowarat in the rain, `walk-8.jpg` hills by Pai: each pair with and without.
+- Tanks, plants and upright signs of js/mod/signs.js and the tanks of js/th/houses are solid; `walk-9.jpg`: the tank in Hat Yai, before, against and behind it.
+  Open: with less than about 1.2 m of room behind, the player still sinks out of the lower edge of the picture (its third and fifth picture).
 - Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
-  Only in the page: node play has no js/mods.js. Plants, tanks and signs on the pavement can still be walked through.
+  Only in the page: node play has no js/mods.js. 
 - `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
   in again to the eyes is a cut on purpose.
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
