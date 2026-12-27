@@ -51,7 +51,7 @@ export default [
       scene(
         {
           at: 'maeklong-stall',
-          cast: { sri: [0.8, 0.8, 250, 'stand'], tonkhao: [-0.7, 0.5, 100, 'stand'] },
+          cast: { sri: [0.8, 0.8, 250, 'stand'], tonkhao: [-0.6, -0.8, 60, 'stand'] },
           you: [0, 0, 90],
           shots: { 0: ['wide', 'sri'], 1: ['by', 'train'], 3: ['two', 'sri', 'tonkhao'] },
           music: 'train-pass',
@@ -98,7 +98,7 @@ export default [
     after: ['south/pole'],
     at: 'cheowlan-pier',
     who: 'wichai',
-    minutes: 13,
+    minutes: 12,
     online: { n: [1, 6], how: 'together' },
     items: ['suratthani'],
     gives: { baht: 1200, stamp: 'cheow-lan' },
@@ -110,7 +110,7 @@ export default [
         ['wichai', 'ไม่มีใครรู้แล้วว่าโรงเรียนอยู่ตรงไหน ใต้น้ำแปดสิบเมตร', 'Nobody knows where the school is any more. It’s eighty metres down.'],
         ['wichai', 'แต่ผมจำได้ว่ายืนตีระฆัง แล้วเห็นเขาสองลูกซ้อนกัน', 'But I remember this: from the bell, those two peaks stood in line.', { act: 'point' }],
       ], { scene: { hour: 6.9, sky: 'haze' } }), // prettier-ignore
-      ride('longtail', 'cheowlan-water', { as: 'chaiboat', with: 'wichai' }),
+      leap('cheowlan-water', { by: 'longtail', with: 'wichai', title: ['ออกเรือ', 'Out on the lake', 'เชี่ยวหลาน / Cheow Lan'] }),
       go('cheowlan-karst', {
         by: 'longtail',
         r: 40,
@@ -181,7 +181,7 @@ export default [
     after: ['south/bell'],
     at: 'khanom-beach',
     who: 'mali',
-    minutes: 18,
+    minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['krabi'],
     gives: { baht: 1400, stamp: 'two-seas' },
@@ -195,9 +195,10 @@ export default [
       ], { scene: { hour: 6.2, sky: 'clear', cast: { mali: null, tonkhao: [1.3, 0.8, 230, 'map'] } } }), // prettier-ignore
       ride('pickup', 'khanom-road', { as: 'seas', with: 'tonkhao' }),
       go('khanom-junction', {
+        until: 0.3,
         by: 'pickup',
         r: 18,
-        time: 300,
+        time: 150,
         goal: ['ออกจากฝั่งตะวันออก', 'Leave the eastern shore'],
         music: 'drive',
         talk: [
@@ -218,9 +219,10 @@ export default [
         title: ['ข้ามคาบสมุทร', 'Across the peninsula', 'ยางพารา ปาล์ม ฝน / rubber, palms, rain'],
       }),
       go('krabi-pier-road', {
+        until: 0.45,
         by: 'pickup',
         r: 18,
-        time: 210,
+        time: 155,
         goal: ['ลงเขาไปฝั่งอันดามัน', 'Down to the Andaman side'],
         hour: 16.6,
         quick: 20,
@@ -237,11 +239,10 @@ export default [
           ],
         ],
       }),
-      off(),
-      ride('longtail', 'krabi-water', {
-        as: 'andaman',
+      leap('krabi-water', {
+        by: 'longtail',
         with: 'tonkhao',
-        goal: ['ลงเรือหางยาวไปไร่เลย์', 'Take the long-tail to Railay'],
+        title: ['ลงเรือหางยาว', 'Into a long-tail', 'กระบี่ – ไร่เลย์ / Krabi to Railay'],
       }),
       go('railay-water', {
         by: 'longtail',
@@ -267,7 +268,7 @@ export default [
       scene(
         {
           at: 'railay-beach',
-          cast: { mina: [0.6, 2, 200, 'stand'], tonkhao: [-1.2, 1.2, 250, 'sit'] },
+          cast: { mina: [0.6, 2, 200, 'stand'], tonkhao: [-1.2, 1.2, 250, 'floor'] },
           you: [0, 0, 5],
           hour: 18.3,
           shots: {
@@ -344,12 +345,13 @@ export default [
         ],
       ),
       ride('scooter', 'phuket-scooter', { as: 'kopiscooter', goal: ['ขึ้นมอเตอร์ไซค์!', 'The scooter!'] }),
-      chase('tong', ['phuket-scooter', 'phuket-clock', 'phuket-bypass', 'phuket-heroines', 'phuket-thalangtown'], {
+      chase('tong', ['phuket-scooter', 'phuket-thalangtown'], {
+        left: 1.7,
         kind: 'blackpickup',
         by: 'scooter',
         pace: 16,
         start: 55,
-        near: 14,
+        near: 17,
         hold: 2.5,
         goal: ['ประตูกำลังหนี ตามให้ทัน', 'The door is getting away. Catch it.'],
         music: 'chase',
@@ -416,7 +418,7 @@ export default [
     after: ['south/seas'],
     at: 'surakul-pier',
     who: 'nasrin',
-    minutes: 14,
+    minutes: 11,
     online: { n: [1, 6], how: 'versus' },
     items: ['phangnga'],
     gives: { baht: 1400, outfit: 'panyee-shirt', stamp: 'panyee' },
@@ -429,38 +431,34 @@ export default [
         ['nasrin', 'เริ่มสี่โมงครึ่ง แข่งกันไปสนามไหม ผ่านถ้ำนะ ทางผู้ใหญ่ไกลกว่า', 'Kick-off’s at half four. Race you there, through the caves?', { act: 'wink' }],
       ], { scene: { hour: 15.7, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'surakul-water', { as: 'ballboat' }),
-      leap('phangnga-start', { by: 'longtail', title: ['อ่าวพังงา', 'Phang Nga Bay', 'น้ำกำลังลง / the tide is going out'] }),
-      race(
-        'nasrin',
-        ['phangnga-start', 'phangnga-mouth', 'phangnga-karst-1', 'phangnga-lod', 'phangnga-karst-2', 'panyee-water'],
-        {
-          kind: 'longtail',
-          by: 'longtail',
-          pace: 12,
-          lost: 'second',
-          goal: ['แข่งกับนัสรีนไปเกาะปันหยี', 'Race Nasrin to Koh Panyee'],
-          music: 'river-race',
-          talk: [
+      leap('phangnga-mouth', { by: 'longtail', title: ['อ่าวพังงา', 'Phang Nga Bay', 'น้ำกำลังลง / the tide is going out'] }),
+      race('nasrin', ['phangnga-mouth', 'phangnga-karst-1', 'phangnga-lod', 'phangnga-karst-2', 'panyee-water'], {
+        kind: 'longtail',
+        by: 'longtail',
+        pace: 12,
+        lost: 'second',
+        goal: ['แข่งกับนัสรีนไปเกาะปันหยี', 'Race Nasrin to Koh Panyee'],
+        music: 'river-race',
+        talk: [
+          [
             [
-              [
-                'nasrin',
-                'หนูขับเรือก่อนเดินได้ แม่บอกว่าเงียบกว่าด้วย',
-                'I could steer before I could walk. Mum says it was quieter.',
-                { at: 0.06 },
-              ],
+              'nasrin',
+              'หนูขับเรือก่อนเดินได้ แม่บอกว่าเงียบกว่าด้วย',
+              'I could steer before I could walk. Mum says it was quieter.',
+              { at: 0.06 },
             ],
-            [
-              [
-                'nasrin',
-                'ชิดเขาไว้! น้ำลงครึ่งเมตรแล้ว กลางอ่าวตื้น!',
-                'Hug the cliffs! Tide’s half a metre down, it’s shallow in the middle!',
-                { at: 0.42 },
-              ],
-            ],
-            [['nasrin', 'สนามเราไม่มีที่นั่งสำรอง ใครออก ก็ว่ายน้ำ', 'We’ve no bench. If you come off, you swim.', { at: 0.75 }]],
           ],
-        },
-      ),
+          [
+            [
+              'nasrin',
+              'ชิดเขาไว้! น้ำลงครึ่งเมตรแล้ว กลางอ่าวตื้น!',
+              'Hug the cliffs! Tide’s half a metre down, it’s shallow in the middle!',
+              { at: 0.42 },
+            ],
+          ],
+          [['nasrin', 'สนามเราไม่มีที่นั่งสำรอง ใครออก ก็ว่ายน้ำ', 'We’ve no bench. If you come off, you swim.', { at: 0.75 }]],
+        ],
+      }),
       say(['nasrin', 'ที่หนึ่ง! ...หนูให้ เพราะเป็นแขก', 'First! ...I let you. You’re a guest.']),
       jump('match'),
       label('second'),
@@ -617,7 +615,7 @@ export default [
     after: ['south/shadow'],
     at: 'saiburi-yard',
     who: 'farida',
-    minutes: 2,
+    minutes: 10,
     online: { n: [1, 4], how: 'together' },
     items: ['pattani'],
     gives: { baht: 1500, car: 'kolae', stamp: 'pattani', outfit: 'number-one-paint' },

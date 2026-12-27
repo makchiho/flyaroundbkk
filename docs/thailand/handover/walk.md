@@ -11,14 +11,23 @@ Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/i
   `shapes.js` the solids themselves. `soup.js` triangles of a modelled thing become walls and floors, in slices.
 - `js/play/places.js` everything modelled by hand: listens to `hooks.shape`, `hooks.copies`, `hooks.props`. Of a place drawn twice (plain from
   afar, fine near by) only the one on show is solid; names in the pattern `AIR` (glow, water, crowds ...) never are.
-- `js/play/walk.js` the body: walk, jog, sprint, jump, fall, ledge, bench, swim, dive, knocked over, walking to a door; `pavement(x, z)`.
-- `js/play/camera.js` over the shoulder, first person, calm option, free of walls. `js/play/around.js` who and what is near.
+- `js/play/walk.js` the body: walk, jog, sprint, jump, fall, ledge, vault at a run (jump again on top of a parapet leaps off it), bench, an edge
+  to sit on with the legs over it (`brink`), swim, dive, knocked over, walking to a door; `pavement(x, z)`.
+- `js/play/camera.js` over the shoulder, first person, calm option, free of walls; changes the shoulder where one side is a wall; `room()` tells
+  how far back it could go; `hides()` who stands between lens and body (js/th/folk/index.js thins them out).
+- `js/soi.js` small streets laid through the middle of the real gap between houses, in the worker.
+  `js/play/around.js` who and what is near.
 - `js/play/whistle.js`, `landing.js` the flying tuk-tuk on the ground: finds room, comes, waits, takes you up.
+- `js/play/deep.js` what one sees under water, a pass over the picture, loaded with the first bath.
 - `js/play/stage/` the game on a small stage of blocks without the city, for page.js.
 
 Lines of this part in files of others: js/engine.js (`hooks.water`; `hooks.shape` called in `stay` with the mesh; `g.heir` in `thin()`; near plane
 in a close view), js/hooks.js (water, shape, props, copies), js/props.js, js/temples.js and js/lm/{oldtown,aphiwat,chatuchak,pho} (`hooks.copies`),
-js/mod/skywalk.js (stair heads opened in the balustrade), js/rail/shape.js, js/mod/bird.js (`from`), js/traffic/sim.js (cars give way), js/mods.js.
+js/mod/skywalk.js (stair heads opened in the balustrade), js/rail/shape.js, js/mod/bird.js (`from`), js/traffic/sim.js (cars give way), js/mods.js, js/worker.js (`standing`, `soi`), js/traffic/net.js (`aside` in sois),
+js/play/hero/index.js (`climbTime`), js/th/index.js (`stands(x, z)`: is the hand-made place here built?), js/land/plants.js (nothing grows in the
+old area of Bangkok), js/mod/signs.js (`firm`), js/th/folk/{index,close}.js (`thin`), js/traffic/sim.js (a vehicle
+has its angle from the start), js/hero/furniture.js (cabinets are solid), js/engine.js `drawMirror` (an eye lower than the street: the river is cut
+out on the water itself).
 
 ## How to look at it
 Without a picture, from the root of the checkout, in seconds on a free machine:
@@ -30,8 +39,11 @@ Without a picture, from the root of the checkout, in seconds on a free machine:
   more of js/lm/*, skywalk, mbk, paragon, square, central ...: `node tools/test/places.mjs pho -4090 -170 175 2.2`.
 - `node tools/dev/walk/solids.mjs sites=pho at=-4090,-170,1,12,0.5` a close map; `line=` tells why a walker is stopped.
 - `S/tools/links.sh walk` imports without an export.
-- `node tools/test/page.mjs 100.5095,13.7408,120,60,22,8` the whole page on a card that draws nothing. It came with the last merge and has not
-  been run on this branch: the machine had no room for it. **Run it first.**
+- `node tools/test/page.mjs 100.5095,13.7408,120,60,22,8` the whole page on a card that draws nothing.
+- `node tools/dev/walk/ingame.mjs lon,lat[,yaw] "js" ...` **plays the whole real game in Node**, 40 s to stand, then any number of steps: `await
+  go(3, { move: [0, 1], run: 1 }); return state()`, `map(30, 1)`, `cost()`. Try every route here before asking for a picture.
+- `node tools/dev/walk/feel.mjs [seed]` seconds to start, stop and turn, gaps jumped, jerks of the camera.
+- `node --import ./tools/dev/drive/hook-game.mjs tools/dev/walk/lanes.mjs [list]` which points of small streets are blocked, by what.
 
 With pictures:
 - stage: `node S/tools/page.js walk S/shots/walk-s1.png js/play/stage/index.html --n 3 --w 560 --h 360 --max 240 "await put(0,3,90);await go(.5)"
@@ -40,19 +52,37 @@ With pictures:
   js=return play.whistle(); 3.2; shot=comes; 2.4; shot=stands; 3; shot=aloft; js=return play.mode"`. `map=` and `js=` cost nothing.
 
 ## Seen, and never seen
-- Seen in the page: two early runs in Yaowarat, with a passer-by as the body, before most of what is listed above.
-- Never seen in the page: the modelled body, sitting, swimming, whistle and boarding, getting into a vehicle, the hand-made places as solids, the
-  stage page, any place outside Bangkok, night, rain, the first person view, phones; nor that the old views of the page are unchanged.
-  Two jobs for this were still waiting in the queue and were given up for the move; the commands are the two above.
-- Proven in Node only: everything the tests name. Plans printed and read by eye for pho, palace, arun, oldtown, asok, stadium, yaowarat, Siam.
+- Seen in the page, small and with the simple picture: Yaowarat by day (crowd, traffic, whistle, tuk-tuk), getting into a parked car there; Chiang
+  Mai's old town at a run; Wat Chedi Luang from the street up the stairs into the hall; the Siam skywalk
+  at night in the rain, up the stairs and along the deck; the tuk-tuk whistled for, boarded and flown over Yaowarat; sitting on the river wall at
+  Tha Tien, legs over the water; swimming and diving there; a phone held upright in Chiang Mai.
+- Played in Node only: a scooter, a boat, benches. Nothing has been seen on a real graphics card or a real phone.
+- For the skywalk start on its stairs, not on the road before them: `js=play.enter('foot',{x:1133.6,z:18.6,y:1.7,yaw:Math.PI/2})`.
+- Over the edge of Bangkok (js/border.js): `node tools/dev/walk/edge.mjs west 4000` (north, east) walks the streets that lead across and says where
+  the ground jumps. 11 streets at three places: 7 carry one 90 m out, 2 more to 77 m, 2 end or turn before; the largest step was .17 m in a street
+  (.49 m into a canal). Seen on foot and on a scooter at 13.8 N in the west, the north and the east: no gap. On the city side in the east the grass has a jagged edge.
+- Arriving on foot without `y`: where a place has taken the map's streets away (`kept(..., 'road')`) the very spot is taken, else the pavement.
+- Postcards: `shots/walk-1.jpg` (river wall), `walk-2.jpg` (skywalk in the rain; the trains' clock put forward to bring one in), `walk-3.jpg` (Yaowarat).
+- The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
+  night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
+
+## Numbers
+- Jog reached in .48 s, sprint in another .48 s; from sprint to rest .53 s and 1.5 m; turning round .53 s jogging, .8 s sprinting. Gaps of 4 m from
+  bare roof to bare roof, 3.5 m between parapets.
+- A whole step on the processor in Node, shared machine, Yaowarat: 7.3 ms at 30 pictures a second, 6.3 at 60 (one in twenty over 10); it was 10 at
+  30. Of that traffic about 2.5, people 1.3, animals 1, streaming 1, play .6. No measurement on a real graphics card exists.
+- Profile: `FPS=60 node --cpu-prof tools/dev/walk/ingame.mjs ...`; the lines it blames are wrong after inlining, so check with a stopwatch.
+- Triangles on foot at a jog, worst frame of 4 s (`tools/test/tris.mjs ... --drive 20`, one slice of shadow, the simple picture): Yaowarat 3.7
+  million, skywalk at Siam 3.4, river wall 2.3 and up to 3.5 with the mirror; 250 to 480 calls. Stills at full quality draw 5 to 6.7 million.
+- Small streets cost 100 to 200 ms of the 1.4 to 1.7 s a tile of an old town takes in the worker.
 
 ## Known faults, worst first
-1. The whole city has not run once with everything merged: one run ended because the machine had no memory left. Expect surprises.
-2. Narrow sois: of 24,466 points of car lanes in small sois of the old town 1,995 lie in a wall or a post (453 places, 1.5 km round Yaowarat;
-   counted by `drive`); on larger streets about 100 of 13,700. Not looked into. Suspects: outlines of houses over the lane in the data, lamp
-   posts and trunks put on narrow pavements. Cars that leave the lane graph get stuck there; walkers slip through.
-3. `cells.js` clashes with branch `houses` (`house()` there reads js/th/houses/rules.js). A solved version was made at the merge into the main
-   branch: take that one, do not solve it again. Then add a stroll to solid.mjs which a near house with rooms must stop, and one through its door.
+1. Small streets: of 1,997 points inside something near Yaowarat 509 are left. `OUTLINES.md` says what each cure would bring: exact outlines
+   free at most 188 of the 477 that houses block, for the rest the line of the street itself runs through a house. Awaits a decision.
+2. In the narrowest gaps (one metre) the camera is close for about a second until it has turned into the lane (`way` in js/play/camera.js); on a
+   random stroll through the worst quarter still a third of the time. With the back to a wall and the view across the gap one sees plaster.
+3. Under water: bed with stones, light and bubbles are there (js/play/deep.js), the bed is a flat plane at the height of the ground below the eye,
+   not a slope, and there are no fish.
 4. Copies in js/lm are solid only where `hooks.copies` is called (oldtown, aphiwat, chatuchak, pho, temples). silom, river, bridges, elephant,
    chatuchak, aphiwat, lumphini and shrewsbury have had no plan printed since the rule of the one on show.
 5. The plans of the palace and the old town are coarse (step 4 to 5 m): single closed gates may hide there.
@@ -79,17 +109,13 @@ With pictures:
 - For whoever builds a place: things added with `stay` are solid by themselves; copies need one line `hooks.copies`; a kit in js/th should be
   checked with a plan before anybody asks for a picture.
 
-## The next ten steps
-1. Run page.mjs, then the stage page, look, repair. The stage takes a minute and shows body, bench, ledge and whistle.
-2. One run in Yaowarat with everything merged, then one in Chiang Mai's old town (98.9931,18.787), small pictures. Read the log for errors.
-3. Lanes in walls: list the 453 places, group them by cause, repair the two or three causes in cells.js.
-4. The `houses` merge, a stroll through a door and up the stairs.
-5. In and out of a tuk-tuk, a scooter and a boat with `drive`, seen from the chase, bonnet and inside views.
-6. Eye level at Yaowarat, Tha Tien, the Siam skywalk, a soi in Thonburi, a roof: day, golden hour, night, rain. List what looks wrong at 1.7 m.
-7. Camera in alleys, galleries and under eaves; first person; the calm option on a phone.
-8. Plans for the sites of fault 4 and for every place in js/th.
-9. Dogs that get up and trot off, pigeons that fly up, a vendor who looks: cheap, and seen in every street.
-10. Old views of the page side by side with the live site, and the cost of a step in ms on a free machine.
+## The next steps
+1. The rest of the lanes with `mapdata`; then count again with lanes.mjs.
+2. A stroll through a door and up the stairs of a house with rooms.
+3. In and out of a scooter and a boat, seen from all views.
+4. Plans for the sites of fault 4 and for every place in js/th.
+5. Dogs that get up and trot off, pigeons that fly up, a vendor who looks: cheap, and seen in every street.
+6. The cost of a step and of a frame on a real machine and a real phone.
 
 Postcards to aim for: 1. golden hour in Yaowarat, low over the shoulder in a side street, steam and signs in front, the sun at its end.
 2. Night rain on the skywalk at Siam, neon in the wet deck, a train coming in. 3. Close: sitting on the river wall at Tha Tien, feet over the water,

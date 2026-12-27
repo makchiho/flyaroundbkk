@@ -33,7 +33,7 @@ export const M = {
   mesh: 22, //    chain link and mosquito net: size in mm
   flame: 23,
 };
-const lin = (c) =>
+export const lin = (c) =>
   typeof c === 'number' ? [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2] : c;
 const byte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
@@ -165,6 +165,23 @@ export class Mason {
     if (two) this.quad(b, a, d, c, [T[2], T[1], T[0], T[3]]);
     return this;
   }
+  // cloth that hangs from its upper edge (c, d): the lower corners are free to swing, k of 255
+  hung(a, b, c, d, k = 255) {
+    const n = this.n;
+    this.quad(a, b, c, d, null, true);
+    for (const i of [0, 1, 4, 5]) this.d[(n + i) * 4 + 3] = k;
+    return this;
+  }
+  // everything f draws turns round the origin of this frame, no wider than 1.2 m (plain material)
+  spun(f) {
+    const n = this.n;
+    f(this);
+    for (let i = n; i < this.n; i++) {
+      this.d[i * 4 + 2] = Math.max(1, Math.min(255, 128 + Math.round((this.p[i * 3] - this.x) * 100)));
+      this.d[i * 4 + 3] = Math.max(1, Math.min(255, 128 + Math.round((this.p[i * 3 + 2] - this.z) * 100)));
+    }
+    return this;
+  }
   // three corners, each with its own [u, v] if given
   face(a, b, c, U) {
     const ex = b[0] - a[0],
@@ -219,12 +236,20 @@ export class Mason {
   }
   // a block from corner to corner. leave: letters of the faces that nobody sees: l r (-x, +x), d u (below, above), b f (-z, +z)
   box(x0, x1, y0, y1, z0, z1, leave = 'd') {
+    const s = this.n;
     if (!leave.includes('f')) this.wall(x0, x1, y0, y1, z1);
     if (!leave.includes('b')) this.back(x0, x1, y0, y1, z0);
     if (!leave.includes('r')) this.side(x1, z0, z1, y0, y1, 1);
     if (!leave.includes('l')) this.side(x0, z0, z1, y0, y1, -1);
     if (!leave.includes('u')) this.top(x0, x1, z0, z1, y1);
     if (!leave.includes('d')) this.under(x0, x1, z0, z1, y0);
+    // the grain of a post runs up it
+    if (this.m === M.wood && x1 - x0 < 0.3 && z1 - z0 < 0.3 && y1 - y0 > 1.6 * Math.max(x1 - x0, z1 - z0)) this.along(s);
+    return this;
+  }
+  // turns the texture of all corners from s on by a quarter
+  along(s) {
+    for (let i = s * 2; i < this.n * 2; i += 2) [this.u[i], this.u[i + 1]] = [this.u[i + 1], this.u[i]];
     return this;
   }
   // the same by its middle and size, standing on y
@@ -268,6 +293,7 @@ export class Mason {
         this.tri(k - 2, k + 1, k - 1);
       }
     }
+    if (this.m === M.wood) this.along(s);
     return this;
   }
   // a bent bar through several points
@@ -277,23 +303,35 @@ export class Mason {
   }
   // turned on a lathe: prof = [[radius, height], ...] from below; round normals, sharp: true keeps the edges
   lathe(prof, seg = 10, x = 0, y = 0, z = 0, sharp = false) {
+    // which way the outline faces between two of its points; at a gentle bend both sides share the middle, so that it looks round
+    const way = [];
+    for (let k = 1; k < prof.length; k++) {
+      const e = prof[k][1] - prof[k - 1][1],
+        f = prof[k - 1][0] - prof[k][0],
+        l = Math.hypot(e, f) || 1;
+      way.push([e / l, f / l]);
+    }
+    const soft = (a, b) => (!sharp && b && a[0] * b[0] + a[1] * b[1] > 0.55 ? [a[0] + b[0], a[1] + b[1]] : a);
     for (let k = 1; k < prof.length; k++) {
       const [r0, h0] = prof[k - 1],
         [r1, h1] = prof[k],
         e = h1 - h0,
         f = r0 - r1,
+        [e0, f0] = soft(way[k - 1], way[k - 2]),
+        [e1, f1] = soft(way[k - 1], way[k]),
         s = this.n;
       if (Math.abs(e) + Math.abs(f) < 1e-5) continue;
       for (let i = 0; i <= seg; i++) {
         const t = ((i + (sharp ? 0.5 : 0)) / seg) * Math.PI * 2,
           c = Math.cos(t),
           q = -Math.sin(t);
-        this.v(x + c * r0, y + h0, z + q * r0, c * e, f, q * e, t * Math.max(r0, r1), h0);
-        this.v(x + c * r1, y + h1, z + q * r1, c * e, f, q * e, t * Math.max(r0, r1), h1);
+        this.v(x + c * r0, y + h0, z + q * r0, c * e0, f0, q * e0, t * Math.max(r0, r1), h0);
+        this.v(x + c * r1, y + h1, z + q * r1, c * e1, f1, q * e1, t * Math.max(r0, r1), h1);
         if (i) {
           const o = s + i * 2;
-          this.tri(o - 2, o, o + 1);
-          this.tri(o - 2, o + 1, o - 1);
+          // where it ends in a point one of the two is nothing
+          if (r0 > 0.002) this.tri(o - 2, o, o + 1);
+          if (r1 > 0.002) this.tri(o - 2, o + 1, o - 1);
         }
       }
     }
@@ -302,18 +340,26 @@ export class Mason {
   // a wall from x0 to x1, y0 to y1 at z, with openings [x0, x1, y0, y1], and the reveals of the openings, `deep` metres inwards
   pierced(x0, x1, y0, y1, z, holes, deep = 0, reveal = null) {
     const H = holes.filter((h) => h[1] > x0 && h[0] < x1 && h[3] > y0 && h[2] < y1),
-      X = [...new Set([x0, x1, ...H.flatMap((h) => [Math.max(h[0], x0), Math.min(h[1], x1)])])].sort((a, b) => a - b);
-    for (let i = 1; i < X.length; i++) {
-      const a = X[i - 1],
-        b = X[i],
-        m = (a + b) / 2;
-      let y = y0;
-      for (const h of H.filter((h) => h[0] < m && h[1] > m).sort((p, q) => p[2] - q[2])) {
-        this.wall(a, b, y, Math.max(y, h[2]), z);
-        y = Math.max(y, h[3]);
-      }
-      this.wall(a, b, y, y1, z);
-    }
+      // cut into upright strips or into level ones, whichever makes fewer pieces; o: 0 along x, 2 along y
+      strips = (o, a0, a1, b0, b1) => {
+        const X = [...new Set([a0, a1, ...H.flatMap((h) => [Math.max(h[o], a0), Math.min(h[o + 1], a1)])])].sort((a, b) => a - b),
+          out = [];
+        for (let i = 1; i < X.length; i++) {
+          const m = (X[i - 1] + X[i]) / 2;
+          let b = b0;
+          const add = (to) => to - b > 1e-3 && out.push([X[i - 1], X[i], b, to]);
+          for (const h of H.filter((h) => h[o] < m && h[o + 1] > m).sort((p, q) => p[2 - o] - q[2 - o])) {
+            add(Math.min(h[2 - o], b1));
+            b = Math.max(b, h[3 - o]);
+          }
+          add(b1);
+        }
+        return out;
+      },
+      up = strips(0, x0, x1, y0, y1),
+      level = H.length ? strips(2, y0, y1, x0, x1) : up;
+    if (up.length <= level.length) for (const [a, b, c, d] of up) this.wall(a, b, c, d, z);
+    else for (const [c, d, a, b] of level) this.wall(a, b, c, d, z);
     if (deep > 0) {
       const was = [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3],
         sky = this.sky;

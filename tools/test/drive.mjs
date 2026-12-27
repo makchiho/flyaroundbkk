@@ -185,6 +185,20 @@ for (const id of LIST) {
   check(id, 'holds on a slope', Math.abs(r.body.p[0] - parked) < 0.1, `${(r.body.p[0] - parked).toFixed(3)} m`);
   run(r, hill, 8, I);
   check(id, 'climbs', r.speed > 1, `${(r.speed * KMH).toFixed(0)} km/h up ${(steep * 100).toFixed(0)} %`);
+  if (SPECS[id].engine.gears) {
+    // down a mountain without a foot on anything: the gearbox stays low and the engine holds it back
+    const w = along((x) => -x * 0.1);
+    r = start(id);
+    run(r, w, 30, (t, r) => ({ back: r.speed * KMH > 40 ? 0.5 : 0, gas: r.speed * KMH < 30 && t < 12 ? 0.5 : 0 }));
+    const from = r.speed;
+    run(r, w, 15, {});
+    check(
+      id,
+      'does not run away downhill',
+      r.speed < from + 9,
+      `${(from * KMH).toFixed(0)} to ${(r.speed * KMH).toFixed(0)} km/h`,
+    );
+  }
   // over a kerb of 15 cm
   const kerb = along((x) => (x > 20 ? 0.15 : 0));
   kerb.ground = (x) => ({ y: x > 20 ? 0.15 : 0, nx: 0, ny: 1, nz: 0, kind: 'paving' });
@@ -320,13 +334,7 @@ for (const id of LIST) {
   // against a quay
   r = boat();
   let far = 0;
-  go(
-    r,
-    { ...sea(0), ...wallAt(120) },
-    25,
-    { steer: 0, gas: 1, back: 0 },
-    () => (far = Math.max(far, r.body.p[0])),
-  );
+  go(r, { ...sea(0), ...wallAt(120) }, 25, { steer: 0, gas: 1, back: 0 }, () => (far = Math.max(far, r.body.p[0])));
   check(id, 'meets a quay', far < 120 && sane(r), `${far.toFixed(2)} m`);
 }
 // cost of a second of driving
@@ -337,5 +345,26 @@ if (!only) {
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
 }
+// the tuk-tuk takes a gentle bend on three wheels, a hard one on two, and never goes over; a saloon leans, but keeps all four down
+if (!only || only === 'tuktuk' || only === 'sedan')
+  for (const [id, kmh, steer, most, least] of [
+    ['tuktuk', 20, 0.6, 0, 0],
+    ['tuktuk', 45, 1, 4, 1],
+    ['tuktuk', 58, 1, 4, 1],
+    ['sedan', 60, 1, 0, 0],
+  ]) {
+    // prettier-ignore
+    const r = start(id);
+    run(r, flat(), 60, { steer: 0, gas: 1, back: 0 }, () => r.speed * KMH < kmh);
+    let up = 0,
+      lean = 0,
+      worst = 1;
+    run(r, flat(), 4, { steer, gas: 0.3, back: 0 }, () => {
+      if (r.wheels.some((w) => !w.on)) up += DT;
+      lean = Math.max(lean, Math.abs(Math.asin(r.body.R[7])));
+      worst = Math.min(worst, r.body.R[4]);
+    });
+    check(id, `lifts a wheel at ${kmh}`, up >= least && up <= most + 0.05 && worst > 0.95 && !r.down && (id !== 'sedan' || (lean > 0.035 && lean < 0.1)), `${up.toFixed(1)} s in the air, leans ${((lean * 180) / Math.PI).toFixed(1)} degrees`); // prettier-ignore
+  }
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);

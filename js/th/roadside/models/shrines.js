@@ -5,6 +5,7 @@ export const CONC = 0xb3aea2,
 const TAU = Math.PI * 2;
 // a Thai roof: gables one behind and above the other, steep over a flatter skirt, gilded edges, a hook at each end of the ridge
 export function thaiRoof(f, l, w, y, h, { tiers = 2, tile = 0xb5442a, edge = 0x1f6a3f, rim = GOLD, along = 'x' } = {}) {
+  const fine = Math.max(1, 3.6 / l); // the tiles of a small roof are small
   f.push().move(0, y, 0);
   if (along === 'z') f.turn(Math.PI / 2);
   for (let t = 0; t < tiers; t++) {
@@ -17,7 +18,7 @@ export function thaiRoof(f, l, w, y, h, { tiers = 2, tile = 0xb5442a, edge = 0x1
         c = [0, h + up],
         dip = (u, v) => [0, -0.05 * h * Math.sin(v * Math.PI), 0];
       for (const [p, q, col] of [[a, b, edge], [b, c, tile]]) {
-        f.ink(col, M.tile).sheet([(-L / 2) * s, p[1], p[0]], [(L / 2) * s, p[1], p[0]], [(L / 2) * s, q[1], q[0]], [(-L / 2) * s, q[1], q[0]], 1, 3, dip);
+        f.ink(col, M.tile).sheet([(-L / 2) * s, p[1], p[0]], [(L / 2) * s, p[1], p[0]], [(L / 2) * s, q[1], q[0]], [(-L / 2) * s, q[1], q[0]], 1, 3, dip, col === edge ? [0, 0, L * fine, 0.42 * h * fine] : [0, 0.29, L * fine, 0.29 + 0.75 * h * fine]);
       }
       for (const e of [-1, 1]) {
         const x = (e * L) / 2,
@@ -32,49 +33,133 @@ export function thaiRoof(f, l, w, y, h, { tiers = 2, tile = 0xb5442a, edge = 0x1
       f.ink(0x8a1f1c, M.paint);
       for (let i = 1; i + 1 < g.length; i++) f.tri(...(e > 0 ? [g[0], g[i + 1], g[i]] : [g[0], g[i], g[i + 1]]));
       const X = (e * L) / 2;
-      f.ink(rim, M.gold).tube([[X, h + up, 0], [X + e * h * 0.07, h * 1.2 + up, 0], [X - e * h * 0.02, h * 1.42 + up, 0], [X + e * h * 0.06, h * 1.62 + up, 0]], [h * 0.04, h * 0.035, h * 0.02, h * 0.004], 5);
+      // the finial: a slender neck that sways out, back and up to a point
+      const K = [[0, 1], [0.045, 1.1], [0.07, 1.2], [0.06, 1.3], [0.015, 1.4], [-0.02, 1.47], [-0.01, 1.55], [0.035, 1.62], [0.075, 1.68]];
+      f.ink(rim, M.gold).tube(K.map(([a, b]) => [X + e * h * a, h * b + up, 0]), [0.036, 0.04, 0.043, 0.036, 0.028, 0.024, 0.02, 0.013, 0.003].map((v) => v * h), 7);
+      // gilded scrolls on the gable, a lotus bud in their middle
+      if (t === 0 && f.q < 2 && W > 0.3) {
+        const G = X - e * 0.02 + e * h * 0.012,
+          P = (a, b) => [G, up + h * b, W * a];
+        f.tube([P(-0.4, 0.05), P(0.4, 0.05)], h * 0.012, 5);
+        f.push().move(...P(0, 0.12)).size(0.35, 1, 1).lathe([[0, 0], [0.05, 0.05], [0.06, 0.11], [0.035, 0.2], [0, 0.32]].map(([a, b]) => [a * h, b * h]), 9).pop();
+        for (const s of [-1, 1]) {
+          const curl = (z, y, r, w, n0) => f.tube(Array.from({ length: 12 }, (_, i) => { const a = n0 + i * 0.52, q = r * (1 - i / 14); return P(s * (z + (Math.cos(a) * q * h) / W), y + Math.sin(a) * q); }), Array.from({ length: 12 }, (_, i) => w * h * (1 - i / 16)), 5);
+          curl(0.13, 0.2, 0.085, 0.013, -1.6);
+          curl(0.24, 0.15, 0.062, 0.011, -1.6);
+          curl(0.325, 0.12, 0.04, 0.009, -1.6);
+          curl(0.08, 0.42, 0.06, 0.01, -1.2);
+        }
+        f.push().move(...P(0, 0.6)).size(0.35, 1, 1).ball(0, 0, 0, h * 0.03, h * 0.05, h * 0.03, 8).pop();
+      }
     }
   }
   return f.pop();
 } // prettier-ignore
-// red soda with its straw
+// red soda with its label and its straw
 function soda(f, x, y, z, s = 1) {
-  const P = [[0.026, 0], [0.028, 0.02], [0.028, 0.1], [0.012, 0.155], [0.012, 0.19]].map((a) => [a[0] * s, a[1] * s]);
-  f.ink(0xe01c2a, M.liquid).lathe(P, 9, x, y, z);
-  f.ink(0xf4f4f0, M.plastic).rod([x, y + 0.17 * s, z], [x + 0.018 * s, y + 0.27 * s, z], 0.004 * s, undefined, 4);
+  const P = [[0.024, 0], [0.028, 0.006], [0.0285, 0.03], [0.026, 0.05], [0.0285, 0.075], [0.028, 0.105], [0.019, 0.14], [0.0125, 0.16], [0.0115, 0.186]].map((a) => [a[0] * s, a[1] * s]);
+  f.ink(0xd01424, M.liquid).lathe(P, 14, x, y, z);
+  if (f.q > 0) return f.ink(0xf4f4f0, M.plastic).rod([x, y + 0.17 * s, z], [x + 0.018 * s, y + 0.27 * s, z], 0.004 * s, undefined, 4);
+  f.ink(0xf4efe0, M.card).lathe([[0.0292 * s, 0.07 * s], [0.0292 * s, 0.1 * s]], 14, x, y, z).ink(0x1f5aa8, M.card).lathe([[0.0296 * s, 0.08 * s], [0.0296 * s, 0.09 * s]], 14, x, y, z);
+  f.ink(0xe9e8e2, M.sheen).lathe([[0.0125 * s, 0.183 * s], [0.0145 * s, 0.187 * s], [0.0135 * s, 0.193 * s], [0.009 * s, 0.193 * s]], 10, x, y, z);
+  // a striped straw with its bend
+  const T = [[0, 0.12], [0.006, 0.225], [0.014, 0.245], [0.034, 0.262]];
+  f.ink(0xf4f4f0, M.plastic).tube(T.map(([a, b]) => [x + a * s, y + b * s, z]), 0.0036 * s, 6);
+  for (const k of [0.2, 0.215, 0.23]) f.ink(0xe0303a, M.plastic).lathe([[0.0041 * s, k * s], [0.0041 * s, (k + 0.007) * s]], 6, x + 0.0055 * s, y, z);
 } // prettier-ignore
-// what people bring: incense, red soda, fruit, candles, small dancers
+// what people bring: incense in its pot, red soda, fruit, candles, betel, a glass of water, small dancers
 function offerings(f, y, z, l, seed = 1) {
   const R = rnd(seed);
-  f.ink(0x2f5f9a, M.sheen).lathe([[0.035, 0], [0.055, 0.03], [0.05, 0.07], [0.046, 0.07]], 11, 0, y, z);
-  f.ink(0xc9b48a, M.earth).disc(0, y + 0.062, z, 0.046, 0, 9, 'y');
-  for (let i = 0; i < 9; i++) {
+  f.ink(0x2f5f9a, M.sheen).lathe([[0.03, 0], [0.036, 0.006], [0.054, 0.028], [0.057, 0.045], [0.05, 0.066], [0.055, 0.074], [0.049, 0.074], [0.046, 0.06]], 20, 0, y, z);
+  f.ink(0xe9e2cc, M.sheen).lathe([[0.0575, 0.04], [0.0575, 0.046]], 20, 0, y, z);
+  f.ink(0xc9bda4, M.grain).lathe([[0.047, 0.062], [0.03, 0.069], [0, 0.072]], 14, 0, y, z);
+  for (let i = 0; i < 14; i++) {
     const a = R() * TAU,
-      r = R() * 0.03,
+      r = 0.006 + R() * 0.032,
       x = Math.cos(a) * r,
       q = Math.sin(a) * r,
-      h = R.in(0.09, 0.17);
-    f.ink(0xb0301c, M.wood).rod([x, y + 0.06, z + q], [x * 1.5, y + h, z + q * 1.5], 0.0022, undefined, 3);
-    if (i % 3 === 0) f.ink(0xffffff, M.ember).ball(x * 1.5, y + h, z + q * 1.5, 0.004, 0.004, 0.004, 4);
+      h = R.in(0.11, 0.2),
+      P = (t) => [x * (1 + 0.6 * t), y + 0.062 + (h - 0.062) * t, z + q * (1 + 0.6 * t)],
+      m = R.in(0.3, 0.95);
+    f.ink(0xa8281c, M.wood).rod(P(0), P(0.35), 0.0014, undefined, 3);
+    f.ink([0x8a6a42, 0x7a5a3a, 0x9a4a2a][i % 3], M.earth).rod(P(0.35), P(0.35 + 0.65 * m), 0.0017, undefined, 4);
+    if (i % 3 === 0) f.ink(0xffffff, M.ember).ball(...P(0.36 + 0.65 * m), 0.0034, 0.0045, 0.0034, 5);
+    else if (i % 3 === 1) f.ink(0xb9b4aa, M.earth).tube([P(0.35 + 0.65 * m), P(0.35 + 0.65 * m + 0.12).map((v, k) => v + (k ? 0 : 0.006)), P(0.35 + 0.65 * m + 0.16).map((v, k) => v + (k ? 0 : 0.016))], 0.0014, 4);
   }
   for (let i = 0; i < 3; i++) soda(f, -l * 0.36 + i * 0.07, y, z + R.in(-0.02, 0.03), 0.92);
-  f.ink(0xc6cbcd, M.chrome).lathe([[0.03, 0], [0.075, 0.03], [0.07, 0.03]], 12, l * 0.27, y, z);
-  heap(f, l * 0.27, y + 0.025, z, 0.1, 0.1, 0.022, [0xf08a1c, 0xe2bb2a, 0xc8301c], { rows: 2 });
-  for (const x of [-0.09, 0.09]) f.ink(0xf0e2a0, M.fruit).rod([x, y, z + 0.03], [x, y + 0.07, z + 0.03], 0.008, undefined, 6);
-  for (const [x, c] of [[-l * 0.42, 0xd8a03a], [l * 0.42, 0xc0341a]]) {
-    f.ink(c, M.paint).lathe([[0.022, 0], [0.018, 0.05], [0.01, 0.075], [0.016, 0.1], [0.009, 0.12]], 7, x, y, z - 0.04);
-    f.ink(0xe0b48a, M.paint).ball(x, y + 0.13, z - 0.04, 0.012, 0.014, 0.012, 6).ink(GOLD, M.gold).rod([x, y + 0.14, z - 0.04], [x, y + 0.18, z - 0.04], 0.009, 0.001, 5);
+  // a tray on a foot: oranges, a hand of bananas, a dragon fruit
+  const px = l * 0.27;
+  f.ink(GOLD, M.gold).lathe([[0.045, 0], [0.04, 0.006], [0.016, 0.014], [0.018, 0.03], [0.07, 0.042], [0.088, 0.054], [0.084, 0.054], [0.06, 0.046], [0, 0.044]], 22, px, y, z);
+  if (f.q > 1) f.ink(0xe88a1c, M.fruit).ball(px, y + 0.075, z, 0.06, 0.04, 0.05, 6);
+  else {
+    for (const [u, v, w] of [[-0.036, 0.02, 0], [0.012, 0.034, 0], [-0.012, -0.022, 0], [-0.012, 0.012, 0.034]]) f.ink(R.pick([0xf08a1c, 0xe87a14]), M.fruit).ball(px + u, y + 0.07 + w, z + v, 0.0245, 0.0225, 0.0245, 13).ink(0x3f6f2c, M.leaf).disc(px + u, y + 0.0928 + w, z + v, 0.005, 0, 5, 'y');
+    for (let i = 0; i < 5; i++) f.ink(0xe9bf2c, M.fruit).tube([[px + 0.028, y + 0.115, z - 0.03 + i * 0.004], [px + 0.052, y + 0.1, z - 0.046 + i * 0.018], [px + 0.062, y + 0.07, z - 0.054 + i * 0.023], [px + 0.05, y + 0.052, z - 0.05 + i * 0.022]], [0.004, 0.0095, 0.0095, 0.003], 8);
+    f.ink(0xd8306a, M.fruit).ball(px + 0.006, y + 0.078, z - 0.052, 0.03, 0.027, 0.026, 12);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4; f.ink(0x7fae3c, M.leaf).tri([px + 0.006 + Math.cos(a) * 0.024, y + 0.066 + (i % 3) * 0.013, z - 0.052 + Math.sin(a) * 0.022], [px + 0.006 + Math.cos(a + 0.4) * 0.024, y + 0.066 + (i % 3) * 0.013, z - 0.052 + Math.sin(a + 0.4) * 0.022], [px + 0.006 + Math.cos(a + 0.2) * 0.038, y + 0.084 + (i % 3) * 0.013, z - 0.052 + Math.sin(a + 0.2) * 0.035]); }
+  }
+  // candles, burnt down unevenly, with their wax; a glass of water
+  for (const [x, h] of [[-0.09, 0.075], [0.09, 0.055]]) {
+    f.ink(0xf0dfa0, M.fruit).lathe([[0.017, 0], [0.012, 0.004], [0.0078, 0.008], [0.0078, h], [0.006, h + 0.002], [0, h - 0.002]], 9, x, y, z + 0.035);
+    f.rod([x + 0.007, y + h, z + 0.036], [x + 0.0085, y + h * 0.45, z + 0.037], 0.0025, 0.0035, 5);
+    f.ink(0x1a1512, M.dark).rod([x, y + h - 0.002, z + 0.035], [x + 0.002, y + h + 0.008, z + 0.035], 0.0011, undefined, 3);
+  }
+  if (f.q < 1) f.ink(0xd8e6e6, M.glass).lathe([[0.017, 0], [0.021, 0.055]], 14, l * 0.13, y, z + 0.06).ink(0xb9d0d0, M.liquid).lathe([[0.016, 0.003], [0.019, 0.042], [0, 0.042]], 12, l * 0.13, y, z + 0.06);
+  // two dancers with their crowns, arms bent as in the dance
+  for (const [x, c, d] of [[-l * 0.44, 0xd8a03a, 1], [l * 0.42, 0xc0341a, -1]]) {
+    f.ink(c, M.paint).lathe([[0.021, 0], [0.022, 0.004], [0.016, 0.03], [0.0145, 0.052], [0.0085, 0.07], [0.0135, 0.092], [0.011, 0.104], [0.004, 0.11]], 12, x, y, z - 0.04);
+    f.ink(GOLD, M.gold).lathe([[0.0148, 0.05], [0.0152, 0.056], [0.011, 0.064]], 12, x, y, z - 0.04).lathe([[0.0125, 0.098], [0.0165, 0.102], [0.0045, 0.108]], 12, x, y, z - 0.04);
+    if (f.q < 1) for (const s of [-1, 1]) f.ink(0xe0b48a, M.paint).tube([[x + s * 0.012, y + 0.1, z - 0.04], [x + s * 0.03, y + 0.082 + (s === d ? 0.02 : -0.004), z - 0.034], [x + s * 0.024, y + 0.1 + (s === d ? 0.03 : 0), z - 0.022]], [0.0042, 0.0034, 0.0024], 6);
+    f.ink(0xe0b48a, M.paint).ball(x, y + 0.122, z - 0.04, 0.0105, 0.0135, 0.0105, 10);
+    f.ink(GOLD, M.gold).lathe([[0.0115, 0.128], [0.009, 0.137], [0.0095, 0.139], [0.005, 0.15], [0.0012, 0.18]], 10, x, y, z - 0.04);
   }
 } // prettier-ignore
-// a small stone elephant
+// a small stone elephant with a cloth over its back
 const elephant = (f, x, y, z, a, s, col = 0xd8d4c8) =>
   f.at(x, y, z, a, () => {
     f.size(s);
-    f.ink(col, M.sheen).hull([[-0.3, 0.42, 0.05, 0.06], [-0.24, 0.42, 0.13, 0.14], [0.1, 0.42, 0.14, 0.15], [0.22, 0.46, 0.09, 0.11]], 9);
-    for (const u of [-0.2, 0.13]) for (const v of [-0.08, 0.08]) f.rod([u, 0.36, v], [u, 0, v], 0.05, 0.05, 6);
-    f.ball(0.34, 0.56, 0, 0.12, 0.13, 0.11, 9).tube([[0.42, 0.54, 0], [0.52, 0.4, 0], [0.54, 0.2, 0], [0.6, 0.12, 0]], [0.05, 0.038, 0.026, 0.018], 7);
-    for (const v of [-0.12, 0.12]) f.ball(0.28, 0.58, v, 0.08, 0.1, 0.015, 8);
+    f.ink(col, M.sheen).hull([[-0.34, 0.46, 0.02, 0.03], [-0.32, 0.45, 0.09, 0.1], [-0.24, 0.44, 0.14, 0.16], [-0.08, 0.42, 0.16, 0.175], [0.1, 0.43, 0.15, 0.17], [0.2, 0.47, 0.115, 0.14], [0.27, 0.52, 0.07, 0.1]], 13);
+    for (const [u, k] of [[-0.21, -0.02], [0.13, 0.02]]) for (const v of [-0.085, 0.085]) f.tube([[u, 0.42, v * 0.9], [u + k * 0.4, 0.22, v], [u + k, 0.05, v], [u + k, 0, v]], [0.078, 0.058, 0.05, 0.062], 9);
+    f.hull([[0.2, 0.58, 0.06, 0.07], [0.26, 0.6, 0.11, 0.125], [0.34, 0.6, 0.115, 0.13], [0.41, 0.56, 0.085, 0.1], [0.45, 0.52, 0.05, 0.065]], 12);
+    f.tube([[0.41, 0.54, 0], [0.49, 0.44, 0], [0.52, 0.3, 0], [0.525, 0.17, 0], [0.56, 0.1, 0], [0.61, 0.11, 0]], [0.062, 0.052, 0.04, 0.031, 0.026, 0.02], 9);
+    f.tube([[-0.33, 0.52, 0], [-0.38, 0.42, 0.01], [-0.385, 0.26, 0.02]], [0.014, 0.01, 0.012], 5);
+    for (const v of [-1, 1]) {
+      f.ink(col, M.sheen).push().move(0.27, 0.6, v * 0.105).turn(v * 0.5).ball(-0.06, -0.03, v * 0.02, 0.1, 0.13, 0.016, 11).pop();
+      f.ink(0xf4efe0, M.sheen).tube([[0.42, 0.49, v * 0.055], [0.49, 0.43, v * 0.07], [0.54, 0.44, v * 0.065]], [0.014, 0.01, 0.003], 6);
+      f.ink(0x17191b, M.sheen).ball(0.395, 0.62, v * 0.088, 0.009, 0.012, 0.006, 6);
+    }
+    f.ink(0xb3201a, M.cloth);
+    const over = (d) => (u, v) => { const t = (u - 0.5) * 3.7; return [-0.2 + v * 0.27, 0.425 + Math.cos(t) * (0.178 + d), Math.sin(t) * (0.162 + d)]; };
+    f.sheet([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], 14, 3, over(0.008), [0, 0, 0.5, 0.3]);
+    f.ink(GOLD, M.gold);
+    for (const v of [0.02, 0.98]) f.tube(Array.from({ length: 11 }, (_, i) => over(0.01)(i / 10, v)), 0.009, 5);
   }); // prettier-ignore
+// a length of bright cloth wound round a trunk or a pillar and knotted in front; R(y) half the trunk's width there, ry its depth
+function wound(f, y, h, R, col, seed, { ry = 1, knot = 0, tails = 0.6 } = {}) {
+  const D = rnd(seed),
+    ph = D() * 6,
+    turn = knot,
+    k = h / 0.17, // folds as deep as the cloth is broad
+    at = (u, v) => {
+      const a = u * TAU,
+        w = y + v * h + h * 0.13 * Math.sin(a * 2 + ph) + h * 0.07 * Math.sin(a * 5 + ph * 2),
+        full = 0.006 + k * 0.03 * Math.sin(Math.min(1, Math.max(0, v)) * Math.PI) ** 0.6, // it bulges between its edges
+        fold = k * 0.011 * Math.sin(v * 13 + Math.sin(a * 2 + ph) * 1.6 + a) + k * 0.005 * Math.sin(a * 17 + v * 5 + ph),
+        r = R(w) + full + fold;
+      return [Math.sin(a) * r, w, Math.cos(a) * r * ry];
+    };
+  f.ink(col, M.cloth).sheet([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], 40, 7, at, [0, 0, 3.4, h]);
+  if (f.q > 1) return f;
+  const [kx, ky, kz] = at(turn / TAU, 0.5);
+  f.push().move(kx, ky, kz).turn(turn);
+  f.ball(0, 0, 0.02 * k, h * 0.2, h * 0.27, 0.05 * k, 9);
+  f.ball(h * 0.13, -h * 0.05, 0.03 * k, h * 0.13, h * 0.17, 0.035 * k, 7);
+  for (const s of [-1, 1]) {
+    // what is left over hangs down
+    const l = tails * D.in(0.75, 1.1), w = h * 0.42, x = s * h * 0.12;
+    f.hang((_, py) => Math.min(1, Math.max(0, (ky - py) / l)) * 0.8, () => f.sheet([x + s * l * 0.16 - w / 2, -l, 0.07 * k], [x + s * l * 0.16 + w / 2, -l + s * w * 0.3, 0.07 * k], [x + w * 0.3, 0, 0.03], [x - w * 0.3, 0, 0.03], 3, 7, (u, v) => [0.012 * Math.sin(v * 7 + s), 0, 0.022 * Math.sin(v * 9 + s * 2) * (1 - v) + 0.014 * Math.sin(u * 8)]));
+  }
+  return f.pop();
+} // prettier-ignore
 export const SHRINES = {
   // the house for the guardian of the place, on its one pillar, dressed for the day
   spirit: (f) => {
@@ -98,16 +183,20 @@ export const SHRINES = {
     thaiRoof(f, 0.74, 0.44, 1.53, 0.3, { along: 'z', tile: 0xb5381c });
     f.ink(GOLD, M.gold).lathe([[0.1, 1.84], [0.07, 1.92], [0.085, 1.94], [0.05, 2.02], [0.06, 2.04], [0.03, 2.14], [0.035, 2.16], [0.008, 2.36], [0, 2.44]], 12);
     f.pop();
+    f.lamp(0, 1.5, 0.3, 0.7);
+    if (f.q > 2) return;
     offerings(f, 1.19, 0.31, 0.8, 3);
     garland(f, -0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012 });
     garland(f, 0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012, col: 0xf4f1e4 });
-    garland(f, 0, 1.13, 0.44, 0.34, 0.26, { r: 0.016 });
+    // marigolds in swags along the ledge, long ones over its corners
+    for (const [x0, x1, c] of [[-0.44, 0, 0xf0a412], [0, 0.44, 0xf7c51e]])
+      f.hang((_, y) => (1.17 - y) * 3, () => f.ink(c, M.flower).tube(Array.from({ length: 9 }, (_, i) => [x0 + ((x1 - x0) * i) / 8, 1.165 - 0.13 * Math.sin((i / 8) * Math.PI), 0.445]), 0.015, 7));
+    garland(f, -0.42, 1.18, 0.455, 0.09, 0.3, { r: 0.013, col: 0xf4f1e4 });
+    garland(f, 0.42, 1.18, 0.455, 0.1, 0.36, { r: 0.015, col: 0xe8741c });
     // bright cloths round the pillar
-    for (const [y, c] of [[0.86, 0xe9437a], [0.8, 0xf2c21c], [0.74, 0x38a852]]) f.ink(c, M.cloth).lathe([[0.13, y], [0.145, y + 0.03], [0.13, y + 0.06]], 12);
-    f.ink(0xe9437a, M.cloth).sheet([-0.03, 0.42, 0.15], [0.05, 0.4, 0.16], [0.03, 0.88, 0.13], [-0.03, 0.88, 0.13], 1, 4, (u, v) => [0, 0, 0.02 * Math.sin(v * 9)]);
+    [[0.735, 0x38a852], [0.8, 0xf2c21c], [0.865, 0xe9437a]].forEach(([y, c], i) => wound(f, y, 0.075, () => 0.1, c, i + 3, { knot: [-0.5, 0.35, 0][i], tails: 0.3 }));
     elephant(f, -0.48, 0.16, 0.5, -1.2, 0.42);
     elephant(f, 0.48, 0.16, 0.5, -1.9, 0.42);
-    f.lamp(0, 1.5, 0.3, 0.7);
   }, // prettier-ignore
   // the old wooden kind on four legs, for the elders of the land; it often stands beside the other
   spiritOld: (f) => {
@@ -150,25 +239,38 @@ export const SHRINES = {
       f.ink(BARK, M.bark).tube([[c * 0.08, 2.4, s * 0.08], [c * 0.35, 3.6, s * 0.35], [c * 0.75, h - 0.7, s * 0.75], [c, h, s]], [0.3, 0.2, 0.12, 0.04], 7);
       // roots that hang from the boughs
       f.ink(0x7a6a54, M.bark);
-      for (let k = 0; k < 4; k++) {
-        const x = c * 0.6 + R.in(-0.4, 0.4),
-          z = s * 0.6 + R.in(-0.4, 0.4);
-        f.rod([x, h - 1.1, z], [x + 0.05, R.in(1.8, 3.2), z], 0.018, 0.006, 4);
+      for (let k = 0; k < 7; k++) {
+        const t = R.in(0.4, 0.95),
+          e = t < 0.75 ? (t - 0.35) / 0.4 : (t - 0.75) / 0.25,
+          top = t < 0.75 ? 3.6 + (h - 4.3) * e : h - 0.7 + 0.7 * e,
+          x = c * t + R.in(-0.05, 0.05),
+          z = s * t + R.in(-0.05, 0.05),
+          low = R.in(1.9, top - 0.6);
+        f.hang((_, y) => Math.max(0, (top - y) / 3) * 0.25, () => f.tube([[x, top, z], [x + R.in(-0.04, 0.04), (top * 2 + low) / 3, z + R.in(-0.04, 0.04)], [x + R.in(-0.05, 0.05), (top + low * 2) / 3, z], [x + R.in(-0.06, 0.06), low, z]], [0.016, 0.012, 0.009, 0.003], 5));
       }
-      f.ink(0, M.leaf).leaves(c, h, s, 1.7, 1.15, 1.7, 230, 0.3, [0x35602a, 0x42732f, 0x2c5226, 0x55853a], i + 3, 0.6);
+      for (let k = 0; k < (f.q > 2 ? 1 : 6); k++) {
+        const w = k * 1.05 + i,
+          o = k ? R.in(0.55, 1.0) : 0,
+          r = f.q > 2 ? 1.4 : R.in(0.55, 0.85);
+        f.ink([0x3f7030, 0x4a8038, 0x35602a][k % 3], M.crown).ball(c + Math.cos(w) * o, h + 0.05 + R.in(-0.3, 0.35), s + Math.sin(w) * o, r, r * 0.68, r, 9);
+      }
+      f.ink(0, M.leaf).leaves(c, h + 0.05, s, 1.6, 0.92, 1.6, 420, 0.23, [0x35602a, 0x42732f, 0x2c5226, 0x55853a], i + 3, 0.6);
     }
-    f.ink(0, M.leaf).leaves(0, 6.6, 0, 2.3, 1.3, 2.3, 330, 0.3, [0x35602a, 0x42732f, 0x4c7d36], 31, 0.6);
-    [0xe9437a, 0xf2c21c, 0x38a852, 0xf4f1e4, 0xe8741c, 0x2f9fd6, 0xe9437a].forEach((c, i) => {
-      const y = 0.95 + i * 0.12,
-        x = i * 0.05,
-        z = 0.62 - i * 0.02;
-      f.ink(c, M.cloth).lathe([[0.525, y], [0.55, y + 0.04], [0.53, y + 0.1], [0.5, y + 0.13]], 16, 0, 0, 0, { ry: 0.86 });
-      if (i % 2 === 0) f.sheet([x - 0.1, y - 0.55, z], [x + 0.03, y - 0.58, z], [x, y + 0.05, 0.49], [x - 0.08, y + 0.05, 0.49], 1, 5, (u, v) => [0, 0, 0.03 * Math.sin(v * 8 + i)]);
-    });
+    for (let k = 0; k < (f.q > 2 ? 1 : 9); k++) {
+      const w = k * 2.4,
+        o = k ? R.in(0.7, 1.6) : 0,
+        r = f.q > 2 ? 1.8 : R.in(0.65, 1.0);
+      f.ink([0x3f7030, 0x4a8038, 0x427236][k % 3], M.crown).ball(Math.cos(w) * o, 6.6 + R.in(-0.4, 0.55), Math.sin(w) * o, r, r * 0.7, r, 9);
+    }
+    f.ink(0, M.leaf).leaves(0, 6.65, 0, 2.25, 1.1, 2.25, 620, 0.23, [0x35602a, 0x42732f, 0x4c7d36], 31, 0.6);
+    [0x38a852, 0xf2c21c, 0xe9437a, 0xf4f1e4, 0xe8741c, 0x2f9fd6, 0xe9437a].forEach((c, i) =>
+      wound(f, 0.98 + i * 0.125, 0.17, (y) => (y < 1 ? 0.5 : 0.505 - (y - 1) * 0.034), c, i + 11, { ry: 0.86, knot: [0.1, -0.35, 0.3, -0.1, 0.45, -0.25, 0.08][i], tails: [0.5, 0.6, 0.75, 0.6, 0.85, 0.7, 0.95][i] }));
     f.at(0, 0, 1.15, 0, () => {
       f.ink(0xb3201a, M.cloth).box(0, 0, 0, 0.95, 0.46, 0.46, { r: 0.01 }).ink(GOLD, M.gold).box(0, 0.46, 0, 0.99, 0.02, 0.5);
       offerings(f, 0.48, 0.08, 0.9, 5);
-      garland(f, 0, 0.44, 0.24, 0.5, 0.26, { r: 0.018 });
+      for (const [x0, x1, c] of [[-0.46, 0, 0xf0a412], [0, 0.46, 0xf7c51e]])
+        f.hang((_, y) => (0.45 - y) * 2, () => f.ink(c, M.flower).tube(Array.from({ length: 9 }, (_, i) => [x0 + ((x1 - x0) * i) / 8, 0.45 - 0.13 * Math.sin((i / 8) * Math.PI), 0.245]), 0.016, 7));
+      garland(f, 0, 0.45, 0.26, 0.09, 0.24, { r: 0.013, col: 0xf4f1e4 });
     });
     elephant(f, -0.95, 0, 1.3, -1.3, 0.75);
     elephant(f, 0.95, 0, 1.3, -1.8, 0.75);

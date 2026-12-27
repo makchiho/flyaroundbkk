@@ -106,6 +106,17 @@ T.lunch = async (id, s, o = {}) => {
       if (m) {
         const d = (hit.q.x - m.hip[0]) * m.f,
           comes = hit.q.way * m.f * (p.turned ? -1 : 1) < 0;
+        // o.full: so many passengers at least on the benches in front, up to 7 m away
+        const { taken } = await import(url('riders.js')),
+          { poolFor } = await import(url('index.js')),
+          near = (p.model.seats || poolFor(p.name, 0)?.seats || []).filter((q, n) => {
+            const f = (q.hip[0] - m.hip[0]) * m.f;
+            return q !== m && f > 0.4 && f < 7 && taken(hit.trip.key, hit.q.part, n, p.name);
+          }).length;
+        if (near < (o.full ?? 0)) {
+          t += 4;
+          continue;
+        }
         if (d > (o.from ?? 1.2) && d < (o.to ?? 2.8) && (o.comes === undefined || comes === o.comes)) {
           // everybody needs a few seconds to be there
           T.clock = t - 5;
@@ -211,12 +222,17 @@ T.vendor = async (from = 1.2, to = 2.6) => {
   return 'nobody';
 };
 // where to look while riding: degrees to the right of the way it goes
-T.inside = (right = 0, pit = 0) => {
+T.inside = async (right = 0, pit = 0) => {
   const r = index.transit.riding(),
     p = r.trip.parts[index.transit.me.part];
   camera.view.yaw = Math.PI / 2 - r.at.a + (p.turned ? Math.PI : 0) + (right * Math.PI) / 180;
   camera.view.pitch = (pit * Math.PI) / 180;
-  T.step(0.0001);
+  // everybody dressed and their bodies faded in, or they stand there half way, as dots
+  const { folk } = await import(new URL('js/th/folk/index.js', document.baseURI).href);
+  for (let k = 0; k < 400 && (k < 12 || folk.close?.stats.waiting); k++) {
+    T.step(k % 8 ? 0.0001 : 0.05);
+    await nap(50);
+  }
 };
 T.field = async (id, o = {}) => {
   while (!index.transit.fields) await nap(50);
@@ -231,6 +247,42 @@ T.field = async (id, o = {}) => {
     n = r.a[1] + r.uy * s + r.ux * l;
   await T.stand(e, n, o.up ?? 2, 90 - (r.dir * 180) / Math.PI - (o.turn || 0), o.pit, o.fov);
   T.free.h = f.top(e, n) + (o.up ?? 2);
+};
+// an airliner on its way down, `before` seconds before it touches the ground (after it: less than 0). The eye stands `ahead` metres further on and
+// `left` of its way, looking at it
+T.plane = async (id, o = {}) => {
+  while (!index.transit.fields) await nap(50);
+  const f = index.transit.fields.find((q) => q.id === id),
+    w = {},
+    ahead = o.ahead ?? 70,
+    left = o.left ?? 45;
+  let no;
+  // a field knows its flights only when somebody is near
+  await T.goto(f.land.a[0] + 200, f.land.a[1], 0);
+  for (let i = 0; !f.ready; i++) {
+    if (i > 200) throw new Error('the field never comes: ' + id);
+    await T.settle(5);
+  }
+  // twice: the way there takes time, and the plane does not wait
+  for (let k = 0; k < 2; k++) {
+    no = Math.ceil(T.clock / f.beat);
+    const before = o.before ?? 6;
+    // not every landing in the table has a plane
+    for (let i = 0; !f.where(no, no * f.beat - before, w) || (o.kind && w.kind !== o.kind); no++)
+      if (++i > 500) throw new Error('no such plane at ' + id);
+    T.clock = no * f.beat - before;
+    const c = Math.cos(w.a),
+      s = Math.sin(w.a),
+      e = w.E + c * ahead - s * left,
+      n = w.N + s * ahead + c * left,
+      look = (Math.atan2(w.E - e, w.N - n) * 180) / Math.PI + (o.turn || 0);
+    if (!k) await T.goto(e, n, look);
+    else {
+      await T.stand(e, n, o.up ?? 1.8, look, 0, o.fov);
+      T.free.pit = (Math.atan2(f.top(w.E, w.N) + w.h + 2 - T.free.h, Math.hypot(ahead, left)) * 180) / Math.PI + (o.pit ?? -6);
+    }
+  }
+  return { no, kind: w.kind, stage: w.stage, high: +w.h.toFixed(1), top: f.top(w.E, w.N), ...T.free };
 };
 // a level crossing: number i of a line, or the first with at least that rank; `before` seconds before the nose of a train comes there. The eye
 // stands `back` metres down the road and `left` of its middle, looking at the track, turned to the left
@@ -282,7 +334,7 @@ T.street = async (kind = 'pickup', o = {}) => {
   for (let i = 0; i < 40; i++) {
     const v = s.about(900).find((v) => v.k === kind && v.v > 3);
     if (v) {
-      if (kind === 'bus') while (!index.poolFor('bus', 0)) await nap(50);
+      if (kind === 'bus') for (let k = 0; k < 100 && !index.poolFor('bus', 0); k++) await T.settle(12);
       s.take(v);
       await T.run(o.sec ?? 2, 0.05);
       await T.settle(40);
@@ -311,9 +363,14 @@ T.ms = async (n = 240) => {
 // what our own things cost in this picture: the whole frame, and without everything of ours
 T.cost = async () => {
   const S = E().scene,
+    // some frames renew more shadow maps than others: the cheapest of several, with and without
     draw = async () => {
-      await T.draw(2);
-      return [E().stat.calls, E().stat.tris];
+      let least = [Infinity, Infinity];
+      for (let i = 0; i < 5; i++) {
+        await T.draw(1);
+        if (E().stat.tris < least[1]) least = [E().stat.calls, E().stat.tris];
+      }
+      return least;
     },
     all = await draw(),
     mine = [];
@@ -322,4 +379,18 @@ T.cost = async () => {
   const rest = await draw();
   for (const [o, m] of mine) o.layers.mask = m;
   return { all, rest, ours: [all[0] - rest[0], all[1] - rest[1]], meshes: mine.length };
+};
+// which of our meshes cost what: [name, thousands of triangles, pieces, throws a shadow], the dearest first
+T.parts = () => {
+  const out = [];
+  E().scene.traverse((o) => {
+    if (!/^transit/.test(o.name) || !o.visible || !o.geometry) return;
+    const g = o.geometry,
+      n = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (g.instanceCount === Infinity ? 1 : g.instanceCount) : 1;
+    let v = g.index ? g.index.count : (g.attributes.position?.count ?? 0);
+    if (o._multiDrawCount !== undefined) v = [...o._multiDrawCounts.slice(0, o._multiDrawCount)].reduce((a, b) => a + b, 0);
+    else if (g.drawRange.count !== Infinity) v = Math.min(v, g.drawRange.count);
+    if (n && v) out.push([o.name, +((v * n) / 3000).toFixed(1), n, !!o.castShadow]);
+  });
+  return out.sort((a, b) => b[1] - a[1]);
 };

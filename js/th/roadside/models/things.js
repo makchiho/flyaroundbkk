@@ -23,6 +23,12 @@ function pickup(f, col) {
     f.quad(at(-0.86, 1.25), at(-0.2, 1.25), at(-0.2, 1.67), at(-0.8, 1.67)).quad(at(-0.1, 1.25), at(1.02, 1.25), at(0.44, 1.67), at(-0.1, 1.67));
   }
   f.quad([1.235, 1.235, -0.76], [1.235, 1.235, 0.76], [0.52, 1.72, 0.64], [0.52, 1.72, -0.64]).quad([-0.985, 1.28, 0.7], [-0.985, 1.28, -0.7], [-0.945, 1.66, -0.62], [-0.945, 1.66, 0.62]);
+  if (f.q > 2) {
+    // from afar: dark wheels and the bed as a hollow
+    f.ink(0x15161a, M.dark).box(-1.79, 1.03, 0, 1.56, 0.02, 1.62, { sides: 16 });
+    for (const x of [-1.62, 1.58]) for (const s of [-1, 1]) f.disc(x, 0.42, s * 0.93, 0.42, 0, 14);
+    return 1.03;
+  }
   // open bed: a floor and dark inner walls above the painted flank
   f.ink(0x23262a, M.paint).box(-1.79, 1.0, 0, 1.56, 0.03, 1.62);
   f.ink(col, M.sheen);
@@ -44,6 +50,7 @@ function pickup(f, col) {
   print(f, -2.76, 0.6, 0, 0.36, 0.14, 1, 'tag', 13);
   return 1.03;
 } // prettier-ignore
+const helmet = (f, x, y, z, col) => f.ink(col, M.sheen).lathe([[0.125, 0], [0.14, 0.08], [0.12, 0.17], [0.06, 0.225], [0, 0.235]], 14, x, y, z).ink(0x17191b, M.glass).box(x + 0.075, y + 0.06, z, 0.11, 0.075, 0.19, { r: 0.03 }); // prettier-ignore
 export const THINGS = {
   // ---- planting ----
   // bougainvillea on the strip in the middle: a loose bush, more blossom than leaf
@@ -64,28 +71,54 @@ export const THINGS = {
     f.ink(0x6a5c4a, M.bark).tube([[0, 0, 0], [0.06, 0.6, 0.02], [-0.04, 1.2, 0], [0.03, 1.9, -0.02], [0, 2.4, 0]], [0.07, 0.06, 0.05, 0.04, 0.03], 7);
     for (const [x, y, z, r] of [[0, 2.55, 0, 0.36], [0.5, 1.85, 0.06, 0.29], [-0.52, 1.62, -0.05, 0.31], [0.46, 1.12, -0.12, 0.3], [-0.4, 0.95, 0.14, 0.27]]) {
       if (x) f.ink(0x6a5c4a, M.bark).rod([0, y - 0.3, 0], [x, y, z], 0.03, 0.02, 5);
-      f.ink(0x2f5426, M.leaf).ball(x, y, z, r * 0.92, r * 0.8, r * 0.92, 9).leaves(x, y, z, r, r * 0.88, r, 85, 0.1, LEAF, x * 9 + 7, 0.12);
+      f.ink(0x3f7030, M.bush).ball(x, y, z, r * 0.95, r * 0.84, r * 0.95, 11).leaves(x, y, z, r, r * 0.88, r, 85, 0.1, LEAF, x * 9 + 7, 0.12);
     }
   }, // prettier-ignore
   // two metres of clipped hedge
   hedge: (f) => {
-    f.ink(0x2f5426, M.leaf).box(0, 0, 0, 2.02, 0.62, 0.5, { top: 0.98 });
-    const R = rnd(8);
-    f.ink(0, M.leaf);
-    for (let i = 0; i < 6; i++)
-      f.leaves(
-        -0.85 + i * 0.34,
-        0.36,
-        0,
-        0.27,
-        0.33,
-        0.31,
-        46,
-        0.1,
-        R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c],
-        i + 2,
-        0.1,
+    // dark inside, a skin of small leaves over it, a few shoots that have grown since it was clipped
+    f.ink(0x47762f, M.bush).box(0, 0, 0, 2.02, 0.58, 0.47, { top: 0.97, r: 0.05 });
+    f.ink(0x5a4a38, M.bark);
+    const R = rnd(8),
+      less = [1, 0.45, 0.2, 0.08][f.q],
+      n = Math.round(420 * less),
+      big = 0.09 * Math.min(2.6, Math.sqrt(1 / less));
+    for (let i = 0; i < n; i++) {
+      const top = R() < 0.42,
+        s = i % 2 ? 1 : -1,
+        end = !top && R() < 0.16,
+        x = end ? s * 1.0 : R.in(-1.02, 1.02),
+        y = top ? R.in(0.55, 0.62) : 0.04 + 0.56 * Math.sqrt(R()),
+        z = top || end ? R.in(-0.24, 0.24) : s * R.in(0.2, 0.26),
+        N = top
+          ? [R.in(-0.4, 0.4), 0.9, R.in(-0.4, 0.4)]
+          : end
+            ? [s * 0.9, 0.4, R.in(-0.3, 0.3)]
+            : [R.in(-0.3, 0.3), 0.45, s * 0.9],
+        L = big * R.in(0.7, 1.3) * (top && R() < 0.07 ? 1.9 : 1),
+        a = R() * 6.283,
+        u = [Math.cos(a), R.in(-0.1, 0.8), Math.sin(a)],
+        v = [-Math.sin(a) * 0.32, 0.1, Math.cos(a) * 0.32],
+        P = (k, w) => [x + (u[0] * k + v[0] * w) * L, y + (u[1] * k + v[1] * w) * L, z + (u[2] * k + v[2] * w) * L];
+      f.ink(R.pick([...LEAF, 0x5f8f34, 0x7aa040, 0x3a6528]), M.leaf);
+      f.hang(
+        (_, py) => (py > y + L * 0.2 ? 0.5 : 0.1),
+        () =>
+          f.quad(
+            P(0, 0),
+            P(0.45, 1),
+            P(1, 0),
+            P(0.45, -1),
+            [N, N, N, N],
+            [
+              [0.5, 0],
+              [1, 0.45],
+              [0.5, 1],
+              [0, 0.45],
+            ],
+          ),
       );
+    }
   },
   // concrete bowl with a plant
   planter: (f) => {
@@ -110,6 +143,25 @@ export const THINGS = {
     for (const s of [-1, 1]) f.ink(0x55595b, M.steel).rod([0.38, 1.05, s * 0.2], [0.42, 1.24, s * 0.27], 0.005, undefined, 4).ink(0x17191b, M.glass).ball(0.42, 1.28, s * 0.28, 0.012, 0.045, 0.062, 7);
     f.ink(0xb9bfc1, M.chrome).rod([-0.2, 0.26, -0.13], [-0.78, 0.36, -0.15], 0.032, 0.042, 9, true).rod([0.0, 0.26, 0.1], [0.08, -0.02, 0.24], 0.01, undefined, 5);
     print(f, -0.92, 0.55, 0, 0.19, 0.13, 1, 'tag', 12);
+    f.pop();
+  }, // prettier-ignore
+  // the same with a rider's box behind and a helmet on its mirror; with a wire basket full of vegetables
+  scooterBox: (f) => {
+    THINGS.scooter(f);
+    f.push().tilt(0.13).ink(0x17191b, M.steel).box(-0.72, 0.84, 0, 0.42, 0.03, 0.34);
+    f.ink(0x2f8f4c, M.plastic).box(-0.74, 0.87, 0, 0.44, 0.42, 0.44, { r: 0.03 }).ink(0x1f6f38, M.plastic).box(-0.74, 1.24, 0, 0.46, 0.06, 0.46, { r: 0.02 }).ink(0xf0eee6, M.reflex).box(-0.74, 1.05, 0, 0.446, 0.03, 0.446);
+    helmet(f, 0.42, 1.12, 0.28, 0xe9e6da);
+    f.pop();
+  }, // prettier-ignore
+  scooterBasket: (f) => {
+    THINGS.scooter(f);
+    f.push().tilt(0.13).ink(0x8f9598, M.steel);
+    for (const y of [0.8, 0.93, 1.06]) f.tube([[0.56, y, -0.17], [0.86, y, -0.17], [0.86, y, 0.17], [0.56, y, 0.17], [0.56, y, -0.17]], 0.005, 4);
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) f.rod([0.56 + i * 0.06, 0.8, s * 0.17], [0.56 + i * 0.06, 1.06, s * 0.17], 0.0035, undefined, 3);
+    for (let i = 0; i < 6; i++) f.rod([0.86, 0.8, -0.17 + i * 0.068], [0.86, 1.06, -0.17 + i * 0.068], 0.0035, undefined, 3);
+    f.leaves(0.72, 1.0, 0, 0.13, 0.16, 0.13, 30, 0.09, [0x4f8a34, 0x7ab04a, 0x3f6f2c], 6, 0.6);
+    f.hang((_, y) => (0.78 - y) * 2.5, () => f.ink(0xe9437a, M.plastic).sheet([0.22, 0.42, 0.16], [0.42, 0.42, 0.2], [0.4, 0.78, 0.12], [0.3, 0.78, 0.12], 3, 3, (u) => [0, 0, 0.05 * Math.sin(u * 3.14)]));
+    helmet(f, -0.3, 0.83, 0, 0x2f5fa8);
     f.pop();
   }, // prettier-ignore
   // a pick-up that sells fruit from its bed

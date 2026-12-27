@@ -7,7 +7,7 @@ import { BODY, BONE, SIDES } from './rig.js';
 import { get, set, still } from './pose.js';
 import { Chain, add_, grip } from './limbs.js';
 import { Feet } from './gait.js';
-import { ACTS, act as play } from './acts.js';
+import { ACTS, act as play, umbrella } from './acts.js';
 import { MODES } from './modes.js';
 
 const LEGS = new Set(SIDES.flatMap((s) => ['thigh', 'shin', 'foot', 'toe'].map((n) => BONE[n + s]))),
@@ -45,6 +45,8 @@ export class Mover {
     this.shut = 0;
     this.act = null; // { name, t }
     this.soft = { arm: 0, armV: 0 };
+    this.held = {}; // what a gesture has put into the hands, drawn by goods.js
+    this.brolly = { want: 0, up: 0, open: 0, lean: [0, 0], wind: [0, 0] };
   }
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
@@ -87,6 +89,10 @@ export class Mover {
       this.leanV[i] += ((far ? 0 : want[i]) - this.lean[i]) * 90 * dt - this.leanV[i] * 13 * dt;
       this.lean[i] += this.leanV[i] * dt;
     }
+    // after a pause of the page, or with few pictures a second, the body has gone further than these legs had time for: the feet come along
+    const ex = W.x - was.x - (S.vx ?? 0) * dt,
+      ez = W.z - was.z - (S.vz ?? 0) * dt;
+    if (!far && hypot(ex, ez) > 0.04 + 0.15 * sp * this.k * dt) this.feet.carry(ex, W.y - was.y, ez, ground, W);
     if (far) {
       this.base = W.y;
       this.feet.stand(W, ground);
@@ -121,6 +127,9 @@ export class Mover {
     this.toes = { L: 0, R: 0 };
     M(this, p, S, ground);
     // ---- a gesture on top ----
+    this.held = {};
+    const brolly = this.brolly;
+    if (brolly.up > 0) this.idle.act = null; // that hand is taken
     const name = S.act ?? this.idle.act;
     if (name && ACTS[name]) {
       if (this.act?.name !== name) this.act = { name, t: 0, mine: !S.act };
@@ -130,7 +139,9 @@ export class Mover {
       if (this.act.mine && this.act.t > T) ((this.idle.act = null), (this.act = null));
       else play(this, p, this.act.name, ACTS[name].loops ? this.act.t : min(this.act.t, T));
     } else this.act = null;
-    const now = mode + '/' + (this.act && ACTS[this.act.name].whole ? this.act.name : ''),
+    umbrella(this, p, dt);
+    const did = this.act && ACTS[this.act.name],
+      now = mode + '/' + (did?.whole || did?.loops ? this.act.name : ''), // what is held until it is over has no end of its own
       jump = now !== this.now && !first;
     this.now = now;
     this.head(p, S, dt);
@@ -304,8 +315,12 @@ export class Mover {
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - (this.squint ?? 0) * 0.1 + g.eye[1] * 0.25));
     }
     this.shut = 0;
-    const smile = this.smile ?? 0.12;
-    for (const s of SIDES) set(p, 'smile' + s, spin([0, 0, 1], (s === 'L' ? 1 : -1) * 0.0 * smile));
+    // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
+    const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),
+      smile = (this.grin = mix(this.grin ?? wish, wish, ease(5, this.dt || 0.016)));
+    this.smile = undefined;
+    for (const s of SIDES)
+      set(p, 'smile' + s, qmul(spin([1, 0, 0], -0.12 * smile), spin([0, 1, 0], (s === 'L' ? 0.07 : -0.07) * smile)));
     set(p, 'jaw', spin([1, 0, 0], this.jaw ?? 0));
     this.jaw = 0;
   }

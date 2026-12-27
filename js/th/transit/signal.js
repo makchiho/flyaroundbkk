@@ -25,7 +25,7 @@ export function draw(eye, t) {
       N0 = -(eye.z + O.z),
       far = M.small() ? 700 : 1500;
     for (const [l, S] of M.near.lines) {
-      if (l.city || !l.plan || !l.course) continue;
+      if (l.city || !l.plan || !l.course || !l.signals) continue;
       for (const [x, way] of ends(l)) {
         l.course.at(x, P);
         if (Math.hypot(P[0] - E0, P[1] - N0) > 400 || !M.owns(l, x)) continue;

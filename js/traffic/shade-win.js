@@ -485,6 +485,7 @@ void main() {
   c = (c + e * pane) * (1. - F) + refl * mix(Fe * ao * (1. - ro * .5), vec3(F * mix(ao, 1., .35) * 1.25), lac);
   c += sun * min(.000036 / (q2 * q2) * gg * 1.6, 160.) * (.045 + .955 * vh) * coat * mix(1., .05, pane);
   c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - ro * .5));
+  if (vS.z > 31.5 && ign() < floor(vS.z / 32.) / 15.) discard;
   gl_FragColor = vec4(max(c + e * (1. - pane), 0.), 1.);
 }
 `;

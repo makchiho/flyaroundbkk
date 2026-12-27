@@ -9,10 +9,13 @@ import { jetty } from '../kit/town.js';
 import { bench, flag, lampPost, pier, pot, precinct } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { lotus, polygon, square, step } from '../kit/outline.js';
-import { place } from './place.js';
+import { lilies } from '../white-temple/lilies.js';
+import { breath } from './breath.js';
+import { reeds } from './reeds.js';
+import { LAKE as SHORE, place } from './place.js';
 export { place };
 const { sin, cos, max, min, round, hypot, PI } = Math;
-const LAKE = place.pads[3].poly, WATER = -1.45, PARK = -0.8; // prettier-ignore
+const LAKE = SHORE, WATER = -1.45, PARK = -0.8; // prettier-ignore
 // the way round the lake, from the road in the north-west to the road in the south-east
 const WAY = [[-50.3, -139.5], [-34.4, -136.3], [-6.7, -138.8], [11.7, -141.3], [25.1, -140.3], [37, -137], [48.9, -134.5], [63.4, -127], [72.2, -118], [80.6, -111.6], [106.4, -98.7], [112.9, -92.9], [117.3, -85.9], [123.1, -65.2], [124, -50.2], [121.4, -33], [115, -24.6], [101.8, -18.7], [87.5, -15.4], [80.7, -12.4], [73.5, -4.5]]; // prettier-ignore
 const WALLS = [
@@ -138,22 +141,23 @@ function quay(P, g) {
     g.ink('laterite', 0x9a8a78, { age: 0.6 });
     face(p(j, 0, -2.6), p(i, 0, -2.6), p(i, 0, y), p(j, 0, w));
     g.ink('granite', 0xb0a898, { age: 0.4 });
-    face(p(j, 0, w), p(i, 0, y), p(i, 1.1, y), p(j, 1.1, w));
-    if (g.fine) face(p(j, 1.1, w), p(i, 1.1, y), p(i, 1.1, y - 0.5), p(j, 1.1, w - 0.5));
+    face(p(j, 0, w), p(i, 0, y), p(i, 3.6, y), p(j, 3.6, w));
+    if (g.fine) face(p(j, 3.6, w), p(i, 3.6, y), p(i, 3.6, y - 0.5), p(j, 3.6, w - 0.5));
   }
 }
 const SIGN = (Q) => (Q.reduce((s, p, i) => { const q = Q[(i + 1) % Q.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? -1 : 1); // prettier-ignore
 
 export function build(P) {
+  P.skin(breath({ x: 27, z: -64, w: 104, d: 74, y: WATER, high: 2.1 }));
   P.flood(0xffd9a0, 1.2, 20);
   P.still(-70, -136, 121, 1, WATER);
   P.part('lake', { near: 400, close: 0 }, (g) => {
-    g.solid(false).ink('water', 0x2c4038).flat(LAKE, WATER).solid(true);
+    g.solid(false).ink('water', 0x1c2c28, { p: 0.95 }).flat(LAKE, WATER).solid(true);
     quay(P, g);
   });
 
   // ---- Wat Chong Klang, the western temple ----
-  P.part('white chedi', { near: 320, close: 14 }, (g) => {
+  P.part('white chedi', { near: 320, close: 8 }, (g) => {
     g.push().move(-12.2, 0, 16);
     white(g, { age: 0.3 }).courses(
       square(21.4, 20.4),
@@ -179,7 +183,7 @@ export function build(P) {
     g.at(-24.8, 0, 13.6, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
     g.at(-24.8, 0, 18, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
   });
-  P.part('chapel by the chedi', { near: 220, close: 7 }, (g) => {
+  P.part('chapel by the chedi', { near: 220, close: 4 }, (g) => {
     g.push().move(3.9, 0, 16.4).turn(180);
     white(g, { age: 0.3 }).courses(square(9.8, 7), step(1.2, 0.1));
     g.ink('tiles', 0x9a5a40, { age: 0.2 }).flat(square(9.8, 7), 1.21);
@@ -317,6 +321,9 @@ export function build(P) {
       g.pop();
     }
   });
+  // the middle of the lake and the view from the north bank stay open
+  lilies(P, 'lilies', LAKE, WATER + 0.01, { every: 0.8, reach: 7, seed: 11, open: (x, z) => z > -14 || (x > -24 && x < 14 && z < -100) }); // prettier-ignore
+  reeds(P, LAKE, WATER, { seed: 3, open: (x, z) => z > -20 || (x > -26 && x < 12 && z < -100) || hypot(x + 60, z + 57) < 9 || hypot(x - 115, z + 54) < 11 }); // prettier-ignore
   const posts = [[-55, -112, 0], [-66, -78, 0], [-74, -40, 0], [-20, -131, 0], [10, -133.6, 0], [36, -131, 0], [60, -109, 0], [92, -101, 0], [115, -80, 0], [124, -58, 0], [122, -36, 0], [106, -20, 0], [86, -16, 0], [20, 8, 0], [50, 14, 0], [66, 30, 0], [-30, 27, 0], [26, 27, 0]]; // prettier-ignore
   P.copies('lamp posts', { near: 60, close: 0, far: 400, solid: true }, (g) => lampPost(g, 3.4, { colour: 0x2a2620 }), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3.4, z, 0.35, 0xffd9a0);

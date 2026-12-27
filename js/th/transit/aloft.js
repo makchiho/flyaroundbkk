@@ -25,16 +25,6 @@ export const shift = (dx, dz) => ground?.shift(dx, dz);
 const NEAR = 24000, // metres from the airport within which its aeroplanes fly
   SEEN = 21000,
   half = (f) => f.runs[0].len / 2;
-// Heights of a field that has not been surveyed yet: a straight slope through what the land says at both ends of the runway
-function measure(f) {
-  const r = f.runs[0],
-    at = (s) => land.at(r.a[0] + r.ux * s - O.x, -(r.a[1] + r.uy * s) - O.z),
-    m = (s) => (at(s - 60) + at(s) + at(s + 60)) / 3,
-    [a, b] = [m(80), m(r.len - 80)],
-    k = Math.max(-12, Math.min(12, ((b - a) / (r.len - 160)) * 1000)),
-    u = ((r.a[0] - f.E) * r.ux + (r.a[1] - f.N) * r.uy) / 1000;
-  f.h = [(a + b) / 2 - k * (u + r.len / 2000), k, 0];
-}
 // the land gives way to it as it does to a road
 function flatten(f) {
   if (old(f.E, f.N)) return;
@@ -65,7 +55,7 @@ function come(f) {
   if (!f.ready) kit.ask('airways', { field: f.id }).then((d) => f.take(d), kit.tell);
 }
 function open(f) {
-  if (f.unsure) measure(f);
+  if (f.unsure) f.h = f.survey((E, N) => land.at(E - O.x, -N - O.z)); // no fine land there when air.json was made
   f.pieces = pieces(f);
   later(() => flatten(f));
 }
@@ -105,6 +95,15 @@ export const look = (kind, no) => {
   const L = AIRCRAFT[PLANES[kind].model].look;
   return [livery[L[((no % L.length) + L.length) % L.length]], (((no * 0.6180339) % 1) + 1) % 1];
 };
+/** the aeroplanes within r metres of a point: f(airport, number, place), h above the sea; those that sleep at their gates are left out */
+export function passing(E0, N0, r, t, f) {
+  for (const a of fields) {
+    if (!a.ready || Math.hypot(E0 - a.E, N0 - a.N) > NEAR) continue;
+    for (let no = a.first(t); no >= a.last(t); no--)
+      if (a.where(no, t, w) && (w.stage !== 'stand' || w.run > 0.05) && Math.hypot(w.E - E0, w.N - N0) < r)
+        f(a, no, { ...w, h: a.top(w.E, w.N) + w.h });
+  }
+}
 export function update(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);

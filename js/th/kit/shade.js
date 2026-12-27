@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
+import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 import { CHUNKS } from './smith.js';
 export { CHUNKS };
@@ -134,6 +135,7 @@ ${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
+vec4 veil = vec4(0.);   // colour and thickness of the mist on water
 void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
@@ -151,13 +153,26 @@ void main() {
   float hi = vE.z + vE.w, wide = vE.x + vE.y;
   if (C.y > .5 && C.y < 1.5) uv = vec2(vE.x / max(wide, 1e-3) * max(1., floor(wide / max(hi, .02) * .85 + .5)), vE.z / max(hi, 1e-3) * .985);
   if (C.y > 1.5) uv = vec2(abs(vW.x), vW.y) * A.yz / (1. + vX.x * 3.);
-  vec4 R = texture(tRelief, vec3(uv, A.x));
+  vec2 ux = dFdx(uv), uy = dFdy(uv), flip = vec2(1.), at = uv;
+  // a long wall must not show one tile again and again. Each tile meets itself at its edges, so any of them may be turned over and still meets the
+  // next: carvings and plaster both ways, friezes only along; courses of brick move by whole bricks, painted rows move and change places
+  if (C.y < .5 || C.y > 1.5) {
+    if (A.x == ${LAYERS.indexOf('mural')}.) {
+      float r = floor(uv.y * 3.);
+      vec2 k = h22(mod(vec2(r, r * 7. + 3.), 509.));
+      at = vec2(uv.x + floor(k.x * 9.) / 9., (floor(k.y * 3.) + fract(uv.y * 3.)) / 3.);
+      flip.x = step(.5, h21(mod(vec2(floor(at.x), r), 509.))) * 2. - 1.;
+    } else if (A.x == ${LAYERS.indexOf('kanok')}. || A.x == ${LAYERS.indexOf('flowers')}. || A.x == ${LAYERS.indexOf('trowel')}. || A.x == ${LAYERS.indexOf('pitted')}.) flip = step(.5, h22(mod(floor(uv), 509.))) * 2. - 1.;
+    else if (A.x == ${LAYERS.indexOf('brick')}.) at.x += floor(h21(mod(vec2(floor(uv.y * 16.), 5.), 509.)) * 4.) / 4.;
+    else if (A.x == ${LAYERS.indexOf('khmer')}.) flip.x = step(.5, h21(mod(floor(uv), 509.))) * 2. - 1.;
+    at *= flip;
+  }
+  vec4 R = textureGrad(tRelief, vec3(at, A.x), ux, uy);
   // the way along and up the pattern, from how it runs over the picture
   vec3 dx = dFdx(vL), dy = dFdy(vL), qx = cross(dy, N), qy = cross(N, dx);
-  vec2 ux = dFdx(uv), uy = dFdy(uv);
   vec3 T = qx * ux.x + qy * uy.x, K = qx * ux.y + qy * uy.y;
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
-  vec2 slope = (R.rg - .502) * 4. * A.w;
+  vec2 slope = (R.rg - .502) * 4. * A.w * flip;
   float tone = (R.b * 2. - 1.) * B.w, m = R.a;
   // ---- chance: large patches, small ones, runs of rain ----
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
@@ -186,12 +201,12 @@ void main() {
     // squares of leaf laid one over the other by hand, none quite level; where they have gone the red lacquer shows
     vec2 f = vW / .052 + (n4.rg - .5) * .5, k = h22(mod(floor(f), 512.)), e = abs(fract(f) - .5);
     float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
-    slope += (k - .5) * .13 * near + (n4.gb - .5) * .10;
-    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - (.16 * k.x + .10 * lap) * near);
+    slope += (k - .5) * (id == ${M.gold} ? .13 : .01) * near + (n4.gb - .5) * (id == ${M.gold} ? .10 : .05); // smooth work was burnished: its leaves hardly show
+    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - ((id == ${M.gold} ? .16 : .07) * k.x + .10 * lap) * near);
     float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
     alb = mix(alb, vec3(.17, .030, .016), worn);
     me *= own ? .25 : 1. - worn;
-    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
+    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * (id == ${M.gold} ? .10 : .012) * near;
   }
   if (IS(${KIND.tile}.)) {
     if (id == ${M.tile}) {
@@ -236,6 +251,7 @@ void main() {
   alb = mix(alb, joint * (id == ${M.mosaic} || id == ${M.scales} ? vec3(1.) : .55 + vC.rgb), gap);
   if (id == ${M.mosaic} || id == ${M.scales}) { me = mix(me, .85, gap); ro = mix(ro, .32, gap); }
   if (C.x > .5 && C.x < 1.5) {
+    if (C.y > 1.5) m *= 1. - vX.y; // q: how far the gold of a gable stands back behind what is carved on it
     alb = mix(vC.rgb * (IS(${KIND.mirror}.) ? .8 + tone * .2 : 1.), gilt * (.55 + R.b * .8), m);
     me = mix(me, .92, m);
     ro = mix(ro, .30, m);
@@ -352,7 +368,8 @@ void main() {
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
-    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames, and mist over it with it
+    c = mix(c, veil.rgb, veil.a); // mist that lies on it, if the place has a skin that says so
+    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames
     return;
   }
   if (holes < 1. && holes <= g0) discard;
@@ -369,7 +386,12 @@ void main() {
     glow = vec3(1., .60, .26) * on * (.10 + .34 * exp(-2.2 * abs(vE.z / max(vE.z + vE.w, .1) - .62)) * (.6 + .8 * n1.g)) * mix(1., .55, cu);
     alb *= .35;
   }
-  if (IS(${KIND.lamp}.)) { glow = vC.rgb * (vX.x > .5 ? 3.4 : 4.2 * dusk + .12); alb *= .7; }
+  if (IS(${KIND.lamp}.)) {
+    // brightest where one looks straight at the flame behind the shade, and redder towards its rim
+    float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
+    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1);
+    alb *= .7;
+  }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));
     glow = vC.rgb * (.25 + 3.2 * dusk) * b;
@@ -412,7 +434,7 @@ void main() {
     float s = exp2(ceil(log2(max(px * 2.2, .022))));
     vec2 k = h22(mod(floor(vW / s), 509.)) - .5;
     vec3 M = normalize(Nw + (k.x * normalize(cross(Nw, vec3(.01, 1., .02))) + k.y * vec3(0., 1., 0.)) * (IS(${KIND.gold}.) ? .5 : 1.1));
-    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw);
+    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw) * (id == ${M.gilt} ? smoothstep(.01, .04, px) : 1.); // near by, smooth gold has no panes
   }
 #endif
   vec3 side = turn * N;
@@ -464,12 +486,12 @@ const zero = () => {
 };
 let blank = null;
 // Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
-// vE, px, dist, kind, id, h, up, n1 .. n4
-const skinned = ({ glsl, main }) =>
-  FS.replace('void main() {', () => glsl + '\nvoid main() {').replace(
+// vE, px, dist, kind, id, h, up, n1 .. n4. after: code that runs when everything is lit, water too, and may still change gl_FragColor
+const skinned = ({ glsl, main, after }) =>
+  FS.replace('void main() {', () => `${glsl}\nvoid ${after ? 'plain' : 'main'}() {`).replace(
     '  // ---- relief to light ----',
     () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
-  );
+  ) + (after ? `void main() {\n  plain();\n${after}\n}\n` : '');
 /** for the bench of tools/dev/kit: the sources as they are, and the table and reliefs shared by all places */
 export const sources = () => ({ VS, FS, common });
 /** The uniforms of one place, and its materials: mat(shade, lone) */
@@ -491,6 +513,7 @@ export function materials() {
     uCap: v(new THREE.Vector4(0, 0, 0, 0)),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
     ...mirror,
+    uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves
   };
   let skin = null;
   const have = new Map(),
@@ -508,8 +531,8 @@ export function materials() {
     u,
     mat: get,
     /** see Place.skin() */
-    skin({ glsl = '', main = '', uniforms = {} }) {
-      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms({ karst }) : uniforms };
+    skin({ glsl = '', main = '', after = '', uniforms = {} }) {
+      skin = { glsl, main, after, u: typeof uniforms === 'function' ? uniforms({ karst }) : uniforms };
     },
     dispose() {
       for (const m of have.values()) m.dispose();

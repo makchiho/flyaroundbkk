@@ -1,6 +1,8 @@
 // On foot: walking, running, jumping, climbing, swimming, falling over and getting up. Pure logic on js/play/solid.js, no three.js:
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
+import { O } from '../land/frame.js';
+import { kept } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -60,16 +62,29 @@ export function put(x, z, yaw = body.yaw, y = null) {
   b.seat = b.ledge = b.knock = null;
   to(b.y > g.y + 0.6 ? 'air' : 'foot');
 }
+// Height to begin at: the bare land, or a beach, a deck or a terrace made by hand up to 2 m above it, if that is wide enough to stand on
+function firm(x, z) {
+  const y = solid.bare(x, z),
+    up = solid.ground(x, z, y + 1.6).y;
+  if (up < y + 0.4) return y;
+  for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(solid.ground(x + u, z + w, up + 0.1).y - up) > 0.45) return y; // prettier-ignore
+  return up;
+}
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60) {
-  const free = (px, pz, y = solid.bare(px, pz)) => {
+  const free = (px, pz, y = firm(px, pz), deck = true) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
-        q = solid.ground(px + o[0], pz + o[1], y);
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6
-        ? [px + o[0], pz + o[1], q.y]
-        : null;
+        X = px + o[0],
+        Z = pz + o[1],
+        q = solid.ground(X, Z, y);
+      // a raised way or a low bridge: nobody has room under it, so one stands on it
+      const top = deck ? solid.ground(X, Z, q.y + 0.5).y : y;
+      if (top > y + 0.1) return free(px, pz, top, false);
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 ? [X, Z, q.y] : null;
     },
-    s = solid.street(x, z, reach);
+    // where a place made by hand has taken the map's streets away it has its own: right there then
+    own = !kept(x + O.x, -(z + O.z), 'road'),
+    s = own ? null : solid.street(x, z, reach);
   if (s) {
     const side = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1;
     // beside the carriageway, the near side first, a little up and down the street if something stands there
@@ -82,14 +97,14 @@ export function pavement(x, z, reach = 60) {
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
   }
-  // no street: the nearest free spot, in widening rings
+  // no street, or not the map's: the nearest free spot, in widening rings
   for (let r = 0; r < reach; r += 1.5)
     for (let a = 0; a < 12; a++) {
       const q = free(x + Math.sin((a * TURN) / 12) * r, z + Math.cos((a * TURN) / 12) * r);
       if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
       if (!r) break;
     }
-  return { x, z, y: solid.ground(x, z, solid.bare(x, z)).y, yaw: 0 };
+  return { x, z, y: solid.ground(x, z, firm(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
 export function knock(vx, vz) {
@@ -153,6 +168,40 @@ export function bench(reach = 0.9) {
   }
   return null;
 }
+// An edge ahead with nothing beyond it, a river wall, a pier, a roof -> a seat on it, legs over the side and looking out
+export function brink(reach = 0.9) {
+  const b = body;
+  if (b.water !== null || solid.isHoly(b.x, b.z)) return null;
+  const fx = Math.sin(b.yaw),
+    fz = -Math.cos(b.yaw),
+    down = (x, z) => b.y - solid.ground(x, z, b.y - 0.3, {}).y; // so far below the feet
+  let d = 0.1;
+  while (d <= reach && down(b.x + fx * d, b.z + fz * d) < 0.6) d += 0.05;
+  if (d > reach) return null;
+  // square to the edge: where does it run half a metre to the left and to the right?
+  const edge = (k) => {
+    for (let q = d - 0.6; q <= d + 0.6; q += 0.05) if (down(b.x + fx * q - fz * k, b.z + fz * q + fx * k) >= 0.6) return q;
+    return null;
+  };
+  const l = edge(-0.3),
+    r = edge(0.3);
+  if (l === null || r === null) return null;
+  const a = Math.atan2(l - r, 0.6),
+    yaw = b.yaw + a,
+    nx = Math.sin(yaw),
+    nz = -Math.cos(yaw),
+    ex = b.x + fx * d,
+    ez = b.z + fz * d;
+  // the legs hang free, and there is room for the back
+  for (const k of [-0.2, 0.2]) if (down(ex + nx * 0.4 - nz * k, ez + nz * 0.4 + nx * k) < 0.6) return null;
+  const x = ex - nx * 0.18,
+    z = ez - nz * 0.18;
+  if (Math.abs(down(x, z)) > 0.1) return null;
+  const p = solid.push(x, z, 0.2, b.y + 0.15, 0.75),
+    q = solid.push(ex + nx * 0.3, ez + nz * 0.3, 0.14, b.y - 0.45, 0.9);
+  if (Math.hypot(p[0], p[1]) > 0.12 || Math.hypot(q[0], q[1]) > 0.12) return null;
+  return { x, z, y: b.y - 0.45, yaw, high: 0.45, brink: true };
+}
 export function sit(seat) {
   const b = body;
   b.seat = seat;
@@ -162,7 +211,9 @@ export function sit(seat) {
 export const stand = () => {
   const s = body.seat;
   body.seat = null;
-  if (s) put(s.x + Math.sin(s.yaw) * 0.55, s.z - Math.cos(s.yaw) * 0.55, s.yaw, body.y);
+  // from an edge one gets up backwards
+  const far = s?.brink ? -0.25 : 0.55;
+  if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.

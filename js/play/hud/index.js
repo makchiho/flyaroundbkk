@@ -164,6 +164,7 @@ async function look(now) {
 // a mission asks for the way to a place; when it is over, so is that
 let shownTo = '';
 function shown(r) {
+  if (r?.wet) r = null; // no street leads over the water: the mark and the small map do
   const key = r ? [r.E, r.N].map(round).join() : '';
   if (key === shownTo) return;
   if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
@@ -273,7 +274,8 @@ function words(now) {
     const s = n.step,
       last = s.kind === 'arrive',
       soon = n.to < 1200 || last,
-      name = own(s.name) || own(s.ref);
+      to = own(s.name) || own(s.ref),
+      name = to === own(hud.place.road) ? '' : to; // on the same road: which way is enough
     S.turn(
       soon ? s.kind : 'straight',
       metres(last ? n.left : n.to),

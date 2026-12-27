@@ -16,6 +16,8 @@ On foot set it to the root of the body, at the wheel js/play/drive.js sets it to
 - `pedals` = [left, right]: under the ball of the foot
 - `look` = [yaw, pitch] of the head
 - `way` 0..1: 0 beside the open door, 1 sitting; `door` = [x, 0, z] where one stands to get in, `side` 1 right, -1 left
+- `hinge`: [right, left] `{ at: [x, y, z], len }`, the edge a front door turns on and how long the door is, or nothing; how far it stands open at `way`
+  is `ajar(way)` of js/play/hero/getin.js, so that hand and door agree
 - `size` = [width, height, length]
 All of them are updated every frame. Wanted: `hero.sit(ride, dt)`, `hero.stand()`, `hero.head(false)` for the view from the seat.
 

@@ -27,7 +27,7 @@ export const h21 = (x, y) => {
   return frac((a + b) * c);
 };
 // ---- colours of low.js, linear ----
-const PAINT = [[0.78, 0.74, 0.64], [0.78, 0.74, 0.64], [0.7, 0.7, 0.67], [0.8, 0.64, 0.36], [0.5, 0.7, 0.55], [0.78, 0.54, 0.47], [0.44, 0.63, 0.74], [0.84, 0.83, 0.8], [0.74, 0.7, 0.46], [0.48, 0.47, 0.45], [0.68, 0.44, 0.28], [0.8, 0.76, 0.72], [0.33, 0.58, 0.55]]; // prettier-ignore
+const PAINT = [[0.74, 0.69, 0.56], [0.72, 0.58, 0.38], [0.64, 0.64, 0.61], [0.8, 0.64, 0.36], [0.5, 0.7, 0.55], [0.78, 0.54, 0.47], [0.44, 0.63, 0.74], [0.79, 0.78, 0.73], [0.74, 0.7, 0.46], [0.48, 0.47, 0.45], [0.68, 0.44, 0.28], [0.71, 0.62, 0.55], [0.33, 0.58, 0.55]]; // prettier-ignore
 export const housePaint = (r) => PAINT[Math.min(12, Math.floor(r * 13))];
 export const woodPaint = (r) => (r < 0.22 ? [0.1, 0.22, 0.16] : r < 0.4 ? [0.26, 0.13, 0.06] : r < 0.54 ? [0.12, 0.24, 0.32] : r < 0.68 ? [0.44, 0.32, 0.18] : r < 0.84 ? [0.38, 0.44, 0.38] : [0.55, 0.5, 0.4]); // prettier-ignore
 export const timber = (r) => (r < 0.3 ? [0.24, 0.13, 0.07] : r < 0.55 ? [0.32, 0.25, 0.185] : r < 0.72 ? [0.17, 0.1, 0.065] : r < 0.84 ? [0.36, 0.22, 0.12] : r < 0.92 ? [0.26, 0.34, 0.3] : [0.42, 0.47, 0.5]); // prettier-ignore
@@ -65,14 +65,14 @@ export function window(
   { trim = TRIM[0], n = 2, r = 0.5, tint = 0, kind = 0, light = 0, fine = true, w = 0.05 } = {},
 ) {
   const yl = light ? y1 - light : y1,
-    st = (x1 - x0) / n;
-  if (!fine) m.ink(trim, M.plain, 0, 90).wall(x0, x1, y0, y1, z);
+    st = (x1 - x0) / n,
+    Z = z + 0.012;
   const pane = (a, b, c, d, q) => {
     const u0 = (a - x0) / (x1 - x0),
       u1 = (b - x0) / (x1 - x0),
       v0 = (c - y0) / (y1 - y0),
       v1 = (d - y0) / (y1 - y0);
-    glass(m, q, tint, kind).quad([a, c, z + 0.012], [b, c, z + 0.012], [b, d, z + 0.012], [a, d, z + 0.012], [u0, v0, u1, v1]);
+    glass(m, q, tint, kind).quad([a, c, Z], [b, c, Z], [b, d, Z], [a, d, Z], [u0, v0, u1, v1]);
   };
   for (let i = 0; i < n; i++) {
     const a = x0 + i * st + w * 0.7,
@@ -80,8 +80,18 @@ export function window(
     pane(a, b, y0 + w, yl - w, r);
     if (light) pane(a, b, yl + w * 0.6, y1 - w, r);
   }
-  if (!fine) return m;
   m.ink(trim, M.plain, 0, 90);
+  if (!fine) {
+    // from afar the frame lies beside the glass, not behind it: at a hundred metres nobody can tell which of two layers is in front
+    for (let i = 0; i <= n; i++) m.wall(i ? x0 + i * st - w * 0.7 : x0, i < n ? x0 + i * st + w * 0.7 : x1, y0, y1, Z);
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * st + w * 0.7,
+        b = x0 + (i + 1) * st - w * 0.7;
+      m.wall(a, b, y0, y0 + w, Z).wall(a, b, y1 - w, y1, Z);
+      if (light) m.wall(a, b, yl - w, yl + w * 0.6, Z);
+    }
+    return m;
+  }
   const t = 0.035;
   for (let i = 0; i <= n; i++) {
     const x = x0 + i * st;
@@ -94,6 +104,8 @@ export function window(
 // a door of n leaves with panels, y1 high, at z, looking out
 export function door(m, x0, x1, y1, z, c, { n = 1, r = 0.4, fine = true, open = 0 } = {}) {
   const st = (x1 - x0) / n;
+  // the dark behind the joints: through the bare gap one saw the daylight on the far side of the house
+  if (fine && !open) m.ink([0.03, 0.028, 0.025], M.plain).wall(x0, x1, 0, y1 + 0.02, z - 0.012);
   for (let i = 0; i < n; i++) {
     const a = x0 + i * st,
       left = i < n / 2;
@@ -148,9 +160,18 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
   for (let i = 0; i < n; i++) {
     const y = y0 + (i + 1) * h,
       z = z0 - i * run;
-    m.box(x - w / 2, x + w / 2, y - (solid ? h : 0.045), y, z - run - 0.02, z, solid ? 'db' : '');
+    if (solid) m.box(x - w / 2, x + w / 2, y - h, y, z - run - 0.02, z, 'db');
+    else {
+      // the middle of every tread is worn bright by bare feet, fading out to its ends
+      m.ink(c, M.wood, i * 23, 24, 110).box(x - w / 2, x + w / 2, y - 0.045, y, z - run - 0.02, z, 'u');
+      const at = m.n,
+        k = 0.25 + 0.2 * h11(i * 3.7);
+      m.top(x - w / 2, x, z - run - 0.02, z, y).top(x, x + w / 2, z - run - 0.02, z, y);
+      for (const e of [1, 2, 4, 7]) for (const [q, v] of [0.72, 0.66, 0.56].entries()) m.c[(at + e) * 4 + q] += (v * 255 - m.c[(at + e) * 4 + q]) * k; // prettier-ignore
+    }
     m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, y0, y, 1);
   }
+  m.ink(c, solid ? M.yard : M.wood, solid ? 0 : 40, 24, 110);
   for (const s of [-1, 1]) {
     const X = x + (s * w) / 2;
     m.rod([X, y0 - 0.05, z0 + 0.03], [X, y1 - 0.03, end], 0.05, 4);
@@ -166,8 +187,13 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
   return end;
 }
 // railing from x0 to x1 at z, standing on y
-export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false) {
+export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false, fine = true) {
   const ink = () => (wooden ? m.ink(c, M.wood, 60, 9, 110) : m.ink(c, M.plain, 60, 110));
+  if (!fine) {
+    ink().box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, 'dlrb');
+    m.ink(c, M.bars, 60, wooden ? 15 : 12, 200, 0).wall(x0, x1, y, y + h - 0.06, z);
+    return m.solid(x0, x1, z - 0.05, z + 0.05, y, y + h);
+  }
   ink()
     .box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, '')
     .box(x0, x1, y + 0.1, y + 0.14, z - 0.02, z + 0.02, '');
@@ -272,8 +298,8 @@ export function roof(m, b, fine) {
   m.sky = sky;
   // boards along the eaves and up the verges, caps on the ridge, gutters
   const edge =
-      k === 5 ? [0.45, 0.45, 0.43] : sheet && st !== S1.VILLA ? dim(wood, 0.9) : h11(s * 4.4) < 0.4 ? [0.62, 0.6, 0.55] : wood,
-    th = sheet ? 0.13 : 0.18;
+      k === 5 ? [0.45, 0.45, 0.43] : (sheet && st !== S1.VILLA) || (k === 1 && (st === S1.TEAK || st === S1.STILT)) ? dim(wood, 0.9) : h11(s * 4.4) < 0.4 ? [0.62, 0.6, 0.55] : wood,
+    th = sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
   m.ink(edge, M.wood, 30, 40, 60, 255);
   m.box(-X, X, y0 - th, y0 - 0.005, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, y0 - 0.005, -Z - 0.012, -Z + 0.02, 'lr');
   for (const g of [-1, 1]) {
@@ -363,3 +389,12 @@ export const facing = (m, b, w) => m.at(w.x, b.y, w.z, w.yaw);
 // the foot of a wall where the ground falls away
 export const plinth = (m, b, w, out = 0.05) =>
   concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
+
+// A board with lettering in a shallow steel box, d deep on a wall at z. The box is open in front and has a rim: lettering a few millimetres
+// before a closed one flickers. n: which of the wide signs
+export function board(m, x0, x1, y0, y1, z, d, n, lit, e = 0.04) {
+  m.ink([0.36, 0.36, 0.36], M.steel).box(x0, x1, y0, y1, z, z + d, 'bf');
+  if (e) m.wall(x0, x1, y0, y0 + e, z + d).wall(x0, x1, y1 - e, y1, z + d);
+  if (e) m.wall(x0, x0 + e, y0 + e, y1 - e, z + d).wall(x1 - e, x1, y0 + e, y1 - e, z + d);
+  return m.ink(0xffffff, M.sign, n, lit).wall(x0 + e, x1 - e, y0 + e, y1 - e, z + d - 0.004, true);
+}

@@ -41,13 +41,14 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 ## Known faults, worst first
 1. The gilded beam under the porch gable in `js/th/lanna/index.js` (`vihara()`) is as wide as the floor and pierces the roof (phra-singh). Not the kit's file: it should end where `H.under(x, z)` is lower than its upper edge.
-2. Images of the Buddha at level 2 cost about 19 thousand triangles at 1 m, 34 at 2 m, 45 at 3 m, 60 at 5 m and more (the tubes: about 22). It put three places over the 500k of level 1: chedi-luang 540k (was 445), phra-singh 541k (436), mae-hong-son 542k (498). Already over it and a little higher now: sukhothai-mahathat 574k, yai-chai-mongkhon 565k, forms 556k, si-sanphet 512k. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
+2. Images of the Buddha at level 2 cost about 16 thousand triangles at 1 m, 25 at 1.5 m, 34 at 2 to 4 m, 60 at 5 m, 84 from 8 m on (the tubes: about 22). All places are under the 500k of level 1 (`forms` 482k, chedi-luang 400k; the rest 330k or less of those counted). Earlier numbers here and in reports added level 1 and level 2; `place.mjs` now says them apart. Below 2 m the tubes stand in at level 1. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
 3. Interiors took the full sky (columns turned violet, floors blue). cover.js is the answer; check that nothing outdoors turned dark by mistake, for instance under wide eaves, and that metals inside still shine.
 4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
-5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.
-6. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
-7. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
-8. `rows.sounds` is filled, and nobody reads it yet.
+5. Reliefs: carvings, plaster and laterite are turned over tile by tile, courses of brick and rows of murals are moved (`flip`, `at` in shade.js). `sandstone`, `stencil` and roof tiles still repeat plainly.
+6. What a place costs near by: `node tools/dev/kit/cost.mjs -v PLACE`. Levels 1 and 2 of a gable differ only for who stands within some 12 m, so `close` of a hall need not be more. A gable behind a lower roof keeps its simple carving (`behind`).
+7. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
+8. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
+9. `rows.sounds` is filled, and nobody reads it yet.
 
 ## Decisions and dead ends
 - One shader for everything, with the material as a number at each corner; the reliefs are layers of one texture array. Splitting it would cost draw calls. Triangles must not span two materials.
@@ -59,6 +60,10 @@ The 45 places of the eight builders (as their branches were that evening) were s
 - Moves and ticks get `clock.time()`, never time since the page opened. No Math.random() anywhere in the kit.
 - Windows: no `texture2D` with derivatives inside branches or loops; `textureLod` there. No huge functions.
 - Every hall roof is stacked from tiers with `drop` limited so that people pass under the eaves; do not lower `drop` for looks.
+- Far places (js/th/index.js): the fine land is only there within about 1 km. Beyond, a place stands `rough`: level 0 only, no solids, people, mirrors or moving things, on the land as it is drawn there. When `land.ready()` turns true it is made again `hidden` and takes over in one picture (`swap()`). The coarse land has no pads: so a rough place with a `level` over 2 m is lifted to the land that is drawn, and parts on pads more than 8 m above it (`aloft()`) are left out until then.
+- Gables (`scroll.js`): a wheel, and spirals packed into the outline, each growing from its neighbour; under it the small pattern. For the materials `gable` and `kanok`, above 1.8 m (1 m near by); `art: false` in `pediment` gives the pattern alone. About 1.4k triangles at level 1, 9.5k at level 2.
+- Stairs: `stair()` in grounds.js draws one step with a worn nose; `steps`, `nagaStair` and `hall` use it. Flights of 60 steps and more stay plain.
+- Faces of images are one modelled net (`relief()` in figures.js). There is no pupil any more: a `skin` function is asked for `eye` (a sliver in the shadow of the lid), and for `lip` only if it has `paint: true`.
 - A corner that comes with the normal 0, 0, 0 takes that of its first face (`lean()` in mesh.js). Worn walls and Khmer towers hand in thousands of them; they were pitch black.
 - The engine's `soak()` squares colours to wet them, which brightens pale ones; shade.js lowers them first, so that wet marble gets darker and mirrors.
 - `g.figure(f)`: what f draws gives no shelter in cover.js. Without it the chest of a statue counted as indoors, below its own shoulders.
@@ -72,8 +77,8 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 ## Next steps, in order
 0. `pool.js` has been seen in the viewer only, on a software renderer: try it in the real game, on Windows and on a phone.
-1. Rain at 300 m, and reliefs that repeat on long walls.
-2. Bodies: three folds at the neck, a face of the same net as the neck, robes of the other schools (`manner` changes only the head so far).
+1. Rain at 300 m.
+2. Bodies: a face of the same net as the neck, robes of the other schools (`manner` changes only the head so far).
 3. Golden hour: light through the carved gable and doors, dust in it; a rim of light on the chofa.
 4. Rain: runs of water from eaves, puddles on slabs that mirror, dark wet laterite.
 5. Break the repetition of reliefs: two scales blended by noise, or tiles turned by a hash.

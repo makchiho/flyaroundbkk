@@ -19,6 +19,7 @@ import * as stalls from './stalls.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
+import { KINDS } from './catalog.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
   REACH = () => (Q.near < 2000 ? 420 : 900), // metres from the edge of a cell at which it is furnished
@@ -61,15 +62,16 @@ function clear(key) {
 }
 export function update(eye) {
   if (!ready) return;
-  pile.update(eye);
-  signs.update(eye);
+  const up = alt();
+  pile.update(eye, up);
+  signs.update(eye, up);
   signals.update(eye);
   stalls.update();
-  fumes.update(eye);
-  glow.update(eye);
+  fumes.update(eye, up);
+  glow.update(eye, up);
   if (busy) return;
   wanted = false;
-  if (!waiting.size || alt() > 1200) return;
+  if (!waiting.size || up > 1200) return;
   let best = null,
     near = REACH();
   const town = near * 0.7; // Bangkok is dense, and has a haze of roofs between
@@ -86,10 +88,21 @@ export function update(eye) {
   done.set(best, { ends: [] });
   later(() => furnish(cell, D).finally(() => busy--));
 }
+const frame = () => new Promise((go) => later(go));
 const there = (cell) => cells.get(cell.key) === cell && done.has(cell.key);
 async function furnish(cell, D) {
   if (!there(cell)) return;
-  const { cell: what, move } = collect(cell, D),
+  let from = performance.now();
+  const rest = async () => {
+    if (performance.now() - from < 1.5) return there(cell);
+    stats.ms = Math.max(stats.ms, performance.now() - from);
+    await frame();
+    from = performance.now();
+    return there(cell);
+  };
+  const known = await collect(cell, D, rest);
+  if (!known) return;
+  const { cell: what, move } = known,
     t = performance.now(),
     { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
   stats.worker = performance.now() - t;
@@ -107,12 +120,23 @@ async function furnish(cell, D) {
     if (rows[o + 15]) H[i] = rows[o + 1];
     else if (level) H[i] = H[level - 1] + rows[o + 1];
     else {
-      const y = high(x, z);
+      let y = high(x, z);
       H[i] = y + rows[o + 1];
       if (cell.wild && rows[o + 5] > 0) {
         // what lies follows the slope: how much it rises along its own x and z
         const c = Math.cos(rows[o + 3]),
           s = Math.sin(rows[o + 3]);
+        const half = LONG[K[i]] * rows[o + 4];
+        if (half) {
+          // one length joins the next: it lies from end to end
+          const a = cutLand(x - c * half, z + s * half),
+            b = cutLand(x + c * half, z - s * half);
+          y = (a + b) / 2;
+          H[i] = y + rows[o + 1];
+          rows[o + 12] = Math.max(-0.5, Math.min(0.5, (b - a) / (2 * half)));
+          rows[o + 13] = 0;
+          return;
+        }
         rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);
         rows[o + 13] = slope(cutLand(x + s * 0.7, z + c * 0.7) - y);
       }
@@ -146,6 +170,8 @@ async function furnish(cell, D) {
     key,
     words.map((w) => ({ ...w, key, x: w.x + ox, z: oz - w.y, slot: 0 })),
   );
+  await frame();
+  if (!there(cell)) return;
   // the lamps of those stands that are open
   const light = (list) => {
     if (!lamps.length) return;
@@ -165,6 +191,8 @@ async function furnish(cell, D) {
   await string(cell, wires);
   stats.cells = done.size;
 }
+// things that are set end to end, with half their length
+const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2 })[k.name] || 0);
 const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
 // f(i) for every i below n, so many a frame
 const slices = (n, size, f) =>

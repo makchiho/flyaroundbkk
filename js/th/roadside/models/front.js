@@ -65,7 +65,7 @@ const broom = (f, x, z, a, lean = 0.2) => {
 function covered(f, l, h, w, y0, col, seed, hump = 0.12) {
   const R = rnd(seed),
     n = f.q > 1 ? 10 : f.q ? 18 : 32,
-    rows = [[1, 0], [1.02, 0.12], [0.97, 0.42], [1.0, 0.78], [0.95, 0.95], [0.7, 1.03], [0.32, 1.06], [0, 1.08]], // how far out, how high
+    rows = [[1, 0], [1.02, 0.12], [0.94, 0.42], [0.97, 0.8], [0.955, 0.96], [0.7, 1.0], [0.32, 1.06], [0, 1.08]], // how far out, how high
     fold = Array.from({ length: n }, () => R.in(-1, 1)),
     P = (i, k) => {
       const a = (i / n) * TAU,
@@ -73,8 +73,8 @@ function covered(f, l, h, w, y0, col, seed, hump = 0.12) {
         c = Math.cos(a),
         s = Math.sin(a),
         q = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** -0.2,
-        g = fold[i % n] * 0.028 * (k < 5 ? 1 - v * 0.5 : 0.5),
-        up = k > 4 ? hump * Math.sin(c * 2.6 + seed) * (1 - o * 0.6) : k ? 0 : 0.05 * Math.sin(a * 5 + seed);
+        g = fold[i % n] * 0.04 * (k < 5 ? 1 - v * 0.5 : 0.5),
+        up = k > 4 ? hump * (Math.sin(c * 2.6 + seed) * (1 - o * 0.6) + 0.55 * Math.sin(c * o * 9 + seed * 2) * Math.cos(s * o * 7 + seed) + 0.25 * fold[i % n]) : k ? 0 : 0.05 * Math.sin(a * 5 + seed);
       return [c * q * ((l / 2) * o + g), y0 + v * h + up, s * q * ((w / 2) * o + g)];
     };
   const mid = (i, k) => {
@@ -252,7 +252,7 @@ export const FRONT = {
     for (let i = 0; i < 3; i++) J(-0.42 + i * 0.3, 0.58, -0.14);
     crate(f, 0.95, 0, 0.02, 0xc8321e, 0.1);
     crate(f, 0.95, 0.3, 0.02, 0xc8321e, -0.05);
-    for (let i = 0; i < 8 && f.q < 2; i++) bottle(f, 0.77 + (i % 4) * 0.115, 0.34, -0.06 + (i >> 2) * 0.16, 0.034, 0.25, i % 3 ? 0x3a1c0e : 0x4a7a3a, 0xe9e6da);
+    for (let i = 0; i < 8 && f.q < 1; i++) bottle(f, 0.77 + (i % 4) * 0.115, 0.34, -0.06 + (i >> 2) * 0.16, 0.034, 0.25, i % 3 ? 0x3a1c0e : 0x4a7a3a, 0xe9e6da);
   }, // prettier-ignore
   // a grandfather's corner: two chairs, a low table with glasses and a radio
   corner: (f) => {

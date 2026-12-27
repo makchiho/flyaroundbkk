@@ -24,9 +24,12 @@ export const view = {
   at: [0, 0, 0], // what it looks at, and how far that is: focus, shadows and streaming follow
   back: 3,
 };
+const SKIN = 0.24; // half as wide as the near plane, corners and all
 let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
+  aside = [0, 0, 0],
+  over = 0, // how far it has risen over the head for want of room
   crowded = 0, // seconds since the other shoulder would be the better one
   level = 0, // the height it follows, without the jolts of steps and kerbs
   quiet = 9, // seconds since the player turned it
@@ -39,6 +42,21 @@ export const cut = (yaw = null) => {
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
+let far = 1; // how far back it was before it went behind the eyes
+/** from over the shoulder to behind the eyes, and back to where it was */
+export function swap() {
+  if (view.zoom < 0.3) view.zoom = far;
+  else [far, view.zoom] = [view.zoom, 0.12];
+}
+/** does somebody standing at x, z hide the player's body at bx, bz from the lens at ex, ez, or fill the lens? */
+export function hides(x, z, ex, ez, bx, bz) {
+  const dx = bx - ex,
+    dz = bz - ez,
+    l = Math.hypot(dx, dz) || 1,
+    on = ((x - ex) * dx + (z - ez) * dz) / l, // along the look
+    off = Math.abs((x - ex) * dz - (z - ez) * dx) / l;
+  return on > -0.3 && on < l - 0.45 && off < 0.42 + 0.3 * Math.max(0, 1 - on / l);
+}
 // the free share of the way for something as thick as the near plane
 function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
   const dx = bx - ax,
@@ -50,13 +68,13 @@ function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
   k = Math.min(k, solid.ray(ax, ay, az, bx + px, by, bz + pz), solid.ray(ax, ay, az, bx - px, by, bz - pz));
   return Math.min(k, solid.ray(ax, ay, az, bx, by - wide, bz), solid.ray(ax, ay, az, bx, by + wide, bz));
 }
-// is there room beside the head on this side, and nothing big right before the lens?
-function open(x, y, z, yaw, wish, back) {
+// is there room beside the head on this side, and nothing big right before the lens? spare: so far beyond the shoulder
+function open(x, y, z, yaw, wish, back, spare = 0.45) {
   const rx = Math.cos(yaw),
     rz = Math.sin(yaw),
     fx = Math.sin(yaw),
     fz = -Math.cos(yaw),
-    out = wish + Math.sign(wish) * 0.45,
+    out = wish + Math.sign(wish) * spare,
     [ax, az] = [x + rx * wish - fx * back, z + rz * wish - fz * back];
   return (
     solid.ray(x, y, z, x + rx * out, y, z + rz * out) === 1 &&
@@ -74,9 +92,12 @@ export function room(x, y, z, yaw, back = 3.2, beside = 0.42) {
   }
   return best;
 }
+// 2: a wall on this side stays out of the picture, 1: the lens fits in, 0: it does not
+const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
+//      way: where it really goes, which is not where it heads when a wall is in the way,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -104,6 +125,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const pull = chase ? 1 : Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off));
     v.yaw = turn(v.yaw + off * ease((chase ? 3.2 : 1.5) * swing * pull, dt));
     v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
+  }
+  // somebody who slides along the wall of a narrow lane is turned into the lane, unless the player looks about
+  if (w.way !== undefined && !chase && !inside && quiet > 0.6 && arm < 1.9 && w.speed > 0.7) {
+    const off = turn(w.way - v.yaw);
+    if (Math.abs(off) < 1.25) v.yaw = turn(v.yaw + off * ease(1.8 * cl((1.9 - arm) / 0.6, 0, 1), dt));
   }
   if (w.view === 'inside' || w.view === 'bonnet') v.yaw = turn(v.yaw + (w.turned || 0)); // sits in what turns
   if (w.come && quiet > 0.3) {
@@ -139,10 +165,12 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
     if (plain) {
       // over the other shoulder where this one brushes along a wall; back again only when there is room for a while
-      const here = open(x, level, z, yaw, plain * hand, arm),
-        other = (hand > 0 && here) || open(x, level, z, yaw, -plain * hand, arm);
-      crowded = (hand > 0 ? !here && other : other) ? crowded + dt : 0;
-      if (crowded > (hand > 0 ? 0.3 : here ? 2.2 : 0.3) || (fresh && !here && other)) ((hand = -hand), (crowded = 0));
+      const here = airy(x, level, z, yaw, plain * hand, arm),
+        best = hand > 0 && here === 2, // the right one is as good as can be
+        other = best ? 0 : airy(x, level, z, yaw, -plain * hand, arm),
+        change = hand > 0 ? other > here : other >= here && other > 0;
+      crowded = change ? crowded + dt : 0;
+      if (crowded > (hand > 0 || here < other ? 0.3 : 2.2) || (fresh && other > here)) ((hand = -hand), (crowded = 0));
     }
     const wish = plain * hand;
     let free = wish ? clear(x, level, z, x + rx * wish * 1.3, level, z + rz * wish * 1.3) : 1;
@@ -171,16 +199,25 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.x = px - fx * arm;
     v.y = top - fy * arm;
     v.z = pz - fz * arm;
+    // squeezed up against the head it looks over it, not through the hair
+    const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.72;
+    over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
+    if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
+    // so far from every wall that the picture does not begin behind it
+    solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);
+    if (aside[2] && Math.hypot(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
     // never under the ground, and a hand above the water
     const g = solid.ground(v.x, v.z, v.y - 0.9),
-      floor = Math.max(g.y + 0.22, g.water !== null && !w.under ? g.water + 0.2 : -1e9);
+      dives = w.under ?? null,
+      floor = Math.max(g.y + 0.22, g.water !== null && dives === null ? g.water + 0.2 : -1e9);
+    if (dives !== null && v.y > dives - 0.3) v.y = dives - 0.3; // it goes under with the diver
     if (v.y < floor) v.y = floor;
   }
   v.rx = pitch + (inside ? w.tip || 0 : 0); // tip: how far what one sits in points up
   v.ry = yaw;
   // where it was pushed up the look goes on to the same point
   if (!inside) {
-    const far = 14,
+    const far = 14 - Math.min(1, over / 0.72) * 10, // from right above the head at what is just ahead
       tx = v.x - fx * -far,
       ty = level + (w.up || 0) + fy * (far - arm),
       tz = v.z - fz * -far;

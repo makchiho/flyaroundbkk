@@ -121,6 +121,7 @@ const BASE = { sex: 'm', build: 'medium', face: 'a', skin: 'honey', hair: 'short
 export const whole = (o = {}) => {
   const q = {};
   for (const p of PARTS) q[p] = find(p, o[p] ?? BASE[p]).id;
+  if (o.old > 0) q.old = Math.min(1, o.old); // 0..1, not on the menu and not sent to others
   return q;
 };
 const L = (id, en, th, look) => ({ id, en, th, look: whole(look) });
@@ -204,6 +205,7 @@ export function cut(outfit) {
     kind = (q) => ({ stuff: q.stuff, cut: q.cut, skirt: q.skirt });
   const body = { ...build.b };
   body.tall = (f ? 1.62 : 1.73) + (build.by ?? 0);
+  if (o.old) body.old = o.old;
   if (f) ((body.sh = (body.sh ?? 1) * 0.9), (body.muscle = (body.muscle ?? 0.4) * 0.45), (body.neck = (body.neck ?? 1) * 0.86));
   return {
     sex: o.sex,
@@ -245,7 +247,7 @@ export function paint(outfit) {
     pat: { 4: top.print ?? 0, 5: legs.print ?? 0 },
     // half the mouth, lips, length of the lower face, stubble
     face: [0.0252 * (face.face.mouth ?? 1) * (f ? 0.95 : 1), (face.face.lip ?? 1) * (f ? 1.12 : 1), (face.face.long ?? 1) * (f ? 0.965 : 1), f ? 0 : 0.12 + 0.14 * (1 - k)],
-    face2: [face.brows[0] * (f ? 0.62 : 1), face.brows[1] + (f ? 0.0012 : 0), 0.0049, f ? 0.45 : 0.25],
+    face2: [face.brows[0] * (f ? 0.62 : 1), face.brows[1] + (f ? 0.0012 : 0), 0.0049, o.old ? -o.old : f ? 0.45 : 0.25],
     iris: face.eye,
     brow: blend(dye, 0x18100c, 0.55),
     lip: blend(blend(skin, 0xa03c40, f ? 0.52 : 0.4), 0x3a1a18, 0.1 + 0.2 * k),

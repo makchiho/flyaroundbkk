@@ -10,7 +10,7 @@ export default [
     self: true, // begins by itself, in the opening flight
     at: 'siam-air',
     who: 'mek',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 1] },
     gives: { baht: 100, radio: '77.7' },
     then: 'bkk/stool',
@@ -279,7 +279,7 @@ export default [
     after: ['bkk/stool'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 12,
+    minutes: 3,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 600, car: 'scooter', stamp: 'golden-mount' },
     steps: [
@@ -307,12 +307,13 @@ export default [
         goal: ['เอามอเตอร์ไซค์ไปตามกระบะดำ', 'Take the scooter. Catch the black pick-up.'],
         sky: 'clear',
       }),
-      chase('ploy', ['hlp-kerb', 'krungkasem-1', 'krungkasem-2', 'krungkasem-3', 'bamrungmueang', 'gm-road'], {
+      chase('ploy', ['hlp-kerb', 'gm-road'], {
+        left: 1.7,
         kind: 'blackpickup',
         by: 'scooter',
         pace: 14,
         start: 60,
-        near: 13,
+        near: 17,
         hold: 2.5,
         goal: ['ไล่ให้ทันกระบะดำ', 'Draw level with the black pick-up'],
         music: 'chase',
@@ -346,15 +347,16 @@ export default [
         ['phak', 'เหลือหนึ่งภาพ มันยังเหลือหนึ่งภาพอยู่เลย', 'One left. There’s still one left in it.', { mood: 'soft', shot: ['close', 'phak'] }],
         ['phak', 'ฉันถ่ายคนที่งานนี้มาสี่สิบปี หมื่นกว่าคน', 'Forty years at this fair. Ten thousand faces.'],
         ['phak', 'ไม่เคยมีใครถ่ายฉัน', 'Nobody ever took mine.'],
-        ['phak', 'ข้างบนแสงดีที่สุดตอนหกโมงห้านาที', 'Up top the light is best at five past six.', { look: 'gm-top', act: 'point' }],
+        ['phak', 'ข้างบนแสงดีที่สุดตอนตะวันสูงแค่นิ้วเดียว', 'Up top the light is best when the sun is one finger high.', { look: 'gm-top', act: 'point' }],
         ['phak', 'ไปไหม แต่ฉันเดินช้านะ', 'Shall we? I walk slowly, mind.'],
       ]), // prettier-ignore
-      leap('gm-top', { by: 'foot', hour: 5.95, title: ['สามร้อยสี่สิบสี่ขั้น', 'Three hundred and forty-four steps', 'ช้า ๆ / slowly'] }),
+      leap('gm-top', { by: 'foot', hour: 6.12, title: ['สามร้อยสี่สิบสี่ขั้น', 'Three hundred and forty-four steps', 'ช้า ๆ / slowly'] }),
       put({ phak: 'gm-rail' }),
       photo('gm-rail', {
         r: 14,
         from: 'gm-top',
-        hour: 6.08,
+        hour: 6.3,
+        quick: 25,
         goal: ['ถ่ายน้าภาค ภาพสุดท้ายในม้วน', 'Take his picture. The last one on the roll.'],
         music: 'dawn',
         talk: [
@@ -365,6 +367,7 @@ export default [
       scene(
         {
           at: 'gm-top',
+          hour: 6.4,
           cast: { phak: [0.7, 2, 200, 'stand'] },
           you: [0, 0, 10],
           shots: { 0: ['two', 'phak', 'you'], 2: ['crane', 'phak', 'city', 3, 14] },
@@ -384,7 +387,7 @@ export default [
     after: ['bkk/stool'],
     at: 'wan-garage',
     who: 'wan',
-    minutes: 8,
+    minutes: 6,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 700, car: 'longtail', stamp: 'talat-noi' },
     steps: [

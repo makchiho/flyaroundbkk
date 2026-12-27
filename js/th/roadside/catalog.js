@@ -143,8 +143,19 @@ export const KINDS = [
   K('oil', 90, 0),
   K('puddle', 90, 0),
   K('bulbs', 320, 40, { wide: 3 }),
+  K('scooterBox', 260, 60),
+  K('scooterBasket', 260, 60),
   // stands whose people have gone home: shut() of stands.js
   K('cartShut', 340, 75, STALL),
   K('tableShut', 260, 60),
   K('shedShut', 480, 110, STALL),
+  // the shop of a village (models/village.js)
+  K('grocer', 620, 150, { wide: 4 }),
+  K('grocerShut', 620, 150, { wide: 4 }),
+  // behind the houses (models/yards.js)
+  K('hens', 170, 40),
+  K('bananas', 280, 80, { wide: 2 }),
+  K('carport', 340, 100, { wide: 3 }),
+  K('washLine', 240, 55, { wide: 2 }),
+  K('firewood', 200, 45),
 ];

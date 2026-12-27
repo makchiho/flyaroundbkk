@@ -28,6 +28,7 @@
 // What is written: lo gets style * 16 (and 128 for the second eight). The byte of the foot, which these kinds do not need, gets the fronts
 // (bit 0..3: walls 0..3 of js/shade/box.js), the region << 4 and 128 as the sign that all this has been done. Outlines carry
 // kind + 16 * style (0..15) + 256 * front + 512 * region + 4096 in the number that was only the kind.
+import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
 export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4 };
@@ -126,7 +127,8 @@ export function form(k, st, s, L, W, H) {
     if (st === S1.POLES || st === S1.GRANARY) f.H = H = Math.max(H, 4.4);
     f.hr = Math.min(W * mix(a, b, s), most);
     f.ov = ov;
-    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2);
+    // tall enough for a door below the eaves, which hang the lower the steeper the roof is
+    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2 + (1.5 * ov * f.hr) / Math.max(W, 1));
     f.rl = hash8(s) < hip ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
@@ -317,6 +319,11 @@ function joined(o, fronts, plan) {
 }
 // what a building is used for travels to typify() in the bits of the style
 export const purpose = (k, use) => (use && LOW_KINDS.has(k) ? 16 * use : 0);
+// which side of a box has the windows and the shop, as js/shade/low.js has it: the ends of a single deep house, else the long sides
+const wasFront = (i, L, W) => (L < 23 && W < 9 && L > W * 1.35 ? i < 2 : i > 1 || W > 12);
+const OLD_TOWN = CITY.oldTown || [0, 0, 0];
+// ... and which houses are shophouses there, as isShop() of the same file has it (importing it would go round in a circle)
+const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
 export function typify(cell, E0, N0, S, landKind = null) {
@@ -386,6 +393,11 @@ export function typify(cell, E0, N0, S, landKind = null) {
     let fronts = o.walls.map((w, i) =>
       sells ? far[i] < Math.max(best * 1.25, best + 1.5) && far[i] < 14 : far[i] === best && best < 99,
     );
+    // an outline steps back from its street here and there: what looks the same way as its front sells too
+    if (o.ring && sells) {
+      const w = o.walls[far.indexOf(best)];
+      fronts = fronts.map((f, i) => f || (far[i] < 14 && o.walls[i][4] > 3 && o.walls[i][2] * w[2] + o.walls[i][3] * w[3] > 0.8));
+    }
     // the ends of a long row are party walls, a street or not; a single deep house has its front at the end
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
@@ -399,6 +411,10 @@ export function typify(cell, E0, N0, S, landKind = null) {
       });
       fronts[at] = true;
     }
+    // in the middle of Bangkok nearly every house is a shophouse, and its painter always took small houses and tall sheds for some too
+    if (!landKind && !o.ring && o.k !== 0 && !o.use && o.H > 4.4 && wasShop(o.k, o.s, o.H, Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2])) o.k = 0;
+    // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
+    if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
     // who lives next door
     let near = 0,
       twins = 0;
@@ -416,8 +432,10 @@ export function typify(cell, E0, N0, S, landKind = null) {
       r = (n) => hash(o.s, n);
     if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
     // neighbours of the same size share the lot for a type: an estate is built in one go
-    const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r;
-    const st = style(o.k, { ...o, reg, sells, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls }, q);
+    const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
+      // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
+      row = !landKind && o.k === 0 && !sells && o.H > 4.4;
+    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: row ? 4 : cls }, q);
     if (o.ring) {
       const { a: A } = poly;
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
@@ -481,6 +499,8 @@ export const read = (w) => {
     base: low ? 0 : foot * 0.25,
   };
 };
+/** the walls of an outline that are no front but longer than this are the back of a row */
+export const REAR = 15;
 export const readPoly = (q) => {
   const w = Math.floor(q);
   return { k: w & 15, st: (w >> 4) & 15, typed: w > 4095, front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };

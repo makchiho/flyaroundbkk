@@ -23,18 +23,27 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 - ran into one: react to it yourself, then `play.online.bump(player, ix, iz)`, the push in m/s in the scene (at most 15). The other one hears
   `play.on('pushed', (ix, iz, id) => {})`, already limited: add it to the speed. Nobody is pushed by whoever makes a sport of it
 - read from `play.ride`: `id` (place in LIST), `matrix`, `speed`, `lit`, `colour` (three numbers, linear), and `variant`, `tone`, `seed` of `stand.look`
-- a guest on somebody's seat is in the mode 'ride', with `play.ride.guest` = true
+- a guest on somebody's seat is in the mode 'guest' ('aboard' is the trains' own), with `play.ride.guest` = true
 
 ## For the body (js/play/hero/)
 - `extra()` for up to four others within 32 m: `look`, `place`, `pose`, `sit(ride, dt, seat)`, `show(yes)`. They are used again and again
 - `pack(outfit())`: what I wear, at most 23 bytes, each below 64 (the server lets nothing pass that could be a letter). `unpack(bytes)` of nonsense gives something that makes sense. `random(number)` when there is nothing
-- wanted: `sit(ride, dt, seat, { act, t })`, so that one can wave from the back seat; the fourth is given already
+- `sit(ride, dt, seat, doing)`: `doing` = `play.online?.doing` = null | { act, t }, what my hands do just now. Whoever sits my own body gives it on
+- `aboard(matrix | null)`: from then on `place` and `pose` are in the axes of that carriage
 - acts: `dance` and `cheer` beside the ones there are. New ones go at the end of ACTS in words.js
 
 ## For trains, ferries and planes (js/th/transit/)
-What everybody has at the same place at the same time needs no messages, only the place inside:
-- `play.online.carrier = (id) => Matrix4 to scene metres, or null`; id: a whole number below 2^32 that means the same car for all
-- `play.online.aboard = () => null | { id, x, y, z, yaw }`: where I am in there, in its own axes; yaw against its forward axis x
+What everybody has at the same place at the same time needs no messages, only the place inside. `js/th/transit/together.js` answers both questions:
+- `play.online.carrier(id)` -> Matrix4 to scene metres, or null; id: a whole number below 2^32 that means the same car for all: line, train, way
+  and carriage. Lines and carriages must therefore keep their order
+- `play.online.aboard()` -> null | { id, x, y, z, yaw, sits }: where I am in there, in its own axes; yaw against its forward axis x
+- `play.online.taken(x, y, z)` (scene): does another player sit there? The seats offered and the passengers made up leave that place free
+- `craft.js`: the mode `wing`. Reads `transit.flying()` (kind, liv, seed, power, open, on) and draws with `poolFor` and `emit` as the parked ones are.
+  A new kind goes at the end of its KINDS
+
+## For the traffic (js/traffic.js)
+`car.fade` 0 .. 1: another player is where only I have that car (`apart.js`). From 0.5 on it is not solid and not heard, at 1 it is not drawn, and after three
+seconds it leaves. Whoever puts something on a car of the traffic looks at it. Friends on foot stand in `sim.guests`.
 
 ## For walking
 `play.movers` gets the others' vehicles that stand still as boxes; moving ones go through whoever walks, so nobody is run over by a stranger.
