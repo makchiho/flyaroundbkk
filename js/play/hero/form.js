@@ -61,7 +61,7 @@ export function form(b, at) {
     // from the neck to the point of the shoulder, higher at the back
     s = melt(s, bar(x, y, z, 0.02, 1.468, -0.04, sx - 0.01, sy + 0.004, sz - 0.004, 0.036 * b.neck, 0.0275), 0.045);
     s = melt(s, bar(x, y, z, 0.024, 1.42, 0.022, sx - 0.006, sy + 0.018, -0.004, 0.0095, 0.009), 0.016 + 0.016 * soft); // collarbone
-    s = melt(s, ball(x, y, z, 0.082 * b.sh, 1.325, -0.088, 0.055, 0.08, 0.0165), 0.05); // shoulder blade
+    s = melt(s, ball(x, y, z, 0.082 * b.sh, 1.325, -0.086, 0.055, 0.085, 0.0145), 0.07); // shoulder blade
     if (mu > 0.02 && fem < 0.5) s = melt(s, ball(x, y, z, 0.08, 1.298, 0.079, 0.086, 0.062, 0.017 + 0.016 * mu), 0.045);
     if (bust > 0.02) {
       // one soft shape across the chest
