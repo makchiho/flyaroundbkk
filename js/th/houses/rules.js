@@ -382,7 +382,7 @@ export function beside(roads, k, S, round = null, reach = 48) {
         for (let e = 1; e < o.x.length; e++) {
           const x = [o.x[e - 1] + u * S, o.x[e] + u * S],
             y = [o.y[e - 1] + v * S, o.y[e] + v * S];
-          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c });
+          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c, f: o.f });
         }
       }
     }
