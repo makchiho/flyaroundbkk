@@ -136,6 +136,8 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
     let n = 0;
+    // they are seen for longer than the fine rock: what hangs on a point that the coarse one does not have would hang in the air
+    const held = (x, y, z) => coarse(F.f, grain, x, y, z) > -3;
     for (const [x, y, z, air] of roofs) {
       if (++n % 6 === 0) yield;
       for (let i = 0, n = 2 + 3 * dice(); i < n; i++) {
@@ -144,7 +146,7 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
         let Y = y;
         for (let t = 0; t < 8 && F.f(X, Y, Z) > 0; t++) Y -= 0.3;
         for (let t = 0; t < 8 && F.f(X, Y + 0.3, Z) < 0; t++) Y += 0.3;
-        if (!(l > 0.05) || F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y)) continue;
+        if (!(l > 0.05) || F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y) || !held(X, Y + 1, Z)) continue;
         S[floor(r * 3)].push([X, Y + 0.3, Z, r * 3600, [w, l, w]]);
       }
     }
@@ -152,7 +154,8 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
       if (++n % 60 === 0) yield;
       if (!keep(x, z, y)) continue;
       const r = dice();
-      if (r < 0.72) V[r < 0.36 ? 0 : 1].push([x, y + 0.1, z, turn + (dice() - 0.5) * 30, [2.2 + 2.2 * dice(), Math.min(air * 0.7, 1.6 + 5 * dice() ** 2), 2.4]]); // prettier-ignore
+      const row = [x, y + 0.1, z, turn + (dice() - 0.5) * 30, [2.2 + 2.2 * dice(), Math.min(air * 0.7, 1.6 + 5 * dice() ** 2), 2.4]]; // prettier-ignore
+      if (r < 0.72 && held(x, y - 1, z)) V[r < 0.36 ? 0 : 1].push(row);
       // a tree that has found hold right at the edge
       if (dice() < 0.3 && coarse(F.f, grain, x, y - 1.2, z) > (grain - 6) * 0.05)
         P.tree(dice() < 0.25 ? 'coconut' : 'mango', x, z, 1.6 + 2.8 * dice(), { y: y - 0.5, turn: dice() * 360, lamp: 0 });
