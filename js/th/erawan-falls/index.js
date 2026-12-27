@@ -8,6 +8,7 @@ import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
+import { cascade } from './brook.js';
 import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
@@ -29,7 +30,7 @@ export function build(P) {
     const own = STEPS.filter((q) => q.level === level),
       each = (f) => (g) => own.forEach((q) => g.at(q.at[0], q.y, q.at[1], q.turn, 1, (g) => f(g, q)));
     P.part('rock ' + level, { near: 170, close: 22 }, each(rock));
-    P.part('water ' + level, { near: 170, close: 22, cast: false }, each((g, q) => { pool(g, q); falling(g, q); brook(g, q); feeder(g, q); air(g, q); })); // prettier-ignore
+    P.part('water ' + level, { near: 170, close: 22, cast: false }, each((g, q) => { pool(g, q); falling(g, q); if (!g.fine) brook(g, q); feeder(g, q); air(g, q); })); // prettier-ignore
     for (const q of own) {
       const L = Array.from({ length: 12 }, (_, i) => out(q, ...shore(q, i / 12))), xs = L.map((p) => p[0]), zs = L.map((p) => p[1]); // prettier-ignore
       P.still(Math.min(...xs), Math.min(...zs), max(...xs), max(...zs), q.y);
@@ -38,15 +39,17 @@ export function build(P) {
     P.sound('waterfall', x, q.y + 1, z, { r: 45 + q.drop * 2 });
   }
   // the brook between them over its bed of lime
-  P.part('brook', { near: 400, solid: false }, (g) => {
-    for (const line of BROOK) {
+  BROOK.forEach((line, i) => {
+    P.part('brook ' + (i + 1), { near: 170, solid: false }, (g) => {
+      const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]); // out of whose pool it comes; none: out of the mountain
+      if (g.fine) return q ? cascade(P, g, line, q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]) : cascade(P, g, line); // prettier-ignore
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
       g.ink('rock', LIME, { q: 0.35, age: 0.5 });
       stream(P, g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 2.4, 0.06, 0.9);
       g.ink('water', 0x4fa598);
       stream(P, g, line, 1.6, 0.16, 0.3);
-    }
+    });
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
   P.part('trail', { near: 260, solid: false }, (g) => {
