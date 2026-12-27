@@ -83,7 +83,7 @@ export function build(P) {
 /** two at the vats and one in the shop: they can be spoken to */
 function dyers(P) {
   const goods = [{ th: 'เสื้อม่อฮ่อม', en: 'a mo hom shirt', baht: 290 }, { th: 'ผ้าขาวม้าย้อมคราม', en: 'an indigo sash', baht: 180 }]; // prettier-ignore
-  const wear = { top: 0x263f72, low: 0x1e2c4c };
+  const wear = { top: 0x263f72, low: 0x1e2c4c, patTop: 0, patLow: 0 };
   let there = false;
   P.here(() => there || bring(HELD).then(() => (there = true)).catch((e) => console.error('phrae', e.message))); // prettier-ignore
   guests(P, [SHED.x, SHED.z], [7, 19.6], (folk, say) => {
