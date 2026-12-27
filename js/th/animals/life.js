@@ -677,6 +677,59 @@ export class Beast {
     } else blend(q, up, down, k);
   }
   // ---- birds ----
+  // The first egret of a herd of buffalo likes to sit on a back: up with a few beats, there for a turn or two, down again when the beast runs or
+  // bathes. No other place is needed for it: once it lets go it belongs beside the same buffalo
+  ride(c) {
+    const { h, I } = this,
+      o = h.host.beasts?.[0],
+      { dt } = c,
+      on =
+        o?.here &&
+        !o.gone &&
+        o.B.back &&
+        !o.swims &&
+        (o.v || 0) < 1.8 &&
+        I.act !== 'soak' &&
+        !(I.air >= 0) &&
+        dice(h.seed, 44, floor(I.turn / 2)) < 0.6;
+    if (!on) {
+      if (this.aboard || this.hops) ((this.aboard = this.hops = false), (this.lit = true), (this.act = 'fly'));
+      return false;
+    }
+    const s = o.scale,
+      x = o.x + cos(o.yaw) * o.B.back[0] * s,
+      z = o.z - sin(o.yaw) * o.B.back[0] * s,
+      y = o.y + (o.B.back[1] + o.q[P.y] * o.B.height) * s,
+      dx = x - this.x,
+      dz = z - this.z,
+      d = hypot(dx, y - this.y, dz);
+    if (d > 9 && !this.aboard) return false; // it comes on foot or with the others first
+    this.aboard ||= this.fresh || d < 0.06;
+    this.hops = !this.aboard;
+    this.walks = false;
+    if (this.aboard) {
+      ((this.x = x), (this.y = y), (this.z = z));
+      this.act = 'stand';
+      const to = o.yaw + (this.seed < 0.5 ? 0.35 : -0.35) + 0.25 * sin(c.T * 0.11 + this.s);
+      this.yaw = turnTo(this.yaw + cl(turnTo(to - this.yaw), -2 * dt, 2 * dt));
+      this.bank = this.rise = 0;
+      this.body?.feet?.put(x / this.scale, y / this.scale, z / this.scale, this.yaw, () => y / this.scale);
+    } else {
+      // first up, then over
+      const v = min(3.2, 0.7 + 2.4 * d) * dt,
+        flat = hypot(dx, dz),
+        want = y + 0.35 * min(1, flat),
+        k = min(1, v / max(flat, 1e-3)) * (this.y > y - 0.3 || flat > 2 ? 1 : 0.25);
+      ((this.x += dx * k), (this.z += dz * k));
+      this.y += cl(want - this.y, -2.4 * dt, 2.4 * dt);
+      if (flat > 0.2) this.yaw = turnTo(this.yaw + cl(turnTo(atan2(-dz, dx) - this.yaw), -6 * dt, 6 * dt));
+      this.act = 'fly';
+      this.rise = 0.35;
+    }
+    this.v = this.w = 0;
+    this.airs(c, !this.aboard);
+    return true;
+  }
   bird(c, tx, tz, far) {
     const { h, I, t } = this,
       { K } = h,
@@ -701,6 +754,7 @@ export class Beast {
       } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40)
         ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
     }
+    if (h.host && this.m === 0 && !S.x && !S.z && this.ride(c)) return;
     const u = cl((now - S.t - this.seed * 0.7) / (3.2 + this.seed * 1.2)),
       e = u * u * (3 - 2 * u),
       sx = S.ox + (S.x - S.ox) * e,
@@ -730,7 +784,8 @@ export class Beast {
         this.rise = (this.rise || 0) + (cl(atan2(vy, max(s, 2)), -0.5, 0.8) - (this.rise || 0)) * min(1, dt * 5);
       }
       const jump = hypot(x - this.x, y - this.y, z - this.z),
-        k = jump > 0.05 + 14 * dt ? (0.05 + 14 * dt) / jump : 1;
+        fast = this.lit && u >= 1 ? (I.air < 0 ? 3.5 : 10) : 14, // down from a back it only hops, or flies after the others
+        k = jump > 0.05 + fast * dt ? (0.05 + fast * dt) / jump : 1;
       ((this.x += (x - this.x) * k), (this.y += (y - this.y) * k), (this.z += (z - this.z) * k));
       this.v = 0;
       this.act = 'fly';
@@ -754,8 +809,15 @@ export class Beast {
       ((this.x += cos(this.yaw) * this.v * dt), (this.z -= sin(this.yaw) * this.v * dt));
       this.y += cl(y - this.y, -5 * dt, 3 * dt);
       this.act = I.act === 'go' ? (K.wade ? 'hunt' : 'peck') : I.act;
+      this.lit = false;
       this.bank = this.rise = 0;
     }
+    this.airs(c, fly);
+  }
+  // wings, and the posture of a bird
+  airs(c, fly) {
+    const { dt, me } = c,
+      now = c.T;
     this.d = hypot(me.x - this.x, me.z - this.z);
     this.air += ((fly ? 1 : 0) - this.air) * min(1, dt * 9);
     // the beat of the wings: quick on the way up, long and slow for large birds, now and then a glide
