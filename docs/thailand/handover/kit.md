@@ -126,3 +126,7 @@ through the roof of the cloister and light gold like paint. Tried and good: `alb
 
 "Invalid URL" in the log of `tools/test/place.mjs`, three times, is always `data/hero-ground.json` (js/hero/ground.js): node has no page to resolve it
 against. In a browser it is an ordinary address.
+
+Altars: the small images at the sides step out of the way of columns when `hall()` sets the altar itself. An altar in a part of its own does not know its hall: say
+`attend: [x, z]` there. At Wat Phra Singh they still stand in the columns; `attend: [4.65, 0.4]` was tried and is right (the file is Chiang Mai's). The others with
+an altar of their own (Doi Suthep, Lampang, Chedi Luang) have not been looked at for this. On phones (`g.thrift`) a lotus bud has 43 % of its triangles.

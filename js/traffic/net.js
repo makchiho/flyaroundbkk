@@ -179,6 +179,37 @@ export function clear(F, s, o) {
     hi = F.hi[i] + (F.hi[i + 1] - F.hi[i]) * t - BESIDE;
   return lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
 }
+// The map draws some main streets of the measured district as one line both ways, along the median: everybody drove on the grass there and
+// through the columns of the Skytrain. Such a street has a measured carriageway on either side of it, each in its own direction.
+function divided(X, Y, L) {
+  if (L.f & 6 || L.c < 0.6 || L.c > 4.5) return false;
+  const there = measured(X, Y, 2),
+    back = there && measured(X.slice().reverse(), Y.slice().reverse(), 2);
+  if (!back) return false;
+  // metres from the middle of the line to a carriageway, positive to the left
+  const m = X.length >> 1,
+    a = Math.max(0, m - 1),
+    x = (X[a] + X[m]) / 2,
+    y = (Y[a] + Y[m]) / 2,
+    l = Math.hypot(X[m] - X[a], Y[m] - Y[a]) || 1,
+    side = ({ x: U, y: V }) => {
+      let best = 1e9,
+        o = 0;
+      for (let i = 1; i < U.length; i++) {
+        const dx = U[i] - U[i - 1],
+          dy = V[i] - V[i - 1],
+          t = Math.max(0, Math.min(1, ((x - U[i - 1]) * dx + (y - V[i - 1]) * dy) / (dx * dx + dy * dy || 1))),
+          p = U[i - 1] + dx * t - x,
+          q = V[i - 1] + dy * t - y,
+          d = Math.hypot(p, q);
+        if (d < best) ((best = d), (o = (q * (X[m] - X[a]) - p * (Y[m] - Y[a])) / l));
+      }
+      return o;
+    },
+    p = side(there) * KEEP,
+    q = side(back) * KEEP;
+  return p > 3 && p < 10 && q < -3 && q > -10;
+}
 // small streets come as lines too, and from old files as ribbons: pairs of kerb points, x z about the cell centre
 export function minor(D) {
   if (D.wild || D.lanes)
@@ -233,17 +264,18 @@ export function addCell(cell, small) {
     list = [];
   for (const L of cell.cars) {
     if (L.c > 4.5 || L.f & 64) continue;
-    const e = edge(
-      Float32Array.from(L.x, (v) => v + ox),
-      Float32Array.from(L.y, (v) => v + oy),
-      L.h,
-      L.w,
-      L.c,
-      L.f,
-      cell,
-      L.g,
-      L.room,
-    );
+    const X = Float32Array.from(L.x, (v) => v + ox),
+      Y = Float32Array.from(L.y, (v) => v + oy);
+    if (divided(X, Y, L)) {
+      // one line on the map, two carriageways on the ground: a street for each
+      const one = [
+        edge(X, Y, null, L.w, L.c, L.f | 2, cell),
+        edge(X.slice().reverse(), Y.slice().reverse(), null, L.w, L.c, L.f | 2, cell),
+      ];
+      list.push(...one.filter(Boolean));
+      continue;
+    }
+    const e = edge(X, Y, L.h, L.w, L.c, L.f, cell, L.g, L.room);
     if (e) list.push(e);
   }
   for (const L of small) {

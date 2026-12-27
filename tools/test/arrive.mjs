@@ -27,5 +27,15 @@ for (const p of places.filter((p) => p.arrive)) {
   assert.ok(Math.abs(b) < 1e-6);
   n++;
 }
+// the sights of the city without a place.js: each is famous, not far from its point on the map, and found
+const { SIGHTS } = await import(root + 'js/th/sights.js');
+for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {
+  const f = spots.find((q) => q[0] === id);
+  assert.ok(f, `nothing famous is called ${id}`);
+  assert.ok(Math.hypot(E - f[1], N - f[2]) < 260, `${id}: arrives too far away`);
+  const a = arrival(f[1], f[2], spots);
+  assert.ok(a.id === id && a.E === E && a.N === N && Math.abs((a.yaw * 180) / Math.PI - yaw) < 1e-6, id);
+  n++;
+}
 assert.equal(arrival(0, 0, spots), null);
 console.log(`arrive ok, ${n} places`);

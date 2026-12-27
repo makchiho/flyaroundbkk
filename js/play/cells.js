@@ -108,11 +108,11 @@ export class CellSource {
     if (this.step === 3)
       for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
         for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
-        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] !== 1) this.stands(L.piers, k);
+        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] % 2 === 0) this.stands(L.piers, k);
       }
     if (this.step === 3)
       for (const { piers: P } of D.halls || [])
-        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] !== 1) this.stands(P, k);
+        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] % 2 === 0) this.stands(P, k);
     if (this.step === 4 && D.t)
       for (let i = 0; i < D.t.length; i += 4) this.at(x0 + (D.t[i] / 65535) * S, z0 + S - (D.t[i + 1] / 65535) * S).tree.push(i);
     return this.step >= 4;
@@ -166,15 +166,16 @@ export class CellSource {
     if (id >= 0) this.house(id, mine);
     else this.outline(-1 - id, to, mine);
   }
-  // the block a house is sorted into
+  // the block a house is sorted into, undefined while nobody knows
   home(id) {
     const was = this.homes.get(id); // (when they are to be plain again the outlines may be gone)
     if (was !== undefined) return was;
-    const { a, poly } = this.D,
-      [x, z] =
-        id >= 0
-          ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
-          : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]];
+    const { a, poly } = this.D || {};
+    if (!(id >= 0 ? a : poly?.p)) return undefined; // after a jump far away neither is there
+    const [x, z] =
+      id >= 0
+        ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
+        : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]];
     const k = this.key(Math.floor((x - this.x0) / SIDE), Math.floor((z - this.z0) / SIDE));
     this.homes.set(id, k);
     return k;
@@ -312,7 +313,19 @@ export class CellSource {
       // L.g: height of the bed above the sea, where the ground is not level (js/roadbed.js)
       ya = L.g ? L.g[i] : 0,
       yb = L.g ? L.g[i + 1] : 0,
-      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & (8 | 64) ? (L.f & 256 ? 'sand' : 'earth') : L.f & 256 ? 'concrete' : L.c < 5 ? 'asphalt' : 'concrete';
+      kind = rail
+        ? L.h
+          ? 'concrete'
+          : 'gravel'
+        : L.f & (8 | 64)
+          ? L.f & 256
+            ? 'sand'
+            : 'earth'
+          : L.f & 256
+            ? 'concrete'
+            : L.c < 5
+              ? 'asphalt'
+              : 'concrete';
     if (Math.max(ha, hb) < 0.05) {
       if (L.w > 0) {
         const s = new Street(ax, az, bx, bz, L.w / 2, L.g ? Math.max(PAVE[L.c] || 0, 2.5) : PAVE[L.c] || 0, kind, L.c);

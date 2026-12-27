@@ -14,6 +14,7 @@ import { strip } from './th/houses/strip.js'; // shops and guest houses along th
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
+import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
@@ -260,17 +261,19 @@ function ribbon(L, o, plain) {
   // piers
   for (let k = 0; k < (L.piers?.length || 0); k += PART) {
     const [x, yy, a, hx, hz, y0, y1, what] = L.piers.subarray(k, k + PART);
-    if (what === 1 && plain) continue;
+    if (what % 2 && plain) continue;
     const c = Math.cos(a),
       q = Math.sin(a),
       v = (X, Y, Z, N, M) => {
         Q.p.push(x + X * c - Z * q, Y, -yy + X * q + Z * c);
         Q.n.push(N * c - M * q, 0, N * q + M * c);
-        Q.a.push(9, k, L.w, 32 + L.c);
+        Q.a.push(what === 3 ? 99 : 9, what === 3 ? Z : k, L.w, 32 + L.c); // (the island is painted along its length)
       };
     // columns with their corners taken off, from near
     const e = what || plain ? 0 : Math.min(hx, hz) * 0.32,
-      P = e
+      P = what === 3
+        ? [[hx, 0.9 - hz], [hx, hz - 0.9], [0.12, hz], [-0.12, hz], [-hx, hz - 0.9], [-hx, 0.9 - hz], [-0.12, -hz], [0.12, -hz]] // prettier-ignore
+        : e
         ? [[hx, e - hz], [hx, hz - e], [hx - e, hz], [e - hx, hz], [-hx, hz - e], [-hx, e - hz], [e - hx, -hz], [hx - e, -hz]] // prettier-ignore
         : [[hx, -hz], [hx, hz], [-hx, hz], [-hx, -hz]]; // prettier-ignore
     P.forEach(([X, Z], i) => {
@@ -280,7 +283,11 @@ function ribbon(L, o, plain) {
       for (const [m, o] of [[X, Z], [U, V]]) for (const Y of [y0, y1]) v(m, Y, o, (V - Z) / l, (X - U) / l); // prettier-ignore
       Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
     });
-    if (what) {
+    if (what === 3) {
+      const b = Q.p.length / 3;
+      for (const [X, Z] of P) (v(X, y1, Z, 0, 0), (Q.n[Q.n.length - 2] = 1));
+      for (let i = 2; i < P.length; i++) Q.i.push(b, b + i, b + i - 1);
+    } else if (what) {
       // a beam is seen from below
       const b = Q.p.length / 3;
       for (const [X, Z] of P) (v(X, y0, Z, 0, 0), (Q.n[Q.n.length - 2] = -1));
@@ -735,7 +742,7 @@ if (self.name !== 'static')
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
-      aside(T);
+      aside(T, W ? [] : DOOR[id]);
       let round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {

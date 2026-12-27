@@ -2,7 +2,6 @@
 // Metres. What is held has its grip at 0, 0, 0: y the way the thumb points along a handle, z out of the palm, x the way the fingers point.
 // What stands has the ground at y 0 and its front towards +z.
 //   SHAPES[name]() -> { pos, nrm, col, index }   col: r g b (linear 0..255), a: 255 takes the colour given to the single thing, 128 shines at night
-import { THINGS } from '../dan-sai/mask.js';
 const { sin, cos, hypot, floor, PI } = Math,
   TAU = 2 * PI;
 const STEEL = [150, 152, 156],
@@ -493,8 +492,6 @@ export const SHAPES = {
   // ---- on the head: 0, 0, 0 is the crown, z the way the face looks ----
   ngob: () => S().lathe([[0.215, -0.11], [0.2, -0.085], [0.13, -0.035], [0.085, 0.005], [0.075, 0.045], [0, 0.06]], 22, STRAW).lathe([[0, 0.05], [0.07, 0.035], [0.08, 0], [0.125, -0.04], [0.212, -0.112]], 22, [96, 70, 34]),
   hardhat: () => S().lathe([[0.135, -0.075], [0.118, -0.07], [0.112, -0.03], [0.09, 0.02], [0.05, 0.043], [0, 0.05]], 18, TINT),
-  // the masks and rags of the ghosts of Dan Sai
-  ...THINGS,
   // ---- standing about ----
   cart,
   stool: () => stool(0.45),
