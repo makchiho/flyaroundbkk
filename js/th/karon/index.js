@@ -5,4 +5,14 @@ const SHORE = [[400, 75, 136], [440, 79, 136], [480, 81, 146], [520, 84, 148], [
 const ROAD = [[400, 171], [420, 173], [452, 176], [511, 179], [604, 181], [683, 183], [747, 181], [812, 179], [880, 177], [1016, 176], [1104, 176]]; // prettier-ignore
 export function build(P) {
   coast(P, { shore: SHORE, road: ROAD, from: 440, to: 1090, gaps: [[500, 522], [610, 688], [742, 760], [860, 900], [985, 1005]], boats: [[1068, 0x3a9a5a], [1077, 0xc8402c]], seed: 5, bars: [[622, ['ทรายร้อง · SINGING SAND']], [930, ['มะพร้าวน้ำหอม · COCONUT BAR']]] }); // prettier-ignore
+  // two blocks of the map turn their bare backs to the beach: palms and shade trees stand before them
+  for (const [x, a, b] of [
+    [160.6, 659, 682],
+    [158.6, 699, 722],
+  ]) {
+    for (let z = a - 3, i = 0; z < b + 4; z += 5.2, i++) {
+      const u = x - 4.5 - 3 * ((i * 5) % 3) * 0.6;
+      P.tree(i % 3 === 1 ? 'tamarind' : 'coconut', u, z, i % 3 === 1 ? 7.5 : 9 + ((i * 7) % 4), { turn: i * 97 });
+    }
+  }
 }
