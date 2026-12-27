@@ -1,7 +1,7 @@
 // One animal: follows what habitat.js says it should be doing, step by step on its own feet, and answers to what happens round it: a player who
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
-import { where, KIND, wash } from './habitat.js';
+import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
@@ -76,7 +76,7 @@ export class Beast {
     this.kind = bodyOf(h, m);
     this.B = KINDS[this.kind];
     const d = (k) => dice(s, k),
-      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : 1;
+      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : child(h, m) ? 0.5 : 1;
     this.scale = (t.size[0] + d(60) * (t.size[1] - t.size[0])) * young;
     this.set = floor(d(62) * COATS[this.kind].length);
     // herds of cattle look alike, dogs do not
@@ -250,7 +250,7 @@ export class Beast {
   place(x, z, I, w) {
     this.x = x;
     this.z = z;
-    this.y = w.ground(x, z) + (I.h || 0);
+    this.y = I.top ?? w.ground(x, z) + (I.h || 0);
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
@@ -330,7 +330,7 @@ export class Beast {
     // the ground under it, and how it slopes
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
-      y = high && I.top !== undefined ? I.top : w.ground(this.x, this.z, this.y) + high;
+      y = this.mode === 'calm' && I.top !== undefined ? I.top : w.ground(this.x, this.z, this.y) + high;
     const wet = w.water(this.x, this.z);
     let on = y;
     this.swims = 0;

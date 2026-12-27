@@ -272,6 +272,18 @@ export function* build(P) {
   P.sound('birds', 30, 8, -24, { r: 60 });
   P.point({ id: 'towers', name: 'The three towers', local: 'ปรางค์สามองค์', x: 0, z: 25, r: 5, kind: 'view', about: 'In the 13th century they stood for the Buddha in the middle, with Avalokiteshvara and Prajnaparamita beside him. Low corridors lead from one to the next.' }); // prettier-ignore
   P.point({ id: 'macaques', name: 'The macaques', local: 'ลิงลพบุรี', x: -24, z: 6, r: 5, kind: 'view', about: 'Long-tailed macaques live all round the towers. Since 1989 the town has laid out a feast of fruit for them once a year.' }); // prettier-ignore
-  // where a macaque may sit: x, height of the floor, z. The animals look for the solid floor themselves and add y to it, so y is 0
-  for (const [i, [x, , z]] of [[9.3, F, 5.4], [3.2, F, 6.6], [-4, F, 6.6], [-9.9, F, 7], [-16.4, F, 7], [16, F, 7], [18.2, F, 3], [-18.8, F, 3], [18.2, F, -2.7], [-18.8, F, -2.7], [8.9, F, -4.1], [-9.2, F, -4.1], [-4, F, -7.3], [3.3, F, -7.3], [-26.4, 0.5, 6], [26, 0.5, 4], [9.9, 0.5, 20], [-39, 0.36, -7], [-39, 0.36, 8], [-10, 0.36, 40.7], [12, 0.36, 34.4], [6, 0, 9.5], [-6.6, 0, 10], [-14, 0, -20.6]].entries()) P.point({ id: `perch-${i}`, name: '', local: '', x, y: 0, z, r: 0.6, kind: 'perch' }); // prettier-ignore
+  // where macaques sit: nests of places among which one can go on foot, [x, height, z]; the heights of roofs and walls are measured on the model
+  // (js/th/animals gives every one of the troop a nest and a place of its own in it)
+  const NESTS = {
+    'west ridge': [-9.6, -8.3, -7, -5.7, -4.4].map((x) => [x, 6.46, Z]),
+    'east ridge': [3.6, 4.9, 6.2, 7.5, 8.9].map((x) => [x, 6.47, Z]),
+    'hall, west wall': [[-3.15, 4.3, 9.2], [-3.15, 4.09, 11.2], [-3.15, 3.92, 13.2], [-3.15, 4.05, 15]],
+    'hall, east wall': [9.4, 11.2, 13, 14.8, 16.2].map((z) => [2.45, 4.58, z]),
+    'terrace, left': [[-16.1, F, 6.4], [-14.8, F, 6.1], [-11.6, F, 6.1], [-10.1, F, 6.4]],
+    'terrace, right': [[9.5, F, 6.4], [11, F, 6.1], [14.2, F, 6.1], [15.7, F, 6.4]],
+    fence: [2.4, 4.2, 6, 7.8, 9.6].map((z) => [-39, 1.18, z]),
+    'lawn, left': [[-27.5, 0.04, 9.6], [-25, 0.04, 10.8], [-22.6, 0.04, 9.2], [-21.4, 0.04, 6.6], [-26, 0.04, 7.6]],
+    'lawn, right': [[21.4, 0.04, 6.2], [23.6, 0.04, 7.8], [22.6, 0.04, 10], [20.6, 0.04, 8.6]],
+  }; // prettier-ignore
+  for (const [nest, L] of Object.entries(NESTS)) L.forEach(([x, y, z], i) => P.point({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })); // prettier-ignore
 }
