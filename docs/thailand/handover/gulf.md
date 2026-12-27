@@ -68,7 +68,7 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place, never higher than the view allows; `clear` takes away the wood of the land before the platform and works only after `node tools/places.mjs`.
 - The boat: route `angthong` in js/th/transit/data/water.json (Nathon to Ko Wua Ta Lap, straight over the open sea), also in pipeline/country/transit_water.py. Its last stop uses the pier of the place (last number 0). `transit_piers.mjs` would write a pier of its own across it: put the stop back after running it.
 - `hin-ta`: the granite is a skin of its own (`GRANITE` in index.js). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
-- `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land.
+- `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land; `node tools/dev/gulf/lane.mjs ROUTE` says where a boat of the timetable comes within 60 m of a shore (this one: nowhere).
 
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
