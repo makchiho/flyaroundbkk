@@ -172,6 +172,7 @@ export const WORDS = {
   best: ['Best', 'ดีที่สุด'],
   buy_for: ['Buy for ฿{n}', 'ซื้อ ฿{n}'],
   use_it: ['Take it out', 'ขับคันนี้'],
+  waits: ['It is waiting on the street. Follow the mark.', 'จอดรออยู่ริมถนน เดินตามเครื่องหมายไป'],
   too_dear: ['You need ฿{n} more', 'ขาดอีก ฿{n}'],
   yours: ['Yours', 'ของคุณ'],
   stamp_got: ['New stamp: {name}', 'ตราประทับใหม่: {name}'],
