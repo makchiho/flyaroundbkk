@@ -221,9 +221,10 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - `FACE` in shade-whole.js mends what the painting left, by place in the pose of the corners (`face` in figures.js): hair painted on the forehead, the line of
   a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). A chin of flat pieces gets
   round slopes from `rounded()` in mend.js, and its relief goes, which was made for the old slopes. The businessman's
-  jacket ends on his shirt along one drawn line (`lapel`).
+  jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws of the men get even slopes from `smoothed()`. In swimwear a sleeve that
+  reached the hand (man, office) gets a new end from `cuff()` in swim.js.
 - Swimming clothes (swim.js): corners in one place stay together whatever they are marked as (figures.mjs checks it); arms are divided finer, or the hem of
-  the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Left: ragged cuffs of `man` and `office`, two small slits in the
+  the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Left: a dark ragged patch in the armpit of `blossom` in a run, two small slits in the
   woman's shirt in front, both older than this.
 - `sea.js`: sea or river, by water at the height of the sea all round; `node tools/test/hero-sea.mjs --map` shows it on the real tiles. A river 400 m wide and
   more counts as sea (the last bend below Krabi, the Kraburi at Ranong).
