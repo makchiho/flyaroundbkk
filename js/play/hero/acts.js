@@ -44,6 +44,41 @@ export const ACTS = {
       grip(p, s, 0.015, { oppose: -0.1, w });
     }
   } }, // prettier-ignore
+  // the wai for monks: the thumbs between the brows, the head bowed over them, and held a moment longer
+  respect: { time: 2.4, do(m, p, t, T) {
+    const w = span(t, T, 0.5, 0.5),
+      b = ss(0.4, 0.95, t) * ss(1.95, 1.4, t);
+    bow(p, 0.34 * b);
+    m.nod = 0.5 * b;
+    m.smile = 0.3;
+    const c = chest(m, p);
+    for (const s of SIDES) {
+      const q = s === 'L' ? 1 : -1;
+      m.c.reach(p, s, c.at(0.017 * q, 1.325 + 0.1 * b, 0.165 + 0.02 * b), { pole: c.way(1 * q, -0.75, 0.05), palm: c.way(-q, 0, 0), along: c.way(0, 1, 0.16 - 0.1 * b), w });
+      grip(p, s, 0.015, { oppose: -0.1, w });
+    }
+  } }, // prettier-ignore
+  // the hands one over the other in front of the body: how one stands before a monk or an elder
+  fold: {
+    time: 6,
+    loops: true,
+    do(m, p, t, T) {
+      const w = span(t, T, 0.6, 0.5),
+        h = on(m, p, 'hips');
+      for (const s of SIDES) {
+        const q = s === 'L' ? 1 : -1,
+          over = q < 0 ? 1 : 0;
+        m.c.reach(p, s, h.at(0.075 * q, 0.93 + 0.012 * over, 0.155 + 0.022 * over), {
+          pole: h.way(1 * q, -0.1, -0.6),
+          palm: h.way(0, 0.05, -1),
+          along: h.way(-q, -0.5, 0.05),
+          w,
+        });
+        grip(p, s, [0.16, 0.2, 0.24, 0.28, 0.3], { oppose: 0.1, w });
+      }
+      bow(p, 0.03 * w);
+    },
+  },
   wave: {
     time: 2.2,
     do(m, p, t, T) {

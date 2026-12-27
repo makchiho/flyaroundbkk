@@ -178,15 +178,17 @@ class Person {
       const does = (this.manners ??= new Manners()).step(dt, this.at, S, folk),
         { mover } = this,
         { idle, brolly } = mover;
+      if (idle.act === 'respect') does.look = null; // head and eyes go down with it
       if (does.look) ((S = { ...S, look: does.look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
       if (does.pose && !S.act) S = { ...S, act: does.pose };
-      if (does.wai && !brolly.up) idle.act = 'wai';
+      if (does.wai && !brolly.up) idle.act = does.deep ? 'respect' : 'wai';
       else if (does.tell && !brolly.up && !idle.act) ((idle.act = 'tell'), (this.manners.telling = false)); // a wai is finished first
       // the mover takes these for one picture; a gesture may overrule them
       if (does.smile !== undefined) mover.smile = does.smile;
       if (does.nod) mover.nod = does.nod;
       if (does.jaw) mover.jaw = does.jaw;
       this.aside = does.turn ?? 0;
+      this.backs = !!does.back;
     }
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
@@ -520,6 +522,8 @@ export const outfit = () => you().outfit;
 export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
 export const pose = (state, dt) => you().pose(state, dt);
 export const faces = (dt) => you().faces(dt);
+/** whether one stands too close to a monk and steps back */
+export const backs = () => !!you().backs;
 export const sit = (ride, dt, seat, doing) => you().sit(ride, dt, seat, doing);
 export const aboard = (matrix) => you().aboard(matrix);
 export const stand = () => {};
