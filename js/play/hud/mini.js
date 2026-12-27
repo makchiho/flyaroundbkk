@@ -27,7 +27,7 @@ export class Mini {
   }
   /**
    * now = { E, N, yaw (where the map's top points), speed, me: which way you face, line: [E, N, ...] or null, from: index on it,
-   *         marks: [{ E, N, kind: 'goal' | 'pin' | 'ride' | 'place' | 'job' | 'other', label }] }
+   *         marks: [{ E, N, kind: 'goal' | 'pin' | 'ride' | 'place' | 'job' | 'tale' | 'other', label }] }
    */
   draw(now, dt) {
     if ((++this.turn & 1 && dt < 0.04) || !this.fit()) return;
@@ -150,6 +150,21 @@ export class Mini {
       dot(6, INK.way, '#fff', 3);
     } else if (m.kind === 'job') {
       dot(5.5, '#fff', INK.way, 4);
+    } else if (m.kind === 'tale') {
+      // somebody has something to tell
+      const bubble = new Path2D();
+      bubble.ellipse(x, y - 0.6, 7, 5.6, 0, 0, 2 * PI);
+      const tail = new Path2D();
+      tail.moveTo(x - 4, y + 2);
+      tail.lineTo(x - 4.2, y + 8.6);
+      tail.lineTo(x + 2, y + 3.6);
+      tail.closePath();
+      g.lineJoin = 'round';
+      g.lineWidth = 3;
+      g.strokeStyle = '#fff';
+      g.fillStyle = INK.way;
+      for (const part of [bubble, tail]) g.stroke(part);
+      for (const part of [bubble, tail]) g.fill(part);
     } else if (m.kind === 'pin') dot(4, '#fff', '#14181d');
     else if (m.kind === 'ride') {
       g.fillStyle = '#fff';

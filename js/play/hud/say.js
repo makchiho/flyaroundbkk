@@ -3,6 +3,7 @@
 import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
+  story: ['Story', 'เรื่องราว'],
   walk: ['Walk', 'เดิน'],
   anywhere: ['Anywhere', 'ไปไหนก็ได้'],
   where_to: ['Where to?', 'ไปไหนดี'],

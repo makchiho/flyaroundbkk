@@ -10,6 +10,16 @@ export function toHalf(x) {
   const b = half[0], s = (b >>> 16) & 0x8000, e = ((b >>> 23) & 255) - 112; // prettier-ignore
   return e <= 0 ? s : e >= 31 ? s | 0x7bff : s | (e << 10) | ((b >>> 13) & 0x3ff);
 }
+const fromHalf = (h) => {
+  const e = (h >> 10) & 31;
+  return e ? (h & 0x8000 ? -1 : 1) * (1 + (h & 0x3ff) / 1024) * 2 ** (e - 15) : 0;
+};
+/** is there a roof over a point, with little sky round it? c: what coverOf() gave, or null */
+export function roofed(c, x, y, z) {
+  if (!c) return false;
+  const i = floor((x - c.at[0]) * c.at[2] * c.w), j = floor((z - c.at[1]) * c.at[3] * c.h), k = (j * c.w + i) * 2; // prettier-ignore
+  return i >= 0 && j >= 0 && i < c.w && j < c.h && fromHalf(c.sky[k]) > y + 0.3 && fromHalf(c.sky[k + 1]) < 0.35;
+}
 /** P: corners xyz, I: three to a triangle; ground(x, z). -> { at: [x0, z0, 1 / width, 1 / depth], w, h, sky: Uint16Array of pairs }, or null when nothing covers anything. bare: stretches of I that shelter nobody */
 export function coverOf(P, I, ground, { most = 384, fine = 0.5, tall = 2, bare = [] } = {}) {
   // only what rises over a person's head counts; courts and lawns would make the map needlessly wide
