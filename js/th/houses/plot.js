@@ -97,7 +97,7 @@ export class Survey {
     // look out from the middle and from both ends
     let free = FAR;
     for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
-    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free };
+    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free, street: front ? kerb : this.roads.from(x, z, nx, nz)[0] };
   }
   houses(q) {
     const [boxes, polys] = this.at.get(q) || [[], []],
@@ -116,7 +116,7 @@ export class Survey {
         s = seedOf(a[i], a[i + 1], b[i]),
         f = form(k, st, s, L, W, b[i + 1] / 20);
       const walls = [[c, -n, L, W], [-c, n, L, W], [n, c, W, L], [-n, -c, W, L]].map(([nx, nz, d, l], face) => this.wall(x + (nx * d) / 2, z + (nz * d) / 2, nx, nz, l, face, fronts < 0 || !!((fronts >> face) & 1))); // prettier-ignore
-      for (const w of walls) w.rear = !w.front && walls[w.face ^ 1].front;
+      for (const w of walls) w.rear = !w.front && (walls[w.face ^ 1].front || w.l > REAR);
       out.push({ k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
     }
     for (const o of polys) {
@@ -133,7 +133,7 @@ export class Survey {
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
-      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + Math.min(q.l, 20) * 0.02) || h.walls[0];
+      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
     }
     return out;
   }

@@ -94,6 +94,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   else if (k == 12.) s = Soil(GRASS, LEAVES, .45, .3, vec3(.12, .13, .04), vec3(.17, .10, .05));
   else if (k == 13.) s = Soil(STONE, KARST, .5, .3, vec3(.26, .25, .22), vec3(.23, .22, .20));
   else if (k == 14.) s = Soil(LEAVES, GRASS, .42, .1, vec3(.27, .155, .070), vec3(.12, .15, .035));
+  else if (k == 17.) s = Soil(STONE, KARST, .4, .3, mix(vec3(.27, .245, .21), tint, .6), mix(vec3(.24, .22, .19), tint, .5));
   else if (k == 15.) s = Soil(GRASS, LEAVES, .4, .2, vec3(.10, .115, .035), vec3(.13, .085, .045));
   else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
   else if (k == 25.) s.sat = .05;

@@ -28,6 +28,9 @@ const { ROW } = pile,
 let ready = false,
   wanted = true, // a cell near the eye still waits
   busy = 0;
+/** the masts with the loudspeakers of the villages: key of the cell -> [{ E, N, y: height of the horns above the sea }], for js/sound/masts.js */
+export const masts = new Map();
+const LOUD = KINDS.findIndex((k) => k.name === 'loud');
 export const stats = { cells: 0, ms: 0, worker: 0 };
 
 export function init() {
@@ -52,6 +55,7 @@ export function init() {
 }
 function clear(key) {
   done.delete(key);
+  masts.delete(key);
   pile.drop(key);
   signs.drop(key);
   stalls.drop(key);
@@ -168,6 +172,14 @@ async function furnish(cell, D) {
   }
   const key = cell.key,
     name = '@road ' + key;
+  const horns = [];
+  for (let i = 0; i < n; i++)
+    if (K[i] === LOUD) {
+      const [x, y, z] = rows.subarray(i * ROW, i * ROW + 3),
+        [E, N] = toCountry(x, z);
+      horns.push({ E, N, y: y + 11 });
+    }
+  if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   if (cell.wild) room(key, K, rows);
   pile.set(key, { kinds: K, rows, blocks });
