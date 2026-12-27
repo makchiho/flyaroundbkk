@@ -19,8 +19,8 @@ export const place = {
     { poly: WAND, y: 1.2, soft: 5, cap: true },
     { poly: [[-269, -575], [-142, -453], [-90, -459], [-4, -501], [36, -505], [122, -455], [174, -406], [215, -346], [260, -307], [312, -309], [333, -329], [326, -366], [287, -374], [226, -450], [166, -507], [88, -559], [42, -574], [-20, -567], [-121, -521], [-210, -610], [-237, -663], [-261, -674], [-285, -665], [-296, -641]], y: 6, soft: 22, cap: true }, // prettier-ignore
     { poly: [[-450, 640], [-440, 745], [-330, 755], [-285, 630], [-130, 610], [-130, 520], [-230, 500], [-330, 555]], y: -4, soft: 6, cap: true },
-    { poly: BEACH, y: 1.95, soft: 26, soil: 8 },
-    { poly: CAVE, y: 1.95, soft: 22, soil: 8 },
+    { poly: BEACH, y: 1.95, soft: 26, soil: 8, guests: 0.8 },
+    { poly: CAVE, y: 1.95, soft: 22, soil: 8, guests: 0.9 },
     // the survey takes the hollow behind the southern end of the beach for water; it is a dry wood two metres up
     { poly: [[-34, 104], [-8, 62], [14, 40], [60, 40], [84, 80], [70, 118], [10, 134], [-20, 126]], y: 40, soft: 1, cap: true, dry: true, soil: 6 },
     // the path to Phra Nang along the foot of the cliff, which the survey smears into the rock: dry over the mud, then level through the wood

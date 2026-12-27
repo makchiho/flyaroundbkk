@@ -7,7 +7,7 @@ import play from '../../play/index.js';
 const V = own.uStep.value, // the first only says whether there are any
   MOST = V.length,
   LAST = 90, // seconds in dry sand
-  WET = 7, // seconds where the waves reach
+  WET = 20, // seconds where the waves reach, if they have not wiped it out before (js/shade/land.js)
   { sin, cos, hypot, min, max } = Math;
 const steps = []; // { x, z, yaw, t, life }, the oldest first
 let from = null, // where the last one was
@@ -26,15 +26,24 @@ function tread(me) {
   from.x = me.x;
   from.z = me.z;
   side = -side;
+  const wide = Math.sin(me.x * 7.3 + me.z * 5.1); // no two steps alike
   const yaw = Math.atan2(dx, -dz),
-    x = me.x + cos(yaw) * 0.095 * side,
-    z = me.z + sin(yaw) * 0.095 * side,
+    x = me.x + cos(yaw) * (0.1 + 0.015 * wide) * side,
+    z = me.z + sin(yaw) * (0.1 + 0.015 * wide) * side,
     y = land.at(x, z);
   if (land.kind(x, z) !== 8 || me.y > y + 0.25 || land.water(x, z) > y) return;
   // how far above the sea: land.water() knows it only where there is some, so look a few steps round
   let sea = null;
   for (const r of [3, 7, 12]) for (let k = 0; k < 8 && sea === null; k++) sea = land.water(x + r * sin((k * Math.PI) / 4), z + r * cos((k * Math.PI) / 4)); // prettier-ignore
-  steps.push({ x, z, yaw: yaw + 0.1 * side, t: now, life: sea !== null && y - sea < 0.09 ? WET : LAST });
+  steps.push({
+    x,
+    z,
+    yaw: yaw + (0.15 + 0.06 * wide) * side,
+    side,
+    deep: 0.85 + 0.15 * wide,
+    t: now,
+    life: sea !== null && y - sea < 0.09 ? WET : LAST,
+  });
   if (steps.length > MOST - 1) steps.shift();
 }
 export function update(dt) {
@@ -46,7 +55,13 @@ export function update(dt) {
   for (let i = 1; i < MOST; i++) {
     const q = steps[i - 1];
     if (q)
-      V[i].set(q.x - near.x, q.z - near.z, q.yaw, max(0, min(1, 3 - (3 * (now - q.t)) / q.life))); // fades in the last third
+      V[i].set(
+        q.x - near.x,
+        q.z - near.z,
+        Math.atan2(sin(q.yaw), cos(q.yaw)) + (q.side < 0 ? 10 : 0),
+        // fades in the last third
+        now - q.t < q.life ? Math.floor(now - q.t) + 0.95 * q.deep * max(0, min(1, 3 - (3 * (now - q.t)) / q.life)) : 0,
+      );
     else V[i].w = 0;
   }
 }

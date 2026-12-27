@@ -19,7 +19,7 @@ export const place = {
     // pale sand under shallow water in the bay
     { poly: [[-135, 210], [-33, 185], [60, 90], [66, -30], [70, -100], [10, -95], [-60, -200], [-190, -160], [-170, 40], [-160, 140]], y: -1.9, soft: 60 },
     { poly: FLOOR, y: 3.2, soft: 9 },
-    { poly: BEACH, y: 1.76, soft: 34, soil: 8 },
+    { poly: BEACH, y: 1.76, soft: 34, soil: 8, guests: 0.7, shallow: true },
   ], // prettier-ignore
   clear: [ALL],
   about:

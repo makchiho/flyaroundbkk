@@ -2,7 +2,7 @@
 // names are found, their joints become a resting body as rig.js describes one, their recordings become poses as pose.js describes them, and
 // a finished pose goes back on to their bones. So everything that works on a pose works for every figure: gestures, looking round, hands on
 // a wheel, feet on the ground. Runs in Node too (tools/test/bones.mjs).
-import { add, between, clamp, cross, dot, len, mix, ONE, qinv, qmul, slerp, square, sub, turn, unit } from './maths.js';
+import { add, between, clamp, cross, dot, len, mix, ONE, qinv, qmul, slerp, square, ss, sub, turn, unit } from './maths.js';
 import { BODY, BONE, PARENT, SIDES, rest } from './rig.js';
 import { still } from './pose.js';
 import { Chain } from './limbs.js';
@@ -305,7 +305,9 @@ export class Pace {
     let i = 0;
     while (i < c.length - 2 && v > c[i + 1].speed) i++;
     if (c.length < 2) return [c[0], c[0], 0];
-    return [c[i], c[i + 1], clamp((v - c[i].speed) / (c[i + 1].speed - c[i].speed))];
+    const t = clamp((v - c[i].speed) / (c[i + 1].speed - c[i].speed));
+    // nobody half walks and half runs: a hurried walk stays one up to 2 m/s and then goes over within little
+    return [c[i], c[i + 1], c[i].speed < 2 && c[i + 1].speed > 2.4 ? ss(0.3, 0.72, t) : t];
   }
   step(dt, v) {
     const [a, b, t] = this.between(v),
