@@ -3294,3 +3294,8 @@ body:has(#go .chosen) {
   transform-origin: left;
   transition: transform 1.6s ease-out;
 }
+
+/* in the thick of the cloud there is nothing to do yet */
+#hud.cloudy > :is(.h-keys, .h-ask, .h-line) {
+  opacity: 0;
+}
