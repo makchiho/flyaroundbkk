@@ -17,6 +17,7 @@ import * as skywalk from './skywalk.js';
 import * as cables from './cables.js';
 import * as city from './citystreets.js';
 import * as roadside from '../th/roadside/index.js';
+import * as beach from '../th/beach/index.js';
 import { home } from '../land/frame.js';
 export { ground, furniture, cables };
 // a part that lays its own ground says so, and the lots in general use clear out of it (kit.flat() in the hero blocks does this by itself)
@@ -42,4 +43,5 @@ export function update(dt, eye) {
   cables.update(eye);
   city.update(eye);
   roadside.update(eye);
+  beach.update(eye);
 }

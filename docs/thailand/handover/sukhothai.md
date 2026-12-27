@@ -77,6 +77,9 @@ hill shows a white void, not a fault.
 6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
 
 ## Decisions, and ways that led nowhere
+- One swims in the ponds of Mahathat, the lake of Sa Si and the pools of Erawan (`pool` of their pads): tried in the game in the north-eastern pond, the strait
+  before the islet and level 3, in and out again. It takes a stated `level` (`pool()` in `js/th/pads.js` is silent without one) and 1.25 m of water.
+  `tools/dev/sukhothai/zero.mjs` reads in the game which level to state; asked of `js/land/height.js` directly it came out 45 cm too low.
 - Stairs on a slope lie on short level pads: write them **from the top down**. A later pad wins and its soft edge reaches over its neighbour; from the bottom up
   both stairs of Si Satchanalai lay 13 to 27 cm under the earth. One could walk there, so `follow.mjs` said nothing: only the picture showed it.
   `satchanalai-stairs.mjs` measures it.

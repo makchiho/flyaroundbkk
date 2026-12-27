@@ -1,4 +1,20 @@
 const OPEN = [[-128, -40], [-112, -66], [-88, -78], [-58, -64], [-30, -44], [4, -26], [40, -6], [78, 24], [104, 48], [122, 84], [138, 130], [134, 186], [104, 236], [40, 262], [-28, 250], [-86, 214], [-126, 160], [-138, 104], [-120, 56], [-104, 16]]; // prettier-ignore
+// narrow steps cut into the land under a flight from a up to b ([x, y, z]), w wide: a pad is level, a stair is not
+const under = (a, b, w, n) =>
+  Array.from({ length: n }, (_, i) => {
+    const at = (k, t) => a[k] + (b[k] - a[k]) * t,
+      d = Math.hypot(b[0] - a[0], b[2] - a[2]) / n;
+    return {
+      x: at(0, (i + 0.5) / n),
+      z: at(2, (i + 0.5) / n),
+      w,
+      d,
+      turn: (Math.atan2(b[0] - a[0], b[2] - a[2]) * 180) / Math.PI,
+      y: at(1, i / n) - (i ? 0.3 : 0.05),
+      soft: 4,
+      cap: true,
+    };
+  });
 export const place = {
   id: 'inthanon',
   name: 'The twin chedis of Doi Inthanon',
@@ -15,14 +31,39 @@ export const place = {
     { x: -36, z: -10, r: 21.5, y: 0.5, soft: 8 },
     { x: 13.5, z: 132.5, r: 28, y: 0.5, soft: 8 },
     { x: 0, z: 2, r: 9, y: 0, soft: 8 },
-    // cut into the slope under the stairs, never higher than they are
-    { x: -6, z: 46, w: 16, d: 14, turn: -20, y: -8.6, soft: 4, cap: true },
-    { x: -11, z: 33, w: 16, d: 13, turn: -20, y: -5, soft: 4, cap: true },
-    { x: -16, z: 20, w: 16, d: 13, turn: -20, y: -1.4, soft: 4, cap: true },
-    { x: 1, z: 82, w: 14, d: 12, turn: 5, y: -9.8, soft: 4, cap: true },
-    { x: 2, z: 94, w: 14, d: 12, turn: 5, y: -6, soft: 4, cap: true },
-    { x: 3, z: 104, w: 14, d: 10, turn: 5, y: -2.4, soft: 4, cap: true },
-    { poly: [[-77.8, -29], [-78.9, -31.8], [-81.5, -33.2], [-84, -35.5], [-85.3, -36.6], [-85.8, -39.2], [-85.7, -41.7], [-87.5, -42.7], [-89.2, -41.2], [-88.6, -39.8], [-91.4, -38.3], [-94.8, -41.2], [-97.8, -41.1], [-99.3, -39.4], [-98.8, -38.3], [-95.6, -35.5], [-92.9, -34.8], [-91.2, -34], [-89.1, -29.2], [-86, -26.6], [-81, -26.6]], y: -3, soft: 0.9 }, // the bed of the pond // prettier-ignore
+    // cut into the slope under the stairs, never higher than they are: the great stair and the moving one beside it on both sides, the one from the car park
+    ...under([-3.1, -11.95, 54.2], [-15.9, 0.1, 19], 15, 9),
+    ...under([-19.8, -0.8, 20.6], [-25.4, 0.35, 9.4], 5, 3),
+    ...under([0.9, -11.95, 75.7], [4.2, 0.55, 109.8], 13.6, 9),
+    ...under([55.6, -11.95, 44.8], [46.6, -4.85, 32.8], 3.4, 5),
+    { x: -16.5, z: 12.5, r: 7, y: 0.25, soft: 2.5, cap: true }, // the paving at the head of the stair
+    {
+      poly: [
+        [-77.8, -29],
+        [-78.9, -31.8],
+        [-81.5, -33.2],
+        [-84, -35.5],
+        [-85.3, -36.6],
+        [-85.8, -39.2],
+        [-85.7, -41.7],
+        [-87.5, -42.7],
+        [-89.2, -41.2],
+        [-88.6, -39.8],
+        [-91.4, -38.3],
+        [-94.8, -41.2],
+        [-97.8, -41.1],
+        [-99.3, -39.4],
+        [-98.8, -38.3],
+        [-95.6, -35.5],
+        [-92.9, -34.8],
+        [-91.2, -34],
+        [-89.1, -29.2],
+        [-86, -26.6],
+        [-81, -26.6],
+      ],
+      y: -3,
+      soft: 0.9,
+    }, // the bed of the pond // prettier-ignore
   ],
   clear: [
     { poly: OPEN, grass: true },

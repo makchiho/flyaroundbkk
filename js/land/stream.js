@@ -182,8 +182,8 @@ export function stream(eye, up, dt, now) {
     if (h.busy >= (hands[0] === hands[1] ? 3 : 2)) continue;
     const q = w.next();
     if (!q) continue;
-    if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.got(q)));
-    else ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, r: q.r }, (o) => (o ? takeCover(w, q, o) : w.got(q)));
+    if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.lost(q)));
+    else ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, r: q.r }, (o) => (o ? takeCover(w, q, o) : w.lost(q)));
   }
   if (levels[2].reach > 0 && hands[0].busy < 2) further(E, N_);
   // what has newly come into reach is let in by and by
