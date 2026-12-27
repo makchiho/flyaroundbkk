@@ -1,5 +1,5 @@
 // What a frame in play draws, by pass and by the part that put it there: the same views on two checkouts, so that they can be laid side by side.
-//   node tools/dev/frames/trace.cjs CHECKOUT OUT.json [--full] [--phone] [--frames 12] [--only NAME,...]        then: trace.py OUT.json OTHER.json
+//   node tools/dev/frames/trace.cjs CHECKOUT OUT.json [--full] [--phone] [--frames 12] [--drive 50 (km/h, else a slow step)] [--only NAME,...]        then: trace.py OUT.json OTHER.json
 // The page is opened with ?still&live&stats: nothing moves by itself, but shadow maps are kept and the mirror is drawn only for water in sight,
 // as in play. Cars, people and boats differ from one time to the next.
 const S = process.env.THAI || process.env.HOME + '/thai',
@@ -44,7 +44,7 @@ const VIEWS = {
   await p.waitForFunction(() => document.title === 'ready');
   for (const n of names) {
     all[n] = await p.evaluate(
-      async ({ v: [lon, lat, d, yaw, pit, y, hour], frames }) => {
+      async ({ v: [lon, lat, d, yaw, pit, y, hour], frames, go }) => {
         const { E, C, Tr } = B,
           R = Math.PI / 180,
           wait = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -66,7 +66,7 @@ const VIEWS = {
         E.stats.report(true);
         let worst = [0, 0];
         for (let k = 0; k < frames; k++) {
-          C.set({ x: x + k * 0.05, z, y, d, yaw: yaw * R, pit: pit * R });
+          C.set({ x: x + k * go * Math.sin(-yaw * R), z: z - k * go * Math.cos(yaw * R), y, d, yaw: yaw * R, pit: pit * R });
           const i = E.renderer.info,
             was = i.autoReset;
           i.autoReset = false;
@@ -84,7 +84,7 @@ const VIEWS = {
         const still = E.stats.report(true, 400);
         return { ...play, still, worst, idle: E.idle(), scale: E.Q.scale, near: E.Q.near };
       },
-      { v: VIEWS[n], frames: +opt('frames', 12) },
+      { v: VIEWS[n], frames: +opt('frames', 12), go: a.includes('--drive') ? +opt('drive', 50) / 108 : 0.05 },
     );
     const { frames, idle, scale, near, still, worst, ...passes } = all[n],
       sum = (k) => Object.values(passes).reduce((s, q) => s + q[k], 0);
