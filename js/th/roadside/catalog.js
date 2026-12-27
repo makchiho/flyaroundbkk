@@ -207,4 +207,6 @@ export const KINDS = [
   // behind a beach (seafront.js)
   K('tourBoard', 220, 50),
   K('swimRings', 280, 60, { wide: 1.5 }),
+  // the shelter a village has built itself
+  K('salaWood', 460, 110, { wide: 3 }),
 ];
