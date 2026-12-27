@@ -566,6 +566,7 @@ void main() {
     f0 = mix(f0, .025, wetness);
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
+  gLoc = byLamps(vP.xz);
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;

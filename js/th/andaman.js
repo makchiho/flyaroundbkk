@@ -456,7 +456,7 @@ export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'co
     let t = left;
     for (; t < l; t += every * (0.6 + 0.8 * dice())) {
       const x = a[0] + ((b[0] - a[0]) * t) / l + (dice() - 0.5) * 2 * off, z = a[1] + ((b[1] - a[1]) * t) / l + (dice() - 0.5) * 2 * off; // prettier-ignore
-      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0 });
+      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0, roots: true });
     }
     left = t - l;
   }

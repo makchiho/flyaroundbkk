@@ -155,7 +155,12 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
       if (r < 0.72) V[r < 0.36 ? 0 : 1].push([x, y + 0.1, z, turn + (dice() - 0.5) * 30, [2.2 + 2.2 * dice(), Math.min(air * 0.7, 1.6 + 5 * dice() ** 2), 2.4]]); // prettier-ignore
       // a tree that has found hold right at the edge
       if (dice() < 0.3 && coarse(F.f, grain, x, y - 1.2, z) > (grain - 6) * 0.05)
-        P.tree(dice() < 0.25 ? 'coconut' : 'mango', x, z, 1.6 + 2.8 * dice(), { y: y - 0.5, turn: dice() * 360, lamp: 0 });
+        P.tree(dice() < 0.25 ? 'coconut' : 'mango', x, z, 1.6 + 2.8 * dice(), {
+          y: y - 0.5,
+          turn: dice() * 360,
+          lamp: 0,
+          roots: true,
+        });
     }
   }
   // all rocks of a place share the same few sets, or each would cost a dozen draw calls
@@ -217,10 +222,16 @@ export function* grow(P, body, F, every, [low, high], seed = 1, keep = () => tru
       continue;
     }
     if (level > 0.55 && d > 3)
-      P.tree(CROWN[floor(r * CROWN.length)], x, z, low + (high - low) * h * h, { y: y - 0.4, turn: (r * 3600) % 360, lamp: 0 });
+      P.tree(CROWN[floor(r * CROWN.length)], x, z, low + (high - low) * h * h, {
+        y: y - 0.4,
+        turn: (r * 3600) % 360,
+        lamp: 0,
+        roots: true,
+      });
     else
       P.tree(r < 0.12 ? 'coconut' : r < 0.2 ? 'bamboo' : 'mango', x, z, 1.4 + 2.8 * h, {
         y: y - 0.35,
+        roots: true,
         turn: (r * 3600) % 360,
         lamp: 0,
       });

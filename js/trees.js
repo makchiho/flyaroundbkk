@@ -5,7 +5,8 @@
 //   plant('my avenue', [[x, z, height, 'angsana', yaw?], ...]);   world metres, z = -north; kinds are listed in species.js; height 0.5 to 36 m
 //   uproot('my avenue');
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
-//   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
+//   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof); a ninth that is true: it stands clear of the
+//   land, so its roots are left away
 import * as THREE from 'three';
 import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH, SHEET } from './shade/tree.js';
@@ -362,7 +363,7 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground, planted = false
   if (Y) g.setAttribute('aY', new THREE.InstancedBufferAttribute(ground.show || rise(show), 1));
   g.boundingSphere = new THREE.Sphere(new V3(x + S / 2, 10 + (top + foot) / 2, z - S / 2), S * 0.72 + 40 + (top - foot) / 2);
   const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n), uDig: v(+(!!Y && !planted)) };
-  stands.set(key, { x, z, S, t, bins, g, n, Y, top, u });
+  stands.set(key, { x, z, S, t, bins, g, n, Y, top, u, high: ground?.high });
   at = null;
   const o = E.add(g, E.mat(TREE_VS, TREE_F, u, { side: 2 }), E.mat(TREE_VS, TREE_SH, u, { side: 2 }));
   o.b.grain = 8;
@@ -426,7 +427,12 @@ export function plant(key, rows, { ground, far } = {}) {
         (_, i) =>
           own.get(l[i * 4] * 65536 + l[i * 4 + 1]) ?? at?.(x0 + (l[i * 4] / 65535) * S, z1 - (l[i * 4 + 1] / 65535) * S) ?? 0,
       );
-    ground = { t: rise(t), show: rise(show) };
+    const high = new Set(rows.flatMap((r, i) => (r[8] ? [a[i * 4] * 65536 + a[i * 4 + 1]] : [])));
+    ground = {
+      t: rise(t),
+      show: rise(show),
+      high: high.size && Uint8Array.from(rows, (_, i) => +high.has(t[i * 4] * 65536 + t[i * 4 + 1])),
+    };
   }
   const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground, true);
   planted.set(key, o);
@@ -528,6 +534,7 @@ export function updateTrees(eye, cam, Q) {
           c.k = t[q + 2];
           c.s = t[q + 3];
           c.dig = s.u.uDig.value;
+          c.up = s.high?.[k] ? 40 * Math.PI : 0; // twenty turns more say so to the shader
         }
     }
   const L = cand.slice(0, m).sort((a, b) => a.d - b.d),
@@ -556,7 +563,7 @@ export function updateTrees(eye, cam, Q) {
       [S.mid, c.d >= Math.min(goal[1], n.y) * 0.74],
     ])
       if (on && b.n < b.cap)
-        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), y], b.n++ * 8);
+        b.b.array.set([c.x, c.z, c.h, seed * 62.8318 + c.up, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), y], b.n++ * 8);
   }
   for (const s of slots)
     if (s)

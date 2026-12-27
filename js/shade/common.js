@@ -288,6 +288,12 @@ ${WET}
 const vec3 FLASH = vec3(.66, .76, 1.);
 uniform vec4 uLoc;  // for a surface that reads tLoc by one corner and scale: right near the eye, where such detail shows
 ${LAMPMAP}float gLoc = 1.;  // share of it in lit() and shade(); less where a surface has a map of its own lamps
+// for the natural ground and what grows on it: where a place has lamps of its own it takes as much of them as the floor the place has laid
+// (js/th/kit/shade.js), and under the lights of a town its usual share
+float byLamps(vec2 p) {
+  vec2 u = (p - uLocA[0].xy) * uLocA[0].zw;
+  return 1. + .5 * smoothstep(0., .1, min(min(u.x, u.y), 1. - max(u.x, u.y)));
+}
 vec3 localLight(vec3 P, vec3 N) {
   if (uNight < .02) return vec3(0.);
   vec4 t = lampMap(P.xz + N.xz * 4.);

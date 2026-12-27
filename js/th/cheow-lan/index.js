@@ -47,7 +47,7 @@ export function* build(P) {
   yield* karst(P, 'great wall', { plan: [[232, 46], [222, 74], [227, 100], [216, 124], [227, 152], [219, 176], [241, 198], [262, 212], [284, 236], [296, 266], [318, 300], [298, 334], [290, 380], [306, 430], [400, 430], [400, 46]], h: 268, foot: 0, seed: 33, lean: 0.12, notch: 0, rough: 1.25, hollow: 1.5, ledges: 1.6, crags: 0.8, shoulder: 0.75, round: 0.6, tile: 128, cells: [18, 7, 2.2], near: 240, close: 24, trees: 12, tall: [6, 11], hung: 12, keep: (x, z) => x < 372 }); // prettier-ignore
   // the few tall trees that have found room on top
   for (const [x, z, y, h, k] of [[-18, 12.6, 19.4, 6.2, 'mango'], [-12.6, 15, 19.2, 7.4, 'fig'], [6.4, -0.6, 11.5, 4.2, 'mango'], [23.6, -16, 6.6, 3.6, 'shower']]) // prettier-ignore
-    if (broad.f(x, y - 1, z) > 0 || pointed.f(x, y - 1, z) > -0.6 || ragged.f(x, y - 1, z) > -0.6) P.tree(k, x, z, h, { y: y - 0.4, wide: 0, lamp: 0 }); // prettier-ignore
+    if (broad.f(x, y - 1, z) > 0 || pointed.f(x, y - 1, z) > -0.6 || ragged.f(x, y - 1, z) > -0.6) P.tree(k, x, z, h, { y: y - 0.4, wide: 0, lamp: 0, roots: true }); // prettier-ignore
   foam(P, 'ring', (x, z) => Math.max(...[ragged, pointed, small, broad].map((F) => F.f(x, 0, z))), [-32, -36, 36, 32], { wide: 0.5, y: 0.06, near: 90 }); // prettier-ignore
   // ---- the rafts ----
   yield* village(P);
