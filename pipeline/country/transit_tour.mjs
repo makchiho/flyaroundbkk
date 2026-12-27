@@ -13,7 +13,7 @@ globalThis.fetch = async (u) => {
 const ID = 'ayutthaya', E0 = 400, N0 = 65000, SIZE = 5000, STEP = 4, n = SIZE / STEP + 1; // prettier-ignore
 // a spot on the land beside each pier: the boat comes in at the bank nearest to it
 const STOPS = [
-  [945, 66066, 'วัดไชยวัฒนาราม', 'Wat Chaiwatthanaram'],
+  [985, 66030, 'วัดไชยวัฒนาราม', 'Wat Chaiwatthanaram'],
   [2611, 65885, 'วัดพุทไธศวรรย์', 'Wat Phutthaisawan'],
   [4757, 66420, 'วัดพนัญเชิง', 'Wat Phanan Choeng'],
   [4925, 67905, 'ตลาดเจ้าพรหม', 'Chao Phrom Market'],

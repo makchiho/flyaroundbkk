@@ -71,7 +71,12 @@ void main() {
   if (kind == 1.) {
     dens = .97;
     tall = (wet > .5 ? 12. : 9.) + 12. * n + 9. * r1.x * r1.x * r1.x;
-    if (above > 850. && m > .62 - (above - 850.) / 1800.) { sl = r2.y < .8 ? ${K('pine')} : ${K('jungle2')}; tall += 4.; }
+    float mesa = 0.;
+    if (above > 950. && place.x > 55000. && place.y > 200000. && place.y < 480000.) {  // table() in js/land/woods.js
+      float e = 9.;
+      mesa = smoothstep(950., 1100., above) * (1. - smoothstep(.3, .6, length(vec2(landH(spot + vec2(e, 0.)), landH(spot + vec2(0., e))) - ground.x) / e));
+    }
+    if (above > 850. && above < 1650. + 200. * r2.y && m > .62 - (above - 850.) / 1800. - .6 * mesa) { dens -= .52 * mesa; sl = r2.y < .8 + .14 * mesa ? ${K('pine')} : ${K('jungle2')}; tall += 4.; }
     else if (wet < .5 && isan < .5) sl = m > .58 ? ${deal('r2.y', [
       ['teak', 0.72],
       ['angsana', 0.16],
