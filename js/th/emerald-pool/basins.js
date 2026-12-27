@@ -5,7 +5,7 @@ const { sin, cos, PI, max, min, hypot, round, abs } = Math;
 const RAD = PI / 180,
   FINER = [0.5, 1, 1.6]; // what g.sheet() makes of the numbers it is given; here every row counts
 /** b: { x, z, y (its water), r (radius) or [across, along], turn (which way it brims over: 0 = +z), drop (down to the next water), deep, seed, spill (how wide, in
- *  degrees, 0 none), colour }. body: the rock; else the water */
+ *  degrees, 0 none), colour, seat (true: a floor and a ledge all round, on which one sits with the water to the waist) }. body: the rock; else the water */
 export function edgeOf(b) {
   const [ra, rb] = Array.isArray(b.r) ? b.r : [b.r, b.r], s = b.seed ?? 1; // prettier-ignore
   return (a) => {
@@ -18,15 +18,19 @@ const spills = (b) => {
   // 1 where the water goes over: a broad front, broken by a knob or two
   return (a) => half && ease(half + 0.12, half - 0.1, abs(a)) * ease(0.2, 0.36, noise(a * 3.4 + s * 5.3 + 20, s));
 };
+export const SEAT = -0.37; // the ledge under the water
 export function tub(g, b) {
   const R = edgeOf(b), over = spills(b), s = b.seed ?? 1, drop = b.drop ?? 0.6, deep = b.deep ?? 0.6, n = max(12, round(((Array.isArray(b.r) ? b.r[0] + b.r[1] : 2 * b.r) * PI * [0.8, 2.6, 4.2][g.level]) / 1.6)); // prettier-ignore
   // rows from the bottom of the tub over its lip and down outside: [metres from the lip, height over its water]
-  const out = drop + 0.5, K = g.level ? 8 : 4; // prettier-ignore
+  const out = drop + 0.5, N = g.level ? 8 : 4, I = b.seat && g.level ? 3 : 0, K = N + I; // prettier-ignore
   g.at(b.x, b.y, b.z, b.turn ?? 0, 1, (g) => {
     g.ink('rock', b.colour ?? 0xcdbb92, { q: 0.1, age: 0.3 });
-    const point = (a, k) => {
+    const point = (a, row) => {
+      const k = row - I;
       const r = R(a), f = over(a), lobe = noise(a * 5 + s * 9 + 30, 4) - 0.5; // prettier-ignore
       let d, h;
+      // the floor, and the ledge one sits on, both level
+      if (I && k <= 2) return ((d) => [sin(a) * (r + d[0]), d[1], cos(a) * (r + d[0])])([[-r, -0.76], [-1.08, -0.76], [-1, SEAT], [-0.6, SEAT], [-0.24, SEAT], [-0.13, -0.12]][row]); // prettier-ignore
       if (k <= 0) [d, h] = [-r * 0.45, -deep];
       else if (k <= 1) [d, h] = [-0.42, -deep * 0.72];
       else if (k <= 2) [d, h] = [-0.13, -0.12];
@@ -34,24 +38,38 @@ export function tub(g, b) {
       else if (k <= 4) [d, h] = [0.1, 0.07 - 0.11 * f];
       else {
         // the wall outside: it hangs over a little, then comes out in drapes
-        const t = (k - 4) / (K - 4), y = -out * t; // prettier-ignore
+        const t = (k - 4) / (N - 4), y = -out * t; // prettier-ignore
         const drape = noise(a * r * 1.9 + s * 4 + 40, y * 0.7 + s), fine = noise(a * r * 5 + 60, y * 1.1 + s); // prettier-ignore
         [d, h] = [0.16 + 0.1 * sin(t * PI) + (0.18 + 0.32 * t) * drape * min(1, drop * 1.6) + 0.07 * fine + 0.22 * t, y - 0.02];
       }
       const q = r + d + 0.12 * lobe * (k > 1 ? 1 : 0);
       return [sin(a) * q, h, cos(a) * q];
     };
-    const from = g.i;
-    g.sheet((u, v) => point((1 - u) * 2 * PI - PI, round(v * K)), n / FINER[g.level], K / FINER[g.level], {
+    // floor, ledge, and the rest: of the ledge only the sight is made here, one sits on the boxes of seats()
+    const strip = (from, to) => { const row = (v) => from + round(v * (to - from)); g.sheet((u, v) => point((1 - u) * 2 * PI - PI, row(v)), n / FINER[g.level], (to - from) / FINER[g.level], { // prettier-ignore
       wrap: true,
-      U: (u, v) => { const k = round(v * K); return [u * 2 * PI * R(0), k < 4 ? -k * 0.3 : -1.2 - (k - 4) * (out / (K - 4))]; }, // prettier-ignore
+      U: (u, v) => { const k = row(v) - I; return [u * 2 * PI * R(0), k < 4 ? -k * 0.3 : -1.2 - (k - 4) * (out / (N - 4))]; }, // prettier-ignore
       // wet at the lip and wherever it runs down
-      p: (u, v) => { const k = round(v * K), a = (1 - u) * 2 * PI - PI; return k < 3 ? 0.95 : max(0.25 + 0.7 * over(a), k < 5 ? 0.6 : 0.2 + 0.7 * over(a)); }, // prettier-ignore
-      ao: (u, v) => { const k = round(v * K); return k <= 1 ? 0.75 : k <= 4 ? 1 : 1 - 0.45 * ((k - 4) / (K - 4)); }, // prettier-ignore
-    });
-    void from;
+      p: (u, v) => { const k = row(v) - I, a = (1 - u) * 2 * PI - PI; return k < 3 ? 0.95 : max(0.25 + 0.7 * over(a), k < 5 ? 0.6 : 0.2 + 0.7 * over(a)); }, // prettier-ignore
+      ao: (u, v) => { const k = row(v) - I; return k <= 1 ? 0.75 : k <= 4 ? 1 : 1 - 0.45 * ((k - 4) / (N - 4)); }, // prettier-ignore
+    }); }; // prettier-ignore
+    if (!I) return strip(0, K);
+    strip(0, 1);
+    g.solid(false);
+    strip(1, 4);
+    g.solid(true);
+    strip(4, K);
   });
 }
+/** the ledges of these basins as blocks to sit on, for P.bump(): the game takes a sheet of rock for a thin wall, and would push whoever sits down to its other side */
+export const seats = (tubs) => ({
+  boxes: tubs
+    .filter((b) => b.seat)
+    .flatMap((b) => {
+      const R = edgeOf(b), n = 9; // prettier-ignore
+      return Array.from({ length: n }, (_, i) => { const a = ((i + 0.5) / n) * 2 * PI - PI, r = R(a), t = a + (b.turn ?? 0) * RAD, q = r - 0.57; return [b.x + sin(t) * q, b.z + cos(t) * q, t, (r - 0.3) * Math.tan(PI / n), 0.42, b.y - 0.8, b.y + SEAT]; }); // prettier-ignore
+    }),
+});
 /** its water, and what runs over the lip */
 export function fill(g, b) {
   const R = edgeOf(b), over = spills(b), drop = b.drop ?? 0.6, deep = b.deep ?? 0.6, n = g.level ? 28 : 12, s = b.seed ?? 1, ROWS = g.level ? [0, 0.45, 0.75, 0.92, 1] : [0, 1]; // prettier-ignore
@@ -73,7 +91,7 @@ export function fill(g, b) {
     g.ink('marble', 0xe8f2ec, { q: 0, seed: (s * 0.37) % 1 });
     grid(g, m, 4, (k, j) => {
       const a = -half + (2 * half * k) / m, t = 1 - j / 4, r = R(a), y = 0.02 - (drop + 0.03) * t ** 1.35, d = 0.12 + 0.36 * t ** 0.6 * min(1, 0.5 + drop); // prettier-ignore
-      return [[sin(a) * (r + d), y, cos(a) * (r + d)], [sin(a), 0.35, cos(a)], a * r, y, 0.4 + 0.45 * over(a), [t * drop * 0.1 + 0.02, (over(a) - 0.4) * 0.9, 0.12 + 0.35 * t * t, max(0.5, drop)]]; // prettier-ignore
+      return [[sin(a) * (r + d), y, cos(a) * (r + d)], [sin(a), 0.35, cos(a)], a * r, y, (0.4 + 0.45 * over(a)) * (j ? 1 : 0.3), [t * drop * 0.1 + 0.02, min((over(a) - 0.4) * 0.9, (half - abs(a)) * r - 0.12), 0.12 + 0.35 * t * t, max(0.5, drop)]]; // prettier-ignore
     });
   });
   g.solid(true);
