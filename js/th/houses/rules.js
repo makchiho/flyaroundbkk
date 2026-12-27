@@ -326,12 +326,32 @@ const OLD_TOWN = CITY.oldTown || [0, 0, 0];
 const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
+const SAND = 8,
+  OPEN = new Set([0, 9]); // the sea, for landKind()
+// is there a beach within a walk of ten minutes: sand, and the sea right behind it
+function seaside(E, N, landKind, known) {
+  const k = Math.floor(E / 100) * 100000 + Math.floor(N / 100);
+  if (known.has(k)) return known.get(k);
+  let yes = false;
+  for (let d = 60; d <= 660 && !yes; d += 40)
+    for (let i = 0; i < 12 && !yes; i++) {
+      const u = Math.sin((i * Math.PI) / 6),
+        v = Math.cos((i * Math.PI) / 6);
+      if (landKind(E + u * d, N + v * d) !== SAND) continue;
+      let sea = 0;
+      for (const q of [80, 160, 240, 320]) if (OPEN.has(landKind(E + u * (d + q), N + v * (d + q)))) sea++;
+      yes = sea > 2;
+    }
+  known.set(k, yes);
+  return yes;
+}
 export function typify(cell, E0, N0, S, landKind = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
   const roads = new Streets([...(cell.cars || []), ...(cell.lanes || [])]),
     plan = new Plan(S),
     all = [],
+    beach = new Map(),
     byPlace = new Map();
   const put = (o) => {
     all.push(o);
@@ -415,6 +435,12 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (!landKind && !o.ring && o.k !== 0 && !o.use && o.H > 4.4 && wasShop(o.k, o.s, o.H, Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2])) o.k = 0;
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
+    // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
+    const area = o.L * o.W;
+    if (landKind && !o.use && (o.k === 5 || (o.k === 2 && (!sells || area > 420))) && area > 130 && area < 6000 && o.H > 3 && o.H < 26 && seaside(E, N, landKind, beach)) {
+      o.k = 2;
+      o.use = USE.RESORT;
+    }
     // who lives next door
     let near = 0,
       twins = 0;
