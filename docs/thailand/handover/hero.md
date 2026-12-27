@@ -158,3 +158,17 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - For hair `turnA` is the way of the strands, not a fold: the vertex shaders (shade.js, js/th/folk/close.js) leave it out of the normal. With the arms up
   it had turned the normals round, a black hole at the parting.
 - The life jacket is shaped over the shirt that is worn (`stands` in gear.js); what of the shirt lies well under it is left out of the body.
+
+## Figures from elsewhere (new, no figure hung on it yet)
+
+The people are to be stylized figures made as files by `heads`; faces, hair and skin of the present body are not worked on any more.
+
+- `js/play/hero/bones.js`: `new Skeleton(bones, tall)` finds the bones by name (Biped, Mixamo, humanoid, and Hips/Spine02/Spine01/Spine), makes a
+  resting body with the figure's own lengths (`.rest`, for `Mover` and `Frame`), turns recordings into poses (`.clip(pictures, rate, speed)`) and puts
+  a finished pose on to their bones (`.take(frame)` -> `.m`, three rows of four per bone, which `Figure` can carry: at most 117 bones).
+- `js/play/hero/recorded.js`: on foot with recordings, used when `mover.clips = { idle, pace: new Pace([walk, run]) }` is set. All else (gestures,
+  looking round, seats, swimming, climbing) runs as before and lands on their bones.
+- `tools/test/bones.mjs` (`--say` prints the numbers) walks stick figures. Seen by nobody yet: no picture exists.
+- Next: the reader of `heads` -> `Skeleton`, a plain material, `PEOPLE` for the menu (js/play/hud/who.js), `whole()` and `pack()` must carry its `id`.
+- Weak: running at 4.5 m/s a foot slips up to 1 cm in a picture; stairs with recordings are tried with numbers only.
+- The seated monk (js/th/folk/scenes.js `blessing`): a scrap of his hem lay torn between the feet when last seen whole.

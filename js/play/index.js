@@ -210,6 +210,7 @@ play.mode_('foot', {
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
         waiting.told += 3;
+        waiting.said = true;
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
@@ -217,6 +218,7 @@ play.mode_('foot', {
       if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come || early;
+        if (waiting.said) play.tell('hint', '', 0); // one is there
         arrive(waiting);
       } else return;
     }
@@ -739,6 +741,7 @@ export async function init(c) {
   import('./drive.js').then((d) => d.init(c));
   import('./hero/index.js').then(
     async (h) => {
+      await import('./hud/who.js').then((w) => void w.dress(h)).catch(() => {}); // as one was last time
       await h.init?.(c);
       hero = play.hero = h;
     },

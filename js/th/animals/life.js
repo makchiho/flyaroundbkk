@@ -491,6 +491,7 @@ export class Beast {
     const V = this.t.voice;
     const cock = this.kind === 'rooster',
       dawn = cock && c.hour > 4.4 && c.hour < 7.2 ? 30 : 1; // every half minute or so, before the sun is up
+    if (cock && c.choir > c.T) return; // it waits for its turn, see choir() in index.js
     if (!V || this.d > (cock ? 150 : 60) || (act === 'sleep' && dawn === 1)) return;
     const n = floor(c.T / 4);
     if (n === this.last) return;
@@ -592,6 +593,7 @@ export class Beast {
       this.pecks(q, act, now);
       // the crow: it stretches, throws its head up and holds it there
       const u = now - (this.crowed ?? -9);
+      if (this.kind === 'rooster' && u >= 0.15 && u < 1.7) q[P.jaw] += 0.35;
       if (this.kind === 'rooster' && u >= 0 && u < 2.3) blend(q, q, poseOf(B, 'crow'), cl(u * 5) * cl((2.3 - u) * 3));
       // whoever runs for it uses its wings, and so does whoever goes up on a wall
       const run = this.beats || ((this.mode === 'flee' || this.mode === 'dodge') && this.v > 0.8) ? 1 : 0;
