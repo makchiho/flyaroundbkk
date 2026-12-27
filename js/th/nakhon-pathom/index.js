@@ -154,7 +154,7 @@ export function build(P) {
   P.crowd(0, 113, 9, 4, { turn: 180 });
   P.crowd(-19, 109, 6, 3);
   P.crowd(20, 110, 6, 3);
-  P.crowd(0, 72.6, 7, 3, { y: HIGH + 0.02, turn: 180 });
+  P.crowd(0, 72.6, 7, 3, { y: HIGH + 0.02, turn: 180, hall: true });
   P.crowd(0, 91, 6, 5, { y: LOW + 0.02 });
   P.crowd(...at(46, 40), 4, 2, { y: HIGH, turn: 220 });
   P.crowd(...at(46, 200), 4, 2, { y: HIGH, turn: 20 });

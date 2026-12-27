@@ -89,24 +89,26 @@ export const SCENES = {
     );
     return { people, things: [{ name: 'mat', x: 0, z: -0.5, colour: [0.32, 0.05, 0.04] }], wide: 2.6, deep: 1 };
   },
-  // The same people under the roof of a hall: the bowls are put away, the monks sit in a row and those who have come kneel before them
+  // The same people under the roof of a hall: the bowls are put away, the monks sit in a row on a low dais, those who
+  // have come kneel before them, lower and out of reach
   blessing(r) {
     const n = 2 + floor(r() * 2),
       m = 2 + floor(r() * 3);
     return {
       people: [
-        ...row(n, (i) => ({ x: ((n - 1) / 2 - i) * 1.15, z: 0.85, yaw: PI, role: 'monk', act: 'lap' })),
+        ...row(n, (i) => ({ x: ((n - 1) / 2 - i) * 1.15, z: 1.3, yaw: PI, role: 'monk', act: 'lap', indoors: true, up: 0.24 })),
         ...row(m, (i) => ({
           x: (i - (m - 1) / 2) * 0.8,
-          z: -0.75,
+          z: -0.85,
           yaw: (0.5 - i / max(1, m - 1)) * -0.3,
           role: 'giver',
           act: 'pray',
+          indoors: true,
         })),
       ],
-      things: [{ name: 'mat', x: 0, z: -0.75, colour: [0.32, 0.05, 0.04] }, { name: 'mat', x: 0, z: 0.85, colour: [0.42, 0.2, 0.05], size: 1.35 }], // prettier-ignore
+      things: [{ name: 'mat', x: 0, z: -0.85, colour: [0.32, 0.05, 0.04] }, ...row(n, (i) => ({ name: 'dais', x: ((n - 1) / 2 - i) * 1.15, z: 1.3, colour: [0.42, 0.2, 0.05] }))], // prettier-ignore
       wide: 2,
-      deep: 1,
+      deep: 1.6,
     };
   },
   chess(r) {

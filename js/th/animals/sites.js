@@ -1,5 +1,6 @@
 // Places known for their animals, found again on the open map with tools/dev/animals/names.py. lon, lat, r metres; one: a single troop that keeps to the spot; thick: fireflies in one tree; wild: a protected forest with large animals
 import { geo } from '../../land/frame.js';
+import { list } from '../list.js';
 const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
 export const SITES = [
   // forests under protection
@@ -49,7 +50,7 @@ export const SITES = [
   S('bats', 99.7728, 13.7187, 60, { up: 45, toward: 0.4 }), // Khao Chong Phran, Ratchaburi
   // swallows by the thousand on the wires, from October to March
   S('roost', 100.5325, 13.7282, 260), // Si Lom
-  S('roost', 100.127, 15.703, 240), // Nakhon Sawan
+  S('roost', 100.1372, 15.7037, 240), // Nakhon Sawan, Sawanwithi Road
   S('roost', 101.2815, 6.5411, 260), // Yala
   // flying foxes that sleep by day in the trees of a temple
   S('foxes', 101.20185, 13.72152, 130), // Wat Pho Bang Khla
@@ -73,12 +74,16 @@ export const SITES = [
   S('reef', 99.98, 9.6, 9000, { rich: 0.6 }), // Samui
   S('reef', 100.02, 9.75, 7000, { rich: 0.6 }), // Phangan
   S('reef', 100.95, 12.57, 3500, { rich: 0.6 }), // Samae San
-  S('whaleshark', 99.8142, 10.1802, 700), // Chumphon Pinnacle and Ko Tao
-  S('whaleshark', 99.8405, 10.0955, 900),
-  S('whaleshark', 97.63, 8.67, 1500),
+  S('whaleshark', 99.8142, 10.1802, 1, { one: true }), // Chumphon Pinnacle, Sail Rock, Richelieu Rock
+  S('whaleshark', 99.9885, 9.9445, 1, { one: true }),
+  S('whaleshark', 98.0235, 9.3645, 1, { one: true }),
   S('dolphin', 99.868, 9.262, 2600), // the pink ones off Khanom
   S('dolphin', 100.95, 13.42, 2500), // Bang Pakong in the cool months
   S('turtle', 97.65, 8.57, 2500),
   S('turtle', 99.835, 10.09, 1500),
   S('turtle', 97.88, 9.42, 3000),
+  // every temple built by hand has its four dogs
+  ...list
+    .filter((p) => /^Wat |That Phanom|Pathom Chedi/.test(p.name))
+    .map((p) => S('dog', p.lon, p.lat, 1, { one: true, n: 4, wat: p.id })),
 ].map((s) => (([s.E, s.N] = geo(s.lon, s.lat)), s));
