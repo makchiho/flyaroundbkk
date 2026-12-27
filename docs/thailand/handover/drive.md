@@ -137,6 +137,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
 - A closed street made by hand, whose lines are taken out of the map (js/th/chiang-khan), is not known to the traffic. The lanes to it end up to
   25 m short of its line: `loose()` in sim.js finds them, they rest while it is closed and get barriers as well.
+  Once the houses are there (`settle()` in mouths.js) such a barrier moves to the narrowest place between them, and planters, pots or a parked cart
+  fill the sides, 1.1 m apart: people get through, cars do not (docs/thailand/shots/drive-chiangkhan.jpg).
 - Islands without cars: the list is js/traffic/isles.js. `mixOf` (region.js) turns it into `only`: none, bikes or songs (songthaews and motorbikes),
   for what drives and what is parked. Test `carless.mjs`; side-car taxis of those islands have no model yet.
 - A step of the traffic: `mind()` prepares, `look()` looks about, a quarter in the same step and the rest in the next, so that no step is twice as
