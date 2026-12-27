@@ -122,9 +122,11 @@ const outfit = (r, kind, o = null) => {
   return (k[i] ??= role ? dressFor(q, role, kind) : dress(q, kind));
 };
 // an empty list of rows for the people round a place, in the numbers of a key
+export const lay = new Set(); // keys of crowds without monks: a market beside a temple
 const rowsFor = (key, x, y) => {
-  const [fx, fz] = frameFor(key);
-  return Object.assign([], { who: locals(x + fx, y - fz)?.role });
+  const [fx, fz] = frameFor(key),
+    role = locals(x + fx, y - fz)?.role;
+  return Object.assign([], { who: role && lay.has(key) ? (r) => ((r = role(r)) === 'monk' ? 'walker' : r) : role });
 };
 // room: how far to the side of their line there is ground
 const walker = (o, r, x0, y0, h0, x1, y1, h1, room = 0.6) => {

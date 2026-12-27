@@ -98,10 +98,27 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
+// where to stand near x, z: on the pavement, and if the way to look is known, not with the back so close to a wall that the picture
+// would be taken over the player's ear: a little further up or down the street then
+function roomy(x, z, yaw) {
+  const first = walk.pavement(x, z);
+  if (yaw === undefined) return first;
+  let best = first,
+    most = -9;
+  for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15]) {
+    const s = along ? walk.pavement(x + Math.sin(yaw) * along, z - Math.cos(yaw) * along, 12) : first,
+      off = Math.hypot(s.x - first.x, s.z - first.z);
+    if (off > 24 || Math.abs(s.y - first.y) > 1.5) continue;
+    const free = camera.room(s.x, s.y + 1.5, s.z, yaw, 3.4);
+    if (free - off * 0.04 > most) ((most = free - off * 0.04), (best = s));
+    if (!along && free > 3) break;
+  }
+  return best;
+}
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  else s = walk.pavement(x, z);
+  else s = roomy(x, z, how.yaw);
   walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   if (how.yaw === undefined) {
@@ -126,11 +143,18 @@ function stand() {
 // lets the player walk somewhere by itself, then calls back; whoever steers meanwhile calls it off
 export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
+// begun already, before the flight was left, it goes on from there and not from where the map would look on; to a place far off it begins anew
+let goal = null;
+function down(x, z) {
+  if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
+  else descent.begin(ctx.E.camera, x, z);
+  goal = [x, z];
+}
 // the picture stays in the air over there until play.enter() is called, however long that takes
 play.hover = (x, z) => {
   if (!ctx || ctx.still) return;
   hover = { x, z };
-  descent.begin(ctx.E.camera, x, z);
+  down(x, z);
   drawn(0);
   ctx.C.stop?.();
   ctx.C.hold?.(0);
@@ -158,7 +182,7 @@ play.mode_('foot', {
       passed(0);
       drawn(0);
       ctx?.C.hold?.(0); // the page's own way over there goes through everything
-      if (ctx) descent.begin(ctx.E.camera, x, z);
+      if (ctx) down(x, z);
       play.me.x = x;
       play.me.y = solid.bare(x, z);
       play.me.z = z;
@@ -257,6 +281,7 @@ play.mode_('foot', {
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
+      rise: body.mode === 'down' ? 1.3 : 0,
       fov: 54,
       view: 'over',
       under: body.mode === 'dive' ? body.water : null,
@@ -687,5 +712,6 @@ hooks.shift.push((dx, dz) => {
   play.me.x += dx;
   play.me.z += dz;
   for (const o of [waiting, going, hover]) if (o) ((o.x += dx), (o.z += dz));
+  if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };

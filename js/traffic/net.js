@@ -70,7 +70,9 @@ export class Way {
   // ways that can follow this one, with the turn each asks for
   options() {
     if (this.next) return this.next;
-    let o = this.to.out.filter((w) => w.e !== this.e).map((w) => ({ w, turn: wrap(w.a0 - this.a1) }));
+    let o = this.to.out
+      .filter((w) => w.e !== this.e && (!w.e.shut || this.e.shut))
+      .map((w) => ({ w, turn: wrap(w.a0 - this.a1) }));
     const ok = o.filter((q) => Math.abs(q.turn) < 2.5);
     if (ok.length) o = ok;
     for (const q of o)
@@ -280,6 +282,10 @@ let stale = true;
 const dirty = () => (stale = true);
 export let junctions = [];
 // Junctions: nodes of the main network tied together by short links. Those with traffic from two axes get signals.
+/** whatever next() has worked out about the ways on is no longer true: a street was closed or opened */
+export const forget = () => {
+  for (const l of edges.values()) for (const e of l) for (const w of e.ways) w.next = null;
+};
 export function link() {
   if (!stale) return false;
   stale = false;
@@ -325,7 +331,7 @@ export function link() {
     const J = {
       x,
       y,
-      cycle: 64 + r * 34,
+      cycle: 50 + r * 24, // shorter than in life: nobody plays to wait
       off: r * 977,
       share: side.some((w) => w.c <= main.c) ? 0.5 : 0.62,
       app: [],

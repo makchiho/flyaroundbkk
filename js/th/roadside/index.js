@@ -7,7 +7,8 @@ import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
-import { cutLand } from '../../cut.js';
+import { pave } from '../../land/stream.js';
+import { cutLand, lieLand } from '../../cut.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import * as solid from '../../play/solid.js';
 import * as cables from '../../mod/cables.js';
@@ -64,6 +65,18 @@ function clear(key) {
   glow.drop(key);
   solid.remove('@road ' + key);
   for (const f of hooks.room) f('@road ' + key, null);
+  pave('@road ' + key, null);
+}
+const SLAB = KINDS.findIndex((k) => k.name === 'slab');
+// nothing grows through concrete
+function floor(key, K, rows) {
+  const spots = [];
+  K.forEach((k, i) => {
+    if (k !== SLAB) return;
+    const [x, , z, turn, l, , w] = rows.subarray(i * ROW, i * ROW + 7);
+    spots.push(...toCountry(x, z), Math.cos(turn), Math.sin(turn), l * 2, w * 2);
+  });
+  if (spots.length) pave('@road ' + key, Float64Array.from(spots));
 }
 // The country's trees grow without knowing where a village has its hall and a school its gate: they are told, and keep clear of them and of the
 // view from the road. Kind -> how far from its middle, and how far that lies towards the road, a circle each
@@ -155,6 +168,21 @@ async function furnish(cell, D) {
           rows[o + 13] = 0;
           return;
         }
+        if (K[i] === SLAB) {
+          // from edge to edge both ways, so that one meets the next and the last the kerb
+          const p = 2 * rows[o + 4],
+            q = 2 * rows[o + 6],
+            [w, e, n, t] = [
+              lieLand(x - c * p, z + s * p),
+              lieLand(x + c * p, z - s * p),
+              lieLand(x - s * q, z - c * q),
+              lieLand(x + s * q, z + c * q),
+            ];
+          H[i] = (n + t) / 2 + rows[o + 1];
+          rows[o + 12] = Math.max(-0.5, Math.min(0.5, (e - w) / (2 * p)));
+          rows[o + 13] = Math.max(-0.5, Math.min(0.5, (t - n) / (2 * q)));
+          return;
+        }
         rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);
         rows[o + 13] = slope(cutLand(x + s * 0.7, z + c * 0.7) - y);
       }
@@ -181,7 +209,7 @@ async function furnish(cell, D) {
     }
   if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
-  if (cell.wild) room(key, K, rows);
+  if (cell.wild) (room(key, K, rows), floor(key, K, rows));
   pile.set(key, { kinds: K, rows, blocks });
   later(() => {
     if (!there(cell)) return;

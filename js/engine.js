@@ -36,6 +36,8 @@ export let GX = CITY.grid.x,
 const v = (x) => ({ value: x });
 export const G = {
   ...cuttings,
+  tStreet: cuttings.tCutB, // the light of street lamps in it, for lit()
+  uStreet: v(cuttings.uCut.value[1]),
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
@@ -715,9 +717,11 @@ class Cell {
     const on = cone.intersectsBox(this.space),
       d = this.d,
       // away from the banks only tall buildings can show in the water
-      inland = mirror && !(this.bank ??= byRiver(this));
+      // and in a pond only what rises a degree over the land, or stands near
+      low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
+      inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      this.box.a.visible = on;
+      this.box.a.visible = on && !low;
       this.box.g.instanceCount = this.n[inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank];
     }
     if (this.poly) this.poly.a.visible = on && !inland;
@@ -1541,7 +1545,7 @@ function drawMirror(focus, cut) {
       o.visible = false;
       hid.push(o);
     }
-  posed(mcam, true);
+  posed(mcam, pond || true);
   mirrorTrees(true);
   // seen from below everything is turned inside out
   for (const { material: m, visible, renderOrder } of scene.children)
