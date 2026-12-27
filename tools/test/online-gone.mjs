@@ -78,7 +78,7 @@ class Socket {
   }
 }
 const said = [];
-// a file of the game's own that is not served here (js/play/hero/) is none of our business
+// a file of the game's own that is not served here (js/hero/ground.js) is none of our business
 for (const k of ['warn', 'error']) console[k] = (...a) => a[0] !== 'hero ground' && said.push(a.join(' '));
 process.on('unhandledRejection', (e) => said.push('rejected: ' + e.stack));
 const { page } = await import('./online-page.mjs'),
