@@ -21,6 +21,7 @@ self.onmessage = async ({ data }) => {
   const { answer } = await import('./rules.js'),
     theirs = await (data.cell.old ? inTown() : inCountry()),
     [E, N] = data.cell.mid;
+  if (!data.cell.old) await (await import('./terrain.js')).survey(data.cell).catch((e) => console.warn('land', e));
   // nothing stands on a railway either (js/th/transit)
   await tracks.need(E - 660, N - 660, E + 660, N + 660).catch((e) => console.warn('tracks', e));
   const { reply, move } = answer(data, (x, y) => theirs(x, y) || !tracks.free(x, y, 'wall'));

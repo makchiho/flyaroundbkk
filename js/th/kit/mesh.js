@@ -48,6 +48,7 @@ export class Shape {
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
     this.level = level;
     this.small = small;
+    this.nooks = null; // what has asked for a part of its own: see nook()
     this.thrift = false; // on a phone: what is seen from very near may be drawn with half as much
     this.part = 0;
     this.edge = 0;
@@ -112,6 +113,19 @@ export class Shape {
     f(this);
     this.whole = whole;
     this.bare.push([from, this.i]);
+    return this;
+  }
+  /** Something with details to be looked at from near, in a part one may stand far away in: f(g) draws it. At levels 0 and 1 it is drawn like
+   *  anything else; its finest model becomes a small part of its own, which comes within reach metres of it. So in a hall with ten images only
+   *  the one before the eye is made in full. Whatever f needs of g it sets itself; colours it leaves behind do not reach what comes after.
+   *  In copies and moving things there is no such choice, and all comes with the rest. See Smith.part() */
+  nook(f, reach = 3) {
+    if (!this.nooks || this.nooks.length >= this.nooks.room) return (f(this), this);
+    const { m, c, x, g: seed, foot, age, glow, hard, whole, edge } = this;
+    this.nooks.push({
+      reach,
+      f: (g) => (Object.assign(g, { m: [...m], c: [...c], x: [...x], g: seed, foot, age, glow, hard, whole, edge }), void f(g)),
+    });
     return this;
   }
   // ---- where ----

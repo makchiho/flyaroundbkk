@@ -1,5 +1,6 @@
 // The famous places of the country: which there are, and the loader that sets one up as the eye comes near and takes it down behind it.
 // How to make one: README.md. mods.js calls init() and update().
+import { SIGHTS } from './sights.js';
 import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
@@ -140,6 +141,8 @@ export function arrival(E, N, spots = []) {
     const [e, n] = s.toCountry(a.x, a.z);
     return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
   }
+  for (const [id, e, n] of spots)
+    if (SIGHTS[id] && near(e, n)) return { ...SIGHTS[id], id, yaw: (SIGHTS[id].yaw * Math.PI) / 180, y: 0 };
   return null;
 }
 /** where one stands after a flight to the airport with that id, if its hall is built (place.js: airport, arrive), else null; as arrival() */
