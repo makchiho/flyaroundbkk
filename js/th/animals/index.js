@@ -142,7 +142,7 @@ function sites(eye) {
   // and where a troop is at home in a street, some sit on its wires: two lines, once the poles are there
   for (const s of w.sites) {
     if (s.wired || tick < (s.asks ?? 0) || !s.perch?.some((q) => q.nest)) continue;
-    s.asks = tick + 90;
+    s.asks = tick + 40;
     const [x, z] = w.scene(s.E, s.N),
       W = hypot(x - eye.x, z - eye.z) < 250 ? wires(x, z, 62).filter((q) => q[7] > 12) : [],
       two = [W[0], W.find((q) => hypot(q[0] - W[0][0], q[2] - W[0][2]) > 8)].filter(Boolean);

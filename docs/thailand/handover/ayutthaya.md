@@ -6,10 +6,10 @@ Five places built by hand: four temples of the old capital and the three towers 
 | folder in js/th | what | triangles far | with the eye in it |
 | --- | --- | --- | --- |
 | `chaiwatthanaram` | great prang, four smaller, eight towers, the gallery with 120 headless images, ordination hall, two chedis, river front; swifts, two long-tail boats, the mirror in the river, a landing on the other bank | 18.3k | 310k |
-| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 499k |
-| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 470k |
-| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 426k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 225k |
+| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 302k |
+| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 466k |
+| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 281k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 175k |
 
 Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
