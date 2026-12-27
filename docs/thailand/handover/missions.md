@@ -62,7 +62,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 
 ## Known faults, worst first
 1. Watched from start to card (the long drives only in part): `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}`. Opening or ending only: `side/{songkhla,nakhonsi}`. First minutes only: `side/{phitsanulok,sukhothai,phetchabun}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**, most of them because their part of the map is not on this machine
-   - `side/phetchabun`: the talk is held on the carriageway, there is no field and the end is two lines on the radio: it wants a place of its own
+   - `side/phetchabun` was turned round: it used to climb 120 m with a load to be brought *down*. Now 4.2 km and 420 m down, from `cabbage-hill` to `cabbage-yard`; opening, first 300 m and ending seen, the hairpins in between not. Check the heights of other mountain drives the same way
    - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
 2. Long drives with a load have not been judged by a human hand; the one down from Doi Suthep (`north/shoe`) looks too hard
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
@@ -91,7 +91,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - From drive the rides of fault 6 and seats for company; from animals a dog that follows; from transit `W.train`: riding along inside; from people the figures of `bodies.js` seen once close up
 
 ## The next steps
-1. A place and an ending for `side/phetchabun`, then the rest of `side/{phitsanulok,sukhothai}` and `small/*`
+1. The hairpins of `side/phetchabun`, then the rest of `side/{phitsanulok,sukhothai}` and `small/*`
 2. A human hand on the drives with a load
 3. Two players in `bkk/stool`, with online
 
