@@ -106,6 +106,7 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
   landed = null, // { x, z }: where one was set down last
+  eye = null, // the camera as it was in the flight, while that is being left
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
 // has the ground made by hand come there, the measured streets round Siam too?
 const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
@@ -165,7 +166,7 @@ let goal = null;
 function down(x, z) {
   dress?.();
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
-  else descent.begin(ctx.E.camera, x, z);
+  else descent.begin(eye || ctx.E.camera, x, z);
   goal = [x, z];
   if (!ctx.still) cover(x, z);
 }
@@ -191,6 +192,13 @@ play.mode_('foot', {
     brink.forget();
     going = null;
     wanted = aloft = false;
+    if (how.off && how.off !== 'water' && ctx && !ctx.still) {
+      // round the tuk-tuk to behind the player, not straight across its roof
+      descent.begin(eye || ctx.E.camera, x, z);
+      const b = [];
+      whistle.box(b);
+      descent.shy(b[0]);
+    }
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else if (how.firm && solid.ready(x, z, 30)) {
@@ -462,7 +470,7 @@ function airborne(dt) {
   if (search) {
     const n = below.slice(search, ms);
     stale += dt;
-    if (n.done) ((under = n.value), (search = null), (looked = 0.4));
+    if (n.done) ((under = n.value), (search = null), (looked = n.value ? 0.4 : 0.1));
     else if (stale > 0.5) under = null; // old words must not lie
   } else if ((looked -= dt) <= 0) {
     looked = 0.4;
@@ -864,10 +872,13 @@ export async function init(c) {
     if (name === 'fly' && was === 'foot' && !how?.sudden && !how?.from && !wanted && !ctx.still && play.whistle()) return true;
     nested = true;
     hover = null;
+    // where one sees it from now: leaving the flight puts the camera back over the map
+    const { position, quaternion, rotation, fov } = ctx.E.camera;
+    eye = was === 'fly' ? { position: position.clone(), quaternion: quaternion.clone(), rotation: rotation.clone(), fov } : null;
     if (name !== 'foot') descent.end();
     try {
       if (mine(name) && !mine(was)) C.stop?.();
-      if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
+      if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(how?.off && how.off !== 'water' ? 0 : 1.2);
       if (!mine(name)) (hand(), blink(false));
       if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
@@ -875,6 +886,7 @@ export async function init(c) {
       return ok;
     } finally {
       nested = false;
+      eye = null;
     }
   };
   // the buttons of the page start and end the flight by themselves
