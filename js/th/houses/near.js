@@ -8,7 +8,7 @@ import { hooks, later, spent } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
-import { sheetJobs } from './sheet.js';
+import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
 import * as solid from '../../play/solid.js';
@@ -34,7 +34,7 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
+  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
@@ -43,7 +43,7 @@ function paint() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   const g = c.getContext('2d');
   g.fillStyle = '#8a8274';
-  g.fillRect(0, 0, 2048, 2048);
+  g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));

@@ -527,6 +527,7 @@ export class Place {
     for (const p of this.rows.people) if (!p.hours) this.folk(this.id, p);
   }
   folk(id, p) {
+    if (this.spec.lay) people.lay?.add(id);
     const T = (turn) => {
         const a = turn * RAD + this.site.turn;
         return Math.atan2(-Math.cos(a), Math.sin(a));

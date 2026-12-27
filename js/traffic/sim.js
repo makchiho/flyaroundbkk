@@ -1,6 +1,6 @@
 // Who drives where: lanes, following distances, red lights, motorbikes filtering to the front.
 import { edges, light, redFor, at, wrap, link, forget, addCell, dropCell, busyZebra, clear as aside } from './net.js';
-import { TYPES } from './models.js';
+import { TYPES, MODELS } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
 import { hooks } from '../hooks.js';
@@ -169,11 +169,13 @@ const mix = (w) => {
   const i = w.e.X.length >> 1;
   return (w.mix = mixOf(w.e.X[i] + O.x, w.e.Y[i] - O.z));
 };
+// what never gets faster than this, on whatever road, in m/s
+const SLOW = { etan: 4.4, peddler: 3.3 };
 const pose = [0, 0, 0, 0];
 function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,
-    side = fit.m === 'cart',
-    size = side ? [1.95, 1.5] : TYPES[fit.k].size,
+    side = fit.m === 'cart' || fit.m in SLOW,
+    size = side ? MODELS[fit.m].size : TYPES[fit.k].size,
     m = lane.moto,
     big = fit.k === 'bus' || fit.k === 'truck',
     v = {
@@ -184,7 +186,10 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
       L: size[0],
       wb: m ? 1.2 : size[0] * 0.58,
       nose: (size[0] - (m ? 1.2 : size[0] * 0.58)) / 2, // bodywork ahead of the front axle, which is what p measures
-      v0: SPEED(w.c) * (0.82 + rnd() * 0.3) * (m ? 1.12 : side ? 0.62 : big ? 0.82 : fit.k === 'tuk' ? 0.85 : 1),
+      v0:
+        SPEED(w.c) *
+        (0.82 + rnd() * 0.3) *
+        (m ? 1.12 : fit.m in SLOW ? SLOW[fit.m] / SPEED(w.c) : side ? 0.62 : big ? 0.82 : fit.k === 'tuk' ? 0.85 : 1),
       f: 0.8 + rnd() * 0.45, // how close this driver follows
       a: m ? 2.8 : big ? 1 : 1.7,
       s0: m ? 0.55 + rnd() * 0.5 : 1.5 + rnd() * 1.3,
@@ -692,7 +697,7 @@ export function step(dt) {
           oy = v.y;
         v.lane = n;
         v.turned = Math.abs(wrap(n.way.a0 - w.a1));
-        v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
+        if (!(v.m in SLOW)) v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
         at(n.way, v.p, n.o + v.j, pose);
         v.ex = ox - pose[0];
         v.ey = oy - pose[1];
