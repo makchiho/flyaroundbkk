@@ -171,6 +171,8 @@ export const FAMOUS = [
   ['nang-yuan', 'Ko Nang Yuan', 'เกาะนางยวน', 99.8150, 10.1170, 'i', 600, 'Three islands, one beach.', 'สามเกาะ หาดเดียว'],
   ['ko-phangan', 'Ko Pha-ngan', 'เกาะพะงัน', 100.0370, 9.7310, 'i', 9000, 'Quiet twenty-nine nights a month.', 'เงียบเดือนละยี่สิบเก้าคืน'],
   ['ko-samui', 'Ko Samui', 'เกาะสมุย', 100.0130, 9.5120, 'i', 14000, 'Coconuts, and a road all the way round.', 'มะพร้าวและถนนรอบเกาะ'],
+  ['hin-ta', 'Hin Ta', 'หินตา', 100.03969, 9.45201, 'b', 200, 'Round granite, and coconut caramel behind it.', 'หินกลมริมทะเล กับกาละแมหอมมะพร้าว'],
+  ['ang-thong', 'Ang Thong Marine Park', 'หมู่เกาะอ่างทอง', 99.672, 9.6367, 'i', 6000, 'Climb a rope for half a kilometre, count the islands.', 'ไต่เชือกครึ่งกิโล แล้วนับเกาะ'],
   ['khao-sok', 'Cheow Lan Lake', 'เขื่อนเชี่ยวหลาน', 98.8050, 8.9720, 'w', 9000, 'Limestone rising out of green water.', 'เขาหินปูนเหนือน้ำเขียว'],
   ['khao-lak', 'Khao Lak', 'เขาหลัก', 98.2340, 8.6370, 'b', 5000, 'Long beach, short street.', 'หาดยาว ถนนสั้น'],
   ['similan', 'Similan Islands', 'หมู่เกาะสิมิลัน', 97.6430, 8.6530, 'i', 6000, 'Sail Rock and very blue water.', 'หินเรือใบกับน้ำสีฟ้า'],

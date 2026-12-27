@@ -1,6 +1,6 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Nine places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
+Eleven places by hand; two of them for the evening: `hua-hin-night` and `amphawa` (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
@@ -14,6 +14,8 @@ Nine places by hand; two of them for the evening: `hua-hin-night` and `amphawa` 
 | `amphawa` | 7k / 163k | 19:30 in the viewer and in the game, 10 h in the viewer |
 | `samui` | 6k / 459k | sunrise, dusk, night, from the sea |
 | `plai-laem` | 8k / 150k | morning, dusk, night |
+| `ang-thong` | 2k / 3k (without wood, land and boats) | morning, on foot in the game: viewpoint, two spots on the trail, beach, beside the pier |
+| `hin-ta` | 3k / 36k | morning, on foot in the game: arrival, among the rocks, lane of the shops, view deck |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
@@ -62,6 +64,12 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - Plai Laem: heights (about 15 m with the seat) are worked out from the width of the bases in the open map; no source gave a figure. Samui: sources say 12 m or 15 m; it is 12 m on a seat of 4.4 m.
 - `js/shade/mirror.js`: a ripple that points just past the rim of the picture takes the colour at the rim; before, bright rags of sky stood along it.
 
+### Ang Thong and Hin Ta
+- `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place: `clear` takes away the wood of the land.
+- The boat: route `angthong` in js/th/transit/data/water.json (Nathon to Ko Wua Ta Lap, straight over the open sea), also in pipeline/country/transit_water.py. Its last stop uses the pier of the place (last number 0). `transit_piers.mjs` would write a pier of its own across it: put the stop back after running it.
+- `hin-ta`: the granite is a skin of its own (`GRANITE` in index.js). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
+- `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land.
+
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
 2. Some houses of the map near Plai Laem and Pattaya have flat black or white openings on the ground floor.
@@ -73,6 +81,7 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 8. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
 
 - Arrivals on the two canal bridges (Amphawa, Damnoen Saduak): the bridges are narrow, so the camera stands beyond the rear railing, which crosses the player's legs in the picture.
+- Ang Thong: the green lake inside Ko Mae Ko is not modelled. The steps are more regular than the real rough path. Nobody has been seen riding the boat from Nathon in the game; only the timetable is tested.
 
 ## Next
 1. Fish that crowd round the bridges of Plai Laem.
