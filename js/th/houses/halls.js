@@ -367,6 +367,21 @@ function inside(m, b, fine) {
         m.ink([0.86, 0.86, 0.84], M.plain).box(-0.9, 0.9, 2.8, 3.9, 0.35, 0.4, '').ink([0.75, 0.25, 0.08], M.plain, 0, 90);
         for (let e = 0; e < 8; e++) m.rod([Math.cos(e * 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785) * 0.23], [Math.cos(e * 0.785 + 0.785) * 0.23, 3.02, 0.66 + Math.sin(e * 0.785 + 0.785) * 0.23], 0.012, 3); // prettier-ignore
       });
+  } else if (st === S5.BARN && fine) {
+    // what is kept in the dry: sacks in piles, crates, a barrow's worth of cartons, somebody's scooter; a way stays free down the middle
+    const n = Math.min(12, Math.floor((L - 2) / 3.2));
+    for (let i = 0; i < n; i++)
+      for (const g of [-1, 1]) {
+        const q = r(i * 7 + g + 100);
+        if (q > 0.62) continue;
+        m.put((i - (n - 1) / 2) * 3.2, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => {
+          if (q < 0.3)
+            for (let k = 0; k < 9; k++) m.put(((k % 3) - 1) * 0.62, 0.02 + Math.floor(k / 6) * 0.3, (Math.floor(k / 3) % 2) * 0.5 - 0.25, r(k + i) * 0.4, (m) => T.sack(m));
+          else if (q < 0.42) for (let k = 0; k < 4; k++) m.put((k % 2) * 0.6 - 0.3, k > 1 ? 0.3 : 0, 0, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(i + k * 3))));
+          else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
+          else T.scooter(m, (k) => r(k + i * 13));
+        });
+      }
   } else if (st === S5.MARKET && fine) {
     // tiled slabs in rows, some with their goods laid out, some empty under a cloth
     const nx = Math.min(8, Math.floor(L / 3)),
@@ -427,6 +442,19 @@ export function canopy(m, b, env, detail) {
         -b.drop - 0.3,
         y,
       );
+  }
+  // somebody keeps something under it: a scooter, a table to sit at, crates; more under a long one, the middle stays free
+  if (detail > 1 && f.hr >= 0 && W > 2.6 && y < 6) {
+    const r = (n) => rnd(Math.floor(s * 1e6), n + 200);
+    for (let i = 0, k = Math.min(6, Math.floor(L / 3)); i < k; i++) {
+      const q = r(i);
+      if (q > 0.5) continue;
+      m.put((i - (k - 1) / 2) * 3, -b.drop * 0.5, (r(i + 9) < 0.5 ? -1 : 1) * Math.max(0, W / 2 - 1.3), r(i + 20) * 0.5, (m) => {
+        if (q < 0.2) T.scooter(m, (n) => r(n + i * 17));
+        else if (q < 0.34) T.marble(m, (n) => r(n + i * 19));
+        else T.cartonPile(m, (n) => r(n + i * 23));
+      });
+    }
   }
   m.pop();
 }

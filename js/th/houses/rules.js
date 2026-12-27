@@ -484,6 +484,12 @@ export function typify(cell, E0, N0, S, landKind = null) {
       if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;
       o.low = true;
     }
+    // a house of thirty metres is none: a row of shops by the street, else flats; and nobody builds a house of timber four floors high
+    if (landKind && o.k === 1) {
+      if (o.L > 21 || area > 300) ((o.k = sells && o.H > 3.4 ? 0 : 2), (o.H = Math.min(o.H, o.k ? 13 : 10)));
+      else o.H = Math.min(o.H, 7.2 + 0.6 * hash(o.s, 25));
+      o.low = true;
+    }
     // neighbours of the same size share the lot for a type: an estate is built in one go
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
