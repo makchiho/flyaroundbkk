@@ -29,6 +29,7 @@ export function build(P) {
   P.part('look-out', { near: 240, close: 14 }, tower);
   P.part('great lotus', { near: 260, close: 16 }, monument);
   P.part('name', { near: 200, close: 12 }, (g) => name(P, g));
+  P.part('gate', { near: 260, close: 14 }, (g) => gate(P, g));
   // ---- boats at the piers ----
   const moored = [];
   FINGERS.forEach(([x, z, , s], f) => {
@@ -411,8 +412,30 @@ function name(P, g) {
   if (g.level) for (const s of [-1, 1]) g.at(s * 4.75, 0.55, 0.2, 0, 0.42, flower);
   return g.pop();
 }
+// where the road of the open map ends, behind the stalls: a way round them, under an arch between two flowers on stalks (guessed)
+const COME = [[12, -133], [5, -131.5], [-3, -127], [-9, -119], [-11, -110], [-11.2, -107.4]]; // prettier-ignore
+const GATE = [-9.6, -116.8, 14]; // x, z, turn of its inner side
+function gate(P, g) {
+  P.path(g, COME, 5.2, { mat: 'slabs', colour: 0xc8bcae, ink: { age: 0.4 }, lift: 0.1, edge: 0.15, smooth: 5, step: 1.4 });
+  g.ink('granite', 0xb8a898, { age: 0.3 }).at(-11.2, PLAZA, -107.1, 20.8, 1, (g) => g.box(0, -0.2, 0, 5.7, 0.4, 0.8)); // over the kerb of the court
+  g.at(GATE[0], P.ground(GATE[0], GATE[1]), GATE[1], GATE[2], 1, (g) => {
+    for (const s of [-1, 1]) {
+      g.ink('granite', 0xb8a898, { age: 0.3 }).round([[0.62, -0.4], [0.62, 0.35], [0.5, 0.5], [0, 0.5]], g.sides(14, 8), { at: [s * 3.7, 0] }); // prettier-ignore
+      g.ink('wash', 0x5c8a4c, { age: 0.15 }).tube([[s * 3.7, 0.4, 0, 0.24], [s * 3.86, 1.8, 0, 0.19], [s * 3.78, 3.2, 0, 0.16], [s * 3.5, 4.3, 0, 0.17]], g.sides(10, 6)); // prettier-ignore
+      g.at(s * 3.5, 4.2, 0, 0, 1.15, flower);
+      // a leaf at the foot
+      g.ink('wash', 0x4c7a44, { age: 0.2 }).round([[0, 0.62], [0.9, 0.56], [1.15, 0.66], [1.1, 0.58], [0.9, 0.5], [0, 0.5]], g.sides(16, 8), { at: [s * 4.1, 0.2] }); // prettier-ignore
+    }
+    // the board hangs between the stalks
+    g.ink('wash', 0xb01c5c, { age: 0.12 }).box(0, 3.1, 0, 7.3, 0.95, 0.16, { under: true });
+    for (const [t, th, en] of [[180, 'ทะเลบัวแดง', 'RED LOTUS LAKE'], [0, 'ขอบคุณที่มาเยือน', 'THANK YOU · SAFE TRAVELS']]) { g.push().turn(t).move(0, 3.14, 0.09); P.sign(g, [th, en], 6.9, 0.87, { back: 0xb01c5c, ink: 0xfff0f6, night: true }); g.pop(); } // prettier-ignore
+  });
+}
 function life(P) {
-  for (const [kind, x, z, h] of [['rain', -44, -84, 9], ['rain', -14, -112, 9], ['tamarind', 33, -112, 8], ['coconut', 40, -96, 9], ['coconut', -54, -80, 10], ['coconut', -26, -62, 6], ['frangipani', -19, -70, 5], ['frangipani', 13, -92, 5], ['coconut', -12, -14, 5], ['coconut', -23, -48, 7], ['mango', 52, -112, 8], ['bamboo', -66, -74, 8]]) P.tree(kind, x, z, h, { turn: x * 23 }); // prettier-ignore
+  P.walk(COME, { width: 2.6, perMetre: 0.07, hours: [5.5, 17] });
+  P.crowd(-6.4, -112.6, 4, 1.2, { turn: 20, hours: [5.5, 16] });
+  P.lamp(GATE[0], P.ground(GATE[0], GATE[1]) + 2.9, GATE[1], 0.7, 0xffe0b0);
+  for (const [kind, x, z, h] of [['rain', -44, -84, 9], ['rain', -25, -115, 9], ['tamarind', 33, -112, 8], ['coconut', 40, -96, 9], ['coconut', -54, -80, 10], ['coconut', -26, -62, 6], ['frangipani', -19, -70, 5], ['frangipani', 13, -92, 5], ['coconut', -12, -14, 5], ['coconut', -23, -48, 7], ['mango', 52, -112, 8], ['bamboo', -66, -74, 8]]) P.tree(kind, x, z, h, { turn: x * 23 }); // prettier-ignore
   P.crowd(-8, -92, 7, 3.5, { y: PLAZA });
   P.crowd(8, -101, 6, 4, { y: PLAZA, turn: 180 });
   P.crowd(4, -91, 4, 1.4, { y: PLAZA, turn: 180 });
