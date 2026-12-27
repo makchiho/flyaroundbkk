@@ -83,7 +83,12 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lines in files of others, for `people` to know: `folk/shapes.js` (nails, candle, sword, sueng), `folk/worn.js` and `fit.js` (`jewels`: garland, gold
   flowers, necklace, woven hem for her; cloth round the brow and braid for him; the belt of `sash()` now lies on the cloth), `folk/index.js` (`star`: so many
   metres sooner a detailed body, for those on a stage; `under`: stays dry; a stand-in with a seat below 0.2 sits on the ground), `folk/company.js`
-  (`star`, `dry` for `folk.put`), `mod/people.js` (`dry` for `seat`), `traffic/wardrobe.js` (`under()`).
+  (`star`, `dry` for `folk.put`), `folk/close.js` (finer and coarser places are counted apart: before, the first in rank could wait for good behind
+  others who kept theirs), `mod/people.js` (`dry` for `seat`), `traffic/wardrobe.js` (`under()`).
+
+- Seen in the game: 19.4 h from the mats and close to the stage (all six dances), rain and phone settings at 19.8 h, garden and rehearsal at 11 h.
+- Weak: the light does not go down for the candle dance; one walks through guests and trays; the players sit but, far off, do not play; the long drums
+  are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
 
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
