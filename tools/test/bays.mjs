@@ -62,6 +62,7 @@ for (const [name, lon, lat, R] of [
 {
   const [E, N] = geo(100.060113, 13.819672),
     all = H.tile(...H.tileOf(E, N));
+  use(list);
   await H.rough();
   await H.loadMid(...H.midOf(E, N));
   assert(!all, 'this has to be asked before the tile is there');
