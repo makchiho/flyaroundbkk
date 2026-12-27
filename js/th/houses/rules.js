@@ -295,6 +295,7 @@ function style(k, o, r) {
     if (o.shed !== undefined) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
+    if (use === USE.MONKS && !city) return S5.MARKET; // the open sala of a temple
     if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
     if (use === USE.SHOP) return sells && H > 6 ? S5.SHOPS : S5.MARKET;
     if (use === USE.WORKS) return A > 700 && !city && r(13) < 0.12 ? S5.MILL : S5.STORE;
@@ -470,7 +471,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (landKind && o.k === 5) {
       const d = hash(o.s, 23),
         e = hash(o.s, 24),
-        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && near > 5),
+        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && (near > 5 || (near > 0 && area > 1200))),
         street = best < 40 && cls < 8;
       if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
       else if (plain && street && area < 400) {
@@ -480,7 +481,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
       } else if (plain && street && (area < 1500 || (best < 14 && d < 0.75))) {
         o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.24 ? S5.MARKET : S5.FRONT;
         o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
-      } else if (plain && near > 5 && best < 60 && (o.use === USE.FARM || Math.max(o.L, o.W) > 3.6 * Math.min(o.L, o.W))) o.shed = S5.MARKET; // no cowshed in the middle of a town
+      } else if ((plain || o.use === USE.FARM) && (near > 5 || (near > 0 && area > 1200)) && best < 60 && (o.use === USE.FARM || Math.max(o.L, o.W) > 3.6 * Math.min(o.L, o.W))) o.shed = S5.MARKET; // no cowshed in the middle of a town
       else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
       if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;
       o.low = true;
