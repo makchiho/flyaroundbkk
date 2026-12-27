@@ -423,6 +423,7 @@ export class Shape {
   // Round body: prof = [[radius, height], ...] from below upwards. seg: sides at 20 m; o.arc: [from, to] degrees (0 looks right, 90 at you);
   // o.sx, o.sz: squash. Gentle bends are shaded smooth, sharp ones stay sharp
   round(prof, seg = 16, o = {}) {
+    if (o.at) return this.at(o.at[0], 0, o.at[1], 0, 1, (g) => g.round(prof, seg, { ...o, at: undefined })); // at: [x, z] of its axis
     if (this.c[3] === M.bamboo) {
       const r = max(...prof.map((p) => p[0])), y = prof.map((p) => p[1]); // prettier-ignore
       if (r * this.scale < 0.1 && max(...y) - min(...y) > r * 4) return this.cane(() => this.round(prof, seg, o));

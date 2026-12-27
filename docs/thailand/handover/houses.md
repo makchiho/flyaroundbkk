@@ -217,3 +217,19 @@ of the old one, but for a few hundred dots at edges.
 trestles. `js/th/roadside/carless.js` reads it, piece by piece. The traffic does not ask
 it yet. Not there: Ko Kret (a box would take in both banks). To see such yards on the test page put a box round 0, 0 into `ISLES` for a moment.
 Still wrong on those islands: painted boards may offer motorbikes, and a motorcycle workshop has bicycles in it.
+
+## Huts and bars by the beach, 27 December, evening
+
+Two new styles of kind 1: `HUT` (12) on posts, thatch or tin, with a veranda cut into the front, and `BAR` (13), open on all sides. The lot
+stands in `typify()` of `rules.js`: in the south and the east, within ten minutes of a beach (`seaside()`), low, under 300 m2, a third of the houses and half
+of what the map calls a resort; not in a dense row along a street. A bar needs sand within 70 m (`strand()`). Near: `beach.js`; painted: `houseWall()`
+in `js/shade/low.js` (the veranda is looked through to a wall that stands back, `veranda()` in `rules.js` has the same depth), thatch in
+`lowRoof()`, `soffit()` and `roofLook()`; the slim text for Windows only knows wood, the open space below and no thatch pattern.
+
+`sky` of a corner between -0.16 and 0 now means: under an open roof with lamps, daylight by day and warm after dark (`shade.js`).
+Counted: Lipe 291 huts and 42 bars, Phi Phi 237 and 18, Railay with Ao Nang 395 and 19, Patong 280 and 8.
+Weak: many bars stand together on Lipe; no bar has a name; the south of Samet was not counted. Shops in place of motorcycle garages on islands
+without motorcycles are massage shops; from afar the painted sign may still show a garage.
+Stairs of raised houses (`meets()` in `parts.js`) end where the slope meets them, not at the lowest ground under the house.
+Looked at in the form for Windows (`&win=1`), day, night and rain: Dinso, Chiang Mai's temples, Yaowarat, the huts of Ao Nang: sound. `oldtown.mjs`
+after the shorter programs, th/frames and the huts: every view within 0.1 of what it was. Ko Kret is in `js/traffic/isles.js`, as strips.
