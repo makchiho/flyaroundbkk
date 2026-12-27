@@ -353,14 +353,18 @@ const ride = (m, p, S) => {
   }
   back(p, (two ? 0.2 - lean * 0.35 : 0.2) * sat + b + up * (two ? 0.3 : 0.75) + 0.6 * bow, 0.42 * over + along, side * 0.6);
   // one sits so that the elbows stay bent: whoever is too far from the bar leans towards it (not while getting in through a door)
-  if (driver && !door && V.grips) {
+  if (driver && V.grips) {
     const far = (d) => {
       set(p, 'hips', euler(pitch + d, 0.05 * over, side * 0.4));
       return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - 0.6; // prettier-ignore
     };
-    let d = clamp(far(0) / 0.4, 0, 0.42);
-    d = clamp(d + far(d) / 0.4, 0, 0.42);
-    m.bow = m.bow === undefined || S.enter ? d : m.bow + (d - m.bow) * ease(9, dt);
+    let d = 0;
+    if (!door) {
+      d = clamp(far(0) / 0.4, 0, 0.42);
+      d = clamp(d + far(d) / 0.4, 0, 0.42);
+    }
+    // out of the door and in again it comes and goes by degrees
+    m.bow = !door && (m.bow === undefined || S.enter) ? d : (m.bow || 0) + (d - (m.bow || 0)) * ease(9, dt);
     far(m.bow);
   }
   m.free = true;
