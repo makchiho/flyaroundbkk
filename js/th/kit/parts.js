@@ -388,8 +388,24 @@ export function pot(g, d = 0.7, plant = 0x3f6a30) {
   }
   return g.solid(true);
 }
-/** a bench of concrete or teak, l long */
-export const bench = (g, l = 1.6, mat = 'terrazzo', colour) => g.ink(mat, colour, { age: 0.3, q: 1 }).box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
+/** a bench without a back, l long: of 'teak' boards on two trestles, or cast in 'terrazzo' or concrete */
+export function bench(g, l = 1.6, mat = 'terrazzo', colour) {
+  g.ink(mat, colour, { age: 0.3, q: 1 });
+  if (!g.close) return g.box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
+  if (mat === 'teak') {
+    for (let i = 0; i < 4; i++) g.box(0, 0.425, (i - 1.5) * 0.107, l - 0.012 * (i % 2), 0.035, 0.097, { under: true });
+    g.both((g) => {
+      g.box(l * 0.38, 0.365, 0, 0.07, 0.06, 0.4, { under: true });
+      for (const z of [-1, 1]) g.beam([l * 0.38, 0, z * 0.185], [l * 0.38, 0.37, z * 0.135], 0.06, 0.06);
+      g.box(l * 0.38, 0.12, 0, 0.032, 0.05, 0.31, { under: true });
+    });
+    return g.box(0, 0.13, 0, l * 0.76 + 0.1, 0.05, 0.03, { under: true });
+  }
+  // the seat with a round nose, on two feet drawn in at the waist
+  const nose = Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * PI; return [0.18 + 0.04 * cos(a), 0.42 + 0.04 * sin(a)]; }); // prettier-ignore
+  g.push().turn(90).plate([...nose, ...nose.map(([x, y]) => [-x, 0.84 - y])], 0, l).pop(); // prettier-ignore
+  return g.both((g) => g.push().move(l * 0.38, 0, 0).turn(90).plate([[-0.18, 0], [0.18, 0], [0.18, 0.05], [0.115, 0.1], [0.095, 0.2], [0.115, 0.3], [0.17, 0.38], [-0.17, 0.38], [-0.115, 0.3], [-0.095, 0.2], [-0.115, 0.1], [-0.18, 0.05]], 0, 0.1).pop()); // prettier-ignore
+}
 // a small roof of two slopes that sag, its ridge along z: w wide, l long, rise high, its eaves at y; for what is no bigger than a doll's house
 function tinyRoof(g, w, l, y, rise, field) {
   const n = g.close ? 5 : 3, on = (v) => [(v * w) / 2, y + rise * (1 - v) ** 1.4]; // prettier-ignore
