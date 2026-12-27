@@ -21,7 +21,7 @@ import { CABIN, FLOOR as CARPET } from './cabin.js';
 import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
 import { emit } from './many.js';
-import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
+import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
   SAT = 0.74,
@@ -490,6 +490,7 @@ export function put(q) {
       Object.assign(play.me, { x, z });
       return play.enter('foot', { x, z, yaw, y });
     }
+    l.course.at(q.s + houseAt(q), p);
     // the house stands to the right of the line when side is -1
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);
@@ -663,12 +664,12 @@ function offer() {
     const near = me.seat
       ? null
       : doorsOf(p, T.open?.(p, now, hold())).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
-    if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
+    if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h?.en ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
   }
   // on the street it stops where one likes
   if (T.kind === 'road') {
     if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
-    return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks(), (T.asks = null)) } : null;
+    return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks?.(), (T.asks = null)) } : null;
   }
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
@@ -767,7 +768,11 @@ function menu() {
     const t = transit.time(),
       h = now && T.here(now),
       list = [];
-    if (h) list.push({ label: { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` }, use: () => leave() });
+    if (h)
+      list.push({
+        label: h.en ? { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` } : { en: 'Get off here', th: 'ลงที่นี่' },
+        use: () => leave(),
+      });
     list.push(me.seat ? { label: { en: 'Stand up', th: 'ลุกขึ้น' }, use: up } : { label: { en: 'Find a seat by the window', th: 'หาที่นั่งริมหน้าต่าง' }, use: () => (me.want = true) }); // prettier-ignore
     list.push(...(T.naps ?? []));
     const A = T.ahead(t)

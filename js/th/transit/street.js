@@ -13,6 +13,7 @@ import { COOL } from './cool.js';
 import { livery } from './kinds.js';
 import { CITIES, lay, townAt, bound, ways, kerb } from './cities.js';
 import { land } from '../../land/index.js';
+import { old } from '../../land/height.js';
 const { cos, sin, hypot, abs, min, max, PI } = Math,
   SOFT = 1.9; // how hard it brakes for somebody at the roadside, m/s2
 // the benches: as in js/play/vehicles-specs.js, but one looks across, and nobody sits at the wheel
@@ -41,6 +42,8 @@ KIND.coach = { label: { th: 'รถทัวร์', en: 'Coach' }, name: 'coach
 KIND.cool = { label: { th: 'รถเมล์ปรับอากาศ', en: 'Air-conditioned bus' }, name: 'cool', model: COOL.cool };
 KIND.volt = { label: { th: 'รถเมล์ไฟฟ้า', en: 'Electric bus' }, name: 'volt', model: COOL.volt };
 const BUSES = [null, KIND.bus, KIND.cool, KIND.volt, KIND.coach]; // by the variant in js/traffic/sim.js
+// a coach of the long roads stops for nobody in the middle of Bangkok: there one waves to the buses of the city
+const waved = (v) => kindOf(v) && !(v.vr === 4 && v.k === 'bus' && old(v.x + O.x, v.y - O.z));
 const kindOf = (v) =>
   v.k === 'bus' ? (BUSES[v.vr] ?? null) : v.k === 'tuk' ? KIND.tuk : v.k === 'pickup' && v.vr === 2 ? KIND.pickup : null;
 let Tr = null, // js/traffic.js
@@ -87,7 +90,7 @@ function trip(v) {
       return W;
     },
     place: (i, w, out) => Object.assign(out, w),
-    here: (w) => (abs(w.v) < 0.25 ? { th: 'ริมถนน', en: 'at the roadside', E: w.E, N: w.N } : null),
+    here: (w) => (abs(w.v) < 0.25 ? { E: w.E, N: w.N } : null),
     ahead: () => [],
     next: () => [],
     beside: () => ashore(v),
@@ -143,12 +146,12 @@ function beside(v = mine ?? wants?.v) {
 // where one is set down: over the kerb if it is near, or the motorbikes that squeeze past push one along
 function ashore(v) {
   const b = beside(v),
-    k = kerb(Tr.net.edges, b.x, -b.z, 14);
+    k = kerb(Tr.net.edges, b.x, -b.z, 24);
   if (!k) return b;
   // to the left of its side, never under it where it stands close to the kerb
   const out = -(k[0] - b.x) * sin(v.an) + (-k[1] - b.z) * -cos(v.an);
   // and on a bridge there is nothing over the edge
-  const there = out > 0 && hypot(k[0] - b.x, -k[1] - b.z) < 6.5 && abs(solid.ground(k[0], -k[1], b.y + 1).y - b.y) < 0.4;
+  const there = out > 0 && hypot(k[0] - b.x, -k[1] - b.z) < 15 && abs(solid.ground(k[0], -k[1], b.y + 1).y - b.y) < 0.4;
   return there ? { ...b, x: k[0], z: -k[1] } : b;
 }
 const ask = () => (off_ = true);
@@ -339,11 +342,25 @@ function goes(v) {
   const c = bound(townHere(), v.sd);
   return { en: ` to ${c.en}`, th: `ไป${c.th}` };
 }
+// would it drive on at once? Not in a queue, nor before a red light: whoever gets on there sits and waits. on: metres it still rolls
+function leaves(v, on = 0) {
+  const w = v.lane?.way,
+    q = v.lane?.q;
+  if (!w || !q) return false;
+  const lead = q[q.indexOf(v) - 1],
+    rest = w.len - v.p - on,
+    next = lead ? null : v.path[0]?.q.at(-1),
+    ahead = lead ?? next,
+    room = lead ? lead.p - lead.L - v.p - on : next ? rest + next.p - next.L : 99;
+  if (ahead && ahead.v < 2.5 && room < 12) return false;
+  const { clock } = Tr.sim;
+  return !(w.sig && rest < 45 && (Tr.net.light(w, clock) < 2 || Tr.net.light(w, clock + 5) < 2));
+}
 // one near by that comes this way or stands
 function near(m, most) {
   let best = null;
   for (const v of Tr.sim.cars) {
-    if (!kindOf(v) || v.an === undefined) continue;
+    if (v.an === undefined || !waved(v)) continue;
     const dx = m.x - v.x,
       dy = -m.z - v.y,
       d = hypot(dx, dy);
@@ -351,6 +368,7 @@ function near(m, most) {
     // past already?
     const ahead = dx * cos(v.an) + dy * sin(v.an);
     if (v.v > 1 && ahead < (v.v * v.v) / (2 * SOFT) - 4) continue;
+    if (v.k === 'bus' && wants?.v !== v && !leaves(v, (v.v * v.v) / (2 * SOFT))) continue;
     if (!best || d < best.d) best = { v, d };
   }
   return best;

@@ -3,6 +3,7 @@ import { readLines } from './lines.js';
 import { CARS } from './cars.js';
 import { bus } from './bus.js';
 import { BOATS, pier, slip } from './boats.js';
+import { LIFT } from './elevator.js';
 import { Voyage } from './water.js';
 import { AIRCRAFT } from './planes.js';
 import { readAir } from './air.js';
@@ -24,7 +25,7 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN, ...COACH, ...COOL },
+const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN, ...COACH, ...COOL, ...LIFT },
   PLACES = { ...STATIC, pier, slip, crossing, hall, iron };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));

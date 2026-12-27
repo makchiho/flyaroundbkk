@@ -134,7 +134,9 @@ export function hall(o, text) {
   // the stairs: [side to the right, x where they begin, direction, z of their near side, x of the bridge]
   const stairs = (o.st || []).map(([side, , out, x0, dir]) => ({ k: -side, x0, dir, z: w + out }));
   // the parts of a wall at side k between the doors that lead out to them
-  const doors = (k) => stairs.filter((s) => s.k === k).map((s) => [s.x0 - 1.15, s.x0 + 1.15]).sort((a, b) => a[0] - b[0]); // prettier-ignore
+  // and to the lifts; the far version has no holes for those, as it shows no bridge from within
+  const doors = (k) =>
+    [...stairs.filter((s) => s.k === k).map((s) => [s.x0 - 1.15, s.x0 + 1.15]), ...(fine ? (o.lf || []).filter((q) => -q[0] === k).map((q) => [q[1] - 0.95, q[1] + 0.95]) : [])].sort((a, b) => a[0] - b[0]); // prettier-ignore
   const between = (k, f) => {
     let x = -lc;
     for (const [a, b] of doors(k)) (a > x && f(x, a), (x = Math.max(x, b)));
@@ -686,15 +688,30 @@ function lift(S, { k, x, z, C, w, L, fine }) {
   for (const a of [-1, 1])
     for (const b of [-1, 1]) S.box(x + a * h - 0.12, 0, zm + b * h - 0.12, x + a * h + 0.12, top, zm + b * h + 0.12, 'yY');
   S.box(x - h - 0.2, top, zm - h - 0.2, x + h + 0.2, top + 0.3, zm + h + 0.2);
-  for (let y = C; y > 1; y -= 3.4) S.box(x - h, y - 0.25, zm - h, x + h, y, zm + h);
-  if (fine) S.ink(K.pane, GLASS, { more: 70 }).box(x - h, 0.1, zm - h, x + h, top, zm + h, 'yY');
-  else S.ink(K.dark, 0x33434a, { seed: 3 }).box(x - h, 0.1, zm - h, x + h, top, zm + h, 'yY');
+  // beams round it, for the cabin goes through
+  for (let y = C; y > 1; y -= 3.4)
+    if (!fine) S.box(x - h, y - 0.25, zm - h, x + h, y, zm + h);
+    else for (const e of [-h, h]) S.box(x - h, y - 0.25, zm + e - 0.08, x + h, y, zm + e + 0.08, 'xX').box(x + e - 0.08, y - 0.25, zm - h, x + e + 0.08, y, zm + h, 'zZ'); // prettier-ignore
+  if (fine) {
+    // glass all round, but for the way in at the bottom, on both sides along the street, and the one to the bridge
+    const inner = zm - k * h;
+    S.ink(K.pane, GLASS, { more: 70 }).box(x - h, 2.4, zm - h, x + h, top, zm + h, k > 0 ? 'yYz' : 'yYZ');
+    S.box(x - h, 0.1, zm + k * h - 0.01, x + h, 2.4, zm + k * h + 0.01, 'yY');
+    S.box(x - h, 0.1, inner - 0.01, x + h, C, inner + 0.01, 'yY').box(
+      x - h,
+      C + 2.3,
+      inner - 0.01,
+      x + h,
+      top,
+      inner + 0.01,
+      'yY',
+    );
+  } else S.ink(K.dark, 0x33434a, { seed: 3 }).box(x - h, 0.1, zm - h, x + h, top, zm + h, 'yY');
   S.ink(K.concrete, STONE);
   const [a, b] = [k * (w - 0.1), k * z];
   S.box(x - 0.95, C - 0.4, a, x + 0.95, C, b);
   if (!fine) return;
-  // the cabin, waiting below
-  S.ink(K.steel, 0xc6cbcc, { light: 0.6 }).box(x - h + 0.2, 0.15, zm - h + 0.2, x + h - 0.2, 2.5, zm + h - 0.2);
+  // the cabin itself moves: elevator.js
   S.stop(x - h - 0.1, 0, zm - h - 0.1, x + h + 0.1, top, zm + h + 0.1);
   S.stop(x - 0.95, C - 0.4, a, x + 0.95, C, b);
   S.ink(K.plaster, L.wall);
