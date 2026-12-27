@@ -9,6 +9,8 @@ export const known = () =>
     .then((r) => r.json())
     .then((d) => (L = d))
     .catch((e) => (console.warn('halls', e), (L = []))));
+/** the list, if it has come */
+export const list = () => L;
 const slabs = () => (L.slabs ??= L.flatMap((o) => o.out));
 const on = (x, y) => slabs().some((q) => Math.abs(q[0] - x) < 1.5 && Math.abs(q[1] - y) < 1.5);
 /** is this outline of the map one of them? For the far view (js/static.js); known() first */
@@ -68,7 +70,7 @@ export function feet(tile) {
   }
   return out;
 }
-const bendOf = (o, x) => {
+export const bendOf = (o, x) => {
   if (!o.bend) return 0;
   const q = Math.max(0, Math.min(11.999, (x + 120) / 20)),
     i = Math.floor(q);

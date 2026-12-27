@@ -24,6 +24,30 @@ const STONE = 0xadaeab,
   FLOOR = 0xc9b48e,
   GLASS = 0xb8cccb,
   EVEN = K.leg; // a smooth surface without dust and chips (nothing here is drawn in)
+/** how a station is laid out, for the model and for the people in it (crowd.js): heights over the street, half the length of the concourse, where the
+ *  platforms begin, and the moving stairs: from lo (x of the concourse's end) to hi (at the platform), between a and b across */
+export function layout(o) {
+  const mono = o.kind === 'mono',
+    t = o.t.map((q) => -q).sort((a, b) => a - b),
+    P = o.up + UP,
+    C = floorOf(o.up),
+    lc = mono ? o.l - 0.6 : o.l * 0.76 + 1.6,
+    island = t[t.length - 1] - t[0] > 9,
+    in_ = mono ? 3.55 : t[t.length - 1] + EDGE,
+    plat = island ? [[t[0] + EDGE, t[t.length - 1] - EDGE]] : [[in_, o.w], [-o.w, -in_]], // prettier-ignore
+    run = (P - C) * SLOPE,
+    lo = Math.max(o.l * 0.46 - run / 2, lc * 0.42 + 2.6),
+    ways = [];
+  for (const [z0, z1] of plat)
+    for (const k of [1, -1]) {
+      const back = z0 > 0 ? z1 - 0.6 : z0 + 0.6,
+        f = z0 > 0 ? -1 : 1,
+        [a, b] = island ? [-1.3, 1.3] : [back + f * 0.7, back + f * 2.9].sort((p, q) => p - q);
+      ways.push({ k, a, b, lo: k * lo, hi: k * (lo + run) });
+    }
+  return { P, C, lc, t, island, in_, plat, run, ways };
+}
+const SLOPE = 1.72; // metres along for each metre up a moving stair
 export function hall(o, text) {
   const S = new Shape(),
     L = { ...LOOK[o.kind] },
@@ -31,14 +55,8 @@ export function hall(o, text) {
     fine = !o.lod,
     { l, w, uv } = o,
     R = o.up,
-    P = R + UP,
-    C = floorOf(R),
+    { P, C, lc, t, island, in_, plat, run, ways } = layout(o),
     CEIL = C + 3.7,
-    lc = o.kind === 'mono' ? l - 0.6 : l * 0.76 + 1.6, // half the length of the concourse
-    t = o.t.map((q) => -q).sort((a, b) => a - b),
-    mono = o.kind === 'mono',
-    island = t[t.length - 1] - t[0] > 9,
-    in_ = mono ? 3.55 : t[t.length - 1] + EDGE, // where the platforms begin, on both sides of the tracks
     n = Math.max(2, Math.round((2 * l) / L.bay)),
     bay = (2 * l) / n;
   // below a bridge that crosses it the roof is flatter
@@ -80,6 +98,22 @@ export function hall(o, text) {
       );
   };
   const both = (f) => (f(1), f(-1));
+  // a floor between y0 and y1 with holes where the moving stairs go through: as far as somebody on them needs room for the head
+  const gap = (y0, y1, head = 2.4) => [Math.max(0, (y0 - head - C) * SLOPE), Math.min(run, (y1 - C) * SLOPE + 0.5)];
+  const floor = (x0, x1, y0, y1, z0, z1, open = '', f = bar, head) => {
+    const G = fine ? gap(y0, y1, head) : null,
+      H = !fine ? [] : ways.filter((v) => v.a < z1 && v.b > z0).map((v) => [...G.map((d) => v.lo + v.k * d).sort((p, q) => p - q), v.a, v.b]), // prettier-ignore
+      X = [x0, x1, ...H.flatMap((h) => [h[0], h[1]]).filter((x) => x > x0 && x < x1)].sort((p, q) => p - q);
+    for (let i = 1; i < X.length; i++) {
+      if (X[i] - X[i - 1] < 0.01) continue;
+      const m = (X[i] + X[i - 1]) / 2;
+      let z = z0;
+      for (const h of H.filter((h) => m > h[0] && m < h[1]).sort((p, q) => p[2] - q[2])) (h[2] > z && f(X[i - 1], X[i], y0, y1, z, h[2], open), (z = h[3])); // prettier-ignore
+      if (z < z1) f(X[i - 1], X[i], y0, y1, z, z1, open);
+    }
+  };
+  const solid = (x0, x1, y0, y1, z0, z1) => S.stop(x0, y0, z0, x1, y1, z1),
+    shaft = (x, r = 0.4) => fine && ways.some((v) => (x + r - v.lo) * v.k > 0 && (v.hi - x + r) * v.k > 0);
   // the stairs: [side to the right, x where they begin, direction, z of their near side, x of the bridge]
   const stairs = (o.st || []).map(([side, , out, x0, dir]) => ({ k: -side, x0, dir, z: w + out }));
   // the parts of a wall at side k between the doors that lead out to them
@@ -169,7 +203,7 @@ export function hall(o, text) {
   }
   // the ceiling, with rows of tubes
   S.ink(EVEN, L.soffit, { light: 0.55 });
-  bar(-lc, lc, CEIL, CEIL + 0.35, -w, w);
+  floor(-lc, lc, CEIL, CEIL + 0.35, -w, w);
   if (fine)
     for (let i = 0; i < n; i++) {
       const x = -l + (i + 0.5) * bay;
@@ -210,32 +244,32 @@ export function hall(o, text) {
       S.box(k * (lc + 0.5), CEIL - 0.12, -w - 0.5, k * (lc + 0.56), CEIL + 0.42, w + 0.5);
     });
     S.ink(K.concrete, STONE);
-    bar(-lc + 1.2, lc - 1.2, y0, y0 + 0.35, -w + 0.5, w - 0.5);
+    floor(-lc + 1.2, lc - 1.2, y0, y0 + 0.35, -w + 0.5, w - 0.5);
     // the roof over the concourse, a step wider than its walls
     S.ink(K.concrete, 0xb9bbb8);
-    bar(-lc - 0.5, lc + 0.5, CEIL + 0.3, CEIL + 0.36, -w - 0.5, w + 0.5, 'xXzZ');
+    floor(-lc - 0.5, lc + 0.5, CEIL + 0.3, CEIL + 0.36, -w - 0.5, w + 0.5, 'xXzZ');
     if (open)
       for (let i = 0; i <= n; i += fine ? 2 : 4) {
         const x = -l + i * bay;
         if (Math.abs(x) > lc - 1.4) continue;
         S.ink(K.concrete, STONE);
         if (!fine) both((k) => S.box(x - 0.3, CEIL, k * (w - 0.8) - 0.3, x + 0.3, y0, k * (w - 0.8) + 0.3, 'yY'));
-        else S.box(x - 0.28, y0 - 0.7, -w + 0.7, x + 0.28, y0, w - 0.7, 'YzZ');
+        else if (!shaft(x)) S.box(x - 0.28, y0 - 0.7, -w + 0.7, x + 0.28, y0, w - 0.7, 'YzZ');
       }
   }
 
   // ---- the platforms ----
-  const plat = island ? [[t[0] + EDGE, t[t.length - 1] - EDGE]] : [[in_, w], [-w, -in_]]; // prettier-ignore
   for (const [z0, z1] of plat) {
     S.ink(K.concrete, STONE);
-    bar(-l, l, P - 0.5, P, z0, z1, 'Y');
+    floor(-l, l, P - 0.5, P, z0, z1, 'Y', bar, 3.4);
     S.ink(K.paving, 0xcdbb98, { light: 0.4 });
-    bar(-l, l, P - 0.02, P, z0, z1, 'yxXzZ');
+    floor(-l, l, P - 0.02, P, z0, z1, 'yxXzZ', bar, 3.88);
     if (!fine) continue;
-    S.stop(-l, P - 0.5, z0, l, P, z1);
+    floor(-l, l, P - 0.5, P, z0, z1, '', solid, 3.4);
     // beams below it, from the deck of the tracks
     for (let i = 0; i <= n; i += 2)
-      S.ink(K.concrete, STONE).box(-l + i * bay - 0.3, P - 1.25, z0 + 0.3, -l + i * bay + 0.3, P - 0.5, z1 - 0.1, 'Y');
+      if (!shaft(-l + i * bay))
+        S.ink(K.concrete, STONE).box(-l + i * bay - 0.3, P - 1.25, z0 + 0.3, -l + i * bay + 0.3, P - 0.5, z1 - 0.1, 'Y');
     for (const e of island ? [z0, z1] : [z0 > 0 ? z0 : z1]) {
       const f = island ? (e === z0 ? 1 : -1) : Math.sign(e); // towards the platform
       S.ink(K.concrete, 0xe0b020, { light: 0.4 });
@@ -267,42 +301,13 @@ export function hall(o, text) {
         f = z0 > 0 ? -1 : 1;
       for (let i = 1; i < n; i += 3) {
         const x = -l + (i + 0.5) * bay;
+        if (shaft(x, 2.6)) continue;
         S.ink(K.paint, 0x8b9799, { light: 0.4 }).box(x - 1.3, P + 0.4, back - 0.22, x + 1.3, P + 0.46, back + 0.22);
         S.ink(K.gear, 0x596064).box(x - 1.05, P, back - 0.05, x - 0.95, P + 0.4, back + 0.05).box(x + 0.95, P, back - 0.05, x + 1.05, P + 0.4, back + 0.05); // prettier-ignore
       }
       for (const q of [-0.8, -0.56, -0.27, 0, 0.27, 0.56, 0.8]) sign(S, uv, q * l, P + 2.5, island ? 0 : (z0 + z1) / 2, 3.1);
-      both((k) => {
-        const x = k * l * 0.46,
-          run = (P - C) * 1.72,
-          [a, b] = island ? [-1.3, 1.3] : [back + f * 0.7, back + f * 2.9].sort((p, q) => p - q),
-          y0 = C;
-        // the opening, railings round it, the flight below
-        S.ink(K.dark, 0x2a2d2e).box(x - (run / 2) * k, P + 0.008, a, x + (run / 2 - 3) * k, P + 0.012, b, 'yxXzZ');
-        S.ink(K.pane, GLASS, { more: 30 });
-        for (const z of [a, b]) S.face([[x - (run / 2) * k, P, z], [x + (run / 2 - 3) * k, P, z], [x + (run / 2 - 3) * k, P + 1.05, z], [x - (run / 2) * k, P + 1.05, z]]); // prettier-ignore
-        S.ink(K.steel, 0xb9bec0, { light: 0.4 });
-        for (const z of [a, b]) S.box(x - (run / 2) * k, P + 1.02, z - 0.03, x + (run / 2 - 3) * k, P + 1.1, z + 0.03);
-        S.stop(x - (run / 2) * k, P, a, x + (run / 2 - 3) * k, P + 1.1, b);
-        const A = [x + (run / 2) * k, P - 0.1],
-          B = [x - (run / 2) * k, y0];
-        // the moving stairs: a dark comb of steps between sides of steel and glass
-        const slope = (z, y0_, y1_) => [[A[0], A[1] + y0_, z], [B[0], B[1] + y0_, z], [B[0], B[1] + y1_, z], [A[0], A[1] + y1_, z]]; // prettier-ignore
-        S.ink(EVEN, 0xb9bdbc, { light: 0.4 }).face([
-          [A[0], A[1] - 0.5, a],
-          [B[0], B[1] - 0.45, a],
-          [B[0], B[1] - 0.45, b],
-          [A[0], A[1] - 0.5, b],
-        ]);
-        for (const z of [a, b, (a + b) / 2]) {
-          S.ink(K.steel, 0xc3c8c8, { light: 0.4 }).face(slope(z, -0.5, 0.25));
-          S.ink(K.pane, GLASS, { more: 26 }).face(slope(z, 0.25, 0.95));
-          S.ink(K.gear, 0x1c1f20).rod([A[0], A[1] + 0.97, z], [B[0], B[1] + 0.97, z], 0.05, { n: 5 });
-        }
-        S.ink(K.slats, 0x5a6064, { light: 0.4 });
-        const long = Math.hypot(A[0] - B[0], A[1] - B[1]) * 0.27;
-        S.face([[A[0], A[1] + 0.02, a], [A[0], A[1] + 0.02, b], [B[0], B[1] + 0.02, b], [B[0], B[1] + 0.02, a]], [[0, 0], [2, 0], [2, long], [0, long]]); // prettier-ignore
-      });
     }
+    for (const v of ways) moving(S, v, { P, C, CEIL, run, d0: gap(P - 0.5, P, 3.4)[0], d1: gap(CEIL, CEIL + 0.35)[0], L });
     inside(S, { lc, w, C, band });
   }
 
@@ -424,12 +429,62 @@ function sign(S, uv, x, y, z, w) {
   for (const e of [-1, 1])
     S.box(x - 0.02, y + 0.35, z + e * (w / 2 - 0.2) - 0.02, x + 0.02, y + 0.85, z + e * (w / 2 - 0.2) + 0.02, 'yY');
 }
+// a pair of moving stairs from the concourse to a platform: a dark comb of steps between sides of steel and glass, in a shaft with walls; round the
+// opening above a railing of glass. d0: where that opening begins, in metres along from the foot; d1: where the ceiling of the concourse ends
+function moving(S, { k, a, b, lo }, { P, C, CEIL, run, d0, d1, L }) {
+  const X = (d) => lo + k * d,
+    y = (d) => C + ((P - 0.02 - C) * d) / run,
+    slope = (z, u, v) => [[X(run), y(run) + u, z], [X(0), C + u, z], [X(0), C + v, z], [X(run), y(run) + v, z]]; // prettier-ignore
+  S.ink(EVEN, 0xb9bdbc, { light: 0.4 }).face([[X(run), P - 0.5, a], [X(0), C - 0.02, a], [X(0), C - 0.02, b], [X(run), P - 0.5, b]]); // prettier-ignore
+  for (const z of [a, b, (a + b) / 2]) {
+    S.ink(K.steel, 0xc3c8c8, { light: 0.4 }).face(slope(z, -0.5, 0.25));
+    S.ink(K.pane, GLASS, { more: 26 }).face(slope(z, 0.25, 0.95));
+    S.ink(K.gear, 0x1c1f20).rod([X(run), y(run) + 0.97, z], [X(0), C + 0.97, z], 0.05, { n: 5 });
+  }
+  const long = Math.hypot(run, P - C) * 0.27;
+  S.ink(K.slats, 0x5a6064, { light: 0.4 });
+  const q = [[X(0), C + 0.02, a], [X(run), y(run), a], [X(run), y(run), b], [X(0), C + 0.02, b]]; // prettier-ignore
+  S.face(k > 0 ? [...q].reverse() : q, k > 0 ? [[0, 0], [0, long], [2, long], [2, 0]].map(([u, v]) => [2 - u, v]) : [[0, 0], [0, long], [2, long], [2, 0]]); // prettier-ignore
+  S.deck(q);
+  // one does not fall off at the sides
+  const many = Math.ceil(run / 1.6);
+  for (let i = 0; i < many; i++) {
+    const u = (run * i) / many,
+      v = (run * (i + 1)) / many;
+    for (const z of [a, b]) S.stop(X(u), y(u) - 0.5, z - 0.04, X(v), y(v) + 1.05, z + 0.04);
+  }
+  // the walls of the shaft between the ceiling of the concourse and the platform
+  if (P - 0.5 > CEIL + 0.4) {
+    S.ink(EVEN, L.soffit, { light: 0.5 });
+    for (const [z, h] of [[a - 0.05, -1], [b + 0.05, 1]]) // prettier-ignore
+      for (const g of [0, h * 0.02]) S.face((g ? h > 0 : h < 0) === k > 0 ? [[X(d1), CEIL, z + g], [X(run), CEIL, z + g], [X(run), P - 0.5, z + g], [X(d1), P - 0.5, z + g]] : [[X(run), CEIL, z + g], [X(d1), CEIL, z + g], [X(d1), P - 0.5, z + g], [X(run), P - 0.5, z + g]]); // prettier-ignore
+  }
+  // round the opening in the platform
+  S.ink(K.pane, GLASS, { more: 30 });
+  for (const z of [a, b])
+    S.face([
+      [X(d0), P, z],
+      [X(run), P, z],
+      [X(run), P + 1.05, z],
+      [X(d0), P + 1.05, z],
+    ]);
+  S.face([
+    [X(d0), P, a],
+    [X(d0), P, b],
+    [X(d0), P + 1.05, b],
+    [X(d0), P + 1.05, a],
+  ]);
+  S.ink(K.steel, 0xb9bec0, { light: 0.4 });
+  for (const z of [a, b])
+    S.box(X(d0), P + 1.02, z - 0.03, X(run), P + 1.1, z + 0.03).stop(X(d0), P, z - 0.05, X(run), P + 1.1, z + 0.05);
+  S.box(X(d0) - 0.03, P + 1.02, a, X(d0) + 0.03, P + 1.1, b).stop(X(d0) - 0.05, P, a, X(d0) + 0.05, P + 1.1, b);
+}
 // what stands on the concourse: gates, the ticket office between them, machines and small shops along the walls
 function inside(S, { lc, w, C, band }) {
   both_((k) => {
     const x = k * lc * 0.42;
     S.ink(K.steel, 0xc6cbcc, { light: 0.5 });
-    for (let z = -w + 2.6; z < w - 2.4; z += 1.05) if (Math.abs(z) > 2.6) S.box(x - 0.8, C, z - 0.13, x + 0.8, C + 1.02, z + 0.13, 'y').stop(x - 0.8, C, z - 0.13, x + 0.8, C + 1.02, z + 0.13); // prettier-ignore
+    for (let z = -w + 2.6; z < w - 2.4; z += 1.2) if (Math.abs(z) > 2.6) S.box(x - 0.8, C, z - 0.13, x + 0.8, C + 1.02, z + 0.13, 'y').stop(x - 0.8, C, z - 0.13, x + 0.8, C + 1.02, z + 0.13); // prettier-ignore
     S.ink(EVEN, 0xe9ebe7, { light: 0.55 }).box(x - 2.2, C, -2.2, x + 2.2, C + 1.05, 2.2, 'y').box(x - 2.2, C + 2.35, -2.2, x + 2.2, C + 3.7, 2.2, 'yY'); // prettier-ignore
     S.ink(EVEN, band, { light: 0.55 }).box(x - 2.24, C + 2.35, -2.24, x + 2.24, C + 2.75, 2.24, 'yY');
     S.ink(K.dark, 0x202428, { seed: 9 }).box(x - 2.1, C + 1.05, -2.1, x + 2.1, C + 2.35, 2.1, 'yY');
