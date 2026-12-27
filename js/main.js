@@ -219,7 +219,8 @@ async function boot() {
   let best = 0,
     high = 0,
     gain = 0, // when the bar last moved
-    stood = 0; // when everything the first picture needs was in place
+    stood = 0, // when everything the first picture needs was in place
+    since = {}; // and each part of it
   const loadBar = $('#loadBar'),
     loadText = $('#loadText');
   // the ladder of settings, best first: sharpness goes before distance, and distance before the river's mirror
@@ -339,7 +340,10 @@ async function boot() {
       if (k > best + 0.004) ((best = k), (gain = now));
       // the landmarks outside that district are last in the queue: wait a moment for them, or they would be seen half built
       if (placed) stood ||= now;
-      window.B.load = { spent, stood, ready };
+      // since when each of them has been there, for whoever wants to know what the start waits for (tools/dev/frames/load.cjs)
+      const has = { layers: got >= 3, ground: !!laid, squares: E.stat.files >= Math.min(6, E.stat.first), landmarks: LQ.length < 16, district: up === 1, shaders: ready === 1 }; // prettier-ignore
+      for (const q in has) if (has[q]) since[q] ??= Math.round(now);
+      window.B.load = { spent, stood, ready, since };
       // something that never comes must not keep anybody out: when nothing has moved for a while it is shown without
       const enough = now > 40000 && (now - gain > 12000 || now > 120000);
       if (!first && !document.hidden) {
