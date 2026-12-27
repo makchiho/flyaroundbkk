@@ -260,7 +260,8 @@ function fill(eye, up) {
   stats.tris = (A.n * BIG + B.n * SMALL) / 3;
   stats.shade = (SA.n * BIG + SB.n * SMALL) / 3;
   const all = stats.tris + stats.shade;
-  if (all > PLENTY) ease = Math.max(0.55, ease * 0.9);
+  // half way there at once, the rest with the next step; back again only slowly, so that it does not swing
+  if (all > PLENTY) ease = Math.max(0.5, ease * Math.min(0.95, (PLENTY / all) ** 1.5));
   else if (all < PLENTY * 0.7) ease = Math.min(1, ease / 0.95);
   stats.fills++;
   stats.ms = performance.now() - t0;
@@ -279,4 +280,5 @@ export function update(eye, up = eye.y) {
   ver = version();
   at = (at || new THREE.Vector3()).copy(eye);
   fill(eye, up);
+  if (stats.tris + stats.shade > PLENTY * 1.05 && ease > 0.5) at.y = 1e6; // far too much: again with the next picture
 }
