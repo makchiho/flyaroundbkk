@@ -26,7 +26,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   `index.js` to put its lamps out.
 - `models/village.js` the shop of a village, open and boarded up; `street()` in `life.js` puts one to every few hundred metres outside towns.
 - `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
-- `glow.js` pools of lamplight on open ground, one draw call. `addLamps` alone only draws the points of light seen from afar.
+- `shade.js` moves whole things a hand's breadth towards the eye, never their feet alone: faces then tip and swallow what is printed on them.
+- `collect.js` hands its work out in slices (`rest()`); the scene's origin may move in between, so the cell's middle is read afresh each time.
+- `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
+  washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
+- `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
@@ -63,11 +67,16 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
   ranks of the old city were better and stay (`stead.js`); my carts are better; plain streets have gained most.
 - The hill road to Doi Suthep, a sala, a village shop by day, at dusk, at night and shut, rain at night with the food carts.
 - At full quality, 1600 x 900: a street, a spirit house and a wrapped tree of Chiang Mai, a noodle cart in the rain. Whole frame 3.0 to 3.3 million
-  triangles and 249 to 351 calls; of these 155,000 to 209,000 triangles are mine, shadows included.
-- The shaders went through the compiler of Windows (`windows.sh`): 2.7 s for the big one (limit 3 s, so add nothing to it), 21 ms for smoke.
+  triangles and 249 to 358 calls; of these 155,000 to 314,000 triangles are mine, shadows included (limit 350,000). A dense market on a clear night:
+  335,000 mine, 4.7 million the whole frame, above the limit of 4. A street with the yards behind it: 317,000 and 324,000 mine. From 320,000 on
+  `pile.js` draws the levels of detail nearer (`ease`); it settles within a step or two, walking on it touched 357,000 once.
+- The shaders went through the compiler of Windows (`windows.sh`): 2.0 to 2.7 s for the big one (limit 3 s, so add nothing to it), 20 and 41 ms for smoke and lamplight.
 - Only on the test page: bus shelter, coffee stand, station shop, hedges and clipped trees.
 - Direction boards, names of lanes and villages, kilometre stones, traffic lights with their count-down, by day and at night, in Chiang Mai.
-- **Never seen**: a phone, a real graphics card, the movement of cloths and leaves as movement (single pictures only).
+- Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
+- Bangkok's bins, bags, crates, stools, planters, sandwich boards and poles from close by, beside those of `main`: none worse. Chatuchak looks as on
+  `main` (one stall seen).
+- **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 
 ## Known faults and doubts, worst first
 1. `js/worker.js` knows the trees of the map, and `ground.js` keeps clear of them (`trunk`); trees that `js/land/woods.js` plants in villages are
@@ -76,7 +85,7 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
    in the sky, smoke and lamplight were missing. `roadpage.mjs` now checks boards and lights there. The way of a car (`net.at`) has absolute
    heights where land rises and heights above the ground on the plain.
 3. Before detached houses `household()` in `life.js` sets things on the metre beside the lane, each house with its own habits. The plan of `ground.js`
-   knows whole metres only: ask the middle of a narrow strip, not `free()`, or hardly anything finds room. The yards behind are still bare gravel.
+   knows whole metres only: ask the middle of a narrow strip, not `free()`, or hardly anything finds room.
 4. The table of models is a texture of 1024 rows, about 930 used (`HIGH` in `pile.js`; `no room for` in the console when it is full).
 5. `rules.js` takes 0.1 to 0.2 s a cell in the worker; things may pop in when driving fast. The nearest cell goes first; the nearest squares of a
    cell could too.
@@ -112,10 +121,11 @@ stay behind when the scene moves to another frame. By their attributes they belo
 
 ## The next steps
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.
-2. Round signs that stand before the name of a lane; the lower half of the kilometre stones is bare concrete with a hard edge.
+2. The lower half of the kilometre stones: white print meets weathered paint in a hard line.
 3. The bare yards behind the lanes, together with `houses`.
-4. A morning market and a night market worth a detour: denser rows, a roof of tarpaulins, people between them, steam against the light.
-5. Chatuchak and the rest of Bangkok next to `main`; poles, planters, crates and bins of `stead.js` one by one.
+4. A market worth a detour: a roof of tarpaulins, a crowd between the rows, steam against the light. `market()` in `rules.js` has the rows,
+   bulbs across the aisle, tables and boxes.
+5. More of Chatuchak and the rest of Bangkok next to `main`; the things of `stead.js` in the hand-made districts from close by.
 6. Cost on a phone and at full quality on a real card.
 
 Postcards, all at full quality in the real page near Chiang Mai: `docs/thailand/shots/roadside-1.jpg` the wrapped tree in low sun, `-2` a noodle cart

@@ -6,7 +6,8 @@
 import { roof } from '../kit/roof.js';
 import { chattra } from '../kit/chedi.js';
 import { column, offerings, wall, hall } from '../kit/halls.js';
-import { buddha, naga, singha } from '../kit/figures.js';
+import { snake } from '../blue-temple/serpent.js';
+import { buddha, singha } from '../kit/figures.js';
 import { bench, lampPost, library, precinct } from '../kit/parts.js';
 import { curve } from '../kit/mesh.js';
 import { lotus, polygon, square, step } from '../kit/outline.js';
@@ -18,7 +19,7 @@ const F = 1.9,
   EW = 7.8,
   H = 4.05,
   RISE = 11; // floor, half width of an arm, reach of the arms, height of the walls, steps of each stair
-const white = (g, o) => g.ink('wash', 0xf6f3ea, { age: 0.22, glow: 0.8, ...o }),
+const white = (g, o) => g.ink('wash', 0xfdfaf2, { age: 0.08, glow: 0.8, ...o }),
   gilt = (g, o) => g.ink('gold', undefined, { age: 0.2, glow: 0.8, ...o }),
   scroll = (g, o) => g.ink('kanok', undefined, { age: 0.2, glow: 0.8, ...o });
 // the plan of the cross, its arms wider and longer by out
@@ -111,7 +112,10 @@ function portal(g) {
 const SKIN = [0xa9c4a4, 0xe9e2c8];
 function serpent(g) {
   const x = 2.2, r = 0.48; // prettier-ignore
-  naga(g, [[x, 1.5, 8.8], [x, 1.7, 11.2], [x, 1.15, 13.2], [x, 0.5, 14.9], [x, 1.62, 16.8], [x, 0.62, 18.6], [x, 0.5, 19.6]], r, 3.9, { heads: 1, skin: 'scales', colour: SKIN[0], belly: SKIN[1], trim: 'gold', o: { age: 0.35 } }); // prettier-ignore
+  const old = { skin: (g) => g.ink('scales', SKIN[0], { age: 0.35, glow: 0.6 }), gilt, horn: null }; // prettier-ignore
+  g.push().move(x, 0, 0);
+  snake(g, [[8.8, 1.5, 1], [11.2, 1.7, 1], [13.2, 1.15, 1], [14.9, 0.5, 1], [16.8, 1.62, 1], [18.5, 0.62, 1.02], [19.8, 0.62, 1.05], [20.75, 1.1, 1.08], [20.95, 2, 1.06], [20.5, 2.85, 0.96], [20.25, 3.5, 0.86], [20.55, 4.05, 0.8]], r, { ...old, from: 5, jaw: 13, mane: 0.7, big: 3.7, look: 4 }); // prettier-ignore
+  g.pop();
   const T = [[x, 1.5, -8.8], [x, 1.7, -11.2], [x, 1.1, -13.2], [x, 0.5, -14.9], [x, 1.55, -16.6], [x, 0.5, -18.4], [x + 0.1, 0.55, -19.9], [x + 0.1, 1.5, -21], [x, 2.6, -21.3], [x - 0.1, 3.3, -20.8]]; // prettier-ignore
   const R = [1, 1, 1, 1, 0.98, 0.9, 0.72, 0.5, 0.3, 0.04]; // prettier-ignore
   g.ink('scales', SKIN[0], { age: 0.35, glow: 0.6 }).tube(T.map((p, i) => [...p, r * R[i]]), 9, { smooth: 3, up: [1, 0, 0] }); // prettier-ignore
@@ -200,7 +204,7 @@ function boatHouse(g) {
   }
   // prow with the head of a naga, stern with its tail
   g.push().move(0, 1.05, 8.6);
-  naga(g, [[0, -0.05, -1.4], [0, 0, 0]], 0.17, 1.25, { heads: 1, skin: 'lacquer', colour: 0xb0281c, trim: 'gold' }); // prettier-ignore
+  snake(g, [[-1.4, -0.05, 1], [-0.2, -0.02, 1], [0.3, 0.2, 1], [0.44, 0.56, 1], [0.32, 0.9, 0.9], [0.44, 1.14, 0.8]], 0.17, { from: 2, jaw: 16, mane: 0.9, skin: (g) => g.ink('lacquer', 0xb0281c), gilt, horn: null }); // prettier-ignore
   g.pop();
   gilt(g).tube([[0, 1.02, -8.6, 0.16], [0, 1.25, -9.3, 0.13], [0, 1.9, -9.6, 0.08], [0, 2.4, -9.3, 0.01]], 6, { smooth: 3 }); // prettier-ignore
 }
@@ -245,9 +249,9 @@ export function build(P) {
     g.both(serpent);
   });
   P.part('house of the hells', { near: 220 }, (g) => g.at(-17.4, 0, -13.2, 0, 1, hells));
-  P.part('library', { near: 200 }, (g) => g.at(22.9, 0, 18.9, 0, 1, (g) => library(g, { w: 3.8, l: 5.4, h: 3.2 })));
+  P.part('library', { near: 200, close: 12 }, (g) => g.at(22.9, 0, 18.9, 0, 1, (g) => library(g, { w: 3.8, l: 5.4, h: 3.2 })));
   P.part('boat house', { near: 200, close: 20 }, (g) => g.at(19.4, 0, -17.1, 0, 1, boatHouse));
-  P.part('southern houses', { near: 200, close: 20 }, function* (g) {
+  P.part('southern houses', { near: 200, close: 9 }, function* (g) {
     const at = (x, z, a, o) => (g.push().move(x, 0, z).turn(a), hall(g, { ...SMALL, ...o, roof: { ...TILE, ...o.roof } }), g.pop()); // prettier-ignore
     at(-3.9, -50.3, 90, { w: 8, l: 18, wall: 3.6, bays: 5, altar: true, steps: 2, roof: { front: 1, back: 1 } });
     yield;

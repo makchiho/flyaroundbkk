@@ -23,7 +23,7 @@ const ask = (q) => new Promise((ok, no) => {
     http.createServer((q, s) => { let t = ''; q.on('data', (d) => (t += d)); q.on('end', () => { line = line.then(async () => {
       const { js, shot, stop } = JSON.parse(t), t0 = Date.now(), r = {};
       try {
-        if (js) r.value = await p.evaluate(async (j) => JSON.stringify(await (0, eval)(`(async()=>{${j}})()`)), js);
+        if (js) r.value = await p.evaluate(async (j) => JSON.stringify(await (0, eval)(`(async()=>{${/\breturn\b/.test(j) ? j : 'return ' + j}})()`)), js) // waited for: a view is ready when eye() says so;
         if (shot) await p.screenshot({ path: shot });
       } catch (e) { r.error = e.message.slice(0, 600); }
       r.log = log.splice(0); r.s = (Date.now() - t0) / 1000;

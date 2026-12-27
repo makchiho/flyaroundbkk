@@ -12,7 +12,7 @@ export { place } from './place.js';
 const { min, max, sin, cos, PI } = Math;
 const CREAM = 0xeee2c6, ROSE = 0xb0603c; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe6bc, 1.5, 46);
+  P.flood(0xffe6bc, 1.7, 100);
   P.part('foot', { near: 320, close: 20 }, foot);
   P.part('body', { near: 420, close: 34 }, body);
   P.part('court', { near: 160, close: 0 }, (g) => court(P, g));
@@ -30,7 +30,7 @@ export function build(P) {
   side(-26.2, 69.6, 180, 32, 'cloister east left');
   side(23, 73.2, 184.5, 28.5, 'cloister east right');
   P.copies('images', { near: 22, close: 7, far: 120 }, (g) => { if (!g.level) return gold(g).push().loft([[0.6, 0], [0.5, 0.55], [0.55, 0.9], [0.3, 1.2], [0.1, 1.9]], square(2, 1.4)).pop(); gold(g, { age: 0.2 }).push().courses(square(1.25, 0.95), lotus(0.55, 0.07)).pop(); g.at(0, 0.55, 0, 0, 1, (g) => buddha(g, 1.35, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.14 })); }, seats); // prettier-ignore
-  P.part('gate', { near: 300, close: 16 }, (g) => gateway(g));
+  P.part('gate', { near: 300, close: 12 }, (g) => gateway(g));
   P.part('river arch', { near: 260, close: 10 }, (g) => g.at(4.9, P.ground(4.9, 319), 319, 0, 1, arch));
   P.part('brick stupa', { near: 200, close: 0 }, (g) => g.at(91.8, P.ground(91.8, 246.5), 246.5, 0, 1, brick));
   life(P);

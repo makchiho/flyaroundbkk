@@ -235,8 +235,26 @@ export const ACTS = {
     kneel(P, k, 0.16);
     // the bowl is raised to the forehead with a wish, and then held out
     const u = ss(-0.2, 0.3, slow(t * 0.3 + w.seed * 4));
-    hand(P, 'L', k, [mix(0.07, 0.09, u), mix(0.07, -0.08, u), mix(0.21, 0.36, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
-    hand(P, 'R', k, [mix(0.07, 0.07, u), mix(0.07, -0.08, u), mix(0.23, 0.4, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
+    hand(
+      P,
+      'L',
+      k,
+      [mix(0.07, 0.09, u), mix(0.07, -0.08, u), mix(0.21, 0.36, u)],
+      [-0.5, 0.15, 0.85],
+      [-0.15, 0.95, 0.1],
+      'cup',
+      0.35,
+    );
+    hand(
+      P,
+      'R',
+      k,
+      [mix(0.07, 0.07, u), mix(0.07, -0.08, u), mix(0.23, 0.4, u)],
+      [-0.5, 0.15, 0.85],
+      [-0.15, 0.95, 0.1],
+      'cup',
+      0.35,
+    );
     to(P, 'head', k, mix(0.42, -0.08, u), 0, 0);
     face(P, k, 0.4);
   },
@@ -283,7 +301,11 @@ export const ACTS = {
       P,
       'R',
       k,
-      [0.03 + 0.03 * cos(a) * (1 - off) + 0.05 * off, -0.17 + 0.012 * sin(a * 2) + 0.05 * off, 0.4 + 0.03 * sin(a) * (1 - off) - 0.04 * off],
+      [
+        0.03 + 0.03 * cos(a) * (1 - off) + 0.05 * off,
+        -0.17 + 0.012 * sin(a * 2) + 0.05 * off,
+        0.4 + 0.03 * sin(a) * (1 - off) - 0.04 * off,
+      ],
       [-0.4, -0.45, 0.8],
       [-0.6, -0.4, -0.3],
       'stick',
@@ -520,8 +542,72 @@ export const ACTS = {
     hand(P, 'R', k, [0.16 + 0.12 * a, -0.12 - 0.1 * b, 0.4], [-0.3, 0.55, 0.7], [0, 0, 1], 'open', 0.45);
     to(P, 'head', k, 0.05, 0, 0.3 * a);
   },
+  // ---- for people with a story (js/play/missions/bodies.js) ----
+  offer(P, k, t, w) {
+    // hands something over as one should, with both hands, and a small bow with it
+    const u = k * ss(0, 0.6, t) * (1 - ss(2.6, 3.3, t)),
+      far = ss(0.3, 1.1, t);
+    for (const s of ['L', 'R'])
+      hand(P, s, u, [0.09, mix(-0.27, -0.2, far), mix(0.24, 0.42, far)], [-0.2, 0.18, 0.95], [-0.25, 0.95, -0.1], 'cup', 0.2);
+    plus(P, 'chest', u, 0.13 * far);
+    to(P, 'head', u, 0.16, 0, 0);
+    face(P, u, 0.35);
+    void w;
+  },
+  lean(P, k, t, w) {
+    // both hands on a counter, the weight on them
+    const q = 0.02 * slow(t * 0.3 + w.seed * 9);
+    for (const s of ['L', 'R']) hand(P, s, k, [0.21, -0.4 + q, 0.3], [0.12, -0.12, 0.98], [0, -1, 0], 'open', 0.4);
+    plus(P, 'chest', k, 0.17);
+    plus(P, 'head', k, -0.1, 0.05 * slow(t * 0.17 + w.seed * 5), 0);
+    plus(P, 'shrug', k, 0.12, 0.12);
+  },
+  steer(P, k, t, w) {
+    // at the wheel, the bars or the long arm of a boat's engine
+    seat(P, k, on(w, 0.45), { ahead: 0.42, apart: 0.14, lean: 0.04, knee: 0.12 });
+    const q = 0.02 * slow(t * 0.9 + w.seed * 9);
+    hand(P, 'L', k, [0.19, -0.2 + q, 0.4], [-0.15, 0.2, 0.95], [0, -0.9, 0.3], 'stick', 0.35);
+    hand(P, 'R', k, [0.19, -0.2 - q, 0.4], [-0.15, 0.2, 0.95], [0, -0.9, 0.3], 'stick', 0.35);
+  },
+  write(P, k, t, w) {
+    // slowly, in a book that lies before one, and looks up at every full stop
+    const line = (t * 0.22 + w.seed) % 1,
+      up = ss(0.86, 0.92, line) * (1 - ss(0.97, 1, line));
+    hand(P, 'L', k, [0.2, -0.38, 0.31], [-0.35, -0.15, 0.9], [0, -1, 0], 'open', 0.35);
+    hand(P, 'R', k, [0.16 - 0.14 * line + 0.006 * sin(t * 17), -0.35 + 0.004 * sin(t * 23), 0.31], [-0.35, -0.3, 0.85], [-0.6, -0.7, 0], 'pinch', 0.3); // prettier-ignore
+    plus(P, 'chest', k, 0.15);
+    to(P, 'head', k * (1 - up), 0.5, 0, -0.08);
+    face(P, k * (1 - up), 0, 0, 0, 0.15, 0, 0.6);
+  },
+  peruse(P, k, t, w) {
+    // reads a paper held in both hands
+    for (const s of ['L', 'R']) hand(P, s, k, [0.1, -0.17, 0.33], [-0.3, 0.75, 0.55], [-0.75, 0.25, -0.5], 'pinch', 0.25);
+    to(P, 'head', k, 0.36 + 0.03 * slow(t * 0.4), 0, 0.09 * sin(t * 1.1 + w.seed * 6));
+    face(P, k, null, 0, 0.1, 0.1, 0, 0.5);
+  },
+  tinker(P, k, t, w) {
+    // both hands in the works of something at the height of the belt
+    const a = sin(t * 5.2 + w.seed * 9) * ss(-0.1, 0.4, slow(t * 0.45 + w.seed * 3));
+    hand(P, 'L', k, [0.15, -0.3, 0.34], [-0.4, -0.1, 0.9], [-0.7, 0.3, 0], 'cup', 0.35);
+    hand(P, 'R', k, [0.1, -0.26 + 0.02 * a, 0.37], [-0.35 + 0.3 * a, -0.2, 0.9], [-0.6, -0.5 * a, 0], 'pinch', 0.4);
+    plus(P, 'chest', k, 0.24);
+    to(P, 'head', k, 0.42, 0.05 * a, 0.05);
+    face(P, k, 0, 0, -0.25, 0.1, 0, 0.5);
+  },
 };
-export const LAST = { wai: 2.1, wave: 2.8, point: 3.6, fist: 2.5, laugh: 3, startle: 1.6, bumped: 1.5, sweat: 2.2, drink: 3, photo: 4 };
+export const LAST = {
+  offer: 3.3,
+  wai: 2.1,
+  wave: 2.8,
+  point: 3.6,
+  fist: 2.5,
+  laugh: 3,
+  startle: 1.6,
+  bumped: 1.5,
+  sweat: 2.2,
+  drink: 3,
+  photo: 4,
+};
 export const PROP = {
   phone: ['phone', 'R'], call: ['phone', 'R'], photo: ['phone', 'R'], brolly: ['brolly', 'R'], bag: ['bag', 'R'], tray: ['tray', 'L'],
   bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L'], // the ladle: company.js
@@ -531,5 +617,5 @@ export const PROP = {
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give sit eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+  'give sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
 );

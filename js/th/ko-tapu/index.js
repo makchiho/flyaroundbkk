@@ -66,7 +66,7 @@ export function* build(P) {
   }); // prettier-ignore
   // ---- boats ----
   // they come in south of the hills, stern to the sea, bow on the sand
-  fleet(P, 'longtails', 'longtail', [[-52, 60, 318], [-47.5, 57, 322], [-43, 53, 316], [-39, 60, 330], [-57, 67, 326], [-20, 104, 60], [6, 118, 100], [-122, -118, 40], [-30, -190, 200]]); // prettier-ignore
+  fleet(P, 'longtails', 'longtail', [[-52, 60, 318], [-47.5, 57, 322], [-43, 53, 316], [-39, 60, 330], [-57, 67, 326], [-20, 104, 60], [6, 118, 100], [-152, -64, 40], [-30, -190, 200]]); // prettier-ignore
   fleet(
     P,
     'speedboats',
@@ -91,7 +91,11 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   // no boat nearer to the nail than this
-  buoys(P, 'buoys', Array.from({ length: 13 }, (_, i) => [NAIL[0] + 21 * Math.cos(i * 0.4 + 2.2), NAIL[1] + 21 * Math.sin(i * 0.4 + 2.2)]), 2.4); // prettier-ignore
+  buoys(P, 'buoys', Array.from({ length: 13 }, (_, i) => {
+      // each drifts on its rope a little otherwise
+      const a = i * 0.4 + 2.2 + 0.11 * Math.sin(i * 5.3), r = 21 + 1.6 * Math.sin(i * 3.1 + 1); // prettier-ignore
+      return [NAIL[0] + r * Math.cos(a), NAIL[1] + r * Math.sin(a)];
+    }), 2.4); // prettier-ignore
   // ---- life ----
   for (const [x, z, h, k] of [
     [-59, 12, 9, 'tamarind'],

@@ -74,6 +74,11 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
 }
 void main() {
   if (oldSide(vP.xz)) discard;
+  if (vP.y < -1.7 && uCam.y > -1.5) {
+    // the bed of the Gulf or a river, seen at a flat angle through the water of Bangkok before it (1.6 m below the streets): that hides it
+    vec2 thru = mix(uCam.xz, vP.xz, (uCam.y + 1.6) / (uCam.y - vP.y)), in_ = min(thru - uOld.xy, uOld.zw - thru);
+    if (min(in_.x, in_.y) > 0.) discard;
+  }
   vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
   if (min(rim.x, rim.y) > 0.) {
     float wet = groundKind(vP.xz);
@@ -232,6 +237,11 @@ void main() {
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
   bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
+    // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
+    river = false;
+    a = uEarth * .55;
+  }
   if (river) {
     // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
     // shine green through the last metres of a skin: in the skin's colour, by the picture from space

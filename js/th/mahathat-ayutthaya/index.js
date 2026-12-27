@@ -13,10 +13,12 @@ const spine = (x, z) =>
 const T1 = 0.9, // of the outer terrace
   T2 = 2.1; // of the inner one
 // floodlights: the great prang, the towers of its court, the halls, the towers along the sides: [x, y, z, turn, strength, metres they carry, tilt]
-const LIGHTS = [[-14, 0, 30, -30, 1.4, 14, 42], [14, 0, 30, 30, 1.4, 14, 42], [28, 0, 8, 80, 1.4, 14, 42], [-28, 0, 8, -80, 1.4, 14, 42], [27, 0, -20, 120, 1.4, 14, 42], [-27, 0, -20, -120, 1.4, 14, 42], [0, 0, -29, 180, 1.4, 14, 42], [13.5, 0, 60, 90, 0.8, 8, 28], [-12.5, 0, 60, -90, 0.8, 8, 28], [13.5, 0, 86, 90, 0.8, 8, 28], [-12.5, 0, 86, -90, 0.8, 8, 28], [43.5, 0, 42, -90, 1, 9, 42], [43.5, 0, 12, -90, 1, 9, 42], [43.5, 0, -16, -90, 1, 9, 42], [-43.5, 0, 26, 90, 1, 9, 42], [-43.5, 0, -14, 90, 1, 9, 42], [-43, 0, 57, 45, 1, 9, 42], [25, 0, 42, -160, 1, 9, 42], [-22, 0, 45, 130, 1, 9, 42], [22, 0, -43, 40, 1, 9, 42], [-25, 0, -43, -40, 1, 9, 42]]; // prettier-ignore
+const LIGHTS = [[-14, 0, 30, -30, 1.4, 14, 42], [14, 0, 30, 30, 1.4, 14, 42], [28, 0, 8, 80, 1.4, 14, 42], [-28, 0, 8, -80, 1.4, 14, 42], [27, 0, -20, 120, 1.4, 14, 42], [-27, 0, -20, -120, 1.4, 14, 42], [0, 0, -29, 180, 1.4, 14, 42], [12.4, 0, 60, 90, 0.8, 8, 28], [-11.4, 0, 60, -90, 0.8, 8, 28], [12.4, 0, 86, 90, 0.8, 8, 28], [-11.4, 0, 86, -90, 0.8, 8, 28], [43.5, 0, 42, -90, 1, 9, 42], [43.5, 0, 12, -90, 1, 9, 42], [43.5, 0, -16, -90, 1, 9, 42], [-43.5, 0, 26, 90, 1, 9, 42], [-43.5, 0, -14, 90, 1, 9, 42], [-43, 0, 57, 45, 1, 9, 42], [25, 0, 42, -160, 1, 9, 42], [-22, 0, 45, 130, 1, 9, 42], [22, 0, -43.6, 40, 1, 9, 42], [-25, 0, -43, -40, 1, 9, 42]]; // prettier-ignore
+// walks of brick; earth and straw spread from them into the lawn (../ayutthaya/skin.js)
+const WALKS = [[[14, 43], [14, 107], [-13, 106], [-13, 43]], [[-13, -40], [-13, -90.5], [-60, -91], [-59, -36], [-69, -36], [-67, 25], [-65, 88], [-39, 88], [-38, 82.5], [-13, 83]], [[12, -40], [12, -45], [15.4, -44.6], [15.4, -42], [54, -42], [54, 57], [57, 57], [57, 84], [14, 83]], [[12, -45], [10, -97], [-13, -96]], [[13, -91], [38, -91], [38, -42]], [[-12, -44], [-16, -44], [-16, -41], [-59, -40]], [[-72, 25], [-67, 25]], [[1, 107], [1, 111]]]; // prettier-ignore
 export function* build(P) {
-  P.skin(skin(LIGHTS));
-  P.flood(0xffa850, 1.15, 13);
+  P.skin(skin(LIGHTS, WALKS.map((l) => [l, 2.4])));
+  P.flood(0xffbc74, 1, 13);
   const many = (name, list, o = {}) =>
     P.part(name, { near: 130, close: 12, ...o }, function* (g) {
       for (const [i, q] of list.entries()) {
@@ -31,7 +33,7 @@ export function* build(P) {
     P.paving(g, [[-73, -99], [75, -101], [77, 103], [31, 107], [23, 112], [-22, 111], [-30, 107], [-72, 102]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.16, age: 0.35 }, lift: 0.03, cell: 16 }); // prettier-ignore
     const way = (line, w = 2.4) =>
       P.path(g, line, w, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.85 }, lift: 0.07, step: 12 });
-    for (const l of [[[14, 43], [14, 107], [-13, 106], [-13, 43]], [[-13, -40], [-13, -90.5], [-60, -91], [-59, -36], [-69, -36], [-67, 25], [-65, 88], [-39, 88], [-38, 82.5], [-13, 83]], [[12, -40], [12, -45], [15.4, -44.6], [15.4, -42], [54, -42], [54, 57], [57, 57], [57, 84], [14, 83]], [[12, -45], [10, -97], [-13, -96]], [[13, -91], [38, -91], [38, -42]], [[-12, -44], [-16, -44], [-16, -41], [-59, -40]], [[-72, 25], [-67, 25]], [[1, 107], [1, 111]]]) way(l); // prettier-ignore
+    for (const l of WALKS) way(l); // prettier-ignore
     // trodden earth in the court of the great prang and before the stone head
     P.paving(g, [[-33, -31], [33, -31], [33, 35], [-33, 35]], { mat: 'bricks', colour: 0x8c6048, ink: { age: 1 }, lift: 0.05 }); // prettier-ignore
     P.paving(g, [[-42.6, 72], [-36, 72], [-36, 84], [-42.6, 84]], { mat: 'slabs', colour: 0xa09078, ink: { age: 0.8 }, lift: 0.06 }); // prettier-ignore
@@ -81,7 +83,7 @@ export function* build(P) {
     'bell',
     (i * 7) % 4,
     i * 67,
-    { y: T1 - 0.05, h: 8.6, tiers: 1, terrace: 0.05, cell: 3.4 },
+    { y: T1 - 0.05, h: 8.6, tiers: 1, terrace: 0.05, cell: 3.8 },
   ];
   many('small towers', small.map(ringed), { near: 110 });
   many('towers of the court', [[-29.1, 31.6, 3.5, 0.86, 'prang', 2.6, 60], [29.8, 31.9, 3.1, 1, 'prang', 0.8, 200], [-29.5, -26, 3.6, 0.5, 'prang', 1.4, 300], [29.9, -28.2, 2.9, 0.95, 'prang', 3.4, 20]].map((q) => [...q, { h: q[2] * 4.6, cell: 1.35 }]), { near: 180 }); // prettier-ignore
@@ -232,7 +234,7 @@ export function* build(P) {
     yield* bodhiRoots(g);
   });
   P.part('stone head', { near: 70, close: 22, solid: false }, (g) => headInRoots(g.move(TREE[0], 0, TREE[1]).turn(90)));
-  P.tree('fig', TREE[0] - 0.5, TREE[1] - 0.2, 13, { wide: 6 });
+  P.tree('rain', TREE[0] - 0.62, TREE[1] - 0.05, 9.8, { wide: 6, y: 4.2, lamp: 0 }); // only a crown on the limbs of roots.js: the fig of the engine brings props and a trunk of its own
   P.part('before the head', { near: 80 }, (g) => {
     // a rope at the height of a knee: one sits down here
     const line = [[-44.4, 73.4], [-41.2, 73.4], [-41.2, 82.2], [-44.4, 82.2]]; // prettier-ignore

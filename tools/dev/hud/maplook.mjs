@@ -40,7 +40,7 @@ for (const a of process.argv.slice(3)) {
     W = E - (w * k) / 2,
     T = N + (h * k) / 2;
   const D = await gather(W, T - Math.max(w, h) * k, W + Math.max(w, h) * k, T, k);
-  await D.late;
+  await D.late?.();
   const ops = [];
   let path = [],
     dash = [];

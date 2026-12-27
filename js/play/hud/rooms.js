@@ -68,8 +68,43 @@ export function together(box, api) {
     }
     return [row(t('riders'), g)];
   };
+  // before anybody meets anybody: what the others see of me, and how to get away from them. Only the button in here lets one in (O.meet)
+  const first = () => {
+    const H = play.hero,
+      doll = el('span', { className: 'doll' }),
+      done = (alone) => {
+        kept.told.together = 1;
+        keep();
+        if (!alone) O.meet();
+        else {
+          if (O.invited) O.leaveRoom();
+          O.setAlone(true);
+        }
+        draw();
+        box.querySelector('button')?.focus({ preventScroll: true });
+      };
+    H?.picture?.(H.outfit(), 240)
+      .then((c) => c && doll.append(c))
+      .catch(() => {});
+    const name = el('p', {}, t('first_name') + ' ', el('b', { textContent: own(O.name) })),
+      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_place')), text(t('first_leave')));
+    const pick = el('div', { className: 'pick' }, word(t('first_yes'), () => done(false), 'main'), word(t('alone'), () => done(true))); // prettier-ignore
+    box.replaceChildren(
+      ...(O.invited ? [text(t('first_room'), 'lead')] : []),
+      el('h3', { textContent: t('first_see') }),
+      el('div', { className: 'first' }, doll, words),
+      pick,
+    );
+  };
+  // how it stands; 'alone' though one wants company: the line is only just being opened
+  const stand = () => {
+    if (O.alone) return t('alone_now');
+    if (O.on) return t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) });
+    return O.state === 'alone' ? t('on_joining') : STATES.has(O.state) ? t('on_' + O.state) : t('not_there');
+  };
+  let timer = 0;
   const draw = () => {
-    const lead = O.alone ? t('alone_now') : O.on ? t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) }) : STATES.has(O.state) ? t('on_' + O.state) : t('not_there'), // prettier-ignore
+    const lead = text(stand(), 'lead'),
       name = el(
         'span',
         { className: 'pick' },
@@ -77,15 +112,19 @@ export function together(box, api) {
         word(t('another'), () => (O.rename(), draw())),
       );
     box.replaceChildren(
-      text(lead, 'lead'),
+      lead,
       row(
         t('alone'),
-        flip(t('alone'), O.alone, (v) => (O.setAlone(v), draw())),
+        flip(t('alone'), O.alone, (v) => (v || O.met ? (O.setAlone(v), draw()) : first())),
       ),
       ...(O.alone ? [] : [row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
     );
+    // it changes while one reads; the rest stays as it is, somebody may be typing a code
+    clearInterval(timer);
+    timer = setInterval(() => (lead.isConnected ? lead.textContent !== stand() && (lead.textContent = stand()) : clearInterval(timer)), 700); // prettier-ignore
   };
-  draw();
+  if (O.invited || (!O.met && !kept.told.together)) first();
+  else draw();
 }
 
 export function wardrobe(box) {
