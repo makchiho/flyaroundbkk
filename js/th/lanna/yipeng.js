@@ -342,7 +342,7 @@ function fly(o, t) {
   return true;
 }
 /** seconds since they last let go all at once at place s (js/sound/lanterns.js) */
-export const risen = (s, t) => ((((t - HELD - ((s * 0.37) / WAVES) * ROUND) % (ROUND / WAVES)) + ROUND / WAVES) % (ROUND / WAVES));
+export const risen = (s, t) => (((t - HELD - ((s * 0.37) / WAVES) * ROUND) % (ROUND / WAVES)) + ROUND / WAVES) % (ROUND / WAVES);
 let since = 0;
 export function update(dt, eye) {
   const k = tonight();
