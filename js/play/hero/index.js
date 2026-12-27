@@ -382,7 +382,7 @@ class Person {
       rain = (air?.rain ?? 0) * (this.open ?? 0) > 0.12,
       head = this.outfit?.head,
       free =
-        (S.mode ?? 'foot') === 'foot' && !S.act && Math.hypot(S.vx ?? 0, S.vz ?? 0) < 2.7 && (S.crouch ?? 0) < 0.4 && !this.glide,
+        (S.mode ?? 'foot') === 'foot' && !S.act && Math.hypot(S.vx ?? 0, S.vz ?? 0) < 3.8 && (S.crouch ?? 0) < 0.4 && !this.glide,
       wants = free && head !== 'helmet' && (S.umbrella ?? rain);
     this.dryFor = wants ? (this.dryFor ?? 0) + dt : 0;
     b.want = wants && (S.umbrella || b.want || this.dryFor > 1.6) ? 1 : 0;
