@@ -5,6 +5,7 @@ export const place = {
   lon: 100.0673,
   lat: 9.5712,
   yaw: 0,
+  arrive: { x: -90, z: 11, yaw: 117 }, // where a visitor stands first, and which way they look
   reach: 3000,
   level: 3, // the banks of the lake
   pads: [

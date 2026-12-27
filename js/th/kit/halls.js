@@ -3,6 +3,7 @@ import { roof, bracket, STYLE, section, under } from './roof.js';
 import { indented, lotus, polygon, square, step } from './outline.js';
 import { buddha, throne } from './figures.js';
 import { stair } from './grounds.js';
+import { seedOf, slippers } from './slippers.js';
 const { max, min, round, abs, sin, cos, PI } = Math;
 /** a column h high. kind: 'round' | 'square' | 'octagon' | 'redent'; lotus: a capital of petals; o for g.ink */
 export function column(
@@ -157,6 +158,10 @@ export function hall(g, o) {
           const holes = k ? xs(k).map((x, i) => ({ x, y: 0, w: door.w * (i && k === 3 ? 0.8 : 1), h: door.h * (i && k === 3 ? 0.88 : 1) })) : [];
           wall(g, bw, S.wall, t, holes, { mat: W[0], colour: W[1], o: W[2], inside: IN });
           for (const q of holes) g.at(q.x, 0, 0, 0, 1, (g) => frame(g, q.w, q.h, { crown: S.style === 'central' ? 'spire' : 'flame', leaves: 'open', t, sill: false, ...S.frame }));
+          // under the porch, beside the middle door, the shoes of those inside
+          const room = k > 1 ? bw * (k === 2 ? 0.25 : 0.33) - door.w : bw / 2 - door.w / 2 - 0.5;
+          if (k && !a && g.fine && (S.porch[0] || walk) && S.shoes !== false && room > 0.6)
+            g.at((k === 2 ? -bw * 0.25 : 0) + door.w / 2 + 0.45, 0, t / 2 + 0.32, 0, 1, (g) => slippers(g, min(7, Math.floor(room / 0.27)), seedOf(S.w, S.l, S.wall)));
         });
     g.pop();
   }

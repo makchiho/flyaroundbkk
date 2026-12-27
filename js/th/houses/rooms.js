@@ -198,7 +198,7 @@ const TRADES = [
   // massage, or the hairdresser next to it
   (m, R) => {
     const { w, d, r } = R;
-    if (R.sign === 2) {
+    if (R.sign === 2 || R.sign > 6) {
       const n = Math.max(1, Math.min(3, Math.floor((d - 1) / 1.4)));
       for (let i = 0; i < n; i++) {
         const z = -1.1 - i * 1.4;
@@ -436,7 +436,7 @@ const LOOK = [
   [[0.1, 0.04, 0.1], null, 0.1, 0.22], // karaoke
   [[0.8, 0.84, 0.82], [0.45, 0.66, 0.6], 0.85, -1], // clinic
 ];
-// ty: the trade, w x d x h metres, r(n): its lot, sign: which of the three names hangs over the door
+// ty: the trade, w x d x h metres, r(n): its lot, sign: which of the nine names (js/mod/shopart.js) hangs over the door
 export function room(m, { ty, w, d, h, r, sign = 0, fine = true }) {
   const [wall, dado, pale, light] = LOOK[ty],
     was = m.sky,

@@ -5,6 +5,7 @@ export const place = {
   lon: 99.99945,
   lat: 13.40748,
   yaw: -1.3,
+  arrive: { of: 'maeklong', x: 46.5, z: 0, yaw: 270 }, // where a visitor stands first, and which way they look
   reach: 1100,
   pads: [
     { poly: [[-152, -34], [128, -34], [128, 14], [66, 30], [40, 72], [-72, 72], [-86, 14], [-152, 14]], y: 0, soft: 14 },

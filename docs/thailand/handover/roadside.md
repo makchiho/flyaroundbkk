@@ -20,6 +20,11 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   lamps + 100, for the street light on it. `index.js` tells `pave()` of js/land/stream.js about all slabs, so that nothing grows through them.
 - `seafront.js`: before shops and guest houses within 520 m of the sea in a resort: one trade a door (`TRADES`), boards from the block `tour` (the
   first printed sheet is 2240 high for it).
+- Shop signs of the houses: 144, nine for each kind of shop, three in `js/mod/shopart.js` and six in `js/mod/boards.js`; `js/mod/boardgrid.js` says
+  how the sheet is divided and is read by the painter, `js/shade/low.js`, `js/mod/signs.js` and `js/th/houses`. Change the sheet only there.
+- First printed sheet: 2048 x 2384. Boards from `STORES` on belong to village shops; the block `number` holds number plates, a scooter's `v` picks one.
+  There is no material number left for another block before `stain` (44): add cells to a block instead.
+- Bus stops: `shelter` in towns; outside, `sala` or `salaWood`, never before a pole or across a door within 9 m.
 - `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
   by their own cell.
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
