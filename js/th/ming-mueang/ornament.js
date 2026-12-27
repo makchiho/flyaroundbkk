@@ -3,7 +3,7 @@
 import { square } from '../kit/outline.js';
 const { sin, cos, PI, abs, atan2, hypot } = Math;
 export const gilt = (g, o) => g.ink('gold', undefined, { age: 0.12, glow: 0.8, ...o }),
-  white = (g, o) => g.ink('wash', 0xfbf8f0, { age: 0.16, glow: 0.8, ...o });
+  white = (g, o) => g.ink('wash', 0xfbf8f0, { age: 0.05, glow: 0.9, ...o });
 // a small spire: a bulb, rings that grow smaller, a needle
 export const spirelet = (g, h, r = h * 0.075) =>
   g.round([[r * 0.8, 0], [r * 1.25, h * 0.06], [r * 0.6, h * 0.16], [r, h * 0.22], [r * 0.5, h * 0.32], [r * 0.8, h * 0.38], [r * 0.34, h * 0.5], [r * 0.55, h * 0.55], [r * 0.16, h * 0.7], [0, h]], g.sides(10, 5)); // prettier-ignore
@@ -97,3 +97,14 @@ export function deva(g, h) {
   });
 }
 void atan2;
+/** a clean white plinth round a hall w by l, h high: foot, waist with a carved band, lip; it hides the plain one within */
+export function plinth(g, w, l, h, band = 'stucco') {
+  const P = square(w, l);
+  white(g).courses(P, [[0.3, 0], [0.3, 0.22], [0.2, 0.34], [0.12, 0.42], [0.08, 0.46], [0.08, h - 0.4], [0.16, h - 0.32], [0.26, h - 0.2], [0.28, h - 0.18], [0.28, h - 0.01]]); // prettier-ignore
+  if (!g.fine) return;
+  g.ink(band, band === 'stucco' ? 0xe4e2da : undefined, { age: 0.1 });
+  for (const [a, x, z] of [[0, w, l], [90, l, w], [180, w, l], [270, l, w]]) g.push().turn(a).move(0, 0, z / 2 + 0.085).box(0, h * 0.42, 0, x, 0.3, 0.04, { no: 'xXZ' }).pop(); // prettier-ignore
+}
+/** an elephant cut out of gilt board, h high, walking to +x, on a wall at z = 0 */
+export const beast = (g, h) =>
+  g.push().size(h).ink('gold', undefined, { age: 0.1, glow: 0.8 }).plate([[-0.62, 0], [-0.42, 0], [-0.38, 0.36], [0.12, 0.36], [0.16, 0], [0.36, 0], [0.38, 0.5], [0.52, 0.42], [0.55, 0.12], [0.72, 0.1], [0.72, 0.26], [0.66, 0.6], [0.6, 0.86], [0.38, 0.98], [0.2, 0.86], [-0.2, 0.92], [-0.52, 0.8], [-0.66, 0.5]], 0, 0.05).pop(); // prettier-ignore

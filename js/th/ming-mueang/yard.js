@@ -30,12 +30,13 @@ export function shrine(g) {
   g.move(0, 0.58, 0);
   buddha(g, 3.05, { pose: 'standing', hands: 'one', manner: 'lanna', skin: 'gold', o: { age: 0.12 } });
   // the crown and the jewels of a king of the faith
-  gilt(g).push().move(0, 2.94, 0.01).round([[0.225, -0.1], [0.255, -0.05], [0.235, 0.02], [0.2, 0.05], [0.21, 0.12], [0.15, 0.2], [0.155, 0.25], [0.09, 0.36], [0.05, 0.52], [0, 0.72]], g.sides(18, 8)); // prettier-ignore
-  if (g.fine) for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; g.at(sin(a) * 0.235, -0.02, cos(a) * 0.235, (a * 180) / PI, 1, (g) => g.plate([[-0.07, 0], [0.07, 0], [0.05, 0.12], [0, 0.25], [-0.05, 0.12]], 0, 0.02, { back: true })); } // prettier-ignore
+  gilt(g).push().move(0, 3.0, -0.005).round([[0.2, -0.07], [0.222, -0.04], [0.215, 0.02], [0.19, 0.05], [0.2, 0.12], [0.15, 0.2], [0.155, 0.25], [0.09, 0.36], [0.05, 0.52], [0, 0.72]], g.sides(18, 8)); // prettier-ignore
+  if (g.fine) for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; g.at(sin(a) * 0.205, 0, cos(a) * 0.205, (a * 180) / PI, 1, (g) => g.plate([[-0.07, 0], [0.07, 0], [0.05, 0.12], [0, 0.25], [-0.05, 0.12]], 0, 0.02, { back: true })); } // prettier-ignore
   g.pop();
+  jewels(g);
   g.pop();
   // poles and canopy
-  const h = 6.1, a = 1.32, b = 1.2; // prettier-ignore
+  const h = 6.5, a = 1.32, b = 1.2; // prettier-ignore
   g.ink('steel', 0xc8ccd0, { age: 0.2 });
   for (const x of [-a, a]) for (const z of [-b, b]) g.tube([[x, 1.2, z, 0.03], [x, h, z, 0.03]], 6); // prettier-ignore
   g.push().solid(false).move(0, h, 0);
@@ -59,13 +60,63 @@ export function shrine(g) {
   }
   g.pop();
   // the long pennants beside it
-  if (g.shows(0.2)) g.push().solid(false).both((g) => { for (const [z, c] of [[b, 0xd8301c], [-b, 0xe85a8a]]) g.ink('cloth', c, { glow: 0.6 }).sheet((u, v) => [a + 0.12 + 0.05 * sin(v * 9), 4.7 - v * 2.5, z + (u - 0.5) * 0.36], 1, 8, { thick: 0.01 }); }).pop(); // prettier-ignore
+  if (g.shows(0.2)) g.push().solid(false).both((g) => { for (const [z, c] of [[b, 0xd8301c], [-b, 0xe85a8a]]) g.ink('cloth', c, { glow: 0.6 }).sheet((u, v) => [a + 0.12 + 0.02 * sin(v * 7), 5 - v * 2.7, z + (u - 0.5) * 0.36], 1, 8, { thick: 0.01 }); }).pop(); // prettier-ignore
+}
+// garlands of dried flowers on the breast, a belt with its long tail, sashes that fly at the hips; the image is 3.05 high
+function jewels(g) {
+  if (!g.shows(0.2)) return;
+  const n = g.close ? 26 : 14;
+  for (const [k, w, d] of [
+    [0, 0.17, 0.26],
+    [1, 0.22, 0.5],
+    [2, 0.26, 0.76],
+  ])
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * 2 - 1, x = w * sin((t * PI) / 2), y = 2.46 - d * (1 - t * t) ** 0.8, z = 0.21 + 0.13 * (1 - t * t) - (y > 2.3 ? 0.05 : 0); // prettier-ignore
+      g.ink('plain', [0x8a5a3a, 0xa87a4a, 0x6e4030][(i + k) % 3], { glow: 0.6 }).ball(x, y, z, 0.036, 0.036, 0.03, 5);
+    }
+  g.ink('kanok', undefined, { age: 0.1, glow: 1 });
+  g.round(
+    [
+      [0.33, 1.6],
+      [0.37, 1.63],
+      [0.37, 1.74],
+      [0.33, 1.77],
+    ],
+    g.sides(20, 8),
+    { sz: 0.72 },
+  );
+  g.plate(
+    [
+      [-0.11, 1.72],
+      [-0.08, 1.2],
+      [-0.13, 0.7],
+      [0, 0.42],
+      [0.13, 0.7],
+      [0.08, 1.2],
+      [0.11, 1.72],
+    ].reverse(),
+    0.31,
+    0.03,
+  );
+  g.plate(
+    [
+      [-0.22, 1.72],
+      [-0.12, 1.5],
+      [0, 1.4],
+      [0.12, 1.5],
+      [0.22, 1.72],
+    ].reverse(),
+    0.32,
+    0.03,
+  );
+  g.both((g) => { for (const [y, r] of [[1.62, 0.2], [1.2, 0.24], [0.75, 0.26]]) g.tube([[0.3, y, 0.05, 0.05], [0.36 + r * 0.5, y - 0.24, 0.05, 0.055], [0.38 + r, y - 0.2, 0.05, 0.03], [0.4 + r * 1.15, y - 0.02, 0.05, 0]], 5, { flat: 0.4, smooth: 2 }); }); // prettier-ignore
 }
 /** the white chedi: square steps, a body with cut corners, five drawn-in tiers, a golden bell and a spire with its parasol */
 export function chedi(g) {
   let y = 0;
   const put = (P, Q, h) => (g.push().move(0, y, 0).courses(P, Q).pop(), (y += h)); // prettier-ignore
-  white(g, { age: 0.25 });
+  white(g, { age: 0.14 });
   put(square(6.8), step(0.45, 0.1), 0.45);
   put(square(6), lotus(0.75, 0.16), 0.75);
   put(square(5), step(0.35, 0.08), 0.35);
@@ -84,10 +135,10 @@ export function chedi(g) {
 }
 /** the gate on the street: red plaster, a gilt arch, five tiers that grow smaller, a tall spire; one walks through along z */
 export function gate(g) {
-  const w = 1.7, d = 1.5, h = 2.5, H = 3.3, red = (g, o) => g.ink('paint', 0xb0482c, { age: 0.2, glow: 0.7, ...o }); // prettier-ignore
+  const w = 2.1, d = 1.5, h = 2.5, H = 3.3, red = (g, o) => g.ink('paint', 0xb0482c, { age: 0.2, glow: 0.7, ...o }); // prettier-ignore
   const n = g.sides(10, 4), arch = Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * PI; return [(w / 2) * cos(a), h - 0.75 + 0.75 * sin(a) ** 0.85]; }), out = w / 2 + 0.85; // prettier-ignore
   g.ink('tiles', 0xa8543a, { age: 0.25 }).box(0, 0, 0, w + 0.2, 0.16, d + 1.3);
-  red(g).both((g) => g.push().move(w / 2 + 0.45, 0, 0).courses(square(0.9, d), [[0.3, 0], [0.3, 0.3], [0.18, 0.45], [0.22, 0.6], [0.06, 0.8], [0, 0.9], [0, H - 0.5], [0.12, H - 0.35], [0.16, H - 0.1], [0.16, H]]).pop()); // prettier-ignore
+  red(g).both((g) => g.push().move(w / 2 + 0.45, 0, 0).courses(square(0.9, d), [[0.2, 0], [0.2, 0.3], [0.12, 0.45], [0.15, 0.6], [0.06, 0.8], [0, 0.9], [0, H - 0.5], [0.12, H - 0.35], [0.16, H - 0.1], [0.16, H]]).pop()); // prettier-ignore
   const face = [[w / 2, 0.8], ...arch, [-w / 2, 0.8], [-out, 0.8], [-out, H], [out, H], [out, 0.8]]; // prettier-ignore
   for (const s of [0, 180]) g.push().turn(s).move(0, 0, d / 2), red(g).plate(face, 0.02, 0, { E: false }), g.pop(); // prettier-ignore
   // the vault
@@ -103,7 +154,7 @@ export function gate(g) {
     g.plate([...arch.map(([x, y]) => [x * 1.02, y]), ...[...o].reverse()], 0.04, 0.12);
     if (g.fine) {
       gilt(g);
-      for (let i = 0; i <= 12; i++) { const a = (i / 12) * PI, x = cos(a) * w * 0.67, y = h - 0.75 + sin(a) ** 0.85 * 1.12, t = 90 - (i / 12) * 180; g.push().move(x, y, 0.1).roll(-t * 0.8).plate([[-0.13, 0], [0.13, 0], [0.1, 0.18], [0.02, 0.4], [-0.1, 0.2]], 0, 0.05, { back: true }).pop(); } // prettier-ignore
+      for (let i = 0; i <= 18; i++) { const a = (i / 18) * PI, x = cos(a) * w * 0.65, y = h - 0.75 + sin(a) ** 0.85 * 1.1, t = 90 - (i / 18) * 180, s = i === 9 ? 1.9 : i % 2 ? 0.8 : 1.1, q = t > 0 ? 1 : -1; g.push().move(x, y, 0.1).roll(-t * 0.55).size(s).plate([[-0.11, 0], [0.11, 0], [0.1, 0.12], [0.03 - q * 0.02, 0.26], [-q * 0.05, 0.36], [-0.08, 0.16]], 0, 0.05, { back: true }).pop(); } // prettier-ignore
       g.both((g) => g.ink('kanok', undefined, { age: 0.1, glow: 0.9 }).box(w / 2 + 0.48, 1, 0, 0.5, 1.5, 0.06, { no: 'Z' }));
     }
     g.pop();
@@ -158,7 +209,8 @@ export function pinnacle(g) {
 export function well(g) {
   const s = (g, o) => g.ink('stucco', 0xc8c2b4, { age: 0.45, ...o }), W = 3, D = 3.4, H = 2.5; // prettier-ignore
   g.ink('bricks', 0xa86a50, { age: 0.4 }).box(0, 0, 0, W, 0.12, D);
-  s(g).both((g) => { for (const z of [-1, 1]) g.push().move(W / 2 - 0.2, 0, z * (D / 2 - 0.35)).courses(square(0.6, 0.7), [[0.14, 0], [0.14, 0.4], [0, 0.55], [0, H - 0.4], [0.12, H - 0.2], [0.12, H]]).pop(); g.ink('brick', 0xa86a50, { age: 0.4 }).box(W / 2 - 0.2, 0, 0, 0.22, 1.1, D - 1.4); }); // prettier-ignore
+  g.both((g) => {
+    s(g); for (const z of [-1, 1]) g.push().move(W / 2 - 0.2, 0, z * (D / 2 - 0.35)).courses(square(0.6, 0.7), [[0.14, 0], [0.14, 0.4], [0, 0.55], [0, H - 0.4], [0.12, H - 0.2], [0.12, H]]).pop(); g.ink('brick', 0xa86a50, { age: 0.4 }).box(W / 2 - 0.2, 0, 0, 0.22, 1.1, D - 1.4); }); // prettier-ignore
   let y = H;
   for (const [k, h] of [[1.06, 0.3], [0.9, 0.45], [0.7, 0.4], [0.5, 0.35]]) (s(g).push().move(0, y, 0).courses(square(W * k, D * k), [[0, 0], [0.1, h * 0.3], [0.1, h * 0.5], [-0.1, h]]).pop(), (y += h)); // prettier-ignore
   g.ink('plain', 0x4a453e).quad([-1, H, -1.2], [1, H, -1.2], [1, H, 1.2], [-1, H, 1.2], { ao: 0.5 });
