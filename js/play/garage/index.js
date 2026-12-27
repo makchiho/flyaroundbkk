@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { scene, camera, G } from '../../engine.js';
 import { CARS, trimOf } from '../../traffic/cars.js';
 import { MODELS } from '../../traffic/models.js';
+import { steady } from '../../traffic/fleet.js';
 import { taxiSign, load } from '../../traffic/extras.js';
 import { SPECS } from '../vehicles-specs.js';
 import { SPORTS, OFFROAD, expedition, wing } from './shapes.js';
@@ -162,12 +163,7 @@ export function make(id, look = {}) {
         about(P[PART.crank], at, ACROSS, -a);
         for (const [part, d] of [[PART.pedalR, 1], [PART.pedalL, -1]]) P[part].makeTranslation(d * r * (Math.cos(a) - 1), -d * r * Math.sin(a), 0); // prettier-ignore
       }
-      u.uState.value.set(
-        -(W[0]?.turn || 0) % 6.2832,
-        -(W[W.length - 1]?.turn || 0) % 6.2832,
-        (s.flags || 0) + Math.min(0.999, L.seed),
-        0,
-      );
+      u.uState.value.set(-(W[0]?.turn || 0) % 6.2832, -(W[W.length - 1]?.turn || 0) % 6.2832, steady((s.flags || 0) + L.seed), 0);
       u.uDirt.value = s.dirt || 0;
       u.uRead.value.set(s.kmh || 0, s.gear > 0 ? s.gear : 0, 0, 0);
       u.uLit.value = (s.flags || 0) & 8 ? 1 : 0.35;
