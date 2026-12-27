@@ -15,7 +15,9 @@ let on = null, // { o: Other, seat }
   eyes = false, // through my own eyes, or from behind: stays as it was for the next ride
   turned = 0; // since the picture before
 // net: Net, step(dt): everybody to their places for this picture, before I sit down on mine
-export function init({ net, step }) {
+// left(): I have got off by myself, and not because the driver did
+export function init({ net, step, left }) {
+  const off = () => (left(), net.off());
   play.mode_('guest', {
     start(how) {
       on = { o: how.on, seat: how.seat };
@@ -61,16 +63,16 @@ export function init({ net, step }) {
       play.hero?.show?.(true);
       play.hero?.head?.(!play.view?.eyes);
       play.hero?.sit?.(R, dt, on.seat, doing()); // the first seat is the driver's
-      if (i.use) net.off(); // at any speed: nobody is kept on a seat by a driver who does not stop
+      if (i.use) off(); // at any speed: nobody is kept on a seat by a driver who does not stop
     },
-    offer: () => (play.ride ? { id: 'out', d: 0, en: 'Get off', th: 'ลงรถ', go: () => net.off() } : null),
+    offer: () => (play.ride ? { id: 'out', d: 0, en: 'Get off', th: 'ลงรถ', go: off } : null),
     stop() {
       on = null;
       play.ride = null;
       if (E.ride) E.ride.on = false;
       play.hero?.stand?.();
       play.tell('ride', null);
-      if (net.riding) net.off(); // left by another door: to the map, or home
+      if (net.riding) off(); // left by another door: to the map, or home
     },
     camera() {
       const { me, ride: R } = play,

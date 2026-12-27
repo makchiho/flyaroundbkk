@@ -43,6 +43,41 @@ const SILVER = [0xb4c0c8, 0x8a9cab, 0xc4ccd0, 0xc86a58, 0x9aa8a0];
 const REEDS = [[0, 0], [0.2, 0], [0.29, 0.26], [0.3, 0.3], [0.27, 0.3], [0.24, 0.2], [0, 0.2]]; // prettier-ignore
 const basket = (g) => g.ink('bamboo', 0xb08a4c, { age: 0.5 }).round(REEDS, g.sides(14, 7));
 
+/** The cat of a landing: [where it sits, what it looks at], in metres of the sheet. It waits by the baskets and goes on to the next one after a while. */
+const WAITS = [[[-3.35, 0.95], [-2.6, 0.7], 'sit'], [[-3.3, -0.75], [-2.75, -0.3], 'beg'], [[2.55, -1.75], [2.65, -0.6], 'loaf']]; // prettier-ignore
+const cat = (P, on, k) => {
+  let c = null, gone = false; // prettier-ignore
+  const spot = ([a, b]) => { const { E, N } = country(P, on(a, b)[0], 0, on(a, b)[1], 0); return [E, N]; }; // prettier-ignore
+  const place = (i) => { const [at, to, pose] = WAITS[i], p = spot(at), q = spot(to); return { p, q, pose, yaw: Math.atan2(q[1] - p[1], q[0] - p[0]) }; }; // prettier-ignore
+  import('../animals/index.js')
+    .then(({ animals }) => {
+      if (gone) return;
+      const w = place(k), [x, z] = on(...WAITS[k][0]); // prettier-ignore
+      c = animals.put({
+        kind: 'cat',
+        id: 'rawai cat ' + k,
+        E: w.p[0],
+        N: w.p[1],
+        y: P.y0 + P.ground(x, z),
+        yaw: w.yaw,
+        pose: w.pose,
+        coat: k ? 4 : 1,
+        seed: 7511 + k,
+      });
+    })
+    .catch(() => {});
+  let at = k, left = 35; // prettier-ignore
+  return {
+    step(dt) {
+      if (!c || (left -= dt) > 0) return;
+      left = 45;
+      const w = place((at = (at + 1) % 2)); // along its own end of the sheet: across it people squat
+      c.walk([w.p], { v: 0.7, then: w.pose, yaw: w.yaw });
+    },
+    remove: () => ((gone = true), c?.remove()),
+  };
+};
+
 /** at(s, o) -> { x, z, turn }: the shore of Rawai; o: metres out to sea */
 export function morning(P, at) {
   const y = P.ground;
@@ -201,18 +236,31 @@ export function morning(P, at) {
       });
     }, (m) => (out() ? away(m) : m.position.set(C.x, base, C.z), m.rotation.set(0, t, 0))); // prettier-ignore
     P.here?.(() => call());
-    guests(P, [C.x, C.z], HOURS, (folk, say) => {
-      call();
-      const put = (id, a, b, turn, more) => { const [x, z] = on(a, b); say({ id: `rawai catch ${k} ${id}`, ...country(P, x, y(x, z), z, C.turn + turn), ...more }); }; // prettier-ignore
-      put('sorter 1', -1.5, -1.05, 0, { role: 'market', act: 'sort the catch', star: 26 });
-      put('sorter 2', 0.2, -1.05, 8, { role: 'fisher', act: 'sort the catch', star: 26 });
-      put('sorter 3', 1.6, -1.05, -10, { role: 'market', act: 'sort the catch', star: 26 });
-      put('sorter 4', -2.3, 1.35, 145, { role: 'fisher', act: 'sort the catch', star: 26 });
-      put('weigher', 3.7, -1.75, 0, { role: 'fisher', act: 'write', star: 25 });
-      put('buyer', 3.5, 0.5, 190, { role: 'casual', act: 'bag' });
-      put('buyer 2', -1.1, 1.9, 165, { role: 'walker', act: k ? 'photo' : 'point' });
-      put('elder', -3.9, 0.2, 80, { role: 'elder', act: 'drink' });
-    });
+    let puss = null;
+    guests(
+      P,
+      [C.x, C.z],
+      HOURS,
+      (folk, say, keep) => {
+        call();
+        const put = (id, a, b, turn, more) => { const [x, z] = on(a, b); say({ id: `rawai catch ${k} ${id}`, ...country(P, x, y(x, z), z, C.turn + turn), ...more }); }; // prettier-ignore
+        put('sorter 1', -1.5, -1.05, 0, { role: 'market', act: 'sort the catch', star: 26 });
+        put('sorter 2', 0.2, -1.05, 8, { role: 'fisher', act: 'sort the catch', star: 26 });
+        put('sorter 3', 1.6, -1.05, -10, { role: 'market', act: 'sort the catch', star: 26 });
+        put('sorter 4', -2.3, 1.35, 145, { role: 'fisher', act: 'sort the catch', star: 26 });
+        put('weigher', 3.7, -1.75, 0, { role: 'fisher', act: 'write', star: 25 });
+        put('buyer', 3.5, 0.5, 190, { role: 'casual', act: 'bag' });
+        put('buyer 2', -1.1, 1.9, 165, { role: 'walker', act: k ? 'photo' : 'point' });
+        put('elder', -3.9, 0.2, 80, { role: 'elder', act: 'drink' });
+        // who has come to buy: a cook from the restaurants behind haggles with the man who sells, two neighbours look the fish over
+        put('cook', 0.5, 2.0, 200, { role: 'cook', act: 'talk' });
+        put('seller', -0.1, 1.45, 60, { role: 'fisher', act: 'listen' });
+        put('neighbour 1', 2.1, 1.85, 172, { role: 'elder', act: 'bag' });
+        put('neighbour 2', 2.75, 1.7, 205, { role: 'market', act: 'talk' });
+        keep((puss = cat(P, on, k)));
+      },
+      (t, dt) => puss?.step(dt),
+    );
   });
 
   // ---- nets, mended beside the boats until noon ----

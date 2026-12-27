@@ -1,8 +1,8 @@
 // Under the roof: two decks one above the other, six platforms on each, columns, lamps, departure boards, and the arches that carry the shells.
 import { M } from './mat.js';
 import { letters } from './wings.js';
-import { END, RIBS, STEP, shell, top, LOW, HIGH, PLAT, RAILS, PLATFORMS } from './plan.js';
-import { floor, ceiling, wall, block } from './shape.js';
+import { END, RIBS, STEP, shell, top, LOW, HIGH, PLAT, RAILS, PLATFORMS, RUN, FLIGHTS } from './plan.js';
+import { floor, ceiling, wall, block, pierced } from './shape.js';
 const BAY = 13.55,
   LAMP = 0xfff3dc;
 export const PILLARS = []; // [s, t, foot, height]
@@ -13,13 +13,53 @@ for (let i = 0; i <= 40; i++) {
   RIBS.forEach(([, e], k) => k < 5 && PILLARS.push([s, e + 0.2, HIGH, top(s) - STEP - HIGH]));
   PILLARS.push([s, -95.6, 8.4, top(s) - 9.7 - 8.4], [s, 45.4, 8.4, top(s) - 1.4 - 8.4]);
 }
+// two moving stairs side by side
+function moving(b, [p, q]) {
+  const { foot, top, open } = RUN,
+    P = LOW + PLAT,
+    m = (p + q) / 2,
+    Y = (s) => (P * (s - foot)) / (top - foot),
+    side = (t, lo, hi) => b.poly([[foot, lo, t], [top, P + lo, t], [top, P + hi, t], [foot, hi, t]], [[0, lo], [20, lo], [20, hi], [0, hi]]); // prettier-ignore
+  b.shade(0.45).ink(0x4a4f52, M.dark).panel(0, 0);
+  // the steps, level at both ends like the real ones
+  const n = 52;
+  for (let i = 0; i < n; i++) {
+    const s = foot + ((top - foot) * i) / n,
+      e = foot + ((top - foot) * (i + 1)) / n;
+    b.ink(i % 2 ? 0x555b5e : 0x4b5154, M.paint);
+    b.poly([[s, Y(s), q], [e, Y(e), q], [e, Y(e), p], [s, Y(s), p]], [[0, 0], [1, 0], [1, 1], [0, 1]]); // prettier-ignore
+    b.ink(0xb9a03a, M.paint).poly([[e - 0.05, Y(e) - 0.015, q - 0.1], [e, Y(e) + 0.012, q - 0.1], [e, Y(e) + 0.012, p + 0.1], [e - 0.05, Y(e) - 0.015, p + 0.1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); // prettier-ignore
+  }
+  b.ink(0xc3c8c8, M.paint);
+  b.poly([[foot, -0.02, p], [top, P - 0.75, p], [top, P - 0.75, q], [foot, -0.02, q]], [[0, 0], [20, 0], [20, 2], [0, 2]]); // prettier-ignore
+  for (const t of [p, m, q]) {
+    b.ink(0xc3c8c8, M.paint);
+    side(t, -0.7, 0.3);
+    b.ink(0x7f979d, M.paint);
+    side(t, 0.3, 0.92);
+    b.ink(0x1c1f20, M.dark).rod([foot - 0.35, 0.95, t], [top + 0.35, P + 0.95, t], 0.055, 0.055, 6);
+  }
+  // a foot under the middle, the shaft and the railing round the opening
+  b.ink(0xb9b5ab, M.concrete);
+  const c = (foot + open) / 2;
+  block(b, c - 0.35, c + 0.35, m - 0.35, m + 0.35, 0, Y(c) - 0.6);
+  b.ink(0xd9d8d3, M.paint);
+  for (const t of [p, q]) wall(b, [open, t], [top, t], LOW - 0.4, P);
+  wall(b, [open, p], [open, q], LOW - 0.4, P);
+  b.ink(0x8fa9b0, M.paint);
+  for (const t of [p, q]) wall(b, [open, t], [top, t], P, P + 1);
+  wall(b, [open, p], [open, q], P, P + 1);
+  b.ink(0xb9bec0, M.paint);
+  for (const t of [p, q]) block(b, open, top, t - 0.04, t + 0.04, P + 1, P + 1.08, { bottom: true });
+  block(b, open - 0.04, open + 0.04, p, q, P + 1, P + 1.08, { bottom: true });
+}
 export function* near(b) {
   const a = -END + 2,
     e = END - 2;
   b.shade(0.42);
   // lower level
   b.ink(0x938c80, M.concrete).panel(8, 0);
-  floor(b, -END, END, -97, 47, LOW - 0.02);
+  pierced(b, -END, END, -97, 47, LOW - 0.02);
   for (const t of RAILS) {
     b.ink(0x7a7268, M.track).panel(0, 0);
     floor(b, -END, END, t - 1.7, t + 1.7, LOW, true);
@@ -33,7 +73,7 @@ export function* near(b) {
       b.shade(dim)
         .ink(0xb8b4aa, M.platform)
         .panel(q - p, 0);
-      floor(b, a, e, p, q, y + PLAT, true);
+      y === LOW ? pierced(b, a, e, p, q, y + PLAT, true) : floor(b, a, e, p, q, y + PLAT, true);
       b.ink(0x8d8779, M.concrete).panel(6, 0);
       wall(b, [a, q], [e, q], y, y + PLAT);
       wall(b, [e, p], [a, p], y, y + PLAT);
@@ -42,6 +82,7 @@ export function* near(b) {
     }
   };
   plat(LOW, 0.4);
+  for (const f of FLIGHTS) moving(b, f);
   // ceiling of the lower level with its lamps
   b.shade(0.35).ink(0xd5d3cd, M.paint).panel(3.4, 3.4);
   ceiling(b, -END, END, -97, 47, 15.62);

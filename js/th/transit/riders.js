@@ -10,6 +10,7 @@ import { O } from '../../land/frame.js';
 import { emit } from './many.js';
 import { transit, hold, passing, poolFor } from './index.js';
 import { train, boat } from './ride.js';
+import { POSTS, mooring, doing, bollard, pieces } from './rope.js';
 const { PI, floor, hypot, sin, min, max } = Math,
   NEAR = 26,
   FAR = 34;
@@ -19,7 +20,8 @@ const seated = new Map(), // id -> { p, part, seat, trip }
   at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0, v: 0 };
 let trip = null,
   due = 0,
-  seller = null;
+  seller = null,
+  hand = null; // at the stern of a river boat
 export const share = (kind) =>
   ({ road: 0, bus: 0.5, cool: 0.5, volt: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
@@ -89,6 +91,7 @@ function known(kind, l, no, way) {
 function empty() {
   for (const id of [...seated.keys()]) out(id);
   if (seller) (gone(seller.p), (seller = null));
+  if (hand) (gone(hand.p), (hand = null));
 }
 const aisled = (T) => T.parts.map((p, i) => [p, i]).filter(([p]) => /^third|^railcar|^trailer/.test(p.name));
 const seatsOf = (p) => p.model.seats || poolFor(p.name, 0)?.seats || [];
@@ -198,6 +201,7 @@ function step(dt, eye) {
       p.see(seller.p.x, seller.p.y + 1.4, seller.p.z, 1);
   }
   sell(dt, t, w, eye, v);
+  moor(dt, t, w, eye, v);
 }
 function sell(dt, t, w, eye, v) {
   const q = trip.kind === 'train' ? selling(trip, t) : null;
@@ -229,8 +233,61 @@ function sell(dt, t, w, eye, v) {
     if (p.d < 12) folk.say(p, CALLS[floor(q.n / 3) % CALLS.length]);
   }
 }
+// the hand at the stern: under way they stand in the middle and look out, at a pier they hold the rope (rope.js)
+function moor(dt, t, w, eye, v) {
+  const post = trip.kind === 'boat' && POSTS[trip.parts[0].name];
+  if (!post) return;
+  trip.place(0, w, at);
+  const m = mooring(trip.line, trip.no, t),
+    q = doing(m),
+    c = Math.cos(at.a),
+    s = sin(at.a),
+    b = m && bollard(m.station, at.E + c * post.work[0], at.N + s * post.work[0]),
+    // which side the pier is on: z of a boat runs to its right
+    side = b ? Math.sign((b[0] - at.E) * s - (b[1] - at.N) * c) || 1 : 1,
+    k = q.work,
+    floor_ = trip.parts[0].model.floor,
+    [x, y, z] = placeIn(at, post.rest[0] + (post.work[0] - post.rest[0]) * k, floor_, side * post.work[1] * k);
+  if (hypot(x - eye.x, z - eye.z) > FAR) {
+    if (hand) (gone(hand.p), (hand = null));
+    return;
+  }
+  if (!hand) {
+    hand = { p: person(trip.key + ' stern', hash(trip.key) + 11, 'keeper', false) };
+    folk.company?.held.set(hand.p.id, []);
+  }
+  const { p } = hand,
+    ahead = PI / 2 - at.a,
+    // looks aft, and to the pier when it comes; in between one turns
+    to = ahead + (side > 0 ? 1 : -1) * (PI - (PI / 2) * k);
+  Object.assign(p, { x, y, z, go: q.walk * 0.6, speed: 0.5 * q.walk, place: [x, y, z], along: !!v && !q.walk });
+  p.yaw = p.home = to;
+  p.steps += (p.speed * dt) / 1.1;
+  p.base = q.line > 0.02 || (k > 0.9 && m.in < 9 && m.left > 0) ? 'tray' : null;
+  hand.line = null;
+  if (b && k > 0.9) {
+    const Y = at.h + b[3] - 0.04,
+      end = [b[0] - O.x, Y, -b[1] - O.z];
+    p.see(end[0], end[1], end[2], 1);
+    hand.line = { end, ...q, holds: m.left > 0.7 };
+  }
+}
+function drawRope() {
+  const p = hand?.p,
+    l = hand?.line;
+  if (!l || !p.body || !(p.shown > 0.3)) return;
+  const R = held('tray', p.body, 'R')[3],
+    L = held('tray', p.body, 'L')[3],
+    pool = poolFor('rope', 0),
+    ring = poolFor('coil', 0);
+  if (pool) for (const [x, y, z, a, pitch] of pieces(R, l.end, l.line, l.taut, l.thrown)) emit(pool, x, y, z, a, pitch, 0, 0, 1, 0.4, 0, 0); // prettier-ignore
+  if (!ring) return;
+  if (l.holds) emit(ring, L[0], L[1] - 0.12, L[2], PI / 2 - p.yaw, 0, 1.35, 0, 1, 0.4, 0, 0);
+  if (l.line > 0.98) emit(ring, l.end[0], l.end[1] - 0.08, l.end[2], 0, 0.1, 0, 0, 1, 0.4, 0, 0);
+}
 /** the basket in the seller's hands, once the pose is known */
 export function draw() {
+  drawRope();
   const p = seller?.p;
   if (!p?.body || !(p.shown > 0.3)) return;
   const pool = poolFor('basket', 0);
@@ -252,4 +309,9 @@ export function draw() {
     0,
   );
 }
-export const crowd = () => ({ seated: seated.size, seller: seller && [...seller.p.place], trip: trip?.key });
+export const crowd = () => ({
+  seated: seated.size,
+  seller: seller && [...seller.p.place],
+  hand: hand && { at: [...hand.p.place], ...hand.line },
+  trip: trip?.key,
+});

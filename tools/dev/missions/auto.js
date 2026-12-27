@@ -68,7 +68,7 @@ export function auto(id, o = {}) {
             H.run = me.up > 30 && Math.abs(off) < 0.2;
           } else if (play.mode === 'foot') {
             if ((queue -= dt) > 0 && K.kind === 'ride'); // on the way to its door: a step now would call that off
-            else if (K.kind === 'ride' && d < 3 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
+            else if (K.kind === 'ride' && d < 5.5 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];

@@ -6,6 +6,7 @@ import { old } from '../../land/height.js';
 import { Voyage, HEAD, BERTH } from './water.js';
 import { emit } from './many.js';
 import { board } from './text.js';
+import { POSTS, bollards } from './rope.js';
 let kit = null,
   routes = [];
 export async function init(k) {
@@ -55,6 +56,7 @@ export function update(eye, t) {
   let count = 0;
   for (const v of routes) {
     if (!inReach(v, E0, N0, far)) continue;
+    if (POSTS[v.trade.model]) iron(v, E0, N0);
     for (let no = 0; no < v.boats; no++) {
       placeBoat(v, no, t, at);
       const d = Math.hypot(at.E - E0, at.N - N0) - v.boat.half;
@@ -71,6 +73,14 @@ export function update(eye, t) {
     }
   }
   return count;
+}
+// bollards on the piers of others
+function iron(v, E0, N0) {
+  for (const q of v.stations) {
+    if (q.own || Math.hypot(q.E - E0, q.N - N0) > 90) continue;
+    const p = kit.poolFor('bollard', 0);
+    if (p) for (const [e, n, up] of bollards(q)) emit(p, e - O.x, level(e, n) + up, -n - O.z, q.out, 0, 0, 0, 1, 0, 0, 0);
+  }
 }
 // the waves behind a boat, which the city's water knows how to draw: takes the place of a boat further away
 function ripple(eye, x, z, a, v) {
@@ -102,7 +112,10 @@ function build(key, v, q) {
     s = Math.sin(q.out),
     h = level(q.E, q.N),
     // (from afar the land is still a coarse one, in which a hill may reach to the shore; it is never high where a pier begins, unless the route says so: land)
-    ground = Math.max(0.7, q.land !== undefined ? q.land - h : Math.min(h < 1 ? 1.6 : 4, land.at(q.E0 - c * 4 - O.x, -(q.N0 - s * 4) - O.z) - h)),
+    ground = Math.max(
+      0.7,
+      q.land !== undefined ? q.land - h : Math.min(h < 1 ? 1.6 : 4, land.at(q.E0 - c * 4 - O.x, -(q.N0 - s * 4) - O.z) - h),
+    ),
     // the side the boat lies on; z of the model runs towards the land
     z = q.jetty + (v.kind === 'car' ? 0 : HEAD),
     e = q.E0 + c * z - s * q.berth * BERTH,
