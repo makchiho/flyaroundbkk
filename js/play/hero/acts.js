@@ -517,6 +517,7 @@ export const ACTS = {
   knock: { time: 1.35, whole: true, do: knocked },
   up: { time: 1.6, whole: true, do: rise },
   sitfloor: { time: 1.2, loops: true, whole: true, do: floor },
+  kneel: { time: 1.2, loops: true, whole: true, do: kneeling },
   in: { time: 1.1, do() {} },
   out: { time: 1.1, do() {} },
 };
@@ -711,6 +712,13 @@ function tumble(m, p, t, T) {
   p.at = [mid[0] + o[0] - m.rest[0][0], mid[1] + o[1] + (1 - k) * 0.0 - m.rest[0][1], mid[2] + o[2] + c[2] - m.rest[0][2]];
   set(p, 'hips', qmul(q, get(p, 'hips')));
   settle(m, p, ss(0.15, 0.3, u) * ss(0.9, 0.7, u));
+}
+// on one knee, for a candle, a brick, a small thing on the ground
+function kneeling(m, p, t) {
+  const b = sin(m.time * 1.4),
+    f = { ...FIG.knee, back: [0.24 + 0.014 * b, 0.04 * sin(m.time * 0.3), 0] };
+  figure(m, p, f, ss(0, 0.9, t));
+  m.stiff = false;
 }
 function floor(m, p, t) {
   const w = ss(0, 1.0, t),

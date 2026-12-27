@@ -39,7 +39,7 @@ export const body = {
 };
 /** How a story has the player walk: soft: on tiptoe unless the key for running is held; lug: something heavy in both arms;
  * lamp: a lamp held up in the right hand */
-export const manner = { soft: false, lug: false, lamp: false };
+export const manner = { soft: false, lug: false, lamp: false, down: null }; // down: 'kneel' or 'sitfloor', in a scene
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began

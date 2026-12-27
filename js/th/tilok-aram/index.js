@@ -74,7 +74,7 @@ export function build(P) {
       g.base(0).ink('laterite', 0x9a6c50, { age: 0.6 });
       g.courses(square(3.1), [[1, 0], [1, 0.34], [0.86, 0.34], [0.86, 0.68], [0.71, 0.68], [0.71, 1.0], [0, 1.0]]); // prettier-ignore
       g.ink('sandstone', 0x9c8672, { age: 0.5 }).courses(square(1.25), [[1, 1], [1.08, 1.06], [1.08, 1.16], [0.9, 1.26], [0.9, 1.5], [1.08, 1.6], [1.08, 1.72], [0, 1.72]]); // prettier-ignore
-      g.at(0, 1.72, -0.12, 0, 1, (g) => buddha(g, 1.75, { pose: 'earth', manner: 'lanna', skin: 'sandstone', robe: true }));
+      g.at(0, 1.72, -0.12, 0, 1, (g) => buddha(g, 1.75, { pose: 'earth', manner: 'lanna', skin: 'stone', robe: 0x8a4a12 }));
       // the canopy
       g.ink('gold').tube([[0, 1, -1.35, 0.05], [0, 6.1, -1.35, 0.035]], 8);
       for (let i = 0; i < 7; i++) {

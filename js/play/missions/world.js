@@ -1352,6 +1352,8 @@ function trail(what, hand, yaw) {
 }
 /** The green lamp of the railway, held up; what is near stands in its light */
 let lit = null;
+/** how the player is in a scene, by the fourth word of its `you` */
+const DOWN = { kneel: 'kneel', sit: 'sitfloor', floor: 'sitfloor', drum: 'sitfloor' };
 function raise(yes) {
   walk.manner.lamp = yes && play.mode === 'foot';
   const a = walk.manner.lamp && play.hero?.points?.handR;
@@ -1369,6 +1371,7 @@ function raise(yes) {
 export function clear() {
   tail = null;
   raise(false);
+  walk.manner.down = null;
   onDeck(null);
   hush();
   lug(null);
@@ -1394,6 +1397,7 @@ export function ease(run, dt) {
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
   raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
+  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[s.spec?.you?.[3]]) || null;
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';

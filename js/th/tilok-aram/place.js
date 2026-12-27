@@ -12,7 +12,7 @@ export const place = {
   yaw: 0,
   arrive: { x: 10, z: 0, y: TOP, yaw: 270 }, // where a visitor stands first, and which way they look
   reach: 2600,
-  level: 0, // metres over the lake
+  level: 392, // the lake, metres above the sea
   pads: [{ poly: box(W - 0.6, L - 0.6), y: TOP - 0.12, soft: 5, soil: 6 }],
   clear: [box(W + 4, L + 4)],
   about: 'Five centuries old, flooded in 1941, and found again. The faithful come by boat, and row three times round it.',
