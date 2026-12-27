@@ -64,6 +64,7 @@ export function tower(m, b, w, x, bw, fh, floors, paint, fine) {
   concrete(m, [0.42, 0.4, 0.37])
     .box(c - 0.7, c + 0.7, -0.3 - b.drop, FLOOR, 0, Z, 'bd')
     .solid(c - 0.7, c + 0.7, 0, Z, -0.3, FLOOR, 2);
+  m.lamp(c, 2.45, Z + 1.3, 0.22);
   if (!fine) return;
   concrete(m, [0.58, 0.57, 0.54]).box(a, e, 2.45, 2.56, Z, Z + 1.15, 'b');
   T.tube(m, c, 2.45, Z + 0.5, 0.6);
@@ -137,19 +138,21 @@ export function entrance(m, b, w, x, detail) {
     m.block(e, 0, 1.72, 0.22, 2.75, 0.22, 'du').solid(e - 0.11, e + 0.11, 1.61, 1.83, 0, 2.75);
   iron(m, ink, b.s, 60, 19).quad([p - 0.2, 2.75, 2.2], [q + 0.2, 2.75, 2.2], [q + 0.2, 3.15, 0], [p - 0.2, 3.15, 0], null, true);
   m.ink(dim(ink, 0.7), M.plain, 9, 20).box(p - 0.2, q + 0.2, 2.62, 2.77, 2.12, 2.2, '');
-  if (!fine) return;
+  m.lamp(x, 2.7, 3.1, 0.32);
+  if (!fine) m.ink(dim(doorPaint(b.s, c), 0.85), M.plain, 9, 30).wall(x - WAY / 2, x + WAY / 2, FLOOR, FLOOR + 2.15, 0.014);
   const sky = m.sky;
   m.sky = -0.13; // a tube burns under the little roof all night
-  m.put(0, FLOOR, 0, 0, (m) => {
-    door(m, x - WAY / 2 + 0.05, x + WAY / 2 - 0.05, 2.13, -0.085, doorPaint(b.s, c), { n: 2, r: r(2) });
-    boxes(m, x + WAY / 2 + 0.15, 0, 3);
-    m.put(x - 1.2, 0, 0.35, 0, (m) => T.plant(m, r, 0.9));
-  });
+  if (fine)
+    m.put(0, FLOOR, 0, 0, (m) => {
+      door(m, x - WAY / 2 + 0.05, x + WAY / 2 - 0.05, 2.13, -0.085, doorPaint(b.s, c), { n: 2, r: r(2) });
+      boxes(m, x + WAY / 2 + 0.15, 0, 3);
+      m.put(x - 1.2, 0, 0.35, 0, (m) => T.plant(m, r, 0.9));
+    });
   m.ink([0.5, 0.48, 0.44], M.plain, 9, 30).top(p + 0.3, q - 0.3, 0.02, 1.88, FLOOR + 0.006);
   m.sky = sky;
-  T.tube(m, x, 2.72, 0.9, 1.1);
+  if (fine) T.tube(m, x, 2.72, 0.9, 1.1);
   m.put(0, lo, 0, 0, (m) => {
-    guard(m, q + 0.9, 1.2, r);
+    if (fine) guard(m, q + 0.9, 1.2, r);
     // a path as far as the street, or into the yard
     const far = Math.min(w.free - 0.6, w.street < 16 ? w.street : 5),
       g = (x, z) => m.ground(x, z) + 0.05;
@@ -176,11 +179,11 @@ export function entrance(m, b, w, x, detail) {
       l = n * 0.8,
       [u, v] = side > 0 ? [x0, x0 + l] : [x0 - l, x0];
     if (Math.abs(m.ground(u, 1.2) - m.ground(v, 1.2)) > 0.5) return;
-    for (let i = 0; i < n; i++)
+    for (let i = 0; fine && i < n; i++)
       if (r(10 + i) < 0.75) m.place(u + (i + 0.5) * 0.8, 1.25, (r(20 + i) < 0.5 ? 0 : Math.PI) + 0.12 * (r(30 + i) - 0.5), (m) => T.scooter(m, (k) => r(k + i * 13 + 40)), 0.5); // prettier-ignore
     iron(m, [0.44, 0.45, 0.45], b.s, 110, 19).quad([u, 2.05, 2.5], [v, 2.05, 2.5], [v, 2.4, 0.02], [u, 2.4, 0.02], null, true);
     m.ink([0.32, 0.34, 0.34], M.steel);
-    for (const e of [u + 0.1, (u + v) / 2, v - 0.1]) m.rod([e, m.ground(e, 2.4) - 0.1, 2.4], [e, 2.06, 2.4], 0.03, 5);
+    if (fine) for (const e of [u + 0.1, (u + v) / 2, v - 0.1]) m.rod([e, m.ground(e, 2.4) - 0.1, 2.4], [e, 2.06, 2.4], 0.03, 5);
     m.rod([u, 2.04, 2.4], [v, 2.04, 2.4], 0.025, 4);
   });
 }
