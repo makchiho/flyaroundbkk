@@ -46,10 +46,21 @@ const spline = (L, f) => {
   return [0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)); // prettier-ignore
 };
 const BENCHES = [1.84, 0.46, -0.92, -2.3], TOP = 0.56, BOARDS = 0.14; // of a long-tail boat: benches along it, their tops and the boards over its keel
+// posts of its awning: between the benches and before the first, never beside an eye that looks at the bank
+const POSTS = [2.8, -0.23, -3.3], EAVES = [2.95, -3.5]; // prettier-ignore
+// the awning on its posts, the engine with its long shaft and the ribbons at the bow, as the long-tail of kit/town.js has them
+function rig(g, l, colour) {
+  const w = l * 0.145, dep = l * 0.055, y = dep + 1.15, bow = dep * 0.55 + l * 0.17 * (0.385 / 0.4) ** 2; // prettier-ignore
+  g.ink('steel').both((g) => { for (const z of POSTS) g.tube([[w * 0.44, dep * 0.5, z, 0.018], [w * 0.5, y - 0.02, z, 0.018]], 5); }); // prettier-ignore
+  g.ink('cloth', colour).sheet((u, v) => { const a = (u - 0.5) * 2.2; return [sin(a) * w * 0.62, y - 0.25 + cos(a) * 0.38, EAVES[0] + (EAVES[1] - EAVES[0]) * v]; }, 6, 2); // prettier-ignore
+  g.ink('metal', 0x7a8084).box(0, dep * 0.6 + 0.1, -l * 0.43, 0.42, 0.4, 0.6, { under: true }).ink('steel').tube([[0, dep * 0.6 + 0.35, -l * 0.46, 0.035], [0, -0.35, -l * 0.46 - 3.2, 0.03]], 6); // prettier-ignore
+  [0xe0457a, 0xf0c030, 0x3a9a5a].forEach((c, i) => g.ink('cloth', c, { p: 0.3 }).tube([[0, bow - 0.1 - i * 0.12, l * 0.49 - i * 0.05, 0.09 - i * 0.01], [0.05, bow - 0.5 - i * 0.12, l * 0.49 + 0.1, 0.05], [0, bow - 0.85 - i * 0.1, l * 0.49 + 0.06, 0.02]], 6)); // prettier-ignore
+}
 /** a long-tail boat of 11.5 m, its bow to +z, without the people in it: those come from aboard.js */
 function tailboat(g, colour) {
   g.lit(0); // the floodlights of the temple do not reach out here
-  boat(g, 11.5, { colour });
+  boat(g, 11.5, { kind: 'hull', colour });
+  rig(g, 11.5, colour);
   // boards on the ribs, above the water line: else the river would stand in the hull
   const B = [[-5, 0.4], [-3.4, 0.62], [-1.2, 0.72], [1.2, 0.7], [2.8, 0.56], [3.9, 0.36], [4.7, 0.16]]; // prettier-ignore
   g.ink('teak', 0x6e4a2e, { age: 0.6 });
@@ -87,7 +98,7 @@ export function longtails(P, line, y, boats) {
   };
   return boats.map(([side, speed, every, later, colour], i) => {
     const pose = (time) => {
-      const s = ((time + later) % every) * speed, d = side > 0 ? s : run - s; // prettier-ignore
+      const s = ((((time + later) % every) + every) % every) * speed, d = side > 0 ? s : run - s; // prettier-ignore
       if (s > run - 2 || s < 1) return { p: [0, y - 40, 0], turn: 0 };
       const p = at(d), q = at(max(0, min(run, d + (side > 0 ? 1 : -1)))), l = hypot(q[0] - p[0], q[1] - p[1]) || 1, f = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], k = Math.abs(side); // prettier-ignore
       return { p: [p[0] - f[1] * k, y + 0.12 + 0.035 * sin(time * 2.3 + i), p[1] + f[0] * k], turn: (atan2(f[0], f[1]) * 180) / PI };

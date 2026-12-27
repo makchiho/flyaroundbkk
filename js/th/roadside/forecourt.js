@@ -30,7 +30,7 @@ export function hire(C, boxes, fronts) {
     }
   }
 }
-export function forecourts(C, boxes, fronts) {
+export function forecourts(C, boxes, fronts, high = []) {
   const { ground: g, put } = C,
     sea = shore(C.sea);
   for (const l of [...C.lines, ...C.next]) {
@@ -71,7 +71,7 @@ export function forecourts(C, boxes, fronts) {
         [c, s] = [Math.cos(n), Math.sin(n)],
         out = (i % 2 ? W : L) / 2,
         long = i % 2 ? L : W;
-      if (known && !((known >> FACE[i]) & 1)) continue;
+      if ((known && !((known >> FACE[i]) & 1)) || (high[b / 7] >> i) & 1) continue;
       // to the kerb or the pavement, column by column: a neighbour may stand forward and stop one of them
       const nu = Math.max(1, Math.round(long / 4.2)),
         deep = [];

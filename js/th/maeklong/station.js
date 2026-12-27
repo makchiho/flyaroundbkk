@@ -16,7 +16,7 @@ export function tracks(P, ground) {
       for (let i = 0; i < N; i++) g.ink('steel', 0x9a948c, { age: 0.35 }).beam([line[i][0], 0.05, line[i][1]], [line[i + 1][0], 0.05, line[i + 1][1]], 0.065, 0.1); // prettier-ignore
     }
   };
-  P.part('track', { near: 90, close: 0, solid: false }, (g) => {
+  P.part('track', { near: 90, close: 0, solid: 'floor' }, (g) => {
     ground(g);
     if (P.flat) rails(g, END, 180);
     else rails(g, END, S_LAST);
