@@ -15,7 +15,7 @@ import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
 import { ashore } from '../traffic/moving.js';
-import { hooks, later, spent } from '../hooks.js';
+import { given, hooks, later, spent } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
 
@@ -684,6 +684,13 @@ const LK = 1 / 1.5,
   LW = Math.round(MW * LK),
   LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
+hooks.shift.push((dx, dz) => {
+  const b = G.uHeroBox.value,
+    l = lampUniforms.uLampAt.value;
+  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
+  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
+  l.set(l.x + dx, l.y + dz, l.z, l.w);
+});
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   t.needsUpdate = true;
@@ -843,9 +850,7 @@ function bake(D, foot) {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
-  t.onUpdate = () => (t.image.data = null); // the card has it
-  t.needsUpdate = true;
-  lampUniforms.tLamp.value = t;
+  lampUniforms.tLamp.value = given(t);
 }
 
 // ---- signals ----

@@ -1,6 +1,7 @@
 // Everything written on vehicles, on one small sheet: plate characters, taxi doors, destination boards, lorry flanks, delivery boxes.
 // All names are invented. Sixteen by sixteen cells of 64 pixels; one channel, how much ink there is.
 import * as THREE from 'three';
+import { given } from '../hooks.js';
 import { word } from '../words.js';
 const N = 1024,
   C = 64;
@@ -84,11 +85,12 @@ export function sheet() {
     read();
     tex.needsUpdate = true;
   };
+  const last = () => (ready(), given(tex));
   ready();
   // once more when the lettering has arrived
   if (document.fonts?.load)
     Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 48px Kanit`, 'กขว่า12')))
-      .then(ready)
+      .then(last)
       .catch(() => {});
   return tex;
 }

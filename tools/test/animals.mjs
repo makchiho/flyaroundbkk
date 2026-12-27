@@ -4,7 +4,7 @@ import { Beast, feetOf } from '../../js/th/animals/life.js';
 import { rigOf, newPose, foot, P } from '../../js/th/animals/rig.js';
 import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
 import { SITES } from '../../js/th/animals/sites.js';
-import { fly, stream, roost, sitters, phases, school, foxes } from '../../js/th/animals/flocks.js';
+import { fly, stream, roost, sitters, phases, school, foxes, exodus, off as leave, LAP } from '../../js/th/animals/flocks.js';
 import { dive } from '../../js/th/animals/swimmers.js';
 import { guest, puppet } from '../../js/th/animals/guests.js';
 import { grow } from '../../js/th/animals/flesh.js';
@@ -204,6 +204,15 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
     const [w0] = phases(b, 5000), [w1] = phases(b, 5290), u = w0 + b.a * 1.5 * 290; // prettier-ignore
     if ([1, 2.3, 0.83, 2.9, 1.3, 4.1].some((k) => abs(Math.sin(k * u) - Math.sin(k * w1)) > 1e-6)) { ok(0, 'a swallow leaps when its phases are taken again'); break; } // prettier-ignore
   }
+  // an ordinary town has a small roost: some of its flocks, none in the fields
+  const some = herds.filter((h) => h.throng);
+  ok(
+    some.every((h) => h.id === 'swallow' && h.throng >= 140 && h.throng <= 360),
+    'a throng of ' + some.map((h) => h.id + h.throng),
+  );
+  const town = { x: 0, y: 0, z: 0, wires: spans.slice(0, 24) },
+    few = roost(town, { hour: 20, cool: true }, 200);
+  ok(few.birds.length === 200 && few.sit > 0.99 && !roost(town, { hour: 20, cool: false }, 200), 'the roost of a town');
   let close = 0;
   sitters(o, sleep, 5000, () => close++, { x: 0, y: 2, z: 0 });
   ok(close > 20 && close < 1200, close + ' swallows near by with the finer body');
@@ -432,12 +441,47 @@ for (const kind of ['dog', 'cat', 'hen']) {
   run(25, -1.2);
   ok(dog.mode === 'calm' && hypot(dog.x, dog.z) < 0.7, `dog does not go back: ${dog.mode} ${hypot(dog.x, dog.z).toFixed(1)}`);
 }
+// the list of trees near a place, as a wood outside the towns brings them; a flying fox hangs on a branch of the very tree, as it is turned
+{
+  const { trees } = await import('../../js/th/animals/woods.js'),
+    { hooks } = await import('../../js/hooks.js'),
+    { O } = await import('../../js/land/frame.js'),
+    { TWIGS } = await import('../../js/th/animals/twigs.js'),
+    { slotOf, kindOf } = await import('../../js/species.js');
+  let k = 0;
+  while (kindOf(k << 8) !== slotOf.yang && k < 256) k++;
+  const t = new Uint16Array([32768, 32768, (k << 8) | 224, (2048 << 3) | 4]);
+  for (const f of hooks.wild) f('test', { x: O.x, z: O.z, side: 1000, t });
+  const [T] = trees(500, -500, 50);
+  ok(T && hypot(T[0] - 500, T[1] + 500) < 0.1 && T[4] === 'yang' && abs(T[2] - 32) < 0.1, 'tree not found again: ' + T);
+  ok(T && abs(T[5] - 0.25 * 62.8318) < 1e-6 && abs(T[6] - 1) < 1e-9, 'how the tree is turned: ' + T);
+  const [x, z, tall, ...more] = T,
+    site = { x: 0, z: 0, trees: [[x, 0, z, tall, ...more]] },
+    q = -more[2];
+  let far = 0,
+    n = 0;
+  foxes(
+    site,
+    { hour: 12, T: 500 },
+    (l, X, y, Z) => {
+      const a = (cos(q) * (X - x) + sin(q) * (Z - z)) / tall,
+        b = (cos(q) * (Z - z) - sin(q) * (X - x)) / tall;
+      let near = 9;
+      for (let i = 0; i < TWIGS.yang.length; i += 4) near = Math.min(near, hypot(a - TWIGS.yang[i], y / tall - TWIGS.yang[i + 1], b - TWIGS.yang[i + 2]) * tall); // prettier-ignore
+      far = Math.max(far, near);
+      n++;
+    },
+    1000,
+  );
+  ok(n === 340 && far < 0.7, `foxes ${n}, one ${far} m from a branch`);
+  for (const f of hooks.wild) f('test', null);
+}
 // flying foxes: all in their trees by day, inside the crown and the same for everybody; all gone at night; none leaps
 {
   const site = { x: 100, z: 50, trees: [[0, 2, 0, 30, 7], [20, 2, 5, 24, 8]] }, // prettier-ignore
     at = (hour, T) => { const o = []; foxes(site, { hour, T }, (l, x, y, z, yaw, pitch) => o.push([x, y, z, pitch]), 1000); return o; }; // prettier-ignore
   const day = at(12, 500);
-  ok(day.length === 340, 'foxes by day: ' + day.length);
+  ok(day.length === 680, 'foxes by day: ' + day.length);
   for (const [x, y, z, p] of day) {
     const d = site.trees.map(
       ([a, b, c, tall, wide]) => hypot(x - 100 - a, z - 50 - c) <= wide && y > b + 0.5 * tall && y < b + 0.95 * tall,
@@ -445,7 +489,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
     ok(d.some(Boolean) && p < -1.4, 'fox hangs outside the crown');
   }
   ok(JSON.stringify(at(12, 500)) === JSON.stringify(day), 'foxes differ');
-  ok(!at(22, 500).length && !at(2, 500).length && at(6.5, 500).length === 340, 'foxes at night or not back in the morning');
+  ok(!at(22, 500).length && !at(2, 500).length && at(6.5, 500).length === 680, 'foxes at night or not back in the morning');
   // the colony follows without end while it leaves: many in the air at any moment of the quarter hour
   for (const h of [18.4, 18.5, 5.4]) ok(at(h, 500).filter((q) => q[3] > -1).length > 100, 'few foxes in the air at ' + h);
   for (const [h0, dir] of [
@@ -466,6 +510,30 @@ for (const kind of ['dog', 'cat', 'hen']) {
     }
     ok(all > 10000 && !leaps, `foxes leap ${leaps} times of ${all} from ${h0} h`);
   }
+}
+// the colony that follows them: only while they leave or come home, one large stream and a small one, nobody faster than a flying fox can go
+{
+  const site = { x: 0, z: 0, trees: [[0, 2, 0, 30, 7, 'yang', 1, 1], [60, 2, -40, 28, 6, 'yang', 2, 1]] }, // prettier-ignore
+    A = [0, 0, 0],
+    B = [0, 0, 0];
+  ok(
+    [12, 18.2, 22, 2, 7].every((hour) => !exodus(site, { hour }, 300)),
+    'a colony flies at the wrong hour',
+  );
+  const r = exodus(site, { hour: 18.4 }, 300);
+  ok(r?.birds.length === 300 && r.k === 1 && exodus(site, { hour: 5.4 }, 300)?.k === -1, 'the colony leaves and comes home');
+  let fast = 0, low = 9, main = 0; // prettier-ignore
+  for (const b of r.birds) {
+    for (let g = 0; g < LAP; g += 0.5) {
+      (leave(b, g, 500 + g, A), leave(b, g + 0.1, 500.1 + g, B));
+      fast = max(fast, hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) * 10);
+      low = Math.min(low, b.y + A[1]);
+    }
+    main += Math.abs(-(b.x + A[0]) * sin(-0.6) + (b.z + A[2]) * cos(-0.6)) < 140 ? 1 : 0;
+  }
+  ok(fast < 17, 'a flying fox at ' + fast.toFixed(1) + ' m/s');
+  ok(low > 8, 'a flying fox ' + low.toFixed(1) + ' m above the ground');
+  ok(main > 200 && main < 280, main + ' of 300 in the large stream');
 }
 // egrets with a herd of buffalo: each beside one of its own, the first now and then on a back; up and down without a leap
 {

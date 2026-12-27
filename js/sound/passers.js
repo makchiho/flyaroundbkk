@@ -40,7 +40,8 @@ export class Passers {
     const near = { train: [], boat: [], plane: [] },
       [E, N] = this.toCountry(ear.x, ear.z);
     passing(E, N, 6000, t, (what, line, no, way, w) => {
-      if (!near[what] || w.E === undefined) return;
+      // the electric trains of the city are heard in js/sound/metro.js
+      if (!near[what] || w.E === undefined || (what === 'train' && line?.city)) return;
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
@@ -106,7 +107,9 @@ export class Passers {
     } else if (q.what === 'boat') {
       const top = q.line.trade?.top ?? 10,
         run = cl(v / top);
-      h.motor.set(q.line.trade?.model === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water' } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water' }); // prettier-ignore
+      // a small boat that lies at its pier for longer has the engine off, on a ship only the lighting set runs
+      h.lies = v < 0.1 ? (h.lies ?? 24) + max(0, dt) : 0;
+      h.motor.set(q.line.trade?.model === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water', gain: cl((12 - h.lies) / 3) } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water', gain: cl((24 - h.lies) / 6, 0.12) }); // prettier-ignore
       if (h.v < 0.25 && v >= 0.25)
         desk.shot(top > 6 && top < 15 ? 'horn.ship' : 'horn.boat', { ...at, last: 1.8, patience: 2, gain: 0.5 });
     } else if (h.own) {

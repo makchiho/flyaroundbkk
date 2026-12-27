@@ -3,31 +3,24 @@ import { altar } from '../kit/halls.js';
 import { vihara } from '../lanna/index.js';
 import { snake } from '../blue-temple/serpent.js';
 import { elephant } from '../kit/figures.js';
-import { tendrils } from '../kit/scroll.js';
-import { crest, plinth, white } from './ornament.js';
+import { SKIN, canopy, panels, valance } from './gable.js';
+import { beast, crest, plinth, white } from './ornament.js';
 export const WHITE = { w: 8.2, l: 14.2, floor: 1.5, wall: 3.9 };
+const EAVE = WHITE.floor + WHITE.wall - 0.55, HALF = WHITE.w / 2 + 1.35; // prettier-ignore
+// steep: 60 degrees above, 35 below
+const ROOF = { mute: true, h: 7.6, y: EAVE, over: 1.35, front: 1, back: 0, laps: 2, drop: 0.09, thin: 0.03, runs: [3.1, 1], head: WHITE.floor + 3, section: [[0, EAVE + 7.6 - SKIN, 3.15, EAVE + 2.05 - SKIN], [2.85, EAVE + 1.8 - SKIN, HALF, EAVE - SKIN]] }; // prettier-ignore
+const PLAIN = ['stucco', 0xffffff, { age: 0.05, glow: 0.8 }], SILVER = ['frost', 0x9aa6aa, { age: 0.1, glow: 0.7 }], PALE = ['frost', 0xffffff, { age: 0.06, glow: 0.8 }], GOLD = ['gold', undefined, { age: 0.12, glow: 0.8 }]; // prettier-ignore
 const N = 10, TREAD = 0.31; // prettier-ignore
 export function* hall(g) {
   const { l, floor } = WHITE;
   const H = vihara(g, {
-    ...WHITE, bays: 5, porch: [1.4, 0], front: 1, back: 0, steps: 0, altar: false, aisles: 2, brow: 1.2, browColour: 0xf0eee8, dress: null,
+    ...WHITE, bays: 5, porch: [1.4, 0], front: 1, back: 0, steps: 0, altar: false, aisles: 2, brow: null, dress: null,
     walls: ['wash', 0xfaf7ef, { age: 0.12, glow: 0.7 }], inner: ['wash', 0xf2ead8, { age: 0.1 }], base: 'wash',
-    columns: { r: 0.24, mat: 'frost', colour: 0xf4f2ec }, windows: { w: 0.8, h: 1.5, y: 1.1 }, doors: { w: 1.7, h: 2.8 }, frame: { crown: 'flame', skin: 'stucco', leaves: 'open', door: 'teak', doorColour: 0x6e2c1c },
-    roof: { h: 6.6, over: 1.35, front: 1, back: 0, laps: 2, mat: 'tile', field: 0x15321b, border: 'none', bw: 0, age: 0.3, board: 'frost', boardColour: 0xf4f4f0, boardHeight: 0.42, comb: 0.8, gable: 'frost', ground: 0xc8d0d0, frame: 'stucco', head: floor + 3, bands: 3, chofa: 'naga', chofaMat: 'gold', chofaHeight: 1.9, cap: 'wash', capColour: 0xf4f0e6, soffitColour: 0x8a1c16, drop: 0.13, thin: 0.06 },
+    columns: { r: 0.22, mat: 'stucco', colour: 0xffffff }, windows: { w: 0.8, h: 1.5, y: 1.1 }, doors: { w: 1.7, h: 2.8 }, frame: { crown: 'flame', skin: 'stucco', leaves: 'open', door: 'teak', doorColour: 0x6e2c1c },
+    roof: ROOF,
   }); // prettier-ignore
   plinth(g, WHITE.w, l, floor);
-  // white scrolls on the silver of the front gable, out of a small gilt wheel
   if (g.fine) {
-    const [z, , e] = H.roof.peaks.find((p) => p[2] > 0 && p[0] > l / 2) || [0, 0, 0], S = H.roof.shape(1), foot = floor + 3.12; // prettier-ignore
-    if (e) {
-      const a = S[0], k = (a[1] - foot) / (a[1] - a[3]), P = [[0, a[1] - 0.35], [a[2] * k * 0.93, foot]]; // prettier-ignore
-      g.push().move(0, 0, z - 0.49);
-      g.ink('plain', 0xf6f5f0, { glow: 0.9 });
-      tendrils(g, P, foot, a[1] - 0.35 - foot);
-      // the panels between them: a post, a rail and a small gilt sun
-      white(g).box(0, foot, 0.02, 0.13, a[1] - foot - 0.4, 0.1, { no: 'yYZ' });
-      g.pop();
-    }
     // stucco round the windows: piers, a stepped hood with flames, a sill on scrolls
     g.both((g) => {
       const n = 4,
@@ -50,6 +43,8 @@ export function* hall(g) {
             0.1,
           );
         });
+      for (let i = 0; i < 9; i++)
+        g.at(H.walls.x + 0.04, floor + 0.12, H.walls.z0 + ((i + 0.5) / 9) * L, 90, 1, (g) => beast(g, 0.26));
       // the porch: a rail of white balusters, silver boards under the eaves
       const x = WHITE.w / 2 - 0.35, a = H.walls.z1 + 0.15, b = l / 2 - 0.35; // prettier-ignore
       const rail = (p, q) => {
@@ -63,8 +58,26 @@ export function* hall(g) {
     });
   }
   yield;
-  const T = H.roof.shape(0)[0];
-  crest(g, T[1], -1.6, { l: 3, d: 1.7, h: 2.3, slope: [T[2] - T[0], T[1] - T[3]] });
+  const R = canopy(g, H.roof, {
+    tile: ['pantile', 0x1b3424, { age: 0.34, glow: 0.1 }], soffit: ['paint', 0x8a1c18, { age: 0.12 }], eave: ['paint', 0x8a1c18, { age: 0.12 }], cap: ['wash', 0xf2efe6, { age: 0.25 }],
+    edge: { field: PALE, rim: PLAIN, gem: GOLD, deep: 0x1c4a8a, leaf: 0x1f6a48 },
+    w: 0.42, head: 0.86, sag: 0.055, lift: 0.8, chofa: 2.2, faces: [l / 2 - 0.45 + 0.3, -l / 2 + 0.2], birds: { z: -1.6, free: 1.9 },
+    wall(g, P, k, e) {
+      const y = P[0].at(-1)[1], h = P[0][0][1] - y; // prettier-ignore
+      panels(g, P[0], [y, y + h * 0.2, y + h * 0.42, y + h * 0.62, y + h * 0.8, y + h * 0.95], { fields: [SILVER], frame: PLAIN, flower: PLAIN, cell: 1, t: 0.1 }); // prettier-ignore
+      if (!k || e < 0) return;
+      const a = WHITE.w / 2 - 0.42, b = WHITE.w * 0.22, low = floor + 3, x0 = P[1][0][0]; // prettier-ignore
+      const under = (x) => { const L = P[1]; for (let i = 0; i + 1 < L.length; i++) if (x >= L[i][0] && x <= L[i + 1][0]) return L[i][1] + ((L[i + 1][1] - L[i][1]) * (x - L[i][0])) / (L[i + 1][0] - L[i][0]); return y; }; // prettier-ignore
+      g.both((g) => {
+        g.ink(...SILVER).plate([[b, low], [a, low], [a, under(a)], [x0, under(x0)], [x0, y], [b, y]], 0, 0.06, { E: false }); // prettier-ignore
+        if (g.fine) g.ink(...PLAIN).beam([b, low, 0.04], [a, low, 0.04], 0.12, 0.14).beam([b, y, 0.04], [x0, y, 0.04], 0.12, 0.14); // prettier-ignore
+        g.at((a + b) / 2, low, 0, 0, 1, (g) => valance(g, a - b - 0.2, 0.8, { field: PALE, rim: PLAIN }, { drop: 0.4, crown: 0.4 })); // prettier-ignore
+      });
+      g.at(0, y, 0.02, 0, 1, (g) => valance(g, b * 2 - 0.3, 1.9, { field: PALE, rim: PLAIN }, { drop: 0.6, crown: 0.24 })); // prettier-ignore
+    },
+  }); // prettier-ignore
+  yield;
+  crest(g, R.ridge(-1.6), -1.6, { l: 3, d: 1.7, h: 2.3, slope: R.slope });
   yield;
   const run = N * TREAD;
   g.push().move(0, 0, l / 2);

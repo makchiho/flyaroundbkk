@@ -181,7 +181,8 @@ void main() {
   sl = mix(sl, vec2(0., -1.3), uNight);
   sl *= min(1., 1.6 / (length(sl) + 1e-3));
 
-  if (china) {
+#ifdef CHINA  // the porcelain is painted by a program of its own: see js/lm/split.js
+  {
     // ---- plaster and porcelain ----
     vec3 lime = vC * vec3(.98, .955, .91) * (.92 + .16 * n.r) * (1. - .08 * smoothstep(.5, .8, g.g));
     // crushed white china pressed into the plaster between the flowers
@@ -363,7 +364,9 @@ void main() {
       a *= 1. - .16 * smoothstep(120., 500., d);  // joints and small shadows no longer seen one by one still make it greyer
       t *= cl;
     }
-  } else if (m == 9) {
+  }
+#else
+  if (m == 9) {
     // gold leaf over carving, warmer in the hollows; long boards carry a running row of flame leaves between beads
     float s = ns(vW * 2.3).r, cut = 0.;
     if (hw > .5 && bh > .1 && bh < 1.2) {
@@ -578,6 +581,7 @@ void main() {
   } else {
     a *= .8 + .4 * pulse((x + y) / .05, 0., .5, w / .05);
   }
+#endif
   if (m == 14 || m == 15) gGlow = .3;
   float flood = smoothstep(.02, .60, uNight);
   vec3 T = normalize(vec3(N.z, 1e-4, -N.x)), B = cross(N, T);
@@ -623,6 +627,8 @@ void main() {
 `;
 const [HX, HZ] = loc(-4609.4, -49.9),
   put = (n, x) => `#define ${n} (${x.toFixed(4)})\n`;
+// plaster and porcelain: what #ifdef CHINA paints
+export const china = (k) => k <= 8 || k === K.chip;
 export const SKIN_FS =
   COMMON +
   put('SITE_X', at[0]) +

@@ -26,10 +26,10 @@ export const hooks = {
   pass: { lit: [], fogged: [], resolved: [] },
 };
 // A picture painted on a canvas for the last time: when the graphics card has it, the canvas is emptied and its memory comes back.
-export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory
-export function spent(t) {
+export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory; whole: not this one, it has small letters
+export function spent(t, whole = false) {
   const c = t.image;
-  if (sheets.small && c.width >= 2048) {
+  if (sheets.small && !whole && c.width >= 2048) {
     const half = Object.assign(document.createElement('canvas'), { width: c.width / 2, height: c.height / 2 }),
       g = half.getContext('2d');
     g.imageSmoothingQuality = 'high';
@@ -44,6 +44,17 @@ export function spent(t) {
   };
   t.needsUpdate = true;
   return t;
+}
+// The same for a picture made of numbers that is not written to again: the card has it, so its numbers go. (A lost card begins the page anew.)
+// The function is nobody's own: one made beside the sums that painted the picture would hold on to all of them, 4 MB for the lamps of Siam
+export const given = (t) => {
+  t.onUpdate = empty;
+  t.needsUpdate = true;
+  return t;
+};
+function empty(t) {
+  t.onUpdate = null;
+  t.image.data = null;
 }
 // Wraps the per-frame work of the parts: a fault in one is told once and never holds up the others (or the queue below).
 export const guard = (kind, f) => {
@@ -96,6 +107,9 @@ export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
+// Models made by hand in Bangkok: each of these says how many within so many metres of x, z (scene) are not complete yet
+export const making = [];
+export const unmade = (x, z, reach) => (home() ? making.reduce((n, f) => n + f(x + O.x, z + O.z, reach), 0) : 0);
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?

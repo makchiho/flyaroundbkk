@@ -13,7 +13,9 @@ export function garden(m, b, x, z0, w, hedged = true) {
     end = Math.min(v.free - (b.k === 1 ? 3.5 : 0.5), b.garden - 1.2, 9), // bungalows stand face to face, each with steps of its own
     X = v.l / 2 + 0.3;
   if (end - z0 < 1.2 || b.drop > 0.9) return;
-  m.push().move(0, -b.drop, 0).tread(x - w / 2 - 0.3, x + w / 2 + 0.3, z0, end + 0.6);
+  m.push()
+    .move(0, -b.drop, 0)
+    .tread(x - w / 2 - 0.3, x + w / 2 + 0.3, z0, end + 0.6);
   const n = Math.max(1, Math.round((end + 0.4 - z0) / 0.8)),
     st = (end + 0.4 - z0) / n;
   concrete(m, r(0) < 0.5 ? [0.56, 0.52, 0.45] : [0.47, 0.45, 0.42]);
@@ -43,7 +45,8 @@ export function yard(m, b, A, env, door) {
   facing(m.push(), b, w).move(0, y, 0);
   const side = door > 0 ? -1 : 1, // the wider half of the front
     { st } = A;
-  if (st === S1.BUNGALOW) (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
+  if (st === S1.BUNGALOW || st === S1.HUT)
+    (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(st === S1.HUT ? 1.9 : 2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
   if (room > 1) {
     m.put(side * (X - 0.7), 0, 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
     if (r(1) < 0.6) m.put(-side * (X - 0.4), 0, 0.45, 0, (m) => T.plant(m, r, 1.2));
@@ -53,7 +56,7 @@ export function yard(m, b, A, env, door) {
   }
   if (room > 2.6) {
     if (r(5) < 0.75) m.put(side * (X - 1.1), 0, 1.7, r(6) * 0.8 - 0.4, (m) => T.scooter(m, r));
-    if (st !== S1.STILT && st !== S1.POLES && r(7) < 0.35)
+    if (st !== S1.STILT && st !== S1.POLES && r(7) < 0.35 && (T.here.ways.cars || T.here.ways.trucks))
       m.put(-side * (X - 1), 0, 1.7, r(8), (m) => (r(9) < 0.5 ? T.marble(m, r) : T.platform(m, 1.8, 1.2)));
   }
   // the spirit house in the corner of the lot, away from the shadow of the house
@@ -88,12 +91,15 @@ export function yard(m, b, A, env, door) {
         m.solid(x + (e * l) / 2 - 0.05, x + (e * l) / 2 + 0.05, d - 0.15, d - 0.05, 0, h);
         m.rod([x + (e * l) / 2, h - 0.05, 0.05], [x + (e * l) / 2, h - 0.3, d + 0.1], 0.03, 4);
       }
-      if (r(13) < 0.5) m.put(x, 0.03, d * 0.55, r(14) < 0.5 ? 0.1 : Math.PI, (m) => T.scooter(m, (n) => r(n + 30)));
+      // no road for a car: the roof is for the boat
+      if (!T.here.ways.cars && !T.here.ways.trucks && d > 4.2)
+        r(13) < 0.7 && m.put(x, 0.03, d - 2.2, r(14) < 0.5 ? 0 : Math.PI, (m) => T.boat(m, (n) => r(n + 30)));
+      else if (r(13) < 0.5) m.put(x, 0.03, d * 0.55, r(14) < 0.5 ? 0.1 : Math.PI, (m) => T.scooter(m, (n) => r(n + 30)));
     }
   }
   m.pop();
   // a bed of flowers along the ends of the house
-  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && r(40) < 0.5)
+  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && st !== S1.HUT && r(40) < 0.5)
     for (const q of b.walls)
       if (q !== w && q.l > 4 && q.free > 2 && Math.abs(q.nx * w.nx + q.nz * w.nz) < 0.5) {
         facing(m.push(), b, q);
@@ -113,7 +119,8 @@ export function yard(m, b, A, env, door) {
   }
   // the tank at the end that is farther from the street, and never where another street runs past
   const g = back.nz * w.nx - back.nx * w.nz > 0 ? -1 : 1;
-  if (r(16) < 0.6 && !A.y0 && back.street > 4) m.put(g * (back.l / 2 - 0.7), 0, 0.62, 0, (m) => (T.tank(m), m.move(-0.95 * g, 0, 0), T.pump(m)));
+  if (r(16) < 0.6 && !A.y0 && back.street > 4)
+    m.put(g * (back.l / 2 - 0.7), 0, 0.62, 0, (m) => (T.tank(m), m.move(-0.95 * g, 0, 0), T.pump(m)));
   if (r(17) < 0.4) m.put(-back.l / 2 + 0.4, 0, 0.3, 0, (m) => T.gas(m));
   if (r(18) < 0.3) m.put(-back.l / 2 + 1.2, 0, 0.3, 0, (m) => (T.bucket(m), m.move(0.45, 0, 0), T.broom(m)));
   m.pop();
