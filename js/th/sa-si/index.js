@@ -18,6 +18,7 @@ import {
   ruinWall,
 } from '../sukhothai-mahathat/forms.js';
 import { morning } from '../sukhothai-mahathat/mist.js';
+import { rect, row, tonight } from '../sukhothai-mahathat/candles.js';
 import { place } from './place.js';
 export { place };
 const { sin, cos, PI, hypot } = Math;
@@ -48,6 +49,8 @@ export function build(P) {
     way([[2.1, 70.4], [2.1, 76.4], [11.6, 76.4], [11.6, 96.3], [-8.5, 96.2], [-8.5, 76.3], [2.1, 76.4]], 1.8); // prettier-ignore
     way([[-84.8, 2.8], [-91.2, 2.9]], 3); // prettier-ignore
   });
+  for (const ring of [ISLAND, ISLET]) kerb(P, ring, -2.2, 0.72);
+  for (const ring of [LAKE, POOL]) kerb(P, ring, -0.04, 2.2);
   P.skin(morning);
   // the footbridge from the south bank, and the short one to the islet
   P.part('bridges', { near: 140 }, (g) => {
@@ -150,27 +153,49 @@ export function build(P) {
   ];
   P.copies('lotus', { near: 24, far: 150 }, (g) => lotusPatch(g, 4), lily.filter((_, i) => i % 3)); // prettier-ignore
   P.copies('white lotus', { near: 24, far: 150 }, (g) => lotusPatch(g, 9, 0xf4e6ea), lily.filter((_, i) => !(i % 3))); // prettier-ignore
+  // a few dozen on any evening, all of them at the full moon of the twelfth month. Most are set on the water at the footbridge, the strait and the south bank,
+  // and drift from there; those that are not there tonight are too small to be drawn
+  const BOATS = 320, FEW = 46, d = dice(1212), home = []; // prettier-ignore
+  const wet = (x, z) => inside(LAKE, x, z, 1.4) && !inside(ISLAND, x, z, -1.4) && !inside(ISLET, x, z, -1.4);
+  for (let n = 0; home.length < BOATS && n < 9000; n++) {
+    const [x, z, R] = [[-24, 66, 26], [-24, 72, 34], [-66, 8, 24], [30, 92, 44], [-58, 60, 60], [0, 40, 150]][n % 6], a = d() * 2 * PI, r = R * d() ** 0.8; // prettier-ignore
+    const u = x + r * cos(a),
+      v = z + r * sin(a);
+    if (wet(u, v) && !home.some((p) => hypot(p[0] - u, p[1] - v) < 0.9)) home.push([u, v]);
+  }
   const float = (i, t) => {
-    const a = i * 2.4, R = 2 + 1.25 * (i % 11), k = t / 40 + i; // prettier-ignore
-    return [
-      -24 - 3 * (i % 5) + R * 0.6 * cos(a) + 0.5 * sin(k),
-      WATER + 0.02,
-      72 + R * sin(a) + 0.5 * cos(k * 0.8),
-      (t * 2 + i * 70) % 360,
-      1,
-    ];
+    const k = t / 40 + i;
+    return [home[i][0] + 0.55 * sin(k), WATER + 0.02, home[i][1] + 0.55 * cos(k * 0.8), (t * 2 + i * 70) % 360, 1];
   };
+  const away = (i) => [home[i][0], WATER, home[i][1], 0, 1e-4]; // so small that it is nowhere drawn
   const boats = P.copies(
     'krathong',
-    { near: 40, far: 200 },
+    { near: 26, far: 260 },
     krathong,
-    Array.from({ length: 34 }, (_, i) => float(i, 0)),
+    home.map((_, i) => (i < FEW ? float(i, 0) : away(i))),
   );
-  let turn = 0;
+  let turn = 0, there = FEW; // prettier-ignore
   P.tick((dt, eye, time) => {
+    const want = Math.round(FEW + (home.length - FEW) * tonight());
+    for (let n = 0; n < 40 && there < want; n++) boats.set(there, float(there++, time));
+    for (let n = 0; n < 40 && there > want; n++) boats.set(--there, away(there));
     // they drift slowly: a few at each picture is enough
-    if (hypot(eye.x + 28, eye.z - 72) > 130) return;
-    for (let n = 0; n < 3; n++) boats.set((turn = (turn + 1) % 34), float(turn, time));
+    if (hypot(eye.x + 20, eye.z - 50) > 170) return;
+    for (let n = 0; n < 6; n++) boats.set((turn = (turn + 1) % there), float(turn, time));
+  });
+  // lamps on the kerbs of both islands and round the terraces, and those who come for the evening
+  const landing = (x, z) => (Math.abs(z - 2.8) < 1.6 && x < -40) || (Math.abs(x - 2) < 1.4 && z > 50 && z < 74);
+  P.festival({
+    lamps: [
+      ...row(ISLAND, 0.05, { every: 1, inset: -0.35, skip: landing }),
+      ...row(ISLET, 0.05, { every: 0.7, inset: -0.35, skip: landing }),
+      ...row(rect(HALL.x, HALL.z, HALL.w - 0.5, HALL.l - 0.5), HALL.h + 0.02, {
+        every: 0.9,
+        skip: (x, z) => z > HALL.z + 12 && Math.abs(Math.abs(x - HALL.x) - 6) < 2,
+      }),
+      ...row(rect(UBOSOT.x, UBOSOT.z, UBOSOT.w - 0.5, UBOSOT.l - 0.5), UBOSOT.h + 0.02, { every: 0.8 }),
+    ],
+    crowd: [[-30, 53, 6, 2.2], [-20, 53.5, 6, 2.2], [-10, 53.8, 5, 2], [12, 53, 5, 2], [24, 52, 5, 2.2], [-37, 30, 5, 2], [-40, 14, 5, 2], [-45, -8, 4, 2], [8, 104, 5, 2], [-10, 74, 4, 1.6], [18, 82, 4, 1.8], [-92, 8, 6, 2.4], [-91, -8, 5, 2.4]], // prettier-ignore
   });
 
   // ---- trees ----
@@ -193,19 +218,40 @@ export function build(P) {
   P.point({ id: 'bell', name: 'The bell chedi', local: 'เจดีย์ทรงลังกา', x: 0.5, z: 38, y: HALL.h, r: 5, kind: 'view', about: { en: 'A bell as it was built in Ceylon, whence the monks of Sukhothai had their teaching, behind the image and the columns of the viharn.', th: 'เจดีย์ทรงระฆังแบบลังกา ดินแดนที่คณะสงฆ์สุโขทัยรับคำสอนมา ตั้งอยู่หลังพระประธานและแนวเสาวิหาร' } }); // prettier-ignore
   P.point({ id: 'islet', name: 'The hall in the water', local: 'พระอุโบสถกลางน้ำ', x: 2, z: 75, r: 4, kind: 'view', about: { en: 'Monks are ordained within boundary stones, and the purest boundary is water: so this hall has an island to itself.', th: 'การอุปสมบททำกันภายในเขตใบเสมา และเขตที่บริสุทธิ์ที่สุดคือน้ำ พระอุโบสถหลังนี้จึงมีเกาะเป็นของตัวเอง' } }); // prettier-ignore
 }
-// an edge of laterite blocks between land and water. out: 1 where the water lies outside the ring, -1 where it lies within
+// the edges as solids, from d0 to d1 metres outside the ring, over the dip that the coarse land has behind them: whoever swims pulls himself up on them, for the slope under water is too steep to walk
+const kerb = (P, ring, d0, d1) => {
+  const n = ring.length, s = ring.reduce((s, [x, z], i) => s + x * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * z, 0) > 0 ? 1 : -1, d = (d0 + d1) / 2; // prettier-ignore
+  const boxes = ring.map(([x, z], i) => {
+    const [a, b] = ring[(i + 1) % n], l = hypot(a - x, b - z), u = (a - x) / l, v = (b - z) / l; // prettier-ignore
+    return [(x + a) / 2 + v * s * d, (z + b) / 2 - u * s * d, Math.atan2(-v, u), l / 2 + 0.3, (d1 - d0) / 2, WATER - 1.6, 0.03];
+  });
+  P.bump({ boxes });
+};
+// an edge of laterite blocks between land and water; round an island it stands well out, or the slope of the soil looks through it. out: 1 where the water lies outside the ring, -1 where it lies within
 const edge = (g, plan, out) => {
   g.ink('laterite', 0x84604c, { age: 0.8, glow: 0.8 });
-  g.sweep(out > 0 ? [[0.45, -1.4], [0.24, -0.3], [0.24, -0.06], [0.2, 0.03], [0, 0.03]] : [[0.25, 0.03], [0, 0.03], [-0.04, -0.06], [-0.04, -0.3], [-0.25, -1.4]], plan.map(([x, z]) => [x, 0, z]), { closed: true, E: false }); // prettier-ignore
+  g.sweep(out > 0 ? [[0.95, -1.6], [0.72, -0.3], [0.72, -0.06], [0.68, 0.03], [0, 0.03]] : [[0.25, 0.03], [0, 0.03], [-0.04, -0.06], [-0.04, -0.3], [-0.25, -1.4]], plan.map(([x, z]) => [x, 0, z]), { closed: true, E: false }); // prettier-ignore
 };
 const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
 const throne = (g, w, d, h) => (brick(g, 0.6, 0.25), g.courses(square(w, d), lotus(h, h * 0.13, { band: 2 }).map(([a, b, c]) => [a - h * 0.13, b, c ?? 1]))); // prettier-ignore
 /** a krathong: a slice of banana stem in folded leaves, flowers, three sticks of incense and a candle; 24 cm across */
 function krathong(g) {
-  g.solid(false).ink('plain', 0x3f7a34).round([[0.1, -0.03], [0.13, 0.03], [0, 0.04]], 10); // prettier-ignore
-  if (!g.fine) return g.ink('lamp', 0xffc060).ball(0, 0.12, 0, 0.03, 0.05, 0.03, 4);
+  g.solid(false).ink('plain', 0x3f7a34).round([[0.1, -0.03], [0.13, 0.03], [0, 0.04]], g.fine ? 10 : 6); // prettier-ignore
+  // from afar the flame is larger than it is, or it would fall between the points of the picture
+  if (!g.fine) return g.ink('lamp', 0xff9a30).ball(0, 0.15, 0, 0.05, 0.085, 0.05, 4);
   g.ring(12, (g) => g.tri([0.045, 0, 0.115], [0, 0.12, 0.15], [-0.045, 0, 0.115], { E: false }).tri([-0.045, 0, 0.115], [0, 0.12, 0.15], [0.045, 0, 0.115], { E: false })); // prettier-ignore
-  g.ink('petal', 0xf0a030, { p: 1 }).ring(5, (g) => g.ball(0, 0.06, 0.07, 0.03, 0.025, 0.03, 5));
-  g.ink('plain', 0xf6ecd0).round([[0.012, 0.04], [0.012, 0.14], [0, 0.145]], 5); // prettier-ignore
-  return g.ink('lamp', 0xffc060).ball(0, 0.165, 0, 0.012, 0.024, 0.012, 5).solid(true);
+  // the candle shines on its flowers and through its wax
+  g.ink('lamp', 0x7a3606).ring(5, (g) => g.ball(0, 0.06, 0.07, 0.03, 0.025, 0.03, 5));
+  g.ink('lamp', 0x8a5a28).round([[0.012, 0.04], [0.012, 0.14], [0, 0.145]], 5); // prettier-ignore
+  return g.ink('lamp', 0xffa030).ball(0, 0.175, 0, 0.018, 0.038, 0.018, 6).solid(true);
+}
+// does a point lie within a ring of the map, at least m metres from its edge? m < 0: or as near to it from outside
+function inside(ring, x, z, m = 0) {
+  let within = false, near = 1e9; // prettier-ignore
+  ring.forEach(([ax, az], i) => {
+    const [bx, bz] = ring[(i + 1) % ring.length], u = bx - ax, v = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1))); // prettier-ignore
+    near = Math.min(near, hypot(ax + u * t - x, az + v * t - z));
+    if (az > z !== bz > z && x < ax + ((z - az) / v) * u) within = !within;
+  });
+  return m < 0 ? within || near < -m : within && near >= m;
 }

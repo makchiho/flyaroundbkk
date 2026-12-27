@@ -28,7 +28,7 @@ function lampOf() {
   if (pool) return pool;
   const a = new Uint16Array(4 * 4 * 4),
     h = THREE.DataUtils.toHalfFloat;
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) a.set([1.0, 0.72, 0.44, 0].map((v, k) => h(k < 3 ? v * (0.75 - 0.1 * i + 0.14 * j) : 3)), (j * 4 + i) * 4); // prettier-ignore
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) a.set([1.0, 0.72, 0.44, 0].map((v, k) => h(k < 3 ? v * (0.48 - 0.07 * i + 0.09 * j) : 3)), (j * 4 + i) * 4); // prettier-ignore
   pool = new THREE.DataTexture(a, 4, 4, THREE.RGBAFormat, THREE.HalfFloatType);
   pool.magFilter = pool.minFilter = THREE.LinearFilter;
   pool.needsUpdate = true;
@@ -41,12 +41,12 @@ function make(id, plain) {
   const m = MODELS[id];
   if (!look) {
     look = materials();
-    look.u.uShow.value.fill(2);
     look.u.uEyeL.value.set(0, 5, 10);
     sheet = new Sheet();
     letters = new Lettering();
     glassy = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true, side: THREE.DoubleSide, uniforms: { uEx: { value: 1 }, uDay: { value: 1 } } }); // prettier-ignore
   }
+  // drawn as fine as it goes, but its corners carry no level: to the kit it is a far model that nothing nearer takes over (uShow 0)
   const g = new Shape(2);
   g.push();
   m.draw(g, board);
@@ -60,7 +60,7 @@ function make(id, plain) {
     g.pop();
   }
   const group = new THREE.Group(),
-    own = { uShow: { value: new Float32Array(CHUNKS).fill(2) }, tPool: { value: lampOf() } },
+    own = { uShow: { value: new Float32Array(CHUNKS) }, tPool: { value: lampOf() } },
     body = new THREE.Mesh(geometry(g.arrays(), g.bounds()), look.mat(false, true, own, 'thing'));
   body.frustumCulled = false;
   group.add(body);

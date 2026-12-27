@@ -1,0 +1,107 @@
+// Houses that stand on a street with cars. The outlines of houses and the lines of streets come from different surveys, and one house in five hundred
+// reaches more than a metre into the carriageway of a main street. It is set back to the kerb; one that stands right in the road is left out (its length
+// is 0 then). Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
+const S = 1250,
+  Q = 40, // side of the squares in which streets are looked up
+  WIDE = 16, // half the widest street, and a little
+  N = 126, // squares along a tile, and one more
+  DEEP = 0.8, // so far a house may reach over the edge
+  MOST = 3.2; // and so far it is moved
+const P = [-1, -0.5, 0, 0.5, 1];
+/** -> [moved, left out] */
+export function aside(T) {
+  const seg = [],
+    grid = new Array(N * N);
+  let r = 0,
+    v = 0;
+  for (let k = 0; k < 16; k++) {
+    const X = ((k % 4) + 0.5) * S,
+      Y = ((k >> 2) + 0.5) * S;
+    for (let i = 0; i < T.c[k][5]; i++, r++) {
+      const n = T.rn[r],
+        ok = T.rc[r] < 4.5 && !(T.rf[r] & (4 | 32)); // neither on a bridge nor in a tunnel
+      for (let j = 0; j < n; j++, v++) {
+        if (!ok || !j) continue;
+        const s = [X + T.rx[v - 1] / 10, Y + T.ry[v - 1] / 10, X + T.rx[v] / 10, Y + T.ry[v] / 10, T.rw[r] / 20],
+          x1 = Math.min(N - 1, (Math.max(s[0], s[2]) + WIDE) / Q),
+          y1 = Math.min(N - 1, (Math.max(s[1], s[3]) + WIDE) / Q);
+        seg.push(s);
+        for (let x = Math.max(0, Math.floor((Math.min(s[0], s[2]) - WIDE) / Q)); x <= x1; x++)
+          for (let y = Math.max(0, Math.floor((Math.min(s[1], s[3]) - WIDE) / Q)); y <= y1; y++) (grid[y * N + x] ??= []).push(s);
+      }
+    }
+  }
+  if (!seg.length) return [0, 0];
+  const at = [0, 0, 0]; // how deep in a street, and which way out
+  // the point of the house that is deepest in a street
+  const look = (x, y, ux, uy, vx, vy) => {
+    at[0] = 0;
+    for (const p of P)
+      for (const q of P) {
+        const X = x + ux * p + vx * q,
+          Y = y + uy * p + vy * q,
+          here = grid[Math.floor(Y / Q) * N + Math.floor(X / Q)];
+        if (!here || X < 0 || Y < 0) continue;
+        for (const s of here) {
+          const dx = s[2] - s[0],
+            dy = s[3] - s[1],
+            l = dx * dx + dy * dy || 1,
+            t = Math.max(0, Math.min(1, ((X - s[0]) * dx + (Y - s[1]) * dy) / l)),
+            d = s[4] - Math.hypot(s[0] + dx * t - X, s[1] + dy * t - Y);
+          if (d <= at[0]) continue;
+          // out on the side where the middle of the house is
+          const side = (x - s[0]) * -dy + (y - s[1]) * dx < 0 ? -1 : 1,
+            off = (side * ((X - s[0]) * -dy + (Y - s[1]) * dx)) / Math.sqrt(l);
+          at[0] = Math.max(d, s[4] - off);
+          at[1] = (-dy / Math.sqrt(l)) * side;
+          at[2] = (dx / Math.sqrt(l)) * side;
+        }
+      }
+    return at[0];
+  };
+  let b = 0,
+    moved = 0,
+    gone = 0;
+  for (let k = 0; k < 16; k++) {
+    const [a0, a1, a2] = T.c[k],
+      x0 = (k % 4) * S,
+      y0 = (k >> 2) * S;
+    for (const end = b + a0 + a1 + a2; b < end; b++) {
+      let x = x0 + (T.bx[b] / 65535) * S,
+        y = y0 + (T.by[b] / 65535) * S;
+      const l = T.bl[b] / 100,
+        w = T.bw[b] / 100,
+        // most houses have no street near them
+        m = l + w,
+        gx = Math.floor((x - m) / Q),
+        hx = Math.floor((x + m) / Q),
+        gy = Math.floor((y - m) / Q),
+        hy = Math.floor((y + m) / Q);
+      let near = false;
+      for (let j = Math.max(0, gy); j <= hy && j < N && !near; j++)
+        for (let i = Math.max(0, gx); i <= hx && i < N; i++) if (grid[j * N + i]) near = true;
+      if (!near) continue;
+      const a = (T.ba[b] / 65535) * Math.PI,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      let deep = look(x, y, c * l, s * l, -s * w, c * w);
+      if (deep <= DEEP) continue;
+      // at a corner it takes two steps
+      let way = 0;
+      for (let n = 0; n < 2 && deep > 0.05 && way + deep <= MOST; n++) {
+        x += at[1] * deep;
+        y += at[2] * deep;
+        way += deep;
+        deep = look(x, y, c * l, s * l, -s * w, c * w);
+      }
+      if (deep > DEEP) {
+        if (l * w * 4 < 400) ((T.bl[b] = 0), gone++);
+        continue; // what is large may well span the street
+      }
+      T.bx[b] = Math.max(0, Math.min(65535, Math.round(((x - x0) / S) * 65535)));
+      T.by[b] = Math.max(0, Math.min(65535, Math.round(((y - y0) / S) * 65535)));
+      moved++;
+    }
+  }
+  return [moved, gone];
+}

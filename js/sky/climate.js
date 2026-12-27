@@ -214,6 +214,30 @@ export function stormsNear(E, N, day, hour, sec, reach = 90000) {
   return out.sort((p, q) => p.dist - q.dist);
 }
 
+/** The same weather cleared up by k, 0..1: clear air, large clouds, no storm nearer than the horizon. For first visits, see welcome.js */
+export function clearUp(air, k) {
+  const FAIR = {
+      cover: 0,
+      sheet: 0,
+      rain: 0,
+      haze: 0.05,
+      smoke: 0,
+      mist: 0,
+      ahead: 0,
+      gust: 0.3,
+      high: 0.1,
+      cirrus: 0.45,
+      cu: 0.6,
+    },
+    out = { ...air };
+  for (const f in FAIR) out[f] = mix(air[f], FAIR[f], k);
+  out.storms = air.storms.map((q) => {
+    const s = 1 - k * (1 - ss(26000, 36000, q.dist));
+    return { ...q, grown: q.grown * s, rain: q.rain * s, bolts: q.bolts * s, anvil: q.anvil * s };
+  });
+  return out;
+}
+
 // ---- towns ----
 // Longitude, latitude and thousands of people of the towns whose lamps light the sky. Bangkok counts as several, for it is wide.
 /* prettier-ignore */

@@ -93,8 +93,8 @@ ${ROOF}
   float sty0 = k < 2.5 || k > 4.5 ? vT.x : 0.;
   bool front = typed ? vT.z > .5 : isFront(!(L == 14. && vI.z < .5), vI.z, L, W);
   // the back of a row: opposite its front; of an outline any long wall that is none
-  bool rear = !front && (vT.z > .2 || (L == 14. && vI.z < .5 && wl > ${REAR.toFixed(1)}));
-  bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && sty0 > 5.5) : isShop(k, s, H, P.xz);
+  bool rear = !front && (vT.z > .2 || wl > ${REAR.toFixed(1)});
+  bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && abs(sty0 - 6.) < .5) : isShop(k, s, H, P.xz);
   if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}
   } else if (k < 1.5 || (k < 2.5 && sty0 > 3.5)) {  // houses
@@ -205,9 +205,7 @@ vec3 building() {
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
-      alb = templeTiles(s3, e, vU.xy);
-      rough = .55;
-      f0 = .05;
+      alb = templeRoof(vT.w, s3, e + .9, vU.x, max(fw.x, fw.y), rough, f0);
     }
     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
     if (vI.z > 9.5) {  // the end of a pitched roof is a wall

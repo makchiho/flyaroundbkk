@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Seven places made by hand. All seven have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..4.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..5.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -9,7 +9,7 @@ Sources, and what is worked out instead of known, are named in the head of every
 
 | place | files | triangles far / with the eye in it |
 | --- | --- | --- |
-| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.2k / 381k |
+| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.2k / 479k at the dearest spot (`tools/dev/worst.mjs`; it was 616k: the eight small towers and both chapels are parts of their own now) |
 | `si-chum` | `index.js`: the chamber with its slit, the seated image, the two viharns, the trees | 4.8k / 60k |
 | `sa-si` | `index.js`: two islands, lake, footbridges, bell chedi, viharn, walking Buddha | 5.7k / 196k |
 | `kwai-bridge` | `index.js`: eight curved spans, two straight ones, plank way with bays, piers, square, four restaurant rafts, boats | 4.1k / 27k |
@@ -80,6 +80,11 @@ hill shows a white void, not a fault.
 - One swims in the ponds of Mahathat, the lake of Sa Si and the pools of Erawan (`pool` of their pads): tried in the game in the north-eastern pond, the strait
   before the islet and level 3, in and out again. It takes a stated `level` (`pool()` in `js/th/pads.js` is silent without one) and 1.25 m of water.
   `tools/dev/sukhothai/zero.mjs` reads in the game which level to state; asked of `js/land/height.js` directly it came out 45 cm too low.
+- **Loy Krathong** (`candles.js` of Mahathat, `sa-si/index.js`): on the full moon of the twelfth month 320 krathongs drift on the lake of Sa Si, clay lamps stand on
+  kerbs and terraces there and at Mahathat, and guests come; on other evenings there are some fifty krathongs and no lamps. Date and lamps are those of `js/th/lanna/yipeng.js`.
+  To see it: `js=return import('/NAME/js/th/lanna/yipeng.js').then((m) => (m.force(1), m.tonight()))` in `play.js`, after 19:00. Seen in the game at Sa Si and Mahathat.
+- The islands of Sa Si have solid kerbs (`kerb()`): under water the soil is too steep to walk out, one pulls oneself up. On holy ground nobody climbs higher
+  than 0.7 m; `ledge()` in `js/play/walk.js` counts that from the surface for a swimmer, or nobody would get out.
 - Stairs on a slope lie on short level pads: write them **from the top down**. A later pad wins and its soft edge reaches over its neighbour; from the bottom up
   both stairs of Si Satchanalai lay 13 to 27 cm under the earth. One could walk there, so `follow.mjs` said nothing: only the picture showed it.
   `satchanalai-stairs.mjs` measures it.
@@ -107,9 +112,7 @@ hill shows a white void, not a fault.
 - One line outside our files: `tools/sketch.mjs` draws on level ground (`{ flat: true }`), or places without land tiles came out as NaN or on made-up hills.
 
 ## Needed from others
-- **Land tiles `-3_21` and `-4_21` for Si Satchanalai**: they are not in `th-samples`. Made here with `pipeline/country/land.py tiles -3,21 -4,21`;
-  without them the land there is an even slope and the two hills do not show.
-- Otherwise nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
+- Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,
   and earlier `js/th/transit/lines.js`).
 
@@ -117,5 +120,4 @@ hill shows a white void, not a fault.
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
 2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
-4. Loy Krathong at Sa Si: the krathongs are there, the night has not been seen.
-5. People who step into the bays when the train whistles (`transit` knows when it comes).
+4. People who step into the bays when the train whistles (`transit` knows when it comes).

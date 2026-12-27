@@ -77,6 +77,30 @@ export const w = {
     }
     return false;
   }, // prettier-ignore
+  // where to wait for the end of the rain: by the nearest wall that can be reached in a straight line, rather one with a roof over it;
+  // without any, off into the open. [x, z, which way to look out, found one?]
+  refuge(x, y, z, me) {
+    let best = null,
+      score = 1e9;
+    for (let k = 0; k < 16; k++) {
+      const a = k * 0.3927,
+        ex = Math.cos(a),
+        ez = -Math.sin(a),
+        r = this.way(x, y, z, x + ex * 18, z + ez * 18) * 18;
+      if (r >= 17.9) continue;
+      const d = Math.max(0, r - 0.55),
+        u = x + ex * d,
+        v = z + ez * d,
+        g = ground(u, v, y + 0.6);
+      if (Math.abs(g - y) > 1.2) continue;
+      const dry = solid.ray(u, g + 0.5, v, u, g + 5, v, 0.2) < 1,
+        s = d + (dry ? 0 : 9);
+      if (s < score) ((score = s), (best = [u, v, a + Math.PI, true]));
+    }
+    if (best) return best;
+    const a = Math.atan2(me.z - z, x - me.x);
+    return [x + Math.cos(a) * 60, z - Math.sin(a) * 60, a, false];
+  },
   soaked(E, N, K) {
     return !K.bath && !K.wade && !K.shore && !K.flies && land.flood?.(...scene(E, N)) != null;
   },
