@@ -16,6 +16,7 @@ import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as descent from './descent.js';
 import * as spot from './spot.js';
+import * as brink from './brink.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -172,6 +173,7 @@ play.mode_('foot', {
       if (mode === 'perch') whistle.stay(p, yaw); // it waits
     }
     const { x = play.me.x, z = play.me.z } = how;
+    brink.forget();
     going = null;
     wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
@@ -194,6 +196,7 @@ play.mode_('foot', {
   },
   stop() {
     waiting = going = null;
+    brink.forget();
     descent.end();
     hero?.hide?.();
   },
@@ -268,6 +271,12 @@ play.mode_('foot', {
     for (const n of walk.step(dt, input, yaw, camera.view.pitch)) {
       if (n === 'splash' || n === 'land' || n === 'fall' || n === 'climb' || n === 'jump') play.tell(n, body);
       if (n === 'fall') play.tell('bump', 0.6);
+    }
+    // over the edge of a cliff: up there again, in a blink of dark
+    const up = brink.step(dt, body);
+    if (up) {
+      arrive({ x: up.x, z: up.z, how: up });
+      play.tell('back', body);
     }
     stand();
     if (i.view && !aloft) camera.swap();
@@ -604,7 +613,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
-  blink(descent.dark());
+  blink(descent.dark() || brink.dark());
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes

@@ -178,3 +178,7 @@ Wat Arun beyond.
 - Whoever lies on the ground with a wall behind the camera is seen from further up (`rise`), or the picture is taken from inside their shirt. Picture: `docs/thailand/shots/walk-14.jpg`. Weak:
   the falling body goes through what stands on the pavement (bottles, crates); only where it stands is tested.
 - Falling leaves (js/sky/drift.js) keep a metre from the lens and are whole from 2.4 m on.
+- Over the edge of a cliff and up again (js/play/brink.js): a place.js says `back: [{ poly: [[x, z], ...], below: -12, to: [x, z, bearing] }]`, in its own
+  metres and heights over its zero, `bearing` in degrees clockwise from its -z (270 is west with yaw 0). Only after a fall on foot of 4 m and more that began
+  above `below` inside `poly`; they lie there for 1.3 s first. Then `node tools/places.mjs`. Pictures: `docs/thailand/shots/walk-15.jpg`. Not at the
+  wheel yet, and the dark itself has only been tested in Node, not seen in a browser.
