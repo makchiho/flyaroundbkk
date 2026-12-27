@@ -49,7 +49,7 @@ export function init(ctx) {
     const m = E.mat(
         FOREST_VS,
         COMMON + TREE_FS,
-        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row) },
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row), uDig: v(0) }, // far crowns stand on the land as the sheet of heights has it
         { side: 2 },
       ),
       o = new THREE.Mesh(g, m);
@@ -111,7 +111,7 @@ const take = (k, r) => {
   // Not come, or planted on another ground than the one drawn here: once more after a while. No trees are better than trees in the air
   if (!r || astray(k, r)) {
     if (c.o) c.until = performance.now() + 4000;
-    else cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
+    else cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 500 * 2 ** Math.min(6, c.fails || 0) });
     return;
   }
   if (c.o) drop(k, c);

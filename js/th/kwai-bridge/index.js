@@ -71,7 +71,7 @@ export function build(P) {
     }
   });
   // ---- the square at the bridgehead ----
-  P.part('square', { near: 130, solid: false }, (g) => {
+  P.part('square', { near: 130 }, (g) => {
     const plan = [[-36, 125], [-14, 125.6], [-3.2, 125.6], [-3.2, 197], [-17, 197], [-23, 154], [-36, 149]], // prettier-ignore
       other = [[2.6, 125.6], [42, 122], [42, 133], [25, 157], [16, 197], [2.6, 197]]; // prettier-ignore
     for (const q of [plan, other]) P.paving(g, q, { mat: 'setts', colour: 0x9c9488, lift: 0.04, kerb: 0.12 });

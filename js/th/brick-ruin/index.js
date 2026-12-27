@@ -78,7 +78,7 @@ export function build(P) {
   P.bump({ boxes: [[0, 9.6, 0, 2, 2.7, 1.05, 5.5]] });
 
   // ---- what lies about ----
-  P.part('fallen', { near: 110, solid: false }, (g) => {
+  P.part('fallen', { near: 110 }, (g) => {
     for (const [x, z, r, n, s] of [[-9.5, 22, 2.4, 22, 1], [9.8, 12, 2, 16, 2], [-24, -6, 3, 20, 3], [23, 6, 3, 18, 4], [-24, 36, 2.6, 16, 5], [18, -26, 3, 20, 6], [4.4, 34, 1.6, 10, 7]]) g.at(x, 0, z, 0, 1, (g) => rubble(g, r, n, { seed: s })); // prettier-ignore
     // small chedis of which only the foot is left
     for (const [x, z, s] of [[-19, 2, 1], [-20, 13, 2], [19, 1, 3], [20.5, 14, 4], [-19, 25, 5], [20, 27, 6]]) g.at(x, 0, z, s * 13, 1, (g) => (base(g, 4.2, 4.2, 1, { steps: 3 }), g.at(0, 1, 0, 0, 1, (g) => (s % 3 ? stump(g, 1.1, 0.7 + (s % 4) * 0.45, { seed: s, mat: 'brick', plaster: 0.2, sides: 18 }) : rubble(g, 1, 9, { seed: s }))))); // prettier-ignore

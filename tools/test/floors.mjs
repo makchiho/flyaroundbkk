@@ -1,0 +1,267 @@
+// node tools/test/floors.mjs [PLACE ...] : does what looks as if one could stand on it carry one, and does what looks like a wall stop one? All
+// places, on the true heights of the land, side by side; about a minute. A part or a set of copies with `solid: false` (copies have that by
+// themselves!) is hollow: a floor, a deck, a bed or a table 0.6 m wide or more, a hand to 1.2 m over the ground, through which feet sink, and
+// walls taller than a person that anybody walks through. What is meant to be so stands in AIRY below, with its reason.
+//   --all: also what is on that list    --cost: what `solid: true` would add to each
+import { spawn } from 'node:child_process';
+import { readdirSync, existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
+import { fileURLToPath } from 'node:url';
+import { cpus } from 'node:os';
+const root = new URL('../../', import.meta.url),
+  self = fileURLToPath(import.meta.url),
+  args = process.argv.slice(2),
+  flags = args.filter((a) => a.startsWith('-')),
+  names = args.filter((a) => !a.startsWith('-')),
+  dir = new URL('js/th/', root);
+// place/name (a regular expression over both) -> why nobody has to stand on it
+const AIRY = [
+  [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
+  [/\/(surf|foam|wake)/, 'foam on water'],
+  [/\/lilies/, 'leaves on water'],
+  [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
+  [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
+  [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
+  [/pai-view\/maize on mats/, 'maize laid out to dry'],
+  [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
+  [/si-chum\/offerings/, 'offerings are not walked on'],
+  [
+    /(sunday-street|saturday-street|thalang-market)\//,
+    'packed away at night: js/th/walking-street sets floors and walls by itself, section by section',
+  ],
+  [/hua-hin-night\/(goods|grills)/, 'packed away in the morning; the stands under them are solid'],
+  [/maeklong\/(goods|carts|row)/, 'folded away for each train'],
+  [/floating-market\/(hulls|cargo|goods)/, 'boats that are paddled about, and what lies in them or on a counter'],
+  [
+    /(lotus-lake|phi-phi|ko-tapu|maya-bay|ko-panyee|railay|ang-thong)\/(speedboats|tour boats|longtails)/,
+    'a boat at anchor: a block by hand (fleet() of js/th/andaman.js) keeps one out',
+  ],
+];
+if (!isMainThread) {
+  // the land as the page has it, pads and all
+  globalThis.fetch = (u) =>
+    readFile(new URL(String(u).split('?')[0], root)).then((b) => new Response(b), () => new Response(null, { status: 404 })); // prettier-ignore
+  console.warn = () => {};
+  globalThis.onmessage = null;
+  globalThis.postMessage = (m) => parentPort.postMessage(m);
+  await import('../../js/land/worker.js');
+  parentPort.on('message', (data) => globalThis.onmessage({ data }));
+  parentPort.postMessage({ id: 0 });
+} else if (process.env.PART === undefined) {
+  const all = names.length ? names : readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
+    n = Math.min(all.length, cpus().length, 4),
+    todo = Array.from({ length: n }, (_, i) => all.filter((_, k) => k % n === i)),
+    out = await Promise.all(
+      todo.map(
+        (l) =>
+          new Promise((ok) => {
+            const p = spawn(process.execPath, [self, ...flags, ...l], { env: { ...process.env, PART: 1 } });
+            let s = '';
+            p.stdout.on('data', (d) => (s += d));
+            p.stderr.on('data', (d) => (s += d));
+            p.on('close', (code) => ok([code, s]));
+          }),
+      ),
+    );
+  const lines = out.flatMap(([, s]) => s.split('\n').filter(Boolean)).sort(),
+    bad = out.some(([c]) => c);
+  for (const l of lines) console.log(l);
+  console.log(bad ? 'floors: FAULTS' : `floors ok: ${all.length} places`);
+  process.exit(bad ? 1 : 0);
+} else {
+  const { Smith, hitsOf } = await import('../../js/th/kit/smith.js'),
+    { Shape } = await import('../../js/th/kit/mesh.js'),
+    { solids } = await import('../../js/th/kit/solids.js'),
+    { finish, gridded } = await import('../../js/th/kit/paper.js'),
+    { M } = await import('../../js/th/kit/mats.js'),
+    { site } = await import('../../js/th/site.js'),
+    { lift } = await import('../../js/th/pads.js'),
+    { WEST, SOUTH } = await import('../../js/land/height.js'),
+    { floor, ceil, min, max, abs, hypot, cos, sin, round } = Math,
+    SOFT = new Set([M.leaf, M.cloth, M.water, M.lamp, M.neon, M.rope, M.thatch]),
+    STEP = 4.8828125,
+    C = 0.2; // metres to a square of the net that finds what is wide
+  const w = new Worker(new URL(import.meta.url)),
+    open = new Map();
+  let no = 0;
+  await new Promise((ok) => w.on('message', (m) => (m.id ? open.get(m.id)?.(m) : ok())));
+  const heights = async (E0, N0, E1, N1) => {
+    const i = floor((E0 - WEST) / STEP), j = floor((N0 - SOUTH) / STEP), n = ceil((E1 - E0) / STEP) + 3, m = ceil((N1 - N0) / STEP) + 3, h = new Float32Array(n * m), S = 128; // prettier-ignore
+    for (let b = 0; b < m; b += S)
+      for (let a = 0; a < n; a += S) {
+        const p = min(S, n - a), q = min(S, m - b), r = await new Promise((ok) => (open.set(++no, ok), w.postMessage({ id: no, do: 'heights', l: 1, step: STEP, r: [i + a, j + b, p, q] }))); // prettier-ignore
+        if (r.err) throw new Error(r.err);
+        for (let y = 0; y < q; y++) for (let x = 0; x < p; x++) h[(b + y) * n + a + x] = r.a[(y * p + x) * 2];
+      }
+    return gridded({ x: i * STEP + WEST, z: j * STEP + SOUTH, step: STEP, n, m, h });
+  };
+  // the upward faces of a list of triangles on a net: square -> heights
+  const key = (i, j) => i * 65536 + j;
+  const net = (tris, N = new Map()) => {
+    for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of tris) {
+      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (abs(d) < 1e-6) continue;
+      const i1 = floor(max(ax, bx, cx) / C - 0.5), j1 = floor(max(az, bz, cz) / C - 0.5); // prettier-ignore
+      for (let i = ceil(min(ax, bx, cx) / C - 0.5); i <= i1; i++)
+        for (let j = ceil(min(az, bz, cz) / C - 0.5); j <= j1; j++) {
+          const x = (i + 0.5) * C, z = (j + 0.5) * C, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d; // prettier-ignore
+          if (u < -1e-3 || v < -1e-3 || u + v > 1.001) continue;
+          const k = key(i, j), y = u * ay + v * by + (1 - u - v) * cy; // prettier-ignore
+          N.has(k) ? N.get(k).push(y) : N.set(k, [y]);
+        }
+    }
+    return N;
+  };
+  // what carries can be a mountain: only sorted into squares of 4 m, triangle by triangle
+  const B = 4;
+  const sorted = (tris, N) => {
+    for (const t of tris) {
+      const x1 = floor(max(t[0], t[3], t[6]) / B), z1 = floor(max(t[2], t[5], t[8]) / B); // prettier-ignore
+      for (let i = floor(min(t[0], t[3], t[6]) / B); i <= x1; i++)
+        for (let j = floor(min(t[2], t[5], t[8]) / B); j <= z1; j++) {
+          const k = key(i, j);
+          N.has(k) ? N.get(k).push(t) : N.set(k, [t]);
+        }
+    }
+  };
+  const over = ([ax, ay, az, bx, by, bz, cx, cy, cz], x, z) => {
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz),
+      u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d,
+      v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    return u > -0.01 && v > -0.01 && u + v < 1.01 ? u * ay + v * by + (1 - u - v) * cy : -1e9;
+  };
+  const faces = function* (g) {
+    const { P, I } = g;
+    for (let i = 0; i < g.i; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; // prettier-ignore
+      if (SOFT.has(g.C[I[i] * 4 + 3] & 127)) continue;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; // prettier-ignore
+      if (ny > 0.94 * hypot(nx, ny, nz)) yield [P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]];
+    }
+  };
+  // squares in the middle of 0.6 x 0.6 m at one height
+  const wide = function* (N) {
+    for (const [k, l] of N) {
+      const i = round(k / 65536), j = k - i * 65536; // prettier-ignore
+      for (const y of l) {
+        let all = true;
+        for (let a = -1; a < 2 && all; a++) for (let b = -1; b < 2 && all; b++) all = !!N.get(key(i + a, j + b))?.some((q) => abs(q - y) < 0.06); // prettier-ignore
+        if (all) yield [(i + 0.5) * C, y, (j + 0.5) * C];
+      }
+    }
+  };
+  const three = (F) => Array.from({ length: F.length / 9 }, (_, i) => F.slice(i * 9, i * 9 + 9));
+  let bad = 0;
+  for (const name of names) {
+    const { place, build } = await import(new URL(`${name}/index.js`, dir)),
+      s = site(place);
+    // how far out it asks for the land, then with the true land
+    let box = [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0; // prettier-ignore
+    for (let k = 0; k < 3; k++) {
+      const c = [0, 1, 2, 3].map((q) => s.toCountry(box[q & 1 ? 2 : 0], box[q & 2 ? 3 : 1])),
+        E = c.map((p) => p[0]),
+        N = c.map((p) => p[1]),
+        H = await heights(min(...E), min(...N), max(...E), max(...N)), // prettier-ignore
+        y0 = place.level ?? H(s.E, s.N) - lift(place),
+        asked = [1e9, 1e9, -1e9, -1e9];
+      ground = (x, z) => H(...s.toCountry(x, z)) - y0;
+      sea = -y0;
+      S = new Smith(place, { grid: null });
+      S.P.ground = Object.assign((x, z) => ((asked[0] = min(asked[0], x)), (asked[1] = min(asked[1], z)), (asked[2] = max(asked[2], x)), (asked[3] = max(asked[3], z)), ground(x, z)), { asked }); // prettier-ignore
+      told = await S.open(build);
+      if (asked[0] >= box[0] && asked[1] >= box[1] && asked[2] <= box[2] && asked[3] <= box[3]) break;
+      box = [min(box[0], asked[0] - 10), min(box[1], asked[1] - 10), max(box[2], asked[2] + 10), max(box[3], asked[3] + 10)];
+    }
+    // what carries and what stops: parts, copies, and what is given by hand
+    const carry = new Map(), walls = [], blocks = [], look = [], tell = new Map(); // prettier-ignore
+    for (const [k, [a]] of told.notes.filter(([k]) => k === 'bump')) {
+      sorted((a.floors || []).map((t) => t.flat()), carry); // prettier-ignore
+      for (const [x, z, t, l, b, y0, y1] of a.boxes || []) {
+        const c = cos(t), d = sin(t), p = [[-l, -b], [l, -b], [l, b], [-l, b]].map(([u, v]) => [x + u * c + v * d, y1, z - u * d + v * c]); // prettier-ignore
+        blocks.push([x, z, c, d, l, b, y0, y1]);
+        for (let q = 0; q < 4; q++) walls.push([p[q][0], p[q][2], p[(q + 1) % 4][0], p[(q + 1) % 4][2]]);
+      }
+      for (const q of a.walls || []) walls.push(q);
+      for (const [x, z] of a.posts || []) walls.push([x, z, x, z]);
+    }
+    const note = (what, kind, p, more) => {
+      const id = `${what} ${kind}`, o = tell.get(id) ?? tell.set(id, { what, kind, n: 0, at: p, ...more }).get(id); // prettier-ignore
+      o.n++;
+    };
+    for (const p of S.P.parts) {
+      const g = new Shape(1);
+      g.part = p.k;
+      await finish(p.f(g));
+      while (g.st.length) g.pop();
+      if (!g.i) continue;
+      const real = hitsOf(g, p.solid);
+      if (real) sorted(three(real.floors), carry);
+      if (p.solid && p.solid !== 'floor') continue;
+      const h = solids(g);
+      look.push([p.name, p, net(faces(g)), h.walls, null, h]);
+    }
+    for (const c of S.P.sets) {
+      const g = new Shape(1, c.small?.[1]);
+      await finish(c.model(g));
+      if (!g.i || !c.rows.length) continue;
+      const h = hitsOf(g, c.solid) ?? solids(g),
+        rows = c.rows.map(([x, y, z, t = 0, a = 1]) =>
+          ((q) => [x, y, z, (t * Math.PI) / 180, ...q])(Array.isArray(a) ? a : [a ?? 1, a ?? 1, a ?? 1]),
+        );
+      if (c.solid) {
+        for (const [x, y, z, t, a, b, d] of typeof c.solid === 'number' ? rows.slice(0, c.solid) : rows) {
+          const q = cos(t), r = sin(t), F = three(h.floors); // prettier-ignore
+          sorted(F.map((f) => [0, 3, 6].flatMap((k) => [x + f[k] * a * q + f[k + 2] * d * r, y + f[k + 1] * b, z + f[k + 2] * d * q - f[k] * a * r])), carry); // prettier-ignore
+        }
+      }
+      if (!c.solid || c.solid === 'floor') look.push([c.name, c, net(faces(g)), h.walls, rows, h]);
+    }
+    const held = (x, y, z) =>
+      carry.get(key(floor(x / B), floor(z / B)))?.some((t) => abs(over(t, x, z) - y) < 0.12) ||
+      blocks.some(([a, b, c, d, l, w, y0, y1]) => ((u, v) => y > y0 && y < y1 + 0.12 && abs(u * c - v * d) < l + 0.1 && abs(u * d + v * c) < w + 0.1)(x - a, z - b)); // prettier-ignore
+    // feet stand on the ground, or one swims
+    for (const [what, o, N, W, rows, h] of look) {
+      const cost = { floors: (h.floors.length / 9) * (rows?.length ?? 1), walls: (W.length / 6) * (rows?.length ?? 1) };
+      const flat = [...wide(N)];
+      for (const [x, y, z, t, a, b, d] of rows ?? [[0, 0, 0, 0, 1, 1, 1]]) {
+        const q = cos(t), r = sin(t), to = (u, v) => [x + u * a * q + v * d * r, z + v * d * q - u * a * r]; // prettier-ignore
+        const one = !!rows;
+        for (const [u, v, w] of flat) {
+          const [X, Z] = to(u, w), Y = y + v * b, up = Y - max(ground(X, Z), sea); // prettier-ignore
+          if (
+            up > 0.01 &&
+            up < 0.1 &&
+            !carry.get(key(floor(X / B), floor(Z / B)))?.some((t) => abs(over(t, X, Z) - Y - 0.1) < 0.11)
+          ) {
+            note(what, 'sole', [X, Y, Z], { over: up, cost, of: rows?.length });
+            if (one) break;
+          }
+          if (up < 0.1 || up > 1.2 || held(X, Y, Z)) continue;
+          note(what, 'floor', [X, Y, Z], { over: up, cost, of: rows?.length });
+          if (one) break;
+        }
+        for (let k = 0; k < W.length; k += 6) {
+          const [p0, p1] = [to(W[k], W[k + 1]), to(W[k + 2], W[k + 3])], l = hypot(p1[0] - p0[0], p1[1] - p0[1]), X = (p0[0] + p1[0]) / 2, Z = (p0[1] + p1[1]) / 2, g = ground(X, Z); // prettier-ignore
+          if (l < 0.8 || y + W[k + 4] * b > g + 0.7 || y + W[k + 5] * b < g + 1.5) continue;
+          if (walls.some(([a, b, c, d]) => ((L, t) => hypot(a + (c - a) * t - X, b + (d - b) * t - Z) < 0.5)(0, min(1, max(0, ((X - a) * (c - a) + (Z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1)))))) continue; // prettier-ignore
+          note(what, 'wall', [X, g + 1, Z], { over: l, cost, of: rows?.length });
+          if (one) break;
+        }
+      }
+    }
+    for (const o of tell.values()) {
+      const id = `${name}/${o.what}`, why = AIRY.find(([r]) => r.test(id)); // prettier-ignore
+      if (!why) bad++;
+      if (!why || flags.includes('--all'))
+        console.log(
+          `${id}: ${o.kind === 'sole' ? 'soles sink in, ' + (o.over * 100).toFixed(0) + ' cm' : o.kind === 'floor' ? 'feet sink through, ' + o.over.toFixed(2) + ' m over the ground' : 'a wall of ' + o.over.toFixed(1) + ' m stops nobody'}, ` +
+            (o.of ? `${o.n} of ${o.of} copies` : o.n + (o.kind !== 'wall' ? ' squares' : ' walls')) +
+            `, at ${o.at.map((v) => v.toFixed(1)).join(' ')}` +
+            (flags.includes('--cost') ? ` (solid: ${o.cost.floors} triangles, ${o.cost.walls} walls)` : '') +
+            (why ? ' -- ' + why[1] : ''),
+        );
+    }
+  }
+  process.exit(bad ? 1 : 0);
+}
