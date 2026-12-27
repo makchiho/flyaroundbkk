@@ -49,14 +49,14 @@ export default [
       ),
       leap('ayu-pier-water', {
         by: 'longtail',
-        hour: 18,
+        hour: 17.75,
         title: ['ฝากจักรยานไว้ที่ท่า', 'Bicycles stay ashore', 'แม่น้ำเจ้าพระยา อยุธยา / the river at Ayutthaya'],
       }),
       go('ayu-chai-water', { until: 0.5, by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],
       ] }), // prettier-ignore
-      leap('ayu-chai-bank', { by: 'foot', title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
+      leap('ayu-chai-bank', { by: 'foot', hour: 18, title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
         goal: ['เดินผ่านหมาเจ้าถิ่น เบา ๆ', 'Past the local dogs, softly'],

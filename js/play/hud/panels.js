@@ -103,7 +103,9 @@ export function panels({ me, S, ctx, hud }) {
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
-    if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
+    // again: whoever is on foot or at the wheel already is put down there all the same
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true };
+    if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
   // ---- the menu ----

@@ -25,12 +25,14 @@ export class Over {
   // moves a goal down until it stands neither in the words of the task nor in another goal
   apart(o, put) {
     const t = this.shut;
-    if (t && o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - 42 < t.bottom) o.sy = t.bottom + 46;
+    const tall = own(o.words) ? 62 : 42; // with a name over the metres
+    if (t && o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
-      const q = put.find((q) => abs(q.sx - o.sx) < 46 && abs(q.sy - o.sy) < 34);
+      const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;
-      o.sy = q.sy + 36;
+      o.sy = q.sy + tall - 6;
     }
+    o.tall = tall;
     put.push(o);
   }
   draw(me) {
