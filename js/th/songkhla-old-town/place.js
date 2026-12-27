@@ -5,7 +5,7 @@ export const place = {
   lon: 100.588723,
   lat: 7.197889,
   yaw: 348.9, // z runs down Nakhon Nok Road, the lake lies to the left (-x)
-  arrive: { x: -4.3, z: -11.4, yaw: 194, pitch: 0.02 }, // where a visitor stands first, and which way they look
+  arrive: { x: -5.6, z: -11.6, yaw: 191, pitch: 0.02 }, // where a visitor stands first, and which way they look
   reach: 1300,
   level: 1.9, // the street over the lake
   pads: [
