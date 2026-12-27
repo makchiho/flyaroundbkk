@@ -16,6 +16,7 @@ import yaowarat from './yaowarat/clear.js';
 import shrewsbury from './shrewsbury/clear.js';
 import hualamphong from './hualamphong/clear.js';
 import kachao from './kachao/clear.js';
+import kret from './kret/clear.js';
 const L = [
   arun,
   palace,
@@ -34,6 +35,7 @@ const L = [
   shrewsbury,
   hualamphong,
   kachao,
+  kret,
 ]
   .flat()
   .map((foot) => {

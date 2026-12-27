@@ -925,7 +925,38 @@ const bottle = {
   glass: [['lathe', [-0.15, 0.4, 0], [[0, -0.95], [0.33, -0.95], [0.36, -0.9], [0.36, 0.42], [0.3, 0.7], [0.15, 0.95], [0.13, 1.3], [0.165, 1.32], [0.165, 1.38], [0.13, 1.4]], -16]], // prettier-ignore
 };
 
-export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+// the pot of Ko Kret: on a level board it leans, on the sloping floor its maker had it stands straight
+const jar = (g) => {
+  g.old(0.25).ink('plain', 0xb5603c);
+  g.round([[0.55, 0], [0.62, 0.08], [1.05, 0.62], [1.22, 1.2], [1.05, 1.75], [0.6, 2.12], [0.52, 2.4], [0.7, 2.66], [0.62, 2.7], [0.42, 2.45], [0, 2.4]], 40); // prettier-ignore
+  g.ink('plain', 0x8a4429);
+  for (const [y, r] of [[1.55, 1.13], [1.82, 0.99], [0.75, 1.1]]) g.round([[r, y - 0.05], [r + 0.045, y - 0.02], [r + 0.045, y + 0.03], [r - 0.02, y + 0.06]], 40); // prettier-ignore
+  // a row of petals pressed in with a stick
+  g.ring(18, (g) => g.at(0, 1.2, 1.2, 0, 1, (g) => g.ball(0, 0, 0, 0.1, 0.17, 0.045, 8)));
+  g.ink('plain', 0xa4512f).round([[0.74, 2.7], [0.78, 2.8], [0.5, 2.98], [0.24, 3.1], [0.2, 3.26], [0.27, 3.4], [0.12, 3.7], [0, 3.8]], 32); // prettier-ignore
+};
+const leaner = {
+  r: 2.1,
+  mid: 1.9,
+  item: 'nonthaburi',
+  draw(g) {
+    g.old(0.5).ink('teak', 0x6a4a30).box(0, -0.02, 0, 4.4, 0.14, 2.6);
+    g.push().move(0.1, 0.2, 0).roll(-10);
+    jar(g);
+    g.pop();
+  },
+};
+const upright = {
+  r: 2.2,
+  mid: 1.9,
+  draw(g) {
+    g.old(0.6).push().move(0, 0.1, 0).roll(10).ink('concrete', 0x99917f).box(0, -0.75, 0, 5.4, 0.8, 2.8).pop();
+    g.push().move(0, 0.02, 0);
+    jar(g);
+    g.pop();
+  },
+};
+export const MODELS = { leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

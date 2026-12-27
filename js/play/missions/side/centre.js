@@ -328,25 +328,43 @@ export default [
     id: 'side/kret',
     name: ['หม้อเอียง', 'The Leaning Pot'],
     about: ['หม้อดินใบหนึ่ง ปั้นเอียงโดยตั้งใจ หรือไม่ตั้งใจ', 'A clay pot that leans. On purpose, or not.'],
-    at: 'kret-pier',
+    at: 'kret-stupa',
     who: 'kret',
-    minutes: 7,
+    minutes: 3,
     items: ['nonthaburi'],
     gives: { baht: 450, stamp: 'koh-kret' },
     steps: [
-      meet('kret', 'kret-pier', ['พบพี่เกร็ดที่ท่าเรือเกาะเกร็ด', 'Meet Kret at the island pier'], [
-        ['kret', 'หม้อเอียงเหมือนเจดีย์เอียงเลย ปู่ทำเลียนแบบ', 'It leans like our leaning stupa. My grandfather copied it.'],
-        ['kret', 'คนอื่นว่าเสีย ปู่บอกว่าน้ำก็ไม่ได้ตรงนี่', 'People said it was spoiled. He said, the river isn’t straight either.', { mood: 'soft' }],
-        ['kret', 'เอาไปเตาเผาอีกฝั่งเกาะให้หน่อย ใส่ตะกร้าจักรยาน', 'Could you take it to the kiln round the far side? In the bicycle basket.'],
-      ]), // prettier-ignore
-      ride('bicycle', 'kret-pier', { as: 'pots' }),
-      go('kret-kiln', { by: 'bicycle', carry: 'pot', r: 10, goal: ['ปั่นรอบเกาะไปที่เตาเผา', 'Cycle round the island to the kiln'], music: 'garden', talk: [
-        [['kret', 'เกาะนี้ไม่มีรถยนต์ มีแต่คนมอญ หมา แล้วก็ทอดมันหน่อกะลา', 'No cars on this island. Just Mon families, dogs and fishcakes.', { at: 0.1 }]],
-        [['kret', 'เจอทางแคบ คนถือถาดขนมไปก่อนเสมอ', 'Where it’s narrow, whoever carries sweets goes first.', { at: 0.6 }]],
+      meet('kret', 'kret-stupa', ['พบพี่เกร็ดที่เจดีย์เอียง เกาะเกร็ด', 'Meet Kret at the leaning stupa'], [
+        ['kret', 'หม้อเอียงเหมือนเจดีย์เอียงเลย ปู่ปั้นไว้', 'It leans like our leaning stupa. My grandfather made it.'],
+        ['kret', 'คนอื่นว่าเสีย ปู่บอกว่าแม่น้ำก็ไม่ได้ตรงนี่', 'People said it was spoiled. He said, the river isn’t straight either.', { mood: 'soft' }],
+        ['kret', 'เอาไปที่เตาเผาให้หน่อย ใส่ตะกร้าจักรยาน ค่อย ๆ ไป', 'Could you take it to the kiln? In the bicycle basket. Gently.'],
+        ['kret', 'ผมไปทางลัด คุณไปทางสวย', 'I’ll take the short way. You take the pretty one.', { act: 'point' }],
+      ], { scene: { hour: 17.1, sky: 'clear', at: 'kret-stupa', cast: { kret: [1, 1.7, 215] }, you: [-0.5, 0, 25], shots: {
+        0: ['spot', [-2.6, -6.2, 1.3], [1.4, 6, 3.7], 58, 0.5], 1: ['insert', 'leaner'], 2: ['close', 'kret'],
+      } } }), // prettier-ignore
+      ride('bicycle', 'kret-bike', { as: 'pots' }),
+      go('kret-kiln', { by: 'bicycle', carry: 'pot', r: 7, way: 'kret-bike', goal: ['ปั่นเลียบแม่น้ำไปที่เตาเผา', 'Cycle along the river to the kiln'], music: 'garden', talk: [
+        [['kret', '(ตะโกน) เกาะนี้ไม่มีรถยนต์ มีแต่คนมอญ หมา แล้วก็ทอดมันหน่อกะลา', '(shouts) No cars on this island! Just Mon families, dogs and fishcakes!', { at: 0.06 }]],
+        [['kret', '(วิทยุ) เจอทางแคบ คนถือถาดขนมไปก่อนเสมอ', '(radio) Where it’s narrow, whoever carries sweets goes first.', { at: 0.5 }]],
       ] }), // prettier-ignore
-      say(
-        ['kret', 'วางตรงนั้น ...เอียงแล้วพอดีกับพื้นเอียงเลย', 'Put it there. ...Look. The floor leans the other way.'],
-        ['kret', 'ปู่วัดไว้แล้วนี่หว่า', 'He MEASURED it. The old devil.'],
+      scene(
+        {
+          at: 'kret-kiln',
+          cast: { kret: [-1.3, 1.5, 100] },
+          you: [0.3, -0.2, 20],
+          shots: {
+            0: ['spot', [3.2, -3.4, 1.8], [-1.2, 2, 1], 50, 0.3],
+            1: ['close', 'kret'],
+            2: ['insert', 'upright'],
+            3: ['close', 'kret'],
+          },
+          music: 'garden',
+        },
+        ['kret', 'มาแล้วเหรอ ...ไม่ร้าวเลย', 'There you are. ...Not a crack in it.'],
+        ['kret', 'วางตรงช่องว่างนั้น ปู่เว้นไว้ตั้งแต่ปี 2500', 'Put it there, in the gap. He’s kept that gap since 1957.', { act: 'point' }],
+        ['kret', '...ตรง', '...It’s straight.', { wait: 3 }],
+        ['kret', 'พื้นมันเอียงมาตลอด ปู่วัดไว้แล้วนี่หว่า', 'It’s the FLOOR that leans. He measured it. The old devil.'],
+        ['kret', 'ทั้งเกาะหัวเราะหม้อใบนี้มาหกสิบปี', 'This whole island laughed at that pot for sixty years.', { mood: 'soft' }],
       ),
     ],
   }),

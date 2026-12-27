@@ -63,8 +63,9 @@ export default {
   'bangpu-gate': [13670.5, -24750.7, 'road', 103],
   'bangpu-pier': [13542.6, -25302.7, 'path', 193],
   'bangpu-gulls': [13456.1, -25750.2, 'roof'],
-  'kret-pier': [-4451.7, 18530.8, 'path', 175],
-  'kret-kiln': [-5250.2, 17936.1, 'path', 289],
+  'kret-stupa': [-4453.2, 18644.5, 'path', 35],
+  'kret-bike': [-4454.1, 18638, 'path', 190],
+  'kret-kiln': [-4588.6, 18191.6, 'path', 35],
   // centre
   'salt-hut': [-45546.8, -27318, 'side', 128],
   'salt-road': [-45456.3, -27583, 'road', 75],
