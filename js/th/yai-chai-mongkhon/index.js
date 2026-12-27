@@ -162,11 +162,11 @@ export function* build(P) {
       yield* robed(g, 5.2, { seed: 6 + i, tone: 0xddd6c8, age: 0.4, cell: 0.8 });
       g.pop();
       g.ink('lacquer', 0x561a12, { age: 0.4 }).box(0, 0, 1.6, 2.4, 0.75, 0.7);
-      offerings(g.push().move(0, 0.75, 1.6), 2);
-      g.pop();
       g.pop();
       g.pop();
     });
+
+  P.copies('offerings', { near: 22, close: 3.6, far: 60, cast: false }, (g) => offerings(g, 2), [[-11.4, 2.35, 25.8, 0], [11.6, 2.35, 25.8, 0]]);
 
   // ---- the gallery: a low wall round the court, before it the rows of images in their robes ----
   const rows = [], q = dice(77); // prettier-ignore

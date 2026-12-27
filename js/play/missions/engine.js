@@ -375,6 +375,7 @@ export class Run {
       load.v = cl(
         load.v + max(0, felt - limit) * 0.085 * dt + min(0.6, (W.me.bump ?? 0) * 0.35) / (1 + 0.3 * min(this.tries, 5)),
       );
+      W.cargo?.(s.carry, load.v);
       ui.meters.push({ id: 'spill', ...(HARM[s.carry] ?? HARM.any), v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');
     }

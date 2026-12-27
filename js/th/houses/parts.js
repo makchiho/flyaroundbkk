@@ -382,11 +382,12 @@ export function roof(m, b, fine) {
             : wood,
     th = thatch ? 0.2 : sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
   thatch ? m.ink(dim(ink, 0.85), M.thatch, 30, 0) : m.ink(edge, M.wood, 30, 40, 60, 255);
-  m.box(-X, X, y0 - th, y0 - 0.005, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, y0 - 0.005, -Z - 0.012, -Z + 0.02, 'lr');
+  const lip = y0 + 0.018; // over the edge of the roof, or a line of daylight shows between them
+  m.box(-X, X, y0 - th, lip, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, lip, -Z - 0.012, -Z + 0.02, 'lr');
   for (const g of [-1, 1]) {
     if (!gab) {
       const e = g * (X + 0.012);
-      m.side(e, -Z, Z, y0 - th, y0 - 0.005, g);
+      m.side(e, -Z, Z, y0 - th, lip, g);
       continue;
     }
     for (const q of [-1, 1]) {
@@ -399,7 +400,8 @@ export function roof(m, b, fine) {
     }
   }
   const cap = thatch ? dim(ink, 0.75) : sheet ? dim(ink, 0.9) : mix(ink, [0.45, 0.43, 0.4], 0.45),
-    line = (a, c) => m.ink(cap, thatch ? M.thatch : M.plain, 9, thatch ? 0 : 30).rod(a, c, thatch ? 0.15 : sheet ? 0.07 : 0.1, fine ? 6 : 4);
+    line = (a, c) =>
+      m.ink(cap, thatch ? M.thatch : M.plain, 9, thatch ? 0 : 30).rod(a, c, thatch ? 0.15 : sheet ? 0.07 : 0.1, fine ? 6 : 4);
   line([-R, y1 - 0.015, 0], [R, y1 - 0.015, 0]);
   if (!gab) for (const [e, a] of [[E[0], A], [E[3], A], [E[1], B], [E[2], B]]) line(thatch ? e.map((v, i) => v + (a[i] - v) * 0.05) : e, a); // prettier-ignore
   if (fine && k !== 7 && !thatch && h11(s * 17.7) < 0.5) {

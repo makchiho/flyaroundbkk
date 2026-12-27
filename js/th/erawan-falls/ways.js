@@ -31,8 +31,13 @@ export const TRAIL = [
   [[-86, 105.5], [-97, 95], [-103, 84]],
   [[-3.3, -109.5], [6, -106.5]],
 ];
-// where the trail crosses the water: both ends, and the height of the ground there, to which the land is made level (erawan-place.mjs)
-export const BRIDGES = [[[-45.5, 55.6], [-47.3, 30.9], 4.5], [[30.1, -185.6], [42.9, -192.8], 26.1], [[101, -545], [56, -549], 72.6]]; // prettier-ignore
+// where the trail crosses the water (bridge.js): both ends, the height of the ground there, to which the land is made level (erawan-place.mjs), metres from
+// the first end at which trestles stand, clear of the brook, and where the deck goes up and over the water, high enough for somebody who wades
+export const BRIDGES = [
+  [[-45.5, 55.6], [-47.3, 30.9], 4.5, [4.6, 9.2, 16.2, 20.6]],
+  [[30.1, -185.6], [42.9, -192.8], 26.1, [1.5, 6.8, 11.2], { from: 1.4, to: 6.9, rise: 1.6, run: 1.9 }],
+  [[101, -545], [56, -549], 72.6, [5.5, 10, 15, 24, 29.5, 35, 40.5]],
+]; // prettier-ignore
 /** the last way down, cut into the slope as a steep stair of logs: x, z, height over the zero of the place */
 export const DOWN = [[84, -857, 123.5], [90, -842, 118], [87, -826, 112.5], [95, -815.5, 107], [107, -818.5, 102.4], [113, -824, 101.6], [119, -831, 101.4]]; // prettier-ignore
 /** outlines in which no trees of the land may stand: round the pools, along the trail and along the brook */
