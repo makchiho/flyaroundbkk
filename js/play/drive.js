@@ -667,6 +667,8 @@ function camera() {
     pitch: -Math.atan(((high - low) * 0.65) / back1) + (S.water ? 0 : pitch * 0.55),
     side: 0,
     fov,
+    own:
+      S.two || S.water ? null : { x: p[0], z: p[2], yaw: b.heading, hl: S.size[0] / 2, hw: S.size[1] / 2, y1: p[1] + S.size[2] },
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
     clear: S.water, // no blur behind it
