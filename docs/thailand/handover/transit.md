@@ -88,7 +88,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
-2. Not built: cooled city buses one can ride in (they drive in the traffic, but have painted windows); helicopters that fly by themselves.
+2. Not built: helicopters that fly by themselves.
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Three piers are guessed, the land there is not surveyed: Pak Bara, the Similan islands, Ranong (`piers guessed` in the test of the boats). At Nathon the land itself is wrong: the town
@@ -116,7 +116,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 3. Something growing on the closed hill over the mouths of tunnels; inside, the track is lit as if by day, weeds grow in the ballast and petals fall.
 4. Two players in one carriage (`together.js`).
 5. City trains: look at the lines nobody has seen since their viaducts changed (see the last section), and listen to them.
-6. Cooled city buses to ride in.
+6. (done) Cooled city buses, see the last section.
 7. Run piers, air and clear of the pipeline again when the last land is there (piers also works out the river's ferries again: keep their old values unless the river changed); smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
@@ -173,3 +173,7 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
   js/play/hero/shade-whole.js (`vGone`: the head is discarded in first person, not moved away).
 - **Piers at the coast** keep 48 m from each other, 70 m from a car ferry's slip, ashore and at the outer end (`APART`, `SLIP` in transit_piers.mjs). Before, routes with the same landing lay in each other for up to
   an hour and a half a day, and the test did not see it: it only looked at the river of Bangkok. Now it looks at the sea over a whole day as well. What is left are courses that cross at sea, under a minute a day.
+- **Cooled city buses** (`cool.js`): `cool` (blue, orange, white) and `volt` (electric, low), models and seats from one builder, in the place of variants 2 and 3 of the traffic's bus; the paint comes from
+  the livery (`bus...` in kinds.js). Their doors slide open once the bus stands because somebody asked, and shut when one has got on (`gape` in street.js). In the test page: `T.street('bus', { vr: 2 })`, 3 for the electric one.
+  They all show line 47, as the old bus does. Nobody stands in the aisle yet. Getting out through the open door with the keys has not been tried, only that it stops and opens.
+- Wheels of road vehicles have tyres now (`seed: 1` with `K.wheel` in skin.js); before, the old bus and the coach ran on railway wheels.
