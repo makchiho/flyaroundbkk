@@ -23,6 +23,7 @@ uniform vec4 uRing; // distances: nothing, all there, still all there, nothing
 uniform vec4 uHill; // metres between hills, blades in one, how much wider they are than real, metres to a dot of the picture at 1 m
 uniform vec2 uCorner;
 uniform sampler2D tFloor;
+uniform vec4 uOld; // Bangkok's own ground in the scene: west, north, east, south
 uniform vec3 uFloor;  // its west and south edge, 1 / its side; 0: no floor about
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
@@ -126,12 +127,16 @@ void main() {
   vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
   // nothing grows on the floors of a place made by hand (js/land/floors.js)
   vec2 fl = vec2(p.x - uFloor.x, uFloor.y - p.y) * uFloor.z;
-  if (uFloor.z > 0. && min(min(fl.x, fl.y), 1. - max(fl.x, fl.y)) > 0. && textureLod(tFloor, fl, 0.).r > .5) return;
+  float laid = uFloor.z > 0. && min(min(fl.x, fl.y), 1. - max(fl.x, fl.y)) > 0. ? textureLod(tFloor, fl, 0.).r : 0.;
+  if (laid > .75) return;
+  // half: an old garden of Bangkok, on the city's flat ground
+  bool lush = laid > .25;
+  if (!lush && p.x > uOld.x && p.x < uOld.z && p.y > uOld.y && p.y < uOld.w) return;
   float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));
   // hills come and go one after the other
   float show = min(smoothstep(uRing.x, uRing.y, d + (r3 - .5) * (uRing.y - uRing.x)), 1. - smoothstep(uRing.z, uRing.w, d + (r3 - .5) * (uRing.w - uRing.z) * .6));
   if (show < .02) return;
-  vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
+  vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = lush ? vec4(1., .3, 8., 0.) : groundInfo(p + fray(n1, n2));
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
   if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;
@@ -141,11 +146,12 @@ void main() {
   float clump = clumps(n1, n2);
   if (k == 6. && r3 < smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) * .97) return;  // a swept yard, see js/shade/land.js
   // light falls on the bank beside a road through the woods: grass and weeds take it
-  if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
+  if (!lush && wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   // damp and cool lie in patches of some hundred metres, more of them up high; the ground of a hill in the far north dries out below 700 m
   float sort = textureLod(tNoise, q / 390., 0.).g * .75 + (n1.r - .5) * .3 + .12 + smoothstep(700., 1300., landW(p).x) * .5;
   sort = mix(sort, .36 + .5 * sort, uSouth);
   if (landW(p).x < 22. + 14. * (n1.g - .5) && uSouth < .5) sort = -1.;
+  if (lush) sort = .40 + .42 * n1.g;
   clump += .25 * uSouth * step(.5, wooded(k) ? 1. : 0.);
   Form f = formOf(k, I.y, r4, clump, d, sort);
   if (k == 8.) { vec2 h = landW(p); f.dens += .95 * smoothstep(1.4, 2.6, h.x - h.y + (n1.b - .5) * 1.4) * smoothstep(.25, .6, clump + .2); }
@@ -163,13 +169,13 @@ void main() {
     p += o * a;
     if (uHill.x < f.row * .6) { float w = dot(q, e); p += e * ((floor(w / f.row) + .5) * f.row + (r2 - .5) * .1 - w) * step(.9, f.row) * step(k, 4.5) * step(f.y0, 1.25); }
   }
-  vec2 w = landW(p);
+  vec2 w = lush ? vec2(0., -9.) : landW(p);
   if (w.y > w.x + (k == 10. ? .5 : .02) || (k == 8. && w.x - w.y < .9)) return;
   // not on roads, nor under houses; their banks are green down to the shoulder
-  vec4 cut = cutAt(p, w.x);
+  vec4 cut = lush ? vec4(0.) : cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
   w.x = cut.x;
-  vec3 tint = groundTint(p, 2.);
+  vec3 tint = lush ? vec3(.075, .10, .035) : ashore(groundTint(p, 2.), w.x - w.y);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
   f.sat *= I.x == 25. ? .1 : vivid(tint);
   // the blade
