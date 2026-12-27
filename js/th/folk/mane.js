@@ -24,7 +24,7 @@ export function mane(C, STUFF, SLOT) {
   const st = STYLES[kind],
     fem = b.fem,
     fine = detail > 0.3,
-    g = fine ? 0.0098 : 0.0135,
+    g = fine ? 0.0104 : 0.0158,
     hat = look.head?.brim ?? 9,
     k = st.to
       ? unit(sub([st.to[0], H + st.to[1], st.to[2]], MID))
@@ -251,7 +251,7 @@ export function mane(C, STUFF, SLOT) {
     });
   };
   if (st.falls) {
-    const n = fine ? 30 : 18;
+    const n = fine ? 34 : 24;
     for (let i = 0; i < n; i++) {
       const a = PI + ((i + rnd() * 0.7) / (n - 1) - 0.5) * 3.7,
         top = 0.05 + 0.03 * rnd(),
@@ -273,7 +273,7 @@ export function mane(C, STUFF, SLOT) {
         pts.push({
           p,
           n: unit([sin(a), 0.1, cos(a)]),
-          w: 0.0095 * mix(1, 0.6, j / 4),
+          w: 0.0125 * mix(1, 0.7, j / 4),
           b: onChains(p),
         });
       }

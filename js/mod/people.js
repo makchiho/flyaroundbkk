@@ -22,13 +22,15 @@ import { cleared, inHero } from '../extras/ground.js';
 import { O, frameFor, home } from '../land/frame.js';
 import { cutLand } from '../cut.js';
 import { hero, heroReady, plots, plotsReady, zebras, banks } from '../traffic/hero.js';
-import { minor, junctions } from '../traffic/net.js';
+import { minor, junctions, edges, on as alongside } from '../traffic/net.js';
 import { figures } from '../traffic/figure.js';
 import { VS, FS, SHADE_VS, SHADE_FS } from '../traffic/gait.js';
 import { dress, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
 import { land } from '../land/index.js';
+import { tidy, traffic } from './rounds.js';
+traffic({ edges, on: alongside });
 import { locals } from '../th/folk/local.js';
 import { dressFor } from '../th/folk/cast.js';
 
@@ -877,6 +879,8 @@ const dirWas = new THREE.Vector3(),
   dirMid = new THREE.Vector3(),
   dirFar = new THREE.Vector3();
 
+/** every group as it is kept, by its key: for tests */
+export const groups = () => store;
 export const stats = () => {
   const n = sets?.map((s) => (s.m.visible ? s.g.instanceCount : 0)) ?? [0, 0, 0, 0, 0],
     g = shade?.m.visible ? shade.g.instanceCount : 0;
@@ -896,6 +900,7 @@ export function update(dt, eye) {
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
+  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, (a, i) => where(a, i, clock))) dirty();
   if (mind.update && ready3) mind.update(dt, eye);
   const on = ready3 && engine.alt() < RANGE,
     guests = led.n;

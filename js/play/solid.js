@@ -185,8 +185,27 @@ export function ready(x, z, r = 12) {
 }
 
 // ---- the sources ----
+/** What has come and gone, for those who plan their ways ahead (js/mod/rounds.js): `at` counts up; since(n, x0, z0, x1, z1): has anything
+ *  changed there after n? The last few hundred changes are kept, before that the answer is yes. */
+export const news = {
+  at: 0,
+  list: [],
+  tell(s) {
+    news.list.push([++news.at, s.x0, s.z0, s.x0 + s.side * s.n, s.z0 + s.side * s.n]);
+    if (news.list.length > 400) news.list.splice(0, 100);
+  },
+  since(n, x0, z0, x1, z1) {
+    if (n < news.at - news.list.length) return true;
+    for (let k = news.list.length - 1; k >= 0 && news.list[k][0] > n; k--) {
+      const [, a, b, c, d] = news.list[k];
+      if (a < x1 + O.x && c > x0 + O.x && b < z1 + O.z && d > z0 + O.z) return true;
+    }
+    return false;
+  },
+};
 const source = (id, s) => {
   drop(id);
+  news.tell(s);
   s.blocks = new Map();
   sources.set(id, s);
   fresh = true;
@@ -196,6 +215,7 @@ const drop = (id) => {
   if (!s) return;
   for (const b of s.blocks.values()) clear(b);
   sources.delete(id);
+  news.tell(s);
 };
 export const cell = (c, D) => {
   uncell(c);

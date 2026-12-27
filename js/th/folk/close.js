@@ -87,6 +87,8 @@ export function shared(src) {
     lump += w_ * (g_ * .42 - .16 * e_ * e_) + (1. - smoothstep(.3, 1., px * 90.)) * .10 * sin(u.x * 520. + 3. * noise(u * 2., 0.));
     ${all}`,
   );
+  // bare feet: between the toes and under them it is dark, or a light line parts them from the road
+  s = s.replace('vec3 a3 = pow(', 'ao *= mix(.12, 1., smoothstep(-.004, .042, vQ.y));\n  vec3 a3 = pow(');
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
