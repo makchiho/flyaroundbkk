@@ -21,7 +21,7 @@ if (given[0] !== '--one') {
         console.log(
           p,
           q
-            ? `${q.n} trees, ${q.off.length} apart, worst ${q.worst.toFixed(2)} m`
+            ? `${q.n} trees, ${q.off.length} apart, worst ${q.worst.toFixed(2)} m; room for others: ${q.room}`
             : 'did not come up: ' + String(r[0]).slice(0, 200),
         );
         if (q) for (const l of q.off.slice(0, 5)) console.log('   ' + l);
@@ -33,6 +33,8 @@ if (given[0] !== '--one') {
   const n = out.reduce((s, q) => s + q.n, 0);
   assert(given.length || n >= 200, 'only ' + n + ' trees');
   assert(out.every((q) => !q.off.length));
+  assert(!given.length || out.every((q) => q.room === 'ok'));
+  assert(out.filter((q) => q.room === 'ok').length > out.length / 2);
   console.log('seat ok,', n, 'trees');
   process.exit(0);
 }
@@ -54,10 +56,8 @@ Post.prototype.box = function () {
   if (this.kind === 'wood') posts.add(this);
   return box.call(this);
 };
-let drawn = [];
-for (let i = 0; i < 300; i++) {
-  await wait(50);
-  drawn = [];
+const look = () => {
+  const drawn = [];
   E.scene.traverse((o) => {
     const w = /^tree (arm|near|mid)$/.exec(o.name)?.[1];
     if (!w || !o.visible) return;
@@ -67,6 +67,12 @@ for (let i = 0; i < 300; i++) {
     for (let k = 0; k < g.instanceCount; k++)
       drawn.push({ w, kind, x: a[k * 8], z: a[k * 8 + 1], h: a[k * 8 + 2], y: a[k * 8 + 7] });
   });
+  return drawn;
+};
+let drawn = [];
+for (let i = 0; i < 300; i++) {
+  await wait(50);
+  drawn = look();
   if (drawn.length > 60 && i > 40) break;
 }
 const off = [],
@@ -88,5 +94,29 @@ for (const t of drawn) {
       `${t.w} ${t.kind} ${t.h.toFixed(1)} m at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}: ${d === 9 ? 'nothing solid' : d.toFixed(2) + ' m'}`,
     );
 }
-console.log('SEAT ' + JSON.stringify({ n, off, worst }));
+// somebody builds there (hooks.room): the trees go, from the picture and from what is solid, and come back when the thing is gone
+const { hooks } = await import('../../js/hooks.js'),
+  t = drawn.find((t) => t.h >= 6 && t.h < 30),
+  around = (l) => l.filter((q) => Math.hypot(q.x - t.x, q.z - t.z) < 11.5).length,
+  until = async (what) => {
+    for (let i = 0; i < 200; i++, await wait(50)) {
+      E.stream(E.camera.position, C.t);
+      if (what()) return true;
+    }
+    return false;
+  };
+let room = 'no tree to try it with';
+if (t && [...posts].some((p) => Math.hypot(p.x - O.x - t.x, p.z - O.z - t.z) < 0.2)) {
+  const many = around(drawn);
+  for (const f of hooks.room) f('test', Float64Array.of(t.x + O.x, -(t.z + O.z), 12));
+  const gone = await until(() => around(look()) === 0);
+  posts.clear();
+  solid.load(t.x, t.z, 40);
+  const others = posts.size,
+    left = [...posts].filter((p) => Math.hypot(p.x - O.x - t.x, p.z - O.z - t.z) < 11.5).length;
+  for (const f of hooks.room) f('test', null);
+  const back = await until(() => around(look()) === many);
+  room = gone && !left && others && back ? 'ok' : `${many} trees, gone ${gone}, ${left} still solid of ${others}, back ${back}`;
+}
+console.log('SEAT ' + JSON.stringify({ n, off, worst, room }));
 process.exit(0);

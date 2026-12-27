@@ -217,19 +217,19 @@ def whorls(seed, n=26, L=0.17, W=0.034, per=13, tip=0.0):
 
 
 def hanging(seed):
-    """The mast tree: long wavy leaves, all pointing down."""
+    """The mast tree: long wavy leaves, a hand and a half each, all pointing down from thin shoots."""
     t = Tile(seed)
     r = t.r
     for k in range(6):
         t.layer(0.5 if k else 0)
-        for i in range(7):
-            x, y = 0.5 + r.uniform(-0.36, 0.36), r.uniform(0.02, 0.6)
+        for i in range(17):
+            x, y = 0.5 + r.uniform(-0.38, 0.38), r.uniform(0.02, 0.76)
 
             def f(px, py, aa, j, q):
                 for sd in (-1, 1):
-                    t.leaf(px, py, -90 + sd * r.uniform(8, 42), r.uniform(0.13, 0.2), r.uniform(0.024, 0.032), 0.10 + 0.13 * k + r.gauss(0, 0.1), prof=(0.1, 0.75, 1, 0.92, 1, 0.7, 0.35, 0), bend=r.uniform(-0.3, 0.3), rib=0.16)
+                    t.leaf(px, py, -90 + sd * r.uniform(6, 40), r.uniform(0.085, 0.13), r.uniform(0.015, 0.021), 0.10 + 0.13 * k + r.gauss(0, 0.1), prof=(0.1, 0.75, 1, 0.92, 1, 0.7, 0.35, 0), bend=r.uniform(-0.3, 0.3), rib=0.16)
 
-            shoot(t, x, y, -90 + r.uniform(-35, 35), r.uniform(0.14, 0.22), 6, f, 2)
+            shoot(t, x, y, -90 + r.uniform(-35, 35), r.uniform(0.12, 0.19), 6, f, 1.5)
     return t.done()
 
 
