@@ -122,6 +122,15 @@ export function land() {
   tries = 0;
   return true;
 }
+/** Come down in one short curve on a place somebody else has chosen and found the way to: js/play/below.js. to: { x, y: of the ground, z, yaw } */
+export function settle(to, { T, brake, lift = 0 }) {
+  spot = new Vector3(to.x, to.y, to.z);
+  S.mode = 'land';
+  tries = 0;
+  from = { p: S.p.clone(), v: S.vel.clone().multiplyScalar(brake), to: new Vector3(to.x, to.y + LEG, to.z), T, t: 0, lift };
+  from.end = new Vector3(0, -1.6, 0);
+  from.turn = [S.yaw, wrap(to.yaw - S.yaw)];
+}
 // what steers when nobody does, away from Bangkok: in wide bends, some way above what lies ahead
 function roam(hand) {
   let need = 0;
@@ -413,15 +422,16 @@ function touchDown(dt) {
   const k = min(f.t, 1);
   S.vel.copy(S.p);
   along(f, k, S.p);
+  if (f.lift) S.p.y += f.lift * 16 * k * k * (1 - k) ** 2;
   S.vel.subVectors(S.p, S.vel).divideScalar(max(dt, 1e-3));
   S.v = S.vel.length();
   const way = hypot(S.vel.x, S.vel.z),
     turn = wrap(atan2(-S.vel.x, -S.vel.z) - S.yaw) * ss(1, 4, way) * (1 - exp(-dt * 6));
-  S.yaw = wrap(S.yaw + turn);
+  S.yaw = f.turn ? wrap(f.turn[0] + f.turn[1] * ss(0.15, 0.9, k)) : wrap(S.yaw + turn);
   S.beat = mix(0.85, 0.2, k * k);
   S.flare = ss(0.1, 0.5, k) * (1 - ss(0.88, 1, k));
   S.stand = ss(0.8, 1, k);
-  S.bank += (cl((-turn / max(dt, 1e-3)) * 0.35, -0.7, 0.7) - S.bank) * (1 - exp(-dt * 6));
+  S.bank += (cl((f.turn ? 0 : -turn / max(dt, 1e-3)) * 0.35, -0.7, 0.7) - S.bank) * (1 - exp(-dt * 6));
   S.turn = S.bank;
   S.tuck *= exp(-dt * 6);
   S.slow = 1;

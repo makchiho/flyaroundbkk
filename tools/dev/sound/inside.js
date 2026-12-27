@@ -545,9 +545,33 @@ export async function raft(tour = false) {
   const p = await visit('cheow-lan', x, z, 0.7, every, from, -Math.PI / 2);
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
+/** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+export async function night(id) {
+  const { mods } = await get('js/mods.js'),
+    { standing } = await get('js/th/index.js'),
+    { beds } = await get('js/play/sleep.js'),
+    { toScene } = await get('js/land/frame.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  await wait(8);
+  const bed = { ...beds.find((p) => p.id === id).of[4], id },
+    [x, z] = toScene(...bed.at),
+    log = [];
+  await stand(x, z, standing.get(id).y0 + bed.y);
+  await wait(15);
+  setTimeout(() => {
+    play.enter('sleep', { bed, nap: false });
+    log.push('lies down 10 s, ' + E.hour.toFixed(2));
+  }, 10000);
+  setTimeout(
+    () => log.push(`30 s: ${play.mode} ${E.hour.toFixed(2)}, ${(play.me.y - standing.get(id).y0).toFixed(2)} m over the zero`),
+    30000,
+  );
+  return log;
+}
 /** What there is to hear at a spot, second by second: { name: [loudest dB, share of the time above -60 dB, metres at the loudest] }, loops and engines and beds.
- *  id: where a visitor of that place arrives; none: where the scene has put the player */
-export async function survey(id, sky = 'clear') {
+ *  id: where a visitor of that place arrives, or at that spot [x, z] of it; none: where the scene has put the player */
+export async function survey(id, sky = 'clear', spot = null) {
   const { mods } = await get('js/mods.js'),
     { standing } = await get('js/th/index.js'),
     desk = await get('js/sound/mixer.js');
@@ -556,7 +580,7 @@ export async function survey(id, sky = 'clear') {
     for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
     const p = standing.get(id),
       { list } = await get('js/th/list.js'),
-      a = list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 };
+      a = spot ? { x: spot[0], z: spot[1] } : (list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 });
     if (!p?.at) return 'no ' + id;
     await wait(8);
     await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
@@ -578,6 +602,8 @@ export async function survey(id, sky = 'clear') {
   let n = 0;
   setInterval(() => {
     n++;
+    if (sound.probe.bar?.playing)
+      out.bar = `${sound.probe.bar.song?.by ?? 'no song'} ${(sound.probe.bar.chain?.placed?.v?.loud ?? 0).toFixed(3)}`;
     const now = new Map();
     for (const l of [...desk.loops, ...desk.engines]) {
       const loud = l.real && l.v?.loud;

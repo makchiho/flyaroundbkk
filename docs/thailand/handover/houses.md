@@ -241,4 +241,6 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 - No hut where the ground falls more than `TALL` (2.9 m) under it, so no post is longer than four metres; stilt houses there get walls below.
 - Where no motorbike goes no shop mends one: `trades.js` moves the seed of such a house by a few centimetres, called once from `js/worker.js`,
   so paint, built front, sign and wares agree without a line in the shader. `bays.js` holds the sums of bays and lots, without any shader.
-- Samet: the samples (fb80dd8) hold no map there, neither land tile 6_-6 nor 6_-5 is in `map/index.json`. Not counted, not looked at.
+- Samet, on the samples of 42b65ee: huts and bars as elsewhere. A bar stands at most `SHORE` (7 m) above the sea, else it is a hut.
+- A pool behind a guest house reaches the ground at every corner; where its terrace would stand over a metre high there is none.
+- Walked from end to end at eye height: Hat Sai Kaeo (Samet), Pattaya Beach and Sunrise (Lipe), Ao Nang.

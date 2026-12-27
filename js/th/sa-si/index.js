@@ -176,9 +176,8 @@ export function build(P) {
     ...home.map((_, i) => (i < FEW ? float(i, 0) : away(i))),
     ...Array.from({ length: MINE }, () => away(0)),
   ]);
+  stand(P, STALL);
   stage(P);
-  const wares = Array.from({ length: 9 }, (_, i) => [STALL.x - 0.6 + (i % 5) * 0.3, 0.8, STALL.z + 0.02 + 0.27 * (i > 4) + 0.03 * (i % 2), i * 50, 1]); // prettier-ignore
-  P.copies('krathong unlit', { near: 26, far: 90 }, (g) => krathong(g, false), wares); // prettier-ignore
   // the one in the player's hands: afloat.js says where
   const HELD = [DOCK.x, -30, DOCK.z1]; // out of sight, under the ground
   const [heldCold, heldLit] = [false, true].map((lit) =>
@@ -268,7 +267,8 @@ const edge = (g, plan, out) => {
 const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
 const throne = (g, w, d, h) => (brick(g, 0.6, 0.25), g.courses(square(w, d), lotus(h, h * 0.13, { band: 2 }).map(([a, b, c]) => [a - h * 0.13, b, c ?? 1]))); // prettier-ignore
 // the stall with its wares, and the landing of planks close over the water, a step below the kerb
-function stage(P) {
+/** the stall where krathongs are sold, at x, z */
+export function stand(P, STALL) {
   P.part('stall', { near: 120, close: 16 }, (g) => {
     g.push().move(STALL.x, 0, STALL.z);
     g.ink('teak', 0x8a6a48, { age: 0.5 });
@@ -307,6 +307,10 @@ function stage(P) {
     g.pop();
   });
   P.lamp(STALL.x, 1.9, STALL.z + 0.2, 0.3, 0xffc27a, { spark: false });
+  const wares = Array.from({ length: 9 }, (_, i) => [STALL.x - 0.6 + (i % 5) * 0.3, 0.8, STALL.z + 0.02 + 0.27 * (i > 4) + 0.03 * (i % 2), i * 50, 1]); // prettier-ignore
+  P.copies('krathong unlit', { near: 26, far: 90 }, (g) => krathong(g, false), wares); // prettier-ignore
+}
+function stage(P) {
   P.part('landing', { near: 160, close: 20 }, (g) => {
     const { x, z0, z1, y, w } = DOCK;
     g.ink('teak', 0x8a7056, { age: 0.65 });
@@ -327,7 +331,7 @@ function stage(P) {
   P.lamp(DOCK.x, DOCK.y + 1.1, DOCK.z1 - 0.2, 0.07, 0xffa648, { spark: false });
 }
 /** a krathong: a slice of banana stem in folded leaves, flowers, three sticks of incense and a candle; 24 cm across. lit: does the candle burn? */
-function krathong(g, lit = true) {
+export function krathong(g, lit = true) {
   g.solid(false).ink('plain', 0x3f7a34).round([[0.1, -0.03], [0.13, 0.03], [0, 0.04]], g.fine ? 10 : 6); // prettier-ignore
   // from afar the flame is larger than it is, or it would fall between the points of the picture
   if (!g.fine)
