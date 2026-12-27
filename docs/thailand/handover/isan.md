@@ -176,7 +176,7 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 ![Shortly after sunrise](../shots/isan-14.jpg)
 
 ### Dan Sai: the masked ghosts of Wat Phon Chai
-- `js/th/dan-sai/mask.js`: four masks and two smocks of rags as plain shapes for any "pen": the crowd holds them as things (`THINGS`, taken into `js/th/folk/shapes.js`), the kit draws the same ones on the walls and on the figures. To add a mask, add a line to `GHOSTS`.
+- `js/th/dan-sai/mask.js`: four masks and two smocks of rags as plain shapes for any "pen": the crowd holds them as things (`THINGS`, made by `bring()` of `js/th/folk/more.js` when the place stands, not at the start of the game), the kit draws the same ones on the walls and on the figures. To add a mask, add a line to `GHOSTS`.
 - `dance.js`: the steps (`ghost go 0..7`, `ghost hop 0..7`; the number says mask and rags) and `spot(i, n, time)`, where each ghost is by the clock. Rehearsals 9:30 to 11 and 15:24 to 17:36, every day (`SHOW` in `index.js`).
 - From the open map: gate, lanes, outlines of hall, stupa and museum. **Guessed:** everything about how they look, which way the hall faces, the shed, the stalls, that somebody rehearses daily.
 - The form of the masks (basket hat bent open, long face, thin nose, horns, cloth) follows two openly licensed photographs on Wikimedia Commons ("Phi Ta Khon mask festival", CC BY-SA 3.0; "maschere dei geni del sole phi ta khon", CC BY 3.0), used to look at only; the painting on them is made up.
