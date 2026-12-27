@@ -228,7 +228,9 @@ void main() {
   down = vec2(n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.;
   vec4 n5 = mix(ns(vec2(vL.x * .83, 0.) + down), ns(vec2(vL.z * .83 + .5, 0.) + down), k3);  // thin runs of water
   float grit = (ns(q * 7.3).a - .5) * (1. - smoothstep(.001, .006, px)); // grains, for whoever stands before it
-  float rise = 0.;  // metres that a layer lies higher than what is round it: plaster on brick, flakes of lime
+  // a layer that lies on another, plaster on brick or flakes of lime: past its edge or not (in noise), and there how many metres it rises per unit.
+  // The edge is often thinner than a pixel, so its slope comes from the smooth noise: the step itself, taken by dFdx, is a row of dots
+  float layer = 0., steep = 0.;
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
@@ -383,7 +385,9 @@ void main() {
     alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.25, .75, R.b)), .8);
     alb = mix(alb, old * (1. + (n4.b - .5) * .3), pl);
     alb *= 1. - .35 * rim;
-    rise = .016 * smoothstep(-.004, .010, k - t);
+    layer = k - t;
+    float e = max(.014, 2.5 * w), u = clamp((layer + .004) / e, 0., 1.);
+    steep = .016 * 6. * u * (1. - u) / e;
     slope = mix(slope, (n4.rg - .5) * .16, pl);
     ro = mix(ro, .88, pl);
     gap *= 1. - pl;
@@ -418,13 +422,15 @@ void main() {
     // coats of lime laid on year after year come off in flakes; hair cracks run through what is left
     float t = n4.r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
-    rise = -.004 * smoothstep(-.006, .006, k - t) * step(.2, age);
+    layer = k - t;
+    float e = max(.012, 2.5 * w), u = clamp(layer / e + .5, 0., 1.);
+    steep = -.004 * step(.2, age) * 6. * u * (1. - u) / e;
   }
   alb *= 1. + rub * .22; // and hands and feet keep it clean
   alb *= 1. + grit * .5 * step(me, .5) * step(.5, ro);
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
-  vec2 dr = vec2(dFdx(rise), dFdy(rise)) * (1. - smoothstep(.006, .03, px));
+  vec2 dr = steep * vec2(dFdx(layer), dFdy(layer)) * (1. - smoothstep(.006, .03, px));
   vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
