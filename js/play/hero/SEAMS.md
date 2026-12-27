@@ -18,6 +18,9 @@ Once a frame, after you have moved: `hero.place(x, y, z, yaw)` (scene metres; y 
 - `ground`: `(x, z, y) -> { y, nx, ny, nz }`, by default the one of js/play/solid.js. 4 to 6 calls a frame. Do not smooth y on stairs: the hips
   are eased here.
 
+- `camera`: `{ x, y, z, shots }`, a camera to pose for, `holy: true` at a temple. `hero.faces(dt)`: radians by which the body wants to turn on the spot in
+  this frame, towards whom one talks to or a camera; add it to the yaw
+
 Back come `hero.points` = `{ head, eyes, chest, hips, handL, handR, footL, footR }` in scene metres, and `hero.on('step', (x, y, z, left, hard) => {})`
 at each footfall. `hero.head(false)` hides the head for the view through the eyes.
 
