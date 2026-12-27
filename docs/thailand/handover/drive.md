@@ -133,6 +133,12 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
   (`mid`: streets between houses are narrowed). What it touches all the same never moves the player (`soft` in js/play/wheels-thing.js). tools/test/standing-player.mjs: twelve places, ten minutes each.
 - Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
+- A closed street made by hand, whose lines are taken out of the map (js/th/chiang-khan), is not known to the traffic. The lanes to it end up to
+  25 m short of its line: `loose()` in sim.js finds them, they rest while it is closed and get barriers as well.
+- Islands without cars: the list is js/traffic/isles.js. `mixOf` (region.js) turns it into `only`: none, bikes or songs (songthaews and motorbikes),
+  for what drives and what is parked. Test `carless.mjs`; side-car taxis of those islands have no model yet.
+- Drivers behind the glass are rays against round shapes: `body_` in shade-car.js, also used by shade-big.js. The hands go to `gWheel`, which each
+  cabin sets before. Look at them with tools/dev/drive/fronts.js (docs/thailand/shots/drive-fronts.jpg). The slim shaders for Windows show no people.
 - Motorbikes keep 0.6 m inside the asphalt (`kerb` in js/traffic/net.js); tools/test/bikes.mjs
 - Those four tests need `node --import ./tools/dev/drive/hook-game.mjs`. Long drives in the browser run from a frozen git worktree: a page that loads its worker after an edit
   mixes old and new code, which once put invisible walls on the road
