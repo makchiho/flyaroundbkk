@@ -20,6 +20,15 @@ export function spot(q, m, x, z) {
   const off = m * (l.apart(q.s + x) + EDGE + z);
   return [P[0] + P[3] * off, P[1] - P[2] * off, atan2(-P[3] * m, P[2] * m)];
 }
+/** the other way round: [x metres up the line, z from the edge of the platform on side m] of a point of the country */
+export function beside(q, m, E, N) {
+  const l = q.line;
+  l.course.at(q.s, P);
+  const x = Math.max(-140, Math.min(140, (E - P[0]) * P[2] + (N - P[1]) * P[3]));
+  l.course.at(q.s + x, P); // the line may bend
+  const on = (E - P[0]) * P[2] + (N - P[1]) * P[3];
+  return [x + on, ((E - P[0]) * P[3] - (N - P[1]) * P[2]) * m - l.apart(q.s + x) - EDGE];
+}
 /** the doors of a train that stands there at s, in metres up the line from the station; those along the platform */
 export function doors(q, no, way, s = q.s) {
   const l = q.line,
