@@ -207,13 +207,27 @@ void main() {
     vec4 B = soilTex(S.b, qn, 1. / 3.2, gx, gy);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
-    m = smoothstep(.38, .62, m);
+    float swept = k == 6. ? smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) : 0.;  // a yard under the broom (js/land/paint.js)
+    m = mix(smoothstep(.38, .62, m), 1., swept);
     vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55 * (1. - .8 * again)), cb = S.cb * B.rgb;
+    if (swept > 0.) {
+      // trodden smooth, the broom's strokes in wide arcs, and what has fallen from the trees since the morning
+      cb = mix(cb, mix(uEarth, vec3(dot(uEarth, vec3(.4))), .25) * 1.25 * (.75 + .25 * B.rgb) * (.86 + .28 * n1.a), swept);
+      if (px < .03) {
+        vec2 c_ = floor(qn / .15), at_ = fract(qn / .15) - .5;
+        float r_ = h21(c_ + 3.1), t_ = r_ * 41.;
+        at_ = mat2(cos(t_), sin(t_), -sin(t_), cos(t_)) * (at_ - (vec2(h21(c_ + 17.7), h21(c_ + 29.3)) - .5) * .5) * .15;
+        float leaf_ = abs(at_.y) - .016 * (1. - at_.x * at_.x / (.034 * .034)), there = step(fract(r_ * 13.), .10 + .75 * smoothstep(.50, .72, n2.b * .7 + n1.g * .3));
+        leaf_ = smoothstep(px * .6, -px * .6, leaf_) * step(abs(at_.x), .034) * there * (1. - smoothstep(.008, .03, px));
+        cb = mix(cb, mix(vec3(.13, .062, .024), vec3(.33, .21, .07), fract(r_ * 7.)) * (.75 + .5 * smoothstep(.0, .004, abs(at_.y))), leaf_ * swept);
+      }
+    }
     a = mix(ca, cb, m);
-    H = mix(A.a, B.a, m) * .035 * mix(.3, 1., smoothstep(.0004, .004, px));  // (magnified, its dots would be walls)
+    H = mix(A.a, B.a, m) * .035 * (1. - .6 * swept) * mix(.3, 1., smoothstep(.0004, .004, px));  // (magnified, its dots would be walls)
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
     // some steps away the blades hide the ground, also where the card draws none of them
-    vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
+    vec4 lawn = sward(k, I.y, clumps(n1, n2) * (1. - swept), tint);
+    lawn.w *= 1. - .95 * swept;
     // (near by one looks between the blades down to where hardly any light comes; the further off, the more one sees only their tips)
     float tips = smoothstep(6., 45., d);
     lawn.w *= smoothstep(2., 14., d);

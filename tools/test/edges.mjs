@@ -1,0 +1,47 @@
+// node tools/test/edges.mjs : where two tiles of the land meet, every 20 km, the ground goes on without a step.
+// Says `edges ok`. ALL=1: every tile, which takes a quarter of an hour
+import assert from 'node:assert/strict';
+import * as H from '../../js/land/height.js';
+import { hash } from '../../js/land/noise.js';
+import './city.mjs'; // files from the disk
+const S = 20000,
+  bad = [];
+let n = 0,
+  pairs = 0;
+// across: the line between a tile and its eastern neighbour, else its northern one
+async function line(A, B, across) {
+  const E0 = H.WEST + (A + (across ? 1 : 0)) * S,
+    N0 = H.SOUTH + (B + (across ? 0 : 1)) * S;
+  await H.need(E0 - 50, N0 - 50, E0 + (across ? 50 : S), N0 + (across ? S : 50));
+  if (!H.tile(A, B) || !H.tile(A + (across ? 1 : 0), B + (across ? 0 : 1))) return;
+  pairs++;
+  for (let m = 10; m < S; m += 40) {
+    const [E, N, e, u] = across ? [E0, N0 + m, 0.02, 0] : [E0 + m, N0, 0, 0.02];
+    // a wall made by nature may stand on the line as well: what counts is a step that is greater than what the ground does next to it
+    const at = (k) => H.sample(E + e * k, N + u * k, 0),
+      jump = Math.abs(at(1) - at(-1)) - 2 * Math.max(Math.abs(at(3) - at(1)), Math.abs(at(-1) - at(-3)));
+    n++;
+    if (jump > 0.5) bad.push(`${E} ${N}: ${jump.toFixed(1)} m`);
+  }
+}
+const some = [];
+for (let A = -14; A < 28; A++) for (let B = -34; B < 45; B++) if (hash(A, B, 5) < (process.env.ALL ? 1 : 0.06)) some.push([A, B]);
+for (const [A, B] of some) (await line(A, B, true), await line(A, B, false));
+console.log(`${pairs} edges, ${n} places, ${bad.length} steps`, bad.slice(0, 100).join("  "));
+assert(pairs > 5, 'no tiles to be tested');
+// (between two fields there is a real one now and then, and it may lie on the line)
+assert(bad.length <= n / 5000, 'the ground has a step between two tiles');
+// nor does it have one along the lines of its own grid: gullies() did, in every hill
+const D = S / 1024,
+  E1 = -251500,
+  N1 = 490170;
+await H.need(E1, N1, E1 + 4000, N1 + 4000);
+let cuts = 0;
+for (let a = 0; a < 200; a++)
+  for (let j = 0; j < 40; j++) {
+    const x = H.WEST + (Math.round((E1 - H.WEST) / D) + a) * D,
+      f = (k) => H.sample(x + 0.02 * k, N1 + j * 90 + 3, 0);
+    if (Math.abs(f(1) - f(-1)) - 2 * Math.max(Math.abs(f(3) - f(1)), Math.abs(f(-1) - f(-3))) > 0.2) cuts++;
+  }
+assert(cuts <= 4, `${cuts} of 8000 places on the grid are steps`);
+console.log('edges ok');

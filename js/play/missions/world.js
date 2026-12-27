@@ -1,5 +1,6 @@
 // The world as a mission sees it (the contract is at the top of engine.js), made of the parts of the game: the player and what they ride
 // (js/play), the flying tuk-tuk (js/mod/bird.js), people (js/th/folk), hour, weather and sound. Whatever is missing is done without.
+import * as traffic from '../../traffic/sim.js';
 import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
@@ -338,6 +339,92 @@ function walkers(dt) {
   }
 }
 
+// ---- animals with a part to play ----
+/** list: [{ kind, scale, from, to: [right, ahead], v, after, halt: [right, ahead, seconds, pose] }], metres from the player at the moment of
+ *  herd.go(). Until then they wait somewhere aside, so that their bodies are ready; they are gone when far away.
+ *  shots: [[second, which, [right, ahead, up], fov, height it looks at], ...]: the camera stands there and keeps its eye on that one */
+let beasts = [];
+function herd(list) {
+  for (const b of beasts.splice(0)) b.g?.remove();
+  list?.forEach((q, i) => {
+    const [e, n] = side(me.yaw, 70, 40 + i * 6);
+    beasts.push({ ...q, i, at: [me.E + e, me.N + n], yaw: 0, t: null, k: 0 });
+  });
+}
+const beast = (b) => play.animals?.put?.({ kind: b.kind, id: 'story/beast' + b.i, E: b.at[0], N: b.at[1], yaw: b.yaw, scale: b.scale, seed: 40 + b.i * 7 }); // prettier-ignore
+// while the camera is on them the traffic waits behind the player and on the far side, and whoever was just between is out of the picture
+let waits = [];
+function halt(at) {
+  for (const g of waits.splice(0)) traffic.guests.splice(traffic.guests.indexOf(g), 1);
+  if (!at) return;
+  const spot = (q) => {
+      const p = at(q),
+        [x, z] = toScene(...p);
+      return { x, y: -z, h: high(...p) };
+    },
+    mid = spot([0, 13]);
+  for (const v of [...traffic.cars]) if (hypot(v.x - mid.x, v.y - mid.y) < 24) traffic.leave(v);
+  waits = [-3, 34].map((a) => ({ ...spot([0, a]), r: 7 }));
+  traffic.guests.push(...waits);
+}
+function beastly(dt) {
+  if (waits.length && !W.stage) halt(null);
+  for (let i = beasts.length - 1; i >= 0; i--) {
+    const b = beasts[i];
+    b.g ??= beast(b);
+    if (!b.g || b.t === null) continue;
+    b.t += dt;
+    if (b.k === 0 && b.t > (b.after ?? 0)) {
+      b.k = 1;
+      b.g.walk([b.way[0]], { v: b.v ?? 1.3, then: b.halt?.[3] ?? 'stand' }, () => ((b.k = b.halt ? 2 : 4), (b.t = 0)));
+      if (b.halt) b.g.look('me');
+    } else if (b.k === 2 && b.t > b.halt[2]) {
+      b.k = 3;
+      b.g.look(null).walk([b.way[1]], { v: b.v ?? 1.3, then: 'eat' }, () => (b.k = 4));
+    }
+    if (hypot(b.g.E - me.E, b.g.N - me.N) > 160) (b.g.remove(), beasts.splice(i, 1));
+  }
+}
+herd.go = (shots) => {
+  const o = { E: me.E, N: me.N, yaw: me.yaw },
+    at = ([r, a]) => {
+      const [e, n] = side(o.yaw, r, a);
+      return [o.E + e, o.N + n];
+    };
+  for (const b of beasts) {
+    b.g?.remove();
+    b.at = at(b.from);
+    b.way = [b.halt && at(b.halt), at(b.to)].filter(Boolean);
+    b.yaw = PI / 2 - atan2(b.way[0][0] - b.at[0], b.way[0][1] - b.at[1]);
+    b.t = 0;
+    b.g = beast(b);
+  }
+  if (!shots || !beasts.length || play.mode === 'map') return;
+  halt(at);
+  const all = [...beasts],
+    st = { cast: [], shot: 0, t: 0, eyes: null, line() {}, cut() {} };
+  st.frame = (dt) => {
+    st.t += dt;
+    st.shot = max(
+      0,
+      shots.findLastIndex((q) => q[0] <= st.t),
+    );
+    const [, who, [r, a, up], fov, h] = shots[st.shot],
+      [E, N] = at([r, a]),
+      b = all[who],
+      to = [b.g?.E ?? b.at[0], b.g?.N ?? b.at[1]],
+      want = [...to, high(...to) + h];
+    // slowly after it, as a hand turns a camera
+    st.eyes = st.eyes?.shot === st.shot ? st.eyes : Object.assign(want.slice(), { shot: st.shot });
+    for (let i = 0; i < 3; i++) st.eyes[i] += (want[i] - st.eyes[i]) * min(1, dt * 2.5);
+    return { eye: [E, N, high(E, N) + up], at: st.eyes, fov, dof: 0.35 };
+  };
+  W.stage = st;
+  if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
+  ctx.C.pilot = shoot;
+};
+W.herd = herd;
+
 // whoever sits has a stool to sit on, unless on the floor or in a boat
 function stools() {
   const L = [];
@@ -459,6 +546,7 @@ const eyeOf = {
     return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
   },
   high,
+  passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
     const [ax, az] = toScene(a[0], a[1]),
@@ -518,6 +606,7 @@ function scene(spec, run) {
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
+  if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
   for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
   s.line(0, lines[0]);
@@ -525,6 +614,61 @@ function scene(spec, run) {
     if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
     ctx.C.pilot = shoot;
   }
+}
+/** A song or a match on the beat: note k has begun (now: just this moment) and the next one is u away, 0..1.
+ *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up] */
+function beat(s, k, u, now) {
+  const st = W.stage;
+  if (!st) return;
+  if (now) {
+    if (s.shots?.[k]) st.cut(s.shots[k], k);
+    const [who, what] = s.acts?.[k] ?? [];
+    if (who) person(who)?.do(does(what));
+  }
+  if (!s.ball) return;
+  const at = W.at(s.scene.at),
+    spot = (q) => {
+      if (Array.isArray(q)) {
+        const [e, n] = side(at.yaw, q[0], q[1]);
+        return [at.E + e, at.N + n, (at.y ?? high(at.E, at.N)) + (q[2] ?? 0)];
+      }
+      const p = eyeOf.who(q);
+      return p ? [p.E + sin(p.yaw) * 0.42, p.N + cos(p.yaw) * 0.42, p.y] : null;
+    },
+    a = spot(s.ball[min(k, s.ball.length - 1)]),
+    b = spot(s.ball[min(k + 1, s.ball.length - 1)]);
+  if (!a || !b) return;
+  const way = hypot(a[0] - b[0], a[1] - b[1]),
+    up = min(2.6, 0.1 + way * 0.16) * 4 * u * (1 - u);
+  st.thing = { id: 'football', E: a[0] + (b[0] - a[0]) * u, N: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + up, yaw: (k + u) * 2, lies: true }; // prettier-ignore
+}
+W.beat = beat;
+/** A real train on cue: the timetable of its line is put forward or back so that its nose comes to that place in so many seconds. The noise,
+ *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other */
+let rails = null,
+  gone_ = 0; // when the last one is by
+async function railway() {
+  return (rails ??= await Promise.all([import('../../th/transit/index.js'), import('../../th/transit/barrier.js')]).catch(
+    () => null,
+  ));
+}
+async function passes({ line, sec = 4, way = 1 }, place) {
+  const R = await railway(),
+    l = R?.[0].transit.lines.find((l) => l.id === line),
+    p = W.at(place),
+    q = l?.plan && l.course?.project(p.E, p.N, 60);
+  if (!q) return;
+  const now = R[0].transit.time() + sec,
+    { plan } = l,
+    n = Math.floor((now - plan.phase) / plan.H);
+  let best = null;
+  for (let no = n - 12; no <= n + 12; no++) {
+    const w = R[1].passage(l, no, way, q[0]);
+    if (w && (best === null || abs(w[0] - now) < abs(best))) best = w[0] - now;
+  }
+  if (best === null) return;
+  plan.phase -= best;
+  gone_ = performance.now() + (sec + 17) * 1000;
 }
 /** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
 function aside(at, spec) {
@@ -570,7 +714,8 @@ function apart(cast) {
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
-  if (how === 'scene' && W.stage) W.stage.line(n, line);
+  if (how === 'scene' && W.stage)
+    (W.stage.line(n, line), W.stage.spec?.pass?.n === n && passes(W.stage.spec.pass, W.stage.spec.at));
   const p = person(who);
   if (p) {
     p.speak = 1 + en.length * 0.04;
@@ -675,6 +820,7 @@ export function read(dt) {
   if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore
   park();
   walkers(dt);
+  beastly(dt);
   stools();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
@@ -705,6 +851,7 @@ export function hands(input, still) {
 export function clear() {
   for (const id of [...actors.keys()]) actor(id, null);
   for (const k of [...movers.keys()]) mover(k, null);
+  herd(null);
   for (const c of cars.values()) if (c.stand && play.ride?.stand !== c.stand) gone(c.stand);
   cars.clear();
   leaving.length = 0;

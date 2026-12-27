@@ -15,6 +15,7 @@ export class Crowd {
     import('../th/folk/cast.js').then((m) => (whoIs = m.whoIs)).catch(() => {});
   }
   look(ear, nearby, hour, open = 1) {
+    this.open = open;
     let n = 0,
       x = 0,
       y = 0,
@@ -56,7 +57,7 @@ export class Crowd {
     if (!L.length || t1 < this.busy) return;
     for (let n = floor(t0 / TURN) + 1; n <= floor(t1 / TURN); n++) {
       // two people alone say something now and then, forty never stop
-      if (dice(91, n) > 1 - exp(-this.n / 7)) continue;
+      if (dice(91, n) > (1 - exp(-this.n / 7)) * min(1, this.open)) continue;
       const q = L[floor(dice(92, n) ** 1.6 * min(L.length, 16))],
         w = whoIs?.(q.a, q.i + 12, q.a[q.i + 8]);
       if (w?.role === 'monk') continue;
@@ -65,7 +66,7 @@ export class Crowd {
         x: q.x,
         y: q.y,
         z: q.z,
-        gain: 1.05,
+        gain: 1.05 * (0.4 + 0.6 * this.open),
         k: floor(dice(94, n) * 97),
       });
     }

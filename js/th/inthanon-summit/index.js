@@ -124,20 +124,14 @@ function mossy(g, k) {
   for (const [, E] of limbs) spray(g, ...E, 1.05, 0.6, g.close ? 88 : g.fine ? 44 : 9, [0x476a2a, 0x3c5c28, 0x5b7a34], g.close ? 0.3 : g.fine ? 0.42 : 0.95); // prettier-ignore
   if (!g.fine) return;
   // cushions of moss and tufts of fern along trunk and limbs, beards of lichen under them
-  for (let i = 0; i < 7; i++) {
-    const t = 0.05 + i * 0.11, a = i * 2.5; // prettier-ignore
-    g.ink('lawn', i % 2 ? 0x6b7f2e : 0x55702a).ball(
-      lean * t * 0.8 + cos(a) * r * 0.7,
-      h * t,
-      sin(a) * r * 0.7,
-      r * 0.8,
-      r * 1.3,
-      r * 0.8,
-      6,
-    );
+  for (let i = 0; i < 16; i++) {
+    const t = 0.02 + i * 0.048, a = i * 2.4 + k, c = Math.min(3, ((t * h) / (h * 0.36)) | 0), o = r * (0.95 - t * 0.5) * 0.8, s = r * (0.35 + 0.35 * q(i)); // prettier-ignore
+    const p = T[c + 1], n = T[Math.min(4, c + 2)], f = Math.max(0, Math.min(1, (t * h - p[1]) / (n[1] - p[1] || 1))); // prettier-ignore
+    g.ink('lawn', [0x4a5c26, 0x5a6c2c, 0x3f5224][i % 3]);
+    g.ball(p[0] + (n[0] - p[0]) * f + cos(a) * o, t * h, p[2] + (n[2] - p[2]) * f + sin(a) * o, s, s * (0.9 + q(i + 4)), s, 5);
   }
   for (const [M, E, a] of limbs) {
-    g.ink('lawn', 0x64792c).ball(M[0], M[1] + r * 0.3, M[2], 0.42, 0.15, 0.3, 6);
+    g.ink('lawn', 0x55682a).ball(M[0], M[1] + r * 0.2, M[2], 0.34, 0.09, 0.2, 6);
     g.ink('leaf', 0x7d8c4a);
     for (let i = 0; i < 4; i++) { const t = 0.2 + i * 0.22, x = M[0] + (E[0] - M[0]) * t, y = M[1] + (E[1] - M[1]) * t, z = M[2] + (E[2] - M[2]) * t; g.tri([x - 0.08, y, z], [x + 0.08, y, z], [x + 0.02, y - 0.45 - q(i) * 0.4, z]); } // prettier-ignore
     frond(g.push().move(M[0], M[1] + 0.1, M[2]).turn(-a * DEG), 0.5, 5); // prettier-ignore
