@@ -605,6 +605,7 @@ export function step(dt) {
         if (v.past && (!lane.wall || lane.wall.every((b) => b.p1 < v.p - v.L))) v.past = null;
         v.clear = gap - v.nose;
         // signals: this way's own, then the next one's if it is close
+        if (v === lead && l < 2) held = 0;
         if (l < 2 && w.sig) {
           const s = rest - w.stop - v.nose + (lane.moto ? w.ahead + v.j : 0);
           if (s > -1.5 && (l === 0 || s > (v.v * v.v) / 5) && s + 0.5 < gap) {
@@ -622,7 +623,7 @@ export function step(dt) {
         // keep the box clear when the street beyond is full; not everyone does
         if (i === 0 && w.sig && l === 2 && v.sd > 0.06) {
           const s = rest - w.stop - v.nose + (lane.moto ? w.ahead : 0);
-          if (s > -1 && s < 14 && s + 0.5 < gap && !clear(v)) {
+          if (s > -1 && s < 14 && s + 0.5 < gap && !clear(v) && !(v === lead && (held += dt) > 1.5)) {
             gap = Math.max(s, 0.02) + v.s0 * 0.8;
             lv = 0;
           }
@@ -842,7 +843,9 @@ export function focus(x, y, R, dens) {
 // a quarter of a minute in a queue on, fewer come in and, well away from the player, some dissolve (`quit`, 0 there .. 1 gone).
 export const driver = { at: null, jam: 0 };
 const quits = new Set();
-let opens = 0;
+let opens = 0,
+  lead = null, // the first of the queue that the player stands in, at a light
+  held = 0; // seconds of green it has let go by for want of room beyond
 function ease(dt) {
   const { at: g } = driver;
   let queued = null;
@@ -860,9 +863,12 @@ function ease(dt) {
     }
   }
   // what holds the player up is the queue in front: it goes first, one by one, from where nobody makes out a single car any more
-  if (queued && driver.jam > 14 && (opens += dt) > 1.6) {
+  const head = queued?.lane.q[0];
+  lead = head && head.lane.way.sig ? head : null;
+  if (queued && driver.jam > 4 && (opens += dt) > (lead && !clear(lead) ? 0.7 : driver.jam > 14 ? 1.6 : 1e9)) {
     opens = 0;
-    const far = [queued.lane, ...queued.path]
+    // where the first of the queue wants to go there has to be room by the time it is green
+    const far = [queued.lane, ...queued.path, ...(lead ? lead.path : [])]
       .flatMap((l) => [...l.q])
       .filter(
         (v) =>
