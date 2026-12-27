@@ -270,7 +270,8 @@ function step(dt) {
       shoulder &&
       !p.with &&
       p.far < 6 &&
-      hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0);
+      (Math.hypot(p.x - eye.x, p.z - eye.z) < 1.2 ||
+        hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   close?.show(list, eye, dt);

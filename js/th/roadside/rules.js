@@ -21,7 +21,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
-import { forecourts } from './forecourt.js';
+import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -106,6 +106,7 @@ export function furnish({
     if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
     // every third scooter carries something, every second table has stools of its own colour
     if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
+    if (name.startsWith('scooter')) v = Math.floor(hash(x * 10, y * 10, 11) * 16); // its number plate
     if (name === 'tables' && col === 0xffffff) col = STOOLS[Math.floor(h * STOOLS.length)];
     K.push(NO[name]);
     R.push(
@@ -156,6 +157,7 @@ export function furnish({
   market(C);
   temples(C);
   if (!old) country(C, boxes, schools);
+  if (!old) hire(C, boxes, fronts);
   for (const l of C.decks) bridge(C, l);
   for (const l of C.lines) {
     if (l.f & BRIDGE) {

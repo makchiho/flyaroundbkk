@@ -77,7 +77,7 @@ export function build(P) {
   });
   const flags = [], posts = []; // prettier-ignore
   for (let i = 0; i < 7; i++) { const x = 29 + i * 6.4; flags.push([x, 0, (i % 2 ? 7.5 : -7.2) + max(0, x - 40) * 0.22, 90 + i * 40, 1]); } // prettier-ignore
-  for (const [x, z] of [[24, -6], [24, 6], [36, -2], [50, 2], [64, 6], [-20, -21], [-20, 21], [12, -21]]) posts.push([x, 0, z]);
+  for (const [x, z] of [[24, -6], [24, 6], [36, -7], [50, -6], [64, 6], [-20, -21], [-20, 21], [12, -21]]) posts.push([x, 0, z]);
   P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), flags);
   P.copies('lamp post', { near: 60, far: 300 }, (g) => lampPost(g, 3.6, { style: 'lantern', colour: 0x6a2a1a }), posts);
   for (const [x, y, z] of posts) P.lamp(x, y + 3.6, z, 0.6, 0xffdca8);

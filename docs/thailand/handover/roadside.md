@@ -20,9 +20,16 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   lamps + 100, for the street light on it. `index.js` tells `pave()` of js/land/stream.js about all slabs, so that nothing grows through them.
 - `seafront.js`: before shops and guest houses within 520 m of the sea in a resort: one trade a door (`TRADES`), boards from the block `tour` (the
   first printed sheet is 2240 high for it).
+- Shop signs of the houses: 144, nine for each kind of shop, three in `js/mod/shopart.js` and six in `js/mod/boards.js`; `js/mod/boardgrid.js` says
+  how the sheet is divided and is read by the painter, `js/shade/low.js`, `js/mod/signs.js` and `js/th/houses`. Change the sheet only there.
+- First printed sheet: 2048 x 2384. Boards from `STORES` on belong to village shops; the block `number` holds number plates, a scooter's `v` picks one.
+  There is no material number left for another block before `stain` (44): add cells to a block instead.
+- Bus stops: `shelter` in towns; outside, `sala` or `salaWood`, never before a pole or across a door within 9 m.
 - `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
   by their own cell.
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
+- What nobody lays or sets on a bank (`STEEP` in `index.js`): a slab on ground steeper than 24 %, tables, boards, scooters from about 30 % go 1,000 m
+  below, with their solid shapes, so nothing is solid that is not seen.
 - Resort beaches (`RESORTS` in fishing.js, or many buildings over 11 m) have hardly any nets and traps.
 - `ground.js`: bit 32 of the plan is a bridge overhead; poles, lamps, wires and station lots keep off (`g.below`).
 - Phones and lite draw the cables in one draw (`FS(3)`, at most 1,500 strands), dots chosen by `ign()`; without the temporal antialiasing they are dotted.
@@ -100,6 +107,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
   full quality, whole frame 2.6 to 3.2 million.
 - Trees of the forest may grow through a school's gate or before a hall: the rules do not know them.
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
+- Streets behind the beach in the test page, by day and at 20:00: Kata, Ao Nang, Hua Hin, Pattaya, Chaweng. Bangkok beside `main`: Ari, Thonglor,
+  Yaowarat. Not in the game itself, not on a phone.
 
 ## Known faults and doubts, worst first
 
@@ -139,6 +148,9 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - In Node, `js/engine.js` cannot start; `roadpage.mjs` puts a small stand-in in its place (see `STUBS`). Good for other parts too.
 
 ## Between the parts
+
+- Guest houses (kind 2, style HOTEL): the 4.5 m at the right end of a front over 14 m, 3 m out, belong to the motorbikes of `houses`; `hire()` in
+  `forecourt.js` takes them first. `collect.js` hands the style over in `fronts` (bits 4 and up). Schools, offices and private houses get no trade.
 - Pumps, roofs and shops of petrol stations are mine; `houses` leaves the lot free and draws only roofs that tiles mark as such (use 10).
 - `drive` has no fuel yet. When it has: listen to `play.on('stall', (what, stall, item) => ...)` with `what === 'fuel'`. `'taxi'` waits for them too.
 - `people` stands somebody behind each open counter through `play.folk.stall(...)`; money goes through `eaten()` of `js/play/hud/todo.js`.

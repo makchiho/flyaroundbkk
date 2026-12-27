@@ -3,6 +3,7 @@
 // function is called.
 import * as THREE from 'three';
 import { land } from '../land/index.js';
+import { shadowsAt } from '../shadows.js';
 import * as E from '../engine.js';
 import { G, mat, rt, pass, dbg } from '../engine.js';
 import { COMMON, COVER } from './common.js';
@@ -589,7 +590,7 @@ void main() {
     up = abs(y - P.y);
     P.y = y;
   }
-  if (up > .06 || P.y < -1.4 || facing(u, ray(u) * Z(u), Z(u)).y < .85 || openSky(P, 3.4, 0.) < .5) return;
+  if (up > .06 || P.y < -1.4 || facing(u, ray(u) * Z(u), Z(u)).y < .85 || openSky(P, 1.3, 0.) < .5) return;
   vec4 c = uVP * vec4(P, 1.);
   float d = length(P - uCam), s = mix(.035, .10, iR.z * iR.z) * (.6 + .4 * uRain);
   vec3 right = normalize(uR);
@@ -835,7 +836,7 @@ const draw = (c, s, t) => {
 };
 
 // ---- what hangs overhead ----
-const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1 };
+const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1, ver: -1, when: 0 };
 /** Once, before anything is drawn: a shadow sampler must never be left without its texture */
 export function openRoofMap() {
   const n = small ? 256 : 512,
@@ -856,7 +857,11 @@ export function lookUp(eye) {
   const floor = G.uHere.value.y;
   C.w = G.uWet.value > 0.004 || roof.wanted ? 1 - THREE.MathUtils.smoothstep(eye.y - floor, 70, 130) : 0;
   if (!C.w) return;
-  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files) return;
+  const now = performance.now(),
+    fresh = roof.ver === shadowsAt() || now - roof.when < 3000; // awnings go up and come down too
+  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files && fresh) return;
+  roof.ver = shadowsAt();
+  roof.when = now;
   roof.at.copy(eye);
   roof.files = E.stat.files;
   C.set(Math.round(eye.x), Math.round(eye.z), 1 / 200, C.w);

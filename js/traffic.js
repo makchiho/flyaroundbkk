@@ -342,7 +342,7 @@ export function update(dt, eye) {
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
-        gone = v.fade || v.quit ? Math.round(Math.max(v.fade || 0, v.quit || 0) * 15) : 0, // where another player is, see js/play/online/apart.js, or it dissolves in a jam
+        gone = v.fade || v.quit || v.thin ? Math.round(Math.max(v.fade || 0, v.quit || 0, v.thin || 0) * 15) : 0, // where another player is, see js/play/online/apart.js, it dissolves in a jam, or it hides your own
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
       if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside

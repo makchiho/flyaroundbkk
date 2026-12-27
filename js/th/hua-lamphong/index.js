@@ -20,6 +20,8 @@ const arc = (A, n, d = 0, back = false) => Array.from({ length: n + 1 }, (_, i) 
 export function build(P) {
   P.skin(LIGHT);
   P.flood(0xffc98a, 0.9, 20);
+  P.roof(0, -33, 0, 41, 66, ROOF.y + 6); // both vaults carry sheets
+  P.roof(0, -108, 0, 44, 84, SKIN.y + 6);
   vaults(P);
   front(P);
   colonnade(P);

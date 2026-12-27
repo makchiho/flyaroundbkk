@@ -1,5 +1,6 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
+import { NINE, WIDES } from '../../mod/boardgrid.js';
 import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import * as T from './things.js';
 import { room } from './rooms.js';
@@ -165,7 +166,7 @@ function upper(m, b, B, j, fh, fine, r, near) {
     if (u(27) < 0.7 && j % 2) {
       const h = (bw - 0.56) * 0.27,
         y = fh * 0.32;
-      board(m, 0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, 0.14, Math.floor(u(22) * 16) * 3 + Math.floor(u(28) * 3), u(28) < 0.7 ? 1 : 0); // prettier-ignore
+      board(m, 0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, 0.14, Math.floor(u(22) * 16) * NINE + Math.floor(u(28) * NINE), u(28) < 0.7 ? 1 : 0); // prettier-ignore
     }
   }
   m.sky = sky;
@@ -222,7 +223,7 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
   if (edge < FLOOR + 0.02) return void piers(rec);
   const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
   if (deep > 2.6 && fine && edge > 0.7) {
-    m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
+    m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * NINE), fine })); // prettier-ignore
     // whoever minds the shop, a step inside, beside the way in
     if (edge > 1.9 && !home) m.put(bw / 2, FLOOR, q, 0, (m) => m.keeper((r(91) < 0.5 ? -0.2 : 0.2) * (c - a), -0.7));
     piers(rec + d);
@@ -405,7 +406,7 @@ function board1({ u, home, hs, ty }, L, H, env) {
   const sr = home ? 1 : u(24);
   if (sr >= 0.82 || H <= 3.4) return null;
   const lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
-  return { sh: Math.min((L.bw - 0.16) * 0.235, 0.98), y: L.g < 3.8 ? L.g - 0.42 : 3.02, ink: [ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0] };
+  return { sh: Math.min((L.bw - 0.16) * 0.235, 0.98), y: L.g < 3.8 ? L.g - 0.42 : 3.02, ink: [ty * NINE + Math.floor(u(25) * NINE), lit ? 1 : 0] };
 }
 function sign(m, b, B, L, H, env, fine) {
   const n = board1(B, L, H, env);
@@ -511,7 +512,7 @@ export function side(m, b, w, detail) {
   // an advert painted long ago
   if (s > 0.86 && w.l > 8 && H > 7) {
     const h = (w.l - 2) * 0.25;
-    m.ink([0.55, 0.52, 0.48], M.sign, Math.floor(h11(s * 7) * 48), 0).wall(
+    m.ink([0.55, 0.52, 0.48], M.sign, Math.floor(h11(s * 7) * WIDES), 0).wall(
       -w.l / 2 + 1,
       w.l / 2 - 1,
       H - 1.2 - h,
