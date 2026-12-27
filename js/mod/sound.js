@@ -966,7 +966,7 @@ function famous(ear, now) {
         ghost = q.kind.startsWith('ghost'),
         // (the people begin to count anew every 5000 seconds)
         key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
-        at = { x, y, z, reach: r * 2.5, gain };
+        at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {

@@ -108,4 +108,6 @@ export function build(P) {
   P.sound('water', LANDING[0], 0.3, LANDING[1], { r: 60 });
   if (low) P.sound('stream', 60, 0.3, -40, { r: 60, gain: 3 }); // the whole river goes through here
   P.sound('birds', -190, 14, 90, { r: 120 });
+  P.engines = 380; // the channel lies between walls of rock: a boat is heard when it is near (js/sound/underway.js)
+  if (low) for (const [x, z] of [[52, 12], [30, 4], [0, 0], [-60, 26], [-121, 41], [-151, 23]]) P.sound('hollows', x, height(x, z) ?? 0, z, { r: 26 }); // prettier-ignore
 }

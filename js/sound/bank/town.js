@@ -387,6 +387,21 @@ export const town = {
     add(d, shape(filter(pink(0.5 * sr, r), sr, 'low', r.to(1800, 2800), 0.7), flap, sr), r.to(0.5, 0.7) * sr, 1.3);
     return add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.07, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), r.to(0.95, 1.15) * sr, 0.8);
   } },
+  // forty bamboo sticks in a tall cup, shaken with both hands until one slides out and falls on the floor
+  'sticks.shake': { n: 3, level: -33, ref: 4, reach: 45, make(sr, r) {
+    const n = r.int(16, 24), gap = r.to(0.19, 0.23), end = n * gap, d = secs(end + 1, sr);
+    const tick = () => modes(0.06, sr, [[r.to(1500, 3400), 0.012, 0.6], [r.to(3800, 6200), 0.007, 0.35]], 0.0006);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) add(d, tick(), (i * gap + 0.02 * r() + k * 0.008 * r.to(0.4, 1.6)) * sr, r.to(0.15, 0.5) * mix(0.6, 1, i / n));
+    for (const [t, a] of [[0.12, 1], [0.21, 0.5], [0.27, 0.3], [0.31, 0.18]]) add(d, modes(0.12, sr, [[2100, 0.03, 0.7], [4700, 0.015, 0.3]], 0.0006), (end + t) * sr, a);
+    return d;
+  } },
+  // two halves of wood, round on one side: they fall on tiles, rock and come to rest
+  'blocks.fall': { n: 4, level: -32, ref: 4, reach: 45, make(sr, r) {
+    const d = secs(1.1, sr);
+    for (const [f, from] of [[r.to(880, 960), 0.02], [r.to(1010, 1120), r.to(0.03, 0.09)]])
+      for (let t = from, gap = r.to(0.13, 0.17), a = 1; gap > 0.018; t += gap, gap *= 0.62, a *= 0.55) add(d, modes(0.14, sr, [[f, 0.035, 0.8], [f * 2.6, 0.018, 0.4], [f * 5.1, 0.008, 0.2]], 0.0005), t * sr, a);
+    return d;
+  } },
   // a lift of glass: two notes where it stops, the second up at the top (k 1) and down in the street (k 0); a motor and a rope on the way
   'lift.ding': { n: 2, level: -33, ref: 2, reach: 35, make: (sr, r, k) => { const d = secs(1.6, sr), bell = (f) => modes(1.3, sr, [[f, 0.9, 0.7], [f * 2.01, 0.4, 0.2], [f * 3.02, 0.2, 0.08]], 0.002); add(d, bell(k ? 988 : 1245), 0); return add(d, bell(k ? 1245 : 988), 0.32 * sr); } },
   'lift.hum': { loop: true, level: -38, ref: 2, reach: 35, make(sr, r) {

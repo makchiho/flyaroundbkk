@@ -197,7 +197,7 @@ function dancers(P) {
       say = put;
       troupe = [];
       for (const [i, [x, z, t]] of [[-8.2, -14.4, 40], [-6.8, -15.6, 30], [-5.2, -16.6, 22]].entries())
-        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, star: 14, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
+        put({ ...country(P, x, Y + 0.03, z, t), id: `dan-sai drum ${no} ${i}`, role: 'drummer', act: 'drum', same: true, rate: 1 / 0.62, star: 14, prop: ['longdrum', 'belly'], colour: [0.45, 0.06, 0.03], mute: true }); // prettier-ignore
     }, (time) => {
       if (!D || !say) return;
       for (let i = 0; i < N; i++) {

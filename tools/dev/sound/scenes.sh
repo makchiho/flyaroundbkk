@@ -175,6 +175,11 @@ S[f-hall]='{"at":[100.516714,13.7387],"hour":17.5,"sec":45,"warm":0,"js":"return
 S[f-bats]='{"at":[101.361,14.5274],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
 # by the water at Sam Phan Bok, where the boats land
 S[f-narrows]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\",undefined,[50,-30])"}'
+# the ear leads: Phanom Rung at noon, the hall of Phra Singh in the evening, from the lane into the yard of the shrine in Phuket
+S[h-phanom-rung]='{"at":[102.940256,14.531904],"hour":12.3,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[h-phanom-april]='{"at":[102.940256,14.531904],"hour":12.3,"sec":45,"warm":0,"js":"clock.set(Date.UTC(2027,3,12,5,20),0,\"page\");return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[h-phra-singh]='{"at":[98.981862,18.788562],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phra-singh\",undefined,[0,4,2])"}'
+S[h-phuket-lane]='{"at":[98.3892,7.885],"hour":19,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).shrine()"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
