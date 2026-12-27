@@ -81,7 +81,7 @@ function entrance(P) {
   P.part('gate tower', { near: 160, close: 12 }, (g) => {
     g.at(0, 0, 41.6, 0, 1, (g) => gate(g, 2.7, 11.5, { kind: 'lanna', d: 3.4, doors: false, o: STUCCO }));
     // its doors of teak stand open towards the court
-    for (const s of [-1, 1]) g.at(s * 1.4, 0, 39.8, s * 100, 1, (g) => g.ink('teak', 0x4e2c1a, { age: 0.6 }).box(-s * 0.66, 0.05, 0, 1.3, 3.2, 0.1)); // prettier-ignore
+    for (const s of [-1, 1]) g.at(s * 1.4, 0, 39.8, -s * 100, 1, (g) => g.ink('teak', 0x4e2c1a, { age: 0.6 }).box(-s * 0.66, 0.05, 0, 1.3, 3.2, 0.1)); // prettier-ignore
   });
   // galleries along the wall on both sides of the gate, where pilgrims rest
   const o = { d: 3.6, h: 2.5, bay: 3, floor: 0.35, style: 'lanna', close: false, roof: { ...ROOF, board: 'teak', h: 1.9 } };

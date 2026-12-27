@@ -147,6 +147,7 @@ export function solids(g, S = new Stands(), only = false) {
     open.set(id, { k, l: now });
   }
   for (const [id, { l }] of open) for (const p of l) write(p, ...id.split(',').map(Number));
+  for (const v of g.bars ?? []) walls.push(v); // rails: Shape.bar()
   const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9],
     see = (...p) => p.forEach((v, k) => ((box[k] = min(box[k], v)), (box[k + 3] = max(box[k + 3], v))));
   for (let i = 0; i < walls.length; i += 6) {

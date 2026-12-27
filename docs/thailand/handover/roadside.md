@@ -39,9 +39,17 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - The morning: `EARLY` in `stands.js` says who sells breakfast at the spot of an evening's stand until half past nine (`cartPorridge`, `cartDough`, `cartCoffee`);
   `trade()` in `stalls.js` changes kind, board, goods, seller and seats of the same stall. `cooks()` in `life.js` sets one such place about every eighty
   metres before the shops of towns, on each side of a street. `alms`: a low table by the wall for the monks' round, 5:36 to 8; `schoolKerb` at school gates, 6:30 to
-  8:24 and 14:48 to 16:24. Kinds with `hours` in `catalog.js` are only drawn then (`pile.hour()`), each copy some minutes earlier or later; never solid.
+  8:24 and 14:48 to 16:24. What is only there at certain hours has `hours` in `catalog.js` and belongs
+  to `hours.js`: each copy comes and goes some minutes earlier or later, not while it is looked at, and is solid only while it stands there. Ask `there(key, i)`.
+- What is brought in the morning (`deliveries()` in `life.js`, models in `models/brought.js`): a pickup with ice in sacks and three of them set down, a pickup
+  hung with bags of vegetables, a scooter with gas bottles, bundles of papers. Hours in `catalog.js`. Their ground is kept free all day, for parked cars as well.
+  In Bangkok they are set before `street()` and so take the place of other things: three corners at 7:00 -0.04, -0.02, -0.01 M triangles against the same without
+  them, at 19:30 -0.03, +0.01, -0.01 M.
+- `sands()` in `seafront.js`: mats, low tables and three-cornered pillows on the sea side of beach bars, from half past three to five in the morning. Only
+  where the view is open for 12 m, off slabs and other people's yards. Up to four of the nearest seats are taken (`company.js`).
+- A cook is shown only when the model of the stand is here (`pile.ready(name)`, which also asks for it); the same before a stand changes its trade.
 - `company.js`: people who belong to things, by `folk.put`: the giver behind the table, a volunteer in a vest at `schoolKerb` (school days only), up to three who
-  eat at `tables` beside an open stand. `watched()` in `stalls.js` puts a change of trade off while the stand is in the picture (within 70 m); a jump of the
+  eat at `tables` beside an open stand. `watched()` in `hours.js` puts a change of trade off while the stand is in the picture (within 70 m); a jump of the
   hour by more than 0.2 (the menu) shows at once. Seen in Nan: dough while looked at, a covered roti cart after a walk of 90 m.
 - Stands and whatever has `hours` go by the hour of the sky (`hour` of the engine), no longer by the clock of all players: whoever picked the morning in the menu
   saw sheets over everything when it was night in Thailand.

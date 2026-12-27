@@ -195,6 +195,7 @@ export const WORDS = {
   stamps: ['Stamps', 'ตราประทับ'],
   cards: ['Postcards', 'โปสต์การ์ด'],
   food: ['Street food', 'ของอร่อยริมทาง'],
+  played_with: ['Played with', 'เล่นกับ'],
   time_taken: ['Time', 'เวลา'],
   way_long: ['Distance', 'ระยะทาง'],
   against_clock: ['Race against the clock', 'แข่งจับเวลา'],

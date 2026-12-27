@@ -5,9 +5,16 @@
 // their stride, and a graphics process that hangs that long is shut down. Shaders have a slim version for it, under #ifdef WIN.
 // Phones and tablets get it too, for their compilers are slow and their memory is short, and so does a machine where the full city has
 // failed before (LIGHT). ?win=1 and ?win=0 choose by hand.
+// city-up is there while the page is looked at and goes when somebody leaves. Is it still there at the start, then the system has closed the
+// page for want of memory and opened it again: the count goes up here, before anything is made, so that this start is the lighter one already.
 export const LIGHT = (() => {
   try {
-    return +sessionStorage.getItem('city-light') || 0; // how often it has failed since this tab was opened
+    let n = +sessionStorage.getItem('city-light') || 0; // how often it has failed since this tab was opened
+    if (typeof document !== 'undefined' && sessionStorage.getItem('city-up') === '1') {
+      sessionStorage.setItem('city-light', ++n);
+      sessionStorage.removeItem('city-up');
+    }
+    return n;
   } catch {
     return 0;
   }
@@ -238,44 +245,37 @@ float pulse(float x, float a, float b, float w) {
 }
 // shade of the same cumulus that stand in the sky; uCloud: cover threshold, drift east and south (km), strength
 float cloudSh(vec2 p) {
-  if (uCloud.w <= 0.) return 1.;
-  float k = 1.;
-  vec2 s = uSun.xz / max(uSun.y, .07);
-  for (int i = 0; i < 2; i++) {
-    vec2 q = uCells[i].xy - p;
-    q -= s * clamp(dot(q, s) / max(dot(s, s), .01), 1100., 9000.);  // where the beam passes the tower, somewhere between its foot and its top
-    k *= 1. - uCells[i].w * smoothstep(uCells[i].z + 900., uCells[i].z - 900., length(q));
-  }
+  // two towers at once; where the beam passes each, somewhere between its foot and its top
+  vec2 s = uSun.xz / max(uSun.y, .07), a = uCells[0].xy - p, b = uCells[1].xy - p,
+       t = clamp(vec2(dot(a, s), dot(b, s)) / max(dot(s, s), .01), 1100., 9000.), R = vec2(uCells[0].z, uCells[1].z);
+  vec2 k = 1. - vec2(uCells[0].w, uCells[1].w) * smoothstep(R + 900., R - 900., vec2(length(a - s * t.x), length(b - s * t.y)));
   p = (p + uSun.xz / max(uSun.y, .14) * 1100.) * .001 + uCloud.yz;
   float n = textureLod(tNoise, p * .0165, 0.).g * .58 + textureLod(tNoise, p * .049 + .37, 0.).r * .42;
-  return k * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n));
-}
-// five looks round a point, on a spiral turned by the angle of t = (cos, sin) * radius. The spiral is written out: sines in the loop cost Microsoft's
-// compiler a third of a second in every program
-float sm(sampler2DShadow m, vec3 q, vec2 t) {
-  const vec2 K[5] = vec2[5](vec2(.31623, 0.), vec2(-.40389, .36997), vec2(.06187, -.70439), vec2(.50898, .66403), vec2(-.93416, -.16538));
-  vec2 u = vec2(-t.y, t.x);
-  float s = 0.;
-  for (int i = 0; i < 5; i++) s += textureLod(m, vec3(q.xy + K[i].x * t + K[i].y * u, q.z), 0.);
-  return s * .2;
+  return uCloud.w > 0. ? k.x * k.y * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n)) : 1.;
 }
 vec3 gShift = vec3(0.);  // moves the point where shadow() looks, to step out of a tree's own card
 float gVis = 1.;          // extra share of sunlight that reaches the point, for lit()
 float gWet = 1.;          // 0: something that rain runs off or soaks into without a shine, for lit()
 float gSun = 1.;          // what lit() found of shadow() and cloudSh(), for who needs it again
+// Five looks round a point on the finest of the three maps that has it, on a spiral turned from pixel to pixel. Laid out for Microsoft's compiler:
+// one way through, the map chosen and the five places worked out before anything is read. With an early return for each map and a loop
+// this alone took nearly twice as long, in every program that is lit
+#define LOOKS(T) (textureLod(T, p0, 0.) + textureLod(T, p1, 0.) + textureLod(T, p2, 0.) + textureLod(T, p3, 0.) + textureLod(T, p4, 0.)) * .2
 float shadow(vec3 P, vec3 N) {
   P += gShift;
-  float b = 1. - max(dot(N, uSun), 0.);
-  float o = .9 + 1.9 * b, a = ign() * 6.2832;
-  vec2 t = vec2(cos(a), sin(a));
-  vec3 q = (uSM0 * vec4(P + N * uTx.x * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS0, q - vec3(0., 0., uBias.x), t * uPx3.x);
-  q = (uSM1 * vec4(P + N * uTx.y * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS1, q - vec3(0., 0., uBias.y), t * uPx3.y);
-  q = (uSM2 * vec4(P + N * uTx.z * o, 1.)).xyz;
-  float e = max(abs(q.x - .5), abs(q.y - .5));
-  if (e < .49 && q.z < 1.) return mix(sm(tS2, q - vec3(0., 0., uBias.z), t * uPx3.z), 1., smoothstep(.40, .49, e));
-  return 1.;
+  float o = 2.8 - 1.9 * max(dot(N, uSun), 0.), g = ign() * 6.2832, s = 1.;
+  vec3 a = (uSM0 * vec4(P + N * uTx.x * o, 1.)).xyz, b = (uSM1 * vec4(P + N * uTx.y * o, 1.)).xyz, c = (uSM2 * vec4(P + N * uTx.z * o, 1.)).xyz;
+  vec2 A = abs(a.xy - .5), B = abs(b.xy - .5), C = abs(c.xy - .5);
+  float e = max(C.x, C.y);
+  bool ia = max(A.x, A.y) < .485 && a.z < 1., ib = max(B.x, B.y) < .485 && b.z < 1., ic = e < .49 && c.z < 1.;
+  vec3 q = ia ? a - vec3(0., 0., uBias.x) : ib ? b - vec3(0., 0., uBias.y) : c - vec3(0., 0., uBias.z);
+  vec2 d = vec2(cos(g), sin(g)) * (ia ? uPx3.x : ib ? uPx3.y : uPx3.z), t = vec2(-d.y, d.x);
+  vec3 p0 = vec3(q.xy + .31623 * d, q.z), p1 = vec3(q.xy - .40389 * d + .36997 * t, q.z), p2 = vec3(q.xy + .06187 * d - .70439 * t, q.z),
+       p3 = vec3(q.xy + .50898 * d + .66403 * t, q.z), p4 = vec3(q.xy - .93416 * d - .16538 * t, q.z);
+  if (ia) s = LOOKS(tS0);
+  else if (ib) s = LOOKS(tS1);
+  else if (ic) s = mix(LOOKS(tS2), 1., smoothstep(.40, .49, e));
+  return s;
 }
 vec3 envMap(vec3 d, float r) {
   vec3 u = d;
@@ -346,15 +346,20 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 F = F0 + (1. - F0) * pow(1. - max(dot(V, H), 0.), 5.);
   c += uSunCol * nl * sh * min(D * G, 60.) * F;
   vec3 Fe = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
-  c += envMap(reflect(-V, M), rough) * Fe * ao * (1. - rough * .5);
+  vec3 R = reflect(-V, M);
+  float er = rough, g = 0.;
 #ifndef HOUSE
-  // over hot asphalt the far end of the road mirrors the sky
+  // over hot asphalt the far end of the road mirrors the sky. Looked at so flatly both mirrors show nearly the same place: one look is enough
   if (uHere.w > .01 && N.y > .9 && V.y < .02) {
-    float g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet);
-    g *= smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
-    if (g > 0.) c = mix(c, envMap(vec3(-V.x, .03, -V.z), .2), g * .9);
+    g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet) *
+        smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
+    float k = min(g * 4., 1.);  // eased in, or the road shows an edge where it begins
+    R = mix(R, vec3(-V.x, .03, -V.z), k);
+    er = mix(rough, .2, k);
   }
 #endif
+  vec3 E = envMap(R, er);
+  c = mix(c + E * Fe * ao * (1. - rough * .5), E, g * .9);
   if (uFlash > .001)
     c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - rough * .5));
   return c;

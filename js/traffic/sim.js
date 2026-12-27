@@ -168,7 +168,7 @@ const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5
 const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z],
   mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
-const SLOW = { etan: 4.4, peddler: 3.3 };
+const SLOW = { etan: 4.4, peddler: 3.3, farmtruck: 8.4 };
 const pose = [0, 0, 0, 0];
 function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,

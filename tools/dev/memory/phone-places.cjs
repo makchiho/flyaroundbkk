@@ -1,0 +1,55 @@
+// NODE_PATH=$(npm root -g) node tools/dev/memory/phone-places.cjs URL OUT [id ...] : famous places all over the country as a phone (iPhone 14, drawn by
+// the processor) sees them: does each get made, how long does that take, and how much does the page hold? Pictures: OUT-id.png
+const fs = require("fs");
+const { chromium, devices } = require("playwright");
+const [url, out, ...ids] = process.argv.slice(2);
+const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
+(async () => {
+  const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;
+  const list = (await import(root + "js/th/list.js")).default;
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const cdp = await b.newBrowserCDPSession();
+  let bad = 0;
+  for (const id of want) {
+    const place = list.find((p) => p.id === id);
+    if (!place) throw new Error("no such place: " + id);
+    const c = await b.newContext({ ...devices["iPhone 14"], defaultBrowserType: undefined });
+    const p = await c.newPage();
+    p.setDefaultTimeout(200e3);
+    const wrong = new Set();
+    p.on("pageerror", (e) => wrong.add(e.message.slice(0, 200)));
+    p.on("console", (m) => m.type() === "error" && wrong.add(m.text().slice(0, 200)));
+    const t0 = Date.now();
+    const s = () => Math.round((Date.now() - t0) / 1000);
+    let peak = 0;
+    const mine = async () => {
+      const q = (await cdp.send("SystemInfo.getProcessInfo")).processInfo.filter((r) => r.type === "renderer").map((r) => r.id);
+      for (const n of q)
+        try {
+          peak = Math.max(peak, +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${n}/status`, "utf8"))?.[1] || 0) / 1024);
+        } catch {}
+    };
+    const watch = setInterval(mine, 300);
+    await p.goto(`${url.replace(/\/$/, "")}/?at=${place.lon},${place.lat},${Math.round(Math.min(place.reach || 100, 140) * 1.1)},${(place.yaw || 0) + 25},14,8`);
+    await p.waitForFunction(() => document.querySelector("#load")?.classList.contains("done"), null, { polling: 500 });
+    const up = s();
+    // its work has come and is done; a place that never gets a turn keeps its work in the queue
+    const left = () => p.evaluate((n) => Object.entries(window.B.queue().left).filter(([k]) => k.startsWith(n)).reduce((a, [, v]) => a + v, 0), "th:" + id);
+    const took = () => p.evaluate((n) => Object.entries(window.B.queue().took).filter(([k]) => k.startsWith(n)).reduce((a, [, v]) => a + v[1], 0), "th:" + id);
+    let rest = 0;
+    while (rest < 3 && s() < 190) {
+      await p.waitForTimeout(3000);
+      rest = (await took()) && !(await left()) ? rest + 1 : 0;
+    }
+    const jobs = [await took(), await left()];
+    await p.screenshot({ path: `${out}-${id}.png`, timeout: 200e3 });
+    clearInterval(watch);
+    const ok = rest >= 3 && !wrong.size;
+    if (!ok) bad++;
+    console.log(ok ? "ok  " : "BAD ", id, `up after ${up} s, made after ${s()} s, ${jobs[0]} pieces of work done, ${jobs[1]} left, page ${Math.round(peak)} MB at most`, [...wrong].join(" | "));
+    await c.close();
+  }
+  await b.close();
+  console.log(bad ? `${bad} places missing or with faults` : "all places come on a phone");
+  process.exit(bad ? 1 : 0);
+})().catch((e) => (console.log("FAIL", e.message.slice(0, 300)), process.exit(1)));

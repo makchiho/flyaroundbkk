@@ -15,14 +15,15 @@ import * as vehicles from './vehicles.js';
 import * as horn from './horn.js';
 import * as fx from './wheels-fx.js';
 import { play } from './index.js';
+import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
-import { hooks, later } from '../hooks.js';
+import { hooks, later, waiting as busy } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { now as weather } from '../mod/weather.js';
 import { seam, greeted } from '../traffic/express.js';
-const { abs, hypot, min, max, sin, cos, atan2, asin, PI } = Math,
+const { abs, hypot, min, max, sin, cos, atan2, asin, floor, PI } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -293,8 +294,14 @@ function arrive(dt) {
   const { how, id, S } = on,
     { x, z } = play.me;
   on.wait += dt;
-  if (!solid.ready(x, z, 30) && on.wait < 20) return;
-  const p = how.y !== undefined ? { x, z, y: how.y, a: PI / 2 - (how.yaw || 0) } : vehicles.room(id, x, z, how.yaw ?? null);
+  // from afar, and nobody has said which way to look: any good street round there
+  const free = how.sudden && how.roam && !how.firm && how.y === undefined && !S.water;
+  if (!solid.ready(x, z, free && on.wait < 6 ? 50 : 30) && on.wait < 20) return;
+  if (free && on.wait < 8 && (busy({ x, z }, 60) || !furnished(x, z))) return;
+  const p =
+    how.y !== undefined
+      ? { x, z, y: how.y, a: PI / 2 - (how.yaw || 0) }
+      : (free && wheel(x, z, (px, pz, yaw) => vehicles.room(id, px, pz, yaw), S)) || vehicles.room(id, x, z, how.yaw ?? null);
   if (!p) {
     say('There is no water near here', 'แถวนี้ไม่มีน้ำ');
     return void play.enter('foot', { x, z });
@@ -611,7 +618,9 @@ function pose(dt, v, fast) {
     // stroke by stroke; let go it lies across the knees
     const pull = abs(rig.gas) > 0.05 || abs(rig.steer) > 0.2 ? 1 : 0;
     on.effort = (on.effort || 0) + (pull - (on.effort || 0)) * min(1, dt * 3);
+    const had = floor(on.crank || 0);
     on.crank = (on.crank || 0) + dt * S.paddle * (rig.gas < -0.05 ? -1 : 1) * on.effort;
+    if (floor(on.crank) !== had) play.tell('paddle', ...b.at([-1.2, 0, 0.7])); // the blade goes in
   }
   on.crank = (on.crank || 0) + (S.cranks ? (rig.gas > 0.02 ? (abs(v) / (S.wheels[1].r * E1.gear)) * dt : 0) : 0);
   // ---- the model ----
