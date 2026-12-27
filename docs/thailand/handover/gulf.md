@@ -9,8 +9,8 @@ Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `p
 | `floating-market` | 16k / 116k | half past seven and eight, from boats and from the bridge |
 | `pattaya` | 18k / 266k in Walking Street (the test stands on the far shore and says 2k) | rain at night, arch, branch road and letters after dark, bay, beach |
 | `sanctuary` | 20k / 498k | morning from the hill, lagoon, from the sea, inside; night from court, deck and inside |
-| `hua-hin` | 6k / 174k | station, platforms, beach at sunrise; station at night |
-| `samui` | 6k / 284k | sunrise, dusk, night, from the sea |
+| `hua-hin` | 6k / 186k | station, platforms, beach at sunrise; station at night |
+| `samui` | 6k / 459k | sunrise, dusk, night, from the sea |
 | `plai-laem` | 8k / 150k | morning, dusk, night |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "all well".
