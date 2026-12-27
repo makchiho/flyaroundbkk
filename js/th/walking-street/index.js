@@ -127,7 +127,10 @@ export function market(P, { line, half, cross, sorts, rests, yards, seed = 1 }) 
   const hot = cooks.filter((c) => LARDER[c[4] % 5] === 'food').map(hearth);
   P.copies('grills', { near: 26, close: 5, far: 60 }, (g) => g.fine && barbecue(g), hot);
   hot.forEach(([x, y, z]) => fires.push([x, y + 0.95, z, 0.8, 1]));
-  P.smoke(fires);
+  if (fires.length)
+    P.here(() => {
+      import('../market/smoke.js').then((m) => P.state !== 'gone' && m.smoke(P, fires, { bulbs: [0.62, 0.42, 0.24] })).catch((e) => console.error('smoke', e.message)); // prettier-ignore
+    });
   P.copies('tables', { near: 28, close: 7, far: 130, solid: true }, supper, tables.map(([x, z, t], i) => [x, P.ground(x, z) + 0.02, z, t, 1, [0xc8382c, 0x2a62a8, 0x2f8a4a][i % 3]])); // prettier-ignore
   P.copies('wires of the yards', { near: 50, far: 260 }, wire, over);
   // ---- people ----

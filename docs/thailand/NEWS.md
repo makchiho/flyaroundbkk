@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Monks in every crowd near a temple?** `lay: true` in place.js keeps them out of a market or a food court. The two walking streets of Chiang Mai (`sunday-street`, `saturday-street`) are in but off
+  until traffic closes the streets; `?market` in the address shows them, `js/th/walking-street/closed.js` is the switch.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture

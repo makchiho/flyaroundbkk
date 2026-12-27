@@ -95,6 +95,8 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang: the surveyed heights are level there, so `level` and the pads raise the hill (7.6 m, from coarse height data). The great hall is "probably of 1476", and the texts say so. Tha Phae: rebuilt 1985 and 1986 (sources differ by a year).
 
 ## Decisions and dead ends
+- Walking streets: `js/th/walking-street/index.js` builds both (`sunday-street` Ratchadamnoen, `saturday-street` Wua Lai) along a line from the open map; `goods.js` has the crafts, cooks and tables come from Hua Hin's night market. They are places of their own that stand only while `closed(id, weekday, hour)` in `closed.js` says so. **`READY` there is false: cars still drive through the stalls.** Once the traffic closes streets, put its function into `closed.js`. `?market` in the address shows both at any hour. The `clear` of the three yards holds on all days.
+- `lay: true` in a place.js: no monks among its people. Near a temple the crowd is otherwise one fifth monks, even in massage chairs.
 - Pai by night: no lamp without something it hangs on. `caneLantern` (js/th/lanna) stands round the warm pools and in the village, strings hang over the terrace. The land itself does not take the light of `P.lamp`, only what a place lays on it: that is why the yard of the village is paved with mud. Of two pads that overlap the later one wins: the lowest pool is last, or the platform beside it lifts the ground into the water.
 - The lamps of the old bridge hang on the upright in the middle of each span; carriages burn two lamps before and two small red ones behind.
 - Carriages of Lampang: `round.js` holds the line (middle of the streets from the map, driven on the left), the timetable (pure function of the clock, a lap of 305 s, two rests) and the team. Heights come from the street (`solid.street`), not from the land: beside the temple's hill they differ by metres. The traffic sees each carriage as a box (`sim.foreign`, pushed anew in every tick): it queues behind and pulls out when nobody comes. A carriage cannot wait, since it goes by the clock, so whoever hangs about in front of it is urged on (`v.pass`). The points of the streets are those of the simulation itself; drawn by hand they wandered half a metre and it brushed the oncoming cars. Over a whole lap of all three what is left are near passes at junctions. The view from outside is `cabin.outside`.
@@ -113,6 +115,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   the giants' shrines are own shapes.
 
 ## Between the parts
+- Walking streets: `js/th/index.js` (`open`), `js/mod/people.js` (`lay`), `js/th/kit/place.js` (`people()`), `js/th/hua-hin-night/index.js` (four functions exported).
 - Changed in files of others: `js/th/kit/smith.js` (`extent`: where a part is that has no far model), `js/th/kit/place.js` (`P.file`, `P.festival`, the hour as fourth argument of what is given to `P.tick`),
   `js/th/kit/paper.js` (both do nothing there), `js/mod/people.js` (`file()`), `js/mods.js` (yipeng), `js/th/view.js` (yipeng, `show(name, from)`, `window.patience`).
 - `js/th/kit/place.js`, `page()`: `P.rides` goes to the place itself; since the notes of the worker are played back it was lost and no lift could be ridden.

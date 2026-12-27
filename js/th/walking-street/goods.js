@@ -81,7 +81,7 @@ const MAKE = {
     for (let i = 0; i < 9; i++) g.ink(i % 4 === 3 ? 'gold' : 'steel', i % 4 === 3 ? undefined : 0xe4e6ea, { age: 0.05 }).at(-0.8 + (i % 5) * 0.4, 0, i < 5 ? 0.18 : -0.08, 0, 1, (g) => bowl(g, 0.1 + 0.03 * (i % 3), 0.09 + 0.03 * ((i * 2) % 3))); // prettier-ignore
     // chased plates on stands behind them
     for (let i = 0; i < 4; i++) g.at(-0.72 + i * 0.48, 0.24, -0.28, 0, 1, (g) => { g.tilt(76).ink('steel', 0xdcdfe4, { age: 0.1 }).round([[0.2, 0], [0.19, 0.014], [0.13, 0.002], [0.12, 0.012], [0.05, 0.004], [0.04, 0.016], [0, 0.018]], g.close ? 24 : 10); if (g.close) for (let k = 0; k < 12; k++) g.ball(sin((k * PI) / 6) * 0.158, 0.008, cos((k * PI) / 6) * 0.158, 0.017, 0.007, 0.017, 6); }); // prettier-ignore
-    g.at(0, RAIL, BACK, 0, 1, (g) => { for (let i = 0; i < 12; i++) g.ink('steel', 0xe4e6ea).tube([[-0.82 + i * 0.15, 0, 0.02, 0.004], [-0.86 + i * 0.15, -0.2, 0.03, 0.007], [-0.8 + i * 0.15, -0.27, 0.03, 0.013], [-0.74 + i * 0.15, -0.2, 0.03, 0.007], [-0.78 + i * 0.15, 0, 0.02, 0.004]], 4); }); // prettier-ignore
+    g.at(0, RAIL, BACK, 0, 1, (g) => { for (let i = 0; i < 9; i++) { const x = -0.8 + i * 0.2, d = 0.3 + 0.05 * (i % 3), n = g.close ? 10 : 6, L = []; for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; L.push([x + 0.062 * u * (1.35 - 0.35 * u * u), -d * (1 - u ** 4), 0.03, 0.005 + 0.008 * (1 - u * u)]); } g.ink('steel', 0xe4e6ea).tube(L, 5).ball(x, -d - 0.02, 0.035, 0.028, 0.028, 0.01, g.close ? 12 : 6); } }); // prettier-ignore
   },
   lacquer(g) {
     // black and red with gold: bowls, boxes with lids, a tray on edge
