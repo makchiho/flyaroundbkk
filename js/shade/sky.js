@@ -262,24 +262,24 @@ void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 float tower(vec3 p, vec4 a, vec4 b, bool fine) {
   float H = a.w - .8, h = (p.y + uEye - .8) / H, den = 0.;
   if (h >= 0. && h <= 1.06) {
-    vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
+    vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h - (textureLod(tVol, vec3(b.y * .37, h * .55, .3), 0.).ga - .5) * a.z * 1.2;  // every height leans its own way, or it stands there like a box
     vec3 s = p + b.y * vec3(3.1, 0., 5.7);
     float n = textureLod(tVol, s.xzy * vec3(.050, .050, .042), 0.).g, lump = textureLod(tVol, s.xzy * vec3(.125, .125, .105) + .4, 0.).g, m = -1.;
     // a family of turrets: one tall, the others stepping down along the flank that feeds it
     for (int k = 0; k < 5; k++) {
       float g = float(k), z = h / (k == 0 ? 1. : .80 - .15 * g), z3 = z * z * z;
       vec2 o = k == 0 ? vec2(0.) : vec2(cos(b.y + g * .35), sin(b.y + g * .35)) * (.42 + .40 * g) * (k == 2 ? -.8 : 1.);
-      float r = (k == 0 ? .98 : .82 - .05 * g) * (1.20 - .44 * z) * sqrt(max(1. - z3 * z3, 0.));
+      float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z3, 0.));
       m = max(m, z > 1.1 ? -1. : r - length(q / a.z - o));
     }
-    den = m + (n - .52) * 1.05 + (lump - .52) * .80;
+    den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
     // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
     if (b.x > .01) {
       vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
       float r = length(vec2(dot(w, vec2(.92, .37)) * .62, dot(w, vec2(-.37, .92)))) / (a.z * (.85 + .75 * b.x));
       float fib = textureLod(tVol, vec3(dot(s.xz, vec2(.92, .37)) * .016, dot(s.xz, vec2(-.37, .92)) * .06, s.y * .04), 0.).a;
       float fl0 = .70 + .22 * sat(r), band = smoothstep(fl0 - .05, fl0 + .06, h + (lump - .5) * .10) * (1. - smoothstep(.96, 1.02, h));
-      den = max(den, (1. - r + (fib - .5) * 1.5 + (n - .5) * .5) * .5 * band - (1. - band) * .5);
+      den = max(den, (1. - r + (fib - .5) * 2.4 + (n - .5) * .9 + (lump - .5) * .6) * .5 * band - (1. - band) * .5);
     }
     den *= smoothstep(0., .03, h);
     if (fine && den > 0.) {
@@ -400,7 +400,7 @@ float tower(vec3 p, int i, bool fine) {
   vec4 a = uTwA[i], b = uTwB[i];
   float y = p.y + uEye - .8, H = a.w - .8, h = y / H;
   if (h < 0. || h > 1.06) return 0.;
-  vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
+  vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h - (textureLod(tVol, vec3(b.y * .37, h * .55, .3), 0.).ga - .5) * a.z * 1.2;  // every height leans its own way, or it stands there like a box
   vec3 s = p + b.y * vec3(3.1, 0., 5.7);
   float n = textureLod(tVol, s.xzy * vec3(.050, .050, .042), 0.).g;
   float lump = textureLod(tVol, s.xzy * vec3(.125, .125, .105) + .4, 0.).g;
@@ -410,17 +410,17 @@ float tower(vec3 p, int i, bool fine) {
     float g = float(k), top = k == 0 ? 1. : .80 - .15 * g, z = h / top;
     if (z > 1.1) continue;
     vec2 o = k == 0 ? vec2(0.) : vec2(cos(b.y + g * .35), sin(b.y + g * .35)) * (.42 + .40 * g) * (k == 2 ? -.8 : 1.);
-    float r = (k == 0 ? .98 : .82 - .05 * g) * (1.20 - .44 * z) * sqrt(max(1. - pow(z, 6.), 0.));
+    float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z * z * z, 0.));
     m = max(m, r - length(q / a.z - o));
   }
-  float den = m + (n - .52) * 1.05 + (lump - .52) * .80;
+  float den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
   // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
   if (b.x > .01) {
     vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
     float r = length(vec2(dot(w, vec2(.92, .37)) * .62, dot(w, vec2(-.37, .92)))) / (a.z * (.85 + .75 * b.x));
     float fib = textureLod(tVol, vec3(dot(s.xz, vec2(.92, .37)) * .016, dot(s.xz, vec2(-.37, .92)) * .06, s.y * .04), 0.).a;
     float fl0 = .70 + .22 * sat(r), band = smoothstep(fl0 - .05, fl0 + .06, h + (lump - .5) * .10) * (1. - smoothstep(.96, 1.02, h));
-    den = max(den, (1. - r + (fib - .5) * 1.5 + (n - .5) * .5) * .5 * band - (1. - band) * .5);
+    den = max(den, (1. - r + (fib - .5) * 2.4 + (n - .5) * .9 + (lump - .5) * .6) * .5 * band - (1. - band) * .5);
   }
   den *= smoothstep(0., .03, h);
   if (den <= 0.) return 0.;

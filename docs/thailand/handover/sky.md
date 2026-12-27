@@ -62,6 +62,10 @@ The city was measured before the last changes to mist and lens, which touch neit
 
 ## Decisions and dead ends
 
+- The grey rectangles low in the evening sky were the far towers (proved by leaving them out): `tower()` was a cylinder with a flat lid and
+  a cut-off foot. Now every height leans its own way, the top is a dome, the foot dissolves, the anvil frays. It stands twice in
+  `js/shade/sky.js`, for Windows and for the rest: change both.
+
 - Small clouds were rings when seen from below: the billows are thin where a small cloud ought to be thickest. `cuLow()` in
   `js/shade/sky.js` now gives every cloud a closed floor. Tried before and worse: more cloud everywhere (cones and slabs), a blurred cloud
   map (small clouds vanish), the blurred map as a filling (clouds grow together into bands).
