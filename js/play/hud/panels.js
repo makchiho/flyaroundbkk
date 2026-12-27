@@ -16,6 +16,7 @@ import { waiting, unmade, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
+import { arriveAt } from './arrive.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el, day } from './panes.js';
@@ -65,6 +66,7 @@ export function panels({ me, S, ctx, hud }) {
   // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
   async function dive(E1, N1, how) {
     let landed = false;
+    [E1, N1, how] = better(E1, N1, how);
     open = hud.panel = 'dive';
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
@@ -99,9 +101,15 @@ export function panels({ me, S, ctx, hud }) {
     if (open === 'dive') back();
   }
   // ---- anywhere in the country ----
+  // a province, and a few famous places, have a better point for whoever walks than their own on the map
+  const better = (E1, N1, how) => {
+    const a = (how.mode || 'foot') === 'foot' && how.yaw === undefined ? arriveAt(E1, N1) : null;
+    return a ? [a.E, a.N, a.yaw === undefined ? how : { ...how, yaw: a.yaw, found: true }] : [E1, N1, how];
+  };
   let spots = null; // the famous places: [id, E, N]
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
+    [E1, N1, how] = better(E1, N1, how);
     const mode = how.mode || 'foot',
       roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;
