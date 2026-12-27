@@ -9,6 +9,7 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
 import { hedge, incense, lanternStrings, parasol, relic, vihara } from '../lanna/index.js';
+import { leaves, relaid, trodden } from '../lanna/wear.js';
 export { place } from './place.js';
 const { abs, cos, hypot, sin, PI } = Math;
 const FOOT = -7.6; // the foot of the naga stair under the court at 0
@@ -32,6 +33,16 @@ export function build(P) {
 // ---- a court of clean sand inside walls of brick, a path of brick on which people go round ----
 const WALL = [[-36.3, -55.4], [31.8, -52], [33.4, 42.3], [1.6, 41], [-1.6, 40.8], [-44.3, 38.4], [-39.8, -11.2]]; // prettier-ignore
 function ground(P) {
+  // swept sand is never even: darker and firmer where people walk from hall to hall, damp along the walls
+  trodden(P, 'ways in the sand', [[[-14.4, 12], [-22, 8], [-31, 10]], [[-14.4, -22], [-24, -26], [-31, -40]], [[13.8, 20], [21, 17], [29, 21]], [[13.8, -8], [20, -14], [26, -30], [12, -44], [-12, -46]], [[-37, -7], [-36, 14], [-40, 33]]], { y: 0.045, w: 1, colour: 0xb79c6e, rim: ['sand', 0xc9b182, 0xc2a97a], seed: 21 }); // prettier-ignore
+  relaid(P, 'bricks laid anew', [-14.2, -35.6, -11.7, 38], 16, { mat: 'bricks', colour: 0xa86a50, y: 0.086, step: 0.8, seed: 5 });
+  relaid(P, 'bricks laid anew too', [11.1, -35.6, 13.6, 38], 16, {
+    mat: 'bricks',
+    colour: 0xa86a50,
+    y: 0.086,
+    step: 0.8,
+    seed: 9,
+  });
   P.part('court', { near: 200, solid: false }, (g) => {
     P.paving(g, [[-35.6, -54.8], [31.2, -51.4], [32.8, 41.6], [-43.6, 37.8], [-39.2, -11.2]], { mat: 'sand', colour: 0xd8c49a, ink: { age: 0.2 }, lift: 0.04 }); // prettier-ignore
     const path = (x0, z0, x1, z1) => P.paving(g, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], { mat: 'bricks', colour: 0xa86a50, ink: { age: 0.5 }, lift: 0.08 }); // prettier-ignore
@@ -225,7 +236,9 @@ function around(P) {
       props(g, 14, 6.4, 5.2);
     });
   });
-  for (const [x, z, k, h] of [[-32, 24, 'frangipani', 5], [-36, -2, 'mango', 9], [-32, -20, 'frangipani', 5], [27.6, 4.6, 'frangipani', 5.4], [14, -40, 'mast', 12], [24, -42, 'rain', 14], [-10, -48, 'fig', 13], [28.6, 30, 'trumpet', 8], [-34, 32, 'angsana', 11], [-16, 48, 'rain', 15], [18, 52, 'angsana', 13], [-26, 50, 'mast', 14], [32, 56, 'rain', 14]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
+  const TREES = [[-32, 24, 'frangipani', 5], [-36, -2, 'mango', 9], [-32, -20, 'frangipani', 5], [27.6, 4.6, 'frangipani', 5.4], [14, -40, 'mast', 12], [24, -42, 'rain', 14], [-10, -48, 'fig', 13], [28.6, 30, 'trumpet', 8], [-34, 32, 'angsana', 11], [-16, 48, 'rain', 15], [18, 52, 'angsana', 13], [-26, 50, 'mast', 14], [32, 56, 'rain', 14]]; // prettier-ignore
+  for (const [x, z, k, h] of TREES) P.tree(k, x, z, h, { wide: 4 });
+  leaves(P, TREES.filter(([, z]) => z < 34).map(([x, z, k, h]) => [k, x, z, h]), 0.05); // prettier-ignore
   // the slope of the hill: old trees below the walls, bamboo and bushes between them, open where people come and where one sees the chedi
   const r = dice(1476);
   for (let i = 0; i < 74; i++) {
