@@ -171,7 +171,7 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - **Guessed:** how high the backs and the heads stand (up to some 30 m), the beds, the plants on the rock.
 - The open heights know one point in 30 m and fill the clefts between the heads: three `cap` pads take that away again. The tails dive into the soil, so that one
   walks up without a step.
-- **Weak:** the cliff of the land in front of the heads has the pale rock of the engine, not this sandstone. The net of cracks is the one of the kit.
+- The cliff of the land below the heads takes the colour of this sandstone from `rock` in place.js. **Weak:** the net of cracks is the one of the kit.
 
 ![Shortly after sunrise](../shots/isan-14.jpg)
 
