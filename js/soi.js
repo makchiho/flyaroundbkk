@@ -9,19 +9,44 @@ const SQ = 12, // squares by which houses are found
   N = FAR * 2 + 1,
   SLIM = 2.8; // the narrowest lane a car still gets through
 
-/** all houses of a tile, by square: box(x, y, angle, length, width) and ring([[x, y], ...]), metres, y north */
+const SIDE = 440, // so many squares each way, ten of them past the edges of the tile; whatever lies further out counts to the last one
+  PAST = 10,
+  square = (v) => Math.max(0, Math.min(SIDE - 1, Math.floor(v / SQ) + PAST)),
+  larger = (a, n) => {
+    if (n <= a.length) return a;
+    const b = new a.constructor(Math.max(n, a.length * 2));
+    b.set(a);
+    return b;
+  };
+/** all houses of a tile, by square: box(x, y, angle, length, width) and ring([[x, y], ...]), metres, y north. Twenty thousand houses in a few
+ *  plain arrays: as small objects, sorted into small lists, they left three hundred megabytes behind for every square, and phones gave up */
 export class Houses {
-  constructor() {
-    this.at = new Map();
-    this.n = 0;
-  }
-  put(x0, y0, x1, y1, house) {
-    this.n++;
-    for (let i = Math.floor(x0 / SQ); i <= Math.floor(x1 / SQ); i++)
-      for (let j = Math.floor(y0 / SQ); j <= Math.floor(y1 / SQ); j++) {
-        const k = i * 1e5 + j,
-          q = this.at.get(k);
-        q ? q.push(house) : this.at.set(k, [house]);
+  n = 0;
+  box6 = new Float64Array(6 * 4096); // of a box: its middle, the way it lies, half its sides; of an outline: where its corners begin, how many
+  line = new Uint8Array(4096); // 1: an outline
+  seen = new Int32Array(4096);
+  corners = new Float64Array(8192);
+  ends = 0;
+  first = new Int32Array(SIDE * SIDE); // the last entry of each square, counted from 1 ...
+  next = new Int32Array(16384); // ... the one before it ...
+  house = new Int32Array(16384); // ... and whose they are
+  entries = 0;
+  put(x0, y0, x1, y1, line, ...six) {
+    const h = this.n++;
+    this.box6 = larger(this.box6, this.n * 6);
+    this.line = larger(this.line, this.n);
+    this.seen = larger(this.seen, this.n);
+    this.box6.set(six, h * 6);
+    this.line[h] = line;
+    const [a, b, c, d] = [square(x0), square(x1), square(y0), square(y1)];
+    for (let i = a; i <= b; i++)
+      for (let j = c; j <= d; j++) {
+        const e = ++this.entries,
+          k = i * SIDE + j;
+        if (e >= this.next.length) ((this.next = larger(this.next, e + 1)), (this.house = larger(this.house, e + 1)));
+        this.next[e] = this.first[k];
+        this.house[e] = h;
+        this.first[k] = e;
       }
   }
   box(x, y, angle, length, width) {
@@ -31,42 +56,48 @@ export class Houses {
       w = width / 2,
       a = Math.abs(c) * l + Math.abs(s) * w,
       b = Math.abs(s) * l + Math.abs(c) * w;
-    this.put(x - a, y - b, x + a, y + b, { x, y, c, s, l, w, seen: 0 });
+    this.put(x - a, y - b, x + a, y + b, 0, x, y, c, s, l, w);
   }
   ring(P) {
     let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    const at = this.ends;
+    this.corners = larger(this.corners, at + P.length * 2);
     for (const [x, y] of P) {
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
       if (y > y1) y1 = y;
+      this.corners[this.ends++] = x;
+      this.corners[this.ends++] = y;
     }
-    this.put(x0, y0, x1, y1, { P, seen: 0 });
+    if (P.length) this.put(x0, y0, x1, y1, 1, at, P.length, 0, 0, 0, 0);
   }
   /** marks in dent where the line x + nx * o, y + ny * o runs through a house, o from -FAR to FAR steps */
   across(x, y, nx, ny) {
     const r = FAR * FINE,
       now = ++stamp,
-      ax = Math.floor((x - Math.abs(nx) * r) / SQ),
-      bx = Math.floor((x + Math.abs(nx) * r) / SQ),
-      ay = Math.floor((y - Math.abs(ny) * r) / SQ),
-      by = Math.floor((y + Math.abs(ny) * r) / SQ);
+      ax = square(x - Math.abs(nx) * r),
+      bx = square(x + Math.abs(nx) * r),
+      ay = square(y - Math.abs(ny) * r),
+      by = square(y + Math.abs(ny) * r),
+      { first, next, house, seen, line, box6: B } = this;
     let any = false;
     dent.fill(0);
     for (let i = ax; i <= bx; i++)
-      for (let j = ay; j <= by; j++) {
-        const q = this.at.get(i * 1e5 + j);
-        if (!q) continue;
-        for (const h of q) {
-          if (h.seen === now) continue;
-          h.seen = now;
-          if (h.P ? through(h.P, x, y, nx, ny) : over(h, x, y, nx, ny)) any = true;
+      for (let j = ay; j <= by; j++)
+        for (let e = first[i * SIDE + j]; e; e = next[e]) {
+          const h = house[e],
+            o = h * 6;
+          if (seen[h] === now) continue;
+          seen[h] = now;
+          if (line[h] ? through(this.corners, B[o], B[o + 1], x, y, nx, ny) : over(B, o, x, y, nx, ny)) any = true;
         }
-      }
     return any;
   }
 }
-let stamp = 0;
+let stamp = 0,
+  lo = 0,
+  hi = 0;
 const dent = new Uint8Array(N);
 function fill(lo, hi) {
   const a = Math.max(0, Math.ceil(lo / FINE) + FAR),
@@ -74,36 +105,40 @@ function fill(lo, hi) {
   for (let k = a; k <= b; k++) dent[k] = 1;
   return b >= a;
 }
-function over(h, x, y, nx, ny) {
-  const dx = x - h.x,
-    dy = y - h.y;
-  let lo = -9,
-    hi = 9;
-  for (const [at, by, r] of [
-    [dx * h.c + dy * h.s, nx * h.c + ny * h.s, h.l],
-    [dy * h.c - dx * h.s, ny * h.c - nx * h.s, h.w],
-  ]) {
-    if (Math.abs(by) < 1e-6) {
-      if (Math.abs(at) >= r) return false;
-      continue;
-    }
-    const p = (-r - at) / by,
-      q = (r - at) / by;
-    lo = Math.max(lo, Math.min(p, q));
-    hi = Math.min(hi, Math.max(p, q));
-  }
-  return lo < hi && fill(lo, hi);
+// cuts lo..hi down to what lies between two walls r off the middle; false: nothing is left
+function narrowed(at, by, r) {
+  if (Math.abs(by) < 1e-6) return Math.abs(at) < r;
+  const p = (-r - at) / by,
+    q = (r - at) / by;
+  lo = Math.max(lo, Math.min(p, q));
+  hi = Math.min(hi, Math.max(p, q));
+  return true;
 }
-function through(P, x, y, nx, ny) {
-  const cuts = [];
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const a = (P[j][0] - x) * ny - (P[j][1] - y) * nx, // beside the line
-      b = (P[i][0] - x) * ny - (P[i][1] - y) * nx;
+function over(B, o, x, y, nx, ny) {
+  const dx = x - B[o],
+    dy = y - B[o + 1],
+    c = B[o + 2],
+    s = B[o + 3];
+  lo = -9;
+  hi = 9;
+  return (
+    narrowed(dx * c + dy * s, nx * c + ny * s, B[o + 4]) &&
+    narrowed(dy * c - dx * s, ny * c - nx * s, B[o + 5]) &&
+    lo < hi &&
+    fill(lo, hi)
+  );
+}
+const cuts = [];
+function through(C, from, count, x, y, nx, ny) {
+  cuts.length = 0;
+  for (let i = from, j = from + count * 2 - 2, end = from + count * 2; i < end; j = i, i += 2) {
+    const a = (C[j] - x) * ny - (C[j + 1] - y) * nx, // beside the line
+      b = (C[i] - x) * ny - (C[i + 1] - y) * nx;
     if (a > 0 === b > 0) continue;
     const t = a / (a - b);
-    cuts.push((P[j][0] + (P[i][0] - P[j][0]) * t - x) * nx + (P[j][1] + (P[i][1] - P[j][1]) * t - y) * ny);
+    cuts.push((C[j] + (C[i] - C[j]) * t - x) * nx + (C[j + 1] + (C[i + 1] - C[j + 1]) * t - y) * ny);
   }
-  cuts.sort((p, q) => p - q);
+  if (cuts.length > 1) cuts.sort((p, q) => p - q);
   let any = false;
   for (let i = 0; i + 1 < cuts.length; i += 2) if (fill(cuts[i], cuts[i + 1])) any = true;
   return any;

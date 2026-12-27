@@ -122,6 +122,7 @@ uniform vec4 uDk;    // low rain deck, storm in it, haze per km at the ground, s
 uniform vec4 uDeck[3];  // storms near by carry a piece of that deck of their own: x, z (km from the eye), radius, how closed
 uniform vec4 uLie;   // km above the eye: floor of the cumulus, and what to add for its height above the sea ; the low deck ; a hint of green
 uniform vec3 uDark;  // light of a clear night sky without lamps
+uniform vec3 uRim;   // and of its lowest ten degrees, against which hills and trees stand
 uniform vec3 uBlue;  // and of the blue hour
 uniform float uBrown;  // smoke of the burning season
 uniform vec4 uDome[5];  // towns below the horizon: east, south (a unit vector), strength, how wide
@@ -631,7 +632,7 @@ const AIM = `  float az = (uv.x - .5) * 6.2831853, y = uv.y * uv.y, c = sqrt(max
 `,
   BARE = (stars) => `  vec3 T, L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
   float town = .72 + .56 * fl(vec2(uv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
-  L += uNight * uDark * (.45 + .55 * d.y);
+  L += uNight * uDark * (.45 + .55 * d.y) + uRim * smoothstep(.24, 0., d.y);
   vec2 dh = normalize(d.xz + 1e-5);
   L += uBlue * (.62 + .38 * dot(dh, normalize(uSun.xz))) * (1.15 - .55 * d.y) + uBlue * pow(max(dot(dh, normalize(uSun.xz)), 0.), 3.) * exp(-d.y * 10.) * vec3(9.5, 2.9, .3);
 ${stars}  // town light: a warm band along the horizon, thinning out fast into the dark
@@ -935,7 +936,7 @@ vec3 streets(vec3 s) {
 }
 // the sun in a pocket of damp air (js/sky/damp.js), s: how much of it the way to the eye has met
 vec3 damp(vec3 c, float s, float mu) {
-  return c * (1. - .2 * min(s, 1.)) + uSunCol * s * (.24 + .5 * pow(mu, 3.) + 1.2 * pow(mu, 16.));
+  return c * (1. - .07 * min(s, 1.)) + mix(uSunCol, vec3(dot(uSunCol, vec3(.3, .55, .15))), .4) * s * (.30 + .75 * pow(mu, 3.) + 1. * pow(mu, 16.));
 }
 // how much haze lies on the way to a point
 float air(float y0, float y1, float d) {

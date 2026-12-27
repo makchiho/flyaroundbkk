@@ -2,8 +2,8 @@
 // to get off at, and nobody waits in the road.   node tools/test/transit-platforms.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
-import { station, HALF, DEEP } from '../../js/th/transit/places.js';
-import { cuts, ground, waiters, doors } from '../../js/th/transit/waiting.js';
+import { station, DEEP } from '../../js/th/transit/places.js';
+import { cuts, ground, long, waiters, doors } from '../../js/th/transit/waiting.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url),
   read = async (f) => {
     const b = await readFile(new URL(f, base));
@@ -25,16 +25,25 @@ for (const l of await readLines(read)) {
     if (!C.length) continue;
     cut++;
     const { P, mid } = ground(q),
-      long = P.reduce((s, [a, b]) => s + b - a, 0);
-    if (long < 24) short.push(`${l.id} ${q.en} ${long.toFixed(0)} m`);
+      level = P.reduce((s, [a, b]) => s + b - a, 0);
+    if (level < 24) short.push(`${l.id} ${q.en} ${level.toFixed(0)} m`);
     // the line is laid straight here, as the cuts are given along it
     const S = station(
-        { rank: q.rank, side: -q.side, uv: [0, 0, 1, 1, 3], apart: l.apart(q.s), cuts: C, bend: (x) => [x, 0, 0, 0], seed: 1 },
+        {
+          rank: q.rank,
+          side: -q.side,
+          uv: [0, 0, 1, 1, 3],
+          apart: l.apart(q.s),
+          cuts: C,
+          half: long(q),
+          bend: (x) => [x, 0, 0, 0],
+          seed: 1,
+        },
         text,
       ),
       B = S.hard.boxes;
     for (const [s, deg, w] of l.cross) {
-      if (w < 2.5 || Math.abs(s - q.s) > HALF(q.rank) + 5) continue;
+      if (w < 2.5 || Math.abs(s - q.s) > long(q) + 5) continue;
       let hits = 0,
         box;
       const a = (deg * Math.PI) / 180;
@@ -64,7 +73,7 @@ for (const l of await readLines(read)) {
       for (const way of [1, -1])
         for (const p of waiters(q, no, way, 12))
           if (!P.some(([a, b]) => p.x >= a && p.x <= b)) fail(l.id, q.en, 'waits in the road', p.x);
-    if (Math.abs(mid) > HALF(q.rank)) fail(l.id, q.en, 'house off the platform');
+    if (Math.abs(mid) > long(q)) fail(l.id, q.en, 'house off the platform');
   }
 }
 void (Q, doors, DEEP);

@@ -348,6 +348,29 @@ if (!only) {
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
 }
+// whoever stands on a slope stands there after two minutes as well, along it and across, also when the pictures stutter
+for (const id of LIST) {
+  if (SPECS[id].water || (only && only !== id)) continue;
+  for (const [gx, gz] of [
+    [0.12, 0],
+    [-0.12, 0],
+    [0, 0.12],
+    [0.1, 0.1],
+  ])
+    // prettier-ignore
+    for (const steps of [[DT], [0.25, 0.016]]) {
+      const l = 1 / Math.hypot(gx, 1, gz),
+        world = { ...flat(), ground: (x, z) => ({ y: x * gx + z * gz, nx: -gx * l, ny: l, nz: -gz * l, kind: 'asphalt' }) },
+        r = start(id);
+      let from = null;
+      for (let t = 0, i = 0; t < 120; t += steps[i++ % steps.length]) {
+        r.step(steps[i % steps.length], { steer: 0, gas: 0, back: 0 }, world);
+        if (!from && t > 3) from = [...r.body.p];
+      }
+      const d = Math.hypot(r.body.p[0] - from[0], r.body.p[2] - from[2]);
+      check(id, `stays on a slope of ${gx}, ${gz}`, d < 0.15, `${d.toFixed(2)} m in two minutes`);
+    }
+}
 // a car of the traffic that runs into somebody who stands does not move them, from no side; and to nudge one that drives on is no crash
 if (!only || only === 'tuktuk')
   for (const [name, a, x, z] of [

@@ -191,20 +191,20 @@ export function indoors(share) {
   inside = share;
   dirty = true;
 }
-// things that are only there at certain hours: which kinds, and what the clock says
-const TIMED = kinds.flatMap((k) => (k.hours ? [k.hours] : [])).flat();
-let clock = 12,
-  lessons = true; // a day with school
-/** h: the hour, 0 to 24; day: is there school today */
-export function hour(h, day = true) {
-  if (day !== lessons) ((lessons = day), (dirty = true));
-  if (Math.abs(h - clock) < 0.03) return;
-  if (TIMED.some((t) => Math.abs(h - t) < 0.4 || Math.abs(clock - t) < 0.4 || h > t !== clock > t)) dirty = true;
-  clock = h;
+/** Takes copy i of a set away, or puts it back (hours.js) */
+export function hide(key, i, gone) {
+  const c = cells.get(key);
+  if (!c) return;
+  (c.gone ??= new Uint8Array(c.kinds.length))[i] = gone ? 1 : 0;
+  dirty = true;
 }
-// one comes a little earlier, another later: by the number each copy has
-export const present = (list, own) =>
-  list.some((t, i) => i % 2 === 0 && clock > t + (own - 0.5) * 0.6 && clock < list[i + 1] + (own - 0.5) * 0.6);
+/** Is the model of this kind here? If not, it is asked for */
+export function ready(name) {
+  const n = kind(name);
+  if (n < 0 || kinds[n].levels) return true;
+  want(kinds[n], n);
+  return false;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -245,7 +245,7 @@ function fill(eye, up) {
         z = R[i + 2] - eye.z,
         d = Math.sqrt(x * x + y * y + z * z),
         range = k.range * far;
-      if (d > range || (k.hours && ((k.lessons && !lessons) || !present(k.hours, R[i + 11])))) continue;
+      if (d > range || c.gone?.[j]) continue;
       if (!k.levels) {
         want(k, no);
         continue;

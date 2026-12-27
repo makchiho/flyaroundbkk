@@ -197,19 +197,22 @@ void main() {
   vec4 n = ns(vP.xz * .31);
   if (f > -.2) {
     // two cones, brightest a few steps ahead and fainter with every metre; on the kerb side (left) the beam reaches further
-    float z = vQ.y + .012 * f, k = smoothstep(.12, -.12, z / (f + 4.)), far_ = mix(11., 15., k) * mix(1., .72, vSm);
+    float z = vQ.y + .012 * f, k = smoothstep(.12, -.12, z / (f + 4.)), far_ = mix(9., 13., k) * mix(1., .8, vSm);
     float i = lobe(f, z - vZ.x) + lobe(f, z + vZ.x);
-    i *= smoothstep(.2, 6.5, f) * exp(-pow(max(f - 5., 0.) / far_, 1.5)) * smoothstep(mix(35.5, 21.5, vSm), 12., f);
+    i *= smoothstep(.2, 5., f) / (1. + f * f / (far_ * far_)) * smoothstep(mix(38., 23., vSm), 6., f);  // thinner with every metre, and no edge
     i *= 1. - smoothstep(vClear * .6, vClear + 1., f);  // the car in front stands in the light
-    e = mix(vZ.y < .62 ? vec3(1., .91, .76) : vec3(1., .80, .53), vec3(1., .80, .50), vSm) * i * 1.5;
+    e = mix(vZ.y < .62 ? vec3(1., .91, .76) : vec3(1., .80, .53), vec3(1., .90, .74), vSm) * i * mix(1.5, .8, vSm);
   }
-  if (r > -.3) e += vec3(1., .035, .015) * exp(-r * r * .42 - vQ.y * vQ.y * .75) * smoothstep(-.3, .3, r) * .9 * vZ.w;
+  // a breath of red behind the wheels; only the brakes throw more
+  if (r > -.3) e += vec3(1., .05, .02) * exp(-r * r * mix(1.1, .55, vZ.w) - vQ.y * vQ.y * mix(.9, 2.6, vSm)) * smoothstep(-.3, .3, r) * mix(.2, .11, vSm) * vZ.w;
   e *= vZ.z * (.8 + .4 * n.r) * (1. - .55 * uWet) * smoothstep(6.4, 3.4, abs(vQ.y));
   vec3 there = uSkyCol + localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .22;
+  // the lamps of the road itself, which only its own shader knows of: amber, so what a white lamp adds to it has to be blue against it
+  there += vec3(1., .60, .27) * uNight * .16 * (1. - uHere.x * .7);
   // a very bright spot gains less: the eye is used to it, and the ground there may have more light than this knows of
   // Under street lamps it only lifts what they show, joints and paint: the pools of several cars multiply there, and would wash it out
-  float lit = smoothstep(.02, .22, dot(there, vec3(.3, .5, .2))), most = mix(9., .55, lit);
-  vec3 k = e * mix(.8, .5, lit) / (there + dot(there, vec3(.3, .5, .2)) * .5 + .02);
+  float lit = smoothstep(.02, .22, dot(there, vec3(.3, .5, .2))), most = mix(mix(9., 4., vSm), .55, lit);
+  vec3 k = e * mix(.8, .5, lit) / (there + dot(there, vec3(.3, .5, .2)) * mix(.5, .2, vSm) + .02);
   gl_FragColor = vec4(k * most / (most + max(k.r, max(k.g, k.b))), 0.);
 }`;
 

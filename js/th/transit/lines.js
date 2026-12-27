@@ -39,11 +39,28 @@ const RULES = {
 //   rails: [from, to] where only rails and trains are ours, `high` metres above the sea;
 //   straight: [from, to, a point, another, blend]: dead straight there along the line through two points of the country, easing in and out over so many metres;
 //   first: where the middle of a train stands at the beginning of the line;
+//   hall: { at: a station in a hall built by hand that has its own platforms, up to `to` metres of the line; apart: how far its tracks lie from the middle there; half: how far ours go to either side of the station; many: people who wait }
+//     theirs: [from, to] of the platforms that somebody else has built, metres from the station: people wait there; rise: their height above the rails
+//   rail: [height, until, again]: the rails lie so high above the sea there, and from the last place on as elsewhere
+//   gone: stations of which we build nothing
 //   plain: stations of which we lay the platforms and nothing else
+const HUA = {
+  // the bay at the left of the old terminus (js/th/hua-lamphong): 6.7 m between two platforms, 10.85 m beside the middle of the hall
+  straight: [0, 82, [-1507.596, -577.535], [-1495.475, -496.436], 60],
+  hall: { at: 'Bangkok', to: 73, apart: 1.75, half: 190, many: 26 },
+  plain: ['Bangkok'],
+};
+// The new central station (js/lm/aphiwat): all lines that begin there leave from tracks 6 and 7 of its lower deck, on the viaduct from the first metre.
+const APHIWAT = {
+  straight: [0, 273, [1144.150, 6576.148], [1241.789, 6827.875], 90],
+  hall: { at: 'Krung Thep Aphiwat', theirs: [-20, 250], half: 250, apart: 2, rise: 0.95, many: 30 },
+  gone: ['Krung Thep Aphiwat'],
+  rail: [9.65, 850, 1150],
+};
 const HANDS = {
   // at the old terminus the longest train stands with its engine three metres from the buffers
-  east: { first: 97 },
-  pattaya: { first: 106 },
+  east: { first: 97, ...HUA },
+  pattaya: { first: 106, ...HUA },
   silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
@@ -64,7 +81,7 @@ const HANDS = {
 // that is. Checked by tools/test/transit-same.mjs.
 const SAME = {
   // the first metres at Hua Lamphong, Hat Yai and Thung Song
-  south: [[0, 200, 'north', 0]],
+  south: [[0, 272, 'north', 0]],
   padang: [[0, 480, 'south', 936486.1]],
   kantang: [[0, 300, 'south', 764885.6]],
   nongkhai: [[171450, 171700, 'ubon', 0], [172600, 260100, 'ubon', 1.95]],
@@ -79,10 +96,13 @@ const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export class Line {
   constructor(meta) {
     Object.assign(this, meta); // id, th, en, kind, len, box, two, bridge, tunnel, shares
-    this.hand = HANDS[meta.id] || {};
+    this.hand = { ...(meta.stations[0][3] === APHIWAT.hall.at && APHIWAT), ...HANDS[meta.id] };
     const { moved, level } = this.hand;
     this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s: moved?.[en] ?? s, side, th, en: en || th, rank, i, line: this })); // prettier-ignore
     if (level) this.bridge = meta.bridge.filter(([a]) => !level.includes(a));
+    // what the map takes for a tunnel is the roof of the hall
+    if (this.hand.rail) this.tunnel = meta.tunnel?.filter(([a]) => a > 600);
+    if (this.hand.rail) this.bridge = this.bridge.map((q) => (q[0] < 600 ? [-60, ...q.slice(1)] : q));
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;
     // timber viaducts along the cliff above the Khwae Noi
@@ -211,9 +231,11 @@ export class Line {
   }
   // how far each of the two tracks lies from the middle: 0 on single track
   apart(s) {
-    const o = this.on && this.same(s);
+    const o = this.on && this.same(s),
+      H = this.hand.hall;
     if (o && o[0].pairs) return o[0].apart(o[1]);
-    for (const [a, b, d] of this.pairs) {
+    for (const [a, b, wide] of this.pairs) {
+      const d = H?.to && s < H.to + 60 ? H.apart + (wide - H.apart) * smooth((s - H.to) / 60) : wide;
       if (s < a - 70) return 0;
       if (s <= b + 70) return d * smooth((s - a + 70) / 70) * smooth((b + 70 - s) / 70);
     }

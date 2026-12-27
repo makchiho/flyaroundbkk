@@ -1,7 +1,8 @@
 // What meets whoever steps off the sand of Pattaya Beach: a stall with fruit shakes, one with beach wear before a wall painted by hand, the prows of two
 // old long-tails full of flowers, flags, a bench under a frangipani.   welcome(P, y)
 import { drinks, rail } from '../andaman-wares.js';
-import { fishes } from './wall.js';
+import { fishes } from '../andaman-wall.js';
+import { bungalows, strand } from './bungalows.js';
 const { sin, cos, atan2, PI } = Math;
 // metres along the way from its first point and to its right -> [x, z]
 const A = [28.2, 181.8], U = [0.617, -0.787]; // prettier-ignore
@@ -136,6 +137,8 @@ export function welcome(P, y) {
   });
   { const [x, , z] = put(5.4, -10.4); P.tree('frangipani', x, z, 5.2, { lamp: 4 }); } // prettier-ignore
   { const [x, , z] = put(9, 11.2); P.tree('coconut', x, z, 9.5, { lamp: 4 }); } // prettier-ignore
+  bungalows(P, y, put);
+  strand(P, y, put);
   // to and fro between the sand and the street
   P.walk([[23, 188.5], at(2, 0.6), at(20, 0.4)], { width: 3.4, perMetre: 0.34, who: 'beach', hours: [7.5, 23] });
   // who sells, who drinks, who looks, who has just come

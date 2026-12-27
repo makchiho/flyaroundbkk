@@ -109,6 +109,7 @@ export function storyBoard(root, box) {
         p.append(el('span', '', a), el('b', '', b));
         L.push(p);
       };
+    if (k.with?.length) row(t('played_with'), k.with.map(own).join(', '));
     if (k.time) row(t('time_taken'), clock(k.time));
     if (k.best) row(t('best'), clock(k.best));
     for (const i of k.items || []) row(own(i), '');

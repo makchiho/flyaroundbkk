@@ -19,6 +19,8 @@ const cane = (g, a, b, r = 0.035, colour = POLE) => {
   const n = g.close ? 5 : 2;
   g.tube(Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n - (g.close ? 0.02 * (i % n ? 1 : 0) : 0), a[2] + ((b[2] - a[2]) * i) / n, r]), g.sides(7, 4)); // prettier-ignore
 };
+const shadeOf = (c, f) =>
+  (Math.round(((c >> 16) & 255) * f) << 16) | (Math.round(((c >> 8) & 255) * f) << 8) | Math.round((c & 255) * f);
 export function build(P) {
   const ground = (x, z) => P.ground(x, z);
   // ---- the posts: whatever people had to spare, thick and thin, short and tall, every two and a half metres ----
@@ -52,9 +54,44 @@ export function build(P) {
         };
         for (let i = 0; i < m; i++) {
           const a = s0 + ((s1 - s0) * i) / m, b = s0 + ((s1 - s0) * (i + 1)) / m, h = WIDE / 2, F = [edge(a, -h), edge(a, h), edge(b, h), edge(b, -h)].map((p) => p.slice(0, 3)); // prettier-ignore
-          const mat = hash(i, k, c, 8);
-          g.ink('bamboo', [0xb89c62, 0xa89064, 0xc4a86a, 0x9c8860][floor(mat * 4)], { age: 0.45 });
-          g.quad(F[0], F[1], F[2], F[3], { U: [[0, a], [WIDE, a], [WIDE, b], [0, b]] }); // prettier-ignore
+          const mat = hash(i, k, c, 8), old = hash(i, k, c, 11), sag = !g.fine ? 0 : old > 0.6 ? 0.03 + 0.09 * (old - 0.6) : 0.012; // prettier-ignore
+          // new mats are straw yellow, those that have seen a few rains grey or brown
+          const tint = old > 0.86 ? 0x5e4c34 : old > 0.6 ? [0x8a7450, 0x7d6e58][floor(mat * 2)] : [0xb89c62, 0xa89064, 0xc4a86a, 0x9c8860][floor(mat * 4)]; // prettier-ignore
+          const on = (u, v, up = 0) => { const l = F[0].map((q, n) => q + (F[3][n] - q) * v), r = F[1].map((q, n) => q + (F[2][n] - q) * v), wave = Math.sin(Math.PI * u) * Math.sin(Math.PI * v); return [l[0] + (r[0] - l[0]) * u, l[1] + (r[1] - l[1]) * u + up - sag * wave * (0.8 + 0.4 * Math.sin(5 * u + 9 * mat)), l[2] + (r[2] - l[2]) * u]; }; // prettier-ignore
+          // every mat begins its weave somewhere else, and one in three was laid the other way about
+          const o = 7 * mat, L = b - a, weave = (u, v) => (mat * 3 - floor(mat * 3) < 0.34 ? [v * L + o, u * WIDE + 3 * old] : [u * WIDE + 3 * old, v * L + o]); // prettier-ignore
+          const nu = g.fine ? 5 : 1, nv = g.fine ? 3 : 1; // prettier-ignore
+          for (let p = 0; p < nu; p++) {
+            // where people walk, in the middle, it is darker and smoother than at the edges
+            g.ink('bamboo', nu > 1 && (p === 1 || p === 2) ? shadeOf(tint, 0.86) : tint, { age: 0.32 + 0.3 * old });
+            for (let q = 0; q < nv; q++) { const c4 = [[p, q], [p + 1, q], [p + 1, q + 1], [p, q + 1]].map(([x, y]) => [x / nu, y / nv]); g.quad(...c4.map(([u, v]) => on(u, v)), { U: c4.map(([u, v]) => weave(u, v)) }); } // prettier-ignore
+          }
+          if (g.fine) {
+            // its end lies over the next one, never quite square, and frays
+            const lap = [0, 1, 2, 3, 4, 5].map((q) => 1 + (0.02 + 0.1 * hash(i, k, c, 20) * (hash(i, k, c, 21) < 0.5 ? q / 5 : 1 - q / 5) + 0.035 * hash(i, k, q, 22)) / L); // prettier-ignore
+            g.solid(false).ink('bamboo', shadeOf(tint, 0.93), { age: 0.4 });
+            for (let q = 0; q < 5; q++) { const c4 = [[q / 5, 0.95, 0.003], [(q + 1) / 5, 0.95, 0.003], [(q + 1) / 5, lap[q + 1], 0.012], [q / 5, lap[q], 0.012]]; g.quad(...c4.map(([u, v, y]) => on(u, v, y)), { U: c4.map(([u, v]) => weave(u, v)) }); } // prettier-ignore
+            g.solid(true);
+            // mended: a piece laid over the hole, held by a lath
+            if (hash(i, k, c, 12) < 0.3) {
+              const u = 0.12 + 0.4 * hash(i, k, c, 13), v = 0.15 + 0.4 * hash(i, k, c, 14), w = 0.28 + 0.12 * mat, l = 0.2 + 0.16 * old, t = 0.05 * (mat - 0.5); // prettier-ignore
+              const q = [[u, v + t], [u + w, v - t], [u + w + t * 0.5, v + l - t], [u + t * 0.5, v + l + t]]; // prettier-ignore
+              g.solid(false).ink('bamboo', old > 0.6 ? 0xc8ac70 : 0x7c6440, { age: 0.4 }).quad(...q.map(([u, v]) => on(u, v, 0.014)), { U: q.map(([u, v]) => [v * L * 1.1 + 2 * o, u * WIDE * 1.1]) }); // prettier-ignore
+              cane(g, on(u - 0.03, v + l * 0.5, 0.02), on(u + w + 0.03, v + l * 0.5, 0.02), 0.011);
+              g.solid(true);
+            }
+            // straw: ends of the weave that have come loose at the edges, and what the feet have carried there
+            if (g.close) {
+              g.solid(false);
+              for (let q = 0; q < 30; q++) {
+                const side = q % 2, u = side ? 0.995 - 0.16 * hash(i, k, q, 15) ** 2 : 0.005 + 0.16 * hash(i, k, q, 15) ** 2, v = hash(i, k, q, 16), len = 0.07 + 0.16 * hash(i, k, q, 17), out = q % 3 ? 0.4 : 1; // prettier-ignore
+                const p0 = on(u, v, 0.008), p1 = on(u + ((side ? 1 : -1) * len * out) / WIDE, Math.min(1, v + (len * (hash(i, k, q, 18) - 0.3)) / L), q % 3 ? 0.012 : -0.03 - 0.05 * mat); // prettier-ignore
+                g.ink('bamboo', [0xd8c084, 0xb89a5c, 0x8c7448][q % 3], { age: 0.2 }).beam(p0, p1, 0.013, 0.006);
+              }
+              g.solid(true);
+            }
+          }
+          g.ink('bamboo', tint, { age: 0.6 });
           const D = F.map(([x, y, z]) => [x, y - 0.07, z]);
           g.quad(D[3], D[2], D[1], D[0]).quad(D[0], D[1], F[1], F[0]).quad(D[1], D[2], F[2], F[1]).quad(D[3], D[0], F[0], F[3]);
           if (!g.fine) continue;
@@ -171,6 +208,9 @@ export function build(P) {
   P.crowd(1.2, -0.6, 3, 1.2, { y: Y, hours: [7.9, 18.4], snap: { share: 0.5 } });
   P.crowd(202, -76, 5, 2.4, { y: 14.66, hours: [7, 18] });
   P.sound('birds', -40, 3, -30, { r: 90, gain: 0.6 });
+  P.sound('bamboo floor', 0, 0, 0, { r: 150 });
+  P.sound('soft masts', 0, 0, 0, { r: 320 }); // at six the bridge belongs to the monks
+  P.sound('bell', 214, 16, -76, { r: 120 }); // over the fields
   P.sound('water', 28, -3, -15, { r: 26, gain: 0.5 });
   P.point({ id: 'bridge', name: 'The bridge of odd posts', local: 'สะพานซูตองเป้', x: 0, z: 0, r: 4, kind: 'view', about: 'Everybody in Kung Mai Sak gave a post, thick or thin. About six in the morning the monks come over from the hill, barefoot, one behind the other, and the village waits with rice.' }); // prettier-ignore
   P.point({ id: 'temple', name: 'Phu Sama', local: 'สวนธรรมภูสมะ', x: 203, z: -76, r: 5, kind: 'temple', about: 'The temple on the hill to which the bridge leads. The golden image in its hall is made as the Burmese make them. Take off your shoes before you go in.' }); // prettier-ignore

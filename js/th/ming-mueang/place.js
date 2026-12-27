@@ -22,7 +22,7 @@ export const place = {
     { poly: [[7.4, -34.5], [35.5, -34.5], [35.5, -12], [7.4, -12]], y: 0, soft: 6 }, // prettier-ignore
     { x: 0, z: 0, r: 5, y: 0, soft: 3 },
   ],
-  clear: [{ poly: [[-15.6, -21.4], [8.2, -21.4], [8.2, -33], [34.8, -33], [34.8, -12.4], [29.4, -12], [29.4, 28.6], [-15.6, 28.6]], roads: true }], // prettier-ignore
+  clear: [{ poly: [[-15.6, -21.4], [8.2, -21.4], [8.2, -33], [34.8, -33], [34.8, -12.4], [29.4, -12], [29.4, 28.6], [-15.6, 28.6]], roads: true, parked: true }], // prettier-ignore
   replaces: ['Wat Ming Mueang', 'วัดมิ่งเมือง', 'พุทธสถานอาคารมิ่งจอมเมือง', 'วิหารไม้ลายคำ วัดมิ่งเมือง เชียงราย'],
   about:
     'A temple in the middle of the town, older than its bright new roofs: it stood by one of the old gates, and its first name was that of a crouching elephant. One hall is red wood and gold, the other white stucco and mirrors under green tiles, and between them stands the old white chedi.',

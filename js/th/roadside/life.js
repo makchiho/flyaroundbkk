@@ -258,6 +258,52 @@ export function cooks(C, l) {
     }
   }
 }
+// What is brought to the shops of a town: one thing about every hundred and fifty metres of a street, and the hours it is there are in catalog.js
+export function deliveries(C, l) {
+  if (!C.town || l.f & (LINK | TRACK) || l.c < 1.5 || l.c > 5.6) return;
+  const { ground: g, put } = C;
+  for (const side of [1, -1]) {
+    const D = dice(C.ME + l.at(0, side * l.half)[0], C.MN + l.at(0, side * l.half)[1], 95);
+    for (let s = D.in(6, 90); s < l.len - 14; s += D.in(90, 190)) {
+      const what = D.pick(['iceTruck', 'greenTruck', 'gasRider', 'iceTruck', 'greenTruck']),
+        half = what === 'gasRider' ? 0.5 : 2.1,
+        off = l.half + (what === 'gasRider' ? 0.7 : 1.3),
+        col = D.pick(PAINT);
+      for (let t = s; t < Math.min(s + 45, l.len - 10); t += 2.3) {
+        const [x, y, a] = l.beside(t, side, off),
+          at = [-half, 0, half].map((u) => from(x, y, a, u, 0));
+        if (!l.clear(t, l.half + 9) || (side < 0 && l.gapAt(t)) || !g.home(x, y, a, 14)) continue;
+        if (!at.every((p) => g.free(...p, half > 1 ? 1.1 : 0.55))) continue;
+        for (const p of at) g.take(...p, half > 1 ? 1.25 : 0.5);
+        put(what, x, y, a, { col });
+        if (what === 'iceTruck') {
+          // at the shop's side of it, or behind
+          for (const [u, v] of [
+            [-1.6, -2.1],
+            [0.2, -2.1],
+            [-4.1, 0],
+            [-4.1, -1],
+          ]) {
+            const [px, py] = from(x, y, a, u, -v);
+            if (!g.claim(px, py, 0.55, 0.6)) continue;
+            put('iceSacks', px, py, a + D.in(-0.3, 0.3));
+            break;
+          }
+        }
+        s = t;
+        break;
+      }
+    }
+    // the papers lie before shutters that are still down
+    for (let s = D.in(4, 40); s < l.len - 6; s += D.in(35, 95))
+      for (let d = 1; d < 5; d += 0.4) {
+        const [x, y, a] = l.beside(s, side, l.half + d);
+        if (!(g.look(...from(x, y, a, 0, 0.8)) & 2)) continue;
+        if (l.clear(s, l.half + 5) && !(g.look(x, y) & 4) && g.claim(x, y, 0.25, 0.35)) put('papers', x, y, a + D.in(-0.5, 0.5));
+        break;
+      }
+  }
+}
 // what is put out in the early morning before a house, close to its wall, for the monks who come by on their round
 export function morning(C, l) {
   if (l.f & (LINK | TRACK) || l.c < 1.5) return;
