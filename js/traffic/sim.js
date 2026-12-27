@@ -360,7 +360,8 @@ function mind() {
       l ? l.push(v) : joint.set(w.to, [v]);
     }
     if (v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8) continue;
-    if (!idle) hot.push(v);
+    // whoever stands at a red light is seen by others, but has nothing to look out for
+    if (!idle && !(v.v < 0.05 && w.sig && !inside && light(w, clock) === 0)) hot.push(v);
     v.fx = Math.cos(v.an);
     v.fy = Math.sin(v.an);
     const k = slot(Math.floor(v.x / 12), Math.floor(v.y / 12));
@@ -891,7 +892,7 @@ export function focus(x, y, R, dens) {
       }
       if (!on) continue;
       live.push(...e.ways);
-      for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
+      for (const w of e.ways) w.far = d > 200 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
   gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));

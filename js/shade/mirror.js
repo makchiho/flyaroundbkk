@@ -23,7 +23,15 @@ vec4 mirrored(vec3 P, vec3 N, float d) {
   vec2 uv = q.xy / q.w * .5 + .5 + vec2(N.x, -abs(N.z)) * vec2(.35, .6) * uProj * 40. / (40. + d);
   // a ripple that points just past the rim of the picture sees what is at the rim: else ragged bits of bright sky stand along it
   float ok = step(-.06, uv.y) * step(abs(uv.x - .5), .56) * step(uv.y, 1.06);
-  vec4 m = textureLod(tRefl, clamp(uv, .002, .998), 0.);
+  // the picture is half as large as the screen and its edges are not smoothed: four looks, or the coping of a pond's wall lay in it as a saw blade
+  uv = clamp(uv, .002, .998);
+  vec2 t = .5 / vec2(textureSize(tRefl, 0));  // (further apart a firefly would lie there as four dots)
+  vec4 m = vec4(0.);
+  for (int i = 0; i < 4; i++) {
+    vec4 o = textureLod(tRefl, uv + t * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.), 0.);
+    m += vec4(o.rgb * o.a, o.a);  // what is empty has no colour to give
+  }
+  m = vec4(m.rgb / max(m.a, 1e-3), m.a * .25);
   m.rgb *= 5. / max(5., max(m.r, max(m.g, m.b)));  // a lamp is a streak here, not a spark
   return vec4(m.rgb, m.a * ok);
 }
