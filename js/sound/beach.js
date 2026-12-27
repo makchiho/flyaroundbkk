@@ -77,7 +77,7 @@ export class Beach {
     if (!p || !andaman(e, n)) return (this.boat = void this.boat?.stop(2));
     // out to sea is against [x, y], which points to the land
     const [X, Z] = this.toScene(e - x * p.off - y * p.along, n - y * p.off + x * p.along);
-    this.boat ??= new this.desk.Motor('longtail', { x: X, y: 0.6, z: Z, ref: 14, reach: 1100, own: false });
+    this.boat ??= new this.desk.Motor('longtail', { x: X, y: 0.6, z: Z, ref: 30, reach: 1200, own: false });
     this.boat.set({
       x: X,
       y: 0.6,
