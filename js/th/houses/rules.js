@@ -43,11 +43,11 @@ const LOW_KINDS = new Set([0, 1, 2, 5, 6, 7, 8]);
 // Country metres east and north (js/land/frame.js) to a part of the country
 const OLD_PORTS = [
   [-233, -648.5],
-  [-235.2, -543.8],
-  [10.2, -724.1],
-  [-98.1, -684.5],
-  [-205.5, -418.4],
-]; // the old quarters of Phuket, Takua Pa, Songkhla, Trang, Ranong, in km // prettier-ignore
+  [-235.4, -544],
+  [10.25, -724.7],
+  [-98.5, -684.6],
+  [-205.6, -418.4],
+]; // the old quarters by their streets on the map: Phuket, Takua Pa (Si Takua Pa Road), Songkhla (Nakhon Nok Road), Trang, Ranong (Ruangrat Road), in km // prettier-ignore
 export function region(E, N) {
   const e = E / 1000,
     n = N / 1000;

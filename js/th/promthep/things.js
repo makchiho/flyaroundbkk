@@ -22,7 +22,8 @@ export function crag(g, a, b, w, h, y, seed = 1) {
   const edge = (q) => 1 - abs(2 * q - 1); // a crest where the noise is in the middle
   g.ink('rock', 0x84705a, { q: 0.02, age: 0.3 }).sheet(
     (u, v) => {
-      const s = u * l, k = v * 2 - 1, W = mix(w[0], w[1], u) * (0.55 + 0.75 * rough(s * 0.11 + seed, 7 + (k > 0 ? 3 : 0))); // prettier-ignore
+      const dive = max(0, (u - 0.7) / 0.3) ** 2; // its end goes down narrow and deep, or it lies in the clear water like a cut sheet
+      const s = u * l, k = v * 2 - 1, W = mix(w[0], w[1], u) * (1 - 0.7 * dive) * (0.55 + 0.75 * rough(s * 0.11 + seed, 7 + (k > 0 ? 3 : 0))); // prettier-ignore
       const x = a[0] + t[0] * s + t[1] * k * W, z = a[1] + t[1] * s - t[0] * k * W; // prettier-ignore
       // slabs that all lean the same way, broken across: teeth, not mounds
       const tooth = edge(rough(s * 0.17 + k * 0.5, seed)), blade = edge(rough((s + k * W * 0.6) * 0.3, seed + 4)), chip = rough(x * 0.9, z * 0.9); // prettier-ignore
@@ -30,7 +31,11 @@ export function crag(g, a, b, w, h, y, seed = 1) {
       let q = top * flank ** 0.7 * end * (0.18 + 0.8 * tooth ** 1.7 + 0.45 * blade ** 2) + 0.7 * chip * flank;
       const s0 = (q + 0.5 * k) / 1.3, f = s0 - floor(s0); // prettier-ignore
       q = mix(q, (floor(s0) + f ** 4) * 1.3 - 0.5 * k, 0.55 * flank);
-      return [x + 0.6 * (chip - 0.5), y - 1.2 + q + (abs(k) > 0.99 ? -7 : 0), z + 0.6 * (rough(x * 1.1, z * 0.8) - 0.5)];
+      return [
+        x + 0.6 * (chip - 0.5),
+        y - 1.2 - 8 * dive + q + (abs(k) > 0.99 ? -7 : 0),
+        z + 0.6 * (rough(x * 1.1, z * 0.8) - 0.5),
+      ];
     },
     max(10, l / (g.fine ? 0.9 : 3)),
     max(8, (w[0] + w[1]) / (g.fine ? 1.1 : 3)),

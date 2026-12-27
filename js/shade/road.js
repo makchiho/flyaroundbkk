@@ -319,7 +319,16 @@ void main() {
       if (abs(N.y) < .5) a = mix(vec3(.035), vec3(.62, .61, .57), smoothstep(-.02, .02, abs(fract(vR.y / 1.2) - .5) - .25)) * (.7 + .4 * n.r);
       ao = .95;
     }
-    em = a * vec3(1., .62, .3) * uNight * .22;
+    // joints from span to span, and a dark streak below every drain
+    float fy = fwidth(vR.y), rim = smoothstep(.45, 1., abs(vR.x) / (vR.z * .5)), under = smoothstep(-.1, -.6, N.y);
+    if (fy > 1e-5 && abs(vR.x) < 90.) {
+      float k = floor(vR.y / 7.);
+      a *= 1. - .5 * pulse(vR.y / 28., 0., .006, fy / 28.);
+      a *= 1. - .6 * h11(k) * smoothstep(.10 + .06 * m.r, .02, abs(fract(vR.y / 7.) - .3 - .4 * h11(k + 7.))) * rim * smoothstep(.25, .05, fy / 7.);
+      a *= 1. - .25 * under;
+    }
+    // the lamps stand on the deck: from below their light is seen at its edge alone
+    em = a * vec3(1., .62, .3) * uNight * .22 * mix(1., .06 + .5 * rim * rim, under);
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
   gStreet = 0.;

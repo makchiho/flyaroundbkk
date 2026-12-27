@@ -1,6 +1,6 @@
 // node tools/dev/walk/farjump.cjs CHECKOUT OUT.png [query] : two far jumps in a real browser, by air to Pattaya and on foot to Patong, with the land LAG=6 seconds late.
 // Prints by the clock what of the land is there and how thick the cloud is; a picture every two seconds, in one sheet. HOW=fly or foot: only that one;
-// HOW=foot:101.8,16.87 : to there instead.
+// HOW=foot:101.8,16.87 : to there instead; HOW=drive or drive:lon,lat : at the wheel.
 const { chromium } = require('playwright'),
   { slot, free } = require(process.env.HOME + '/thai/tools/queue.js');
 const [co, out, query = ''] = process.argv.slice(2);
@@ -24,7 +24,7 @@ const [co, out, query = ''] = process.argv.slice(2);
     await p.waitForTimeout(6000);
     const shots = [];
     const logs = [];
-    for (const one of (process.env.HOW || 'fly foot').split(/ |,(?=f)/)) {
+    for (const one of (process.env.HOW || 'fly foot').split(/ |,(?=[fd])/)) {
       const [how, spot] = one.split(':');
       const lag = +(process.env.LAG || 6) * 1000;
       if (lag)
@@ -45,7 +45,7 @@ const [co, out, query = ''] = process.argv.slice(2);
             B.mods.bird?.flying?.() && B.mods.bird.leave();
             const [x, z] = toScene(E, N);
             B.C.go({ x, z, y: 0, d: 900, yaw: 0, pit: 0.45 });
-          } else play.jump(E, N, { mode: 'foot' });
+          } else play.jump(E, N, { mode: how, ...(how === 'drive' && { ride: 'tuktuk' }) });
           let was = '';
           const look = () => {
             if (window.run !== me) return;
@@ -63,6 +63,8 @@ const [co, out, query = ''] = process.argv.slice(2);
                 clouds?.missing(x, z)?.id ?? '-',
                 'wood',
                 land.planted?.(x, z, 150) ?? '-',
+                'ride',
+                !!play.ride,
                 'fly',
                 B.C.fly?.t?.toFixed(1) ?? '-',
                 'idle',

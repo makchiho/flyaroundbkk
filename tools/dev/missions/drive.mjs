@@ -22,11 +22,19 @@ const names = process.argv.slice(2),
     return L;
   };
 const town = cover(tileOf, (a, b) => `data/t${a}_${b}.png`);
-if (town.length) {
+// a town with a map of its own only counts if both ends lie in it
+if (at.every((p) => town.some(([a, b]) => tileOf(p[0], p[1]).join() === a + ',' + b))) {
   const L = [];
   for (const [a, b] of town) L.push(...linesOf(await table(file(`data/t${a}_${b}.png`)), a, b));
   nets.push(netOf(L));
-} else nets.push(joined(await Promise.all(cover(landOf, (a, b) => `th/net/${a}_${b}.png`).map(([a, b]) => net(path.join(root, `th/net/${a}_${b}.png`))))));
+} else
+  nets.push(
+    joined(
+      await Promise.all(
+        cover(landOf, (a, b) => `th/net/${a}_${b}.png`).map(([a, b]) => net(path.join(root, `th/net/${a}_${b}.png`))),
+      ),
+    ),
+  );
 // fewer points: none that lies nearer than 1.2 m to the line without it
 const thin = (L) => {
   if (L.length < 3) return L;
@@ -35,7 +43,8 @@ const thin = (L) => {
   let far = 0,
     k = 0;
   L.forEach((p, i) => {
-    const d = l < 2 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l;
+    const d =
+      l < 2 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l;
     if (d > far) ((far = d), (k = i));
   });
   return far < 1.2 ? [a, b] : [...thin(L.slice(0, k + 1)).slice(0, -1), ...thin(L.slice(k))];
@@ -51,6 +60,12 @@ for (let i = 1; i < at.length; i++) {
   for (let k = 0; k < r.line.length; k += 2) L.push([r.line[k], r.line[k + 1]]);
   const T = thin(L);
   heading = Math.atan2(T.at(-1)[0] - T.at(-2)[0], T.at(-1)[1] - T.at(-2)[1]);
-  console.log(`// ${Math.round(r.length)} m, ${r.steps.length} corners: ${r.steps.map((s) => s.kind + '@' + Math.round(s.at)).join(' ')}`);
-  console.log(`  '${names[i - 1]}>${names[i]}': [${T.flat().map((v) => Math.round(v)).join(', ')}],`);
+  console.log(
+    `// ${Math.round(r.length)} m, ${r.steps.length} corners: ${r.steps.map((s) => s.kind + '@' + Math.round(s.at)).join(' ')}`,
+  );
+  console.log(
+    `  '${names[i - 1]}>${names[i]}': [${T.flat()
+      .map((v) => Math.round(v))
+      .join(', ')}],`,
+  );
 }
