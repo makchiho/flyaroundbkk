@@ -168,12 +168,13 @@ const wood = (e) => {
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
 function listen() {
-  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
     (name, gain = 1) =>
     () =>
       play(name, { ...feet(0.4), gain, bus: 'own' });
   game.on('splash', body('splash'));
+  game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));
@@ -319,13 +320,18 @@ const SOLE = {
   [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
   steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
 }; // prettier-ignore
+/** 0..1: how loud it is all round, a still lane or a busy street */
+const loud = () => ss(-50, -38, desk.count.back ?? -60);
 export function step(surface = 'asphalt', how = {}) {
   if (!playing) return;
   const w = mods?.weather?.now ?? {},
     s = SOLE[surface] ?? surface,
     g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
   const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
-  desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
+  let soft = g;
+  // where the street is loud the ear leaves one's own feet out; gravel, leaves and boards one hears all the same
+  if (!/gravel|wood|leaves|metal/.test(s)) soft *= 1 - 0.44 * loud();
+  desk.shot(name, { ...how, gain: soft, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
   // on wet ground a little splash with it
   if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
     desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
@@ -435,6 +441,18 @@ function around(e, up) {
   return { near, sea: best };
 }
 
+// Drivers here have patience: whoever is stopped hoots, once more after a while, and then waits
+const hooted = new WeakMap(); // car -> { n: how often, at: when it last did, tried: when it last wanted to }
+function hoots(car, t = performance.now() / 1000) {
+  if (!car) return true;
+  const q = hooted.get(car),
+    again = !q || t - q.tried > 15; // it has gone on in between
+  if (again) return !!hooted.set(car, { n: 1, at: t, tried: t });
+  q.tried = t;
+  if (q.n > 1 || t - q.at < 12) return false;
+  Object.assign(q, { n: 2, at: t });
+  return true;
+}
 // ---- traffic: the nearest vehicles of the city have engines ----
 const MODEL = {
     sedan: 'taxi',
@@ -597,7 +615,7 @@ const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, c
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
   AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
-  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile']); // right above the head: no wall and no lid before it
+  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile', 'reef.crackle']); // right above the head: no wall and no lid before it; and a reef, which one hears in the water itself
 // a place says it with P.roof()
 function ofPlaces(ear) {
   const out = [];
@@ -854,6 +872,7 @@ function survey(now, up, under) {
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
     under,
+    salt: !!shore,
     relief,
     room,
     wild,
@@ -966,7 +985,7 @@ function famous(ear, now) {
         ghost = q.kind.startsWith('ghost'),
         // (the people begin to count anew every 5000 seconds)
         key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
-        at = { x, y, z, reach: r * 2.5, gain };
+        at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {
@@ -988,6 +1007,14 @@ function famous(ear, now) {
     });
   };
   for (const [id, p] of standing) {
+    // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
+    if (p.at)
+      p.moving?.forEach((q, j) =>
+        q.at(clock.time()).forEach(([a, b], k) => {
+          const [x, z] = p.toScene(a, b);
+          source(id, 1000 + 10 * j + k, q, x, p.y0 + p.ground(a, b) + 1, z);
+        }),
+      );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));

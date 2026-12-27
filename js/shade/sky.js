@@ -739,7 +739,8 @@ uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uR, uU, uF, uCam, uSun;
 uniform vec2 uNF;
 uniform vec4 uHaz, uCloud, uCells[2];
-uniform float uFrame, uTime, uLay, uVol, uNight, uDamp, uFloor, uFine;
+uniform float uFrame, uTime, uLay, uVol, uNight, uDamp, uFloor, uFine, uDamps;
+uniform vec4 uDampAt[4], uDampHow[4];  // pockets of damp air, js/sky/damp.js
 ${LAMPMAP}
 ${CLOUDSH}
 float sun(vec3 P) {
@@ -773,6 +774,34 @@ void main() {
     W2 += w;
   }
   gl_FragColor = vec4(uVol > .5 ? lit / max(W, 1e-7) : 0., thick / max(W2, 1e-7), min(zl, 60000.), 0.);
+  if (uDamps > .5) {
+    // the stretch of the way from the first pocket to the last, in steps of its own; by day the fourth number is free for it
+    float t0 = 1e5, t1 = 0.;
+    for (int i = 0; i < 4; i++) {
+      vec3 s = 1. / vec3(uDampAt[i].w, uDampHow[i].x, uDampAt[i].w), o = (uCam - uDampAt[i].xyz) * s, q = v * s;
+      float a = dot(q, q), b = dot(o, q), h = b * b - a * (dot(o, o) - 1.);
+      if (h > 0. && uDampHow[i].y > 0.) {
+        h = sqrt(h);
+        if (h > b) t0 = min(t0, max((-b - h) / a, 0.));
+        t1 = max(t1, (h - b) / a);
+      }
+    }
+    float dt = (min(t1, d) - t0) / 16., sum = 0., deep = 0.;
+    if (dt > 0.)
+      for (int i = 0; i < 16; i++) {
+        vec3 P = uCam + v * (t0 + (float(i) + j) * dt);
+        float a = 0.;
+        for (int k = 0; k < 4; k++) {
+          vec3 q = (P - uDampAt[k].xyz) / vec3(uDampAt[k].w, uDampHow[k].x, uDampAt[k].w);
+          a += uDampHow[k].y * smoothstep(1., .2, dot(q, q));
+        }
+        // it drifts in wisps
+        a *= .45 + 1.1 * textureLod(tNoise, P.xz * .021 + P.y * vec2(.017, -.013) + uTime * vec2(.0021, -.0013), 0.).r;
+        deep += a * dt;
+        sum += a * dt * exp(-deep) * (.06 + sun(P));
+      }
+    gl_FragColor.w = sum;
+  }
   if (uNight < .02) return;
   // street light only fills the lowest hundred metres: spend all steps there, none on the sky above
   float TOP = 120. + uFloor;
@@ -818,7 +847,7 @@ uniform float uFloor, uBase, uBow, uShim, uWide, uSteam, uGround;  // the low gr
 uniform vec4 uShaft[3];  // rain falling from storms near by: x, z from the eye, radius, extinction per metre
 uniform vec3 uShaftC;
 uniform sampler2D tMist;  // fog in the valleys and cloud on the hills (mist.js): its light, and in alpha what is seen through it
-uniform float uMisty;
+uniform float uMisty, uDamps;
 ${SKYUV}
 ${BEAM_GLSL}
 float Z(vec2 u) {
@@ -904,6 +933,10 @@ vec3 streets(vec3 s) {
   float r = uGlare.y < .02 ? s.x : s.z * 1.5;
   return vec3(r, mix(min(r, s.z), max(r, s.z), .36), s.z) * uStreets;
 }
+// the sun in a pocket of damp air (js/sky/damp.js), s: how much of it the way to the eye has met
+vec3 damp(vec3 c, float s, float mu) {
+  return c * (1. - .2 * min(s, 1.)) + uSunCol * s * (.24 + .5 * pow(mu, 3.) + 1.2 * pow(mu, 16.));
+}
 // how much haze lies on the way to a point
 float air(float y0, float y1, float d) {
   float I = layer(900., y0, y1, d) * uHaz.x + layer(uLay, y0, y1, d) * uHaz.y;
@@ -988,7 +1021,11 @@ void main() {
     // lights drawn against the sky keep their glow, dimmed by the air
     c = heavens(D) + c * exp(-900. * (uHaz.x + uHaz.y * .3));
     c = between(c, D, 90000., pan(skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb, 0.);
-    if (uNight > .02 && D.y < .7) c += streets(aerial(60000.)) * smoothstep(.7, .3, D.y);  // cut off at once it left a round edge at thirty degrees
+    if ((uNight > .02 && D.y < .7) || uDamps > .5) {
+      vec3 s = aerial(60000.);
+      if (uDamps > .5) c = damp(c, s.z, max(dot(D, uSun), 0.));
+      else c += streets(s) * smoothstep(.7, .3, D.y);  // cut off at once it left a round edge at thirty degrees
+    }
     if (uBeamC.x > 0.) {
       // through a row of doors the sun is white: its red disc gives way to the glare
       c *= 1. - .97 * uBeamSun.w * smoothstep(.99985, .99996, dot(D, uSun));
@@ -1027,7 +1064,8 @@ void main() {
   // light from streets and signs hangs in the lowest air
   float g = layer(38., y0, y1, d) * (uHaz.x + uHaz.y) * 1.6;
   c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
-  c += street;
+  if (uDamps > .5) c = damp(c, sh.z, mu);
+  else c += street;
   c += flashAir(D) * (1. - T);
   // wet asphalt steams when the sun comes back: rags no higher than a man that hang one behind the other, best seen against the light
   if (uSteam > .01 && uCam.y - uGround < 40.) {

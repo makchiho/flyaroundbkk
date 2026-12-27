@@ -5,11 +5,12 @@ import { country, guests } from '../andaman-life.js';
 import { alms } from '../ayutthaya/alms.js';
 import { closing } from '../ayutthaya/closing.js';
 import { bench, pot } from '../kit/parts.js';
+import { dice } from '../kit/ruins.js';
 import { stand, supper, wire } from '../hua-hin-night/index.js';
 import { kitchen } from '../mae-salong-market/wares.js';
 import { crates, hanging, scales, spread } from '../market/stalls.js';
 export { place } from './place.js';
-const { sin, cos, PI, hypot } = Math;
+const { abs, sin, cos, PI, hypot } = Math;
 const OPEN = [6, 20], Y = 0.09; // when they sell; the decks // prettier-ignore
 const DECKS = [[2.1, 10.4, -17.8, -3.9], [1.8, 9.2, 3.9, 17.8]]; // x from, to, z from, to // prettier-ignore
 // x, z, turn, what, name, colour of the canvas
@@ -75,6 +76,57 @@ function board(P, g, lines, back) {
   g.beam([-2, 3.2, 0], [2, 3.2, 0], 0.12, 0.16);
   for (const a of [0, 180]) g.at(0, 2.35, 0, a, 1, (g) => P.sign(g.move(0, 0, 0.05), lines, 3.3, 0.78, { back, ink: 0xfff4d8, night: 0.5 }));
 }
+/** tar from the pier up the street: laid in pieces, patched, cracked, sealed again; wet in the morning, when it has been washed down */
+function street(P) {
+  const tar = { mat: 'concrete', colour: 0x47443f, ink: { age: 0.3 } }, W = 1.55, X = -39.5; // there it meets the wide road
+  const up = (x, z) => (x < -2.8 ? P.ground(x, z) + 0.035 : 0.053);
+  P.part('street', { near: 90, close: 14, cast: false }, (g) => {
+    g.solid(false);
+    const q = dice(41), n = 9, E = Array.from({ length: n + 1 }, () => X + 3.2 * q()); // prettier-ignore
+    // it runs out ragged into the older road
+    for (let i = 0; i < n; i++) P.paving(g, [[E[i], -W + (2 * W * i) / n], [X + 4, -W + (2 * W * i) / n], [X + 4, -W + (2 * W * (i + 1)) / n], [E[i + 1], -W + (2 * W * (i + 1)) / n]], { ...tar, lift: 0.035, cell: 20 });
+    P.paving(g, [[X + 4, -W], [-2.7, -W], [-2.7, W], [X + 4, W]], { ...tar, lift: 0.035, cell: 4 });
+    // its last metres stand out over the bank: level with the street, not with the land below
+    P.paving(g, [[-3, -W], [8.4, -W], [8.4, W], [-3, W]], { ...tar, y: 0.017, lift: 0.036 });
+    if (!g.fine) return;
+    const at = (x, z, h) => [x, up(x, z) + h, z], bar = (x0, z0, x1, z1, w, h) => { const l = hypot(x1 - x0, z1 - z0) || 1, a = ((z1 - z0) / l) * w, b = ((x1 - x0) / l) * w; g.quad(at(x0 - a, z0 + b, h), at(x1 - a, z1 + b, h), at(x1 + a, z1 - b, h), at(x0 + a, z0 - b, h)); }; // prettier-ignore
+    // where a pipe was laid: younger tar, cut out square, its rim sealed
+    for (const [x, z, l, w, c] of [[-33, 0.5, 1.5, 1.7, 0x57524a], [-19.5, -0.2, 0.8, 2.7, 0x383532], [-9.4, 0.8, 2.2, 0.8, 0x36332f], [3.6, -0.6, 1.7, 1.1, 0x55504a]]) {
+      const [a, b, c0, d] = [x - l / 2, x + l / 2, z - w / 2, z + w / 2]; // prettier-ignore
+      g.ink('concrete', c, { age: 0.3 }).quad(at(a, d, 0.004), at(b, d, 0.004), at(b, c0, 0.004), at(a, c0, 0.004)).ink('plain', 0x24221f);
+      for (const L of [[a, c0, b, c0], [b, c0, b, d], [b, d, a, d], [a, d, a, c0]]) bar(...L, 0.014, 0.006);
+    }
+    // cracks: along the wheels and across, some with a branch
+    g.ink('plain', 0x22201e, { age: 0.2 });
+    for (let i = 0; i < 18; i++) {
+      let x = -34.5 + 2.35 * i + q(), z = (q() - 0.5) * 2.6, t = q() < 0.45 ? 1.57 : (q() - 0.5) * 0.9, w = 0.005 + 0.007 * q(); // prettier-ignore
+      for (let k = 0; k < 5 + 6 * q(); k++) {
+        const s = 0.14 + 0.24 * q(), a = x + s * cos(t), b = z + s * sin(t); // prettier-ignore
+        if (abs(b) > W - 0.05 || a > 8.2) break;
+        bar(x, z, a, b, w, 0.0075);
+        if (q() < 0.25) bar(a, b, a + 0.2 * cos(t + 0.9), Math.max(-W, Math.min(W, b + 0.2 * sin(t + 0.9))), w * 0.7, 0.0075);
+        [x, z, t, w] = [a, b, t + (q() - 0.5) * 1.1, w * 0.93];
+      }
+    }
+  }); // prettier-ignore
+  // water that has not run off yet, in the hollows
+  const q = dice(77), pools = Array.from({ length: 13 }, (_, i) => { const x = -24 + 2.4 * i + 1.4 * q(), s = 0.5 + 0.8 * q(), z = (i % 2 ? 1 : -1) * (W - 0.36 * s - 0.1 - 0.5 * q()); return [x, up(x, z) + 0.002, z, (q() - 0.5) * 16, [s * 1.5, 1, s * 0.6], 0]; }).filter(([x]) => abs(x + 2.8) > 2); // none where the land falls away // prettier-ignore
+  const wet = P.copies('wet', { near: 34, close: 12, far: 90, cast: false }, (g) => {
+    // the tar grows darker towards the hollow by degrees, its edge follows the grain; only the middle shines. Waves have no place on two millimetres of water
+    const n = g.fine ? 72 : 30, blot = (r, h, e) => g.flat(Array.from({ length: n }, (_, i) => { const a = (-i * 2 * PI) / n, k = 0.5 * r * (1 + 0.17 * sin(2 * a + 1) + 0.09 * sin(3 * a + 2) + e * (0.05 * sin(7 * a + 9 * e) + 0.035 * sin(13 * a + 4 * e) + 0.03 * sin(23 * a))); return [k * cos(a), k * sin(a)]; }), h); // prettier-ignore
+    g.solid(false);
+    [['concrete', 0x3f3c37, 1.5, 1.5], ['concrete', 0x37342f, 1.36, 1.3], ['concrete', 0x2e2b27, 1.22, 1.2], ['concrete', 0x25231f, 1.06, 1.1], ['granite', 0x161513, 0.7, 1]].forEach(([mat, c, r, e], i) => (g.ink(mat, c, { age: 0.2 }), blot(r, 0.001 * i, e))); // prettier-ignore
+    g.tread.push([0, g.i]);
+  }, pools.map((r) => r.slice(0, 5))); // prettier-ignore
+  let was = null;
+  P.tick((dt, eye, time, h) => {
+    // washed down before the monks come; by nine the sun has taken it
+    const k = h < 4.8 || h > 9 ? 0 : Math.round(Math.min(1, (h - 4.8) * 8, (9 - h) / 1.6) * 40) / 40;
+    if (k === was) return;
+    was = k;
+    pools.forEach(([x, y, z, t, [a, b, c]], i) => wet.set(i, k ? [x, y, z, t, [a * k, b, c * k]] : [x, y - 60, z, 0, 0.001]));
+  });
+}
 export function build(P) {
   P.flood(0xffc080, 0.6, 5, 1.4);
   DECKS.forEach((d, i) => P.part(`deck ${i ? 'south' : 'north'}`, { near: 160, close: 14 }, (g) => deck(P, g, d, i ? 1 : -1)));
@@ -83,13 +135,7 @@ export function build(P) {
     g.at(5.2, 0, 3.75, 0, 1, (g) => board(P, g, ['โรตีสายไหม ของฝาก', 'SWEETS TO TAKE HOME'], 0x2a5a4a));
   });
   // the street as the end of a market is: dark tar, washed down every morning. The one of the map takes the light of its lamps as if it were sand
-  P.part('street', { near: 90, close: 16, cast: false }, (g) => {
-    g.solid(false);
-    const tar = { mat: 'granite', colour: 0x47443f, ink: { age: 0.35 } };
-    P.path(g, [[-62, 0], [-2.7, 0]], 3.1, { ...tar, lift: 0.035 });
-    // its last metres stand out over the bank: level with the street, not with the land below
-    P.paving(g, [[-3, -1.55], [8.4, -1.55], [8.4, 1.55], [-3, 1.55]], { ...tar, y: 0.017, lift: 0.036 });
-  });
+  street(P);
   // ---- stalls: the frames stay, what is sold comes and goes ----
   const place = ([x, z, turn]) => [x, Y, z, turn];
   P.copies('stand', { near: 70, close: 16, far: 400, solid: true }, stand, STALLS.map((s) => [...place(s), 1, s[5]]));

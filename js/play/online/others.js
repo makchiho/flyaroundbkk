@@ -22,6 +22,7 @@ const SIT = { car: [[0.05, 0.62, 0.36], [0.05, 0.62, -0.36], [-0.85, 0.62, -0.36
 // [name in js/traffic/models.js, variant, hips until the garage has told them, 1: that model has nobody on it]
 const AS = {
   tuktuk: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]], flying: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
+  frog: ['frog', 0, [[0.2, 0.7, 0], [-0.45, 0.7, 0.42], [-0.95, 0.7, -0.42]]],
   scooter: ['scoot', 0, SIT.bike], moped: ['moto', 0, SIT.bike], motorbike: ['roadster', 5, SIT.bike, 1],
   bicycle: ['bicycle', 5, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]], 1], samlor: ['samlor', 5, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]], 1],
   taxi: ['taxi', 1, SIT.car], songthaew: ['pickup', 2, SIT.car], bus: ['bus', 2, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
@@ -165,14 +166,17 @@ function figureOf(o) {
   return o.view.figure ?? null;
 }
 // a passer-by of the crowd in the place of a player; never a monk and never a child
-function crowd(P, o, x, y, z, yaw, dt, sitting) {
+// who sleeps in a bed or a tent sits there quietly for the others
+const actOf = (s) => (ACTS[s.act] === 'sleep' ? 'sitfloor' : ACTS[s.act] || '');
+function crowd(P, o, x, y, z, yaw, dt, sitting, swims = 0) {
   const s = o.s,
     v = o.view,
-    act = ACTS[s.act] || '',
+    act = actOf(s),
     speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
     figure = figureOf(o);
-  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting) ? 1 : 0; // then the crowd only gives the soft shade on the ground
-  if (!P || (drawn && (sitting || v.d > 120))) return;
+  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting, swims) ? 1 : 0; // then the crowd only gives the soft shade on the ground
+  if (swims && !drawn) y -= 0.2;
+  if (!P || (drawn && (sitting || swims || v.d > 120))) return;
   const arms = ACT4[act] ?? 0,
     seed = 0.05 + ((o.tag % 9973) / 9973) * 0.9,
     key = (o.tag % 9973) * 64 + arms;
@@ -333,7 +337,7 @@ export function draw(others, dt, { riding, mine, people }) {
     if (b?.ready) {
       const a = b.a;
       a.show?.(true);
-      const act = ACTS[s.act] || undefined,
+      const act = actOf(s) || undefined,
         doing = { act, t: act ? s.age : undefined },
         in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
       if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
@@ -369,11 +373,12 @@ export function draw(others, dt, { riding, mine, people }) {
         P,
         o,
         v.x,
-        v.y - (s.mode === MODE.swim || s.mode === MODE.dive ? 0.2 : 0),
+        v.y,
         v.z,
         v.yaw,
         dt,
         s.mode === MODE.sit || (!!s.on && !!(s.bits & BIT.sits)),
+        s.mode === MODE.swim ? 1 : s.mode === MODE.dive ? 2 : 0,
       );
   }
   list.length = n;

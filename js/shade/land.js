@@ -520,7 +520,9 @@ void main() {
         stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
       if (stony > 0.) {
         vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
-        vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
+        vec4 e1 = textureLod(tNoise, e / 11., 0.);
+        if (textureLod(tNoise, e / 37. + .1, 0.).g > .5) e = mat2(.8, .6, -.6, .8) * e * .87 + 5.3; // pieces of the pattern turned about, or a wall shows it in rows
+        vec4 e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
         float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
         rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
         rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
@@ -549,6 +551,10 @@ void main() {
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
   vec3 bump = normalize(abs(det) * N - sign(det) * ((dFdx(H) + dH.x) * r1 + (dFdy(H) + dH.y) * r2) + N * 1e-9);
+  // Loose ground slips where it is steeper than some 35 degrees, and in sand the light from grain to grain softens it further: dents steeper than that
+  // turned away from the sun, and lay as blue-black specks in every beach
+  vec3 lean = bump / max(dot(bump, N), .05) - N;
+  bump = normalize(N + lean / sqrt(1. + dot(lean, lean) * mix(k == 8. ? 4.6 : 1.6, .05, steep)));
   // never so steep that single dots turn black
   float tilt = max(dot(bump, N), .05);
   bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));

@@ -3,7 +3,8 @@
 import { granite, block, boulder, over, strewn } from '../granite.js';
 import { within } from '../karst-field.js';
 import { fleet, lane, bulbs, walkway, keepers } from '../andaman.js';
-import { wares } from '../andaman-wares.js';
+import { wares, backs } from '../andaman-wares.js';
+import { welcome } from './gate.js';
 import { place, STREET, SIDE, KRA, USEN } from './place.js';
 export { place };
 const { max, sin, atan2, hypot, PI } = Math;
@@ -26,9 +27,10 @@ export function build(P) {
   P.part('street', { near: 160, close: 0 }, (g) =>
     P.path(g, STREET, 4.6, { mat: 'brick', colour: 0xb08a72, lift: 0.05, step: 2.5 }),
   );
-  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.08 }); // prettier-ignore
-  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.1 });
+  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.055 }); // prettier-ignore
+  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.065 });
   wares(P, shops, { y });
+  backs(P, shops, { y, d: 5.4 });
   keepers(P, shops, { y });
   P.part('gate', { near: 220 }, (g) => {
     const [x, z] = [36, 172];
@@ -42,6 +44,7 @@ export function build(P) {
       }
     });
   });
+  welcome(P, y);
   // ---- the pier: boxes of plastic that rise and sink with the tide, and the boats tied to it ----
   const u = -0.59, v = 0.807, A = [84, 233], turn = (atan2(u, v) * 180) / PI, on = (d, s) => [A[0] + u * d - v * s, A[1] + v * d + u * s]; // prettier-ignore
   let dry = 0;
@@ -55,6 +58,7 @@ export function build(P) {
     g.at(x, 0, z, turn, 1, (g) => {
       for (let d = from; d < end; d += 2)
         g.ink('plain', (d - from) % 8 < 2 ? 0xd87a28 : 0x2f62a0).box(0, -0.15, d + 1, 2.96, 0.75, 1.94);
+      g.ink('plain', 0x1c3a60).box(0, 0.1, (from + end) / 2, 2.8, 0.44, end - from); // what shows in the joints
       for (let s = -9; s < 10; s += 2) g.ink('plain', 0x2f62a0).box(s, -0.15, end + 1.5, 1.94, 0.75, 2.94);
       if (g.fine) for (let d = from + 3; d < end; d += 8) for (const s of [-1.6, 1.6]) g.ink('metal', 0xd8d8d2).tube([[s, -2.5, d, 0.05], [s, 1.7, d, 0.05]], 6); // prettier-ignore
     });
@@ -85,7 +89,7 @@ export function build(P) {
   // ---- people ----
   P.walk(STREET, { width: 3.4, perMetre: 0.07, who: 'beach', hours: [7, 17] });
   P.walk(STREET, { width: 3.6, perMetre: 0.75, hours: [17, 23.5] });
-  P.walk([from - 12, from + 20, end].map((d) => { const [x, z] = on(d, 0); return [x, max(0.6, y(x, z)), z]; }), { width: 1.4, perMetre: 0.12, who: 'beach', hours: [7, 18.5] }); // prettier-ignore
+  P.walk([from - 12, from - 9, from, from + 20, end].map((d) => { const [x, z] = on(d, 0); return [x, max(0.6, y(x, z)), z]; }), { width: 1.4, perMetre: 0.12, who: 'beach', hours: [7, 18.5] }); // prettier-ignore
   {
     const [x, z] = on(from, 0);
     P.sound('water', x, 0.5, z, { r: 90 });
