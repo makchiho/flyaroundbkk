@@ -6,9 +6,9 @@ const { sin, cos, atan2, hypot, max, min, floor, PI } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   angle = (a) => a - TAU * Math.round(a / TAU);
 // strokes a second at cruising speed
-const STROKE = { dolphin: 1.1, whaleshark: 0.24, turtle: 0.38, ray: 0.55, jelly: 0.42 };
+const STROKE = { dolphin: 1.1, whaleshark: 0.24, turtle: 0.38, ray: 0.55, jelly: 0.42, blacktip: 0.85 };
 const line = (h, m, t, o) => {
-  const { K, seed } = h,
+  const { K, seed, id } = h,
     herd = h.id === 'dolphin', // they keep together, side by side
     s = herd ? seed : seed + m * 7919,
     R = K.R * (0.75 + 0.5 * dice(s, 1)),
@@ -18,7 +18,7 @@ const line = (h, m, t, o) => {
   if (h.track) {
     // round a rock, along its wall (sites.js)
     const q = a * (R / (0.5 * (h.track.a + h.track.b))),
-      w = 0.9 * sin(q * 3 + p);
+      w = id === 'blacktip' ? 9 * sin(q * 2 + p) : 0.9 * sin(q * 3 + p);
     o[0] = cos(q) * (h.track.a + w);
     o[1] = sin(q) * (h.track.b + w);
     return o;
@@ -54,7 +54,7 @@ export function dive(h, m, c, o = {}) {
   if (level === null) return null;
   const bed = c.w.ground(o.x, o.z),
     room = level - bed,
-    H = K.need ?? { dolphin: 1.5, whaleshark: 3, turtle: 0.7, ray: 0.5, jelly: 0.6 }[id];
+    H = K.need ?? { dolphin: 1.5, whaleshark: 3, turtle: 0.7, ray: 0.5, jelly: 0.6, blacktip: 0.8 }[id];
   if (room < H) return null;
   const yaw = atan2(-(B[1] - A[1]), B[0] - A[0]),
     next = atan2(-(C[1] - B[1]), C[0] - B[0]),
@@ -88,7 +88,21 @@ export function dive(h, m, c, o = {}) {
     ez = o.z - me.z,
     d = hypot(ex, ez, o.y - me.y),
     wide = K.R > 20 ? 3.5 : 1.8;
-  if (d < wide) ((o.x += (ex / (d + 0.1)) * (wide - d)), (o.z += (ez / (d + 0.1)) * (wide - d)));
+  if (id === 'blacktip') {
+    // shy: they turn away long before one could touch them, but not up the beach
+    const flat = hypot(ex, ez) || 0.1;
+    let off = Math.cbrt(flat ** 3 + 6 ** 3) - flat,
+      Y = 0;
+    for (let k = 0; k < 3; k++, off *= k < 2 ? 0.5 : 0) {
+      const X = o.x + (ex / flat) * off,
+        Z = o.z + (ez / flat) * off;
+      Y = c.w.ground(X, Z) + 0.35;
+      if (k < 2 && level - Y < 0.4) continue;
+      ((o.x = X), (o.z = Z), (o.y = min(level - 0.3, max(o.y, Y))));
+      break;
+    }
+    o.yaw += angle(atan2(-ez, ex) - o.yaw) * 0.75 * cl((9 - flat) / 5);
+  } else if (d < wide) ((o.x += (ex / (d + 0.1)) * (wide - d)), (o.z += (ez / (d + 0.1)) * (wide - d)));
   o.d = d;
   return o;
 }
