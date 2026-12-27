@@ -1,5 +1,5 @@
 // The hand that makes the sounds and composes for the radio, away from the picture.
-//   { rate }                             first of all -> { names, rooms }: what there is
+//   { rate, small }                      first of all -> { names, rooms }: what there is
 //   { id, name, k }                      -> { id, ch, sr, gain, loop }          a sound of the bank
 //   { id, room, sr }                     -> { id, ch, sr }                      the echo of a kind of place
 //   { id, engine, base }                 -> { id, ch, sr, gain }                an engine at base turns a minute, for browsers without a worklet
@@ -13,8 +13,11 @@ import { Engine } from './engine.js';
 import { seam } from './dsp.js';
 import { cue } from '../play/radio/cues.js';
 import { Station } from '../play/radio/station.js';
+import { room } from '../play/radio/mix.js';
+import { shelf } from '../play/radio/air.js';
 import { Score } from '../play/radio/score.js';
-let rate = 48000;
+let rate = 48000,
+  small = false; // a phone: one channel, and little is kept
 const playing = new Map(); // run -> { radio, owed: seconds the page still wants }
 const jobs = [];
 const reply = (m, ch) =>
@@ -42,8 +45,8 @@ function make(j) {
     const { ch, gain } = cue(j.cue, j.region, rate);
     reply({ id: j.id, ch, sr: rate, gain }, ch);
   } else {
-    const { ch, sr, gain } = render(j.name, j.k, rate);
-    reply({ id: j.id, ch, sr, gain, loop: !!BANK[j.name].loop }, ch);
+    const { ch, sr, gain, wide } = render(j.name, j.k, rate, small);
+    reply({ id: j.id, ch, sr, gain, wide, loop: !!BANK[j.name].loop }, ch);
   }
 }
 // The radio comes first while it is short of breath, then the sounds in the order they were asked for.
@@ -74,7 +77,8 @@ channel.port1.onmessage = () => {
 };
 onmessage = ({ data: m }) => {
   if (m.rate) {
-    rate = m.rate;
+    ({ rate, small = false } = m);
+    if (small) ((room.notes = 1e6), (shelf.sounds = 4));
     // what there is, for the desk
     const names = {},
       rooms = {};

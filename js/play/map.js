@@ -1,6 +1,6 @@
 // The map of the country, over the whole screen: from all of Thailand down to the soi. Drag, pinch, wheel or keys; touch a place, or any
 // spot, and go there or be shown the way. The ground comes in squares (hud/squares.js); borders, names, pins and the way are drawn over it.
-import { lay, want, fresh } from './hud/squares.js';
+import { lay, want, fresh, large } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
 import { PROVINCES } from './hud/thailand.js';
@@ -859,6 +859,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       root.hidden = false;
       words();
       size();
+      large(true);
       Object.assign(to, { E: me.E, N: me.N, k: way.route ? to.k : cl(to.k, 1.5, 24) });
       Object.assign(cam, to);
       if (!areas) desk.areas().then((a) => a && ((areas = a), (dirty = true))).catch(() => {}); // prettier-ignore
@@ -927,6 +928,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       input.value = '';
       found = [];
       hits.hidden = true;
+      c.width = c.height = 0; // four bytes for every point of the screen
+      large(false);
     },
   };
 }

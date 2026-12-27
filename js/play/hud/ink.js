@@ -66,7 +66,7 @@ function limits(g, borders, X, Y, k, s) {
           if (Math.abs(x - px) + Math.abs(y - py) < 1.6) continue;
           g.lineTo((px = x), (py = y));
         }
-        g.closePath();
+        g.lineTo(X(L[0]), Y(L[1]));
       }
     g.stroke();
   });
@@ -76,6 +76,8 @@ function limits(g, borders, X, Y, k, s) {
  * One square. at = { E west edge, N north edge, k, size: pixels of the screen it is wide, s: pixels of the canvas to each }
  * D = { base(g, at) or null, water: [{ x, y, rings: [start, ...] }], parks: [[E, N, radius], ...], houses: [{ x, y, l, w, a, h }], roads: [{ x, y, c, w, f }], borders: [districts, provinces] }
  */
+// no closePath(): a fill closes its shapes by itself, and with thousands of them in one path that call takes longer each time (twelve
+// seconds for four squares of Bangkok, now a quarter of one)
 export function paint(g, at, D) {
   const { E, N, k, size, s } = at,
     f = s / k,
@@ -99,9 +101,8 @@ export function paint(g, at, D) {
     if (!W.length) continue;
     g.fillStyle = INK.water;
     g.beginPath();
-    for (const w of W)
-      // (no closePath() where something is only filled: it is not needed, and browsers go over the whole path at each)
-      for (let i = 0; i + 1 < w.rings.length; i++) trace(g, w.x, w.y, w.rings[i], w.rings[i + 1], X, Y, 0.8);
+    // (no closePath() where something is only filled: it is not needed, and browsers go over the whole path at each)
+    for (const w of W) for (let i = 0; i + 1 < w.rings.length; i++) trace(g, w.x, w.y, w.rings[i], w.rings[i + 1], X, Y, 0.8);
     g.fill('evenodd');
   }
   if (D.houses?.length)

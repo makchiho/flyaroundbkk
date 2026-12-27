@@ -211,9 +211,12 @@ export const w = {
   },
   // ---- by scene metres, for the animals on their way ----
   way: (x, y, z, u, v) => solid.ray(x, y + 0.25, z, u, ground(u, v, y + 0.5) + 0.25, v, 0.3),
+  // whether anything stands between two points; whether a body has room at a place
+  clear: (x, y, z, u, v, q) => solid.ray(x, y, z, u, v, q, 0.12),
+  room: (x, y, z, r) => solid.push(x, z, r, y + 0.1, 0.35, o3, false)[2] === 0,
   dry(x, z, K) {
     const s = water(x, z);
-    return s === null || K.swim || K.where.includes('water') || s - land.at(x, z) < 0.25;
+    return s === null || K?.swim || K?.where.includes('water') || s - land.at(x, z) < 0.25;
   },
   push(b, r) {
     if (!solid.stat.blocks) return;

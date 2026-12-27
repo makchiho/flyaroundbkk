@@ -119,8 +119,8 @@ export function build(P) {
   // what is heard of them: bells, and the cans and tins of the giants before them
   const heard = (behind) => (time) => { const [S] = head(time); return behind.map((d) => lane(S - d).slice(0, 2)); }; // prettier-ignore
   P.moving = [
-    { kind: 'ghost bells', r: 40, gain: 0.55, at: heard([18.8, 35.8, 52.2]) },
-    { kind: 'giant bells', r: 40, gain: 0.55, at: heard([0, 4.5]) },
+    { kind: 'ghost bells', r: 40, at: heard([18.8, 35.8, 52.2]) },
+    { kind: 'giant bells', r: 40, at: heard([0, 4.5]) },
   ];
   // ---- along the lane ----
   const poles = [];

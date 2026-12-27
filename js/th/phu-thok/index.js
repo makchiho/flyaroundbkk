@@ -279,6 +279,8 @@ function life(P) {
     }); // prettier-ignore
   }
   P.sound('wind', 55, 26, -75, { r: 70 });
+  P.sound('wind', 98, 10, -124, { r: 40 }); // the edge of the sixth level
+  P.sound('old planks', 0, 0, 0, { r: 230 }); // every step on wood here knocks and creaks
   P.sound('leaves', 60, 22, -60, { r: 60 });
   P.sound('forest', 5, FOOT + 6, -90, { r: 90 });
   P.sound('birds', 40, 24, -70, { r: 90 });
