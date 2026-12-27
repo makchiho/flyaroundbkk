@@ -196,12 +196,14 @@ export function glide() {
   F.glide(false);
   tell('glide');
 }
-/** Come down on the nearest roof, or leave it again */
+/** set by js/play/index.js: getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
+export const ways = { down: null, off: null, going: null };
+/** Come down, or where it stands already get off; without js/play/ on the nearest roof, or leave it again */
 export function land() {
   if (!on) return;
   if (F.S.auto) steer();
-  if (F.S.mode === 'perch') F.takeOff();
-  else if (F.S.mode === 'air' && !F.land()) tell('nowhere');
+  if (F.S.mode === 'perch') ways.off?.() || F.takeOff();
+  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) tell('nowhere');
 }
 export const current = { place: '', height: 0, kmh: 0 };
 let mode = '';
