@@ -178,3 +178,20 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - **Shadows without their things after a jump** (dark squares on the roofs): the lists of small things are filled for the direction of the eye, `lookRound()` in `js/sector.js`, which the engine only learns after they are filled. So the first frame after a jump or a cut drew the old direction: one frame in the game, the whole picture in `render.js --n 1`. Main has it too. `hooks.cut` in `js/hooks.js` is called by the engine when the view has jumped, before anything is drawn; props, the things along the roads and the hero district fill their lists anew there. Whoever keeps a list by `ahead()` should add himself. Test: `tools/test/lists.mjs`. The cars of `js/traffic/flow.js` are not in it: they are late by that one frame.
 - Pools: `m.tread(x0, x1, z0, z1)` in `mason.js` marks ground where no grass grows; near.js hands it to `pave()` of `js/land/stream.js`.
 - Leaves of kind 1 in `shade.js` are blades from one root (they were loose flakes). Guest houses with steps: desk and pots on the gallery, motorbikes on the ground.
+
+### Slopes, doors and boards, 27 December, morning
+
+![Karon, Phuket, a lit hall with its stair, a garden in Khao Lak](../shots/houses-slopes.jpg)
+
+- **Slopes** (`terrace.js`): where the ground before a front of kinds 0, 2 and 5 lies more than 0.6 m below the floor, a walk with a rail runs along it on a wall of the house's own foundation (`footing()`), one flight leads down along the wall (`way()` counts the steps to the ground, `flight()` builds them), with beds and creepers at the foot. `steps()` follows the ground too and turns along the wall where the street is near. Before, steps ended after 2.4 m in the air. `tools/test/slope.mjs` counts them: 255 of 14,659 in Ao Nang, 10,453 of 37,828 before.
+- Where a front has less than 1.15 m to the kerb or the next house there is only a ledge with a rail and no way down: 109 of 864 sunken fronts in Ao Nang, 134 of 915 in Karon, 569 of 2,501 in Phuket town.
+- **Heights of the ground** (`LAND`, `square0()`, `lies()` in `build.js`): 21 x 21 points, 5 m apart, round each square outside Bangkok, `m.ground(x, z)` in the frame of a wall. Squares count from the south. `near.js` waits up to four seconds for them. `land.at()` is the source on the page, `js/land/height.js` has no tiles there.
+- **Gardens**: `garden()` in `yard.js`, hedges and slabs before guest houses and bungalows; `h.garden` in `plot.js` is the nearest kerb over five places of the wall.
+- **Doors**: one open door in three of the trades without a glass front leads into a hall with a stair and a motorbike, behind a curtain, into a store or a home (`HALLS` in `rooms.js`); half of the rooms are built the other way round (`mirrored()`), some have a folding lattice half drawn. From more than 42 m the painted shop of the trade shows, so it changes when one comes near.
+- **Boards over two bays**: `owner()` in `js/shade/low.js`, one pair in five, one in three on houses above 9.5 m; the two bays are one shop.
+- **Bangkok's outline houses** keep main's paint, arches and shops: their number has 32,768 steps there (`grid()`, `lots()` in `rules.js`), and `typed` in `js/shade/box.js` goes by the kind.
+- **Windows of malls and lobbies**: `js/shade/high.js` (shopRoom) and `js/hero/rooms.js` show clothes on rails and boxes where dressed figures stood; people further in are shaded round. Windows does without the rooms of `js/hero`.
+- `js/aside.js`: a long hall that ends in a street loses that end and is no longer lifted as an elevated station (it was the slab beside Hua Lamphong). Stations (kind 6) as before.
+- In other parts' files: `js/mod/signs.js`, `js/aside.js`, `js/hero/rooms.js`.
+- Weak: terraces and gardens end at 110 m, the painted houses have none; a house whose heights come late is built without them; the rooms behind the walls end at the floor, so an eye inside a hill sees through.
+- Seen in passing, not ours: two programs of the ground take 7 to 8 seconds in Microsoft's compiler (`npm run check:windows`, limit 3).

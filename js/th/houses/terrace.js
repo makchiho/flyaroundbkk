@@ -2,6 +2,7 @@
 // holds the hill, one flight of steps leads down, water pipes stick out, and something grows at the foot.
 import { M, FLOOR, h11, concrete, footing, flight, way, railing } from './parts.js';
 import * as T from './things.js';
+const DEEP = 2.5; // so far below the ground all of it goes on: the heights we are given lie five metres apart, and between them a slope has its own mind
 
 // In the frame of a wall (facing()). deep: how far out the walk should reach. True if one stands there now, false if ordinary steps will do
 export function terrace(m, b, w, fine, deep = 1.5) {
@@ -22,7 +23,7 @@ export function terrace(m, b, w, fine, deep = 1.5) {
   for (let i = 0; i < N; i++) {
     const a = -l + (w.l * i) / N,
       e = a + w.l / N,
-      low = Math.min(g(a, D), g(e, D), g(a, 0), g(e, 0)) - 0.4;
+      low = Math.min(g(a, D), g(e, D), g(a, 0), g(e, 0)) - DEEP;
     if (low < top - 0.3) footing(m, b).box(a, e, low, top - 0.14, 0, D, (i ? 'l' : '') + (i < N - 1 ? 'r' : '') + 'dbu');
   }
   m.ink([0.45, 0.43, 0.4], M.yard, 0).top(-l, l, 0, D + 0.06, top);
@@ -46,7 +47,7 @@ export function terrace(m, b, w, fine, deep = 1.5) {
     footing(m, b).box(
       x - 0.55,
       x + 0.55,
-      Math.min(g(x - 0.55, D + FLIGHT), g(x + 0.55, D + FLIGHT)) - 0.3,
+      Math.min(g(x - 0.55, D + FLIGHT), g(x + 0.55, D + FLIGHT)) - DEEP,
       top - 0.01,
       D,
       D + FLIGHT,

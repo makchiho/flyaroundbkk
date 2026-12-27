@@ -150,7 +150,7 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
       const L = 1.1,
         [dir] = way(m, x, z0 + L / 2, 0),
         X = x - (dir * w) / 2;
-      concrete(m, c).box(x - w / 2, x + w / 2, m.ground(x, z0 + L / 2, -down) - 0.6, -0.01, z0, z0 + L, 'db');
+      concrete(m, c).box(x - w / 2, x + w / 2, m.ground(x, z0 + L / 2, -down) - 1.5, -0.01, z0, z0 + L, 'db');
       m.solid(x - w / 2, x + w / 2, z0, z0 + L, -down - 0.4, -0.01, 1);
       flight(m, X + dir * w, z0, L, 0, dir, c);
       return m;
@@ -159,8 +159,8 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
     for (let i = 0; i < Math.max(n, 1); i++) {
       const y = -i * 0.17 - 0.01,
         z = z0 + i * 0.29,
-        low = Math.min(y - 0.2, m.ground(x - w / 2, z + 0.29, -down) - 0.15, m.ground(x + w / 2, z + 0.29, -down) - 0.15);
-      m.box(x - w / 2, x + w / 2, low, y, i ? z : z0, z + 0.29, i ? 'db' : 'db');
+        low = Math.min(y - 0.2, m.ground(x - w / 2, z + 0.29, -down) - 1.5, m.ground(x + w / 2, z + 0.29, -down) - 1.5);
+      m.box(x - w / 2, x + w / 2, low, y, i ? z : z0, z + 0.29, 'db');
       m.solid(x - w / 2, x + w / 2, z - 0.02, z + 0.29, low, y, 1);
     }
     return m;
@@ -170,7 +170,15 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
   concrete(m, c);
   for (let i = 0; i < n; i++) {
     const y = -i * 0.17 - 0.01;
-    m.box(x - w / 2, x + w / 2, y - 0.17 - (i === n - 1 ? 0.5 + Math.max(0, down - n * 0.17) : 0), y, z0, z0 + (i + 1) * 0.29, 'db');
+    m.box(
+      x - w / 2,
+      x + w / 2,
+      y - 0.17 - (i === n - 1 ? 0.5 + Math.max(0, down - n * 0.17) : 0),
+      y,
+      z0,
+      z0 + (i + 1) * 0.29,
+      'db',
+    );
     m.solid(x - w / 2, x + w / 2, z0 + i * 0.29 - 0.02, z0 + (i + 1) * 0.29, y - 0.17, y, 1); // no seam to fall through
   }
   return m;
@@ -196,7 +204,7 @@ export function flight(m, x, z0, w, y, dir, c = [0.42, 0.4, 0.37]) {
     const a = Math.min(X(i), X(i + 1)),
       e = a + 0.28,
       top = y - (i + 1) * 0.18,
-      low = Math.min(top - 0.2, m.ground(a + 0.14, z0 + w, -9) - 0.25, m.ground(a + 0.14, z0, -9) - 0.25);
+      low = Math.min(top - 0.2, m.ground(a + 0.14, z0 + w, -9) - 1.5, m.ground(a + 0.14, z0, -9) - 1.5);
     m.box(a, e, low, top, z0, z0 + w, dir > 0 ? 'dbl' : 'dbr').solid(a - 0.01, e + 0.01, z0, z0 + w, low, top, 1);
   }
   if (n < 3) return n;
