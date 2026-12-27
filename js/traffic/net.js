@@ -313,7 +313,7 @@ export function link() {
       app = [];
     for (const n of g)
       for (const w of n.in)
-        if (w.c < 4.5 && w.len > 24 && !(inside.has(w.from) && w.len < 30) && !(w.e.over?.[0] > 2.5)) app.push(w);
+        if (w.c < 4.5 && w.len > 24 && !(inside.has(w.from) && w.len < 30) && !(w.e.over?.[w.dir > 0 ? 1 : 0] > 2.5)) app.push(w);
     if (app.length < 2) continue;
     const main = app.reduce((a, b) => (b.c < a.c || (b.c === a.c && b.e.w > a.e.w) ? b : a)),
       side = app.filter((w) => Math.abs(Math.cos(w.a1 - main.a1)) < 0.72);
