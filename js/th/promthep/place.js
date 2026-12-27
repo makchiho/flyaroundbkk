@@ -7,7 +7,7 @@ export const place = {
   local: 'แหลมพรหมเทพ',
   lon: 98.3053,
   lat: 7.76241,
-  arrive: { of: 'promthep', x: -21, z: 104, y: 14, yaw: 206 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'promthep', x: -21, z: 104, y: 14, yaw: 222 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 44.9, // stated, so that the rocks keep to the sea whatever is measured anew of the land; see SEA in index.js
   reach: 2200,
@@ -22,6 +22,8 @@ export const place = {
     { poly: [[30, 214], [-36, 212], [-50, 246], [-64, 268], [-82, 295], [-101, 318], [-113, 345], [-136, 372], [-166, 396], [-200, 420], [-100, 480], [30, 480]], y: -40.6, soft: 44, cap: true },
     { poly: [[-300, 412], [-262, 440], [-214, 424], [-190, 500], [-340, 500]], y: -41.2, soft: 88, cap: true },
     ...RIDGE.map(([x, z, y]) => ({ x, z, r: 8, y, soft: 16 })),
+    // a lump of the height model beside the trail, as high as a house, that stood dark before the sunset
+    ...[[-15, 127, 5.8], [-16, 136, 3.6], [-18, 145, 0.6]].map(([x, z, y]) => ({ x, z, r: 5, y, soft: 9 })),
   ],
   // prettier-ignore
   clear: [

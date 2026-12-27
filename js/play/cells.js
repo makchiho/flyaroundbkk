@@ -108,11 +108,11 @@ export class CellSource {
     if (this.step === 3)
       for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
         for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
-        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] !== 1) this.stands(L.piers, k);
+        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (L.piers[k + 7] % 2 === 0) this.stands(L.piers, k);
       }
     if (this.step === 3)
       for (const { piers: P } of D.halls || [])
-        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] !== 1) this.stands(P, k);
+        for (let k = 0; k < (P?.length || 0); k += PART) if (P[k + 7] % 2 === 0) this.stands(P, k);
     if (this.step === 4 && D.t)
       for (let i = 0; i < D.t.length; i += 4) this.at(x0 + (D.t[i] / 65535) * S, z0 + S - (D.t[i + 1] / 65535) * S).tree.push(i);
     return this.step >= 4;
