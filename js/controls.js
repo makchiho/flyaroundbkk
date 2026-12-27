@@ -7,6 +7,7 @@ import { O } from './land/frame.js';
 import { land } from './land/index.js';
 import { EDGE } from './place.js';
 import { veil } from './veil.js';
+import * as clouds from './clouds.js';
 const FAR = 60000, // from here on a journey goes through the clouds
   UP = 13000, // how high they are above what is looked at
   OUT = 7000; // and how far the way leads before and after
@@ -199,7 +200,7 @@ export class Controls {
     dy = ((((dy + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
     b.yaw = a.yaw + dy;
     const L = Math.hypot(b.x - a.x, b.z - a.z);
-    if (this.fly?.far) veil(0);
+    if (this.fly?.far) (veil(0), clouds.tell(null));
     if (L > FAR) {
       this.tour = null;
       return (this.fly = { a, b, far: [(b.x - a.x) / L, (b.z - a.z) / L], low: this.low, t: 0, wait: 0 });
@@ -239,12 +240,16 @@ export class Controls {
     }
     // inside the cloud, over the other place: the files come for where the journey ends
     if (f.t === 1) {
-      f.wait += dt;
+      f.wait = (f.past ??= clouds.clock())(); // real seconds
       Object.assign(g, { x: b.x, z: b.z, y: b.y, d: b.d, yaw: b.yaw, pit: b.pit });
       this.low = land.at(b.x, b.z);
       this.set(g);
       veil(1);
-      if (f.wait < 0.4 || (f.wait < 5 && !this.there())) return;
+      // never out of the cloud over open sea because the land is still on its way; for everything else a few seconds are enough
+      const lacks = f.wait < clouds.MOST && clouds.missing(b.x, b.z);
+      if (lacks && f.wait > 1.5) clouds.tell(lacks);
+      if (lacks || f.wait < 0.4 || (f.wait < 5 && !this.there())) return;
+      clouds.tell(null);
       f.to = land.at(b.x, b.z);
     }
     f.t = Math.min(2, f.t + Math.min(dt, 0.05) / 2.8);
@@ -265,7 +270,14 @@ export class Controls {
   update(dt) {
     const g = this.g;
     this.idle += dt;
+    clouds.step();
     if (this.pilot) {
+      // somebody has got on their feet in the middle of a long journey: it ends there
+      if (this.fly?.far) {
+        this.fly = null;
+        clouds.tell(null);
+        if (!clouds.covered()) veil(0);
+      }
       this.pilot(dt);
       this.settle(dt);
       return;
