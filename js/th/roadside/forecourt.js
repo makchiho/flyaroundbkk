@@ -75,8 +75,16 @@ export function forecourts(C, boxes, fronts) {
         const f = (px - x) * c + (py - y) * s - out;
         return f > -0.6 && f < 1.3 && Math.abs((py - y) * c - (px - x) * s) < long / 2 + 0.5;
       };
+      // the light of the street, if it has lamps, falls on it and fades towards the wall
+      const [ex, ey] = P(0, kerb + 1),
+        lit = C.lines.some((o) => o.lit && [0, 2, 4].some((t) => o.on(ex + c * t, ey + s * t)));
       const slab = (u, d, l, w) =>
-        bare(...P(u, d), a, l - 0.9, w - 0.9, own) && (laid++, put('slab', ...P(u, d), a, { size: [l / 4, 1, w / 4] }));
+        bare(...P(u, d), a, l - 0.9, w - 0.9, own) &&
+        (laid++,
+        put('slab', ...P(u, d), a, {
+          size: [l / 4, 1, w / 4],
+          ...(lit ? { v: 100 + Math.max(0, kerb - d - w / 2), seed: D() * 0.6 } : null),
+        }));
       deep.forEach((far, i) => {
         const nd = Math.max(1, Math.round(far / 4.2)),
           w = far / nd,
