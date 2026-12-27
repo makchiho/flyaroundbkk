@@ -225,16 +225,16 @@ const she = { hair: 'bun', trunk: 'bodice', arm: 'long', collar: 0, leg: 'bare',
   GOLD = 0xe6b84a;
 export const COSTUME = {
   // cream silk, a skirt of deep red with a gold hem, red cloth and gold
-  lep: { ...she, top: 0xf2e4c4, low: 0x8a1a2c, trim: GOLD },
+  lep: { ...she, top: 0xcdb98f, low: 0x8a1a2c, trim: GOLD },
   // white and indigo in the light of the candles
-  tian: { ...she, top: 0xf4efe6, low: 0x2c2a6a, trim: 0xe8c878 },
+  tian: { ...she, top: 0xc4bdb0, low: 0x2c2a6a, trim: 0xe8c878 },
   // the green and pink of a village feast
   mai: { ...she, top: 0xe88aa4, low: 0x1f6a4a, trim: GOLD },
   wong: { ...she, top: 0xe8a02c, low: 0x6a1f5a, trim: GOLD },
   dap: { ...he, trunk: 'tucked', top: 0xa01c18, low: 0x1c1a20, trim: GOLD },
   drum: { ...he, trunk: 'tucked', top: 0x27365a, low: 0x1c2036, trim: 0xd8453a },
-  beau: { ...he, trunk: 'tucked', top: 0xf0e6d0, low: 0x2a4a7a, trim: GOLD },
-  player: { ...he, trunk: 'loose', top: 0xf0e8d8, low: 0x3a2a5a, trim: GOLD },
+  beau: { ...he, trunk: 'tucked', top: 0xc8b890, low: 0x2a4a7a, trim: GOLD },
+  player: { ...he, trunk: 'loose', top: 0xc8bea8, low: 0x3a2a5a, trim: GOLD },
 };
 const roller = (n) => {
   let s = Math.imul(n + 1, 0x9e3779b1) >>> 0;
