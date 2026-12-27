@@ -22,7 +22,7 @@ import * as reef from './reef.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
-import { guest } from './guests.js';
+import { guest, puppet as led } from './guests.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -644,9 +644,9 @@ export function update(dt, eye) {
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
   for (const g of placed.values()) {
     const { h } = g.beast,
-      [x, z] = w.scene(...g.goal());
+      [x, z] = g.goal ? w.scene(...g.goal()) : [g.beast.x, g.beast.z];
     h.d = hypot(x - eye.x, z - eye.z);
-    if (h.d > 260 && !g.follows) continue;
+    if (h.d > 260 && (!g.follows || !g.goal)) continue;
     live(h, min(dt, 0.1));
   }
   cand.sort((a, b) => b[0] - a[0]);
@@ -723,6 +723,14 @@ export function put(o) {
   g.remove = () => placed.get(g.id) === g && placed.delete(g.id);
   return g;
 }
+/** an animal led from outside, frame by frame (guests.js): the pony before a carriage */
+export function puppet(o) {
+  const g = led(o);
+  g.beast.h.beasts = [g.beast];
+  placed.set(g.id, g);
+  g.gone = () => placed.delete(g.id);
+  return g;
+}
 const find = (id) => {
   if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
@@ -749,5 +757,5 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, put, stat, squares, hold, names: NAMES };
+export const animals = { near, act, put, puppet, stat, squares, hold, names: NAMES };
 play.animals = animals;

@@ -263,10 +263,17 @@ void main() {
     a = mix(a, vec3(.050, .046, .026), .85 * fresh(level.y) * smoothstep(.05, .7, depth));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
     float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35) * (1. - .85 * fresh(level.y));
-    a *= bedLight(vP.xz, depth, level.y) * (1. + 1.3 * net);
+    // a diver has only the way down in this light: the way to the eye is drawn with the water (js/th/animals/deep.js), and sees ripples in the sand
+    float dive = uCam.y < level.y ? 1. - fresh(level.y) : 0.;
+    a *= bedLight(vP.xz, depth * (1. - .72 * dive), level.y) * (1. + 1.3 * net);
     rough = 1.;
     f0 = 0.;
     H *= .5;
+    if (dive > 0.) {
+      float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9., 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
+      H += .016 * w * dive;
+      a *= 1. + (.34 * w - .12) * dive;
+    }
   }
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
