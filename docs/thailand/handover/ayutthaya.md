@@ -172,3 +172,10 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **The street of Chao Phrom** (`street()`): patched, cracked, and it runs out ragged where the lane meets the wide road, 38 m up. From 4:48 to 9:00 damp hollows with a little shining water (`glaze`; the `water` of the kit has waves and looked like a dark hole).
 - The covers come off one by one between 5:12 and 6:12 h; at 5:12 h they lie on the goods, nothing hangs in the air.
 - Weak: the gate in the east of Phutthaisawan has only a short way before it. The tuk-tuk is not a ride. No frame time on a real card.
+
+## Fourteenth round
+
+- **The way home** of the sellers: `sellers(P, rows, { to: [[x, z], ...] })`. Without it they walk `away` metres straight out, which at the river gate of Phutthaisawan led down the bank. With three tables all shut in the same minute; now one after the other.
+- To watch it in the game step the hour by hand (`smoke.mjs hour()`), the clock stands still after it: 19.37 sits, 19.3835 the cloth, 19.388 stands, 19.394 walks; the walk itself runs in real seconds.
+- **Tar** is `concrete` in a dark colour: `granite` shines at a flat angle like after rain. A damp hollow is five rings that grow darker with an edge that follows the grain, only the innermost shines (`granite`). It mirrors the sky, not the houses: a real mirror for each would draw the street again.
+- **The gate in the east** of Phutthaisawan: the way leads on between the two long houses, two frangipani, a bench, motorbikes, someone sweeping from 6:12 to 9:30.
