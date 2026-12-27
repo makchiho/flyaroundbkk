@@ -2,6 +2,7 @@
 // football from Wikipedia. The height of the rock (95 m) is judged by eye from pictures' proportions, the survey from space does not know it.
 import { karst, stone } from '../karst.js';
 import { foam, fleet, walkway, shack } from '../andaman.js';
+import { raft } from '../andaman-life.js';
 import { flag, lampPost, bench, pot } from '../kit/parts.js';
 import { place, ROCK } from './place.js';
 import { HOUSES } from './houses.js';
@@ -400,6 +401,7 @@ export function* build(P) {
       g.solid(true);
     }),
   );
+  raft(P, -103, 0.62, 25, 14);
   P.part('way to the pitch', { near: 160 }, (g) => walkway(g, [[-93, DECK, -5], [-89, 1.1, 8], [-86.5, 0.95, 16]], { w: 1.6, mat: 'teak', down: () => -2.8 })); // prettier-ignore
   // cages for fish, off the south-western corner
   P.part('fish farm', { near: 200 }, (g) =>

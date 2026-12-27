@@ -401,15 +401,16 @@ export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'co
   }
 }
 /** kayak, 3.6 m, along z */
-export const kayak = (g) => {
+export const kayakIn = (g, colour) => {
   const n = g.sides(10, 5), w = (t) => 0.38 * Math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) + 0.02; // prettier-ignore
   const R = (v) => (u) => [
     (u * 2 - 1) * w(v),
     0.3 - 0.28 * (1 - (u * 2 - 1) ** 2) * Math.sqrt(w(v) / 0.4) + 0.12 * (2 * v - 1) ** 2,
     (v - 0.5) * 3.6,
   ];
-  g.ink('glaze', COPY).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
+  g.ink('glaze', colour).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
 };
+export const kayak = (g) => kayakIn(g, COPY);
 /** the ferry to the mainland, two decks, bow to +z; ink COPY: its stripe */
 export function ferry(g, l = 30) {
   const w = 7, n = g.sides(16, 7), half = (t) => (w / 2) * (t < 0.6 ? 1 : 1 - ((t - 0.6) / 0.4) ** 2.4), sheer = (t) => 2.1 + 1.1 * t ** 3, foot = (t) => -0.8 + 1.8 * max(0, (t - 0.85) / 0.15) ** 2; // prettier-ignore
