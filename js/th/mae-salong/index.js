@@ -276,6 +276,17 @@ export function build(P) {
     g.at(24, y, -149.6, 180, 1, (g) => bench(g, 2, 'teak', 0x7a5a3c));
   });
   for (const [x, z, h] of [[-3, 26, 1.8], [-9, 24, 1.5], [-20, 15, 1.6], [-42, -2, 1.9], [-48, -8, 1.6], [-1, -6, 1.7], [4, -9.5, 1.5], [-12, -13, 1.4], [-36, 5, 1.3], [6, 34.5, 1.6]]) P.tree('shrub', x, z, h); // prettier-ignore
+  // the lane is cut into the slope: bushes hold its banks, thick on the side of the hill, a few on the other
+  for (let i = 5, line = ROADS[0]; i < 10; i++) {
+    const [a, b] = [line[i - 1], line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; // prettier-ignore
+    for (let t = 0.8; t < l; t += 1.5)
+      for (const d of [4.3, 6.1, 7.8, -4.6]) {
+        const w = wild(a[0] + t * u + d, a[1] + t * v), e = d + (wild(t * 3.1, d + i) - 0.5) * 1.4, x = a[0] + t * u - v * e, z = a[1] + t * v + u * e; // prettier-ignore
+        if (w < (d < 0 ? 0.72 : 0.34) || (d < 0 && z < 30) || x > 14) continue;
+        if (ROADS.some((r) => off(r, x, z) < 3.7) || hypot(x + 6, z - 42) < 1.5) continue;
+        P.tree(w > 0.96 ? 'banana' : 'shrub', x, z, w > 0.96 ? 2.8 : 0.8 + 1.1 * wild(x, z));
+      }
+  }
   P.tree('trumpet', 19, -145.6, 8.5, { wide: 5 });
   for (const [k, x, z, h] of [['trumpet', -60, -2, 9], ['trumpet', -6, 42, 8.5], ['trumpet', 8, 40, 9], ['trumpet', -66, -44, 8], ['trumpet', -40, 24, 9.5], ['pine', -48, 26, 15], ['pine', -56, 20, 17], ['bamboo', -26, 34, 11], ['young', -90, -26, 8], ['pine', 150, -70, 14], ['trumpet', 132, -64, 7.5]]) P.tree(k, x, z, h); // prettier-ignore
   // ---- by the road ----

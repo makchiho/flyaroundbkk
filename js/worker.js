@@ -686,7 +686,7 @@ if (self.name !== 'static')
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       aside(T);
       const round = new Map(); // the streets of the tiles next door
-      let hero, roads, houses;
+      let hero, roads, houses, own; // own: the streets of a tile of Bangkok, by cell
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
         await Promise.all([W.need(...span), W.rails.need(...span).catch((e) => console.warn('tracks', e))]);
@@ -1004,11 +1004,16 @@ if (self.name !== 'static')
               if (f.n) tr.push(f.n.buffer);
             }
         }
+        if (roads) cell.beside = beside(roads, k, S, round); // for js/th/roadside as well
         if (nt) {
           const [fx, fy] = id.split('_').map(Number),
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
-            onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || [])]), // (a cell can have trees and no street)
+            onAsphalt = tarmac([
+              ...(cell.cars || []),
+              ...(cell.lanes || []),
+              ...(cell.beside || beside((own ??= mapped(T)), k, S)),
+            ]), // (a cell can have trees and no street)
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
@@ -1038,7 +1043,6 @@ if (self.name !== 'static')
             for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
           }
         }
-        if (roads) cell.beside = beside(roads, k, S, round); // for js/th/roadside as well
         typify(cell, ox, oy, S, W?.kind, cell.beside);
         if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
