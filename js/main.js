@@ -17,6 +17,7 @@ import { setAvenues } from './lightmap.js';
 import './townlight.js';
 import { home } from './land/frame.js';
 import { LIGHT, WIN } from './shade/common.js';
+import * as again from './again.js';
 const $ = (q) => document.querySelector(q),
   P = new URLSearchParams(location.search),
   still = P.has('still'),
@@ -368,6 +369,7 @@ async function boot() {
         gov.pause(2000);
         hold(false);
         initMods(about, true);
+        again.watch({ E, C, mods });
         if (P.has('bench'))
           import('./bench.js')
             .then((m) => m.bench(window.B, P.get('bench') === 'fixed'))
@@ -413,31 +415,45 @@ if (!still) {
   }
   const up = () => note('city-up', document.hidden ? null : '1');
   if (!gone) up();
-  document.addEventListener('visibilitychange', () => !gone && up()); // tabs in the background are closed without it being our fault
-  addEventListener('pagehide', () => note('city-up', null));
+  document.addEventListener('visibilitychange', () => {
+    if (gone) return;
+    up();
+    document.hidden ? again.note() : (woke = performance.now());
+  }); // tabs in the background are closed without it being our fault
+  addEventListener('pagehide', () => {
+    note('city-up', null);
+    if (!gone) again.forget(); // leaving, not lost
+  });
   addEventListener('pageshow', () => !gone && up());
 }
+let woke = -1e9; // when somebody last came back to the page
 cv.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   if (gone) return;
   gone = true;
+  again.note();
   $('#load').classList.remove('done');
   const words = $('#loadText'),
-    again = () => location.reload();
+    anew = () => location.reload();
   if (document.hidden) {
     // phones take the card away from tabs nobody looks at: nothing is wrong, begin again once the page is back
     words.textContent = 'Starting again';
-    document.addEventListener('visibilitychange', again, { once: true });
+    document.addEventListener('visibilitychange', anew, { once: true });
     return;
+  }
+  // or the page only hears of it when it is looked at again
+  if (performance.now() - woke < 5000) {
+    words.textContent = 'Starting again';
+    return void setTimeout(anew, 100);
   }
   note('city-light', LIGHT + 1);
   mark('lost');
   if (LIGHT < 2) {
     words.textContent = 'Too much for this graphics card. Starting a lighter city';
-    setTimeout(again, 1200);
+    setTimeout(anew, 1200);
   } else {
     words.textContent = 'This device cannot hold the city. Tap here to try again, or open it on a computer.';
-    $('#load').addEventListener('click', again, { once: true });
+    $('#load').addEventListener('click', anew, { once: true });
   }
 });
 if (LIGHT && !gone) window.va?.('pageview', { path: '/lighter' }); // where visitors are counted: how many needed the lighter city

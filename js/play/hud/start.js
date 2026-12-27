@@ -2,6 +2,7 @@
 // as soon as the city does (js/ui.js), long before the last of the game has come: what is pressed by then is done when it can be.
 import { t, dress, onTongue } from './say.js';
 import { kept } from './save.js';
+import { back } from '../../again.js';
 let box = null,
   can = null, // what the words do, once the game is there
   wish = null; // the button that was pressed before
@@ -9,6 +10,7 @@ export function early() {
   if (box) return box;
   box = document.createElement('div');
   box.id = 'go';
+  box.hidden = back?.mode === 'foot' || back?.mode === 'drive'; // the choice has been made already
   box.setAttribute('role', 'group');
   const words = ['walk', 'drive', 'fly', 'anywhere'];
   if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000) words.push('go_on');

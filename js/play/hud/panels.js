@@ -1,4 +1,5 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
+import { back as lost } from '../../again.js';
 import { play } from '../index.js';
 import { hold, grab, release, onHand } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
@@ -97,7 +98,7 @@ export function panels({ me, S, ctx, hud }) {
       turn = ++asked;
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
-    if (spot) ([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true });
+    if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river; found: whoever asks has looked already
@@ -305,6 +306,13 @@ export function panels({ me, S, ctx, hud }) {
     },
     () => !!play.vehicles,
   );
+  // the page had to begin anew while somebody was out in the streets
+  if (lost?.mode === 'foot' || lost?.mode === 'drive') {
+    showMap();
+    dive(lost.E, lost.N, { mode: lost.mode, yaw: lost.yaw, ride: lost.ride, firm: true, found: true }).finally(
+      () => (document.getElementById('go').hidden = false),
+    );
+  }
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
   setInterval(() => {
