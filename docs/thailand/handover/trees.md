@@ -58,6 +58,7 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
   every tree its own colour first (`vI.x` in both programs): in the wood of the Emerald Pool each had one, hidden by the tree in front.
 - Far crowns (`js/shade/land-forest.js`) are stretched to fill their gap, up to nine times, but only in closed wood, where they make a roof. On open
   land (`loose`) at most twice, and a third taller from 12 m of gap on: the groves of Phu Chi Fa lay there as flat plates.
+- Sugar palms: `dry` and `sweet` (30 km round Ban Lat, Phetchaburi) in `js/land/woods.js`, repeated in `js/shade/land-forest.js`: change both.
 - `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see.
 - A tree is at most 47 m high: the height has eight bits, sevenths of a metre up to 32 m, half metres beyond. Read it with `heightOf()`.
 - Beach palms in lamplight 1 of 7 lean and bend up again (`LEAN`); sugar palms have round fans, their dead ones are grey.
