@@ -216,6 +216,7 @@ export function hall(o, text) {
   // the ceiling, with rows of tubes
   S.ink(EVEN, L.soffit, { light: 0.55 });
   floor(-lc, lc, CEIL, CEIL + 0.35, -w, w);
+  if (fine) floor(-lc, lc, CEIL, CEIL + 0.35, -w, w, '', solid); // for the camera of whoever stands on a moving stair
   if (fine)
     for (let i = 0; i < n; i++) {
       const x = -l + (i + 0.5) * bay;
@@ -326,7 +327,7 @@ export function hall(o, text) {
       for (const q of [-0.8, -0.56, -0.27, 0, 0.27, 0.56, 0.8]) sign(S, uv, q * l, P + 2.5, island ? 0 : (z0 + z1) / 2, 3.1);
     }
     for (const v of ways) moving(S, v, { P, C, CEIL, run, d0: gap(P - 0.5, P, 3.4)[0], d1: gap(CEIL, CEIL + 0.35)[0], L });
-    inside(S, { lc, w, C, band });
+    inside(S, { lc, w, C, band, doors });
   }
 
   // ---- the roof ----
@@ -498,7 +499,18 @@ function moving(S, { k, a, b, lo }, { P, C, CEIL, run, d0, d1, L }) {
   S.box(X(d0) - 0.03, P + 1.02, a, X(d0) + 0.03, P + 1.1, b).stop(X(d0) - 0.05, P, a, X(d0) + 0.05, P + 1.1, b);
 }
 // what stands on the concourse: gates, the ticket office between them, machines and small shops along the walls
-function inside(S, { lc, w, C, band }) {
+function inside(S, { lc, w, C, band, doors }) {
+  // the place nearest to x along the wall where something of half that length stands in nobody's way who comes in from the stairs
+  const clear = (x, half, side, k, beside = null) => {
+    const free = (m) =>
+        (beside === null || Math.abs(m - beside) > half + 2.5) &&
+        doors(side).every(([a, b]) => m + half < a - 0.6 || m - half > b + 0.6),
+      inner = 0.6 + half,
+      outer = lc - 0.4 - half;
+    for (let d = 0; d < lc; d += 0.25)
+      for (const m of [x - k * d, x + k * d]) if (k * m > inner && k * m < outer && free(m)) return m;
+    return null;
+  };
   both_((k) => {
     const x = k * lc * 0.42;
     S.ink(K.steel, 0xc6cbcc, { light: 0.5 });
@@ -509,8 +521,9 @@ function inside(S, { lc, w, C, band }) {
     S.stop(x - 2.2, C, -2.2, x + 2.2, C + 3.6, 2.2);
     for (const [i, z] of [-w + 0.75, w - 0.75].entries()) {
       // machines
-      for (let j = 0; j < 4; j++) {
-        const m = k * lc * 0.66 + (j - 1.5) * 1.1;
+      const by = clear(k * lc * 0.66, 2.2, i ? 1 : -1, k);
+      for (let j = 0; j < 4 && by !== null; j++) {
+        const m = by + (j - 1.5) * 1.1;
         S.ink(K.paint, 0x5d6c74, { light: 0.55 }).box(m - 0.42, C, z - 0.35, m + 0.42, C + 1.85, z + 0.35, 'y');
         S.ink(K.lamp, 0x9fd0e8, { light: 0.3 }).box(
           m - 0.26,
@@ -521,11 +534,12 @@ function inside(S, { lc, w, C, band }) {
           z - (i ? 0.37 : -0.37),
         );
       }
-      S.stop(k * lc * 0.66 - 2.2, C, z - 0.4, k * lc * 0.66 + 2.2, C + 1.85, z + 0.4);
+      if (by !== null) S.stop(by - 2.2, C, z - 0.4, by + 2.2, C + 1.85, z + 0.4);
       // a shop with its awning
-      const m = k * lc * 0.17,
+      const m = clear(k * lc * 0.17, 2.4, i ? 1 : -1, k, by),
         colour = [0xb7452f, 0x3f7f5a, 0xc98a2b, 0x3c6a94][(k > 0 ? 2 : 0) + i],
         f = i ? -1 : 1;
+      if (m === null) continue;
       S.ink(K.paint, 0xf0ece0, { light: 0.6 }).box(m - 2.3, C, z - 0.35, m + 2.3, C + 1, z + 0.35 + f * 0.9, 'y');
       S.ink(K.paint, colour, { light: 0.65 }).box(m - 2.4, C + 2.3, z - 0.4, m + 2.4, C + 2.8, z + 0.4 + f * 1);
       S.stop(m - 2.3, C, z - 0.35, m + 2.3, C + 2.6, z + 0.35 + f * 0.9);
@@ -607,17 +621,19 @@ function flight(S, { k, x0, dir, z }, { C, w, L, band, fine, uv }) {
         for (const v of [z, z + wide]) S.stop(X(a), h - 0.5, k * (v - 0.05), X(b), h + 1.05, k * (v + 0.05));
       }
     }
-    // the roof over it, a little steeper at the eaves, on thin posts
-    const T = 2.55;
-    S.ink(K.sheet, L.roof, { seed: 255 });
-    for (const e of [-1, 1]) {
-      const a = zm,
-        b = zm + e * (wide / 2 + 0.35);
-      S.face([q(d0 - (i === 1 ? 1.9 : 0), y0 + T + 0.28, a), q(d1, y1 + T + 0.28, a), q(d1, y1 + T, b), q(d0 - (i === 1 ? 1.9 : 0), y0 + T, b)], [[d0, 0], [d1, 0], [d1, 1.4], [d0, 1.4]]); // prettier-ignore
-      S.ink(EVEN, L.rim ? band : L.steel);
-      S.face([q(d0 - (i === 1 ? 1.9 : 0), y0 + T - 0.14, b), q(d1, y1 + T - 0.14, b), q(d1, y1 + T + 0.04, b), q(d0 - (i === 1 ? 1.9 : 0), y0 + T + 0.04, b)]); // prettier-ignore
-      S.ink(K.sheet, L.roof, { seed: 255 });
-    }
+    // the roof over it, a little steeper at the eaves, on thin posts; over the bridge it lies level, or it would hang too low at the last steps
+    const T = 2.55,
+      roofs = [[d0, y0, d1, y1]];
+    if (i === 1) roofs.push([d0 - 1.9, y0, d0, y0]);
+    for (const [a0, h0, a1, h1] of roofs)
+      for (const e of [-1, 1]) {
+        const a = zm,
+          b = zm + e * (wide / 2 + 0.35);
+        S.ink(K.sheet, L.roof, { seed: 255 });
+        S.face([q(a0, h0 + T + 0.28, a), q(a1, h1 + T + 0.28, a), q(a1, h1 + T, b), q(a0, h0 + T, b)], [[a0, 0], [a1, 0], [a1, 1.4], [a0, 1.4]]); // prettier-ignore
+        S.ink(EVEN, L.rim ? band : L.steel);
+        S.face([q(a0, h0 + T - 0.14, b), q(a1, h1 + T - 0.14, b), q(a1, h1 + T + 0.04, b), q(a0, h0 + T + 0.04, b)]);
+      }
     if (fine) {
       S.ink(EVEN, L.steel);
       const m = Math.max(1, Math.round((d1 - d0) / 3));
@@ -625,6 +641,13 @@ function flight(S, { k, x0, dir, z }, { C, w, L, band, fine, uv }) {
         const d = d0 + ((d1 - d0) * (j + 0.5)) / m,
           y = y0 + ((y1 - y0) * (j + 0.5)) / m;
         for (const v of [z, z + wide]) B(X(d) - 0.05, y, v - 0.05, X(d) + 0.05, y + T, v + 0.05, 'yY');
+      }
+      // the roof is there for the eye too: without it the camera, a little above whoever climbs, sees nothing but the sheets from outside
+      for (const [a0, h0, a1, h1] of roofs) {
+        const many = Math.ceil((a1 - a0) / 0.8),
+          h = (j) => h0 + ((h1 - h0) * j) / many + T;
+        for (let j = 0; j < many; j++)
+          S.stop(X(a0 + ((a1 - a0) * j) / many), h(j + 1), k * (z - 0.3), X(a0 + ((a1 - a0) * (j + 1)) / many), h(j) + 0.2, k * (z + wide + 0.3)); // prettier-ignore
       }
       if (sloped) {
         const d = (d0 + d1) / 2,
