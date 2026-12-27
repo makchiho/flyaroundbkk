@@ -197,7 +197,9 @@ async function race(d, jump) {
 // ---- stamps ----
 let here = null,
   since = 0,
-  look = 0;
+  look = 0,
+  small = null, // the famous place whose stamp came last
+  rest = 0; // until when nothing else is stamped there
 const fresh = (p, s) => {
   if (kept.stamps[p[0]]) return;
   kept.stamps[p[0]] = today();
@@ -209,14 +211,15 @@ const fresh = (p, s) => {
 export function visit(now, province) {
   if (now < look) return;
   look = now + 700;
+  // one place, one stamp: the smaller one first, and that of the province when one has gone on or stayed for a good minute
+  const s = sightAt(H.me.E, H.me.N);
+  if (s && !kept.stamps[s.id]) return ((small = s.id), (rest = now + 75000), fresh([s.id, s.name, s.th], true));
   // (the desk answers with a new object each time: the names tell whether it is another one)
   if (province && own(province) !== own(here)) ((here = province), (since = now));
-  if (here && now - since > 3500) {
+  if (here && now - since > 3500 && (now > rest || s?.id !== small)) {
     const p = PROVINCES.find((q) => q[1] === here.en || q[1] === here[0]);
-    if (p && !kept.stamps[p[0]]) return fresh(p);
+    if (p && !kept.stamps[p[0]]) fresh(p);
   }
-  const s = sightAt(H.me.E, H.me.N);
-  if (s && !kept.stamps[s.id]) fresh([s.id, s.name, s.th], true);
 }
 
 /** A picture has been taken: is it one of the postcards? shot as in jobs.js; paper: the picture on a canvas */
