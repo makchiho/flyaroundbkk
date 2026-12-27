@@ -57,7 +57,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
   that fades in over the crowd's figure (js/th/folk/close.js), frozen after a step of .1 ms; `T.inside` now waits until everybody is dressed. By day nobody saw them, at night the fine
   body was much darker than the crowd's figure, for nothing lit it: `p.lit` (riders.js) puts both under the lamps of the carriage.
 - Dark specks by day, far from the middle of the scene, were another matter: slopes taken from positions with steps of millimetres. Cured in skin.js (`vR`), and for the crowd by its owner in js/traffic/gait.js,
-  gait-win.js (`vE`).
+  (`vE`); I carried that over to gait-win.js, the slim version for Windows and phones, which has been compiled, not seen.
 - A man without a head in a picture is the player: `T.lunch` returned "nobody" and left the clock standing between sitting down and the next camera. Not so in play.
 - `node tools/dev/transit/heads.mjs 160` sews passengers in Node and says whose body has no head (none of 308).
 - In a full carriage only four people have the fine body. js/th/folk/index.js lets them keep it until somebody is .5 m nearer, or they would change with every sway.
@@ -83,7 +83,7 @@ js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` a
 then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: the antialiasing takes passengers along with the player's train), js/th/folk/index.js (who keeps the finer body), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
-js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/traffic/sim.js (`add` takes `fit`, `place()` puts one vehicle on a lane), js/sound/passers.js (`VOICE.cabin`, one's own flight), js/mod/sound.js (muffled in a flight), js/cut.js (only cells whose pieces changed are sorted again), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
+js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/traffic/gait-win.js (`vE`), js/traffic/sim.js (`add` takes `fit`, `place()` puts one vehicle on a lane), js/sound/passers.js (`VOICE.cabin`, one's own flight), js/mod/sound.js (muffled in a flight), js/cut.js (only cells whose pieces changed are sorted again), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
