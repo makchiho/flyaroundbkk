@@ -20,7 +20,6 @@ let ctx = null,
   run = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
-  quietly = 0, // seconds since a card was read
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
@@ -64,6 +63,12 @@ export const story = {
     show();
     play.tell('story', 'start', id);
     return true;
+  },
+  /** The word on the start screen: on with what was left, else the next one that is open */
+  begin() {
+    if (run) return true;
+    const id = book.s.at?.id ?? book.next()[0]?.id;
+    return !!id && story.start(id);
   },
   quit() {
     if (!run) return;
@@ -113,7 +118,6 @@ function read(r) {
   if (r !== run) return;
   const m = r.mission;
   end();
-  quietly = 0;
   if (m.then && !book.done[m.then]) story.start(m.then);
 }
 // the mission is over: what it brings, with the names of things on the card
@@ -211,12 +215,19 @@ function step(dt) {
   world.read(dt);
   const bird = play.mode === 'fly';
   if (!run) {
-    quietly += dt;
     board(dt);
     return;
   }
-  // whoever chooses to walk away from the opening goes for a walk; the story waits at the station
-  if (run.mission.self && run.i < 4 && !bird && !run.over) return void story.quit();
+  // whoever gets off in the middle of the opening flight goes for a walk: it waits, unseen, until they fly again
+  if (run.mission.self && run.i < 4 && !bird && !run.over) {
+    if (hud.story) {
+      hud.story = null;
+      lanterns?.clear();
+      document.body.classList.remove('telling', 'story');
+    }
+    return void board(dt);
+  }
+  if (!hud.story) hud.story = panel;
   world.ease(run, dt);
   // from far off one arrives in the dark, and nothing begins before the place stands
   if (arrive) {

@@ -6,6 +6,7 @@ export const place = {
   lon: 98.373595,
   lat: 19.451856,
   yaw: 35,
+  arrive: { x: 9, z: 11, yaw: 302 }, // where a visitor stands first, and which way they look
   reach: 900,
   pads: [{ poly: [[-14, -15], [11, -15], [11, 15], [-14, 15]], y: 0, soft: 7 }], // prettier-ignore
   // no trees, and in the yard itself no weeds either: there are many feet
