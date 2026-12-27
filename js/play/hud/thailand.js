@@ -159,6 +159,7 @@ export const FAMOUS = [
   ['doi-chiang-dao', 'Doi Chiang Dao', 'ดอยเชียงดาว', 98.8900, 19.3980, 'm', 3000, 'Limestone against the stars.', 'เขาหินปูนใต้ดวงดาว'],
   ['samoeng', 'Samoeng loop', 'เส้นทางสะเมิง', 98.7340, 18.8480, 'l', 2000, 'A hundred kilometres of corners.', 'ร้อยกิโลเมตรแห่งโค้ง'],
   ['pai', 'Pai', 'ปาย', 98.4400, 19.3590, 'd', 2500, '762 bends from Chiang Mai.', '762 โค้งจากเชียงใหม่'],
+  ['bua-tong', 'Bua Tong Sticky Waterfall', 'น้ำตกบัวตอง', 99.0794, 19.0680, 'w', 1500, 'You walk up it, barefoot, in the water.', 'เดินเท้าเปล่าทวนน้ำขึ้นไปได้'],
   ['pai-canyon', 'Pai Canyon', 'กองแลน', 98.4530, 19.3060, 'l', 400, 'A path as wide as two feet.', 'ทางเดินกว้างสองเท้า'],
   ['ban-rak-thai', 'Ban Rak Thai', 'บ้านรักไทย', 97.9400, 19.5860, 'd', 700, 'Tea and mist on a border lake.', 'ชาและหมอกริมบึงชายแดน'],
   ['su-tong-pae', 'Su Tong Pae Bridge', 'สะพานซูตองเป้', 97.9558, 19.3892, 'g', 500, 'Bamboo across the rice.', 'สะพานไม้ไผ่กลางนา'],
