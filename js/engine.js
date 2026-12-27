@@ -72,6 +72,7 @@ export const G = {
   uFace: v(new V3()),
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
+  uStand: v(0), // how far round the eye the country's ground has arrived (js/land/show.js)
   uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
