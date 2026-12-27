@@ -665,5 +665,23 @@ for (const kind of ['dog', 'cat', 'hen']) {
     }
   }
 }
+// ---- a garden with its bommies: planted the same every time, nothing out of the water, and the large heads are there ----
+{
+  const { plant } = await import('../../js/th/animals/garden.js');
+  const plot = { kind: 'garden', E: 1008, N: 1008, r: 45, bommies: [[2, 3, 1.6]] },
+    sea = { sites: [plot], waterAt: () => 0, at: () => -4 },
+    grow = () => plant(63, 63, { rich: 1 }, sea),
+    L = grow();
+  ok(JSON.stringify(L) === JSON.stringify(grow()), 'a garden planted twice is the same');
+  ok(
+    L.every((c) => c.every(Number.isFinite)),
+    'every coral has a place and a size',
+  );
+  ok(Math.max(...L.filter((c) => c[4] < 2).map((c) => c[2] + 0.8 * c[5])) > -2.2, 'a bommie stands two metres high');
+  ok(
+    L.every((c) => c[2] + 0.6 * c[5] < 0),
+    'no coral out of the water',
+  );
+}
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

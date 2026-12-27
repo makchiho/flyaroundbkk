@@ -121,7 +121,7 @@ const release = (h) => {
 // from among the trees
 function mouth(s) {
   const low = land.at(s.x, s.z);
-  if (s.low !== undefined && abs(s.low - low) < 0.5 && s.asks > tick) return void ((s.x += s.dx), (s.z += s.dz));
+  if (s.low !== undefined && abs(s.low - low) < 0.5 && s.asks > tick) return void rooted(s);
   s.low = low;
   s.asks = tick + 1200; // finer ground may have come
   let best = 0.25,
@@ -135,13 +135,21 @@ function mouth(s) {
         steep = hypot(gx, gz) / 24;
       if (steep * (1 - r / 900) > best) ((best = steep * (1 - r / 900)), (at = [x - s.x, z - s.z, Math.atan2(gz, -gx)]));
     }
-  s.up = at ? 4 : 11;
-  s.out = at?.[2] ?? s.toward;
-  s.dx = at?.[0] ?? 0;
-  s.dz = at?.[1] ?? 0;
+  const [dx, dz, out] = at ?? [0, 0, s.toward];
+  s.to = { dx, dz, out, up: at ? 4 : 11, y: land.at(s.x + dx, s.z + dz) };
+  rooted(s);
+}
+// finer ground may show the mouth elsewhere: the ribbon in the sky wanders there within some seconds and does not jump
+function rooted(s) {
+  const { to } = s,
+    k = s.out === undefined || s.d > 4000 ? 1 : 0.012;
+  if (k === 1) Object.assign(s, to);
+  else {
+    for (const q of ['dx', 'dz', 'up', 'y']) s[q] += (to[q] - s[q]) * k;
+    s.out += Math.atan2(sin(to.out - s.out), cos(to.out - s.out)) * k;
+  }
   s.x += s.dx;
   s.z += s.dz;
-  s.y = land.at(s.x, s.z);
 }
 let spots = null;
 // no branches there for a flying fox to hang from
