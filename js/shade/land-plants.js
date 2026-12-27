@@ -68,7 +68,14 @@ Form formOf(float k, float stage, float r, float clump, float far, float sort) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
     if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);
   }
-  else if (k == 3.) { f.dens = .62 + clump; f.len = .24 + .50 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
+  else if (k == 3.) {
+    f.dens = .62 + clump; f.len = .24 + .50 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7));
+    if (sort >= 0.) {
+      // above the plain nobody mows: grass to the waist with pale plumes, and weeds with broad leaves between
+      f = Form(0., .55 + .75 * clump, .010, 1.38, 1.05, .6 + clump, 1.2, 0., vec3(.055, .07, .02), mix(vec3(.15, .205, .045), straw, .2 + .5 * r * r), .3);
+      if (r > .74) f = Form(.25 + .75 * fract(r * 37.), .27, .050, .55, .95, .35 + clump, 1.4, 0., vec3(.03, .048, .012), vec3(.095, .155, .03), .1);
+    }
+  }
   else if (k == 4.) {
     float crop = fract(stage * 97.3);
     if (stage < .3) f.dens = .02;
@@ -124,6 +131,7 @@ void main() {
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
   if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;
+  if (k == 0.) k = 3.;  // nobody knows: grass
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .8) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);

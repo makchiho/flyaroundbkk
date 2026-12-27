@@ -169,11 +169,16 @@ export function clasp(pose, s, w = 1, tight = 1) {
     }
   });
 }
-/** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points. -> { wrist, palm, along } */
-export function clasped(s, at, dir, ahead) {
+/** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points; roll: how far the palm comes round
+ *  the tube towards the body, so that the fingertips end behind it. -> { wrist, palm, along } */
+export function clasped(s, at, dir, ahead, roll = 0) {
   const e = s === 'L' ? 1 : -1,
-    A = square(ahead, dir),
-    N = cross(A, dir).map((o) => o * e),
+    A0 = square(ahead, dir),
+    N0 = cross(A0, dir).map((o) => o * e),
+    c = Math.cos(roll),
+    d = Math.sin(roll),
+    A = A0.map((o, k) => o * c - N0[k] * d),
+    N = N0.map((o, k) => o * c + A0[k] * d),
     l = Math.hypot(1, TUBE[2]),
     along = [0, 1, 2].map((k) => (A[k] + dir[k] * TUBE[2]) / l);
   return { wrist: at.map((o, k) => o - along[k] * TUBE[0] - N[k] * TUBE[1]), palm: N, along };

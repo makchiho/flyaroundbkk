@@ -69,6 +69,7 @@ for (const name of names.length ? names : all) {
     own = new Set(Object.keys(whole)),
     written = [];
   Object.defineProperty(whole, 'look', { value: {} });
+  Object.defineProperty(whole, 'ticks', { value: [] }); // by this a place knows that somebody will call its ticks
   whole.here = (f) => f(whole);
   await quiet(() => finish(build(new Proxy(whole, { set: (t, k, v) => (own.has(k) || written.push(k), (t[k] = v), true) }))));
   lists.push(log);
