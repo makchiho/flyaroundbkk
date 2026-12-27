@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`th/next` is what the lead has merged and not yet proven whole**: `thailand` moves only when a full round has passed, hours behind on a busy day. Whoever needs what another has just sent (a lowered shore, a new function of the kit) looks at it with `th/next`; branches that are reported for merging may have either in them.
 - **Stalls that close for the night** (`ayutthaya`, js/th/ayutthaya/closing.js): the cloth is drawn over the goods, the seller takes a bag and walks home, one stall after the other, by the hour. Any market can use it.
 - **`g.size(h)` enlarges the pattern too** (`sukhothai`): brick drawn in a frame of height 1 comes out several times too large. `grown` in js/th/sukhothai-mahathat/forms.js is the way out until `kit` has it for all.
 - **`hour=` is no step of tools/play.js**: pictures taken after such a step show the hour the job started with. Use `--hour`, or `hour(h)` as in tools/dev/ayutthaya/smoke.mjs.
