@@ -234,3 +234,12 @@ Folding doors of the old town: one mesh for each group while they stand still, t
   end; sit in the back of any that stands. `ROAD` in place.js is the road as the *game* lays it (street() in js/play/solid.js), up to 11 m off the open map in
   the bends: if the road data or its smoothing changes, sample it again, or the cars drive beside it. Test: `node tools/test/rides.mjs samet-nangshe`.
 - Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.85 o'clock, live weather with `force`: clear, mist 0.4; `--clear` shows no valley fog).
+
+## Evening and rain, looked at anew
+
+- Twelve older places at their arrival, 19.5 o'clock clear and 17.5 in rain. Kata and Karon were dark: `bars` in `coast()` of js/th/kata/coast.js puts a bar on the upper sand
+  (counter, stools, bottles, bean bags, strings of bulbs; guests from 15.5, the low seats from 17), two on each beach; Karon's visitors look at one when they arrive.
+- `cloth` with `glow` left over from the ink before shines at night: say `glow: 0`.
+- Checking arrivals: tools that step the game's clock (48 s in 2 s of the wall) run past the 14 and 20 seconds of js/play/index.js, and one stands under the deck of Sarasin,
+  Rawai or Samet Nangshe. Use `HOW=foot:LON,LAT LAG=0 node tools/dev/walk/farjump.cjs` (real time). There, on a very slow machine, a visitor to Sarasin is in the water below the
+  bridge for some 10 to 20 s, then is lifted on to it.
