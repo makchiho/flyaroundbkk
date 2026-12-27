@@ -3,6 +3,7 @@
 // and points beside the road (sx, sy, sk, sq)
 // and `bytes`, what came over the line for it: 0 when a neighbour brought it along.
 import { bytes } from '../data.js';
+import { plain } from './brands.js';
 
 let base = 'th/map/';
 let index = null,
@@ -95,7 +96,7 @@ export function unpack(b) {
   const n = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24),
     H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
     { n: heads, names, ...rest } = H,
-    o = { ...rest, names: (names || []).map((s) => s.split('|')) }; // c, and whatever else a head says
+    o = { ...rest, names: (names || []).map((s) => plain(s.split('|'))) }; // c, and whatever else a head says
   for (const k in heads) {
     const [t, off, len] = heads[k],
       q = 4 + n + off;

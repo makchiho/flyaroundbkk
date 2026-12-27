@@ -76,6 +76,7 @@ R = [
     ("lanta", "เกาะลันตา-เกาะพีพี", "Ko Lanta - Ko Phi Phi", "ferry", [(99.041, 7.649, "ศาลาด่าน", "Saladan"), (98.771, 7.737, "เกาะพีพี", "Ko Phi Phi")], "พีพี"),
     ("yao", "ภูเก็ต-เกาะยาวน้อย", "Phuket - Ko Yao Noi", "speed", [(98.416, 8.050, "บางโรง", "Bang Rong"), (98.587, 8.094, "เกาะยาวน้อย", "Ko Yao Noi")], "ยาวน้อย"),
     ("lipe", "ปากบารา-เกาะหลีเป๊ะ", "Pak Bara - Ko Lipe", "speed", [(99.721, 6.860, "ปากบารา", "Pak Bara"), (99.306, 6.485, "เกาะหลีเป๊ะ", "Ko Lipe")], "ปากบารา"),
+    # the way on from Ko Miang to Donald Duck Bay, west of the islands, was drawn by hand in water.json: keep it when this is run again
     ("similan", "ทับละมุ-เกาะสิมิลัน", "Thap Lamu - Similan Islands", "speed", [(98.223, 8.570, "ทับละมุ", "Thap Lamu"), (97.637, 8.571, "เกาะสิมิลัน", "Similan Islands")], "สิมิลัน"),
     ("phayam", "ระนอง-เกาะพยาม", "Ranong - Ko Phayam", "speed", [(98.495, 9.876, "ระนอง", "Ranong"), (98.423, 9.741, "เกาะพยาม", "Ko Phayam")], "พยาม"),
 ]
