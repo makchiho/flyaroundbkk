@@ -1,9 +1,10 @@
-// Pages of the menu that belong to others: playing together (play.online), clothes (play.hero), stories (play.missions), trains and boats
+// Pages of the menu that belong to others: playing together (play.online), who one is and wears (play.hero), stories (play.missions), trains and boats
 // (play.transit). SEAMS.md says what they are asked for.
 import { play } from '../index.js';
 import { kept, keep } from './save.js';
 import { t, own, other, metres, minutes } from './say.js';
 import { el } from './panes.js';
+import { choose, looks, people, who, worn } from './who.js';
 const word = (w, f, cls = 'word') => el('button', { type: 'button', className: cls, textContent: w, onclick: f }),
   row = (a, ...b) => el('div', { className: 'row' }, a instanceof Node ? a : el('span', { textContent: a }), ...b),
   text = (s, cls = '') => el('p', { className: cls, textContent: s });
@@ -136,23 +137,45 @@ export function together(box, api) {
 
 export function wardrobe(box) {
   const H = play.hero,
-    list = el('div', { className: 'outfits' });
-  for (const o of H.OUTFITS) {
-    const b = el('button', { type: 'button', 'aria-pressed': String(kept.wear === o.id) }),
-      doll = el('span', { className: 'doll' });
-    b.append(doll, el('span', { textContent: own(o) }));
-    b.onclick = () => {
-      kept.wear = o.id;
-      keep();
-      H.look(o.look ?? o);
-      for (const q of list.children) q.setAttribute('aria-pressed', String(q === b));
-    };
-    H.picture?.(o.look ?? o, 240)
-      .then((c) => c && doll.append(c))
+    faces = el('div', { className: 'people' }),
+    list = el('div', { className: 'outfits' }),
+    one = (o) => {
+      const doll = el('span', { className: 'doll' });
+      return { o, doll, b: el('button', { type: 'button' }, doll, el('span', { textContent: own(o) })) };
+    },
+    P = people(H).map(one),
+    W = H.OUTFITS.map(one);
+  // the old picture stays until the new one is there
+  const draw = (q, look, size, how) =>
+    H.picture?.(look, size, how)
+      .then((c) => c && q.want === look && q.doll.replaceChildren(c))
       .catch(() => {});
-    list.append(b);
+  const show = () => {
+    const me = who(H),
+      on = worn(H);
+    for (const q of P) q.b.setAttribute('aria-pressed', String(q.o === me));
+    for (const q of W) q.b.setAttribute('aria-pressed', String(q.o === on));
+  };
+  const dolls = () => {
+    for (const q of W) draw(q, (q.want = looks(H, who(H), q.o)), 240);
+  };
+  for (const q of P) {
+    q.b.onclick = () => {
+      if (q.o === who(H)) return;
+      choose(H, { who: q.o.id });
+      show();
+      dolls();
+    };
+    draw(q, (q.want = looks(H, q.o, H.OUTFITS[0])), 220, { part: 'head' });
+    faces.append(q.b);
   }
-  box.append(list);
+  for (const q of W) {
+    q.b.onclick = () => (choose(H, { wear: q.o.id }), show());
+    list.append(q.b);
+  }
+  show();
+  dolls();
+  box.append(faces, el('h3', { textContent: t('clothes') }), list);
 }
 
 // the missions one can play, as cards: those at hand first, those already told last

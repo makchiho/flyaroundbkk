@@ -202,7 +202,7 @@ export const CALLS = {
   'horn.far': { g: 2.2, side: 520, up: 1 }, 'vendor.truck': { g: 1.6, side: 300, up: 2.5 }, 'vendor.call': { g: 1.8, side: 130, up: 1.5 }, 'hand.bell': { g: 1.8, side: 160, up: 1 }, 'bamboo.clack': { g: 1.6, side: 180, up: 1 }, broom: { g: 2.4, side: 60, up: 0 }, 'wok.clank': { g: 2.6, side: 60, up: 1 }, mortar: { g: 2.2, side: 90, up: 1 },
   'talk.woman': { g: 2.4, side: 40, up: 1.5 }, 'talk.man': { g: 2.4, side: 40, up: 1.6 }, 'laugh.woman': { g: 2.4, side: 60, up: 1.5 },
   tv: { g: 3, side: 70, up: 2.5, last: 240 }, fry: { g: 3, side: 80, up: 1, last: 150 }, aircon: { g: 1.8, side: 60, up: 3.5, last: 400 }, 'crowd.school': { g: 1.7, side: 700, up: 1, last: 600 }, 'temple.chant': { g: 1.6, side: 900, up: 3, last: 900 }, 'temple.chimes': { g: 1.8, side: 700, up: 7, last: 600 },
-  'temple.bell': { g: 1.5, side: 900, up: 5 }, 'temple.drum': { g: 1.4, side: 900, up: 5 }, 'temple.gong': { g: 1.4, side: 900, up: 3 }, 'horn.train': { g: 1.5, side: 2600, up: 4 }, 'horn.boat': { side: 1200, up: 3 }, bamboo: { side: 90, up: 4 }, drip: { side: 14, up: 1.5 }, 'monkey.chatter': { side: 260, up: 9 },
+  'temple.bell': { g: 1.5, side: 900, up: 5 }, 'temple.drum': { g: 2.6, side: 900, up: 5 }, 'temple.gong': { g: 1.4, side: 900, up: 3 }, 'horn.train': { g: 1.5, side: 2600, up: 4 }, 'horn.boat': { side: 1200, up: 3 }, bamboo: { side: 90, up: 4 }, drip: { side: 14, up: 1.5 }, 'monkey.chatter': { side: 260, up: 9 },
 };
 let ids = 0;
 for (const k in CALLS) CALLS[k].id = ++ids;
