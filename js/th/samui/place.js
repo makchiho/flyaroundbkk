@@ -5,6 +5,7 @@ export const place = {
   lon: 100.0598,
   lat: 9.57083,
   yaw: 0,
+  arrive: { of: 'ko-samui', x: 54, z: 0, yaw: 270 }, // where a visitor stands first, and which way they look
   reach: 4000,
   level: 2.6, // the court lies a man's height or two above the sea
   pads: [
