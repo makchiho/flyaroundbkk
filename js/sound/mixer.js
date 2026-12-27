@@ -261,6 +261,8 @@ export function need(key, message, then, soon = false) {
   return s;
 }
 const sound = (name, k, then, soon) => need(name + '#' + k, { name, k }, then, soon);
+/** has a sound made, for whoever knows that it will be wanted in a moment */
+export const fetch = (name, k = 0) => sound(name, k);
 
 // ---- a place in the air ----
 // how a thing at x, y, z is heard: loudness, edge (hertz), side -1..1, echo
