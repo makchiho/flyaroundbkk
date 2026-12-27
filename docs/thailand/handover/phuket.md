@@ -226,8 +226,8 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
 - Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
 - Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the whole road on foot, the rock from a boat.
-- Weak: mist over the mangroves at dawn needs tools/dev/phuket/bay-mist.patch (js/sky/climate.js: thin
-  valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock; for `sky`). The postcard is made with that fog.
+- Weak: nobody but the player rides in the pickups. The mist over the mangroves at dawn is in js/sky/climate.js (thin
+  valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock). The postcard is made with that fog.
 - Pickups (shuttle.js): three go up and down between the halt at the foot (609, 383) and the end of the track (-20, 90), a lap of 372 s, 22 s of rest at each
   end; sit in the back of any that stands. `ROAD` in place.js is the road as the *game* lays it (street() in js/play/solid.js), up to 11 m off the open map in
   the bends: if the road data or its smoothing changes, sample it again, or the cars drive beside it. Test: `node tools/test/rides.mjs samet-nangshe`.
