@@ -626,4 +626,4 @@ export const shops = (k, st) =>
 /** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
 // the bands over the doors of workshops and dealers
 export const SHOWN = [[0.06, 0.13, 0.36], [0.42, 0.05, 0.04], [0.05, 0.24, 0.12], [0.58, 0.36, 0.03], [0.5, 0.5, 0.48]]; // prettier-ignore
-export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];
+export const FIRMS = [36, 37, 38, 56, 81, 82, 83, 100];

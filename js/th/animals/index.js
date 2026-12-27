@@ -807,5 +807,7 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, put, puppet, stat, squares, hold, names: NAMES };
+/** a story will need this kind: its body is made now, in the worker */
+const ready = (kind) => void show.want(kind);
+export const animals = { near, act, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

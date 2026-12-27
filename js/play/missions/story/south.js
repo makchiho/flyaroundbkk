@@ -28,7 +28,7 @@ export default [
         by: 'foot',
         r: 3.5,
         carry: 'pole',
-        time: 60,
+        time: 150,
         goal: ['แบกเสาไปปักที่แผงป้าศรี อย่ากวาดปลาทู', 'Carry the pole to her stall. Don’t sweep up the mackerel.'],
         music: 'market',
         talk: [
@@ -426,7 +426,7 @@ export default [
     after: ['south/seas'],
     at: 'surakul-pier',
     who: 'nasrin',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 6], how: 'versus' },
     items: ['phangnga'],
     gives: { baht: 1400, outfit: 'panyee-shirt', stamp: 'panyee' },
