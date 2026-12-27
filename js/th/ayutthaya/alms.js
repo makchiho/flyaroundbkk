@@ -22,7 +22,7 @@ function brought(g) {
   // two pairs of sandals and a pair of shoes, side by side where they were slipped off
   for (const [i, x] of [-0.5, 0.06, 0.55].entries())
     for (const s of [-1, 1])
-      g.at(x + s * 0.06, 0, -1.25 + 0.03 * s, s * 6, 1, (g) => {
+      g.at(x + s * 0.06, 0.062, -1 + 0.03 * s, s * 6, 1, (g) => {
         g.ink('plain', [0x2a2a30, 0x8a5a34, 0x3a5a8a][i], { age: 0.4 }).box(0, 0, 0, 0.09, 0.022, 0.25, { under: true });
         if (g.fine) g.ink('plain', [0xc83a30, 0x4a2c1a, 0xe8e4da][i]).tube([[-0.04, 0.022, -0.02, 0.008], [0, 0.05, 0.05, 0.009], [0.04, 0.022, -0.02, 0.008]], 5); // prettier-ignore
       });

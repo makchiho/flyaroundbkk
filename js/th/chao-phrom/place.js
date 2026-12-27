@@ -5,7 +5,7 @@ export const place = {
   lon: 100.5804539,
   lat: 14.35801,
   yaw: 355.4, // +x along the street, out over the water to the pier of the island boat
-  arrive: { x: -7, z: 0.4, yaw: 84 },
+  arrive: { x: -5.4, z: -0.9, yaw: 88 },
   reach: 700,
   level: 5.5, // the street
   lay: true, // the monks come at dawn, not to shop

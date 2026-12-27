@@ -80,6 +80,22 @@ export async function sail(to) {
   }
   return Math.round(transit.time() - t0) + ' s ' + where();
 }
+/** stands on the boat whose next stop is this one on the way down the river, at most so many seconds before it is there */
+export async function bow(name, before = 60) {
+  for (let i = 0; i < 1600; i++) {
+    const v = line(), t = transit.time(); // prettier-ignore
+    for (const no of [0, 1, 2, 3]) {
+      const [way, s] = v.where(no, t), a = v.ahead(no, way, t)[0];
+      if (way !== -1 || !a?.station.en.includes(name)) continue;
+      const p = v.place(way, s, { v }), far = Math.hypot(p.E - a.station.E0, p.N - a.station.N0);
+      if (far > before * 5) continue;
+      aboard(boat(v, no, way), { part: 0, seat: false });
+      return no + ', ' + Math.round(far) + ' m to go';
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return 'none ' + where();
+}
 /** on to a seat of the boat whose next stop is this one on the way up; waits until there is one */
 export async function toward(name) {
   for (let i = 0; i < 1200; i++) {
