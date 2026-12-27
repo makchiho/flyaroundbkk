@@ -179,7 +179,7 @@ float cuLow(vec3 p) {
   float c = cuMap(q.xz);
   if (c < .06) return 0.;
   float top = .15 + .85 * c * c, f = c * smoothstep(-.01, .05, h) * (1. - smoothstep(top * .30, top, h));
-  return textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r - 1. + f * 1.08;
+  return max(textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r, .7 * smoothstep(.10, .45, c) * smoothstep(.34, .10, h)) - 1. + f * 1.08;  // a closed floor, or seen from below a small cloud is a ring
 }
 float cu(vec3 p) {
   float b = cuLow(p);
@@ -198,7 +198,7 @@ float cuLow(vec3 p) {
   float c = cuMap(q.xz);
   if (c >= .06 && h >= 0. && h <= 1.) {
     float top = .15 + .85 * c * c, f = c * smoothstep(-.01, .05, h) * (1. - smoothstep(top * .30, top, h));
-    r = textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r - 1. + f * 1.08;
+    r = max(textureLod(tVol, q.xzy * vec3(.21, .21, .27), 0.).r, .7 * smoothstep(.10, .45, c) * smoothstep(.34, .10, h)) - 1. + f * 1.08;  // a closed floor, or seen from below a small cloud is a ring
   }
   return r;
 }
@@ -262,24 +262,24 @@ void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 float tower(vec3 p, vec4 a, vec4 b, bool fine) {
   float H = a.w - .8, h = (p.y + uEye - .8) / H, den = 0.;
   if (h >= 0. && h <= 1.06) {
-    vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
+    vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h - (textureLod(tVol, vec3(b.y * .37, h * .55, .3), 0.).ga - .5) * a.z * 1.2;  // every height leans its own way, or it stands there like a box
     vec3 s = p + b.y * vec3(3.1, 0., 5.7);
     float n = textureLod(tVol, s.xzy * vec3(.050, .050, .042), 0.).g, lump = textureLod(tVol, s.xzy * vec3(.125, .125, .105) + .4, 0.).g, m = -1.;
     // a family of turrets: one tall, the others stepping down along the flank that feeds it
     for (int k = 0; k < 5; k++) {
       float g = float(k), z = h / (k == 0 ? 1. : .80 - .15 * g), z3 = z * z * z;
       vec2 o = k == 0 ? vec2(0.) : vec2(cos(b.y + g * .35), sin(b.y + g * .35)) * (.42 + .40 * g) * (k == 2 ? -.8 : 1.);
-      float r = (k == 0 ? .98 : .82 - .05 * g) * (1.20 - .44 * z) * sqrt(max(1. - z3 * z3, 0.));
+      float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z3, 0.));
       m = max(m, z > 1.1 ? -1. : r - length(q / a.z - o));
     }
-    den = m + (n - .52) * 1.05 + (lump - .52) * .80;
+    den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
     // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
     if (b.x > .01) {
       vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
       float r = length(vec2(dot(w, vec2(.92, .37)) * .62, dot(w, vec2(-.37, .92)))) / (a.z * (.85 + .75 * b.x));
       float fib = textureLod(tVol, vec3(dot(s.xz, vec2(.92, .37)) * .016, dot(s.xz, vec2(-.37, .92)) * .06, s.y * .04), 0.).a;
       float fl0 = .70 + .22 * sat(r), band = smoothstep(fl0 - .05, fl0 + .06, h + (lump - .5) * .10) * (1. - smoothstep(.96, 1.02, h));
-      den = max(den, (1. - r + (fib - .5) * 1.5 + (n - .5) * .5) * .5 * band - (1. - band) * .5);
+      den = max(den, (1. - r + (fib - .5) * 2.4 + (n - .5) * .9 + (lump - .5) * .6) * .5 * band - (1. - band) * .5);
     }
     den *= smoothstep(0., .03, h);
     if (fine && den > 0.) {
@@ -400,7 +400,7 @@ float tower(vec3 p, int i, bool fine) {
   vec4 a = uTwA[i], b = uTwB[i];
   float y = p.y + uEye - .8, H = a.w - .8, h = y / H;
   if (h < 0. || h > 1.06) return 0.;
-  vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
+  vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h - (textureLod(tVol, vec3(b.y * .37, h * .55, .3), 0.).ga - .5) * a.z * 1.2;  // every height leans its own way, or it stands there like a box
   vec3 s = p + b.y * vec3(3.1, 0., 5.7);
   float n = textureLod(tVol, s.xzy * vec3(.050, .050, .042), 0.).g;
   float lump = textureLod(tVol, s.xzy * vec3(.125, .125, .105) + .4, 0.).g;
@@ -410,17 +410,17 @@ float tower(vec3 p, int i, bool fine) {
     float g = float(k), top = k == 0 ? 1. : .80 - .15 * g, z = h / top;
     if (z > 1.1) continue;
     vec2 o = k == 0 ? vec2(0.) : vec2(cos(b.y + g * .35), sin(b.y + g * .35)) * (.42 + .40 * g) * (k == 2 ? -.8 : 1.);
-    float r = (k == 0 ? .98 : .82 - .05 * g) * (1.20 - .44 * z) * sqrt(max(1. - pow(z, 6.), 0.));
+    float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z * z * z, 0.));
     m = max(m, r - length(q / a.z - o));
   }
-  float den = m + (n - .52) * 1.05 + (lump - .52) * .80;
+  float den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
   // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
   if (b.x > .01) {
     vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
     float r = length(vec2(dot(w, vec2(.92, .37)) * .62, dot(w, vec2(-.37, .92)))) / (a.z * (.85 + .75 * b.x));
     float fib = textureLod(tVol, vec3(dot(s.xz, vec2(.92, .37)) * .016, dot(s.xz, vec2(-.37, .92)) * .06, s.y * .04), 0.).a;
     float fl0 = .70 + .22 * sat(r), band = smoothstep(fl0 - .05, fl0 + .06, h + (lump - .5) * .10) * (1. - smoothstep(.96, 1.02, h));
-    den = max(den, (1. - r + (fib - .5) * 1.5 + (n - .5) * .5) * .5 * band - (1. - band) * .5);
+    den = max(den, (1. - r + (fib - .5) * 2.4 + (n - .5) * .9 + (lump - .5) * .6) * .5 * band - (1. - band) * .5);
   }
   den *= smoothstep(0., .03, h);
   if (den <= 0.) return 0.;
@@ -842,7 +842,7 @@ vec4 cubic(sampler2D t, vec3 D, vec2 blown) {
   // fray the edges of the clouds a little below what the panorama can hold
   vec2 q = vec2(su.x * 6.2831853, su.y);
   vec2 n = textureLod(tNoise, q * vec2(5., 9.), 0.).rg * .6 + textureLod(tNoise, q * vec2(13., 23.), 0.).gb * .4 - .5;
-  su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y);
+  su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y) * smoothstep(.12, .5, length(D.xz));  // not overhead, where it would draw a star
   vec2 p = su * sz - .5, f = fract(p), w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f),
        w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2, o = w2 / w;
   p = floor(p) + .5;

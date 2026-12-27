@@ -17,6 +17,9 @@ import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
 import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
 import { home, O } from './land/frame.js';
+import * as closed from './traffic/closed.js';
+import * as mouths from './traffic/mouths.js';
+import { clock } from './play/online/clock.js';
 import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
@@ -100,6 +103,7 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
+          if (closed.on(x + O.x, y - O.z)) out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }
@@ -136,6 +140,25 @@ hooks.stuff.push((key, { posts, boxes }) => {
   stuff.set(key, all);
   apart(key);
 });
+
+// ---- streets closed to traffic at certain hours ----
+// a street is closed when its whole length lies on the line: both ends and the middle
+const isShut = (e) => [0, e.X.length >> 1, e.X.length - 1].every((i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z));
+closed.onChange.push(() => {
+  const changed = sim.close(isShut);
+  if (!changed) return;
+  mouths.place();
+  // nobody stays parked there, and in the morning they are back, each where it was
+  for (const e of changed) if (!e.shut) parked.delete(e.cell.key);
+  for (const P of parked.values())
+    for (let i = P.length - 1; i >= 0; i--) if (closed.on(P[i].x + O.x, -P[i].z - O.z, 9)) P.splice(i, 1);
+});
+let asked = 0;
+function hours(dt) {
+  if ((asked -= dt) > 0) return;
+  asked = 1.5;
+  closed.tick(hour, clock.date().weekday);
+}
 
 // ---- set-up and streaming ----
 const small = new Map(); // decoded minor streets, by cell, folded into one array each: the city has some fifty thousand of them
@@ -215,6 +238,7 @@ function stream(eye, dens) {
       change = true;
     }
   }
+  if (change && (sim.close(isShut) || closed.lines().length)) mouths.place();
   // cars are parked along the kerbs, so those have to be there first
   if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys()) if (!parked.has(k)) park(cells.get(k), unfold(small.get(k)));
@@ -257,6 +281,7 @@ export function update(dt, eye) {
     fresh = stream(eye, dens) > sim.alive() * 0.15;
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
   if (fresh && leapt) sim.settle();
+  hours(dt);
   if (seen === null || Math.abs(dens - seen) > 0.08) {
     if (!fresh) sim.regulate(dens, null, true);
     seen = dens;
@@ -317,7 +342,7 @@ export function update(dt, eye) {
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
-        gone = v.fade ? Math.round(v.fade * 15) : 0, // where another player is, see js/play/online/apart.js
+        gone = v.fade || v.quit ? Math.round(Math.max(v.fade || 0, v.quit || 0) * 15) : 0, // where another player is, see js/play/online/apart.js, or it dissolves in a jam
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
       if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside

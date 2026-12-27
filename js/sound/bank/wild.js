@@ -299,6 +299,16 @@ export const wild = {
       put(w, r() * 14, r.to(0.5, 1));
     }
   }) },
+  // one tree of them, near: a dozen that saw at nearly the same height and never quite in step. fields.js lets it swell and stop
+  'cicada.tree': { loop: true, n: 4, level: -30, ref: 9, reach: 230, make(sr, r) {
+    const base = r.to(3100, 5200), beat = r.to(70, 130);
+    return round(sr, 7, 12, (k, put) => {
+      const f = base * r.to(0.96, 1.05), b = beat * r.to(0.94, 1.06), p = r() * 9, d = 7, turns = Math.round(b * d) / d,
+        w = filter(filter(white(d * sr, r), sr, 'band', f, 9), sr, 'high', 1800);
+      shape(w, (t) => (0.3 + 0.7 * (0.5 + 0.5 * sin(TAU * turns * t + p)) ** 2) * sin(PI * t / d) ** 0.5 * (0.85 + 0.15 * sin(TAU * 1.3 * t + p)), sr);
+      put(w, r() * 7, r.to(0.4, 1));
+    });
+  } },
   // in the forest they ring like glass: nearly a tone round 3 kHz, in long swells
   'cicada.forest': { loop: true, level: -35, make: (sr, r) => round(sr, 16, 11, (k, put) => {
     const f = r.to(2550, 3900), d = r.to(4.5, 9), beat = r.to(28, 62), p = r() * 9,
@@ -323,13 +333,13 @@ export const wild = {
     for (let t = r() * 8, end = t + 19 - d.length / sr; t < end; t += d.length / sr + r.to(1, kind === 'bird.rooster' ? 13 : 5)) put(d, t, a * r.to(0.6, 1));
   }) },
   // tree crickets and bush crickets in the wet dark under the leaves: thin steady threads, each at its own height, that swell and stop
-  'insect.forest': { loop: true, level: -44, make: (sr, r) => round(sr, 13, 14, (k, put) => {
+  'insect.forest': { loop: true, level: -44, make: (sr, r) => round(sr, 23, 25, (k, put) => {
     // no wing is a tuning fork: the pitch trembles, and half of them are more rasp than tone
     const f = r.pick([r.to(3000, 4200), r.to(4600, 6200), r.to(6300, 8600)]), beat = r.to(34, 88), slowly = r.to(0.35, 1.1), d = r.to(4, 10), p = r() * 9, deep = r.is(0.5) ? 0.9 : 0.4, rasp = r.to(0.5, 1),
       e = (t) => ss(0, 1.3, t) * ss(d, d - 1.1, t) * (0.25 + 0.75 * (0.5 + 0.5 * sin(TAU * beat * t)) ** 2) * (1 - deep * ss(-0.2, 0.6, sin(TAU * slowly * t + p))),
       w = shape(filter(filter(white(d * sr, r), sr, 'band', f, mix(26, 9, rasp)), sr, 'band', f * 1.03, 6), e, sr);
     if (rasp < 0.75) add(w, harmonics(d, sr, (t) => f * (1 + 0.004 * sin(TAU * 0.4 * t + p) + 0.006 * sin(TAU * 7.3 * t)), [1, 0.08], e), 0, 0.07);
-    put(w, r() * 13, (r.to(0.2, 1) * 3600) / f);
+    put(w, r() * 23, (r.to(0.2, 1) * 3600) / f);
   }) },
   // field crickets: three or four quick pulses to a chirp, each singer at its own pitch and pace; and the steady trill of the small ones
   cricket: { loop: true, level: -41, make: (sr, r) => round(sr, 11, 17, (k, put) => {

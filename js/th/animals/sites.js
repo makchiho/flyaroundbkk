@@ -1,4 +1,4 @@
-// Places known for their animals, found again on the open map with tools/dev/animals/names.py. lon, lat, r metres; one: a single troop that keeps to the spot; wild: a protected forest with large animals
+// Places known for their animals, found again on the open map with tools/dev/animals/names.py. lon, lat, r metres; one: a single troop that keeps to the spot; thick: fireflies in one tree; wild: a protected forest with large animals
 import { geo } from '../../land/frame.js';
 const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
 export const SITES = [
@@ -40,6 +40,7 @@ export const SITES = [
   S('macaque', 98.3952, 7.897, 160, { one: true, n: 12 }), // Khao Toh Sae, Phuket
   S('monitor', 100.5418, 13.7307, 420, { n: 3 }), // Lumphini, the most famous of all
   // fireflies over the canals
+  S('firefly', 99.95459, 13.42401, 40, { one: true, n: 840, thick: 60 }), // Amphawa, the trees at the lower end of the canal, where the boats turn
   S('firefly', 99.957, 13.423, 2600), // Amphawa
   S('firefly', 100.603, 13.62, 900), // Bang Krachao
   S('firefly', 98.92, 8.06, 1500),

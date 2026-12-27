@@ -956,7 +956,10 @@ export function painted(P) {
     }
     if (d > 60 || step === 3 || busy) return;
     if (step < 2) {
-      canvas ??= Object.assign(document.createElement('canvas'), { width: 4096, height: 1908 });
+      canvas ??= Object.assign(
+        document.createElement('canvas'),
+        matchMedia('(pointer:coarse)').matches ? { width: 2048, height: 954 } : { width: 4096, height: 1908 },
+      );
       return paint(canvas, step++);
     }
     busy = true;
