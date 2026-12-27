@@ -71,7 +71,7 @@ const time = (text) => {
   return { link: linked - t, use: done - linked };
 };
 (async () => {
-  await slot();
+  await slot(a[0]);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
