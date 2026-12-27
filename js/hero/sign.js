@@ -102,7 +102,7 @@ class Atlas {
   constructor(small) {
     this.k = small ? 0.5 : 1;
     // the sheet lives on the graphics card alone; signs are drawn one at a time on a small canvas and copied over
-    this.c = Object.assign(document.createElement('canvas'), { width: 1032, height: 1032 }).getContext('2d', {
+    this.c = Object.assign(document.createElement('canvas'), { width: 1032 * this.k, height: 1032 * this.k }).getContext('2d', {
       willReadFrequently: true,
     });
     this.piece = new THREE.CanvasTexture(this.c.canvas);
