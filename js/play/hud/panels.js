@@ -6,8 +6,9 @@ import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
 import { start } from './start.js';
+import { want } from './squares.js';
 import { way, stop } from './way.js';
-import { ready } from '../solid.js';
+import { ready, near as gather, load, bare, ground, push } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { desk } from './desk.js';
@@ -106,8 +107,10 @@ export function panels({ me, S, ctx, hud }) {
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
+    // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
+    play.me.y = bare(x, z);
     // again: whoever is on foot or at the wheel already is put down there all the same
-    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true };
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
@@ -177,6 +180,7 @@ export function panels({ me, S, ctx, hud }) {
   });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
+  S.$('photo').onclick = () => showPhoto();
   S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());
   onTongue(() => (map?.words(), cam?.words()));
   // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
@@ -198,7 +202,79 @@ export function panels({ me, S, ctx, hud }) {
       p = b?.flying?.() ? b.state.p : C.t;
     return toCountry(p.x, p.z);
   };
-  const away = (mode) => () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(...from(), { mode }));
+  // The opening flight goes on until there is a street to step down to: whoever left it at once hung in the air over the roofs until the
+  // ground was built. The word stays lit meanwhile
+  let chosen = null;
+  // The pavement beside a road at x, z that runs towards dir: out from the middle to where the ground rises by a kerb with room for two behind
+  // it. A place built by hand tells nobody where its pavements are. -> { x, z, y } or null
+  const kerb = (x, z, dir) => {
+    const mid = ground(x, z, bare(x, z)).y,
+      // in the middle of a wide one is a strip as high as the pavement: the carriageway is the lower of what lies beside it
+      road = Math.min(...[-5, -3, 0, 3, 5].map((o) => ground(x + Math.cos(dir) * o, z + Math.sin(dir) * o, mid).y)),
+      high = (a, b) => ground(a, b, road).y - road,
+      raised = (h) => h > 0.07 && h < 0.4;
+    for (const along of [0, 4, -4, 9, -9, 15, -15])
+      for (let out = 3; out < 18; out += 0.5)
+        for (const side of [-1, 1]) {
+          const at = (o) => [
+            x + Math.sin(dir) * along + Math.cos(dir) * o * side,
+            z - Math.cos(dir) * along + Math.sin(dir) * o * side,
+          ];
+          if (![0, 0.8, 1.6, 2.4].every((o) => raised(high(...at(out + o))))) continue;
+          const [a, b] = at(out + 1.1),
+            y = road + high(a, b);
+          if (Math.hypot(...push(a, b, 0.6, y + 0.3, 1.4).slice(0, 2)) < 0.05) return { x: a, z: b, y };
+        }
+    return null;
+  };
+  const away = (mode) => async () => {
+    if (chosen) return void (chosen = mode); // changed their mind on the way
+    chosen = mode;
+    let [E1, N1] = from();
+    const q = await desk.snap(E1, N1, 'car').catch(() => null);
+    if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+    const [t0, O0] = [performance.now(), toScene(E1, N1).join()];
+    let spent = 0,
+      then = t0;
+    // eight seconds of a running picture, and never more than twelve by the clock
+    while (spent < 8000 && performance.now() - t0 < 12000 && toScene(E1, N1).join() === O0) {
+      const [x, z] = toScene(E1, N1),
+        now = performance.now();
+      spent += Math.min(now - then, 250); // a machine that stands still has not been waited for
+      then = now;
+      if (ready(x, z, 30) && !waiting({ x, z }, 60) && (ctx.mods?.places?.stands?.(x, z) ?? true)) break;
+      // in the air only what is right below is made firm: this street has to be asked for
+      gather(x, z);
+      runJobs(8, { x, z });
+      await new Promise((r) => setTimeout(r, 60));
+      if (me.out || open || body.contains('fly')) return void (chosen = null); // they have gone elsewhere
+    }
+    mode = chosen;
+    chosen = null;
+    // a blink and one stands there: the flight down would go through whatever is above the street, here a station of the skytrain
+    const lid = el('div', { className: 'h-blink' });
+    document.body.append(lid);
+    lid.offsetWidth;
+    lid.classList.add('shut');
+    await new Promise((r) => setTimeout(r, 240));
+    try {
+      if (ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
+      // what is not firm yet is made so in one go while it is dark: nobody sees that picture stand
+      const [x, z] = toScene(E1, N1);
+      load(x, z, 34);
+      const side = mode === 'foot' && q?.d < 400 ? kerb(x, z, q.dir) : null;
+      if (side) (stop(), play.enter('foot', { ...side, yaw: q.dir, sudden: true }));
+      else await jump(E1, N1, { mode, sudden: true, firm: true });
+      C.hold?.(0); // leaving the tuk-tuk begins a glide of its own
+      const t1 = performance.now();
+      // until the ground there carries, and the picture from there has been drawn
+      while (performance.now() - t1 < 2500 && !ready(play.me.x, play.me.z)) await new Promise(requestAnimationFrame);
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    } finally {
+      lid.classList.remove('shut');
+      setTimeout(() => lid.remove(), 700);
+    }
+  };
   start({
     can: { drive: () => !!play.vehicles },
     walk: away('foot'),
@@ -220,6 +296,14 @@ export function panels({ me, S, ctx, hud }) {
     keep();
   }, 10000);
   addEventListener('blur', () => release());
+  // whoever has been here before may go on where they were: the ground of that place is drawn while the first words stand
+  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000)
+    setTimeout(() => {
+      const [E1, N1] = kept.last,
+        w = innerWidth * 3,
+        h = innerHeight * 3;
+      if (!open && !me.out) want(E1 - w, N1 - h, E1 + w, N1 + h, devicePixelRatio > 1.25 ? 6 : 5.4);
+    }, 4000);
   return { showMap, showMenu, showPhoto, jump, api };
 }
 export { own, t, el };
