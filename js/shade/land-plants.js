@@ -24,6 +24,7 @@ uniform vec2 uCorner;
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
+varying vec4 vLf;   // up the leaf, across it (1: half its greatest width), 0 blade 1 leaf 2 fern, a number of its own
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
   q += dot(q, q.yzx + 33.33);
@@ -82,7 +83,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
 }
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
-  vP = uCam; vN = vec3(0., 1., 0.); vC = vec3(0.); vB = vec4(0.);
+  vP = uCam; vN = vec3(0., 1., 0.); vC = vec3(0.); vB = vec4(0.); vLf = vec4(0.);
   vec2 q0 = iP.xy - uCorner, s = mod(floor(q0 / iP.z + .5), 9600. / iP.z);  // the same number again when uCorner jumps
   float r1 = hash(s * 7.31 + aH.xy * 91.7), r2 = hash(s * 3.17 + aH.yx * 57.3 + 9.), r3 = fract(r1 * 57. + aH.z), r4 = fract(r2 * 43. + aH.w);
   vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
@@ -101,6 +102,9 @@ void main() {
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
+  // broad leaves: the strip is drawn wide and the outline is cut out of it dot by dot, or they look like folded paper
+  float leaf = uHill.z < 2. && k != 11. && (f.y0 > .3 || f.wid > .015) ? 1. : 0.;
+  if (leaf > .5 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) { leaf = 2.; f.wid = .17; f.len *= 1.15; }
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field
@@ -136,6 +140,11 @@ void main() {
   // never thinner than a dot of the picture
   float real = f.wid * (f.y0 > .3 || f.wid > .015 ? 4. * t * (1. - t) + .25 * (1. - t) : 1. - .85 * t * t), px = d * uHill.w,
         wid = max(real * uHill.z, px * .55 * (1. - .7 * t));
+  if (leaf > .5) {
+    float room = uHill.z < 1.5 ? 1.12 : 2.04;  // so that the outline fits into the last piece, which ends in a point
+    wid = f.wid * mix(.75, 1.2, r2) * mix(1., 1.25, uHill.z - 1.) * room;
+    vLf = vec4(t, side * room, leaf, fract(aB.w * 23. + r1));
+  }
   vec3 P = vec3(p.x, w.x - .03 + y0, p.y) + b;
   vec3 along = normalize(vec3(dir.x * cos(th - dr * t), sin(th - dr * t), dir.y * cos(th - dr * t))), V = normalize(uCam - P);
   vec3 flat_ = vec3(-dir.y, 0., dir.x), face = normalize(cross(along, V));
@@ -159,15 +168,34 @@ void main() {
 export const PLANT_FS = `
 varying vec3 vP, vN, vC;
 varying vec4 vB;
+varying vec4 vLf;
 void main() {
-  vec3 N = normalize(vN), V = normalize(uCam - vP);
+  vec3 N = normalize(vN), V = normalize(uCam - vP), col = vC;
+  float t = vLf.x, y = abs(vLf.y), ft = fwidth(vLf.x) + 1e-5, fy = fwidth(vLf.y) + 1e-5;
+  if (vLf.z > 1.5) {
+    // a frond: leaflets on both sides of a thin stalk, slanting towards the tip, the longest at a third
+    float n = 17., w = 1.05 * smoothstep(-.02, .32, t) * pow(max(1. - t, 0.), .7) * 1.25, u = t * n - y * 1.5 + step(0., vLf.y) * .5, c = abs(fract(u) - .5) * 2.;
+    float seen = 1. - smoothstep(.25, .6, ft * n), taper = 1. - smoothstep(.35, 1., y / max(w, .01)) * .75;
+    if (y > w || (y > .035 + fy && c > mix(1., .84 * taper, seen))) discard;
+    col *= mix(1., (.72 + .5 * (1. - c)) * mix(1.15, .9, y), seen);
+    col = mix(col, vec3(.10, .085, .035), (1. - smoothstep(.02, .035 + fy, y)) * .7);
+  } else if (vLf.z > .5) {
+    // a leaf: pointed oval on a short stalk, a pale midrib, and veins that run to the edge
+    float w = max(pow(max(sin(3.1416 * pow(clamp((t - .06) / .94, 0., 1.), .8)), 0.), .8), .05 * step(t, .3)) * (1. + .03 * sin(t * 40. + vLf.w * 9.));
+    if (y > w) discard;
+    float vein = abs(fract(t * 15. - y * 1.6) - .5) * 2., seen = 1. - smoothstep(.2, .5, ft * 15.);
+    col *= mix(1., .86 + .22 * smoothstep(.0, .35, vein), seen) * mix(1.06, .92, y / max(w, .05));
+    col = mix(col, col * vec3(1.7, 1.55, 1.5), 1. - smoothstep(.03, .07 + fy, y));
+    col = mix(col, vec3(.24, .19, .07), smoothstep(.75, 1., t) * step(.8, vLf.w) * .8);  // some have a dry tip
+    N = normalize(N + (vein - .5) * .22 * seen * normalize(dFdx(vP) + 1e-6));
+  }
   gWet = .35;
-  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .02, vB.y);
+  vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
-  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
+  c += col * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
   // and the sky does, from above and behind
-  c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
+  c += col * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
   gl_FragColor = vec4(c, 1.);
 }
 `;
