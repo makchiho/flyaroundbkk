@@ -115,7 +115,39 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     swerve = 0,
     slid = 0;
   if (!at) return 'no lane';
+  // o.route: a line of the route planner, country metres east and north: at every junction the way that keeps to it
+  const { toCountry } = await import(new URL('js/land/frame.js', document.baseURI).href),
+    R = o.route;
+  let ri = o.ri || 0; // where on it a ride goes on
+  const beside = (E, N, from, reach) => {
+      let best = [1e9, from];
+      for (let i = from, l = 0; i + 3 < R.length && l < reach; i += 2) {
+        const dx = R[i + 2] - R[i],
+          dy = R[i + 3] - R[i + 1],
+          L = hypot(dx, dy) || 1e-3,
+          t = max(0, min(1, ((E - R[i]) * dx + (N - R[i + 1]) * dy) / L / L)),
+          d = hypot(R[i] + dx * t - E, R[i + 1] + dy * t - N);
+        if (d < best[0]) best = [d, i];
+        l += L;
+      }
+      return best;
+    },
+    along = (l) => {
+      const a = toCountry(play.me.x, play.me.z);
+      ri = beside(a[0], a[1], max(0, ri - 20), 3000)[1];
+      const far = (q) => {
+        let sum = 0;
+        for (const d of [8, 25, 60]) {
+          const s = P(q, min(q.len - 0.5, d)),
+            c = toCountry(s[0], -s[1]);
+          sum += beside(c[0], c[1], ri, 1500)[0];
+        }
+        return sum;
+      };
+      return l.map((q) => [far(q), q]).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+    };
   const pick = (w) => {
+      if (R) return along((w.to.out || []).filter((q) => q.e !== w.e && fits(q)));
       const l = (w.to.out || []).filter((q) => q.e !== w.e && fits(q)),
         big = l.sort((a, b) => (a.e.c ?? 9) - (b.e.c ?? 9));
       return big[Math.floor((o.turns ?? 0.3) * Math.random() * big.length * 2) % (big.length || 1)] || null;
@@ -148,7 +180,9 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
       far = see(ahead * 2.2),
       e0 = atan2(a[0] - me.x, a[1] + me.z),
       bend = Math.abs(wrap(atan2(far[0] - me.x, far[1] + me.z) - me.yaw));
-    let vt = min(want, want / (1 + bend * 3.2));
+    // with a route as fast as people drive on such a road
+    const most = R ? min(want, [115, 95, 80, 60, 50, 32, 20, 16][min(7, Math.floor(w.e.c ?? 5))] / 3.6) : want;
+    let vt = most / (1 + bend * 3.2);
     // whoever is in front
     const c = Math.sin(me.yaw),
       s = -Math.cos(me.yaw);
@@ -196,7 +230,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
   }
   for (const q in hand) delete hand[q];
   typeof tell === 'function' && tell();
-  return { ...state(), metres: Math.round(metres), top: Math.round(top * 3.6), off: +off.toFixed(1), air: +air.toFixed(1), slid: +slid.toFixed(1), log }; // prettier-ignore
+  return { ...state(), ...(R && { route: [ri, R.length] }), metres: Math.round(metres), top: Math.round(top * 3.6), off: +off.toFixed(1), air: +air.toFixed(1), slid: +slid.toFixed(1), log }; // prettier-ignore
 };
 
 // A new vehicle on the nearest lane of a street of at least this class, and you in it
