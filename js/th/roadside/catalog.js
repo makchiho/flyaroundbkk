@@ -165,7 +165,7 @@ export const KINDS = [
   K('loungers', 420, 100, { wide: 2 }),
   K('loungersShut', 300, 70, { wide: 2 }),
   K('beachBar', 700, 140, { wide: 4 }),
-  K('swingPalm', 900, 170, { wide: 9 }),
+  K('swingPalm', 900, 170, { wide: 9, keen: 1.8 }),
   K('volley', 380, 90, { wide: 7 }),
   K('kayaks', 380, 80, { wide: 2 }),
   K('driftwood', 280, 60, { wide: 2 }),

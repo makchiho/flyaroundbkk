@@ -17,7 +17,7 @@ export function andaman(E, N) {
   }
 }
 const PAINT = [[0.03, 0.2, 0.42], [0.5, 0.035, 0.025], [0.02, 0.27, 0.13], [0.6, 0.27, 0.015], [0.22, 0.05, 0.25], [0.02, 0.3, 0.34], [0.55, 0.52, 0.44]], // prettier-ignore
-  CLOTH = [[0.02, 0.16, 0.42], [0.55, 0.05, 0.035], [0.6, 0.3, 0.02], [0.02, 0.3, 0.2], [0.55, 0.5, 0.4]]; // prettier-ignore
+  CLOTH = [[0.02, 0.16, 0.42], [0.55, 0.05, 0.035], [0.6, 0.3, 0.02], [0.02, 0.26, 0.24], [0.5, 0.16, 0.02]]; // prettier-ignore
 /** w: the land by country metres: at(E, N) height, kind(E, N) of ground, wet(E, N) height of the water or null, free(E, N, r) nothing built or
  *  laid there. -> the things of square i, j: [{ name, E, N, a (its +z looks that way, 0 north, clockwise), y (set: afloat, else on the ground),
  *  s, paint, turn }], busy: how much of a town lies behind, 0..1; null: no beach here */
@@ -157,8 +157,7 @@ export function lay(i, j, w) {
       put('tideLine', E, N, out(e) + 0.1 * (h(2) - 0.5) + (h(4) < 0.5 ? PI : 0), { s: 0.95 + 0.3 * h(3) });
     if (h(5) < 0.13 * (1 - busy)) {
       const [a, b] = spot(e, 4.5 + 3 * h(6), 4);
-      if (dryish(a, b) && clear(a, b, 2))
-        put('driftwood', a, b, out(e) + (h(7) - 0.5) * 1.6, { s: 0.6 + 0.8 * h(8) ** 2 });
+      if (dryish(a, b) && clear(a, b, 2)) put('driftwood', a, b, out(e) + (h(7) - 0.5) * 1.6, { s: 0.6 + 0.8 * h(8) ** 2 });
     }
     if (h(10) < 0.05 + 0.6 * busy) {
       const [a, b] = spot(e, 2 + min(e[4] - 3, 9) * h(11), 3);

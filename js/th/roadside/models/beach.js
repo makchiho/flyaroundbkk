@@ -2,7 +2,7 @@
 // driftwood, the line the tide leaves. Front is +z, towards the sea; boats lie along x with the bow at +x.
 import { M, TINT, rnd, umbrella, stain, tuft, bottle, stool, garland } from './parts.js';
 const TAU = Math.PI * 2,
-  { sin, cos, min, max, abs, PI } = Math,
+  { sin, cos, min, max, abs, round, PI } = Math,
   mix = (a, b, t) => a + (b - a) * t;
 
 // An open hull. at(t), t -1 at the stern .. 1 at the bow -> [x, height of the keel, height of the gunwale, half width];
@@ -287,16 +287,23 @@ export const BEACH = {
     f.ink(0x8a6438, M.wood).box(0, 0, -1.2, 4.2, 1.9, 0.06);
     // the roof: two slopes of leaves in rows, ragged at the edge
     f.always(() => {
-      const rows = f.q > 2 ? 1 : f.q > 1 ? 2 : 5,
-        n = f.q > 2 ? 1 : f.q ? 6 : 14;
-      for (const s of [-1, 1]) for (let r = 0; r < rows; r++) {
-        const at = (t) => [3.25 - 1.15 * t - 0.06 * sin(t * PI), 0.02 + 2.05 * t], // up, out
-          [y0, z0] = at(r / rows), [y1, z1] = at(min(1.03, (r + 1.35) / rows)); // prettier-ignore
-        for (let i = 0; i < n; i++) {
-          const x0 = -2.75 + (5.5 * i) / n, x1 = -2.75 + (5.5 * (i + 1.08)) / n, d = f.q ? 0 : R.in(-0.1, 0.05); // prettier-ignore
-          f.ink([0x9a7c4a, 0x8a6c3e, 0xa88a56][(i + r) % 3], M.leaf).quad([x0, y0 + 0.02 * r, s * z0], [x1, y0 + 0.02 * r, s * z0], [x1, y1 + 0.03 + d * 0.5, s * (z1 + d)], [x0, y1 + 0.03, s * z1]); // prettier-ignore
+      const rows = [9, 6, 3, 1][f.q],
+        n = [46, 22, 8, 1][f.q];
+      for (const s of [-1, 1])
+        for (let r = 0; r < rows; r++) {
+          const at = (t) => [3.25 - 1.15 * t - 0.06 * sin(t * PI), 0.02 + 2.05 * t], // up, out
+            [y0, z0] = at(r / rows),
+            [y1, z1] = at((r + 1.75) / rows),
+            up = 0.03 * (rows - r > 1 ? 1 : 1.6);
+          for (let i = 0; i < n; i++) {
+            const x0 = -2.75 + (5.5 * i) / n,
+              x1 = -2.75 + (5.5 * (i + 1.35)) / n,
+              d = f.q > 1 ? 0 : R.in(-0.09, 0.07),
+              k = f.q > 2 ? 0.8 : R.in(0.62, 1) * (0.86 + (0.14 * r) / rows),
+              ink = (round(0x8f * k) << 16) | (round(0x78 * k) << 8) | round(0x52 * k);
+            f.ink(ink, M.leaf).quad([x0, y0, s * z0], [x1, y0, s * z0], [x1 - 0.02, y1 + up - 0.4 * d, s * (z1 + d)], [x0 + 0.02, y1 + up - 0.4 * d, s * (z1 + d)]);
+          }
         }
-      }
     });
     f.ink(BAM, M.wood).rod([-2.8, 3.28, 0], [2.8, 3.28, 0], 0.06, undefined, 5);
     if (f.q > 2) return;
@@ -327,7 +334,7 @@ export const BEACH = {
         const a = i * 2.399 + R.in(-0.2, 0.2),
           up = mix(1.05, -0.45, i / leaves),
           len = R.in(3.1, 3.9),
-          m = f.q > 1 ? 3 : 6,
+          m = f.q > 2 ? 2 : f.q > 1 ? 4 : 6,
           rib = (t) => [cos(a) * len * t * cos(up * (1 - t * 0.4)), sin(up) * len * t * 0.8 - 1.75 * t * t + 0.1, sin(a) * len * t * cos(up * (1 - t * 0.4))],
           col = i > leaves - 3 ? 0x9a8444 : [0x4f7a2a, 0x5f8a30, 0x456f28][i % 3];
         f.push().move(X, Y, Z);
@@ -336,10 +343,10 @@ export const BEACH = {
           for (let j = 0; j < m; j++) {
             const t0 = 0.08 + (0.92 * j) / m, t1 = 0.08 + (0.92 * (j + 1)) / m, A = rib(t0), B = rib(t1); // prettier-ignore
             for (const s of [-1, 1]) {
-              const w = (t) => 0.62 * sin(min(1, t * 1.25 + 0.12) * PI * 0.62) * (1 - 0.55 * t * t), k = f.q ? 1 : 4; // prettier-ignore
+              const w = (t) => 0.62 * sin(min(1, t * 1.25 + 0.12) * PI * 0.62) * (1 - 0.55 * t * t), k = [6, 4, 2, 1][f.q], thin = [0.55, 0.62, 0.7, 1][f.q]; // prettier-ignore
               for (let l = 0; l < k; l++) {
-                const p = l / k, q = (l + (f.q ? 1 : 0.62)) / k, e = (u, v, r) => { const T = mix(t0, t1, u); return [mix(A[0], B[0], u) - s * sin(a) * w(T) * r + cos(a) * 0.22 * r, mix(A[1], B[1], u) - 0.55 * w(T) * r, mix(A[2], B[2], u) + s * cos(a) * w(T) * r + sin(a) * 0.22 * r]; }; // prettier-ignore
-                f.ink(col, M.leaf).quad(e(p, 0, 0), e(q, 0, 0), e(q, 0, 1), e(f.q ? p : p + 0.1 / k, 0, 1));
+                const p = l / k, q = (l + thin) / k, e = (u, v, r) => { const T = mix(t0, t1, u); return [mix(A[0], B[0], u) - s * sin(a) * w(T) * r + cos(a) * 0.22 * r, mix(A[1], B[1], u) - 0.55 * w(T) * r, mix(A[2], B[2], u) + s * cos(a) * w(T) * r + sin(a) * 0.22 * r]; }; // prettier-ignore
+                f.ink(col, M.leaf).quad(e(p, 0, 0), e(q, 0, 0), e(q - 0.12 / k, 0, 1), e(p + 0.12 / k, 0, 1));
               }
             }
           }

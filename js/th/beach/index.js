@@ -1,17 +1,18 @@
 // Beaches: lay.js says what stands on the sand, the pile of the roadside draws it (js/th/roadside/pile.js, models/beach.js) without a draw
 // call of its own. Square by square round the eye; js/mod/streets.js calls update(eye) once a frame.
-import { land } from '../../land/index.js';
+import { land, cover } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { WEST, SOUTH } from '../../land/height.js';
-import { cover } from '../../land/index.js';
 import { old } from '../../border.js';
 import { cutLand } from '../../cut.js';
 import { alt, hour } from '../../engine.js';
 import { kept } from '../pads.js';
+import * as people from '../../mod/people.js';
 import * as solid from '../../play/solid.js';
 import * as pile from '../roadside/pile.js';
 import { shapes, lift } from '../roadside/solids.js';
 import { KINDS } from '../roadside/catalog.js';
+import { hash } from '../../land/noise.js';
 import { lay, SIDE } from './lay.js';
 const { ROW } = pile,
   REACH = 520,
@@ -77,13 +78,58 @@ function set(key, made) {
     rows.set([x, y, z, yaw, t.s, t.s, t.s, 0, ...t.paint, t.seed, gx, gz, 0, 0], i * ROW);
   });
   pile.set('@beach ' + key, { kinds, rows });
+  visit(key, made, list, H);
   const [x, z] = sc((+key.split('_')[0] + 0.5) * SIDE, (+key.split('_')[1] + 0.5) * SIDE);
   // shapes() counts from the ground, lift() moves by x, z: the rows are where they belong already
   const hard = lift(shapes(names, kinds, rows, ROW), 0, 0, H, 0);
   if (hard.posts.length || hard.boxes.length)
     solid.add('@beach ' + key, { posts: hard.posts, boxes: hard.boxes, box: [x - 250, 0, z - 250, x + 250, 0, z + 250] });
 }
+// Guests: at the bar and behind it, on the edge of a lounger, two or three who stroll along the water
+function visit(key, made, list, H) {
+  const id = '@beach ' + key,
+    seats = [],
+    late = shut();
+  people.remove(id);
+  list.forEach((t, i) => {
+    const [x, z] = sc(t.E, t.N),
+      c = Math.cos(t.a),
+      s = Math.sin(t.a),
+      // u to the right and v to the front of a thing that looks along t.a; people count the way they face from the east, anticlockwise
+      at = (u, v, h, turn) => [x - u * c + v * s, -(z - u * s - v * c), H[i] + h, Math.PI / 2 - t.a - turn];
+    if (t.name === 'beachBar') {
+      for (let k = 0; k < 4; k++)
+        if (hash(i, k, Math.round(t.E)) < 0.55) seats.push(at(-1.65 + k * 1.1, 1.75, 0.68 - 0.47, Math.PI));
+      const [a, b, h, f] = at(0.4, 0.2, 0, 0);
+      people.crowd(id, a, b, h, 1, 0.2, f);
+    }
+    if (t.name === 'loungers' && !late && hash(i, 3, Math.round(t.N)) < 0.4)
+      seats.push(at(hash(i, 4, 5) < 0.5 ? -0.62 : 0.62, 0.55, 0.4 - 0.47, 0));
+  });
+  if (seats.length) people.seat(id, seats);
+  const { edge } = made;
+  if (late || made.theme === 'lonely' || edge.length < 4) return;
+  const n = hash(edge.length, Math.round(edge[0][0]), 9) < made.busy ? 1 + Math.round(made.busy) : 0;
+  if (!n) return;
+  // along the wet sand between two points of the edge, if it is dry and open between them
+  const a = edge[0],
+    b = edge.reduce((q, e) => (Math.hypot(e[0] - a[0], e[1] - a[1]) > Math.hypot(q[0] - a[0], q[1] - a[1]) ? e : q)),
+    p = [a, b].map(([e, n, x, y]) => [e + x * 2.6, n + y * 2.6]);
+  for (let k = 0; k <= 12; k++) {
+    const E = p[0][0] + ((p[1][0] - p[0][0]) * k) / 12,
+      N = p[0][1] + ((p[1][1] - p[0][1]) * k) / 12;
+    if (
+      w.wet(E, N) !== null ||
+      w.kind(E, N) !== 8 ||
+      list.some((t) => /Boat|long|bar|lounger/i.test(t.name) && Math.hypot(t.E - E, t.N - N) < 4)
+    )
+      return;
+  }
+  const plan = ([E, N]) => [E - O.x, N + O.z, land.at(...sc(E, N))];
+  people.file(id, plan(p[0]), plan(p[1]), n, { who: 'beach', gap: 1.4, pace: 0.8, at: hash(n, edge.length, 4) });
+}
 const drop = (key) => {
+  people.remove('@beach ' + key);
   pile.drop('@beach ' + key);
   solid.remove('@beach ' + key);
 };
@@ -94,7 +140,7 @@ export function update(eye) {
     away = (i, j) => Math.hypot((i + 0.5) * SIDE - E, (j + 0.5) * SIDE - N);
   if (was !== shut()) {
     was = shut();
-    for (const [k, m] of done) if (m?.list.some((t) => t.night)) (drop(k), set(k, m));
+    for (const [k, m] of done) if (m) (drop(k), set(k, m));
   }
   for (const k of done.keys()) {
     const [i, j] = k.split('_').map(Number);
