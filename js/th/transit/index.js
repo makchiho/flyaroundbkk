@@ -28,6 +28,7 @@ import * as city from './city.js';
 import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
+import { guard } from './aside.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
@@ -624,9 +625,11 @@ export async function init() {
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
-    Promise.all([import('./ride.js'), import('./wings.js')]).then(([r, a]) => {
+    Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {
       transit.club = a.club;
       parts.push(r.update);
+      const aside = guard({ play, walk, solid, O, near, passing, placeCar, put: (l, s) => r.put(l.stations.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))) }); // prettier-ignore
+      parts.push((dt, eye, t) => aside(t));
       import('./hoist.js').catch(tell); // the lifts of the places
       return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
         ([q, w, v, o]) => {

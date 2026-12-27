@@ -124,7 +124,12 @@ export function hall(o, text) {
       if (z < z1) f(X[i - 1], X[i], y0, y1, z, z1, open);
     }
   };
-  const solid = (x0, x1, y0, y1, z0, z1) => S.stop(x0, y0, z0, x1, y1, z1),
+  // what one stands on and bumps into, in shorter pieces where the line bends
+  const solid = (x0, x1, y0, y1, z0, z1) => {
+      const k = o.bend ? Math.max(1, Math.ceil(Math.abs(x1 - x0) / 10)) : 1,
+        at = (i) => x0 + ((x1 - x0) * i) / k;
+      for (let i = 0; i < k; i++) S.stop(at(i), y0, z0, at(i + 1), y1, z1);
+    },
     shaft = (x, r = 0.4) => fine && ways.some((v) => (x + r - v.lo) * v.k > 0 && (v.hi - x + r) * v.k > 0);
   // the stairs: [side to the right, x where they begin, direction, z of their near side, x of the bridge]
   const stairs = (o.st || []).map(([side, , out, x0, dir]) => ({ k: -side, x0, dir, z: w + out }));
@@ -169,7 +174,7 @@ export function hall(o, text) {
     }
     S.ink(K.paving, FLOOR, { light: 0.5 });
     bar(-lc, lc, C - 0.02, C, -w + 0.1, w - 0.1, 'yxXzZ');
-    S.stop(-lc, C - 0.6, -w, lc, C, w);
+    solid(-lc, lc, C - 0.6, C, -w, w);
   }
   // walls: breast-high, with a stripe in the colour of the line
   const parapet = (x0, x1, y, z, k, h = 1.12) => {
@@ -181,7 +186,7 @@ export function hall(o, text) {
   both((k) =>
     between(k, (a, b) => {
       parapet(a, b, C, k * w, k);
-      if (fine) S.stop(a, C - 0.6, k * w - 0.1, b, C + 1.12, k * w + 0.1);
+      if (fine) solid(a, b, C - 0.6, C + 1.12, k * w - 0.1, k * w + 0.1);
     }),
   );
   both((k) => {
@@ -300,13 +305,13 @@ export function hall(o, text) {
         S.box(a + 0.2, P + 1.26, e + f * 0.12, b - 0.2, P + 1.36, e + f * 0.22, 'xX');
         S.ink(K.pane, GLASS, { more: 26 }).face([[a, P + 0.06, e + f * 0.17], [b, P + 0.06, e + f * 0.17], [b, P + 1.26, e + f * 0.17], [a, P + 1.26, e + f * 0.17]]); // prettier-ignore
       }
-      S.stop(-l, P, e, l, P + 1.4, e + f * 0.3);
+      solid(-l, l, P, P + 2.6, e, e + f * 0.3); // higher than it looks: nobody climbs over onto the rails
     }
   }
   // outside: a wind screen, at an island station beside the tracks
   both((k) => {
     parapet(-l, l, P, k * w, k, 1.25);
-    if (fine) S.stop(-l, P - 0.6, k * w - 0.1, l, P + 1.25, k * w + 0.1);
+    if (fine) solid(-l, l, P - 0.6, P + 1.25, k * w - 0.1, k * w + 0.1);
   });
   if (island) {
     S.ink(K.concrete, STONE);
