@@ -1,4 +1,5 @@
 // The shops of the old town: names (all invented), what they sell and how they look inside. An inside is a room behind an open front, seen from the street and the covered way.
+import { cafe } from './cafe.js';
 const { sin, cos, min, max, round, floor } = Math;
 const WARE = [0x7a3426, 0x2f4f5a, 0xb09a6c, 0x3f5638, 0x6a4a62, 0xcfc4a8, 0x2c2c38, 0x9a6a30, 0x8a8478]; // prettier-ignore
 // [Thai, Chinese, English, trade]
@@ -46,6 +47,7 @@ export function chair(g) {
 /** the room behind an open front, w wide, d deep and h high: floor, walls, lamps, and what is sold */
 export function inside(g, H, { w, d, h, pick }) {
   const T = H.shop.trade, a = w / 2, s = H.seed; // prettier-ignore
+  if (T === 'cafe') return void g.solid(true).at(0, 0, 0, 0, 1, (g) => cafe(g, H, { w, d, h }));
   const paint = [0xf2ead6, 0xdfe8dc, 0xe4dccc, 0xd6e2e8, 0xf0dcc8][pick(11, 5)];
   g.push().solid(true);
   g.ink(T === 'food' ? 'tiles' : 'terrazzo', [0xb8b0a0, 0xa85a44, 0xc8c0b0, 0x7a8a84][pick(12, 4)], { age: 0.3 }).quad([-a, 0.01, 0], [a, 0.01, 0], [a, 0.01, -d], [-a, 0.01, -d], { ao: 0.55 }); // prettier-ignore

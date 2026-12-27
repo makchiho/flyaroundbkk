@@ -31,6 +31,7 @@ export const KINDS = {
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
+  'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)
   wild: () => [], // houses in the wild: no town noises, no birds of the plain (place.js)
   still: () => [], // a court behind walls and trees: the street and the houses round it are soft there (place.js)
   gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],

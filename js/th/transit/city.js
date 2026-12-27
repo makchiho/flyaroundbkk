@@ -18,6 +18,8 @@ const decks = () =>
     .then((d) => (laid = d))
     .catch((e) => (console.warn('viaducts', e), {})));
 let laid = {};
+/** sends for what fold() will ask for */
+export const ahead = () => (known(), decks());
 /** the viaducts of the city's trains in cell k of a tile, as the lines js/worker.js makes bridges of; after fold() */
 export const viaducts = (tile, k) =>
   (laid[tile]?.cells[k] ?? []).map(([w, c, ...P]) => {
