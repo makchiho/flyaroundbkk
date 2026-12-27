@@ -152,7 +152,7 @@ const walker = (o, r, x0, y0, h0, x1, y1, h1, room = 0.6) => {
   } else row(v, seed, 0, outfit(r, 'walk', o));
 };
 const stander = (o, r, x, y, h, facing, kind = 'stand', sit = false) =>
-  o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, sit ? 3 : 2, 0, ...outfit(r, sit ? 'sit' : kind, o));
+  o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, sit ? 3 : 2, 0, ...outfit(r, sit && kind !== 'child' ? 'sit' : kind, o));
 // two or three in a talk
 const chat = (o, r, x, y, h, n) => {
   const a0 = r() * 6.28,
@@ -345,7 +345,7 @@ export function seat(key, rows, { hall = false, dry = false } = {}) {
   const r = dice(seedOf(key, ...rows[0])),
     o = rowsFor(key, ...rows[0]);
   if (hall) return (kneelers(o, r, rows), put(key, o));
-  for (const [x, y, h, facing] of rows) stander(o, r, x, y, h, facing, 'stand', true);
+  for (const [x, y, h, facing, kind = 'stand'] of rows) stander(o, r, x, y, h, facing, kind, true); // kind: 'child'
   if (dry) for (let i = 14; i < o.length; i += W) o[i] = under(o[i]);
   put(key, o);
 }
