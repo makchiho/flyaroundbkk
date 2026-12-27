@@ -5,7 +5,7 @@ export const place = {
   lon: 98.984073,
   lat: 18.778054,
   yaw: 137.1, // x runs along the street
-  arrive: { x: 40, z: -0.6, yaw: 86 }, // where a visitor stands first, and which way they look
+  arrive: { x: -56.5, z: -1.0, yaw: 140 }, // at the mouth of the temple lane: before the first stalls, and before the open workshops (../wua-lai) on the days without a market
   reach: 950,
   street: 'wualai', // stands while that one is closed to traffic (js/traffic/closed.js)
   lay: true, // no monks among the guests
