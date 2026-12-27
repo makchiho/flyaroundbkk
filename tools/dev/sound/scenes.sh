@@ -108,7 +108,7 @@ S[c-sametnangshe-night]='{"at":[98.4386,8.2393],"hour":20.5,"sec":40,"warm":0,"j
 S[c-isan-day]='{"en":[216458,170591,60],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
 S[c-isan-night]='{"en":[216458,170591,60],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
 # boats that belong to a place: the river Kwai, the river before Chaiwatthanaram
-S[b-kwai]='{"at":[99.5036,14.0408],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kwai\")"}'
+S[b-kwai]='{"at":[99.5036,14.0408],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kwai-bridge\")"}'
 S[b-chai]='{"at":[100.5417,14.3429],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chaiwatthanaram\")"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
