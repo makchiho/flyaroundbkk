@@ -84,6 +84,10 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   // at arm's length the bark has its own picture; farther off, streaks and patches keep a trunk from being one flat tone
   vec4 st = ns(vec2((P.x + P.z) * .9 + s * 9., P.y * .11)), pa = ns(vec2((P.x - P.z) * .21, P.y * .23 + s * 5.));
   a = mix(a, uBk[sl] * mix(clamp(.35 + st.r * .85 + pa.g * .45, .45, 1.35), 1., fine), wood);
+  // in the cloud on the high mountains moss covers the trunks, thickest at the foot, on the upper side of limbs and in broken cushions
+  float cool = smoothstep(1200., 2200., vRoot) * wood;
+  float moss = cool * smoothstep(.44, .60, pa.r * .35 + m.g * .40 + .16 * N.y + .16 * cool + .12 * smoothstep(3., 0., P.y - vRoot));
+  a = mix(a, mix(vec3(.030, .046, .010), vec3(.105, .135, .026), clamp(st.g * .5 + m.a * .7 - .1, 0., 1.)) * mix(1., 1.35, fine), moss);
   float wet = uWet * mix(1., .75, wood);
   a *= mix(1., mix(.82, .52, wood), wet);  // bark drinks the rain, a leaf only shines
   thr *= mix(1., .92, wet);

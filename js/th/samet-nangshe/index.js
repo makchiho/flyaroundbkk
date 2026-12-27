@@ -4,6 +4,7 @@
 import { COPY } from '../kit/mats.js';
 import { flag, pot } from '../kit/parts.js';
 import { bulbs } from '../andaman.js';
+import { country, guests } from '../andaman-life.js';
 import { minibus, telescope } from '../promthep/things.js';
 import { pickup, shuttle } from './shuttle.js';
 import { place, TENTS } from './place.js';
@@ -374,6 +375,15 @@ export function build(P) {
     { hours: [5, 8] },
   );
   P.seat(MATS.slice(0, 4).flatMap(([x, z]) => [[x + 0.1, z + 0.95], [x + 0.1, z - 0.9]]).map(([x, z]) => [x, TOP + 0.2, z, T]), { hours: [5, 9.5] }); // prettier-ignore
+  // on the edge of the lower deck, the legs under the rail over the slope: at dawn, and again for the evening
+  for (const [k, hours] of [DAWN, EVE].entries())
+    guests(
+      P,
+      [16.9, 1],
+      hours,
+      (folk, say) =>
+      [4.5, 3.75, 1.1, 0.4].slice(k).forEach((z, i) => say({ ...country(P, 16.98, LOW - 0.42, z, 90), id: `samet edge ${k} ${i}`, sit: 0.42, role: 'tourist', wear: { gear: 0 } })), // prettier-ignore
+    );
   P.crowd(-10.4, -22.5, 1, 0.3, { y: TOP, turn: 90, hours: [4.5, 18.5] });
   P.walk([[-26.5, 0.9, 76], [-30.6, CAMP, 45], [-29.6, CAMP, 20], [-22, CAMP, -2]], { width: 1.2, perMetre: 0.07, hours: [4.6, 9.5] }); // prettier-ignore
   P.sound('birds', 30, -6, 20, { r: 120 });
