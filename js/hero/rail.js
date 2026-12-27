@@ -1,5 +1,5 @@
-// The Skytrain through the hero district: viaduct, stations, trains and the people who wait for them.
-import { Q, camera } from '../engine.js';
+// The Skytrain through the hero district: viaduct, stations and the people who wait for the trains of js/th/transit.
+import { Q } from '../engine.js';
 import { later } from '../hooks.js';
 import { uniforms, slide } from '../rail/shape.js';
 import { draw } from '../rail/sheet.js';
@@ -18,7 +18,6 @@ export const stats = {
   people: 0,
   viaduct: viaduct.tris,
   stations: station.tris,
-  trains: train.stats,
   folk: folk.stats,
 };
 export const trains = train.list;
@@ -43,22 +42,11 @@ export async function init(ctx) {
   // the sheet waits for its typeface; nothing else has to
   const sheet = draw().then((t) => (uniforms.tSheet.value = t));
   if (ctx.still) await sheet;
-  [...viaduct.build({ walkway: street }), ...station.build(street), ...train.build()].forEach(timed);
+  [...viaduct.build({ walkway: street }), ...station.build(street)].forEach(timed);
   timed(() => viaduct.finish().forEach(timed));
   timed(() => {
     folk.build();
     stats.people = folk.count();
-  });
-  // the generated trains stop where these run, out to the ends of the timetable
-  timed(() => {
-    const cell = (x, y) => Math.floor(x / 14) * 65536 + Math.floor(y / 14),
-      own = new Set();
-    for (const k of 'ABCD') {
-      const t = train.along(k);
-      for (let i = 0; i < t.n; i++)
-        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) own.add(cell(t.x[i] + a * 14, t.y[i] + b * 14));
-    }
-    ctx.Tr?.skipTrains?.((x, z) => own.has(cell(x, -z)));
   });
 }
 export function update(dt, eye) {
@@ -66,6 +54,6 @@ export function update(dt, eye) {
   slide(dt, eye);
   viaduct.update(eye, s ? 200 : 420);
   station.update(eye, s ? 160 : 420);
-  train.update(dt, eye, camera, s ? 110 : 260);
+  train.update(eye);
   folk.update(dt, eye, s ? 90 : 240, s ? 0.5 : 1);
 }

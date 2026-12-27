@@ -139,6 +139,21 @@ that eight arms grow out of one shoulder), `index.js` the great ones and where t
 
 ![First view](../shots/isan-12.jpg)
 
+### Chiang Khan
+
+`js/th/chiang-khan`: 560 m of the old street with 180 houses, and the promenade on the bank (1 km). `house.js` has one house with eight sorts of it (`KINDS`), `plan.js`
+says where each stands (both places read it), `js/th/chiang-khan-street` is the market: `market()` of `walking-street` along both edges, every evening from 17 to 22 h
+while `chaikhong` is closed to cars (js/traffic/closed.js).
+
+- **From open data:** the line of the street, its lanes, the promenade. **Facts from the press:** about a mile of two-storey teak houses, a market every evening.
+- **Guessed:** which house stands where (the open map knows only some thirty footprints), all names over the doors, the terraces, the slope of stone.
+- The net of the land is wide-meshed: next to a cut it rises through a pavement. So the promenade takes its height from the land a step further in (`top` in `bank()`),
+  and the land is cut away under its outer half (`pads`).
+- After every change of `pads` in a place.js run `node tools/places.mjs`: the land reads js/th/list.js, not place.js.
+- **Weak:** the three temples of the street and its ends towards Soi 5 and Soi 20 are the ordinary town of the map. The backs of the houses are plain.
+
+![The street in the evening](../shots/isan-13.jpg)
+
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.

@@ -214,6 +214,6 @@ of the old one, but for a few hundred dots at edges.
 
 `js/traffic/isles.js`: `ways(E, N)` says what gets about at a place: `cars`, `trucks` (songthaews), `bikes`, `sidecars`. Thirteen places, a judgement and not a count.
 `work.js` asks it once for a cell and `T.scooter` gives a bicycle or a handcart where there are no motorbikes; the roof for the car shelters a boat on
-trestles. `js/th/roadside/rules.js` asks it in `C.put` (pickups, fruit trucks, carports, scooters, stands of motorbike taxis). The traffic does not ask
+trestles. `js/th/roadside/carless.js` reads it, piece by piece. The traffic does not ask
 it yet. Not there: Ko Kret (a box would take in both banks). To see such yards on the test page put a box round 0, 0 into `ISLES` for a moment.
 Still wrong on those islands: painted boards may offer motorbikes, and a motorcycle workshop has bicycles in it.

@@ -56,11 +56,13 @@ export function consist(line, kind, no, way) {
       else put(r(60 + i) < 0.6 ? 'long' : 'pair', paint[Math.floor(r(90 + i) * paint.length)]);
     }
   } else {
-    const city = { bts: L.sky, mrt: L.night, arl: L.coral, mono: L.yellow }[line.kind] ?? L.steel,
-      n = line.kind === 'mrt' ? 3 : 4;
-    put('metro', city);
-    put('metroMid', city, 'any', n - 2);
-    put('metro', city, true);
+    // some of the first line's carry one colour, as painted advertisements do
+    const paint = { bts: r(1) < 0.68 ? L.metro : [L.metroSea, L.metroSun, L.metroLeaf][Math.floor(r(2) * 3)], mrt: line.id === 'purple' ? L.tubeViolet : L.tube, arl: L.flyer, mono: line.id === 'pink' ? L.rose : L.bee }, // prettier-ignore
+      city = paint[line.kind],
+      [end, mid] = line.kind === 'mono' ? ['mono', 'monoMid'] : ['metro', 'metroMid'];
+    put(end, city);
+    put(mid, city, false, line.kind === 'mrt' ? 1 : 2);
+    put(end, city, true);
   }
   let len = 0;
   for (const q of list) len += CARS[q.name].pitch;
