@@ -30,7 +30,7 @@ function bay(b, w, i, L, env) {
     // no workshop for motorbikes on an island that has none: massage
     ty = b.town && t16 === 11 ? (jt < 0.5 ? 2 : 12) : t16 === 9 && !T.here.ways.bikes ? 7 : t16,
     // the first of the three boards of a home says that the house is to let: that one is shut
-    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
+    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, ((ty === 14 ? env.late : env.share) - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -471,6 +471,7 @@ export function side(m, b, w, detail) {
     { fh, g } = lay(w.l, H),
     s = b.s,
     holes = [],
+    planks = b.k === 0 && b.st === S0.WOODROW, // the ends and the back of a row of timber are of boards as well
     n = Math.floor(w.l / 3.7);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w, 0.02);
@@ -498,7 +499,7 @@ export function side(m, b, w, detail) {
     for (let i = 0, u = lay(w.l, H); i < u.n; i++)
       if (h21(i + 7, s * 53) < 0.6) doors.push([-w.l / 2 + i * u.bw + 0.5, -w.l / 2 + i * u.bw + 1.35, 0, 2.02, h21(i, s * 91)]);
   // the way in for all who live above, where this back looks on open ground
-  const at = fine && rear && backdoor(b, w) ? -w.l / 2 + Math.floor((R.n - 1) / 2) * R.bw + 1.25 : null;
+  const at = rear && backdoor(b, w) ? -w.l / 2 + Math.floor((R.n - 1) / 2) * R.bw + 1.25 : null;
   if (at !== null) {
     for (let i = doors.length; i--; ) if (Math.abs(doors[i][0] - at) < 3) doors.splice(i, 1);
     doors.push([at - WAY / 2, at + WAY / 2, FLOOR, FLOOR + 2.15, -1]);
@@ -511,7 +512,7 @@ export function side(m, b, w, detail) {
         mine = open.filter((h) => h[0] >= x - 0.01 && h[1] <= x + R.bw + 0.01),
         key = unitKey(s, w.l, w.face, i),
         c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.22);
-      plaster(m, b, c, 1.09).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
+      (planks ? boards(m, b, dim(timber(same ? h11(s * 23) : rnd(key, 16)), 0.95), 17, 120) : plaster(m, b, c, 1.09)).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
       // soot over the kitchen's fan, a clothes rail on two brackets
       if (fine && rnd(key, 50) < 0.5)
         m.ink([0.45, 0.46, 0.46], M.steel).pipe([[x + R.bw * 0.6, g - 0.9, 0], [x + R.bw * 0.6, g - 0.9, 0.22], [x + R.bw * 0.6, Math.min(g + 2, H), 0.22]], 0.09, 6); // prettier-ignore
@@ -522,7 +523,17 @@ export function side(m, b, w, detail) {
       }
     }
     for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
-  } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  } else (planks ? boards(m, b, dim(timber(h11(s * 23)), 0.95), 17, 120) : party(m, b)).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  if (planks && fine) {
+    // the posts at the corners and between, and the beam under the upper floor
+    const k = Math.max(1, Math.round(w.l / 3.4));
+    boards(m, b, dim(timber(h11(s * 23)), 0.7), 17, 120);
+    for (let i = 0; i <= k; i++) {
+      const x = (i / k - 0.5) * (w.l - 0.14);
+      if (!open.some((h) => h[0] < x + 0.12 && h[1] > x - 0.12)) m.box(x - 0.07, x + 0.07, 0, H, 0, 0.05, 'bud');
+    }
+    if (H > g + 1) m.box(-w.l / 2, w.l / 2, g - 0.09, g + 0.07, 0, 0.06, 'b');
+  }
   for (const h of open) {
     if (h[4] === -1) continue;
     if (doors.includes(h)) {
@@ -558,8 +569,10 @@ export function side(m, b, w, detail) {
     );
   }
   for (let q = 0; q < 2; q++) {
-    const x = (h11(s * 71 + q * 3.7) - 0.5) * w.l * 0.9,
-      p = q ? 0.035 : 0.055;
+    const p = q ? 0.035 : 0.055,
+      u = (h11(s * 71 + q * 3.7) - 0.5) * w.l * 0.9,
+      d = doors.find((d) => u > d[0] - 0.1 && u < d[1] + 0.1), // beside a door, not across it
+      x = !d ? u : d[1] + 0.15 < w.l / 2 ? d[1] + 0.15 : d[0] - 0.15;
     m.ink(q ? [0.6, 0.59, 0.55] : [0.36, 0.47, 0.58], M.plain, 9, 90).rod(
       [x, 0.1, p + 0.015],
       [x, H - 0.5, p + 0.015],

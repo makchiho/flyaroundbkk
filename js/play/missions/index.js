@@ -7,6 +7,7 @@ import { play } from '../index.js';
 import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
+import { Parade } from './parade.js';
 import { W, me } from './world.js';
 import { Run, sofar } from './engine.js';
 import { flatten } from './steps.js';
@@ -23,6 +24,7 @@ let ctx = null,
   run = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
+  parade = null, // stars along a lane, and whoever drives behind
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
@@ -96,6 +98,7 @@ function end() {
   hud.story = panel = null;
   world.clear();
   lanterns?.clear();
+  parade = void parade?.clear();
   arrive = 0;
   document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
@@ -231,6 +234,9 @@ function shown(dt) {
     });
     lanterns.draw(ui.wide ? [] : ui.marks, { E: me.E, N: me.N, y: world.bare(me.E, me.N) + me.up }, dt, world.roof);
   } else lanterns?.draw([], me, dt, world.roof);
+  const P = run.mission.parade;
+  if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
+  parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
   // the page's own knobs make room for words spoken in the air
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));

@@ -153,7 +153,7 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **The street of the market** is laid once more as dark tar: the map's own road takes the light of the town's lamps like sand (`lamplight` in `js/shade/ground.js`, everywhere after dark; not touched). From x = -3 on it lies on a height of its own, the land falls away below the road. The arrival stands clear of the concrete post.
 - Steam over the noodles is stronger and lit by the bulbs; the sandals behind the alms mat lay inside the slab, they lie on it now.
 - `hour=` is no step of `tools/play.js`, it only says so in the log. `tools/dev/ayutthaya/smoke.mjs`: `hour(h)` sets the clock, `arrive(id)` stands where a visitor arrives, `heights(id, points)`; `afloat.mjs`: `bow(name, seconds)` stands on the boat down the river.
-- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist was set by hand: how often the live weather brings it on such a morning was not looked at.
+- **The ride at dawn**: market to Phanan Choeng, on the open bow, in mist (`weather.set('mist', 0)`) at 6.6 h. Nothing had to be built. The mist of `ayutthaya-boat-mist.jpg` was set by hand to 1. The live weather never brings that much here: at 6.6 h from November to February over ten years `climate()` gives at most 0.59, over 0.35 on half of the mornings, over 0.45 on one in five; hardly any from March to September. Low mist on the water (`lowMist()`) comes on top on clear mornings from December to February. `ayutthaya-boat-dawn.jpg` is the live weather with 0.32.
 - Weak: the tar has no cracks or puddles; it begins at x = -62 with a straight edge; nothing before the south gate of Phutthaisawan.
 
 ## Twelfth round
@@ -163,4 +163,19 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Evening at the gate**: parasols fold and are tied, a cloth goes over the table, who sat gets up and walks off (`sunk` in `closing()`). The tables themselves stay where they are: they are solid.
 - Grass in the gravel is blades on earth hardly greener than the gravel. Flat patches of `lawn` with small ones round them were tried: they look like stickers.
 - The face of the great image does not show from the arrival, the door hides it, as doors of that hall do; left so.
-- Weak: a lamp post stands right before the flower table at Phanan Choeng; nothing before the south gate of Phutthaisawan; the tar of the market is plain.
+
+## Thirteenth round
+
+- **The flagstones carried nobody** in the twelfth round: their faces were wound downwards. They look the same from above, and floors.mjs does not see it; `heights()` of smoke.mjs does (first number: feet, second: bare land). Turned. `P.path()` of the kit has the same fault, see NEWS.
+- `flags(..., { curve: true })` lets the courses fan round a bend; corners split into spikes otherwise.
+- **Phutthaisawan**: a way of flagstones winds from the pier to the gate, another leads through the gate in the west, with three stalls, motorbikes and a tuk-tuk. `whole: true` in place.js, because the bank slopes and the stones were laid on the coarse land of the first moment: half of them lay under the grass. After a change of `clear` or `whole` run `node tools/places.mjs`, or the game does not know of it.
+- **The street of Chao Phrom** (`street()`): patched, cracked, and it runs out ragged where the lane meets the wide road, 38 m up. From 4:48 to 9:00 damp hollows with a little shining water (`glaze`; the `water` of the kit has waves and looked like a dark hole).
+- The covers come off one by one between 5:12 and 6:12 h; at 5:12 h they lie on the goods, nothing hangs in the air.
+- Weak: the gate in the east of Phutthaisawan has only a short way before it. The tuk-tuk is not a ride. No frame time on a real card.
+
+## Fourteenth round
+
+- **The way home** of the sellers: `sellers(P, rows, { to: [[x, z], ...] })`. Without it they walk `away` metres straight out, which at the river gate of Phutthaisawan led down the bank. With three tables all shut in the same minute; now one after the other.
+- To watch it in the game step the hour by hand (`smoke.mjs hour()`), the clock stands still after it: 19.37 sits, 19.3835 the cloth, 19.388 stands, 19.394 walks; the walk itself runs in real seconds.
+- **Tar** is `concrete` in a dark colour: `granite` shines at a flat angle like after rain. A damp hollow is five rings that grow darker with an edge that follows the grain, only the innermost shines (`granite`). It mirrors the sky, not the houses: a real mirror for each would draw the street again.
+- **The gate in the east** of Phutthaisawan: the way leads on between the two long houses, two frangipani, a bench, motorbikes, someone sweeping from 6:12 to 9:30.

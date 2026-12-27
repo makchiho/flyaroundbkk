@@ -177,6 +177,10 @@ async function goAlong(g) {
   if (net.riding) net.off();
   try {
     await (await import('../../th/lanna/evening.js')).go(EVENINGS[g.x].id, { with: true });
+    // everybody is set down at the same spot: not into somebody who stands there already
+    let k = 0;
+    for (const o of net.others.values()) if (o.s && Math.hypot(o.s.E - me.E, o.s.N - me.N) < 1) k++;
+    if (k && play.mode === 'foot') play.enter('foot', { x: play.me.x + Math.cos(me.yaw) * 1.2 * k, z: play.me.z + Math.sin(me.yaw) * 1.2 * k, yaw: me.yaw, again: true }); // prettier-ignore
   } catch (e) {
     console.error('evening', e);
     games.leave(g);

@@ -28,6 +28,13 @@ and says what is guessed.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.
 
+- `js/th/emerald-pool/` the Emerald Pool at Khlong Thom, Krabi (not Phuket, but ours). `ways.js` every outline and way from the open map; `place.js` is written by
+  `node tools/dev/phuket/emerald.mjs`: change it there. `water.js` Erawan's water, paler and greener, by replacing words of its shader (it throws nothing if a word is gone: look at it when
+  erawan-falls/water.js changes); `basins.js` one travertine tub with lip, water and veil (`tub`, `fill`); `wood.js` planks, rails, buttress roots; `life.js` bathers from 7.6 to 17.6 h.
+  Guessed: heights of the basins, the deck's width, the boards. The forest is about 1500 trees of `P.tree`, because the woods of the land leave the outline free. Trees over 36 m lose
+  a piece of their trunk: keep them lower. Worst spot of the model 101k. Weak: the forest floor is greener than in life, the veils of the basins are a little hard.
+  Seen in the game on foot at 9, 9.5, 11 and 17.2 h; not seen at night, in rain or on a phone.
+
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).

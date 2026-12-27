@@ -11,6 +11,7 @@ import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
 import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
+import * as glow from '../roadside/glow.js';
 import * as solid from '../../play/solid.js';
 import { pave } from '../../land/stream.js';
 import { land } from '../../land/index.js';
@@ -254,6 +255,9 @@ function arrived(v, key, q, s, r, env, detail) {
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
   if (r.bare.length && v.cell.wild) pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
+  const pool = `house ${key} ${q}`;
+  if (!r.lamps.length) glow.drop(pool);
+  else glow.light(pool, Float32Array.from(r.lamps, (n, i) => (i % 5 === 0 ? n + v.cell.mid.x : i % 5 === 2 ? n + v.cell.mid.z : n)));
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -266,6 +270,7 @@ function arrived(v, key, q, s, r, env, detail) {
 function leave(v, key, q, s) {
   tell(v, q, null);
   pave(`house ${key} ${q}`);
+  glow.drop(`house ${key} ${q}`);
   v.squares.delete(q);
   if (!s.o) return;
   drop(s.old);
@@ -344,7 +349,7 @@ function choose(eye) {
   }
   for (const s of share(seen, fine)) {
     // built again when shops have opened or shut since
-    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2),
+    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2 || Math.abs(s.env.late - env.late) > 0.3),
       [v, key, q] = s.of;
     if (!s.want) leave(v, key, q, s);
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
