@@ -130,20 +130,18 @@ bool onYaowarat(vec2 p, vec2 n) {
 // neon light spilling from there on to the walls that face it
 vec3 neonSpill(vec3 P, vec3 N) {
   if (uAway > .5 || uNight < .02 || P.x < ${f(BOX[0] - 50)} || P.x > ${f(BOX[1] + 50)} || P.z < ${f(BOX[2] - 50)} || P.z > ${f(BOX[3] + 50)}) return vec3(0.);
-  float best = 1e9, along = 0., run = 0.;
-  vec2 to = vec2(1., 0.);
+  float run = 0.;
+  vec4 near = vec4(1., 0., 1e9, 0.);  // the way to the street, how far, how far along it
   for (int i = 0; i < ${YAOWARAT.length - 1}; i++) {
     vec2 e = YAO[i + 1] - YAO[i], q = P.xz - YAO[i];
     float l = length(e), t = clamp(dot(q, e) / (l * l), 0., 1.);
     vec2 g = e * t - q;
     float d = length(g);
-    if (d < best) {
-      best = d;
-      to = g / max(d, .01);
-      along = run + t * l;
-    }
+    near = d < near.z ? vec4(g, d, run + t * l) : near;
     run += l;
   }
+  float best = near.z, along = near.w;
+  vec2 to = near.xy / max(best, .01);
   float n = ns(vec2(along * .013, .37)).r, m = ns(vec2(along * .031, .71 + P.y * .004)).g;
   vec3 c = mix(vec3(1., .10, .05), vec3(1., .56, .12), smoothstep(.38, .62, n));
   c = mix(c, vec3(.12, .95, .42), smoothstep(.60, .72, m) * .7);
@@ -152,9 +150,10 @@ vec3 neonSpill(vec3 P, vec3 N) {
 }`
   : `bool onYaowarat(vec2 p, vec2 n) { return false; }
 vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
-export const IN_TOWN = `uniform float uAway;
+export const TOWN_FN = `uniform float uAway;
 bool inTown(vec2 p) { return uAway < .5 && length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }
-// the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
+`;
+export const IN_TOWN = `${TOWN_FN}// the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
 ${TEMPLE_ROOF}
 vec3 templeTiles(float s3, float e, vec2 q) {
   vec3 a = s3 < .45 ? vec3(.27, .11, .055) : s3 < .75 ? vec3(.22, .088, .05) : vec3(.18, .155, .11);
@@ -349,15 +348,38 @@ void grain(inout Wall w, vec3 P, vec3 N) {
   vec2 s = vec2(textureLod(tNoise, (q + e) * 1.3, l0).g - h, textureLod(tNoise, (q + e.yx) * 1.3, l0).g - h) / e.x;
   w.N = normalize(w.N - (T * s.x + vec3(0., s.y, 0.)) * .006 * near);
 }
+// Light falls on a surface in one place only, at the end of building() in facade.js. A compiler writes lit() out wherever it is called: from the
+// fifteen places where a wall or a roof is finished that was two thirds of the largest program of the first picture. So whoever is done
+// with a surface puts it down here and answers with what does not depend on the light.
+Wall gWall;  // gl: the share of it that is not lit
+vec3 gP, gSide;
+float gLate = 0.;  // 1: a surface as it is, 2: a wall that gets its grain and the light of neon signs first
+vec3 later(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao, float gl) {
+  gWall = Wall(alb, N, vec3(0.), vec3(0.), rough, metal, f0, ao, gl, 0.);
+  gP = P;
+  gLate = 1.;
+  return vec3(0.);
+}
 vec3 finish(Wall w, vec3 P, vec3 N) {
-  vec3 c = w.pane;
-  if (w.gl < .995) {
-    grain(w, P, N);
-    gShift = -N * 3. * step(.5, w.dark);  // looks up the shadow from inside the building, which is always shaded
-    c = mix(lit(w.alb, w.N, P, w.rough, w.metal, w.f0, w.ao) + w.alb * neonSpill(P, w.N), w.pane, w.gl);
-    gShift = vec3(0.);
+  gWall = w;
+  gP = P;
+  gSide = N;
+  gLate = 2.;
+  return w.emis;
+}
+// what became of it, lit
+vec3 late() {
+  vec3 c = gWall.pane * gWall.gl;
+  if (gWall.gl >= .995) return gWall.pane;
+  vec3 spill = vec3(0.);
+  if (gLate > 1.5) {
+    grain(gWall, gP, gSide);
+    gShift = -gSide * 3. * step(.5, gWall.dark);  // looks up the shadow from inside the building, which is always shaded
+    spill = gWall.alb * neonSpill(gP, gWall.N);
   }
-  return c + w.emis;
+  c += (lit(gWall.alb, gWall.N, gP, gWall.rough, gWall.metal, gWall.f0, gWall.ao) + spill) * (1. - gWall.gl);
+  gShift = vec3(0.);
+  return c;
 }
 vec3 mirror_(vec3 inner, vec3 n, vec3 V, vec3 P, float f0, float dark) {
   float F = mix(f0, 1., pow(1. - max(dot(n, V), .02), 4.));

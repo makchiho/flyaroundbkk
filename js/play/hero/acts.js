@@ -518,7 +518,7 @@ export function umbrella(m, p, dt) {
     b.lean[i] += (clamp(gust * 0.03, -0.2, 0.2) - b.lean[i]) * (1 - Math.exp(-4 * dt));
   }
   const at = c.at(-0.155, 1.215 + 0.012 * sin(2 * TAU * m.feet.phase) * (m.swing ?? 0), 0.31),
-    h = clasped('R', at, unit([0.1 + b.lean[0], 1, b.lean[1] - 0.04]), c.way(0.5, 0, 0.8));
+    h = clasped('R', at, unit([b.lean[0] - 0.05, 1, b.lean[1] - 0.16]), c.way(0.5, 0, 0.8));
   m.c.reach(p, 'R', h.wrist, { pole: c.way(-0.55, -1, -0.45), palm: h.palm, along: h.along, w });
   clasp(p, 'R', w, 1.16); // thinner than a handlebar
 }

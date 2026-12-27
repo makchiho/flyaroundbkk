@@ -237,7 +237,8 @@ export class Place {
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
    *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
-   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them */
+   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them;
+   *  who: a role of js/th/folk/cast.js most of them have, 'beach' for shorts and singlets on the sand */
   crowd(x, z, n, radius = 3, { y, turn, hours, ...how } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, hours, how });
   }
@@ -245,14 +246,15 @@ export class Place {
   seat(rows, { hours, ...how } = {}) {
     this.rows.people.push({ is: 'seat', rows, hours, how });
   }
-  /** people walking to and fro along points [x, z] or [x, y, z]; hours as for a crowd */
-  walk(points, { width = 2.5, perMetre = 0.15, hours } = {}) {
+  /** people walking to and fro along points [x, z] or [x, y, z]; hours and who as for a crowd */
+  walk(points, { width = 2.5, perMetre = 0.15, hours, who } = {}) {
     this.rows.people.push({
       is: 'walk',
       points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])),
       width,
       perMetre,
       hours,
+      who,
     });
   }
   /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
@@ -574,7 +576,7 @@ export class Place {
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
     if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
     if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
-    if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
+    if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few, who: p.who }); // prettier-ignore
   }
   // files of people come and go with the hour, and so does whoever has hours of their own
   files() {

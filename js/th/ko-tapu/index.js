@@ -108,12 +108,12 @@ export function* build(P) {
   ])
     // prettier-ignore
     P.tree(k, x, z, h, { y: Math.max(beach(x, z), second(x, z)) - 0.1 });
-  P.crowd(-72, -4, 16, 7, { y: 1.9, turn: 185 });
-  P.crowd(-66, 27, 14, 5, { y: 1.95 });
-  P.crowd(-70, 44, 6, 3, { y: 1.95 });
-  P.crowd(-101, -9.5, 4, 0.7, { y: 6.9, turn: 170 });
-  P.crowd(-172, 62, 5, 5, { y: 1.7 });
-  P.walk([[-54, 1.9, 40], [-66, 1.95, 31], [-68, 1.95, 14], [-74, 1.9, 0]], { width: 3, perMetre: 0.2 }); // prettier-ignore
+  P.crowd(-72, -4, 16, 7, { y: 1.9, turn: 185, who: 'tourist' });
+  P.crowd(-66, 27, 14, 5, { y: 1.95, who: 'tourist' });
+  P.crowd(-70, 44, 6, 3, { y: 1.95, who: 'tourist' });
+  P.crowd(-101, -9.5, 4, 0.7, { y: 6.9, turn: 170, who: 'tourist' });
+  P.crowd(-172, 62, 5, 5, { y: 1.7, who: 'beach' });
+  P.walk([[-54, 1.9, 40], [-66, 1.95, 31], [-68, 1.95, 14], [-74, 1.9, 0]], { width: 3, perMetre: 0.2, who: 'tourist' }); // prettier-ignore
   P.lamp(-66, 4.2, 44, 0.35);
   P.lamp(-56, 4.4, 37, 0.35);
   P.sound('water', -72, 0.5, -14, { r: 60 });

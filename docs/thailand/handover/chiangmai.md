@@ -90,6 +90,10 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Weak: the light does not go down for the candle dance; one walks through guests and trays; the players sit but, far off, do not play; the long drums
   are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
 
+- Bo Sang: the drying umbrellas slide from under the feet (only for the one who walks there; other people walk through) and roll back; the seven great
+  ones are solid while they are out. Walked through at 10 h in the game; not tried with a vehicle.
+- Chedi Luang: the bare shelters of the map along the lane east of the hall are cleared, shade trees stand there instead. The trees are made up.
+
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
 - The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.
