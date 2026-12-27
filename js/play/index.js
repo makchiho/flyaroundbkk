@@ -25,7 +25,7 @@ import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
-import { cover, covered } from '../clouds.js';
+import { cover, covered, need } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
@@ -843,6 +843,16 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
+  // whoever comes down on foot or at the wheel: no bare field where the houses are still on their way
+  need(
+    'houses',
+    ['the houses', 'บ้านเรือน'],
+    (x, z) => {
+      const on = waiting ?? hover ?? (play.mode === 'drive' && !play.ride ? play.me : null);
+      return !on || Math.hypot(on.x - x, on.z - z) > 100 || (solid.ready(x, z, 50) && !busy({ x, z }, 60));
+    },
+    15,
+  );
   import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
