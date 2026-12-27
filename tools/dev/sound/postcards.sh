@@ -23,7 +23,9 @@ S[rain-in-the-car]="$(grep '^S\[raincar\]' tools/dev/sound/scenes.sh | sed "s/^S
 S[market-on-the-rails]="$(grep '^S\[maeklong\]' tools/dev/sound/scenes.sh | sed "s/^S\[maeklong\]='//; s/'\$//; s/\"sec\":90/\"sec\":72/")"
 S[beach-bar]="$(grep '^S\[beachbar\]' tools/dev/sound/scenes.sh | sed "s/^S\[beachbar\]='//; s/'\$//; s/\"sec\":60/\"sec\":45/")"
 S[rain-in-the-market]="$(grep '^S\[hall\]' tools/dev/sound/scenes.sh | sed "s/^S\[hall\]='//; s/'\$//")"
-A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village market-on-the-rails) B=(beach-bar yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi rain-in-the-car rain-on-roofs rain-in-the-market) # the weather last
+S[village-at-dawn]="$(grep '^S\[village-dawn\]' tools/dev/sound/scenes.sh | sed "s/^S\[village-dawn\]='//; s/'\$//; s/\"sec\":80/\"sec\":70/")"
+S[khao-yai-after-rain]="$(grep '^S\[khaoyai-night\]' tools/dev/sound/scenes.sh | sed "s/^S\[khaoyai-night\]='//; s/'\$//")"
+A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village market-on-the-rails village-at-dawn) B=(beach-bar yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi rain-in-the-car rain-on-roofs rain-in-the-market khao-yai-after-rain) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {
