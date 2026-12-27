@@ -5,6 +5,8 @@ const POLE = { wide: 3 },
   STALL = { wide: 2 };
 /** Houses in a cell of 1,250 m: from here on it is a town, with pavements and gutters; below, a village */
 export const TOWN = 1000;
+/** Metres of pavement beside a road by its class; in a village only the first four classes have one */
+export const PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1];
 export const KINDS = [
   K('pole', 700, 160, POLE),
   K('poleOpen', 900, 160, POLE),

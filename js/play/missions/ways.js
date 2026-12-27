@@ -1,11 +1,6 @@
 // The way of every race and chase from place to place: [E, N, E, N, ...], along the roads or the water of the open map.
 // prettier-ignore
 export default {
-  'larn-n>larn-w': [29600, -88400, 28700, -87900],
-  'larn-ne>larn-n': [29100, -89600, 29600, -88400],
-  'larn-s>larn-se': [28050, -88700, 28731, -89068, 28779, -89203],
-  'larn-se>pattaya-water-in': [28779, -89203, 28640, -90700],
-  'larn-w>larn-s': [28700, -87900, 28050, -88700],
   'lop-market>lop-sanphrakan': [7866, 117108, 7867, 117119, 8233, 117097, 8249, 117084, 8282, 117071, 8284, 117066],
   'lop-prang>lop-rail': [8197, 117122, 8196, 117099, 8233, 117097, 8245, 117053, 8259, 116955, 8228, 116952],
   'lop-rail>lop-shop': [8228, 116952, 8037, 116936],
@@ -16,11 +11,14 @@ export default {
   'nan-bridge>nan-corner': [22118, 557967, 22087, 557931, 22054, 557872, 22027, 557831, 21947, 557751, 21925, 557723, 21837, 557566, 21751, 557391, 21697, 557315, 21568, 557389],
   // by hand: the way over nan-bridge went there and back on the same road
   'nan-loom-road>nan-bridge': [21564, 558045, 21546, 558016, 21538, 557989, 21545, 557881, 21592, 557847, 21623, 557834, 21693, 557793, 21867, 557745, 21925, 557723, 21947, 557751, 22027, 557831, 22054, 557872, 22087, 557931, 22118, 557967],
-  'pattaya-water>larn-ne': [28650, -90750, 29100, -89600],
-  'phangnga-karst-1>phangnga-lod': [-221300, -598200, -222300, -598600],
-  'phangnga-karst-2>panyee-water': [-221300, -598900, -220263, -598937, -220121, -598987, -219978, -598724, -219981, -598671],
-  'phangnga-lod>phangnga-karst-2': [-222300, -598600, -221300, -598900],
-  'phangnga-mouth>phangnga-karst-1': [-220345, -597611, -220904, -598041, -221300, -598200],
+  'larn-e>pattaya-water-in': [27780, -89850, 27230, -90480],
+  'larn-n>larn-e': [27450, -89350, 27780, -89850],
+  'larn-w>larn-n': [26800, -89900, 27450, -89350],
+  'pattaya-water>larn-w': [27236, -90494, 26800, -89900],
+  'phangnga-karst-1>phangnga-karst-2': [-220630, -597960, -221150, -598150],
+  'phangnga-karst-2>phangnga-lod': [-221150, -598150, -221070, -598580],
+  'phangnga-lod>panyee-water': [-221070, -598580, -220380, -598640, -220322, -598625],
+  'phangnga-mouth>phangnga-karst-1': [-220345, -597611, -220630, -597960],
   'phangnga-start>phangnga-mouth': [-220032, -595776, -220101, -597689, -220205, -597845, -220345, -597611],
   'phonphisai-water>mekong-1': [266374, 478489, 266500, 479300],
   'river-krungthep>river-rama3': [-3400, -4300, -4412, -5220],

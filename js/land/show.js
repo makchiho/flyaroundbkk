@@ -225,7 +225,7 @@ export function draw({ camera }) {
   sea.draw(m[0] + m[1]);
   // one dot of the picture, in metres at a distance of one metre
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
-  stones.draw({ camera, high: up, sees });
+  stones.draw({ camera, high: up, sees, keen: E.Q.keen });
   forest.draw({ camera, high: up, sees });
   stat.squares = k[0] + k[1];
   stat.wet = m[0] + m[1];

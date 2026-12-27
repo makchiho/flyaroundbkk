@@ -94,7 +94,8 @@ is('foot');
 assert(C.pilot, 'the picture is moved from here');
 go(1);
 assert.equal(poses[0].mode, 'foot');
-const { me } = play;
+const { me } = play,
+  { camera } = await import('../../js/engine.js');
 // whistling: it comes, one walks to it, gets in, and is in the air
 play.enter('fly');
 is('foot');
@@ -154,4 +155,28 @@ assert(bump > 0.5 && poses[0].mode === 'down', 'knocked over');
 assert(go(8, {}, () => poses[0].mode === 'foot') < 6, 'gets up');
 go(5);
 assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the place');
+// put down where nothing has come yet: after 20 seconds on the bare ground, and beside the house once that arrives
+{
+  const [X, Z] = [me.x + 2600, me.z];
+  play.enter('foot', { x: X, z: Z, again: true });
+  go(1);
+  assert(!solid.ready(X, Z, 30) && !poses[0], 'the ground is not there yet');
+  const c = camera.position;
+  assert(c.y > 40, 'the picture waits in the air: ' + c.y);
+  const t = go(30, {}, () => !!poses[0]);
+  assert(t > 15 && t < 20, 'stands after ' + t);
+  go(4);
+  assert(Math.hypot(c.x - me.x, c.y - me.y, c.z - me.z) < 5, 'and the picture behind');
+  const [E, N] = [me.x + O.x, me.z + O.z];
+  solid.add('late', { x: me.x, z: me.z, boxes: [0, 0, 0, 6, 5, 0, 9], box: [-6, 0, -5, 6, 9, 5] });
+  for (const u of [-300, 300]) for (const w of [-300, 300]) solid.cell({ cx: near(E + u, CITY.grid.x), cy: near(-N + w, CITY.grid.y), full: true }, {}); // prettier-ignore
+  solid.load(me.x, me.z, 60);
+  assert(solid.ready(me.x, me.z) && solid.inside(me.x, me.z, 0.2, me.y + 0.5, 1).length, 'the house stands round the player');
+  go(0.5);
+  assert(
+    Math.abs(me.x + O.x - E) > 6.2 || Math.abs(me.z + O.z - N) > 5.2,
+    'out of the house: ' + [me.x + O.x - E, me.z + O.z - N],
+  );
+  assert(!solid.inside(me.x, me.z, 0.2, me.y + 0.5, 1).length);
+}
 console.log('play ok:', news.join(' '));

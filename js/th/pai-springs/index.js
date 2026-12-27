@@ -4,6 +4,7 @@ import { bench, lampPost } from '../kit/parts.js';
 import { shed } from '../kit/houses.js';
 import { roof } from '../kit/roof.js';
 import { dice } from '../kit/ruins.js';
+import { caneLantern } from '../lanna/index.js';
 import { place } from './place.js';
 export { place };
 const { PI, sin, cos, hypot } = Math;
@@ -25,13 +26,13 @@ export function build(P) {
       const [x, z, y, r] = p, d = dice(i + 3); // prettier-ignore
       // the crust that hot water leaves round itself: pale, then rust, then green
       for (const [k, c, l, m] of [
-        [1.42, 0x8a7350, 0.04, 0.5],
-        [1.22, 0xa88a60, 0.06, 0.34],
-        [1.12, 0xc9bd9c, 0.08, 0.1],
+        [1.42, 0x8a7350, 0.06, 0.3],
+        [1.22, 0xa88a60, 0.09, 0.24],
+        [1.12, 0xc9bd9c, 0.12, 0.1],
       ]) {
         // prettier-ignore
         const e = edge(p, i, 1, 64).map(([a, b], j) => { const q = 1 + (k - 1) * (1 + m * sin(j * 0.2945 + i) + m * 0.8 * sin(j * 0.687 + k * 9)); return [x + (a - x) * q, z + (b - z) * q]; }); // prettier-ignore
-        P.paving(g, e, { mat: 'mud', colour: c, lift: l });
+        P.paving(g, e, { mat: 'mud', colour: c, lift: l, cell: 1.5 });
       }
       P.basin(g, edge(p, i), y + LIFT, { rim: 0.3, high: 0.1, deep: 0.5, mat: 'rock', ink: { age: 0.3 }, colour: p[5], calm: 0.5 }); // prettier-ignore
       const E = edge(p, i, 1.05, g.fine ? 30 : 12);
@@ -114,6 +115,10 @@ export function build(P) {
   const posts = WALK.filter((_, i) => i % 2 === 1).map(([x, z]) => [x + 1.2, z + 1.2]);
   P.copies('lamp post', { near: 35, far: 260, solid: true }, (g) => lampPost(g, 2.4, { style: 'globe', colour: 0x3a3428 }), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 2.2, z, 0.35, 0xffcf90);
+  // whoever bathes after dark does it by paper lanterns
+  const canes = POOLS.slice(2).flatMap(([x, z, , r], i) => [35, 150, 265].map((a) => { const w = ((a + i * 25) * PI) / 180, X = x + sin(w) * r * 1.5, Z = z + cos(w) * r * 1.3; return [X, P.ground(X, Z), Z, a + i * 25 + 180]; })); // prettier-ignore
+  P.copies('lantern on a cane', { near: 30, far: 160, solid: false }, (g) => caneLantern(g), canes);
+  for (const [x, y, z] of canes) P.lamp(x, y + 1.4, z, 0.3, 0xffb870, { spark: false });
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
     ['angsana', 12, -20, 19, 5], ['yang', 36, -4, 21], ['angsana', 14, 14, 18, 5], ['bamboo', -8, -18, 11], ['jungle1', -12, 12, 22], ['rain', -34, -14, 18, 7], ['angsana', -30, -44, 19, 5], ['bamboo', -56, -56, 12],
