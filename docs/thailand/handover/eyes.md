@@ -16,7 +16,7 @@ Pictures of every round lie in `docs/thailand/shots/eyes-rN-*`. What was found a
 - `node tools/test/transit-halls.mjs` (seconds): the same question for the 138 stations built from the map (`js/th/transit/halls.js`), shape by shape,
   without the page round them.
 
-Run by name before a push that touches any of this: `station-ways walkway-edge transit-halls transit-city solid walk play page`.
+Run by name before a push that touches any of this: `rail-folk station-ways walkway-edge transit-halls transit-city solid walk play page`.
 
 ## Tools
 

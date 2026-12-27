@@ -6,7 +6,7 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { piers, Field, PART } from './piers.js';
+import { piers, row, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { peaceful } from './th/houses/trades.js';
 import { LANES } from './tree/lanes.js';
@@ -65,7 +65,8 @@ function worth({ x, y, h, g }, off, up) {
   return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
-// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of
+// ox, oy: where 0, 0 lies in the city;   o.under (from o.X, o.Y on) or o.all: the lines its piers keep clear of; o.far: seen from
+// afar only, they stand in a plain row
 export function ribbons(L, o, ox = 0, oy = 0) {
   if (L.h && !L.cut && !L.g) {
     const P = pieces(L, ox, oy); // where a modelled bridge brings its own deck, this one stops
@@ -77,7 +78,7 @@ export function ribbons(L, o, ox = 0, oy = 0) {
     }
   }
   if (!tidy(L)) return;
-  if (L.h) L.piers = piers(L, o.under || o.all || [], o.X, o.Y);
+  if (L.h) L.piers = o.far ? row(L) : piers(L, o.under || o.all || [], o.X, o.Y);
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }
@@ -737,14 +738,34 @@ function ready(id) {
   surveyed.then(replaced).catch(() => 0);
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }
+let lines = null,
+  resting = []; // called when the rest of a square may follow
+// where the houses, outlines, roads, trees and points of each cell begin in the lists of a tile
+function begins(T) {
+  const at = { b: 0, pi: 0, rg: 0, pv: 0, ri: 0, rv: 0, rh: 0, ti: 0, si: 0 };
+  return T.c.map(([a0, a1, a2, np, , nr, , nt, ns]) => {
+    const was = { ...at };
+    at.b += a0 + a1 + a2;
+    for (const to = at.pi + np; at.pi < to; at.pi++)
+      for (const end = at.rg + T.pr[at.pi]; at.rg < end; at.rg++) at.pv += T.pn[at.rg];
+    for (const to = at.ri + nr; at.ri < to; at.ri++) {
+      at.rv += T.rn[at.ri];
+      if (T.rf[at.ri] & 4) at.rh += T.rn[at.ri];
+    }
+    at.ti += nt;
+    at.si += ns || 0;
+    return was;
+  });
+}
 if (self.name !== 'static')
   self.onmessage = async (e) => {
-    if (e.data.up) return ready(e.data.up);
+    if (e.data.rest) return resting.splice(0).forEach((go) => go());
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
-    const { id, url, only, raw: file } = e.data; // no url: a tile of the country
+    const { id, url, only, soon, among, raw: file } = e.data; // no url: a tile of the country. soon: the cells that are wanted first
     try {
+      if (url && !only) ready(id);
       const beyondEdge = url && next(id); // on its way while the square is unpacked
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),
@@ -752,8 +773,9 @@ if (self.name !== 'static')
         west = GX + tx * 5000,
         south = GY + ty * 5000,
         T = await (W ? W.mapTile(tx, ty) : table(file ? new Response(file) : url, only && { cache: 'force-cache' })),
-        cells = [],
-        tr = [];
+        cells = [];
+      let tr = [];
+      if (among) (lines ??= new BroadcastChannel('squares')).postMessage(among); // js/static.js may have the line now
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
@@ -816,18 +838,23 @@ if (self.name !== 'static')
         };
         off = (x, y) => !rails.free(x, y, 'wall');
       }
-      let b = 0,
-        pi = 0,
-        rg = 0,
-        pv = 0,
-        ri = 0,
-        rv = 0,
-        rh = 0,
-        ti = 0,
-        si = 0;
       let raw = null,
         streets = null;
-      for (let k = 0; k < 16; k++) {
+      const from = begins(T),
+        order = soon ? [...soon, ...[...Array(16).keys()].filter((k) => !soon.includes(k))] : [...Array(16).keys()],
+        send = (n) => {
+          const some = cells.slice(-n);
+          some.forEach(together);
+          self.postMessage({ id, cells: some, which: order.slice(cells.length - n, cells.length), more: cells.length < 16, bytes: T.bytes }, tr); // prettier-ignore
+          tr = [];
+        };
+      for (const k of order) {
+        if (soon && cells.length === soon.length) {
+          // the others are not in sight: they wait until the first picture is on its way (js/engine.js)
+          send(soon.length);
+          await new Promise((go) => resting.push(go));
+        }
+        let { b, pi, rg, pv, ri, rv, rh, ti, si } = from[k];
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
           ox = GX + (tx * 4 + (k % 4)) * S,
           oy = GY + (ty * 4 + (k >> 2)) * S,
@@ -1210,8 +1237,7 @@ if (self.name !== 'static')
         self.postMessage({ id, plans }, [...new Set(all.filter(Boolean).map((a) => a.buffer))]);
         return;
       }
-      cells.forEach(together);
-      self.postMessage({ id, cells, bytes: T.bytes }, tr);
+      send(soon ? 16 - soon.length : 16);
     } catch (err) {
       self.postMessage({ id, err: String(err) });
     }

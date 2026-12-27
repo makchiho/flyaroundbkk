@@ -79,14 +79,19 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
 11. `crowns()` in height.js works across tile edges now; measured by numbers, not looked at there.
 
-12. Flooded terraces on a slope: level since their steps are counted by `stair()` (height.js), but from some 60 m on a far edge still zigzags: the mesh there
-    is wider than their walls (country metres -245450, 491500, looking 260).
+12. Terraces: only the finest table (1.2 m, some 300 m round the eye) has the steps in its heights. The next one keeps the smooth slope and land.js draws treads,
+    walls and level water by the pixel from the height (`terr`), with the same line for `stair()` as height.js: change both. Seen above Mae Chaem from 60 m.
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
 
 ## Decisions, and roads not to walk again
 
+- **Near the eye there are three programs since then**: PLAIN (`DRY` and `GENTLE`: no sea near, no steep land), SLOPE (`DRY`) and WHOLE; `needs()`
+  in js/land/show.js says which a square takes, and each is made when the first square asks. What stands inside `#ifndef DRY` or `#ifndef GENTLE` must
+  come to nothing on the squares that leave it out, or their edges show. Bit 4 of a level's `wet`: a water level is known. Until the first rain all are
+  made with `UNSOAKED` (js/shade/common.js leaves out `soak()`); then the wet ones are built beside them and take over one by one, and stay.
+  Windows, before rain: far 3.7 s, plains 3.7, hills 4.7, coast 6.9; with rain 4.6, 4.9, 5.7, 7.7. Half of each is `lit()`. The next lines are older.
 - **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
   far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
   is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and
@@ -109,7 +114,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
   Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
 - Surf by the room it has: `swell()` in sea.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
-  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye.
+  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye. Waters too wide for it (Songkhla's lake, Chalong) stand by name in LAKES there; the lake's northern half is not in the samples and was not checked.
+  The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
+- `foot()` in paint.js: where the ground rises steeply out of the open sea its foot is bare rock, 8 to 22 m, sand only in coves. Trees do not know of it.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
 - The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
 - `GRANITE` (height.js): tiles without limestone walls: Ko Tao, Pha Ngan, Samui, Phuket. The Similan islands have no fine tile, so nothing can be set there.

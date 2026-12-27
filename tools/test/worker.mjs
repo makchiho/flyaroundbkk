@@ -78,4 +78,26 @@ for (const k of ((await mapIndex(new URL('th/map/', root).href)).far || []).slic
       }
   console.log('far', k, { squares: Object.keys(r.major).length, boxes, dots });
 }
+// A square of the start comes in two parts, what is in sight first: together they are the square, cell for cell, and the second waits to be called
+if (!wanted.length) {
+  const url = new URL('data/t5_5.png', root).href,
+    whole = await new Promise((ok) => ((answer = ok), self.onmessage({ data: { id: '5_5', url } }))),
+    parts = [],
+    soon = [2, 3, 7, 14];
+  let more;
+  const both = new Promise((ok) => (more = ok));
+  answer = (m) => {
+    parts.push(m);
+    if (!m.more) more();
+  };
+  self.onmessage({ data: { id: '5_5', url, soon } });
+  while (!parts.length) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(parts.length, 1, 'the second part waits');
+  self.onmessage({ data: { rest: true } });
+  await both;
+  assert.deepEqual(parts[0].which, soon);
+  assert.deepEqual(parts.map((m) => m.cells.length), [4, 12]); // prettier-ignore
+  for (const m of parts) m.cells.forEach((D, i) => assert.deepEqual(D, whole.cells[m.which[i]], 'cell ' + m.which[i]));
+}
 console.log('worker ok');

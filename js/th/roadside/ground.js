@@ -149,6 +149,9 @@ export class Ground {
     if (this.look(x, y) !== 0 || this.trunk(x, y) || (this.cover && this.below(x, y))) return false;
     if (r > 0.6) for (const s of [-1, 1]) if (this.trunk(x + s * r * 0.8, y) || this.trunk(x, y + s * r * 0.8)) return false;
     for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
+    // nor may it reach over the edge of a place made by hand: often there is a wall
+    if (this.shut)
+      for (let i = 0; i < 8; i++) if (this.shut(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r)) return false;
     return this.alone(x, y, r) && !this.shut?.(x, y);
   }
   // free() and taken at once

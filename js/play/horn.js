@@ -58,4 +58,8 @@ export const bump = (power, p, S) => {
   if (power > 6) once('glass', p, { gain: cl(power / 16) });
 };
 export const land = (power, p) => once('land', p, { gain: cl(power / 8, 0.1, 1) });
+// a joint in the deck of a bridge under one axle, and the gate that knows you
+export const joint = (fast, S, p, inside) =>
+  once('land', p, { gain: cl(fast / 60, 0.05, 0.4) * (inside ? 1 : 0.6), pitch: S.mass > 5000 ? 1.1 : 1.7 });
+export const beep = (p) => once('ui.beep', p, { gain: 0.6 });
 export const splash = (power, p) => once('splash', p, { gain: cl(power / 5, 0.2, 1) });

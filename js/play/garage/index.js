@@ -14,13 +14,48 @@ import { SPECS } from '../vehicles-specs.js';
 import { SPORTS, OFFROAD, expedition, wing } from './shapes.js';
 import { motorcar } from './cars.js';
 import { openAir } from './bikes.js';
-import { big } from './big.js';
+import { big, room } from './big.js';
 import { BOATS } from './boats.js';
-import { PART } from './parts.js';
+import { STYLES } from '../../traffic/big.js';
+import { K } from '../../traffic/kinds.js';
+import { Parts, PART } from './parts.js';
+import { farmtruck, soundtruck, rowboat, stroke, PADDLE } from './story.js';
+import { dials, helm, M as TRIM } from './cars.js';
 import { skins } from './skin.js';
 const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboard; the traffic's shader wants another number
   open = (r) => ({ trim: [[99, 99, r, r * 1.16], [2, -2, 0.2, 0.6]], shader: { bikes: true } }), // prettier-ignore
   auto = (C) => ({ trim: trimOf(C), shader: { cars: true } }),
+  // the wheels of a model as parts of their own
+  rolling = (b, spec) => {
+    spec.wheels.forEach((w, i) =>
+      b.assign(PART.w0 + i, (t, m) => {
+        const p = b.mid(t);
+        return (m === K.tyre || m === K.rim) && p[2] * w.z > 0 && Math.hypot(p[0] - w.x, p[1] - w.r) < w.r * 1.1;
+      }),
+    );
+    return b;
+  },
+  STORY = {
+    etan(spec) {
+      const b = new Parts(20000),
+        t = new Parts(3000),
+        { at, tilt } = spec.bars;
+      farmtruck(b, 2);
+      helm(t, spec.bars, { dash: [0.03, 0.03, 0.032], tone: [0.03, 0.03, 0.03], seat: TRIM.leather });
+      t.ink([0.03, 0.03, 0.032], TRIM.plastic).tube([[at[0] + 0.14, at[1] - 0.09, at[2]], [0.96, 0.62, at[2]]], 0.022, 8); // prettier-ignore
+      return { body: rolling(b, spec), inside: t, dials: dials(t, 0.815, 1.235, at[2] - 0.36, tilt, 0.05, 0.07), cab: [[1.0, 0.9, -0.4, -0.5], [0.8, 0.8, 1.0, 2.15]], roof: [1.1, -0.58, 0.86, 2.18] }; // prettier-ignore
+    },
+    soundtruck(spec) {
+      const b = new Parts(60000);
+      soundtruck(b, 2);
+      return { body: rolling(b, spec), styles: STYLES.truck, ...room('lorry', spec) };
+    },
+    rowboat() {
+      const b = new Parts(12000);
+      rowboat(b, 2);
+      return { body: b, fork: { at: PADDLE.at, axis: [0, 0, 1] }, paddle: stroke };
+    },
+  },
   // what each is built from: () => model, and the measurements its paint needs
   PLANS = {
     taxi: [
@@ -38,13 +73,17 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
     offroad: [(s) => motorcar('offroad', OFFROAD, s, { extra: expedition }), () => auto(OFFROAD)],
     bus: [(s, v) => big('bus', s, v), () => ({ trim: MODELS.bus.trim, shader: { bigs: true } }), { variant: 2 }],
     lorry: [(s, v) => big('lorry', s, v), () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
-    ...Object.fromEntries(['tuktuk', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
+    ...Object.fromEntries(['tuktuk', 'frog', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
     ...Object.fromEntries(['longtail', 'speedboat', 'jetski'].map((id) => [id, [() => BOATS[id](), () => ({ ...open(0.3), shader: { bikes: true, boats: true } })]])), // prettier-ignore
+    etan: [STORY.etan, () => open(0.35)],
+    soundtruck: [STORY.soundtruck, () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
+    rowboat: [STORY.rowboat, () => ({ ...open(0.3), shader: { bikes: true, boats: true } })],
   };
 // invented colours for each, linear
 const rgb = (c) => [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2];
 export const PAINTS = {
   tuktuk: [0x1c4fa0, 0xb3261e, 0x137a4b, 0xe0a01c],
+  frog: [0x1c7a4a, 0x1c4fa0, 0xe0a01c, 0xc8402a, 0x2f8f9a],
   scooter: [0xc8281e, 0x20262c, 0xe8e6df, 0x2f6fb0, 0x5fa08c],
   moped: [0x1a1c20, 0xa81c18, 0x1c3f8f, 0xd8d8d4],
   hatch: [0xd8d8d4, 0xb8281e, 0xe0b020, 0x2f8f8a, 0x25292e],
@@ -64,6 +103,9 @@ export const PAINTS = {
   longtail: [0x2a86b8, 0xc83a24, 0x2f9a58],
   speedboat: [0x1a4f8a, 0xb02420, 0x2a2e33],
   jetski: [0xd84018, 0x1f6fc0, 0x7ab020],
+  etan: [0x1c5fb0, 0xc8381c, 0x2a8a3c, 0xd88a10],
+  soundtruck: [0xc0186a, 0x2a50b8, 0xd8601c],
+  rowboat: [0x2f7a68, 0xb03a28, 0x2f5f9a],
 };
 export const paintOf = (id, n) => rgb(PAINTS[id][Math.abs(Math.floor(n)) % PAINTS[id].length]);
 const v = new THREE.Vector3(),
@@ -133,7 +175,14 @@ export function make(id, look = {}) {
         if (model.real) g.multiply(about(m0, hub, ACROSS, -(k.turn || 0)));
         g.premultiply(m1.makeTranslation(0, k.up || 0, 0));
       });
-      if (model.fork) {
+      if (model.paddle) {
+        // in and out of the water, on the side one turns away from; at rest it lies across the knees
+        const [a, up, tilt] = model.paddle(s.crank || 0),
+          k = s.effort ?? 0;
+        about(P[PART.fork], model.fork.at, ACROSS, a * k + 0.5 * (1 - k));
+        P[PART.fork].multiply(about(m0, model.fork.at, [1, 0, 0], tilt * k - 0.7 * (1 - k)));
+        P[PART.fork].premultiply(m1.makeTranslation(0, up * k - 0.34 * (1 - k), 0));
+      } else if (model.fork) {
         about(P[PART.fork], model.fork.at, model.fork.axis, -(s.tail ?? s.bars ?? 0));
         if (model.fork.wheel && W[0]) P[PART.fork].premultiply(m1.makeTranslation(0, (W[0].up || 0) * 0.35, 0)); // the fork springs
       }
