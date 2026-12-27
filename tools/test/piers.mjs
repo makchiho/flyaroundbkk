@@ -27,33 +27,61 @@ const legs = (P) => parts(P).filter((p) => p[5] < 1);
     P.every((p) => room(p, over) > 0.3),
     'moved out of the street',
   );
-  const under = line([[0, 0], [340, 0]], 8, 3), Q = legs(piers(deck, [deck, under])); // prettier-ignore
-  assert.equal(Q.length, 20, 'two legs over a street along it');
-  assert(Q.every((p) => room(p, under) > 0.2));
+  const lane = line([[0, 0], [340, 0]], 8, 3), one = legs(piers(deck, [deck, lane])); // prettier-ignore
+  assert.equal(one.length, 10, 'one leg beside a narrow street along it, with an arm');
+  assert(one.every((p) => room(p, lane) > 0.2));
+  const wide = line([[0, 0], [340, 0]], 18, 3), two = legs(piers(deck, [deck, wide])); // prettier-ignore
+  assert.equal(two.length, 20, 'two legs over a wide one');
+  assert(two.every((p) => room(p, wide) > 0.2));
   const twin = line([[0, 11], [340, 11]], 10, 0, 12); // prettier-ignore
   assert.equal(legs(piers(deck, [deck, twin])).length, 10, 'a deck of the same height is not in the way');
 }
-let [decks, all, bad, was, metres, bare, ms] = [0, 0, 0, 0, 0, 0, 0];
+// Bangkok: every leg of five tiles against every street of these tiles, whichever cell a line is kept in
+const S = 1250,
+  G = 60,
+  grid = new Map(),
+  key = (x, y) => Math.floor(x / G) * 1e5 + Math.floor(y / G),
+  legsAll = [],
+  was = [],
+  shift = (L, x, y) => ({ ...L, x: Array.from(L.x, (v) => v + x), y: Array.from(L.y, (v) => v + y) });
+let [decks, bare] = [0, 0];
 for (const id of process.argv[2] ? process.argv.slice(2) : ['4_5', '5_5', '5_6', '6_6', '5_7'])
-  for (const [, D] of await tile(id)) {
-    const lines = [...(D.cars || []), ...(D.lanes || [])];
-    for (const L of lines) {
-      if (!L.h) continue;
-      const t = performance.now(),
-        mine = legs(L.piers || new Float32Array(0));
-      const old = legs(piers(L, []));
-      ms += performance.now() - t;
-      const low = lines.filter((M) => M !== L && M.c < 5);
+  for (const [c, D] of await tile(id)) {
+    const [x, y] = [c.cx * S, c.cy * S],
+      move = (P) => legs(P).map((p) => [p[0] + x, p[1] + y, ...p.slice(2)]);
+    for (const l of [...(D.cars || []), ...(D.lanes || [])]) {
+      if (l.c < 5) {
+        const M = shift(l, x, y);
+        for (let i = 1; i < M.x.length; i++) {
+          const one = { ...M, x: [M.x[i - 1], M.x[i]], y: [M.y[i - 1], M.y[i]], h: M.h && [M.h[i - 1], M.h[i]] };
+          for (let u = Math.floor((Math.min(...one.x) - 12) / G); u <= (Math.max(...one.x) + 12) / G; u++)
+            for (let v = Math.floor((Math.min(...one.y) - 12) / G); v <= (Math.max(...one.y) + 12) / G; v++) {
+              const k = u * 1e5 + v;
+              grid.get(k)?.push(one) ?? grid.set(k, [one]);
+            }
+        }
+      }
+      if (!l.h) continue;
       decks++;
-      all += mine.length;
-      for (const p of mine) if (low.some((M) => room(p, M) < 0)) bad++;
-      for (const p of old) if (low.some((M) => room(p, M) < 0)) was++;
-      metres += old.length * (L.c >= 8 ? 28 : 34);
+      const mine = move(l.piers || new Float32Array(0)),
+        old = move(piers(l, []));
+      legsAll.push(...mine);
+      was.push(...old);
       if (old.length > 3 && !mine.length) bare++;
     }
+    for (const h of D.halls || []) legsAll.push(...move(h.piers || []));
   }
+const on = (l) => l.filter((p) => grid.get(key(p[0], p[1]))?.some((M) => room(p, M) < 0)),
+  bad = on(legsAll);
 console.log(
-  `${decks} bridges, ${(metres / 1000).toFixed(0)} km: ${all} legs, ${bad} on a street (one every so many metres: ${was}); ${bare} bridges with none`,
+  `${decks} bridges: ${legsAll.length} legs, ${bad.length} on a street (one every so many metres: ${on(was).length}); ${bare} bridges with none`,
 );
-assert(bad < 0.004 * all + 2, 'piers on streets');
+if (bad.length)
+  console.log(
+    bad
+      .slice(0, 8)
+      .map((p) => [p[0] - 25500, p[1] - 30000].map(Math.round).join())
+      .join('  '),
+  );
+assert(bad.length < 0.004 * legsAll.length, 'piers on streets');
 console.log('piers ok');
