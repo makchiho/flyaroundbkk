@@ -120,7 +120,12 @@ const BODY = `
 void main() {
   FADE_
   vec3 N = normalize(vN), P = vP, a = vC, e = vec3(0.), V = uCam - P;
-  float d = length(V), sky = max(vSky, 0.), room = max(-vSky, 0.), px = d * .0011;
+  float d = length(V), sky = max(vSky, 0.), room = max(-vSky, 0.), px = d * .0011, eve = 0.;
+  if (room > 0. && room < .16) {  // no room but an open roof with lamps under it: daylight by day, warm after dark
+    eve = room * 6. * uNight;
+    sky = .5;
+    room = 0.;
+  }
   V /= d;
   gPx = px;
   int m = int(vM + .5);
@@ -403,6 +408,7 @@ void main() {
     }
     pane = lit(a, N, P, ro, me, f0, sky);
   }
+  e += a * vec3(1.10, .74, .38) * eve * (.7 + .3 * N.y);
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;

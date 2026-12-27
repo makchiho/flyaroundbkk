@@ -27,8 +27,8 @@ flat varying float vFloor;
 `;
 // the same sums as form() in js/th/houses/rules.js. a: rise, half length of the ridge, overhang, parapet; b: wall, height, lowest floor
 export const ROOF_FORM = `
-const vec4 HA[12] = vec4[12](${HOUSES.map((h) => `vec4(${h.slice(0, 4).map(f).join(', ')})`).join(', ')});
-const vec2 HB[12] = vec2[12](${HOUSES.map((h) => `vec2(${h.slice(4).map(f).join(', ')})`).join(', ')});
+const vec4 HA[14] = vec4[14](${HOUSES.map((h) => `vec4(${h.slice(0, 4).map(f).join(', ')})`).join(', ')});
+const vec2 HB[14] = vec2[14](${HOUSES.map((h) => `vec2(${h.slice(4).map(f).join(', ')})`).join(', ')});
 void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 a, inout vec3 b) {
   a = vec4(0., .5, 0., 0.);
   b = vec3(H, H, 0.);
@@ -45,15 +45,15 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
       a.w = s > .35 ? .42 : 0.;
     if (a.x > 0. && W < 7.5 && L > 1.3 * W) a.y = max(.5 - W / L * .45, .02);
   } else if (k < 1.5) {
-    vec4 q = HA[int(min(st, 11.))];
-    vec2 z = HB[int(min(st, 11.))];
+    vec4 q = HA[int(min(st, 13.))];
+    vec2 z = HB[int(min(st, 13.))];
     if (abs(st - 3.5) < 1.) H = max(H, 5.4);
     if (abs(st - 9.5) < 1.) H = max(H, 4.4);
     a.x = min(W * mix(q.x, q.y, s), q.z);
     a.z = q.w;
     b = vec3(max(H - a.x * .55, z.y + 2.2 + 1.5 * a.z * a.x / max(W, 1.)), H, z.y);
     if (fract(s * 13.7) < z.x) a.y = max(.5 - W / L * .45, .02);
-    if (st > 10.5) a.w = .6;
+    if (abs(st - 11.) < .5) a.w = .6;
   } else if (k < 2.5) {
     bool hall = st > 2.5 || (abs(st - 2.) < .5 && s < .4);
     if (hall || (s < .18 && W < 16.)) {
