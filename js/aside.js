@@ -4,7 +4,8 @@
 const S = 1250,
   Q = 40, // side of the squares in which streets are looked up
   WIDE = 16, // half the widest street, and a little
-  N = 126, // squares along a tile, and one more
+  OUT = 3, // squares beyond each edge of the tile, for houses that reach over it
+  N = 126 + OUT * 2, // squares along a tile, one more, and those
   DEEP = 0.8, // so far a house may reach over the edge
   MOST = 3.2; // and so far it is moved
 const PS = new Map(), // places along a side, no more than 7 m apart: a lane must not slip between them
@@ -16,10 +17,19 @@ const PS = new Map(), // places along a side, no more than 7 m apart: a lane mus
 /** a station of the city trains, by its shape: k the kind of house, l and w half its length and width */
 export const over = (k, l, w) => (k === 6 || (k >= 2 && k <= 5)) && l > 45 && w < 18 && l > w * 2.6;
 export const ROOM = 6.4; // metres to drive through below one
-/** -> [moved, left out] */
-export function aside(T) {
+/** more: pieces of the streets next door that a house of this tile reaches into, [x0, y0, x1, y1, width] in decimetres from its south-west
+ *  corner (js/next/aside.js). -> [moved, left out] */
+export function aside(T, more = []) {
   const seg = [],
-    grid = new Array(N * N);
+    grid = new Array(N * N),
+    sq = (m) => Math.floor(m / Q) + OUT,
+    put = (s) => {
+      const x1 = Math.min(N - 1, sq(Math.max(s[0], s[2]) + WIDE)),
+        y1 = Math.min(N - 1, sq(Math.max(s[1], s[3]) + WIDE));
+      seg.push(s);
+      for (let x = Math.max(0, sq(Math.min(s[0], s[2]) - WIDE)); x <= x1; x++)
+        for (let y = Math.max(0, sq(Math.min(s[1], s[3]) - WIDE)); y <= y1; y++) (grid[y * N + x] ??= []).push(s);
+    };
   let r = 0,
     v = 0;
   for (let k = 0; k < 16; k++) {
@@ -30,15 +40,12 @@ export function aside(T) {
         ok = T.rc[r] < 4.5 && !(T.rf[r] & (4 | 32)); // neither on a bridge nor in a tunnel
       for (let j = 0; j < n; j++, v++) {
         if (!ok || !j) continue;
-        const s = [X + T.rx[v - 1] / 10, Y + T.ry[v - 1] / 10, X + T.rx[v] / 10, Y + T.ry[v] / 10, T.rw[r] / 20],
-          x1 = Math.min(N - 1, (Math.max(s[0], s[2]) + WIDE) / Q),
-          y1 = Math.min(N - 1, (Math.max(s[1], s[3]) + WIDE) / Q);
-        seg.push(s);
-        for (let x = Math.max(0, Math.floor((Math.min(s[0], s[2]) - WIDE) / Q)); x <= x1; x++)
-          for (let y = Math.max(0, Math.floor((Math.min(s[1], s[3]) - WIDE) / Q)); y <= y1; y++) (grid[y * N + x] ??= []).push(s);
+        const s = [X + T.rx[v - 1] / 10, Y + T.ry[v - 1] / 10, X + T.rx[v] / 10, Y + T.ry[v] / 10, T.rw[r] / 20];
+        put(s);
       }
     }
   }
+  for (const q of more) put([q[0] / 10, q[1] / 10, q[2] / 10, q[3] / 10, q[4] / 20]);
   if (!seg.length) return [0, 0];
   const at = [0, 0, 0]; // how deep in a street, and which way out
   // the point of the house that is deepest in a street
@@ -50,14 +57,20 @@ export function aside(T) {
       for (const q of across) {
         const X = x + ux * p + vx * q,
           Y = y + uy * p + vy * q,
-          here = grid[Math.floor(Y / Q) * N + Math.floor(X / Q)];
-        if (!here || X < 0 || Y < 0) continue;
+          i = sq(X),
+          here = i >= 0 && i < N && grid[sq(Y) * N + i];
+        if (!here) continue;
         for (const s of here) {
           const dx = s[2] - s[0],
             dy = s[3] - s[1],
             l = dx * dx + dy * dy || 1,
             t = Math.max(0, Math.min(1, ((X - s[0]) * dx + (Y - s[1]) * dy) / l)),
-            d = s[4] - Math.hypot(s[0] + dx * t - X, s[1] + dy * t - Y);
+            ex = s[0] + dx * t - X,
+            ey = s[1] + dy * t - Y,
+            most = s[4] - at[0] + 1e-6;
+          // most are too far off, which is seen without a root
+          if (most < 0 || ex * ex + ey * ey > most * most) continue;
+          const d = s[4] - Math.hypot(ex, ey);
           if (d <= at[0]) continue;
           // out on the side where the middle of the house is
           const side = (x - s[0]) * -dy + (y - s[1]) * dx < 0 ? -1 : 1,
@@ -116,10 +129,10 @@ export function aside(T) {
         w = T.bw[b] / 100,
         // most houses have no street near them
         m = l + w,
-        gx = Math.floor((x - m) / Q),
-        hx = Math.floor((x + m) / Q),
-        gy = Math.floor((y - m) / Q),
-        hy = Math.floor((y + m) / Q);
+        gx = sq(x - m),
+        hx = sq(x + m),
+        gy = sq(y - m),
+        hy = sq(y + m);
       let near = false;
       for (let j = Math.max(0, gy); j <= hy && j < N && !near; j++)
         for (let i = Math.max(0, gx); i <= hx && i < N; i++) if (grid[j * N + i]) near = true;

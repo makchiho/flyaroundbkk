@@ -38,8 +38,12 @@ const RULES = {
 //   single: no loop at the far end; stop: where the middle of the train stands there; slow: [from, to, m/s]; bare: from here on only rails and trains, `low` metres above the ground;
 //   rails: [from, to] where only rails and trains are ours, `high` metres above the sea;
 //   straight: [from, to, a point, another, blend]: dead straight there along the line through two points of the country, easing in and out over so many metres;
+//   first: where the middle of a train stands at the beginning of the line;
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
+  // at the old terminus the longest train stands with its engine three metres from the buffers
+  east: { first: 97 },
+  pattaya: { first: 106 },
   silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
@@ -178,7 +182,7 @@ export class Line {
         return Math.max(a, Math.min(b, q ? q.s : x));
       };
     return {
-      from: this.from ?? put(half, 900, 0),
+      from: this.from ?? this.hand.first ?? put(half, 900, 0),
       to: this.len - (this.hand.stop ?? put(this.len - 900, this.len - half, this.len)),
     };
   }

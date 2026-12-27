@@ -49,6 +49,8 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
   return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
 };
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
+// may the finest model of a part be shown? Only when all it has set apart is there too: see inner()
+const whole = (p) => !p.nooks || p.nooks.every((q) => q.state[1] === 2);
 // boats at anchor
 function rock(c, rest, eye, time) {
   rest.forEach((p, i) => {
@@ -291,8 +293,8 @@ export class Place {
     this.look.skin(o);
   }
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
-  sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
-    this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  sound(kind, x, y, z, { r = 40, gain = 1, every = 0, n } = {}) {
+    this.rows.sounds.push({ kind, x, y, z, r, gain, every, n });
   }
   /** a roof the rain is heard on. Iron and tiles over a head are found by themselves (rain.js), a hall of another stuff may be said: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
    *  loudest) or 'tile'. Nothing is drawn, and what is said here is not looked for again */
@@ -505,10 +507,21 @@ export class Place {
         o &&
         this.later(() => {
           this.letter(o.boards);
+          if (o.nooks) this.split(a[0], o.nooks);
           f(o);
         }),
       (e) => console.error('place', this.spec.id, what, ...a, e.stack || e),
     );
+  }
+  // a finest model has set pieces of itself apart, each a part of its own: see Shape.nook()
+  split(k, nooks) {
+    const p = this.parts[k];
+    p.nooks ??= nooks.map(({ name, box, ...o }) => {
+      const q = this.part(name, { ...o, of: p }, null);
+      if (q.k !== o.k) throw new Error(`${this.id}: ${name} is part ${q.k} here and ${o.k} with the smith`);
+      if (q.cast === false) this.pool.mute.add(q.k);
+      return Object.assign(q, { box, own: 0 });
+    });
   }
   letter(boards) {
     this.letters.paint(boards, (t) => (this.look.u.tSign.value = t));
@@ -623,7 +636,7 @@ export class Place {
       at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }, // prettier-ignore
       few = this.small ? 0.5 : 1;
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
-    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
+    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0, kind]) => [...at(x, y - 0.47, z), T(t), kind]), p.how); // prettier-ignore
     if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
     if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few, who: p.who }); // prettier-ignore
   }
@@ -860,12 +873,18 @@ export class Place {
       wish = [];
     for (const p of this.parts) {
       const d = gap(p.box, x, y, z);
+      if (p.of) {
+        this.inner(p, d, k, wish, dt, leap);
+        show[p.k] = p.s;
+        continue;
+      }
       let want = d < p.near * k ? (p.close && d < p.close * k ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
       if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) wish.push([d, p, 1]);
       if (want >= 2 && !p.state[2]) wish.push([d + 1e4, p, 2]);
-      const can = p.state[1] === 2 ? (p.state[2] === 2 ? 2 : 1) : 0,
+      p.want = want;
+      const can = p.state[1] === 2 ? (p.state[2] === 2 && whole(p) ? 2 : 1) : 0,
         s = min(want, can),
         was = p.s;
       p.s = leap || this.level !== null ? s : p.s < s ? min(s, p.s + dt * 1.8) : max(s, p.s - dt * 1.8);
@@ -913,6 +932,24 @@ export class Place {
         q.matrixWorld.copy(q.matrix);
       }
     }
+  }
+  // the same for a piece of the finest model of another part. It comes and goes with that model, and has a finer one itself for those who stand
+  // right before it
+  inner(p, d, k, wish, dt, leap) {
+    const o = p.of,
+      on = o.want === 2,
+      fine = on && (this.level === 2 || (this.level === null && d < p.close * k)),
+      to = fine && p.state[2] === 2 && whole(p) ? 1 : 0;
+    p.want = fine ? 2 : on ? 1 : 0;
+    if (on && !p.state[1]) wish.push([d, p, 1]);
+    if (fine && !p.state[2]) wish.push([d + 1e4, p, 2]);
+    const was = p.own;
+    p.own = leap || this.level !== null ? to : p.own < to ? min(1, p.own + dt * 1.8) : max(to, p.own - dt * 1.8);
+    if (was < 0.5 !== p.own < 0.5) E.shadowsDirty();
+    p.s = o.s >= 2 ? 1 + p.own : max(0, o.s - 1);
+    if (p.state[2] === 2 && !fine && !p.own && (!on || d > p.close * k * 1.3 + 3)) this.coarsen(p, 2);
+    // the coarser one stays as long as the model it belongs to, which waits for it
+    if (p.state[1] === 2 && !on && !p.s && !o.state[2]) this.coarsen(p, 1);
   }
   /** have the walls and floors round a place of the scene come, so that somebody can be put down there? */
   firm(X, Z) {

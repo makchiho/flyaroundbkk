@@ -41,7 +41,7 @@ export function build(P) {
     if (g.fine) for (const [i, z] of [-4, 1.5, 7].entries()) g.at(0, 1.5, z, [0.4, -0.5, 0.3][i], 1, (g) => g.ink('carpet', undefined, { age: 0.45 + 0.2 * i }).box([0, 0.04, -0.03][i], 0, 0, 5.2, 0.018, 5)); // prettier-ignore
   });
   P.part('altar of the great hall', { near: 60, close: 4 }, (g) =>
-    g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna' })),
+    g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna', attend: [4.65, 0.4] })),
   );
   P.lamp(0, 6, -13, 1, 0xffc070, { spark: false });
   for (const z of [-6, 2, 10]) for (const x of [-3.6, 3.6]) P.lamp(x, 5.4, z, 0.4, 0xffc890, { spark: false });

@@ -47,6 +47,8 @@ import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
+import { Lanterns } from '../sound/lanterns.js';
+import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
 import { madeRoofs, outside, roofsAt } from '../sound/roofs.js';
@@ -519,21 +521,24 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   lake = new Lake(desk),
   waking = new Waking(desk),
   underway = new Underway(desk),
+  lanterns = new Lanterns(desk),
+  buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
   fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, { places: () => (desk.limits().loops > 5 ? 5 : 2) }),
   railmarket = new RailMarket(desk),
-  barRadio = new Radio(desk, () => playing),
-  beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
+  barRadios = [0, 1, 2].map(() => new Radio(desk, () => playing)), // two play, one dies away
+  beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadios);
 probe.passers = passers;
 probe.metro = metro;
-probe.bar = barRadio;
+probe.bars = barRadios;
 probe.houses = houses;
 let transit = null,
   waiting = null,
   roadside = null,
-  sands = null; // js/th/beach
+  sands = null, // js/th/beach
+  sky = null; // js/th/lanna/yipeng.js
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
@@ -545,7 +550,10 @@ function others(ear) {
   above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
-  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inn);
+  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
+  if (!sky && [...standing.values()].some((p) => p.rows?.festival))
+    ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
+  if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
   lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
@@ -774,7 +782,7 @@ export function update(dt, eye) {
   desk.cover(max(closed, lid), under);
   desk.mix();
   radio.update(passed);
-  barRadio.update(passed);
+  for (const r of barRadios) r.update(passed);
   score.update(radio);
 }
 // roofs of the places made by hand within 120 m: where the map knows no houses they are the town
@@ -908,7 +916,8 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
-  inn = null, // the nearest P.sound('beach bar', ...): its radio is played by js/sound/beach.js
+  players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
+  inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
@@ -917,14 +926,16 @@ function famous(ear, now) {
   ({ hush } = hall);
   given = [];
   court = 0;
-  inn = null;
+  inns = [];
+  players = [];
   wild = false;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
-    if (q.kind === 'beach bar' && d < 95 && !(inn?.d < d)) inn = { id: `${id},${i}`, d, at: { x, y, z } };
+    if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
+    if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
@@ -970,6 +981,9 @@ function famous(ear, now) {
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
+  buskers.look(ear, players, clock.time(), E.hour);
+  hush = min(hush, buskers.hush);
+  beach.soft = buskers.soft;
   const day = clock.date().weekday,
     [CE, CN] = toCountry(ear.x, ear.z);
   MARKS.forEach(([kind, e, n, r, o], i) => {
