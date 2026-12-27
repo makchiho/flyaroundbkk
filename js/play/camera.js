@@ -56,13 +56,14 @@ export function swap() {
   else [far, view.zoom] = [view.zoom, 0.12];
 }
 /** does somebody standing at x, z hide the player's body at bx, bz from the lens at ex, ez, or fill the lens? */
-export function hides(x, z, ex, ez, bx, bz) {
+// wide: metres more to each side, for an umbrella
+export function hides(x, z, ex, ez, bx, bz, wide = 0) {
   const dx = bx - ex,
     dz = bz - ez,
     l = Math.hypot(dx, dz) || 1,
     on = ((x - ex) * dx + (z - ez) * dz) / l, // along the look
     off = Math.abs((x - ex) * dz - (z - ez) * dx) / l;
-  return on > -0.3 && on < l - 0.45 && off < 0.42 + 0.3 * Math.max(0, 1 - on / l);
+  return on > -0.3 && on < l - 0.45 && off < wide + 0.42 + 0.3 * Math.max(0, 1 - on / l);
 }
 // the free share of the way for something as thick as the near plane
 function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
