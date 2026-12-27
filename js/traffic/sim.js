@@ -627,7 +627,7 @@ export function step(dt) {
           }
         }
         // somebody merging into our lane, or across the way
-        if (v.ahead < gap && v.wait < 9 + v.sd * 8) {
+        if (v.ahead < gap && !(v.push > 0)) {
           gap = v.ahead;
           lv = Math.min(lv, v.v * 0.5);
         }
@@ -658,16 +658,23 @@ export function step(dt) {
         // nobody waits for ever inside a junction
         v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : Math.min(0, v.wait);
         if (v.wait > 1.6 + v.sd * 2.5 && v.block < 1e3) v.pass = 6;
-        if (v.wait > 22 && i === 0 && w.len < 40 && !(v.give < 99)) a = v.a;
+        // two who merge give each other a moment, then one of them goes, and goes the whole way: if a hand's breadth
+        // were enough to make it patient again, everybody behind it would stand through the next green light
+        if (v.wait > 1.8 + v.sd * 3 && v.ahead < 1e3) v.push = 8;
+        if (v.wait > 15 && i === 0 && w.len < 40 && !(v.give < 99)) v.shove = 5;
+        const shoved = v.shove > 0 && i === 0 && !v.wall && !(v.give < 99);
+        if (shoved) a = v.a;
         const was = v.v;
         v.v = Math.max(0, v.v + a * dt);
-        if (gap < s0 * 0.5 && (v.wait < 22 || v.wall)) v.v = Math.min(v.v, Math.max(0, gap));
+        if (gap < s0 * 0.5 && !shoved) v.v = Math.min(v.v, Math.max(0, gap));
         const d = ((v.v + was) / 2) * dt;
         v.p += d;
         v.run += d;
         v.br = a < -0.7 || v.v < 0.25 ? Math.min(1, v.br + dt * 6) : Math.max(0, v.br - dt * 4);
         v.go = d;
         if (v.pass > 0) v.pass -= d;
+        if (v.push > 0) v.push -= d;
+        if (v.shove > 0) v.shove -= d;
         // indicators
         v.ind = rest < 45 && t > 0.5 ? (wrap(v.path[0].way.a0 - w.a1) > 0 ? 1 : 2) : v.ed < 12 && v.turned > 0.5 ? v.ind : 0;
       }
@@ -818,6 +825,36 @@ export function focus(x, y, R, dens) {
   gates = live.filter((w) => w.len > 8 && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
 }
+// Whoever sits at the wheel, if anybody: { x, y (north), an, v }, from js/play/vehicles.js. A jam is part of the city, but only for a while: from
+// a quarter of a minute in a queue on, fewer come in and, well away from the player, some dissolve (`quit`, 0 there .. 1 gone).
+export const driver = { at: null, jam: 0 };
+const quits = new Set();
+function ease(dt) {
+  const { at: g } = driver;
+  let queued = false;
+  if (g && Math.abs(g.v) < 1.5) {
+    const c = Math.cos(g.an),
+      s = Math.sin(g.an);
+    for (const u of cars) {
+      const dx = u.x - g.x,
+        dy = u.y - g.y,
+        a = dx * c + dy * s;
+      if (a > 0 && a < 16 && Math.abs(dy * c - dx * s) < 3 && u.v < 1.5) {
+        queued = true;
+        break;
+      }
+    }
+  }
+  driver.jam = Math.max(0, Math.min(60, driver.jam + (queued ? dt : !g || Math.abs(g.v) > 4 ? -0.6 * dt : 0)));
+  for (const v of quits) {
+    v.quit += dt / 1.4;
+    if (v.quit < 1) continue;
+    quits.delete(v);
+    if (cars.has(v)) leave(v);
+  }
+  const t = Math.max(0, Math.min(1, (driver.jam - 12) / 25));
+  return t * t * (3 - 2 * t);
+}
 let pace = 3, // how fast traffic moves on average, m/s
   turn = 0,
   owed = 0,
@@ -847,6 +884,8 @@ export function regulate(dens, hidden, hurry, dt = 0) {
   for (const v of cars) sum += v.v;
   pace += (sum / Math.max(1, cars.size) - pace) * Math.min(1, dt / 12);
   dens *= 0.35 + 0.65 * Math.max(0, Math.min(1, (pace - 0.7) / 1.5));
+  const less = ease(dt);
+  dens *= 1 - 0.6 * less;
   const load = (w) => {
     let n = 0;
     for (const l of w.lanes) n += l.q.length;
@@ -868,6 +907,11 @@ export function regulate(dens, hidden, hurry, dt = 0) {
       have = load(w);
     // whoever has been stuck for long, and not at a red light, is quietly taken off the road
     if (hidden(w)) for (const l of w.lanes) if (l.q[0]?.wait > 25) leave(l.q[0]);
+    if (less > 0.2 && have > W + 0.5) {
+      const { q } = pick(w.lanes),
+        v = q[(rnd() * q.length) | 0];
+      if (v && !v.quit && !v.own && Math.hypot(v.x - driver.at?.x, v.y - driver.at?.y) > 75) ((v.quit = 0.01), quits.add(v));
+    }
     if (have < W * 0.8 && w.len > 14 && hidden(w)) squeeze(pick(w.lanes));
     else if (have > W * 1.3 + 2 && hidden(w)) {
       const l = pick(w.lanes);

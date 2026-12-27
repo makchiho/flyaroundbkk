@@ -27,12 +27,14 @@ let T = tile([
   [100, -9, 8, 12], // and on the right
   [200, 0, 6, 5], // right in it
   [300, 12, 8, 12], // where it belongs
-  [400, 0, 40, 30], // a hall over the street
+  [400, 0, 40, 30], // a hall over the street, with no way through
+  [500, 12, 40, 30], // one that reaches over it with its edge
 ]);
-assert.deepEqual(aside(T), [2, 1]);
+assert.deepEqual(aside(T), [3, 2]);
 assert(Math.abs(north(T, 0) - 11) < 0.1 && Math.abs(north(T, 1) + 11) < 0.1, 'set back to the kerb, each on its own side');
 assert.equal(T.bl[2], 0);
-assert(Math.abs(north(T, 3) - 12) < 0.1 && T.bl[4] > 0);
+assert(Math.abs(north(T, 3) - 12) < 0.1 && T.bl[4] === 0);
+assert(T.bw[5] > 1000 && T.bw[5] < 1250 && north(T, 5) - T.bw[5] / 100 > 4.2, 'the hall keeps what lies beside the street');
 assert.deepEqual(aside(tile([[0, 9, 8, 12]], 5)), [0, 0], 'small lanes find their own way between the houses');
 assert.deepEqual(aside(tile([[0, 0, 8, 12]], 2, 4)), [0, 0], 'under a bridge there is room for houses');
 console.log('aside ok');
