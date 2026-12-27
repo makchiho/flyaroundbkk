@@ -27,7 +27,7 @@ const modes = new Map(),
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   blind = false, // and before the houses
-  late = null, // { x, z, how }: put down where a place wants its visitors, but before it stood
+  late = null, // { x, z, how, from: [x, z] }: put down where a place wants its visitors, but before it stood
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
@@ -139,7 +139,7 @@ function arrive({ x, z, how }) {
   }
   camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
-  late = early && how.spot ? { x, z, how } : null;
+  late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -226,7 +226,7 @@ play.mode_('foot', {
       // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
       const l = late;
       late = null;
-      if (l && Math.hypot(l.x - body.x, l.z - body.z) < 8) return arrive(l);
+      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) return arrive(l);
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }

@@ -6,6 +6,7 @@ export const place = {
   lat: 12.9255,
   yaw: 0,
   arrive: { of: 'pattaya', x: 682.9, z: -239.9, y: 2.6, yaw: 217 }, // where a visitor stands first, and which way they look: the square before the arch
+  lay: true, // no monks among the bars and stalls of the evening
   reach: 2200,
   level: 0, // heights are metres above the sea
   lawn: 0x3d6468, // in the viewer without land: about the colour of the sea
