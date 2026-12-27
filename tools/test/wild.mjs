@@ -5,6 +5,7 @@ import * as walk from '../../js/play/walk.js';
 import { O } from '../../js/land/frame.js';
 import { WEST, SOUTH } from '../../js/land/height.js';
 import { woods, CELL } from '../../js/land/woods.js';
+import { heightOf } from '../../js/species.js';
 import { land } from '../../js/land/index.js';
 import { country } from './city.mjs';
 const { x, z, cells } = await country(98.933, 18.809); // on the way up to Doi Suthep
@@ -24,7 +25,7 @@ let tried = 0,
   float = 0;
 for (let i = 0; i < r.t.length && tried < 60; i += 4 * 7) {
   const [tx, tz] = place(i),
-    h = (r.t[i + 2] & 255) / 7;
+    h = heightOf(r.t[i + 2]);
   if (h < 9 || Math.hypot(tx - x, tz - z) > 260) continue;
   solid.load(tx, tz, 30);
   float = Math.max(float, Math.abs(land.at(tx, tz) - r.yt[i / 4]));

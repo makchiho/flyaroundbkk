@@ -118,7 +118,7 @@ function field() {
 }
 // ------------------------------------------------ flowers, birds, boats ----
 // some 4 m across: leaves that lie on the water, flowers on their stalks a hand's breadth over it, buds
-function raft(g) {
+export function raft(g) {
   const leaves = g.level ? 15 : 7, flowers = g.level ? 6 : 5; // prettier-ignore
   for (let i = 0; i < leaves; i++) {
     const a = i * 2.39996, r = 0.32 + 1.75 * ((i + 0.5) / leaves) ** 0.6, s = (g.level ? 0.24 : 0.36) + 0.13 * dice(i, 3); // prettier-ignore
@@ -164,7 +164,7 @@ function flower(g) {
   g.ink('plain', 0xf0b428, { glow: 0.4 }).ball(0, 0.18, 0, 0.17, 0.2, 0.17, 7);
 }
 // a white egret that waits on the leaves
-function egret(g) {
+export function egret(g) {
   g.ink('plain', 0xf6f5f0, { glow: 0.3 });
   if (!g.level)
     return g.tri([-0.1, 0.25, 0], [0.12, 0.3, 0], [0.05, 0.75, 0]).tri([0.12, 0.3, 0], [-0.1, 0.25, 0], [0.05, 0.75, 0]);

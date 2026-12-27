@@ -8,6 +8,7 @@ import * as H from './height.js';
 import { field } from './fields.js';
 import { soil } from '../th/pads.js';
 import { built, NEAR, YARD, VERGE, TRACK, ROAD } from './built.js';
+import { rice } from './rice.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
 
@@ -130,12 +131,29 @@ function silty(E, N) {
     w = H.water(a, b);
   return w !== null && Math.abs(w) < 0.3 && H.waterKind(a, b) > 1;
 }
+// Where a hill comes down into the open sea the waves have washed its foot bare: rock, 8 to 22 m wide, and no lawn down to the water. By the
+// ground as it is, not by the survey, which has a table of tree tops there
+function foot(E, N) {
+  const d = -H.shoreAt(E, N);
+  if (d < -6 || d > 22 || d > 15 + 14 * noise(E / 40, N / 40, 57) || soil(E, N)) return false;
+  const x = H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N),
+    y = H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4),
+    l = Math.hypot(x, y);
+  if (l < 4) return false;
+  const u = x / l,
+    v = y / l,
+    w = H.water(E + u * (d + 12), N + v * (d + 12));
+  if (w === null || Math.abs(w) > 0.3 || H.waterKind(E + u * (d + 12), N + v * (d + 12)) > 1) return false;
+  return H.at(E - u * 14, N - v * 14) > 1 + 0.3 * (d + 14);
+}
 function covered(E, N) {
   // neither woods nor fields end in squares
   const w = noise(E / 13, N / 13, 81) * 5 + noise(E / 5, N / 5, 83) * 2,
     v = noise(E / 13, N / 13, 82) * 5 + noise(E / 5, N / 5, 84) * 2;
   let k = H.kind(E + w, N + v);
   if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null || H.old(E, N) ? 9 : k === 9 ? ashore(E, N) : k;
+  // (the strip of sand the map has at such a foot stays in coves)
+  if ((k <= 3 || k === 7 || (k === 8 && noise(E / 70, N / 70, 58) > -0.15)) && foot(E, N)) k = 13;
   if (k === 8 && !soil(E, N) && silty(E, N)) k = noise(E / 19, N / 19, 88) > 0.25 ? 7 : 3;
   return k;
 }
@@ -179,7 +197,7 @@ function reeds(E, N) {
     l = Math.hypot(x, y) || 1;
   return H.waterKind(E + (x / l) * (10 - s), N + (y / l) * (10 - s)) > 1; // not by the sea
 }
-async function close({ step, r: [i0, j0, w, h] }) {
+async function close({ step, month, r: [i0, j0, w, h] }) {
   const E0 = WEST + i0 * step,
     N0 = SOUTH + j0 * step;
   await H.need(E0, N0, E0 + w * step, N0 + h * step);
@@ -201,7 +219,8 @@ async function close({ step, r: [i0, j0, w, h] }) {
       c[q] = kinds[q >> 2] = k;
       if (isField(k) || isGrove(k)) {
         const f = field(E, N);
-        c[q + 1] = isField(k) ? farmed(P, f).stage * 255 : f.seed * 255;
+        const s = isField(k) ? farmed(P, f).stage : f.seed;
+        c[q + 1] = (k === 5 ? rice(s, f.seed, month) : s) * 255;
         c[q + 2] = Math.min(255, f.edge * 32);
         c[q + 3] = ((((f.turn / Math.PI) % 1) + 1) % 1) * 255;
       } else if (k === 9) {

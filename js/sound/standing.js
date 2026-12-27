@@ -54,12 +54,18 @@ export const KINDS = {
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],
   'ghost bells': () => [go('dance.bells', ghosts)],
+  // the two giants of bamboo that lead them: a stick with bells and a string of tins
+  'giant bells': () => [go('dance.giants', ghosts)],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water
   // so named are also beaches, rivers and lakes: they are wide, and lap; the waves themselves come from the shore (surf() in js/mod/sound.js)
   water: (r) => (r >= 50 ? KINDS.canal() : KINDS.stream()),
   waterfall: () => [go('water.fall')],
+  // a wood fire in the mouth of a kiln, from dusk to dawn as js/th/sangkhalok lights it
+  fire: () => [go('fire.kiln', (h) => (h >= 17.3 || h < 6.3 ? 1 : 0))],
+  // a thin skin of water over a wide rock
+  'water film': () => [go('water.film')],
   stream: () => [go('water.stream')],
   canal: () => [go('water.lap')],
   fountain: () => [go('water.stream', always, 0.7)],
@@ -67,6 +73,16 @@ export const KINDS = {
   // a sea that lies too far off to see its waves: r reaches to where one listens
   'far sea': () => [{ ...go('sea.far'), ref: 100 }],
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
+  // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
+  'bamboo floor': () => [],
+  'old planks': () => [],
+  'wet rock': () => [],
+  // the village loudspeakers begin twenty minutes later and 8 dB softer: js/sound/masts.js
+  'soft masts': () => [],
+  // soup in a big pot, bowls, plastic stools on stone
+  'noodle shop': () => [go('pot.simmer', open), now('ladle.pot', 12, open), now('wok.clank', 21, open, 0.5), now('stool.drag', 17, open), now('talk.woman', 26, open, 0.8), go('radio.news', open, 0.7)],
+  'wind pump': () => [go('wind.pump')],
+  'salt birds': () => [now('bird.stilt', 11, cool), now('bird.wader', 8, cool)],
   hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],
   drip: () => [now('drip', 3)],
   // animals

@@ -170,6 +170,11 @@ export const stands = (x, z, far = 0, which = () => true) =>
     const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60), p.arrive ? Math.hypot(p.arrive.x, p.arrive.z) + 60 : 0); // prettier-ignore
     return d > Math.min(p.reach, wide) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
+/** Somebody is about to be put down at x, z (scene metres), while the eye still hangs elsewhere: said again and again until then. What stands
+ *  round there is made first */
+export const expect = (x, z) => {
+  for (const o of here.values()) o.await(x, z);
+};
 const scene = (p) => {
   const s = sites.get(p.id);
   return [s.E - O.x, -s.N - O.z];

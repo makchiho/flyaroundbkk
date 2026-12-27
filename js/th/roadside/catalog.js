@@ -221,13 +221,39 @@ export const KINDS = [
   K('laundryRack', 220, 50),
   // along the upper edge of a beach where guests walk in the evening (terrain.js, seafront.js)
   K('beachLamp', 420, 60),
+  // the breakfast that some stands sell before their day's trade begins (EARLY in stands.js)
+  K('cartPorridge', 340, 75, STALL),
+  K('cartDough', 340, 75, STALL),
+  K('cartCoffee', 340, 75, STALL),
+  // hours: from, to, and again from, to; at other times nothing is there, so they must not be solid
+  K('alms', 240, 50, { hours: [5.6, 8] }),
+  K('schoolKerb', 300, 60, { wide: 2, lessons: true, hours: [6.5, 8.4, 14.8, 16.8] }),
+  K('schoolRide', 260, 60, { lessons: true, hours: [6.6, 8.2, 15.1, 16.8] }), // of parents who bring their children
+  // what is brought in the morning: ice by the sack, vegetables on a pickup hung with bags, gas, the papers
+  K('iceTruck', 420, 110, { wide: 3, hours: [5.4, 8.6] }),
+  K('iceSacks', 160, 40, { hours: [5.6, 8.9] }),
+  K('greenTruck', 420, 110, { wide: 3, hours: [6, 10.4] }),
+  K('gasRider', 260, 60, { hours: [8.3, 17] }),
+  K('papers', 110, 30, { hours: [4.9, 8] }),
+  // low seats in the sand before a beach bar
+  K('sandTable', 260, 60, { hours: [15.4, 29] }),
   // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
   K('deckLamp', 1100, 160, POLE),
   K('overhead', 900, 190, { wide: 10, keen: 1.8 }),
   K('soundWall', 700, 150, { wide: 2.2 }),
   K('kmPlate', 260, 40),
+  K('deckJoint', 130, 0, { wide: 6 }),
+  K('laneArrow', 110, 0, { wide: 2 }),
+  K('hums', 90, 0, { wide: 4 }),
   K('tollRoof', 900, 180, { wide: 7 }),
   K('tollBooth', 500, 120, { wide: 1.5 }),
   K('tollArm', 420, 90, { wide: 4, keen: 2 }),
   K('tollArmUp', 420, 90, { wide: 4, keen: 2 }),
 ];
+// Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
+export const LATE = 0.6; // hours between the first and the last
+/** list: [from, to, from, to ...], beyond 24 is the next day; seed: the number each copy has, 0..1 */
+export const present = (list, seed, hour) =>
+  [hour, hour + 24].some((h) =>
+    list.some((t, i) => i % 2 === 0 && h > t + (seed - 0.5) * LATE && h < list[i + 1] + (seed - 0.5) * LATE),
+  );

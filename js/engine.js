@@ -46,6 +46,7 @@ export const G = {
   uNight: v(0),
   uTime: v(0),
   uLitP: v(0.6),
+  uAfar: v(0), // 1 out in the country, over 40 km from the middle of Bangkok
   uFrame: v(0),
   uWet: v(0),
   uRain: v(0),
@@ -98,12 +99,16 @@ export const Q = {
   near: 3200,
   mid: 8000,
   load: 9000,
+  rise: 2.2, // and so much further for every metre the eye rises,
+  most: 9000, // but no more than this
+  plan: 3400, // how far off the outlines are kept from which shops, pavements, roofs and crowds are laid out
   jobs: 3,
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
   landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
   blind: false, // something opaque covers the whole picture: nothing is drawn, and that time goes into building
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
+  slim: false, // phones: nothing is kept ready that is not in sight
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
 }; // quality; the governor moves these
@@ -232,6 +237,8 @@ const keep = (o, S) => {
 const inside = () => Q.early && !Q.keen && home() && within(camera.position.x - 8000, -camera.position.z - 8000, 16000);
 // The same for whoever is set down in the streets by a jump: no fields and no hills are seen from there, so nobody waits for them
 const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8000, 16000);
+// On phones the country stays away as long as one is well inside Bangkok and not high above it: a hundred and fifty megabytes for hills behind the haze
+const town = ({ x, z }) => Q.slim && !Q.keen && home() && high < 1500 && within(x - 9000, -z - 9000, 18000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
@@ -1129,7 +1136,7 @@ export function stream(eye, focus) {
   TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    all = Q.load + Math.min(high * 2.2, 9000),
+    all = Q.load + Math.min(high * Q.rise, Q.most),
     R = Q.early || Q.landing ? Math.min(Q.load, 3200) : all; // what is there already stays
   const want = [],
     call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
@@ -1212,24 +1219,23 @@ export function stream(eye, focus) {
   photoStream(px, pz, eye);
   // behind the loading screen of Bangkok line and processor belong to the city: the hills are far away, ten megabytes of them. Near the border
   // they come as soon as the first squares of the city are there
-  if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
+  if (!inside() && !town(eye) && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
   // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
-  if (!inside() && !held) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  if (!inside() && !town(eye) && !held) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
-const PLAN = 3400;
 function plans() {
   const lack = new Map();
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > PLAN * 1.35 && !atWork()) {
+      if (!c.wild && c.d > Q.plan * 1.35 && !atWork()) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
-    } else if (c.d < PLAN && !c.asked) {
+    } else if (c.d < Q.plan && !c.asked) {
       const k = (c.cx >> 2) + '_' + (c.cy >> 2);
       c.asked = true;
       (lack.get(k) || lack.set(k, []).get(k)).push(c);
@@ -1281,13 +1287,16 @@ export const idle = () =>
   !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
+  cap = 9,
   slack = 0; // when the last of them had work
 // A visit begins with four squares, and with three hands everybody would wait for the fourth: one more behind the loading screen, but not on phones,
 // which have less room
-const crew = () => (Q.early && most > 2 ? 4 : most);
+const crew = () => Math.min(cap, Q.early && most > 2 ? 4 : most);
+/** At most so many of them, whatever the machine says about itself */
+export const hands = (n) => (cap = n);
 function hand() {
   let w = workers.find((w) => !w.k);
-  if (w?.did > 4 && !w.tiles.size) {
+  if (w?.did > (Q.slim ? 0 : 4) && !w.tiles.size) {
     // a fresh one is quickly made, and what the old one has piled up, a hundred megabytes and more, goes with it
     w.terminate();
     workers.splice(workers.indexOf(w), 1);
@@ -1477,6 +1486,7 @@ export { loadTex };
 // some tiles are packed four to an image: q{column pair}_{row pair}, north at the top
 const quad = new Set(),
   photoFile = (k) => {
+    if (k[0] === 'o' && Q.photo < 2048 && CITY.country) return [`${CITY.country}half/${k}.webp`]; // tools/half.py
     if (!quad.has(k)) return [`data/${k[0] === 'o' ? k : (syn.has(k) ? 's' : 'p') + k}.webp`];
     const [a, b] = k.split('_').map(Number);
     return [`data/q${a >> 1}_${b >> 1}.webp`, [(a & 1) * 2048, (1 - (b & 1)) * 2048, 2048, 2048]];
@@ -1519,7 +1529,12 @@ function photoStream(px, pz, eye) {
     ptex.set(k, h);
     pbusy++;
     const [url, crop] = photoFile(k);
-    loadPhoto(url, crop, Q.photo < 2048 ? [Q.photo, Q.photo] : null, w)
+    const size = Q.photo < 2048 ? [Q.photo, Q.photo] : null;
+    loadPhoto(url, crop, size, w)
+      .catch((e) => {
+        if (!url.includes('half/')) throw e;
+        return loadPhoto(`data/${k}.webp`, null, size); // whoever has not made the small ones
+      })
       .then((t) => new Promise((ok) => later(() => ok((renderer.initTexture(t), t))))) // one a frame or so
       .then((t) => {
         const [x, z, sz] = photoAt(k);
@@ -1570,7 +1585,9 @@ const NOTW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualSte
 // frames later: without water in the picture the mirror, half of all the work along the river, is not drawn.
 const probes = [];
 let round = 0,
-  wetAt = 0; // the last round that saw water
+  wetAt = -99, // the last round that saw water: none so far, so that the first pictures of a place do not pay for a mirror nobody sees
+  counts = 4; // from this round on it counts: in the first pictures much is missing yet that will hide the water
+const stoodAt = new THREE.Vector3();
 function probe(tops) {
   if (Q.keen) return;
   const m = mat(X.FLAT_VS, DEPTH, { uCell: ZERO }, { colorWrite: false, depthWrite: false, side: 2 }),
@@ -1585,7 +1602,7 @@ function probe(tops) {
       asked = -1;
     o.onBeforeRender = () => {
       if (asked >= 0 && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) {
-        if (gl.getQueryParameter(q, gl.QUERY_RESULT)) wetAt = Math.max(wetAt, asked);
+        if (asked >= counts && gl.getQueryParameter(q, gl.QUERY_RESULT)) wetAt = Math.max(wetAt, asked);
         asked = -1;
       }
       if (asked >= 0) return;
@@ -1703,6 +1720,8 @@ function drawMirror(focus, cut) {
   for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
+  if (cut && stoodAt.distanceTo(e) > 300) ((wetAt = -99), (counts = round + 4)); // somewhere else: here water has to show itself anew
+  stoodAt.copy(e);
   const pond = pondNear(e);
   if (!Q.mirror || !(pond || (e.y < 1500 && waterNear(focus, e) && !dry()))) {
     RV.uRefl.value = 0;

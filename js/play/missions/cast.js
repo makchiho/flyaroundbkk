@@ -179,7 +179,7 @@ export const CAST = {
     look: L('woman', 29, 1.6, { skin: '92674d', hair: ['big curls', '6b4a30'], top: ['sequins', 'd13f7a'], low: ['skirt', '2a2c33'], shoes: ['boots', 'e9e7e2'], wear: ['headset', 'glitter'] }), // prettier-ignore
     side: 'ff6fb1',
     ride: 'soundtruck',
-    days: [[17, 24, 'roiet-stage', 'sing']],
+    days: [[17, 24, 'roiet-fair', 'sing']],
     hum: [['ได้ยินบ่! ...ดังไปบ่', 'CAN YOU HEAR THAT! ...too loud?']],
   },
   son: {
@@ -309,8 +309,12 @@ export const GUESTS = {
   prasit: one('ลุงสิทธิ์', 'Uncle Sit', 'man', 76, { top: ['uniform', '8c8468'], wear: ['peaked cap'] }), // the guard with the whistle
   dao: one('ดาว', 'Dao', 'woman', 51, { top: ['tracksuit', '7a2f8c'], shoes: ['sneakers', 'e9e7e2'] }), // the climb to Doi Suthep
   chom: one('พ่อใหญ่ชม', 'Pho Yai Chom', 'man', 73, { top: ['khaki', 'a39474'], wear: ['torch'] }), // fifteen doors
-  bua: one('ยายบัว', 'Yai Bua', 'woman', 70, { top: ['blouse', 'b8453f'] }), // red lotus
-  lek: one('ตาเล็ก', 'Ta Lek', 'man', 73, { top: ['shirt', '8fa9c4'] }), // red lotus
+  bua: one('ยายบัว', 'Yai Bua', 'woman', 70, { top: ['blouse', 'b8453f'], wear: ['straw hat:d9c48e'] }), // red lotus
+  lek: one('ตาเล็ก', 'Ta Lek', 'man', 73, {
+    top: ['shirt', '8fa9c4'],
+    hair: ['short', 'c9c5bf'],
+    wear: ['cap back to front:2f5f8c'],
+  }), // red lotus
   chanida: one('หมอชะนี', 'Dr. Gibbon', 'woman', 48, { top: ['field shirt', '56604a'], wear: ['headphones'] }), // gibbons
   jood: one('ยายจู๊ด', 'Yai Jood', 'woman', 79, { top: ['wetsuit', 'd13f7a'], hair: ['short', 'd6d2cc'] }), // jet-ski champion
   thien: one('เฮียเทียน', 'Hia Thien', 'man', 62, { top: ['shirt', 'f1ecd9'], wear: ['loupe'] }), // gems
@@ -391,6 +395,8 @@ export const GUESTS = {
   // small returns
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
+  yai: one('แม่ใหญ่', 'Granny', 'woman', 79),
+  regular: one('ลูกค้าประจำ', 'The regular', 'woman', 52),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
   nuan: one('ยายนวล', 'Yai Nuan', 'woman', 77, { top: ['blouse', 'd9a441'], low: ['skirt', '4a3a5e'], hair: ['bun', 'c9c5bf'] }), // duck eggs
   lizard: {

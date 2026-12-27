@@ -6,6 +6,7 @@ import { DEPTH_GLSL, HILLS_GLSL } from './land-water.js';
 import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
 import { PARCEL_GLSL } from './parcels.js';
+import { RICE_GLSL } from '../land/rice.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
@@ -57,7 +58,13 @@ vec3 landN(vec2 xz, float px) {
 // wholly beyond NEAR metres, without what only shows near the eye; without FAR it leaves out what is only for land beyond the finest table of
 // kinds. js/land/show.js gives each square its own; both must say the same where they meet
 export const NEAR = 260,
-  FAR = '#define FAR\n';
+  FAR = '#define FAR\n',
+  // Near the eye it has up to three: a square with no water anywhere near does without beach and bed, one without a slope also without the walls.
+  // What stands between these switches must come to nothing there, or squares would show their edges
+  DRY = '#define DRY\n',
+  GENTLE = '#define GENTLE\n',
+  // and until it rains for the first time none of them knows of rain, a fifth of the compiler's work
+  UNSOAKED = '#define UNSOAKED\n';
 export const LAND_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
@@ -114,6 +121,7 @@ float stageOf(vec3 c, float seed) {
   if (warm > .16) return seed < .4 ? .8 : seed < .8 ? .95 : .1;
   return seed < .25 ? .25 : seed < .42 ? .1 : seed < .55 ? .36 : .95;
 }
+${RICE_GLSL}
 vec3 paddyAt(float s) {
   // mud that has stood under water for months is greyer than the earth of the uplands
   return s < .16 ? mix(uEarth, vec3(.175, .140, .098), .6) : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
@@ -212,12 +220,13 @@ void main() {
       // beyond the table of fields: the same parcels, worked out here; and where they are smaller than a dot, the colour of them all together.
       // The picture from space alone would leave a bare plain
       float fine = 1. - smoothstep(9., 34., px);
-      vec3 all_ = k == 5. ? vec3(.225, .178, .082) : mix(vec3(.225, .200, .080), uEarth, .3), c = all_;
+      vec3 all_ = k == 5. ? (uMonth > 6.5 && uMonth < 10.5 ? paddyAt(rice(0., .5)) : vec3(.225, .178, .082)) : mix(vec3(.225, .200, .080), uEarth, .3), c = all_;
       float bund = 0.;
       if (fine > 0.) {
         Parcel F = parcel(vec2(vP.x + uO.x, -vP.z - uO.y));
         vec2 m = vec2(F.mid.x - uO.x, -F.mid.y - uO.y);
         float s = stageOf(tintL(reach_ < uCover_[2].w * .95 ? 2 : 3, m).rgb, F.seed);
+        if (k == 5.) s = rice(s, F.seed);
         c = (k == 5. ? paddyAt(s) : cropAt(s)) * (.88 + .24 * fract(F.seed * 37.));
         bund = (1. - smoothstep(.4, 1. + px, F.edge)) * min(1., 1.6 / px);
         c = mix(c, vec3(.100, .115, .045), bund);
@@ -238,6 +247,23 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
+  // Terraces beyond the finest table, which alone has them in its heights (paddies() of js/land/height.js, the same steps): level ground, a wall of
+  // grass, level ground
+  float lean_ = length(N.xz) / max(N.y, .1), wide_ = px * lean_ / 1.1;
+  vec2 to_ = abs(vP.xz - uLandC);
+  float terr = k == 5. ? smoothstep(.050, .065, lean_) * smoothstep(.80, .98, max(to_.x, to_.y) / max(uLand[0].w, 1.)) * (1. - smoothstep(.3, .8, wide_)) : 0.;
+  if (terr > 0.) {
+    float i_ = floor(lw.x / 1.1);
+    i_ -= step(lw.x, (i_ + .18 * sin(i_ * 2.399)) * 1.1);
+    i_ += step((i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1, lw.x);
+    float lo_ = (i_ + .18 * sin(i_ * 2.399)) * 1.1, up_ = (i_ + 1. + .18 * sin((i_ + 1.) * 2.399)) * 1.1;
+    float half_ = clamp(lean_ * .82, .085, .25), at_ = abs((lw.x - lo_) / (up_ - lo_) - .97 + half_), wall = 1. - smoothstep(half_ - wide_ * .5, half_ + wide_ * .5, min(at_, 1. - at_));
+    a = mix(a, mix(a * (.86 + .28 * fract(i_ * .618)), vec3(.075, .110, .032), wall), terr);
+    N = normalize(mix(N, mix(vec3(0., 1., 0.), normalize(vec3(N.x / lean_ * .8, 1., N.z / lean_ * .8)), wall), terr));
+    afar *= 1. - terr * wall;
+  }
+  // in reach of the finest table the banks are in the ground, and grass holds them
+  if (k == 5.) a = mix(a, vec3(.075, .110, .032), smoothstep(.16, .34, lean_) * (1. - terr) * .8);
   vec2 sea_ = lw;
   // sand is never greener than it is red: there the picture from space has the shallows beside it
   if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
@@ -262,6 +288,7 @@ void main() {
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
+    if (k == 5.) ridge = max(ridge, smoothstep(.14, .30, lean_ + (n2.b - .5) * .1));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
     vec4 A = vec4(0.), A2 = A, B = A;
@@ -359,6 +386,7 @@ void main() {
     // sand and earth by the water's edge
     vec2 w = lw;
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
+#ifndef DRY
     if (k == 8. && w.y > -400.) {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
       // twigs, leaves, bits of coral
@@ -369,10 +397,12 @@ void main() {
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
       a = mix(a, mix(vec3(.17, .125, .085), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .55);
     }
+#endif
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
     float sheen = 0., film = 0., rise = w.x - w.y, gone_ = 99.;
+#ifndef DRY
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
       float since = ebbed(vQ, rise + (n2.g - .5) * .02);
@@ -390,11 +420,13 @@ void main() {
       a = mix(a, vec3(.80, .82, .80), lace * .8);
       film *= 1. - lace;
     }
+#endif
     rough = mix(mix(rough, .42, shore), .09, sheen);
     f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
     dH *= 1. - .92 * sheen;
     // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
+#ifndef DRY  // (js/land/show.js gives a square with footprints the whole program)
     if (k == 8. && d < 26. && uStep[0].w > 0.) {
       float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
       for (int i = 1; i < 28; i++) {
@@ -414,6 +446,7 @@ void main() {
         ao *= 1. - .35 * h_.y * min(deep_, 1.);
       }
     }
+#endif
     wetness = max(mix(afar, flood, near), film * near * .8);
     a = mix(base, a, near);
     H *= near;
@@ -425,6 +458,7 @@ void main() {
   // walls: nothing that lies on level ground holds there
   float steep = k == 4. || k == 5. ? smoothstep(.58, .42, N.y) : smoothstep(.80, .58, N.y);  // the bank of a field is earth and grass, no rock
   wetness *= smoothstep(.90, .965, N.y);  // water lies level: on the steps of a terrace, not on the walls between them
+#ifndef GENTLE
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
@@ -466,6 +500,7 @@ void main() {
     dH *= 1. - steep;
     ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
+#endif
   vec2 level = lw;
   float depth = level.y - vP.y;
   // (a cliff that the picture from space took for water, in its shade, is none)
@@ -483,7 +518,9 @@ void main() {
     a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
     rough = .22;
     f0 = .02;
-  } else if (depth > 0.) {
+  }
+#ifndef DRY
+  else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
     // rivers, moats and ponds lie on dark mud; with the bright ground of their banks they would look like a lawn
     if (near < 1. && abs(level.y) < .3) {
@@ -513,14 +550,18 @@ void main() {
         vec2 en = vec2(vP.x, -vP.z);
         float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
         bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
-        if (uPlot.z > 0.) bed = mix(bed, .6 + .16 * bed, smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
+        if (uPlot.z > 0.) bed = mix(bed, (.6 + .16 * bed) * (1. - smoothstep(8.6, 10.2, depth)), smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
         bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
+        // patches with sand between them: lobe() of js/th/animals/garden.js
+        bed *= mix(.12, 1., smoothstep(-.16, .10, sin(en.x / 2.3 + uPatch.x + 1.7 * sin(en.y / 3.1 + uPatch.y)) * cos(en.y / 2.7 + uPatch.z + 1.3 * sin(en.x / 4.1 + uPatch.w)) + .5 * fringe));
       }
       float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
         stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
       if (stony > 0.) {
         vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
-        vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
+        vec4 e1 = textureLod(tNoise, e / 11., 0.);
+        if (textureLod(tNoise, e / 37. + .1, 0.).g > .5) e = mat2(.8, .6, -.6, .8) * e * .87 + 5.3; // pieces of the pattern turned about, or a wall shows it in rows
+        vec4 e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
         float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
         rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
         rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
@@ -545,6 +586,7 @@ void main() {
       }
     }
   }
+#endif
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
@@ -564,6 +606,7 @@ void main() {
     f0 = mix(f0, .025, wetness);
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
+  gLoc = byLamps(vP.xz);
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;

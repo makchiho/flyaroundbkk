@@ -1,35 +1,45 @@
 // The voices of the people one sees: a murmur as thick as the crowd is, from the side where most of them are, and single ones who say
 // something, each from the mouth it belongs to. Nobody talks where nobody stands. js/mod/sound.js calls these a few times a second.
-//   new Crowd(desk)   .look(ear, nearby, hour)   twice a second; nearby(eye, R, f(numbers, index, place, distance)) of js/mod/people.js
+//   new Crowd(desk)   .look(ear, nearby, hour, open, awake)   twice a second; nearby(eye, R, f(numbers, index, place, distance)) of js/mod/people.js
+//                     knows all but those next to the player: awake, the people of js/th/folk/mind.js
 //                     .call(t0, t1)              who opens the mouth between two moments of the clock
 //                     .say(at, who, secs, mood)  somebody speaks to the player (the words are on the screen)
 //                     .n                         how many people that is as heard: ten round a table are ten, ten across the road are two
 import { dice } from '../play/online/clock.js';
 const { min, max, hypot, floor, sqrt, exp } = Math,
   TURN = 0.7, // seconds in which at most one of them begins
+  TURNS = 1.8, // ... and how long the others of a circle let whoever has begun speak
+  CIRCLE = 2.4, // metres between those who talk with each other
   EAR = 42; // metres; further away a voice is lost among the others
 let whoIs = null; // who has which voice: js/th/folk/cast.js
 export class Crowd {
   constructor(desk) {
-    Object.assign(this, { desk, n: 0, near: [], beds: {}, busy: 0 });
+    Object.assign(this, { desk, n: 0, near: [], beds: {}, busy: 0, spoke: [] });
     import('../th/folk/cast.js').then((m) => (whoIs = m.whoIs)).catch(() => {});
   }
-  look(ear, nearby, hour, open = 1) {
+  look(ear, nearby, hour, open = 1, awake = []) {
     this.open = open;
+    this.low = hour > 4 && hour < 7 ? 0.6 : 1; // who is up before the sun speaks low
     let n = 0,
       x = 0,
       y = 0,
       z = 0;
     this.near.length = 0;
-    if (nearby && ear.y < 1e4)
-      nearby(ear, EAR, (a, i, p, d) => {
-        const w = (4 / max(4, d)) ** 2;
-        n += w;
-        x += (p[0] - ear.x) * w;
-        y += (p[1] + 1.5 - ear.y) * w;
-        z += (p[2] - ear.z) * w;
-        if (d < 17) this.near.push({ a, i, x: p[0], y: p[1] + 1.5, z: p[2], d });
-      });
+    const add = (px, py, pz, d, one) => {
+      const w = (4 / max(4, d)) ** 2;
+      n += w;
+      x += (px - ear.x) * w;
+      y += (py + 1.5 - ear.y) * w;
+      z += (pz - ear.z) * w;
+      if (d < 17) this.near.push({ x: px, y: py + 1.5, z: pz, d, ...one });
+    };
+    if (nearby && ear.y < 1e4) {
+      nearby(ear, EAR, (a, i, p, d) => add(p[0], p[1], p[2], d, { seed: a[i + 8], a, i }));
+      for (const p of awake) {
+        const d = hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
+        if (d < EAR) add(p.x, p.y, p.z, d, { seed: p.seed, who: p.who });
+      }
+    }
     this.near.sort((a, b) => a.d - b.d);
     this.n = n;
     // evenings are louder than mornings: supper, beer, friends
@@ -59,14 +69,21 @@ export class Crowd {
       // two people alone say something now and then, forty never stop
       if (dice(91, n) > (1 - exp(-this.n / 7)) * min(1, this.open)) continue;
       const q = L[floor(dice(92, n) ** 1.6 * min(L.length, 16))],
-        w = whoIs?.(q.a, q.i + 12, q.a[q.i + 8]);
+        w = q.who ?? whoIs?.(q.a, q.i + 12, q.seed);
       if (w?.role === 'monk') continue;
+      // one after the other, as people do; and hardly anybody talks to themselves
+      const beside = (o, r) => hypot(o.x - q.x, o.z - q.z) < r,
+        t = n * TURN;
+      this.spoke = this.spoke.filter((o) => t >= o.t && t - o.t < TURNS);
+      if (this.spoke.some((o) => beside(o, CIRCLE + 0.6))) continue;
+      if (!L.some((o) => o !== q && beside(o, CIRCLE)) && dice(95, n) > 0.12) continue;
+      this.spoke.push({ x: q.x, z: q.z, t });
       const kind = dice(93, n) < (this.n > 4 ? 0.1 : 0.04) ? 'laugh' : 'talk';
-      this.desk.shot(`${kind}.${this.voice(w, q.a[q.i + 8])}`, {
+      this.desk.shot(`${kind}.${this.voice(w, q.seed)}`, {
         x: q.x,
         y: q.y,
         z: q.z,
-        gain: 1.05 * (0.25 + 0.75 * this.open),
+        gain: 1.05 * (0.25 + 0.75 * this.open) * this.low,
         k: floor(dice(94, n) * 97),
       });
     }

@@ -164,6 +164,54 @@ export const town = {
     });
     return g.map((d) => { const p = r() * 9; return slow(add(gain(d, 0.8), noiseLoop(sr, r, 7, white, ['band', 3900, 0.6]), 0, 0.075), (t) => 1 + 0.25 * sin((TAU * 2 * t) / 7 + p) * sin((TAU * 3 * t) / 7), sr); });
   } },
+  // rice soup in a wide pot on a small flame: it does not boil, thick bubbles come up one by one
+  'pot.simmer': { loop: true, level: -39, ref: 1.6, reach: 22, make: (sr, r) => round(sr, 9, 10, (k, put) => {
+    for (let j = 0; j < 16; j++) {
+      const f = r.to(150, 420), n = (0.09 * sr) | 0, d = new Float32Array(n);
+      let p = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr; p += (f * (1 + 5 * t)) / sr; d[i] = sin(TAU * p) * ss(0, 0.004, t) * exp(-t * 46); }
+      put(d, r() * 9, r.to(0.2, 1));
+    }
+  }) },
+  // a ladle of tin that stirs, scrapes along the bottom, and is knocked off on the rim
+  'ladle.pot': { n: 5, level: -34, ref: 2, reach: 38, make(sr, r) {
+    const f = r.to(620, 820), L = [], rim = [[f, 0.22, 0.5], [f * 2.71, 0.25, 0.3], [f * 5.1, 0.12, 0.16]];
+    for (let i = 0; i < 2; i++) L.push([0.1 + 0.62 * i, shape(filter(pink(0.5 * sr, r), sr, 'band', r.to(1500, 2300), 2), (t) => 0.3 * sin(PI * cl(t / 0.5)) ** 2, sr)]);
+    for (let i = 0, t = 1.45, k = r.int(2, 3); i < k; i++, t += r.to(0.17, 0.23)) L.push([t, knock(sr, r, 0.4, rim, 0.2, 3600), r.to(0.5, 1)]);
+    return series(sr, 2.6, L);
+  } },
+  // sweet milk is stirred up from the bottom of the glass, quick and even
+  'glass.stir': { n: 5, level: -37, ref: 1.6, reach: 28, make(sr, r) {
+    const f = r.to(2300, 2900), L = [], k = r.int(7, 12), hz = r.to(6.2, 7.6);
+    for (let i = 0; i < k; i++) L.push([i / hz + r.to(0, 0.012), modes(0.2, sr, [[f * r.to(0.985, 1.015), 0.05, 0.6], [f * 1.94, 0.03, 0.35], [f * 3.1, 0.015, 0.15]], 0.0006), r.to(0.35, 1) * (i % 2 ? 0.7 : 1)]);
+    return series(sr, 2.2, L);
+  } },
+  // the morning's news from a small radio on a shelf: one who reads, one who reports, a signal between; nobody can say what about
+  'radio.news': { n: 2, loop: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
+    const sec = 21, o = secs(sec, sr);
+    let t = 0.2;
+    for (let i = 0; t < sec - 2.5; i++) {
+      const who = i % 3 === 2 ? 'man' : 'woman', len = min(r.to(2.6, 4.4), sec - 0.6 - t);
+      add(o, talk(sr, r, { who, sec: len, mood: 0.32, polite: 0.1, pace: 1.12 }), t * sr, 0.9);
+      t += len + r.to(0.25, 0.6);
+      if (i === 2) { for (const [q, f] of [[0, 784], [0.18, 1047]]) add(o, modes(0.8, sr, [[f, 0.25, 0.25], [2 * f, 0.12, 0.08]], 0.002), (t + q) * sr); t += 1; }
+    }
+    return small(o, sr, 380, 3300, 1.6);
+  } },
+  // a kiln fired with wood: the draught roars low in the mouth, the logs crackle, now and then one snaps or slides down
+  'fire.kiln': { loop: true, level: -31, ref: 3, reach: 70, make: (sr, r) => {
+    const sec = 13, snap = (f, a, q) => shape(filter(white(0.02 * sr, r), sr, 'band', f, 1.1), (t) => a * exp(-t * q) * ss(0, 0.0003, t), sr);
+    const g = round(sr, sec, 10, (k, put) => {
+      for (let j = 0; j < 26; j++) put(snap(r.to(900, 4200), r.to(0.08, 0.3), r.to(500, 1100)), r() * sec, 1);
+      // they come in bursts
+      for (let t = r() * sec, i = 0; i < 9; i++, t += r.to(0.01, 0.09)) put(snap(r.to(1200, 3000), r.to(0.2, 0.7), 420), t, 1);
+      if (k % 5 === 0) put(modes(0.2, sr, [[r.to(210, 290), 0.05, 0.9], [r.to(560, 700), 0.03, 0.5]], 0.0008), r() * sec, 0.5);
+    });
+    return g.map((d) => {
+      const p = r() * 9, roar = noiseLoop(sr, r, sec, brown, ['low', 340, 0.6], ['high', 55]);
+      return add(slow(gain(roar, 0.14 / rms(roar)), (t) => 1 + 0.3 * sin((TAU * 3 * t) / sec + p) + 0.18 * sin((TAU * 17 * t) / sec), sr), gain(d, 1.8));
+    });
+  } },
   'wok.clank': { n: 6, level: -33, ref: 2, reach: 40, make(sr, r) {
     const L = [], f = r.to(900, 1500);
     for (let i = 0, t = 0, k = r.int(2, 5); i < k; i++, t += r.to(0.11, 0.24)) L.push([t, knock(sr, r, 0.35, [[f, 0.16, 0.5], [f * 2.32, 0.2, 0.35], [f * 3.9, 0.12, 0.22], [f * 5.6, 0.07, 0.12]], 0.25, 5000), r.to(0.4, 1)]);
@@ -191,6 +239,29 @@ export const town = {
     const L = [], f = r.to(1750, 2150);
     for (let i = 0, t = 0; i < 9; i++, t += r.to(0.13, 0.17)) L.push([t, bronze(sr, r, 0.9, f, [[1, 0.7, 0.8], [2.4, 0.4, 0.35], [3.9, 0.2, 0.15]], 2), i % 2 ? 0.6 : 1]);
     return series(sr, 2.4, L);
+  } },
+  // one stroke of a broom of palm ribs
+  'broom.stroke': { n: 6, level: -33, ref: 2, reach: 30, make: (sr, r) =>
+    shape(filter(white(0.75 * sr, r), sr, 'band', r.to(2200, 3000), 0.6), (t) => ss(0, 0.28, t) * ss(0.72, 0.4, t) * (0.7 + 0.3 * sin(TAU * r.to(52, 66) * t)), sr) },
+  // a stool of plastic pushed back over stone: it stutters, then stands
+  'stool.drag': { n: 5, level: -35, ref: 2, reach: 34, make(sr, r) {
+    const d = secs(0.9, sr), long = r.to(0.25, 0.5), f = r.to(340, 480);
+    for (let t = 0; t < long; t += r.to(0.011, 0.02)) add(d, modes(0.05, sr, [[f, 0.014, 0.7], [f * 2.3, 0.008, 0.5], [f * 4.4, 0.004, 0.3]], 0.0005), t * sr, r.to(0.3, 0.8) * sin(PI * cl((t + 0.03) / (long + 0.06))));
+    return add(d, modes(0.12, sr, [[f * 0.7, 0.03, 1], [f * 1.8, 0.015, 0.5]], 0.001), (long + 0.1) * sr, 0.7);
+  } },
+  // a city bus comes to a stand: the drum brakes groan low, then the air goes out with a sigh
+  'bus.sigh': { n: 4, level: -25, ref: 5, reach: 120, make(sr, r) {
+    const d = secs(1.7, sr), f = r.to(210, 260);
+    add(d, harmonics(0.45, sr, (t) => f * (1 - 0.22 * t), [1, 0.6, 0.5, 0.25, 0.15], (t) => ss(0, 0.12, t) * ss(0.45, 0.3, t) * (0.7 + 0.3 * sin(TAU * 31 * t))), 0, 0.16);
+    return add(d, shape(sweep(white(1.2 * sr, r), sr, 'band', (i) => 3400 * 0.35 ** (i / (1.2 * sr)), 0.6), (t) => ss(0, 0.012, t) * exp(-t * 3.4) * ss(1.2, 0.9, t), sr), 0.42 * sr);
+  } },
+  // two leaves of its door fold by compressed air: a puff, the rubber edges, the stop
+  'bus.doors': { n: 4, level: -28, ref: 4, reach: 80, make(sr, r) {
+    const d = secs(1.5, sr);
+    add(d, shape(filter(white(0.5 * sr, r), sr, 'band', 2300, 0.7), (t) => ss(0, 0.01, t) * exp(-t * 7) * ss(0.5, 0.4, t), sr), 0, 0.8);
+    add(d, shape(filter(pink(0.8 * sr, r), sr, 'band', 520, 0.8), (t) => ss(0, 0.2, t) * ss(0.8, 0.6, t), sr), 0.12 * sr, 0.5);
+    for (const t of [0.86, 0.95]) add(d, knock(sr, r, 0.25, [[r.to(150, 180), 0.05, 1], [r.to(400, 470), 0.03, 0.6], [1250, 0.012, 0.2]], 0.3, 1500), t * sr, r.to(0.6, 1));
+    return d;
   } },
   'broom': { n: 4, level: -37, ref: 2, reach: 30, make(sr, r) {
     const L = [];
@@ -347,6 +418,35 @@ export const town = {
       add(d, knock(sr, r, 0.7, [[r.to(120, 160), 0.2, 0.9], [r.to(330, 420), 0.24, 0.7], [r.to(760, 960), 0.2, 0.45], [r.to(1500, 1900), 0.12, 0.25], [r.to(2700, 3400), 0.05, 0.1]], 0.6), t * sr, g);
     return d;
   } },
+  // a pony before a carriage: a shod hoof on the road, a hollow clop with a click of iron in it
+  'hoof.road': { n: 8, level: -29, ref: 4, reach: 140, make(sr, r, k) {
+    const f = r.to(620, 760) * (k & 1 ? 1.12 : 1), d = modes(0.16, sr, [[f, 0.02, 1], [f * 1.62, 0.013, 0.6], [f * 2.9, 0.007, 0.35], [165, 0.022, 0.6]], 0.0009);
+    add(d, modes(0.12, sr, [[r.to(3300, 4100), 0.012, 0.16], [r.to(5200, 6000), 0.007, 0.08]], 0.0003));
+    return add(d, shape(filter(pink(0.05 * sr, r), sr, 'band', 1300, 0.7), (t) => ss(0, 0.001, t) * exp(-t * 120), sr), 0, 0.3);
+  } },
+  // the small brass bells of the harness, shaken at each step
+  'harness.bells': { n: 6, level: -37, ref: 3, reach: 90, make(sr, r) {
+    const d = secs(0.6, sr);
+    for (const f of [2140, 2480, 2890, 3310]) for (let i = 0, t = r.to(0, 0.03); i < 3; i++, t += r.to(0.035, 0.08)) {
+      const q = f * r.to(0.997, 1.003);
+      add(d, modes(0.4, sr, [[q, 0.12, 0.5], [q * 1.51, 0.07, 0.3], [q * 2.62, 0.035, 0.14]], 0.0004), t * sr, r.to(0.25, 1) / (1 + i));
+    }
+    return d;
+  } },
+  // four wooden wheels with a band of rubber: a low rumble, spokes and springs that tick and creak
+  'carriage.wheels': { loop: true, level: -39, ref: 3, reach: 60, make(sr, r) {
+    const d = noiseLoop(sr, r, 8, pink, ['band', 240, 0.6], ['low', 1400]);
+    for (let i = 0; i < 22; i++) addLoop(d, modes(0.09, sr, [[r.to(380, 460), 0.02, 0.6], [r.to(900, 1150), 0.01, 0.4]], 0.001), ((i + r.to(-0.1, 0.1)) / 22) * 8 * sr, r.to(0.05, 0.3));
+    return d;
+  } },
+  // the volunteer at a school crossing: two short ones, blown softly, so that nobody jumps
+  'whistle.school': { n: 4, level: -26, ref: 3, reach: 130, make(sr, r) {
+    const f = r.to(2050, 2300), hz = r.to(30, 36), blow = (sec) => {
+      const d = whistle(sr, [[0, f * 0.94], [0.05, f], [sec - 0.06, f], [sec, f * 0.93]], { env: [0.03, 0.06], bright: 0.08, trill: [hz, 0.03] });
+      return shape(d, (t) => 0.68 + 0.32 * sin(TAU * hz * t), sr);
+    };
+    return series(sr, 0.9, [[0, blow(0.2), 0.9], [0.33, blow(0.26)]]);
+  } },
   'whistle.guard': { n: 3, level: -22, ref: 3, reach: 320, make(sr, r) {
     const f = r.to(2350, 2700), hz = r.to(34, 42), long = r.to(0.75, 1.05), blow = (sec) => {
       const d = whistle(sr, [[0, f * 0.93], [0.05, f], [sec - 0.06, f * 1.01], [sec, f * 0.9]], { env: [0.02, 0.05], bright: 0.16, trill: [hz, 0.035] });
@@ -388,7 +488,7 @@ export const town = {
     return add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.07, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), r.to(0.95, 1.15) * sr, 0.8);
   } },
   // forty bamboo sticks in a tall cup, shaken with both hands until one slides out and falls on the floor
-  'sticks.shake': { n: 3, level: -33, ref: 4, reach: 45, make(sr, r) {
+  'sticks.shake': { n: 3, level: -33, ref: 3, reach: 45, make(sr, r) {
     const n = r.int(16, 24), gap = r.to(0.19, 0.23), end = n * gap, d = secs(end + 1, sr);
     const tick = () => modes(0.06, sr, [[r.to(1500, 3400), 0.012, 0.6], [r.to(3800, 6200), 0.007, 0.35]], 0.0006);
     for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) add(d, tick(), (i * gap + 0.02 * r() + k * 0.008 * r.to(0.4, 1.6)) * sr, r.to(0.15, 0.5) * mix(0.6, 1, i / n));
@@ -396,7 +496,7 @@ export const town = {
     return d;
   } },
   // two halves of wood, round on one side: they fall on tiles, rock and come to rest
-  'blocks.fall': { n: 4, level: -32, ref: 4, reach: 45, make(sr, r) {
+  'blocks.fall': { n: 4, level: -32, ref: 3, reach: 45, make(sr, r) {
     const d = secs(1.1, sr);
     for (const [f, from] of [[r.to(880, 960), 0.02], [r.to(1010, 1120), r.to(0.03, 0.09)]])
       for (let t = from, gap = r.to(0.13, 0.17), a = 1; gap > 0.018; t += gap, gap *= 0.62, a *= 0.55) add(d, modes(0.14, sr, [[f, 0.035, 0.8], [f * 2.6, 0.018, 0.4], [f * 5.1, 0.008, 0.2]], 0.0005), t * sr, a);

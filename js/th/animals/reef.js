@@ -1,6 +1,6 @@
 // Coral reefs: boulders, brains, tables, leaves, barrel sponges, sea fans and thickets of staghorn, for those who dive or look down through
-// clear shallows. What grows where follows from the place alone. Two bodies, each in two levels of detail: a round sheet bent into six
-// shapes in the vertex shader, and a bush of branches. Five draw calls, and only where there is a reef.
+// clear shallows. What grows where follows from the place alone. Two bodies, each in three levels of detail: a round sheet bent into six
+// shapes in the vertex shader, and a bush of branches. Six draw calls, and only where there is a reef.
 //   update(eye, T, sites, w, swim)       swim: swarm.swim, for the small fish that keep to one coral each
 import * as THREE from 'three';
 import { Q, mat, scene, camera } from '../../engine.js';
@@ -11,14 +11,14 @@ import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
 import { water } from '../../land/sea.js';
+import { TILE, plant, plotAt, phases } from './garden.js';
 import { THROUGH, DEEP } from './water.js';
-const { hypot, floor, sin, cos, PI, max } = Math,
+const { hypot, floor, round, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
-  TILE = 16,
-  STEP = 1.6, // metres from one coral to the next
   SANDS = -28; // how high the sand lies round the foot of the rocks that come up out of deep water (pinnacle.js)
 const uAt = v(new THREE.Vector3()),
-  uT = v(0);
+  uT = v(0),
+  uSteep = v(0.07); // how soon the water hides them from above: on a rock in the open sea as soon as the rock they sit on
 export const stat = { corals: 0, tris: 0, calls: 0 };
 
 const NOISE = `float hh(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
@@ -50,7 +50,7 @@ vec3 shape(float k, float u, float t, float s) {
     return vec3(c * r, y, d * r * .55);
   }
   if (k < 1.5 || k > 5.5) { // boulder, brain, rubble
-    float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
+    float b = t * 2.45 - .88; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
     vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 1.45 : 1.5) + s * 9.) - .5, g = bump(e * 3.1 + s * 40.) - .5; // no wave shorter than two squares of the coarse mesh, or it folds like paper
     if (k > 5.5) { l *= 1.8; y *= .6; }
     r *= 1. + l * (k < .5 ? .62 : .3) + g * (k < .5 ? .16 : .06); y *= 1. + l * (k < .5 ? .6 : .4) + g * (k < .5 ? .14 : .05);
@@ -65,7 +65,7 @@ vec3 shape(float k, float u, float t, float s) {
     if (t < .501) { float q = t * 2.; r = (.30 + .22 * sin(q * 2.4)) * rib; y = q * 1.05; }
     else { float q = (t - .5) * 2.; r = mix(.40, .16, q); y = 1.05 - .55 * q; }
   } else { // leaves in a bowl with a wavy rim
-    r = .1 + .95 * t; y = .7 * pow(t, 1.4) + .13 * t * t * sin(a * 3. + s * 20.) + .05 * t * sin(a * 5. + s * 50.);
+    r = .1 + .95 * t; y = .42 * pow(t, 1.4) + .13 * t * t * sin(a * 3. + s * 20.) + .05 * t * sin(a * 5. + s * 50.);
   }
   return vec3(c * r, y, d * r);
 }
@@ -115,7 +115,7 @@ void main() {
 }`;
 const FS = `
 uniform vec3 uAt;
-uniform float uT;
+uniform float uT, uSteep;
 varying vec3 vP, vN, vL;
 varying float vWay, vTip;
 flat varying vec3 vK;
@@ -211,11 +211,14 @@ void main() {
   a = mix(vec3(.15, .14, .09) * (.6 + .8 * n3), a, smoothstep(-.02, .2, vL.y + n2 * .16));
   float ao = (smoothstep(-.1, .6, vL.y) * .72 + .28) * (.6 + .4 * N.y);
   vec3 c = lit(a, N, P, .85, 0., .03, ao);
+  // the sand and the water below throw light back up: no underside down here is black
+  c += a * (uSunCol * max(uSun.y, 0.) * .30 + uSkyCol * .5) * vec3(.22, .78, .80) * smoothstep(.55, -.75, N.y) * (.45 + .55 * smoothstep(-.1, .4, vL.y));
+  if (k > 4.5 && k < 5.5) c += a * uSunCol * max(uSun.y, 0.) * .22; // thin as lace: light comes through
   // the net of light that the waves throw on the bottom
   vec2 u = P.xz * .55;
   float w1 = sin(u.x * 2.1 + uT * 1.1 + 2. * sin(u.y * 1.3 + uT * .7)), w2 = sin(u.y * 2.3 - uT * .9 + 2. * sin(u.x * 1.7 - uT * .8));
   c *= .82 + .95 * pow(max(0., 1. - abs(w1 + w2) * .8), 3.) * max(N.y, 0.);
-  if (sunk(vWay, .07, c)) discard;
+  if (sunk(vWay, uSteep, c)) discard;
   gl_FragColor = vec4(c, 1.);
 }`;
 function sheet(nu, nt) {
@@ -296,7 +299,7 @@ function bush(many, sides) {
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * PI + dice(i, 5),
       s = 0.35 + 0.35 * dice(i, 6);
-    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 3 ? 2 : 1);
+    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 5 ? 2 : 1);
   }
   return { P, N, T, I };
 }
@@ -321,153 +324,24 @@ const make = ({ P, N, T, I }, most, m) => {
 };
 export function init() {
   const k = Q.near < 2000 ? 0.45 : 1,
-    m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT }, { side: THREE.DoubleSide })),
+    m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT, uSteep }, { side: THREE.DoubleSide })),
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
     [
-      make(sheet(44, 20), Math.round(15 * k), round),
-      make(sheet(20, 8), Math.round(130 * k), round),
-      make(sheet(11, 4), Math.round(620 * k), round),
+      make(sheet(44, 16), Math.round(24 * k), round),
+      make(sheet(22, 8), Math.round(130 * k), round),
+      make(sheet(11, 4), Math.round(500 * k), round),
     ],
-    [make(bush(7, 7), Math.round(24 * k), twigs), make(bush(5, 3), Math.round(280 * k), twigs)],
+    [
+      make(bush(7, 7), Math.round(13 * k), twigs),
+      make(bush(6, 5), Math.round(60 * k), twigs),
+      make(bush(5, 3), Math.round(180 * k), twigs),
+    ],
   ];
 }
 // ---- what grows where ----
-const smooth = (a, b, x) => ((x = Math.min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 const tiles = new Map(); // 'i,j' of 16 m squares -> [[E, N, y, level, kind, size, turn, seed], ...]
-// On the steep sides of a rock: soft corals above all, fans, sponges, crusts of boulder coral; which of them, by what the site says
-const WALLS = {
-  soft: [[0.6, 7], [0.72, 5], [0.79, 8], [0.85, 3], [0.94, 0], [1, 4]],
-  mixed: [[0.24, 7], [0.34, 5], [0.5, 8], [0.62, 3], [0.86, 0], [1, 4]],
-}; // prettier-ignore
-const PURPLE = [0.63, 0.93]; // seeds whose soft corals are pink and violet: see `pick` in the shader
-function cling(i, j, site, w) {
-  const out = [],
-    L = WALLS[site.wall];
-  for (let a = 0; a * STEP < TILE; a++)
-    for (let b = 0; b * STEP < TILE; b++) {
-      const E0 = i * TILE + (a + 0.5) * STEP,
-        N0 = j * TILE + (b + 0.5) * STEP,
-        y0 = w.rock(E0, N0);
-      if (y0 === null) continue;
-      const gE = (w.rock(E0 + 0.7, N0) - w.rock(E0 - 0.7, N0)) / 1.4,
-        gN = (w.rock(E0, N0 + 0.7) - w.rock(E0, N0 - 0.7)) / 1.4,
-        slope = hypot(gE, gN);
-      if (slope < 0.45 && y0 < -24) continue; // the sand at its foot
-      // as many as the wall has room for, seen from the side
-      const many = Math.min(16, 2.6 * Math.sqrt(1 + slope * slope)) * site.rich;
-      for (let t = 0; t < many; t++) {
-        const d = (k) => dice(i * 7 + a, j * 7 + b, 200 + t * 20 + k);
-        if (t + d(1) > many) break;
-        const E = E0 + (d(2) - 0.5) * STEP,
-          N = N0 + (d(3) - 0.5) * STEP,
-          y = w.rock(E, N);
-        if (y === null || y > -0.9) continue;
-        const lean = Math.round(Math.min(1.3, Math.atan(slope) * 0.95) * 10),
-          q = d(4),
-          patch = 0.5 + 0.5 * sin(E / 7 + y / 3 + 2 * sin(N / 9)) * cos(N / 6 - y / 4),
-          // level places and the head near the light: tables, staghorn, boulders, brains, carpets of cauliflower
-          kind =
-            slope < 0.7 && y > -11
-              ? q < 0.24
-                ? 0
-                : q < 0.36
-                  ? 1
-                  : q < 0.52
-                    ? 2
-                    : q < 0.68
-                      ? 6
-                      : q < 0.84
-                        ? 8
-                        : 7
-              : L.find(([p]) => q * (0.7 + 0.5 * patch) <= p || p === 1)[1],
-          big = [1.1, 0.7, 0.9, 0.75, 0.55, 1, 0.85, 0.62, 0.42][kind] * (0.4 + 0.9 * d(6) ** 1.7),
-          size = Math.min(big, -y * 0.5),
-          seed =
-            kind === 7 && site.wall === 'soft' && d(8) < 0.8
-              ? (floor(d(9) * 13) + PURPLE[0] + (PURPLE[1] - PURPLE[0]) * d(7)) / 13.7
-              : d(7),
-          az = Math.atan2(-gN, -gE); // downhill is where the wall looks
-        out.push([E, N, y - (kind < 2 ? 0.3 : 0.06) * size, 0, kind, size, (lean ? (az + 2 * PI) % (2 * PI) : d(5) * 2 * PI) + 8 * lean, seed % 1]); // prettier-ignore
-      }
-    }
-  return out;
-}
-const plotAt = (sites, E, N, more) => sites.find((q) => q.kind === 'garden' && hypot(q.E - E, q.N - N) < q.r + more);
-function plant(i, j, site, w) {
-  if (site.wall) return cling(i, j, site, w).sort((a, b) => b[5] - a[5]);
-  const rich = site.rich ?? 0.7,
-    plot = plotAt(w.sites, (i + 0.5) * TILE, (j + 0.5) * TILE, TILE), // a garden that somebody wants there, whatever the two waves say
-    out = [];
-  for (let a = 0; a * STEP < TILE; a++)
-    for (let b = 0; b * STEP < TILE; b++) {
-      const s = [i * 7 + a, j * 7 + b],
-        d = (k) => dice(s[0], s[1], k),
-        E = i * TILE + (a + d(1)) * STEP,
-        N = j * TILE + (b + d(2)) * STEP,
-        level = w.waterAt(E, N);
-      if (level === null) continue;
-      const y = w.at(E, N),
-        deep = level - y;
-      if (deep < 1 || deep > 14) continue;
-      // gardens and bare sand take turns
-      let patch = 0.5 + 0.5 * sin(E / 11 + 2 * sin(N / 17)) * cos(N / 13 + 1.7 * sin(E / 19));
-      if (plot) patch += (0.6 + 0.16 * patch - patch) * smooth(plot.r, plot.r * 0.6, hypot(E - plot.E, N - plot.N));
-      // broken pieces lie between and round the gardens
-      for (let t = 0; t < 3; t++)
-        if (d(80 + t) < rich * smooth(0.2, 0.5, patch) * 0.9)
-          out.push([E + (d(83 + t) - 0.5) * 2.2, N + (d(86 + t) - 0.5) * 2.2, y - 0.01, level, 9, 0.05 + 0.13 * d(89 + t) ** 2, d(92 + t) * 2 * PI, d(95 + t)]); // prettier-ignore
-      if (d(3) > rich * (0.03 + 1.05 * smooth(0.38, 0.62, patch))) continue;
-      const q = d(4) + 0.12 * (dice(floor(E / 9), floor(N / 9), 5) - 0.5), // the same kinds stand together
-        // tables and staghorn like the light, fans and sponges the depth
-        kind =
-          q < 0.36
-            ? q < 0.16
-              ? 6
-              : q < 0.28
-                ? 7
-                : 8
-            : q < 0.52
-              ? q < 0.385
-                ? 10
-                : 0
-              : q < 0.62
-                ? 1
-                : q < 0.78
-                  ? deep < 8 && q < 0.74
-                    ? 2
-                    : 5
-                  : q < 0.9
-                    ? 4
-                    : deep > 4
-                      ? q < 0.95
-                        ? 3
-                        : 5
-                      : 0,
-        big = [0.9, 0.7, 0.85, 0.65, 0.6, 0.75, 0.95, 0.6, 0.45, 0, 0.42][kind] * (0.45 + 0.95 * d(6) ** 1.6),
-        size = Math.min(big, deep * 0.55);
-      out.push([E, N, y - (kind < 2 ? 0.16 : 0.04) * size, level, kind, size, d(7) * 2 * PI, d(8)]);
-      // plates stand in tiers, each a little to the side and smaller
-      if (kind === 2)
-        for (let t = 1, S = size, X = E, Z = N, Y = y; t <= floor(1 + 2.4 * d(9)); t++) {
-          const f = 0.62 + 0.22 * d(10 + t),
-            u = d(14 + t) * 2 * PI;
-          ((X += cos(u) * S * 0.3), (Z += sin(u) * S * 0.3), (Y += S * 0.34), (S *= f));
-          if (Y + S * 0.6 < level - 0.3) out.push([X, Z, Y, level, 2, S, d(18 + t) * 2 * PI, d(8)]);
-        }
-      // and on every large boulder something else has settled
-      if (kind < 2 && size > 0.45)
-        for (let t = 0; t < floor(size * 7 * (kind ? 0.5 : 1)); t++) {
-          const u = d(20 + t) * 2 * PI,
-            r = 0.25 + 0.62 * d(30 + t),
-            w = [8, 7, 5, 8, 0, 6, 4, 7, 7, 5][floor(d(40 + t) * 10)],
-            S = size * (0.14 + 0.2 * d(50 + t)) * (w === 5 || w === 7 ? 1.35 : 1);
-          out.push([E + cos(u) * r * size, N + sin(u) * r * size, y + size * 0.6 * Math.sqrt(1 - r * r) - S * 0.12, level, w, S, d(60 + t) * 2 * PI, d(70 + t)]); // prettier-ignore
-        }
-    }
-  return out.sort((a, b) => b[5] - a[5]); // the largest first: of a far square only those are looked at
-}
 // a diver swims round the heads, over the clams and under the plates: two round steps to a head, a disc to a plate
 function firm(key, L) {
   const posts = [];
@@ -645,6 +519,8 @@ export function update(eye, T, sites, w, swim) {
   const [e0, n0] = toCountry(0, 0),
     turn = (v) => v % (2 * PI);
   water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
+  water.uPatch.value.set(...phases(e0, n0).map(turn));
+  uSteep.value = site.wall ? 0.75 : 0.07;
   water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
   const plot = plotAt(sites, E, N, 150);
   if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);

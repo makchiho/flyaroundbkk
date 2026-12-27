@@ -1740,7 +1740,7 @@ function dressOne(r, b, out) {
 }
 // the scene is measured from another point: what was worked out in its coordinates is worked out anew
 hooks.shift.push(() => {
-  away.value = O.x || O.z ? 1 : 0;
+  G.uAfar.value = away.value = O.x || O.z ? 1 : 0;
   for (const r of known.values()) if (!r.busy) r.chunks = r.grid = r.roads = null;
 });
 const strip = (r) => {
@@ -1762,7 +1762,7 @@ let still = false,
   since = 9;
 export async function init(ctx) {
   still = ctx.still;
-  const small = Q.near < 2000 && Q.load > 4000; // phones and tablets
+  const small = Q.slim; // phones and tablets
   if (small) far = near * 0.6;
   else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {

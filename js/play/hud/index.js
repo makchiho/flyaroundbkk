@@ -14,6 +14,9 @@ import { kept, keep, once, onMoney } from './save.js';
 import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js';
 import { panels } from './panels.js';
 import * as todo from './todo.js';
+import { first, begin, hand, tick as firstTick, choosy, allowed, settling } from './first.js';
+import { covered } from '../../clouds.js';
+import { sightAt } from './jobs.js';
 import { Line } from './line3d.js';
 import { Over } from './over.js';
 import { talkBox } from './talk.js';
@@ -63,9 +66,9 @@ export async function init(c) {
   mini = new Mini(S.$('mini').querySelector('canvas'));
   if (matchMedia('(pointer: coarse)').matches) hands.kind = 'touch';
   S.root.dataset.hand = hands.kind;
-  onHand('kind', (k) => ((S.root.dataset.hand = k), hint()));
+  onHand('kind', (k) => ((S.root.dataset.hand = k), hint(), hand()));
   play.on('mode', (m, was) => mode(m, was));
-  play.on('hint', (w, sec) => S.line(own(w), sec));
+  play.on('hint', (w, sec) => (first.on && !first.placed ? 0 : S.line(own(w), sec))); // on the first way down one sees that one is landing
   play.on('place', () => (falling = 0));
   play.on('brought', brought);
   // others first: what lies at hand is nearer than something that has yet to come
@@ -86,6 +89,7 @@ export async function init(c) {
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => (hud.story?.ui.wide ? [] : board.marks(hud.story).filter((m) => !m.quiet)).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
   hud.over.add('mine', () => (mine && !hud.story && mine.d > 3 ? [mine] : []));
+  begin({ me, S, hud });
   crowd = folks({ S, hud });
   tuner = hud.radio = dial({ S, ctx });
   if (ctx.E.scene) line = new Line(ctx.E);
@@ -115,10 +119,15 @@ function mode(m, was) {
 // how it is done, said once for each way of getting about and each kind of hand
 let hintDue = 0,
   falling = 0; // until when one may still be on the way down: nobody reads how to walk in mid-air
+const landing = (now) => covered() || (now < falling && !(play.ride?.way >= 1));
+// and the first picture of a place is looked at for a moment before anything is offered in it
+const QUIET = 2500;
+let cloudy = 0;
+const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
-  if (!me.out) return;
+  if (!me.out || first.on) return; // a newcomer is shown it, see first.js
   const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
@@ -151,7 +160,7 @@ function fetch() {
 }
 function invite(now) {
   if (S.tukOn() && (activity() !== 'foot' || mine || hud.story || way.goal || todo.jobs.now)) S.tuk(0);
-  if (kept.told.could || !me.out) return;
+  if (kept.told.could || !me.out || first.on) return;
   // whoever has found something needs no advice
   if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
   since ||= now;
@@ -208,15 +217,19 @@ async function look(now) {
   const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
-  if ((w.district || w.province) && key !== told && me.out) {
-    const first = !told;
+  if ((w.district || w.province) && key !== told && me.out && !landing(now)) {
+    const begun = !told;
     told = key;
-    S.caption(w.district || w.province, w.district ? own(w.province) : '', first ? 4 : 5);
+    // an island or a sight goes by its own name, not by that of the district on the mainland which it belongs to
+    const s = sightAt(me.E, me.N);
+    if (!first.on)
+      S.caption(s ? [s.name, s.th] : w.district || w.province, s ? area : w.district ? own(w.province) : '', begun ? 4 : 5);
     play.tell('district', p);
   }
   const r = own(w.road);
   if (r !== toldRoad) ((toldRoad = r), (roadAt = now));
-  S.road(w.road || w.district, w.road ? area : own(w.province));
+  // off the roads nothing: the name of the district has just stood there in large letters
+  S.road(w.road, own(w.road) ? area : '');
 }
 
 // a way the mission knows itself, where no map of the streets has one: [[E, N], ...]
@@ -284,8 +297,7 @@ export function update(dt) {
   // come by a friend's link: nobody is let in before they have read what the others see and said yes
   if (me.out && !hud.story && !invited && play.online?.invited) ((invited = true), hud.showMenu('together'));
   follow(me, me.by, dt, now);
-  if (me.out && !hud.story) todo.jobs.tick(dt);
-  if (me.out && !hud.story) todo.finds.tick(me, dt);
+  if (me.out && !hud.story && !first.on) (todo.jobs.tick(dt), todo.finds.tick(me, dt));
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
   side = board.draw(hud.story);
@@ -302,6 +314,8 @@ export function update(dt) {
   // ten times a second is enough for words
   if (now > whereDue) look(now);
   if (hintDue && now > hintDue && now > falling) ((hintDue = 0), giveHint());
+  choosy(play.folk);
+  firstTick(0.1);
   invite(now);
   S.tick(now);
   mineNow();
@@ -331,10 +345,10 @@ function sight() {
     const d = play.story?.giver ? 1 / 0 : hypot(m.E - me.E, m.N - me.N);
     if (d < near) ((near = d), (teller = m));
   }
-  if (teller && !hud.story) M.push({ ...teller, kind: 'tale' });
+  if (teller && !hud.story && !first.on) M.push({ ...teller, kind: 'tale' });
   if (play.online) M.push(...crowd.marks());
   if (hud.story) M.push(...board.marks(hud.story));
-  else if (me.out) M.push(...todo.marksOf());
+  else if (me.out && !first.on) M.push(...todo.marksOf());
   return view;
 }
 export const hourWords = (h) => {
@@ -350,10 +364,12 @@ function wayOut(now) {
     return ((sat = false), (stood = 0), '');
   }
   sat = true;
+  if (settling()) return '';
   if (play.ride.way < 1) return ''; // still at the door: a press would do nothing
-  if (me.speed > 2) stood = 0;
-  else stood ||= now;
-  return !kept.told.out || (stood && now - stood > 2000) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
+  // nobody gets out at speed
+  if (me.speed > 2) return ((stood = 0), '');
+  stood ||= now;
+  return now - stood > (kept.told.out ? 2000 : 700) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],
@@ -386,8 +402,12 @@ function words(now) {
   );
   if (me.speed > 1.5) S.moving(now); // they have found out
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
+  S.root.classList.toggle('cloudy', covered());
+  // the lamps are offered when there is a use for them
+  const h = ctx.E?.hour ?? 12;
+  S.root.classList.toggle('bright', h > 6.7 && h < 17.7 && (ctx.mods?.weather?.word?.() || 'clear') === 'clear');
   // what the third button would do
-  const o = play.offer,
+  const o = settled(now) && allowed(play.offer) ? play.offer : null,
     verb =
       !o || o.id === 'fetch' // its button stands at the edge
         ? ''
@@ -399,7 +419,7 @@ function words(now) {
               ? t(o.id)
               : own(o); // whoever offers something new brings its words along
   const out = wayOut(now), // asked always: it takes note of who has got out
-    leave = o ? '' : out;
+    leave = o || now < cloudy ? '' : out;
   const key = hands.kind === 'pad' ? 'X' : 'E';
   S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
   S.ask(key, o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
@@ -427,8 +447,8 @@ function words(now) {
   else S.turn(null);
   const task = side || hud.task || todo.atHand() || crowd.game();
   S.task(task);
-  todo.visit(now, hud.place.province);
+  if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone
-  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task && !mine;
+  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task && !mine && !first.on;
   if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
 }

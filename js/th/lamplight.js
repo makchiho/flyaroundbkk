@@ -49,6 +49,19 @@ export function shines(x, z) {
         sum += fall(hypot(e - E, n - M) / r, s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
   return min(1, sum / 0.5);
 }
+/** how much the eye at x, z of the scene is taken up by our lamps, 0 to 1: also from some way off, where their light no longer falls */
+export function amid(x, z) {
+  if (!sets.size) return 0;
+  const [E, M] = toCountry(x, z);
+  let sum = 0;
+  for (const set of sets.values())
+    for (const { E: e, N: n, r, s, c } of set) {
+      const far = r * 1.6 + 16,
+        d = hypot(e - E, n - M);
+      if (d < far) sum += min(1, (far - d) / 16) * (0.5 + s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
+    }
+  return min(1, sum / 1.5);
+}
 function* build(X, Y) {
   const x0 = X - HALF,
     y1 = Y + HALF,
@@ -98,14 +111,13 @@ function* build(X, Y) {
           (city[m + c] * (1 - s) + city[m + 4 + c] * s) * (1 - t) +
           (city[m + n * 4 + c] * (1 - s) + city[m + n * 4 + 4 + c] * s) * t;
       if (a[k + 4] > 1e-4) {
-        // the eye gets used to a bright spot, as on the place's own floor
-        const f =
-            (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / RIM) * 1.35) /
-            (1 + 0.8 * (0.3 * a[k] + 0.5 * a[k + 1] + 0.2 * a[k + 2])),
+        // the eye gets used to a bright spot and to part of its colour, as on the place's own floor; a face, lit from several sides, sooner still
+        const most = 0.3 * a[k] + 0.5 * a[k + 1] + 0.2 * a[k + 2],
+          f = (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / RIM) * 1.35) / (1 + 2.4 * most),
           here = v[0] + v[1] + v[2],
           more = (a[k] + a[k + 1] + a[k + 2]) * f;
         v[3] = (v[3] * here + ((a[k + 3] / a[k + 4] + HANG) / 32) * more) / (here + more || 1);
-        for (let c = 0; c < 3; c++) v[c] += a[k + c] * f;
+        for (let c = 0; c < 3; c++) v[c] += (a[k + c] * 0.68 + most * 0.32) * f;
       }
       for (let c = 0; c < 4; c++) out[o + c] = v[c] ? toHalf(v[c]) : 0;
     }

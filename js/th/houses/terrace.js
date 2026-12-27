@@ -17,18 +17,33 @@ export function terrace(m, b, w, fine, deep = 1.5) {
     room = Math.min(w.free - 0.3, w.front ? w.kerb - 0.1 : 9),
     go = room >= 1.15, // space for the way down; where it is narrow, the walk is no more than a ledge before the doors
     FLIGHT = Math.max(0.85, Math.min(1.15, room - 0.75)), // the width of the steps
-    D = go ? Math.min(deep, room - FLIGHT) : Math.max(0.3, Math.min(room, 1.1)),
+    D = go ? Math.min(deep, room - FLIGHT) : Math.max(0.8, Math.min(room, 1.1)),
     top = FLOOR - 0.02;
+  // no railing before shops where one could jump down. Without space before the walk the steps lie in the walk itself, at its ends
+  const bare = b.k === 0 && most < 1.05,
+    ends = [];
+  let [A, Z] = [-l, l];
+  if (!go && most < 1.5)
+    for (const dir of w.l > 14 ? [1, -1] : [way(m, 0, D / 2, top)[0]]) {
+      let n = 0;
+      while (n < 9 && top - (n + 1) * 0.18 - 0.1 > g(dir * l, D / 2)) n++;
+      if (!n || n * 0.28 > w.l * 0.3) continue;
+      const x = dir * (l - n * 0.28);
+      if (dir > 0) Z = x;
+      else A = x;
+      ends.push([x, dir]);
+    }
   // foundations follow the ground: a piece every few metres
   for (let i = 0; i < N; i++) {
-    const a = -l + (w.l * i) / N,
-      e = a + w.l / N,
+    const a = A + ((Z - A) * i) / N,
+      e = a + (Z - A) / N,
       low = Math.min(g(a, D), g(e, D), g(a, 0), g(e, 0)) - DEEP;
     if (low < top - 0.3) footing(m, b).box(a, e, low, top - 0.14, 0, D, (i ? 'l' : '') + (i < N - 1 ? 'r' : '') + 'dbu');
   }
-  m.ink([0.45, 0.43, 0.4], M.yard, 0).top(-l, l, 0, D + 0.06, top);
-  concrete(m, [0.5, 0.48, 0.45]).box(-l - 0.05, l + 0.05, top - 0.14, top, 0, D + 0.06, 'bu');
-  m.solid(-l, l, 0, D, -b.drop - 0.4, top, 2);
+  m.ink([0.45, 0.43, 0.4], M.yard, 0).top(A, Z, 0, D + 0.06, top);
+  concrete(m, [0.5, 0.48, 0.45]).box(A - 0.05, Z + 0.05, top - 0.14, top, 0, D + 0.06, 'bu');
+  m.solid(A, Z, 0, D, -b.drop - 0.4, top, 2);
+  for (const [x, dir] of ends) flight(m, x, 0.02, D, top, dir, [0.45, 0.43, 0.4]);
   const c = [[0.5, 0.52, 0.52], [0.12, 0.24, 0.2], [0.42, 0.42, 0.4], [0.16, 0.22, 0.34]][Math.floor(r(1) * 3.99)]; // prettier-ignore
   let gap = null,
     busy = [0, 0];
@@ -64,14 +79,14 @@ export function terrace(m, b, w, fine, deep = 1.5) {
     const far = x + dir * (0.55 + n * 0.28);
     busy = [Math.min(x - 0.55, far) - 0.2, Math.max(x + 0.55, far) + 0.2];
   }
-  for (const [p, q] of gap ? [[-l, gap[0]], [gap[1], l]] : [[-l, l]]) if (q - p > 0.3) railing(m, p, q, top, D - 0.04, c, 0.95, false, fine); // prettier-ignore
-  if (D > 0.7) for (const s of [-1, 1]) if (-g(s * l, D / 2) > 0.5) m.put(s * (l - 0.04), 0, 0, Math.PI / 2, (m) => railing(m, -D + 0.05, -0.05, top, 0, c, 0.95, false, fine)); // prettier-ignore
+  if (!bare) for (const [p, q] of gap ? [[-l, gap[0]], [gap[1], l]] : [[A, Z]]) if (q - p > 0.3) railing(m, p, q, top, D - 0.04, c, 0.95, false, fine); // prettier-ignore
+  if (D > 0.7 && !ends.length) for (const s of [-1, 1]) if (-g(s * l, D / 2) > 0.5) m.put(s * (l - 0.04), 0, 0, Math.PI / 2, (m) => railing(m, -D + 0.05, -0.05, top, 0, c, 0.95, false, fine)); // prettier-ignore
   if (!fine) return true;
   // pipes that let the water out of the hill, and what it leaves on the wall
   for (let x = -l + 0.9 + r(2); x < l - 0.4; x += 2.6 + r(3)) {
     const y = top - 0.75 - 0.25 * r(x),
       low = g(x, D + 0.1);
-    if (y - low < 0.35 || (x > busy[0] && x < busy[1])) continue;
+    if (y - low < 0.35 || (x > busy[0] && x < busy[1]) || x < A || x > Z) continue;
     m.ink([0.13, 0.125, 0.105], M.plain, 9).face(
       [x - 0.035, y, D + 0.008],
       [x - 0.09, low - DEEP, D + 0.008],

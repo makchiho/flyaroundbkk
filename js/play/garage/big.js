@@ -15,7 +15,7 @@ const ROOMS = {
   bus: { foot: 5.86, head: 5.62, back: -5.4, w: 1.2, floor: 0.95, y0: 1.12, y1: 2.45, sill: 1.42, side: 2.42, roof: 2.86, dash: 5.52, posts: [5.05, 3.62, 2.2, 0.78, -0.64, -2.06, -3.48, -4.9], tone: [0.03, 0.12, 0.3], lining: [0.36, 0.36, 0.34], z: 0.72 }, // prettier-ignore
   lorry: { foot: 3.5, head: 3.24, back: 1.84, w: 1.0, floor: 0.98, y0: 1.42, y1: 2.14, sill: 1.46, side: 2.08, roof: 2.3, dash: 3.14, posts: [2.98, 1.95], tone: [0.1, 0.03, 0.02], lining: [0.24, 0.22, 0.19], z: 0.6 }, // prettier-ignore
 };
-function room(id, spec) {
+export function room(id, spec) {
   const R = ROOMS[id],
     t = new Parts(16000),
     g = new Parts(600),

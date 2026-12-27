@@ -52,9 +52,21 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
 - Nipa has no kind of its own (all 32 are taken): it is an oil palm sunk to its head, `P.tree('oilpalm', x, z, h, { y: -0.76 * h })`.
 - Cloud forest, north, from 1500 m: trees lower and broader with tree ferns under them (`cloud` in `js/land/woods.js`; `treefern`, a model of its own in `js/tree/special.js`), moss on trunks and limbs from 1200 m up (`moss` in `foliage()`, `js/shade/tree.js`: any tree, by the height of its foot). Coconuts, bananas and frangipani are not planted above 1000 m (`garden()`). Ang Ka (`js/th/inthanon-summit`) has our trees along its boardwalk; ferns for trunks are in `js/th/kit/ferns.js`. Mist comes from the weather: cloud hangs up there from May to October only (`hill` in `js/sky/climate.js`). To see it: `W.set('live', true)` with `Object.assign(W.force, { hill: 0.9 })` from `js/mod/weather.js`.
 - Undergrowth beyond 16 m is one triangle to a leaf, and that stands on its point (`turned` in `js/shade/land-plants.js`). With its broad end down it was a quarter as wide and as dark as the soil: floors looked bare.
-- The sheet of tree pictures: `SHEET` in `js/shade/tree.js`, rows and columns, read by both sides. When only one side knew of two new rows, every distant tree lost its head and all tests passed: after any change there look at a wood from 300 m.
+- **Cards in a wood** (`TREE_VS`, `TREE_FS`): every card faces the eye, so two that stand close would cut through each other in a dead straight line.
+  For the depth alone they all count as upright and parallel. Wood looks for its shade just beyond its own card, leaves 1.25 crown radii nearer
+  the sun; with the leaves' step the end of a trunk under its neighbours' crowns shone and looked sawn off. If a trunk seems to have no crown, give
+  every tree its own colour first (`vI.x` in both programs): in the wood of the Emerald Pool each had one, hidden by the tree in front.
+- Far crowns (`js/shade/land-forest.js`) are stretched to fill their gap, up to nine times, but only in closed wood, where they make a roof. On open
+  land (`loose`) at most twice, and a third taller from 12 m of gap on: the groves of Phu Chi Fa lay there as flat plates.
+- Sugar palms: `dry` and `sweet` (30 km round Ban Lat, Phetchaburi) in `js/land/woods.js`, repeated in `js/shade/land-forest.js`: change both.
+- A card leans back only for an eye above its middle; from below it stands upright, or the foot of a tall tree lifts off the ground. A field with few
+  trees never shows such faults, all are models there: look in a wood, where the 250 models are used up within some 25 m.
+- `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see.
+- A tree is at most 47 m high: the height has eight bits, sevenths of a metre up to 32 m, half metres beyond. Read it with `heightOf()`.
+- Beach palms in lamplight 1 of 7 lean and bend up again (`LEAN`); sugar palms have round fans, their dead ones are grey.
+- The sheet of tree pictures: `SHEET` in `js/shade/tree.js`, rows and columns, read by both sides. When only one side knew of two new rows, every distant tree lost its head and all tests passed; `tools/test/pictures.mjs` now compares the two.
 - Limbs at arm's length: `tube()` in `js/tree/mesh.js` first drops nodes, then curves between those that stay, with rings close to the bends. Costs a sixth more than before; phones have the old way.
-- Stills always draw the river's mirror (`Q.keen`), in play it goes when no water is in sight: the path of Bang Kachao counts 3.83 M in a still and 2.75 M in play. Measure with `?still&live` and 40 frames.
+- Stills always draw the river's mirror (`Q.keen`), in play it comes some frames after water has been seen (answers of the first four frames do not count: what will hide the water is missing yet): the path of Bang Kachao counts 3.86 M in a still and 2.76 M in play. Measure with `?still&live` and 40 frames.
 - Lakes: `ashore()` in `js/shade/land-soil.js` takes the satellite's blue out of banks, out of a bed that stands above its water and out of low hills the satellite has under the lake.
 - Woods come down to lakes and rivers in a thicket (`inland < 24` in `js/land/woods.js`, not repeated in `land-forest.js`). `ashore()` in `js/shade/land-soil.js` takes the lake's colour out of its banks.
 - The cloud after a long jump (`js/clouds.js`) also waits for the wood within 150 m, `planted()` in `js/land/forest.js`; high up, asleep or far from the eye it says yes at once. It holds the picture for 6 s at most (`most` in `need()`). Looked at in a browser with `HOW=foot:98.849,19.1348 node tools/dev/walk/farjump.cjs`: the wood stands before the ground does.

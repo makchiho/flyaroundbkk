@@ -11,7 +11,7 @@ import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { BOATS } from './boats.js';
-import { cuts, ground as grounds } from './waiting.js';
+import { cuts, long, vaultOf, ground as grounds } from './waiting.js';
 import { LIFT, init as elevators } from './elevator.js';
 import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
@@ -102,6 +102,8 @@ export function railTop(line, s) {
         x = s >= b ? b : a;
       if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
     }
+  const R = line.hand?.rail;
+  if (R && s < R[2]) y += (R[0] - y) * Math.min(1, (R[2] - s) / (R[2] - R[1]));
   return y;
 }
 const top_ = (line, s) => {
@@ -321,18 +323,33 @@ function lay(E0, N0, high = 0) {
   }
 }
 // A bridge of the map whose stream is too small for the map's own water would lie flat on a field: a hollow is dug under it, with a little water.
-// Pure of time and player: only the land as it is made, the line and the roads that cross it. -> [{ s, half, h }], h: height of the water
+// Pure of time and player: only the land as it is made, the line and the roads round it. -> [{ s, half, h }], h: height of the water
 const DIG = 4.4, // from the rails to the bottom
   FLAT = 10,
   FAR = 27; // so far to either side it is level, and there it has come up again
+const spans = (l, a, b) =>
+  l.bridge.filter(([p, q, up]) => {
+    const s = (p + q) / 2;
+    if (!(up > 0) || q - p < 16 || q < a || p > b || theirs(l, s) || carried(l, s) !== 'bridge' || !owns(l, s)) return false;
+    return !l.cross.some(([c]) => c > p - 15 && c < q + 15); // over a road
+  });
+const halfOf = (p, q) => Math.min(11, (q - p) / 2 - 6.5);
+// Where a road runs beside the bridge or under it nothing is dug, or it would dip. Asked once a bridge, before streams()
+const beset = new Map(); // line and bridge -> is there a road
+async function roads(l, a, b) {
+  const open = spans(l, a, b).filter(([p]) => !beset.has(l.id + ' ' + p)),
+    Q = [0, 0, 0, 0, 0];
+  if (!open.length) return;
+  const at = open.map(([p, q]) => (l.course.at((p + q) / 2, Q), [Q[0], Q[1], Q[2], Q[3], halfOf(p, q), FAR]));
+  (await ask('roads', { at })).forEach((v, i) => beset.set(l.id + ' ' + open[i][0], v));
+}
 function streams(l, a, b) {
   const out = [],
     Q = [0, 0, 0, 0, 0];
-  for (const [p, q, up] of l.bridge) {
-    const s = (p + q) / 2;
-    if (!(up > 0) || q - p < 16 || q < a || p > b || theirs(l, s) || carried(l, s) !== 'bridge' || !owns(l, s)) continue;
-    if (l.cross.some(([c]) => c > p - 15 && c < q + 15)) continue; // over a road
-    const top = railTop(l, s);
+  for (const [p, q] of spans(l, a, b)) {
+    if (beset.get(l.id + ' ' + p) !== false) continue;
+    const s = (p + q) / 2,
+      top = railTop(l, s);
     let dry = true;
     for (const k of [-0.35, 0, 0.35])
       for (const o of [-12, 0, 12]) {
@@ -342,7 +359,7 @@ function streams(l, a, b) {
           z = -(Q[1] + Q[2] * o) - O.z;
         dry &&= land.water(x, z) === null && land.at(x, z) > top - 3.4;
       }
-    if (dry) out.push({ s, half: Math.min(11, (q - p) / 2 - 6.5), h: top - DIG + 0.5 });
+    if (dry) out.push({ s, half: halfOf(p, q), h: top - DIG + 0.5 });
   }
   return out;
 }
@@ -405,7 +422,7 @@ function yard(key, l, q, how) {
 async function lay1(key, l, i) {
   const a = i * PIECE,
     b = Math.min(l.len, a + PIECE),
-    d = await ask('way', { line: l.id, a, b, heights: heights(l, a, b), streams: streams(l, a, b) });
+    d = (await roads(l, a, b), await ask('way', { line: l.id, a, b, heights: heights(l, a, b), streams: streams(l, a, b) }));
   if (wanted.get(key) !== 'asked') return;
   later(() => {
     if (wanted.get(key) !== 'asked') return;
@@ -424,7 +441,8 @@ async function put(key, l, q) {
     h0 = railTop(l, q.s),
     bends = {};
   // the line as the station sees it: x up the line, z to its right
-  for (let x = -140; x <= 140; x += 10) {
+  const reach = Math.max(140, Math.ceil(long(q) / 10) * 10 + 10);
+  for (let x = -reach; x <= reach; x += 10) {
     c.at(q.s + x, Q);
     const e = Q[0] - e0,
       n = Q[1] - n0;
@@ -439,9 +457,10 @@ async function put(key, l, q) {
       rank: q.rank,
       side: -q.side,
       uv: board(q.th, q.en, 'old'),
-      apart: l.apart(q.s),
+      apart: l.apart(l.hand.hall?.to && l.hand.hall.at === q.en ? l.hand.hall.to + 60 : q.s),
       cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
+      half: long(q),
       plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
       bends,
@@ -492,7 +511,12 @@ export function pool(name, lod) {
     p = null;
     ask('car', { name, lod, table: table() })
       .then((d) =>
-        later(() => pools.set(k, Object.assign(many(d, MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }))),
+        later(() =>
+          pools.set(
+            k,
+            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }),
+          ),
+        ),
       )
       .catch(tell);
   }
@@ -503,7 +527,7 @@ export function pool(name, lod) {
 export const houseAt = (q) => (q.line.city ? 0 : grounds(q).mid);
 /** is it up on a viaduct? */
 export const raised = (q) => carried(q.line, q.s) === 'deck';
-export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
+export const rise = (q) => vaultOf(q)?.rise ?? (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],

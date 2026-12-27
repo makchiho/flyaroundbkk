@@ -15,6 +15,7 @@ import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
+import { among } from './lanes.js';
 import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -29,11 +30,20 @@ const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 // my name of each model of the traffic, and the other way round
-const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor' }, // prettier-ignore
-  MODEL = { tuktuk: 'tuk', scooter: 'scoot', moped: 'moto', motorbike: 'roadster', songthaew: 'pickup', lorry: 'truck' }, // the rest are called the same
-  SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
+const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor', farmtruck: 'etan' }, // prettier-ignore
+  MODEL = {
+    tuktuk: 'tuk',
+    scooter: 'scoot',
+    moped: 'moto',
+    motorbike: 'roadster',
+    songthaew: 'pickup',
+    lorry: 'truck',
+    etan: 'farmtruck',
+  }, // the rest are called the same
+  SIX = { bus: 2, lorry: 1, soundtruck: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
-export const nameOf = (m, variant) => (m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] ? m : null));
+export const nameOf = (m, variant) =>
+  m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] && m !== 'etan' ? m : null);
 const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
 /** One gets on it, not in: a saddle, no floor */
 export const astride = (id) => !!SPECS[id]?.two || id === 'jetski' || id === 'samlor';
@@ -237,6 +247,8 @@ function out(s) {
       w = side * (q.half + min(1, max(0.5, q.verge * 0.6)));
     kx = q.x - q.dz * w + q.dx * go;
     kz = q.z + q.dx * w + q.dz * go;
+    // the edge of the map's line may lie in the other carriageway: on until the cars end
+    for (let k = 0; k < 24 && among(kx, kz, s.y); k++) ((kx -= q.dz * side * 0.5), (kz += q.dx * side * 0.5));
   }
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
@@ -649,7 +661,7 @@ function tellTraffic() {
   others(play.me.x, play.me.z, 150, seen);
   for (const b of seen) put(b.x, b.z, b.y0, b.yaw, b.hl, b.hw, b.v);
 }
-const top = (S) => Math.round((S.top ? S.top * 3.6 : { tuktuk: 70, scooter: 90, moped: 95, motorbike: 180, bicycle: 32, samlor: 22, songthaew: 125, van: 155, bus: 85, lorry: 95, sports: 280, offroad: 155, hatch: 165, suv: 175, pickup: 165, taxi: 175, sedan: 185 }[S.id]) / 5) * 5; // prettier-ignore
+const top = (S) => Math.round((S.top ? S.top * 3.6 : { tuktuk: 70, frog: 65, scooter: 90, moped: 95, motorbike: 180, bicycle: 32, samlor: 22, songthaew: 125, van: 155, bus: 85, lorry: 95, sports: 280, offroad: 155, hatch: 165, suv: 175, pickup: 165, taxi: 175, sedan: 185 }[S.id]) / 5) * 5; // prettier-ignore
 export const list = LIST.map((id) => ({
   id,
   label: SPECS[id].label,

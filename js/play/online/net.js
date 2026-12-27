@@ -3,6 +3,9 @@
 import { M, BYE, KNOWS, VERSION, HIDDEN, AREA, In, Out, readMove, writeMove, moveLength, writeLook, readLook, writePlay, readPlay, areaOf } from './wire.js'; // prettier-ignore
 import { Teller, Track } from './track.js';
 const steady = () => performance.now(),
+  QUIET = 12000, // ms without a word from the server while somebody is in sight: it is asked for a sign of life (which it gives without waking up)
+  SLOW = 18000, // then the line is slow, and the player is told
+  DEAD = 45000, // and then it is given up and another one opened
   ALIVE = 40000, // ms without a word after which a sign of life is due
   PAUSES = [1000, 2000, 5000, 10000, 20000, 40000, 60000]; // between tries when the server does not answer
 
@@ -41,7 +44,9 @@ class Line {
       for (let i = 0; i < net.hidden.length; i += 32)
         this.send(net.hidden.slice(i, i + 32).reduce((o, m) => o.u32(m), new Out().u8(M.HIDE)));
     };
+    this.heard = steady();
     this.ws.onmessage = (e) => {
+      this.heard = steady();
       if (typeof e.data === 'string') return;
       net.bytesIn += e.data.byteLength;
       net.msgsIn++;
@@ -87,6 +92,7 @@ export class Net {
   ears = {};
   pings = [];
   near = { d: Infinity, n: 0, pace: 1 };
+  slow = false; // nothing has come for a while though somebody is there
   lazy = 0; // seconds between two looks at the others: none in the game, for bots by the hundred half a second
   wait = 0;
   // device: a secret like that of the tab, but it stays, and only the server sees it; hidden: the marks of whom this device has hidden (server/hall.js)
@@ -110,8 +116,10 @@ export class Net {
   }
   set(state) {
     if (state === this.state) return;
+    const was = this.state;
     this.state = state;
-    this.tell('state', state);
+    if (state !== 'on') this.slow = false;
+    this.tell('state', state, was);
   }
   // ---- coming and going ----
   join({ E, N, code = '', open = false }) {
@@ -193,6 +201,7 @@ export class Net {
     if (l.slots[n] === o) l.slots[n] = undefined;
     if (o.lines.size) return;
     this.others.delete(o.tag);
+    this.shoves.delete(o);
     for (const x of this.others.values()) if (x.host === o) x.host = null;
     if (this.riding?.on === o) this.unseat();
     this.tell('leave', o);
@@ -245,6 +254,7 @@ export class Net {
       l.hall = r.u16();
       const knows = r.u8();
       this.world = !!(knows & KNOWS.world);
+      this.stories = !!(knows & KNOWS.story);
       this.evenings = !!(knows & KNOWS.evening); // an older server would take the word for a fault of ours
       clearTimeout(l.late);
       // the same hall twice: the older line goes, the server has seen to it
@@ -339,14 +349,23 @@ export class Net {
   say = (n) => this.all(new Out().u8(M.SAY).u8(n));
   ask = (o, seat) => this.to(o, (n) => new Out().u8(M.ASK).u8(n).u8(seat));
   off = (o) => (o ? this.to(o, (n) => new Out().u8(M.OFF).u8(n)) : this.all(new Out().u8(M.OFF).u8(0)));
-  bump = (o, x, z) =>
-    this.to(o, (n) =>
-      new Out()
-        .u8(M.BUMP)
-        .u8(n)
-        .i8(x * 4)
-        .i8(z * 4),
-    );
+  // Two vehicles that lean on each other touch in every picture. The first push goes at once, what follows is added up and told now and then: a
+  // message for each would be more than the server lets anybody send (server/limits.js), and it would hang up in the middle of a race
+  shoves = new Map(); // Other -> what it has not been told yet
+  shoved = -1e9;
+  bump(o, x, z) {
+    const w = this.shoves.get(o) ?? [0, 0];
+    this.shoves.set(o, [w[0] + x, w[1] + z]);
+    this.shove(steady());
+  }
+  shove(t) {
+    if (!this.shoves.size || t - this.shoved < 600) return;
+    this.shoved = t;
+    const [o, [x, z]] = this.shoves.entries().next().value,
+      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4);
+    this.shoves.delete(o);
+    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)));
+  }
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
   block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
   visit = (o, w = 0) => this.to(o, (n) => new Out().u8(M.VISIT).u8(n).u8(w));
@@ -358,6 +377,7 @@ export class Net {
     const t = steady(),
       now = this.clock.now();
     this.me = me;
+    this.shove(t);
     if (!this.lines.size && t > this.retry) this.call();
     if (this.pings.length && t > this.pings[0]) {
       this.pings.shift();
@@ -367,6 +387,22 @@ export class Net {
     }
     this.wait += dt;
     if (this.wait >= this.lazy) (this.watch(me, now, this.wait), (this.wait = 0));
+    if (![...this.lines].some((l) => l.slot)) return;
+    // whoever has not been heard of for long is taken away: that does not mean that the line is well again
+    const some = this.others.size || this.slow;
+    let quiet = some ? Infinity : 0;
+    for (const l of [...this.lines]) {
+      if (!l.slot || !some) continue;
+      const q = t - l.heard;
+      quiet = Math.min(quiet, q);
+      if (q > QUIET && t - (l.poked ?? 0) > QUIET && l.ws.readyState === 1) ((l.poked = l.spoke = t), l.ws.send('p'));
+      if (q > DEAD) {
+        l.ws.onclose = l.ws.onmessage = null; // it would only say so in a minute
+        l.ws.close();
+        this.closed(l, 1006);
+      }
+    }
+    if (this.slow !== quiet > SLOW && quiet < Infinity) this.tell('slow', (this.slow = quiet > SLOW));
     if (![...this.lines].some((l) => l.slot)) return;
     const s = this.teller.step(now, this.riding ? { ...me, seat: this.riding } : me, this.near);
     for (const l of this.lines) {

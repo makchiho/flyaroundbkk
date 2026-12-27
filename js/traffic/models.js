@@ -5,9 +5,11 @@ import { Mesh } from './mesh.js';
 import { CARS, car, trimOf, lampsOf } from './cars.js';
 import { taxiSign, load } from './extras.js';
 import { moto, scoot, cart, tuk } from './bikes.js';
+import { frog, FRONT, BACK, R as ROUND } from './frog.js';
 import { bus, truck, BUS, LORRY, STYLES } from './big.js';
 import { SPORTS, OFFROAD, wing, expedition, roadster, bicycle, samlor } from '../play/garage/shapes.js';
-import { etan, peddler } from './farm.js';
+import { etan, peddler, dok } from './farm.js';
+import { soundtruck, rowboat } from '../play/garage/story.js';
 import { afloat } from '../play/garage/boats.js';
 export { skin } from './skin.js';
 const make = (f) => (lod) => {
@@ -64,6 +66,13 @@ export const MODELS = {
     low: [1.3, -1.42, 0.6, 0.95],
     high: [1.05, -1.42, 0.7, 1.9],
   }),
+  // Ayutthaya's; the simulation knows it as a tuk-tuk (js/traffic/region.js)
+  frog: open(frog, [3.1, 1.44, 1.72], ROUND, [1.46, 0.7, 0.42, -1.5, 0.74, 0.56], {
+    max: [8, 30, 90],
+    axles: [FRONT, BACK, 0.57],
+    low: [1.3, -1.5, 0.62, 0.95],
+    high: [0.95, -1.5, 0.66, 1.68],
+  }),
   moto: open(moto, [1.9, 0.7, 1.62], 0.285, [0.52, 0.985, 0, -0.88, 0.715, 0], { max: [40, 220, 1600] }),
   scoot: open(scoot, [1.9, 0.7, 1.62], 0.25, [0.6, 0.72, 0.07, -0.92, 0.76, 0], { max: [40, 220, 600], share: { far: 'moto' } }), // prettier-ignore
   cart: open(cart, [1.95, 1.5, 2.2], 0.285, [0.52, 0.985, 0, -0.88, 0.715, 0], { max: [6, 20, 60], low: [0.7, -0.8, 0.6, 0.85] }),
@@ -78,6 +87,9 @@ export const MODELS = {
   longtail: boat('longtail', [11.2, 1.7, 1.9]),
   speedboat: boat('speedboat', [7.6, 2.4, 2.2]),
   jetski: boat('jetski', [3.25, 1.2, 1.1]),
+  rowboat: { ...boat('jetski', [5.6, 1.0, 0.75]), make: make(rowboat) },
+  farmtruck: open(dok, [4.66, 1.84, 2.2], 0.35, [2.13, 0.93, 0.46, -2.5, 0.66, 0.72], { max: [4, 16, 40], axles: [1.5, -1.3, 0.7], low: [2.2, -2.45, 0.75, 1.3], high: [1.0, -0.5, 0.8, 2.2] }), // prettier-ignore
+  soundtruck: large(soundtruck, LORRY, [7.3, 2.36, 4.9], [3.6, 0.88, 0.8, -3.62, 0.69, 0.82], STYLES.truck, { max: [2, 6, 20], low: [3.5, -3.6, 1.05, 2.9], high: [1.5, -3.6, 1.1, 4.4] }), // prettier-ignore
 };
 // what the simulation steers: name and size
 const of = (m) => ({ size: MODELS[m].size, wheel: MODELS[m].trim[0][2] });

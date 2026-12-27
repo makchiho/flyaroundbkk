@@ -33,7 +33,9 @@
 import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11, HUT: 12, BAR: 13}; // prettier-ignore
-export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5 };
+export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5, CLINIC: 6, SEAT: 7, PUBLIC: 8 };
+/** long floors behind galleries: schools, hospitals, the authorities, and what nobody has named; the last three stand in the country only */
+export const isPublic = (st) => st === 3 || st > 5;
 export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
 // What the map knows about the use of a building of these kinds; 0: nothing
@@ -137,9 +139,9 @@ export function form(k, st, s, L, W, H) {
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
   } else if (k === 2) {
-    if (st === S2.SCHOOL || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+    if ((isPublic(st) && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
       f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
-      f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
+      f.ov = isPublic(st) ? 1.1 : 0.6;
       f.rl = st === S2.HOUSE || st === S2.HOTEL ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
       f.wt = Math.max(H - f.hr * 0.5, 3);
     } else f.par = 0.8;
@@ -260,6 +262,8 @@ export class Plan {
   }
 }
 
+const named = (use) =>
+  use === USE.SCHOOL ? S2.SCHOOL : use === USE.CLINIC ? S2.CLINIC : use === USE.OFFICE ? S2.SEAT : S2.PUBLIC;
 // the types of the kinds: r(n) draws numbers for this house; o: what is known about it
 function style(k, o, r) {
   const { L, W, H, reg, near, twins, wet, E, N, cls, use } = o,
@@ -291,13 +295,13 @@ function style(k, o, r) {
   }
   if (k === 2) {
     if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
-    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? named(use) : S2.OFFICE;
     if (use === USE.RESORT) return !city && H < 13 ? S2.HOTEL : S2.FLATS;
     if (use === USE.SHOP && o.sells) return S2.SHOPS;
-    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
+    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return city ? S2.SCHOOL : S2.PUBLIC;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
-    if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.PUBLIC) : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
@@ -490,7 +494,29 @@ class House {
     this.tiled = false;
     this.low = false;
     this.guests = false;
+    this.st = 0; // what broad() has decided, 0: nothing
   }
+}
+// Out in the country what the map calls large and broad is a school, a hospital, an office of the authorities: long floors behind galleries, unless
+// it is said to be a shop. The painter knew it for a mall and drew panes five metres high round all its walls. Low towers are flats and offices
+// a large plain house on the ground of a temple is one of its halls, under the roof of a hall. (A school with a name of its own often stands there too)
+const HALLS = 48; // metres from hall to hall; no more than two follow one that the map knows
+function sacred(o, wats) {
+  const A = o.L * o.W,
+    [L, W] = o.L > o.W ? [o.L, o.W] : [o.W, o.L];
+  if (o.ring || o.L < o.W || A < 170 || W < 8 || W > 22 || L > W * 3.2 || (L < W * 1.25 && o.use !== USE.MONKS) || o.H > 15) return false;
+  if (o.use) return o.use === USE.MONKS;
+  const q = wats.find((q) => q.more > 0 && Math.hypot(q.x - o.x, q.z - o.z) < HALLS);
+  if (q) q.more--;
+  return !!q;
+}
+function broad(o, b, poly) {
+  if (o.k !== 3 && o.k !== 4 && o.k !== 6) return;
+  if (o.ring ? poly.p[o.ring[0] * 3 + 1] > 0 : o.k !== 6 && b[o.i + 3] >> 8) return; // a station that hangs over its street, the upper part of a tower
+  if (o.k !== 6) {
+    if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
+  } else if (o.use === USE.FARM || o.use === USE.WORKS || (o.use === USE.MONKS && o.H < 9 && o.L * o.W < 900)) o.k = 5;
+  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = named(o.use)));
 }
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
@@ -683,7 +709,9 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
         fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
       }
     }
-    let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    let st = hut || (o.st && o.k === 2 ? o.st : 0) || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    if (landKind && o.k === 2 && st !== S2.HOUSE && st !== S2.SHOPS && (o.use === USE.MONKS || st === S2.PUBLIC) && sacred(o, wats))
+      ((o.k = 7), (st = 0), (o.H = Math.min(Math.max(o.H, o.W * 0.68), 13)), (o.low = true));
     o.guests = o.k === 2 && st === S2.HOTEL;
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
@@ -701,7 +729,12 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   };
-  for (const o of all) if (LOW_KINDS.has(o.k)) dress(o);
+  // the halls of the temples: who stands by one and has no name of his own is of the temple too
+  const wats = landKind ? all.filter((o) => o.k === 7).map(({ x, z }) => ({ x, z, more: 2 })) : [];
+  for (const o of all) {
+    if (landKind) broad(o, a ? b : null, poly);
+    if (LOW_KINDS.has(o.k)) dress(o);
+  }
   if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
 // a cell has 25 x 25 squares, counted from the south-west; x, z from its middle

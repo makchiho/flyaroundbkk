@@ -80,6 +80,7 @@ export class Rig extends Thing {
     this.gas = this.hand = this.load = this.slip = this.scraping = 0;
     this.brakes = 0.35;
     this.loose = 0; // 1 while the hand brake has set the tail free, then fading
+    this.at = null; // where it stands: stay()
     this.left = 0; // time not yet stepped
     this.over = 0; // seconds on its side
     this.rise = 0; // being put back on its wheels
@@ -124,7 +125,8 @@ export class Rig extends Thing {
     let brake = this.gear < 0 ? gas : back;
     this.walk = !reverses && v < 0.3 && back > 0.05 && gas < 0.05 ? back : 0; // a bike is pushed back with the feet
     if (this.walk) brake = 0;
-    if (gas < 0.02 && back < 0.02 && fast < 1) brake = max(brake, 0.35); // it does not creep away
+    const idle = gas < 0.02 && back < 0.02;
+    if (idle && fast < 1) brake = max(brake, two ? 0.35 : 1); // it does not creep away
     this.gas += (push - this.gas) * min(1, h * (push > this.gas ? 7 : 14));
     this.brakes += (brake - this.brakes) * min(1, h * 16);
     this.hand = I.brake && !this.down ? 1 : 0;
@@ -153,6 +155,7 @@ export class Rig extends Thing {
           plain = gy - ((g.nx * R[0] + g.nz * R[2]) / g.ny) * q;
         gy += cl(e.y - plain - w.r * 0.215, 0, 0.3);
       }
+      if (w.jolt > 0.001) ((gy += w.jolt), (w.jolt *= 1 - 40 * h)); // an edge in the road: js/play/drive.js says when
       const nu = g.nx * R[3] + g.ny * R[4] + g.nz * R[5],
         gap = (y - gy) * g.ny - (two ? w.r * max(nu, 0.2) : w.r); // a thin wheel that leans stands on its edge
       w.kind = g.kind;
@@ -207,10 +210,26 @@ export class Rig extends Thing {
       this.air = 0;
     } else this.float(h, world);
     if (two && !this.down) this.hold(h, on);
+    this.stay(h, idle && !this.walk && on === this.wheels.length && fast < 0.15);
     b.move(h);
     this.scrape(world);
     this.walls(world, fast);
     this.fate(h, world, on, fast);
+  }
+  // A tyre only slows what slides: on a slope whatever stands crept on, up to half a metre a minute. So it remembers where it came to rest and is
+  // held there, until somebody drives, pushes it or runs into it
+  stay(h, still) {
+    const b = this.body,
+      x = b.p[0],
+      z = b.p[2];
+    if (!still || hypot(b.v[0], b.v[2]) > 0.15 || this.wheels.some((w) => w.G.ny < 0.93)) return void (this.at = null);
+    this.at ??= [x, z];
+    const dx = this.at[0] - x,
+      dz = this.at[1] - z;
+    if (hypot(dx, dz) > 0.12) return void (this.at = null);
+    const k = this.S.mass * 60; // a slope of one in five gives way by 3 cm
+    b.F[0] += dx * k;
+    b.F[2] += dz * k;
   }
   // in the air it is kept from tumbling, and turned towards the ground below
   float(h, world) {

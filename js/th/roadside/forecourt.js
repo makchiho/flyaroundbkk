@@ -120,6 +120,7 @@ export function forecourts(C, boxes, fronts, high = []) {
       const slab = (u, d, l, w) =>
         bare(...P(u, d), a, l - 0.9, w - 0.9, own) &&
         (laid++,
+        C.slabs.push([...P(u, d), a, l / 2 + 1.2, w / 2 + 1]),
         put('slab', ...P(u, d), a, {
           size: [l / 4, 1, w / 4],
           ...(lit ? { v: 100 + Math.max(0, kerb - d - w / 2), seed: D() * 0.6 } : null),

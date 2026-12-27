@@ -259,12 +259,36 @@ for (const kind of ['dog', 'cat', 'hen']) {
   run(0.1);
   ok(!b.gone, kind + ' does not come back');
 }
+// one of a family that finds no wall runs with the one that has found one, not off into the open
+{
+  const h = { ...herds.find((h) => h.id === 'hen' && (h.way?.length || (plan(h, w) && h.way.length))), seed: 5, shelter: null },
+    x = { rain: 0, wet: 0 },
+    me = { x: 0, y: 0, z: 0, v: 0, still: 0 },
+    L = [0, 1].map((m) => new Beast(h, m));
+  let T = 900000;
+  const step = (s) => {
+    for (let i = 0; i < s * 30; i++) {
+      T += 1 / 30;
+      L.forEach((b, m) => {
+        const refuge = (x, y, z) => (m ? [L[0].x + 6, L[0].z, PI, true] : [x - 60, z, 0, false]);
+        b.near = 80;
+        b.step({ dt: 1 / 30, T, hour: 10, x, me, cars: [], w: { ...W, refuge }, say() {} }, false);
+      });
+    }
+  };
+  step(1);
+  ((me.x = L[0].x), (me.z = L[0].z + 14));
+  x.rain = 0.6;
+  step(40);
+  const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
+  ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {
   const rise = (x, z) => 0.3 * x + 0.12 * z, G = { ...W, ground: rise, water: () => null, scene: (E, N) => [E, -N] }; // prettier-ignore
   const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js'); // prettier-ignore
-  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'], macaque: ['stand', 'sit', 'eat'], pony: ['graze', 'rest'], monitor: ['stand', 'bask'] }; // prettier-ignore
+  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'], macaque: ['stand', 'sit', 'eat', 'hold'], pony: ['graze', 'rest'], monitor: ['stand', 'bask'] }; // prettier-ignore
   for (const [kind, acts] of Object.entries(DO)) {
     const K = Ks[kind], A = grow(K, [0, 1, 2]), out = new Float32Array(A.bones.length * 12), h = herds.find((h) => h.id === kind) ?? (kind === 'pony' && { id: kind, key: 'a led one', seed: 7, n: 1, K: { v: 1.6, r: 1 } }); // prettier-ignore
     // as far as anything reaches from the middle as it was grown: a macaque's tail is longer than the rest
@@ -603,6 +627,18 @@ for (const kind of ['dog', 'cat', 'hen']) {
   for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
+// the single ones set by hand: kinds that may be, poses that there are
+{
+  const { PETS } = await import('../../js/th/animals/sites.js');
+  for (const [kind, lon, lat, y, yaw, pose, more] of PETS) {
+    const g = guest({ ...more, kind, E: 0, N: 0, y, yaw, pose }, (x, z) => [x, -z]);
+    ok(
+      lon > 97 && lon < 106 && lat > 5 && lat < 21 && y > -3 && KIND[kind].day.some(([, p]) => p === pose),
+      kind + ' set by hand',
+    );
+    ok(g.beast.kind === kind, kind + ' has its body');
+  }
+}
 // the schools at the rocks in the open sea: never in the rock, out of the water or anywhere by a leap, and heads first
 {
   const { ring } = await import('../../js/th/animals/flocks.js'),
@@ -663,6 +699,70 @@ for (const kind of ['dog', 'cat', 'hen']) {
       );
       ok(gone < n * 0.05 && low > 0.3 && top < -0.3 && leap < 8 && ahead > all * 0.9, `${id}: ${look} swim in open water`);
     }
+  }
+}
+// ---- a garden with its bommies: planted the same every time, nothing out of the water, and the large heads are there ----
+{
+  const { plant } = await import('../../js/th/animals/garden.js');
+  const plot = { kind: 'garden', E: 1008, N: 1008, r: 45, bommies: [[2, 3, 1.6]] },
+    sea = { sites: [plot], waterAt: () => 0, at: () => -4 },
+    grow = () => plant(63, 63, { rich: 1 }, sea),
+    L = grow();
+  ok(JSON.stringify(L) === JSON.stringify(grow()), 'a garden planted twice is the same');
+  ok(
+    L.every((c) => c.every(Number.isFinite)),
+    'every coral has a place and a size',
+  );
+  ok(Math.max(...L.filter((c) => c[4] < 2).map((c) => c[2] + 0.8 * c[5])) > -2.2, 'a bommie stands two metres high');
+  ok(
+    L.every((c) => c[2] + 0.6 * c[5] < 0),
+    'no coral out of the water',
+  );
+}
+// ---- macaques at food laid out for them: they reach for it, eat it sitting, and now and then one runs off; without food nothing changes ----
+{
+  const top = 0.35, flat = { ...W, ground: (x, z) => (hypot(x, z) < 0.8 ? top : 0), water: () => null, dry: () => true }; // prettier-ignore
+  const perch = [1.2, 1.3, 1.25].map((r, i) => Object.assign([r * cos(i * 2), r * sin(i * 2), 0], { nest: 'n' + i, top: 0 })),
+    food = [{ E: 0, N: 0, top, r: 0.8, from: 7, to: 17 }];
+  const real = herds.find((h) => h.id === 'macaque');
+  for (const hour of [10, 20]) {
+    const h = {
+      ...real,
+      seed: 4711,
+      n: 3,
+      E: 0,
+      N: 0,
+      x: 0,
+      z: 0,
+      way: [],
+      nests: perch.map((q) => [q]),
+      jumps: true,
+      site: { perch, food },
+    };
+    const B = [0, 1, 2].map((m) => new Beast(h, m)), c = { T: 9000, dt: 1 / 30, hour, x: { rain: 0, wet: 0 }, me: { x: 1e6, y: 0, z: 0, v: 0, still: 0 }, cars: [], w: flat, say() {} }; // prettier-ignore
+    let grabs = 0, holds = 0, runs = 0, most = 0, high = 0, turned = 0, jump = 0, was = []; // prettier-ignore
+    for (let i = 0; i < 30 * 60 * 20; i++) {
+      c.T += c.dt;
+      B.forEach((b, k) => {
+        const { x: X, z: Z, mode, act } = b;
+        b.step(c, false);
+        if (i) jump = max(jump, hypot(b.x - X, b.z - Z));
+        if (b.act === 'grab' && act !== 'grab') grabs++;
+        if (b.act === 'hold' && b.loot > c.T) holds++;
+        if (b.act === 'grab' && b.grab > 0.5) turned = max(turned, abs(Math.atan2(Math.sin(b.yaw - Math.atan2(b.z, -b.x)), Math.cos(b.yaw - Math.atan2(b.z, -b.x))))); // prettier-ignore
+        if (b.mode === 'away' && mode !== 'away') (runs++, (was[k] = [b.x, b.z]));
+        if (b.mode === 'away') most = max(most, hypot(b.x - was[k][0], b.z - was[k][1]));
+        if (hypot(b.x, b.z) > 2) high = max(high, abs(b.y));
+      });
+    }
+    if (hour === 20) ok(!grabs && !runs, 'they take fruit that is no longer there');
+    else {
+      ok(grabs > 60 && holds > 30 * 60 * 15, `few pieces taken: ${grabs}, eaten for ${holds / 30} s`);
+      ok(runs > 2 && runs < grabs / 3 && most > 7 && most < 9, `runs off ${runs} of ${grabs} times, ${most.toFixed(1)} m`);
+      ok(turned < 0.35, 'reaches past the food: ' + turned.toFixed(2));
+      ok(high < 0.05, 'sits in the air away from its place: ' + high);
+    }
+    ok(jump < 0.3, 'jumps by ' + jump.toFixed(2));
   }
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);

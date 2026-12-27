@@ -207,7 +207,9 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
   edgeOf(d1, 0.004, 0.07, own);
   edgeOf(d0, 0.003, 0.2, body);
   edgeOf(d1, -0.003, 0.12, body);
-  s2.forEach((s) => b.sheet([0, 0.5, 1].map((k) => { const x = mix(d0, d1, k), y = sill(x), z = o.wall(x, y); return [[x, y - 0.002, s * (z - 0.002)], [x, y + 0.012, s * (z - 0.05)], [x, y + 0.012, s * (z - 0.16)]]; }), { out: [mix(d0, d1, 0.5), 0, s * 0.6] })); // prettier-ignore
+  // the sill; in a van one sits over the wheel, and it begins behind the arch
+  const s0 = d0 > C.ax[0] - o.Ra ? C.ax[0] - o.Ra : d0;
+  s2.forEach((s) => b.sheet([0, 0.5, 1].map((k) => { const x = mix(s0, d1, k), y = sill(x), z = o.wall(x, y); return [[x, y - 0.002, s * (z - 0.002)], [x, y + 0.012, s * (z - 0.05)], [x, y + 0.012, s * (z - 0.16)]]; }), { out: [mix(d0, d1, 0.5), 0, s * 0.6] })); // prettier-ignore
   // ---- wipers ----
   const zF = o.edge(cab.front[1])[2] - 0.012,
     w = zF * 2,
@@ -470,6 +472,16 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
     const P = [dx + 0.03, top + 0.04, -0.33];
     t.ink(BLACK, M.plastic).soft(P[0], P[1], P[2], 0.06, 0.08, 0.2, 0.01);
     t.ink([free ? 1 : 0, 0, 0], M.free).quad([P[0] + 0.031, P[1] - 0.032, P[2] + 0.09], [P[0] + 0.031, P[1] - 0.032, P[2] - 0.09], [P[0] + 0.031, P[1] + 0.032, P[2] - 0.09], [P[0] + 0.031, P[1] + 0.032, P[2] + 0.09], flat4, [1, 0, 0]); // prettier-ignore
+  }
+  if (d0 > C.ax[0] - o.Ra) {
+    // a door over the wheel: its card and edges stop at the arch, or they would shave the tyre
+    const off = (p) => Math.hypot(p[0] - C.ax[0], p[1] - C.r) - o.Ra + 0.008,
+      beside = (m, z) => (k, kind) => (!m || kind === m) && Math.abs(m ? b.mid(k)[2] : t.mid(k)[2]) > W / 2 - z;
+    // the floor is one piece across, larger than the wheel: straight cuts before the round one
+    const flat = (k) => k.every((i) => t.pos(i)[1] < C.r * 2);
+    for (const q of [-1, 0, 1]) t.cut((p) => p[0] - C.ax[0] - q * o.Ra * 0.98, flat);
+    for (const s of s2) t.cut((p) => s * p[2] - W / 2 + 0.38, flat);
+    for (const [part, f] of [[t, beside(0, 0.38)], [b, beside(K.dark, 0.3)]]) { part.cut(off, f); part.sift((k, m) => !(f(k, m) && off(part.mid(k)) < 0)); } // prettier-ignore
   }
   const roofIn = Math.max(...C.roof.map((q) => q[1])) - 0.05;
   return {

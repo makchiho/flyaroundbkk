@@ -16,8 +16,8 @@ function ribbon(l) {
     return [m(l, 0) + (z / L) * w, m(l, 1) - (x / L) * w];
   }]; // prettier-ignore
 }
-/** lines: [[[x, z], ...], ...], stretches with corners; where one crosses another, the first one keeps its stones; `curve` lets the courses fan out round the bends of a winding one. They carry whoever walks there */
-export function flags(P, name, lines, width, { seed = 1, lift = 0.09, colour = 0xa2968a, near = 90, close = 16, curve = false } = {}) {
+/** wear: 1 for a way of ruins, where stones are missing, broken or replaced by reddish ones, 0 for one that is kept whole. lines: [[[x, z], ...], ...], stretches with corners; where one crosses another, the first one keeps its stones; `curve` lets the courses fan out round the bends of a winding one. They carry whoever walks there */
+export function flags(P, name, lines, width, { seed = 1, lift = 0.09, colour = 0xa2968a, near = 90, close = 16, curve = false, wear = 1 } = {}) {
   if (curve) lines = lines.map((l) => round3(l));
   const S = lines.flatMap((l, k) => l.slice(1).map((b, i) => {
     const a = l[i], L = hypot(b[0] - a[0], b[1] - a[1]);
@@ -39,13 +39,13 @@ export function flags(P, name, lines, width, { seed = 1, lift = 0.09, colour = 0
         W.push(width / 2 + (q() - 0.5) * 0.12);
         for (let i = 0; i < c; i++) {
           const m = (W[i] + W[i + 1]) / 2, out = abs(m) / (width / 2), edge = i === 0 ? -1 : i === c - 1 ? 1 : 0, r = q(), tone = 1.08 - 0.24 * (1 - out) + (q() - 0.5) * 0.15, h = (q() - 0.5) * 0.01, cut = 0.1 + 0.22 * q(), first = q() < 0.5; // prettier-ignore
-          if (taken(...((p) => [p[0], p[2]])(at(s + d / 2, m, 0)), n) || (edge && r < 0.07)) continue;
+          if (taken(...((p) => [p[0], p[2]])(at(s + d / 2, m, 0)), n) || (edge && r < 0.07 * wear)) continue;
           const j = 0.011, x0 = W[i] + j, x1 = W[i + 1] - j, s0 = s + j, s1 = s + d - j;
           // corners of the stone; at the edge now and then one has broken off
           const Q = [[s0, x0], [s1, x0], [s1, x1], [s0, x1]]; // seen from above: faces that look down carry nobody
-          if (edge && r < 0.32) Q[edge > 0 ? (first ? 3 : 2) : first ? 0 : 1][1] -= edge * cut;
+          if (edge && r < 0.32 * wear) Q[edge > 0 ? (first ? 3 : 2) : first ? 0 : 1][1] -= edge * cut;
           const V = Q.map(([s, w]) => at(s, w, h)), from = g.i;
-          g.ink('granite', shade(r > 0.9 ? 0x9a7f6c : colour, tone), { age: 0.25 + 0.45 * out }).quad(...V, { U: Q.map(([s, w]) => [w + n * 3.1, s]) });
+          g.ink('granite', shade(r > 1 - 0.1 * wear ? 0x9a7f6c : colour, tone), { age: 0.25 + 0.45 * out }).quad(...V, { U: Q.map(([s, w]) => [w + n * 3.1, s]) });
           g.tread.push([from, g.i]);
           if (g.close) for (let k = 0; k < 4; k++) { const A = V[k], B = V[(k + 1) % 4]; g.quad([A[0], A[1] - 0.04, A[2]], [B[0], B[1] - 0.04, B[2]], B, A, { ao: 0.6 }); } // prettier-ignore
         }

@@ -98,10 +98,13 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - The banks have `soft: 26`. With 10 they were so steep that the drawn land lay a metre above the walked one and visitors sank to the waist.
 - `put` of walk.sh sets one down on the bare land; beside a road on a raised bed that is under the drawn ground. Whoever walks there stands right.
 
+### Sanctuary, the hill of the deck
+- The deck with the first view stands 17 m above the sea. The land below towns by the sea was lowered (th/ground) and the hill went with it: a pad of its own (r 24, soft 62) carries it now, before the pad of the court, which cuts its foot.
+
 ### Songkhla Old Town
-- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
+- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Second part, 180 m inland (`ngam.js`): Nang Ngam Road from z 50 to 138 with 27 houses, baker, rice cakes, egg cakes, frozen egg ice cream, and a court where noodles are eaten under an opera stage. Line and width of the road come from the open map; houses, names, stage and its painting are made up.
 - From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.
-- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill, quay and lane is lowered to -0.6 so that no grass comes through the floors.
+- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill and quay is lowered to -0.6 so that no grass comes through the floors, but not under the lane, whose setts follow the land: lowered too, the quay was a step nobody could climb. `put` of walk.sh needs `,=0.05` on the quay, or one stands knee-deep in the slabs.
 
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
@@ -120,9 +123,27 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 
 - Mahathat: the small chedis have a finest model within 4.5 m (rounder, a jar of incense and a lotus at the foot towards +z).
 
-Postcards: `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+Postcards: `gulf-nang-talung.jpg`, `gulf-thale-noi.jpg` Phatthalung; `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
 
 ### Arrivals
 - Every place on land has an `arrive` or shares its site with one that has (chiang-khan-street with chiang-khan, thalang-market with phuket-old-town), but for the places of `missions` that get theirs there. phang-nga-rocks and phra-wat-noi are rocks in the sea: nothing to stand on, so none.
 - Bangkok's sights without a place.js: js/th/sights.js. Tilts of the first look: `arrive.pitch`, sheet docs/thailand/shots/gulf-first-looks.jpg.
 - Open: likay-fair lies across a canal south of z 8 (shots/gulf-likay-canal.jpg): people, strings and the arch hang over water or stand in houses there. Told to `missions`.
+
+## Phatthalung: the shadow theatre (`nang-talung`) and the lake (`thale-noi`)
+
+- `nang-talung`: a hut on the green by the road to the cave temple; that one stands there is made up. Show from 19 to 23 h: a round of 120 s (LOOP) that follows the common clock: tree, hermit, two clowns with arm and jaw of their own, giant, the rider on the cloud from the story `south/shadow`. Figures in `puppets.js`, all our own. By day the carver's table and finished hides. The story's point `phatthalung-stage` and the pin of the province lie before the cloth now.
+- Not done: no voice and no drums are heard; the mats and chairs stay out all day; behind the cloth nobody holds the sticks.
+- `thale-noi`: the long pier of the open map with its hut. Eight buffalo (js/th/animals, `put`) swim a round of their own beside it from 6 to 18.4 h; the first follows the common clock gently, so two players may see them some metres apart. Lilies and egrets are those of `lotus-lake` (two functions exported there). No boat can be hired. The road on stilts over the lake is not built.
+- In `js/th/animals/index.js` one line: the box of a large animal is never lower than a step, or a calf climbs its own back into the sky.
+- Look at the land with `th-samples` of 27 December 17:39 or later: without it Thale Noi is a field.
+
+## Samila: the mermaid (`samila-mermaid`)
+
+- The point of the beach with rounded rocks, a mermaid of bronze, a paved way, lamps, two stalls, casuarinas and people who take pictures. Spot and plaza come from the open map; rocks, stalls and trees are made up.
+- The figure (`mermaid.js`) is our own drawing with our own pose and a shawl, not a copy of the statue that sits there: that one is the work of a sculptor. The text of the place says so.
+- `js/th/beach/index.js` got one condition: the strollers along the water walk straight between two heights, and no longer through a mound between them.
+
+## Hin Ta on the lowered land
+
+- The lane from the village has a pad of its own that takes the hill of the survey away; two puddles of the map's sea are dried. `dry: true` also gives the land its height of the survey back (the lowering by the sea ends there): a large dry pad raised towers of rock at its rim. Give each dry pad a height of its own.

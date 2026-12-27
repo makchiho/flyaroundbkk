@@ -16,7 +16,7 @@ const root = new URL('../../', import.meta.url),
   names = args.filter((a) => !a.startsWith('-')),
   dir = new URL('js/th/', root);
 // Guests over water that stood there before this was asked (27 December 2026): how many a place still owes. The number only goes down; who mends one lowers it
-const OWED = { 'ko-panyee': 1, 'phi-phi': 1, 'hua-hin': 1, 'ko-lipe': 1 };
+const OWED = {};
 // place/name (a regular expression over both) -> why nobody has to stand on it
 const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
@@ -28,6 +28,7 @@ const AIRY = [
   [/promthep\/stones in the trail/, 'pebbles no higher than a sole, trodden into the way'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
+  [/phu-thok\/(steps|stair to level)/, 'stairs of planks: they carry, and what stops one are the rails (g.bar)'],
   [/pai-view\/maize on mats/, 'maize laid out to dry'],
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
   [/erawan-falls\/trail/, 'steps of logs that lie a hand higher than the trodden earth between them'],
@@ -82,7 +83,7 @@ if (!isMainThread) {
     { finish, gridded } = await import('../../js/th/kit/paper.js'),
     { M } = await import('../../js/th/kit/mats.js'),
     { site } = await import('../../js/th/site.js'),
-    { lift } = await import('../../js/th/pads.js'),
+    { lift, relief, reliefs } = await import('../../js/th/pads.js'),
     { WEST, SOUTH } = await import('../../js/land/height.js'),
     { floor, ceil, min, max, abs, hypot, cos, sin, round } = Math,
     SOFT = new Set([M.leaf, M.cloth, M.water, M.lamp, M.neon, M.rope, M.thatch]),
@@ -208,11 +209,12 @@ if (!isMainThread) {
   };
   const three = (F) => Array.from({ length: F.length / 9 }, (_, i) => F.slice(i * 9, i * 9 + 9));
   let bad = 0;
+  const wider = new Map(); // place -> how far out it asked for the land after all
   for (const name of names) {
     const { place, build } = await import(new URL(`${name}/index.js`, dir)),
       s = site(place);
     // how far out it asks for the land, then with the true land
-    let box = [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0, deep = () => 0; // prettier-ignore
+    let box = wider.get(name) ?? [-150, -150, 150, 150], S, told, ground = () => 0, tread = ground, crusted = () => false, sea = 0, deep = () => 0; // prettier-ignore
     for (let k = 0; k < 3; k++) {
       const c = [0, 1, 2, 3].map((q) => s.toCountry(box[q & 1 ? 2 : 0], box[q & 2 ? 3 : 1])),
         E = c.map((p) => p[0]),
@@ -221,6 +223,10 @@ if (!isMainThread) {
         y0 = place.level ?? H(s.E, s.N) - lift(place),
         asked = [1e9, 1e9, -1e9, -1e9];
       ground = (x, z) => H(...s.toCountry(x, z)) - y0;
+      await reliefs(min(...E), min(...N), max(...E), max(...N));
+      // where a place shapes its ground the feet stand on the fine sum, with what its own mesh adds (js/land/patch.js)
+      crusted = (x, z) => relief(...s.toCountry(x, z), true)?.crust > 0; // there the mesh is a net laid over the sum: a few centimetres between them
+      tread = (x, z) => ((r) => (r?.part >= 0.99 ? r.y + r.crust - y0 : ground(x, z)))(relief(...s.toCountry(x, z), true));
       sea = -y0;
       deep = (x, z) => ((p) => H.wet(...p) - H(...p))(s.toCountry(x, z)); // how deep the water is
       S = new Smith(place, { grid: null });
@@ -229,6 +235,9 @@ if (!isMainThread) {
       if (asked[0] >= box[0] && asked[1] >= box[1] && asked[2] <= box[2] && asked[3] <= box[3]) break;
       box = [min(box[0], asked[0] - 10), min(box[1], asked[1] - 10), max(box[2], asked[2] + 10), max(box[3], asked[3] + 10)];
     }
+    // parts are modelled only now, and the squares are held against the land after that: far out it would be the last height at the edge
+    const land = ground, out = [...box]; // prettier-ignore
+    ground = (x, z) => ((out[0] = min(out[0], x)), (out[1] = min(out[1], z)), (out[2] = max(out[2], x)), (out[3] = max(out[3], z)), land(x, z)); // prettier-ignore
     // what carries and what stops: parts, copies, and what is given by hand
     const carry = new Map(), walls = [], blocks = [], look = [], tell = new Map(); // prettier-ignore
     for (const [k, [a]] of told.notes.filter(([k]) => k === 'bump')) {
@@ -287,9 +296,9 @@ if (!isMainThread) {
         const q = cos(t), r = sin(t), to = (u, v) => [x + u * a * q + v * d * r, z + v * d * q - u * a * r]; // prettier-ignore
         const one = !!rows;
         for (const [u, v, w] of flat) {
-          const [X, Z] = to(u, w), Y = y + v * b, up = Y - max(ground(X, Z), sea); // prettier-ignore
+          const [X, Z] = to(u, w), Y = y + v * b, up = Y - max(tread(X, Z), sea); // prettier-ignore
           if (
-            up > 0.01 &&
+            up > (crusted(X, Z) ? 0.1 : 0.01) &&
             up < 0.1 &&
             !carry.get(key(floor(X / B), floor(Z / B)))?.some((t) => abs(over(t, X, Z) - Y - 0.1) < 0.11)
           ) {
@@ -301,7 +310,7 @@ if (!isMainThread) {
           if (one) break;
         }
         for (let k = 0; k < W.length; k += 6) {
-          const [p0, p1] = [to(W[k], W[k + 1]), to(W[k + 2], W[k + 3])], l = hypot(p1[0] - p0[0], p1[1] - p0[1]), X = (p0[0] + p1[0]) / 2, Z = (p0[1] + p1[1]) / 2, g = ground(X, Z); // prettier-ignore
+          const [p0, p1] = [to(W[k], W[k + 1]), to(W[k + 2], W[k + 3])], l = hypot(p1[0] - p0[0], p1[1] - p0[1]), X = (p0[0] + p1[0]) / 2, Z = (p0[1] + p1[1]) / 2, g = tread(X, Z); // prettier-ignore
           if (l < 0.8 || y + W[k + 4] * b > g + 0.7 || y + W[k + 5] * b < g + 1.5) continue;
           if (walls.some(([a, b, c, d]) => ((L, t) => hypot(a + (c - a) * t - X, b + (d - b) * t - Z) < 0.5)(0, min(1, max(0, ((X - a) * (c - a) + (Z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1)))))) continue; // prettier-ignore
           note(what, 'wall', [X, g + 1, Z], { over: l, cost, of: rows?.length });
@@ -309,12 +318,18 @@ if (!isMainThread) {
         }
       }
     }
+    for (const [k, [x, z]] of told.notes) if (k === 'crowd') ground(x, z);
+    if (out.some((v, i) => v !== box[i]) && !wider.has(name)) {
+      wider.set(name, out.map((v, i) => (i < 2 ? v - 10 : v + 10))); // prettier-ignore
+      names.splice(names.indexOf(name) + 1, 0, name); // once more, with enough of it
+      continue;
+    }
     // and the people a place puts there: is a floor over their feet? A crowd without y stands on the land, not on what was built there
     for (const [k, q] of told.notes) {
       if (k !== 'crowd') continue;
       const [x, z, , r = 3, { y } = {}] = q,
         off = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].map(([a, b]) => {
-          const X = x + a * r, Z = z + b * r, g = max(ground(X, Z), sea), Y = y ?? g, all = [Y, ...(carry.get(key(floor(X / B), floor(Z / B))) ?? []).map((t) => over(t, X, Z))]; // prettier-ignore
+          const X = x + a * r, Z = z + b * r, g = max(tread(X, Z), sea), Y = y ?? g, all = [Y, ...(carry.get(key(floor(X / B), floor(Z / B))) ?? []).map((t) => over(t, X, Z))]; // prettier-ignore
           return max(...all.filter((h) => h < Y + 1.6)) - Y; // how far the floor is over the feet
         }).sort((a, b) => a - b); // prettier-ignore
       if (off[1] > 0.15) (bad++, console.log(`${name}: a crowd at ${x.toFixed(1)} ${z.toFixed(1)} stands ${off[2].toFixed(2)} m deep in the floor: y ${(off[2] + (y ?? max(ground(x, z), sea))).toFixed(2)}`)); // prettier-ignore

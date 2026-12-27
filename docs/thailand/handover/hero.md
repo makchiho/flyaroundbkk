@@ -175,9 +175,10 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - `tools/dev/hero/climb.mjs` draws the way up on to a ledge without a browser.
 
 ## Whole figures out of files
-- `hero.look({ figure: 'man' })`, `'woman'` or `'office'`: person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. `PEOPLE` in `figures.js` puts them into the menu, where they take the place of the two bodies made here; take that word out of the exports of `index.js` and those are back.
+- `hero.look({ figure: 'shirt' })`, `'blossom'`, `'blouse'` or `'office'` (`man` and `woman`, in jackets, are gone: `SENT` and `known()` in figures.js turn them into
+  shirt and blouse, and what is sent to others is the place in `SENT`, so nothing in it may move): person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. `PEOPLE` in `figures.js` puts them into the menu, where they take the place of the two bodies made here; take that word out of the exports of `index.js` and those are back.
 - `node tools/test/figures.mjs --say`: recordings against the file's own way of reading them, slip and depth of the soles from 0 to 6 m/s.
-- On the stage: `await shot({ wear: { figure: 'man' }, v: 1.4, t: 2 })`. In a street: docs/thailand/shots/hero-man-street.jpg.
+- On the stage: `await shot({ wear: { figure: 'shirt' }, v: 1.4, t: 2 })`. In a street: docs/thailand/shots/hero-man-street.jpg.
 - `pack()` carries the figure: bit 4 of the first byte, its number in the second. FIGURES only grows at the end.
 - Their pictures for the menu are cut from the stage: js/play/hero/people/.
 - Helmet: a thing like those in the hands (`HELMET`, kind `helmet` in goods.js), on where a seat has `helmet: true`; the hair is pressed into its room by the corners' program. Lids and socks are only colour, laid over the picture in `shade-whole.js` (`over`); where eyes and shoes are painted stands in FIGURES. `eyes` there also has how far forward the face goes, or hair in front would be painted as lid.
@@ -219,12 +220,18 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   three.js, no bones: the crowd can have both. Whom to look at is `manners.js` (also the camera close by, `watched`); in a story the other one is
   looked at, but whether they look back is part `people`. The wardrobe shows cards only, there is no close view in it.
 - `FACE` in shade-whole.js mends what the painting left, by place in the pose of the corners (`face` in figures.js): hair painted on the forehead, the line of
-  a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). A chin of flat pieces gets
-  round slopes from `rounded()` in mend.js, and its relief goes, which was made for the old slopes. The businessman's white fringe between shirt and jacket
-  is left: both lie at the same distance.
+  a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). The young man's chin ended in an
+  edge: `chinned()` in mend.js divides it (22 corners more) and draws it round; its relief goes, which was made for the old slopes. The businessman's
+  jacket ends on his shirt along one drawn line (`lapel`), hers on the skin (`bare`). Cheeks and jaws get even slopes (`jaw`) from `smoothed()`. In swimwear every
+  sleeve gets a new end from `cuff()` in swim.js.
+- Swimming clothes (swim.js): corners in one place stay together whatever they are marked as (figures.mjs checks it); arms are divided finer, or the hem of
+  the old sleeve shows as a step; men have a stand-up collar with a drawn edge (`neck`). Under the
+  arms the old shirt was open, `lining()` closes it. The businessman in swimwear has 20,880 triangles, the most any figure may have.
+- Bare arms under short sleeves hung partly on the trunk and came out in points at a handlebar: `elbows()` in mend.js.
+- The young man's head once had a beard: `stubble` (hair runs out before the ears) and `olive` (skin of the jaw) in shade-whole.js.
 - `sea.js`: sea or river, by water at the height of the sea all round; `node tools/test/hero-sea.mjs --map` shows it on the real tiles. A river 400 m wide and
   more counts as sea (the last bend below Krabi, the Kraburi at Ranong).
-- Weak: on men in swimming clothes a step in the sleeve near the elbow where the old short sleeve ended, a nick at the edge of the chest in profile. Not the
+- Weak: on men in swimming clothes a nick at the edge of the chest in profile. Not the
   radius of that sleeve and not the bones: both tried.
 - Missing: the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.

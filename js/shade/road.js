@@ -15,6 +15,8 @@ vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
   float far = smoothstep(.3, 3., fs);
   // where the night is dark the lamps of small streets are few and weak, and the eye is wide open: at a city's strength they shone white
   lc *= mix(c < 3.5 ? .6 : .3, 1., uHere.x * uHere.x);
+  // eyes in the middle of that light take most of its colour out: grey tar stays grey brown and does not turn into sand
+  lc = mix(vec3(dot(lc, vec3(.2126, .7152, .0722))), lc, mix(.45, 1., far));
   return lc * pool * uNight * (c < 3.5 ? mix(1.5, 5.2, far) : c < 5.5 ? mix(1.05, 2.1, far) : mix(.8, 1.3, far));
 }
 `;
@@ -61,7 +63,11 @@ vec3 lampGlint(vec3 p, float u, float s, float hw, float c) {
   float det = X.x * Y.y - X.y * Y.x;
   if (abs(det) < 1e-9) return vec3(0.);
   vec2 along = vec2(Y.y * S.x - X.y * S.y, X.x * S.y - Y.x * S.x) / det, across = vec2(Y.y * U.x - X.y * U.y, X.x * U.y - Y.x * U.x) / det;
-  vec3 W = normalize(vec3(dot(V.xz, across), V.y, dot(V.xz, along)));
+  // on a ramp the eye is higher above the road than above the horizon: without its slope the way up glowed like a sheet of light
+  vec3 up = cross(dFdx(p), dFdy(p));
+  up /= max(length(up), 1e-9) * (up.y < 0. ? -1. : 1.);
+  vec3 W = normalize(vec3(dot(V.xz, across), max(dot(V, up), .02 * d), dot(V.xz, along)));
+  k *= mix(.22, 1., smoothstep(.9972, .9995, up.y));  // and from the slope the lamps farther up are hidden behind each other's light
   float sp = c < 3.5 ? 32. : 26., dir = W.z > 0. ? -1. : 1., n0 = floor(s / sp), sum = 0.;
   for (int i = 0; i < 4; i++) {
     float n = n0 + dir * float(i);
@@ -72,7 +78,8 @@ vec3 lampGlint(vec3 p, float u, float s, float hw, float c) {
     sum += (.04 + .96 * f * f * f * f * f) * .07 / (3.14 * q * q) / r2;
   }
   vec3 lc = mix(vec3(1., .56, .22), vec3(1., .80, .55), step(.5, h11(floor((p.x + uO.x) / 900.) + floor((p.z + uO.y) / 900.) * 7.) + (c < 3.5 ? .15 : -.1)));
-  return lc * k * sum * (c < 3.5 ? 300. : 130.) / (4. * W.y + .25);
+  lc = mix(vec3(dot(lc, vec3(.2126, .7152, .0722))), lc, .6);  // as in lampPool()
+  return lc * k * sum * (c < 3.5 ? 110. : 60.) / (4. * W.y + .25);
 }
 `;
 const ROADFN =
@@ -220,7 +227,8 @@ vec3 street(float c, float fl, out vec3 em) {
   float curb = smoothstep(hw - .02, hw + .0, abs(u));
   em = vec3(0.);
   vec3 pool = vec3(0.);
-  if (dark < .5) pool = lampPool(vP, u, s, hw, c, fs);
+  // tar is the darkest thing on a street, by lamplight too
+  if (dark < .5) pool = lampPool(vP, u, s, hw, c, fs) * mix(dirt > .5 || fl > 255.5 ? 1. : .55, 1., smoothstep(.3, 3., fs));
   if (dark < .5) em = a * pool + lampGlint(vP, u, s, hw, c) * (.6 + .8 * m.r) * (1. - curb);
   if (c < 4.5) {
     float dr = length(uCam - vP);
@@ -303,8 +311,10 @@ void main() {
   float fl = mod(vK.y, 1000.);
   vec4 n = ns(vec2(vP.x + vP.z, vP.y * 3.) * .04), m = ns(vP.xz * .2);
   float ao = 1.;
-  if (!side && vK.x < 7.5)
+  if (!side && vK.x < 7.5) {
     a = street(vK.x, fl, em);
+    ao = .9;  // as on the ground: no step where a ramp begins
+  }
   else if (!side) {
     a = vec3(.34, .33, .31) * (.8 + .3 * m.r);
     float r = smoothstep(.10, .05, abs(abs(vR.x) - .72));
@@ -332,7 +342,7 @@ void main() {
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
   gStreet = 0.;
-  gl_FragColor = vec4(lit(a, N, vP, .88, 0., .04, ao) + em, 1.);
+  gl_FragColor = vec4(lit(a, N, vP, side ? .88 : gRough, 0., .04, ao) + em, 1.);
 }
 `;
 

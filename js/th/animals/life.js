@@ -5,6 +5,7 @@ import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { dish, course, fruit, FAR } from './meal.js';
 import { dice } from '../../play/online/clock.js';
 const { sin, cos, atan2, hypot, abs, min, max, PI, floor, exp } = Math,
   TAU = 2 * PI,
@@ -69,7 +70,7 @@ const ALIKE = {
   alarm: ['look'],
   sit: ['stand'],
 };
-const LOW = new Set(['sleep', 'lie', 'sit', 'loaf', 'scratch', 'soak', 'bask', 'roost']);
+const LOW = new Set(['sleep', 'lie', 'sit', 'hold', 'loaf', 'scratch', 'soak', 'bask', 'roost']);
 
 export class Beast {
   constructor(h, m) {
@@ -155,11 +156,13 @@ export class Beast {
     const unseen = !this.here || h.lead || !(this.near > 5);
     if (I.gone !== this.gone && unseen) this.gone = !!I.gone;
     if (!I.gone || this.gone) this.den = null;
-    else if (HOME[this.kind] && !this.den) {
+    else if (HOME[this.kind] && (!this.den || (!this.den[3] && h.shelter?.at > c.T - 60))) {
+      // the first of a family to find a wall calls the others there; whoever has set out into the open turns back
+      const den = h.shelter?.at > c.T - 60 ? h.shelter.den : w.refuge(this.x, this.y, this.z, me);
+      if (den[3] && h.shelter?.den !== den) h.shelter = { den, at: c.T };
       // side by side along the wall, not all in one place
-      const [x, z, a, wall] = (this.den = w.refuge(this.x, this.y, this.z, me)),
-        o = wall ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
-      ((this.den[0] = x - sin(a) * o), (this.den[1] = z - cos(a) * o));
+      const o = den[3] ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
+      this.den = [den[0] - sin(den[2]) * o, den[1] - cos(den[2]) * o, den[2], den[3]];
     }
     const den = this.den;
     if (den) {
@@ -168,6 +171,9 @@ export class Beast {
       // it turns round before it sits down
       I.act = abs(turnTo(den[2] - this.yaw)) < 0.35 || this.up > 0.3 ? HOME[this.kind] : 'stand';
     }
+    // food within reach of where it sits: it looks that way and takes a piece
+    this.grab = 0;
+    const food = !den && !I.v && h.site?.food && this.kind === 'macaque' ? this.table(c, tx, tz) : null;
     // back in its place at once only where nobody sees it
     const off = hypot(tx - this.x, tz - this.z);
     if (
@@ -206,7 +212,7 @@ export class Beast {
       } else if (this.kind !== 'elephant' || d < shy * 0.5) this.flee(c, dx, dz);
     } else if (me.eats && this.mode === 'calm' && this.kind === 'macaque' && d < 14 && now > (c.robbed || 0)) {
       // one of the troop is quicker than you
-      ((this.mode = 'snatch'), (this.till = now + 6), (c.robbed = now + 25));
+      ((this.mode = 'snatch'), (this.till = now + 6), (c.robbed = now + 25), (this.fruit = fruit(s, floor(now))));
       c.say('monkey.chatter', this, 1);
     } else if (me.eats && this.mode === 'calm' && (this.kind === 'dog' || this.kind === 'cat') && d < 9)
       ((this.mode = 'come'), (this.till = now + 5));
@@ -273,6 +279,7 @@ export class Beast {
       ((gx = this.x + dx * f), (gz = this.z + dz * f), (face = atan2(-dz, dx)));
       want = f ? min(t.run * 0.6, max(cap, (d - near) * 1.1)) : 0;
       act = f ? 'go' : this.mode === 'eat' ? 'eats' : 'beg';
+      if (act === 'eats' && this.kind === 'macaque') ((act = 'hold'), (this.loot = this.fed), (this.fruit ??= fruit(s, 0)));
       if (this.mode === 'eat' && !f && now > this.fed) this.mode = 'come';
     } else {
       const e = hypot(tx - this.x, tz - this.z);
@@ -280,10 +287,30 @@ export class Beast {
       else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
       if (h.lead && !want && I.act === 'go') act = 'stand';
-      if (den) want = e > 0.35 ? min(t.run * 0.45, 0.4 + e) : 0;
+      if (den) want = e > 0.35 ? min(t.run * (this.kind === 'dog' ? 0.45 : 0.8), 0.4 + e) : 0; // hens and cats run from the rain, a dog trots
       if (!want && (den || !LOW.has(I.act))) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
-      if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
+      if (food && !want && e < 0.5) {
+        const u = food.grab ? 0 : food.left;
+        face = food.yaw;
+        if (abs(turnTo(food.yaw - this.yaw)) > 0.3) act = 'stand';
+        else if (food.grab) ((act = 'grab'), (this.grab = food.grab), (this.loot = 0));
+        else if (u) ((act = 'hold'), (this.loot = now + u));
+        else if (act === 'eat') act = 'sit'; // nothing in its hands
+        // some would rather eat theirs alone
+        if (food.runs && this.ran !== food.n && u > 9 && d > shy && !far && this.loot > now) this.off(c, food, u);
+      } else if (this.loot > now && !(this.v > 0.1)) ((act = 'hold'), (want = 0));
+      // elsewhere it has found something small by itself
+      else if (act === 'eat' && !want && this.kind === 'macaque')
+        ((act = 'hold'), (this.found = now + 0.5), (this.fruit ??= fruit(s, 0)));
+    }
+    if (this.mode === 'away') {
+      [gx, gz] = this.goal;
+      const e = hypot(gx - this.x, gz - this.z);
+      want = e > 0.3 ? t.run * 0.6 : 0;
+      act = want ? 'go' : 'hold';
+      face = null;
+      if (this.loot < now) this.mode = 'calm';
     }
     // it has to get up before it can go
     if (want > 0 && this.up > 0.25) want = 0;
@@ -293,6 +320,36 @@ export class Beast {
     this.act = act;
     this.sound(c, act);
     this.pose(c, act, far);
+  }
+  // what it does at the food by its place now, or null
+  table(c, x, z) {
+    const { w, dt } = c,
+      { I, h } = this;
+    // where the piece lies is asked again now and then: the scene moves, and hours pass
+    if (!(c.T < this.asksFood) || this.dishAt !== I.turn || this.dishX !== x) {
+      ((this.asksFood = c.T + 3), (this.dishAt = I.turn), (this.dishX = x));
+      this.dish = dish(h.site.food, x, I.top ?? this.y, z, c.hour, w.scene, this.s);
+    }
+    if (!this.dish) return null;
+    const q = course(this.s, c.T, (this.meal ??= {}));
+    q.yaw = atan2(-(this.dish[2] - z), this.dish[0] - x);
+    if (this.piece !== q.n) ((this.piece = q.n), (this.fruit = fruit(this.s, q.n)));
+    return q;
+  }
+  // off with it, away from the others, where the way is free
+  off(c, food, left) {
+    const { w } = c,
+      [X, , Z] = this.dish,
+      a = atan2(-(this.z - Z), this.x - X);
+    this.ran = food.n;
+    for (const q of [0, 0.7, -0.7, 1.4, -1.4]) {
+      const b = a + q + 0.4 * (dice(this.s, 99, food.n) - 0.5),
+        u = this.x + cos(b) * FAR,
+        v = this.z - sin(b) * FAR;
+      if (w.way(this.x, this.y, this.z, u, v) < 0.97 || !w.dry(u, v, this.h.K)) continue;
+      ((this.mode = 'away'), (this.goal = [u, v]), (this.till = c.T + left));
+      return void c.say('monkey.chatter', this, 0.8);
+    }
   }
   // before sunrise the cock flutters up on something, a wall or a cart by the house, crows from there, and comes down when the day has begun
   fence(c) {
@@ -443,7 +500,8 @@ export class Beast {
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
       y =
-        (high || this.mode === 'calm') && I.top !== undefined
+        // away from its place it has the ground under it
+        (high || this.mode === 'calm') && I.top !== undefined && (I.v || hypot(gx - this.x, gz - this.z) < 1.2)
           ? I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
@@ -603,8 +661,36 @@ export class Beast {
         blend(q, q, poseOf(B, 'pick'), (1 - m) * 0.8);
         q[P.jaw] += 0.08 * sin(now * 4) * m;
       }
-    } else if (id === 'macaque' && (act === 'eat' || act === 'eats')) q[P.jaw] += 0.12 * max(0, sin(now * 11));
-    else if (id === 'cat') ((q[P.side] += 0.3 * sin(now * 0.7 + this.s)), (q[P.wave] = 0.12), (q[P.beat] = now * 1.3));
+    } else if (id === 'macaque') {
+      if (act === 'hold') {
+        // a bite, then the hands sink a little and it chews
+        const u = (now * 0.24 + this.seed) % 1,
+          m = cl(u * 9) * cl((0.42 - u) * 9);
+        for (const i of [0, 1]) ((q[foot(i) + 1] += 0.2 * m), (q[foot(i)] -= 0.08 * m));
+        q[P.nod] -= 0.15 * m;
+        q[P.jaw] += m * 0.16 * max(0, sin(now * 7)) + (1 - m) * 0.1 * max(0, sin(now * 12));
+        q[P.look] *= 0.4;
+      } else if (act === 'eat' || act === 'eats') q[P.jaw] += 0.12 * max(0, sin(now * 11));
+      else if (this.grab && this.dish) {
+        // one arm out to the piece, the body after it, and back
+        const o = this.dish,
+          g = this.B.height * this.scale,
+          a = cl((this.grab - 0.3) * 3.6) * cl((1.04 - this.grab) * 4),
+          m = a * a * (3 - 2 * a),
+          X = o[0] - this.x,
+          Z = o[2] - this.z,
+          far = X * cos(this.yaw) - Z * sin(this.yaw),
+          i = (this.s >> 3) & 1,
+          side = (X * sin(this.yaw) + Z * cos(this.yaw)) * (i ? -1 : 1);
+        q[P.x] += m * cl((far - 0.28) / g, 0, 0.45);
+        q[P.nod] -= 0.25 * m;
+        q[P.pitch] += m * cl((0.5 * (o[1] - this.y)) / g - 0.1, -0.1, 0.3);
+        q[foot(i) + 4] += 0.15 * m * cl((o[1] - this.y) / g);
+        q[foot(i)] += m * ((far - 0.02) / g - 0.42);
+        q[foot(i) + 1] += m * ((o[1] - this.y + 0.03) / g) + 0.25 * m * (1 - m) * 4;
+        q[foot(i) + 2] += m * (side / g - 0.15);
+      }
+    } else if (id === 'cat') ((q[P.side] += 0.3 * sin(now * 0.7 + this.s)), (q[P.wave] = 0.12), (q[P.beat] = now * 1.3));
     else if (id === 'monitor')
       ((q[P.wave] = this.swims ? 0.42 : 0.12 * cl(this.v)), (q[P.beat] = this.beat * (this.swims ? 5 : 4)));
     else if (id === 'hen') {

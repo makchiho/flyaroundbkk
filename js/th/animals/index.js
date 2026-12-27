@@ -23,12 +23,15 @@ import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
+import * as pieces from './pieces.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { PETS } from './sites.js';
+import { geo } from '../../land/frame.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
@@ -121,7 +124,7 @@ const release = (h) => {
 // from among the trees
 function mouth(s) {
   const low = land.at(s.x, s.z);
-  if (s.low !== undefined && abs(s.low - low) < 0.5 && s.asks > tick) return void ((s.x += s.dx), (s.z += s.dz));
+  if (s.low !== undefined && abs(s.low - low) < 0.5 && s.asks > tick) return void rooted(s);
   s.low = low;
   s.asks = tick + 1200; // finer ground may have come
   let best = 0.25,
@@ -135,13 +138,24 @@ function mouth(s) {
         steep = hypot(gx, gz) / 24;
       if (steep * (1 - r / 900) > best) ((best = steep * (1 - r / 900)), (at = [x - s.x, z - s.z, Math.atan2(gz, -gx)]));
     }
-  s.up = at ? 4 : 11;
-  s.out = at?.[2] ?? s.toward;
-  s.dx = at?.[0] ?? 0;
-  s.dz = at?.[1] ?? 0;
-  s.x += s.dx;
-  s.z += s.dz;
-  s.y = land.at(s.x, s.z);
+  const [dx, dz, out] = at ?? [0, 0, s.toward];
+  s.to = { dx, dz, out, up: at ? 4 : 11, y: land.at(s.x + dx, s.z + dz) };
+  if (s.out === undefined || s.d > 4000) Object.assign(s, s.to);
+  rooted(s);
+}
+const rooted = (s) => ((s.x += s.dx), (s.z += s.dz));
+// finer ground may show the mouth elsewhere: the ribbon in the sky wanders there within some ten seconds and does not jump
+function wander(s, dt) {
+  const { to } = s,
+    k = 1 - Math.exp(-dt / 3.5),
+    x = (to.dx - s.dx) * k,
+    z = (to.dz - s.dz) * k;
+  s.dx += x;
+  s.dz += z;
+  s.x += x;
+  s.z += z;
+  for (const q of ['up', 'y']) s[q] += (to[q] - s[q]) * k;
+  s.out += atan2(sin(to.out - s.out), cos(to.out - s.out)) * k;
 }
 let spots = null;
 // no branches there for a flying fox to hang from
@@ -183,6 +197,13 @@ function sites(eye) {
       const o = [e, n, max(0, (q.y ?? 0) + p.y0 - land.at(x, z))];
       return q.nest ? Object.assign(o, { nest: q.nest, top: (q.y ?? 0) + p.y0 }) : o;
     });
+    // and where food is laid out for it (meal.js)
+    s.food = p.rows.points
+      .filter((q) => q.kind === 'feast')
+      .map((q) => {
+        const [E, N] = at.toCountry(q.x, q.z);
+        return { E, N, top: (q.y ?? 0) + p.y0, r: q.r, from: q.from, to: q.to };
+      });
     resettle(s);
   }
   // and where a troop is at home in a street, some sit on its wires: two lines, once the poles are there
@@ -299,8 +320,22 @@ function body(b, px, dt) {
   A.gz = -tan(b.slope) * sin(b.yaw);
   A.low = b.up > 0.5 ? 0.55 : 1;
   show.add(cast, A, r[2], px, feet && !air ? F : null);
+  if (b.fruit && b.kind === 'macaque' && abs(px) > 14 && (b.loot > c.T || b.found > c.T || b.grab > 0.62)) inHand(b, rig, s);
   stat.bodies++;
   return true;
+}
+// the piece it has: in the hand that took it, in both hands while it sits and eats, in the mouth on the way
+function inHand(b, rig, s) {
+  const how = b.grab ? ((b.s >> 3) & 1 ? 'left' : 'right') : b.act === 'hold' ? 'both' : 'mouth';
+  pieces.hold(
+    b,
+    rig,
+    s,
+    how,
+    b.grab ? 1 : b.loot > c.T ? min(1, (b.loot - c.T) / 18) : 0.2,
+    b.fruit,
+    (b.seed * 7 + (b.piece || 0) * 0.37) % 1,
+  );
 }
 const B_HEAVY = new Set(['elephant', 'buffalo', 'cow']);
 const A = { x: 0, y: 0, z: 0, scale: 1, yaw: 0, coat: null };
@@ -656,6 +691,7 @@ function strung(h, r) {
 export function init(ctx) {
   ({ Tr } = ctx);
   show.init();
+  pieces.init();
   swarm.init();
   on = true;
   // large animals are in the way of people and vehicles
@@ -684,7 +720,7 @@ const box = (b) => {
     x: b.x,
     z: b.z,
     y0: b.y,
-    y1: b.y + b.B.height * b.scale,
+    y1: b.y + max(1.3, b.B.height * b.scale), // never lower than a step (STEP_UP in play/solid.js), or a calf climbs its own back
     yaw: b.yaw,
     hl: L * b.scale * 1.15,
     hw: W * b.scale,
@@ -715,9 +751,10 @@ export function update(dt, eye) {
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
   }
-  if (tick % 20 === 1) (look(eye), sites(eye));
+  if (tick % 20 === 1) (look(eye), sites(eye), keep(eye));
   meet(dt, eye);
   show.begin(E.camera);
+  pieces.begin(E.camera);
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
@@ -733,6 +770,7 @@ export function update(dt, eye) {
   smoke.begin();
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
+      if (s.to) wander(s, min(dt, 0.1));
       smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
@@ -753,6 +791,7 @@ export function update(dt, eye) {
   if (land.on) reef.update(eye, c.T, w.sites, w, swarm.swim);
   deep.look(eye, c.T, w);
   show.end();
+  pieces.end();
   swarm.end();
   // whom the traffic has to wait for
   large.length = 0;
@@ -767,8 +806,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;
@@ -801,6 +840,19 @@ export function near(x, z, r = 12) {
   return out.sort((a, b) => a.d - b.d);
 }
 const placed = new Map();
+// the single ones that belong to a spot (PETS in sites.js) are there while somebody is near and it is dry
+const pets = PETS.map(([kind, lon, lat, y, yaw, pose, more], i) => ({ kind, id: 'pet ' + i, at: geo(lon, lat), y, yaw: (yaw * PI) / 180, pose, more, g: null })); // prettier-ignore
+function keep(eye) {
+  for (const p of pets) {
+    const [x, z] = w.scene(...p.at),
+      d = hypot(x - eye.x, z - eye.z),
+      rain = c.x.rain > 0.12;
+    if (!p.g && d < 90 && !rain) {
+      p.g = put({ ...p.more, kind: p.kind, id: p.id, E: p.at[0], N: p.at[1], y: p.y, yaw: p.yaw, pose: p.pose });
+      if (p.more.chin) p.g.beast.chin = p.more.chin;
+    } else if (p.g && (d > 110 || (rain && d > 12))) (p.g.remove(), (p.g = null));
+  }
+}
 /** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
 export function put(o) {
   const g = guest(o, toCountry);
@@ -818,8 +870,6 @@ export function puppet(o) {
   g.gone = () => placed.delete(g.id);
   return g;
 }
-/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
- *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
 /** the caves near by whose bats are out, for the ear: how many, 0 to 1, and where their ribbon is d metres from the mouth, in the scene */
 export const bats = () => {
   const on = flocks.leaving(c.hour);
@@ -829,6 +879,10 @@ export const bats = () => {
         .map((s) => ({ id: s.E, on, at: (d) => ((p) => [s.x + p[0], s.y + p[1], s.z + p[2]])(flocks.ribbon(s, c.T, d, [0, 0, 0])) })) // prettier-ignore
     : [];
 };
+/** the ponies led by a place, for the ear (js/sound/hooves.js) */
+export const ponies = () => [...placed.values()].map((g) => g.beast).filter((b) => b.kind === 'pony' && b.here);
+/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
+ *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
 export function choir(x, z, r) {
   c.choir = c.T + 2;
   return near(x, z, r)
@@ -871,5 +925,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, bats, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

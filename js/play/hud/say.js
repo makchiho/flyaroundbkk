@@ -4,7 +4,7 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   story: ['Story', 'เรื่องราว'],
-  wait_story: ['Finding the station', 'กำลังหาคลื่น'],
+  wait_story: ['Setting the scene', 'กำลังจัดฉาก'],
   wait_walk: ['Getting your shoes on', 'กำลังใส่รองเท้า'],
   wait_drive: ['Bringing the tuk-tuk round', 'กำลังเอารถตุ๊กตุ๊กมาให้'],
   wait_fly: ['Warming up the engine', 'กำลังอุ่นเครื่อง'],
@@ -46,6 +46,7 @@ export const WORDS = {
   // hints
   mouse: ['Mouse', 'เมาส์'],
   space: ['Space', 'Space'],
+  first_ride: ['Take it for a ride', 'ลองขับดูสิ'],
   h_look: ['look round', 'หันมอง'],
   h_out: ['get out', 'ลงรถ'],
   h_off: ['get off', 'ลงจากรถ'],
@@ -194,6 +195,7 @@ export const WORDS = {
   stamps: ['Stamps', 'ตราประทับ'],
   cards: ['Postcards', 'โปสต์การ์ด'],
   food: ['Street food', 'ของอร่อยริมทาง'],
+  played_with: ['Played with', 'เล่นกับ'],
   time_taken: ['Time', 'เวลา'],
   way_long: ['Distance', 'ระยะทาง'],
   against_clock: ['Race against the clock', 'แข่งจับเวลา'],

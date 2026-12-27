@@ -19,12 +19,13 @@ import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
 import * as below from './below.js';
+import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
-import { cover, covered } from '../clouds.js';
+import { cover, covered, need } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
@@ -116,24 +117,35 @@ function hush() {
   if (saying) play.tell('hint', '', 0);
   saying = false;
 }
+// there, or within three metres if something is in the way, on that same floor: a raft or a hall has little room beside a bed. null: no such floor
+function level(x, z, y) {
+  for (let r = 0; r < 3.2; r += 0.6)
+    for (let k = 0; k < (r ? 12 : 1); k++) {
+      const X = x + Math.sin((k * Math.PI) / 6) * r,
+        Z = z + Math.cos((k * Math.PI) / 6) * r,
+        g = solid.ground(X, Z, y + 0.4);
+      if (g && g.water === null && Math.abs(g.y - y) < 1 && !solid.inside(X, Z, 0.3, g.y + 0.5, 1.1).length)
+        return { x: X, z: Z, y: g.y };
+    }
+  return null;
+}
 function arrive({ x, z, how }) {
   hush();
   let s;
-  const was = Number.isFinite(how.stood) ? solid.ground(x, z, how.stood + 0.4) : null;
+  const same = Number.isFinite(how.stood) ? level(x, z, how.stood) : null;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  // the page has begun anew (js/again.js): right where one stood, unless the floor has not come yet or something is there now
-  else if (was && was.water === null && Math.abs(was.y - how.stood) < 1 && !solid.inside(x, z, 0.3, was.y + 0.5, 1.1).length)
-    s = { x, z, y: was.y, sure: true, yaw: how.yaw };
+  // the page has begun anew (js/again.js), or one comes to a friend: right where one stood, or where they do, unless the floor has not come yet
+  else if (same) s = { ...same, sure: true, yaw: how.yaw };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
     // a place has said where its visitors arrive (js/th/index.js, arrival)
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
-  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam);
+  walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
-  if (!s.sure && (how.yaw === undefined || how.roam)) {
+  if (!s.sure && !s.good && (how.yaw === undefined || how.roam)) {
     const along = how.yaw !== undefined,
       from = body.yaw,
       y = body.y + 1.5,
@@ -154,7 +166,7 @@ function arrive({ x, z, how }) {
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
   waiting = null;
   landed = { x: body.x, z: body.z };
-  late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
+  late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -233,6 +245,7 @@ play.mode_('foot', {
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      mods?.places?.expect?.(waiting.x, waiting.z);
       const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
@@ -244,12 +257,12 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
       // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
-      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      const patient = waiting.how.spot || Number.isFinite(waiting.how.stood) ? (covered() ? 23 : 14) : 8;
       if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
@@ -400,6 +413,7 @@ let site = null, // where it is coming down: what js/play/below.js has found
   under = null, // the same, looked for now and then for the words of the hint
   looked = 0,
   search = null, // one that is still going on, a little in every picture: for the hint, or for where one gets off
+  hasty = null, // E has been pressed before a place was found: { what } the hint had said, so long it goes on looking
   stale = 0; // so long the words of the hint have been waiting for it
 const off = () => {
   const s = site;
@@ -411,6 +425,28 @@ const off = () => {
   return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
 };
 function ways() {
+  // at the bars of the flying tuk-tuk sits whoever one is
+  const S = { bars: { at: [0.98, 1.08, 0], w: 0.3 } }, // prettier-ignore
+    ride = { id: 'flytuk', S, matrix: null, seat: { style: 'tuk', hip: [0.27, 0.91, 0], lean: 0.04 }, grips: [[0, 0, 0], [0, 0, 0]], gripDir: [[0, 0, -1], [0, 0, 1]], free: [0, 0], pedals: [[0.74, 0.33, -0.2], [0.74, 0.33, 0.2]], look: [0, 0], g: [0, 0, 0], speed: 0, steer: 0, lean: 0 }; // prettier-ignore
+  mods.bird.ways.seat = (matrix, steer, dt) => {
+    if (play.mode !== 'fly' || !hero?.sit) return false;
+    dress?.();
+    ride.matrix = matrix;
+    ride.steer = steer;
+    ride.speed = mods.bird.state.v;
+    const c = Math.cos(steer),
+      s = Math.sin(steer);
+    for (const n of [0, 1]) {
+      const z = n ? 0.3 : -0.3,
+        x = -0.095;
+      ride.grips[n] = [0.98 + x * c + z * s, 1.13, z * c - x * s];
+      ride.gripDir[n] = [Math.sign(z) * s, 0, Math.sign(z) * c];
+    }
+    hero.show?.();
+    hero.head?.(true);
+    hero.sit(ride, dt, 0, play.online?.doing);
+    return !!hero.self?.()?.posed;
+  };
   mods.bird.ways.off = () => (off(), true);
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
@@ -421,15 +457,39 @@ function ways() {
     if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z))
       return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
     const { vel, yaw } = mods.bird.state;
-    let way = under?.way && below.holds(under, p, vel);
-    site = way ? under : below.now(below.look(p, -yaw, vel));
-    if (!way && under?.way && under.what !== site?.what && (way = below.again(under, p, vel))) site = under;
-    if (site && way) site = { ...site, way };
-    if (!site) return false;
-    settle();
-    play.offer = null;
-    return true;
+    const way = under?.way && below.holds(under, p, vel);
+    if (way) return come({ ...under, way });
+    // a few thousandths of a second now, and if that is not enough the rest in the next pictures: none of them has to wait
+    search = below.look(p, -yaw, vel);
+    hasty = under ?? {};
+    under = null;
+    return seek(6) !== false;
   };
+}
+const come = (place) => {
+  hasty = search = null;
+  site = place;
+  settle();
+  play.offer = null;
+  return true;
+};
+// goes on looking for whoever has pressed E -> true: down it goes, false: there is nowhere, null: not yet known
+function seek(ms) {
+  const n = below.slice(search, ms);
+  if (!n.done) return null;
+  const { p, vel } = mods.bird.state,
+    said = hasty,
+    found = n.value;
+  search = hasty = null;
+  // the hint has said something else: that then, if it still can be
+  if (said.way && said.what !== found?.what) {
+    const way = below.again(said, p, vel);
+    if (way) return come({ ...said, way });
+  }
+  if (!found) return false;
+  // it has flown on a little meanwhile
+  const way = below.holds(found, p, vel) || below.again(found, p, vel);
+  return come(way ? { ...found, way } : found);
 }
 function settle() {
   const { state, flight } = mods.bird;
@@ -458,7 +518,7 @@ function settling(dt, ms) {
 // once a picture while somebody flies
 function airborne(dt) {
   const { state, flying } = mods.bird;
-  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = null);
+  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = hasty = null);
   if (state.mode === 'perch') {
     if (site) return void off();
     return void (play.offer = { id: 'down', d: 0, say: { en: 'Get off', th: 'ลงจากรถ' }, go: () => mods.bird.land() });
@@ -470,6 +530,11 @@ function airborne(dt) {
     return void (site && settling(dt, ms));
   }
   site = null;
+  if (hasty) {
+    play.offer = null;
+    if (seek(Math.max(ms, 5)) === false) mods.bird.nowhere();
+    return;
+  }
   const { x, y, z } = state.p;
   if (search) {
     const n = below.slice(search, ms);
@@ -533,6 +598,13 @@ function pose(dt) {
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
+    // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
+    if (play.lens?.act)
+      Object.assign(s, {
+        act: play.lens.act,
+        t: Math.min(1.42, (performance.now() - play.lens.since) / 1000),
+        look: [play.lens.x, play.lens.y, play.lens.z],
+      });
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -708,6 +780,7 @@ export function update(dt) {
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
+  if (play.lens && play.mode === 'foot') me.yaw = body.yaw; // others see them turn to it
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
@@ -729,11 +802,12 @@ function submerge(v, dt) {
   deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
-  deep.breathe(
+  const string = deep.breathe(
     dt,
     wet && body.mode === 'dive' ? [x + Math.sin(yaw) * 0.75, y + 0.95, z - Math.cos(yaw) * 0.75] : null,
     body.water ?? 0,
   );
+  if (string) play.tell('bubbles');
 }
 // a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
 let lid = null;
@@ -842,7 +916,17 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
-  import('../traffic/net.js').then(below.traffic, (e) => console.warn('landing without the traffic:', e.message));
+  // whoever comes down on foot or at the wheel: no bare field where the houses are still on their way
+  need(
+    'houses',
+    ['the houses', 'บ้านเรือน'],
+    (x, z) => {
+      const on = waiting ?? hover ?? (play.mode === 'drive' && !play.ride ? play.me : null);
+      return !on || Math.hypot(on.x - x, on.z - z) > 100 || (solid.ready(x, z, 50) && !busy({ x, z }, 60));
+    },
+    15,
+  );
+  import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
   if (bird.ways) ways();
@@ -862,7 +946,10 @@ export async function init(c) {
       if (!how.quiet) bird.enter?.(how);
       if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
     },
-    stop: () => bird.flying?.() && bird.leave(),
+    stop() {
+      hero?.hide?.();
+      return bird.flying?.() && bird.leave();
+    },
   });
   let nested = false;
   const enter = play.enter,

@@ -191,6 +191,20 @@ export function indoors(share) {
   inside = share;
   dirty = true;
 }
+/** Takes copy i of a set away, or puts it back (hours.js) */
+export function hide(key, i, gone) {
+  const c = cells.get(key);
+  if (!c) return;
+  (c.gone ??= new Uint8Array(c.kinds.length))[i] = gone ? 1 : 0;
+  dirty = true;
+}
+/** Is the model of this kind here? If not, it is asked for */
+export function ready(name) {
+  const n = kind(name);
+  if (n < 0 || kinds[n].levels) return true;
+  want(kinds[n], n);
+  return false;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -231,7 +245,7 @@ function fill(eye, up) {
         z = R[i + 2] - eye.z,
         d = Math.sqrt(x * x + y * y + z * z),
         range = k.range * far;
-      if (d > range) continue;
+      if (d > range || c.gone?.[j]) continue;
       if (!k.levels) {
         want(k, no);
         continue;

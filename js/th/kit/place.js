@@ -21,6 +21,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
+import { dampAt } from '../../sky/damp.js';
 import { Pool, Sheet, several, single } from './pool.js';
 import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
@@ -49,6 +50,20 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
   return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
 };
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
+// The light of street lamps in a tree, 0 to 15: by the lamps that stand near its crown, and never as much as in a lit street. Only none or some:
+// js/species.js has eight steps for it, and the faintest marks a kind of its own there
+const lampOn = (lamps, x, z, h) => {
+  let f = 0;
+  for (const l of lamps) {
+    const d = max(0, hypot(l.x - x, l.z - z) - h * 0.25) / (5 + 9 * l.s); // the falloff of glow.js
+    if (d < 1.6) f += ((1 - d / 1.6) ** 2 / (0.35 + d * d * 2.2)) * (0.5 + l.s);
+  }
+  return f > 0.3 ? 4 : 0;
+};
+// in which order the models are made: what is near first, and the finest only after the plain ones for some thirty metres round it. Not after
+// all of them, or a face before one's eyes waits for every wall within 240 m
+const rank = (d) => 30 + d * 3;
+const ASKED = 5; // so many at once are with the smith, enough that it never stands idle
 // may the finest model of a part be shown? Only when all it has set apart is there too: see inner()
 const whole = (p) => !p.nooks || p.nooks.every((q) => q.state[1] === 2);
 // boats at anchor
@@ -76,11 +91,13 @@ export class Place {
     this.flat = flat; // a level lawn instead of the land, for the viewer
     this.small = phone;
     this.parts = [];
+    this.asked = this.waits = 0; // models the smith is making, and those still to be asked for
     this.sets = [];
     this.movers = [];
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y, outline] of each still water
+    this.damps = []; // pockets of damp air, see damp()
     this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], roofs: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -236,18 +253,21 @@ export class Place {
     shine(this.id, this.spots.map((l) => ({ ...l, s: (0.5 + l.s) * q - 0.5 }))); // prettier-ignore
   }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
-   *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
-  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0) {
+   *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one.
+   *  aloft: [height, strength], a second row of lamps on the roofs, a little cooler, for a tower that rises above them */
+  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0, { aloft = [0, 0] } = {}) {
     this.look.u.uHall.value = halls;
+    this.look.u.uAloft.value.set(...aloft);
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
-  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual.
+  /** lamp: how much of a street lamp shines into the crown from below, 0 to 15; without it as much as the lamps of the place give it (P.lamp).
+   *  y: height over the zero of the place, for a tree on a ledge; else it stands on the land. More than a metre over the land it has no roots; roots: true for one on ground that the place has built. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual.
    *  lean: the direction a coconut palm leans to (as turn for people: 0 is towards +z, 90 towards +x), over the water of a bay as a rule; how far is the palm's own affair */
-  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y, lean } = {}) {
+  tree(kind, x, z, height, { turn, lamp, wide = 4, y, lean, roots } = {}) {
     const n = this.rows.trees.length;
     if (lean !== undefined && kind === 'coconut') turn = lean + bent(kind) - 90;
-    this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
+    this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y, roots]);
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
    *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
@@ -341,8 +361,18 @@ export class Place {
     const w = [x0, z0, x1, z1, y, plan];
     if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
+  /** A pocket of damp air that shows the shafts of the sun: its middle, radius and half its height in metres. k: how thick, 1 = under a
+   *  waterfall; day: as thick all day (incense), else it is a quarter of itself from half past ten. Four near the eye are drawn */
+  damp(x, y, z, r, h, { k = 1, day = false } = {}) {
+    const p = { x, y, z, r, h, k, day };
+    if (!this.damps.some((q) => JSON.stringify(q) === JSON.stringify(p))) this.damps.push(p);
+  }
   mirrors(on) {
     if (on && (this.rough || this.hidden)) return;
+    this.damps.forEach((p, i) => {
+      const [x, z] = this.toScene(p.x, p.z);
+      dampAt(this.id + ':' + i, on && { ...p, x, z, y: p.y + this.y0 });
+    });
     this.waters.forEach(([x0, z0, x1, z1, y, plan], i) => {
       const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
       E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
@@ -502,7 +532,9 @@ export class Place {
   }
   // a model from the smith, handed on in a job of its own
   order(what, a, f) {
-    forge.order(this.tag, what, ...a).then(
+    const made = forge.order(this.tag, what, ...a);
+    if (what === 'part') made.finally(() => this.asked--).catch(() => 0); // what went wrong is told below
+    made.then(
       (o) =>
         o &&
         this.later(() => {
@@ -613,9 +645,18 @@ export class Place {
       const y0 = this.y0;
       plant(
         id,
-        trees.map(([kind, x, z, h, turn, lamp, wide, y]) => {
+        trees.map(([kind, x, z, h, turn, lamp, wide, y, roots]) => {
           const [X, Z] = this.toScene(x, z);
-          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide, y === undefined ? undefined : y0 + y];
+          return [
+            X,
+            Z,
+            h,
+            kind,
+            this.site.turn + turn * RAD,
+            lamp ?? lampOn(lamps, x, z, h),
+            wide,
+            ...(y === undefined ? [] : [y0 + y, !roots && y - (this.flat ? 0 : this.ground(x, z)) > 1]),
+          ];
         }),
         { ground: (X, Z) => (this.flat ? y0 : land.at(X, Z)) },
       );
@@ -721,6 +762,11 @@ export class Place {
   reveal() {
     this.hidden = false;
     this.moved();
+    // at once, not when there is time: somebody may stand on the floor of the one that goes in this picture
+    if (this.state === 'on' && !this.lived) {
+      this.lived = this.solid = true;
+      this.solids();
+    }
     for (const m of this.meshes) m.visible = true;
     this.mirrors(true);
     E.shadowsDirty();
@@ -728,6 +774,7 @@ export class Place {
   // models of a part for near by (1) and very near (2)
   refine(p, level) {
     p.state[level] = 1;
+    this.asked++;
     this.order('part', [p.k, level], (o) => {
       if (p.state[level] !== 1) return;
       p.state[level] = 2;
@@ -869,10 +916,12 @@ export class Place {
         this.solid = true;
       });
     }
-    const show = this.look.u.uShow.value,
+    // during a jump the eye still hangs high above: what counts is where the visitor will stand
+    const to = this.due && this.due.left-- > 0 ? this.due.p : null,
+      show = this.look.u.uShow.value,
       wish = [];
     for (const p of this.parts) {
-      const d = gap(p.box, x, y, z);
+      const d = to ? min(gap(p.box, x, y, z), gap(p.box, ...to)) : gap(p.box, x, y, z);
       if (p.of) {
         this.inner(p, d, k, wish, dt, leap);
         show[p.k] = p.s;
@@ -882,7 +931,7 @@ export class Place {
       if (this.level !== null) want = this.level;
       if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) wish.push([d, p, 1]);
-      if (want >= 2 && !p.state[2]) wish.push([d + 1e4, p, 2]);
+      if (want >= 2 && !p.state[2]) wish.push([rank(d), p, 2]);
       p.want = want;
       const can = p.state[1] === 2 ? (p.state[2] === 2 && whole(p) ? 2 : 1) : 0,
         s = min(want, can),
@@ -897,8 +946,11 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
-    // what is nearest comes first, and the finest only after all that is fine
-    for (const [, p, l] of wish.sort((a, b) => a[0] - b[0])) this.refine(p, l);
+    // what is nearest comes first: see rank()
+    // Only a few at a time: what is asked for now is made in this order, even if by then the visitor stands somewhere else
+    wish.sort((a, b) => a[0] - b[0]);
+    this.waits = max(0, wish.length - max(0, ASKED - this.asked));
+    for (const [, p, l] of wish.slice(0, wish.length - this.waits)) this.refine(p, l);
     if (!this.rough && !this.hidden && this.passed) {
       this.files();
       for (const f of this.ticks) f(dt, { x, y, z }, time, E.hour);
@@ -942,7 +994,7 @@ export class Place {
       to = fine && p.state[2] === 2 && whole(p) ? 1 : 0;
     p.want = fine ? 2 : on ? 1 : 0;
     if (on && !p.state[1]) wish.push([d, p, 1]);
-    if (fine && !p.state[2]) wish.push([d + 1e4, p, 2]);
+    if (fine && !p.state[2]) wish.push([rank(d), p, 2]);
     const was = p.own;
     p.own = leap || this.level !== null ? to : p.own < to ? min(1, p.own + dt * 1.8) : max(to, p.own - dt * 1.8);
     if (was < 0.5 !== p.own < 0.5) E.shadowsDirty();
@@ -950,6 +1002,12 @@ export class Place {
     if (p.state[2] === 2 && !fine && !p.own && (!on || d > p.close * k * 1.3 + 3)) this.coarsen(p, 2);
     // the coarser one stays as long as the model it belongs to, which waits for it
     if (p.state[1] === 2 && !on && !p.s && !o.state[2]) this.coarsen(p, 1);
+  }
+  /** somebody is about to be put down there, in metres of the scene: said again and again until it has happened. It holds for ninety pictures more, until
+   *  the eye has come down too */
+  await(X, Z) {
+    const [x, z] = this.toLocal(X, Z);
+    this.due = { p: [x, this.ground(x, z) + 1.6, z], left: 90 };
   }
   /** have the walls and floors round a place of the scene come, so that somebody can be put down there? */
   firm(X, Z) {
@@ -964,6 +1022,7 @@ export class Place {
     return (
       this.state === 'on' &&
       this.passed &&
+      !this.waits &&
       (this.lived || this.hidden) &&
       this.sets.every((c) => c.done && c.at) &&
       (this.rough || this.movers.every((m) => m.mesh)) &&

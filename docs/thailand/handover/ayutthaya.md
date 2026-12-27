@@ -9,7 +9,7 @@ Five places built by hand: four temples of the old capital and the three towers 
 | `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 302k |
 | `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 466k |
 | `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 281k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 175k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, fruit laid out on a plinth, a troop of macaques in nine nests, four of them round the fruit; swifts | 8.6k | 175k |
 
 Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
@@ -179,3 +179,35 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - To watch it in the game step the hour by hand (`smoke.mjs hour()`), the clock stands still after it: 19.37 sits, 19.3835 the cloth, 19.388 stands, 19.394 walks; the walk itself runs in real seconds.
 - **Tar** is `concrete` in a dark colour: `granite` shines at a flat angle like after rain. A damp hollow is five rings that grow darker with an edge that follows the grain, only the innermost shines (`granite`). It mirrors the sky, not the houses: a real mirror for each would draw the street again.
 - **The gate in the east** of Phutthaisawan: the way leads on between the two long houses, two frangipani, a bench, motorbikes, someone sweeping from 6:12 to 9:30.
+
+## Fifteenth round
+
+- **The five first places by day** after the merge of th/next (kit's `path()` carries now). One fault: at the head in the roots a torn brown skirt hung round the trunk. The engine's trees have roots of their own since ca46af56, and everything under their foot is drawn four times as deep; a tree planted with `y` high above the land shows them in the air. The crown now stands on the land inside our trunk (`y: -0.4`, 15.2 m). Never plant a crown in the air again.
+- **Bark** has its colour from `skin.js`, not from the ink: pale below, from about 3 m up it turns to the dark of the engine's boughs.
+- To see the head whole, stand at -40.2, 79.4 and look to -44.1, 79.8; after a jump its face takes up to half a minute on a slow machine.
+
+## Sixteenth round
+
+- **Where one arrives**: Chaiwatthanaram on its axis in the hall before the towers (0, 84), Mahathat before the head in the roots, Sam Yot before the fruit with the three towers behind.
+- **Sam Yot**: 34 macaques in nine nests all over the place were two small dark animals from any one spot. Now fruit lies on a plinth with a red cloth (`FEAST` in its index.js, from 7:00 to 17:30), and four of the nests are round it and on it. The nests on the fence, both lawns and the east wall of the hall are gone for that. The number of animals per nest is 34 / nests: a nest needs at least four places.
+- After a long jump the game shows the place from above until its ground has come (js/play/index.js, `waiting`): in pictures wait about a minute, that is no fault.
+- The sellers of the west gate and of Phanan Choeng were watched packing and setting off as well.
+
+## Seventeenth round
+
+- **Why the head in the roots was an egg at first**: the kit orders all models of level 1 within reach by distance and only then those of level 2 (`update()` in kit/place.js), and the face was in level 2 alone. After a jump from Lopburi it came as model 105 of 107. Now `headInRoots()` draws its finest shape at level 1 already (`close: 0`, 8k triangles more within 70 m): model 48 of 106. The order goes by the distance to the eye, which still hangs high above during a jump.
+- `whole: true` in Mahathat's place.js: a jump ends only when what stands within 8 m is there at level 1 (or after the patience of js/play/index.js).
+- `tools/dev/ayutthaya/first.mjs` counts it: `watch(id)` before a jump from far away, `seen(name)` after it.
+
+## Eighteenth round
+
+- **Sam Yot, the troop at the fruit**: one arrives 4.6 m before it, the towers fill the upper half. `FRUIT`, `ROUND` and `late` in its index.js are the nests: six at the cloth, others on the bench, the cheeks of the steps, the terrace, the porch, the ridge, the wall and the kiosk's roof. From 15:30 to 17:48 ridge and wall are given up for three more at the fruit. Counted at 16:36 with `--full`: 34 in the troop, 20 within 5 m of the fruit, 29 within 25 m.
+- js/th/animals reads the places anew when the **number** of points changes, and then the whole troop is at once where it belongs. So the tick changes them only while the eye is 130 m away: who stays from noon on does not see more come. The two sets must differ in number.
+- **play.js shows a phone's share of the animals** (six in ten) unless it is given `--full`. `tools/dev/ayutthaya/troop.mjs` counts and lists them.
+- **Tracks without bricks**: a line in the list of `skin(LIGHTS, [[line, width], ...])` without a `P.path()` is trodden earth in the lawn (`TRACKS` in Sam Yot).
+- **At night** (18:30 to 6:00) the cloth is empty and the troop sits on ridges, porches, platform and wall (`NIGHT`, same rule of 130 m: who stays through 18:30 sees them go on sitting round the empty cloth).
+- **Floodlights** (`skin.js`): what they add has a soft shoulder now, so pale plaster close to a lamp keeps its folds. An ink `glow` below 0.035 is only grazed by the beams: `robed(g, h, { glow: 0.016 })` takes half for the two great images of Yai Chai Mongkhon, which stand before a lit wall. Phutthaisawan and Phanan Choeng were looked at with it at 20:00.
+- Walked: the brick way beside the hall of Phutthaisawan, feet 7 cm above the land at five spots on three ways. Seen from the arrivals: Chaiwatthanaram, Mahathat, Si Sanphet, Yai Chai Mongkhon at dusk; these and Sam Yot in rain at 15:00 and at night at 20:30.
+- **Chaiwatthanaram by night**: `P.flood` nearly white, so plaster stays plaster; the lamps carry 5.5 to 10 m only, one of the two at each corner tower is weak, the great prang is brightest from the south-west. The lamps along the middle way are down by half.
+- **All 34 macaques of Sam Yot** were found with a radius of 160 m: 30 at the place, 4 on the wires of the street.
+- `flags(..., { wear })`: 1 for the ways of ruins, 0 at Phanan Choeng, whose court is in use and swept.

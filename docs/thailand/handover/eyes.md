@@ -16,7 +16,7 @@ Pictures of every round lie in `docs/thailand/shots/eyes-rN-*`. What was found a
 - `node tools/test/transit-halls.mjs` (seconds): the same question for the 138 stations built from the map (`js/th/transit/halls.js`), shape by shape,
   without the page round them.
 
-Run by name before a push that touches any of this: `station-ways walkway-edge transit-halls transit-city solid walk play page`.
+Run by name before a push that touches any of this: `rail-folk station-ways walkway-edge transit-halls transit-city solid walk play page`.
 
 ## Tools
 
@@ -25,3 +25,4 @@ Run by name before a push that touches any of this: `station-ways walkway-edge t
 Stairs of the walkway: `data/hero-ground.json` stays as it is; where a foot was in the road, `js/hero/stairs.js` says where the stair stands instead.
 Do not change that by hand: `node tools/dev/eyes/stairs.mjs --write` finds the nearest place on the pavement with room to pass, then
 `node tools/test/walkway-edge.mjs --write` renews the balustrades, and `node tools/test/siam.mjs` says which of the sellers stand in the way.
+- `node tools/dev/eyes/towns.mjs`: which of the 77 provincial towns lack their land, or their streets and houses, in `th/`. Ask it before judging a town.

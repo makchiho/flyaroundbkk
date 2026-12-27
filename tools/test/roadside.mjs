@@ -8,9 +8,9 @@ import { mapIndex, has, mapTile } from '../../js/land/mapfiles.js';
 import { furnish } from '../../js/th/roadside/rules.js';
 import { survey } from '../../js/th/roadside/terrain.js';
 import * as land from '../../js/land/height.js';
-import { KINDS } from '../../js/th/roadside/catalog.js';
+import { KINDS, present } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
-import { STANDS } from '../../js/th/roadside/stands.js';
+import { STANDS, EARLY } from '../../js/th/roadside/stands.js';
 import { GOODS } from '../../js/th/roadside/goods.js';
 import { shapes } from '../../js/th/roadside/solids.js';
 import { Ground } from '../../js/th/roadside/ground.js';
@@ -30,6 +30,21 @@ for (const [k, s] of Object.entries(STANDS)) {
     assert(Math.abs(s.keeper[0] - x) > l + room || Math.abs(s.keeper[1] - z) > w + room, 'the keeper is in the way of: ' + k);
   }
 }
+// the morning's trade is over before the day's begins at the same spot, whatever minutes each stand makes of its hours (stalls.js), and takes as much room
+for (const [day, early] of Object.entries(EARLY)) {
+  assert(STANDS[early].open[1] <= STANDS[day].open[0] && STANDS[early].boards.length, early);
+  const [a, b] = [day, early].map((k) => shapes(NAMES, [NAMES.indexOf(k)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW));
+  assert.deepEqual([...a.boxes], [...b.boxes], early);
+}
+// nothing at the kerb reaches over the edge of a place made by hand, where its wall may stand
+{
+  const g = new Ground(40, null, (x) => x > 5);
+  assert(!g.free(4.6, 0, 0.6) && g.free(4.2, 0, 0.6), 'over the edge of a plot');
+}
+// hours: from five to eight, and from the evening to the next morning
+assert(present([5, 8], 0.5, 6) && !present([5, 8], 0.5, 4.9) && !present([5, 8], 0.5, 8.1));
+assert(present([15, 29], 0.5, 23) && present([15, 29], 0.5, 3) && !present([15, 29], 0.5, 10));
+assert(present([5, 8], 0, 4.8) && !present([5, 8], 1, 5.2), 'not all at once');
 const args = process.argv.slice(2),
   root = args[0] && !args[0].includes(',') ? args.shift() : new URL('../../th', import.meta.url).pathname;
 // addresses of tiles are file: URLs here, and as mere text they are no paths

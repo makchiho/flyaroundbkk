@@ -124,6 +124,19 @@ vec3 mirrorCity(vec3 P, vec3 R, vec3 sky, float dist, float H) {
 }
 `;
 export const HIGH_FN = `${ROOM_FN}
+float span_(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * smoothstep(b + w, b - w, x); }
+// Out in the country the foot of a tower is a garage: a wall with openings under a beam, and panes only before the way in, in the middle of its long sides
+void parked(float u, float v, vec3 body, vec2 fw, bool way, inout vec3 alb, inout float gl, inout vec3 roomE, inout float litw) {
+  if (uAfar < .5 || (way && abs(u) < 6.)) return;
+  float o = pulse(u / 4. + .5, .08, .92, fw.x / 4.) * pulse(v / 5., .28, .66, fw.y / 5.);
+  // fins of concrete stand in the openings, the light of the day reaches the floor behind them and not the ceiling
+  float fin = pulse(u / .34, 0., .42, fw.x / .34) * step(1.4, v), k = (v - 1.4) / 1.9;
+  vec3 deep = vec3(.075, .073, .068) * mix(1.5, .5, clamp(k, 0., 1.));
+  alb = mix(body * mix(.72, .92, step(1.1, v)), mix(deep, body * mix(.8, .55, smoothstep(.75, 1., k)), fin), o);
+  roomE = vec3(.25 + .5 * smoothstep(2., 3.4, v));
+  litw = .35;
+  gl = 0.;
+}
 // Light and dark patches never smaller than a pixel and a half, 1 on average. c in windows, w a pixel in windows.
 float glitter(vec2 c, float w, float s) {
   float l = max(log2(w * 1.5), 0.), i = floor(l);
@@ -412,6 +425,7 @@ export const CONDO = `
       lc = vec3(1., .76, .46);
       roomE = vec3(.55 + .6 * smoothstep(1., 4., v));
       if (dist < 220.) roomE = mix(shopRoom(vec2(u, v), dT, floor(rnd * 97.) * .13, 0.), roomE, smoothstep(120., 220., dist));
+      parked(u, v, body, fw, vI.z > 1.5 || wl > 30., alb, gl, roomE, litw);
     }
     ao = mix(.6, 1., min(v / 30., 1.)) * (1. - .22 * hole * (1. - mid));
     if (H > 60.) emis += crownLight(v - top, body, s, u, wl, fw);
@@ -579,6 +593,7 @@ export const OFFICE = `
       if (dist < 220.) roomE = mix(shopRoom(vec2(ux, v), dT, floor(s * 97.) * .13, 0.) * 1.1, roomE, smoothstep(120., 220., dist));
       refl = .10;
       blind = 0.;
+      parked(u, v, body, fw, vI.z > 1.5 || wl > 30., alb, gl, roomE, litw);
     }
     f0 = .08;
     ao = mix(.65, 1., min(v / 40., 1.));
@@ -590,6 +605,8 @@ export const MALL = `
     float r = h21(i + s * 29.), rnd = h11(s * 171.), mid = smoothstep(800., 300., dist);
     wr = r;
     float z = h21(vec2(floor(u / 24.), floor(s * 20.))), kind = h11(s * 311.);
+    bool land = vT.w > .5, blank = land && !front;  // in the country these are shops, and only their fronts are of glass
+    if (land) kind = .63 + .36 * kind;
     vec3 body = mix(wall, mix(vec3(.72, .71, .68), vec3(.40, .37, .35), step(.72, s3)), .6);
     alb = body * (1. - .16 * pulse(u / 1.5, 0., .04, fw.x / 1.5) - .16 * pulse(v / 1.25, 0., .04, fw.y / 1.25));
     lc = vec3(1., .84, .62);
@@ -660,6 +677,20 @@ export const MALL = `
       litw *= mix(.55, 1.1, h11(q * 71.));
       vec3 rm = shopRoom(vec2(u + 3., f.y * 5. - .4), dT, q * 13., 1.);
       roomE = mix(rm, roomE, smoothstep(140., 260., dist));
+    }
+    if (land && front && v < 6.) {  // doors in the middle under a dark beam; beside them panes no higher than a door, most of them papered over with offers
+      float q = h11(i.x * 5.3 + s * 61.), door = step(abs(u), 9.), pane = pulse(c.x, .06, .94, w.x) * span_(v, mix(.45, .02, door), 3., fw.y), half_ = u / 1.5 + .5;
+      alb = mix(body, body * .8, pulse(v / 6., 0., .06, fw.y / 6.));
+      alb = mix(alb, mix(vec3(.42, .05, .04), vec3(.04, .12, .34), step(.5, s2)), span_(v, 3.25, 4.5, fw.y));
+      gl = pane * mix(step(q, .3), 1. - .9 * pulse(half_, 0., .07, fw.x / 1.5), door);
+      vec2 h = vec2(fract(c.x * 2.), v / 3.);
+      vec3 sheet = mix(vec3(.62, .58, .48), mix(vec3(.60, .40, .07), vec3(.46, .08, .06), step(.5, h11(q * 91.))), step(.45, h21(floor(vec2(c.x * 2., v / .75)) + s * 7.)));
+      alb = mix(alb, sheet * (.8 + .2 * h.x), pane * (1. - gl) * (1. - door));
+      alb = mix(alb, vec3(.20), door * pane * (1. - gl));
+    }
+    if (blank) {
+      alb = mix(body, body * .62, step(v, 1.)) * (1. - .16 * pulse(u / 6., 0., .02, fw.x / 6.));
+      gl = litw = 0.;
     }
     alb *= 1. - .30 * smoothstep(1.2, 0., H - v) * grime;
     ao = mix(.6, 1., min(v / 15., 1.));

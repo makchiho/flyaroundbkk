@@ -129,7 +129,31 @@ function tidy(L) {
   }
   return true;
 }
+// Where a way leaves the ground between two points, one more point: up to there it lies on the ground, from there on it is a deck.
+// Without it neither is drawn, and up to 20 metres of road were missing at the foot of a ramp
+const EDGE = 0.6;
+export function footed(L) {
+  if (!L.h) return L;
+  const at = [];
+  for (let i = 1; i < L.h.length; i++) {
+    const a = L.h[i - 1],
+      b = L.h[i];
+    if (Math.min(a, b) <= 0.3 && Math.max(a, b) > 0.9) at.push(i - 1 + (EDGE - a) / (b - a));
+  }
+  if (!at.length) return L;
+  const add = (f) => {
+    if (!f) return f;
+    const r = new Float32Array(f.length + at.length);
+    for (let i = 0, k = 0, n = 0; i < f.length; i++) {
+      r[n++] = f[i];
+      for (; k < at.length && at[k] < i + 1; k++) r[n++] = f[i] + (f[i + 1] - f[i]) * (at[k] - i);
+    }
+    return r;
+  };
+  return { ...L, x: add(L.x), y: add(L.y), h: add(L.h), g: add(L.g) };
+}
 function ribbon(L, o, plain) {
+  L = footed(L);
   // L: {x,y,h|null,g|undefined,w,c,f} metres, y north → z = -y; h: above the ground, g: the ground above the sea, where it is not flat
   const n = L.x.length,
     hw = L.w / 2,
@@ -1144,7 +1168,7 @@ if (self.name !== 'static')
             if (T.up[j]) {
               const L = hall(T, j);
               // legs of its own where no line runs through that has some
-              if (o.under.at(L.x[1] + o.X, L.y[1] + o.Y).some((q) => q[5] > ROOM)) continue;
+              if (o.under.some(L.x[1] + o.X, L.y[1] + o.Y, (ax, ay, dx, dy, w, h0) => h0 > ROOM)) continue;
               ribbons(L, o);
               (cell.halls ??= []).push({ piers: L.piers });
             }

@@ -4,7 +4,7 @@
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
 //   siam.js      the pavements of Rama I Road, set by hand
-import { cells, S, Q, alt } from '../../engine.js';
+import { cells, S, Q, alt, hour } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
@@ -18,6 +18,8 @@ import * as sheet from './sheet.js';
 import * as signs from './signs.js';
 import * as signals from './signals.js';
 import * as stalls from './stalls.js';
+import * as company from './company.js';
+import * as hours from './hours.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
@@ -46,6 +48,7 @@ export function init() {
   hooks.shift.push((dx, dz) => {
     signs.shift(dx, dz);
     stalls.shift(dx, dz);
+    company.shift(dx, dz);
   });
   sheet.init(unseen).then(() => {
     pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
@@ -62,6 +65,8 @@ function clear(key) {
   pile.drop(key);
   signs.drop(key);
   stalls.drop(key);
+  company.drop(key);
+  hours.drop(key);
   cables.drop('@road ' + key);
   dropLamps('@road ' + key);
   glow.drop(key);
@@ -72,7 +77,7 @@ function clear(key) {
 const SLAB = KINDS.findIndex((k) => k.name === 'slab'),
   RAMP = KINDS.findIndex((k) => k.name === 'ramp');
 // What nobody lays or sets on a bank: how steep the ground may be under it. On steeper ground it goes far below, out of sight and out of the way
-const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
+const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, schoolRide: 0.3, gasRider: 0.3, iceTruck: 0.27, greenTruck: 0.27, iceSacks: 0.3, sandTable: 0.27, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
   BANK = KINDS.map((k) => STEEP[k.name.replace(/^laundry.*/, 'laundry')] || 9),
   GONE = -1000;
 // nothing grows through concrete
@@ -126,6 +131,7 @@ export function update(eye) {
   // the first drops send people out for their washing, one house after another; it hangs again when the ground is drying
   if (now.rain > 0.03) pile.indoors(now.rain * 4);
   else if (now.wet < 0.3) pile.indoors(0);
+  hours.update(hour, company.school());
   pile.update(eye, up);
   signs.update(eye, up);
   signals.update(eye);
@@ -246,11 +252,14 @@ async function furnish(cell, D) {
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   if (cell.wild) (room(key, K, rows), floor(cell, K, rows, what));
   pile.set(key, { kinds: K, rows, blocks });
+  hours.set(key, K, rows);
   later(() => {
     if (!there(cell)) return;
     const all = lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30);
     solid.add(name, all);
-    for (const f of hooks.stuff) f(key, all);
+    const more = hours.reserved(key),
+      both = (a, b) => (b.length ? Float32Array.from([...a, ...b]) : a);
+    for (const f of hooks.stuff) f(key, { posts: both(all.posts, more.posts), boxes: both(all.boxes, more.boxes) });
   });
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp
   if (lamps.length) {
@@ -282,6 +291,7 @@ async function furnish(cell, D) {
     glow.light(key, Float32Array.from(pools));
   };
   stalls.set(key, stands, rows, light);
+  company.set(key, K, rows);
   light(stalls.at(key));
   await string(cell, wires);
   stats.cells = done.size;

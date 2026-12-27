@@ -53,6 +53,12 @@ vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
   float ring = smoothstep(.0032 + .005 * uLook.z, .0006 + .003 * uLook.z, gone), lash = uRim.z * (.4 + .95 * s * s + .25 * in_);
   vec3 lid = skin * mix(.62, 1., smoothstep(0., .005, over_ > 0. ? over_ : under * 1.6)) * (1. - .12 * uLook.z);
   lid *= 1. - .3 * smoothstep(.0009 + m, 0., abs(q.y - up - uRim.x * .42 - .0008)) * smoothstep(.05, .3, in_) * (1. - uLook.z) * step(0., over_);
+  // what was painted as shade above the lid and beyond the outer corner, up to the brow
+  float smudge = smoothstep(-.022, -.014, q.x) * smoothstep(.0285, .0265, q.x - .006 * smoothstep(.012, .008, q.y)) * smoothstep(-.006, -.002, q.y) * smoothstep(.0185, .016, q.y) * step(.0, uRim.x - .008);
+  // beside the corner the cheek's red begins: there all of it goes, whatever is left of a painted lash is grey in the red
+  float beside = smoothstep(.014, .022, q.x);
+  vec3 near_ = skin * mix(vec3(.96), vec3(.95, .82, .83), beside);
+  a = mix(a, near_, smudge * max(beside, 1. - smoothstep(.55, .85, dot(a, vec3(.2126, .7152, .0722)) / dot(skin, vec3(.2126, .7152, .0722)))));
   a = mix(a, lid, ring);
   a = mix(a, ball, open);
   float line = smoothstep(lash + m, lash * .35, abs(over_ - lash * .4)) * smoothstep(-.06, .03, t) * smoothstep(1.1, .98, t);
@@ -65,12 +71,17 @@ const FACE = `
 uniform vec4 uFleck, uBrow;  // from x to x, from y to y; the forehead there, z = x + y * X * X + z * Y; w: 0 there is none
 uniform vec4 uMouth, uChin;  // the line between the lips: its height, half as wide, how much higher its corners are, how strong; the chin: height, z, radius, 0: as it is
 uniform vec4 uCollar;        // its colour; 1: a neck in an open collar, whose edge is painted ragged on both
+uniform vec4 uLapel;         // where a jacket begins on a white shirt: height y0, there so far from the middle, x = that + z * dy + w * dy * dy; its colour: uCollar
+uniform vec4 uSpeck;         // a spot of paint: its place, how large
 vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
   // whatever is dark on the forehead itself; the strand hangs some millimetres before it, and the back of the head lies behind it too
   float in_ = smoothstep(-.002, .002, min(min(vB.x - uFleck.x, uFleck.y - vB.x), min(vB.y - uFleck.z, uFleck.w - vB.y)));
   float on = uBrow.w * in_ * step(.03, vB.z) * (1. - smoothstep(.004, .006, vB.z - uBrow.x - uBrow.y * vB.x * vB.x - uBrow.z * vB.y));
   a = mix(a, skin, on * (1. - smoothstep(.6, .88, dot(a, EYE) / dot(skin, EYE))));
+  // the strand at the other temple is painted with skin on its inside
+  float strand = uBrow.w * smoothstep(-.0012, .0008, vB.x - .0665 + .25 * (vB.y - 1.602)) * smoothstep(.0795, .0775, vB.z) * step(.05, vB.z) * smoothstep(1.592, 1.598, vB.y);
+  a = mix(a, min(a, vec3(.022, .012, .008)), strand);
   // lips: a line, a darker upper lip, a fuller lower one
   float t = vB.x / max(uMouth.y, .001), wide = 1. - smoothstep(.8, 1.05, abs(t)), y = vB.y - uMouth.x - uMouth.z * t * t, bow = sqrt(max(1. - t * t, 0.));
   float front = uMouth.w * step(.04, vB.z), up = smoothstep(.0044 * bow + .0004, .0022 * bow, y) * step(0., y), low = smoothstep(-.0066 * bow - .0004, -.0036 * bow, y) * step(y, 0.);
@@ -82,7 +93,27 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   float cloth = smoothstep(-.0008 - px, .0008 + px, off);
   a = mix(a, uCollar.rgb, neck * cloth * max(smoothstep(.15, .5, mask.g) * (1. - smoothstep(.012, .016, off)), 1. - smoothstep(.004, .008, off)));
   a = mix(a, skin * .95, neck * (1. - cloth) * (1. - smoothstep(.5, .85, mask.g)));
-  // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
+  // a jacket over a white shirt or, uChin.w, over skin: a finger's breadth of ragged paint between them becomes one line
+  float dy = vB.y - uLapel.x, out_ = abs(vB.x) - uLapel.y - uLapel.z * dy - (dy < 0. ? uLapel.w : -7.5 * (1. - uChin.w)) * dy * dy, lum = dot(a, EYE);
+  float hemmed = step(.001, uLapel.y) * step(uSuit.x, .5) * (1. - smoothstep(.011, .014, abs(out_))) * smoothstep(-.004, .004, vB.z + .036 * uChin.w) * smoothstep(-.13, -.11, dy - .062 * uChin.w) * (1. - smoothstep(.028, .034, dy - .024 * uChin.w));
+  hemmed *= mix(1. - smoothstep(.3, .6, mask.g), 1. - smoothstep(.75, .95, mask.r - min(mask.r, mask.b)), uChin.w);
+  float over_ = smoothstep(-px, px, out_);
+  a = mix(a, uCollar.rgb, hemmed * over_ * mix(smoothstep(.05, .12, lum), (1. - smoothstep(.006, .009, out_)) * (1. - smoothstep(.7, .95, mask.b)), uChin.w));
+  a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)) * (1. - uChin.w));
+  a = mix(a, skin * .93, hemmed * (1. - over_) * (1. - smoothstep(.7, .95, mask.g) * smoothstep(.6, .85, lum / dot(skin, EYE))) * uChin.w);
+  a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
+  // the hair before the ears of who has no beard: cut straight in the picture, here it thins out into stubble
+  float down = clamp((1.588 - vB.y) / .034, 0., 1.), temple = step(.001, uSpeck.w) * step(.045, abs(vB.x)) * smoothstep(-.004, -.001, vB.z) * step(vB.z, .03) * step(1.545, vB.y);
+  float burn = (1. - down) * (1. - smoothstep(-.004, .004, vB.z - .0125 + .006 * down));
+  // skin first, then as dark as the eye wants it: by shares of the light, or it would be gone after a third of the way
+  vec3 stubble = mix(skin * .8, a, smoothstep(.6, .95, mask.g)) * pow(vec3(.05, .04, .04), vec3(burn));
+  a = mix(a, stubble, temple * smoothstep(0., .1, down));
+  // where a beard was taken off the skin stayed olive: as much green and blue as the cheeks have, but not on the lips
+  float olive = step(.001, uSpeck.w) * smoothstep(.8, 1., mask.g) * step(1.4, vB.y) * step(-.01, vB.z) * max(smoothstep(1.516, 1.508, vB.y), smoothstep(.028, .036, abs(vB.x)) * smoothstep(1.56, 1.54, vB.y));
+  a = mix(a, vec3(a.r, max(a.g, a.r * .505), max(a.b, a.r * .33)), olive);
+  // cheeks have the slopes of smoothed() in mend.js, without the old relief
+  plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
+  // the relief of a chin belongs to the slopes it had, see chinned() in mend.js
   plain = max(plain, step(.001, uChin.z) * smoothstep(1., .75, length(vec3(vB.x, vB.y - uChin.x, vB.z - uChin.y)) / max(uChin.z, .001)));
   return a;
 }
@@ -95,20 +126,27 @@ varying vec3 vB;
 varying vec2 vSuit;           // metres inside the shirt; how much of an arm; see swimwear()
 uniform vec4 uSuit;           // swimming clothes (swim.js): on (2: with short hair), height of the waist, of the hem of the shorts, up to where shoes stay on
 uniform vec3 uRash, uShorts;
+uniform vec4 uRuff;           // where the swimming shirt ends round a neck that has an old collar on it: height, lower by y * z and, in front, z * z * z more; 0: at its edge
 float gLeg = 0.;              // skin where the picture has trousers
 ${FACE}
 /** the picture's colours under them; plain: how much of its folds is gone */
 vec3 suited(vec3 a, vec3 mask, inout float plain) {
   float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
   // short hair ends above the collar: whatever is dark there belongs to the old shirt; in front the chin is near
-  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, step(.02, vB.z)), vSuit.x) * step(vSuit.y, .5);
+  float nape = step(1.5, uSuit.x) * step(mix(-.045, -.012, smoothstep(-.02, .0, vB.z)), vSuit.x) * step(vSuit.y, .5);
   hair *= 1. - nape;
+  // under a chin some of the beard is marked as cloth; that far in front of the throat there is none
+  float beard = step(1.5, uSuit.x) * step(.055, vB.z) * step(vSuit.x, -.016) * (1. - mask.g) * step(abs(vB.x), .1);
+  hair = max(hair, beard);
   float cloth = max(mask.b * (1. - mask.r), step(-.05, vSuit.x) * (1. - max(mask.r, mask.b))) * (1. - mask.g);  // what is left of a collar or a cuff beyond its edge
   cloth = max(cloth, nape * step(mask.g, .6));
   // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
-  float wrist = step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
-  cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
+  float wrist = step(.2, abs(vB.x)) * step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
+  cloth = mix(cloth, max(smoothstep(-.065, -.04, vSuit.x), smoothstep(-.11, -.1, vSuit.x) * (1. - smoothstep(.6, .95, mask.g))), wrist);
   float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
+  // a stand-up collar: below one clean line everything is the shirt, neck and old collar alike
+  float rim = vB.y - uRuff.x + uRuff.y * vB.z + uRuff.z * max(vB.z, 0.) * max(vB.z, 0.), stands = step(.001, uRuff.x) * step(1.5, uSuit.x) * step(-.075, vSuit.x) * step(vSuit.y, .5) * (1. - beard);
+  shirt = mix(shirt, 1. - smoothstep(-e * .5, e * .5, rim), stands * step(-.0015, vB.y - uRuff.x + .06));
   float body = 1. - smoothstep(.45, .55, vSuit.y), low = (1. - smoothstep(uSuit.y - e, uSuit.y + e, vB.y)) * body;
   float leg = 1. - smoothstep(uSuit.z - e, uSuit.z + e, vB.y), boot = 1. - smoothstep(uSuit.w - e, uSuit.w + e, vB.y);
   // a seam along every edge
@@ -145,10 +183,18 @@ const WET = `
   float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = max(mk.g * (1. - plain), gLeg), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
+  if (uMud > .01 && length(vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y)) > .035 - .03 * step(vB.z, .03)) {
+    vec2 mu = vec2(vB.x + vB.z * .7, vB.y - vB.z * .3);
+    float mn = textureLod(tNoise, mu * 1.7, 0.).r * .55 + textureLod(tNoise, mu * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, mu * 19., 0.).r * .15,
+      on = mn - .74 + uMud * (.2 + .34 * (1. - smoothstep(.25, 1.75, vB.y))), md = smoothstep(-.01, .035, on);
+    alb = mix(alb, mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(0., .13, on)) * (.8 + .5 * textureLod(tNoise, mu * 31., 0.).r), md * .95);
+    rough = mix(rough, .4, md * smoothstep(.02, .15, on));
+  }
 `;
 /** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on
  *  skin than on cloth, and what is very bright is held back a little, so that a hand keeps its form. By day nothing changes */
 const TINT = `
+uniform float uMud;
 vec3 settled(vec3 c, vec3 a, float skinny) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
   float y = dot(c, EYE);

@@ -169,6 +169,7 @@ let here = null,
   busy = false,
   todo = [],
   fresh = true;
+let feet = null; // where somebody stands, in the country
 let seen = 0,
   share = 2; // milliseconds a turn may take: two of a picture, and of a slow machine's long pictures a sixteenth
 // aloft: nobody stands there, only who might step out is asked for, and the walkers below plan their rounds 120 m far (js/mod/rounds.js)
@@ -177,8 +178,9 @@ export function near(x, z, aloft = false) {
   share = Math.min(40, Math.max(2, (now - seen) / 16));
   seen = now;
   const X = x + O.x,
-    Z = z + O.z,
-    r = aloft ? ALOFT : RANGE * tune.range,
+    Z = z + O.z;
+  feet = aloft ? null : [X, Z];
+  const r = aloft ? ALOFT : RANGE * tune.range,
     keep = aloft ? ALOFT * 1.6 : KEEP * tune.range;
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
@@ -250,6 +252,16 @@ export const news = {
     return false;
   },
 };
+// A floor made anew (its place came again on finer land) is there again in the same picture where somebody stands: they would fall through it otherwise
+function underfoot(s) {
+  if (!feet || away(s.x0, s.z0, s.side * s.n, ...feet) > 3) return;
+  while (!s.sorted) s.sorted = s.sort();
+  for (const k of s.bins.keys()) {
+    const i = k % s.n,
+      j = Math.floor(k / s.n);
+    if (!s.blocks.has(k) && away(s.x0 + i * s.side, s.z0 + j * s.side, s.side, ...feet) < 3) build(s, i, j);
+  }
+}
 const source = (id, s) => {
   drop(id);
   news.tell(s);
@@ -494,6 +506,7 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
       },
     });
   source(id, q);
+  underfoot(q);
   if (floors?.length || boxes?.length)
     for (const f of hooks.floor) f(id, { X, Z, y, c, s, floors, boxes, kinds, around: [x0, z0, x1, z1] });
 }

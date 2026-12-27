@@ -50,6 +50,7 @@ const KMH = 3.6;
 // what each should do: top speed km/h [least, most], seconds to 40 km/h at most, metres to stop from 40 at most, g in a bend [least, most]
 const WANT = {
   tuktuk: [58, 85, 8, 14, 0.45, 0.85],
+  frog: [55, 85, 8, 14, 0.45, 0.85],
   scooter: [75, 105, 6, 12, 0.45, 0.95],
   motorbike: [150, 225, 3, 11, 0.6, 1.1],
   sedan: [160, 215, 5, 10, 0.65, 1],
@@ -66,6 +67,8 @@ const WANT = {
   offroad: [130, 190, 6, 12, 0.6, 1],
   bicycle: [24, 42, 99, 12, 0.25, 0.65],
   samlor: [15, 32, 99, 14, 0.2, 0.85],
+  etan: [38, 60, 14, 22, 0.35, 0.85],
+  soundtruck: [65, 115, 16, 15, 0.4, 0.8],
 };
 for (const id of LIST) {
   const S = SPECS[id];
@@ -277,7 +280,7 @@ for (const id of LIST) {
   check(id, 'pushes a car', given > S.mass && sane(r), `${given.toFixed(0)} Ns, it went ${(box.x - 40).toFixed(2)} m`);
 }
 // ---- boats ----
-const FLOAT = { longtail: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3] }; // top speed km/h, turning rad/s at least
+const FLOAT = { longtail: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3], rowboat: [6, 12, 0.15] }; // top speed km/h, turning rad/s at least
 let clock = 0;
 const sea = (height) => ({
   wet: 0,
@@ -316,7 +319,7 @@ for (const id of LIST) {
   check(
     id,
     'turns',
-    -r.body.w[1] > W[2] && tilt < -0.05 && r.body.R[4] > 0.7,
+    -r.body.w[1] > W[2] && (S.paddle || tilt < -0.05) && r.body.R[4] > 0.7,
     `${(-r.body.w[1]).toFixed(2)} rad/s at ${(r.speed * KMH).toFixed(0)} km/h, radius ${(r.speed / -r.body.w[1]).toFixed(0)} m, leans ${-tilt.toFixed(2)}, slides ${r.slip.toFixed(1)} m/s`,
   );
   const x0 = r.speed;
@@ -328,7 +331,7 @@ for (const id of LIST) {
   check(
     id,
     'rides waves',
-    sane(r) && r.body.R[4] > 0.7 && air < 1.2 && slaps > 0 && r.speed > 5,
+    sane(r) && r.body.R[4] > 0.7 && air < 1.2 && (S.paddle ? r.speed > 1 : slaps > 0 && r.speed > 5),
     `${slaps} slaps, ${air.toFixed(2)} s in the air, ${(r.speed * KMH).toFixed(0)} km/h`,
   );
   // against a quay
@@ -344,6 +347,29 @@ if (!only) {
   run(r, { ...flat(), ...wallAt(1e9) }, 60, (s) => ({ steer: Math.sin(s), gas: 0.6, back: 0 }));
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
+}
+// whoever stands on a slope stands there after two minutes as well, along it and across, also when the pictures stutter
+for (const id of LIST) {
+  if (SPECS[id].water || (only && only !== id)) continue;
+  for (const [gx, gz] of [
+    [0.12, 0],
+    [-0.12, 0],
+    [0, 0.12],
+    [0.1, 0.1],
+  ])
+    // prettier-ignore
+    for (const steps of [[DT], [0.25, 0.016]]) {
+      const l = 1 / Math.hypot(gx, 1, gz),
+        world = { ...flat(), ground: (x, z) => ({ y: x * gx + z * gz, nx: -gx * l, ny: l, nz: -gz * l, kind: 'asphalt' }) },
+        r = start(id);
+      let from = null;
+      for (let t = 0, i = 0; t < 120; t += steps[i++ % steps.length]) {
+        r.step(steps[i % steps.length], { steer: 0, gas: 0, back: 0 }, world);
+        if (!from && t > 3) from = [...r.body.p];
+      }
+      const d = Math.hypot(r.body.p[0] - from[0], r.body.p[2] - from[2]);
+      check(id, `stays on a slope of ${gx}, ${gz}`, d < 0.15, `${d.toFixed(2)} m in two minutes`);
+    }
 }
 // a car of the traffic that runs into somebody who stands does not move them, from no side; and to nudge one that drives on is no crash
 if (!only || only === 'tuktuk')

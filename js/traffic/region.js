@@ -12,14 +12,16 @@ const RED = [0.45, 0.02, 0.02],
   ORANGE = [0.7, 0.24, 0.02];
 // a three-wheeler: [paint, tone of its second colour]
 const PAINTED = [[[0.02, 0.09, 0.42], 1], [[0.02, 0.2, 0.09], 1], [[0.45, 0.02, 0.02], 4]], // prettier-ignore
+  // farm trucks: [the boards between, tone of cab and mudguards]
+  DOKS = [[[0.02, 0.09, 0.42], 1], [YELLOW, 5], [[0.5, 0.03, 0.02], 4], [WHITE, 6], [YELLOW, 6], [[0.5, 0.03, 0.02], 1]], // prettier-ignore
   SKYLAB = [[SKY, 2], [SKY, 2], [SKY, 5], [[0.04, 0.22, 0.5], 1]]; // prettier-ignore
 /* Shares of the vehicles on four wheels or three (cars are what is left), side: motorbikes with a side-car, which keep the lane as cars do;
    song: colours of the songthaews; cab: share of taxis among saloons; bikes: how many times as many motorbikes as js/city.js has for Bangkok;
-   farm: walking tractors before a cart, on the roads between the villages; pedal: bicycle taxis, in the towns; van: minivans among the cars */
+   dok: farm trucks, on small roads between the fields; farm: walking tractors before a cart, on the roads between the villages; pedal: bicycle taxis, in the towns; van: minivans among the cars */
 const LAND = {
   central: { farm: 0.03, van: 0.08, pickup: 0.34, songs: 0.03, song: [BLUE, WHITE], tuk: 0, cab: 0, side: 0.12, truck: 0.09, bus: 0.015, bikes: 1.3 },
-  north: { farm: 0.035, van: 0.2, pickup: 0.38, songs: 0.04, song: [YELLOW, BLUE, WHITE], tuk: 0, cab: 0, side: 0.1, truck: 0.07, bus: 0.012, bikes: 1.4 },
-  isan: { farm: 0.06, pedal: 0.02, van: 0.07, pickup: 0.42, songs: 0.03, song: [BLUE, WHITE, ORANGE], tuk: 0.006, tuks: SKYLAB, cab: 0, side: 0.24, truck: 0.1, bus: 0.015, bikes: 1.5 }, // prettier-ignore
+  north: { farm: 0.035, dok: 0.026, van: 0.2, pickup: 0.38, songs: 0.04, song: [YELLOW, BLUE, WHITE], tuk: 0, cab: 0, side: 0.1, truck: 0.07, bus: 0.012, bikes: 1.4 },
+  isan: { farm: 0.06, dok: 0.03, pedal: 0.02, van: 0.07, pickup: 0.42, songs: 0.03, song: [BLUE, WHITE, ORANGE], tuk: 0.006, tuks: SKYLAB, cab: 0, side: 0.24, truck: 0.1, bus: 0.015, bikes: 1.5 }, // prettier-ignore
   east: { farm: 0.015, van: 0.08, pickup: 0.33, songs: 0.04, song: [BLUE, RED], tuk: 0, cab: 0.01, side: 0.14, truck: 0.1, bus: 0.02, bikes: 1.4 },
   west: { farm: 0.02, van: 0.16, pickup: 0.36, songs: 0.03, song: [YELLOW, BLUE], tuk: 0, cab: 0, side: 0.14, truck: 0.1, bus: 0.015, bikes: 1.3 },
   south: { farm: 0, van: 0.1, pickup: 0.34, songs: 0.04, song: [BLUE, WHITE, GREEN], tuk: 0, cab: 0.01, side: 0.22, truck: 0.07, bus: 0.012, bikes: 1.6 },
@@ -34,7 +36,7 @@ const TOWNS = [
   [102.79, 17.41, 9, { songs: 0.06, song: [WHITE, YELLOW], tuk: 0.06, pickup: 0.32, side: 0.14 }], // Udon Thani
   [104.85, 15.24, 9, { songs: 0.07, song: [BLUE, RED], tuk: 0.03, pickup: 0.32, side: 0.14 }], // Ubon
   [102.74, 17.88, 6, { songs: 0.03, tuk: 0.08, side: 0.16 }], // Nong Khai
-  [100.57, 14.35, 7, { songs: 0.05, song: [BLUE], tuk: 0.06, tuks: [[GREEN, 1], [[0.02, 0.09, 0.42], 1], [YELLOW, 5]], pickup: 0.28 }], // Ayutthaya
+  [100.57, 14.35, 7, { songs: 0.05, song: [BLUE], tuk: 0.07, frogs: 1, tuks: [[GREEN, 5], [[0.02, 0.09, 0.42], 5], [YELLOW, 1], [[0.5, 0.05, 0.03], 5], [[0.03, 0.27, 0.32], 5]], pickup: 0.28 }], // Ayutthaya, whose tuk-tuks have the nose of a frog (frog.js)
   [100.9, 12.93, 13, { songs: 0.15, song: [NAVY], cab: 0.05, pickup: 0.2, side: 0.05, truck: 0.03, bikes: 2 }], // Pattaya
   [99.96, 12.57, 7, { songs: 0.06, song: [GREEN], tuk: 0.03, tuks: [[GREEN, 1]], pickup: 0.28 }], // Hua Hin
   [98.35, 7.92, 24, { songs: 0.05, song: [BLUE, RED], tuk: 0.012, cab: 0.05, pickup: 0.26, side: 0.1, truck: 0.03, bikes: 2.2 }], // Phuket
@@ -65,6 +67,9 @@ export function mixOf(E, N) {
   if (!made.has(k)) made.set(k, { only, tuks: PAINTED, ...LAND[r], ...(i < 0 ? null : TOWNS[i][3]), town: i >= 0 });
   return made.get(k);
 }
+/** The hour, for those who drive to the fields in the morning and home before dark; js/traffic.js keeps it */
+export const day = { h: 7 };
+const fields = (h) => (h > 5 && h < 9 ? 1.3 : h > 15.5 && h < 18.7 ? 1.3 : h > 5 && h < 20 ? 0.45 : 0.05);
 /** kind and dress of one vehicle there: { k, col, vr, tone, m } or null for a private car as everywhere. c: class of the road, 0 a motorway */
 export function local(M, c, moto, parked, rnd) {
   const pick = (a) => a[Math.min(a.length - 1, (rnd() * a.length) | 0)];
@@ -75,11 +80,15 @@ export function local(M, c, moto, parked, rnd) {
   if (is(c < 1.5 || parked ? 0 : M.side * 0.3)) return { k: 'moto', m: 'cart', vr: 0, tone: 0 };
   // nobody takes a walking tractor to a town or on a highway, nor a bicycle taxi out of one
   if (is(M.town || c < 2.5 ? 0 : M.farm * (c > 3.5 ? 1.6 : 0.7))) return { k: 'moto', m: 'etan', vr: parked ? 0 : (rnd() * 4) | 0, tone: 0 };
+  if (is(M.town || parked || c < 2.5 ? 0 : (M.dok || 0) * fields(day.h))) {
+    const [col, tone] = pick(DOKS);
+    return { k: 'truck', m: 'farmtruck', vr: (rnd() * 4) | 0, col, tone };
+  }
   if (is(M.town && c > 1.5 ? M.pedal || 0 : 0)) return { k: 'moto', m: 'peddler', vr: rnd() < 0.6 ? 1 : 0, tone: 0 };
   if (is(M.songs * (parked ? 0.5 : c < 0.5 ? 0.2 : 1))) return { k: 'pickup', vr: 2, col: pick(M.song), tone: 0 };
   if (is(M.tuk * (c < 1.5 ? 0.2 : 1))) {
     const [col, tone] = pick(M.tuks);
-    return { k: 'tuk', col, tone, vr: !parked && rnd() < 0.5 ? 1 : 0 };
+    return { k: 'tuk', col, tone, vr: !parked && rnd() < 0.5 ? 1 : 0, ...(M.frogs && { m: 'frog' }) };
   }
   if (is(M.truck * (parked || c > 4.5 ? 0.2 : 1))) return { k: 'truck' };
   if (is(parked || c > 3.5 ? 0 : M.bus)) return { k: 'bus' };

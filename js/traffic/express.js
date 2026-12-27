@@ -10,14 +10,17 @@ const S = 1250,
   NEAR = 1500, // metres from the middle of a cell
   FAR = 2100,
   PANEL = 4,
+  SPAN = 40, // metres from joint to joint
   ARM = 4.35, // length of the model
   cells = new Map(), // key -> { D, X, Y: its middle in country metres }
   done = new Map(), // key -> gates of it
+  seams = new Map(), // key -> joints of its decks
   by = new Map(); // key -> { signs, stones, gates } of a cell
 let pile = null,
   words = null,
   lamps = null,
-  wait = 0;
+  wait = 0,
+  hello = false;
 const keyOf = (E, N) => Math.floor((E + 25500) / S) + '_' + Math.floor((N + 30000) / S);
 for (const [what, list] of [
   ['signs', SIGNS],
@@ -51,6 +54,7 @@ hooks.drop.push((cell) => {
 });
 function drop(k) {
   if (!done.delete(k)) return;
+  seams.delete(k);
   for (const [q, c] of taken) if (c === k) taken.delete(q);
   pile.drop('@x' + k);
   pile.drop('@arm' + k);
@@ -155,6 +159,7 @@ export function lay(k, me, about = [me]) {
     boxes = [],
     gates = [],
     missed = [],
+    joints = [],
     P = net(about, X, Y),
     mine = (L, c) => c === me,
     // only once, by the cell whose road it is
@@ -167,6 +172,10 @@ export function lay(k, me, about = [me]) {
     // so far to the left of the middle of the road
     left = (q, o) => [q.x - Math.sin(q.a) * o, q.y + Math.cos(q.a) * o],
     say = (row, block, say) => said.push({ row, block, say, key: '@x' + k, x: rows[row * 16], z: rows[row * 16 + 2], slot: 0 }),
+    // where two tiles meet, both have the road for a little way
+    tile = (E, N) => Math.floor((E + 25500) / 5000) + '_' + Math.floor((N + 30000) / 5000),
+    home = tile(X, Y),
+    inside = (x, y) => tile(X + x, Y + y) === home,
     // no post stands in another road at the same height
     clear = (x, y, h, L, by = 0.4) => !find(P, x, y, null, 12, (o, b, d, w) => o !== L && d < w + by && Math.abs(b - h) < 5);
   // posts under the lights
@@ -257,6 +266,20 @@ export function lay(k, me, about = [me]) {
       g.arms.push([hx, hy, b, (wide ? q.w + 0.35 : q.w * 2 + 0.3) / ARM]);
     });
     gates.push(g);
+    // paint before it: bars that hum, and an arrow
+    for (const [kind, back, size] of [
+      ['hums', 9, [1, 1, q.w * 2 - 0.9]],
+      ['hums', 23, [1, 1, q.w * 2 - 0.9]],
+      ['laneArrow', 15.5, null],
+    ]) {
+      // prettier-ignore
+      const b = find(P, q.x - Math.cos(q.a) * back, q.y - Math.sin(q.a) * back, q.a, 4, (L, h, d, w, c) => ramp(L, h, d, w, c) && h < 0.3 && Math.abs(w - q.w) < 0.5); // prettier-ignore
+      if (!b) continue;
+      for (const s of kind === 'laneArrow' && q.w > 3.4 ? [-0.5, 0.5] : [0]) {
+        const [x, y] = left(b, s * b.w);
+        put(kind, x, y, b.h, b.a, size ? { size } : undefined);
+      }
+    }
   }
   // walls where houses stand close to a deck, in lengths of some 200 m
   const homes = [];
@@ -284,7 +307,7 @@ export function lay(k, me, about = [me]) {
             for (let m = 0; m < homes.length; m += 2) if (Math.abs(homes[m] - x) < 45 && Math.abs(homes[m + 1] - y) < 45) near++;
             L.wall = [part, near > 11];
           }
-          if (!L.wall[1]) continue;
+          if (!L.wall[1] || !inside(q.x, q.y)) continue;
           const [x, y] = left(q, L.w / 2 - 0.02),
             h = L.h[i - 1] + (L.h[i] - L.h[i - 1]) * t;
           if (!clear(x, y, h, L, 0.6)) continue; // where a way leaves
@@ -296,15 +319,37 @@ export function lay(k, me, about = [me]) {
     }
     delete L.wall;
   }
-  return { kinds, rows, said, boxes, gates, missed };
+  // joints between the spans
+  for (const L of D.cars) {
+    if (L.c > 2.4 || !L.h || L.f & 32) continue;
+    let to = SPAN / 2;
+    for (let i = 1; i < L.x.length; i++) {
+      const dx = L.x[i] - L.x[i - 1],
+        dy = L.y[i] - L.y[i - 1],
+        l = Math.hypot(dx, dy),
+        up = (L.h[i] - L.h[i - 1]) / l;
+      for (; to < l; to += SPAN) {
+        const h = L.h[i - 1] + up * to,
+          x = L.x[i - 1] + (dx * to) / l,
+          y = L.y[i - 1] + (dy * to) / l;
+        if (h < 2.5 || !inside(x, y)) continue;
+        put('deckJoint', x, y, h, Math.atan2(dy, dx), { size: [1, 1, L.w - 0.5] });
+        rows[rows.length - 4] = up;
+        joints.push([X + x, Y + y, dx / l, dy / l, L.w / 2, h]);
+      }
+      to -= l;
+    }
+  }
+  return { kinds, rows, said, boxes, gates, joints, missed };
 }
 function build(k, cell) {
-  const { kinds, rows, said, boxes, gates } = lay(
+  const { kinds, rows, said, boxes, gates, joints } = lay(
     k,
     cell,
     round(k).flatMap((c) => cells.get(c) || []),
   );
   done.set(k, gates);
+  seams.set(k, joints);
   if (kinds.length) pile.set('@x' + k, { kinds: Uint16Array.from(kinds, pile.kind), rows: Float32Array.from(rows) });
   words.set('@x' + k, said);
   if (boxes.length) solid.add('@x' + k, { boxes });
@@ -364,6 +409,7 @@ export function tick(dt, eye) {
         if (u > -9 - Math.abs(v.v || 0) * 1.7 && u < 9 && Math.abs(dy * cx - dx * cy) < g.w + 1) want = 1;
       };
       if (driver.at) sees(driver.at);
+      if (want && !g.open) hello = true;
       if (!want)
         for (const v of cars)
           if (Math.abs(v.x - x) < 60 && Math.abs(v.y - y) < 60) (sees(v), v.rx !== undefined && sees({ x: v.rx, y: v.ry, v: 0 }));
@@ -373,5 +419,25 @@ export function tick(dt, eye) {
     if (moved && c) swing(k, gates, c.X, c.Y);
   }
 }
+/** does the way from ax, az to bx, bz (scene metres, at height y) lead over a joint between two spans? */
+export function seam(ax, az, bx, bz, y) {
+  if (Math.hypot(bx - ax, bz - az) > 8) return false; // set down elsewhere
+  for (const list of seams.values())
+    for (const [E, N, c, s, w, h] of list) {
+      const dx = bx + O.x - E,
+        dy = -(bz + O.z) - N;
+      if (dx > 14 || dx < -14 || dy > 14 || dy < -14 || Math.abs(y - h) > 1.5) continue;
+      const u = dx * c + dy * s,
+        before = (ax + O.x - E) * c + (-(az + O.z) - N) * s;
+      if (u > 0 !== before > 0 && Math.abs(dy * c - dx * s) < w) return true;
+    }
+  return false;
+}
+/** has a gate just begun to lift for the player? once */
+export const greeted = () => {
+  const g = hello;
+  hello = false;
+  return g;
+};
 /** for tests and pictures */
 export const all = () => done;

@@ -230,6 +230,10 @@ function stairs(S, R, [a, b]) {
     rise = (DECK_Y - RAISED) / n,
     run = l / n,
     P = (s, v) => [a[0] + ux * s + lx * v, a[1] + uy * s + ly * v];
+  // a landing at its head: the edge of the walkway is seldom square to the stair, and one would fall through the wedge between them
+  const land = S.at;
+  for (const [s, v] of [[-0.95, -w], [-0.95, w], [0, w], [0, -w]]) S.put(...P(s, v), DECK_Y - 0.012, 0, 1, 0, 0, v, s); // prettier-ignore
+  S.i.push(land, land + 1, land + 2, land, land + 2, land + 3);
   for (let i = 0; i < n; i++) {
     const h = DECK_Y - rise * (i + 1),
       o = S.at,
@@ -369,6 +373,8 @@ export async function init() {
         for (const f of [0.12, 0.88])
           for (const s of [w / 2 - 0.3, -w / 2 + 0.3]) {
             const [x, z] = along(pts, a + (b - a) * f, s);
+            // none where people come up a stair
+            if (D.stair.some(([p]) => Math.hypot(p[0] - x, p[1] - z) < 2.4)) continue;
             tube(S, x, z, DECK_Y, y, 0.07, 0.07, 6, 6);
           }
         const [mx, my] = along(pts, (a + b) / 2);

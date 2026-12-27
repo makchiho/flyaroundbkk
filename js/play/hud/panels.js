@@ -8,7 +8,7 @@ import { FAMOUS } from './thailand.js';
 import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
-import { start } from './start.js';
+import { start, meanwhile } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
@@ -18,7 +18,7 @@ import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
-import { el } from './panes.js';
+import { el, day } from './panes.js';
 import * as todo from './todo.js';
 import { together, wardrobe, stories, departures } from './rooms.js';
 const body = document.body.classList;
@@ -216,7 +216,17 @@ export function panels({ me, S, ctx, hud }) {
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
   // a picture taken together (js/play/online/): the count has reached nought, everybody's camera goes off by itself
-  play.on('photo', (o) => o?.inn && me.out && !open && (showPhoto(), cam?.snap()));
+  play.on('photo', (o) => {
+    if (!o?.inn || !me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.snap(null, o.names && { names: o.names.map(own), day: day(o.day) });
+  });
+  // before that all line up for one camera, the same for everybody: it stands there while they count
+  play.on('lineup', (at) => {
+    if (!me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.aim(at);
+  });
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {
@@ -344,8 +354,18 @@ export function panels({ me, S, ctx, hud }) {
   start(
     {
       // the tale goes on where it was left, or begins; from the air it needs no way down
-      story: () =>
-        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
+      story(id) {
+        const T = play.story;
+        if (!id) return T.start(T.book.s.at?.id ?? T.book.next()[0]?.id);
+        // one of the pictures begins at once, though in the ledger it comes after others
+        if (!T.start(id, { again: true }) || T.run.mission.self) return;
+        const began = T.run; // its clock stands still until the place does
+        meanwhile(
+          id,
+          () => E.stands?.({ x: play.me.x, z: play.me.z, y: 0 }) ?? 0.5,
+          () => T.run !== began || began.t > 0,
+        );
+      },
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
