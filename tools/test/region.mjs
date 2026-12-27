@@ -22,6 +22,8 @@ for (const [lon, lat, want] of [[98.99, 18.79, 'north'], [102.83, 16.43, 'isan']
 const cm = at(98.99, 18.79);
 assert(cm.song > 0.1 && Object.keys(cm.songs).length === 1 && Object.keys(cm.songs)[0].startsWith('0.45'), 'red songthaews in Chiang Mai');
 assert((cm.cab || 0) < 0.02, 'hardly a taxi in Chiang Mai');
+const ay = at(100.57, 14.35);
+assert(ay.frog > 0.03 && !ay.tuk && !cm.frog, 'the tuk-tuks of Ayutthaya have the nose of a frog, and only those');
 const wild = at(103.2, 15.6);
 assert(wild.tuk < 0.02 && !wild.cab, 'no taxis and few tuk-tuks between the villages');
 assert(wild.pickup > 0.33 && wild.cart > 0.04, 'pick-ups and side-cars in the country');

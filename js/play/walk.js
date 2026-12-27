@@ -3,6 +3,7 @@
 import * as solid from './solid.js';
 import { O, home } from '../land/frame.js';
 import { kept, start } from '../th/pads.js';
+import { among } from './lanes.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -125,13 +126,17 @@ export function pavement(x, z, reach = 60, sky = true) {
       side = between(s, near) && !between(s, -near) ? -near : near;
     // beside the carriageway, the near side first, a little up and down the street if something stands there
     for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15, 22, -22])
-      for (const k of [side, -side])
-        for (const out of [Math.max(0.5, Math.min(s.verge * 0.55, 1.5)), 0.4, -0.5]) {
+      for (const k of [side, -side]) {
+        let cars = false; // that is the other carriageway of a wide road: further out then
+        for (const out of [Math.max(0.5, Math.min(s.verge * 0.55, 1.5)), 0.4, -0.5, 3, 5, 7, 9, 11]) {
+          if (out > 2 && !cars) break;
           const px = s.x + s.dx * along - s.dz * k * (s.half + out),
             pz = s.z + s.dz * along + s.dx * k * (s.half + out),
             q = free(px, pz, s.y);
-          if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
+          if (q && among(q[0], q[1], q[2])) cars = true;
+          else if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
+      }
   }
   // the place says itself where one begins: on the planks of its pier, not on the sand beside them
   const its = own && sky && start(x + O.x, -(z + O.z), reach);

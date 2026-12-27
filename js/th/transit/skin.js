@@ -479,8 +479,12 @@ vec4 wake() {
   float a = s - l, wash = step(0., a) * smoothstep(b * (.8 + a * .015) + 1., b * .35, t) * exp(-a / (12. + l * 1.6));
   float side = smoothstep(0., 2., s) * step(a, 0.) * smoothstep(1. + m, .1, t - b) * .55;
   float f = max(max(bow, wash * 1.1), side) * smoothstep(.02, .5, v) * (.5 + .5 * v);
-  f *= smoothstep(.42 - .5 * f, .62, n.g * .55 + g.r * .5);
-  f = clamp(f * 1.25, 0., .9);
+  // froth: fine bubbles and thin lines between them, more of it where the water is stirred most; never one closed sheet with holes in it
+  vec4 h = texture2D(tNoise, q * 1.9 + uTime * .03), k = texture2D(tNoise, q * .83 - uTime * .02);
+  float u = clamp((h.r * .4 + h.a * .2 + k.g * .4 - .5) * 2.2 + .5, 0., 1.), line = 1. - smoothstep(0., .09 + m * .2, abs(k.b - .5));
+  f *= .75 + .5 * n.g;
+  f = min(f, 1.) * smoothstep(.95 - f * .85, 1.45 - f * .75, u + line * .35 + g.r * .2) * (.55 + .45 * u);
+  f = clamp(f * .85, 0., .62);
   vec3 c = vec3(.62, .64, .60) * (uSunCol * max(uSun.y, 0.) * .32 + uSkyCol * .62) + vec3(.02, .018, .012) * uNight;
   return vec4(c * f, f);
 }

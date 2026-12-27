@@ -21,6 +21,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
+import { dampAt } from '../../sky/damp.js';
 import { Pool, Sheet, several, single } from './pool.js';
 import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
@@ -81,6 +82,7 @@ export class Place {
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y, outline] of each still water
+    this.damps = []; // pockets of damp air, see damp()
     this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], roofs: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -343,8 +345,18 @@ export class Place {
     const w = [x0, z0, x1, z1, y, plan];
     if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
+  /** A pocket of damp air that shows the shafts of the sun: its middle, radius and half its height in metres. k: how thick, 1 = under a
+   *  waterfall; day: as thick all day (incense), else it is a quarter of itself from half past ten. Four near the eye are drawn */
+  damp(x, y, z, r, h, { k = 1, day = false } = {}) {
+    const p = { x, y, z, r, h, k, day };
+    if (!this.damps.some((q) => JSON.stringify(q) === JSON.stringify(p))) this.damps.push(p);
+  }
   mirrors(on) {
     if (on && (this.rough || this.hidden)) return;
+    this.damps.forEach((p, i) => {
+      const [x, z] = this.toScene(p.x, p.z);
+      dampAt(this.id + ':' + i, on && { ...p, x, z, y: p.y + this.y0 });
+    });
     this.waters.forEach(([x0, z0, x1, z1, y, plan], i) => {
       const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
       E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
@@ -723,6 +735,11 @@ export class Place {
   reveal() {
     this.hidden = false;
     this.moved();
+    // at once, not when there is time: somebody may stand on the floor of the one that goes in this picture
+    if (this.state === 'on' && !this.lived) {
+      this.lived = this.solid = true;
+      this.solids();
+    }
     for (const m of this.meshes) m.visible = true;
     this.mirrors(true);
     E.shadowsDirty();

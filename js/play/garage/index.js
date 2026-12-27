@@ -38,13 +38,14 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
     offroad: [(s) => motorcar('offroad', OFFROAD, s, { extra: expedition }), () => auto(OFFROAD)],
     bus: [(s, v) => big('bus', s, v), () => ({ trim: MODELS.bus.trim, shader: { bigs: true } }), { variant: 2 }],
     lorry: [(s, v) => big('lorry', s, v), () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
-    ...Object.fromEntries(['tuktuk', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
+    ...Object.fromEntries(['tuktuk', 'frog', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
     ...Object.fromEntries(['longtail', 'speedboat', 'jetski'].map((id) => [id, [() => BOATS[id](), () => ({ ...open(0.3), shader: { bikes: true, boats: true } })]])), // prettier-ignore
   };
 // invented colours for each, linear
 const rgb = (c) => [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2];
 export const PAINTS = {
   tuktuk: [0x1c4fa0, 0xb3261e, 0x137a4b, 0xe0a01c],
+  frog: [0x1c7a4a, 0x1c4fa0, 0xe0a01c, 0xc8402a, 0x2f8f9a],
   scooter: [0xc8281e, 0x20262c, 0xe8e6df, 0x2f6fb0, 0x5fa08c],
   moped: [0x1a1c20, 0xa81c18, 0x1c3f8f, 0xd8d8d4],
   hatch: [0xd8d8d4, 0xb8281e, 0xe0b020, 0x2f8f8a, 0x25292e],

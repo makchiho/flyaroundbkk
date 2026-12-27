@@ -340,6 +340,7 @@ function wheels(dt, rig, S, m, world) {
 // a wisp at idle, a breath when it pulls: blue from the two-stroke, dark from old diesels
 const PIPE = {
   tuktuk: [[-1.4, 0.3, 0.35], [0.5, 0.53, 0.6], 0.5],
+  frog: [[-1.45, 0.28, 0.35], [0.5, 0.53, 0.6], 0.5],
   scooter: [[-0.85, 0.36, 0.17], RUBBER, 0.12],
   moped: [[-0.86, 0.33, 0.17], RUBBER, 0.14],
   motorbike: [[-0.9, 0.45, 0.17], RUBBER, 0.1],
