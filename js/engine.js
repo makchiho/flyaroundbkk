@@ -6,7 +6,7 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, dateHere, exposure, followClock, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
+export { AIR, dateHere, exposure, followClock, following, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
