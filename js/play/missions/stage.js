@@ -147,6 +147,9 @@ export class Stage {
       s = A === B ? 1 : this.across(A, B),
       w = to + s * 0.55,
       r = 1.75 - 0.03 * min(t, 6);
+    // an animal: from its own height, all of it above the words
+    const small = (this.w.who(this.shot?.[1])?.tall ?? 1) < 0.8;
+    if (small) return { eye: [A[0] + sin(to + s * 0.16) * r, A[1] + cos(to + s * 0.16) * r, A[2] + 0.06], at: [A[0], A[1], A[2] - 0.17], fov: 24 }; // prettier-ignore
     return { eye: [A[0] + sin(w) * r, A[1] + cos(w) * r, A[2] + 0.02], at: [A[0], A[1], A[2] - 0.08], fov: 27 };
   }
   wide(A, B, t) {

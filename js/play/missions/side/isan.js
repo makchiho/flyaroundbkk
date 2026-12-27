@@ -248,8 +248,8 @@ export default [
     gives: { baht: 550, stamp: 'siam-tulips' },
     steps: [
       meet('krajiao', 'wind-gate', ['คืนหมวกให้ป้าเจียว', 'Return the hat to Pa Jiao'], [
-        ['krajiao', 'หมวกฉัน! ลมพัดไปเมื่อสามปีก่อน คราวนี้จะใส่ให้แน่น', 'My hat! The wind took it three years ago. I’ll hold on this time.', { act: 'take' }],
-        ['krajiao', '...', '...', { wait: 1.6, cue: 'gust' }],
+        ['krajiao', 'หมวกฉัน! ลมพัดไปเมื่อสามปีก่อน คราวนี้จะใส่ให้แน่น', 'My hat! The wind took it three years ago. I’ll hold on this time.', { act: 'take', shot: ['insert', 'hat'] }],
+        ['krajiao', '...', '...', { wait: 2.6, cue: 'gust', walk: ['hat', [[0.2, 0.9], [16, 14]], { v: 4.5 }], shot: ['wide', 'krajiao'] }],
         ['krajiao', 'ไปอีกแล้ว', 'There it goes.', { act: 'point' }],
       ], { scene: { hour: 9.4, sky: 'clear' } }), // prettier-ignore
       ride('motorbike', 'wind-gate', { as: 'hatbike' }),

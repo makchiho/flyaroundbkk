@@ -30,7 +30,7 @@ export const CAST = {
     animal: 'dog',
     about: ['หมาสีน้ำตาล หมายเลข ๔,๔๑๒ ชื่อแปลว่าตกรถไฟ', 'A brown dog, item 4,412. His full name means Missed-the-Train.'],
     voice: 'A dog.',
-    look: { coat: 'a9713f', belly: 'd9b68a', ear: 'left one folded' },
+    look: { fur: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3] },
     side: 'd9a066',
     days: [
       [6, 11, 'hlp-front', 'nap'],
@@ -367,6 +367,12 @@ export const GUESTS = {
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
+  monkey: {
+    name: ['ลิงลพบุรี', 'A monkey of Lopburi'],
+    animal: 'macaque',
+    about: ['ลิงตัวหนึ่ง ยายนึกว่าเป็นแมว', 'A macaque, taken for a cat for six years.'],
+    look: { scale: 1.15 },
+  },
   mate1: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 51),
   mate2: one('เพื่อนร่วมรุ่น', 'A classmate', 'man', 52),
   mate3: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 50),

@@ -261,6 +261,7 @@ const actors = new Map(), // who -> { E, N, yaw, y, act, api, tall, with }
 function actor(id, place, o = {}) {
   const was = actors.get(id);
   if (place === null) {
+    if (was?.wears) things.wear(was.wears, null);
     was?.api?.remove();
     actors.delete(id);
     return null;
@@ -277,14 +278,51 @@ function actor(id, place, o = {}) {
     if (a.api?.person) a.api.person.seat = a.sits;
   } else {
     actors.set(id, a);
+    if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
     if (C && !C.animal && !folk) a.wants = o; // as soon as the crowd is there
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
       a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
-    } else if (C?.animal) a.tall = 0.5;
+    } else if (C?.animal) ((a.tall = 0.5), (a.yaw = o.yaw ?? a.yaw), (a.api = furry(a, C)));
   }
   return a;
+}
+/** the animals of a mission get their bodies as it begins, not when they are first looked at */
+W.beasts = (steps) => {
+  const t = JSON.stringify(steps);
+  if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
+  if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
+  if (t.includes('"glasses"') && t.includes('"monkey"')) setTimeout(() => things.wear('glasses', null, true), 1500);
+  if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
+};
+/** An animal with a part, behind the same handle as a person: the dog of the counter, the monkey of Lopburi */
+const PAWS = { nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
+  paws = (pose) => PAWS[pose] ?? 'stand';
+function furry(a, C) {
+  if (!play.animals?.put) return null;
+  const floor = (E, N, y) => y ?? high(E, N),
+    make = () =>
+      play.animals.put({ kind: C.animal, id: 'story/' + a.id, E: a.E, N: a.N, y: floor(a.E, a.N, a.y), yaw: PI / 2 - a.yaw, pose: paws(a.pose), scale: C.look.scale, coat: C.look.fur, tips: C.look.tips, seed: 4412 }); // prettier-ignore
+  let g = make(),
+    go = null;
+  return {
+    beast: () => g,
+    act: (what) => (g.busy || g.act(paws(what)), g),
+    move(E, N, y, yaw) {
+      if (y === -500) return g.remove();
+      if (hypot(g.E - E, g.N - N) < 0.3) return g.act(paws(a.pose), PI / 2 - yaw);
+      g.remove();
+      g = make();
+    },
+    // it stands somewhere before it sets out
+    walk(way, v, then, done, yaw) {
+      go = () => g.walk(way, { v, then: paws(then), yaw: yaw === undefined ? undefined : PI / 2 - yaw }, done);
+    },
+    step: () => go && g.beast.here && (go(), (go = null)),
+    remove: () => g.remove(),
+  };
 }
 const person = (id) => actors.get(id)?.api?.person ?? null;
 // somebody comes along: on foot a step behind, else in the seat
@@ -301,6 +339,8 @@ function company(id, on) {
 function walkers(dt) {
   let k = 0;
   for (const a of actors.values()) {
+    a.api?.step?.();
+    if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
     // whoever plays a part does not hold a hand over their head when it rains
     const p = a.api?.person;
     if (p) p.dry = true;
@@ -474,17 +514,21 @@ function park() {
 function mover(key, o) {
   const m = movers.get(key);
   if (!o) {
-    if (m) (gone(m.stand), m.api?.remove(), movers.delete(key));
+    if (m) (m.loose ? m.away() : gone(m.stand), m.api?.remove(), movers.delete(key));
     return;
   }
+  // the one that took it is the one that runs
+  if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
+  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
   const m = movers.get(key);
-  if (!m || !m.id || !veh) return;
+  if (!m || !(m.loose || (m.id && veh))) return;
   const [x, z] = toScene(e, n),
     a = PI / 2 - yaw;
   Object.assign(m, { E: e, N: n, yaw, v });
+  if (m.loose) return ((m.led = true), m.loose(m));
   const y = SPECS[m.id].water ? (solid.wet(x, z) ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
   if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] });
   const s = m.stand;
@@ -492,6 +536,58 @@ function pose(key, e, n, yaw, v) {
   s.vx = v * cos(s.a);
   s.vz = -v * sin(s.a);
   helm(m, key);
+}
+const m_ = (key) => movers.get(key),
+  off = (m) => (m?.g?.gone ?? m?.g?.remove)?.();
+// what is chased and is no vehicle
+const LOOSE = {
+  // runs ahead on its four hands, the spectacles on its nose
+  monkey(m, caught) {
+    const y = high(m.E, m.N, m.stand ? m.stand.y + 1 : null),
+      [x, z] = toScene(m.E, m.N),
+      now = performance.now();
+    m.stand = { y };
+    m.tall = caught ? 0.42 : 0.52;
+    if (caught) {
+      if (m.sat) return onNose('glasses', m.g);
+      off(m);
+      m.turned = atan2(me.E - m.E, me.N - m.N);
+      m.sat = m.g = play.animals?.put?.({ kind: 'macaque', id: 'story/runaway', E: m.E, N: m.N, y, yaw: PI / 2 - m.turned, pose: 'sit', scale: 1.15, seed: 77 }); // prettier-ignore
+      if (m.g) m.g.beast.chin = 0.95;
+      return m.g?.look('me');
+    }
+    if (m.sat) (off(m), (m.g = m.sat = null));
+    m.g ??= play.animals?.puppet?.({ kind: 'macaque', id: 'story/runaway', scale: 1.15, seed: 77 });
+    m.turned = (m.turned ?? m.yaw) + turn(m.yaw - (m.turned ?? m.yaw)) * 0.12;
+    m.g?.put(x, y, z, PI / 2 - m.turned, m.v, min(0.1, (now - (m.at ?? now - 16)) / 1000));
+    m.at = now;
+    if (m.g) onNose('glasses', m.g);
+  },
+  // a straw hat in the wind: rolls on its brim, hops, and turns over
+  hat(m) {
+    const y = high(m.E, m.N, m.stand ? m.stand.y + 1 : null);
+    m.stand = { y };
+    const t = (m.t = (m.t ?? 0) + m.v * 0.011),
+      hop = abs(sin(t * 1.7)) * (0.35 + 0.9 * sin(t * 0.31) ** 2),
+      [x, z] = toScene(m.E, m.N);
+    things.wear('hat', {
+      x,
+      y: y + 0.22 + hop + (m.lift ?? 0),
+      z,
+      turn: [t * 3.1, PI - m.yaw, 0.5 + 0.7 * sin(t * 0.9)],
+      size: 1.25,
+    });
+  },
+};
+// spectacles sit where the eyes are, whatever the head does
+function onNose(id, g) {
+  const b = g.beast,
+    r = b.body?.rig,
+    h = r?.no.head;
+  if (h === undefined || !b.here) return things.wear(id, null);
+  const q = [0.294 - r.at[h * 3], 0.403 - r.at[h * 3 + 1], 0],
+    p = [0, 1, 2].map((k) => r.X[h * 3 + k] + r.R[h * 9 + k * 3] * q[0] + r.R[h * 9 + k * 3 + 1] * q[1]);
+  things.wear(id, { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, R: r.R, o: h * 9, size: 0.72 * b.scale, hold: [0, 0.029, 0.03], twist: 20 }); // prettier-ignore
 }
 // what is known by its colour
 const PAINT = { blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 } };
@@ -537,7 +633,7 @@ const eyeOf = {
       return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes }; // prettier-ignore
     }
     const m = movers.get(id) ?? cars.get(id);
-    return m?.stand ? { E: m.E, N: m.N, y: m.stand.y, yaw: m.yaw ?? 0, tall: 1.5 } : null;
+    return m?.stand ? { E: m.E, N: m.N, y: m.stand.y, yaw: m.turned ?? m.yaw ?? 0, tall: m.tall ?? 1.5 } : null;
   },
   place(name) {
     if (!P[name]) return null;
@@ -727,6 +823,7 @@ function spoken(line, how, n) {
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
   }
+  if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
   const to = o.look ?? (heard && heard !== who ? heard : 'you'),
     look = (from, at) => {
@@ -741,7 +838,41 @@ function spoken(line, how, n) {
   heard = who;
   W.said?.(line, how);
 }
-let heard = null;
+let heard = null,
+  blown = null;
+/** walk: [who, [[right, ahead], ...], { v, then, takes, to }]: somebody comes or goes while a line is spoken, along points of the scene (of the
+ *  player, where the scene has no place). takes: what is on its nose from the first point on */
+function sends([id, way, { v = 1.6, then = 'sit', takes, to } = {}]) {
+  const spec = W.stage?.spec,
+    at = spec?.at ? W.at(spec.at) : { E: me.E, N: me.N, yaw: me.yaw },
+    pts = way.map(([r, f]) => {
+      const [e, n] = side(at.yaw, r, f);
+      return [at.E + e, at.N + n];
+    });
+  // a thing the wind takes along: from the first point, at the height of a head, to the last
+  if (id === 'hat') return void (blown = { from: pts[0], to: pts.at(-1), v, s: 0, stand: null });
+  let a = actors.get(id);
+  // still somewhere from before: it comes from where it is wanted
+  if (a && hypot(a.E - pts[0][0], a.N - pts[0][1]) > 2.5) a = actor(id, null);
+  if (!a) {
+    const [s, t] = [pts.shift(), pts[0]];
+    a = actor(id, { E: s[0], N: s[1], y: at.floor ? at.y : undefined }, { yaw: atan2(t[0] - s[0], t[1] - s[1]) });
+    a.extra = true;
+  }
+  const end = pts.at(-1),
+    from = pts.at(-2) ?? [a.E, a.N];
+  Object.assign(a, {
+    E: end[0],
+    N: end[1],
+    pose: then,
+    yaw: to === undefined ? atan2(end[0] - from[0], end[1] - from[1]) : at.yaw + to * RAD,
+  });
+  if (!takes) return void a.api?.walk(pts, v, then, undefined, a.yaw);
+  a.api?.walk([pts.shift()], v, 'stand', () => {
+    a.wears = takes;
+    a.api?.walk(pts, v * 1.6, then);
+  });
+}
 // Nobody of the crowd stands among those who talk, or between them and the camera: seen to at every cut
 let cooking = false,
   framed = null,
@@ -820,6 +951,16 @@ export function read(dt) {
   park();
   walkers(dt);
   beastly(dt);
+  if (blown) {
+    const b = blown,
+      long = hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]),
+      k = (b.s += b.v * dt) / long;
+    Object.assign(b, { E: b.from[0] + (b.to[0] - b.from[0]) * k, N: b.from[1] + (b.to[1] - b.from[1]) * k, yaw: atan2(b.to[0] - b.from[0], b.to[1] - b.from[1]), lift: 1.45 * max(0, 1 - k * 2.2) }); // prettier-ignore
+    if (k > 1 || !W.stage) ((blown = null), things.wear('hat', null));
+    else LOOSE.hat(b);
+  }
+  // nobody leads it any more: it sits down and looks round
+  for (const m of movers.values()) if (m.loose && m.stand && !(m.led = !m.led)) ((m.v = 0), m.loose(m, true), (m.led = false));
   stools();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
