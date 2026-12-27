@@ -12,8 +12,9 @@ const WEST = -25500,
   STEP = 90; // metres between the points of a road where the ground is not level
 const soup = () => ({ p: [], n: [], a: [], i: [] });
 const square = (E, N) => [Math.floor((E - WEST) / TILE), Math.floor((N - SOUTH) / TILE)];
-// at: height of the land in country metres, good enough for the distance
-export async function distance(X, Z, { farView, at }, { ribbons, worth }) {
+// at: height of the land in country metres, good enough for the distance; looms(E, N, high): whether the box of a house
+// stays where a place made by hand has its own (js/th/pads.js). Else a tower of the map would stand there until the near tile comes
+export async function distance(X, Z, { farView, at, looms }, { ribbons, worth }) {
   const T = await farView(X, Z);
   if (!T) return null;
   const E0 = X * SIDE,
@@ -27,6 +28,7 @@ export async function distance(X, Z, { farView, at }, { ribbons, worth }) {
     const [a, b] = square(E0 + S.x[i], N0 + S.y[i]),
       k = a + '_' + b;
     if (own(a, b)) continue; // Bangkok's have their own file
+    if (looms && !looms(E0 + S.x[i], N0 + S.y[i], S.h[i] / 20)) continue;
     G.has(k) ? G.get(k).push(i) : G.set(k, [i]);
   }
   for (const [k, L] of G) {
