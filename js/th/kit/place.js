@@ -220,6 +220,14 @@ export class Place {
   lamp(x, y, z, strength = 0.4, colour = 0xffc27a, o = {}) {
     this.rows.lamps.push({ x, y, z, s: strength, c: colour, spark: o.spark !== false });
   }
+  /** all lamps of the place give only this much of their light, 0..1: for a stage before a dance by candlelight. May be said at every picture */
+  dim(k) {
+    this.look.u.uDim.value = k;
+    const q = Math.round(k * 6) / 6; // what is not of our making follows in steps: its map is worked out anew each time
+    if (!this.spots || q === (this.dimmed ?? 1)) return;
+    this.dimmed = q;
+    shine(this.id, this.spots.map((l) => ({ ...l, s: (0.5 + l.s) * q - 0.5 }))); // prettier-ignore
+  }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
    *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
   flood(colour = 0xffb866, strength = 1, height = 14, halls = 0) {
@@ -526,7 +534,8 @@ export class Place {
       this.look.u.uPool.value.set(...at);
       // and on all that is not ours: see js/th/lamplight.js
       const put = (l) => (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.c }))(this.site.toCountry(l.x, l.z));
-      shine(this.id, o.glow.spots.map(put)); // prettier-ignore
+      this.spots = o.glow.spots.map(put);
+      shine(this.id, this.spots);
     }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
