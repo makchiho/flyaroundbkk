@@ -153,7 +153,7 @@ const lyingRobe = (p) => {
 // ---- what is laid over them ----
 /** cells for a figure h metres high, or 0 where tubes will do */
 export function cellOf(g, h) {
-  if (!g.fine || (!g.close && h < 2)) return 0; // from a dozen metres nobody sees how a small one is made
+  if (!g.fine) return 0;
   const c = g.close
     ? max(h > 6 ? 0.0135 : h > 4 ? 0.021 : 0.028, h < 0.9 ? 0.042 / h : min(0.046, 0.05 / h))
     : max(0.024, 0.06 / h);
