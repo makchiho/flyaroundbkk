@@ -873,3 +873,29 @@ export async function kerb() {
   }, 5000);
   return log;
 }
+/** two metres beside the way of a horse carriage, 14 m ahead of the pony; what comes back: how far it is and how fast, every five seconds */
+export async function pony(id) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const near = () =>
+    mods.animals
+      .ponies()
+      .map((p) => [Math.hypot(p.x - play.me.x, p.z - play.me.z), p])
+      .sort((a, b) => a[0] - b[0])[0];
+  for (let k = 0; k < 120 && !(near()?.[1].v > 1.5); k++) await wait(1);
+  if (!near()) return 'no pony at ' + id;
+  for (let k = 0; k < 2; k++) {
+    const [, p] = near(),
+      [u, w] = [Math.cos(p.yaw), -Math.sin(p.yaw)];
+    play.enter('foot', { x: p.x + 14 * u - 2 * w, z: p.z + 14 * w + 2 * u, y: p.y + 0.3 });
+    await wait(1.5);
+  }
+  const log = [];
+  setInterval(() => {
+    const q = near();
+    log.push(q ? `${q[0].toFixed(0)} ${q[1].v.toFixed(1)} ${q[1].body?.feet?.kind}` : '-');
+  }, 5000);
+  return log;
+}

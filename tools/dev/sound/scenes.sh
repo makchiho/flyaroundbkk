@@ -228,6 +228,7 @@ S[o-etan]='{"at":[100.5035,13.7566],"mode":"drive","how":{"ride":"etan"},"hour":
 S[o-row]='{"at":[100.4902,13.7420,0],"mode":"drive","free":true,"how":{"ride":"rowboat"},"hour":6.4,"sec":30,"warm":2,"do":[[3,""],[14,"gas=1"],[4,"gas=1 steer=0.4"],[9,""]]}'
 S[o-bua-tong]='{"at":[99.079439,19.067986],"hour":9,"sec":50,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"bua-tong\",[[1.5,29.5,4],[1,10,0],[0,-10,30]],{rain:\"clear\",used:15,y:3})"}'
 S[o-hot]='{"at":[99.2042,7.9313],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hot-waterfall\",\"clear\",[37.4,22.6,0.8])"}'
+S[o-pony]='{"at":[99.499987,18.291953],"hour":9,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).pony(\"kad-kong-ta\")"}'
 S[o-bats]='{"at":[99.7728,13.7187],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
