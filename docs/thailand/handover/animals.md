@@ -122,7 +122,7 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 
 ## Who waits for whom
 - From us: `missions` and `hud` can use `play.animals` (feeding, photographs). Neither does yet.
-- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them; every macaque has one of its own. For its table of fruit it can give points of kind `feast` (meal.js); looked at with ten such points put there for the picture (`animals-feast.jpg`), which are not in its file yet. Not solved: two that reach at once may pass through each other.
+- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them; every macaque has one of its own. Its table of fruit gives ten points of kind `feast` (meal.js; `animals-feast.jpg`). Not solved: two that reach at once may pass through each other.
 - `sound`: names from `js/sound/names.md` are played through `mod/sound.js`; not heard.
 - `people`, `drive`: vehicles of the player are avoided through `play.movers`.
 

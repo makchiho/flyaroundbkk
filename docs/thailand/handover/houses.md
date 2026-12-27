@@ -273,6 +273,13 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   colour against the wall; in just over half of those with six bays or more the first one or two bays below are a shop. `blockWall()` in low.js paints the same.
 - High rows (over 8.8 m) whose back looks on open ground have a way in there: porch, double door, letter boxes, a path, motorbikes under a roof; at the back
   nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
+- **Large and broad (kind 6) in the country**: `broad()` in rules.js makes it a SCHOOL block (galleries, doors, louvres; for hospitals and offices too)
+  unless `th/map/` says shop (stays a mall), farm or works (hall). Towers under 24 m become flats and offices. Before that the painter of malls drew one
+  of three fronts by lot, with panes 5 m high round every wall. Schools over 20 m deep have a flat roof: `form()` and `roofForm()`.
+- What stays a mall or a tower out there: `uAfar` (1 over 40 km from Bangkok) puts a garage at the foot of a tower, panes only at the way in; a mall has
+  doors in the middle of its front, posters beside them, blind sides. Bangkok keeps all of its glass.
+
+![Phrae twice, a store and a tower in Chiang Mai: before on the left, after on the right](../shots/houses-public.jpg)
 - `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the
   town. The rule for merchants' houses fades out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
   **Ranong has no tile in `th/map/`**: there are streets but no house in the whole town, only fields and wood.

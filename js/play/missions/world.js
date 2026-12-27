@@ -326,6 +326,7 @@ function actor(id, place, o = {}) {
   if (place === null) {
     if (was?.wears) things.wear(was.wears, null);
     was?.api?.remove();
+    if (was?.hull) gone(was.hull);
     actors.delete(id);
     return null;
   }
@@ -572,6 +573,43 @@ function stools() {
   things.stools(L);
 }
 
+// whoever sits in a boat on the water has one under them, the paddle across the knees; it rocks with the water, and they with it
+function hulls() {
+  for (const a of actors.values()) {
+    const rows = a.pose === 'row' && a.kind === 'water' && !a.with;
+    if (!rows) {
+      if (a.hull) (gone(a.hull), (a.hull = null), a.api?.person && (a.api.person.ridden = false));
+      continue;
+    }
+    const p = a.api?.person;
+    if (!veh || !p || hypot(a.E - me.E, a.N - me.N) > 250) continue;
+    const S = SPECS.rowboat,
+      [hx, hy] = S.seats[0].hip,
+      d = PI / 2 - a.yaw,
+      [px, pz] = toScene(a.E, a.N),
+      x = px - cos(d) * hx,
+      z = pz + sin(d) * hx,
+      wet = solid.wet(px, pz);
+    if (wet === null) continue;
+    const t = performance.now() / 1000 + a.E,
+      y = wet + 0.02 * sin(t * 1.1);
+    a.hull ??= veh.leave({ id: 'rowboat', x, z, y, a: d, led: true });
+    Object.assign(a.hull, { x, z, y, a: d, v: 0, va: 0, roll: 0.025 * sin(t * 0.8) });
+    const sy = y + hy - 0.262 * a.tall;
+    Object.assign(p, {
+      ridden: true,
+      seat: 0.36,
+      x: px,
+      y: sy,
+      z: pz,
+      yaw: a.yaw,
+      home: a.yaw,
+      place: [px, sy, pz],
+      base: 'sit',
+    });
+  }
+}
+
 // ---- vehicles that wait, and those that drive ahead ----
 const looks = {}; // ride -> the colour of the one that was driven last: it comes back in the same
 let lent = null; // what one was put into, until it is known as the one of the story
@@ -762,6 +800,16 @@ const eyeOf = {
   who(id) {
     if (id === 'you') {
       const p = play.me;
+      // in a boat one sits far from its middle
+      const S = play.mode === 'drive' && SPECS[play.ride?.id],
+        m = S?.water && play.ride.matrix;
+      if (m) {
+        const [a, b, c] = S.seats[0].hip,
+          e = m.elements ?? m,
+          at = (i) => e[i] * a + e[4 + i] * b + e[8 + i] * c + e[12 + i],
+          [E, N] = toCountry(at(0), at(2));
+        return { E, N, y: at(1) - 0.45, yaw: me.yaw, tall: 1.68, sits: 0.36 };
+      }
       return play.mode === 'map' ? null : { E: me.E, N: me.N, y: p.y - (play.mode === 'fly' ? 0.9 : 0), yaw: me.yaw, tall: 1.68 };
     }
     const a = actors.get(id);
@@ -828,7 +876,7 @@ function scene(spec, run) {
   if (at && spec.you) {
     const q = put(spec.you);
     if (at.kind === 'water') {
-      if (hypot(q.E - me.E, q.N - me.N) > 60) move(q, { ride: me.ride?.name });
+      if (hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60)) move(q, { ride: me.ride?.name });
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
   }
@@ -1137,6 +1185,7 @@ export function read(dt) {
   // nobody leads it any more: it sits down and looks round
   for (const m of movers.values()) if (m.loose && m.stand && !(m.led = !m.led)) ((m.v = 0), m.loose(m, true), (m.led = false));
   stools();
+  hulls();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
       a = actors.get(l[0]);

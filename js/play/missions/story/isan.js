@@ -408,17 +408,17 @@ export default [
     after: ['isan/morlam'],
     at: 'lotus-pier',
     who: 'bua',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 2], how: 'together' },
     items: ['udon'],
     gives: { baht: 1100, car: 'rowboat', stamp: 'red-lotus' },
     steps: [
       meet('bua', 'lotus-pier', ['ถามเรื่องแหวนที่ท่าน้ำ', 'Ask about the ring at the landing'], [
-        ['bua', 'แหวน? ฉันไม่มีแหวน ฉันไม่มีผัวด้วย', 'Ring? I have no ring. I have no husband.', { act: 'row' }],
+        ['bua', 'แหวน? ฉันไม่มีแหวน ฉันไม่มีผัวด้วย', 'Ring? I have no ring. I have no husband.'],
         ['bua', 'มีแต่คนนั้น ในเรือลำโน้น พายวนอยู่ทุกเช้า', 'There’s only that man. In that boat. Every morning, round and round.', { act: 'point' }],
         ['bua', 'บอกเขาว่าหมวกน่ะ ใส่กลับด้าน', 'Tell him his hat is on backwards.'],
-        ['tonkhao', '(วิทยุ) เขาอยู่ห่างไปสองร้อยเมตร ...เราเป็นไปรษณีย์อีกแล้ว', '(radio) He’s two hundred metres away. ...We’re the postman again.'],
-      ], { scene: { hour: 6.3, sky: 'haze' } }), // prettier-ignore
+        ['tonkhao', '(วิทยุ) เขาอยู่ห่างไปร้อยห้าสิบเมตร ...เราเป็นไปรษณีย์อีกแล้ว', '(radio) He’s a hundred and fifty metres away. ...We’re the postman again.'],
+      ], { scene: { hour: 7.05, sky: 'clear' } }), // prettier-ignore
       ride('rowboat', 'lotus-pier-water', { as: 'lotusboat' }),
       go('lotus-lek', {
         by: 'rowboat',
@@ -438,7 +438,7 @@ export default [
       scene(
         {
           at: 'lotus-lek',
-          cast: { lek: [0.4, 3, 190, 'row'] },
+          cast: { lek: [1.4, -0.7, 184, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['two', 'lek', 'you'], 3: ['close', 'lek'] },
         },
@@ -466,7 +466,7 @@ export default [
       scene(
         {
           at: 'lotus-bua',
-          cast: { bua: [-0.4, 3, 170, 'row'] },
+          cast: { bua: [-1.4, -0.7, 176, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['over', 'you', 'bua'], 2: ['close', 'bua'], 5: ['insert', 'ring'] },
         },
@@ -482,7 +482,7 @@ export default [
       scene(
         {
           at: 'lotus-middle',
-          cast: { bua: [-1.3, 2.8, 100, 'row'], lek: [1.5, 3, 260, 'row'] },
+          cast: { bua: [-1.4, -1.9, 4, 'row'], lek: [1.4, -0.7, 184, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['two', 'bua', 'lek'], 4: ['wide', 'bua'], 5: ['crane', 'bua', 'lotus-middle', 2, 30] },
         },

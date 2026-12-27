@@ -1,0 +1,248 @@
+// The first minute of somebody who has never been here. Three things, each shown until it is done and then gone: to walk, to go to the tuk-tuk
+// that stands at the kerb ahead, to drive it to the nearest sight. Until that ride is over nothing else is written: no stamp, no names of
+// streets and districts, no weather, no button that is not needed yet (play.css, #hud.first). Whoever begins a story learns it there instead.
+//
+//   first.on       it is under way: the others keep quiet      first.step   'walk' | 'ride' | 'go'
+//   first.placed   somebody stands on the ground               pick(folk)   who may be spoken to, for everybody and always
+import { play } from '../index.js';
+import * as solid from '../solid.js';
+import { leave, take, stands, solids } from '../vehicles.js';
+import { SPECS } from '../vehicles-specs.js';
+import { hands } from '../input.js';
+import { toCountry, geo } from '../../land/frame.js';
+import { KEEP } from '../../place.js';
+import { FAMOUS } from './thailand.js';
+import { way, lead, stop } from './way.js';
+import { kept, once } from './save.js';
+import { t } from './say.js';
+const { sin, cos, hypot, atan2, sign, min, PI } = Math;
+export const first = {
+  on: !kept.told.first && !kept.last && !Object.keys(kept.stamps).length && !Object.keys(kept.told).length,
+  step: 'walk',
+  placed: false,
+};
+let H = null, // { me, S, hud }
+  tuk = null, // what stands at the kerb: { s, E, N, driver }
+  from = null, // where the first step was taken
+  driven = 0, // metres
+  aim = null;
+// what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
+const NEAR = [['Erawan Shrine', 'ศาลท้าวมหาพรหม เอราวัณ', 100.5404, 13.7444]];
+const SIGHTS = [...NEAR, ...FAMOUS.map((p) => [p[1], p[2], p[3], p[4]])].map(([en, th, lon, lat]) => {
+  const [E, N] = geo(lon, lat);
+  return { en, th, E, N };
+});
+export function begin(h) {
+  H = h;
+  if (!first.on) return;
+  h.S.root.classList.add('first');
+  play.on('place', () => {
+    if (!first.on || first.placed || play.mode !== 'foot') return;
+    first.placed = true;
+    if (play.story?.run) return over();
+    tuk = kerb(play.me);
+    from = null;
+    show('walk');
+  });
+  // only its mark, and no word
+  h.hud.over.add('first', () => {
+    if (!first.on || h.hud.story) return [];
+    if (play.ride) return aim && way.goal ? [{ E: aim.E, N: aim.N, h: 9, kind: 'go', words: aim }] : [];
+    return tuk ? [{ E: tuk.E, N: tuk.N, h: 2.5, kind: 'go', words: '', note: '' }] : [];
+  });
+}
+
+// ---- the tuk-tuk at the kerb: 8 to 12 metres ahead, headed the way the traffic goes on that side ----
+const D = [0, 0, 0];
+function kerb(p) {
+  const S = SPECS.tuktuk,
+    fx = sin(p.yaw),
+    fz = -cos(p.yaw);
+  for (const far of [11.5, 12, 11, 10, 9, 8, 13.5, 15, 7]) {
+    const x = p.x + fx * far,
+      z = p.z + fz * far,
+      q = solid.street(x, z, 14);
+    if (!q || q.half < 2) continue;
+    // from the pavement towards the middle of the street, as far as the first of the asphalt: kx, kz points back to the pavement
+    const side = sign((p.x - q.x) * -q.dz + (p.z - q.z) * q.dx) || 1,
+      kx = -q.dz * side,
+      kz = q.dx * side;
+    let w = 0;
+    while (w < 14 && solid.ground(x - kx * w, z - kz * w, p.y + 0.4).kind !== 'asphalt') w += 0.2;
+    if (w >= 14 || !w) continue;
+    w += S.size[1] / 2 + 0.3;
+    const X = x - kx * w,
+      Z = z - kz * w,
+      // the kerb on its left, where one drives on the left
+      hx = -kz * KEEP,
+      hz = kx * KEEP,
+      a = atan2(-hz, hx),
+      y = solid.ground(X, Z, p.y + 0.6).y;
+    let free = Math.abs(y - p.y) < 1.2;
+    for (const u of [-0.35, 0, 0.35]) {
+      const o = solid.push(X + hx * u * S.size[0], Z + hz * u * S.size[0], S.size[1] / 2 + 0.1, y + 0.4, 1.2, D);
+      free &&= hypot(o[0], o[1]) < 0.02;
+    }
+    if (!free && !cleared(X, Z, a, S)) continue;
+    const s = leave({ id: 'tuktuk', x: X, z: Z, y, a, mine: true });
+    s.car = {}; // as one whose driver has just got out: its lights are on. It never drives off by itself, nobody asks it to
+    const [E, N] = toCountry(X, Z);
+    return { s, E, N, driver: driver(s, kx, kz, hx, hz) };
+  }
+  return null;
+}
+// A bus may be waiting just there. Nothing has been seen of this street yet, so it is taken away; false if it is no vehicle that is in the way
+function cleared(x, z, a, S) {
+  const c = cos(a),
+    n = sin(a),
+    there = solids(x, z, 4).filter((b) => {
+      const dx = b.x - x,
+        dz = b.z - z,
+        // how far the other one reaches along and across this one
+        t = Math.abs(cos(b.yaw - a)),
+        q = Math.abs(sin(b.yaw - a));
+      return Math.abs(dx * c - dz * n) < S.size[0] / 2 + b.hl * t + b.hw * q + 0.6 && Math.abs(dx * n + dz * c) < S.size[1] / 2 + b.hl * q + b.hw * t + 0.25; // prettier-ignore
+    });
+  if (!there.length || there.some((b) => b.ride.from === 'stand' || !b.ride.id)) return false;
+  for (const b of there) {
+    const i = stands.indexOf(take(b.ride));
+    if (i >= 0) stands.splice(i, 1);
+  }
+  return true;
+}
+// leaning on it from the pavement, by the front, so that the way in is free
+function driver(s, kx, kz, hx, hz) {
+  const out = s.S.size[1] / 2 + 0.3,
+    on = s.S.size[0] * 0.18,
+    [E, N] = toCountry(s.x + kx * out + hx * on, s.z + kz * out + hz * on);
+  return play.folk?.put?.({ id: 'first driver', E, N, yaw: atan2(-kx, kz), role: 'driver', act: 'lean' }) ?? null;
+}
+
+/** Nobody who has just got in is told how to get out */
+export const settling = () => first.on && driven < 30;
+/** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there */
+export const allowed = (o) =>
+  !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 4.5);
+
+// ---- which of the three is shown ----
+function show(step) {
+  first.step = step;
+  const { S } = H,
+    how = hands.kind;
+  S.root.classList.toggle('show-walk', step === 'walk');
+  S.root.classList.toggle('show-gas', step === 'go');
+  S.line('', 0);
+  S.keys(null);
+  const W = ['W', 'A', 'S', 'D'],
+    LONG = 3600; // gone when it is done, see S.moving()
+  if (step === 'walk') {
+    if (how === 'pad') S.line(t('p_foot'), LONG);
+    else if (how !== 'touch') S.keys([[W, t('h_walk')], [[t('mouse')], t('h_look')]], LONG); // prettier-ignore
+  }
+  if (step === 'go') {
+    S.line(t('first_ride'), 6);
+    if (how === 'pad') S.keys([[['RT'], t('gas')]], LONG);
+    else if (how !== 'touch') S.keys([[W, t('h_drive')]], LONG);
+  }
+}
+/** The hands have changed: what is shown is shown for the others */
+export const hand = () => first.on && first.placed && show(first.step);
+function ride() {
+  const { me } = H;
+  let least = 3000;
+  // out and in again, or into another one: it stays the same place
+  for (const s of aim ? [] : SIGHTS) {
+    const d = hypot(s.E - me.E, s.N - me.N);
+    if (d > 250 && d < least) ((least = d), (aim = s));
+  }
+  if (aim) lead(aim.E, aim.N, { en: aim.en, th: aim.th }, me, 'tuktuk', { near: 60, quiet: true });
+  if (tuk?.driver) (tuk.driver.act(null), tuk.driver.face(me.E, me.N));
+  driven = 0;
+  show('go');
+}
+/** That was it, whichever way it ended: from now on everything is as for the others */
+export function over() {
+  if (!first.on) return;
+  first.on = false;
+  for (const k of ['first', 'could', 'how-foot-touch', 'how-drive-touch', 'how-foot-keys', 'how-drive-keys', 'how-foot-pad', 'how-drive-pad']) once(k); // prettier-ignore
+  H.S.root.classList.remove('first', 'show-walk', 'show-gas');
+  if (first.step === 'go' && !H.hud.story) H.S.line('', 0); // the hint for the ride has had its time
+  H.hud.over.add('first', null);
+}
+/** Ten times a second; dt: seconds since the last time */
+export function tick(dt) {
+  if (!first.on) return;
+  const { me, S, hud } = H;
+  if (hud.story) return over();
+  if (!first.placed) return;
+  if (play.mode === 'fly' || play.mode === 'map') return over();
+  if (play.ride) {
+    if (first.step !== 'go') ride();
+    if (play.mode !== 'drive' || play.ride.way < 1) return;
+    driven += me.speed * min(dt, 0.2);
+    if (driven > 4) S.root.classList.remove('show-gas');
+    // there: the name of the sight is written by whoever shows the way. Without a sight half a kilometre is a ride
+    if (aim ? !way.goal : driven > 500) over();
+    return;
+  }
+  if (first.step === 'go') {
+    // out again: after a few metres it was a mistake, else that was the ride
+    if (driven > 60) return (aim && way.goal && stop(), over());
+    if (way.goal) stop();
+    if (tuk?.s) [tuk.E, tuk.N] = toCountry(tuk.s.x, tuk.s.z);
+    return show('ride');
+  }
+  from ??= [me.E, me.N];
+  const gone = hypot(me.E - from[0], me.N - from[1]);
+  if (first.step === 'walk' && gone > 2.5) show('ride');
+  // nothing to ride here, or somebody who has other plans
+  if (!tuk ? gone > 12 : hypot(tuk.E - me.E, tuk.N - me.N) > 90) return over();
+  // the driver looks up when one comes
+  if (tuk?.driver && !tuk.seen && hypot(tuk.E - me.E, tuk.N - me.N) < 5) {
+    tuk.seen = true;
+    tuk.driver.act(null);
+    tuk.driver.face(me.E, me.N);
+  }
+}
+
+// ---- who may be spoken to ----
+const REACH = 2.5,
+  AHEAD = cos((50 * PI) / 180),
+  FLEE = new Set(['startle', 'fist']);
+let held = null, // the one whose name stands there
+  seen = 0, // when they were last where one can speak to them
+  next = null,
+  since = 0;
+/** Only somebody one stands before; a name stays until that person has been gone for a second, and nobody is offered who only hurries past */
+export function pick(minds, now = performance.now()) {
+  if (first.on || play.mode !== 'foot') return null;
+  const { me } = play,
+    sx = sin(me.yaw),
+    sz = -cos(me.yaw);
+  let best = null,
+    least = 1e9,
+    there = false;
+  for (const p of minds) {
+    if (p.mute || (p.act && FLEE.has(p.act))) continue;
+    const dx = p.x - me.x,
+      dz = p.z - me.z,
+      d = hypot(dx, dz);
+    if (d > REACH || dx * sx + dz * sz < d * AHEAD) continue;
+    if (p !== held && p.speed > 0.3 && dx * sin(p.yaw) - dz * cos(p.yaw) > 0) continue; // a back that walks away
+    if (p === held) there = true;
+    if (d < least) ((least = d), (best = p));
+  }
+  if (there) seen = now;
+  if (held && now - seen < 1000) return held;
+  held = null;
+  if (best !== next) ((next = best), (since = now));
+  if (best && now - since > 350) ((held = best), (seen = now));
+  return held;
+}
+let wrapped = null;
+/** js/th/folk/index.js offers whom its own near() finds: it is asked through this one */
+export function choosy(folk) {
+  if (!folk?.near || wrapped === folk) return;
+  wrapped = folk;
+  folk.near = () => (folk.minds ? pick(folk.minds) : null);
+}
