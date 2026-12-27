@@ -50,6 +50,14 @@ const spline = (() => {
   };
 })();
 const ROUND = spline.all + 90;
+/** where the boats of the tour are, for their engines (js/sound/lake.js): [{ x, z, speed }, ...] in metres of the place */
+export function touring(time, hour) {
+  if (!(hour > 6.4 && hour < 18.2)) return [];
+  return [0, ROUND / 2].map((off) => (((time + off) % ROUND) + ROUND) % ROUND).filter((t) => t < spline.all).map((t) => {
+    const p = spline.where(t);
+    return { x: p[0], z: p[1], speed: spline.pace(p) };
+  }); // prettier-ignore
+}
 export function tour(P) {
   const now = (time, off) => (((time + off) % ROUND) + ROUND) % ROUND;
   const pose = (t) => {

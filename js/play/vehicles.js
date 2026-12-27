@@ -89,7 +89,8 @@ const box = (id, k, x, y, z, yaw, v, ride) => {
   return { x, z, y0: y - (SPECS[ride.id]?.water ? 0.6 : 0), y1: y + H, yaw, hl: L / 2, hw: W / 2, v, id, ride };
 };
 const modelIn = (v) => (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
-  lookOf = (v) => ({ colour: v.col, variant: v.vr, tone: v.tone, seed: v.sd });
+  // the two on the bench of a tuk-tuk (variant 1) get off when you take it
+  lookOf = (v) => ({ colour: v.col, variant: v.k === 'tuk' ? 0 : v.vr, tone: v.tone, seed: v.sd });
 // everything within r of a place, as boxes; what you sit in yourself is left out
 export function solids(x, z, r, out = []) {
   if (!Tr) return out;

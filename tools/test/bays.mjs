@@ -68,4 +68,11 @@ for (const [name, lon, lat, R] of [
   assert(!all, 'this has to be asked before the tile is there');
   for (const d of [0, 60, 110]) assert(Math.abs(H.sample(E + d, N) - 6.6) < 0.05, `${d} m from the chedi ${H.sample(E + d, N)} m, not 6.6`);
 }
+{
+  // the causeway to the Big Buddha of Samui lies a little above the sea, not on the 13 m that the survey has there; the ground beside it agrees
+  const [e, n] = [-49064, -462042];
+  await H.need(e - 100, n - 100, e + 100, n + 100);
+  const g = H.even(e, n);
+  assert(g > 0.9 && g < 3 && H.at(e, n) < g, 'causeway ' + g);
+}
 console.log('bays ok');

@@ -78,6 +78,9 @@ S[metro]='{"at":[100.5343,13.7455],"hour":11,"sec":62,"warm":0,"js":"return (awa
 S[seat]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat()"}'
 # gets on a motorbike, rides off, runs softly into something, hoots
 S[bike]='{"at":[100.5035,13.7566],"hour":4,"sec":42,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).bike()"}'
+# the khantoke hall: swords, candles, drums; the rafts on Cheow Lan at six
+S[hall]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall()"}'
+S[raft]='{"at":[98.7087,8.9971],"hour":6,"sec":100,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).raft()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'

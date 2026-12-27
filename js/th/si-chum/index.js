@@ -91,7 +91,7 @@ export function build(P) {
         5,
       ),
     );
-    g.ink('cloth', 0x8a2f24).box(0, 0, 1.6, 2.6, 0.03, 1.4);
+    g.ink('carpet', undefined, { age: 0.6 }).box(0, 0, 1.6, 2.6, 0.03, 1.4);
     g.pop();
   });
   P.lamp(0, 1.6, 5, 0.5, 0xffc070, { spark: false });

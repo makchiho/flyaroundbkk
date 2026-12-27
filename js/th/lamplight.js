@@ -33,6 +33,13 @@ export function shine(id, lamps) {
   news = true;
 }
 const near = (l, x, y, d) => max(abs(l.E - x), abs(l.N - y)) < d + l.r * 1.6;
+/** does the light of a lamp of ours fall on whoever stands at x, z of the scene? */
+export function shines(x, z) {
+  if (!on) return false;
+  const [E, M] = toCountry(x, z);
+  for (const s of sets.values()) for (const l of s) if (near(l, E, M, 0)) return true;
+  return false;
+}
 function* build(X, Y) {
   const x0 = X - HALF,
     y1 = Y + HALF,

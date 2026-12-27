@@ -35,7 +35,8 @@ export function season(month, where) {
   const wet = where === 'south' ? max(about(month * 2, 21, 7), 0.6 * about(month * 2, 16, 9)) : from(month * 2, 9.5, 20.5, 2);
   return { wet, hot: about(month * 2, 8, 6), cool: about(month * 2, 0.6, 4.5) };
 }
-const HOUSES = /^(tv|fry|aircon|wok|mortar|vendor|broom|gecko\.house|crowd\.school)/;
+// what is heard from the houses of a town, wherever chance puts it
+export const HOUSES = /^(tv|fry|aircon|wok|mortar|vendor|broom|gecko\.house|crowd\.school)/;
 // Rows of rubber, oil palm and coconut are orchards to the ear, rubber half a forest. Where nobody knows yet what grows there it is open
 // country, for that is what most of it is; silence would be the one thing it is not.
 function known(near, town) {

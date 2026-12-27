@@ -488,3 +488,31 @@ export async function bike(id = 'motorbike') {
   })();
   return log;
 }
+// A place, the ear on a point of it, and the clock set so that a cycle of `every` seconds stands at `at`
+async function visit(id, x, z, y, every, at, yaw) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return null;
+  await wait(8);
+  await stand(...p.toScene(x, z), p.y0 + y);
+  window.camera.view.yaw = yaw;
+  await wait(12);
+  const t = clock.time();
+  clock.set(clock.now() + ((((at - t) % every) + every) % every) * 1000, 0, 'page');
+  await wait(3);
+  return p;
+}
+/** the khantoke hall from the mats: the last bars of one dance, all of the next, the beginning of the third; no: number of the first */
+export async function hall(no = 1) {
+  const p = await visit('khantoke', 0, 0.4, 0.9, 432, 72 * no + 8 + 42, Math.PI / 2);
+  return p ? [play.me, p.y0, E.hour] : 'no hall';
+}
+/** the rafts of Cheow Lan before sunrise, ten seconds before the boat behind the island is started */
+export async function raft() {
+  const { at } = await get('js/th/cheow-lan/place.js'),
+    p = await visit('cheow-lan', ...at(6, 0), 0.7, 210, 195, -Math.PI / 2);
+  return p ? [play.me, p.y0, E.hour] : 'no lake';
+}

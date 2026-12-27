@@ -432,12 +432,47 @@ for (const kind of ['dog', 'cat', 'hen']) {
   run(25, -1.2);
   ok(dog.mode === 'calm' && hypot(dog.x, dog.z) < 0.7, `dog does not go back: ${dog.mode} ${hypot(dog.x, dog.z).toFixed(1)}`);
 }
+// the list of trees near a place, as a wood outside the towns brings them; a flying fox hangs on a branch of the very tree, as it is turned
+{
+  const { trees } = await import('../../js/th/animals/woods.js'),
+    { hooks } = await import('../../js/hooks.js'),
+    { O } = await import('../../js/land/frame.js'),
+    { TWIGS } = await import('../../js/th/animals/twigs.js'),
+    { slotOf, kindOf } = await import('../../js/species.js');
+  let k = 0;
+  while (kindOf(k << 8) !== slotOf.yang && k < 256) k++;
+  const t = new Uint16Array([32768, 32768, (k << 8) | 224, (2048 << 3) | 4]);
+  for (const f of hooks.wild) f('test', { x: O.x, z: O.z, side: 1000, t });
+  const [T] = trees(500, -500, 50);
+  ok(T && hypot(T[0] - 500, T[1] + 500) < 0.1 && T[4] === 'yang' && abs(T[2] - 32) < 0.1, 'tree not found again: ' + T);
+  ok(T && abs(T[5] - 0.25 * 62.8318) < 1e-6 && abs(T[6] - 1) < 1e-9, 'how the tree is turned: ' + T);
+  const [x, z, tall, ...more] = T,
+    site = { x: 0, z: 0, trees: [[x, 0, z, tall, ...more]] },
+    q = -more[2];
+  let far = 0,
+    n = 0;
+  foxes(
+    site,
+    { hour: 12, T: 500 },
+    (l, X, y, Z) => {
+      const a = (cos(q) * (X - x) + sin(q) * (Z - z)) / tall,
+        b = (cos(q) * (Z - z) - sin(q) * (X - x)) / tall;
+      let near = 9;
+      for (let i = 0; i < TWIGS.yang.length; i += 4) near = Math.min(near, hypot(a - TWIGS.yang[i], y / tall - TWIGS.yang[i + 1], b - TWIGS.yang[i + 2]) * tall); // prettier-ignore
+      far = Math.max(far, near);
+      n++;
+    },
+    1000,
+  );
+  ok(n === 340 && far < 0.7, `foxes ${n}, one ${far} m from a branch`);
+  for (const f of hooks.wild) f('test', null);
+}
 // flying foxes: all in their trees by day, inside the crown and the same for everybody; all gone at night; none leaps
 {
   const site = { x: 100, z: 50, trees: [[0, 2, 0, 30, 7], [20, 2, 5, 24, 8]] }, // prettier-ignore
     at = (hour, T) => { const o = []; foxes(site, { hour, T }, (l, x, y, z, yaw, pitch) => o.push([x, y, z, pitch]), 1000); return o; }; // prettier-ignore
   const day = at(12, 500);
-  ok(day.length === 340, 'foxes by day: ' + day.length);
+  ok(day.length === 680, 'foxes by day: ' + day.length);
   for (const [x, y, z, p] of day) {
     const d = site.trees.map(
       ([a, b, c, tall, wide]) => hypot(x - 100 - a, z - 50 - c) <= wide && y > b + 0.5 * tall && y < b + 0.95 * tall,
@@ -445,7 +480,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
     ok(d.some(Boolean) && p < -1.4, 'fox hangs outside the crown');
   }
   ok(JSON.stringify(at(12, 500)) === JSON.stringify(day), 'foxes differ');
-  ok(!at(22, 500).length && !at(2, 500).length && at(6.5, 500).length === 340, 'foxes at night or not back in the morning');
+  ok(!at(22, 500).length && !at(2, 500).length && at(6.5, 500).length === 680, 'foxes at night or not back in the morning');
   // the colony follows without end while it leaves: many in the air at any moment of the quarter hour
   for (const h of [18.4, 18.5, 5.4]) ok(at(h, 500).filter((q) => q[3] > -1).length > 100, 'few foxes in the air at ' + h);
   for (const [h0, dir] of [
