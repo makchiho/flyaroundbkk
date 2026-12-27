@@ -21,7 +21,7 @@ import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
-import { forecourts } from './forecourt.js';
+import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -50,6 +50,7 @@ export function furnish({
   floors = null,
   sea = null,
   fronts = [],
+  high = [],
   homes = boxes.length / 7,
   schools = [],
   walls = [],
@@ -157,6 +158,7 @@ export function furnish({
   market(C);
   temples(C);
   if (!old) country(C, boxes, schools);
+  if (!old) hire(C, boxes, fronts);
   for (const l of C.decks) bridge(C, l);
   for (const l of C.lines) {
     if (l.f & BRIDGE) {
@@ -177,7 +179,7 @@ export function furnish({
     else highway(C, l);
   }
   corners(C);
-  if (!old) (entrances(C), forecourts(C, boxes, fronts), fishing(C, boxes), yards(C, boxes, fronts));
+  if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),

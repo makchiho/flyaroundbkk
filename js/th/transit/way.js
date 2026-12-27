@@ -274,7 +274,8 @@ function lid(S, line, m, way, a, b, top, ground, at) {
     if (s < a || s >= b) continue;
     for (let k = 0; k + 1 < cols.length; k++) {
       const q = [point(d, cols[k]), point(d, cols[k + 1]), point(d + 4.2, cols[k + 1]), point(d + 4.2, cols[k])],
-        uv = [[d, cols[k]], [d, cols[k + 1]], [d + 4.2, cols[k + 1]], [d + 4.2, cols[k]]]; // prettier-ignore
+        // t: far from any ballast, so that grass grows all over it
+        uv = [[d, 5 + Math.abs(cols[k])], [d, 5 + Math.abs(cols[k + 1])], [d + 4.2, 5 + Math.abs(cols[k + 1])], [d + 4.2, 5 + Math.abs(cols[k])]]; // prettier-ignore
       way > 0 ? S.face(q.reverse(), uv.reverse()) : S.face(q, uv);
     }
   }

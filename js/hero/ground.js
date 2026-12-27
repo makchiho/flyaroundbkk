@@ -141,6 +141,31 @@ export function isRaised(x, z) {
     j = Math.floor(-z - MY);
   return i >= 0 && j >= 0 && i < MW && j < MH && raised[j * MW + i] > 127;
 }
+// the inside of some rings, even and odd, as squares of a metre: whose middle lies in it. By hand and not on a canvas: it is there before
+// anybody asks, alike in every browser, and in Node for the tests
+function raise(out, rings) {
+  const cuts = new Map();
+  for (const r of rings)
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      let [x0, y0] = r[j],
+        [x1, y1] = r[i];
+      if (y0 > y1) [x0, y0, x1, y1] = [x1, y1, x0, y0];
+      const k = (x1 - x0) / (y1 - y0 || 1);
+      for (let n = Math.max(0, Math.ceil(y0 - MY - 0.5)); n < Math.min(MH, Math.ceil(y1 - MY - 0.5)); n++) {
+        const x = x0 + (n + MY + 0.5 - y0) * k - MX;
+        cuts.has(n) ? cuts.get(n).push(x) : cuts.set(n, [x]);
+      }
+    }
+  for (const [n, L] of cuts) {
+    L.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < L.length; i += 2)
+      out.fill(
+        255,
+        n * MW + Math.min(MW, Math.max(0, Math.ceil(L[i] - 0.5))),
+        n * MW + Math.min(MW, Math.max(0, Math.ceil(L[i + 1] - 0.5))),
+      );
+  }
+}
 export const groundY = (x, z) => (raised ? swell(x, -z) + (isRaised(x, z) ? RAISED : 0) : 0);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 export { canvas };
@@ -899,7 +924,6 @@ export let built = false;
 export async function init({ still }) {
   const D = await ready;
   if (!D) return false;
-  hooks.groundY = groundY; // for anything that walks, drives or stands here
   hooks.cell.unshift(guideTraffic);
   const less = small();
   const S = new Sheet(),
@@ -909,7 +933,11 @@ export async function init({ still }) {
     later(() => fill(S, k, 10, -0.035));
   }
   const LEVEL = new Set([0, 1, 2, 3]),
-    polys = D.ground.map(([k, ...r]) => [k, r.map((q) => open(q))]);
+    polys = D.ground.map(([k, ...r]) => [k, r.map((q) => open(q))]),
+    up = new Uint8Array(MW * MH);
+  for (const [k, r] of polys) if (!LEVEL.has(k)) raise(up, r);
+  raised = up;
+  hooks.groundY = groundY; // for anything that walks, drives or stands here; not before the kerbs are known
   for (let i = 0; i < polys.length; i += 30)
     later(() => {
       for (const [k, r] of polys.slice(i, i + 30)) fill(S, r, k, LEVEL.has(k) ? 0 : RAISED);
@@ -920,20 +948,6 @@ export async function init({ still }) {
       for (const [k, l] of D.kerb.slice(i, i + 90)) kerb(S, k, l.open);
     });
   later(() => humps.forEach((b) => bridge(S, b)));
-  later(() => {
-    const cv = canvas(MW, MH),
-      c = cv.getContext('2d', { willReadFrequently: true });
-    c.fillStyle = '#fff';
-    for (const [k, r] of polys)
-      if (!LEVEL.has(k)) {
-        trace(c, r, 1);
-        c.fill('evenodd');
-      }
-    const d = c.getImageData(0, 0, MW, MH).data;
-    raised = new Uint8Array(MW * MH);
-    for (let i = 0; i < raised.length; i++) raised[i] = d[i * 4 + 3];
-    cv.width = cv.height = 0;
-  });
   if (!less) later(() => weather(M, D));
   later(() => paint(M, D));
   const grid = v(new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)));

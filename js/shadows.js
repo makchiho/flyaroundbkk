@@ -21,7 +21,8 @@ let spare = null,
   held = false, // the slice of the frame before has waited
   ver = 0,
   frames = 0;
-export const shadowsDirty = () => ver++;
+export const shadowsDirty = () => ver++,
+  shadowsAt = () => ver; // changes when something that throws a shadow has come or gone
 function map(name) {
   const d = new THREE.DepthTexture(Q.shadow, Q.shadow, THREE.UnsignedIntType);
   d.compareFunction = THREE.LessEqualCompare;

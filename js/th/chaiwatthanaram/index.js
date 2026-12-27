@@ -19,7 +19,7 @@ import {
   tufts,
   verge,
 } from '../ayutthaya/index.js';
-import { ferry, housings, longtails, skin, swifts } from '../ayutthaya/index.js';
+import { crew, ferry, housings, longtails, skin, swifts } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
@@ -38,7 +38,7 @@ const LIGHTS = [
 const RING = [[-39, -39], [39, -39], [39, 39], [15.6, 39], [15.6, 96.3], [-15.6, 96.3], [-15.6, 39], [-39, 39], [-39, -39]]; // prettier-ignore
 const NARROW = [[[0.7, 96], [0.8, 118]], [[-24.4, 88.5], [-24.4, 118]], [[-24.4, 88.5], [-15.6, 88.5]], [[15.6, 89.4], [27, 89.4], [27, 118]], [[39, -0.3], [82, 0.6]], [[-39, -0.2], [-72, -0.6]], [[-16.8, -39], [-17, -56]], [[15.9, -39], [15.8, -56]], [[-17, -52.5], [15.8, -52.5]], [[-0.7, -52.5], [-0.6, -108]], [[66, 0], [66, 37]], [[-22, 36], [-22, 22]], [[22, 36], [22, 22]]]; // prettier-ignore
 // the course of the ferry, and how high the landing stages of planks lie where one gets in
-const COURSE = [[0.8, 138.6], [-50, 143], [-100, 152], [-150, 161], [-165.6, 167.4], [-172, 183], [-165.6, 198.6], [-150, 205], [-95, 208], [-45, 209.5], [8.5, 214.4], [50, 212.5], [90, 212], [120, 212], [135.6, 205.6], [142, 190], [135.6, 174.4], [120, 168], [85, 154], [45, 143]]; // prettier-ignore
+const COURSE = [[0.8, 138.6], [-28, 142.5], [-62, 154], [-105, 160], [-150, 163], [-165.6, 169], [-172, 184], [-165.6, 199], [-150, 205], [-95, 208], [-45, 209.5], [8.5, 214.4], [50, 212.5], [90, 212], [120, 212], [135.6, 205.6], [142, 190], [135.6, 174.4], [118, 166.5], [85, 162], [58, 154.5], [28, 142.5]]; // prettier-ignore
 const STAGE = -0.84;
 const WAYS = [[RING, 2.4], ...NARROW.map((l) => [l, 2])];
 // a landing stage: six steps of planks down the bank from x, z towards +z of the frame, a gangway, and a head across its end where a boat can lie
@@ -307,9 +307,9 @@ export function* build(P) {
 
   // ---- life: swifts round the prangs, boats on the river, whose middle is read off the land ----
   swifts(P, [[0, 0, 19, 13, 37], [0, 0, 27, 9, 26], [0, 0, 15, 20, 42]]); // prettier-ignore
-  longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, 0, 0xc8402c], [-12, 7.4, 250, 100, 0x2a7ab0]]); // prettier-ignore
+  const passing = longtails(P, [[-560, 425], [-500, 354], [-400, 258], [-300, 233], [-200, 201], [-100, 178], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, -15, 0xc8402c], [-12, 7.4, 250, 140, 0x2a7ab0]]); // prettier-ignore
   // the ferry one can ride in: down the river from the steps of the temple, round, back past its whole front to the landing on the other bank, and on round again
-  ferry(P, COURSE, 10, -2, {
+  const round = ferry(P, COURSE, 11, -2, {
     id: 'ferry',
     label: { th: 'เรือหางยาว', en: 'Long-tail boat' },
     stops: [
@@ -318,6 +318,8 @@ export function* build(P) {
     ],
     colours: [0x2f8f6a, 0xd08a2a],
   });
+  P.rides = [round.ride];
+  crew(P, [...passing, ...round.boats]);
 
   // ---- the river front: a bank of stone, a landing with steps ----
   P.part('river front', { near: 260 }, (g) => {
