@@ -71,7 +71,6 @@ function plan() {
     const n = clocked('plan', signs.build);
     signs.show(false);
     ready = true;
-    paint();
     glow.map.build(signs.lights, (top) => {
       n.brightest = top;
       glow.mist();
@@ -81,13 +80,19 @@ function plan() {
 }
 // Prisms until the fine part is complete, and again far away; the signs reach a little further than the walls.
 let close = false,
-  lettered = false;
+  lettered = false,
+  painted = 0; // the sheet of glyphs: 1 on its way, 2 there
 export function update(dt, eye) {
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z, eye.y * 0.7),
     phone = Q.near < 2000 ? 0.6 : 1;
   // a sign hangs on a house: none before the plain ones or the fine ones are there
   const walls = close || landmarks[0].o;
-  if (ready && (walls && d < (lettered ? 3000 : 2800) * phone) !== lettered) signs.show((lettered = !lettered));
+  // their sheet, up to 32 MB, waits until somebody comes near
+  if (ready && !painted && d < 3400 * phone) {
+    painted = 1;
+    paint(() => (painted = 2));
+  }
+  if (ready && (painted > 1 && walls && d < (lettered ? 3000 : 2800) * phone) !== lettered) signs.show((lettered = !lettered));
   const k = hero.kits?.yaowarat;
   if (!k?.stat) return;
   const now = d < (close ? 1750 : 1600);
