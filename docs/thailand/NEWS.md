@@ -10,6 +10,11 @@
   A thing in the hands is a `P.moves`, not a copy: copies leave a shadow of themselves in the picture when they move fast. Bicycles: `bikes(P, rows)` of
   `js/th/sukhothai-mahathat/bikes.js` makes a row of them something to hire, at any place.
 - **`tools/dev/sukhothai/ride.mjs` rides along the way the interface shows**, on whatever one sits, and says where one stood still.
+- **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
+  place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
+  Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
+  at a rare moment, take the test there: `drive()` in it. Run it after any change to a shader, and after a merge. Under two minutes, and it wants the
+  computer for itself. It is no Windows: what is well here is not yet seen there.
 - **`node tools/test/skinsglsl.mjs [PLACE ...]`** (kit) really compiles the materials of every place in the browser, in the full variant, the one for Windows and the one for phones: about 20 seconds, so run it before every push that touches a `P.skin()`, js/shade/common.js or the kit. It names the place and the line, and also a uniform that a skin declares and nobody fills. In the game a place whose skin does not compile now stands there in the kit's plain look, with one line in the console, instead of vanishing.
 - **Halls too dark by day?** `P.flood(colour, strength, height, 3)`: the last number lets `P.lamp()` light a hall by day, where the sky does not reach. Nothing changes for places that leave it out. First used in Phra Singh.
 - **A carriage goes round the village at Lampang**, with a living pony and room for a guest (`js/th/lampang-luang/round.js`). What a place lets one ride in is now tested: `node tools/test/rides.mjs`. New in `P.rides`: `cabin.sit`, one sits down on getting on.
