@@ -23,6 +23,12 @@ function pickup(f, col) {
     f.quad(at(-0.86, 1.25), at(-0.2, 1.25), at(-0.2, 1.67), at(-0.8, 1.67)).quad(at(-0.1, 1.25), at(1.02, 1.25), at(0.44, 1.67), at(-0.1, 1.67));
   }
   f.quad([1.235, 1.235, -0.76], [1.235, 1.235, 0.76], [0.52, 1.72, 0.64], [0.52, 1.72, -0.64]).quad([-0.985, 1.28, 0.7], [-0.985, 1.28, -0.7], [-0.945, 1.66, -0.62], [-0.945, 1.66, 0.62]);
+  if (f.q > 2) {
+    // from afar: dark wheels and the bed as a hollow
+    f.ink(0x15161a, M.dark).box(-1.79, 1.03, 0, 1.56, 0.02, 1.62, { sides: 16 });
+    for (const x of [-1.62, 1.58]) for (const s of [-1, 1]) f.disc(x, 0.42, s * 0.93, 0.42, 0, 14);
+    return 1.03;
+  }
   // open bed: a floor and dark inner walls above the painted flank
   f.ink(0x23262a, M.paint).box(-1.79, 1.0, 0, 1.56, 0.03, 1.62);
   f.ink(col, M.sheen);

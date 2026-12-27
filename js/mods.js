@@ -31,17 +31,26 @@ export const handmade = () =>
     Object.assign(mods, m.mods);
     return m.landmarks;
   });
-export async function initMods(ctx) {
-  for (const k in mods)
+// The game is set up once the city is on show: the first picture does without it
+const GAME = new Set(['play', 'online', 'hud', 'missions', 'transit', 'animals', 'yipeng']);
+const up = new Set();
+/** game: undefined: everything, false: all but the game, true: the game, a part a frame */
+export async function initMods(ctx, game) {
+  for (const k in mods) {
+    if (game !== undefined && GAME.has(k) !== game) continue;
+    if (game) await new Promise((r) => setTimeout(r, 30));
     try {
       await mods[k].init?.(ctx);
     } catch (e) {
       console.error('mod', k, e.stack || e);
     }
+    up.add(k);
+    if (game && k === 'hud') mods.play.notice();
+  }
 }
 const update1 = guard('mod', (k, dt, eye) => mods[k].update?.(dt, eye));
 const OURS = new Set(['rail', 'hero', 'sites']); // what was made by hand for Bangkok rests while the scene is measured from another frame
 export function updateMods(dt, eye) {
-  for (const k in mods) if (home() || !OURS.has(k)) update1(k, dt, eye);
+  for (const k in mods) if (up.has(k) && (home() || !OURS.has(k))) update1(k, dt, eye);
   updateProps(eye);
 }

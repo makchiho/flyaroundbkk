@@ -92,7 +92,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   stand();
   play.tell('place', play.me);
@@ -429,7 +429,10 @@ export function update(dt) {
   whistle.box(near);
   solid.moving(near);
   if (!play.paused) {
+    const had = play.ride;
     play.step(Math.min(dt, 0.1));
+    // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
+    if (play.ride && play.ride !== had) play.step(1 / 240);
     offers(dt);
     keep(dt);
   } else pose(0);
@@ -475,6 +478,12 @@ function pilot(dt) {
   C.d = Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
+}
+/** After everybody is set up: the page may have taken off already, behind the loading screen */
+export function notice() {
+  if (play.mode !== 'map' || !mods.bird.flying?.()) return;
+  play.mode = 'fly';
+  play.tell('mode', 'fly', 'map');
 }
 export async function init(c) {
   ctx = c;

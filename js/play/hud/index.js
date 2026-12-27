@@ -176,6 +176,7 @@ function shown(r) {
 let side = null, // what a mission has written at the side
   quiet = false,
   slow = 0;
+let invited = false; // asked once, not again and again
 export function update(dt) {
   if (!S) return;
   const now = performance.now(),
@@ -208,6 +209,8 @@ export function update(dt) {
   }
   if (me.out) tuner.draw(dt, now);
   if (hud.panel) return;
+  // come by a friend's link: nobody is let in before they have read what the others see and said yes
+  if (me.out && !hud.story && !invited && play.online?.invited) ((invited = true), hud.showMenu('together'));
   follow(me, me.by, dt, now);
   if (me.out && !hud.story) todo.jobs.tick(dt);
   if (me.out && !hud.story) todo.finds.tick(me, dt);

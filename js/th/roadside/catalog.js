@@ -152,4 +152,10 @@ export const KINDS = [
   // the shop of a village (models/village.js)
   K('grocer', 620, 150, { wide: 4 }),
   K('grocerShut', 620, 150, { wide: 4 }),
+  // behind the houses (models/yards.js)
+  K('hens', 170, 40),
+  K('bananas', 280, 80, { wide: 2 }),
+  K('carport', 340, 100, { wide: 3 }),
+  K('washLine', 240, 55, { wide: 2 }),
+  K('firewood', 200, 45),
 ];
