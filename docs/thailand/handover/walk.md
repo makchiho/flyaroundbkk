@@ -222,6 +222,9 @@ Wat Arun beyond.
 - Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with tuk-tuk, van, bus.
 - The flying tuk-tuk with a wall behind it: the camera (js/mod/bird.js, `WAYS`) goes over it or to its side. Before, it stayed 1.8 m behind, inside the sign. Weak:
   flying through a station and out of it the camera is still about 2 m off for up to half a second while it swings round. Seen at Siam only. Picture: walk-22.jpg.
+- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.42]. The others that were looked at: [520, 0, 0.6] (emptier, an
+  advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
+  and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
 - Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
