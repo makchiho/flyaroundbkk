@@ -116,14 +116,14 @@ void main() {
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
   if (k != 9. && k != 24.) {
     // the farther table knows the ground in squares of ten metres and more: nothing out there ends in steps. Water keeps to its shore
-    vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9., max(log2(px * 57.), 0.)).gb - .5;
+    vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
   }
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
     Soil S = soilOf(k, 0., tint);
-    vec3 young = vec3(.052, .078, .022) * (.7 + .6 * textureLod(tNoise, vQ / 21., max(log2(px * 24.), 0.)).b);
+    vec3 young = vec3(.052, .078, .022) * (.7 + .6 * textureLod(tNoise, vQ / 20., max(log2(px * 24.), 0.)).b);
     a = mix(mix(mix(S.ca, S.cb, S.m) * .8, young, (k == 1. ? .72 : .25) * smoothstep(15., 60., d)), tint, smoothstep(uWoods * .7, uWoods, d));
   }
   if (d < 5000.) {
@@ -281,10 +281,10 @@ void main() {
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
-    vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
-    vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
+    vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(25., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(25., 19.) + .4, max(lp - 4.4, 0.)), turn_);
+    vec4 g2 = mix(textureLod(tNoise, q.xy / vec2(5.3333333, 5.3), max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / vec2(5.3333333, 5.3) + .2, max(lp - 2.4, 0.)), turn_);
     // the first repeats after 26 m: from afar larger patches, which do not, decide
-    float g0 = mix(textureLod(tNoise, q.xy / vec2(233., 141.), max(lp - 7.4, 0.)).r, textureLod(tNoise, q.zy / vec2(233., 141.) + .7, max(lp - 7.4, 0.)).r, turn_);
+    float g0 = mix(textureLod(tNoise, q.xy / vec2(240., 141.), max(lp - 7.4, 0.)).r, textureLod(tNoise, q.zy / vec2(240., 141.) + .7, max(lp - 7.4, 0.)).r, turn_);
     g1.b = mix(mix(g0, g1.b, .3), g1.b, tile);
     float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - mix(.5, w2.a, tile)) * .10 - .03) * (rock ? 1. : .8);
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
@@ -327,7 +327,7 @@ void main() {
     f0 = 0.;
     H *= .5;
     if (dive > 0.) {
-      float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9., 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
+      float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9.6, 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
       H += .016 * w * dive;
       a *= 1. + (.34 * w - .12) * dive;
     }
