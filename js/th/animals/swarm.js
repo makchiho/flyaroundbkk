@@ -190,13 +190,15 @@ void main() {
 }`;
 // The swallows of a roost (`roost` in flocks.js) get their place from the clock alone: iP: how far on its way when `uT` was 0, speed, two phases;
 // iQ: how wide its rounds are, when it settles, when it comes, bank; iR: wing beat, beats a second, gliding, seed; iS: its seat, which way it looks
-const CLOUD_VS = FLY_VS.replace(
-  /attribute vec4 iA, iB, iC;.*/,
-  () => `attribute vec4 iP, iQ, iR, iS;
+// Thirteen pixels wide at the least: the lens softens the sky, and smaller ones would be gone
+const CLOUD_VS = FLY_VS.replace('mix(2.2, 5.5, bird)', '13.')
+  .replace(
+    /attribute vec4 iA, iB, iC;.*/,
+    () => `attribute vec4 iP, iQ, iR, iS;
 uniform vec3 uSite, uMid; // the middle of the roost from uAt; the middle of the cloud from there
 uniform vec4 uT;          // seconds since the phases were taken, share on the wires, share in the air, every three seconds another number
 vec4 iA, iB, iC;`,
-)
+  )
   .replace(
     'void main() {',
     () => `bool flock() {
@@ -211,7 +213,7 @@ vec4 iA, iB, iC;`,
   }
   float u = iP.x + iP.y * t, p = iP.z, q = iP.w, r = .85 * iQ.x;
   float k1 = u + p, k2 = 2.3 * u + q, k3 = .83 * u + q, k4 = 2.9 * u + p, k5 = 1.3 * u + p, k6 = 4.1 * u + q;
-  iA = vec4(uSite + uMid + vec3(r * (sin(k1) + .5 * sin(k2)), 17. + 61. * (.5 + .32 * sin(k5) + .18 * sin(k6)), r * (cos(k3) + .42 * sin(k4))), 1.);
+  iA = vec4(uSite + uMid + vec3(r * (sin(k1) + .5 * sin(k2)), min(1., iQ.x / 30.) * (17. + 61. * (.5 + .32 * sin(k5) + .18 * sin(k6))), r * (cos(k3) + .42 * sin(k4))), 1.);
   vec2 way = vec2(cos(k1) + 1.15 * cos(k2), 1.218 * cos(k4) - .83 * sin(k3));
   float g = smoothstep(-.02, .22, sin(iR.z + .9 * t));
   iB = vec4(atan(-way.y, way.x + 1e-6), .45 * cos(k5), .4 * sin(iQ.w + t), sin((iR.x + iR.y * t) * 6.2831853) * .7 * (1. - g) + .16 + .02 * g);
@@ -482,6 +484,7 @@ class Exodus extends Cloud {
 let near = null,
   cloud,
   crowd,
+  towns, // the small roosts of ordinary towns, the first three that ask
   far,
   fish,
   glows,
@@ -494,6 +497,10 @@ export function init() {
   near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   cloud = new Cloud(Math.round(2400 * k), COMMON + FLY_FS, { uL: uFly }, two);
+  towns = Array.from(
+    { length: phone() ? 1 : 3 },
+    () => new Cloud(Math.round(360 * (phone() ? 0.5 : 1)), COMMON + FLY_FS, { uL: uFly }, two),
+  );
   crowd = new Exodus(Math.round(3000 * k), COMMON + FLY_FS, { uL: uFly }, two, EXODUS_VS);
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
@@ -506,9 +513,16 @@ export function begin(camera) {
   uAt.value.copy(eye);
   uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
   near.n = far.n = fish.n = glows.n = cloud.herd.n = crowd.herd.n = 0;
+  for (const q of towns) q.herd.n = 0;
 }
 // a roost: what flocks.roost() says of it, and the second of the clock
-export const roost = (site, r, t) => cloud.put(site, r, t);
+export function roost(site, r, t, small) {
+  // a flock keeps its cloud, or everything would have to go over to the card again
+  const q = small ? (towns.find((q) => q.birds === r.birds && !q.herd.n) ?? towns.find((q) => !q.herd.n)) : cloud;
+  if (!q) return false;
+  q.put(site, r, t);
+  return true;
+}
 // a colony of flying foxes that leaves: what flocks.exodus() says of it
 export const exodus = (site, r, t) => crowd.put(site, r, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
@@ -559,7 +573,7 @@ export function glow(x, y, z, strength) {
 }
 export function end() {
   stat.tris = stat.calls = 0;
-  stat.flying = near.n + far.n + cloud.herd.n + crowd.herd.n;
+  stat.flying = near.n + far.n + cloud.herd.n + crowd.herd.n + towns.reduce((n, q) => n + q.herd.n, 0);
   stat.swimming = fish.n;
-  for (const h of [near, far, cloud, crowd, fish, glows]) h.end(stat);
+  for (const h of [near, far, cloud, crowd, ...towns, fish, glows]) h.end(stat);
 }

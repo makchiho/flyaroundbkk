@@ -154,7 +154,7 @@ export function fly(h, c, put, glow) {
     return;
   }
   const looks = K.looks,
-    sit = h.id === 'swallow' && h.wires?.length && c.cool ? perched(c.hour) : 0;
+    sit = h.id === 'swallow' && h.wires?.length && c.cool && !h.throng ? perched(c.hour) : 0;
   for (let m = 0; m < h.n; m++) {
     const s = seed + m * 7919,
       look = looks ? looks[floor(dice(s, 11) * looks.length)] : h.id,
@@ -250,7 +250,11 @@ export function roost(site, c, most) {
   if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return null;
   const rows = crowd(site, most),
     n = min(most, rows.n >> 1);
-  if (rows.birds?.length !== n) rows.birds = Array.from({ length: n }, (_, m) => lodger(rows, m));
+  if (rows.birds?.length !== n) {
+    rows.birds = Array.from({ length: n }, (_, m) => lodger(rows, m));
+    // hundreds and not thousands: they keep closer together
+    if (site.throng) for (const b of rows.birds) b.R *= 0.55;
+  }
   return { rows, birds: rows.birds, sit: perched(hour), air: hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour) };
 }
 // those on the wires within `reach` metres of the eye: they get the finer body

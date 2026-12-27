@@ -551,8 +551,13 @@ function herd(h, eye, dt) {
   if (h.d > far) return void (h.beasts && release(h));
   const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
-    if (!seen) return;
-    if (h.id === 'swallow' && h.d < 200) strung(h, 60);
+    if (h.id === 'swallow' && c.cool && (h.d < 200 || h.throng)) strung(h, 60);
+    if (h.throng && h.wires?.length) {
+      const r = flocks.roost(h, c, phone() ? h.throng >> 1 : h.throng);
+      if (r && swarm.roost(h, r, c.T, true)) flocks.sitters(h, r, c.T, swarm.fly, eye);
+    }
+    // on their wires one sees them all night
+    if (!seen && !(h.id === 'swallow' && c.cool && h.wires?.length && !h.throng)) return;
     h.show = 1;
     if (h.id === 'firefly' && tick >= (h.asks ?? 0)) ((h.asks = tick + (h.trees?.length ? 1500 : 240)), (h.trees = banks(h))); // trees may come later, and finer ground under them
     return flocks.fly(h, c, swarm.fly, swarm.glow);
@@ -629,9 +634,11 @@ function planted(X, Z, r) {
 }
 // the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
 function strung(h, r) {
-  if (h.wires?.length || tick < (h.asks ?? 0)) return;
+  if ((h.wires?.length && !h.throng) || tick < (h.asks ?? 0)) return;
   h.asks = tick + 90;
-  h.wires = wires(h.x, h.z, r);
+  // a street comes piece by piece: a gathering looks again, so that in the end it sits on the same wires for everybody
+  const L = wires(h.x, h.z, r);
+  if (L.length !== h.wires?.length) h.wires = L;
 }
 export function init(ctx) {
   ({ Tr } = ctx);

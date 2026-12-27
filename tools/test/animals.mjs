@@ -204,6 +204,15 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
     const [w0] = phases(b, 5000), [w1] = phases(b, 5290), u = w0 + b.a * 1.5 * 290; // prettier-ignore
     if ([1, 2.3, 0.83, 2.9, 1.3, 4.1].some((k) => abs(Math.sin(k * u) - Math.sin(k * w1)) > 1e-6)) { ok(0, 'a swallow leaps when its phases are taken again'); break; } // prettier-ignore
   }
+  // an ordinary town has a small roost: some of its flocks, none in the fields
+  const some = herds.filter((h) => h.throng);
+  ok(
+    some.every((h) => h.id === 'swallow' && h.throng >= 140 && h.throng <= 360),
+    'a throng of ' + some.map((h) => h.id + h.throng),
+  );
+  const town = { x: 0, y: 0, z: 0, wires: spans.slice(0, 24) },
+    few = roost(town, { hour: 20, cool: true }, 200);
+  ok(few.birds.length === 200 && few.sit > 0.99 && !roost(town, { hour: 20, cool: false }, 200), 'the roost of a town');
   let close = 0;
   sitters(o, sleep, 5000, () => close++, { x: 0, y: 2, z: 0 });
   ok(close > 20 && close < 1200, close + ' swallows near by with the finer body');
