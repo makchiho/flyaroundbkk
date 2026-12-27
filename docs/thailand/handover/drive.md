@@ -100,6 +100,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   else beside it with an arm, else two legs and a beam. A line can be 2 km long and lies in ONE cell, so it asks a `Field` with the streets of the whole tile, and of the next where it
   runs over. The first version asked only its own cell, and so did its test: 0 on streets there, 568 in truth
 - Skytrain stations over a street (js/aside.js marks them in `T.up`) hang 6.4 m up, kind 9; standing on the ground they were walls across the main roads
+- js/play/between.js: a vehicle of the traffic between the lens and your own is drawn thin (`v.thin`, picture only); parked ones and what you left are not
+- Queues: whoever waits longer than 14 s sees cars of the queue in front dissolve from 75 m on (`ease()` in js/traffic/sim.js). `queue.mjs` measures it: about a quarter further in
+  four minutes; the longest single wait did not clearly get shorter. `hold.mjs E N` tells what the first of a queue waits for
 - Trees on car streets are not planted (`tarmac()` in js/worker.js); those of the next cell count too, only over the edge of a whole tile (5 km) not
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
