@@ -39,6 +39,7 @@ export const own = {
   uLook: look,
   uCorner: corner,
   uNear: near,
+  uStep: v(Array.from({ length: 28 }, () => new THREE.Vector4())), // js/th/beach/prints.js
   uRock: patch.uRock,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none

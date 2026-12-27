@@ -369,6 +369,8 @@ export function pool(name, lod) {
   return p;
 }
 /** how high the platforms of a station are above the rails */
+/** is it up on a viaduct? */
+export const raised = (q) => carried(q.line, q.s) === 'deck';
 export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);

@@ -15,7 +15,7 @@ export const SURFACE = {
   paving: { grip: 0.9, wet: 0.62, drag: 0.015, rough: 0.003, dust: 0 },
   earth: { grip: 0.72, wet: 0.5, drag: 0.028, rough: 0.009, dust: 1 },
   gravel: { grip: 0.66, wet: 0.6, drag: 0.03, rough: 0.009, dust: 0.7 },
-  grass: { grip: 0.62, wet: 0.42, drag: 0.05, rough: 0.012, dust: 0.15 },
+  grass: { grip: 0.62, wet: 0.42, drag: 0.05, rough: 0.012, dust: 0.22 },
   sand: { grip: 0.55, wet: 0.62, drag: 0.09, rough: 0.009, dust: 0.8 },
   mud: { grip: 0.42, wet: 0.36, drag: 0.12, rough: 0.015, dust: 0 },
   rock: { grip: 0.85, wet: 0.6, drag: 0.03, rough: 0.024, dust: 0.2 },

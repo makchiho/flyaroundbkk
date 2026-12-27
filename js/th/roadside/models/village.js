@@ -3,6 +3,7 @@ import {
   M,
   rnd,
   print,
+  sign,
   bottle,
   jar,
   basket,
@@ -16,7 +17,9 @@ import {
   stool,
   STEEL,
   WHITE,
+  BLACK,
 } from './parts.js';
+import { CONC } from './shrines.js';
 const TIMBER = 0x7a5636,
   L = 5.2, // length of the front
   D = 3.4,
@@ -73,7 +76,7 @@ function house(f) {
   f.ink(TIMBER, M.wood).box(-0.9, HIGH - 0.02, D / 2 + 1.36, 2.35, 0.03, 0.03).box(-0.9, HIGH + 0.62, D / 2 + 1.36, 2.35, 0.03, 0.03);
   f.rod([-1.8, HIGH - 0.4, D / 2 + 1.33], [-1.8, HIGH + 0.66, D / 2 + 1.33], 0.02).rod([0, HIGH - 0.4, D / 2 + 1.33], [0, HIGH + 0.66, D / 2 + 1.33], 0.02);
   f.ink(0x6a6e70, M.steel).quad([-2.05, HIGH + 0.63, D / 2 + 1.365], [0.25, HIGH + 0.63, D / 2 + 1.365], [0.25, HIGH - 0.02, D / 2 + 1.365], [-2.05, HIGH - 0.02, D / 2 + 1.365]);
-  print(f, -0.9, HIGH + 0.31, D / 2 + 1.38, 2.25, 0.62, 2, 'stall', 38);
+  sign(f, -0.9, HIGH + 0.31, D / 2 + 1.38, 2.25, 0.62, 2);
   print(f, L / 2 + 0.02, 1.35, 0.9, 0.42, 0.62, 0, 'poster', 3);
   // rain butt under the corner
   f.ink(0x7a4a34, M.sheen).lathe([[0.24, 0], [0.38, 0.2], [0.42, 0.5], [0.34, 0.76], [0.31, 0.8], [0.34, 0.84], [0.29, 0.84]], 18, L / 2 + 0.55, 0, 0.2);
@@ -176,6 +179,45 @@ export const VILLAGE = {
     tube(f, 0, HIGH - 0.02, 0.3, 1.2, 2.6);
     bulbs(f, [-1.7, HIGH - 0.42, D / 2 + 1.0], [1.4, HIGH - 0.42, D / 2 + 1.0], 2, 0.05, 1.2);
     f.lamp(0, 1.9, 0.1, 3);
+  }, // prettier-ignore
+  // a place to wait that the village has built itself: posts on stones, a tin roof, benches worn smooth, a jar of water with its dipper
+  salaWood: (f) => {
+    const W = 3.4, B = 1.9, H = 2.25, R = rnd(31);
+    f.ink(0x8f8a7e, M.concrete).box(0, 0, 0, W + 0.5, 0.09, B + 0.6, { r: 0.02 });
+    stain(f, 0, 0.9, W, 1.2, 0x2a2119);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) {
+      f.ink(CONC, M.concrete).box((s * W) / 2, 0.09, (t * B) / 2, 0.24, 0.2, 0.24, { top: 0.8 });
+      f.ink(TIMBER, M.wood).box((s * W) / 2, 0.28, (t * B) / 2, 0.12, H - 0.28 + (t > 0 ? 0.32 : 0), 0.12, { sides: 63 });
+    }
+    f.box(0, H - 0.1, -B / 2, W + 0.5, 0.12, 0.07).box(0, H + 0.2, B / 2, W + 0.5, 0.12, 0.07);
+    for (const s of [-1, 1]) f.rod([(s * W) / 2, H - 0.03, -B / 2], [(s * W) / 2, H + 0.28, B / 2], 0.045, undefined, 5);
+    iron(f, -W / 2 - 0.4, W / 2 + 0.4, -B / 2 - 0.45, H - 0.08, B / 2 + 0.6, H + 0.45);
+    // seats: two planks along the back, two along the left; slats to lean on, painted long ago
+    for (let i = 0; i < 2; i++) {
+      f.ink([0x9a7650, 0x8a6844][i], M.wood).box(0.08, 0.5, -B / 2 + 0.2 + i * 0.21, W - 0.2, 0.04, 0.19, { r: 0.008 });
+      f.ink([0x92704a, 0x9c7a54][i], M.wood).box(-W / 2 + 0.2 + i * 0.21, 0.5, 0.2, 0.19, 0.04, 1.3, { r: 0.008 });
+    }
+    f.ink(TIMBER, M.wood);
+    for (const x of [-1.2, 0.1, 1.4]) f.box(x, 0.09, -B / 2 + 0.3, 0.08, 0.41, 0.32);
+    f.box(-W / 2 + 0.3, 0.09, 0.7, 0.32, 0.41, 0.08);
+    for (let k = 0; k < 4; k++) f.ink(R.pick([0x5f94a0, 0x6a9ca6, 0x578a96]), M.wood).box(0, 0.8 + k * 0.17, -B / 2 - 0.02, W - 0.12, 0.12, 0.022);
+    for (let k = 0; k < 2; k++) f.ink(R.pick([0x5f94a0, 0x6a9ca6]), M.wood).box(-W / 2 - 0.02, 0.8 + k * 0.17, 0, 0.022, 0.12, B - 0.12);
+    // the name, a calendar and a notice, a clock that has stopped
+    f.ink(TIMBER, M.wood).box(0, H + 0.1, B / 2 + 0.05, 2.3, 0.3, 0.025);
+    sign(f, 0, H + 0.25, B / 2 + 0.066, 2.24, 0.26, 2);
+    print(f, -0.5, 1.6, -B / 2 + 0.005, 0.3, 0.45, 2, 'poster', 3);
+    print(f, 0.1, 1.62, -B / 2 + 0.005, 0.27, 0.4, 2, 'menu', 15);
+    f.ink(0xe9e2c8, M.plastic).box(0.85, 1.5, -B / 2 - 0.005, 0.26, 0.26, 0.03, { r: 0.012 }).ink(BLACK, M.dark).rod([0.85, 1.63, -B / 2 + 0.014], [0.85, 1.72, -B / 2 + 0.014], 0.006, undefined, 4).rod([0.85, 1.63, -B / 2 + 0.014], [0.92, 1.6, -B / 2 + 0.014], 0.006, undefined, 4);
+    // water for whoever comes by, a broom, a chair from somebody's kitchen
+    f.ink(TIMBER, M.wood).box(W / 2 - 0.2, 0.09, B / 2 - 0.25, 0.4, 0.42, 0.4);
+    f.ink(0xa8572e, M.sheen).lathe([[0.1, 0.51], [0.17, 0.62], [0.18, 0.76], [0.1, 0.9], [0.11, 0.94], [0, 0.94]], 16, W / 2 - 0.2, 0, B / 2 - 0.25);
+    f.ink(0xb9bec0, M.steel).lathe([[0.045, 0.95], [0.055, 1.01], [0.05, 1.01]], 10, W / 2 - 0.2, 0, B / 2 - 0.25);
+    f.ink(0xb9945a, M.wood).rod([-W / 2 + 0.05, 0.4, -B / 2 + 0.52], [-W / 2 + 0.02, 1.45, -B / 2 + 0.3], 0.012, undefined, 5);
+    f.ink(0xc8a45c, M.weave).lathe([[0.13, 0.1], [0.05, 0.42], [0, 0.44]], 9, -W / 2 + 0.05, 0, -B / 2 + 0.54);
+    stool(f, 0.75, 0.55, 0x3f7fb8);
+    tuft(f, W / 2 + 0.3, -B / 2 - 0.2, 0.24, 16, 0.2);
+    tuft(f, -W / 2 - 0.3, B / 2 + 0.25, 0.2, 12, 0.18);
+    bulbs(f, [-0.3, H - 0.1, 0.2], [0.3, H - 0.1, 0.2], 1, 0.03, 1.0);
   }, // prettier-ignore
   // after nine: folding boards across the front, the bench left out
   grocerShut: (f) => {

@@ -169,6 +169,7 @@ export function gear(C, STUFF, SLOT, tools) {
         const a = atan2(x, z),
           low = ss(H - 0.06, 1.44, y);
         let q = fc.skull(x, y, z) - 0.0135;
+        q = melt(q, fc.skin(x, y, z) - 0.008 + 0.05 * max(ss(0.05, 0.038, abs(x)), 0.5 * ss(H - 0.03, H - 0.115, y)), 0.012); // the cheekbones are wider than the skull
         q = melt(q, ball(x, y, z, 0, H - 0.1, 0.004, 0.071, 0.07, 0.078), 0.05);
         q = melt(q, bar(x, y, z, 0, 1.53, -0.012, 0, 1.44, -0.004, 0.077, 0.1), 0.05);
         q = melt(q, both(F.trunk(abs(x), y, z) - 0.024, 1.33 - y, 0.02), 0.06);
@@ -298,26 +299,76 @@ export function gear(C, STUFF, SLOT, tools) {
     belt([[-0.2, 0.96, 0.05], [-0.165, 1.08, 0.09], [-0.05, 1.26, 0.13], [0.055, 1.38, 0.08], [0.092, 1.45, -0.02], [0.07, 1.4, -0.1], [-0.03, 1.25, -0.13], [-0.13, 1.09, -0.11], [-0.2, 0.96, -0.07]], 0.03, 0.0035, 'linen', 'bag', 36); // prettier-ignore
   } else if (back === 'vest') {
     // life jacket: cushions of foam, belts with buckles in front
-    const puff = (x, y, z) => {
+    // How far the shirt stands off the body, by the way round and the height: the cushions go over all of it, however wide it falls
+    const ROUND = 24,
+      high = 14,
+      worn = R.parts.filter((p) => p.slot === SLOT.top || p.slot === SLOT.legs),
+      armhole = (x, y) => 0.172 - 0.035 * ss(1.2, 1.32, y) - abs(x) + max(0, 1.24 - y) * 0.7,
+      wide = new Float32Array(ROUND * high).fill(0.022),
+      bin = (x, y, z) => [((atan2(x, z) / TAU + 1) * ROUND) % ROUND, max(0, min(high - 1.001, (y - 0.94) / 0.045))];
+    const arms = new Set(Object.keys(BONE).filter((k) => /arm|elbow|fore/i.test(k)).map((k) => BONE[k])), // prettier-ignore
+      sleeve = (m, i) => [0, 1, 2, 3].reduce((t, e) => t + (arms.has(m.bones[i * 4 + e]) ? m.shares[i * 4 + e] : 0), 0) > 0.25;
+    for (const { m } of worn)
+      for (let i = 0; i < m.P.length; i += 3) {
+        const [x, y, z] = [m.P[i], m.P[i + 1], m.P[i + 2]];
+        if (y < 0.93 || y > 1.5 || abs(x) > 0.2 || armhole(x, y) < -0.01 || sleeve(m, i / 3)) continue;
+        const [a, b] = bin(x, y, z),
+          d = min(0.06, F.trunk(abs(x), y, z));
+        for (const e of [0, 1]) for (const f of [0, 1]) { const k = ((Math.floor(a) + e) % ROUND) + ROUND * min(high - 1, Math.floor(b) + f); wide[k] = max(wide[k], d); } // prettier-ignore
+      }
+    for (let r = 0; r < 2; r++) {
+      const w = wide.slice();
+      for (let b = 0; b < high; b++)
+        for (let a = 0; a < ROUND; a++) {
+          const at = (i, j) => w[((a + i + ROUND) % ROUND) + ROUND * max(0, min(high - 1, b + j))];
+          wide[a + ROUND * b] = max(w[a + ROUND * b] * 0.9, (2 * at(0, 0) + at(1, 0) + at(-1, 0) + at(0, 1) + at(0, -1)) / 6);
+        }
+    }
+    const stands = (x, y, z) => {
+        const [a, b] = bin(x, y, z),
+          [i, j] = [Math.floor(a), Math.floor(b)],
+          w = (p, q) => wide[((i + p) % ROUND) + ROUND * (j + q)];
+        return mix(mix(w(0, 0), w(1, 0), a - i), mix(w(0, 1), w(1, 1), a - i), b - j);
+      },
+      // at the sides there is hardly any foam, only cloth and the belts, so that the arms can hang
+      bare = (x, z) => ss(0.8, 0.97, abs(x) / (hypot(x, z) + 1e-6)),
+      puff = (x, y, z) => {
         const u = abs(x),
           rows = 0.007 * abs(sin((y - 0.99) * 21)) ** 0.5,
           split = z > 0 ? 0.013 * Math.exp(-((x / 0.012) ** 2)) : 0;
-        return F.trunk(u, y, z) - 0.036 - rows * ss(1.42, 1.38, y) + split;
+        return (
+          F.trunk(u, y, z) -
+          mix(0.014 + stands(x, y, z), 0.038, bare(x, z) * ss(1.06, 1.15, y)) -
+          rows * ss(1.42, 1.38, y) +
+          split
+        );
       },
       hems = [
         (x, y) => y - 0.985,
         (x, y, z) => (y < 1.3 ? 0.1 : (hypot(x / 0.082, (z + 0.03 - (y - 1.47) * 0.4) / (z > 0 ? 0.13 : 0.06)) - 1) * 0.07),
-        (x, y) => 0.172 - 0.035 * ss(1.2, 1.32, y) - abs(x) + max(0, 1.24 - y) * 0.7,
+        armhole,
       ];
     const m = cloth({ solid: puff, hems, thick: 0.024, back: 0.016, girth: 0.15 }, X(0.26, 0.0135), lines(0.95, 1.52, 0.0135 * s), lines(-0.24, 0.26, 0.0135 * s), 'sport', 'bag', trunk); // prettier-ignore
     if (shell) shell.add(m.P, m.N);
+    // what of the shirt lies well under it is left out: nothing can come through while both move. Not
+    // near the armholes: raised arms pull the shirt out there
+    const under = (P, i) => hems.every((h, k) => h(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) > [0.012, 0.035, 0.085][k]);
+    for (const p of worn) {
+      const { P, I } = p.m,
+        keep = [];
+      for (let i = 0; i < I.length; i += 3) if (![0, 1, 2].every((k) => under(P, I[i + k]))) keep.push(I[i], I[i + 1], I[i + 2]);
+      p.m = { ...p.m, I: keep };
+    }
     for (const y of [1.055, 1.19]) {
       const ring = Array.from({ length: 29 }, (_, i) => {
         const a = (i / 28) * TAU,
           d = unit([sin(a), 0, cos(a)]);
-        return { p: lay([sin(a) * 0.17, y, cos(a) * 0.125], d, 0.009), n: d };
+        // from outside on to the cushions, over the whole width of the belt
+        let t = 0.32;
+        while (t > 0.08 && min(...[-0.017, 0, 0.017].map((h) => puff(d[0] * t, y + h, d[2] * t))) > 0.0055) t -= 0.002;
+        return { p: [d[0] * t, y, d[2] * t], n: d };
       });
-      for (let r = 0; r < 4; r++) ring.forEach((q, i) => (q.p = q.p.map((o, k) => o * 0.5 + (ring[(i + 27) % 28].p[k] + ring[(i + 1) % 28].p[k]) * 0.25))); // prettier-ignore
+      for (let r = 0; r < 2; r++) ring.forEach((q, i) => (q.p = q.p.map((o, k) => max(abs(o), abs(o * 0.5 + (ring[(i + 27) % 28].p[k] + ring[(i + 1) % 28].p[k]) * 0.25)) * Math.sign(o)))); // prettier-ignore
       ring[28] = ring[0];
       const b = ribbon(ring, 0.034, 0.003);
       hold(b, trunk, null, 0);

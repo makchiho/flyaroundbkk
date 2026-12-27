@@ -161,6 +161,8 @@ function guests(m, b, fine) {
     wood = [0.3, 0.17, 0.09],
     named = b.name >= 0, // else it is one of the blocks behind: names.js
     X = named ? Math.min(2.1, w.l / 2 - 0.3) : 0,
+    low = -b.drop, // the ground, where the steps end
+    up = b.drop > 0.25 ? -0.95 : 0, // above steps the desk and the pots stand back on the gallery
     // a cell of the sheet holds several names one above the other: number i of n
     plate = (cell, i, n, x0, x1, y0, y1, z, lit) =>
       m.ink(0xffffff, M.poster, cell, lit).quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0.01, 1 - (i + 0.98) / n, 0.99, 1 - (i + 0.02) / n]);
@@ -168,31 +170,34 @@ function guests(m, b, fine) {
   if (named) {
     iron(m, [[0.42, 0.16, 0.1], [0.14, 0.29, 0.2], [0.3, 0.2, 0.14]][Math.floor(r(1) * 2.99)], s, 30).quad([-X, 2.5, 1.5], [X, 2.5, 1.5], [X, 3, 0], [-X, 3, 0], null, true); // prettier-ignore
     m.ink(wood, M.plain, 9, 40);
-    for (const x of [-X + 0.12, X - 0.12]) m.block(x, 0, 1.36, 0.13, 2.52, 0.13, 'du').solid(x - 0.07, x + 0.07, 1.29, 1.43, 0, 2.5);
+    for (const x of [-X + 0.12, X - 0.12]) m.block(x, low, 1.36, 0.13, 2.52 - low, 0.13, 'du').solid(x - 0.07, x + 0.07, 1.29, 1.43, low, 2.5);
     const y = 2.62,
       h = 0.5 * X;
-    m.box(-X, X, y - 0.05, y + h + 0.05, 1.4, 1.48, '');
+    // a frame, open in front: from across the street a board behind the plate would show through it
+    m.box(-X, X, y - 0.05, y + h + 0.05, 1.4, 1.5, 'f');
+    for (const q of [y - 0.05, y + h]) m.box(-X, X, q, q + 0.05, 1.5, 1.54, 'b');
+    for (const q of [-X, X - 0.05]) m.box(q, q + 0.05, y, y + h, 1.5, 1.54, 'bud');
     plate(64 + (b.name >> 2), b.name & 3, 4, -X + 0.05, X - 0.05, y, y + h, 1.53, 70);
   }
   if (fine) {
     if (named) {
-      m.ink(wood, M.wood, 9, 14, 60).block(-X + 1.05, 0, 0.62, 1.5, 1.02, 0.45, 'd');
-      m.ink([0.72, 0.68, 0.6], M.plain, 9, 120).block(-X + 1.05, 1.02, 0.62, 1.62, 0.05, 0.55, '');
-      m.solid(-X + 0.3, -X + 1.8, 0.4, 0.85, 0, 1.05);
-      m.keeper(-X + 1.05, 0.1);
+      m.ink(wood, M.wood, 9, 14, 60).block(-X + 1.05, 0, 0.62 + up, 1.5, 1.02, 0.45, 'd');
+      m.ink([0.72, 0.68, 0.6], M.plain, 9, 120).block(-X + 1.05, 1.02, 0.62 + up, 1.62, 0.05, 0.55, '');
+      m.solid(-X + 0.3, -X + 1.8, 0.4 + up, 0.85 + up, 0, 1.05);
+      m.keeper(-X + 1.05, 0.1 + up * 0.85);
       // paper globes under the little roof
       for (const x of [-X + 0.55, X - 0.7]) m.ink(0xffd9a0, M.lamp, 170).lathe([[0.001, 2.05], [0.11, 2.1], [0.16, 2.21], [0.11, 2.32], [0.001, 2.37]], 8, x, 0, 1); // prettier-ignore
     }
     for (let i = 0, n = Math.min(8, Math.floor(w.l / 2.6)); i < n; i++) {
       const x = -w.l / 2 + 0.7 + i * 2.6;
-      if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7) m.put(x, 0, 0.45, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));
+      if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7) m.put(x, 0, 0.45 + up * 0.8, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));
     }
     if (named && w.l > 14 && w.free > 3 && r(3) < 0.6) {
       const x = w.l / 2 - 0.8;
-      for (let i = 0; i < 3; i++) m.put(x - 0.85 - i * 0.85, 0, 1.6, 0.15, (m) => T.scooter(m, (k) => r(k + i * 17 + 130)));
-      m.ink([0.35, 0.35, 0.34], M.steel).block(x, 0, 2, 0.05, 1.5, 0.05, 'd');
-      m.ink(wood, M.plain, 9, 40).box(x - 0.42, x + 0.42, 1.1, 1.56, 1.98, 2.02, '');
-      plate(52, 0, 2, x - 0.4, x + 0.4, 1.12, 1.54, 2.06, 0);
+      for (let i = 0; i < 3; i++) m.put(x - 0.85 - i * 0.85, low, 1.6, 0.15, (m) => T.scooter(m, (k) => r(k + i * 17 + 130)));
+      m.ink([0.35, 0.35, 0.34], M.steel).block(x, low, 2, 0.05, 1.5, 0.05, 'd');
+      m.ink(wood, M.plain, 9, 40).box(x - 0.42, x + 0.42, low + 1.1, low + 1.56, 1.98, 2.02, 'f');
+      plate(52, 0, 2, x - 0.42, x + 0.42, low + 1.1, low + 1.56, 2.03, 0);
     }
   }
   m.pop();
@@ -211,6 +216,7 @@ function guests(m, b, fine) {
   // the pool: a terrace of pale tiles, a rim, water, and loungers along it
   facing(m.push(), b, back);
   const y1 = 0.12;
+  m.tread(-5.2, 5.2, 0, 7.5);
   m.ink([0.6, 0.55, 0.46], M.tile, s * 255, 40, 25, 50).box(-4.8, 4.8, -b.drop - 0.4, y1, 0.9, 7.1, 'd').solid(-4.8, 4.8, 0.9, 7.1, -b.drop - 0.4, y1, 2);
   m.ink([0.7, 0.7, 0.66], M.plain, 9, 60);
   for (const [x0, x1, z0, z1] of [[-3.5, 3.5, 3.2, 3.5], [-3.5, 3.5, 6.4, 6.7], [-3.5, -3.2, 3.5, 6.4], [3.2, 3.5, 3.5, 6.4]]) m.box(x0, x1, y1, y1 + 0.08, z0, z1, 'd'); // prettier-ignore

@@ -144,13 +144,24 @@ function mouth(s) {
   s.y = land.at(s.x, s.z);
 }
 let spots = null;
+// no branches there for a flying fox to hang from
+const BARE = new Set(['mast', 'bamboo', 'coconut', 'royal', 'banana', 'sugar', 'oilpalm', 'beachpalm']);
 function sites(eye) {
-  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost');
+  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost' || s.kind === 'foxes');
   for (const s of spots) {
     [s.x, s.z] = w.scene(s.E, s.N);
     s.d = hypot(s.x - eye.x, s.z - eye.z);
     if (s.d < 5000) s.kind === 'bats' ? mouth(s) : (s.y = land.at(s.x, s.z));
     if (s.kind === 'roost' && s.d < 700) s.wires = wires(s.x, s.z, s.r);
+    // the tallest trees round the temple; they come after the ground
+    if (s.kind === 'foxes' && s.d < 900 && tick >= (s.asks ?? 0)) {
+      s.asks = tick + (s.trees?.length ? 1500 : 200);
+      s.trees = trees(s.x, s.z, s.r, 7)
+        .filter(([, , , r, kind]) => r > 3 && !BARE.has(kind))
+        .sort((a, b) => b[2] - a[2] || a[0] - b[0])
+        .slice(0, 6)
+        .map(([x, z, tall, r]) => [x - s.x, land.at(x, z), z - s.z, tall, r]);
+    }
   }
   // places built by hand say where a macaque may sit
   for (const p of standing.values()) {
@@ -358,29 +369,53 @@ function sea(h) {
 const ZERO = newPose();
 
 // ---- geckos on lit walls, squirrels on the cables: found once per herd, near the player ----
+// one of them on the wall that was felt from x, y, z at d metres to the side a, and at e metres a little further round: that tells which way it faces
+function cling(h, x, y, z, a, d, e, s) {
+  const p = [cos(a) * d, -sin(a) * d],
+    q = [cos(a + 0.02) * e, -sin(a + 0.02) * e];
+  if (abs(d - e) > 0.5) return;
+  // a wall, and no bank of earth: half a metre further in, the ground still lies well below
+  const k = 1 + 0.5 / d;
+  if (y - land.at(x + p[0] * k, z + p[1] * k) < 1.1) return;
+  let nx = -(q[1] - p[1]),
+    nz = q[0] - p[0];
+  if (nx * p[0] + nz * p[1] > 0) ((nx = -nx), (nz = -nz));
+  const l = hypot(nx, nz) || 1;
+  h.wall.push([x - h.x + p[0] + (nx / l) * 0.008, y, z - h.z + p[1] + (nz / l) * 0.008, atan2(nz / l, -nx / l), s]);
+}
 function climbers(h, dt) {
   const { K } = h;
   if (h.wall === undefined && h.d < 40) {
     h.wall = [];
+    // where a lamp shines on a wall there are moths: that is where they hunt
+    for (const [X, top, Z] of lamps(h.x, h.z, 38, 7)) {
+      if (h.wall.length >= h.n) break;
+      const y = min(top - 0.3, w.ground(X, Z) + 3.1),
+        hit = (a) => solid.ray(X, y, Z, X + cos(a) * 6, y, Z - sin(a) * 6, 0.4, true) * 6;
+      let near = 5.9,
+        at = 0;
+      for (let k = 0; k < 12; k++) {
+        const d = hit(k * 0.5236);
+        if (d > 0.3 && d < near) ((near = d), (at = k * 0.5236));
+      }
+      if (near > 5.8) continue;
+      for (let k = 0; k < 3 && h.wall.length < h.n; k++) {
+        const s = h.seed + 17 * h.wall.length,
+          a = at + (0.35 + 0.5 * dice(s, 1)) * (k - 1),
+          d = hit(a);
+        if (d < 5.9 && d > 0.3) cling(h, X, y + (dice(s, 4) - 0.5) * 0.7, Z, a, d, hit(a + 0.02), s);
+      }
+    }
     for (let m = 0; m < h.n * 3 && h.wall.length < h.n; m++) {
       const s = h.seed + m * 31,
         x = h.x + (dice(s, 1) - 0.5) * 60,
         z = h.z + (dice(s, 2) - 0.5) * 60,
         a = dice(s, 3) * 2 * PI,
         y = w.ground(x, z) + 1.9 + 1.6 * dice(s, 4),
-        hit = (a) => solid.ray(x, y, z, x + cos(a) * 14, y, z - sin(a) * 14, 0.4) * 14,
+        hit = (a) => solid.ray(x, y, z, x + cos(a) * 14, y, z - sin(a) * 14, 0.4, true) * 14,
         d = hit(a);
       if (d > 13.9 || d < 0.6) continue;
-      // two feelers side by side tell which way the wall faces
-      const e = hit(a + 0.02),
-        p = [cos(a) * d, -sin(a) * d],
-        q = [cos(a + 0.02) * e, -sin(a + 0.02) * e];
-      if (abs(d - e) > 0.5) continue;
-      let nx = -(q[1] - p[1]),
-        nz = q[0] - p[0];
-      if (nx * p[0] + nz * p[1] > 0) ((nx = -nx), (nz = -nz));
-      const l = hypot(nx, nz) || 1;
-      h.wall.push([x - h.x + p[0] + (nx / l) * 0.008, y, z - h.z + p[1] + (nz / l) * 0.008, atan2(nz / l, -nx / l), s]);
+      cling(h, x, y, z, a, d, hit(a + 0.02), s);
     }
   }
   if (!h.wall?.length) return;
@@ -403,6 +438,12 @@ function climbers(h, dt) {
       Z = h.z + z,
       Y = y + y0 + dy * f,
       px = show.size(cast.K, X, Y, Z);
+    h.wall[m][5] = Y; // for tests and pictures
+    // chik-chak-chak
+    const call = floor(c.T / 5);
+    if (h.d < 40 && m === call % h.wall.length && h.calls !== call && dice(s, call, 13) < 0.16)
+      say('gecko.house', { x: X, y: Y, z: Z }, 0.8);
+    if (m === h.wall.length - 1) h.calls = call;
     if (px < 6) return;
     const r = show.room();
     if (!r) return;
@@ -500,7 +541,8 @@ function live(h, dt) {
 function herd(h, eye, dt) {
   const { K } = h;
   h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
-  const far = K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
+  // those on walls hang wherever there is a wall, up to forty metres from the middle
+  const far = K.wall ? 60 : K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
   if (h.d > far) return void (h.beasts && release(h));
   const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
@@ -513,7 +555,7 @@ function herd(h, eye, dt) {
   if (h.id === 'school') return flocks.school(h, c, swarm.swim);
   if (K.dive) return sea(h);
   if (!seen && !h.beasts) return;
-  if (K.wall) return h.d < 60 && seen ? climbers(h, dt) : null;
+  if (K.wall) return seen ? climbers(h, dt) : null;
   if (K.wire && h.d < 90) {
     strung(h, 45);
     if (h.wires.length) return c.hour > 5.8 && c.hour < 18.6 ? runners(h, dt) : null;
@@ -664,6 +706,7 @@ export function update(dt, eye) {
       smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
+    if (s.kind === 'foxes' && s.d < 900) flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
     if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 700 : 2400);
   }
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
@@ -764,5 +807,7 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, put, puppet, stat, squares, hold, names: NAMES };
+/** a story will need this kind: its body is made now, in the worker */
+const ready = (kind) => void show.want(kind);
+export const animals = { near, act, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

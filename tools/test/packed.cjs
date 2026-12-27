@@ -52,6 +52,7 @@ const NEEDED = ['js/worker.js', 'js/land/worker.js', 'js/static.js', 'js/th/road
           super(u, o);
           const name = new URL(u, document.baseURI).pathname.slice(1);
           this.addEventListener('message', ({ data }) => {
+            if (data?.err) return (told.faults ??= []).push(name + ': ' + data.err);
             told.answers[name] = (told.answers[name] || 0) + 1;
             if (name === 'js/land/worker.js')
               for (const a of Object.values(data || {}))
@@ -91,6 +92,7 @@ const NEEDED = ['js/worker.js', 'js/land/worker.js', 'js/static.js', 'js/th/road
         .filter((o) => o.name === 'roadside')
         .map((o) => [o.visible, o.geometry.instanceCount]),
     }));
+    for (const f of seen.faults || []) wrong.add(f);
     if (!stands) wrong.add('not all there: ' + JSON.stringify(seen));
     // every other worker of the pack: does it start at all?
     const all = fs
@@ -116,6 +118,21 @@ const NEEDED = ['js/worker.js', 'js/land/worker.js', 'js/static.js', 'js/th/road
       all,
     ))
       if (e) wrong.add(`${f}: ${e}`);
+    // and a square of Bangkok, which Hat Yai has no use for: its houses have to come out
+    const city = await plain.evaluate(
+      (url) =>
+        new Promise((ok) => {
+          const w = new Worker('/js/worker.js', { type: 'module' });
+          w.onmessage = ({ data }) => data.id === '5_5' && ok(data.err || data.cells?.length || 'nothing');
+          w.onerror = () => ok('does not load');
+          setTimeout(() => ok('no answer'), 40000);
+          fetch(url)
+            .then((r) => r.arrayBuffer())
+            .then((raw) => w.postMessage({ id: '5_5', url, raw }, [raw]));
+        }),
+      base + 'data/t5_5.png',
+    );
+    if (!(city > 0)) wrong.add('a square of Bangkok: ' + city);
     console.log(
       `answered: ${Object.keys(seen.answers).join(', ')}; only started: ${all.join(', ')}; highest land ${Math.round(seen.top)} m`,
     );
