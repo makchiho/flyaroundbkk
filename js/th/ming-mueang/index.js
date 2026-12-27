@@ -63,7 +63,8 @@ export function build(P) {
   P.crowd(0, 20.6, 4, 1.5, { turn: 180 });
   P.crowd(10.5, 17, 5, 2.6);
   P.crowd(19.2, 15.8, 3, 1.3, { turn: 180 });
-  P.crowd(0, -3.5, 3, 1.5, { y: 1.55, turn: 180 });
+  P.crowd(0, -5.4, 4, 1.5, { y: 1.55, turn: 180, hall: true });
+  P.crowd(G[0], 1.7, 3, 1.1, { y: 1.5, turn: 180, hall: true });
   P.crowd(12, -10.6, 3, 1.4, { turn: 180 });
   P.walk(
     [
