@@ -402,11 +402,13 @@ export const naga = solid(function (
     const Q = curve(L, 3);
     let s = 0;
     for (let i = 1; i < Q.length; i++) {
-      const a = Q[i - 1], q = Q[i], k = hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]); // prettier-ignore
+      // evenly along the body, wherever its points lie
+      const a = Q[i - 1], z = Q[i], k = hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]), t0 = (r * 2.1 - s) / k; // prettier-ignore
       s += k;
-      if (s < r * 1.3) continue;
-      s = 0;
-      const u = [(q[0] - a[0]) / k, (q[1] - a[1]) / k, (q[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, t = R * 0.9; // prettier-ignore
+      if (t0 > 1 || k < 1e-6) continue;
+      s = (s - r * 2.1) % (r * 2.1);
+      const q = a.map((v, m) => v + (z[m] - v) * t0);
+      const u = [(z[0] - a[0]) / k, (z[1] - a[1]) / k, (z[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, t = R * 0.9; // prettier-ignore
       const A = [q[0] - u[0] * t, q[1] - u[1] * t + R, q[2] - u[2] * t], B = [q[0] + u[0] * t, q[1] + u[1] * t + R, q[2] + u[2] * t], C = [q[0] - u[0] * t * 0.9, q[1] - u[1] * t + R * 2.1, q[2] - u[2] * t * 0.9]; // prettier-ignore
       if (g.close) {
         // a flame that bends back at its tip
@@ -560,7 +562,9 @@ export const singha = solid(function (g, h, { skin = 'wash', colour, trim = 'gol
       // prettier-ignore
       for (let i = 0; i < n; i++) {
         const a = ((i / (n - 1)) * 1.5 + 0.75 - 0.0) * PI + PI / 2 - PI * 0.5, x = cos(a) * R, q = sin(a) * R; // prettier-ignore
-        g.tube([[x * 0.86, y - 0.035, z + q * 0.86, 0.004], [x * 0.95, y, z + q * 0.95, 0.03], [x * 1.12, y + s * 0.45, z + q * 1.12, 0.024], [x * 1.05, y + s, z + q * 1.15, 0]], 4); // prettier-ignore
+        // each flame flat against the neck, broad in the middle, its tip curling outwards; every other one is longer
+        const e = s * (i % 2 ? 1.12 : 0.92), F = [[0.86, -0.035, 0.012], [0.98, 0, 0.042], [1.09, 0.42, 0.046], [1.1, 0.78, 0.022], [1.24, 1.02, 0]].map(([k, v, w]) => [x * k, y + (v < 0 ? v : v * e), z + q * k, w]); // prettier-ignore
+        g.tube(F, g.close ? 6 : 4, { smooth: g.close ? 2 : 0, flat: 0.5, up: [-sin(a), 0, cos(a)] });
       }
     g.tube([[0, 0.12, -0.34, 0.03], [0, 0.3, -0.36, 0.035], [0, 0.5, -0.24, 0.04], [0, 0.66, -0.2, 0.05], [0, 0.8, -0.24, 0]], 6, { smooth: 2 }); // prettier-ignore
     g.both((g) => g.tube([[0.004, 0.905, 0.31, 0], [0.028, 0.912, 0.262, 0.017], [0.09, 0.93, 0.2, 0.026], [0.14, 0.95, 0.1, 0]], 5).ball(0.075, 0.875, 0.215, 0.026).tube([[0.11, 0.9, 0.06, 0.04], [0.15, 0.98, 0.04, 0.0]], 5)); // prettier-ignore
