@@ -24,6 +24,9 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 
 - What zero and pads mean: NEWS.md, "Heights of a place".
 - The lift: a car's floor lies UP over the middle of the track, and both platforms are built to it; change LOW, HIGH or UP and they follow.
+- Riding in it: the place says `P.rides = [{ ... }]`, and `js/th/transit/hoist.js` makes a trip for `aboard()` of js/th/transit/ride.js out of it: get on, walk, sit, look from
+  outside, get off. Any other lift or cable car can do the same. The place writes the time for which it has drawn its cars into `ride.t`, and the rider is put there, not at a later one.
+  Two whole rides in the game (`tools/dev/chiangmai/lift.sh`, up and down): the standing rider and the eye stay where they are in the cabin to a tenth of a millimetre, with a clock that jitters on purpose. Other players see one get on but not where one is in the car (as in a songthaew).
 - `clear` asks where the middle of a house of the map lies, not its walls.
 - The market at Chiang Mai Gate: stalls along the wall, bulbs, and a floor with tables and stools where the map has a house.
 - `js/th/lanna/carriage.js`: `carriage(g, { body, trim, seat, pony })`, a horse carriage of Lampang, and `pony(g, h, { coat, rest })`. Both stand still; nothing walks yet.

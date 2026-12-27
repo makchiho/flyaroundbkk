@@ -1,39 +1,75 @@
 // What the player does: footsteps, doors, bumps, tools, and the few sounds of the interface. Entries as in wild.js.
-import { TAU, cl, mix, ss, secs, white, pink, brown, filter, filterLoop, sweep, shape, slow, add, addLoop, seam, modes, harmonics, drive, gain } from '../dsp.js'; // prettier-ignore
+import { TAU, cl, mix, ss, secs, white, pink, brown, filter, filterLoop, sweep, shape, slow, add, addLoop, seam, modes, harmonics, drive, gain, peak } from '../dsp.js'; // prettier-ignore
 import { series } from './tools.js';
-const { sin, cos, exp, PI, pow, min } = Math;
+const { sin, cos, exp, PI, pow, min, max } = Math;
 /* prettier-ignore */
 const puff = (sr, r, sec, type, f, q, fall, rise = 0.002) => shape(filter(white(sec * sr, r), sr, type, f, q), (t) => ss(0, rise, t) * exp(-t * fall), sr);
 /* prettier-ignore */
 const thud = (sr, f, sec, drop = 0.5) => harmonics(sec, sr, (t) => f * (1 + drop * exp(-t * 60)), [1, 0.15], (t) => ss(0, 0.003, t) * exp((-6 * t) / sec));
-// a footstep: the heel, the roll of the sole, the ball. thump: weight of the ground, scuff: [hz, sharpness, loudness, seconds], grit: loose grains
-/* prettier-ignore */
-const tread = (sr, r, { thump = [90, 0.09, 0.5], scuff, grit, ring, wet, soft = 1 }) => {
-  const d = secs(0.42, sr), gap = r.to(0.055, 0.085);
-  for (const [at, a] of [[0.004, 1], [0.004 + gap, r.to(0.45, 0.7)]]) {
-    if (thump) add(d, thud(sr, thump[0] * r.to(0.92, 1.08), thump[1]), at * sr, thump[2] * a);
-    if (scuff) add(d, puff(sr, r, scuff[3] * 2, 'band', scuff[0] * r.to(0.85, 1.2), scuff[1], 4 / scuff[3], 0.004 * soft), at * sr, scuff[2] * a);
-    if (ring) add(d, modes(0.35, sr, ring.map(([f, t, g]) => [f * r.to(0.98, 1.02), t, g * a])), at * sr);
+// something knocked that has no pitch: a short push of noise through broad resonances [[hz, sharpness, loudness], ...]; hard: seconds of the push
+const dull = (sr, r, sec, hard, F) => {
+  const push = shape(white(sec * sr, r), (t) => ss(0, 0.0012, t) * exp(-t / hard), sr),
+    d = secs(sec, sr);
+  for (const [f, q, g] of F) {
+    const b = filter(Float32Array.from(push), sr, 'band', f * r.to(0.88, 1.13), q);
+    add(d, b, 0, (g * r.to(0.8, 1.2)) / (peak(b) || 1));
   }
-  if (grit) for (let i = 0; i < grit[0]; i++) add(d, puff(sr, r, 0.012, 'band', grit[1] * pow(2, r.to(-0.8, 0.8)), 2.5, 480, 0.0006), (0.004 + r() ** 1.2 * grit[3]) * sr, grit[2] * r() ** 1.6);
-  if (wet) add(d, shape(sweep(pink(0.26 * sr, r), sr, 'band', (i) => wet[0] * (1 + (1.6 * i) / (0.26 * sr)), 1.2), (t) => ss(0, 0.02, t) * ss(0.26, 0.08, t), sr), 0.02 * sr, wet[1]);
+  return shape(d, (t) => ss(sec, sec * 0.6, t), sr);
+};
+// a footstep: the heel, the roll of the sole, the ball. body: what the ground answers (see dull), hard: how short the blow; rub: friction
+// [hz, sharpness, loudness, seconds, how slowly it comes]; grit: loose grains [how many, hz, loudness, seconds]; ring: what sings on;
+// flap: the sandal that slaps against the heel a moment later, as most people here wear them
+const tread = (sr, r, { body, hard = 0.006, long = 0.12, rub, grit, ring, flap = 0 }) => {
+  const d = secs(0.46, sr),
+    toe = r.to(0.06, 0.1);
+  for (const [at, a] of [
+    [0.004, 1],
+    [0.004 + toe, r.to(0.35, 0.65)],
+  ]) {
+    add(d, dull(sr, r, long, hard * r.to(0.85, 1.3), body), at * sr, a);
+    if (rub) {
+      const [f, q, g, sec, slow] = rub,
+        fall = sec * r.to(0.8, 1.2);
+      add(d, shape(filter(white((slow + fall * 3) * sr, r), sr, 'band', f * r.to(0.85, 1.2), q), (t) => ss(0, slow, t) * exp(-max(0, t - slow) / (fall * 0.6)) * ss(slow + fall * 3, slow + fall * 1.5, t), sr), at * sr, g * a); // prettier-ignore
+    }
+    if (ring) add(d, modes(0.35, sr, ring.map(([f, t, g]) => [f * r.to(0.98, 1.02), t, g * a])), at * sr); // prettier-ignore
+  }
+  if (grit)
+    for (let i = 0; i < grit[0]; i++)
+      add(d, puff(sr, r, 0.012, 'band', grit[1] * pow(2, r.to(-0.9, 0.9)), 2.2, r.to(350, 900), 0.0006), (0.004 + r() ** 1.3 * grit[3]) * sr, grit[2] * r() ** 2); // prettier-ignore
+  if (flap && r() < 0.8)
+    add(d, dull(sr, r, 0.05, 0.004, [[1300, 0.8, 0.8], [2900, 0.9, 0.5]]), r.to(0.15, 0.2) * sr, flap * r.to(0.4, 1)); // prettier-ignore
   return d;
 };
+// air shut in under water and let go: a short tone that climbs
+const bubble = (sr, r, f, sec) => harmonics(sec * 3, sr, (t) => f * (1 + (0.12 * t) / sec), [1], (t) => ss(0, 0.0015, t) * exp(-t / (sec * 0.6)) * ss(sec * 3, sec * 2, t)); // prettier-ignore
 const STEP = { n: 7, ref: 1.6, reach: 26 };
 /* prettier-ignore */
 export const hand = {
-  'step.asphalt': { ...STEP, level: -37, make: (sr, r) => tread(sr, r, { thump: [105, 0.06, 0.35], scuff: [1500, 0.7, 0.5, 0.035], grit: [7, 3600, 0.2, 0.12] }) },
-  'step.concrete': { ...STEP, level: -37, make: (sr, r) => tread(sr, r, { thump: [120, 0.055, 0.35], scuff: [1900, 0.8, 0.45, 0.03], grit: [4, 4200, 0.15, 0.1] }) },
-  'step.tile': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { thump: [150, 0.045, 0.3], scuff: [2400, 0.9, 0.4, 0.018], ring: [[1250, 0.035, 0.12], [2700, 0.025, 0.08]] }) },
-  'step.wood': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { thump: [112, 0.13, 0.8], scuff: [900, 0.8, 0.25, 0.03], ring: [[205, 0.11, 0.35], [390, 0.07, 0.2], [760, 0.04, 0.1]] }) },
-  'step.metal': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { thump: [130, 0.08, 0.5], scuff: [2100, 0.9, 0.2, 0.02], ring: [[430, 0.35, 0.14], [1130, 0.4, 0.1], [2060, 0.3, 0.07], [3420, 0.18, 0.04]] }) },
-  'step.earth': { ...STEP, level: -39, make: (sr, r) => tread(sr, r, { thump: [80, 0.08, 0.8], scuff: [620, 0.6, 0.6, 0.05], grit: [9, 1900, 0.16, 0.14], soft: 2 }) },
-  'step.gravel': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { thump: [85, 0.06, 0.4], scuff: [1700, 0.6, 0.3, 0.07], grit: [46, 2600, 0.6, 0.2], soft: 2 }) },
-  'step.sand': { ...STEP, level: -39, make: (sr, r) => tread(sr, r, { thump: [70, 0.07, 0.35], scuff: [1300, 0.5, 0.7, 0.1], grit: [22, 3000, 0.08, 0.2], soft: 5 }) },
-  'step.grass': { ...STEP, level: -39, make: (sr, r) => tread(sr, r, { thump: [75, 0.07, 0.5], scuff: [2300, 0.5, 0.5, 0.08], grit: [16, 4200, 0.18, 0.19], soft: 4 }) },
-  'step.leaves': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { thump: [75, 0.07, 0.4], scuff: [2600, 0.5, 0.3, 0.08], grit: [38, 3700, 0.55, 0.24], soft: 3 }) },
-  'step.mud': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { thump: [72, 0.09, 0.7], scuff: [520, 0.7, 0.5, 0.06], wet: [420, 0.9], soft: 3 }) },
-  'step.water': { ...STEP, level: -33, make: (sr, r) => { const d = tread(sr, r, { thump: [70, 0.08, 0.25], scuff: [900, 0.5, 0.7, 0.11], wet: [650, 1.1], soft: 4 }); for (let i = 0; i < 6; i++) { const f = r.to(500, 1500); add(d, harmonics(0.05, sr, (t) => f * (1 + 6 * t), [1], (t) => exp(-t * 90) * ss(0, 0.001, t)), r.to(0.03, 0.3) * sr, r.to(0.05, 0.25)); } return d; } },
+  'step.asphalt': { ...STEP, level: -37, make: (sr, r) => tread(sr, r, { body: [[170, 1, 0.8], [520, 0.9, 0.7], [1500, 0.8, 0.35]], hard: 0.005, rub: [2100, 0.7, 0.22, 0.04, 0.006], grit: [9, 3600, 0.3, 0.13], flap: 0.35 }) },
+  'step.concrete': { ...STEP, level: -37, make: (sr, r) => tread(sr, r, { body: [[190, 1, 0.75], [640, 0.9, 0.7], [1800, 0.8, 0.4]], hard: 0.0045, rub: [2400, 0.8, 0.2, 0.035, 0.005], grit: [5, 4200, 0.25, 0.1], flap: 0.4 }) },
+  'step.tile': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[230, 1.1, 0.6], [900, 1, 0.8], [2300, 0.9, 0.55]], hard: 0.003, long: 0.09, rub: [3200, 0.9, 0.1, 0.02, 0.004], ring: [[1250, 0.045, 0.07], [2700, 0.03, 0.05]], flap: 0.6 }) },
+  'step.wood': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[135, 4, 0.8], [290, 5, 0.9], [610, 4.5, 0.55], [1250, 2, 0.25]], hard: 0.007, long: 0.2, rub: [1500, 0.8, 0.1, 0.03, 0.005], flap: 0.25 }) },
+  'step.metal': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[160, 1.4, 0.5], [480, 1.4, 0.6], [1500, 1, 0.3]], hard: 0.004, rub: [2100, 0.9, 0.1, 0.02, 0.004], ring: [[430, 0.35, 0.14], [1130, 0.4, 0.1], [2060, 0.3, 0.07], [3420, 0.18, 0.04]] }) },
+  'step.earth': { ...STEP, level: -38, make: (sr, r) => tread(sr, r, { body: [[115, 0.9, 0.7], [310, 0.8, 0.9], [760, 0.7, 0.3]], hard: 0.013, rub: [1100, 0.5, 0.3, 0.05, 0.014], grit: [14, 2100, 0.3, 0.17] }) },
+  'step.gravel': { ...STEP, level: -34, make: (sr, r) => tread(sr, r, { body: [[130, 0.9, 0.35], [420, 0.8, 0.4]], hard: 0.01, rub: [1900, 0.5, 0.3, 0.07, 0.012], grit: [70, 2700, 1, 0.24] }) },
+  'step.sand': { ...STEP, level: -39, make: (sr, r) => tread(sr, r, { body: [[95, 0.8, 0.3], [240, 0.7, 0.35]], hard: 0.02, rub: [1500, 0.35, 0.7, 0.09, 0.035], grit: [60, 3400, 0.3, 0.26] }) },
+  'step.grass': { ...STEP, level: -39, make: (sr, r) => tread(sr, r, { body: [[110, 0.8, 0.45], [280, 0.7, 0.4]], hard: 0.015, rub: [2700, 0.45, 0.5, 0.08, 0.025], grit: [22, 4400, 0.4, 0.2] }) },
+  'step.leaves': { ...STEP, level: -36, make: (sr, r) => tread(sr, r, { body: [[110, 0.8, 0.35], [300, 0.7, 0.3]], hard: 0.014, rub: [2700, 0.45, 0.25, 0.08, 0.02], grit: [55, 3700, 1, 0.27] }) },
+  'step.mud': { ...STEP, level: -36, make: (sr, r) => {
+    const d = tread(sr, r, { body: [[105, 0.9, 0.7], [270, 0.8, 0.6]], hard: 0.02, rub: [620, 0.6, 0.5, 0.06, 0.02] });
+    add(d, shape(sweep(pink(0.16 * sr, r), sr, 'band', (i) => 380 * pow(4, i / (0.16 * sr)), 1.6), (t) => ss(0, 0.05, t) * ss(0.16, 0.12, t), sr), 0.17 * sr, 1.3);
+    return add(d, bubble(sr, r, r.to(500, 800), 0.03), r.to(0.3, 0.33) * sr, 0.35);
+  } },
+  // shallow: the slap of the sole, what it throws up, the hollow that closes behind the foot, and drops that fall back
+  'step.water': { ...STEP, level: -33, make: (sr, r) => {
+    const d = secs(0.85, sr);
+    add(d, dull(sr, r, 0.1, 0.008, [[260, 0.8, 0.7], [900, 0.7, 0.8], [2400, 0.7, 0.5]]), 0.004 * sr, 1);
+    add(d, shape(sweep(white(0.4 * sr, r), sr, 'band', (i) => 1300 * pow(2.6, i / (0.4 * sr)), 0.5), (t) => ss(0, 0.018, t) * exp(-t * 11) * ss(0.4, 0.3, t) * (0.75 + 0.25 * sin(TAU * r.to(17, 19) * t)), sr), 0.012 * sr, 0.8);
+    for (let i = 0; i < 9; i++) add(d, bubble(sr, r, r.to(450, 1500), r.to(0.02, 0.05)), r.to(0.05, 0.3) * sr, r.to(0.05, 0.3));
+    for (let i = 0; i < 16; i++) add(d, bubble(sr, r, r.to(1600, 4800), r.to(0.006, 0.016)), (0.14 + 0.62 * r() ** 1.3) * sr, 0.22 * r() ** 1.5);
+    return d;
+  } },
   'body.jump': { n: 4, level: -38, ref: 1.6, reach: 20, make: (sr, r) => add(shape(filter(pink(0.3 * sr, r), sr, 'band', 1200, 0.6), (t) => sin(PI * cl(t / 0.3)) ** 2, sr), puff(sr, r, 0.05, 'band', 1500, 0.8, 90), 0, 0.5) },
   'body.land': { n: 4, level: -31, ref: 1.6, reach: 30, make: (sr, r) => { const d = secs(0.4, sr); add(d, thud(sr, 78, 0.18), 0, 1); add(d, puff(sr, r, 0.12, 'band', 900, 0.6, 45), 0, 0.8); return add(d, puff(sr, r, 0.1, 'band', 1400, 0.7, 60), 0.05 * sr, 0.5); } },
   'body.fall': { n: 4, level: -29, ref: 2, reach: 35, make: (sr, r) => { const d = secs(0.9, sr); for (const [t, f, a] of [[0, 70, 1], [0.14, 92, 0.7], [0.3, 80, 0.45]]) { add(d, thud(sr, f * r.to(0.9, 1.1), 0.16), t * sr, a); add(d, puff(sr, r, 0.2, 'band', r.to(600, 1300), 0.6, 26), t * sr, a * 0.6); } return d; } },
@@ -41,9 +77,28 @@ export const hand = {
   breath: { n: 4, level: -42, ref: 1, reach: 8, make: (sr, r) => shape(filter(white(0.7 * sr, r), sr, 'band', r.to(1100, 1500), 0.9), (t) => (ss(0, 0.12, t) * ss(0.3, 0.2, t) * 0.7 + ss(0.33, 0.42, t) * ss(0.7, 0.5, t)), sr) },
 
   // ---- vehicles, apart from their engines (js/sound/engine.js) ----
-  'door.car': { n: 3, level: -28, ref: 2, reach: 60, make: (sr, r) => { const d = secs(0.45, sr); add(d, puff(sr, r, 0.03, 'band', 2600, 1.2, 160), 0, 0.35); add(d, thud(sr, 74, 0.2), 0.02 * sr, 1.2); add(d, puff(sr, r, 0.16, 'low', 700, 0.8, 34), 0.02 * sr, 1.1); return add(d, modes(0.2, sr, [[410, 0.08, 0.15], [890, 0.05, 0.1], [2100, 0.03, 0.06]]), 0.025 * sr); } },
-  'door.van': { n: 2, level: -28, ref: 2, reach: 70, make: (sr, r) => { const d = secs(1.15, sr); add(d, shape(filter(pink(0.75 * sr, r), sr, 'band', 620, 0.7), (t) => ss(0, 0.08, t) * ss(0.75, 0.68, t) * (0.7 + 0.3 * sin(TAU * 27 * t)), sr), 0, 0.8); add(d, thud(sr, 82, 0.2), 0.74 * sr, 1.1); return add(d, puff(sr, r, 0.2, 'low', 1500, 0.8, 28), 0.74 * sr, 1); } },
-  'door.house': { n: 3, level: -32, ref: 2, reach: 40, make: (sr, r) => { const d = secs(0.6, sr); add(d, modes(0.1, sr, [[1900, 0.04, 0.3], [3100, 0.03, 0.2]])); add(d, thud(sr, 118, 0.16), 0.2 * sr, 0.9); return add(d, puff(sr, r, 0.12, 'low', 1100, 0.8, 45), 0.2 * sr, 0.7); } },
+  // sheet metal with felt behind it, the air pressed out by the seal, the lock in two clicks
+  'door.car': { n: 4, level: -30, ref: 2, reach: 60, make: (sr, r) => {
+    const d = secs(0.5, sr);
+    add(d, dull(sr, r, 0.03, 0.003, [[2300, 1.6, 0.7], [4100, 1.4, 0.4]]), 0, 0.3);
+    add(d, dull(sr, r, 0.34, 0.012, [[78, 1.8, 1], [165, 2, 0.9], [330, 1.8, 0.65], [720, 1.3, 0.35], [1700, 1, 0.14]]), 0.022 * sr, 1);
+    add(d, shape(filter(pink(0.12 * sr, r), sr, 'band', 900, 0.5), (t) => ss(0, 0.01, t) * exp(-t * 34), sr), 0.018 * sr, 0.7);
+    return add(d, dull(sr, r, 0.05, 0.003, [[1500, 2.4, 0.8], [2900, 2, 0.5]]), r.to(0.045, 0.06) * sr, 0.3);
+  } },
+  // rolls in its rail, meets the stop, and the lock draws it in
+  'door.van': { n: 3, level: -30, ref: 2, reach: 70, make: (sr, r) => {
+    const d = secs(1.35, sr), at = r.to(0.68, 0.78);
+    add(d, shape(add(filter(pink(at * sr, r), sr, 'band', 480, 0.6), filter(white(at * sr, r), sr, 'band', 1900, 0.8), 0, 0.12), (t) => ss(0, 0.12, t) * (0.35 + 0.65 * (t / at)) * ss(at, at - 0.02, t) * (0.75 + 0.25 * sin(TAU * (14 + 16 * t) * t)), sr), 0, 0.8);
+    add(d, dull(sr, r, 0.4, 0.014, [[70, 1.8, 1], [150, 2, 0.9], [340, 1.8, 0.7], [800, 1.3, 0.4], [1900, 1, 0.18]]), at * sr, 1.2);
+    return add(d, dull(sr, r, 0.05, 0.003, [[1300, 2.2, 0.8], [2600, 2, 0.5]]), (at + 0.07) * sr, 0.35);
+  } },
+  // the handle, then wood on wood
+  'door.house': { n: 4, level: -34, ref: 2, reach: 40, make: (sr, r) => {
+    const d = secs(0.75, sr), at = r.to(0.19, 0.26);
+    add(d, dull(sr, r, 0.05, 0.003, [[1500, 2.4, 0.7], [3000, 2, 0.4]]), 0, 0.3);
+    add(d, dull(sr, r, 0.3, 0.009, [[120, 2, 1], [245, 2.2, 0.9], [520, 2, 0.6], [1100, 1.4, 0.3]]), at * sr, 1);
+    return add(d, dull(sr, r, 0.04, 0.002, [[1900, 2.4, 0.7], [3400, 2, 0.4]]), (at + 0.03) * sr, 0.35);
+  } },
   starter: { n: 2, level: -28, ref: 2, reach: 60, make: (sr, r) => { const d = harmonics(0.75, sr, (t) => 210 + 26 * sin(TAU * 9 * t), [1, 0.7, 0.5, 0.5, 0.3, 0.2, 0.15, 0.1], (t) => ss(0, 0.04, t) * ss(0.75, 0.66, t) * (0.6 + 0.4 * sin(TAU * 9 * t))); return add(gain(d, 0.35), shape(filter(white(d.length, r), sr, 'band', 1500, 0.8), (t) => 0.4 * (0.5 + 0.5 * sin(TAU * 9 * t)) * ss(0, 0.03, t) * ss(0.75, 0.66, t), sr)); } },
   gear: { n: 4, level: -36, ref: 1.5, reach: 20, make: (sr, r) => add(add(secs(0.2, sr), thud(sr, 150, 0.06), 0, 0.7), modes(0.1, sr, [[1150, 0.03, 0.4], [2500, 0.02, 0.25]]), 0.004 * sr) },
   indicator: { loop: true, level: -42, ref: 1, reach: 8, make: (sr, r) => { const d = secs(0.72, sr); addLoop(d, modes(0.04, sr, [[2300, 0.012, 1], [3900, 0.008, 0.5]]), 0.02 * sr); return addLoop(d, modes(0.04, sr, [[1700, 0.012, 0.8], [3100, 0.008, 0.4]]), 0.38 * sr); } },

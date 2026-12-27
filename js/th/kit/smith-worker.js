@@ -4,6 +4,7 @@ const open = new Map();
 let line = Promise.resolve();
 async function job({ id, what, a }) {
   if (what === 'close') return void open.delete(id);
+  if (what === 'fetch') return void (await import(`../${id}/index.js`));
   if (what === 'open') {
     const m = await import(`../${a[0]}/index.js`),
       s = new Smith(m.place, a[1]);
