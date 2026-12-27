@@ -29,10 +29,13 @@ function hull(
   row(0, band);
   row(1, side);
   for (const i of [2, 3, 4]) row(i, bottom);
-  // stern
-  const a = R[0];
+  // stern, and the bow where it does not run to a point: a board across it
+  const a = R[0],
+    b = R[R.length - 1],
+    ring = (r) => [...r.map(([x, y, z]) => [x, y, -z]), ...r.slice(0, -1).reverse()];
   S.ink(...side);
-  S.face([...a.map(([x, y, z]) => [x, y, -z]), ...a.slice(0, -1).reverse()].reverse());
+  S.face(ring(a).reverse());
+  S.face(ring(b));
 }
 // how far the side is from the middle at height y of a frame
 const beam = ([, b, w, d], y) => w + (b - w) * Math.max(0, Math.min(1, (y - 0.05) / Math.max(0.1, d - 0.3)));
