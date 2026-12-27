@@ -373,8 +373,11 @@ export class Run {
           t: this.t,
           d0: m.d0,
         };
-      // one knock never costs all of it, and less each time one has had to begin again
-      load.v = cl(load.v + max(0, felt - limit) * cost * dt + min(0.6, (W.me.bump ?? 0) * 0.18) / (1 + 0.3 * min(this.tries, 5)));
+      // one knock counts once, however long one scrapes along the wall after it, and never costs all; a touch at a walk costs nothing
+      const hit = W.me.bump ?? 0,
+        fresh = max(0, hit - max(0.2, this.sore ?? 0));
+      this.sore = max(hit, (this.sore ?? 0) - dt * 0.4);
+      load.v = cl(load.v + max(0, felt - limit) * cost * dt + (fresh * 0.25) / (1 + 0.3 * min(this.tries, 5)));
       W.cargo?.(s.carry, load.v);
       ui.meters.push({ id: 'spill', ...(HARM[s.carry] ?? HARM.any), v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');
