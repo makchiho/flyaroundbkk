@@ -233,6 +233,7 @@ function grounds(P) {
     P.paving(g, [[-58, -20], [-20, -44], [20, -44], [58, -22], [58, 20], [30, 48], [14, 54], [-28, 54], [-58, 50]], { mat: 'slabs', colour: 0xa89a86, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
   });
   // where the carvers work: a long roof, trunks, beams, figures half done
+  P.roof(-42, 42, 66, 7, 34, 3.6);
   P.part('workshop', { near: 120, close: 11 }, (g) => {
     g.at(-42, 0, 42, 66, 1, (g) => {
       shed(g, 7, 34, { h: 3.6, posts: 4.8, age: 0.6 });

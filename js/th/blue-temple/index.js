@@ -197,6 +197,7 @@ export function build(P) {
     g.at(-29.6, 0, -6, 9, 1, (g) => plain(g, 5.6, 16, 3.4, 0x8a4a34));
     g.at(-22.6, 0, 19.7, 9, 1, (g) => plain(g, 6, 8.6, 3.2, 0x8a4a34));
   });
+  for (const q of [[30.2, -14, 15.5, 7, 34], [25.8, 17.6, 5, 6.2, 27], [21.4, 39.7, 5, 8.4, 15.4], [20.4, 59, 5, 8.4, 22]]) P.roof(...q); // prettier-ignore
   P.part('shops', { near: 180 }, (g) => {
     g.at(30.2, 0, -14, 15.5, 1, (g) => shed(g, 7, 34, { h: 3.2, colour: 0x3a62a8, posts: 9 }));
     g.at(25.8, 0, 17.6, 5, 1, (g) => shed(g, 6.2, 27, { h: 3.2, colour: 0x3a62a8, posts: 7 }));

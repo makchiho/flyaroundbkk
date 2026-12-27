@@ -1,0 +1,63 @@
+// What the shops and guest houses behind a beach put before their doors: scooters for rent, a board with trips to the islands, washing by the
+// kilo, tables under parasols, swimming rings. One trade a house, and next door another one. Pure sums, as rules.js.
+import { BLOOM, CLOTH, PAINT } from './colours.js';
+const TRADES = ['rent', 'food', 'swim', 'tours', 'laundry', 'massage'];
+// cells of the block `tour` (TOURS in prints.js)
+const SAYS = { rent: [0], laundry: [1], tours: [2, 9], massage: [3], food: [4, 5, 8, 10], room: [6], swim: [7] };
+/** P(u, d): u along the wall, d metres from it; long: how long the wall is; deep: metres to the road; D: dice of the house */
+export function seafront(C, D, guests, P, a, long, deep) {
+  const { ground: g, put } = C,
+    end = long / 2 - 0.8,
+    at = (u, d, r) => {
+      const [x, y] = P(u, d);
+      return Math.abs(u) <= end + 0.2 && d < deep - 0.3 && g.claim(x, y, r) ? [x, y] : null;
+    },
+    set = (name, u, d, r, more = {}, turn = 0) => {
+      const p = at(u, d, r);
+      if (p) put(name, ...p, a + turn, more);
+      return p;
+    },
+    board = (what, u) =>
+      set('tourBoard', u, Math.min(deep - 0.7, 3.6), 0.5, { v: D.pick(SAYS[what]) }, Math.PI / 2 + D.in(-0.5, 0.5)),
+    // scooters side by side, noses to the road
+    row = (u, n) => {
+      for (let i = 0; i < n; i++)
+        set('scooter', u + i * 0.8, Math.min(deep - 1.2, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
+    };
+  if (guests) {
+    board('room', -end + 0.4);
+    row(D.in(-end + 1.6, 0), 2 + Math.floor(D() * 3));
+    for (let u = 1.5; u < end; u += 3.4) if (D.is(0.5)) set(D.is(0.6) ? 'planter' : 'pots', u, 1.9, 0.5, { col: D.pick(BLOOM) });
+    if (D.is(0.6)) set('laundry', end - 0.6, 2.1, 0.7);
+    if (deep > 5 && D.is(0.5) && set('tables', end - 2.6, 3.6, 0.8))
+      put('umbrella', ...P(end - 2.6, 3.6), a, { col: D.pick(CLOTH) });
+    return;
+  }
+  // a house of several doors has a trade for each; the first goes by the place, so that neighbours differ
+  const [ox, oy] = P(0, 0),
+    doors = Math.max(1, Math.min(4, Math.round(long / 5))),
+    first = Math.abs(Math.round((C.ME + ox + (C.MN + oy)) / 9));
+  for (let i = 0; i < doors; i++) {
+    const mid = ((i + 0.5) / doors - 0.5) * long,
+      w = long / doors / 2 - 0.5,
+      what = TRADES[(first + i) % TRADES.length];
+    board(what, mid - w + 0.3);
+    if (what === 'rent') row(mid - w + 1.4, Math.max(2, Math.floor((2 * w - 1) / 0.8)));
+    else if (what === 'food')
+      for (const [u, d] of [[0.2, 2.5], [w - 0.4, 3], [0.6, 5]]) { if (set('tables', mid + u, d, 0.75, {}, D.in(-0.3, 0.3)) && d !== 3) put('umbrella', ...P(mid + u, d), a, { col: D.pick(CLOTH) }); } // prettier-ignore
+    else if (what === 'swim') {
+      set('swimRings', mid + 0.5, 2.1, 0.95, { col: D.pick(CLOTH) });
+      if (w > 2.4) set('kayaks', mid + w, 3.4, 1.2, { col: D.pick(PAINT) }, Math.PI / 2);
+    } else if (what === 'tours') {
+      set('bench', mid + 0.5, 1.9, 0.6);
+      set('planter', mid + w - 0.3, 2, 0.45, { col: D.pick(BLOOM) });
+      if (deep > 4) set('umbrella', mid + 0.6, 3.4, 0.4, { col: D.pick(CLOTH) });
+    } else if (what === 'laundry') {
+      set('laundry', mid + 0.3, 2.1, 0.8);
+      set('laundry', mid + 0.4, 3.3, 0.8);
+    } else {
+      set('bench', mid + 0.4, 1.9, 0.6);
+      for (const u of [w - 0.3, -0.7]) set('potsLotus', mid + u, 2, 0.4);
+    }
+  }
+}
