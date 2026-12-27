@@ -735,15 +735,18 @@ function fittings(b, C, o, lod) {
       return [mix(xb, xt, v) + 0.03, mix(o.over(xb, z, 0.8), C.edge[0][1], v) + 0.022, z];
     };
   b.ink(BLACK, K.dark);
+  // (in the rain the glass itself shows them moving, see WIPE in shade-car.js)
   if (near)
-    for (const [z0, z1] of [
-      [-0.62, -0.02],
-      [0.06, 0.62],
-    ]) {
-      // prettier-ignore
-      b.tube([on(z0 + 0.52, 0.0), on(mix(z0, z1, 0.45), 0.09)], 0.007, 3);
-      b.tube([on(z0, 0.1), on(mix(z0, z1, 0.5), 0.085), on(z1, 0.06)], 0.008, 3);
-    }
+    b.only(14, () => {
+      for (const [z0, z1] of [
+        [-0.62, -0.02],
+        [0.06, 0.62],
+      ]) {
+        // prettier-ignore
+        b.tube([on(z0 + 0.52, 0.0), on(mix(z0, z1, 0.45), 0.09)], 0.007, 3);
+        b.tube([on(z0, 0.1), on(mix(z0, z1, 0.5), 0.085), on(z1, 0.06)], 0.008, 3);
+      }
+    });
   // plates
   const pz = 0.2,
     ph = 0.052,

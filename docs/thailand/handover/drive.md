@@ -173,6 +173,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Bus stops: `stops` in js/traffic/sim.js, for now the shelters of data/hero-ground.json. A city bus in the kerb lane pulls up for 10 to 15 s with
   `v.doors = true`; near the eye the next one is sent if none has come for 20 s. The model's doors do not move and nobody gets on yet.
   tools/test/halts.mjs. In tests the signals follow the clock of the machine: move `performance.now` along, or a red lasts minutes.
+- Windscreens: `WIPE` in js/traffic/shade-car.js paints a pair of moving blades and what they leave clear on the panes of the traffic, only in rain; the
+  modelled wipers at rest are part 14 of the mesh (gone in rain). Own vehicle: GLASS_FS in js/play/garage/skin.js. shots/drive-glass.jpg. Buses and
+  lorries have neither moving blades nor streaks yet; nor has the pane of the Windows shader streaks (blades and film only).
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.
