@@ -130,6 +130,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
   gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
   model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- The sixteen cells of a square arrive one by one, the far model of it goes with the last. Until then a cell is `early` (js/engine.js) and its
+  viaducts are not drawn, or two rows of piers would stand side by side. `node tools/next.mjs` whenever js/piers.js, seam, gaps, broad or data/ change.
 - Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
   (`mid`: streets between houses are narrowed). What it touches all the same never moves the player (`soft` in js/play/wheels-thing.js). tools/test/standing-player.mjs: twelve places, ten minutes each.
 - Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
@@ -165,6 +167,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 
 ## Lines of ours in files of others
 `js/play/index.js` (loads drive.js; "use" walks round corners through `v.way`; walkTo gives in after 4 s within 3.2 m), `js/play/camera.js` (`tip`),
+- js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 `js/play/solid.js` (`push` with `me === false`, `ground` with `out.fixed`). The owner of walking has agreed to all three.
 Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavement, on one side), `js/traffic/shade.js` (mirrors `behind`, chrome, leathercloth),
 `js/traffic/shade-car.js` (ceiling light in cabins), `js/play/hero/modes.js` (grip of the hands), `tools/dev/play.js` (runs queued jobs).
