@@ -124,6 +124,13 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 - **Steps of others** (`soles()` in js/mod/sound.js): the nearest three within 10 m, each on their own foot (`steps` in mind.js), where it is not loud. Scene `n-monks`: monks on the bridge of Su Tong Pae, 94 steps in a minute, at -50; since then 5 dB louder by reckoning, not taped again.
 - **What boards sound like**: `P.sound('bamboo floor' | 'old planks', x, y, z, { r })` turns all wood within r into `step.bamboo` or `step.plank` (a plank creaks). `step.plank` is not used anywhere yet, nor taped.
 - **Salt pans**: `wind pump` (sails, chain of boards, axle, two turns in 12.8 s, not in step with the drawn sails) and `salt birds` (stilts, waders).
+- **People take turns** (crowd.js): whoever begins to speak has 1.8 s before the others within 3 m may; who stands alone hardly talks. Before that the nearest ones talked without a pause.
+- **Breakfast** (passers.js): the carts of the morning have other trades (`porridge`, `dough`, `oldcoffee`): simmering pot and ladle, dough in oil, a glass stirred and a small radio with news nobody can make out. Scenes `o-porridge`, `o-dough`, `o-oldcoffee`.
+- **School crossing**: `school()` in js/mod/sound.js, two short whistles as the volunteer lifts the sign (scene `o-kerb`: -33 beside voices of -29).
+- **Rowing boat**: js/play/drive.js tells `paddle` with the place where the blade goes in; `paddle.pull` also sounds for the boats of the markets.
+- **Thin water**: `P.sound('water film', ...)`, and `P.sound('wet rock', x, y, z, { r })` for bare feet on it: Bua Tong, the hot waterfall.
+- **Hoofs** (js/sound/hooves.js): every pony led by a place (`mods.animals.ponies()`), each hoof as the drawn one comes down, harness bells with every other, wheels behind. Tested with numbers only until a carriage stands in `thailand`.
+- **Khao Chong Phran** (scene `o-bats`): the wings some 50 m overhead, then 2 dB louder than on that tape.
 - **Under water**: `reef.crackle` in the sea (not in rivers) past the lid of the water, `breath.under` with every string of bubbles (`play.tell('bubbles')` from js/play/deep.js); scene `k-dive`. How loud a reef is is guessed.
 - **One's own steps** are up to 5 dB softer where it is loud all round (`loud()` in js/mod/sound.js, from the ear of the desk), but not on gravel, wood, leaves and metal. Measured in Phuket's old town: -38 instead of -33.
 - **The giants of Dan Sai**: kind `giant bells`, for whoever builds their procession; not taped. Before seven people speak lower (`low` in crowd.js).
