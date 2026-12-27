@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { O } from './frame.js';
 import { hooks } from '../hooks.js';
 import { stand, fell, need, U } from '../trees.js';
+import { slotOf } from '../species.js';
+import { clock } from '../play/online/clock.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
@@ -18,6 +20,8 @@ let E,
   ask,
   far = v(420), // all trees stand out to here; at 2.6 times this the last is gone
   phone = false;
+const home = v(new THREE.Vector3()), // where the scene lies in the country; z: share of the teak that is bare
+  bare = () => [1, 2, 3, 4].includes(clock.date().month);
 const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
 export const stat = { trees: 0, cells: 0, crowns: 0 };
 // side of a square in units of the quadtree (2^n); distances [0 there, all there, still there, gone]
@@ -40,7 +44,12 @@ export function init(ctx) {
     g.setAttribute('iP', a);
     g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = E.mat(FOREST_VS, COMMON + TREE_FS, { ...ctx.own, ...U, uRing: v(new THREE.Vector4(...d)) }, { side: 2 }),
+    const m = E.mat(
+        FOREST_VS,
+        COMMON + TREE_FS,
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)) },
+        { side: 2 },
+      ),
       o = new THREE.Mesh(g, m);
     o.name = 'woods ' + r.n;
     o.renderOrder = 1;
@@ -111,14 +120,34 @@ export function follow(eye, high) {
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1 }, (r) => take(k, r))) cells.set(k, { n: 0 });
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r)))
+      cells.set(k, { n: 0 });
   }
 }
 const span = [0, 0],
-  FAR = [0, 2, 3, 4, 5, 12, 13, 16]; // the kinds js/shade/land-forest.js plants
+  // the kinds js/shade/land-forest.js plants
+  FAR = [
+    'rain',
+    'fig',
+    'tamarind',
+    'mango',
+    'angsana',
+    'bamboo',
+    'coconut',
+    'rubber',
+    'oilpalm',
+    'yang',
+    'teak',
+    'teak2',
+    'mangrove',
+    'pine',
+    'jungle1',
+    'jungle2',
+  ].map((k) => slotOf[k]);
 
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
+  home.value.set(O.x, -O.z, bare() ? 0.85 : 0);
   for (const r of rings) {
     const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j, E, N) => {
         if (within(E, N, UNIT * 2 ** r.n)) return null;

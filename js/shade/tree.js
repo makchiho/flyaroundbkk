@@ -20,7 +20,7 @@ vec3 sway(vec3 o, float y, float h, float s) {
 // turn points to the water and whose tens say how far they lean
 const LEAN = `
 vec3 lean(float kind, float lamp, float s, float y, float h) {
-  if (kind != ${slotOf.coconut}. || abs(lamp - .1429) > .01) return vec3(0.);
+  if (kind != ${slotOf.beachpalm}. || abs(lamp - .1429) > .01) return vec3(0.);
   float q = clamp(y / h, 0., 1.1), a = floor(s * 10.) * .075;
   return vec3(cos(s * 62.8318), -.4 * a, -sin(s * 62.8318)) * a * h * q * (1.35 - .35 * q);
 }`;

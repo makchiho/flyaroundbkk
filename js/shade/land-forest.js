@@ -3,6 +3,18 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { TREE_VS } from './tree.js';
+import { slotOf } from '../species.js';
+// one kind out of a list of [name, share], by a number r from 0 to 1, as pick() in js/land/woods.js
+const deal = (r, list) => {
+  let s = `${slotOf[list[0][0]]}.`,
+    t = list[0][1];
+  for (const [k, share] of list.slice(1)) {
+    s = `(${r} > ${t.toFixed(3)} ? ${slotOf[k]}. : ${s})`;
+    t += share;
+  }
+  return s;
+};
+const K = (k) => `${slotOf[k]}.`;
 const swap = (s, a, b) => {
   if (!s.includes(a)) throw new Error('land-forest.js: TREE_VS has changed at ' + a);
   return s.replace(a, b);
@@ -13,6 +25,7 @@ s = swap(
   'attribute vec4 aT;\nattribute float aY;  // height of the ground, 0 where a group has none\nuniform vec3 uCell;\nuniform float uFar, uCount;',
   `precision highp int;
 #define uCam uEye
+uniform vec3 uHome;  // the scene's origin in the country: east, north; and whether the teak is bare
 uniform vec4 uRing;  // distances: nothing, all there, still all there, nothing
 attribute vec4 iP;   // the square: west and south edge, side, a number of its own`,
 );
@@ -36,17 +49,50 @@ void main() {
   float there = min(smoothstep(uRing.x, uRing.y, ds0), 1. - smoothstep(uRing.z, uRing.w, ds0));
   if (r2.x > there || ground.y > ground.x) return;
   float kind = groundKind(spot), dens = 0., tall = 0., n = textureLod(tNoise, spot / 900., 2.).r;
-  float sl = r2.y < .34 ? 5. : r2.y < .62 ? 2. : r2.y < .8 ? 3. : r2.y < .93 ? 4. : 0.;
-  if (kind == 1.) { dens = .97; tall = 9. + 14. * n + 5. * r1.x * r1.x; if (fract(r2.x * 7.) > .93) sl = 12.; }
-  else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = 16.; }
-  else if (kind == 15.) { dens = .95; tall = 8.5 + r1.y; sl = 13.; }
-  else if (kind == 16.) { dens = .8; tall = 13. + 5. * r1.y; sl = 13.; }
-  else if (kind == 11.) { dens = 1.; tall = 6.5 + 2. * r1.y; sl = r2.y < .5 ? 2. : 5.; }
-  else if (kind == 12.) { dens = .75; tall = 5.5 + r1.y; sl = 4.; }
-  else if (kind == 2.) { dens = .22; tall = 5. + 4. * r1.y; sl = 3.; }
+  vec2 place = vec2(uHome.x + spot.x, uHome.y - spot.y);
+  float south = smoothstep(-160000., -280000., place.y), isan = smoothstep(110000., 190000., place.x - .15 * place.y), above = place.y > 130000. ? ground.x : 0.;
+  float wet = max(south, smoothstep(700., 1100., above));
+  float ever = ${deal('r2.y', [
+    ['jungle2', 0.4],
+    ['jungle1', 0.36],
+    ['fig', 0.14],
+    ['angsana', 0.1],
+  ])};
+  float dry = ${deal('r2.y', [
+    ['angsana', 0.34],
+    ['tamarind', 0.26],
+    ['teak', 0.16],
+    ['mango', 0.14],
+    ['jungle2', 0.1],
+  ])};
+  float sl = isan > .5 ? dry : ever, m = textureLod(tNoise, spot / 2400., 2.).g;
+  if (kind == 1.) {
+    dens = .97;
+    tall = (wet > .5 ? 12. : 9.) + 13. * n + 5. * r1.x * r1.x;
+    if (above > 850. && m > .62 - (above - 850.) / 1800.) { sl = r2.y < .8 ? ${K('pine')} : ${K('jungle2')}; tall += 4.; }
+    else if (wet < .5 && isan < .5) sl = m > .58 ? ${deal('r2.y', [
+      ['teak', 0.72],
+      ['angsana', 0.16],
+      ['jungle2', 0.12],
+    ])} : ${deal('r2.y', [
+      ['jungle2', 0.3],
+      ['angsana', 0.24],
+      ['jungle1', 0.18],
+      ['tamarind', 0.16],
+      ['teak', 0.12],
+    ])};
+    if (fract(r2.x * 7.) > .95) sl = ${K('bamboo')};
+    else if (fract(r2.x * 11.) > .955 && above < 850.) { sl = ${K('yang')}; tall = 26. + 8. * r1.x; }
+  }
+  else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = ${K('rubber')}; }
+  else if (kind == 15.) { dens = .95; tall = 8. + 2. * r1.y; sl = ${K('oilpalm')}; }
+  else if (kind == 16.) { dens = .8; tall = 13. + 5. * r1.y; sl = ${K('coconut')}; }
+  else if (kind == 11.) { dens = 1.; tall = 6.5 + 2. * r1.y; sl = ${K('mangrove')}; }
+  else if (kind == 12.) { dens = .75; tall = 5.5 + r1.y; sl = ${K('mango')}; }
+  else if (kind == 2.) { dens = .22; tall = 5. + 4. * r1.y; sl = ${K('tamarind')}; }
   else if (kind == 13.) { dens = .55; tall = 4. + 3. * r1.y; }
   else if (kind == 3. || kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
-  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? 0. : 3.; }
+  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')}; }
   if (kind == 1. || kind == 13.) {
     // what clings to a wall is small
     float e = 9., rise = length(vec2(landH(spot + vec2(e, 0.)), landH(spot + vec2(0., e))) - ground.x) / e;
@@ -55,6 +101,7 @@ void main() {
     dens *= 1. - .6 * wall;
   }
   if (fract(r2.x * 53. + r1.x) > dens) return;
+  if (sl == ${K('teak')} && fract(r1.y * 7.) < uHome.z) sl = ${K('teak2')};
   float aY = ground.x - .3;`,
 );
 s = swap(

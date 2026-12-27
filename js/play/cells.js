@@ -11,7 +11,10 @@ const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1], // width of the pavement by class of road, as in js/mod/citystreets.js
   // radius of the trunk for every metre of the tree's height, by kind (js/species.js, js/grow.js); 0: nothing to bump into
-  TRUNK = [0.03, 0.037, 0.043, 0.03, 0.03, 0.024, 0, 0.016, 0.028, 0.02, 0.02, 0.034, 0.075, 0.014, 0.02, 0.06, 0.008, 0.013];
+  TRUNK = [
+    ...[0.031, 0.037, 0.041, 0.031, 0.029, 0.024, 0, 0.013, 0.028, 0.018, 0.018, 0.032, 0.075, 0.012, 0.02, 0.06, 0.008, 0.012],
+    ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006],
+  ];
 // The trees of a square of forest, plantation or field (hooks.wild): their trunks
 export class WildSource {
   constructor({ x, z, side, t, y }) {

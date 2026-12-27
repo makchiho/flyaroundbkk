@@ -381,7 +381,11 @@ export function broadleaf(o, seed) {
       if (first) {
         // down into the ground, with rings close together where the roots begin
         const Q = [{ p: [P[0].p[0], -0.7, P[0].p[2]], r: P[0].r }];
-        for (const y of w === 0 ? [-0.12, 0.05, 0.16, 0.3, 0.48, 0.7, 1, 1.4, 1.9] : w === 1 ? [0, 0.25, 0.6, 1.2] : [0, 0.6])
+        for (const y of w === 0
+          ? [-0.12, 0.05, 0.16, 0.3, 0.48, 0.7, 1, 1.4, 1.9]
+          : w === 1
+            ? [0, 0.14, 0.4, 0.9, 1.6]
+            : [0, 0.25, 0.8])
           if (y < P[Math.min(P.length - 1, stem)].p[1] * 0.9) {
             let i = 0;
             while (i < stem - 1 && P[i + 1].p[1] < y) i++;

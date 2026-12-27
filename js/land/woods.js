@@ -14,25 +14,44 @@ const pick = (list, r) => {
   for (const [k, share] of list) if ((r -= share) <= 0) return s[k];
   return s[list[0][0]];
 };
-const JUNGLE = [
-    ['angsana', 0.3],
-    ['fig', 0.24],
+// The three great woods. js/shade/land-forest.js deals the same shares to the crowns further out.
+// evergreen: the south, the wet hills. mixed: the hills of the west and the north, bare from January to April, with teak in companies.
+// high: above a thousand metres in the north pines stand on the ridges
+const EVERGREEN = [
+    ['jungle2', 0.4],
+    ['jungle1', 0.36],
+    ['fig', 0.14],
+    ['angsana', 0.1],
+  ],
+  MIXED = [
+    ['jungle2', 0.3],
+    ['angsana', 0.24],
+    ['jungle1', 0.18],
     ['tamarind', 0.16],
-    ['mango', 0.14],
-    ['rain', 0.08],
-    ['rain2', 0.08],
+    ['teak', 0.12],
+  ],
+  TEAK = [
+    ['teak', 0.72],
+    ['angsana', 0.16],
+    ['jungle2', 0.12],
+  ],
+  HIGH = [
+    ['pine', 0.8],
+    ['jungle2', 0.2],
   ],
   DRY = [
-    ['tamarind', 0.34],
-    ['angsana', 0.3],
-    ['mango', 0.2],
-    ['rain2', 0.16],
+    ['angsana', 0.34],
+    ['tamarind', 0.26],
+    ['teak', 0.16],
+    ['mango', 0.14],
+    ['jungle2', 0.1],
   ],
   FIELD = [
     ['rain', 0.3],
     ['tamarind', 0.3],
-    ['mango', 0.25],
-    ['fig', 0.15],
+    ['mango', 0.24],
+    ['fig', 0.12],
+    ['banyan', 0.04],
   ];
 // What people plant round a house: bananas and flowering shrubs beside the wall, fruit trees and coconuts for shade a little further off.
 // -> height, kind
@@ -50,7 +69,8 @@ const home = (q, r, h, close) => {
         : [10 + 5 * h, s.rain2];
 };
 /** a, b: the square, counted from the corner of land tile 0, 0 */
-export async function woods({ a, b, thin = 1 }) {
+// bare: the teak has shed its leaves
+export async function woods({ a, b, thin = 1, bare = false }) {
   const E0 = H.WEST + a * CELL,
     N0 = H.SOUTH + b * CELL;
   await Promise.all([
@@ -61,8 +81,10 @@ export async function woods({ a, b, thin = 1 }) {
     out = [],
     south = smooth(-160000, -280000, N0),
     isan = smooth(110000, 190000, E0 - 0.15 * N0),
+    north = smooth(60000, 200000, N0),
     dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0));
   const put = (E, N, h, kind, wide, seed, mark = 0) => {
+    if (bare && kind === s.teak && (seed * 7) % 1 < 0.85) kind = s.teak2;
     const x = E - E0,
       y = N - N0;
     if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
@@ -96,33 +118,45 @@ export async function woods({ a, b, thin = 1 }) {
       } else if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
         // behind the beach: coconuts, thickest where the sand ends
         if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114))) {
+          // here and there a grove of casuarinas instead, down to the sand
+          if (noise(E / 260, N / 260, 116) > 0.18) {
+            put(E, N, q < 0.15 ? 4 + 3 * r2 : 11 + 8 * r2, s.casuarina, 0.9 + 0.2 * r2, hash(i, j, 110));
+            continue;
+          }
           const palm = q < 0.6,
             sea =
               Math.atan2(H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4), H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N)) + (r2 - 0.5) * 1.6,
             far = Math.floor(9.99 * hash(i, j, 110) * smooth(60, 9, inland)); // those in front lean most (js/shade/tree.js)
           if (palm)
-            put(E, N, q < 0.1 ? 5 + 3 * r2 : 9 + 9 * r2, s.coconut, 0.9 + 0.2 * r2, (far + ((sea / 6.28318 + 1) % 1)) / 10, 1);
+            put(E, N, q < 0.1 ? 5 + 3 * r2 : 9 + 9 * r2, s.beachpalm, 0.9 + 0.2 * r2, (far + ((sea / 6.28318 + 1) % 1)) / 10, 1);
           else put(E, N, 5 + 7 * r2, s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
         }
       } else if (k === 1 && H.slope(E, N) > 1.1) {
-        if (r < 0.3) put(E, N, 2.5 + 3 * q, pick(JUNGLE, r2), 1, r2); // what clings to a wall
+        if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
         // clumps of bamboo, more of them in the drier hills
         if (noise(E / 85, N / 85, 108) > 0.5 + south * 0.35) {
           if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
         } else if (r < 0.92 - 0.35 * smooth(0.2, 0.8, noise(E / 60, N / 60, 107))) {
-          const giant = q > 0.965,
-            h = giant ? 25 + 8 * r2 : 9 + 6 * noise(E / 140, N / 140, 106) + 7 * q * q,
-            palm = south > 0.4 && q > 0.45 && q < 0.49;
+          const y = north > 0.5 ? H.sample(E, N, 2) : 0,
+            pines = y > 850 && noise(E / 420, N / 420, 117) > 0.45 - (y - 850) / 900,
+            wet = Math.max(south, smooth(700, 1100, y)),
+            list = pines ? HIGH : wet > 0.5 ? EVERGREEN : isan > 0.5 ? DRY : noise(E / 330, N / 330, 118) > 0.22 ? TEAK : MIXED,
+            giant = !pines && q > 0.965 - 0.02 * south,
+            low = !giant && hash(i, j, 119) < 0.24, // young ones waiting for a gap
+            h = giant
+              ? 26 + 9 * r2
+              : low
+                ? 4 + 5 * r2
+                : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 7 * q * q + (pines ? 5 : 0);
           put(
-            ...[E, N, Math.max(5, h), palm ? s.coconut : pick(isan > 0.5 ? DRY : JUNGLE, r2)],
+            ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pick(list, r2)],
             ...[giant ? 1 : 0.85 + 0.35 * hash(i, j, 109), hash(i, j, 110)],
           );
         }
-      } else if (k === 11)
-        put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), q > 0.5 ? s.fig : s.angsana, 0.8 + 0.3 * r2, r2);
+      } else if (k === 11) put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), s.mangrove, 0.95 + 0.3 * r2, r2);
       else if (k === 13) {
-        if (r < 0.5 && H.slope(E, N) < 1.1) put(E, N, 2.5 + 4 * q, pick(JUNGLE, r2), 1, r2);
+        if (r < 0.5 && H.slope(E, N) < 1.1) put(E, N, 2.5 + 4 * q, r2 < 0.3 ? s.young : pick(EVERGREEN, r2), 1, r2);
       } else if (k === 2) {
         if (r < 0.1 + 0.22 * smooth(-0.1, 0.6, noise(E / 60, N / 60, 107)))
           put(E, N, 3 + 5 * q, pick(DRY, r2), 1, hash(i, j, 111));
@@ -176,7 +210,7 @@ export async function woods({ a, b, thin = 1 }) {
         if (r > 0.94) continue; // one has died here and there
         const age = noise(f.e / 900, f.n / 900, 123);
         if (k === 14) put(x, y, 13 + 4 * age + 1.5 * q, s.rubber, 0.95 + 0.25 * q, q);
-        else if (k === 15) put(x, y, 7.5 + 3 * age + q, s.coconut, 1.3, q);
+        else if (k === 15) put(x, y, 7 + 3.5 * age + q, s.oilpalm, 0.95 + 0.15 * q, q);
         else if (k === 16) put(x, y, 11 + 8 * r, s.coconut, 0.9 + 0.2 * q, q);
         else put(x, y, 4.5 + 1.5 * age + q, age > 0.35 ? s.banana : s.mango, 1.1, q);
       }
