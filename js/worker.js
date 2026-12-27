@@ -988,7 +988,15 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
-          o.all = [...cell.cars, ...(cell.lanes || []), ...beside(roads || (raw ??= rough(T)), k, S, round, 20)];
+          // a bridge belongs to one cell and may reach far into the next: its piers have to know the streets there
+          let out_ = 0;
+          for (const [L] of draw)
+            if (L.h) for (const A of [L.x, L.y]) for (const v of A) out_ = Math.max(out_, Math.abs(v) - S / 2);
+          o.all = [
+            ...cell.cars,
+            ...(cell.lanes || []),
+            ...beside(roads || (raw ??= rough(T)), k, S, round, 20 + Math.min(600, out_)),
+          ];
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
           cell.lamps = new Float32Array(lit);
           tr.push(cell.lamps.buffer);
