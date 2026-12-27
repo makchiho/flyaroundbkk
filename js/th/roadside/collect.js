@@ -20,13 +20,13 @@ export async function collect(cell, D, rest) {
     W = [];
   const T = []; // schools
   const Y = []; // how high its floor lies above the sea
-  const F = []; // which of its four sides look on a street, one bit each; -1: not known
+  const F = []; // which of its four sides look on a street, one bit each, and the style of the house << 4; -1: not known
   for (const b of boxes(cell, D))
     if (b.base < 3) {
       const h = read(D.b[b.i * 4 + 3]);
       if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
       B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
-      F.push(h.fronts ?? -1);
+      F.push(h.fronts >= 0 ? h.fronts | (h.st << 4) : -1);
       Y.push(b.y);
     }
   // outlines come as walls of four corners each, then the corners of the roof

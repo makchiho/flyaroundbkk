@@ -20,8 +20,8 @@ if (begin && at.length > 1 && at.every(Number.isFinite)) {
       .then((w) => (begin.textContent = [w?.district?.[0], w?.province?.[0]].filter(Boolean).join(', ')))
       .catch(() => {}); // then without a name
 } else if (begin && spot) begin.textContent = spot[1];
-document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.name}`);
-document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.name}`);
+document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.land || CITY.name}`);
+document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.land || CITY.name}`);
 document.getElementById('whereTh').lang = CITY.lang || '';
 document.getElementById('time').value = DUSK;
 // paragraphs about hand-made parts, and those for a city without them
