@@ -43,7 +43,7 @@ export function build(P) {
   P.part('altar of the great hall', { near: 60, close: 4 }, (g) =>
     g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna', attend: [4.65, 0.4] })),
   );
-  P.lamp(0, 6, -13, 1, 0xffc070, { spark: false });
+  P.lamp(0, 7.2, -13, 1, 0xffc070, { spark: false }); // so high that the face of the image has its light
   for (const z of [-6, 2, 10]) for (const x of [-3.6, 3.6]) P.lamp(x, 5.4, z, 0.4, 0xffc890, { spark: false });
   P.lamp(0, 5, 20, 0.6, 0xffc890, { spark: false });
 

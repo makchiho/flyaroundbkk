@@ -4,7 +4,8 @@ export const place = {
   local: 'วัดมหาธาตุ',
   lon: 100.567468,
   lat: 14.356989,
-  arrive: { of: 'wat-mahathat', x: -36, z: 82.5, yaw: 334 }, // where a visitor stands first, and which way they look
+  whole: true, // a jump ends only when what stands within eight metres is there: the head in the roots
+  arrive: { of: 'wat-mahathat', x: -39.6, z: 79.3, yaw: 264, pitch: 0.04 }, // where a visitor stands first, and which way they look
   yaw: 264,
   reach: 1600,
   level: 6.35, // the zero the land gave it (tools/dev/sukhothai/zero.mjs), said so that it stays there

@@ -30,11 +30,20 @@ const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 // my name of each model of the traffic, and the other way round
-const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor' }, // prettier-ignore
-  MODEL = { tuktuk: 'tuk', scooter: 'scoot', moped: 'moto', motorbike: 'roadster', songthaew: 'pickup', lorry: 'truck' }, // the rest are called the same
-  SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
+const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor', farmtruck: 'etan' }, // prettier-ignore
+  MODEL = {
+    tuktuk: 'tuk',
+    scooter: 'scoot',
+    moped: 'moto',
+    motorbike: 'roadster',
+    songthaew: 'pickup',
+    lorry: 'truck',
+    etan: 'farmtruck',
+  }, // the rest are called the same
+  SIX = { bus: 2, lorry: 1, soundtruck: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
-export const nameOf = (m, variant) => (m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] ? m : null));
+export const nameOf = (m, variant) =>
+  m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] && m !== 'etan' ? m : null);
 const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
 /** One gets on it, not in: a saddle, no floor */
 export const astride = (id) => !!SPECS[id]?.two || id === 'jetski' || id === 'samlor';

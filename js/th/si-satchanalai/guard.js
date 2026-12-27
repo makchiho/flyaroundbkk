@@ -16,7 +16,7 @@ export const terrace = (g, w, h, l = w, { out = 0.22, p } = {}) =>
  *  state 0: whole but for its tusks; 1: the trunk and an ear gone; 2: the stucco off the body; 3: only courses of stone. fine: with harness, for the corners */
 export function guard(g, h, state = 0, { seed = 1, harness = false } = {}) {
   const r = dice(seed), skin = (k = 0) => (k ? stone(g, 0.2) : lime(g, 0.84 + 0.07 * state)); // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   const legs = [[0.2, 0.27], [0.2, -0.46]]; // prettier-ignore
   if (state === 3) {
     // the core: drums for the legs, courses for the body, each a little off the last

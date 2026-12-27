@@ -11,8 +11,9 @@ import * as stones from './stones.js';
 import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
-import { select, sight } from './quadtree.js';
-import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR } from '../shade/land.js';
+import { select, sight, UNIT } from './quadtree.js';
+import { WEST, SOUTH } from './height.js';
+import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, UNSOAKED } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
 import { mirror } from '../shade/mirror.js';
 const v = (value) => ({ value });
@@ -21,7 +22,8 @@ let E,
   grid,
   skin, // the squares with water: near, with all their corners for the waves,
   flat, // and further out
-  sheets, // the ground: near the eye, the same where it is so level that every other corner will do, and both for all beyond
+  pair, // makes one of the sheets below, from its shader
+  sheets, // the ground, by program: PLAIN, SLOPE, WHOLE near the eye and BEYOND. Each twice, the second where it is so level that every other corner will do
   phone = false,
   K = 2.6;
 let half = null; // the mesh with every other corner
@@ -90,7 +92,7 @@ export async function init(ctx) {
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
   if (E.Q.keen) await soiled();
-  const pair = (fs) => {
+  pair = (fs) => {
     const m = E.mat(
       LAND_VS,
       fs,
@@ -113,8 +115,9 @@ export async function init(ctx) {
     });
   };
   // the one for the distance first: it is there in a third of the time, and stands in for the other until that has come
-  const far = pair(FAR + COMMON + LAND_FS);
-  sheets = [...pair(COMMON + LAND_FS), ...far];
+  // (those for near by are made when the first square asks for them: the plains never need the one with beaches and cliffs)
+  sheets = [];
+  if (E.Q.keen) ((soaked = true), TEXT.forEach((_, p) => ask(p))); // a still has no time to ask
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
@@ -184,19 +187,74 @@ export function follow(eye) {
   last = t;
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
+  // Behind the loading screen nothing is drawn yet: what the first picture will stand on is asked for already
+  if (sheets) ask(BEYOND);
+  if (sheets && !drawn && up < NEAR)
+    for (let i = 0; i < 9; i++) ask(needs(eye.x + (i % 3) * 80 - 100, eye.z + ((i / 3) | 0) * 80 - 60, UNIT));
   forest.follow(eye, up);
   stones.follow(eye, up);
   patch.follow(eye, up);
   if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
+const PLAIN = 0,
+  SLOPE = 1,
+  WHOLE = 2,
+  BEYOND = 3,
+  TEXT = [DRY + GENTLE, DRY, '', FAR],
+  GENTLY = 0.85; // metres a block of 16 posts may rise: less than it takes to show rock on its steepest side (`steep` in js/shade/land.js)
+// Which program a square near the eye needs, by the blocks it lies in and those round it
+function needs(x, z, s) {
+  const E = x + O.x - WEST,
+    N_ = -(z + O.z) - SOUTH,
+    side = UNIT / 2,
+    [a0, b0] = [E, N_].map((v) => Math.round(v / side) - 1),
+    n = Math.round(s / side) + 2;
+  let slope = false;
+  for (let b = b0; b < b0 + n; b++)
+    for (let a = a0; a < a0 + n; a++) {
+      let w = levels[0],
+        i = a,
+        j = b;
+      if (i * 16 < w.i0 || j * 16 < w.j0 || i * 16 + 16 > w.i1 || j * 16 + 16 > w.j1) ((w = levels[1]), (i >>= 2), (j >>= 2));
+      const q = (j & 31) * 32 + (i & 31);
+      if (w.high[q] < w.low[q]) return BEYOND; // nobody knows yet
+      if (w.wet[q] & 4) return WHOLE;
+      if (!(w.high[q] - w.low[q] < GENTLY)) slope = true;
+    }
+  return slope ? SLOPE : PLAIN;
+}
+const ask = (p) => (sheets[p] ??= pair((soaked ? '' : UNSOAKED) + TEXT[p] + COMMON + LAND_FS));
+// The first rain: programs that know of it are made beside the others and take their place as they come. They stay, for they do for dry days too
+let soaked = false,
+  coming = [];
+function rains() {
+  if (!soaked && G.uWet.value > 0.001) {
+    const old = sheets;
+    soaked = true;
+    sheets = [];
+    old.forEach((_, p) => ask(p));
+    [sheets, coming] = [old, sheets];
+  }
+  for (const [p, two] of coming.entries()) {
+    if (!ready(two)) continue;
+    for (const o of sheets[p]) E.scene.remove(o); // (not disposed of: all sheets share the corners of their squares)
+    sheets[p][0].material.dispose();
+    sheets[p] = two;
+    delete coming[p];
+  }
+}
+let drawn = false;
+const ready = (two) => two && two[0].layers.mask && E.renderer.properties.get(two[0].material).currentProgram; // (else it is still being worked on: warm() in js/engine.js)
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
-    a = sheets.map((s) => s.geometry.attributes.iP.array),
-    k = [0, 0, 0, 0],
+    k = [0, 0, 0, 0, 0, 0, 0, 0],
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
+  drawn = true;
+  ask(BEYOND);
+  rains();
   look.value.set(e.x, e.z, up, K);
   G.uStand.value = Math.min(levels[4].reach, cover.layers[4].reach);
   G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
@@ -216,28 +274,38 @@ export function draw({ camera }) {
   // which program a square takes: the one for near the eye where any of it lies within NEAR metres and the finest table of kinds knows it all
   const { x: cx, y: cz } = uniforms.uLandC.value,
     knows = cover.layers[0].reach * 0.85,
-    fine = sheets[0].layers.mask && E.renderer.properties.get(sheets[0].material).currentProgram, // (it is still being worked on: warm() in js/engine.js)
+    there_ = [PLAIN, SLOPE, WHOLE].map((p) => ready(sheets[p])),
+    trod = own.uStep.value[0].w > 0,
     out = (v, a, b) => Math.max(a - v, 0, v - b),
     close = (x, z, s, lo, hi) =>
       Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z), out(e.y, lo - 30, hi + 30)) < NEAR + 10 &&
       Math.max(Math.abs(x - cx), Math.abs(x + s - cx), Math.abs(z - cz), Math.abs(z - s - cz)) < knows;
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
     if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
-    const i = (level ? 1 : 0) + (fine && close(x, z, s, lo, hi) ? 0 : 2);
+    let p = BEYOND;
+    if (close(x, z, s, lo, hi)) {
+      p = trod && Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) < 26 ? WHOLE : needs(x, z, s);
+      ask(p);
+      // until its own has come another that can do as much, or the one for the distance
+      while (p < BEYOND && !there_[p]) p++;
+    }
+    const i = p * 2 + (level ? 1 : 0);
     if (k[i] >= MOST) return;
     const far = l < 2 && m[0] < 200 ? 0 : 1;
     if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
-    if (wet === 1 && (e.y > 0 || Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) > 400)) return; // the deep sea hides its bed, but not from a diver
-    const q = k[i]++ * 4;
-    a[i][q] = x;
-    a[i][q + 1] = z;
-    a[i][q + 2] = s;
-    a[i][q + 3] = l;
+    if ((wet & 3) === 1 && (e.y > 0 || Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) > 400)) return; // the deep sea hides its bed, but not from a diver
+    const a = sheets[p][level ? 1 : 0].geometry.attributes.iP.array,
+      q = k[i]++ * 4;
+    a[q] = x;
+    a[q + 1] = z;
+    a[q + 2] = s;
+    a[q + 3] = l;
   });
-  for (const [i, o] of sheets.entries()) {
-    send(o.geometry, k[i]);
-    o.visible = k[i] > 0;
-  }
+  for (const [p, two] of sheets.entries())
+    two?.forEach((o, i) => {
+      send(o.geometry, k[p * 2 + i]);
+      o.visible = k[p * 2 + i] > 0;
+    });
   send(skin, m[0]);
   send(flat, m[1]);
   sea.place();
@@ -246,9 +314,10 @@ export function draw({ camera }) {
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stones.draw({ camera, high: up, sees, keen: E.Q.keen });
   forest.draw({ camera, high: up, sees });
-  stat.squares = k[0] + k[1] + k[2] + k[3];
+  stat.squares = k.reduce((a, b) => a + b, 0);
+  stat.kinds = [0, 1, 2, 3].map((p) => k[p * 2] + k[p * 2 + 1]);
   stat.wet = m[0] + m[1];
-  stat.tris = (k[0] + k[2]) * 2048 + (k[1] + k[3]) * 512 + m[0] * 2048 + m[1] * 512;
+  stat.tris = (k[0] + k[2] + k[4] + k[6]) * 2048 + (k[1] + k[3] + k[5] + k[7]) * 512 + m[0] * 2048 + m[1] * 512;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }
