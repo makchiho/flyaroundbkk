@@ -420,6 +420,12 @@ function walkers(dt) {
         y = p.body.toScene([p.body.p[i], p.body.p[i + 1], p.body.p[i + 2]])[1] + 0.07 * (p.body.k || 1) - p.y;
       if (y > 0.3 && y < 2) a.eyes = abs(y - (a.eyes ?? 9)) > 0.25 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
     }
+    if (p && a.turns !== undefined) {
+      const left = turn(a.turns - p.yaw),
+        by = max(-2.6 * dt, min(2.6 * dt, left));
+      a.yaw = p.yaw = p.home = p.yaw + by;
+      if (abs(left) < 0.03) a.turns = undefined;
+    }
     // the ground was still coarse when they came: up or down with it when the fine one is there
     if (p?.place && !a.with && a.y === null && (a.tread = (a.tread ?? 0) - dt) < 0) {
       a.tread = 0.4;
@@ -698,7 +704,10 @@ function onNose(id, g) {
   things.wear(id, { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, R: r.R, o: h * 9, size: 0.72 * b.scale, hold: [0, 0.029, 0.03], twist: 20 }); // prettier-ignore
 }
 // what is known by its colour
-const PAINT = { blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 } };
+const PAINT = {
+  blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
+};
 // whoever steers sits in it, unless they are standing somewhere else in the story just now
 function helm(m, key) {
   const C = cast(m.who),
@@ -947,6 +956,13 @@ function spoken(line, how, n) {
       q.see(x, t.y + t.tall * 0.92, z, 9);
     };
   look(who, to);
+  // spoken to somebody by name who stands behind them: then the whole body turns, not only the head
+  const me_ = actors.get(who),
+    t = o.look && how === 'scene' && me_ && !me_.sits && !me_.with && eyeOf.who(o.look);
+  if (t && p) {
+    const yaw = atan2(t.E - me_.E, t.N - me_.N);
+    if (abs(turn(yaw - p.yaw)) > 1.2) me_.turns = yaw - Math.sign(turn(yaw - p.yaw)) * 0.4;
+  }
   if (how === 'scene') for (const id of W.stage?.cast ?? []) if (id !== who) look(id, who);
   heard = who;
   W.said?.(line, how);

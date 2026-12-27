@@ -5,10 +5,12 @@ import * as H from '../../js/land/height.js';
 import { MISSIONS } from '../../js/play/missions/book.js';
 import { flatten } from '../../js/play/missions/steps.js';
 import P from '../../js/play/missions/places.js';
+import { lacks } from '../dev/missions/lacking.mjs';
 const ENOUGH = 25, // metres that one feels as a hill
   SHORE = 3, // down to the water: any fall at all
   wrong = [],
-  rows = [];
+  rows = [],
+  coarse = [];
 const high = async (name) => {
   const [E, N] = P[name];
   await H.need(E - 100, N - 100, E + 100, N + 100);
@@ -21,7 +23,9 @@ for (const m of MISSIONS) {
       by = [s.by].flat()[0],
       words = (s.goal?.[1] ?? '').replace(/hold it down|slow(ing)? down|pick-up/gi, ''),
       says = /\b(up|climb|over the mountain)\b/i.test(words) ? 1 : /\bdown\b/i.test(words) ? -1 : 0;
-    if (s.do === 'go' && by && by !== 'foot' && P[at] && P[to] && at !== to && says) {
+    if (s.do === 'go' && says && P[at] && P[to] && (lacks(at) || lacks(to)) && by !== 'foot')
+      coarse.push(`${m.id}: no land here for ${at} > ${to} (tile ${lacks(at) ?? lacks(to)}), NOT JUDGED`);
+    else if (s.do === 'go' && by && by !== 'foot' && P[at] && P[to] && at !== to && says) {
       const [a, b] = [await high(at), await high(to)],
         rise = b - a,
         shore = /lake|sea|side|water|river/i.test(words);
@@ -32,6 +36,11 @@ for (const m of MISSIONS) {
     if (typeof to === 'string' && P[to]) at = to;
   }
 }
+if (coarse.length) console.log(coarse.join('\n'));
 if (process.argv.includes('--all')) console.log(rows.join('\n'));
-console.log(wrong.length ? 'does not go where its words say:\n' + wrong.join('\n') : `missions-slopes: ${rows.length} drives up or down, all well`);
+console.log(
+  wrong.length
+    ? 'does not go where its words say:\n' + wrong.join('\n')
+    : `missions-slopes: ${rows.length} drives up or down, all well`,
+);
 process.exit(wrong.length ? 1 : 0);
