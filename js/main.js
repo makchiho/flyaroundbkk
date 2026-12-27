@@ -12,6 +12,7 @@ import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
 import { sheets, waiting, queue, hold } from './hooks.js';
+import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
 import { home } from './land/frame.js';
@@ -56,6 +57,7 @@ async function boot() {
       wide: 8000,
     }); // it has failed here before
   E.Q.keen = still && !P.has('live');
+  if (still) stayAwake();
   // river, main roads and skyline: fetched and made while the engine starts, handed over when it runs
   const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
   const early = [];

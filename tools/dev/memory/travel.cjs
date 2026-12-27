@@ -26,16 +26,30 @@ const PLACES = {
   const s = await c.newCDPSession(p);
   await s.send("HeapProfiler.enable");
   await p.waitForTimeout(15000);
+  // the first flight holds the camera: only the map lets go of it
+  const base = new URL(".", url).pathname;
+  await p.evaluate(async (base) => (await import(base + "js/play/index.js")).play.enter("map"), base);
+  await p.waitForTimeout(4000);
+  const off = (at) =>
+    p.evaluate(
+      ([lon, lat]) => {
+        const [x, z] = window.B.ll(lon, lat),
+          c = window.B.E.camera.position;
+        return Math.round(Math.hypot(c.x - x, c.z - z));
+      },
+      at,
+    );
   for (let r = 1; r <= +rounds; r++) {
     const row = [];
     for (const [n, at] of [...Object.entries(PLACES), ["siam again", PLACES.siam]]) {
       await p.evaluate(([lon, lat]) => {
         const { C, ll } = window.B,
           [x, z] = ll(lon, lat);
-        document.querySelector("#go button[data-t=map]")?.click();
         C.set({ x, z, y: 10, d: 300, yaw: 0.4, pit: 0.35 });
       }, at);
       await p.waitForTimeout(secs * 1000);
+      const far = await off(at);
+      if (far > 2000) throw new Error(`not in ${n} but ${far} m away`);
       await s.send("HeapProfiler.collectGarbage");
       const h = await s.send("Runtime.getHeapUsage");
       row.push(`${n} ${(h.usedSize / 1e6) | 0}+${(h.backingStorageSize / 1e6) | 0}`);

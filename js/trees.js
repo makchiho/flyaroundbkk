@@ -11,6 +11,7 @@ import { SPECIES, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { given, hooks, later } from './hooks.js';
+import { doze, awake } from './doze.js';
 import { O } from './land/frame.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
@@ -196,6 +197,7 @@ function settle(g) {
       shade.grain = 8;
       E.shadowScene.add(shade);
     }
+    if (!lod) doze(G); // the finest one is for arm's length only
     slots[g.slot][name] = { G, b, mesh, shade, n: 0, cap };
   }
   return size;
@@ -518,6 +520,7 @@ export function updateTrees(eye, cam, Q) {
     if (c.d > goal[2]) break;
     const S = slots[kindOf(c.k)];
     if (!S) continue;
+    if (c.d < 60) awake(S.arm.G);
     const seed = (c.s >> 3) / 8192;
     for (const [b, on] of [
       [S.arm, c.d <= goal[0] * 1.15],
@@ -531,7 +534,7 @@ export function updateTrees(eye, cam, Q) {
     if (s)
       for (const b of [s.arm, s.near, s.mid]) {
         b.G.instanceCount = b.n;
-        b.mesh.visible = b.n > 0;
+        b.mesh.visible = b.n > 0 && (b !== s.arm || awake(b.G));
         if (b.shade) b.shade.visible = b.n > 0;
         b.b.clearUpdateRanges();
         b.b.addUpdateRange(0, b.n * 8);
