@@ -747,11 +747,22 @@ const HOTELS = plates(NAMES),
       label(c, en, 34, i * 64 + 44, 188, 14, ink);
     }
   });
+// the small blue plates with the number of the house, four times eight: number() in things.js
+const NUMBERS = [
+  (c) => {
+    for (let i = 0; i < 32; i++) {
+      const [x, y] = [(i % 4) * 64, (i >> 2) * 32];
+      box(c, '#e9eef2', x, y, 64, 32);
+      box(c, '#16418c', x + 2, y + 2, 60, 28);
+      label(c, i % 5 === 3 ? `${41 + i * 2}/${1 + (i % 7)}` : `${41 + i * 2}`, x + 6, y + 5, 52, 22, '#fff');
+    }
+  },
+];
 /** the first square with the names of public buildings */
 export const CALLS = GOODS.length + PRINTS.length + HOTELS.length + DRINKS.length;
 export const SIZE = [8 * N, 12 * N];
 export function sheetJobs(c) {
-  return [...GOODS, ...PRINTS, ...HOTELS, ...DRINKS, ...OVER].map((f, i) => () => {
+  return [...GOODS, ...PRINTS, ...HOTELS, ...DRINKS, ...OVER, ...NUMBERS].map((f, i) => () => {
     c.save();
     c.translate((i % 8) * N, (i >> 3) * N);
     c.beginPath();
