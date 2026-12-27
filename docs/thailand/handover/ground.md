@@ -98,6 +98,8 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - What is asked for with `qn` (from `uNear`, always small numbers) must repeat in 480 m: use it for all that is seen at one's feet, and take slopes from
   `vR`, never from `vP`: at some thousand metres a float's step is as wide as a dot, and sand breaks into squares. js/land/patch.js has its own copy of `vR`.
 - A picture magnified gives a jump of light at each of its dots; `rounded()` in land-soil.js cures it, for fine pictures only (coarse ones turn to squares).
+- Villages: `NEAR` in built.js (17 m round a house) turns wood and scrub into village ground, or jungle grew between the houses; the fourth number of the table
+  says for kind 6 how well it is swept (`swept` in land.js: bare earth, single leaves). The trees stay: woods.js asks for `YARD`.
 - Lamps: the third number of `cutAt()` is the lamplight beside a street (js/cut.js, out to 16 m), `lampSpill()` lays it on ground and grass. Trees, walls
   and stones do not get it yet. Small streets are dimmed where the night is dark (`uHere.x`, js/shade/road.js).
 - A tree hung in the air when a tile had failed to load: heights then came from the coarse map. `need()` now asks until all is there (`again` in
