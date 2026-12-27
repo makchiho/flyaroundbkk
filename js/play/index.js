@@ -229,6 +229,7 @@ play.mode_('foot', {
     }
     // cars and the like: they stop one, and what comes fast enough knocks one over
     for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
+    if (hero?.backs?.() && !going) input = { ...input, back: 0.45 };
     for (const n of walk.step(dt, input, yaw, camera.view.pitch)) {
       if (n === 'splash' || n === 'land' || n === 'fall' || n === 'climb' || n === 'jump') play.tell(n, body);
       if (n === 'fall') play.tell('bump', 0.6);
