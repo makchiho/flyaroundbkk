@@ -171,7 +171,12 @@ let here = null,
   busy = false,
   todo = [],
   fresh = true;
+let seen = 0,
+  share = 2; // milliseconds a turn may take: two of a picture, and of a slow machine's long pictures a sixteenth
 export function near(x, z) {
+  const now = performance.now();
+  share = Math.min(40, Math.max(2, (now - seen) / 16));
+  seen = now;
   const X = x + O.x,
     Z = z + O.z,
     r = RANGE * tune.range;
@@ -197,7 +202,7 @@ export function near(x, z) {
     busy = false;
     const t = performance.now();
     // one after the other, the nearest first
-    while (todo.length && performance.now() - t < 2) {
+    while (todo.length && performance.now() - t < share) {
       const [, s, i, j] = todo.pop();
       if (!s.alive) continue; // taken away in the meantime
       if (!s.sorted) {
@@ -206,6 +211,10 @@ export function near(x, z) {
       } else if (s.ready && s.bins.has(j * s.n + i) && !s.blocks.has(j * s.n + i)) build(s, i, j);
     }
   });
+}
+/** for somebody who waits to be put down there: for so many milliseconds what is within r metres */
+export function hurry(x, z, r, ms) {
+  for (const t = performance.now(); performance.now() - t < ms && work(x + O.x, z + O.z, r););
 }
 // everything at once: for tests, and before the first step in a new place
 export function load(x, z, r = 60) {

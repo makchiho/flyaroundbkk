@@ -70,7 +70,7 @@ export function initTrees(engine, small) {
   U.tBark.value = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1);
   U.tBark.value.needsUpdate = true;
   grower = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' });
-  ready = Promise.all([E.loadTex('js/tree/leaves.webp').then((t) => (U.tLeaf.value = t)), studio()]);
+  ready = Promise.all([E.loadTex('js/tree/leaves-half.webp').then((t) => (U.tLeaf.value = t)), studio()]);
   grower.onmessage = async (e) => {
     const g = e.data;
     if ('bark' in g) return later(() => bark(g));
@@ -92,6 +92,41 @@ export function initTrees(engine, small) {
   };
   slim = small;
   grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href, small });
+}
+// The leaves at their full size, 1.8 MB, come when the city is on show, and to the card in eight strips, each a job of its own.
+// Phones and small pages keep the half size that the first picture was made with.
+let sharp = 0; // 1: behind the loading screen, 2: asked for
+async function sharpen() {
+  const r = await fetch('js/tree/leaves.webp');
+  if (!r.ok) return console.warn('leaves', r.status);
+  const io = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
+    whole = await createImageBitmap(await r.blob(), io),
+    [w, h] = [whole.width, whole.height / 8],
+    old = U.tLeaf.value,
+    t = new THREE.DataTexture(null, w, h * 8);
+  for (const k of ['flipY', 'anisotropy', 'minFilter', 'magFilter', 'wrapS', 'wrapT']) t[k] = old[k];
+  t.generateMipmaps = true;
+  t.source.dataReady = false; // only the room for it
+  t.needsUpdate = true;
+  later(() => {
+    E.renderer.initTexture(t);
+    t.generateMipmaps = false;
+  });
+  for (let i = 0; i < 8; i++) {
+    const strip = new THREE.Texture(await createImageBitmap(whole, 0, i * h, w, h, io));
+    later(() => {
+      E.renderer.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, i * h));
+      strip.image.close();
+      if (i < 7) return;
+      const gl = E.renderer.getContext();
+      E.renderer.state.bindTexture(gl.TEXTURE_2D, E.renderer.properties.get(t).__webglTexture);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      E.renderer.state.unbindTexture();
+      U.tLeaf.value = t;
+      old.dispose();
+    });
+  }
+  whole.close();
 }
 // the sheets of bark lie one under the other in the picture: a layer each
 function bark({ bark: d, w, h, err }) {
@@ -404,6 +439,13 @@ const D = new V3(),
 export function updateTrees(eye, cam, Q) {
   U.uTreePx.value.x = E.renderer.getContext().drawingBufferHeight || 1080;
   U.uFoot.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / U.uTreePx.value.x;
+  if (sharp < 2 && !slim && Q.near >= 2000 && U.tLeaf.value) {
+    if (Q.early) sharp = 1;
+    else {
+      setTimeout(() => sharpen().catch((e) => console.warn('leaves', e.message)), sharp ? 4000 : 0);
+      sharp = 2;
+    }
+  }
   if (todo) return;
   cam.getWorldDirection(D);
   if (models !== (Q.treeModels !== false)) at = null;
