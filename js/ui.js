@@ -339,7 +339,7 @@ export function ui(C, still = false) {
       say(CITY.name, CITY.local, '');
       hint('');
       wake();
-    } else if (w === 'perch') hint(t(coarse ? 'f_off_touch' : 'f_off'), 5);
+    } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
     else if (w === 'away') hint('');
     else if (w === 'nowhere') hint(t('f_roof'), 3);
     perched = w === 'perch';

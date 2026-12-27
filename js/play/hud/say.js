@@ -56,7 +56,7 @@ export const WORDS = {
   t_drive: ['Your left thumb steers. The pedals are on the right.', 'นิ้วโป้งซ้ายเลี้ยว คันเร่งกับเบรกอยู่ขวา'],
   f_keys: ['The mouse steers, Space climbs, E lands.', 'เมาส์บังคับทิศ Space ไต่ขึ้น E ลงจอด'],
   f_touch: ['Drag to steer. Boost climbs, Land comes down.', 'ลากนิ้วเพื่อเลี้ยว เร่งเพื่อไต่ขึ้น ลงจอดเพื่อลงพื้น'],
-  f_roof: ['No flat roof near enough. Come lower.', 'ไม่มีดาดฟ้าใกล้พอ ลดระดับลงอีกหน่อย'],
+  f_roof: ['Too high to land. Come lower.', 'ยังสูงเกินไป ลดระดับลงอีกหน่อย'],
   f_off: ['Space takes off.', 'กด Space เพื่อขึ้นบิน'],
   f_off_touch: ['Tap Boost to take off.', 'แตะเร่งเพื่อขึ้นบิน'],
   f_map: ['Map', 'แผนที่'],
