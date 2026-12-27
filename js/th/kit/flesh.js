@@ -190,6 +190,55 @@ function chains(cuts) {
   for (const c of ends) if (!seen.has(name(c))) out.push({ line: walk(c), closed: at.get(name(c)).length > 1 });
   return out;
 }
+// Cloth with folds. The net has long triangles where the body is flat, and on them the way the folds run (g.folds) would bend at every edge:
+// an edge is halved while its middle is out by more than a tenth of a fold. Only its two ends decide that, so both sides of it agree
+function robe(g, sides, up, least) {
+  const seen = new Map(), mids = new Map(); // prettier-ignore
+  const corner = (p, n, a) => {
+    const id = p.map((v) => Math.round(v * 2e4)).join();
+    if (!seen.has(id)) seen.set(id, { p, n, a, f: g.folds(p), id, k: -1 });
+    return seen.get(id);
+  };
+  const half = (a, b) => {
+    const id = a.id < b.id ? a.id + ' ' + b.id : b.id + ' ' + a.id;
+    if (mids.has(id)) return mids.get(id);
+    const d = hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]), mix = (s, t) => s.map((v, k) => (v + t[k]) / 2); // prettier-ignore
+    let m = null;
+    if (d > least) {
+      const p = mix(a.p, b.p), f = g.folds(p); // prettier-ignore
+      // (times the depth in the middle: where one way of the folds jumps to the other there are none, and nothing to halve for)
+      if (abs(f[0] - (a.f[0] + b.f[0]) / 2) * f[2] > 0.018 || abs(f[2] - (a.f[2] + b.f[2]) / 2) > 0.12) {
+        const n = mix(a.n, b.n), l = hypot(...n) || 1; // prettier-ignore
+        m = corner(p, n.map((v) => v / l), (a.a + b.a) / 2); // prettier-ignore
+      }
+    }
+    mids.set(id, m);
+    return m;
+  };
+  const put = (c) => {
+    if (c.k >= 0) return c.k;
+    const keep = g.x, [u, w, much] = c.f; // prettier-ignore
+    g.x = [0, 255 * max(much, 0.03)]; // never none: the shader would draw the weave there, with u and w that are no metres
+    c.k = g.v(c.p.map((v, k) => v + c.n[k] * up), c.n, u, w, undefined, c.a); // prettier-ignore
+    g.x = keep;
+    return c.k;
+  };
+  // the longest of the edges that need it is halved, then both parts are looked at again; ten times at most, a sliver could go on for ever
+  const long = (a, b) => (half(a, b) ? hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) : 0);
+  const side = (a, b, c, times) => {
+    if (a === b || b === c || c === a) return;
+    const x = long(a, b), y = long(b, c), z = long(c, a), l = max(x, y, z); // prettier-ignore
+    if (!l || !times) return void g.face(put(a), put(b), put(c));
+    if (l === y && l > x) [a, b, c] = [b, c, a];
+    else if (l > x) [a, b, c] = [c, a, b];
+    const m = half(a, b);
+    (side(a, m, c, times - 1), side(m, b, c, times - 1));
+  };
+  for (const L of sides) {
+    const c = L.map((q) => corner(...q));
+    for (let i = 2; i < c.length; i++) side(c[0], c[i - 1], c[i], 10);
+  }
+}
 /** Lays the net of a body over the frame in use. paint: [[dip, where, up = 0], ...]: dip() sets the ink, where(p) is more than 0 in the region
  *  meant for it, up lifts it off the skin; what no region wants goes to the last one, which has no `where`. The seams between regions are cut
  *  clean, and edge(line, closed, r) is told of each: points on the skin at the border of region r, for a hem */
@@ -201,6 +250,17 @@ export function lay(g, body, cell, paint, edge) {
     return s;
   });
   // a corner is a number, or [corner, corner, share] on the way between two
+  // where the border crosses the edge from a to b: `where` is the least of several rules, so its two ends do not tell; it is looked for
+  const cross = (r, a, b, wa, wb) => {
+    if (typeof a !== 'number' || typeof b !== 'number') return wa / (wa - wb);
+    if (a > b) return 1 - cross(r, b, a, wb, wa); // the same spot from both sides
+    let lo = 0, hi = 1; // prettier-ignore
+    for (let i = 0; i < 9; i++) {
+      const t = (lo + hi) / 2, q = [0, 1, 2].map((k) => P[a * 3 + k] + (P[b * 3 + k] - P[a * 3 + k]) * t); // prettier-ignore
+      paint[r][1](q) > 0 === wa > 0 ? (lo = t) : (hi = t);
+    }
+    return (lo + hi) / 2;
+  };
   const worth = (s, c) => (typeof c === 'number' ? s[c] : worth(s, c[0]) * (1 - c[2]) + worth(s, c[1]) * c[2]);
   for (let i = 0; i < I.length; i += 3) {
     let rest = [I[i], I[i + 1], I[i + 2]];
@@ -213,7 +273,7 @@ export function lay(g, body, cell, paint, edge) {
           const l = (k + 1) % rest.length;
           (w[k] > 0 ? a : b).push(c);
           if (w[k] > 0 === w[l] > 0) return;
-          const cut = [c, rest[l], w[k] / (w[k] - w[l])];
+          const cut = [c, rest[l], cross(r, c, rest[l], w[k], w[l])];
           (a.push(cut), b.push(cut));
         });
         (lists[r].push(a), (rest = b));
@@ -230,18 +290,12 @@ export function lay(g, body, cell, paint, edge) {
   };
   const put = (c, up) => {
     const q = read(N, 3, c), p = read(P, 3, c).map((v, k) => v + q[k] * up); // prettier-ignore
-    if (g.folds && g.c[3] === M.cloth) {
-      const [u, w, much] = g.folds(p), keep = g.x; // prettier-ignore
-      g.x = [0, 255 * much];
-      const k = g.v(p, q, u, w, undefined, read(A, 1, c)[0]);
-      g.x = keep;
-      return k;
-    }
     return g.v(p, q, (p[0] + 0.55 * p[2]) * size, (p[1] - 0.6 * p[2]) * size, undefined, read(A, 1, c)[0]);
   };
   paint.forEach(([dip, , up = 0], r) => {
     if (!lists[r].length) return;
     dip();
+    if (g.folds && g.c[3] === M.cloth) return robe(g, lists[r].map((L) => L.map((c) => [read(P, 3, c), read(N, 3, c), read(A, 1, c)[0]])), up, cell * 0.3); // prettier-ignore
     const seen = new Int32Array(n).fill(-1);
     for (const L of lists[r]) {
       const k = L.map((c) => (typeof c !== 'number' ? put(c, up) : seen[c] < 0 ? (seen[c] = put(c, up)) : seen[c]));

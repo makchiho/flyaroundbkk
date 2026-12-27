@@ -55,8 +55,23 @@ export function pads() {
       add([[x + a, z + b], [u + a, v + b], [u - a, v - b], [x - a, z - b]].map((p) => p.map((v) => +v.toFixed(1))), y, 7); // prettier-ignore
     }
   });
-  // over the highest wall the brook comes out of a cleft in the mountain
-  add(box(STEPS.at(-1), -8, 8, -74, -14), STEPS.at(-1).y + 31.4, 12);
+  // below the first level it cuts itself a little valley as well, down to where the brook of the map takes over
+  {
+    const L = RAVINE[6].slice(0, 12), T = L.map((p) => p[3]); // prettier-ignore
+    for (let k = 0; k < T.length; k++)
+      T[k] = min(STEPS[0].y - 0.5 - 0.12 * k, T[k - 1] ?? 0, max(T[k], STEPS[0].y - 0.9 * (k + 1)));
+    for (let k = 0; k + 1 < L.length; k++) {
+      const [[x, z], [u, v]] = [L[k], L[k + 1]], l = hypot(u - x, v - z), w = 4.5 + 2 * sin(k * 1.9), a = (w * (v - z)) / l, b = (-w * (u - x)) / l; // prettier-ignore
+      add([[x + a, z + b], [u + a, v + b], [u - a, v - b], [x - a, z - b]].map((p) => p.map((v) => +v.toFixed(1))), (T[k] + T[k + 1]) / 2, 13 + 4 * sin(k * 1.3)); // prettier-ignore
+    }
+  }
+  // over the highest wall the brook comes out of a cleft in the mountain: it winds, opens and closes, and its floor climbs to a point at the back.
+  // [along, across, half its width, height over the wall, how far its sides lean out]
+  const CLEFT = [[-78, 9, 1.5, 7.5, 24], [-70, 7, 3, 6, 20], [-60, 1, 5, 4.6, 14], [-50, -5, 4, 3.4, 22], [-41, -4, 7, 2.3, 13], [-32, 2, 5.5, 1.4, 19], [-23, 3, 8, 0.8, 12], [-14, 0, 8, 0.4, 12]]; // prettier-ignore
+  for (let k = 0; k + 1 < CLEFT.length; k++) {
+    const [z, x, w, y, soft] = CLEFT[k], [v, u, m] = CLEFT[k + 1]; // prettier-ignore
+    add(to(STEPS.at(-1), [[x - w, z], [x + w, z], [u + m, v], [u - m, v]]), STEPS.at(-1).y + 31 + y, soft); // prettier-ignore
+  }
   // the shoulders of the hill on both sides of a high fall: without them its rock would stand there like a plate
   for (const q of STEPS)
     if (q.drop > 3) add(box(q, -q.w * 0.8 - 9, q.w * 0.8 + 9, -30, -9), q.y + q.drop + 0.3, 9 + q.drop * 0.5);

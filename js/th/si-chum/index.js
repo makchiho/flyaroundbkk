@@ -2,6 +2,7 @@
 // 15 m of height, 11.3 m from knee to knee and the stair inside the south wall after Wikipedia. The shape of the slit is worked out by eye.
 import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
+import { candle, flow, incense, marigold } from '../kit/halls.js';
 import { bench, jar } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { base, brick, image, nicheTower, pillar, rubble, ruinWall, stucco } from '../sukhothai-mahathat/forms.js';
@@ -80,17 +81,16 @@ export function build(P) {
   P.part('offerings', { near: 60, solid: false }, (g) => {
     g.push().move(0, FLOOR, 5.1);
     g.ink('teak', 0x5a3a24).box(0, 0.3, 0, 2.2, 0.06, 0.7).both((g) => g.box(0.98, 0, 0, 0.08, 0.3, 0.6)); // prettier-ignore
-    g.ink('bronze', 0x8a6a34).round([[0.16, 0.36], [0.22, 0.44], [0.24, 0.6], [0.2, 0.62], [0, 0.56]], 12); // prettier-ignore
-    for (const x of [-0.8, -0.45, 0.45, 0.8]) g.at(x, 0.36, 0, 0, 1, (g) => { g.ink('glaze', 0xe8e4d8).round([[0.06, 0], [0.1, 0.1], [0.05, 0.2], [0.07, 0.24]], 9); g.ink('petal', 0xf0c030, { p: 1 }).ball(0, 0.3, 0, 0.1, 0.09, 0.1, 6); }); // prettier-ignore
-    g.ink('lamp', 0xffc870).both((g) =>
-      g.tube(
-        [
-          [0.28, 0.36, 0.1, 0.02],
-          [0.28, 0.6, 0.1, 0.015],
-        ],
-        5,
-      ),
-    );
+    g.at(0, 0.36, 0, 0, 1, (g) => incense(g, 0.2));
+    // marigolds in small white vases, a few heads in each; a candle at either side of the bowl
+    for (const x of [-0.8, -0.45, 0.45, 0.8]) g.at(x, 0.36, 0, x * 400, 1, (g) => {
+      g.ink('glaze', 0xe8e4d8).round([...flow([[0.05, 0], [0.06, 0.01], [0.09, 0.05], [0.1, 0.1], [0.08, 0.16], [0.05, 0.2], [0.05, 0.215], [0.07, 0.24]]), [0.063, 0.241], [0.04, 0.21]], 16, { least: g.close ? 26 : 8, full: true }); // prettier-ignore
+      for (const [a, b, c, r, q] of [[0.01, 0.33, 0, 0.056, 0xf0a014], [0.07, 0.29, 0.03, 0.048, 0xf6c21c], [-0.06, 0.285, 0.04, 0.05, 0xe88a10], [-0.01, 0.28, -0.07, 0.05, 0xf6c21c]]) {
+        g.ink('plain', 0x5a7d3c).tube([[a * 0.3, 0.2, c * 0.3, 0.005], [a, b - r * 0.4, c, 0.006]], 4); // prettier-ignore
+        marigold(g, a, b, c, r, q);
+      }
+    }); // prettier-ignore
+    g.both((g) => g.at(0.3, 0.36, 0.1, 0, 1, (g) => candle(g, 0.22)));
     g.ink('carpet', undefined, { age: 0.6 }).box(0, 0, 1.6, 2.6, 0.03, 1.4);
     g.pop();
   });

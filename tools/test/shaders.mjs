@@ -349,6 +349,7 @@ async function drive({ city, country, brief, skins, mains }) {
       const hero = await import('/js/play/hero/index.js'),
         { everyone } = await import('/js/play/hero/draw.js');
       await hero.picture(hero.OUTFITS[0].outfit ?? hero.OUTFITS[0]);
+      await hero.look(hero.OUTFITS[0].look); // the player's own body is made only when somebody lands
       for (const f of everyone) f.goods.get('umbrella');
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();

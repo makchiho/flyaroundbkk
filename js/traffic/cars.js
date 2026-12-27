@@ -316,7 +316,7 @@ export const CARS = {
     fog: [0.88, 0.42, 0.09, 0.055],
     door: [1.94, 0.92, -0.66, 1.02],
     plate: [0.55, 0.72],
-    seats: [1.02, 0.1, 0.85, 1.02],
+    seats: [1.02, 0.1, 0.85, 1.7],
   },
 };
 // level of detail: 2 close by, 1 across the street, 0 far away

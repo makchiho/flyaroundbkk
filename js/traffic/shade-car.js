@@ -25,6 +25,23 @@ float crate(vec3 o, vec3 d, vec3 c, vec3 h, out vec3 n) {
   n = -sign(d) * step(t0.yzx, t0.xyz) * step(t0.zxy, t0.xyz);
   return tn > tf || tn < 0. ? 1e3 : tn;
 }
+float limb(vec3 o, vec3 d, vec3 a, vec3 b, float r, out vec3 n) {  // an arm from a to b with round ends
+  vec3 ba = b - a, oa = o - a;
+  float bb = dot(ba, ba), bd = dot(ba, d), bo = dot(ba, oa), dd = dot(d, d), A = bb * dd - bd * bd, B = bb * dot(d, oa) - bo * bd, C = bb * dot(oa, oa) - bo * bo - r * r * bb, h = B * B - A * C, t = 1e3;
+  n = vec3(0., 1., 0.);
+  if (h < 0.) return 1e3;
+  float s = (-B - sqrt(h)) / max(A, 1e-7), y = bo + s * bd;
+  if (y > 0. && y < bb) t = s;
+  else {
+    vec3 c = y <= 0. ? a : b;
+    t = egg(o, d, c, vec3(r));
+    if (t > 90.) return 1e3;
+  }
+  vec3 q = o + d * t;
+  n = normalize(q - a - ba * clamp(dot(q - a, ba) / bb, 0., 1.));
+  return t;
+}
+vec4 gWheel;  // the steering wheel: x and y of its middle, radius, how far it leans
 struct Eye { float t; vec3 a, n; };
 void near_(inout Eye e, float t, vec3 a, vec3 n) { if (t < e.t && t > .0) { e.t = t; e.a = a; e.n = n; } }
 void body_(inout Eye e, vec3 o, vec3 d, vec3 p, float sd, bool wheel) {   // somebody seated: hips at p
@@ -35,7 +52,16 @@ void body_(inout Eye e, vec3 o, vec3 d, vec3 p, float sd, bool wheel) {   // som
   float t = egg(o, d, c, vec3(.098, .125, .08));
   if (t < 90.) {
     vec3 n = normalize((o + d * t - c) / vec3(.098, .125, .08));
-    near_(e, t, n.y > .30 + n.x * .62 - (n.x < .22 ? .42 + .75 * step(.5, fract(sd * 91.)) : 0.) ? hair : skin, n);
+    // a full head of hair: from the brow back over the ears, some down to the shoulders
+    float brow = n.x > .22 ? .46 + .10 * n.x - .55 * smoothstep(.62, .80, abs(n.z)) : -.12 - .75 * step(.5, fract(sd * 91.));
+    vec3 f = skin;
+    if (uLod > 1.5 && n.x > .3) {
+      float az = abs(n.z);
+      // no eyes, brows or mouth: drawn on a plain egg they stare. Only the shade under the brow and the nose, so that it looks ahead
+      f *= 1. - .20 * smoothstep(.42, .10, length(vec2(az - .34, (n.y - .10) * 1.2)));
+      f *= 1. - .16 * smoothstep(.20, .10, az) * smoothstep(-.36, -.28, n.y) * smoothstep(-.14, -.26, n.y);
+    }
+    near_(e, t, n.y > brow ? hair : f, n);
   }
   // chest, shoulders, neck: rounded as one, so that no seam shows between them
   float t2 = egg(o, d, p + vec3(.01, .16, 0.), vec3(.125, .36, .175)), t3 = egg(o, d, p + vec3(.01, .385, 0.), vec3(.095, .10, .225));
@@ -55,19 +81,25 @@ void body_(inout Eye e, vec3 o, vec3 d, vec3 p, float sd, bool wheel) {   // som
         if (t < 90.) near_(e, t, mix(skin, shirt * .93, smoothstep(-.035, -.025, (o + d * t - c).y)), normalize((o + d * t - c) / vec3(.058, .37, .050)));
       }
   }
-#ifdef CARS
-  if (wheel && uLod > 1.5)
-    for (int k = 0; k < 2; k++) {   // arms to the wheel
-      vec3 a = p + vec3(.06, .44, k == 0 ? .2 : -.2), b = vec3(uT[12].w - .12, uT[14].z + .02, p.z + (k == 0 ? .15 : -.15)), m_ = (a + b) * .5 - vec3(0., .05, 0.), ax = normalize(b - a);
-      // a stretched ball, turned along the arm by shearing height and depth
-      vec3 q = o - m_, u = d;
-      float l = length(b - a) * .56, sy = ax.y / max(ax.x, .1), sz = ax.z / max(ax.x, .1);
-      q -= vec3(0., q.x * sy, q.x * sz);
-      u -= vec3(0., u.x * sy, u.x * sz);
-      t = egg(q, u, vec3(0.), vec3(l, .045, .042));
-      if (t < 90.) near_(e, t, (q + u * t).x > -.05 ? skin : shirt, vec3(0., .8, .3));
+  if (wheel && uLod > 1.5) {
+    // both hands on the wheel at ten and two, the elbows below them and a little out
+    vec3 hub = vec3(gWheel.xy, p.z);
+    for (float k = -1.; k < 2.; k += 2.) {
+      vec3 a = p + vec3(.02, .405, k * .185), b = hub + gWheel.z * vec3(-.5 * gWheel.w, .52, k * .87), w = b - a;
+      float D = length(w);
+      vec3 ax = w / D, out_ = normalize(vec3(0., -1., k * .26) - ax * dot(vec3(0., -1., k * .26), ax));
+      vec3 el = (a + b) * .5 + out_ * min(sqrt(max(.0841 - D * D * .25, .0036)), .17);
+      if (egg(o, d, (a + b + el) / 3., vec3(D * .5 + .12, .26, .2)) > 90.) continue;
+      vec3 m_;
+      t = limb(o, d, a, el, .054, m_);
+      if (t < 90.) near_(e, t, shirt * (.9 + .1 * smoothstep(-.2, .8, m_.y)), m_);
+      bool long_ = fract(sd * 19.7) < .45;
+      t = limb(o, d, el, b, .040, m_);
+      if (t < 90.) near_(e, t, long_ ? shirt * .95 : skin, m_);
+      t = egg(o, d, b, vec3(.052, .040, .036));
+      if (t < 90.) near_(e, t, skin, normalize((o + d * t - b) / vec3(.052, .040, .036)));
     }
-#endif
+  }
 }
 `;
 export const LAMPS = `// bright bowls, a projector and a strip of light behind a clear lens. p metres from the middle of the lamp, H half size, st pattern
@@ -198,6 +230,7 @@ vec3 cabin(vec3 o, vec3 d, float film) {
     float r = length(vec2(p.z - .37, (p.y - y0) * 1.07));
     if (tw > 0. && (abs(r - .182) < .016 || r < .06 || r < .18 && abs(p.y - y0 + .02) < .014)) near_(e, tw, vec3(.022), vec3(-.9, .4, 0.));
   }
+  gWheel = vec4(S.w - .13, belt - .01, .182, .38);
   if (!empty) body_(e, o, d, vec3(S.x + .13, S.z, .37), sd, true);
   if (!empty && fract(sd * 3.7) < .38) body_(e, o, d, vec3(S.x + .13, S.z, -.37), sd * .7 + .1, false);
   if (!empty && fract(sd * 5.9) < (taxi ? .55 : uT[15].w > 1.9 ? .8 : .22)) body_(e, o, d, vec3(S.y + .11, S.z, -.33), sd * .5 + .3, false);
@@ -255,9 +288,11 @@ void pane(inout Skin s, inout vec3 N, vec3 vl, float d, float fw, out vec3 glass
   }
   if (k < .005) return;
   // film: hardly any on the windscreen, dark on the sides of private cars, darkest behind
-  float dark_ = fract(sd * 41.), film = id == 0 ? mix(.62, .40, dark_) : mix(.50, .13, dark_);
+  float dark_ = fract(sd * 41.), film = id == 0 ? mix(.50, .34, dark_) : mix(.50, .13, dark_);
   bool taxi = vS.x > .5 && vS.x < 1.5 && uT[1].x > 2.29 && uT[1].x < 2.32 && uT[15].y < .5;
-  if (taxi) film = id == 0 ? .66 : mix(.52, .34, dark_);
+  if (taxi) film = id == 0 ? .52 : mix(.52, .34, dark_);
+  // by day a screen that leans back is full of sky
+  if (id == 0) shine = 1. + .9 * (1. - uNight);
   if (id == 4 || id == 3) film *= .8;
   vec3 tint = mix(vec3(.90, 1., .97), vec3(.92, .96, 1.), step(.5, fract(sd * 19.)));
   vec3 c;

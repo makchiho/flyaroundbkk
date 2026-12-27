@@ -36,6 +36,46 @@ for (const o of H) {
     top = Math.max(top, b);
   }
   if (Math.abs(top - P) > 0.05) say(`stairs end at ${top.toFixed(1)}, platform at ${P}`);
+  // and from every stair one walks through the hall to the foot of every moving stair: squares of 0.25 m, a body 0.6 m wide
+  {
+    const STEP = 0.25,
+      B = S.solid.boxes,
+      W = Math.ceil((2 * lc) / STEP),
+      D = Math.ceil((2 * (o.w + 1)) / STEP),
+      been = new Uint8Array(W * D),
+      free = (x, z) => {
+        for (let i = 0; i < B.length; i += 7) {
+          if (B[i + 5] > C + 1.8 || B[i + 6] < C + 0.4) continue;
+          const e = x - B[i],
+            n = z + bend(x) - B[i + 1],
+            c = Math.cos(B[i + 2]),
+            s = Math.sin(B[i + 2]);
+          if (Math.abs(e * c - n * s) < B[i + 3] + 0.28 && Math.abs(e * s + n * c) < B[i + 4] + 0.28) return false;
+        }
+        return true;
+      },
+      at = (x, z) => Math.round((x + lc) / STEP) + W * Math.round((z + o.w + 1) / STEP);
+    let go = [at(ways[0].lo - ways[0].k * 0.8, (ways[0].a + ways[0].b) / 2)];
+    been[go[0]] = 1;
+    while (go.length) {
+      const next = [];
+      for (const q of go)
+        for (const d of [1, -1, W, -W]) {
+          const r = q + d,
+            i = r % W,
+            j = Math.floor(r / W);
+          if (r < 0 || r >= W * D || been[r] || Math.abs(i - (q % W)) > 1) continue;
+          been[r] = 1;
+          if (free(i * STEP - lc, j * STEP - o.w - 1)) next.push(r);
+          else been[r] = 2;
+        }
+      go = next;
+    }
+    const there = (x, z) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => been[at(x, z) + i + j * W] === 1));
+    for (const v of ways)
+      if (!there(v.lo - v.k * 0.8, (v.a + v.b) / 2)) say(`no way through the hall to the moving stair at ${v.lo.toFixed(1)}`);
+    for (const [side, , , x] of o.st) if (!there(x, -side * (o.w + 0.3))) say(`the door to the stair at ${x} is blocked`);
+  }
   // the moving stairs have their feet on the concourse and their heads on the platform, and nothing solid is in the way on them
   for (const v of ways) {
     if (Math.abs(v.hi) > l - 1.4 || Math.abs(v.lo) > lc - 2)

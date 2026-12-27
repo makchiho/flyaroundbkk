@@ -1,6 +1,8 @@
 // Where a place made by hand has laid a floor, a path or a terrace: nothing grows on it, nor within half a metre of it. It asks what one can stand on
 // (add() of js/play/solid.js, through hooks.floor), so a place has to say nothing more. Only what lies about on the ground counts:
 // under a deck on high posts the undergrowth stays.
+// And where undergrowth stands in the old gardens of Bangkok (js/species.js), whose ground is not the country's.
+//   lush(E, N, side)  is there such a garden in that square?
 //   step(eye)         once a frame: works at most 2 ms on what has come
 //   uniforms          tFloor, uFloor: the squares round the eye for js/shade/land-plants.js
 //   on(E, N)          is there a floor at that spot of the country?
@@ -9,13 +11,16 @@ import * as THREE from 'three';
 import { O } from './frame.js';
 import { hooks } from '../hooks.js';
 import { land } from './index.js';
+import { old } from '../border.js';
+import { list } from '../th/list.js';
+import { site } from '../th/site.js';
 const STEP = 0.5, // metres to a dot
   T = 64, // dots along a tile
   SIDE = STEP * T,
   W = 8, // tiles along the window
   ROOM = 0.5, // metres kept free round a floor
   LOW = -0.8, // how far a floor may lie under the ground, and over it
-  HIGH = 1;
+  HIGH = 1.3;
 const all = new Map(), // id -> { o, at, tiles: Map key -> dots, box }
   todo = [],
   ears = [];
@@ -43,6 +48,67 @@ hooks.floor.push((id, o) => {
   all.set(id, f);
   todo.push([id, f]);
 });
+const gardens = new Map(); // cell -> { a: 2 where something grows, n: dots along it, step, x, y: its corner }
+hooks.cell.push((c, D) => {
+  if (!D.grow) return;
+  gardens.set(c, D.grow);
+  if (!all.has('pools')) pools();
+  stale = true;
+});
+hooks.drop.push((c) => gardens.delete(c) && (stale = true));
+export const lush = (E, N, side) => {
+  for (const { x, y, n, step } of gardens.values())
+    if (E + side > x && E < x + n * step && N + side > y && N < y + n * step) return true;
+  return false;
+};
+// the pools that places have in Bangkok: nothing of the undergrowth stands in them
+function pools() {
+  const f = { o: null, n: 0, at: 0, tiles: new Map(), box: wide() };
+  all.set('pools', f);
+  for (const spec of list) {
+    const { toCountry } = site(spec);
+    if (!old(...toCountry(0, 0))) continue;
+    for (const p of spec.pads || []) {
+      if (p.pool === undefined) continue;
+      const ring =
+        p.poly ||
+        Array.from({ length: 16 }, (_, i) => [
+          p.x + (p.r + 0.4) * Math.cos(i * 0.3927),
+          p.z + (p.r + 0.4) * Math.sin(i * 0.3927),
+        ]);
+      paint(
+        f,
+        ring.flatMap(([x, z]) => toCountry(x, z)),
+      );
+    }
+  }
+}
+// half as bright as a floor: here grows something. w, s: corner of the window
+function sow(w, s) {
+  let some = false;
+  const M = W * T;
+  for (const { a, n, step, x, y } of gardens.values()) {
+    const c0 = Math.max(0, Math.ceil((x - w) / STEP)),
+      c1 = Math.min(M, Math.floor((x + n * step - w) / STEP)),
+      r0 = Math.max(0, Math.ceil((y - s) / STEP)),
+      r1 = Math.min(M, Math.floor((y + n * step - s) / STEP));
+    let was = -1; // one row of the garden's table is several rows of dots, all alike
+    for (let r = r0; r < r1; r++) {
+      const row = Math.min(n - 1, Math.floor((s + (r + 0.5) * STEP - y) / step)) * n;
+      if (row === was) {
+        data.copyWithin(r * M + c0, (r - 1) * M + c0, (r - 1) * M + c1);
+        continue;
+      }
+      was = row;
+      for (let c = c0; c < c1; c++)
+        if (a[row + Math.min(n - 1, Math.floor((w + (c + 0.5) * STEP - x) / step))] === 2) {
+          data[r * M + c] = 128;
+          some = true;
+        }
+    }
+  }
+  return some;
+}
 function tell(b) {
   news ??= wide();
   for (const k of [0, 1]) news[k] = Math.min(news[k], b[k]);
@@ -50,20 +116,16 @@ function tell(b) {
   since = performance.now();
   stale = true;
 }
-// a level outline of three or four corners [E, N, E, N, ...]; metres it is wider all round
+// a level outline of three or more corners [E, N, E, N, ...]; metres it is wider all round
 function paint(f, p) {
   const n = p.length / 2;
-  let [w, s, e, t] = wide(),
-    turn = 0;
+  let [w, s, e, t] = wide();
   for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
     w = Math.min(w, p[i * 2]);
     e = Math.max(e, p[i * 2]);
     s = Math.min(s, p[i * 2 + 1]);
     t = Math.max(t, p[i * 2 + 1]);
-    turn += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1];
   }
-  const sign = turn < 0 ? -1 : 1;
   if (e - w > 200 || t - s > 200) return; // runways and the like: their pads keep them clear
   const i0 = Math.floor((w - ROOM) / STEP),
     i1 = Math.floor((e + ROOM) / STEP),
@@ -73,7 +135,7 @@ function paint(f, p) {
     for (let i = i0; i <= i1; i++) {
       const x = (i + 0.5) * STEP,
         y = (j + 0.5) * STEP;
-      let inside = true,
+      let inside = false,
         near = Infinity;
       for (let a = 0; a < n; a++) {
         const b = (a + 1) % n,
@@ -81,7 +143,7 @@ function paint(f, p) {
           ay = p[a * 2 + 1],
           dx = p[b * 2] - ax,
           dy = p[b * 2 + 1] - ay;
-        if ((dx * (y - ay) - dy * (x - ax)) * sign < 0) inside = false;
+        if (ay > y !== ay + dy > y && x < ax + (dx * (y - ay)) / dy) inside = !inside;
         const q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         near = Math.min(near, Math.hypot(x - ax - q * dx, y - ay - q * dy));
       }
@@ -187,7 +249,7 @@ export function step(eye) {
     mid = [(I + W / 2) * SIDE, (J + W / 2) * SIDE];
     stale = false;
     data.fill(0);
-    let some = false;
+    let some = sow(I * SIDE, J * SIDE);
     for (const { tiles, box: b } of all.values()) {
       if (!tiles.size || b[0] > (I + W) * SIDE || b[2] < I * SIDE || b[1] > (J + W) * SIDE || b[3] < J * SIDE) continue;
       for (let y = 0; y < W; y++)

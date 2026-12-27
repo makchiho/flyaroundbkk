@@ -44,6 +44,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Phimai: the house beside the red tower, heights of outer wall and gates, single trees.
 - That Phanom: heights of the storeys, the ornament (own drawing), insides of the halls, the arch towards the river, the brick stupa.
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
+- Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.
@@ -131,11 +132,15 @@ round them as well (`yards`).
 `js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
 that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
 
+- `middle.js` fills the lawns: six kinds of figures 3 to 6 m high, set one after the other on the emptiest spot (`fill()`), which keeps off the paths, the trees and
+  the great ones. The stations inside the wheel are parts of their own (`STATIONS`).
+- The great serpent is two parts, `great serpent` (coils) and `great heads` (from seven metres up), so that nobody on the ground pays for the finest level of what
+  is far over them.
 - **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
 - **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
   cradle to coffin), the serpent of some 25 m, grey cement.
 - **Guessed:** where each figure stands, their measures, faces and hands, the hall but for its three storeys and domes, the lamps. No picture could be looked at: compare when one can.
-- **Weak:** the real park is fuller. By day the lawn has bare patches, as all grass in the dry season here.
+- **Weak:** the middle figures are only six kinds. By day the lawn has bare patches, as all grass in the dry season here.
 
 ![First view](../shots/isan-12.jpg)
 
@@ -149,10 +154,25 @@ while `chaikhong` is closed to cars (js/traffic/closed.js).
 - **Guessed:** which house stands where (the open map knows only some thirty footprints), all names over the doors, the terraces, the slope of stone.
 - The net of the land is wide-meshed: next to a cut it rises through a pavement. So the promenade takes its height from the land a step further in (`top` in `bank()`),
   and the land is cut away under its outer half (`pads`).
+- A picture taken right after arriving shows people blue and dark: the map that carries lamplight to them (js/th/lamplight.js) is made in the frames after the first
+  one. Take two pictures a second apart and look at the second.
 - After every change of `pads` in a place.js run `node tools/places.mjs`: the land reads js/th/list.js, not place.js.
 - **Weak:** the three temples of the street and its ends towards Soi 5 and Soi 20 are the ordinary town of the map. The backs of the houses are plain.
 
 ![The street in the evening](../shots/isan-13.jpg)
+
+### Hin Sam Wan, the Three Whale Rock
+
+`js/th/hin-sam-wan`: three backs of sandstone 130 to 250 m long, and a fourth as a second lookout. `rock.js` holds them as sums: `on(k, s, c)` is a point of the
+back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask there. No karst files.
+
+- **From the open map:** the outlines of all four rocks (`natural=bare_rock`), the paths, the road and the hut.
+- **Guessed:** how high the backs and the heads stand (up to some 30 m), the beds, the plants on the rock.
+- The open heights know one point in 30 m and fill the clefts between the heads: three `cap` pads take that away again. The tails dive into the soil, so that one
+  walks up without a step.
+- **Weak:** the cliff of the land in front of the heads has the pale rock of the engine, not this sandstone. The net of cracks is the one of the kit.
+
+![Shortly after sunrise](../shots/isan-14.jpg)
 
 ## Triangles
 

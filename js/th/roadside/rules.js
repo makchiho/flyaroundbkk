@@ -182,7 +182,7 @@ export function furnish({
   corners(C);
   if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
   let all = { K, R, stalls: C.stalls, signs: C.signs, lamps: C.lamps, lampOf: C.lampOf };
-  if (carless(ME, MN)) all = without(all, 16);
+  if (carless(ME, MN)) all = without(all, 16, ME, MN);
   return {
     K: Uint16Array.from(all.K),
     rows: Float32Array.from(all.R),

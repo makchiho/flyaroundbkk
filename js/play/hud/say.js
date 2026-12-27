@@ -3,6 +3,13 @@
 import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
+  story: ['Story', 'เรื่องราว'],
+  wait_story: ['Finding the station', 'กำลังหาคลื่น'],
+  wait_walk: ['Getting your shoes on', 'กำลังใส่รองเท้า'],
+  wait_drive: ['Bringing the tuk-tuk round', 'กำลังเอารถตุ๊กตุ๊กมาให้'],
+  wait_fly: ['Warming up the engine', 'กำลังอุ่นเครื่อง'],
+  wait_anywhere: ['Unfolding the map', 'กำลังกางแผนที่'],
+  wait_go_on: ['Finding the place again', 'กำลังหาที่เดิม'],
   walk: ['Walk', 'เดิน'],
   anywhere: ['Anywhere', 'ไปไหนก็ได้'],
   where_to: ['Where to?', 'ไปไหนดี'],
@@ -53,6 +60,16 @@ export const WORDS = {
   h_view: ['view', 'มุมมอง'],
   h_menu: ['menu', 'เมนู'],
   t_foot: ['Your left thumb walks, your right thumb looks round.', 'นิ้วโป้งซ้ายเดิน นิ้วโป้งขวาหันมอง'],
+  could_story: [
+    'Somebody near here has a story for you: the pink bubble on the small map.',
+    'แถวนี้มีคนมีเรื่องอยากเล่า ดูฟองสีชมพูบนแผนที่เล็ก',
+  ],
+  could_touch: [
+    'You have a tuk-tuk. The two lines at the top right, then Garage.',
+    'คุณมีตุ๊กตุ๊กอยู่คันหนึ่ง แตะสองขีดมุมขวาบน แล้วเลือกโรงรถ',
+  ],
+  could_keys: ['You have a tuk-tuk. Press Esc, then Garage.', 'คุณมีตุ๊กตุ๊กอยู่คันหนึ่ง กด Esc แล้วเลือกโรงรถ'],
+  could_pad: ['You have a tuk-tuk. Open the menu, then Garage.', 'คุณมีตุ๊กตุ๊กอยู่คันหนึ่ง เปิดเมนู แล้วเลือกโรงรถ'],
   t_drive: ['Your left thumb steers. The pedals are on the right.', 'นิ้วโป้งซ้ายเลี้ยว คันเร่งกับเบรกอยู่ขวา'],
   f_keys: ['The mouse steers, Space climbs, E lands.', 'เมาส์บังคับทิศ Space ไต่ขึ้น E ลงจอด'],
   f_touch: ['Drag to steer. Boost climbs, Land comes down.', 'ลากนิ้วเพื่อเลี้ยว เร่งเพื่อไต่ขึ้น ลงจอดเพื่อลงพื้น'],
@@ -154,7 +171,7 @@ export const WORDS = {
   radio: ['Radio', 'วิทยุ'],
   radio_off: ['Radio off', 'ปิดวิทยุ'],
   loud: ['Volume', 'ความดัง'],
-  h_radio: ['next station', 'เปลี่ยนสถานี'],
+  h_radio: ['radio', 'วิทยุ'],
   language: ['Language', 'ภาษา'],
   tilting: ['Steer by tilting the phone', 'เอียงเครื่องเพื่อเลี้ยว'],
   one_thumb: ['Left thumb also drives and brakes', 'เร่งและเบรกด้วยนิ้วซ้าย'],

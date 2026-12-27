@@ -4,15 +4,17 @@ const c = Math.cos((TURN * Math.PI) / 180), s = Math.sin((TURN * Math.PI) / 180)
 /** from the metres of the rafts to those of the place */
 export const at = (x, z) => [O[0] + x * c + z * s, O[1] - x * s + z * c];
 export { O, TURN };
+/** the middle of each of the eleven huts, in the metres of the rafts */
+export const HUTS = Array.from({ length: 11 }, (_, i) => [-39.5 + i * 5.1, 3.3]);
 const ISLAND = [[5, 48], [24, 50], [54, 68], [59, 92], [52, 130], [50, 190], [50, 232], [44, 262], [34, 292], [24, 330], [-34, 352], [-70, 352], [-78, 322], [-87, 292], [-78, 256], [-62, 212], [-52, 172], [-38, 134], [-22, 108], [-13, 84]]; // prettier-ignore
 const BANK = [[150, -190], [262, -190], [262, 210], [58, 210], [56, 150], [58, 100], [74, 60], [104, 34], [128, 4], [140, -40], [148, -100]]; // prettier-ignore
 export const place = {
-  id: "cheow-lan",
-  name: "The Three Friends, Cheow Lan Lake",
-  local: "เขาสามเกลอ เขื่อนเชี่ยวหลาน",
+  id: 'cheow-lan',
+  name: 'The Three Friends, Cheow Lan Lake',
+  local: 'เขาสามเกลอ เขื่อนเชี่ยวหลาน',
   lon: 98.7087,
   lat: 8.9971,
-  arrive: { of: "khao-sok", x: 113, z: -12, y: 0.5, yaw: 262 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'khao-sok', x: 113, z: -12, y: 0.5, yaw: 262 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 85, // heights are metres above the lake
   reach: 5000,
@@ -34,6 +36,8 @@ export const place = {
       [-38, 196],
     ],
   ], // the tower stands there
+  // beside the mattress in every hut, the lake before one: sleep until dawn (js/play/sleep.js)
+  beds: HUTS.map(([x, z]) => [...at(x + 0.75, z + 0.3).map((v) => +v.toFixed(2)), 0.66, 282]),
   about:
-    "When the valley was dammed in 1987 the lake rose round these hills and left only their heads above the water. Three of the smallest stand close together like friends who have nothing left to say to each other.",
+    'When the valley was dammed in 1987 the lake rose round these hills and left only their heads above the water. Three of the smallest stand close together like friends who have nothing left to say to each other.',
 };

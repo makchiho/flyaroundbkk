@@ -1,4 +1,5 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
+import { back as lost } from '../../again.js';
 import { play } from '../index.js';
 import { hold, grab, release, onHand } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
@@ -307,6 +308,9 @@ export function panels({ me, S, ctx, hud }) {
   };
   start(
     {
+      // the tale goes on where it was left, or begins; from the air it needs no way down
+      story: () =>
+        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
@@ -318,8 +322,15 @@ export function panels({ me, S, ctx, hud }) {
         dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
       },
     },
-    () => !!play.vehicles,
+    { story: () => !!play.story, drive: () => !!play.vehicles },
   );
+  // the page had to begin anew while somebody was out in the streets
+  if (lost?.mode === 'foot' || lost?.mode === 'drive') {
+    showMap();
+    dive(lost.E, lost.N, { mode: lost.mode, yaw: lost.yaw, ride: lost.ride, firm: true, found: true }).finally(
+      () => (document.getElementById('go').hidden = false),
+    );
+  }
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
   setInterval(() => {

@@ -107,12 +107,10 @@ export function screen() {
   const line = $('line');
   let lineEnd = 0,
     held = null; // the words that wait for a stamp, and for how many seconds they are to stand
-  const tall = matchMedia('(max-width: 599px) and (orientation: portrait)'),
-    upright = () => tall.matches && root.dataset.hand === 'touch'; // there everything to be read shares one place, so it comes one after the other
   S.line = (words, sec = 5) => {
     held = null;
     // a stamp has just come down: what is to be read next waits until it has gone
-    if (words && markEnd && upright()) return void (held = [words, sec]);
+    if (words && markEnd) return void (held = [words, sec]);
     if (words || !sec) line.textContent = words || ''; // without seconds it goes at once, not in a fade
     show(line, !!words);
     lineEnd = performance.now() + sec * 1000;
@@ -195,6 +193,8 @@ export function screen() {
     show(mark, true);
     markEnd = performance.now() + 5500;
   };
+  /** Is anything written that wants to be read? */
+  S.busy = () => !!(lineEnd || held || waiting.length || markEnd || keysEnd || root.querySelector(BUSY));
   let drawn = 0;
   S.tick = (t0) => {
     // words have a time to be read. While the picture stood still, behind a click that builds half a town, nobody read them
@@ -211,7 +211,7 @@ export function screen() {
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
     if (held && !markEnd) S.line(...held);
     if (waiting.length || markEnd) {
-      const busy = root.querySelector(BUSY) || (!markEnd && lineEnd && upright());
+      const busy = root.querySelector(BUSY) || (!markEnd && lineEnd);
       if (busy && markEnd) {
         // words that come while it lies there go first; if it was only just put down, it comes again
         if (markEnd - t0 > 2500) waiting.unshift(last);
