@@ -5,6 +5,7 @@ import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
 import { DEPTH_GLSL, HILLS_GLSL } from './land-water.js';
 import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
+import { PARCEL_GLSL } from './parcels.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
@@ -52,10 +53,25 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
 varying vec2 vQ;
+// how far a field has come: stage() of js/land/paint.js once more, for those beyond its reach. c: the picture's own colour, 0 to 1
+float stageOf(vec3 c, float seed) {
+  float l = c.r + c.g + c.b + .004, green = (2. * c.g - c.r - c.b) / l, warm = (c.r - c.b) / l;
+  if (l < .6 && green < .06) return .2 + .1 * seed;
+  if (green > .1) return .45 + .25 * clamp((green - .1) * 4., 0., 1.) + .06 * (seed - .5);
+  if (green > .045) return seed < .35 ? .32 + .1 * seed : warm > .13 ? .78 : .5;
+  if (warm > .16) return seed < .4 ? .8 : seed < .8 ? .95 : .1;
+  return seed < .25 ? .25 : seed < .42 ? .1 : seed < .55 ? .36 : .95;
+}
+vec3 paddyAt(float s) {
+  // mud that has stood under water for months is greyer than the earth of the uplands
+  return s < .16 ? mix(uEarth, vec3(.175, .140, .098), .6) : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
+}
+vec3 cropAt(float s) { return s < .3 ? mix(uEarth, vec3(.20, .155, .10), .4) : s > .87 ? vec3(.33, .25, .125) : vec3(.095, .155, .035); }
 // hills between the sun and a place far outside the shadow maps: along the ray, in steps that grow
 float hillSun(vec3 P) {
   float v = 1., a = 80.;
@@ -104,7 +120,7 @@ void main() {
     vec4 m1 = textureLod(tNoise, vQ / 32., max(lm - 5., 0.)), m2 = textureLod(tNoise, vQ / 96. + .3, max(lm - 6.6, 0.));
     float far = 1. - smoothstep(2500., 5000., d), patch_ = (m1.r - .5) * .6 + (m2.g - .5) * .5;
     if (k == 6.) {
-      float garden = smoothstep(-.16, .06, patch_ + (m1.b - .5) * .35);
+      float garden = smoothstep(-.42, .26, patch_ + (m1.b - .5) * .35);  // worn by degrees: with hard edges it is camouflage
       a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.088, .115, .036), garden * .85), far);
     } else a *= 1. + patch_ * .55 * far;
   }
@@ -112,18 +128,35 @@ void main() {
   float afar = 0.;
   if (k == 5. || k == 4.) {
     vec4 I = groundInfo(vP.xz);
-    float in_ = smoothstep(.5, 1.2, I.z + px * .25) * (1. - smoothstep(.85, .98, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+    vec2 off_ = abs(vP.xz - uLandC);
+    float reach_ = max(off_.x, off_.y), out_ = smoothstep(.85, .98, reach_ / max(uCover_[0].w, 1.)), in_ = smoothstep(.5, 1.2, I.z + px * .25) * (1. - out_);
+    if (out_ > 0. && N.y > .97) {
+      // beyond the table of fields: the same parcels, worked out here; and where they are smaller than a dot, the colour of them all together.
+      // The picture from space alone would leave a bare plain
+      float fine = 1. - smoothstep(9., 34., px);
+      vec3 all_ = k == 5. ? vec3(.225, .178, .082) : mix(vec3(.225, .200, .080), uEarth, .3), c = all_;
+      float bund = 0.;
+      if (fine > 0.) {
+        Parcel F = parcel(vec2(vP.x + uO.x, -vP.z - uO.y));
+        vec2 m = vec2(F.mid.x - uO.x, -F.mid.y - uO.y);
+        float s = stageOf(tintL(reach_ < uCover_[2].w * .95 ? 2 : 3, m).rgb, F.seed);
+        c = (k == 5. ? paddyAt(s) : cropAt(s)) * (.88 + .24 * fract(F.seed * 37.));
+        bund = (1. - smoothstep(.4, 1. + px, F.edge)) * min(1., 1.6 / px);
+        c = mix(c, vec3(.100, .115, .045), bund);
+        if (k == 5.) afar = out_ * fine * (1. - bund) * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .5 : .8);
+      }
+      float lum = clamp(dot(a, vec3(.3, .55, .15)) / .16, .65, 1.35);
+      a = mix(a, mix(all_, c, fine) * lum, out_ * .78);
+    }
     if (I.x == k && in_ > 0.) {
       float s = I.y, lum = dot(a, vec3(.3, .55, .15)) / .13;
-      vec3 c = uEarth * .95;
-      if (k == 5.) c = s < .16 ? c : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
-      else c = s < .3 ? c : s > .87 ? vec3(.33, .25, .125) : vec3(.095, .155, .035);
+      vec3 c = k == 5. ? paddyAt(s) : cropAt(s);
       vec2 e = vec2(-sin(I.w), cos(I.w));
       float row = dot(vec2(vQ.x, -vQ.y), e), w = k == 4. ? 1.2 : 3.6;
       c *= 1. + (k == 4. || s > .7 || s < .16 ? .22 : .08) * cos(row * 6.2831853 / w) * (1. - smoothstep(.15, .5, px / w));
       c *= .86 + .28 * textureLod(tNoise, vQ / 27., max(log2(max(px, 1e-3) * 19.), 0.)).g;
       a = mix(a, c * mix(1., clamp(lum, .5, 1.6), .5), in_ * .72);
-      if (k == 5.) afar = in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
+      if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
   vec3 base = a;
