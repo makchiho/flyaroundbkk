@@ -102,6 +102,9 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   // skin first, then as dark as the eye wants it: by shares of the light, or it would be gone after a third of the way
   vec3 stubble = mix(skin * .8, a, smoothstep(.6, .95, mask.g)) * pow(vec3(.05, .04, .04), vec3(burn));
   a = mix(a, stubble, temple * smoothstep(0., .1, down));
+  // where a beard was taken off the skin stayed olive: as much green and blue as the cheeks have, but not on the lips
+  float olive = step(.001, uSpeck.w) * smoothstep(.8, 1., mask.g) * step(1.4, vB.y) * step(-.01, vB.z) * max(smoothstep(1.516, 1.508, vB.y), smoothstep(.028, .036, abs(vB.x)) * smoothstep(1.56, 1.54, vB.y));
+  a = mix(a, vec3(a.r, max(a.g, a.r * .505), max(a.b, a.r * .33)), olive);
   // cheeks have the slopes of smoothed() in mend.js, without the old relief
   plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
   // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
