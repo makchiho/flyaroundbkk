@@ -4,6 +4,12 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   story: ['Story', 'เรื่องราว'],
+  wait_story: ['Finding the station', 'กำลังหาคลื่น'],
+  wait_walk: ['Getting your shoes on', 'กำลังใส่รองเท้า'],
+  wait_drive: ['Bringing the tuk-tuk round', 'กำลังเอารถตุ๊กตุ๊กมาให้'],
+  wait_fly: ['Warming up the engine', 'กำลังอุ่นเครื่อง'],
+  wait_anywhere: ['Unfolding the map', 'กำลังกางแผนที่'],
+  wait_go_on: ['Finding the place again', 'กำลังหาที่เดิม'],
   walk: ['Walk', 'เดิน'],
   anywhere: ['Anywhere', 'ไปไหนก็ได้'],
   where_to: ['Where to?', 'ไปไหนดี'],
@@ -155,7 +161,7 @@ export const WORDS = {
   radio: ['Radio', 'วิทยุ'],
   radio_off: ['Radio off', 'ปิดวิทยุ'],
   loud: ['Volume', 'ความดัง'],
-  h_radio: ['next station', 'เปลี่ยนสถานี'],
+  h_radio: ['radio', 'วิทยุ'],
   language: ['Language', 'ภาษา'],
   tilting: ['Steer by tilting the phone', 'เอียงเครื่องเพื่อเลี้ยว'],
   one_thumb: ['Left thumb also drives and brakes', 'เร่งและเบรกด้วยนิ้วซ้าย'],
