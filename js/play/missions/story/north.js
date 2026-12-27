@@ -280,7 +280,7 @@ export default [
         ],
       ),
       ride('motorbike', 'khuntan-yard', { as: 'trail' }),
-      go('khuntan-far', {
+      go('khuntan-track', {
         by: 'motorbike',
         r: 14,
         time: 330,
@@ -302,23 +302,51 @@ export default [
           [['prasit', 'ใกล้แล้ว จะได้กลิ่นหินเปียก', 'Nearly there. You’ll smell wet stone.', { at: 0.8 }]],
         ],
       }),
-      hold(5, {
-        at: 'khuntan-far',
-        r: 14,
-        goal: ['กิ่งไม้ขวางราง ลากออก', 'A branch on the line. Drag it clear.'],
-        bar: ['ลากกิ่งไม้', 'Dragging'],
+      go('khuntan-hut', {
+        by: 'motorbike',
+        r: 9,
+        way: 'khuntan-track',
+        goal: ['ตามตะเกียงไปที่ราง', 'Follow the lamps to the line'],
+      }),
+      go('khuntan-branch', {
+        by: 'foot',
+        r: 1.8,
+        lies: ['branch', 'khuntan-branch'],
+        goal: ['กิ่งไม้ขวางราง ไปจับไว้', 'A branch lies across the line. Take hold of it.'],
+      }),
+      go('khuntan-side', {
+        by: 'foot',
+        r: 1.6,
+        load: 'branch',
+        goal: ['ลากออกจากราง', 'Drag it off the line'],
+      }),
+      go('khuntan-rails', {
+        by: 'foot',
+        r: 3,
+        you: 'lamp',
+        lies: ['branch', 'khuntan-side'],
+        goal: ['เดินตามรางขึ้นไป', 'Follow the rails up'],
+      }),
+      go('khuntan-far', {
+        by: 'foot',
+        r: 4,
+        you: 'lamp',
+        lies: ['branch', 'khuntan-side'],
+        goal: ['เดินไปปากอุโมงค์ ชูตะเกียงสีเขียว', 'Walk to the mouth and hold up the green lamp'],
       }),
       scene(
         {
           at: 'khuntan-far',
-          you: [0, 0, 180, 'lamp'],
+          you: [0, 0, 0, 'lamp'],
+          back: true,
+          lies: ['branch', 'khuntan-side'],
           cast: {},
           shots: {
-            0: ['spot', [-3.6, -4.2, 1.9], [-6, 26, 2.2], 36, 0.1],
+            0: ['spot', [1.5, -3.4, 2.1], [-2.6, 14, 1.0], 44, 0.06],
             1: ['toward', 'khuntan-far', 4.5, 0.06],
             2: ['spot', [-5.6, -3, 1.4], [-6, 26, 2], 22, 0.5],
             3: ['spot', [1.6, -7, 1.9], [-3.4, 9, 2.1], 48, 0],
-            4: ['close', 'you'],
+            4: ['spot', [-1.15, 2.0, 1.72], [0.2, 0, 1.5], 34, 0],
           },
           // the southbound, out of the tunnel at last
           pass: { n: 2, line: 'north', way: -1, sec: 5.5 },

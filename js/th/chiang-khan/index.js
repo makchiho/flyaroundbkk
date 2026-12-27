@@ -233,7 +233,8 @@ function bank(P, lots, here, tables) {
     sets(g, 1.3, 0.4);
     if (g.fine) g.ink('china', 0xeeeadc).round([[0.05, 0.72], [0.09, 0.82], [0, 0.82]], 8).ink('lamp', 0xffc070).ball(-1.3, 0.8, 0, 0.05, 0.07, 0.05, 7);
   }, tables); // prettier-ignore
-  P.seat(tables.filter((_, i) => i % 2).map(([x, h, z, t]) => { const a = (t * PI) / 180; return [x + Math.cos(a) * 0.68, h + 0.455, z - Math.sin(a) * 0.68, t + 90]; }), { hours: [7, 21] }); // prettier-ignore
+  P.seat(tables.filter((_, i) => i % 2).map(([x, h, z, t]) => { const a = (t * PI) / 180; return [x + Math.cos(a) * 0.68 + Math.sin(a) * 0.4, h + 0.455, z - Math.sin(a) * 0.68 + Math.cos(a) * 0.4, t + 90]; }), { hours: [7, 21] }); // prettier-ignore
+  P.chairs(tables.flatMap(([x, h, z, t]) => { const a = (t * PI) / 180; return [[-1.92, 0, 90], [-0.68, 0, -90], [0.68, 0.4, 90], [1.92, 0.4, -90]].map(([u, v, to]) => [x + Math.cos(a) * u + Math.sin(a) * v, h + 0.455, z - Math.sin(a) * u + Math.cos(a) * v, t + to]); })); // prettier-ignore
   decks.forEach(([x, h, z], i) => i % 2 || P.lamp(x, h + 2.4, z - 2, 0.6, 0xffc27a));
 }
 const nearest = (x, z) => { let d = 99; for (let i = 1; i < PROM.length; i++) { const [a, b] = PROM[i - 1], [c, e] = PROM[i], u = c - a, v = e - b, t = min(1, max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))); d = min(d, hypot(x - a - u * t, z - b - v * t)); } return d; }; // prettier-ignore

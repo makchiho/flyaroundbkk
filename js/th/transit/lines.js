@@ -41,7 +41,9 @@ const RULES = {
 //   first: where the middle of a train stands at the beginning of the line;
 //   hall: { at: a station in a hall built by hand that has its own platforms, up to `to` metres of the line; apart: how far its tracks lie from the middle there; half: how far ours go to either side of the station; many: people who wait }
 //     theirs: [from, to] of the platforms that somebody else has built, metres from the station: people wait there; rise: their height above the rails
-//   rail: [height, until, again]: the rails lie so high above the sea there, and from the last place on as elsewhere
+//   slab: [[metres of the line, height], ...]: the deck of a viaduct in Bangkok, which the pipeline builds with those of the city trains (transit_decks.mjs);
+//     roof: up to here somebody else has laid the rails
+//     lifts: { station: [[side (1: right of the line), metres along the platform, metres behind it (below 0: inside it)], ...] }: from the street up to it
 //   gone: stations of which we build nothing
 //   plain: stations of which we lay the platforms and nothing else
 const HUA = {
@@ -52,10 +54,29 @@ const HUA = {
 };
 // The new central station (js/lm/aphiwat): all lines that begin there leave from tracks 6 and 7 of its lower deck, on the viaduct from the first metre.
 const APHIWAT = {
-  straight: [0, 273, [1144.150, 6576.148], [1241.789, 6827.875], 90],
+  straight: [0, 273, [1144.15, 6576.148], [1241.789, 6827.875], 90],
   hall: { at: 'Krung Thep Aphiwat', theirs: [-20, 250], half: 250, apart: 2, rise: 0.95, many: 30 },
   gone: ['Krung Thep Aphiwat'],
-  rail: [9.65, 850, 1150],
+  // the viaduct to the north: over the roads at the northern bus station and at Lak Si it is as high as in truth, lower at the airport, down before Rangsit
+  slab: [
+    [0, 9.5],
+    [1000, 9.5],
+    [1750, 19],
+    [12400, 19],
+    [12900, 12.5],
+    [16350, 12.5],
+    [17050, 0],
+  ],
+  roof: 272,
+  lifts: {
+    Chatuchak: [[1, -1, 1.5], [-1, -51, 5]],
+    'Wat Samian Nari': [[1, -1, 1.5], [-1, -1, 5]],
+    'Bang Khen': [[1, -1, 1.5], [-1, 45, 3]],
+    'Thung Song Hong': [[1, -1, 1.5], [-1, -1, 3]],
+    'Lak Si': [[1, -1, 1.5], [-1, 45, 3]],
+    'Kan Kheha': [[1, -1, 3], [-1, 3, 3]],
+    'Don Muang': [[1, -4.5, -4], [-1, -4.5, -2.35]],
+  }, // prettier-ignore
 };
 const HANDS = {
   // at the old terminus the longest train stands with its engine three metres from the buffers
@@ -64,7 +85,20 @@ const HANDS = {
   silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
-  south: { plain: ['Hua Hin'], moved: { 'Hua Hin': 221250 }, level: [219710] },
+  // over the river at Bang Son, and down again beyond the third big road
+  south: {
+    lifts: { 'Bang Son': [[-1, 45, 0.25], [1, 45, 0.25]] }, // prettier-ignore
+    slab: [
+      [0, 9.5],
+      [2800, 9.5],
+      [3050, 12.5],
+      [7850, 12.5],
+      [8500, 0],
+    ],
+    plain: ['Hua Hin'],
+    moved: { 'Hua Hin': 221250 },
+    level: [219710],
+  },
   // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
   namtok: {
     rails: [119222, 119545],
@@ -101,8 +135,8 @@ export class Line {
     this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s: moved?.[en] ?? s, side, th, en: en || th, rank, i, line: this })); // prettier-ignore
     if (level) this.bridge = meta.bridge.filter(([a]) => !level.includes(a));
     // what the map takes for a tunnel is the roof of the hall
-    if (this.hand.rail) this.tunnel = meta.tunnel?.filter(([a]) => a > 600);
-    if (this.hand.rail) this.bridge = this.bridge.map((q) => (q[0] < 600 ? [-60, ...q.slice(1)] : q));
+    if (this.hand.slab) this.tunnel = meta.tunnel?.filter(([a]) => a > 600);
+    if (this.hand.slab) this.bridge = this.bridge.filter(([a]) => a > 600);
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;
     // timber viaducts along the cliff above the Khwae Noi
@@ -113,6 +147,10 @@ export class Line {
     this.course = null;
     this.plan = null;
     this.asked = null;
+  }
+  /** what each table of the plan is: 'special', 'freight', ... */
+  get runs() {
+    return [...new Set((RULES[this.id]?.order ?? []).filter(Boolean))];
   }
   // whose rails these are, if not its own: [line, metres on it, the stretch], else null
   same(s) {
@@ -239,6 +277,19 @@ export class Line {
   }
   // height of the rails above the ground on a viaduct, 0 on the ground. Ramps of 2.4 % lead up to it.
   raised(s) {
+    const S = this.hand.slab;
+    if (S && s < S[S.length - 1][0] + 60) {
+      // straight from place to place, the corners rounded off over 120 m
+      const at = (x) => {
+        let i = 1;
+        while (i < S.length - 1 && x > S[i][0]) i++;
+        const [[a, h], [b, k]] = [S[i - 1], S[i]];
+        return h + (k - h) * Math.max(0, Math.min(1, (x - a) / (b - a)));
+      };
+      let h = 0;
+      for (let k = -3; k <= 3; k++) h += at(s + k * 20) / 7;
+      return h;
+    }
     if (!this.decks)
       this.decks = this.bridge
         .filter(([a, b, l]) => (this.city || b - a > 700) && l > 0)

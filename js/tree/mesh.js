@@ -22,6 +22,8 @@ export const WEIGHTS = [
 ];
 /** for phones: the model at arm's length may cost some 15,000 triangles there */
 export const lighten = () => Object.assign(WEIGHTS[0], { edge: 0.36, most: 10, thin: 0.045, fine: 1.1, fold: false, slim: true });
+/** which weights are asked for: phones never have all three made at once (js/trees.js). A weight left out is null */
+export const wanted = { weights: [0, 1, 2] };
 // the way a curve goes at b, between a and c: whichever is nearer counts for more. Where a short step meets a long one it must not swing past
 const heading = (a, b, c) => {
   const x = add(b, a, -1),
@@ -288,7 +290,8 @@ export function lightField(leaves, R, H, thick = 0.36) {
     known = new Map();
   return (p, N) => {
     const o = add(p, N, st * 0.35),
-      key = Math.round(o[0] * 8) + ',' + Math.round(o[1] * 8) + ',' + Math.round(o[2] * 8),
+      // one number: a tree asks some ten thousand times, and as many strings are megabytes
+      key = ((Math.round(o[0] * 8) + 4096) * 8192 + Math.round(o[1] * 8) + 4096) * 8192 + Math.round(o[2] * 8) + 4096,
       old = known.get(key);
     if (old) return old;
     let a = 0;

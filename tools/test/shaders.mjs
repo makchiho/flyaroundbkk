@@ -350,6 +350,8 @@ async function drive({ city, country, brief, skins, mains }) {
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
       new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      new (await import('/js/play/missions/fleet.js')).Fleet(E, { boats: [[0, 0]], lit: 0 }); // the lamps of the boats lost in the storm
+      (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
       new Rocket(E, null, {}); // the smoke of the rain festival's rocket
       const { smoke } = await import('/js/th/market/smoke.js'),

@@ -56,6 +56,15 @@ for (const name of only ? [] : names.length ? names : all) {
       assert.equal(P.live, P.told.live, name + ': build() finds other live things in the page than in the worker');
     P.live = was;
   }
+  // every board has its own words: all parts are made, the finest too where the sheet of the boards is getting full
+  {
+    const { Smith } = await import(root + 'js/th/kit/smith.js'),
+      S = new Smith(place, { flat: true });
+    await S.open(build);
+    for (const level of [1, 2]) if (level === 1 || S.P.signs.area > 0.4) for (const p of [...S.P.parts]) await S.part(p.k, level);
+    const { wrong } = S.P.signs;
+    if (wrong.length) console.error(`${name}: no room on the sheet for ${wrong.length} boards, they say what others say: ${wrong.slice(0, 5).join(', ')}`); // prettier-ignore
+  }
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
   const { far, near, close, parts } = P.tally,
