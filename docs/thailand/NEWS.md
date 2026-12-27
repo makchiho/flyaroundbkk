@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
+  Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
+  name the `act` here and `roadside` sets it.
+- **Things that come and go with the hour** (`roadside`, js/th/roadside/hours.js): `hours: [from, to, ...]` on a kind of js/th/roadside/catalog.js. Not while somebody looks, and
+  solid only while it is there. In towns ice, vegetables, gas and papers are brought in the morning; before beach bars seats are laid out in the afternoon.
 - **Night pictures need two shots** (kit; found by the tea stall of Phu Chi Fa): the light of `P.lamp` on lawn, trees and people comes from a map that is worked out over some dozens of drawn frames, and `gas` in tools/play.js draws none. The first `shot` after nightfall or after a jump shows lit floors in black grass. Write `shot; 1 gas; shot` and judge the second.
 - **Lawn and undergrowth beside `P.lamp` take half as much light again** (kit, `byLamps` in js/shade/common.js, used by land.js and land-plants.js): as much as the floor of the place beside them. Under the lights of a town nothing changes.
 - **`P.tree(kind, x, z, h, { y })` more than a metre over the land has no roots and no deep foot** (kit, place.js, trees.js, shade/tree.js): for a crown on a wall, a roof or a trunk made by hand. If the tree stands on ground that your place has BUILT (a rock, a terrace), say `roots: true`, or it may float over a slope. Said already in karst.js, andaman.js, Cheow Lan, Ko Tapu, Maya Bay, Nakhon Pathom and Tiger Cave.
