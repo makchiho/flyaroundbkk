@@ -377,10 +377,21 @@ export function seaside(E, N, landKind, known) {
   return yes;
 }
 // ... and is there sand before the door
+const TALL = 2.9; // with the floor at 1.15 m that is a post of four metres: on steeper ground nobody sets a hut
 function strand(E, N, landKind) {
   for (let d = 0; d <= 70; d += 14)
     for (let i = 0; i < (d ? 8 : 1); i++) if (landKind(E + Math.sin((i * Math.PI) / 4) * d, N + Math.cos((i * Math.PI) / 4) * d) === SAND) return true;
   return false;
+}
+// how much sea a wall looks at, and sand before it: (E, N) its house, (nx, nz) outwards
+function outlook(E, N, nx, nz, landKind) {
+  let n = 0;
+  for (const t of [-0.6, 0, 0.6])
+    for (let d = 14; d < 110; d += 16) {
+      const k = landKind(E + (nx - nz * t) * d, N - (nz + nx * t) * d);
+      n += OPEN.has(k) ? 1 : k === SAND ? 0.4 : 0;
+    }
+  return n;
 }
 // the streets of the map as the table of a tile has them, by its 16 cells: enough for the houses of the tile next door
 export function mapped(T) {
@@ -587,17 +598,24 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
     // by the beaches of the south and the east one small low house in three is of wood on posts, and who has sand before the door may sell drinks
+    const deep = landKind ? ((o.ring ? poly.ag : cell.ag)?.[(o.ring ? o.ring[0] : o.i / 4) * 2 + 1] ?? 0) : 0; // how far the ground falls away below the floor
     let hut = 0;
-    if (landKind && !o.ring && (reg === REGION.SOUTH || reg === REGION.EAST) && (o.k === 1 || o.k === 2 || o.k === 5) && (!o.use || o.use === USE.HOME || o.use === USE.RESORT || o.use === USE.SHOP) && area > 12 && area < 300 && o.L < 24 && o.H < 6.5 && !(sells && near > 9 && cls < 7) && q(28) < (o.use === USE.RESORT ? 0.5 : 0.34) && seaside(E, N, landKind, beach)) {
+    if (landKind && !o.ring && deep < TALL && (reg === REGION.SOUTH || reg === REGION.EAST) && (o.k === 1 || o.k === 2 || o.k === 5) && (!o.use || o.use === USE.HOME || o.use === USE.RESORT || o.use === USE.SHOP) && area > 12 && area < 300 && o.L < 24 && o.H < 6.5 && !(sells && near > 9 && cls < 7) && q(28) < (o.use === USE.RESORT ? 0.5 : 0.34) && seaside(E, N, landKind, beach)) {
       hut = area > 20 && area < 130 && o.L < 2.4 * o.W && r(29) < 0.22 && strand(E, N, landKind) ? S1.BAR : area > 200 && o.L < 14 ? 0 : S1.HUT;
       if (hut) {
         ((o.k = 1), (o.H = hut === S1.BAR ? 3.6 : 4.4), (o.low = true));
-        // one veranda, towards the street or where there is most room
-        const room = fronts.map((f, i) => (f ? plan.free(...o.walls[i].slice(0, 4), 30) + Math.min(o.walls[i][4], 9) * 0.4 : -1));
+        // one veranda, towards the street or where there is most room; a bar turns to the sea
+        const room = fronts.map((f, i) => {
+          const [x, z, nx, nz, l] = o.walls[i],
+            to = Math.min(l, 9) * 0.4;
+          if (hut !== S1.BAR) return f ? plan.free(x, z, nx, nz, 30) + to : -1;
+          return outlook(E, N, nx, nz, landKind) * Math.min(plan.free(x, z, nx, nz, 12), 6) + to;
+        });
         fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
       }
     }
-    const st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
       const { a: A, p } = poly;

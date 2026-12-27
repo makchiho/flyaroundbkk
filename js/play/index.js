@@ -234,7 +234,9 @@ play.mode_('foot', {
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
-      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
+      // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
+      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);

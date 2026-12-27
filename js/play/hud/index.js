@@ -206,13 +206,27 @@ async function look(now) {
   S.road(w.road || w.district, w.road ? area : own(w.province));
 }
 
+// a way the mission knows itself, where no map of the streets has one: [[E, N], ...]
+function known(way) {
+  const line = Float64Array.from(way.flat()),
+    n = way.length - 1;
+  let length = 0;
+  for (let i = 0; i < n; i++) length += Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
+  return {
+    line,
+    length,
+    seconds: length / 4.5,
+    steps: [{ kind: 'arrive', at: length, i: n, E: way[n][0], N: way[n][1] }],
+    parts: [],
+  };
+}
 // a mission asks for the way to a place; when it is over, so is that
 let shownTo = '';
 function shown(r) {
   if (r?.wet) r = null; // no street leads over the water: the mark and the small map do
   const key = r ? [r.E, r.N].map(round).join() : '';
   if (key === shownTo) return;
-  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
+  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true, route: r.line ? known(r.line) : null });
   else if (way.goal?.hold) stop();
   shownTo = key;
 }
