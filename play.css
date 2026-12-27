@@ -758,6 +758,20 @@
   top: calc(var(--t) - 4px);
   width: min(260px, calc(100vw - var(--l) - var(--r) - 70px));
 }
+/* what is being looked for lies over everything else on the map */
+.a-find:focus-within {
+  z-index: 2;
+}
+/* words lie on whatever the map shows there */
+@media (max-width: 760px) {
+  #atlas {
+    background: #09121b;
+  }
+  .a-map {
+    -webkit-mask: linear-gradient(rgba(0, 0, 0, 0.25), #000 110px calc(100% - 90px), rgba(0, 0, 0, 0.6));
+    mask: linear-gradient(rgba(0, 0, 0, 0.25), #000 110px calc(100% - 90px), rgba(0, 0, 0, 0.6));
+  }
+}
 .a-find input {
   width: 100%;
   height: 44px;
@@ -787,7 +801,8 @@
   margin: 8px 0 0;
   padding: 6px 0;
   width: min(340px, calc(100vw - var(--l) - var(--r)));
-  max-height: min(460px, 60vh);
+  max-height: min(460px, 100vh - var(--t) - 76px, var(--seen, 100vh) - var(--t) - 64px);
+  overscroll-behavior: contain;
   overflow: auto;
   background: var(--night);
   border-radius: 6px;
@@ -2248,6 +2263,9 @@ body:has(#go) #fly {
   color: #b9c0c9;
   font-size: 14px;
 }
+.board td:nth-child(2) {
+  white-space: nowrap;
+}
 .board td:last-child {
   padding-right: 0;
   text-align: right;
@@ -2716,6 +2734,13 @@ body:has(#go):not(.play, .fly) #hint {
 @media (prefers-reduced-motion: reduce) {
   #go .chosen::after {
     animation: none;
+  }
+}
+/* on a phone that room is taken from the foot, or the topmost word would be pushed onto the tuk-tuk */
+@media (max-width: 680px) {
+  body:has(#go .chosen) #go:has([data-says]) {
+    transform: translateY(calc(max(26px, env(safe-area-inset-bottom) + 14px) - env(safe-area-inset-bottom) - 6px));
+    transition-duration: 0.5s, 0.4s, 0.4s;
   }
 }
 /* the blink between the air and the street */
