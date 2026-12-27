@@ -6,6 +6,7 @@
 //   blind(x, z)             the kerbs of the district round Siam are not known yet: nobody can say where a pavement is there
 // tools/test/landings.mjs tries it from everywhere along the opening flight.
 import * as solid from './solid.js';
+import { among } from './lanes.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import { hooks } from '../hooks.js';
@@ -17,9 +18,9 @@ export const START = [520.5, -30, 0.42];
 const KNOWN = [
   START,
   [327.2, 145.6, 1.8],
-  [480.6, 118.2, -1.4],
+  [500, 118, 1.57],
   [579.9, 104.9, -1.74],
-  [297.4, 118.8, -1.4],
+  [249, 118, -2.75],
   [79.1, 159.2, 1.74],
   [747.9, 102.1, 3.14],
   [-228.8, 208.5, -3],
@@ -40,6 +41,7 @@ export function faults(s, yaw) {
   // on the carriageway, or with a foot over the kerb
   if (!paved(s.x, s.z, s.y) || [0, 1.57, 3.14, 4.71].some((a) => !paved(s.x + Math.sin(a) * 0.8, s.z + Math.cos(a) * 0.8, s.y)))
     n++;
+  if (among(s.x, s.z, s.y)) n++;
   // on the strip between two carriageways: asphalt on both sides, a few steps away
   const t = solid.street(s.x, s.z, 40);
   if (t) {

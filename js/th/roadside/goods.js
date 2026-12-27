@@ -13,6 +13,9 @@ export const GOODS = {
   curry: [G('kaeng', 'ข้าวแกง 1 อย่าง', 'Rice with one curry', 40), G('kaeng2', 'ข้าวแกง 2 อย่าง', 'Rice with two curries', 50), G('egg', 'ไข่ดาว', 'Fried egg', 10), G('water', 'น้ำเปล่า', 'Water', 10, 'drink')],
   roti: [G('roti', 'โรตีกล้วย', 'Banana roti', 40), G('rotiegg', 'โรตีไข่', 'Egg roti', 35), G('teh', 'ชาชัก', 'Pulled tea', 25, 'drink')],
   sweets: [G('krok', 'ขนมครก', 'Coconut puddings', 25), G('buang', 'ขนมเบื้อง', 'Crisp pancakes', 30), G('tuay', 'ขนมถ้วย', 'Coconut cups', 20), G('chan', 'ขนมชั้น', 'Layer cake', 20)],
+  porridge: [G('jok', 'โจ๊กหมู', 'Rice porridge with pork', 35), G('jokegg', 'โจ๊กใส่ไข่', 'Porridge with an egg', 42), G('tomluead', 'ต้มเลือดหมู', 'Pork soup with herbs', 45)],
+  dough: [G('patong', 'ปาท่องโก๋', 'Fried dough', 20), G('soy', 'น้ำเต้าหู้', 'Warm soy milk', 15, 'drink'), G('taohuai', 'เต้าฮวย', 'Tofu in ginger syrup', 20)],
+  oldcoffee: [G('kafae', 'กาแฟโบราณ', 'Old-style coffee', 20, 'drink'), G('cha', 'ชาร้อน', 'Hot tea with milk', 20, 'drink'), G('egg', 'ไข่ลวก', 'Two soft eggs', 20)],
   fried: [G('banana', 'กล้วยทอด', 'Fried banana', 20), G('patong', 'ปาท่องโก๋', 'Fried dough', 20), G('soy', 'น้ำเต้าหู้', 'Warm soy milk', 15, 'drink')],
   insects: [G('cricket', 'จิ้งหรีดทอด', 'Fried crickets', 30), G('worm', 'หนอนไหม', 'Silkworms', 30)],
   squid: [G('squid', 'ปลาหมึกย่าง', 'Grilled dried squid', 30), G('sauce', 'น้ำจิ้ม', 'Chili dip', 5)],
@@ -74,7 +77,7 @@ export const BOARDS = [
   ['ป้อมตำรวจ POLICE', '#6b1420', '#fff'],
   ['ร้านสะดวกซื้อ 24 ชม.', '#0f8a5f', '#fff'],
   ['ตลาดนัด ทุกวันศุกร์', '#c22a7a', '#fff36a'],
-  ['ร้านชำ ของใช้ครบ', '#f3ead0', '#a3281a'],
+  ['โจ๊ก หมูสับ ไข่ลวก', '#fff3dc', '#8d1b14'],
   ['นกแก้ว  NOK KAEO', '#0f8a5f', '#ffe14d'],
   // village shops, from cell STORES on
   ['ร้านชำ ของใช้ครบ', '#f3ead0', '#a3281a'],

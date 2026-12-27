@@ -159,6 +159,7 @@ const main = /* glsl */ `
     c = mix(c, vec3(.42, .43, .36), smoothstep(.60, .70, n2.r * .55 + n4.g * .45) * .35);
     c = mix(c, vec3(.085, .105, .032), smoothstep(.56, .74, n2.g * .55 + n4.b * .3 + .28 * exp(-max(h, 0.) * 1.6)) * .55);
     c = mix(c, vec3(.20, .135, .078), smoothstep(.16, .0, h + (n4.r - .5) * .12) * .7);
+    c *= mix(vec3(1.), vec3(.30, .28, .26), smoothstep(2.9, 5.6, h + (a1.g - .5) * 2.2)); // up into the crown it takes the dark bark of the engine's boughs
     alb = c;
     ro = .86;
     slope = (a1.rg - .5) * vec2(.75, .10) + (a2.rg - .5) * vec2(.55, .10);

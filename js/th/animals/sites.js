@@ -26,6 +26,12 @@ const LOW = [
   ['snapper', 50, [3, -4, -1.6], 3.2, 2.4, 0.7, 0.8, 1],
   ['sergeant', 80, [-5, 4, -1.4], 5, 3.4, 0.8, 1.1, 1],
 ];
+// Single ones that belong to a spot: kind, lon, lat, about how high the floor is, which way it looks (degrees from the east, against the clock), what
+// it does, more. When it rains they are away.
+export const PETS = [
+  ['cat', 100.588637, 7.197867, 1.95, -79, 'sit', { coat: 1, seed: 7411, chin: 0.45 }], // Songkhla: before the painted fish in the lane, and looks up at them
+  ['cat', 100.588232, 7.198217, 2.4, 100, 'sleep', { coat: 4, seed: 7433 }], // on a bench by the lake
+];
 export const SITES = [
   // forests under protection
   S('park', 101.38, 14.42, 24000, { wild: true, big: true }), // Khao Yai
@@ -110,12 +116,33 @@ export const SITES = [
   S('shoal', 97.64777, 8.66931, 60, { schools: OVER(-5) }), // Similan, off the bay below the Sail Rock
   S('shoal', 99.30129, 6.48479, 60, { schools: OVER(-2.4) }), // Lipe, off Pattaya Beach
   S('shoal', 99.81491, 10.11649, 60, { schools: OVER(-1.9) }), // Ko Nang Yuan, the Japanese gardens in the eastern bay
-  S('shoal', 97.64705, 8.66647, 60, { schools: LOW }), // Similan, in the bay itself
+  // Similan, in the bay itself, and along the edge of the reef
+  S('shoal', 97.64705, 8.66647, 60, { schools: LOW }),
+  S('shoal', 97.64675, 8.66638, 60, {
+    schools: [
+      ['fusilier', 170, [0, 0, -3.6], 9, 34, 1.4, 1.8, 0.5],
+      ['snapper', 90, [4, -16, -4.6], 4, 7, 1.3, 1.4, 1],
+      ['sergeant', 60, [6, 12, -2.6], 5, 7, 0.9, 1.2, 1],
+    ],
+  }),
   S('shoal', 99.31177, 6.49324, 60, { schools: LOW }), // Lipe, before Ko Kra
   S('shoal', 98.766, 7.6785, 200, { blacktip: [-62, -110, 40, 30, [-0.45, -0.9], 5] }), // Maya Bay: young reef sharks before the beach
-  S('garden', 99.81479, 10.11649, 45),
+  // bommies: [east, north, size] from its middle: heads of coral as large as a car with everything on them
+  S('garden', 99.81479, 10.11649, 45, {
+    bommies: [
+      [8, -9, 1.7],
+      [-14, 4, 1.4],
+      [22, 12, 1.5],
+    ],
+  }),
   S('garden', 99.31218, 6.49324, 42), // Lipe, before Ko Kra
-  S('garden', 97.64723, 8.66642, 45), // Similan, the bay below the Sail Rock
+  S('garden', 97.64712, 8.66642, 52, {
+    bommies: [
+      [-14, -8, 1.6],
+      [-19, 14, 1.4],
+      [10, 4, 1.3],
+    ],
+  }), // Similan, the bay below the Sail Rock
   S('reef', 99.303, 6.487, 1900, { rich: 0.8 }), // Lipe, all round
   S('reef', 98.37, 7.6, 2500, { rich: 0.8 }), // Racha
   S('reef', 102.4, 11.97, 6000, { rich: 0.7 }), // Ko Chang, Ko Rang

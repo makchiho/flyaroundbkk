@@ -36,6 +36,7 @@ export function* swimming(A0, mask) {
     k = tall / 1.72,
     at = (n) => A0.bind[BONE[n]],
     hem = mix(at('thighL')[1], at('shinL')[1], f ? 0.36 : 0.66),
+    sleeve = mix(Math.abs(at('armL')[0]), Math.abs(at('foreL')[0]), 0.45), // from here outwards it is all arm
     // how far before the wrist a corner lies, along the arm; the sleeves end CUFF before it
     before = (P, i) => {
       const s = P[i * 3] * at('handL')[0] > 0 ? 'L' : 'R',
@@ -53,6 +54,9 @@ export function* swimming(A0, mask) {
         const [p, q] = [u - CUFF, v - CUFF];
         return p * q < 0 && Math.min(Math.abs(p), Math.abs(q)) > 0.002 ? p / (p - q) : far > 0.03 ? 0.5 : 0;
       }
+      // an arm has few corners round it, a sleeve many: drawn in to the same width the arm would lie some millimetres inside, and the hem be an edge
+      if (Math.min(Math.abs(P[i * 3]), Math.abs(P[j * 3])) > sleeve && Math.min(y, z) > at('handL')[1])
+        return far > 0.02 ? 0.5 : 0;
       if (Math.max(y, z) > hem + 0.1 || Math.abs(P[i * 3]) > 0.3) return 0;
       if ((y - hem) * (z - hem) < 0 && Math.min(Math.abs(y - hem), Math.abs(z - hem)) > 0.002) return (hem - y) / (z - y); // corners along the hem
       return far > (f ? 0.05 : 0.034) && Math.min(y, z) > 0.12 ? 0.5 : 0;
@@ -166,6 +170,25 @@ export function* swimming(A0, mask) {
     return [on.map((q, e) => q + o[e] * s_), lower ? (1 - t) * l : 1];
   };
 
+  // some of the collar is marked as hair in the picture; short hair does not reach down there. -> [a scrap of the collar, hair: stays where it is]
+  const painted = (p, red, green, blue, trunk) => {
+      const dark = red - Math.min(red, blue) > 0.5 && green < 0.5 && p[1] > mix(low, high, 0.6),
+        scrap = dark && !f && trunk > 0.5 && p[1] < collar + (p[2] < -0.005 ? 0.04 : -0.015), // further forward the beard is near
+        chin = p[1] > collar + 0.016 && p[2] > 0.055; // whatever it is marked as
+      return [scrap, (dark && !scrap) || chin];
+    },
+    // where hair meets skin two corners lie in one place; both stay, or one looks in through a crack
+    place = (p) => p.map((q) => Math.round(q * 5000)).join(),
+    stays = new Set();
+  const still = ['head', 'armL', 'armR'].map((n) => BONE[n]); // above the collar no others play a part
+  for (let i = 0; i < count; i++) {
+    if (i % 400 === 399) yield;
+    const p = [0, 1, 2].map((e) => A.pos[i * 3 + e]);
+    if (p[1] < collar || Math.abs(p[0]) > 0.2) continue;
+    let trunk = 0;
+    for (let e = 0; e < 4; e++) if (!still.includes(A.bones[i * 4 + e])) trunk += A.shares[i * 4 + e] / 255;
+    if (painted(p, ...mask(A.uv[i * 2], A.uv[i * 2 + 1]), trunk)[1]) stays.add(place(p));
+  }
   for (let i = 0; i < count; i++) {
     if (i % 200 === 199) yield;
     const p = [0, 1, 2].map((e) => A.pos[i * 3 + e]),
@@ -182,14 +205,11 @@ export function* swimming(A0, mask) {
       else if (['hips', 'spine1', 'spine2', 'chest', 'neck', 'clavL', 'clavR'].some((n) => BONE[n] === b)) share.trunk += w;
       else share.still += w;
     }
-    // some of the collar is marked as hair in the picture; short hair does not reach down there
-    const dark = red - Math.min(red, blue) > 0.5 && green < 0.5 && p[1] > mix(low, high, 0.6),
-      scrap = dark && !f && share.trunk > 0.5 && p[1] < collar + (p[2] < 0.03 ? 0.04 : -0.015), // in front the beard is near
-      hair = dark && !scrap;
+    const [scrap, hair] = painted(p, red, green, blue, share.trunk);
     inside[i * 2] = scrap ? Math.max(0.01, collar - p[1]) : collar - p[1];
     inside[i * 2 + 1] = share.arm[0] + share.arm[1] + share.still;
     if (bare[i]) ((inside[i * 2] = legs[0].top - p[1]), (inside[i * 2 + 1] = 3));
-    if (hair || bare[i]) continue;
+    if (hair || bare[i] || (p[1] > collar && stays.has(place(p)))) continue;
     // the folds of trousers hang on two bones unevenly; a leg bends evenly at the knee
     share.leg.forEach((w, s) => {
       const [thigh, shin] = ['thigh', 'shin'].map((n) => BONE[n + SIDES[s]]);
@@ -273,10 +293,14 @@ export function* swimming(A0, mask) {
     } else if (share.arm[0] + share.arm[1] > 0.5) {
       const s = SIDES[share.arm[0] > share.arm[1] ? 0 : 1],
         [a, b, d] = ['arm', 'fore', 'hand'].map((n) => at(n + s)),
-        [u, v] = to[1] < b[1] ? [b, d] : [a, b],
-        g = [0, 1, 2].map((e) => v[e] - u[e]),
-        t = clamp(g.reduce((r, q, e) => r + q * (to[e] - u[e]), 0) / g.reduce((r, q) => r + q * q, 0));
-      out = [0, 1, 2].map((e) => to[e] - u[e] - g[e] * t);
+        off = (u, v) => {
+          const g = [0, 1, 2].map((e) => v[e] - u[e]),
+            t = g.reduce((r, q, e) => r + q * (to[e] - u[e]), 0) / g.reduce((r, q) => r + q * q, 0);
+          return { t, o: [0, 1, 2].map((e) => to[e] - u[e] - g[e] * t) };
+        },
+        [upper, lower] = [off(a, b), off(b, d)],
+        w_ = ss(0.88, 1.1, upper.t);
+      out = [0, 1, 2].map((e) => mix(upper.o[e], lower.o[e], w_)); // goes over from one to the other round the elbow
     } else {
       const [a, b] = row(TRUNK[f], (p[1] - low) / (high - low));
       out = [to[0] / (a * a), 0, (to[2] - middle(p[1])) / (b * b)];
@@ -320,7 +344,7 @@ export function* swimming(A0, mask) {
     part[0] += 255 - part.reduce((r, q) => r + q, 0);
     for (let e = 0; e < 4; e++) ((bones[i * 4 + e] = even[n][e]?.[0] ?? 0), (shares[i * 4 + e] = part[e]));
   });
-  return {
+  const made = {
     pos,
     normal,
     bones,
@@ -333,6 +357,93 @@ export function* swimming(A0, mask) {
     hem,
     ankle: A.whole.barefoot ? 0 : legs[0].top,
   };
+  yield;
+  // the end of the old sleeve, or the torn layers a jacket leaves there, go under a new one
+  for (const s of SIDES) (cuff(made, at('fore' + s), at('hand' + s), BONE['fore' + s], BONE['hand' + s], f ? 0.0014 : 0), yield);
+  return made;
+}
+
+/** how far before the wrist each ring of a cuff lies, and how far outside whatever is in it */
+const RINGS = [[0.072, -0.002], [0.058, 0.001], [0.044, 0.0015], [0.03, 0.0015], [0.016, 0.0015], [0.002, 0.0018], [-0.012, 0.002], [-0.026, 0.002], [-0.037, 0.002], [-0.0365, -0.003]], // prettier-ignore
+  ROUND = 20;
+/**
+ * a new end for a sleeve, close round the wrist and up to the ball of the thumb; what it covers is drawn in and bends
+ * as it does. S: see swimming(); spare: room for a hand of few corners, whose triangles stand out between them
+ */
+function cuff(S, a, b, fore, hand, spare) {
+  const d = b.map((q, e) => q - a[e]),
+    l = hypot(...d),
+    n = d.map((q) => q / l),
+    m = hypot(n[1], n[0]),
+    u = [-n[1] / m, n[0] / m, 0], // two ways across the arm
+    v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]],
+    dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2],
+    under = [];
+  for (let i = 0; i < S.pos.length / 3; i++) {
+    const o = [0, 1, 2].map((e) => S.pos[i * 3 + e] - b[e]),
+      left = -dot(o, n),
+      [x, y] = [dot(o, u), dot(o, v)];
+    if (left > -0.062 && left < 0.09 && hypot(x, y) < 0.07) under.push({ i, left, r: hypot(x, y), turn: Math.atan2(y, x) });
+  }
+  const bent = (left) => Math.round(255 * ss(0.05, -0.035, left)),
+    wide = RINGS.map(([left]) => {
+      const reach = spare && left < -0.02 ? 0.016 : 0.011;
+      return Array.from({ length: ROUND }, (_, q) => {
+        const turn = (q / ROUND) * 2 * Math.PI;
+        let most = 0.024;
+        for (const c of under)
+          if (Math.abs(c.left - left) < reach && Math.cos(c.turn - turn) > 0.93)
+            most = Math.max(most, c.r * Math.cos(c.turn - turn));
+        return most;
+      });
+    }),
+    // even along the arm and round it
+    even = (g, j, q) => {
+      let sum = 0;
+      for (const y of [-1, 0, 1])
+        for (const x of [-1, 0, 1]) sum += g[clamp(j + y, 0, RINGS.length - 1)][(q + x + ROUND) % ROUND];
+      return sum / 9;
+    },
+    smooth = wide.map((w, j) => w.map((_, q) => even(wide, j, q)));
+  for (const { i, left } of under) {
+    if (left < (spare ? -0.045 : -0.037) || left > 0.07) continue;
+    const k = 1 - (spare ? 0.55 : 0.2) * ss(0.07, 0.05, left) * ss(-0.045, spare ? -0.035 : -0.028, left);
+    for (let e = 0; e < 3; e++) {
+      const on = b[e] - n[e] * left;
+      S.pos[i * 3 + e] = on + (S.pos[i * 3 + e] - on) * k;
+    }
+    S.bones.set([fore, hand, 0, 0], i * 4);
+    S.shares.set([255 - bent(left), bent(left), 0, 0], i * 4);
+  }
+  const from = S.pos.length / 3,
+    more = { pos: [], normal: [], bones: [], shares: [], uv: [], tangent: [], inside: [], index: [] },
+    // some place in the picture that is cloth: its colour is painted over
+    cloth = under.find((c) => S.inside[c.i * 2] > 0.02)?.i ?? 0;
+  RINGS.forEach(([left, out], j) => {
+    for (let q = 0; q < ROUND; q++) {
+      const turn = (q / ROUND) * 2 * Math.PI,
+        o = [0, 1, 2].map((e) => u[e] * Math.cos(turn) + v[e] * Math.sin(turn)),
+        r = smooth[j][q] + out + (left < 0.01 ? spare : 0);
+      more.pos.push(...o.map((w, e) => b[e] - n[e] * left + w * r));
+      more.normal.push(...o, 0);
+      more.tangent.push(...n, 1);
+      more.uv.push(S.uv[cloth * 2], S.uv[cloth * 2 + 1]);
+      more.bones.push(fore, hand, 0, 0);
+      more.shares.push(255 - bent(left), bent(left), 0, 0);
+      more.inside.push(0.0395 + left, 1);
+      if (j) {
+        const [c, e] = [from + (j - 1) * ROUND, from + j * ROUND],
+          w = (q + 1) % ROUND;
+        more.index.push(c + q, e + q, c + w, c + w, e + q, e + w);
+      }
+    }
+  });
+  for (const k in more) {
+    const all = new S[k].constructor(S[k].length + more[k].length);
+    all.set(S[k]);
+    all.set(more[k], S[k].length);
+    S[k] = all;
+  }
 }
 /** all of it at once */
 export function swimwear(A, mask) {

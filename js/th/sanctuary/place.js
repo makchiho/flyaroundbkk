@@ -11,6 +11,7 @@ export const place = {
   pads: [
     // the wooded head of land: the survey took the crowns for the ground
     { poly: [[8,-72],[32,-106],[60,-106],[86,-54],[80,-30],[84,-4],[64,-14],[56,-44],[24,-54]], y: 0.6, soft: 12, cap: true },
+    { x: -45, z: 146, r: 24, y: 11, soft: 62 }, // the hill the deck stands on: the survey smoothed it away with the town behind
     // the court and the banks of the lagoon
     { poly: [[-128,16],[-60,-22],[-20,-46],[20,-46],[62,-26],[62,20],[36,46],[32,76],[4,98],[-48,105],[-108,105],[-122,80]], y: 0, soft: 17 },
     { poly: [[-113,60.8],[-47,59.8],[-27,65],[-20.5,71],[-18.2,76.5],[-21,79.2],[-34,79.2],[-49.5,76],[-59.5,89.2],[-79,89.2],[-87.6,82.4],[-96,69.8],[-109.5,66.6]], y: -3.2, soft: 2.6, dry: true, pool: -0.7 },

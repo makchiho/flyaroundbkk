@@ -8,7 +8,7 @@ const S = K.STONE.rose, L = K.STONE.laterite, W = { ...L, carve: S.low, block: S
 const F = 1.2, AVENUE = -12.7, STAIR = { z: 87.5, y: -0.8, l: 8.2, h: 2.08, n: 5 }; // prettier-ignore
 const door = { w: 1.05, h: 2.1 };
 export function build(P) {
-  P.flood(0xffd4a4, 0.85, 16);
+  P.flood(0xffd4a4, 0.85, 16, 0, { aloft: [8, 1.4] }); // the tower, the aim of the whole way, has lamps of its own
   // ---- the tower and its rooms ----
   P.part('cell', { near: 260, close: 8 }, cell);
   P.part('tower', { near: 320, close: 8 }, (g) => K.tiers(g, S, 5.35, F + 10.6, 15.2, { n: 5, shape: (t) => (1 - t ** 1.25) ** 0.86, bud: 0.2, ruin: 0.06 })); // prettier-ignore

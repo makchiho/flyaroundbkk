@@ -137,7 +137,7 @@ export function form(k, st, s, L, W, H) {
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
   } else if (k === 2) {
-    if (st === S2.SCHOOL || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+    if ((st === S2.SCHOOL && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
       f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
       f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
       f.rl = st === S2.HOUSE || st === S2.HOTEL ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
@@ -291,17 +291,17 @@ function style(k, o, r) {
   }
   if (k === 2) {
     if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
-    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? S2.SCHOOL : S2.OFFICE;
     if (use === USE.RESORT) return !city && H < 13 ? S2.HOTEL : S2.FLATS;
     if (use === USE.SHOP && o.sells) return S2.SHOPS;
     if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
-    if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.SCHOOL) : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
-    if (o.shed !== undefined) return o.shed;
+    if (o.shed >= 0) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
     if (use === USE.MONKS && !city) return S5.MARKET; // the open sala of a temple
@@ -468,6 +468,41 @@ export function beside(roads, k, S, round = null, reach = 48) {
   return out;
 }
 let sheet = null; // a megabyte, used again for every cell
+// One house, a box (i: where it begins in cell.a) or an outline (ring). Whatever is found out about it later has its place from the beginning:
+// where some have a field and others not, browsers throw away what they had made fast and begin again, which took longer than all the rules
+class House {
+  constructor(ring, i, k, use, x, z, L, W, H, s) {
+    this.ring = ring;
+    this.i = i;
+    this.k = k;
+    this.use = use;
+    this.x = x;
+    this.z = z;
+    this.L = L;
+    this.W = W;
+    this.H = H;
+    this.s = s;
+    this.c = 0.5;
+    this.n = 0.5;
+    this.id = 0;
+    this.walls = null;
+    this.shed = -1;
+    this.tiled = false;
+    this.low = false;
+    this.guests = false;
+    this.st = 0; // a style that is settled before the look at the street, by broad()
+  }
+}
+// Out in the country what the map calls large and broad is a school, a hospital, an office of the authorities: long floors behind galleries, unless
+// it is said to be a shop. The painter knew it for a mall and drew panes five metres high round all its walls. Low towers are flats and offices
+function broad(o, b, poly) {
+  if (o.k !== 3 && o.k !== 4 && o.k !== 6) return;
+  if (o.ring ? poly.p[o.ring[0] * 3 + 1] > 0 : o.k !== 6 && b[o.i + 3] >> 8) return; // a station that hangs over its street, the upper part of a tower
+  if (o.k !== 6) {
+    if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
+  } else if (o.use === USE.FARM || o.use === USE.WORKS) o.k = 5;
+  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = S2.SCHOOL));
+}
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
@@ -488,10 +523,11 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
   if (a)
     for (let i = 0; i < a.length; i += 4) {
       const lo = b[i + 3] & 255,
-        an = (b[i] / 65535) * 3.14159265,
-        o = { i, k: lo & 15, use: lo >> 4, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
-      if (o.k === 9 || o.k === 10) continue;
-      o.s = seedOf(a[i], a[i + 1], b[i]);
+        an = (b[i] / 65535) * 3.14159265;
+      if ((lo & 15) === 9 || (lo & 15) === 10) continue;
+      const o = new House(null, i, lo & 15, lo >> 4, (a[i] / 65535 - 0.5) * S, (0.5 - a[i + 1] / 65535) * S, a[i + 2] / 50, a[i + 3] / 50, b[i + 1] / 20, seedOf(a[i], a[i + 1], b[i])); // prettier-ignore
+      o.c = Math.cos(an);
+      o.n = Math.sin(an);
       if (o.k !== 8) plan.box(o.x, o.z, o.c, o.n, o.L / 2, o.W / 2, 1 + ((all.length + 1) % 255));
       put(o);
       o.walls = [
@@ -519,8 +555,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
             j = Math.floor((z - nx * t - nz * 0.7 + S / 2) * plan.k);
           if (i >= 0 && j >= 0 && i < plan.n && j < plan.n) plan.bits[j * plan.n + i] = o.id;
         }
-  for (const o of all) {
-    if (!LOW_KINDS.has(o.k)) continue;
+  // (a function of its own and not the body of a loop: a browser makes a running loop fast once and everything that is called once more)
+  const dress = (o) => {
     const E = E0 + S / 2 + o.x,
       N = N0 + S / 2 - o.z,
       reg = region(E, N);
@@ -658,7 +694,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
         fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
       }
     }
-    let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    let st = hut || (o.st && o.k === 2 ? o.st : 0) || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
     o.guests = o.k === 2 && st === S2.HOTEL;
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
@@ -675,6 +711,10 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (o.low) b[o.i + 1] = Math.round(o.H * 20);
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
+  };
+  for (const o of all) {
+    if (landKind) broad(o, a ? b : null, poly);
+    if (LOW_KINDS.has(o.k)) dress(o);
   }
   if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
@@ -710,7 +750,10 @@ export function* rings(poly) {
     const q = a[from * 5 + 3],
       L = Math.max(...walls.map((w) => w[4])),
       per = sum / 2;
-    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, use: (Math.floor(q) >> 4) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
+    const o = new House([from, roof, v], -1, Math.floor(q) & 15, (Math.floor(q) >> 4) & 15, x / sum, z / sum, L, Math.max(per - L, 4), a[from * 5 + 4], q - Math.floor(q)); // prettier-ignore
+    o.id = id;
+    o.walls = walls;
+    yield o;
   }
 }
 // what the two bytes of a house say
