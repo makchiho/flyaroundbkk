@@ -8,7 +8,7 @@ import { GAMES, OPS } from './wire.js';
 const { hypot, round, random } = Math,
   OP = Object.fromEntries(OPS.map((o, i) => [o, i])),
   G = Object.fromEntries(GAMES.map((g, i) => [g, i])),
-  LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3 }, // ms an offer stands
+  LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3, evening: 3 * 3600e3 }, // ms an offer stands
   LEAD = { race: 6000, photo: 6000 }, // ms from the start being given to the moment itself
   THERE = 30, // metres from the finish that count as there
   FASTEST = 110; // m/s: whoever says to have been quicker than that is not believed
@@ -27,11 +27,16 @@ export class Together {
   send(op, g, more = {}) {
     this.net.play({ op: OP[op], game: G[g.game], id: g.id, E: g.E, N: g.N, t: g.t0 || this.clock.now(), x: g.x, ...more });
   }
-  mine = () => [...this.games.values()].find((g) => g.inn && g.state !== 'over');
+  mine = () => [...this.games.values()].find((g) => g.inn && g.state !== 'over' && g.game !== 'evening');
+  // the evening of a festival (js/th/lanna/evening.js) goes on beside the games: { game: 'evening', x: which one }. Only friends hear of it
+  evening = () => [...this.games.values()].find((g) => g.inn && g.state !== 'over' && g.game === 'evening');
+  knew = new Set(); // evenings I have been asked to: nobody is asked twice, not even when the friend was cut off meanwhile
+  /** the offer once more, for a friend who has come later: whoever has heard it already is not asked again */
+  again = (g) => g.by === 'me' && g.state === 'offer' && this.send('offer', g);
   key = (o, id) => (o === 'me' ? 'me' : o.tag) + ':' + id;
   // ---- what I do ----
   offer(game, { E, N, x = 0 }, me) {
-    const was = this.mine();
+    const was = game === 'evening' ? this.evening() : this.mine();
     if (was) this.leave(was);
     const g = { game, id: 1 + ((random() * 65000) | 0), by: 'me', E, N, x, from: { E: me.E, N: me.N }, state: 'offer', with: new Set(), inn: true, t0: 0, results: [], made: this.clock.now() }; // prettier-ignore
     this.games.set(this.key('me', g.id), g);
@@ -42,7 +47,7 @@ export class Together {
   }
   join(g) {
     if (g.state === 'over' || g.by === 'me' || (g.state === 'on' && g.game !== 'convoy' && g.game !== 'photo')) return false;
-    const was = this.mine();
+    const was = g.game === 'evening' ? this.evening() : this.mine();
     if (was && was !== g) this.leave(was);
     g.inn = true;
     this.send('join', g, { x: g.by.tag });
@@ -74,12 +79,21 @@ export class Together {
       game = GAMES[p.game],
       now = this.clock.now();
     if (!op || !game) return; // from a newer page
+    const eve = game === 'evening';
+    if (
+      eve &&
+      (!o.friend ||
+        op === 'start' ||
+        (op === 'offer' && (p.x > 1 || this.games.has(this.key(o, p.id)) || this.knew.has(this.key(o, p.id)))))
+    )
+      return;
     if (op === 'offer') {
       // not more than one in ten seconds from the same person, whatever the page of that person does
       if (now - (this.heard.get(o.tag) ?? 0) < 10e3) return;
       this.heard.set(o.tag, now);
       const g = { game, id: p.id, by: o, E: p.E, N: p.N, x: p.x, from: { E: o.s?.E ?? p.E, N: o.s?.N ?? p.N }, state: 'offer', with: new Set([o]), inn: false, t0: 0, results: [], made: now }; // prettier-ignore
-      for (const q of [...this.games.values()]) if (q.by === o && !q.inn) this.games.delete(this.key(o, q.id));
+      for (const q of [...this.games.values()])
+        if (q.by === o && !q.inn && (q.game === 'evening') === eve) this.games.delete(this.key(o, q.id));
       this.games.set(this.key(o, p.id), g);
       return this.tell('offer', g);
     }

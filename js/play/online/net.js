@@ -1,6 +1,6 @@
 // The connection to the other players: who is there, where they are, what they say. No picture and no page in here, so that the tests and the
 // bots (server/bots.mjs) use the very same code. The game talks to index.js, not to this.
-import { M, BYE, VERSION, HIDDEN, AREA, In, Out, readMove, writeMove, moveLength, writeLook, readLook, writePlay, readPlay, areaOf } from './wire.js'; // prettier-ignore
+import { M, BYE, KNOWS, VERSION, HIDDEN, AREA, In, Out, readMove, writeMove, moveLength, writeLook, readLook, writePlay, readPlay, areaOf } from './wire.js'; // prettier-ignore
 import { Teller, Track } from './track.js';
 const steady = () => performance.now(),
   ALIVE = 40000, // ms without a word after which a sign of life is due
@@ -243,7 +243,9 @@ export class Net {
       this.players = r.u16();
       this.pace = r.u8() / 100;
       l.hall = r.u16();
-      this.world = !!(r.u8() & 1);
+      const knows = r.u8();
+      this.world = !!(knows & KNOWS.world);
+      this.evenings = !!(knows & KNOWS.evening); // an older server would take the word for a fault of ours
       clearTimeout(l.late);
       // the same hall twice: the older line goes, the server has seen to it
       this.stamp(t, steady() - l.asked);

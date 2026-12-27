@@ -5,7 +5,7 @@
 import { country, guests } from '../andaman-life.js';
 import { plant } from './shops.js';
 const { sin, cos, PI, abs } = Math;
-const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2, TILES = 0xb5562c; // prettier-ignore
+const RED = 0x7e1a14, GREEN = 0x2f7a5a, GOLD = 0xd8a63a, STONE = 0xb4aea2, TILES = 0x9a3f22; // prettier-ignore
 
 /** a roof whose eaves and ridge rise towards both ends, w wide and d deep, its eaves at y and the ridge `rise` above them */
 function swallow(g, w, d, y, rise, lift = 0.75) {
@@ -263,10 +263,15 @@ function wing(g) {
     .box(0, 0.25, -4.6, 5.0, 3.0, 6.6)
     .ink('granite', STONE)
     .box(0, 0.25, -1.28, 5.0, 0.7, 0.06);
-  g.ink('lacquer', 0x8a1f18)
-    .box(-1.1, 0.25, -1.27, 1.1, 2.2, 0.07)
-    .ink('granite', 0x6a7a70)
-    .box(-1.1, 2.45, -1.24, 1.4, 0.12, 0.12, { under: true });
+  g.ink('lacquer', 0x8a1f18).box(-1.1, 0.25, -1.29, 1.1, 2.2, 0.07);
+  // two leaves with sunk panels and rings of brass
+  if (g.fine)
+    for (const m of [-1, 1]) {
+      const x = -1.1 + m * 0.275;
+      for (const [y, h] of [[0.3, 0.75], [1.12, 0.22], [1.42, 0.95]]) g.ink('lacquer', 0x5e1410).box(x, y, -1.255, 0.4, h, 0.012).ink('lacquer', 0x9a2a1e).box(x, y + 0.05, -1.25, 0.3, h - 0.1, 0.014); // prettier-ignore
+      g.ink('plain', 0x1a0c0a).box(-1.1, 0.25, -1.252, 0.02, 2.2, 0.01).ink('bronze', 0xb08a40).ball(-1.1 + m * 0.08, 1.24, -1.235, 0.045, 0.045, 0.025, 8); // prettier-ignore
+    }
+  g.ink('granite', 0x6a7a70).box(-1.1, 2.45, -1.24, 1.4, 0.12, 0.12, { under: true });
   g.ink('room', 0x4a2a18, { seed: 0.7 }).quad([0.5, 1.2, -1.27], [1.7, 1.2, -1.27], [1.7, 2.3, -1.27], [0.5, 2.3, -1.27]);
   if (g.fine) for (let i = 0; i < 6; i++) g.ink('glaze', GREEN).box(0.6 + i * 0.2, 1.2, -1.24, 0.05, 1.1, 0.05);
   g.at(0, 0, -4.6, 0, 1, (g) => {

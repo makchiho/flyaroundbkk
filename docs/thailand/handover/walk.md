@@ -214,3 +214,10 @@ Wat Arun beyond.
 - **Something may come where it is about to land**: places made by hand are there later than the houses (the market hall of Maeklong). Until all of them
   round there stand, E waits in the air as from the map; and on the way down `stays()` looks every 0.15 s whether the place is still free, else it goes
   elsewhere. below.mjs puts a hall there on purpose ("a hall comes"). Pictures: walk-19.jpg.
+- **Off the flying tuk-tuk the camera goes round it** (`shy()` and `round()` in js/play/descent.js): it used to be blended in a straight line across the roof,
+  which filled up to a third of the picture. Leaving the flight puts the camera back over the map, so `play.enter` keeps where it was (`eye`). In and out of
+  vehicles the glide in js/play/camera.js takes a bow as well (`bow()`). Measure: `node tools/dev/walk/swing.mjs lon,lat metres headings`. Picture: walk-20.jpg.
+- Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
+- **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
+  Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
+  (spot.js) never stand on asphalt and were not affected. Whoever asks solid.street "is this a road?" should know it.

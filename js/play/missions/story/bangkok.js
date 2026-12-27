@@ -85,7 +85,12 @@ export default [
           at: 'hlp-front',
           cast: { jaem: [0.6, 3.4, 200, 'umbrella'], tonkhao: [1.9, 3.1, 215, 'map'], tok: [-0.6, 2.6, 160, 'sit'] },
           you: [0, 0, 10],
-          shots: { 0: ['crane', 'hlp-roof', 'jaem', 26, 5], 2: ['two', 'tonkhao', 'jaem'], 4: ['close', 'tok'] },
+          shots: {
+            0: ['toward', 'hlp-roof', 5.5, 0.34],
+            2: ['two', 'tonkhao', 'jaem'],
+            3: ['close', 'tok'],
+            4: ['close', 'jaem'],
+          },
           music: 'home',
         },
         ['jaem', 'สามสิบแปดปีก่อน ฉันก็เจอมันบนนั้น', 'Thirty-eight years ago I found it right up there.'],

@@ -100,6 +100,15 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - **Roads by the sea** are laid on `even()`, which now has the rules of the shore as `sample()` has them, and lies 1.2 m above the sea at least.
   `node tools/dev/ground/causeways.mjs` counts over all coasts what stands more than 6 m above the ground on both sides: 21 km before, 0.11 km now.
 - The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
+- They count roofs and rows of trees by the sea too: Nathon lay 30 m up on a wall, Ko Samet's guest houses on tree tops (13 m, now 5). `towns()` and
+  `waterfront()` lay a ramp from the shore to the low ground 90 m and more behind it, in towns only. The sums of a tile reach beyond its edge and are
+  added up in the question, so there is no seam. Of 6400 places in towns 60 m from the sea 487 are still higher than 8 m (1030 before); most lie on real
+  slopes, not looked at one by one. Whatever `sample()` takes off by the sea `even()` must take off as well, or roads hang in the air (worker.mjs).
+- Colour of the rock by region: `earthAt()` in soil.js sets `uStone` (limestone, sandstone on the plateau, granite by `graniteAt()`); a place names its
+  own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
+  Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
+- The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
+- `GRANITE` (height.js): tiles without limestone walls: Ko Tao, Pha Ngan, Samui, Phuket. The Similan islands have no fine tile, so nothing can be set there.
 - High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.
 - The bed of the sea has one rule near and far (`sea_`, `meadow()`); two rules drew a straight line through the water 150 m out.
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
@@ -150,7 +159,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Walls of rock from afar (a dot wider than 0.3 m) take the photograph of the cliff at 160 m instead of 9 m (`big` in js/shade/land.js), same reads.
 - Hills in still water are not in the mirror's picture (js/engine.js leaves the land out), the water looks for them: `hillsIn()`, 16 steps of one read. Only
   in the water's own program does it find the exact place and give walls the colour of rock (`WALLS`). Its ray must tilt as little as `mirrored()`
-  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones do not look at all (`uHills` 0): there the trees still float.
+  does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones have neither this search nor any mirror picture; only `?lite` has the picture without the search, so there trees float: a test view, no device.
 - Compile times scatter by a tenth and by the hour: compare in turns, six rounds, never with yesterday's number.
 - Never let the height of a step change with the place when steps are counted from the sea (`stair()`): 500 m up it tilts every terrace. And never average two
   level things: between wide steps and terraces there is a bank (`steep`).

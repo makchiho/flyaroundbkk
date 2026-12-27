@@ -15,19 +15,19 @@ export default [
     about: ['สามร้อยคนรอดูลิเก พระเอกติดอยู่บนทางด่วน', 'Three hundred people wait for the opera. The hero is stuck across town.'],
     at: 'likay-soi',
     who: 'phra_ek',
-    minutes: 6,
+    minutes: 7,
     gives: { baht: 500, outfit: 'likay-sash' },
     steps: [
       meet('phra_ek', 'likay-soi', ['หาพระเอกลิเก', 'Find the leading man'], [
         ['phra_ek', 'อย่าเพิ่งหัวเราะ ผมแต่งหน้าเสร็จในแท็กซี่', 'Don’t laugh. I did the make-up in a taxi.'],
         ['phra_ek', 'แท็กซี่ไปส่งผิดวัด วัดชื่อเดียวกันมีสี่วัด', 'It took me to the wrong temple. There are four with that name.'],
-        ['phra_ek', 'อีกหกนาทีผมต้องสู้กับโจรป่า แล้วผมก็คือคนที่ชนะ', 'In six minutes I fight a bandit. And I’m the one who wins.', { act: 'pose' }],
+        ['phra_ek', 'อีกเจ็ดนาทีผมต้องสู้กับโจรป่า แล้วผมก็คือคนที่ชนะ', 'In seven minutes I fight a bandit. And I’m the one who wins.', { act: 'pose' }],
       ], { scene: { hour: 20.2 } }), // prettier-ignore
       ride('scooter', 'likay-soi', { as: 'likay', with: 'phra_ek' }),
       go('likay-fair', {
         by: 'scooter',
         r: 12,
-        time: 330,
+        time: 420,
         whole: 0.6,
         goal: ['พาพระเอกไปให้ทันงานวัด', 'Get him to the temple fair in time'],
         music: 'likay',
@@ -72,6 +72,7 @@ export default [
   }),
   side({
     id: 'side/saensaep',
+    after: [], // one of the three that are open from the beginning
     name: ['เรือหรือวิน', 'Boat or Bike'],
     about: ['เรือคลองแสนแสบกับวินมอเตอร์ไซค์เถียงกันมาเก้าปี ว่าใครเร็วกว่า', 'Canal boat or motorcycle taxi? A nine-year argument.'],
     at: 'saensaep-win',

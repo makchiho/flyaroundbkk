@@ -197,7 +197,9 @@ export const plant = (m, r, s = 1) => {
 // a bed along a wall from x0 to x1: an edge of bricks filled with earth, flowering shrubs and tall leaves in it. drop: how far the ground lies below
 export const bed = (m, x0, x1, drop, r) => {
   const w = 0.75;
-  m.ink(0xb8a894, brick, r(1) * 255, r(2) < 0.5 ? 0 : 1).box(x0, x1, -drop - 0.3, 0.1 - drop, 0.02, w, 'd');
+  const w0 = Math.min(0, m.ground(x0, w, -drop) + drop, m.ground(x1, w, -drop) + drop); // on a slope its lower end is a wall, and goes deep: see DEEP in terrace.js
+  if (w0 < -0.9) return m;
+  m.ink(0xb8a894, brick, r(1) * 255, r(2) < 0.5 ? 0 : 1).box(x0, x1, w0 - drop - (m.land ? 1.6 : 0.3), 0.1 - drop, 0.02, w, 'd');
   m.ink([0.09, 0.055, 0.035], yard, 1).top(x0 + 0.09, x1 - 0.09, 0.1, w - 0.09, 0.105 - drop);
   const n = Math.max(1, Math.round((x1 - x0) / 0.75)),
     kind = r(3);
