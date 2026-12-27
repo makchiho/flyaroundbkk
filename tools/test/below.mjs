@@ -42,6 +42,7 @@ const B = await open(`?still&n=1&lite&at=${lon},${lat},160,0,25,8`),
   { play, walk, solid } = await import('../../js/play/index.js'),
   { updateMods } = await import('../../js/mods.js'),
   { Vector3 } = await import('three'),
+  net = await import('../../js/traffic/net.js'),
   bird = await import('../../js/mod/bird.js'),
   { stands } = await import('../../js/th/index.js'), // what is made by hand there comes later
   wait = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -143,6 +144,11 @@ for (let i = 0; i < many; i++)
           `run over or fallen, from ${[site.x, site.y, site.z].map(f)} street class ${st?.class} off ${f(st?.off)} half ${f(st?.half)}`,
         );
       if (b.mode === 'foot' && g.kind === 'asphalt' && st?.class < 5 && st.off < st.half) wrong.push('in the traffic');
+      if (b.mode === 'foot' && g.kind === 'asphalt')
+        for (const e of [...net.edges.values()].flat()) {
+          const q = e.c < 5 && !(e.over?.[0] > 2.5) && net.on(e, b.x, -b.z);
+          if (q && Math.abs(q.o) < e.w / 2) wrong.push(`where cars drive, ${f(q.o)} m off the middle of ${f(e.w)}`);
+        }
       if (solid.inside(b.x, b.z, 0.25, b.y + 0.6, 0.9).length) wrong.push('inside something');
       if ((b.mode === 'swim') !== (hint === 'Jump into the water')) wrong.push(`said "${hint}" and it is ${b.mode} on ${g.kind}`);
       if (!hint) wrong.push('no hint');
