@@ -164,16 +164,30 @@ function offer(me, reach) {
     },
   };
 }
+/** who minds a stand now and where: { x, z, yaw, kind, sit, role }, or null; sit: height of their seat, 0 for those who stand */
+export function minder(s) {
+  if (!isOpen(s) || s.sells === 'pump') return null;
+  const [x, z, yaw] = s.keeper;
+  const { sit = 0, role = null } = STANDS[s.kind];
+  return { x, z, yaw, kind: WORK[s.sells] || 'market', sit, role };
+}
 function staff() {
   const { folk, me } = play;
   if (!folk?.stall) return;
   for (const [id, who] of staffed) if (!round.some((s) => s.id === id)) (who.remove?.(), staffed.delete(id));
   for (const s of round) {
     if (staffed.size >= 14) break;
-    const kind = WORK[s.sells] || 'market';
-    if (staffed.has(s.id) || !isOpen(s) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED || s.sells === 'pump') continue;
-    const [x, z, yaw] = s.keeper,
+    if (staffed.has(s.id) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED) continue;
+    const who = minder(s);
+    if (!who) continue;
+    const { x, z, yaw, kind, sit, role } = who,
       [E, N] = toCountry(x, z);
+    if (sit) {
+      // y is given, or they would be put on top of whatever stands there
+      const act = [null, 'phone', 'talk'][s.seed % 3];
+      staffed.set(s.id, folk.put({ id: 'stall ' + s.id, E, N, y: s.y, yaw, role, sit, act, goods: s.goods }) || {});
+      continue;
+    }
     // they put the keeper three quarters of a metre behind the place they are given
     staffed.set(
       s.id,

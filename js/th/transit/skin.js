@@ -47,7 +47,7 @@ export const MANY_VS =
   HEAD +
   `
 attribute vec4 iA, iB, iC;
-uniform vec3 uLiv[48];
+uniform vec3 uLiv[${Object.keys(LIVERIES).length * 4}];
 flat varying vec4 vI;
 vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 void main() {
@@ -70,8 +70,10 @@ void main() {
     vec2 q = turn(aS, iC.z);
     p.xz += q - aS;
     n.xz = turn(n.xz, iC.z);
-  } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
-    p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+  } else if (k == ${K.leaf} || k == ${K.slide}) {  // a door that slides open, and its glass; w: how far, 1/50 m, to the front or the back
+    // seed 1 and 2: only when those on the right (bit 128) or on the left (256) do. A fan below nothing: not all the way yet, or not any more
+    float f = aK.y > .5 && aK.y < 1.5 ? float((fl >> 7) & 1) : aK.y > 1.5 && aK.y < 2.5 ? float((fl >> 8) & 1) : 1.;
+    p.x += f * float((fl >> 4) & 1) * clamp(1. + min(iC.z, 0.), 0., 1.) * (aK.w - 128.) * .02;
   } else if (k == ${K.flap}) {  // a ramp let down while the doors are open; s, t: the place seen from its hinge, w: how far, 1/50 radian
     // seed 2 and 3: the flaps and the plates on the wing of an airliner, which go as far as the hundreds and the hundred thousands of iC.y say
     float f = aK.y < 1.5 ? float((fl >> 4) & 1) : aK.y < 2.5 ? mod(iC.y, 1000.) * .01 : floor(iC.y / 1000.) * .01;
@@ -99,10 +101,16 @@ void main() {
   vS = aS;
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   if (slot > 0) vC.rgb = uLiv[int(iB.z + .5) * 4 + slot - 1];
+  if (k == ${K.who}) {  // somebody in a train of the city, there when it is as full as that; w: 0 skin, 1 shirt, 2 legs, 3 hair
+    float h = fract(aK.y * .137 + iC.x * 6.19), q = fract(h * 23.7), r = fract(h * 61.9);
+    vC.rgb = aK.w < .5 ? mix(vec3(.30, .17, .11), vec3(.55, .36, .25), q) : aK.w < 1.5 ? (q < .4 ? vec3(.62) * (.6 + .4 * r) : q < .6 ? vec3(.04, .05, .07) : q < .75 ? vec3(.12, .20, .38) : q < .88 ? vec3(.55, .22, .20) : vec3(.20, .36, .27))
+      : aK.w < 2.5 ? mix(vec3(.03, .035, .05), vec3(.10, .12, .20), r) : vec3(.014, .011, .010);
+  }
   vK = aK;
   vI = vec4(iB.w, iC.x, iC.w, iC.z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   if (k == ${K.glow}) gl_Position = lamp(gl_Position, fl);
+  if (k == ${K.who} && fract(aK.y * .137 + iC.x * 6.19) > iC.w) gl_Position = vec4(0., 0., -2., 1.);
 }`;
 export const ONE_VS =
   HEAD +
@@ -262,9 +270,15 @@ void main() {
     ro = .3;
   } else if (k == ${K.floor}) {
     // steel plate or lino with grit trodden into it
-    a *= .72 + .5 * n.g;
-    a *= 1. - .3 * smoothstep(.5, .75, g.g) * fine;
-    ro = .55 + .2 * n.r;
+    if (vK.w > .5) {  // the clean one of the city's trains: speckles, and a little polish
+      a *= .95 + .1 * n.r;
+      a *= 1. + .16 * (g.g - .5) * fine;
+      ro = .3 + .1 * n.g;
+    } else {
+      a *= .72 + .5 * n.g;
+      a *= 1. - .3 * smoothstep(.5, .75, g.g) * fine;
+      ro = .55 + .2 * n.r;
+    }
   } else if (k == ${K.text}) {
     vec4 c = texture2D(tText, vS);
     if (vK.w > 1.5) {  // letters painted on, in the colour of the livery
@@ -477,7 +491,7 @@ void main() {
   c += uSunCol * pow(max(dot(N, H), 0.), 900.) * 30. * f * (1. - vC.a);
   float dirt = smoothstep(.5, .8, texture2D(tNoise, vS * .4 + vK.y * .2).g) * .10 + .02;
   c += dirt * (uSkyCol * .5 + uSunCol * max(dot(N, uSun), 0.) * .2) * .5;
-  float tint = vK.w / 255.;
+  float tint = int(vK.x + .5) == ${K.slide} ? .24 : vK.w / 255.;
   gl_FragColor = vec4(c * vC.rgb, 1. - (1. - f) * (1. - tint) * (1. - dirt));
 }`;
 export const CAST_FS = `

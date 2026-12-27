@@ -58,7 +58,8 @@ const climb = (v, lane) => {
 };
 // past the opening on the side of the rails, then to x
 const along = (S, v, x, z) => {
-  const free = S.e + S.f * Math.min(2.2, S.deep / 2),
+  const wall = Math.min(...S.ways.map((w) => Math.min(Math.abs(w.a - S.e), Math.abs(w.b - S.e)))), // from the edge to the stairs
+    free = S.e + S.f * Math.min(2.2, S.deep / 2, Math.max(0.9, wall - 0.45)),
     ahead = (x - v.hi) * v.k > 0;
   return ahead ? [[x, z]] : [[v.hi + v.k * 1.1, free], [x, free], [x, z]]; // prettier-ignore
 };

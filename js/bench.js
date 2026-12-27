@@ -1,5 +1,5 @@
 // The speed test, on the address ?bench: six places, ten seconds of flight over each, then one screen to take a picture of: frames a second (the middle
-// one and the slowest hundredth), the graphics card, triangles and draw calls. Loading is waited for and not counted. The page chooses its sharpness as
+// one and the slowest hundredth), milliseconds (mean and worst), the graphics card, triangles and draw calls. Loading is waited for and not counted. The page chooses its sharpness as
 // it does for every visitor (js/govern.js); ?bench=fixed holds the setting it begins with, to compare two versions on one machine.
 // Nothing is sent anywhere.
 import { ll } from './place.js';
@@ -17,14 +17,20 @@ export const FLIGHT = [
 export const SECONDS = 10; // of each place that count
 const SETTLE = 3, // seconds after loading for the page to find its sharpness
   LONGEST = 60; // seconds that are given to loading
-/** Frames in milliseconds: { n, mid, low }, frames a second of the middle one and of the slowest hundredth on average */
+/** Frames in milliseconds: { n, mid, low, mean, worst }, mid and low: frames a second of the middle one and of the slowest hundredth on average */
 export function sums(ms) {
-  if (!ms.length) return { n: 0, mid: 0, low: 0 };
+  if (!ms.length) return { n: 0, mid: 0, low: 0, mean: 0, worst: 0 };
   const s = [...ms].sort((a, b) => a - b),
     h = s.length >> 1,
     mid = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2,
     worst = s.slice(-Math.max(1, Math.round(s.length / 100)));
-  return { n: s.length, mid: 1000 / mid, low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0) };
+  return {
+    n: s.length,
+    mid: 1000 / mid,
+    low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0),
+    mean: s.reduce((a, b) => a + b, 0) / s.length, // milliseconds, like the longest single frame
+    worst: s.at(-1),
+  };
 }
 export function card(gl) {
   const x = gl.getExtension('WEBGL_debug_renderer_info');
@@ -62,7 +68,11 @@ export const oneLine = (r) =>
     r.card.replace(/\s*\|\s*/g, ' '),
     `${r.all.mid.toFixed(0)} fps (slowest ${r.all.low.toFixed(0)})`,
     r.rows.map((q) => `${q.name.split(', ').pop()} ${q.mid.toFixed(0)}/${q.low.toFixed(0)}${q.there ? '' : '*'}`).join(', '),
+    `ms mean/worst ${r.rows.map((q) => `${q.mean.toFixed(1)}/${q.worst.toFixed(0)}`).join(' ')}`,
+    `page ${r.page.join('x')} at ${+r.ratio.toFixed(2)}`,
     `drawn ${r.size.join('x')} at ${r.rows.map((q) => q.scale.toFixed(2)).join(' ')}${r.fixed ? ' fixed' : ''}`,
+    // the rung of js/govern.js at each place, 0 is the best
+    `quality ${r.kind}, rung ${r.rows.map((q) => q.rung).join(' ')} of ${r.rungs - 1}`,
   ].join(' | ');
 /** B: what js/main.js puts together. gov: the governor of sharpness. Resolves with what the screen shows */
 export async function bench({ E, C, mods, gov }, fixed) {
@@ -136,7 +146,7 @@ export async function bench({ E, C, mods, gov }, fixed) {
       }
       last = t;
     }
-    rows.push({ name, ...sums(ms), ms, tris, calls, load, there, scale: E.Q.scale });
+    rows.push({ name, ...sums(ms), ms, tris, calls, load, there, scale: E.Q.scale, rung: gov.level });
     say.remove();
   }
   C.stop();
@@ -147,7 +157,10 @@ export async function bench({ E, C, mods, gov }, fixed) {
       all,
       rows,
       size: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+      page: [innerWidth, innerHeight],
       ratio: devicePixelRatio,
+      rungs: gov.rungs,
+      kind: gov.kind,
       agent: navigator.userAgent,
       day: new Date().toISOString().slice(0, 10),
       fixed: !!fixed,

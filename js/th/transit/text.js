@@ -151,6 +151,7 @@ const WORDS = [
   ['3', 'class'],
   ['2', 'class'],
   ['ห้ามยื่นส่วนใดของร่างกาย\nออกนอกหน้าต่าง', 'notice'],
+  ['ระวังช่องว่างระหว่างรถกับชานชาลา\nMind the gap', 'notice'],
   ['SIAM NUEA', 'box'],
   ['KHONG', 'box'],
   ['CHAO TALE', 'box'],
