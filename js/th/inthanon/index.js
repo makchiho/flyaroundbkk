@@ -238,7 +238,7 @@ export function build(P) {
     // the lawns are the grass of the land itself (ground in place.js)
     P.paving(g, SQUARE, { mat: 'setts', colour: 0xb0a698, lift: 0.07 });
     P.paving(g, [[-9, 55.6], [3.4, 53], [15.6, 51.7], [22, 79.3], [8, 77], [-6, 76.4]], { mat: 'slabs', colour: 0xb8aea0, lift: 0.06 }); // prettier-ignore
-    const way = (line, w, o) => P.path(g, line, w, { mat: 'slabs', colour: 0xb4aa9c, lift: 0.08, ...o });
+    const way = (line, w, o) => P.path(g, line, w, { mat: 'slabs', colour: 0xb4aa9c, lift: 0.1, step: 1.2, ...o });
     way(LOOP_N, 1.8, { smooth: 2 });
     way([[-96.8, -31.4], [-91.6, -33.8]], 1.6); // prettier-ignore
     way([[-84.8, -36.8], [-82.7, -37.8], [-78.2, -44.3]], 1.6); // prettier-ignore
@@ -246,7 +246,7 @@ export function build(P) {
     way([[-12.1, 105.8], [-5, 107], [-2, 109.6]], 1.8, { lift: 0.12 }); // prettier-ignore
     way([[-46, -38.9], [-36.9, -31.6], [-22, -27.6], [-11.4, -22.7], [1.7, -6.2]], 1.8, { smooth: 3 }); // prettier-ignore
     way([[-59.4, -40.5], [-46, -38.9]], 1.8, { mat: 'granite' }); // prettier-ignore
-    way([[7.9, 4.7], [23.9, 12], [19.6, 17.9], [23.1, 20], [29.5, 20.2], [33.6, 24.7], [42.4, 21.6], [52.1, 38.1], [55.8, 42]], 1.8, { smooth: 2, step: 2.5 }); // prettier-ignore
+    way([[7.9, 4.7], [16.5, 8.4], [22.6, 13.2], [25.6, 18.6], [31.4, 22.4], [39.6, 24], [47.4, 30.4], [52.1, 37.6], [55.8, 42]], 1.8, { smooth: 3 }); // prettier-ignore
     way([[-11.7, 18], [-19.6, 7], [-22.8, 5.6]], 3); // prettier-ignore
     way([[-11.7, 17.8], [-8.4, 13.6], [-3.3, 9.8]], 2); // prettier-ignore
     way([[13.2, -1.3], [7.9, 4.7], [2.9, 9.9], [-3.3, 9.8], [-6.8, 7.2], [-7.6, 2.2], [-4.6, -6.1], [1.7, -6.2], [4.6, -3.8], [11.6, -5], [13.2, -1.3]], 1.8, { smooth: 3 }); // prettier-ignore
