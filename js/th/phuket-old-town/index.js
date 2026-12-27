@@ -181,7 +181,7 @@ export function build(P) {
       ink: { age: 0.3 },
     });
     // the passage beside the oyster house: worn slabs instead of the lawn of the map
-    P.paving(g, [[-0.95, -29.3], [11, -29.3], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
+    P.paving(g, [[-0.95, -31.4], [11, -31.4], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
   });
 
   // ---- the crossing of Phang Nga and Phuket Road ----
