@@ -121,7 +121,7 @@ export function helm(b, { at, tilt, r }, T, near = true) {
     p = (u, v, w) => [at[0] - w * c + v * s, at[1] + v * c + w * s, at[2] + u]; // as the driver sees it; w towards the driver, top leans away
   b.of(PART.rim, () => {
     const n = near ? 40 : 18;
-    b.ink(BLACK, M.leather).tube(Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * 2 * Math.PI; return p(Math.sin(a) * r, Math.cos(a) * r, 0); }), 0.0155, near ? 9 : 5); // prettier-ignore
+    b.ink(BLACK, M.leather).tube(Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * 2.01 * Math.PI; return p(Math.sin(a) * r, Math.cos(a) * r, 0); }), 0.0155, near ? 9 : 5); // prettier-ignore
     b.ink(DARK, M.plastic);
     const spoke = (a, w0, w1) => {
       const u = Math.sin(a), v = Math.cos(a), row = (k, w, d) => [-1, 1].map((q) => p(u * k * r + v * w * q, v * k * r - u * w * q, d)); // prettier-ignore

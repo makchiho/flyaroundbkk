@@ -84,6 +84,8 @@ const ADD = {
   depthWrite: false,
   side: 2,
 };
+// light on what has been drawn: times its colour, on top of it
+const LIGHT = { ...ADD, blendSrc: THREE.DstColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const mesh = (g, vs, fs, order, o) => {
   const m = new THREE.Mesh(g, mat(HEAD + vs, COMMON + fs, uni, o));
   m.frustumCulled = false;
@@ -157,45 +159,56 @@ void main() {
 }`;
 
 // ---- headlight pools ahead, a red glow behind ----
+// Light times what lies there (LIGHT below): grass stays green, asphalt grey. How much brighter that gets depends on the light there is already
 const PO_VS = `
 varying vec3 vP;
 varying vec2 vQ;
 flat varying vec4 vZ;  // lamp gap, seed, strength, brake
-flat varying float vL2, vClear;
+flat varying float vL2, vClear, vSm;
 void main() {
   int k = int(iD.x);
   vClear = floor(iD.w) - 1.;
+  vSm = SM[k];
   vec3 s = SZ[k];
   float hl = s.x * .5, go = on(8.) ? uLights : 0.;
-  vQ = vec2(position.x < 0. ? -hl - 3.4 : hl + (SM[k] > .5 ? 17. : 30.), position.y * 5.4);
+  vQ = vec2(position.x < 0. ? -hl - 3.4 : hl + (vSm > .5 ? 24. : 40.), position.y * 6.5);
   vP = put(vec3(vQ.x, .012, vQ.y));
-  vP.y += .0013 * length(uCam - vP);
-  vZ = vec4(LF[k].z, fract(iD.y), go * min(iD.w, 1.) * (SM[k] > .5 ? .55 : 1.), on(1.) ? 1. : .28);
-  vZ.z *= mix(1., .3, smoothstep(50., 320., length(uCam - vP)));  // from afar and above, street lamps outshine them
+  float d = length(uCam - vP);
+  vP.y += .0013 * d;
+  vZ = vec4(LF[k].z, fract(iD.y), go * min(iD.w, 1.) * (vSm > .5 ? .5 : 1.), on(1.) ? 1. : .28);
+  vZ.z *= mix(1., .3, smoothstep(50., 320., d));  // from afar and above, street lamps outshine them
   vL2 = hl;
   gl_Position = go * min(iD.w, 1.) < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
+  // it lies on whatever is there: ground that rises half a metre through the sheet does not cut it off
+  if (gl_Position.z < gl_Position.w) {
+    vec4 q = projectionMatrix * viewMatrix * vec4(vP + (uCam - vP) / d * min(1.2, d * .12), 1.);
+    if (q.w > .01) gl_Position.z = q.z / q.w * gl_Position.w;
+  }
 }`;
 const PO_FS = `
 varying vec3 vP;
 varying vec2 vQ;
 flat varying vec4 vZ;
-flat varying float vL2, vClear;
-float lobe(float f, float z) { float t = z / (f + 1.1); return exp(-t * t * 11.); }
+flat varying float vL2, vClear, vSm;
+float lobe(float f, float z) { float w = mix(.75 + f * .155, .5 + f * .11, vSm); return exp(-z * z / (w * w)); }
 void main() {
   float f = vQ.x - vL2, r = -vL2 - vQ.x;
   vec3 e = vec3(0.);
   vec4 n = ns(vP.xz * .31);
   if (f > -.2) {
-    // two cones with their bright cores, cut off some way ahead; on the kerb side (left) the beam reaches further
-    float i = lobe(f, vQ.y - vZ.x) + lobe(f, vQ.y + vZ.x), k = smoothstep(.10, -.16, vQ.y / (f + 4.));
-    i += 1.6 * smoothstep(3., 7., f) * exp(-pow(vQ.y / (.8 + f * .10), 2.)) * smoothstep(20., 11., f);
-    i *= smoothstep(-.2, 2.2, f) * smoothstep(mix(19., 29., k), mix(9., 13., k), f) / (1. + f * f * .012);
+    // two cones, brightest a few steps ahead and fainter with every metre; on the kerb side (left) the beam reaches further
+    float z = vQ.y + .012 * f, k = smoothstep(.12, -.12, z / (f + 4.)), far_ = mix(11., 15., k) * mix(1., .72, vSm);
+    float i = lobe(f, z - vZ.x) + lobe(f, z + vZ.x);
+    i *= smoothstep(.2, 6.5, f) * exp(-pow(max(f - 5., 0.) / far_, 1.5)) * smoothstep(mix(35.5, 21.5, vSm), 12., f);
     i *= 1. - smoothstep(vClear * .6, vClear + 1., f);  // the car in front stands in the light
-    e = (vZ.y < .62 ? vec3(.86, .94, 1.) : vec3(1., .80, .50)) * i * .17;
+    e = mix(vZ.y < .62 ? vec3(1., .95, .86) : vec3(1., .82, .56), vec3(1., .80, .50), vSm) * i * 1.5;
   }
-  if (r > -.3) e += vec3(1., .035, .015) * exp(-r * r * .42 - vQ.y * vQ.y * .75) * smoothstep(-.3, .3, r) * .42 * vZ.w;
-  e *= vZ.z * (.88 + .24 * n.r) * (1. - .55 * uWet) * (1. - smoothstep(4.2, 5.4, abs(vQ.y)));
-  gl_FragColor = vec4(e, 0.);
+  if (r > -.3) e += vec3(1., .035, .015) * exp(-r * r * .42 - vQ.y * vQ.y * .75) * smoothstep(-.3, .3, r) * .9 * vZ.w;
+  e *= vZ.z * (.8 + .4 * n.r) * (1. - .55 * uWet) * smoothstep(6.4, 3.4, abs(vQ.y));
+  vec3 there = uSkyCol + localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .10;
+  // a very bright spot gains less: the eye is used to it, and the ground there may have more light than this knows of
+  vec3 k = e * .8 / (there + dot(there, vec3(.3, .5, .2)) * .5 + .02);
+  gl_FragColor = vec4(k * 14. / (14. + max(k.r, max(k.g, k.b))), 0.);
 }`;
 
 // ---- light smeared across wet asphalt: each lamp mirrored towards the eye and drawn out along the view ----
@@ -381,7 +394,7 @@ export function init() {
     depthWrite: false,
     side: 2,
   });
-  poolM = mesh(G_(), PO_VS, PO_FS, 0.5, ADD);
+  poolM = mesh(G_(), PO_VS, PO_FS, 0.5, LIGHT);
   streakM = mesh(G_(4), ST_VS, ST_FS, 0.6, ADD);
   streakM.name = 'wet streaks';
   beamM = mesh(G_(2), BE_VS, BE_FS, 4, { ...ADD });

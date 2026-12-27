@@ -458,6 +458,7 @@ function hands(dt, v) {
   on.bars = S.bars?.r ? (rig.steer / lock) * (S.kind === 'bus' ? 9 : S.water ? 5 : 7.4) : S.water ? rig.steer * 0.5 : rig.steer;
   on.tail = S.water ? -rig.steer * (S.shaft?.swing ? S.shaft.swing * 0.62 : 0.5) : undefined;
   if (S.bars?.r) {
+    r.roll = 0.8; // the palm lies on the near side of the rim
     // at ten to two; the hands go round with the wheel, then one after the other lets go, crosses over and takes it again
     const { at, tilt, r: R } = S.bars,
       up = [sin(tilt), cos(tilt), 0],
