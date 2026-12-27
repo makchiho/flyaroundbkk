@@ -189,6 +189,13 @@ export function build(P) {
     ),
   );
   let mine = null, asked = false; // prettier-ignore
+  let open = false;
+  P.tick((dt, eye) => {
+    if (open || typeof document === 'undefined' || hypot(eye.x - STALL.x, eye.z - STALL.z) > 160) return;
+    open = true;
+    // the evening of Loy Krathong on any day: beside the stall, and where a visitor arrives
+    import('../lanna/evening.js').then((m) => m.offer(P, 'sa-si', [[STALL.x + 3, STALL.z + 1.5, 0], [place.arrive.x, place.arrive.z, 0]])).catch((e) => console.warn('evening', e)); // prettier-ignore
+  });
   P.tick((dt, eye, time, hour) => {
     if (mine) return mine(dt, eye, time, hour);
     if (asked || hypot(eye.x - STALL.x, eye.z - STALL.z) > 150) return;

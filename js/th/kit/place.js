@@ -636,7 +636,7 @@ export class Place {
       at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }, // prettier-ignore
       few = this.small ? 0.5 : 1;
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
-    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
+    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0, kind]) => [...at(x, y - 0.47, z), T(t), kind]), p.how); // prettier-ignore
     if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
     if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few, who: p.who }); // prettier-ignore
   }
