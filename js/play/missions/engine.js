@@ -32,6 +32,7 @@ export const OOPS = {
   seen: ['ใกล้ไป เขาเห็นแล้ว', 'Too close. We were seen.'],
   woke: ['ตื่นแล้ว! ถอยก่อน', 'It’s awake! Back up.'],
   broke: ['รถไม่ไหวแล้ว ซ่อมก่อน', 'This machine has had enough. Quick repair.'],
+  fell: ['ต้นไม้ชนะ เอาใหม่อีกที', 'The tree won. Once more.'],
   beaten: ['เขาถึงก่อน เอาใหม่', 'They got there first. Again.'],
   missed: ['ยังไม่อร่อย ลองอีกหม้อ', 'Not quite dinner yet. Another pot.'],
   speed: ['ความเร็วหลุดแล้ว', 'Lost the right speed.'],
@@ -453,7 +454,7 @@ export const DO = {
     step(run, s, m) {
       const { W, ui } = run,
         G = s.gates ?? [];
-      if (!run.aboard(s)) return;
+      if (!run.aboard(s)) return W.me.fell ? { fail: 'fell' } : undefined;
       const p = W.at(s.to),
         g = G[m.n];
       // how far along the whole way, gate after gate

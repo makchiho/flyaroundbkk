@@ -78,6 +78,10 @@ function stand(id, kind, E1, N1, a, h) {
   parked.set(id, p);
   return p;
 }
+/** one more to fly, put down by a story: E, N, h in country metres, yaw clockwise from north. leave.gone(id) takes it away, leave.there(id): it stands or flies */
+export const leave = (id, kind, E1, N1, yaw, h) => stand(id, kind, E1, N1, PI / 2 - yaw, h);
+leave.gone = (id) => !parked.get(id)?.taken && parked.delete(id);
+leave.there = (id) => parked.has(id);
 const flat = (x, z) => {
   const h = land.at(x, z);
   if (land.water(x, z) !== null || !OPEN.has(land.kind(x, z))) return null;

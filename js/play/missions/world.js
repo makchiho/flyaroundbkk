@@ -202,7 +202,14 @@ function sense(dt) {
       me.ride.id = ride.id;
       me.ride.name = named ?? ride.id;
       me.ride.damage = min(1, (ride.stand?.dents?.length ?? 0) / 14);
+      if (mode === 'wing') {
+        me.ride.id = me.ride.name = ride.craft;
+        me.v = ride.speed ?? me.v;
+      }
     } else ((me.ride = null), (me.g = 0));
+    // out of the air and on foot, without having come to a stop: it is broken
+    me.fell = mode === 'foot' && soared > 2;
+    soared = mode === 'wing' ? me.v : mode === 'foot' && me.fell ? soared : 0;
   }
   me.bump = shook;
   shook = 0;
@@ -244,6 +251,14 @@ function move(to, o = {}) {
   }
   const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
   named = id ? o.ride : null;
+  soared = 0;
+  if (o.ride === 'paramotor' && wings) {
+    // under the wing: up there where one was, or with both feet on the grass
+    const g = high(p.E, p.N),
+      y = p.up > 6 ? g + max(p.up, 40) : g;
+    play.enter('wing', { kind: 'paramotor', again: true, x, y, z, yaw, speed: p.up > 6 ? 10 : 0, power: p.up > 6 ? 0.5 : 0 });
+    return sense(0);
+  }
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
   pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y };
@@ -480,12 +495,24 @@ function vehicle(name, ride, place) {
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
-  cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, road: !place || P[place]?.[2] === 'road' }); // prettier-ignore
+  cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
 const gone = (s) => {
+  if (s.away) return s.away();
   const i = veh?.stands.indexOf(s) ?? -1;
   if (i >= 0) veh.stands.splice(i, 1);
 };
+// the real thing, as it stands on beaches and hills (js/th/transit/wings.js); without it a flying tuk-tuk will do
+let wings = null,
+  asking = null,
+  soared = 0; // how fast one went under the wing a moment ago
+const wing_ = () =>
+  (asking ??= import('../../th/transit/wings.js').then(
+    (m) => (wings = m),
+    () => {
+      for (const c of cars.values()) c.wing = null;
+    },
+  ));
 function whereCar(name) {
   const c = cars.get(name) ?? [...cars.values()].reverse().find((c) => c.ride === name);
   if (!c) return null;
@@ -496,6 +523,14 @@ function whereCar(name) {
 function park() {
   if (!veh) return;
   for (const c of cars.values()) {
+    if (c.wing) {
+      if (!wings) wing_();
+      else if (!wings.leave.there(c.wing) && hypot(c.E - me.E, c.N - me.N) < 400 && solid.ready(...toScene(c.E, c.N), 12)) {
+        const w = wings.leave(c.wing, 'paramotor', c.E, c.N, c.yaw ?? 0, high(c.E, c.N));
+        c.stand = { get x() { return toScene(w.E, w.N)[0]; }, get z() { return toScene(w.E, w.N)[1]; }, away: () => wings.leave.gone(c.wing) }; // prettier-ignore
+      }
+      continue;
+    }
     if (c.stand) {
       if (play.ride?.stand === c.stand) named = c.ride;
       continue;
