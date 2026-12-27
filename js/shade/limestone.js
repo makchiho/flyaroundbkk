@@ -83,6 +83,8 @@ export const LIME_MAIN = `
       alb *= mix(1., (.88 + .24 * g0.b) * (.87 + .26 * smoothstep(.3, .7, dent)), dry) * (.90 + .20 * g1.g) * vec3(1.04, 1., .93) * mix(1., .72 + .56 * grit, smoothstep(.006, .002, px));
       alb = mix(alb, vec3(.10, .080, .050), line * .7);
       alb = mix(alb, vec3(.74, .70, .62), shell * .8 * (1. - wet));
+      // the sunny part of a beach throws warm light into the shade beside it, or sand there looks like concrete
+      glow = alb * vec3(1., .74, .46) * uSunCol * max(uSun.y, 0.) * .085;
       slope = slope * mix(.3, .8, dry) + (vec2(ns((vL.xz + vec2(.09, 0.)) * .62).g, ns((vL.xz + vec2(0., .09)) * .62).g) - ns(vL.xz * .62).g) * 2.4 * dry * smoothstep(.05, .012, px);
     }
     age = 0.;
