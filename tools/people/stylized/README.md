@@ -10,3 +10,4 @@ file with skeleton, `walk` and `run`: https://grab3d.com/dl/NAME-rigged/NAME-rig
   So: thin, lay out new uv, bake colour and normal from the original on to it.
 - `index.html` + `shot.cjs` stand them up walking; set metalness 0, neutral tone mapping.
 - Not all are drawn alike: `man-in-t-shirt` and `fisherman` look more real than `man`, `woman`, `hoodie-teen`, `teen-character`, `woman-in-sweater`, `elderly-woman`. About 30 of the 101 wear everyday or working clothes.
+- Adults only, as player and as passers-by: not `hoodie-teen`, `teen-character`, `teen-girl`, `child`, `baby-character` nor the kids among the villagers (the first picture still shows two of them).
