@@ -30,6 +30,7 @@ let arm = 3, // the length it has now, shorter in front of a wall
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
   aside = [0, 0, 0],
   over = 0, // how far it has risen over the head for want of room
+  dip = 0, // how far the look is tilted down so that the head stays in the picture
   close = false,
   glide = null, // where it was when somebody got in or out
   snug = 0, // 1 in a gap under two metres: close over the shoulder, and it stays there until the player has been in the open for a while
@@ -233,7 +234,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.y = top - fy * arm;
     v.z = pz - fz * arm;
     // squeezed up against the head it looks over it, not through the hair
-    const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.72;
+    const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.5;
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
     // with a wall close behind it looks over the roof, not out of the boot
@@ -254,11 +255,19 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   v.ry = yaw;
   // where it was pushed up the look goes on to the same point
   if (!inside) {
-    const far = 14 - Math.min(1, over / 0.4) * 10, // from right above the head at what is just ahead
+    const far = 14 - Math.min(1, over / 0.3) * 10, // from right above the head at what is just ahead
       tx = v.x - fx * -far,
       ty = level + (w.up || 0) + fy * (far - arm),
       tz = v.z - fz * -far;
     v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
+    // with little room behind the head would sink out of the lower edge: it stays in the lower third, unless the player looks up
+    if (!chase) {
+      const head = Math.atan2(level + 0.05 - v.y, Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw))),
+        most = head + v.fov * (Math.PI / 360) * 0.62;
+      const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
+      dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
+      v.rx -= dip;
+    }
   }
   const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 10 : 4.5)) / (chase ? 30 : 3), 0, 1),
     fov = (w.fov || 52) + fast * (chase ? 9 : 4) + (inside && !chase ? 6 : 0);
