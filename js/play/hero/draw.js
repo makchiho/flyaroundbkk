@@ -5,7 +5,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { COMMON } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
-import { Goods } from './goods.js';
+import { Goods, HELMET } from './goods.js';
 import { KEY } from './key.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
 import { WHOLE_CAST_FS, WHOLE_CAST_VS, WHOLE_FS, WHOLE_VS } from './shade-whole.js';
@@ -109,6 +109,7 @@ export class Figure {
       uBow: v(0),
       uSoaked: v(0),
       uBare: v(0),
+      uHelm: v(new V4(0, 0, 0, 0)), // whole figures: middle of the helmet in the pose of the corners, and whether it is on
       uFrom: v(new M4()),
       ...KEY,
     };
@@ -192,7 +193,7 @@ export class Figure {
     this.A = A;
   }
   /** the materials for a whole figure out of a file; whole: see body() in figures.js */
-  figure({ pictures = [], tones = [], hair, skin } = {}) {
+  figure({ pictures = [], tones = [], hair, skin, eyes, lid, shoe, socks } = {}) {
     if (!this.painted) {
       const u = {
         ...this.u,
@@ -204,6 +205,11 @@ export class Figure {
         uSkin: v(new V4(0, 0, 0, 0)),
         uTop: v(new V4(0, 0, 0, 0)),
         uLegs: v(new V4(0, 0, 0, 0)),
+        uEyes: v(new V4(0, 9, 1, 1)),
+        uSocks: v(new V4(0, 0, 0, 0)),
+        uShoe: v(new V3()), // and the slant of the eyes
+        uLid: v(new V4()),
+        uShut: v(0),
       };
       this.painted = [
         this.marked(E.mat(WHOLE_VS, WHOLE_FS, u, { side: THREE.DoubleSide })),
@@ -217,7 +223,23 @@ export class Figure {
     // the fourth number: 0 leaves it as it is painted
     if (hair) u.uHair.value.set(...hair, 1);
     if (skin) u.uSkin.value.set(...skin, 1);
+    if (eyes) (u.uEyes.value.fromArray(eyes), u.uLid.value.set(...lid, eyes[5]), u.uShoe.value.set(...shoe, eyes[4]));
+    if (socks) u.uSocks.value.set(...socks, u.uSocks.value.w);
     return this.painted;
+  }
+  /** of a whole figure: how far the eyes are shut, and whether the shoes are off */
+  paint(shut, unshod) {
+    if (!this.painted) return;
+    const [, , u] = this.painted;
+    u.uShut.value = shut;
+    u.uSocks.value.w = unshod ? 1 : 0;
+  }
+  /** a helmet for a whole figure, whose hair has to go into it */
+  helmet(on) {
+    const h = this.A?.whole && this.A.bind[BONE.head];
+    if (on && h) this.u.uHelm.value.set(h[0], h[1] + HELMET.up, h[2] + HELMET.back, 1);
+    else this.u.uHelm.value.w = 0;
+    this.goods.helmet = !!(on && h);
   }
   strip() {
     const used = new Set();
