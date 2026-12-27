@@ -28,7 +28,8 @@ function cells(T, a, b) {
   const out = [];
   let i = 0,
     r = 0,
-    v = 0;
+    v = 0,
+    q = 0;
   for (let k = 0; k < 16; k++) {
     const c = T.c[k],
       boxes = [],
@@ -41,8 +42,10 @@ function cells(T, a, b) {
         T.bw[i] / 50,
         (T.ba[i] / 65535) * Math.PI,
         T.bh[i] / 20,
-        T.bk[i],
+        T.bk[i] & 15,
       );
+    const points = [];
+    for (let e = q + (c[8] || 0); q < e; q++) points.push([(T.sx[q] / 65535 - 0.5) * S, (T.sy[q] / 65535 - 0.5) * S, T.sk[q]]);
     for (let n = c[5]; n--; r++) {
       const m = T.rn[r],
         x = [],
@@ -64,8 +67,11 @@ function cells(T, a, b) {
       mid: [-25500 + a * 5000 + ((k % 4) + 0.5) * S, -30000 + b * 5000 + ((k >> 2) + 0.5) * S],
       half: S / 2,
       roads,
+      points,
       boxes: Float32Array.from(boxes),
-      schools: boxes.flatMap((v, i) => (i % 7 === 6 && v === 2 && boxes[i - 4] > 2.6 * boxes[i - 3] ? [boxes[i - 6], boxes[i - 5]] : [])),
+      schools: boxes.flatMap((v, i) =>
+        i % 7 === 6 && v === 2 && boxes[i - 4] > 2.6 * boxes[i - 3] ? [boxes[i - 6], boxes[i - 5]] : [],
+      ),
       cover: null,
     });
   }

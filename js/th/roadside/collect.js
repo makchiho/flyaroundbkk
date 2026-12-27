@@ -18,6 +18,7 @@ export async function collect(cell, D, rest) {
     B = [],
     W = [];
   const T = []; // schools
+  const Y = []; // how high its floor lies above the sea
   const F = []; // which of its four sides look on a street, one bit each; -1: not known
   for (const b of boxes(cell, D))
     if (b.base < 3) {
@@ -25,6 +26,7 @@ export async function collect(cell, D, rest) {
       if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
       B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
       F.push(h.fronts ?? -1);
+      Y.push(b.y);
     }
   // outlines come as walls of four corners each, then the corners of the roof
   if (D.poly) {
@@ -80,6 +82,7 @@ export async function collect(cell, D, rest) {
       month: clock.date().month,
       roads,
       boxes: keep(Float32Array.from(B)),
+      floors: D.ag ? Y : null,
       fronts: F,
       homes: (D.b?.length || 0) / 4, // (an empty shore has none)
       schools: T,
