@@ -5,7 +5,7 @@ export const place = {
   lon: 100.614062,
   lat: 14.802926,
   yaw: 272.7,
-  arrive: { x: -16, z: 27, yaw: 31, pitch: 0.13 }, // where a visitor stands first, and which way they look
+  arrive: { x: -18.6, z: 25, yaw: 21, pitch: 0.1 }, // where a visitor stands first, and which way they look
   reach: 1500,
   level: 12.71, // the zero the land gave it (tools/dev/sukhothai/zero.mjs), said so that it stays there
   pads: [{ poly: [[-39.5, -32.5], [38.5, -34], [38.5, -13], [42, -5], [47, 25], [-39.5, 49.5]], y: 0, soft: 4 }],

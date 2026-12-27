@@ -31,6 +31,11 @@ const KIND = {
     model: { half: 1.5, side: 0.7, floor: 0.36, open: true, seats: bench('tuktuk'), walk: [[-0.5, -0.45, -0.3, 0.45]], doors: null, door: [-0.4, 0.45] }, // prettier-ignore
   },
 };
+// Ayutthaya's: two benches along the sides
+KIND.frog = {
+  label: { th: 'ตุ๊กตุ๊กหัวกบ', en: 'Frog-nose tuk-tuk' },
+  model: { half: 1.5, side: 0.7, floor: 0.4, open: true, seats: SPECS.frog.seats.slice(1).map(({ hip: [x, y, z] }) => ({ hip: [x, y + 0.02, z], f: 0, side: -Math.sign(z), view: 1 })), walk: [[-1.4, -0.2, 0, 0.2]], doors: null, door: [-1.5, 0.2] }, // prettier-ignore
+};
 KIND.bus = {
   label: { th: 'รถเมล์', en: 'Bus' },
   name: 'bus', // its passengers are those of js/th/transit/riders.js
@@ -45,7 +50,15 @@ const BUSES = [null, KIND.bus, KIND.cool, KIND.volt, KIND.coach]; // by the vari
 // a coach of the long roads stops for nobody in the middle of Bangkok: there one waves to the buses of the city
 const waved = (v) => kindOf(v) && !(v.vr === 4 && v.k === 'bus' && old(v.x + O.x, v.y - O.z));
 const kindOf = (v) =>
-  v.k === 'bus' ? (BUSES[v.vr] ?? null) : v.k === 'tuk' ? KIND.tuk : v.k === 'pickup' && v.vr === 2 ? KIND.pickup : null;
+  v.k === 'bus'
+    ? (BUSES[v.vr] ?? null)
+    : v.k === 'tuk'
+      ? v.m === 'frog'
+        ? KIND.frog
+        : KIND.tuk
+      : v.k === 'pickup' && v.vr === 2
+        ? KIND.pickup
+        : null;
 let Tr = null, // js/traffic.js
   folk = null,
   mine = null, // the vehicle one sits in
@@ -356,10 +369,10 @@ function leaves(v, on = 0) {
   const { clock } = Tr.sim;
   return !(w.sig && rest < 45 && (Tr.net.light(w, clock) < 2 || Tr.net.light(w, clock + 5) < 2));
 }
-// one near by that comes this way or stands
-function near(m, most) {
+// one near by that comes this way or stands (tools/test/transit-streets.mjs asks it with vehicles of its own)
+export function near(m, most, cars = Tr.sim.cars) {
   let best = null;
-  for (const v of Tr.sim.cars) {
+  for (const v of cars) {
     if (v.an === undefined || !waved(v)) continue;
     const dx = m.x - v.x,
       dy = -m.z - v.y,

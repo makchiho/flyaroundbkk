@@ -16,6 +16,7 @@ export const place = {
   arrive: { x: -133, z: 41, yaw: 97, pitch: 0.02 }, // where a visitor stands first, and which way they look
   level: 1620, // the survey the land was made from is some 60 m too low just here
   reach: 6000,
+  rock: { tint: 0x8f8d86, r: 500 }, // grey limestone
   relief: [-330, -320, 330, 330], // rock.js: the rim of the map, the wall under it, the slope of grass behind it
   pads: [
     {

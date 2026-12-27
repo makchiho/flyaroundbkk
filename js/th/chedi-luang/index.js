@@ -326,7 +326,7 @@ function halls(P) {
     yield;
   });
   P.part('altar of the hall behind', { near: 30, close: 2.5 }, (g) => g.at(-31.4, 0, -65.7, 8.4, 1, (g) => g.at(0, 1.5, -7.27, 0, 1, (g) => altar(g, 3.28, 2.23, { manner: 'lanna' })))); // prettier-ignore
-  P.part('old ordination hall', { near: 100, close: 4 }, function* (g) {
+  P.part('old ordination hall', { near: 92, close: 4 }, function* (g) {
     g.at(-19.8, 0, -67.4, 0, 1, (g) => {
       hall(g, { style: 'lanna', w: 7.6, l: 20, floor: 1.1, wall: 3.8, bays: 6, porch: [2, 0], aisles: 2, front: 1, steps: 2.2, walls: ['wash', 0xeee6d6, { age: 0.45, glow: 0.7 }], roof: { h: 5.2, front: 2, back: 1, field: 0x744432, board: 'gold', ground: 0x4a1a12, chofaHeight: 1.5 } }); // prettier-ignore
     });
