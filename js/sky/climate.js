@@ -240,9 +240,11 @@ export function clearUp(air, k) {
 
 /** Low mist on ponds and slow rivers, 0..1: calm clear mornings of the cool season north of the Gulf, thickest at a quarter to six to a
  *  quarter to seven, gone by eight. Cloud, rain and wind are left to whoever asks (mist.js) */
-export function lowMist(lat, day, hour) {
-  const { m } = season(0, 0, day);
-  return ss(13.9, 14.9, lat) * max(ss(9.4, 10, m), 1 - ss(1.3, 1.9, m)) * ss(3.5, 5.6, hour) * (1 - ss(6.8, 8, hour));
+export function lowMist(lat, day, hour, lon = 0) {
+  const { m } = season(0, 0, day),
+    // Cheow Lan lake lies in its ring of rain forest under mist at almost every dawn of the year
+    lake = ss(8.85, 8.92, lat) * (1 - ss(9.22, 9.3, lat)) * ss(98.5, 98.56, lon) * (1 - ss(98.84, 98.9, lon));
+  return max(0.65 * lake * ss(3.5, 5.6, hour) * (1 - ss(7, 8.4, hour)), ss(13.9, 14.9, lat) * max(ss(9.4, 10, m), 1 - ss(1.3, 1.9, m)) * ss(3.5, 5.6, hour) * (1 - ss(6.8, 8, hour)));
 }
 
 // ---- towns ----
