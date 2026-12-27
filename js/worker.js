@@ -14,6 +14,7 @@ import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { mend } from './seam.js';
+import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
 import { fold, feet } from './th/transit/city.js';
 const S = 1250,
@@ -728,7 +729,7 @@ if (self.name !== 'static')
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
-      if (!W) mend(T, tx, ty);
+      if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
       aside(T);
       const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
