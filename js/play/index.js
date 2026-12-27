@@ -27,6 +27,7 @@ const modes = new Map(),
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   blind = false, // and before the houses
+  late = null, // { x, z, how, from: [x, z] }: put down where a place wants its visitors, but before it stood
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
@@ -124,7 +125,12 @@ function roomy(x, z, yaw) {
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  else s = roomy(x, z, how.yaw);
+  else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
+    // a place has said where its visitors arrive (js/th/index.js, arrival)
+    const y = mods.places.zero(how.spot.id) + how.spot.y;
+    s = { x, z, y: solid.ground(x, z, y + 0.4).y };
+    if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = roomy(x, z, how.yaw); // a train is there just now
+  } else s = roomy(x, z, how.yaw);
   walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
@@ -149,6 +155,7 @@ function arrive({ x, z, how }) {
   camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
   landed = { x: body.x, z: body.z };
+  late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -223,7 +230,7 @@ play.mode_('foot', {
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > 8)) || waiting.since > 20) {
+      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come || early;
         arrive(waiting);
@@ -232,6 +239,10 @@ play.mode_('foot', {
     // it began before the ground made by hand was there: once that has come, up on to it
     if (early && !aloft && laid(body.x, body.z) && solid.ready(body.x, body.z)) {
       early = false;
+      // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
+      const l = late;
+      late = null;
+      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) return arrive(l);
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
       const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;
@@ -731,7 +742,8 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, landed]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, late]) if (o) ((o.x += dx), (o.z += dz));
+  if (late) ((late.from[0] += dx), (late.from[1] += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };

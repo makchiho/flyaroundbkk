@@ -115,9 +115,9 @@ else if (L) {
         await new Promise((r) => setTimeout(r, 1));
       }
     },
-    until = async (eye, f) => {
+    until = async (eye, f, what = '') => {
       for (let i = 0; i < 400 && !f(); i++) await turn(eye, 10);
-      assert.ok(f());
+      assert.ok(f(), what + ' never came; standing: ' + [...L.standing.keys()].join(' '));
     };
   L.init();
   const [x, z] = (await import(root + 'js/land/frame.js')).toScene(...(({ E, N }) => [E, N])((await import(root + 'js/th/site.js')).site(p))),
@@ -143,23 +143,32 @@ else if (L) {
     seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
-    // a market stands only while its street is closed to cars
-    const shut = closed.CLOSED.find((c) => c.id === p.street);
-    assert.ok(shut || !p.street, p.id + ' waits for a street that is never closed');
-    if (shut) closed.tick(shut.from + 1, shut.days[0]);
     const { E, N } = site(p),
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
       get = () => L.standing.get(p.id),
-      t = performance.now();
+      t = performance.now(),
+      market = p.street && closed.CLOSED.find((c) => c.id === p.street);
+    if (p.street) assert.ok(market, p.id + ' waits for a street that never closes: ' + p.street);
     Object.assign(world, { fine: false, known: false, rise: 0, wave: 2 });
+    if (market) {
+      // while cars drive there is no market in the street
+      closed.tick(12, 1);
+      world.known = true;
+      await turn(far, 40);
+      assert.ok(!get(), p.id + ' stands in a street that is open to traffic');
+      world.known = false;
+      closed.tick(market.from + 3, market.days[0]);
+      setHour(market.from + 3);
+      await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
+    }
     await turn(far, 8);
     assert.ok(!get(), p.id + ' came before anything was known of the land');
     world.known = true;
-    await until(far, () => get() && seen(get()));
+    await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    // (a market lies low between the houses and has no outline of its own)
-    assert.ok(rough.rough && (shut || rough.tally.far > 0), p.id + ' shows nothing from afar');
+    // (a street market is made of copies only, and tally.far does not count those)
+    assert.ok(rough.rough && (rough.tally.far > 0 || market), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
@@ -174,6 +183,8 @@ else if (L) {
     await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
     assert.equal(L.standing.size, 0);
     assert.equal(rough.meshes.size + rough.pool.pages.length, 0, p.id + ' left something behind');
+    closed.tick(12, 1);
+    setHour(12);
   }
   console.log('loader: each place from 0.8 of its reach, rough and then fine; the slowest took', (slow / 1000).toFixed(1), 's');
 }

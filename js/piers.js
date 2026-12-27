@@ -1,12 +1,44 @@
 // Where the piers of an elevated road or railway stand: one every 34 m (28 under rails), moved along the bridge when a street, a track or a lower
-// deck is in the way, and where that does not help, two legs with a beam across whatever runs there. Pure sums, for the picture (js/worker.js)
+// deck is in the way; where that does not help, beside it with an arm, and at last two legs with a beam across whatever runs there. Pure sums, for the picture (js/worker.js)
 // and for what one bumps into (js/play/cells.js). No three.js.
 const ALONG = [0, 3, -3, 6, -6, 9, -9, 12, -12], // metres it may move
   REACH = 13, // metres from the edge of the deck to a leg beside it
+  ARM = [2, -2, 3.5, -3.5, 5, -5, 6.5, -6.5], // metres a single leg may stand off the middle
   ROOM = 3.5; // what is less than this below the deck is another level of the same bridge
 export const PART = 8; // numbers for each part: x, y north, angle of its first side, half its sides, from, to (heights), 1: only near
-/** L: a line with heights h above the ground (js/worker.js); all: the lines of its cell, itself among them -> Float32Array of parts */
-export function piers(L, all) {
+const G = 30, // side of the squares in which streets are looked up
+  NEAR = 2, // a leg and the gap beside it at most
+  NONE = [];
+/** The streets a leg must keep off, sorted by place. add(line, x, y): a line whose 0, 0 lies at x, y; at(x, y) -> its pieces near there */
+export class Field {
+  map = new Map();
+  add(M, x = 0, y = 0) {
+    if ((M.c > 6.5 && M.c < 8) || !(M.w > 0)) return this;
+    const w = M.c >= 8 ? Math.max(M.w / 2, 1.9) : M.w / 2,
+      q = w + NEAR;
+    for (let i = 1; i < M.x.length; i++) {
+      const [ax, ay, bx, by] = [M.x[i - 1] + x, M.y[i - 1] + y, M.x[i] + x, M.y[i] + y],
+        s = [ax, ay, bx - ax, by - ay, w, M.h ? M.h[i - 1] : 0, M.h ? M.h[i] : 0],
+        l = Math.hypot(s[2], s[3]) || 1,
+        reach = q + G * 0.71;
+      for (let u = Math.floor((Math.min(ax, bx) - q) / G); u <= (Math.max(ax, bx) + q) / G; u++)
+        for (let v = Math.floor((Math.min(ay, by) - q) / G); v <= (Math.max(ay, by) + q) / G; v++) {
+          // a long slanting piece passes only some of the squares of its box
+          if (Math.abs(((u + 0.5) * G - ax) * s[3] - ((v + 0.5) * G - ay) * s[2]) / l > reach) continue;
+          const k = u * 65536 + v,
+            b = this.map.get(k);
+          b ? b.push(s) : this.map.set(k, [s]);
+        }
+    }
+    return this;
+  }
+  at(x, y) {
+    return this.map.get(Math.floor(x / G) * 65536 + Math.floor(y / G)) || NONE;
+  }
+}
+/** L: a line with heights h above the ground (js/worker.js); all: the lines around it, or a Field of them in which the 0, 0 of L lies at X, Y
+ *  -> Float32Array of parts */
+export function piers(L, all, X = 0, Y = 0) {
   const n = L.x.length,
     D = new Float32Array(n),
     rail = L.c >= 8,
@@ -15,29 +47,8 @@ export function piers(L, all) {
     half = rail ? Math.max(L.w / 2, 2.35) : L.w / 2,
     r = rail ? 0.95 : Math.min(1.5, 0.7 + L.w * 0.05),
     out = [];
-  let box = [1e9, -1e9, 1e9, -1e9];
-  for (let i = 0; i < n; i++) {
-    if (i) D[i] = D[i - 1] + Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);
-    box = [Math.min(box[0], L.x[i]), Math.max(box[1], L.x[i]), Math.min(box[2], L.y[i]), Math.max(box[3], L.y[i])];
-  }
-  // the pieces of road near it: from, along, width, heights
-  const near = [];
-  for (const M of all) {
-    if (M === L || (M.c > 6.5 && M.c < 8) || !(M.w > 0)) continue;
-    const w = M.c >= 8 ? Math.max(M.w / 2, 1.9) : M.w / 2;
-    for (let i = 1; i < M.x.length; i++) {
-      const [ax, ay, bx, by] = [M.x[i - 1], M.y[i - 1], M.x[i], M.y[i]],
-        q = w + half + REACH + 4;
-      if (
-        Math.max(ax, bx) < box[0] - q ||
-        Math.min(ax, bx) > box[1] + q ||
-        Math.max(ay, by) < box[2] - q ||
-        Math.min(ay, by) > box[3] + q
-      )
-        continue;
-      near.push([ax, ay, bx - ax, by - ay, w, M.h ? M.h[i - 1] : 0, M.h ? M.h[i] : 0]);
-    }
-  }
+  for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);
+  const field = all instanceof Field ? all : all.reduce((f, M) => f.add(M), new Field());
   const at = (s) => {
       let i = 1;
       while (i < n - 1 && D[i] < s) i++;
@@ -54,7 +65,8 @@ export function piers(L, all) {
       };
     },
     free = (x, y, up, gap) => {
-      for (const [ax, ay, dx, dy, w, h0, h1] of near) {
+      ((x += X), (y += Y));
+      for (const [ax, ay, dx, dy, w, h0, h1] of field.at(x, y)) {
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + gap && h0 + (h1 - h0) * t < up - ROOM) return false;
       }
@@ -73,6 +85,27 @@ export function piers(L, all) {
       const top = one.foot + one.up;
       part(one, 0, r, r * 0.8, one.foot + low, top - th);
       if (L.w > 8) part(one, 0, Math.min(half * 0.85, 5), r * 0.7, top - th - 1.3, top - th * 0.5, 1);
+      continue;
+    }
+    // one leg a little to the side, on the strip between two carriageways, and an arm that carries the bridge
+    const arm = tries
+      .slice(0, 5)
+      .flatMap((p) => ARM.map((o) => [p, o]))
+      .sort((p, q) => Math.abs(p[1]) - Math.abs(q[1]))
+      .find(([p, o]) => free(p.x + p.nx * o, p.y + p.ny * o, p.up, r + 0.3));
+    if (arm) {
+      const [p, o] = arm,
+        top = p.foot + p.up,
+        end = o - Math.sign(o) * (Math.abs(o) + half * 0.8); // from beyond the leg to the far side of the bridge
+      part(p, o, r, r * 0.8, p.foot + low, top - th - 0.2);
+      part(
+        p,
+        (o + Math.sign(o) * r + end) / 2,
+        Math.abs(o + Math.sign(o) * r - end) / 2,
+        r * 0.75,
+        top - th - 1.5,
+        top - th * 0.55,
+      );
       continue;
     }
     // two legs, as close to the bridge as there is room for them

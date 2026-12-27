@@ -53,7 +53,7 @@ export function lagoon(P) {
     rail(-9.4, -7.9, -2.4, -7.9), rail(2.4, -7.9, 9.4, -7.9), rail(-9.4, -7.9, -9.4, 7.9), rail(9.4, -7.9, 9.4, 7.9);
     // two carved posts where the stair begins
     for (const s of [-1, 1]) carved(g, PALE, { age: 0.4 }).box(s * 2.5, 0, -7.9, 0.34, 1.7, 0.34).box(s * 2.5, 1.7, -7.9, 0.46, 0.2, 0.46).box(s * 2.5, 1.9, -7.9, 0.4, 0.6, 0.4, { top: 0.05 }); // prettier-ignore
-    for (const x of [-6, 6]) for (const z of [2.4]) plain(g, 0x7a5a40, { q: 1 }).box(x, 0.4, z, 3, 0.09, 0.5, { under: true }).both((g) => g.box(1.2, 0, z, 0.12, 0.4, 0.4)); // prettier-ignore
+    for (const x of [-6, 6]) { plain(g, 0x7a5a40, { q: 1 }).box(x, 0.4, 2.4, 3, 0.09, 0.5, { under: true }); for (const e of [-1.2, 1.2]) g.box(x + e, 0, 2.4, 0.12, 0.4, 0.4); } // prettier-ignore
     g.pop();
   });
   P.part('stair of the hill', { near: 160, close: 0 }, (g) => {

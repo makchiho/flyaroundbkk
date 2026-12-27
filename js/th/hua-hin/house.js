@@ -110,6 +110,7 @@ function barrow(g) {
 
 /** The small pavilion north of the house, 13 by 9 m: a raised floor, cream boards and red lattices, a steep roof crossed by another */
 export function pavilion(P) {
+  P.roof(44.7, 1.1, 90, 8.8, 11, 4.15, 'tile');
   P.part('pavilion', { near: 200, close: 24 }, function* (g) {
     g.push().move(44.7, 0, 1.1);
     platform(g, 11.6, 7.4, 1.15, { mat: 'stucco', colour: 0xf0e8d0, floor: ['tiles', 0xb07a58] });

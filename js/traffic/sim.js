@@ -291,7 +291,8 @@ function clear(v) {
   const u = n.q[n.q.length - 1],
     z = n.way.zebra[0],
     room = u ? u.p - u.L + (u.v > 1.5 ? 10 : 0) : n.way.len;
-  return room - (due.get(n) || 0) > v.L + 3 + (z && z.s < 30 ? z.s + z.half : 0);
+  // (a crossing at the far end of a short stretch does not count, or there would never be room)
+  return room - (due.get(n) || 0) > v.L + 3 + (z && z.s < Math.min(30, n.way.len / 2) ? z.s + z.half : 0);
 }
 // Metres to the next crossing with people on it, or on which we would come to rest: behind a queue whose tail is `gap` metres off
 function zebra(v, rest, gap, lv) {
@@ -834,9 +835,10 @@ export function focus(x, y, R, dens) {
 // a quarter of a minute in a queue on, fewer come in and, well away from the player, some dissolve (`quit`, 0 there .. 1 gone).
 export const driver = { at: null, jam: 0 };
 const quits = new Set();
+let opens = 0;
 function ease(dt) {
   const { at: g } = driver;
-  let queued = false;
+  let queued = null;
   if (g && Math.abs(g.v) < 1.5) {
     const c = Math.cos(g.an),
       s = Math.sin(g.an);
@@ -845,10 +847,22 @@ function ease(dt) {
         dy = u.y - g.y,
         a = dx * c + dy * s;
       if (a > 0 && a < 16 && Math.abs(dy * c - dx * s) < 3 && u.v < 1.5) {
-        queued = true;
+        queued = u;
         break;
       }
     }
+  }
+  // what holds the player up is the queue in front: it goes first, one by one, from where nobody makes out a single car any more
+  if (queued && driver.jam > 14 && (opens += dt) > 1.6) {
+    opens = 0;
+    const far = [queued.lane, ...queued.path]
+      .flatMap((l) => [...l.q])
+      .filter(
+        (v) =>
+          (v.lane !== queued.lane || v.p > queued.p) && !v.quit && !v.own && v.v < 2 && Math.hypot(v.x - g.x, v.y - g.y) > 75,
+      );
+    const v = far[(rnd() * far.length) | 0];
+    if (v) ((v.quit = 0.01), quits.add(v));
   }
   driver.jam = Math.max(0, Math.min(60, driver.jam + (queued ? dt : !g || Math.abs(g.v) > 4 ? -0.6 * dt : 0)));
   for (const v of quits) {
