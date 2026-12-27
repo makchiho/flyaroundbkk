@@ -110,21 +110,28 @@ export default [
     about: ['ทางปูนกว้างเมตรครึ่ง ไม่มีราว ข้างล่างคือสวน', 'A concrete path five feet wide. No rail. Garden below.'],
     at: 'kachao-gate',
     who: 'nok',
-    minutes: 8,
+    minutes: 3,
     gives: { baht: 400, car: 'bicycle' },
     steps: [
-      meet('nok', 'kachao-gate', ['พบน้องนกที่ปากทางสวน', 'Meet Nok at the garden gate'], [
+      meet('nok', 'kachao-gate', ['พบน้องนกที่ปากทางสวน', 'Meet Nok where the path begins'], [
         ['nok', 'ไข่เป็ดสามสิบฟอง ต้องไปถึงยายก่อนหกโมง', 'Thirty duck eggs. Gran needs them by six.'],
         ['nok', 'หนูทำหล่นเมื่อวาน วันก่อนด้วย วันนี้พี่ลอง', 'I dropped them yesterday. And the day before. Today, you.', { act: 'give' }],
-      ], { scene: { hour: 16.8 } }), // prettier-ignore
+      ], { scene: { hour: 16.6 } }), // prettier-ignore
       ride('bicycle', 'kachao-gate', { as: 'eggs' }),
       go('kachao-mid', {
         by: 'bicycle',
         carry: 'eggs',
-        r: 9,
+        lane: 'kachao-gate',
+        r: 5,
+        stop: true,
         goal: ['ปั่นไปตามทางยกระดับ', 'Along the raised path'],
         music: 'garden',
         talk: [
+          [
+            'nok',
+            'ทางกว้างเมตรครึ่ง ไม่มีราว ยายว่าราวทำให้คนประมาท',
+            'Five feet wide, no rail. Gran says a rail makes people careless.',
+          ],
           [
             'nok',
             'ถ้าสวนกัน คนที่ตัวเล็กกว่าหลบ ...ตะกวดไม่หลบนะ',
@@ -132,16 +139,66 @@ export default [
           ],
         ],
       }),
+      scene(
+        {
+          at: 'kachao-mid',
+          you: [0.1, 0, 0],
+          cast: { lizard: [0, 5.2, 80] },
+          shots: {
+            0: ['spot', [0.9, 10.2, 1.5], [0.1, 3, 0.45], 42, 0.3],
+            1: ['close', 'lizard'],
+            2: ['spot', [-0.75, -2.3, 2.05], [0.5, 6, 0.1], 46, 0.1],
+          },
+        },
+        ['lizard', '(นอนขวางทาง)', '(is lying across the path)', { wait: 2.8 }],
+        ['nok', 'หยุดทำไม ...อ๋อ ตัวยาวเมตรครึ่งใช่ไหม นั่นลุงสมชาย', 'Why’ve you stopped? ...Oh. Five feet long? That’s Uncle Somchai.'],
+        ['nok', 'เขาอยู่ก่อนมีทาง พูดกับเขาดี ๆ', 'He was here before the path was. Be polite.'],
+      ),
+      choose(
+        ['lizard', '(มอง)', '(looks at you)'],
+        ['ขอทางหน่อยครับลุง', 'Excuse me, Uncle.', { to: 'polite' }],
+        ['กริ๊ง กริ๊ง', 'Ring the bell.', { to: 'bell' }],
+      ),
+      label('bell'),
+      scene({ keep: true, cast: { lizard: [0, 5.2, 80] }, shots: { 0: ['close', 'lizard'] } }, [
+        'lizard',
+        '(มองกระดิ่ง แล้วมองไข่)',
+        '(looks at the bell. Then at the eggs.)',
+        { wait: 2.8 },
+      ]),
+      label('polite'),
+      scene(
+        { keep: true, cast: { lizard: [0, 5.2, 80] }, shots: { 0: ['spot', [1.6, -0.6, 1.5], [0.6, 6.4, 0.2], 46, 0.1] } },
+        ['lizard', '(ลุกขึ้น ไม่รีบ)', '(gets up. Takes his time.)', { wait: 4.5, walk: ['lizard', [[0.7, 5.3], [1.9, 5.9], [2.3, 9]], { v: 0.6, then: 'stand' }] }], // prettier-ignore
+      ),
       go('kachao-end', {
         by: 'bicycle',
         carry: 'eggs',
-        r: 9,
-        goal: ['ไปบ้านยายริมน้ำ', 'On to Gran’s by the water'],
+        lane: 'kachao-mid',
+        r: 7,
+        goal: ['ไปบ้านยายสุดทาง', 'On to Gran’s, where the path ends'],
         talk: [['nok', 'ตรงนี้หายใจลึก ๆ ได้ฟรี ฝั่งโน้นเขาคิดเงิน', 'You can breathe in here for free. Over the river they charge.']],
       }),
-      say(
-        ['local1', 'สามสิบฟอง ครบ! ...ใครเนี่ย ไม่ใช่หลานฉัน', 'Thirty! All of them! ...Who are you? You’re not my grandchild.'],
-        ['nok', 'ยาย!', 'GRAN!'],
+      scene(
+        {
+          at: 'kachao-end',
+          cast: { nuan: [-0.5, 2.1, 160], nok: [1.4, 1.8, -120] },
+          you: [0.1, 0.5, 0],
+          hour: 17.4,
+          shots: {
+            0: ['close', 'nuan'],
+            2: ['two', 'nok', 'nuan'],
+            4: ['close', 'nok'],
+            6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],
+          },
+        },
+        ['nuan', 'ยี่สิบแปด ยี่สิบเก้า สามสิบ ...ครบ', 'Twenty-eight. Twenty-nine. Thirty. ...All of them.', { wait: 3 }],
+        ['nuan', '...ใครเนี่ย ไม่ใช่หลานฉัน', '...Who are you? You’re not my grandchild.'],
+        ['nok', 'ยาย! หนูอยู่นี่ พ่อขับมาส่ง ทางถนนสิบนาทีเอง', 'GRAN! I’m here. Dad drove me round by the road. It’s ten minutes.'],
+        ['nuan', 'แล้วทำไมไข่ไม่มากับรถ', 'Then why didn’t the eggs come in the car?', { look: 'nok' }],
+        ['nok', '...', '...', { wait: 2.2 }],
+        ['nuan', 'นั่งก่อน เดี๋ยวเจียวไข่ให้', 'Sit down, dear. I’ll make you an omelette.', { mood: 'soft' }],
+        ['nok', 'ยาย! ไข่นั่นไว้ขาย!', 'Gran! Those are for SELLING!'],
       ),
     ],
   }),

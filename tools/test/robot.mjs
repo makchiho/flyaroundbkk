@@ -3,7 +3,7 @@
 import P from '../../js/play/missions/places.js';
 import WAYS from '../../js/play/missions/ways.js';
 import { RIDES } from '../../js/play/missions/rides.js';
-import { Run } from '../../js/play/missions/engine.js';
+import { Run, onto } from '../../js/play/missions/engine.js';
 const { hypot, min, max, atan2, sin, cos } = Math,
   RAD = Math.PI / 180;
 export class World {
@@ -103,6 +103,8 @@ export function play(mission, o = {}) {
         if (far < 120) stretch = min(stretch, 1.6); // so near one sees it, and walks there
       }
     }
+    // what one rides in stands where one got out
+    if (me.ride) for (const c of Object.values(W.cars)) if (c.ride === me.ride.name) ((c.E = me.E), (c.N = me.N));
     if (!run.down && s) {
       if (s.do === 'wait' && run.t > 4) me.auto = false;
       if (s.do === 'off' || s.by === 'foot' || (s.do === 'meet' && !s.sit)) {
@@ -139,6 +141,13 @@ export function play(mission, o = {}) {
       } else {
         const K = { gate: 0, ride: 1 },
           mark = [...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null); // prettier-ignore
+        // on a narrow way from one bend to the next, not across
+        if (s.lane && run.m.lane && me.ride) {
+          const w = run.m.lane,
+            i = onto(w, me).i,
+            q = w.slice(i + 1).find(([E, N]) => hypot(E - me.E, N - me.N) > 1);
+          if (q) Object.assign(mark, { E: q[0], N: q[1] });
+        }
         if (mark) {
           const d = hypot(mark.E - me.E, mark.N - me.N),
             go = min(d, (v / stretch) * dt);

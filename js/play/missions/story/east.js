@@ -197,20 +197,24 @@ export default [
     items: ['chanthaburi'],
     gives: { baht: 1500, stamp: 'chanthaburi', outfit: 'loupe' },
     steps: [
-      say(
-        [
-          'tonkhao',
-          'ถนนอัญมณี ศุกร์ เสาร์ อาทิตย์ ทุกโต๊ะมีตาชั่ง ทุกคนมีเรื่องเล่า',
-          'Gem street. Friday to Sunday. Every table has scales and a story.',
-        ],
-        [
-          'tonkhao',
-          'ป้ายเขียนว่า "ของเทียน" แต่ทุกคนที่นี่อยากได้ ระวังนะ',
-          'The label says “Thien’s”. But everyone here will want it. Careful.',
-        ],
-      ),
+      {
+        hour: 10.2,
+        quick: 0,
+        ...say(
+          [
+            'tonkhao',
+            'ถนนอัญมณี ศุกร์ เสาร์ อาทิตย์ ทุกโต๊ะมีตาชั่ง ทุกคนมีเรื่องเล่า',
+            'Gem street. Friday to Sunday. Every table has scales and a story.',
+          ],
+          [
+            'tonkhao',
+            'ป้ายเขียนว่า "ของเทียน" แต่ทุกคนที่นี่อยากได้ ระวังนะ',
+            'The label says “Thien’s”. But everyone here will want it. Careful.',
+          ],
+        ),
+      },
       find(['chan-table-1', 'chan-table-2', 'chan-table-3'], {
-        r: 4,
+        r: 2.2,
         is: 'chan-table-3',
         hour: 10.2,
         goal: ['ถามหาเฮียเทียนตามโต๊ะพลอย', 'Ask for Hia Thien at the gem tables'],
@@ -229,9 +233,14 @@ export default [
       scene(
         {
           at: 'chan-table-3',
-          cast: { thien: [0.3, 1.6, 190, 'loupe'] },
-          you: [0, 0, 5],
-          shots: { 0: ['insert', 'pebble'], 1: ['close', 'thien'], 4: ['over', 'thien', 'you'] },
+          cast: { thien: [0, 2.75, 180, 'sit'] },
+          you: [0.1, 0.9, 0],
+          shots: {
+            0: ['insert', 'pebble'],
+            1: ['close', 'thien'],
+            2: ['spot', [1.6, 0.1, 1.55], [-0.2, 2.4, 0.95], 48],
+            4: ['over', 'thien', 'you'],
+          },
         },
         ['you', '(เปิดกล่องลูกอม)', '(opens the sweets tin)', { act: 'give', wait: 2 }],
         ['thien', '...ผมซื้อขายพลอยมาห้าสิบปี เม็ดละล้านก็เคย', '...Fifty years in stones. I’ve sold single ones for a million.'],
@@ -292,20 +301,26 @@ export default [
       scene(
         {
           at: 'chan-river',
-          cast: { thien: [0.6, 1.7, 200, 'stand'], local2: [-0.7, 1.9, 160, 'sit'] },
-          you: [0, 0, 5],
+          cast: { thien: [-0.55, 0.95, -90, 'sit'], thientia: [-2.5, 0.8, 90, 'sit'] },
+          you: [0.5, -0.3, -50],
           hour: 12.1,
-          shots: { 0: ['two', 'local2', 'thien'], 1: ['close', 'local2'], 4: ['wide', 'thien'] },
+          shots: {
+            0: ['spot', [-2.1, -4.6, 1.75], [0.3, 6, 2.3], 50, 0.4],
+            1: ['close', 'thientia'],
+            2: ['two', 'thientia', 'thien'],
+            3: ['spot', [-0.5, -0.4, 1.35], [-2.5, 0.8, 1.12], 34, 0.15],
+            4: ['spot', [-2.2, -7, 2.2], [1.6, 8, 3.4], 46, 0.5],
+          },
         },
-        ['thien', 'เตี่ย ก้อนนี้เท่าไหร่', 'Father. How much for this one?', { look: 'local2', act: 'give' }],
+        ['thien', 'เตี่ย ก้อนนี้เท่าไหร่', 'Father. How much for this one?', { look: 'thientia', act: 'give' }],
         [
-          'local2',
+          'thientia',
           '(ส่องนานมาก) ...น้ำไม่ดี มีตำหนิ',
           '(looks for a very long time) ...Poor colour. Flawed.',
           { act: 'loupe', wait: 3 },
         ],
-        ['local2', 'สี่สิบสตางค์ ขึ้นราคาไม่ได้', 'Forty satang. I can’t go higher.'],
-        ['local2', '...แต่ไม่ขายนะ ก้อนนี้', '...It isn’t for sale, though. Not this one.', { mood: 'soft', look: 'thien' }],
+        ['thientia', 'สี่สิบสตางค์ ขึ้นราคาไม่ได้', 'Forty satang. I can’t go higher.'],
+        ['thientia', '...แต่ไม่ขายนะ ก้อนนี้', '...It isn’t for sale, though. Not this one.', { mood: 'soft', look: 'thien' }],
         ['tonkhao', '(วิทยุ) ราคาไม่ขึ้นมาห้าสิบแปดปี ค่าอย่างอื่นขึ้น', '(radio) No rise in fifty-eight years. In price, I mean.'],
       ),
     ],
