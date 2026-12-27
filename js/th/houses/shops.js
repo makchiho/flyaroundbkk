@@ -1,7 +1,7 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
 import { NINE, WIDES } from '../../mod/boardgrid.js';
-import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HIGH, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import * as T from './things.js';
 import { room } from './rooms.js';
 const frac = (v) => v - Math.floor(v);
@@ -19,11 +19,14 @@ function bay(b, w, i, L, env) {
     paint = dim(housePaint(same ? h11(s * 31.7 + 2) : u(1)), 0.88 + 0.2 * u(2)),
     home = st === S0.TOWN && b.k === 0 ? true : b.k === 0 && st === S0.PLAIN,
     style = upperStyle(same && u(4) < 0.7 ? rnd(unitKey(s, w.l, w.face, 0), 3) : u(3), b.town, b.f.wt, b.k === 0 ? st : 0),
-    hs = u(21),
-    jt = u(23),
-    ty = b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    first = home ? -1 : owner(s, w.l, w.face, i, L.n, b.f.wt), // of two bays with one shop in them
+    own = first < 0 ? key : unitKey(s, w.l, w.face, first),
+    o = (n) => rnd(own, n),
+    hs = o(21),
+    jt = o(23),
+    ty = b.town && Math.floor(o(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(o(22) * 16),
     // the first of the three boards of a home says that the house is to let: that one is shut
-    opn = home || (ty === 8 && u(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
+    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -41,6 +44,8 @@ function bay(b, w, i, L, env) {
   return {
     key,
     u,
+    o,
+    wide: first < 0 ? 0 : first === i ? 1 : 2, // 1: the bay the board over both begins at
     paint,
     home,
     style,
@@ -59,6 +64,16 @@ function clad(m, u) {
   const rb = u(17),
     c = CLAD[rb < 0.3 ? 0 : rb < 0.5 ? 1 : rb < 0.65 ? 2 : rb < 0.8 ? 3 : 4];
   return rb < 0.55 ? iron(m, c, u(17), 50, 18) : m.ink(c, M.tile, 9, 110, 12, 25);
+}
+// An arch of half width w that rises h above y about x, at z. out 0: the wall in the corners over it; else the moulding along it, as far as out
+function arch(m, x, w, out, y, h, z, fine) {
+  const n = fine > 1 || out ? 8 : 4,
+    P = (i, w, h) => [x + w * Math.cos((1 - i / n) * Math.PI), y + h * Math.sin((1 - i / n) * Math.PI), z];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [P(i, w, h), P(i + 1, w, h)],
+      [d, c] = out ? [P(i, out, h + 0.1), P(i + 1, out, h + 0.1)] : [[a[0], y + h, z], [b[0], y + h, z]]; // prettier-ignore
+    m.quad(a, b, c, d, [a[0], Math.min(a[1], b[1]), c[0], c[1]]);
+  }
 }
 // one upper floor of one bay, in a frame whose corner is the lower left one of the bay's recess; hh: its height without the slab
 function upper(m, b, B, j, fh, fine, r, near) {
@@ -129,7 +144,8 @@ function upper(m, b, B, j, fh, fine, r, near) {
       wd = woodPaint(B.same ? h11(b.s * 23) : u(16)),
       y0 = 0.3,
       y1 = Math.min(2.18, top - 0.5),
-      yt = Math.min(y1 + 0.39, top - 0.12),
+      round = b.town && h11(b.s * 5.3) < 0.5 ? Math.min(0.45, top - 0.3 - y1 - 0.05) : 0, // the rise of an arch over the fanlight
+      yt = round > 0 ? y1 + 0.05 + round : Math.min(y1 + 0.39, top - 0.12),
       at = [0, 1].map((c) => x0 + (c + 0.5) * cw);
     wall(m).pierced(x0, x1, 0, top, z, at.map((x) => [x - 0.56, x + 0.56, y0, yt]), fine ? 0.1 : 0); // prettier-ignore
     at.forEach((x, c) => {
@@ -137,6 +153,7 @@ function upper(m, b, B, j, fh, fine, r, near) {
         q = z - (fine ? 0.1 : -0.014),
         leaf = (a, d, zz) => m.ink(dim(wd, 0.95), M.shutter, r2 * 255, 40, 2).wall(a, d, y0, y1, zz);
       window(m, x - 0.56, x + 0.56, y1 + 0.03, yt, q, { trim: dim(wd, 0.8), n: 3, r: r2, fine: false });
+      if (round > 0) (wall(m), arch(m, x, 0.56, 0, yt - round, round, z, near ? 2 : 1));
       if (r2 > 0.62) {
         glass(m, r2).quad(
           [x - 0.56, y0, q + 0.01],
@@ -155,8 +172,10 @@ function upper(m, b, B, j, fh, fine, r, near) {
       if (fine) {
         // mouldings round the opening
         m.ink(mix(paint, [0.85, 0.84, 0.8], 0.5), M.plain, 9, 20);
-        m.box(x - 0.66, x - 0.56, y0, yt + 0.1, z, z + 0.035, 'bd').box(x + 0.56, x + 0.66, y0, yt + 0.1, z, z + 0.035, 'bd');
-        m.box(x - 0.56, x + 0.56, yt, yt + 0.1, z, z + 0.035, 'blr').box(x - 0.7, x + 0.7, y0 - 0.1, y0, z, z + 0.08, 'b');
+        m.box(x - 0.66, x - 0.56, y0, yt + 0.1 - (round > 0 ? round + 0.1 : 0), z, z + 0.035, 'bd').box(x + 0.56, x + 0.66, y0, yt + 0.1 - (round > 0 ? round + 0.1 : 0), z, z + 0.035, 'bd');
+        if (round > 0) arch(m, x, 0.56, 0.66, yt - round, round, z + 0.035, 1);
+        else m.box(x - 0.56, x + 0.56, yt, yt + 0.1, z, z + 0.035, 'blr');
+        m.box(x - 0.7, x + 0.7, y0 - 0.1, y0, z, z + 0.08, 'b');
       }
     });
     if (fine) m.ink(mix(paint, [0.8, 0.8, 0.76], 0.4), M.plain, 9, 20).box(x0, x1, top - 0.22, top - 0.1, z, z + 0.06, 'blr');
@@ -223,7 +242,7 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
   if (edge < FLOOR + 0.02) return void piers(rec);
   const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
   if (deep > 2.6 && fine && edge > 0.7) {
-    m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * NINE), fine })); // prettier-ignore
+    m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(B.o(25) * NINE), fine })); // prettier-ignore
     // whoever minds the shop, a step inside, beside the way in
     if (edge > 1.9 && !home) m.put(bw / 2, FLOOR, q, 0, (m) => m.keeper((r(91) < 0.5 ? -0.2 : 0.2) * (c - a), -0.7));
     piers(rec + d);
@@ -315,7 +334,7 @@ function sheer(m, b, w, L, env) {
       }
     }
     const n = board1(B, L, H, env);
-    if (n) m.ink(0xffffff, M.sign, ...n.ink).wall(0.08, bw - 0.08, n.y, n.y + n.sh, 0.05, true);
+    if (n) m.ink(0xffffff, M.sign, ...n.ink).wall(0.08, n.x, n.y, n.y + n.sh, 0.05, true);
     m.pop();
   }
 }
@@ -402,15 +421,16 @@ export function front(m, b, w, env, detail) {
   m.pop();
 }
 // the board over the door
-function board1({ u, home, hs, ty }, L, H, env) {
-  const sr = home ? 1 : u(24);
-  if (sr >= 0.82 || H <= 3.4) return null;
+function board1({ o, home, hs, ty, wide }, L, H, env) {
+  const sr = home ? 1 : o(24) * (wide ? 0.8 : 1),
+    across = wide ? L.bw * 2 : L.bw;
+  if (sr >= 0.82 || H <= 3.4 || wide === 2) return null;
   const lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
-  return { sh: Math.min((L.bw - 0.16) * 0.235, 0.98), y: L.g < 3.8 ? L.g - 0.42 : 3.02, ink: [ty * NINE + Math.floor(u(25) * NINE), lit ? 1 : 0] };
+  return { x: across - 0.08, sh: Math.min((across - 0.16) * 0.235, wide ? HIGH : 0.98), y: L.g < 3.8 ? L.g - 0.42 : 3.02, ink: [ty * NINE + Math.floor(o(25) * NINE), lit ? 1 : 0] };
 }
 function sign(m, b, B, L, H, env, fine) {
   const n = board1(B, L, H, env);
-  if (n) board(m, 0.08, L.bw - 0.08, n.y, n.y + n.sh, 0, 0.13, ...n.ink, fine ? 0.04 : 0);
+  if (n) board(m, 0.08, n.x, n.y, n.y + n.sh, 0, 0.13, ...n.ink, fine ? 0.04 : 0);
 }
 // what stands and hangs at the foot of a front
 const ROADSIDE = 2.3;

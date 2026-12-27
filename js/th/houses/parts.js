@@ -11,8 +11,8 @@
 import { M } from './mason.js';
 import { h11, roofLook, S0, S1, S2, S5, SHEET_INK } from './rules.js';
 import * as T from './things.js';
-import { rnd, unitKey, lay, upperStyle } from '../../shade/low.js';
-export { M, S0, S1, S2, S5, h11, rnd, unitKey, lay, upperStyle };
+import { rnd, unitKey, lay, upperStyle, owner, HIGH } from '../../shade/low.js';
+export { M, S0, S1, S2, S5, h11, rnd, unitKey, lay, upperStyle, owner, HIGH };
 export const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const dim = (c, k) => c.map((v) => v * k);
