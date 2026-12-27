@@ -345,6 +345,14 @@ export const GUESTS = {
   yim: one('ตายิ้ม', 'Ta Yim', 'man', 71, { top: ['shirt', '4e7a5a'] }),
   gob: one('พ่อครัวกบ', 'Chef Gob', 'man', 42, { top: ['chef’s jacket', 'f5f4f1'] }),
   din: one('ครูดิน', 'Kru Din', 'woman', 54, { top: ['apron', '7a6a50'] }),
+  billy: {
+    name: ['แพะเพื่อนบ้าน', 'The neighbour’s goat'],
+    age: 5,
+    animal: 'goat',
+    about: ['รู้จักทุกโค้งบนภูทับเบิกที่กะหล่ำหล่น', 'Knows every bend on Phu Thap Boek where a cabbage falls off.'],
+    voice: 'A goat.',
+    look: { scale: 1.1, fur: ['e6e0d4', 'd9cfbd', 'f0ebe2', '948a7b'] },
+  },
   jai: one('จ่าย', 'Jai', 'man', 33, { top: ['hoodie', '8c2a2a'] }), // Hmong cabbage farmer
   ping: one('น้าปิง', 'Na Ping', 'woman', 47, { top: ['tee', '7fa8cc'] }),
   phae: one('ยายแพ', 'Yai Phae', 'woman', 77, { top: ['blouse', 'b8cfc6'] }),
@@ -365,7 +373,7 @@ export const GUESTS = {
   star: one('ครูดาว', 'Kru Dao', 'woman', 45, { top: ['dress', '2b3350'] }),
   fai: one('แม่ใหญ่ไฟ', 'Mae Yai Fai', 'woman', 67, { top: ['blouse', '7a2a2a'] }),
   somsi: one('ยายสมศรี', 'Somsi', 'woman', 78, { top: ['blouse', 'd86a7a'] }),
-  wichai: one('ตาวิชัย', 'Wichai', 'man', 78, { top: ['shirt', 'e8e0c8'] }),
+  tawichai: one('ตาวิชัย', 'Wichai', 'man', 78, { top: ['shirt', 'e8e0c8'] }),
   thian: one('ช่างเทียน', 'Chang Thian', 'woman', 49, { top: ['shirt', 'e2c25a'] }),
   bunlai: one('ลุงบุญ', 'Uncle Bun', 'man', 56, { top: ['mo hom shirt', '24406b'] }), // elephants
   krajiao: one('ป้าเจียว', 'Pa Jiao', 'woman', 58, { top: ['blouse', 'a87fa0'] }),

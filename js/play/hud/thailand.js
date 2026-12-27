@@ -144,7 +144,7 @@ export const FAMOUS = [
   ['pha-sorn-kaew', 'Wat Pha Sorn Kaew', 'วัดผาซ่อนแก้ว', 101.0490, 16.7890, 't', 300, 'Five white Buddhas, one inside the other.', 'พระพุทธรูปห้าองค์ซ้อนกัน'],
   ['sukhothai', 'Sukhothai Historical Park', 'อุทยานประวัติศาสตร์สุโขทัย', 99.7033, 17.0170, 'r', 1800, 'Rent a bicycle.', 'เช่าจักรยานสักคัน'],
   ['si-satchanalai', 'Si Satchanalai', 'ศรีสัชนาลัย', 99.7850, 17.4300, 'r', 1500, 'Sukhothai without the visitors.', 'สุโขทัยในแบบที่เงียบกว่า'],
-  ['kamphaeng', 'Kamphaeng Phet ruins', 'อุทยานประวัติศาสตร์กำแพงเพชร', 99.5150, 16.4980, 'r', 1200, 'Elephants of laterite.', 'ช้างศิลาแลง'],
+  ['kamphaeng', 'Kamphaeng Phet ruins', 'อุทยานประวัติศาสตร์กำแพงเพชร', 99.5180, 16.4883, 'r', 600, 'Elephants of laterite.', 'ช้างศิลาแลง'],
   ['thi-lo-su', 'Thi Lo Su', 'น้ำตกทีลอซู', 98.7530, 15.9270, 'w', 600, 'The largest waterfall, a long way in.', 'น้ำตกใหญ่ที่สุด ทางเข้าก็ไกลที่สุด'],
   ['bhumibol-dam', 'Bhumibol Dam', 'เขื่อนภูมิพล', 98.9722, 17.2425, 'w', 600, 'A wall of 154 metres between two hills.', 'กำแพงสูง 154 เมตรระหว่างเขา'],
   ['lampang-luang', 'Wat Phra That Lampang Luang', 'วัดพระธาตุลำปางหลวง', 99.3893, 18.2174, 't', 250, 'Old wood, a chedi upside down in a dark room.', 'ไม้เก่าและเงาพระธาตุกลับหัว'],

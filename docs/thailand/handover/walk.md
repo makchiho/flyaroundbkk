@@ -204,3 +204,13 @@ Wat Arun beyond.
   Test: `node tools/test/below.mjs [region]`, about 180 landings from 7, 20 and 35 m in nine regions. In a browser: `tools/dev/walk/getoff.cjs`.
 - **Roofs of houses with rooms**: `solid.homes()` used to take the plain house away with its roof, and whoever stood on it fell into the house. Now the
   uppermost 15 cm stay (`hollow()` in js/play/solid.js).
+- `tools/test/landings.mjs` was red in one run of several: a kiosk 10 m away stood between the three rays with which `spot.choose()` looks for a free view, and
+  that place only won when the clock ended the search at a certain moment. Now seven rays (`FAN`). The test prints every bad landing with its number, the
+  street, how much of the search was done and what the search itself thought; `MS=11,40` makes the search end as on a slower machine. There is no seed, only
+  the clock. 20 runs with 15 different limits: 0 bad.
+- **The search for a landing goes on in slices** (`look()`, `stand()`, `slice()` in js/play/below.js): 0.7 ms of a picture, on a slow machine a sixteenth of
+  it. The old words stay until it is done, half a second at most; over open water they need no search (`sea()`). When E is pressed the place the hint meant
+  is taken if the way there is free, else all is searched at once (2 to 13 ms). Where one gets off, the dear part, is chosen while the tuk-tuk comes down.
+- **Something may come where it is about to land**: places made by hand are there later than the houses (the market hall of Maeklong). Until all of them
+  round there stand, E waits in the air as from the map; and on the way down `stays()` looks every 0.15 s whether the place is still free, else it goes
+  elsewhere. below.mjs puts a hall there on purpose ("a hall comes"). Pictures: walk-19.jpg.

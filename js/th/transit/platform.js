@@ -20,6 +20,7 @@ import {
   queue,
   landing,
   onward,
+  ground,
 } from './waiting.js';
 import { list } from './city.js';
 import { hallOf, at as inHall, side, takers, comers } from './passengers.js';
@@ -45,6 +46,11 @@ function put(q, m, p, x, z, more) {
   here.set(p.id, h);
   return h;
 }
+// out of the house, towards x; behind a road from there, out of the back of the platform
+const inner = (q, x, k) => {
+  const { P, whole, mid } = ground(q);
+  return whole || P.some(([a, b]) => x >= a && x <= b && mid > a && mid < b) ? mid + (x - mid) * k : x;
+};
 const flat = (q, m, L) => L.map(([x, z]) => spot(q, m, x, z).slice(0, 2));
 // before a train comes in the chime, and three strokes of the brass bell before it leaves
 const rung = new Map(); // station -> { came, left, n }
@@ -92,7 +98,7 @@ function wait(q, { no, way, in: left }) {
       put(q, m, p, p.x, p.z, p);
       continue;
     }
-    const h = put(q, m, p, p.x * 0.2, WIDE(q.rank) - 0.6, {}),
+    const h = put(q, m, p, inner(q, p.x, 0.2), WIDE(q.rank) - 0.6, {}),
       [e, n] = spot(q, m, p.x, -2);
     h.go = () => ((h.go = null), h.api.face(e, n).act(p.act));
     h.api.walk(flat(q, m, [[p.x, p.z]]), p.pace);
@@ -107,7 +113,7 @@ function stands(q, { no, way, s, since }, left) {
     const d = D.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a));
     // where it begins they come out of the hall one by one while it stands there
     if (left !== null && !h && left < p.before && p.before - left < 3 && left > 25)
-      h = put(q, m, p, d * 0.3, WIDE(q.rank) - 0.6, {});
+      h = put(q, m, p, inner(q, d, 0.3), WIDE(q.rank) - 0.6, {});
     if (!h || h.going || (left === null && since < p.off)) continue;
     h.going = true;
     h.go = () => gone(p.id);

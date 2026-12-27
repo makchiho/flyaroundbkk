@@ -141,6 +141,12 @@ hill shows a white void, not a fault.
 - The worn images (`core()` in `stone.js`) are sheets with hollows; their `U` lays the laterite on in metres, without it the holes are drawn out into streaks.
 - The temples in the forest north of the city (Wat Chang Rob, Si Iriyabot) are only points in the open map: not built.
 
+- **Shaders that look at rock from above and from the side: mix what is read, never the coordinates.** `mix(p.xz, p.xy, steep)` draws contour lines on every bend.
+- Anything thin that is scattered in dots (`<= g0`) stays dots before moving water: its alpha .98 gives the antialiasing two or three frames of memory. Spray and air of Erawan are
+  therefore left out where one looks through them into the pool. A still picture of 6 frames (js/th/view.html) shows dots on rock too; `snap(12)` settles them.
+- Light shafts at Erawan: sheets of dots turned to the sun were tried and showed nothing. The pass for it is `SHAFT_FS` (js/shade/sky.js); it lacks a pocket of damp air.
+- The note of `pads.mjs` on Sa Si (20 % of the pool out of its water) is right and meant: those are the two islands.
+
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,
@@ -148,6 +154,6 @@ hill shows a white void, not a fault.
 
 ## Next steps
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
-2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
+2. Shafts of light at Erawan (by `SHAFT_FS`, with `sky`), and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. People who step into the bays when the train whistles (`transit` knows when it comes).

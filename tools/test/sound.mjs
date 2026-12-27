@@ -22,7 +22,7 @@ import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
-import { TIME } from '../../js/sound/bank/pace.js';
+import { GHOSTS, TIME, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
@@ -310,6 +310,13 @@ assert(whole.length > 18 && whole.length < 26);
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
     }
   }
+  // the ghosts of Dan Sai: a stroke falls when a foot comes down, 0.42 of the way through their double step
+  for (const t of [3e7, 3e7 + 77.7, 3e7 + 4990]) {
+    const { beat, beats, step, land } = GHOSTS;
+    assert(Math.abs((beat * beats) / step - 16) < 1e-9);
+    const foot = ((t % 5000) + 15.036) / step - land;
+    assert(Math.abs(((((ghostly(t) / step - foot) % 1) + 1.5) % 1) - 0.5) < 1e-6);
+  }
   // quiet on purpose: no birds of the plain and no cicadas on the high mountains, few calls in the mist; a street is no quiet place
   const summit = { hour: 7, near: { forest: 0.5, grass: 0.5 }, trees: 0.6, high: 2140, region: 'north' },
     plain = ambience({ ...summit, high: 300 }),
@@ -428,7 +435,7 @@ assert(whole.length > 18 && whole.length < 26);
   // one walks from the square with the boat into the next one: the boat goes on where it was
   const heard = [],
     nothing = { shot() {}, Loop: class {}, Motor: class { set(q) { heard.push(q.z); } stop() { heard.push(null); } } }, // prettier-ignore
-    b = new Beach(nothing, (E, N) => [E, -N], { off() {} }),
+    b = new Beach(nothing, (E, N) => [E, -N], []),
     square = (n) => ({ list: [], edge: [[-200000, n, 1, 0, 20]] }),
     both = new Map([['3_4', square(-700000)], ['3_5', square(-699904)]]); // prettier-ignore
   let t = 60;
@@ -438,6 +445,35 @@ assert(whole.length > 18 && whole.length < 26);
     heard.length === 20 && heard.every((z, k) => !k || Math.abs(Math.abs(z - heard[k - 1]) - 17) < 0.01),
     'a boat does not jump',
   );
+}
+
+// a walk along five bars: two radios at most, each stays at its bar while it is heard, none goes on or off near by, and no two play the same tape
+{
+  const set = () => ({
+      chain: null,
+      tune(id) { this.id = id; },
+      on(_, at) { Object.assign(this, { at, playing: true }); },
+      off() { this.playing = false; events.push(Math.abs(this.at.x - ear.x)); },
+    }), // prettier-ignore
+    events = [],
+    radios = [set(), set(), set()],
+    ear = { x: 0, y: 0, z: 0 },
+    b = new Beach({ shot() {}, limits: () => ({ loops: 8 }) }, (E, N) => [E, -N], radios),
+    bars = [20, 71, 123, 174, 226];
+  let was = new Set();
+  for (let k = 0; k < 480; k++) {
+    ear.x = k * 0.7;
+    const inns = bars
+      .map((x, i) => ({ id: 'patong,' + i, d: Math.abs(x - ear.x), at: { x, y: 1, z: 0 } }))
+      .filter((q) => q.d < 95);
+    b.look(ear, 0, 0, k * 0.5, 21, null, false, inns);
+    const now = new Set(radios.filter((r) => r.playing).map((r) => r.at.x));
+    assert(now.size <= 2 && now.size === Math.min(2, inns.length));
+    if (k) for (const x of now) assert(was.has(x) || Math.abs(x - ear.x) > 40, `a radio begins ${Math.abs(x - ear.x)} m away`);
+    assert(new Set([...b.on.values()].map((r) => r.id + r.shift)).size === b.on.size);
+    was = now;
+  }
+  assert(events.length >= 3 && events.every((d) => d > 40), 'one stops near by: ' + events);
 }
 
 // ---- the radio ----

@@ -37,6 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { kept } from '../th/pads.js';
 import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Underway } from '../sound/underway.js';
+import { ghostly } from '../sound/bank/pace.js';
 import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
@@ -46,6 +47,7 @@ import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
+import { Lanterns } from '../sound/lanterns.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
 import { madeRoofs, outside, roofsAt } from '../sound/roofs.js';
@@ -518,21 +520,23 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   lake = new Lake(desk),
   waking = new Waking(desk),
   underway = new Underway(desk),
+  lanterns = new Lanterns(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
   fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, { places: () => (desk.limits().loops > 5 ? 5 : 2) }),
   railmarket = new RailMarket(desk),
-  barRadio = new Radio(desk, () => playing),
-  beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
+  barRadios = [0, 1, 2].map(() => new Radio(desk, () => playing)), // two play, one dies away
+  beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadios);
 probe.passers = passers;
 probe.metro = metro;
-probe.bar = barRadio;
+probe.bars = barRadios;
 probe.houses = houses;
 let transit = null,
   waiting = null,
   roadside = null,
-  sands = null; // js/th/beach
+  sands = null, // js/th/beach
+  sky = null; // js/th/lanna/yipeng.js
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
@@ -544,7 +548,10 @@ function others(ear) {
   above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
-  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inn);
+  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
+  if (!sky && [...standing.values()].some((p) => p.rows?.festival))
+    ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
+  if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
   lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
@@ -773,7 +780,7 @@ export function update(dt, eye) {
   desk.cover(max(closed, lid), under);
   desk.mix();
   radio.update(passed);
-  barRadio.update(passed);
+  for (const r of barRadios) r.update(passed);
   score.update(radio);
 }
 // roofs of the places made by hand within 120 m: where the map knows no houses they are the town
@@ -907,7 +914,7 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
-  inn = null, // the nearest P.sound('beach bar', ...): its radio is played by js/sound/beach.js
+  inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
@@ -916,14 +923,14 @@ function famous(ear, now) {
   ({ hush } = hall);
   given = [];
   court = 0;
-  inn = null;
+  inns = [];
   wild = false;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
-    if (q.kind === 'beach bar' && d < 95 && !(inn?.d < d)) inn = { id: `${id},${i}`, d, at: { x, y, z } };
+    if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
     if (q.kind === 'wild' && d < r) wild = true;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
@@ -936,8 +943,13 @@ function famous(ear, now) {
           s.when(E.hour, now.wet) *
           (id === 'maeklong' ? railmarket.level : 1) *
           (TALK.test(s.name) ? talk : 1) *
-          (s.name.startsWith('bird') ? 1 - 0.5 * (now.mist ?? 0) : 1),
-        key = `${id},${i},${j}`,
+          // (birds sit still in the rain)
+          (s.name.startsWith('bird') || s.name.startsWith('cicada')
+            ? (1 - 0.5 * (now.mist ?? 0)) * (1 - ss(0.08, 0.55, now.rain))
+            : 1),
+        ghost = q.kind.startsWith('ghost'),
+        // (the people begin to count anew every 5000 seconds)
+        key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
@@ -946,7 +958,16 @@ function famous(ear, now) {
         if (s.name === 'band.north') hush = min(hush, 0.72 + 0.28 * ss(14, 24, d));
         const l = steady.get(key);
         if (l) l.set(at);
-        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));
+        else
+          steady.set(
+            key,
+            loop(s.name, {
+              ...at,
+              k: i,
+              rise: 1.5,
+              time: s.name.startsWith('band') ? clock.time : ghost ? () => ghostly(clock.time()) : undefined,
+            }),
+          );
       }
     });
   };

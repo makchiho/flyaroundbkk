@@ -9,6 +9,7 @@ import { bench, lampPost } from '../kit/parts.js';
 import { hotel, shack, guests, frame4 } from './hotel.js';
 import { flank, scooter, pole, cables, crates } from './grime.js';
 import { yard } from './yard.js';
+import { music } from './band.js';
 export { place } from './place.js';
 const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
 const any = (a, b = 0) => { const x = sin(a * 127.1 + b * 311.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
@@ -369,8 +370,18 @@ export function build(P) {
     g.ink('rope').tube([[0, -6.6, 0, 0.02], [0, -40, 46, 0.02]], 3);
   }, (o, t) => { const [x, z, a] = course(t - 1.2); o.position.set(x - 46 * sin(a), 37 + 2.4 * sin(t * 0.3), z - 46 * cos(a)); o.rotation.set(0, a, 0.05 * sin(t * 0.5)); }); // prettier-ignore
 
+  music(
+    P,
+    W,
+    TURN,
+    STALLS.filter((q) => q[3] === 'food'),
+  );
+
   // ---- light: pools of colour down the street ----
-  H.forEach((h) => { const a = (h.turn * PI) / 180, x = h.x + sin(a) * 1.6, z = h.z + cos(a) * 1.6; P.lamp(x, y(h.x, h.z) + 3.2, z, 0.5, h.glow, { spark: false, r: 8 }); const d = min(h.d - 1, h.kind === 'shop' ? 6 : 9.5) * 0.45; P.lamp(h.x - sin(a) * d, y(h.x, h.z) + 2.9, h.z - cos(a) * d, 0.75, 0xffb868, { spark: false, r: 7 }); }); // prettier-ignore
+  // the light of a sign is paler than the sign and no colour outshines the others: faces under a green one stay faces
+  const pale = (c) => [16, 8, 0].reduce((s, k) => s | (round(((c >> k) & 255) * 0.62 + ((0xffd8b8 >> k) & 255) * 0.38) << k), 0);
+  const even = (c) => min(1, 0.5 / (0.21 * (((c >> 16) & 255) / 255) ** 2.2 + 0.72 * (((c >> 8) & 255) / 255) ** 2.2 + 0.07 * ((c & 255) / 255) ** 2.2)); // prettier-ignore
+  H.forEach((h) => { const a = (h.turn * PI) / 180, x = h.x + sin(a) * 1.6, z = h.z + cos(a) * 1.6; P.lamp(x, y(h.x, h.z) + 3.2, z, 0.5 * even(pale(h.glow)), pale(h.glow), { spark: false, r: 8 }); const d = min(h.d - 1, h.kind === 'shop' ? 6 : 9.5) * 0.45; P.lamp(h.x - sin(a) * d, y(h.x, h.z) + 2.9, h.z - cos(a) * d, 0.75, 0xffb868, { spark: false, r: 7 }); }); // prettier-ignore
 
   // ---- trees, people, sound ----
   const T = [];
@@ -401,7 +412,7 @@ export function build(P) {
     [118, 0.4, 4],
   ])
     P.crowd(beach(z, k), z, n, 4);
-  for (const [s, r] of [[70, 40], [140, 45], [215, 45], [290, 40]]) { const [x, z] = W(s, -3); P.sound('market', x, 2, z, { r, gain: 0.55 }); } // prettier-ignore
+  for (const [s, r] of [[70, 40], [140, 45], [215, 45], [290, 40]]) { const [x, z] = W(s, -3); P.sound('market', x, 2, z, { r, gain: 0.55 }); P.sound('party street', x, 3, z, { r }); } // prettier-ignore
   // those who stand before the open fronts and look in
   for (const h of H) if (h.k % 2 === 0) { const a = (h.turn * PI) / 180; P.crowd(h.x + sin(a) * 2.6, h.z + cos(a) * 2.6, 2 + (h.k % 3), 1.3, { turn: h.turn + (h.k % 4 ? 180 : 60) }); } // prettier-ignore
   // a bulb over every stall by the beach
@@ -415,6 +426,8 @@ export function build(P) {
     }
     P.seat(rows);
   }
+  // the radio of a bar (js/sound/beach.js), one to every fifty metres of the street
+  H.filter((h) => h.kind === 'bar').sort((a, b) => a.s - b.s).reduce((s, h) => (h.s - s < 50 ? s : (P.sound('beach bar', h.x, y(h.x, h.z), h.z, { r: 75 }), h.s)), -99); // prettier-ignore
   P.sound('water', beach(0, 0), -2.5, 0, { r: 70, gain: 0.7 });
   P.sound('water', beach(100, 0), -2.5, 100, { r: 70, gain: 0.7 });
   const spot = (id, name, local, [x, z], r, kind, about) => P.point({ id, name, local, x, z, r, kind, about });

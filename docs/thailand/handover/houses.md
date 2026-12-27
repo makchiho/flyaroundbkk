@@ -243,4 +243,12 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   so paint, built front, sign and wares agree without a line in the shader. `bays.js` holds the sums of bays and lots, without any shader.
 - Samet, on the samples of 42b65ee: huts and bars as elsewhere. A bar stands at most `SHORE` (7 m) above the sea, else it is a hut.
 - A pool behind a guest house reaches the ground at every corner; where its terrace would stand over a metre high there is none.
+- Tables on the sand: `dine()` in rules.js chooses guest houses with a low wall that looks at the sea over sand (floor under `SHORE`, sand within 40 m,
+  three guest houses within 250 m, 60 m apart) and leaves `cell.dine`; `dinner()` in beach.js builds poles, strings of lamps, tables or cushions; the light
+  on the ground is a `spill` of kind 16 in js/mod/signs.js. Lipe 13, Phi Phi 7, Railay and Ao Nang 15, Patong 17, Samet 1.
+- Samet has one because its land is too high: 78 of 79 guest houses stand above 7 m; Hat Sai Kaeo climbs from 1 m to 14 m within 30 m of the sand (the
+  survey's trees, `crowns()` in js/land/height.js). When the land comes down the tables come by themselves (5 at Hat Sai Kaeo with the height left out).
+- `signs.js` hands `Props.set()` its frame. Its keys (`cx_cy_chunk`) are not known to `frameFor()`, so until now nothing it hangs on houses (condensers,
+  awnings, goods, tanks, fences, upright signs, light before doors) was drawn anywhere outside Bangkok, though one bumped into the fences.
+- Galleries of guest houses: `sky` just below 0 is daylight by day and lamplight after dark (shade.js, `eve`).
 - Walked from end to end at eye height: Hat Sai Kaeo (Samet), Pattaya Beach and Sunrise (Lipe), Ao Nang.
