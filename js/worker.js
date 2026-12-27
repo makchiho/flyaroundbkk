@@ -8,7 +8,8 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { typify, purpose } from './th/houses/rules.js';
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
-import { Houses, between } from './soi.js';
+import { raise } from './flyover.js';
+import { Houses, between, room } from './soi.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -700,6 +701,7 @@ if (self.name !== 'static')
         };
         // where they cross a railway they come up to its rails
         const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
+        raise(T);
         roads = lanes(T, tx, ty, W, pins);
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
@@ -957,6 +959,7 @@ if (self.name !== 'static')
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {
+              if (!el && c > 0.5 && c < 6 && m > 1) L.room = room(L, houses, ((k % 4) + 0.5) * S, ((k >> 2) + 0.5) * S);
               ribbons(L, o, ox, oy);
               if ((c < 5 && m > 1) || c === 9 || c === 10 || (c === 8 && el)) cell.cars.push(L);
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
