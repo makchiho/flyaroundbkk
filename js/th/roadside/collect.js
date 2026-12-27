@@ -1,7 +1,7 @@
 // Gathers what the rules (rules.js) want to know about a cell from what the page has: roads, houses, walls, and how the land lies.
 import { S, GX, GY } from '../../engine.js';
 import { boxes } from '../../props.js';
-import { read, S2 } from '../houses/rules.js';
+import { read, S1, S2 } from '../houses/rules.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
@@ -20,12 +20,14 @@ export async function collect(cell, D, rest) {
     B = [],
     W = [];
   const T = []; // schools
+  const bars = []; // those on the sand, open on all sides: numbers of boxes
   const Y = []; // how high its floor lies above the sea
   const F = []; // which of its four sides look on a street, one bit each, and the style of the house << 4; -1: not known
   for (const b of boxes(cell, D))
     if (b.base < 3) {
       const h = read(D.b[b.i * 4 + 3]);
       if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
+      if (h.k === 1 && h.st === S1.BAR) bars.push(B.length / 7);
       B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
       F.push(h.fronts >= 0 ? h.fronts | (h.st << 4) : -1);
       Y.push(b.y);
@@ -116,6 +118,7 @@ export async function collect(cell, D, rest) {
       high: keep(G),
       homes: (D.b?.length || 0) / 4, // (an empty shore has none)
       schools: T,
+      bars,
       walls: keep(Float32Array.from(W)),
       cover,
       sea,

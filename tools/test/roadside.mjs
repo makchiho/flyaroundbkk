@@ -144,6 +144,23 @@ for (const [lon, lat] of places) {
       assert(fish(f) > 5, 'nothing of fishing by the sea');
       assert.deepEqual(furnish({ ...cell, sea }).rows, f.rows, 'not the same twice');
       console.log('by the sea', fish(f), 'things of fishermen');
+      // three of its houses are bars on the beach: 1.5 m round their steps nothing of ours stands, and no nets within 30 m
+      const bars = [40, 300, 600],
+        W = 16,
+        b = furnish({ ...cell, sea, bars });
+      for (const i of bars) {
+        const [x, y, L, w, a] = cell.boxes.subarray(i * 7, i * 7 + 5),
+          c = Math.cos(a),
+          s = Math.sin(a);
+        [...b.K].forEach((k, j) => {
+          const u = b.rows[j * W] - x,
+            v = -b.rows[j * W + 2] - y,
+            off = Math.max(Math.abs(u * c + v * s) - L / 2, Math.abs(v * c - u * s) - w / 2),
+            { name } = KINDS[k];
+          if (/^(net|crab|squidL|squidR|iceB)/.test(name)) assert(Math.hypot(u, v) > 29, name + ' before a bar');
+          if (/^(crab|net|stools|tables|cart|pots|aboard|bin|scooter)/.test(name)) assert(off > 1.5, name + ' on the steps of a bar: ' + off);
+        });
+      }
       shored = true;
     }
     n += o.K.length;

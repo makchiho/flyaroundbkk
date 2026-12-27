@@ -67,7 +67,7 @@ export function fishing(C, boxes) {
   let big = 0;
   for (let b = 0; b < boxes.length; b += 7) big += boxes[b + 6] !== 5 && boxes[b + 5] > 11;
   const hotels = big > Math.max(6, C.houses * 0.05),
-    share = hotels ? 0.04 : C.houses > 2200 ? 0.12 : C.town ? 0.4 : 0.8,
+    share = hotels ? 0.04 : C.bars.length > 2 ? 0.1 : C.houses > 2200 ? 0.12 : C.town ? 0.4 : 0.8,
     clear = (x, y, a, l, w) => {
       for (const u of [-l / 2, -l / 4, 0, l / 4, l / 2])
         for (const v of [-w / 2, 0, w / 2]) {
@@ -80,6 +80,7 @@ export function fishing(C, boxes) {
     },
     set = (name, x, y, a, D) => {
       const [l, w] = ROOM[name];
+      if (C.bars.some(([p, q]) => Math.hypot(p - x, q - y) < 30)) return false; // guests sit there, nobody mends nets
       if (!clear(x, y, a, l, w)) return false;
       const n = Math.max(1, Math.round(l / 1.5));
       for (let i = 0; i < n; i++) g.take(...from(x, y, a, ((i + 0.5) / n - 0.5) * l, 0), w / 2);
@@ -93,7 +94,8 @@ export function fishing(C, boxes) {
     if (kind !== 1 || L * W < 24 || L * W > 300) continue;
     const D = dice(C.ME + x, C.MN + y, 96),
       d = far(x, y);
-    if (d > REACH || !D.is(share * Math.min(1, 1.25 - d / REACH))) continue;
+    // (in three steps: how far the sea is comes out a little different from every side one arrives, and what stands here must not)
+    if (d > REACH || !D.is(share * (d < REACH / 3 ? 1 : d < (2 * REACH) / 3 ? 0.75 : 0.4))) continue;
     const T = trade(x, y),
       many = 1 + Math.floor(D() * 2.6),
       // the walls, those that look on the lane first

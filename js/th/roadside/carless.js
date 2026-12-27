@@ -7,8 +7,13 @@ export const carless = (E, N) =>
   [[0, 0], [-HALF, -HALF], [HALF, -HALF], [-HALF, HALF], [HALF, HALF]].some(([x, y]) => ways(E + x, N + y) !== ANY); // prettier-ignore
 const MOTOR = new Set('pickup fruitTruck caneTruck tractor carport scooter scooterBox scooterBasket winStand tyreShop tyreBin bottleRack handPump coinPump pump totem apron shelter zebra signal signal2 signRound signWarn signSquare signStop signGive signBig chevron chevronL guide gantry shield stone jersey billboard'.split(' ')), // prettier-ignore
   BOARDS = new Set(['tourBoard', 'lightBox']),
-  CARS = new Set('pickup fruitTruck caneTruck carport signBig gantry shield stone jersey billboard signal signal2'.split(' ')), // no place for these where only motorbikes go
-  RIDES = new Set([0, 9]); // of the block `tour`: motorbikes for rent, taxis
+  CARS = new Set(
+    'pickup fruitTruck caneTruck carport signBig gantry shield stone jersey rail guide chevron chevronL cone billboard signal signal2'.split(
+      ' ',
+    ),
+  ), // no place for these where only motorbikes go
+  RIDES = new Set([0, 9]), // of the block `tour`: motorbikes for rent, taxis
+  MENDED = new Set([11, 14]); // of the block `menu`: tyres, the motorcycle taxis
 /** K, R: kinds and rows as furnish() of rules.js has them, W numbers a row; E, N: the middle of the cell. The same without all that, and what points into them set right */
 export function without({ K, R, stalls, signs, lamps, lampOf }, W, E, N) {
   const at = new Map(),
@@ -18,7 +23,11 @@ export function without({ K, R, stalls, signs, lamps, lampOf }, W, E, N) {
     const { name } = KINDS[kind];
     const go = ways(E + R[i * W], N - R[i * W + 2]);
     if (!go.trucks && CARS.has(name)) return;
-    if (!go.bikes && (MOTOR.has(name) || (BOARDS.has(name) && RIDES.has(R[i * W + 7])))) return;
+    if (
+      !go.bikes &&
+      (MOTOR.has(name) || (BOARDS.has(name) && RIDES.has(R[i * W + 7])) || (name === 'aboard' && MENDED.has(R[i * W + 7])))
+    )
+      return;
     at.set(i, k.length);
     k.push(kind);
     for (let j = 0; j < W; j++) r.push(R[i * W + j]);
