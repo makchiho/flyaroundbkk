@@ -17,7 +17,8 @@ export const all = blocks;
 function size(k, a, b, E, N) {
   const big = a ** 9;
   if (k === 13) return hash(E * 8, N * 8, 153) < 0.07 ? 0.1 + 0.4 * b + 1.5 * big : 0; // bare rock would fill the list (MANY in stones.js)
-  if (k === 1) return hash(E * 8, N * 8, 153) < 0.5 * smooth(-0.1, 0.4, noise(E / 30, N / 30, 154)) ? 0.08 + 0.22 * b + 0.8 * big : 0;
+  if (k === 1)
+    return hash(E * 8, N * 8, 153) < 0.5 * smooth(-0.1, 0.4, noise(E / 30, N / 30, 154)) ? 0.08 + 0.22 * b + 0.8 * big : 0;
   if (k === 7 || k === 2) return hash(E * 8, N * 8, 153) < 0.28 ? 0.05 + 0.1 * b + 0.45 * big : 0;
   return 0;
 }
@@ -42,7 +43,8 @@ export function make(i, j, finished = (x, z) => land.at(x, z)) {
     }
   return list;
 }
-const known = (E, N) => {
+/** the ground there has been painted: before that only its rough kind is known */
+export const known = (E, N) => {
   const i = Math.floor((E - WEST) / cover.step),
     j = Math.floor((N - SOUTH) / cover.step);
   return cover.a && i >= cover.i0 && i < cover.i1 && j >= cover.j0 && j < cover.j1;
@@ -74,7 +76,8 @@ export function follow(eye, reach, finished) {
   const [i, j] = best,
     E = WEST + i * SIDE,
     N = SOUTH + j * SIDE;
-  if (!known(E - 6, N - 6) || !known(E + SIDE + 6, N + SIDE + 6) || !land.ready(E + SIDE / 2 - O.x, -(N + SIDE / 2) - O.z)) return changed;
+  if (!known(E - 6, N - 6) || !known(E + SIDE + 6, N + SIDE + 6) || !land.ready(E + SIDE / 2 - O.x, -(N + SIDE / 2) - O.z))
+    return changed;
   const list = make(i, j, finished);
   blocks.set(i + '_' + j, list);
   if (list.length) for (const f of hooks.wild) f('stones ' + i + '_' + j, { x: E, z: -N, side: SIDE, stones: list });
