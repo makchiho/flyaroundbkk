@@ -6,7 +6,7 @@ import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
 import { start } from './start.js';
-import { want } from './squares.js';
+import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
 import { ready, near as gather, load, bare, ground, push } from '../solid.js';
 import { waiting, runJobs } from '../../hooks.js';
@@ -93,6 +93,7 @@ export function panels({ me, S, ctx, hud }) {
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot',
       turn = ++asked;
+    if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly') {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
@@ -171,9 +172,11 @@ export function panels({ me, S, ctx, hud }) {
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || me.out || open) return;
+    if (!/^Key[MP]$/.test(e.code) || e.repeat || e.metaKey || e.ctrlKey || e.altKey || me.out || open) return;
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
-    if (document.body.classList.contains('clean') || document.querySelector('dialog[open], #load')) return;
+    if (document.body.classList.contains('clean') || document.querySelector('dialog[open], #load:not(.done)')) return;
+    // P from the air: the tuk-tuk hangs still for the picture
+    if (e.code === 'KeyP') return void (S.root.classList.contains('air') && !S.root.hidden && showPhoto());
     const p = ctx.mods?.bird?.flying?.() ? ctx.mods.bird.state.p : C.t;
     [me.E, me.N] = toCountry(p.x, p.z);
     showMap();
@@ -229,11 +232,20 @@ export function panels({ me, S, ctx, hud }) {
   };
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
+    // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
+    if (mode === 'foot') {
+      const at = from();
+      if (ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
+      return void jump(...at, { mode });
+    }
     chosen = mode;
     let [E1, N1] = from();
     const q = await desk.snap(E1, N1, 'car').catch(() => null);
     if (q && q.d < 400) [E1, N1] = [q.E, q.N];
     const [t0, O0] = [performance.now(), toScene(E1, N1).join()];
+    // the small map is to be there when the picture is: what it shows first is drawn on the way down
+    const round = [E1 - 130, N1 - 130, E1 + 130, N1 + 130, 1.15],
+      drawn = () => (want(...round), covered(...round) || !kept.set.mini);
     let spent = 0,
       then = t0;
     // eight seconds of a running picture, and never more than twelve by the clock
@@ -242,7 +254,8 @@ export function panels({ me, S, ctx, hud }) {
         now = performance.now();
       spent += Math.min(now - then, 250); // a machine that stands still has not been waited for
       then = now;
-      if (ready(x, z, 30) && !waiting({ x, z }, 60) && (ctx.mods?.places?.stands?.(x, z) ?? true)) break;
+      const map = drawn() || spent > 3000;
+      if (map && ready(x, z, 30) && !waiting({ x, z }, 60) && (ctx.mods?.places?.stands?.(x, z) ?? true)) break;
       // in the air only what is right below is made firm: this street has to be asked for
       gather(x, z);
       runJobs(8, { x, z });
@@ -297,6 +310,11 @@ export function panels({ me, S, ctx, hud }) {
   }, 10000);
   addEventListener('blur', () => release());
   // whoever has been here before may go on where they were: the ground of that place is drawn while the first words stand
+  // and the streets below the opening flight, roughly: the drawing worker is awake then and knows the map
+  setTimeout(() => {
+    const [a, b] = from();
+    if (!open && !me.out) want(a - 700, b - 700, a + 700, b + 700, 4);
+  }, 2500);
   if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000)
     setTimeout(() => {
       const [E1, N1] = kept.last,

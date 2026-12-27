@@ -6,6 +6,7 @@
 //   shots: { line: [kind, ...] }   ['two', a, b]  ['over', a, b] behind a, looking at b  ['close', a]  ['wide', a]  ['by', a] low, as it goes by
 //          ['crane', from, a, height, seconds] comes down from high above `from` to a (or the other way when a is a place)
 //          ['toward', place] from behind the middle of the scene, between everybody, at that place: slowly closer
+//          ['spot', [right, ahead, up], [right, ahead, up], fov, drift] from there to there, metres from the place of the scene
 //          ['toward', place, far, up] from that many metres behind, low, looking up by that slope: everybody small before what is great
 //          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
 import { readTime } from './steps.js';
@@ -74,13 +75,13 @@ export class Stage {
   /** -> { eye: [E, N, y], at: [E, N, y], fov } */
   frame(dt) {
     this.t += dt;
-    const [kind, a = 'you', b, c, d] = this.shot ?? ['wide', this.cast[0]],
+    const [kind, a = 'you', b, c, d, e] = this.shot ?? ['wide', this.cast[0]],
       t = this.t,
       A = this.head(a) ?? this.head(this.cast[0]) ?? this.head('you');
     if (!A) return null;
     const B = (b && this.head(b)) || this.head(this.other(a)) || A,
-      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
-    const o = f.call(this, A, B, t, { a, b, c, d });
+      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
+    const o = f.call(this, A, B, t, { a, b, c, d, e });
     // somebody else stands where the camera would: from in front, then
     if (kind === 'over' && (this.cast.some((id) => id !== a && this.near(id, o.eye)) || this.w.clear(o.at, o.eye) < 0.75))
       return this.settle(this.close(B, A, t));
@@ -173,6 +174,17 @@ export class Stage {
       at: [mix(Q[0], P[0], mix(0.75, 1, u)), mix(Q[1], P[1], mix(0.75, 1, u)), mix(P[2] + 2, P[2] - 0.15, u)],
       fov: mix(50, 36, u),
     };
+  }
+  // [right, ahead, up] of the place of the scene, from where to what, and how far the camera drifts ahead in a second
+  spot(A, B, t, { a: from, b: to, c: fov = 40, d: drift = 0.04, e: aside }) {
+    if (aside && this.w.passing?.()) from = aside;
+    const p = this.w.place(this.spec.at),
+      put = ([r, f, u], more = 0) => [
+        p.E + sin(p.yaw) * (f + more) + cos(p.yaw) * r,
+        p.N + cos(p.yaw) * (f + more) - sin(p.yaw) * r,
+        p.y + u,
+      ];
+    return { eye: put(from, drift * min(t, 20)), at: put(to), fov, dof: 0.3 };
   }
   toward(A, B, t, { b: far, c: up = 0.2 }) {
     const S = this.head(this.spec.at) ?? B,

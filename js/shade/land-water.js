@@ -126,7 +126,7 @@ void main() {
   vec2 p = vQ, w = landW(vP.xz);
   float depth = vP.y - w.x, still = fresh(w.y);
   if (depth < 0.) discard;
-  // between two pools of different height the sheet hangs aslant and would show over the rock
+  // between two pools of different height the sheet hangs aslant and would show over the rock (not the sea: its swell slants on every beach)
   if (uRock.w > 0. && still > .5 && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);

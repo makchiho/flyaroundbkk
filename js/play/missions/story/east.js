@@ -20,13 +20,13 @@ export default [
         ['you', '(ยื่นเทป)', '(holds out a cassette)', { act: 'give', wait: 1.6, shot: ['insert', 'tape'] }],
         ['chanida', 'แม่ทองคำ! ...ฉันอัดไว้ปี 2541 แล้วลืมบนรถไฟ', 'Mother Gold! ...I recorded her in 1998 and left her on a train.', { mood: 'soft' }],
         ['chanida', 'ชะนีคู่ร้องเพลงด้วยกันทุกเช้า ตัวเมียขึ้นต้น ตัวผู้ตอบ', 'A gibbon pair sings together at dawn. She begins, he answers.'],
-      ], { scene: { hour: 17.8, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { hour: 17.2, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'khaoyai-gate', { as: 'ranger', with: 'chanida' }),
       go('khaoyai-elephants', {
         by: 'pickup',
         r: 30,
         goal: ['ขับขึ้นเขาใหญ่ ช้า ๆ', 'Drive up into Khao Yai, slowly'],
-        hour: 18.4,
+        hour: 17.7,
         music: 'forest',
         talk: [
           [['chanida', 'หรี่ไฟหน่อยค่ะ เขานอนกันตรงนี้', 'Dip the lights. People live here.', { at: 0.1 }]],
@@ -36,9 +36,22 @@ export default [
           ],
         ],
       }),
-      hold(16, {
+      hold(24, {
         at: 'khaoyai-elephants',
         r: 45,
+        // mother, two aunts and the little one out of the trees, over the road; she stops in the middle and looks
+        herd: [
+          { kind: 'elephant', scale: 1.08, from: [-9, 13], halt: [0.5, 11.5, 7, 'raise'], to: [22, 15], v: 1.4 },
+          { kind: 'elephant', scale: 0.92, from: [-15, 16], to: [15, 17], v: 1.35, after: 3 },
+          { kind: 'elephant', scale: 0.5, from: [-17, 13.5], to: [13, 14.5], v: 1.4, after: 5.5 },
+          { kind: 'elephant', scale: 0.98, from: [-21, 17], to: [9, 18], v: 1.35, after: 6 },
+        ],
+        shots: [
+          [0, 0, [2.4, -4.2, 1.9], 40, 1.6],
+          [8, 0, [-1.1, 3.6, 1.35], 34, 2],
+          [14, 2, [3.4, 2.5, 1], 30, 0.9],
+          [21, 0, [-2.6, -5.5, 2.3], 44, 1.4],
+        ],
         still: true,
         goal: ['หยุดรถ ดับไฟ รอ', 'Stop. Lights off. Wait.'],
         bar: ['ช้างกำลังข้าม', 'Elephants crossing'],
@@ -69,7 +82,7 @@ export default [
       ),
       go('khaoyai-camp', { by: 'pickup', r: 18, until: 0.45, goal: ['ไปที่พักกลางป่า', 'On to the camp in the forest'] }),
       leap('khaoyai-camp', { by: 'pickup' }),
-      until(5.6, { goal: ['พักจนฟ้าสาง', 'Rest until first light'] }),
+      until(6.6, { goal: ['พักจนฟ้าสาง', 'Rest until first light'] }),
       off(),
       sneak('khaoyai-listen', {
         past: ['khaoyai-roost', 'khaoyai-roost-2'],
@@ -86,7 +99,7 @@ export default [
           shots: {
             0: ['insert', 'tape'],
             1: ['close', 'chanida'],
-            3: ['crane', 'chanida', 'khaoyai-roost', 1.5, 28],
+            3: ['toward', 'khaoyai-roost', 5.5, 0.12],
             5: ['two', 'chanida', 'you'],
           },
         },
@@ -117,27 +130,27 @@ export default [
     after: ['east/elephants'],
     at: 'pattaya-pier',
     who: 'jood',
-    minutes: 9,
+    minutes: 5,
     online: { n: [1, 6], how: 'versus' },
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
     steps: [
-      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่ท่าหน้าบ้าน เกาะล้าน', 'Return the cup to Yai Jood at Na Baan pier, Koh Larn'], [
+      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่หาดตาแหวน เกาะล้าน', 'Return the cup to Yai Jood on Tawaen beach, Koh Larn'], [
         ['you', 'ถ้วยนี้ของ "จู๊ด สายฟ้า" รู้จักไหม', 'This belongs to “Lightning Jood”. Do you know them?', { act: 'give' }],
         ['jood', 'รู้จัก', 'I do.', { wait: 1.8, shot: ['close', 'jood'] }],
         ['jood', 'หลานฉันไม่เชื่อสักคน ว่ายายเคยเป็นแชมป์อ่าวไทย', 'Not one of my grandchildren believes Granny was champion of the Gulf.'],
         ['crowd', 'ยาย! อย่าไปอวดพี่เขา! ถือน้ำพริกไปไหน!', 'Gran! Don’t bother them! Where are you going with that chilli paste!'],
         ['jood', 'ถือไว้', 'Hold this.', { act: 'give', wait: 1.4 }],
-        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมเกาะสากหนึ่งรอบ', 'You take that one. I’ll take this one. Once round Koh Sak.', { act: 'point' }],
+        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมอ่าวหนึ่งรอบ', 'You take that one. I’ll take this one. Once round the bay.', { act: 'point' }],
         ['jood', 'ไม่ต้องออมมือ ฉันก็ไม่ออม', 'Don’t go easy on me. I shan’t on you.', { act: 'wink' }],
       ], { scene: { hour: 16.6, sky: 'clear' } }), // prettier-ignore
       ride('jetski', 'pattaya-water', { as: 'ski', goal: ['ขึ้นเจ็ตสกี', 'Get on the jet-ski'] }),
-      race('jood', ['pattaya-water', 'larn-ne', 'larn-n', 'larn-w', 'larn-s', 'larn-se', 'pattaya-water-in'], {
+      race('jood', ['pattaya-water', 'larn-w', 'larn-n', 'larn-e', 'pattaya-water-in'], {
         kind: 'jetski',
         by: 'jetski',
         pace: 17,
         lost: 'lost',
-        goal: ['แข่งกับยายจู๊ดอ้อมเกาะสาก', 'Race Yai Jood round Koh Sak'],
+        goal: ['แข่งกับยายจู๊ดรอบอ่าว', 'Race Yai Jood round the bay'],
         music: 'race',
         talk: [
           [['jood', 'ยืดเข่า! คลื่นไม่ใช่ศัตรู มันเป็นบันได!', 'Bend your knees! Waves aren’t the enemy, they’re stairs!', { at: 0.06 }]],
@@ -146,7 +159,7 @@ export default [
             ['tong', '(โทรโข่ง) ผมลงข้างยายด้วย! ขอโทษนะพี่!', '(megaphone) Me too! Sorry!'],
           ],
           [['jood', 'ปี 2530 ฉันชนะด้วยเข็มขัดหลุด!', 'In ’87 I won with one hand holding up my trousers!', { at: 0.6 }]],
-          [['jood', 'ช่วงสุดท้ายอย่ามองฉัน มองท่าเรือ!', 'Last stretch. Don’t look at me. Look at the pier!', { at: 0.85 }]],
+          [['jood', 'ช่วงสุดท้ายอย่ามองฉัน มองหาด!', 'Last stretch. Don’t look at me. Look at the beach!', { at: 0.85 }]],
         ],
       }),
       say(['jood', 'ชนะฉันได้! ...ดี ฉันจะได้มีเหตุผลฝึกต่อ', 'You beat me! ...Good. Now I’ve a reason to train.']),
@@ -159,8 +172,8 @@ export default [
           at: 'pattaya-pier',
           cast: { jood: [0.4, 1.8, 190, 'stand'], ploy: [-1.6, 2.2, 150, 'stand'] },
           you: [0, 0, 5],
-          hour: 18.1,
-          shots: { 0: ['wide', 'jood'], 2: ['insert', 'cup'], 3: ['close', 'jood'], 5: ['two', 'ploy', 'you'] },
+          hour: 17.55,
+          shots: { 0: ['wide', 'jood'], 2: ['insert', 'cup'], 3: ['toward', 'larn-n', 4.5, 0.05], 5: ['two', 'ploy', 'you'] },
         },
         ['crowd', 'ยาย...', 'Gran...', { wait: 2 }],
         ['crowd', 'ยาย สอนหนูได้ไหม', 'Gran, will you teach me?'],

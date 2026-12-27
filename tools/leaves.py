@@ -1,4 +1,5 @@
-"""Draws js/tree/leaves.webp: 32 leaf, flower and frond sprites for js/grow.js, 512 px a tile (fronds are two tiles wide).
+"""Draws js/tree/leaves.webp: 32 leaf, flower and frond sprites for js/grow.js, 512 px a tile (fronds are two tiles wide), and beside it
+leaves-half.webp, the same at half the size: that one stands in the first picture and stays on phones (js/trees.js).
 
 Red, green: the leaf's own tilt (x right, y up), 0.5 = flat.   Alpha: cover.
 Blue is a code shared with the tree shader: 0 to .2 wood, .25 to .6 leaf (dark to light), .65 to 1 flower (dark to light).
@@ -605,8 +606,19 @@ def sheet(out, preview=None, only=None):
         A[i // COLS * T : i // COLS * T + T, i % COLS * T : i % COLS * T + im.shape[1]] = im
     im = Image.fromarray((np.clip(A, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
     im.save(out, 'WEBP', quality=88, alpha_quality=85, method=6, exact=True)
+    half(im, out)
     if preview:
         show(A, preview)
+
+
+def half(im, out):
+    """What is seen counts by its cover, so that nothing of the ground between the leaves gets into their edges."""
+    a = np.asarray(im, np.float32) / 255
+    b = a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, 4)
+    w = b[..., 3:] + 0.02
+    c = np.concatenate([(b[..., :3] * w).sum((1, 3)) / w.sum((1, 3)), b[..., 3:].mean((1, 3))], -1)
+    im = Image.fromarray((c * 255 + 0.5).astype(np.uint8), 'RGBA')
+    im.save(out.replace('.webp', '-half.webp'), 'WEBP', quality=80, alpha_quality=75, method=6, exact=True)
 
 
 def show(A, preview):

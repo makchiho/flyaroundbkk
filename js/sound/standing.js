@@ -39,7 +39,8 @@ export const KINDS = {
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water
-  water: (r) => (r >= 65 ? KINDS.waterfall() : KINDS.stream()),
+  // so named are also beaches, rivers and lakes: they are wide, and lap; the waves themselves come from the shore (surf() in js/mod/sound.js)
+  water: (r) => (r >= 50 ? KINDS.canal() : KINDS.stream()),
   waterfall: () => [go('water.fall')],
   stream: () => [go('water.stream')],
   canal: () => [go('water.lap')],

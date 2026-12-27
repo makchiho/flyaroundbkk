@@ -45,7 +45,13 @@ void main() {
   n = normalize(n / max(z, vec3(1e-4)));
   if (iB.x < 0.) p.x = -p.x, n.x = -n.x;     // the other way round, as in a mirror
   float q = cos(iA.w), r = sin(iA.w);
-  if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
+  if (iD.x > 50.) {
+    // afloat: it rides on the swell, rolls (x is its length) and swings at its anchor
+    float t = uTime * .9 + iC.w * 40.;
+    p.y += .055 * sin(t) + .03 * sin(t * 1.9 + 1.) + p.z * .045 * sin(t * 1.27 + 2.) + p.x * .008 * sin(t * .83);
+    float yaw = .05 * sin(t * .31) + .03 * sin(t * .17 + 1.);
+    q = cos(iA.w + yaw); r = sin(iA.w + yaw);
+  } else if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright
   vP = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + iA.xyz;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);

@@ -18,16 +18,18 @@ export function andaman(E, N) {
 }
 const PAINT = [[0.03, 0.2, 0.42], [0.5, 0.035, 0.025], [0.02, 0.27, 0.13], [0.6, 0.27, 0.015], [0.22, 0.05, 0.25], [0.02, 0.3, 0.34], [0.55, 0.52, 0.44]], // prettier-ignore
   CLOTH = [[0.02, 0.16, 0.42], [0.55, 0.05, 0.035], [0.6, 0.3, 0.02], [0.02, 0.26, 0.24], [0.5, 0.16, 0.02]]; // prettier-ignore
-// Where js/land/woods.js may have a tree behind the beach: the same grid and the same dice, without asking what else it asks
-export function trunk(E, N, R) {
+// Where js/land/woods.js may have a tree on or behind the beach: the same grid and the same dice. How likely one is changes with the distance
+// to the sand; here the highest it can be: 0.54 behind the sand, 0.05 on it (onSand(E, N))
+export function trunk(E, N, R, onSand = () => false) {
   const G = 6;
   for (let j = floor((N - R) / G) - 1; j <= (N + R) / G; j++)
-    for (let i = floor((E - R) / G) - 1; i <= (E + R) / G; i++)
-      if (
-        hash(i, j, 101) < 0.16 &&
-        hypot((i + 0.05 + 0.9 * hash(i, j, 102)) * G - E, (j + 0.05 + 0.9 * hash(i, j, 103)) * G - N) < R
-      )
-        return true;
+    for (let i = floor((E - R) / G) - 1; i <= (E + R) / G; i++) {
+      const h = hash(i, j, 101);
+      if (h >= 0.54) continue;
+      const e = (i + 0.05 + 0.9 * hash(i, j, 102)) * G,
+        n = (j + 0.05 + 0.9 * hash(i, j, 103)) * G;
+      if (hypot(e - E, n - N) < R && (h < 0.05 || !onSand(e, n))) return true;
+    }
   return false;
 }
 /** w: the land by country metres: at(E, N) height, kind(E, N) of ground, wet(E, N) height of the water or null, free(E, N, r) nothing built or
@@ -89,6 +91,7 @@ export function lay(i, j, w) {
   const put = (name, E, N, a, more = {}) => list.push({ name, E, N, a, s: 1, paint: [1, 1, 1], turn: 0, seed: hash(round(E * 4), round(N * 4), 771), ...more }); // prettier-ignore
   // a spot by an edge: q metres up the beach (below 0: out in the water), t along it
   const spot = ([E, N, x, y], q, t = 0) => [E + x * q - y * t, N + y * q + x * t],
+    tree = (E, N, R) => trunk(E, N, R, (e, n) => w.kind(e, n) === SAND),
     dryish = (E, N) => !sea(E, N) && w.kind(E, N) === SAND,
     out = ([, , x, y]) => atan2(-x, -y); // the way to the sea
   // how much of a town is behind
@@ -114,7 +117,7 @@ export function lay(i, j, w) {
       for (const t of [0, 5, -5, 10, -10, 15, -15]) {
         const [E, N] = spot(e, max(R + 2, q - nearer), t),
           y = w.at(E, N);
-        if (!dryish(E, N) || y < 0.35 || !clear(E, N, R) || trunk(E, N, R + 0.6)) continue;
+        if (!dryish(E, N) || y < 0.35 || !clear(E, N, R) || tree(E, N, R + 0.6)) continue;
         if ([[R, 0], [-R, 0], [0, R], [0, -R]].every(([a, b]) => dryish(E + a, N + b) && abs(w.at(E + a, N + b) - y) < R * most)) return [E, N]; // prettier-ignore
       }
     return null;
@@ -126,7 +129,7 @@ export function lay(i, j, w) {
       paint = colour(PAINT, k);
     if (r(k + 1) < 0.55) {
       const [E, N] = spot(e, west ? 5 : 4.5, t);
-      if (dryish(E, N) && clear(E, N, 4) && !trunk(E, N, 2))
+      if (dryish(E, N) && clear(E, N, 4) && !tree(E, N, 2))
         put(name, E, N, out(e) + PI / 2 + PI + (r(k + 2) - 0.5) * 0.7, { paint, sink: 0.1, bow: true });
     } else {
       const far = 14 + 22 * r(k + 3),
@@ -144,7 +147,7 @@ export function lay(i, j, w) {
       up = min(at[4] - 5, 10 + 6 * r(5));
     for (let k = 0; k < n; k++) {
       const [E, N] = spot(at, up + 0.5 * (hash(i, j, 740 + k) - 0.5), (k - (n - 1) / 2) * 3.9);
-      if (dryish(E, N) && clear(E, N, 1.6) && !trunk(E, N, 1.7) && steep(E, N) < 0.22)
+      if (dryish(E, N) && clear(E, N, 1.6) && !tree(E, N, 1.7) && steep(E, N) < 0.22)
         put('loungers', E, N, out(at) + 0.12 * (hash(i, j, 750 + k) - 0.5), { paint, night: 'loungersShut' });
     }
   } else if ((theme === 'town' && q < 0.62) || (theme === 'village' && q < 0.14)) {
@@ -152,12 +155,12 @@ export function lay(i, j, w) {
     if (p) {
       put('beachBar', ...p, out(at));
       const [a, b] = [p[0] - at[3] * 7 - at[2] * 2, p[1] + at[2] * 7 - at[3] * 2];
-      if (r(6) < 0.5 && dryish(a, b) && clear(a, b, 2) && !trunk(a, b, 2))
+      if (r(6) < 0.5 && dryish(a, b) && clear(a, b, 2) && !tree(a, b, 2))
         put('kayaks', a, b, out(at) + 0.2, { paint: colour(PAINT, 6) });
     }
   } else if ((theme === 'town' && q < 0.72) || (theme === 'village' && q < 0.3)) {
     const [E, N] = spot(at, max(7, min(at[4] - 1, 16)));
-    if (dryish(E, N) && clear(E, N, 1.5) && !trunk(E, N, 1.5) && steep(E, N) < 0.3)
+    if (dryish(E, N) && clear(E, N, 1.5) && !tree(E, N, 1.5) && steep(E, N) < 0.3)
       put('swingPalm', E, N, out(at) + 0.5 * (r(7) - 0.5), { s: 0.9 + 0.25 * r(8) });
   } else if (theme === 'town' && q < 0.8 && at[4] > 20) {
     const p = level(at, 13, 6, 0.09);
@@ -190,6 +193,52 @@ export function lay(i, j, w) {
       if (dryish(a, b)) put('footprints', a, b, along + PI / 2 + (h(12) - 0.5) * (h(13) < 0.3 ? 3 : 0.7));
     }
   });
-  return { list, busy, theme, edge };
+  return { list, busy, theme, edge, folk: guests(list) };
+  // Who is there by day: [{ as, E, N, y (height of the feet, or of the water), a }]. Bathers up to the chest and a swimmer before a beach with
+  // people behind it, somebody on every third lounger, football on the wet sand towards evening
+  function guests(list) {
+    const all = [];
+    if (theme === 'lonely') return all;
+    for (const t of list) if (t.name === 'loungers') for (const side of [-1, 1]) if (hash(round(t.E * 4), round(t.N * 4), 790 + side) < 0.36) all.push({ as: 'lounge', E: t.E, N: t.N, a: t.a, side }); // prettier-ignore
+    const n = round(1 + 4 * busy * r(41));
+    for (let k = 0; k < n; k++) {
+      const e = edge[floor(hash(i, j, 800 + k) * edge.length)];
+      // out from the edge until the water reaches the chest
+      for (let q = 3; q < 34; q += 1) {
+        const [E, N] = spot(e, -q, 3 * hash(i, j, 810 + k)),
+          y = w.wet(E, N),
+          deep = y === null ? 0 : y - w.at(E, N);
+        if (list.some((t) => t.y !== undefined && hypot(t.E - E, t.N - N) < 7)) break;
+        if (deep > 0.85 + 0.35 * hash(i, j, 820 + k)) {
+          if (deep < 1.35) all.push({ as: 'wade', E, N, y: y - deep, a: hash(i, j, 830 + k) * 2 * PI });
+          break;
+        }
+      }
+    }
+    if (busy > 0.15 && r(42) < 0.5) {
+      const e = edge[floor(r(43) * edge.length)],
+        [E, N] = spot(e, -26 - 14 * r(44)),
+        y = w.wet(E, N),
+        // the whole round in deep water
+        round_ = [0, 1, 2, 3, 4, 5, 6, 7].every((k) =>
+          ((e, n) =>
+            w.wet(e, n) !== null && y - w.at(e, n) > 1.1 && !list.some((t) => t.y !== undefined && hypot(t.E - e, t.N - n) < 6))(
+            E + 9 * cos((k * PI) / 4),
+            N + 9 * sin((k * PI) / 4),
+          ),
+        );
+      if (y !== null && round_) all.push({ as: 'swim', E, N, y, a: 0 });
+    }
+    if (busy > 0.15 && r(45) < 0.3) {
+      // the long side along the water, where the sand is firm
+      const e = edge.reduce((b, q) => (q[4] > b[4] ? q : b)),
+        [E, N] = spot(e, 7.5),
+        h = w.at(E, N);
+      let good = e[4] > 13;
+      for (const u of [-5, 0, 5]) for (const v of [-8, -4, 0, 4, 8]) { const [a, b] = spot(e, 7.5 + u, v); good &&= dryish(a, b) && abs(w.at(a, b) - h) < 0.9 && clear(a, b, 0.5) && !tree(a, b, 0.6) && !list.some((t) => !/Line|foot/.test(t.name) && hypot(t.E - a, t.N - b) < 3); } // prettier-ignore
+      if (good) all.push({ as: 'ball', E, N, a: out(e) });
+    }
+    return all;
+  }
 }
 export { SAND, WATER };
