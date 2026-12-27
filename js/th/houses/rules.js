@@ -331,7 +331,7 @@ const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || 
 const SAND = 8,
   OPEN = new Set([0, 9]); // the sea, for landKind()
 // is there a beach within a walk of ten minutes: sand, and the sea right behind it
-function seaside(E, N, landKind, known) {
+export function seaside(E, N, landKind, known) {
   const k = Math.floor(E / 100) * 100000 + Math.floor(N / 100);
   if (known.has(k)) return known.get(k);
   let yes = false;
@@ -347,10 +347,30 @@ function seaside(E, N, landKind, known) {
   known.set(k, yes);
   return yes;
 }
-export function typify(cell, E0, N0, S, landKind = null) {
+// the streets just over the edge of cell k of a tile of 4 x 4: a house by the edge often stands on one. Shifted to the middle of the cell
+export function beside(roads, k, S, reach = 48) {
+  const out = [],
+    R = S / 2 + reach;
+  for (let v = -1; v < 2; v++)
+    for (let u = -1; u < 2; u++) {
+      const i = (k % 4) + u,
+        j = (k >> 2) + v;
+      if ((!u && !v) || i < 0 || j < 0 || i > 3 || j > 3) continue;
+      for (const o of roads[j * 4 + i] || []) {
+        if (o.c > 7 || o.h) continue;
+        for (let e = 1; e < o.x.length; e++) {
+          const x = [o.x[e - 1] + u * S, o.x[e] + u * S],
+            y = [o.y[e - 1] + v * S, o.y[e] + v * S];
+          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c });
+        }
+      }
+    }
+  return out;
+}
+export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
-  const roads = new Streets([...(cell.cars || []), ...(cell.lanes || [])]),
+  const roads = new Streets([...(cell.cars || []), ...(cell.lanes || []), ...(more || [])]),
     plan = new Plan(S),
     all = [],
     beach = new Map(),

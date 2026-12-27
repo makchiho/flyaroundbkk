@@ -144,3 +144,9 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - Copies of the tools in the workshop grow old: run `tools/dev/setup.sh houses` after a merge, or play.js puts one into the water.
 - Weak: one white office there was green on `main`; tubes under the market roof do not light the stalls; pale roof slabs still look clean near by.
 
+## The street behind a beach
+
+- `js/th/houses/strip.js`, called in js/worker.js before the roads are laid: where a street (classes 1 to 5) has sand and sea within some 660 m and at least three hotels of the map within 900 m IN THE SAME TILE, it adds rows of shops, guest houses and single houses to the table of the tile. Everything after it takes them for houses of the map. Nothing on roads, water, sand, other houses or slopes over 2.2 m. 50 to 135 ms for a tile of 5 km, almost nothing elsewhere.
+- Added (27 December): Khao Lak 216, Chaweng 280, Kata 104, Ao Nang 171, Hua Hin 136, Pattaya 247, Nan 0. Only Khao Lak was looked at.
+- `beside()` in rules.js: a house by the edge of a cell of 1,250 m sees the streets of the next cell. Before, it had no street and turned its back to it, all over the country. Over the edge of a tile (5 km) it still does.
+- Weak: guest houses look like rooms for workers (washing on the balconies, no sign, no pool); meadow up to the wall until `ground` and `roadside` have done theirs.
