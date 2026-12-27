@@ -60,6 +60,13 @@ const does = {
     }));
     return [{ E, N, s, h, plan, grid: l.course.grid || l.course.index() }, []];
   },
+  // is there a road where a hollow would be dug? A map that does not come counts as one: then the ground stays as it is
+  async roads({ at }) {
+    const m = await import('../../land/mapfiles.js'),
+      { besetBy } = await import('./roads.js');
+    await m.mapIndex(new URL('../../../th/map/', import.meta.url).href);
+    return [await Promise.all(at.map((q) => besetBy(...q).catch(() => true))), []];
+  },
   // heights of the land under a line at its knots, see grade.js
   async grade({ line, from, to }) {
     const l = await (await lines()).get(line).load(read),

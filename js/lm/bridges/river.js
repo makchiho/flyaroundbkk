@@ -25,7 +25,8 @@ import { landings } from './landing.js';
 import { bush, youngLeaves, youngTree } from './green.js';
 const STONE = 0xc9c1b0,
   WARM = [1, 0.7, 0.36],
-  COOL = [0.78, 0.9, 1];
+  COOL = [0.78, 0.9, 1],
+  SHEEN = [1, 0.8, 0.55]; // no floodlight at all, only what the river throws back of the lamps of the town
 const line = (b, M, s0, s1, u, h, rgb, k = 1) => {
   // thin line of light along the edge of a deck
   const w = typeof u === 'function' ? u : () => u;
@@ -93,8 +94,8 @@ const upward = (b, h, w, rgb, k = 1.6) => {
 };
 // Bridge with two roads on two girders, or on one. P: places of the piers in the river along the middle line; gap: leave the middle open
 function* twoRoads(b, L, M, P, o) {
-  const { thin = 2.2, deep = 5, reach = 40, colour = STONE, light = WARM, every = 32, edge = 0xaeb4b4 } = o;
-  for (const s of P) spot(b, M, s, (p) => upward(b, p.h, 2 * M.half(s) + 11, light));
+  const { thin = 2.2, deep = 5, reach = 40, colour = STONE, light = WARM, every = 32, edge = 0xaeb4b4, up = 1.6 } = o; // up: how strong the floodlights at the feet of the piers are
+  for (const s of P) spot(b, M, s, (p) => upward(b, p.h, 2 * M.half(s) + 11, light, up));
   const D = haunch(P, reach, thin, deep);
   for (const l of [M.A, M.B]) {
     // each road keeps its own direction; the piers are measured along the middle line
@@ -126,7 +127,7 @@ function* twoRoads(b, L, M, P, o) {
       sweep(b, E, 0.5, E.len - 0.5, out > 0 ? P : P.reverse(), { step: b.fine ? 16 : 0 });
       if (b.fine) railing(b, E, 0.5, E.len - 0.5, out * (o.walk - 0.12), 0.14, 1.2, edge, { step: 16 });
     }
-    line(b, l, ...wet, out * (W + (o.walk || 0) + 0.07), o.walk ? -0.1 : -0.42, light, 1.5);
+    line(b, l, ...wet, out * (W + (o.walk || 0) + 0.07), o.walk ? -0.1 : -0.42, light, o.line ?? 1.5);
     yield;
     // piers on land
     const lo = Math.min(...sp) - (o.first || 40),
@@ -362,7 +363,9 @@ export function* taksin(b) {
     reach: 34,
     first: 36,
     l: 3,
-    light: COOL,
+    light: SHEEN,
+    up: 0.12,
+    line: 0.1,
     pairs: true,
   });
   yield;
@@ -500,7 +503,7 @@ export function* taksin(b) {
     spot(b, Q, s, () => {
       const d = D(s),
         deck = top - 7.5;
-      b.flood(4, -deck, 0, 1.3, 9, COOL).flood(-4, -deck, 0, 1.3, 9, COOL);
+      b.flood(4, -deck, 0, 0.1, 9, SHEEN).flood(-4, -deck, 0, 0.1, 9, SHEEN);
       b.ink(0xc5c0b4, S.concrete);
       if (!f) return b.box(0, -top - 2, 0, 2.5, top + 2 - d, 3, 1, 'bt');
       const wet = Math.abs(Q.at(s).x + 2008) < 116;
