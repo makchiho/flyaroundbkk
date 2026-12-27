@@ -57,7 +57,7 @@ and says what is guessed.
 - Karon: two blocks of the map turn bare backs to the beach at z 659 to 722; palms and tamarinds stand before them now. Seen at 16.5 h from the water and from the grass
   (phuket-karon-back.jpg), the road by day before that. The shrine's roof in the Old Town is orange-brown at noon.
 
-- Hot waterfall: `rings.js` **water that answers**, for any still water: `rings(P)` draws up to 96 rings and drops in one call, `touch(P, water, at)` puts them round the visitor's own body, `at(x, y, z)` says where
+- Hot waterfall: `rings.js` **water that answers**, for any still water: `rings(P)` draws up to 96 rings and drops in one call, `touch(P, water, at)` of `touch.js` puts them round the visitor's own body, `at(x, y, z)` says where
   water is. A third of the bathers stays until 20 h under two lanterns. Whoever sits in water has `dry: true`, or an umbrella hovers over them in the rain. Seen at 16 and 19.3 h and in the rain at 15 h
   (phuket-hot-evening.jpg). Not heard: the splash.
 - Old Town: `ways()` in index.js lays the rounds of Thalang Road house by house, only where a person fits between kerb and pillars (`strip()`); no pots where the pavement is narrow. In the game 0 of 84

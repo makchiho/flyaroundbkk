@@ -47,10 +47,10 @@ function water(P, sit) {
     const room = y < -0.08 && y > -1.6 ? WIDE - off(RIVER, x, z) : 0;
     return room > 0 ? { y: 0, room } : null;
   };
-  import('./rings.js')
-    .then((m) => {
+  Promise.all([import('./rings.js'), import('./touch.js')])
+    .then(([m, t]) => {
       if (P.state === 'gone') return;
-      const w = m.rings(P), mine = m.touch(P, w, at); // prettier-ignore
+      const w = m.rings(P), mine = t.touch(P, w, at); // prettier-ignore
       let turn = -1;
       P.tick((dt, eye, time, h) => {
         w.step(dt);
