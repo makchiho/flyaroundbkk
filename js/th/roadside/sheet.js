@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { renderer } from '../../engine.js';
 import { word } from '../../words.js';
-import { spent } from '../../hooks.js';
+import { spent, sheets } from '../../hooks.js';
 import { SIZE, BLOCKS, cellOf } from './blocks.js';
 import { BOARDS } from './goods.js';
 import { PLATES, MENUS, BILLS, POSTERS, TAGS, TOURS, NUMBERS } from './prints.js';
@@ -123,13 +123,17 @@ function* pictures(c) {
 }
 export const ink = { value: null },
   names = { value: null };
+let small = 1;
 export const ready = () => (document.fonts?.load('600 40px Kanit', 'กA') ?? Promise.resolve([])).catch(() => []);
 /** later: the queue of js/hooks.js, which gets one small job a picture; without it everything is painted at once */
 export async function init(later = (f) => f()) {
   await ready();
-  const cv = canvas(...SIZE),
+  // phones: half as wide and high from the first stroke on, the full one would take 20 MB while everything else is loading
+  small = sheets.small ? 0.5 : 1;
+  const cv = canvas(SIZE[0] * small, SIZE[1] * small),
     c = cv.getContext('2d'),
     t = new THREE.CanvasTexture(cv);
+  c.scale(small, small);
   t.anisotropy = 8;
   await new Promise((end) => {
     const it = pictures(c),
@@ -144,7 +148,7 @@ export async function init(later = (f) => f()) {
   });
   ink.value = spent(t);
   // room for the words of the signs near by; the card alone has it
-  const n = (names.value = new THREE.DataTexture(null, ...SIZE));
+  const n = (names.value = new THREE.DataTexture(null, SIZE[0] * small, SIZE[1] * small));
   n.colorSpace = THREE.NoColorSpace;
   n.minFilter = THREE.LinearMipmapLinearFilter;
   n.magFilter = THREE.LinearFilter;
@@ -159,13 +163,13 @@ export function paint(block, i, f) {
   const [x, y, w, h] = cellOf(block, i),
     [, , W, H] = BLOCKS[block];
   pad ??= {};
-  const c = (pad[block] ??= canvas(W, H)).getContext('2d');
+  const c = (pad[block] ??= canvas(W * small, H * small)).getContext('2d');
   // painted head down: the copy asks the sheet, not the canvas, whether to turn the picture over, and the sheet says no
-  c.setTransform(1, 0, 0, -1, 0, H);
+  c.setTransform(small, 0, 0, -small, 0, H * small);
   f(pen(c), W, H);
   const t = new THREE.CanvasTexture(pad[block]);
   t.flipY = false;
   t.needsUpdate = true;
-  renderer.copyTextureToTexture(t, names.value, null, new THREE.Vector2(x, SIZE[1] - y - h));
+  renderer.copyTextureToTexture(t, names.value, null, new THREE.Vector2(x * small, (SIZE[1] - y - h) * small));
   t.dispose();
 }
