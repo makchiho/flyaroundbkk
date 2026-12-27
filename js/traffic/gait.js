@@ -375,7 +375,7 @@ attribute vec4 aV;  // first point of the rack, points to a shape, slot, side
 uniform highp sampler2D tFolk;
 uniform float uNear, uFar, uLevel, uThin;
 uniform vec3 uSunAt;
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vR;  // vR: from the eye, for slopes; far from the middle of the scene vP has steps of millimetres
 varying vec4 vU;   // pattern coordinates, cover, occlusion
 varying vec3 vO;   // share of the sun, crease, height above the ground
 flat varying vec3 vC, vD, vS;
@@ -527,6 +527,7 @@ void main() {
   p = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + P;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
   vP = p;
+  vR = p - uEye;
   // ---- colours ----
   vS = hue(iF.x);
   vD = hue(iD.w);
@@ -551,7 +552,7 @@ void main() {
 export const FS = WIN
   ? SLIM_FS
   : `
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vR;  // vR: from the eye, for slopes; far from the middle of the scene vP has steps of millimetres
 varying vec4 vU;
 varying vec3 vO;
 flat varying vec3 vC, vD, vS;
@@ -559,7 +560,7 @@ flat varying vec4 vK;
 flat varying vec3 vT;
 uniform float uFine;
 vec3 bump(vec3 N, float h) {
-  vec3 x = dFdx(vP), y = dFdy(vP), a = cross(y, N), b = cross(N, x);
+  vec3 x = dFdx(vR), y = dFdy(vR), a = cross(y, N), b = cross(N, x);
   float k = dot(x, a);
   return normalize(abs(k) * N - sign(k) * (dFdx(h) * a + dFdy(h) * b));
 }
