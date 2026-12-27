@@ -209,3 +209,11 @@ Where the time was, found by leaving out one function after the other:
 The vertex and fragment shader of the far houses belong together now: `box.js` writes `vRa vRb vRc` for the slim form.
 Old and new were compared in one page, the shader text swapped in between: Siam by day and night, a soi, rain, Chiang Mai: no more apart than two pictures
 of the old one, but for a few hundred dots at edges.
+
+## Islands without cars, 27 December, afternoon
+
+`js/traffic/isles.js`: `ways(E, N)` says what gets about at a place: `cars`, `trucks` (songthaews), `bikes`, `sidecars`. Thirteen places, a judgement and not a count.
+`work.js` asks it once for a cell and `T.scooter` gives a bicycle or a handcart where there are no motorbikes; the roof for the car shelters a boat on
+trestles. `js/th/roadside/carless.js` reads it, piece by piece. The traffic does not ask
+it yet. Not there: Ko Kret (a box would take in both banks). To see such yards on the test page put a box round 0, 0 into `ISLES` for a moment.
+Still wrong on those islands: painted boards may offer motorbikes, and a motorcycle workshop has bicycles in it.
