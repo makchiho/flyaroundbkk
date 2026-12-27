@@ -99,6 +99,8 @@ export class Line {
     const { moved, level } = this.hand;
     this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s: moved?.[en] ?? s, side, th, en: en || th, rank, i, line: this })); // prettier-ignore
     if (level) this.bridge = meta.bridge.filter(([a]) => !level.includes(a));
+    // what the map takes for a tunnel is the roof of the hall
+    if (this.hand.rail) this.tunnel = meta.tunnel?.filter(([a]) => a > 600);
     if (this.hand.rail) this.bridge = this.bridge.map((q) => (q[0] < 600 ? [-60, ...q.slice(1)] : q));
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;

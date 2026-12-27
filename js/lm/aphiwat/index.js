@@ -10,6 +10,7 @@ import * as hall from './hall.js';
 import * as wings from './wings.js';
 import * as decks from './decks.js';
 import * as inside from './inside.js';
+import * as foyer from './foyer.js';
 import * as yard from './yard.js';
 import * as fine from './fine.js';
 import * as life from './life.js';
@@ -46,7 +47,7 @@ function* far() {
 }
 function* close() {
   const b = kit();
-  for (const f of [fine.near, inside.near, yard.near]) {
+  for (const f of [fine.near, inside.near, foyer.near, yard.near]) {
     const it = f(b);
     if (it) for (const _ of it) yield;
     yield;
@@ -107,7 +108,7 @@ function* close() {
     { name: 'aphiwat wagons far' },
   );
   yield;
-  copies(inside.PILLARS.flatMap(([s, t, y, h]) => put(s, y, t, 0, [0.72, h, 0.72], 16)), [[(b) => inside.pillar(b, 8), 0, 330]], { name: 'aphiwat pillars', shade: false }); // prettier-ignore
+  copies([...inside.PILLARS, ...foyer.PILLARS].flatMap(([s, t, y, h]) => put(s, y, t, 0, [0.72, h, 0.72], 16)), [[(b) => inside.pillar(b, 8), 0, 330]], { name: 'aphiwat pillars', shade: false }); // prettier-ignore
   copies(wings.COLUMNS.flatMap(([s, t, h]) => put(s, 0.3, t, 0, [0.95, h, 0.95])), [[inside.pillar, 0, FADE[1]]], { name: 'aphiwat columns' }); // prettier-ignore
   yield;
   copies(

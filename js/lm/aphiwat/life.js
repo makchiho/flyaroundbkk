@@ -7,6 +7,7 @@ import { addLamps } from '../../lights.js';
 import { world, local, ANG, LOW, PLAT, PLATFORMS, END, MASTS, MAST_H, PLOTS, SLABS } from './plan.js';
 import { RUNS } from './tracks.js';
 import { decode, dice, row } from './yard.js';
+import { BENCHES, DESKS, DESK } from './foyer.js';
 import { COURTS, KIOSKS } from './fine.js';
 import { STOCK } from './trains.js';
 const KEY = 'aphiwat';
@@ -101,6 +102,18 @@ export function people() {
   for (const [s, t] of KIOSKS) for (const d of [-1, 1]) crowd(key(), ...world(s + d * 0.7, t + d * 0.66), 0.4, 1, 0.05, d > 0 ? ANG - Math.PI / 2 : ANG + Math.PI / 2); // prettier-ignore
   for (const [s, t] of KIOSKS)
     for (const d of [-3, 3]) group(s, t + d, 0.32, 3, 1.4, d > 0 ? ANG + Math.PI / 2 : ANG - Math.PI / 2);
+  // in the entrance hall: to the trains and back, before and behind the counters, on the seats' side of the shops
+  way([[-31, 96], [-31, 40], [-29, 8]], 0.06, 9, 0.9); // prettier-ignore
+  way([[-60, 40], [30, 40]], 0.06, 8, 0.35); // prettier-ignore
+  for (const s of DESKS) {
+    crowd(key(), ...world(s, DESK - 1.6), 0.06, 1, 0.05, ANG - Math.PI / 2);
+    group(s, DESK + 3.2, 0.06, 4, 1, ANG + Math.PI / 2);
+  }
+  crowd(key(), ...world(-20, 66), 0.06, 1, 0.3, ANG - Math.PI / 2);
+  group(-22, 71, 0.06, 6, 1.6);
+  for (const [s, t] of [[-48, 52], [-70, 66], [-8, 45], [-40, -14]]) group(s, t, 0.06, 5, 3); // prettier-ignore
+  for (const t of [60, 78]) (crowd(key(), ...world(40.4, t), 0.06, 1, 0.3, ANG + Math.PI), group(35.5, t, 0.06, 7, 3));
+  BENCHES.forEach(([s, t], i) => i % 2 && group(s, t + 2.4, 0.06, 3, 1.5));
   PLATFORMS.forEach(([p, q], i) => {
     const h = LOW + PLAT;
     way([[-200, p + 2.6], [200, p + 2.6]], h, 1.6, [0.14, 0.1, 0.24, 0.24, 0.2, 0.14][i]); // prettier-ignore

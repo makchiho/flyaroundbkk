@@ -552,6 +552,7 @@ export function paint({ inst = false, band = [0, 0, 0, 0], runs = false } = {}) 
 const SHEET = [
   ['th', 'สถานีกลางกรุงเทพอภิวัฒน์', 0, 0, 2048, 220, 170],
   ['en', 'KRUNG THEP APHIWAT CENTRAL TERMINAL', 0, 220, 2048, 130, 98],
+  ['up', '← รถไฟ TRAINS   ชานชาลา TRACKS 6 · 7', 0, 360, 1390, 96, 66],
   ['taxi', 'แท็กซี่   TAXI', 1400, 360, 640, 96, 66],
   ['mrt', 'MRT  บางซื่อ  BANG SUE', 0, 460, 1000, 96, 66],
   ['bus', 'รถประจำทาง   BUS', 1000, 460, 800, 96, 66],
