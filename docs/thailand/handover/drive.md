@@ -13,6 +13,7 @@ parking, getting out and the next scooter work in Yaowarat; nobody has yet held 
 - `js/play/wheels.js` the car and the two-wheelers (springs, slip curve, gears, help that fades); `wheels-body.js` rigid body; `wheels-thing.js` walls,
   knocks, back on its feet; `wheels-water.js` boats; `wheels-waves.js` the waves (same for all players, higher in rain)
 - `js/play/wheels-fx.js` dust, spray, smoke, drops, sparks, tyre tracks, wake, headlamp cone laid over the picture as a pass
+- `js/play/rear.js` what is seen in the mirrors
 - `js/play/horn.js` the only file that calls js/mod/sound.js for vehicles
 - `js/play/garage/` the models from near: `cars, bikes, big, boats, shapes` build them, `parts.js` the kit, `skin.js` the shaders, `index.js` `make(id)`, `pose()`
 - `js/traffic/sim.js` traffic sees players: `foreign`, `obstruct`, `around`, `knock`, `leave`, `join`; `js/traffic.js` draws `strays`
@@ -48,22 +49,37 @@ A scooter on the same road in the rain, 200 m at up to 42 km/h without a fault.
 Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
-1. The pilot in `stage.js` cuts corners in small sois and hits kerbs and house corners there; that is the pilot, the lanes at those spots are free (`map.mjs`).
-   It has therefore never done ten minutes in one go at speed
-2. Of 453 blocked places on lanes 272 are left (`lanes.mjs`; 609 of about 38,000 points, 218 of the places in sois). Most went when the walls were put right.
-   The rest is not sorted by cause; the owner is `walk`
-3. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
-4. Mirrors show an invented street in the colours of the real place, not the real cars behind
-5. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
+1. Nobody has driven it with keys, sound and a real card. All drives were done by the pilot in `tools/dev/drive/stage.js`
+2. 38 places on lanes round Yaowarat are still blocked (`drive-blocked.json`): 21 piers of an elevated road, 12 at edges, 3 ramps, a tree, a house
+3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
+   Bangkok's old tiles are not raised at all
+4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
+5. From the seat, tips of the fingers show as loose bits under the rim of the wheel
+6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
+- Mirrors (`js/play/rear.js`): one small picture backwards, from the seat only, every 2nd or 4th frame, not on tier 0. The shaders look it up by direction in
+  `behind()`. It costs about 0.75M triangles in Yaowarat in the frame that draws it; what is too small for a mirror is listed in `SMALL`
+- Lanes keep to the free middle between houses: `room()` in js/soi.js measures it in the worker, `L.room` goes to js/traffic/net.js, `e.free` holds it. Sois
+  narrower than 2.2 m have no lanes for cars (`way.slim`), 62.6 of 933 km round Yaowarat
+- In lanes oncoming cars get past a player with two wheels on the verge (`around()` in js/traffic/sim.js). To test it, send cars on purpose and clear the stands
+  between two tries: old wrecks of the test looked like a fault of the traffic twice
+- Whatever looks for vehicles, streets or crossings by x and z alone finds the street under an elevated road too. Cars on expressways braked for the cars below
+  (`mind()` in js/traffic/sim.js, test `decks.mjs`), trains stopped the motorway above them (js/th/transit/crossing.js), and "set right" put a car down on the
+  street 14 m lower (`room()` in js/play/vehicles.js). Ask for the height as well
+- The ten minutes from the expressway at -1251, 794: along the deck at 80 km/h, down the ramp and 2 km through the city, 3.2 km in all. In the city the pilot
+  waits in the queues, cuts corners and touches posts
+- Houses that reach into main streets are set back to the kerb, those in the middle of the road left out (js/aside.js)
+- Headlights on the ground fade to 30 % from 50 to 320 m (js/traffic/lights.js), or a town from above looks full of searchlights
+- js/land/built.js knows the roads that run over from the next tile; without that a jungle grew on route 1095
 - Hands: `clasp()` and `clasped()` in js/play/hero/limbs.js lay fingers on a tube of 16 mm; the numbers were fitted once to the bones of the hand. If a hand
   floats, the arm is too short: `ride()` in modes.js then bows the body, and turns the shoulders with a handlebar. Grips of handlebars are read after the
   vehicle was posed (`holds()` in drive.js), or the hands are one picture late
 - Mountain roads: heights are evened out by distance, not by points (js/roadbed.js). `node tools/dev/drive/grades.mjs lon,lat` prints how steep and how kinked
   the roads of a tile are; main roads should stay under 17 % for 99 % of their length. Cuttings are limited by the true ground, see tools/test/hills.mjs
 - Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
-- `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road. It cuts bends, so it
+- `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
+  (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
   touches railings and oncoming cars that wait for it; that is the pilot, not the road
 - Trees on car streets are not planted (`tarmac()` in js/worker.js); a few whose street belongs to the next square of the map remain
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
@@ -87,6 +103,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavement, on one side), `js/traffic/shade.js` (mirrors `behind`, chrome, leathercloth),
 `js/traffic/shade-car.js` (ceiling light in cabins), `js/play/hero/modes.js` (grip of the hands), `tools/dev/play.js` (runs queued jobs).
 
+And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
+New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
+
 ## Who waits for whom
 - From `hero`: the body is in since the last merge. `drive.js` calls `hero.sit(ride, dt)`, `show`, `head`; nobody has looked at it in a vehicle or tried it with a real ride
 - From `walk`: `play.whistle()` brings the flying tuk-tuk, a box with id `flying` in `solid.moving`; modelled places are solid now, so gates and columns stop
@@ -98,9 +117,9 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
 2. Wheel arches from near
-3. Hairpins at speed, and a long drive on a country road
+3. Dust on dirt roads, looked at in the sun
 4. Phones, and Windows
 5. The good benches for parked tuk-tuks close by
 
 Postcards: a long-tail at speed against the evening sun, spray lit from behind, Wat Arun in the haze (golden hour); the taxi's windscreen in Yaowarat in rain, neon in
-the drops, needles glowing, wipers half way (night); a tuk-tuk's chrome, stitched seat and hanging garland an arm's length away, the street blurred behind (close).
+the drops, needles glowing, wipers half way (night); a tuk-tuk's chrome, stitched seat and hanging garland an arm's length away, the street blurred behind (close). Also: the taxi's cockpit at dusk with real mirrors (drive-6); the expressway in the evening (drive-7).

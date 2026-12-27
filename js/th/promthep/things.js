@@ -60,7 +60,7 @@ export function crag(g, a, b, w, h, y, seed = 1) {
       let q = top * flank ** 0.7 * end * (0.18 + 0.8 * tooth ** 1.7 + 0.45 * blade ** 2) + 0.7 * chip * flank;
       const s0 = (q + 0.5 * k) / 1.3, f = s0 - floor(s0); // prettier-ignore
       q = mix(q, (floor(s0) + f ** 4) * 1.3 - 0.5 * k, 0.55 * flank);
-      return [x + 0.6 * (chip - 0.5), y - 1.2 + q + (abs(k) > 0.99 ? -1 : 0), z + 0.6 * (rough(x * 1.1, z * 0.8) - 0.5)];
+      return [x + 0.6 * (chip - 0.5), y - 1.2 + q + (abs(k) > 0.99 ? -7 : 0), z + 0.6 * (rough(x * 1.1, z * 0.8) - 0.5)];
     },
     max(10, l / (g.fine ? 0.9 : 3)),
     max(8, (w[0] + w[1]) / (g.fine ? 1.1 : 3)),

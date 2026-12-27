@@ -49,6 +49,9 @@ export function festival(day) {
 }
 const evening = (h) => ss(18.2, 19, h) * (1 - ss(22.6, 23.8, h)) + (h < 0.6 ? 0.05 : 0);
 
+/** how much of the festival is on at this moment. Loy Krathong is the same evening, so Sukhothai asks as well */
+export const tonight = () => evening(E.hour) * festival(here.day);
+
 // ---- where they are let go: longitude, latitude, radius in metres, share ----
 const SITES = [
   [98.99345, 18.78775, 30, 0.42], // the square before Tha Phae gate
@@ -298,9 +301,11 @@ function fly(o, t) {
 }
 let since = 0;
 export function update(dt, eye) {
-  const k = evening(E.hour) * festival(here.day);
+  const k = tonight();
   // Chiang Mai lies at 18.79 north, 98.99 east; from 30 km away nothing of it is seen any more
-  const near = k > 0 && abs(here.lat - 18.79) < 0.3 && abs(here.lon - 98.98) < 0.3;
+  const north = abs(here.lat - 18.79) < 0.3 && abs(here.lon - 98.98) < 0.3,
+    // lamps and guests are for every place that has them (P.festival), the lanterns for Chiang Mai alone
+    near = k > 0 && (north || [...stand.all()].some((p) => p.rows.festival && p.state === 'on'));
   if (!near) {
     if (sets) for (const s of sets) s.m.visible = false;
     if (guests.size) part();
@@ -315,6 +320,7 @@ export function update(dt, eye) {
   full.clear();
   far.clear();
   for (const o of ALL) {
+    if (!north) break;
     if (o.rank > k || !fly(o, t)) continue;
     const d = hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z);
     (d < 70 ? full : far).put(at.x, at.y, at.z, o.seed, 1.05 * o.big, at.glow, at.tilt, at.full);

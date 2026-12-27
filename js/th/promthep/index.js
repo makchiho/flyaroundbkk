@@ -14,8 +14,8 @@ import { square, indented } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
 import { place } from './place.js';
 export { place };
+const SEA = -place.level; // the sea lies so far under the way up
 const { PI, sin, cos, atan2, max, hypot } = Math;
-const SEA = -42.3; // the sea lies so far under the way up
 const LIGHT = [40, 48], LEVEL = 7.6, SHRINE = [-0.5, -25.6], TERRACE = 15.7; // prettier-ignore
 const TRAIL = [[-15, 60], [-23, 64], [-27, 79], [-18, 81], [-19, 88], [-20, 95], [-27, 97], [-30, 102], [-22, 106], [-22, 112], [-25, 116], [-40, 132], [-44, 146], [-49, 155], [-54, 161], [-54, 171], [-52, 174], [-57, 181], [-62, 186], [-69, 202], [-78, 207], [-80, 216], [-77, 226], [-81, 231], [-89, 260], [-105, 274], [-113, 284], [-125, 302], [-144, 322], [-159, 346], [-191, 380], [-211, 391], [-240, 410], [-262, 424]]; // prettier-ignore
 const EDGE = [
@@ -97,7 +97,7 @@ export function build(P) {
   put(4.72, 0.75, 34, 0.55, 0.2);
   put(6.2, 0.35, 38, 0.66, 0.5);
   put(8, 0.05, 36, 0.95, 0.3);
-  P.copies('elephant', { near: 40, close: 9, far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
+  P.copies('elephant', { near: 26, close: 3, far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
 
   // ---- the terrace over the sea, its wall to sit on ----
   const L = [

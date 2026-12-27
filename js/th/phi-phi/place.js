@@ -48,6 +48,8 @@ export const place = {
     { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
   clear: [
+    // the pier is drawn here: no road of the map with its poles along it
+    { poly: [[-322, 158], [-338, 222], [-336, 296], [-412, 302], [-420, 230], [-366, 222], [-346, 152]], roads: true }, // prettier-ignore
     WALL,
     DALUM,
     NORTH,

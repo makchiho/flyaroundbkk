@@ -388,16 +388,117 @@ export function pot(g, d = 0.7, plant = 0x3f6a30) {
   }
   return g.solid(true);
 }
-/** a bench of concrete or teak, l long */
-export const bench = (g, l = 1.6, mat = 'terrazzo', colour) => g.ink(mat, colour, { age: 0.3, q: 1 }).box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
-/** a small spirit house on its post */
-export function spiritHouse(g, h = 2.1) {
-  g.ink('wash', undefined, { age: 0.2 }).round([[0.2, 0], [0.2, 0.1], [0.08, 0.2], [0.07, h * 0.5], [0.12, h * 0.56]], 10).box(0, h * 0.56, 0, 0.85, 0.06, 0.85, { under: true }); // prettier-ignore
-  g.ink('gold').box(0, h * 0.56 + 0.06, -0.04, 0.4, 0.34, 0.4);
-  g.at(0, h * 0.56 + 0.36, 0, 0, 1, (g) =>
-    roof(g, { style: 'central', w: 0.72, l: 0.8, y: 0, h: 0.42, laps: 2, front: 1, back: 1, gableOver: 0 }),
-  );
-  return g;
+/** a bench without a back, l long: of 'teak' boards on two trestles, or cast in 'terrazzo' or concrete */
+export function bench(g, l = 1.6, mat = 'terrazzo', colour) {
+  g.ink(mat, colour, { age: 0.3, q: 1 });
+  if (!g.close) return g.box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
+  if (mat === 'teak') {
+    for (let i = 0; i < 4; i++) g.box(0, 0.425, (i - 1.5) * 0.107, l - 0.012 * (i % 2), 0.035, 0.097, { under: true });
+    g.both((g) => {
+      g.box(l * 0.38, 0.365, 0, 0.07, 0.06, 0.4, { under: true });
+      for (const z of [-1, 1]) g.beam([l * 0.38, 0, z * 0.185], [l * 0.38, 0.37, z * 0.135], 0.06, 0.06);
+      g.box(l * 0.38, 0.12, 0, 0.032, 0.05, 0.31, { under: true });
+    });
+    return g.box(0, 0.13, 0, l * 0.76 + 0.1, 0.05, 0.03, { under: true });
+  }
+  // the seat with a round nose, on two feet drawn in at the waist
+  const nose = Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * PI; return [0.18 + 0.04 * cos(a), 0.42 + 0.04 * sin(a)]; }); // prettier-ignore
+  g.push().turn(90).plate([...nose, ...nose.map(([x, y]) => [-x, 0.84 - y])], 0, l).pop(); // prettier-ignore
+  return g.both((g) => g.push().move(l * 0.38, 0, 0).turn(90).plate([[-0.18, 0], [0.18, 0], [0.18, 0.05], [0.115, 0.1], [0.095, 0.2], [0.115, 0.3], [0.17, 0.38], [-0.17, 0.38], [-0.115, 0.3], [-0.095, 0.2], [-0.115, 0.1], [-0.18, 0.05]], 0, 0.1).pop()); // prettier-ignore
+}
+// a small roof of two slopes that sag, its ridge along z: w wide, l long, rise high, its eaves at y; for what is no bigger than a doll's house
+function tinyRoof(g, w, l, y, rise, field) {
+  const n = g.close ? 5 : 3, on = (v) => [(v * w) / 2, y + rise * (1 - v) ** 1.4]; // prettier-ignore
+  g.ink('tile', field, { age: 0.15, glow: 0.7 });
+  // the picture of a big roof, seven times smaller
+  g.both((g) => g.sheet((u, v) => [...on(v), (0.5 - u) * l], 1, n, { thick: 0.014, U: (u, v) => [u * l * 7, (1 - v) * hypot(w / 2, rise) * 7] })); // prettier-ignore
+  for (const e of [1, -1])
+    g.at(0, 0, 0, e > 0 ? 0 : 180, 1, (g) => {
+      const z = l / 2 - 0.012, P = Array.from({ length: n + 1 }, (_, i) => on(i / n)); // prettier-ignore
+      g.ink('gable', 0x7a1c16, { glow: 0.6 });
+      // the wall of the gable, in strips from the ridge down, on both sides of the middle
+      const q = z - 0.02, v = (x, h) => g.v([x, h, q], [0, 0, 1], x * 5, (h - y) * 5); // prettier-ignore
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [P[i], P[i + 1]], k = [v(-b[0], b[1]), v(b[0], b[1]), v(a[0], a[1]), v(-a[0], a[1])]; // prettier-ignore
+        g.face(k[0], k[1], k[2]);
+        if (i) g.face(k[0], k[2], k[3]);
+      }
+      // gilt boards with their flames, the bird at the top and the curls at the feet
+      g.ink('gilt', undefined, { glow: 0.8, age: 0.15 });
+      g.both((g) => {
+        g.tube(P.map(([x, h]) => [x, h + 0.008, z, 0.013]), 4); // prettier-ignore
+        const f = P[n]; // prettier-ignore
+        g.tube([[f[0] - 0.02, f[1] + 0.005, z, 0.013], [f[0] + 0.03, f[1] + 0.012, z, 0.014], [f[0] + 0.04, f[1] + 0.05, z, 0.008], [f[0] + 0.025, f[1] + 0.085, z, 0]], 4, { smooth: g.close ? 2 : 1 }); // prettier-ignore
+        if (g.close)
+          for (let i = 1; i < 7; i++) {
+            const [x, h] = on(i / 7.5); // prettier-ignore
+            g.tube([[x, h + 0.008, z, 0.011], [x + 0.004, h + 0.03, z, 0.009], [x - 0.008, h + 0.055, z, 0]], 3); // prettier-ignore
+          }
+      });
+      g.tube([[0, y + rise - 0.01, z, 0.014], [0, y + rise + 0.05, z + 0.022, 0.013], [0, y + rise + 0.09, z + 0.008, 0.007], [0, y + rise + 0.17, z + 0.02, 0]], 4, { smooth: g.close ? 2 : 1 }); // prettier-ignore
+    });
+}
+/** A spirit house on its post, h high to the floor of its little palace and as much again to the tip as half of that: in the corner of nearly every yard.
+ *  It looks to +z. field: colour of its tiles, wall: of its walls; gifts: what people have set down before it */
+export function spiritHouse(g, h = 2.1, { field = 0xc4551f, wall = 0xf0e6d2, gifts = true } = {}) {
+  const y = h * 0.56, white = (g) => g.ink('wash', undefined, { age: 0.2 }), gilt = (g) => g.ink('gilt', undefined, { glow: 0.8, age: 0.15 }); // prettier-ignore
+  // foot, post and capital
+  white(g).courses(square(0.52), [[0, 0], [0, 0.07], [-0.05, 0.1], [-0.05, 0.16], [-0.14, 0.22], [-0.15, 0.26]]); // prettier-ignore
+  g.round([[0.085, 0.24], [0.068, y * 0.55], [0.07, y - 0.2]], 12); // prettier-ignore
+  if (!g.fine) {
+    white(g).box(0, y - 0.06, 0, 0.92, 0.06, 0.92);
+    gilt(g).box(0, y, -0.04, 0.4, 0.4, 0.4);
+    return g.ink('tile', field).box(0, y + 0.4, -0.04, 0.62, 0.36, 0.56, { top: [0.05, 0.9] });
+  }
+  gilt(g).round([[0.07, y - 0.21], [0.09, y - 0.19], [0.08, y - 0.17]], 12); // prettier-ignore
+  white(g).round([[0.08, y - 0.17], [0.13, y - 0.12], [0.22, y - 0.06]], 12); // prettier-ignore
+  g.box(0, y - 0.06, 0, 0.92, 0.06, 0.92, { under: true });
+  // scarves tied round the post
+  g.solid(false);
+  [0xe2447a, 0xf0c020, 0x2f8a4a].forEach((c, i) => {
+    const s = y * 0.62 + i * 0.045;
+    g.ink('cloth', c).round([[0.074, s], [0.083, s + 0.02], [0.074, s + 0.04]], 9).quad([-0.03, s - 0.16 - 0.02 * i, 0.088], [0.012, s - 0.17, 0.09], [0.014, s + 0.02, 0.084], [-0.014, s + 0.02, 0.084], { p: [0.15, 0.15, 0, 0] }); // prettier-ignore
+  });
+  // a railing with a gap in front
+  gilt(g);
+  const R = 0.42, rail = (a, b) => g.beam([a[0], y + 0.1, a[1]], [b[0], y + 0.1, b[1]], 0.014).beam([a[0], y + 0.045, a[1]], [b[0], y + 0.045, b[1]], 0.01); // prettier-ignore
+  g.both((g) => {
+    rail([R, R], [R, -R]);
+    rail([0.17, R], [R, R]);
+    rail([0, -R], [R, -R]);
+    for (const [x, z] of [[R, R], [R, 0], [R, -R], [0.17, R]]) g.box(x, y, z, 0.028, 0.13, 0.028).box(x, y + 0.13, z, 0.034, 0.045, 0.034, { top: 0.05 }); // prettier-ignore
+  });
+  // the palace: a base in steps, a room open to the front, pillars, two roofs one over the other and a spire
+  g.push().move(0, y, -0.06);
+  g.courses(square(0.54), [[0, 0], [0, 0.03], [-0.03, 0.05], [-0.03, 0.075], [0, 0.09], [0, 0.11]]); // prettier-ignore
+  g.ink('paint', wall, { age: 0.1, glow: 0.6 }).box(0, 0.11, -0.13, 0.36, 0.27, 0.02).both((g) => g.box(0.17, 0.11, 0, 0.02, 0.27, 0.26).box(0.125, 0.11, 0.13, 0.11, 0.27, 0.02)).box(0, 0.33, 0.13, 0.14, 0.05, 0.02, { under: true }); // prettier-ignore
+  g.ink('lacquer', 0x7a1a14).box(0, 0.11, 0, 0.33, 0.006, 0.25).box(0, 0.374, 0, 0.5, 0.01, 0.46, { under: true });
+  gilt(g).both((g) => {
+    for (const z of [0.2, 0.13, -0.13, -0.2]) g.box(0.215, 0.11, z, 0.026, 0.265, 0.026);
+    g.box(0.078, 0.11, 0.145, 0.018, 0.225, 0.014);
+    g.box(0.182, 0.17, 0, 0.006, 0.13, 0.1); // a blind window
+  });
+  g.tube([[-0.09, 0.335, 0.147, 0.01], [0, 0.4, 0.15, 0.012], [0.09, 0.335, 0.147, 0.01]], 4); // prettier-ignore
+  // its guardian, standing in the shade
+  g.round([[0.03, 0.115], [0.034, 0.13], [0.022, 0.19], [0.03, 0.225], [0.012, 0.245]], 8).ball(0, 0.262, -0.02, 0.016, 0.02, 0.016, 6); // prettier-ignore
+  tinyRoof(g, 0.64, 0.56, 0.38, 0.2, field);
+  tinyRoof(g, 0.44, 0.36, 0.49, 0.22, field);
+  gilt(g).courses(square(0.1), [[0, 0.68], [0, 0.72], [-0.015, 0.74], [-0.015, 0.76]]).round([[0.04, 0.76], [0.042, 0.785], [0.026, 0.82], [0.03, 0.83], [0.02, 0.85], [0.022, 0.858], [0.013, 0.88], [0.005, 0.98], [0, 1.04]], 9); // prettier-ignore
+  g.pop();
+  if (gifts && g.close) {
+    // a garland, sticks of incense in their bowl, two candles, and a red drink with its straw
+    g.ink('plain', 0xe8980c);
+    for (let i = 0; i < 17; i++) { const a = (i / 16) * PI; g.ball(-cos(a) * 0.13, y + 0.095 - sin(a) * 0.075, R + 0.02, 0.0125, 0.0125, 0.0125, 5); } // prettier-ignore
+    const at = (x, z, f) => g.at(x, y, z, 0, 1, f);
+    at(0, 0.3, (g) => {
+      g.ink('glaze', 0x2a5a9a).round([[0.026, 0], [0.042, 0.045], [0.036, 0.045], [0.03, 0.036], [0, 0.036]], 9).ink('plain', 0x8a2a20); // prettier-ignore
+      for (const x of [-0.4, 0.05, 0.45]) g.tube([[x * 0.03, 0.03, 0, 0.0016], [x * 0.07, 0.17, 0.01, 0.0016]], 3); // prettier-ignore
+    });
+    g.both((g) => g.at(0.09, y, 0.31, 0, 1, (g) => g.ink('gilt').round([[0.018, 0], [0.008, 0.012], [0.012, 0.03]], 7).ink('plain', 0xf2e2b0).round([[0.006, 0.03], [0.006, 0.09], [0, 0.092]], 6))); // prettier-ignore
+    at(0.2, 0.33, (g) => g.ink('glaze', 0xb01420).round([[0.018, 0], [0.021, 0.075], [0.012, 0.1], [0.012, 0.12], [0, 0.12]], 8).ink('plain', 0xf4f0e8).tube([[0, 0.06, 0, 0.0025], [0.012, 0.17, 0, 0.0025]], 4)); // prettier-ignore
+    at(-0.2, 0.33, (g) => g.ink('glaze', 0xf0ede4).round([[0.02, 0], [0.045, 0.012], [0.043, 0.014], [0, 0.008]], 9).ink('plain', 0xd8762a).ball(0.012, 0.024, 0, 0.018).ball(-0.016, 0.023, 0.008, 0.016)); // prettier-ignore
+  }
+  return g.solid(true);
 }
 /** A library of scriptures (ho trai): a small hall of wood, gilded, high on a base of masonry; windows below are only painted on. w, l: of the hall; h: height of the base */
 export function library(

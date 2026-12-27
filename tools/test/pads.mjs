@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { geo } from '../../js/land/frame.js';
 import { site } from '../../js/th/site.js';
-import { kept, level, lift, use } from '../../js/th/pads.js';
+import { flow, kept, level, lift, relief, reliefs, use } from '../../js/th/pads.js';
 const raw = (E, N) => 50 + E * 0.1 - N * 0.02 + 5 * Math.sin(E / 30),
   place = {
     id: 'test',
@@ -47,6 +47,31 @@ near(
 );
 use([]);
 assert(k(0, 0, 'house'));
+// a place that shapes its ground: the river bed of Sam Phan Bok, dry and in the rains
+{
+  const { place: bok } = await import('../../js/th/sam-phan-bok/place.js'),
+    R = await import('../../js/th/sam-phan-bok/rock.js'),
+    b = site(bok),
+    at = (x, z) => b.toCountry(x, z);
+  use([bok]);
+  await reliefs(b.E - 2000, b.N - 2000, b.E + 2000, b.N + 2000);
+  assert(R.tideOf(45) < 0.5 && R.tideOf(255) > 5, 'low in February, high in September');
+  R.setTide(0);
+  let holes = 0, dry = 0; // prettier-ignore
+  for (let x = -150; x < 50; x += 5)
+    for (let z = -100; z < 60; z += 5) {
+      const r = relief(...at(x, z), true);
+      if (!r || r.part < 0.99) continue;
+      assert(r.y > 100 && r.y < 122, 'a river bed');
+      if (r.water > r.y) holes++;
+      else dry++;
+    }
+  assert(holes > 40 && dry > holes, `${holes} spots under water, ${dry} dry`);
+  assert(flow(...at(-900, 600)) === undefined || flow(...at(-900, 600)) === null);
+  R.setTide(6);
+  assert(relief(...at(-30, 10)).water >= 118 - 1e-9, 'under the brown river');
+  use([]);
+}
 // what the pads of a place add at its own origin: the later wins, a soft edge counts in part, a cap only takes away
 const box = (y, o) => ({ x: 0, z: 0, r: 10, y, ...o });
 near(lift({}), 0);

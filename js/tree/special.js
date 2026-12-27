@@ -239,9 +239,9 @@ function mast(seed) {
     { bark: 1 },
   );
   for (const [n, size, w] of [
-    [1500, 0.72, 0],
-    [760, 1.0, 1],
-    [300, 1.55, 2],
+    [2700, 0.42, 0],
+    [1350, 0.62, 1],
+    [460, 1.1, 2],
   ])
     for (let i = 0; i < n; i++) {
       const q = Math.pow((i + T.r()) / n, 0.9),
@@ -484,9 +484,9 @@ function sugar(seed) {
       side = [-Math.sin(az), 0, Math.cos(az)],
       u = cross(side, d),
       up = u[1] < 0 ? mul(u, -1) : u,
-      stalk = dead ? 0.8 : T.u(1.05, 1.6),
+      stalk = dead ? 1.1 : T.u(1.35, 1.95),
       c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
-      L = T.u(1.2, 1.5) * (dead ? 0.8 : 1),
+      L = T.u(1.7, 2.05) * (dead ? 0.8 : 1),
       tone = T.u(0.3, 0.75),
       dry = dead ? 1 : q > 0.9 ? 0.5 : 0;
     M.tube(
@@ -516,7 +516,7 @@ function sugar(seed) {
           b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.2 + 0.2 * (j & 1))),
           s = unit(cross(b, up)),
           l = L * (1 - 0.08 * Math.abs(a)),
-          W = (0.38 * 11) / blades / (w === 2 ? 1.1 : 1),
+          W = (0.52 * 11) / blades / (w === 2 ? 1.1 : 1),
           m = add(c, b, l * 0.55),
           e = add(add(c, b, l), UP, -0.16 * l);
         const N = unit(add(add(up, UP, 0.3), d, 0.5)),

@@ -155,6 +155,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     let past = 0; // to the right: room given to what stands at the side
     for (const b of play.vehicles.solids(me.x, me.z, 40)) {
       if (b.id === state_().stand) continue;
+      if (b.y1 < me.y - 1 || b.y0 > me.y + 3) continue; // on the street below, or on the road above
       if (b.ride?.from === 'parked' || b.ride?.from === 'stand') {
         // how it lies to the way ahead, not to the nose
         const A = P(w, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z)))),
@@ -168,7 +169,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
       }
       const u = (b.x - me.x) * c + (b.z - me.z) * s,
         q = Math.abs(-(b.x - me.x) * s + (b.z - me.z) * c);
-      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 1.5) * 0.6));
+      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 0.7) * 0.6));
     }
     swerve += (past - swerve) * 0.08;
     const e = wrap(atan2(a[0] + Math.cos(e0) * swerve - me.x, a[1] - Math.sin(e0) * swerve + me.z) - me.yaw);
