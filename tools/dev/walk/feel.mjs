@@ -107,11 +107,12 @@ let seed = +process.argv[2] || 5,
   spin = 0;
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647),
   n = 60 * 150,
-  sum = { jerks: 0, snaps: 0, close: 0, tight: 0, blocked: 0, before: 0 },
+  sum = { jerks: 0, snaps: 0, close: 0, tight: 0, blocked: 0, before: 0, swings: 0 },
   places = [],
   tightly = [];
 camera.cut(s.yaw);
 let was = null,
+  far = 3,
   slow = 0,
   cost = 0,
   walked = 0;
@@ -140,7 +141,7 @@ for (let k = 0; k < n; k++) {
     d = was ? Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]) : 0;
   if (b.mode === 'foot') {
     if (d > 0.1) sum.jerks++;
-    if (d > 0.5) (sum.snaps++, places.push([b.x - cx, b.z - cz, d].map((v) => v.toFixed(1)).join(' ')));
+    if (d > 0.5) (sum.snaps++, places.push([k / 60, b.x - cx, b.z - cz, ...was, ...now].map((v) => v.toFixed(1)).join(' ')));
     if (v.back < 1.4) (sum.close++, k % 30 === 0 && tightly.push([b.x - cx, b.z - cz].map((v) => v.toFixed(0)).join(' ')));
     if (solid.inside(v.x, v.z, 0.12, v.y - 0.12, 0.24).length) sum.tight++;
     if (solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) sum.blocked++;
@@ -151,11 +152,13 @@ for (let k = 0; k < n; k++) {
     });
     if (near.length) sum.before++;
   }
+  // how often it goes in or out by more than 60 cm
+  if (Math.abs(v.back - far) > 0.6) ((far = v.back), sum.swings++);
   was = now;
 }
 const p = (v) => ((v / n) * 100).toFixed(1) + ' %';
 console.log(
-  `camera over ${n / 60} s: jerks of more than 10 cm a frame ${p(sum.jerks)}, more than half a metre ${sum.snaps} times; closer than 1.4 m ${p(sum.close)};`,
+  `camera over ${n / 60} s: jerks of more than 10 cm a frame ${p(sum.jerks)}, more than half a metre ${sum.snaps} times; in or out by 60 cm ${sum.swings} times; closer than 1.4 m ${p(sum.close)};`,
   `in something ${p(sum.tight)}; player hidden ${p(sum.blocked)}; something big right before it ${p(sum.before)}`,
 );
 console.log(
