@@ -3,20 +3,9 @@
 import { COPY } from '../kit/mats.js';
 import { bougainvillea } from '../phuket-old-town/vine.js';
 import { kayak } from '../andaman.js';
-const { sin, cos, atan2, PI, min, max } = Math;
+import { trail, prints, litter, firebowl } from '../andaman-sand.js';
+const { sin, cos, PI, min, max } = Math;
 const any = (i, k = 0) => (((sin(i * 91.7 + k * 47.3) * 43758.5) % 1) + 1) % 1;
-
-// points along a line [[d, s], ...], every so many metres, not quite even: [d, s, and its direction]
-const trail = (L, every, loose, seed = 0) => {
-  const out = [];
-  for (let i = 0; i + 1 < L.length; i++) {
-    const [a, b] = [L[i], L[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; // prettier-ignore
-    for (let t = every / 2, k = 0; t < l; t += every, k++) { const o = loose * (any(k + i * 31, seed) - 0.5); out.push([a[0] + u * t - v * o, a[1] + v * t + u * o, u, v]); } // prettier-ignore
-  }
-  return out;
-};
-// a direction given along the way of the street and to its right, in metres of the place
-const U = (d, s) => [0.617 * d + 0.787 * s, -0.787 * d + 0.617 * s];
 
 /** a roof, its ridge along x: a half length, z0 and z1 its eaves, r the ridge at zr */
 function roof(g, a, [z0, e0], [zr, r], [z1, e1], palm) {
@@ -157,14 +146,38 @@ export function strand(P, y, put) {
   // the feet of all who came up here since the last tide
   const feet = [
     [[-7, 1.6], [-4, 0.9], [2, 0.3]], [[-6.5, 0.2], [-2, -0.6], [2, -0.8]], [[-6, -9], [-3, -4], [2, -1.2]], [[-5, 11], [-2, 5], [2, 1.2]], [[1.5, -1], [-1, 3], [1.5, 9.5]], [[-5, -3], [-1, -4.5], [3.5, -7.5]],
-  ].flatMap((L, k) => trail(L, 0.36 + 0.02 * k, 0.1, k)); // prettier-ignore
-  const print = (g) => {
-    const oval = (z, a, b, n) => { for (let i = 0; i < n; i++) { const p = (j) => [a * cos((j / n) * 2 * PI), 0, z + b * sin((j / n) * 2 * PI)]; g.tri([0, 0, z], p(i + 1), p(i)); } }; // prettier-ignore
-    g.solid(false).ink('sand', 0x8f7f64);
-    oval(0.045, 0.047, 0.078, g.fine ? 9 : 5);
-    oval(-0.075, 0.034, 0.045, g.fine ? 7 : 4);
-  };
-  P.copies('footprints', { near: 14, far: 45 }, print, feet.map(([d, s, u, v], i) => { const e = i % 2 ? 0.09 : -0.09, [x, h, z] = put(d - v * e, s + u * e); return [x, h + 0.02, z, (atan2(U(u, v)[0], U(u, v)[1]) * 180) / PI + 14 * (any(i, 4) - 0.5) + (i % 2 ? 8 : -8), 0.9 + 0.25 * any(i, 7)]; })); // prettier-ignore
+  ].map((L) => L.map(([d, s]) => { const [x, , z] = put(d, s); return [x, z]; })); // prettier-ignore
+  prints(P, 'footprints', feet, { y, colour: 0xa8977a });
+  // after dark: two lanterns on poles and a fire
+  const LAMPS = [set(-1.2, 3.6, 0), set(-1.2, -4.4, 0)];
+  P.copies('lanterns', { near: 40, far: 260, solid: true }, (g) => {
+    g.ink('bamboo', 0x9a7c4a).tube([[0, -0.5, 0, 0.045], [0, 2.7, 0, 0.035]], 7).tube([[0, 2.55, 0, 0.022], [0.55, 2.75, 0, 0.018]], 5); // prettier-ignore
+    g.move(0.5, 0, 0).solid(false).ink('lamp', 0xffc880, { glow: 0.7 }).round([[0.07, 2.2], [0.17, 2.32], [0.17, 2.5], [0.07, 2.62]], g.fine ? 12 : 6).ink('rope').box(0, 2.6, 0, 0.015, 0.12, 0.015); // prettier-ignore
+  }, LAMPS); // prettier-ignore
+  for (const [x, h, z] of LAMPS) P.lamp(x, h + 2.4, z, 0.17, 0xffd8a8, { r: 11 });
+  const [fx, , fz] = put(-0.6, -11);
+  firebowl(P, 'fire bowl', fx, fz, { y });
+  const line = (L) => L.map(([d, s]) => { const [x, , z] = put(d, s); return [x, z]; }); // prettier-ignore
+  litter(
+    P,
+    'leaves',
+    line([
+      [3.5, -20],
+      [4, -9],
+      [3.4, -3.5],
+    ]),
+    { y, w: 5, n: 3 },
+  );
+  litter(
+    P,
+    'tide',
+    line([
+      [-5.5, -14],
+      [-5, 0],
+      [-4.6, 12],
+    ]),
+    { y, w: 1.6, n: 3, leaves: 0.2, seed: 3 },
+  );
   P.copies('kayaks on the sand', { near: 45, far: 300, solid: true }, kayak, [[-0.5, 10.5, 60, 0xe8842a], [0.7, 10.9, 66, 0xe0c030], [1.9, 11.2, 58, 0x2f9ab0], [3.1, 11.8, 64, 0xd8452f]].map(([d, s, t, c]) => set(d, s, t, 1, c))); // prettier-ignore
   P.part('paddles', { near: 60, close: 8 }, (g) => {
     const [x, h, z, t] = put(4.6, 12.6, 20);
