@@ -8,7 +8,7 @@ const word = (w, f, cls = 'word') => el('button', { type: 'button', className: c
   row = (a, ...b) => el('div', { className: 'row' }, a instanceof Node ? a : el('span', { textContent: a }), ...b),
   text = (s, cls = '') => el('p', { className: cls, textContent: s });
 
-const STATES = new Set(['joining', 'full', 'closed', 'old']);
+const STATES = new Set(['joining', 'full', 'closed', 'old', 'rooms']);
 const flip = (name, on, f) => el('button', { type: 'button', className: 'switch', role: 'switch', 'aria-checked': String(!!on), 'aria-label': name, onclick: () => f(!on) }); // prettier-ignore
 export function together(box, api) {
   const O = play.online;
@@ -45,18 +45,25 @@ export function together(box, api) {
     code.onkeydown = (e) => e.key === 'Enter' && go();
     const make = word(t('make_room'), async () => (await O.makeRoom(), draw()), 'main'),
       meet = word(t('meet_here'), async () => (await O.makeRoom({ open: true }), draw()));
-    return [head, text(t('room_what')), el('div', { className: 'pick' }, make, meet), row(code, word(t('join'), go)), note];
+    return [
+      head,
+      text(t('room_what')),
+      el('div', { className: 'pick' }, make, ...(O.world ? [meet] : [])),
+      row(code, word(t('join'), go)),
+      note,
+    ];
   };
   const others = () => {
-    if (!O.near.length) return [];
+    const back = O.hidden ? [word(t('forgive'), () => (O.forgive(), draw()))] : [];
+    if (!O.near.length) return back;
     const L = el('ul', { className: 'cards' });
     for (const p of [...O.near].sort((a, b) => a.d - b.d).slice(0, 20)) {
       const who = el('div', {}, el('b', { textContent: own(p.name) }), el('small', { textContent: metres(p.d) }));
-      const go = O.visit && word(t('visit'), () => (api.close(), O.visit(p.id)));
+      const go = p.friend && word(t('visit'), () => (api.close(), O.visit(p.id)));
       const away = word(t('hide_them'), () => (O.hide(p.id), draw()));
       L.append(el('li', {}, who, el('span', { className: 'pick' }, ...(go ? [go] : []), away)));
     }
-    return [el('h3', { textContent: t('near_you') }), L, ...(O.forgive ? [word(t('forgive'), () => (O.forgive(), draw()))] : [])];
+    return [el('h3', { textContent: t('near_you') }), L, ...back];
   };
   const riders = () => {
     if (!O.riders) return [];
@@ -87,7 +94,7 @@ export function together(box, api) {
       .then((c) => c && doll.append(c))
       .catch(() => {});
     const name = el('p', {}, t('first_name') + ' ', el('b', { textContent: own(O.name) })),
-      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_leave')));
+      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_place')), text(t('first_leave')));
     const pick = el('div', { className: 'pick' }, word(t('first_yes'), () => done(false), 'main'), word(t('alone'), () => done(true))); // prettier-ignore
     box.replaceChildren(
       ...(O.invited ? [text(t('first_room'), 'lead')] : []),

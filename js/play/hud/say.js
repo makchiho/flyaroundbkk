@@ -203,6 +203,7 @@ export const WORDS = {
   ],
   on_closed: ['The others are back tomorrow. Everything else goes on.', 'เจอคนอื่นได้อีกทีพรุ่งนี้ อย่างอื่นเล่นต่อได้ตามปกติ'],
   on_old: ['There is a newer version. Load the page again to meet the others.', 'มีเวอร์ชันใหม่ โหลดหน้านี้ใหม่เพื่อเจอคนอื่น'],
+  on_rooms: ['You meet others only in a room: make one, or join with a code.', 'เจอคนอื่นได้เฉพาะในห้อง สร้างห้องใหม่ หรือเข้าห้องด้วยรหัส'],
   // the first time somebody opens the page: what the others get to know
   first_see: ['What the others see of you', 'คนอื่นเห็นอะไรเกี่ยวกับคุณบ้าง'],
   first_figure: [
@@ -214,6 +215,10 @@ export const WORDS = {
     'Nobody can write to you. There are only ready-made phrases and gestures, and nobody is asked for a real name.',
     'ไม่มีใครพิมพ์ข้อความหาคุณได้ มีแค่ประโยคสำเร็จรูปกับท่าทาง และไม่มีการถามชื่อจริง',
   ],
+  first_place: [
+    'The streets and houses are real. Do not show anybody where you live or go to school.',
+    'ถนนและบ้านในเกมมีอยู่จริง อย่าพาใครไปดูว่าบ้านหรือโรงเรียนของคุณอยู่ที่ไหน',
+  ],
   first_leave: [
     'You can leave at any time: switch on “Play alone” at the top of this page. If somebody bothers you, choose “Hide” beside their name.',
     'เลิกเล่นด้วยกันได้ทุกเมื่อ แค่เปิด “เล่นคนเดียว” ที่ด้านบนของหน้านี้ ถ้ามีใครกวนใจ กด “ซ่อน” ข้างชื่อเขา',
@@ -221,7 +226,7 @@ export const WORDS = {
   first_room: ['A friend has sent you a link to play together.', 'เพื่อนส่งลิงก์ชวนคุณมาเล่นด้วยกัน'],
   first_yes: ['Play together', 'เล่นด้วยกัน'],
   hear: ['Hear what others say', 'เห็นคำพูดของคนอื่น'],
-  visit: ['Go to them', 'ไปหา'],
+  visit: ['Ask to come', 'ขอไปหา'],
   forgive: ['Show everybody again', 'แสดงทุกคนอีกครั้ง'],
   meet_here: ['Meet among all the others', 'เจอกันในโลกของทุกคน'],
   g_convoy: ['Driving together', 'ขับตามกันไป'],

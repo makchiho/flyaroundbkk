@@ -61,9 +61,9 @@ export function init({ net, step }) {
       play.hero?.show?.(true);
       play.hero?.head?.(!play.view?.eyes);
       play.hero?.sit?.(R, dt, on.seat, doing()); // the first seat is the driver's
-      if (i.use && speed < 3) net.off();
+      if (i.use) net.off(); // at any speed: nobody is kept on a seat by a driver who does not stop
     },
-    offer: () => (play.ride?.speed < 3 ? { id: 'out', d: 0, en: 'Get off', th: 'ลงรถ', go: () => net.off() } : null),
+    offer: () => (play.ride ? { id: 'out', d: 0, en: 'Get off', th: 'ลงรถ', go: () => net.off() } : null),
     stop() {
       on = null;
       play.ride = null;
