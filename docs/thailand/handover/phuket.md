@@ -48,7 +48,8 @@ and says what is guessed.
   facing the table and gets up backwards. js/play/walk.js finds benches alone, but there one looks to where one came from, and wants 48 cm of width.
   What stands in `P.moves` is drawn at level 1 only: `g.close` is never true there. The neighbours are Songkhla's `house()`, the tuk-tuk Ayutthaya's.
   `order.js` **a word at a counter, and it stands on the table where one sits down**, eaten in four mouthfuls by itself: `order(P, { at, hours, dish, ask, answer, by, tray, bites })` in build(), for any place whose
-  seats come from chairs(). Paid through `eaten()` of js/play/hud/todo.js. Only oneself sees it. It eats by itself because js/play/index.js offers a seated player nothing but "Stand up".
+  seats come from chairs(). Paid through `eaten()` of js/play/hud/todo.js. Only oneself sees it. Each press of the key is a mouthful: `seat.offer` (js/play/walk.js of `walk`), filled from `meals` in chairs.js; without that
+  change of `walk` it is eaten by itself.
   The tables empty one by one from 10.1 to 10.9 h; at 11 the doors wait until the visitor is out (`front.open`), then they shut and are solid. The clock on the back wall follows the hour of the sky.
   Guessed: the house, its neighbours, the shop and its name. Worst spot 60k before order.js. Seen in the game on foot at 5.7, 7.3, 10.9, 11.03 and 14 h (phuket-trang-order.jpg). Not seen: rain, phone.
 
@@ -69,6 +70,10 @@ and says what is guessed.
   Seen on foot at 16.4, 17.2 and 17.6 h and in the rain at 16.4 (phuket-karon-kites.jpg). Not seen: phone.
 
 - Emerald Pool: the giants have their full height; `wings()` (wood.js, also used by the hot waterfall) is only the wings at the foot, sunk into the trunk of the tree itself.
+
+- On a phone (iPhone 14 emulated, 19 h, at the arrival; buffers of the place on the card, the signs and shared pictures not counted): Old Town 36 MB (was 42), Patong 24 (was 28), Chalong 23, Trang 7, Emerald
+  Pool 6, Karon 5, hot waterfall 5. On the page's side their buffers hold nothing. `P.small` is true there: no folding door leaves in the Old Town (only open or shut), lanterns without their finest shape, bulbs of
+  four sides in Bangla Road. The beach road of Patong is three parts now, on every machine. Not seen on a phone: the doors at their hour.
 
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
