@@ -127,7 +127,7 @@ vec3 suited(vec3 a, vec3 mask, inout float plain) {
   cloth = max(cloth, nape * step(mask.g, .6));
   // beyond a sleeve the old cuff is painted over with skin, which goes over into the hand's
   float wrist = step(.2, abs(vB.x)) * step(.45, vSuit.y) * step(vSuit.y, 1.5) * (1. - smoothstep(-.001, .001, vSuit.x));
-  cloth = mix(cloth, smoothstep(-.065, -.04, vSuit.x), wrist);
+  cloth = mix(cloth, max(smoothstep(-.065, -.04, vSuit.x), smoothstep(-.11, -.1, vSuit.x) * (1. - smoothstep(.6, .95, mask.g))), wrist);
   float shirt = max(smoothstep(-.001, .002, vSuit.x), cloth) * (1. - hair) * min(uSuit.x, 1.);
   // a stand-up collar: below one clean line everything is the shirt, neck and old collar alike
   float rim = vB.y - uRuff.x + uRuff.y * vB.z + uRuff.z * max(vB.z, 0.) * max(vB.z, 0.), stands = step(.001, uRuff.x) * step(1.5, uSuit.x) * step(-.075, vSuit.x) * step(vSuit.y, .5) * (1. - beard);

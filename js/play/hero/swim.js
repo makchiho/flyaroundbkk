@@ -344,7 +344,7 @@ export function* swimming(A0, mask) {
     part[0] += 255 - part.reduce((r, q) => r + q, 0);
     for (let e = 0; e < 4; e++) ((bones[i * 4 + e] = even[n][e]?.[0] ?? 0), (shares[i * 4 + e] = part[e]));
   });
-  return {
+  const made = {
     pos,
     normal,
     bones,
@@ -357,6 +357,94 @@ export function* swimming(A0, mask) {
     hem,
     ankle: A.whole.barefoot ? 0 : legs[0].top,
   };
+  yield;
+  // a jacket that reached the hand leaves two or three torn layers there
+  let torn = 0;
+  for (let i = 0; i < A0.pos.length / 3; i++) {
+    const t = Math.abs(A.pos[i * 3]) > sleeve ? before(A.pos, i) : null;
+    if (t !== null && t < 0.025 && mask(A.uv[i * 2], A.uv[i * 2 + 1])[2] > 0.5) torn++;
+  }
+  if (torn > 8) for (const s of SIDES) (cuff(made, at('fore' + s), at('hand' + s), BONE['fore' + s], BONE['hand' + s]), yield);
+  return made;
+}
+
+/** how far before the wrist each ring of a cuff lies, and how far outside whatever is in it */
+const RINGS = [[0.072, -0.002], [0.058, 0.001], [0.044, 0.0015], [0.03, 0.0015], [0.016, 0.0015], [0.002, 0.0018], [-0.012, 0.002], [-0.026, 0.002], [-0.037, 0.002], [-0.0365, -0.003]], // prettier-ignore
+  ROUND = 20;
+/** a new end for a sleeve, close round the wrist and up to the ball of the thumb; what it covers is drawn in and bends as it does. S: see swimming() */
+function cuff(S, a, b, fore, hand) {
+  const d = b.map((q, e) => q - a[e]),
+    l = hypot(...d),
+    n = d.map((q) => q / l),
+    m = hypot(n[1], n[0]),
+    u = [-n[1] / m, n[0] / m, 0], // two ways across the arm
+    v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]],
+    dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2],
+    under = [];
+  for (let i = 0; i < S.pos.length / 3; i++) {
+    const o = [0, 1, 2].map((e) => S.pos[i * 3 + e] - b[e]),
+      left = -dot(o, n),
+      [x, y] = [dot(o, u), dot(o, v)];
+    if (left > -0.055 && left < 0.09 && hypot(x, y) < 0.07) under.push({ i, left, r: hypot(x, y), turn: Math.atan2(y, x) });
+  }
+  const bent = (left) => Math.round(255 * ss(0.05, -0.035, left)),
+    wide = RINGS.map(([left]) =>
+      Array.from({ length: ROUND }, (_, q) => {
+        const turn = (q / ROUND) * 2 * Math.PI;
+        let most = 0.024;
+        for (const c of under)
+          if (Math.abs(c.left - left) < 0.011 && Math.cos(c.turn - turn) > 0.93)
+            most = Math.max(most, c.r * Math.cos(c.turn - turn));
+        return most;
+      }),
+    ),
+    // even along the arm and round it
+    even = (g, j, q) => {
+      let sum = 0;
+      for (const y of [-1, 0, 1])
+        for (const x of [-1, 0, 1]) sum += g[clamp(j + y, 0, RINGS.length - 1)][(q + x + ROUND) % ROUND];
+      return sum / 9;
+    },
+    smooth = wide.map((w, j) => w.map((_, q) => even(wide, j, q)));
+  for (const { i, left } of under) {
+    if (left < -0.037 || left > 0.07) continue;
+    const k = 1 - 0.2 * ss(0.07, 0.05, left) * ss(-0.037, -0.02, left);
+    for (let e = 0; e < 3; e++) {
+      const on = b[e] - n[e] * left;
+      S.pos[i * 3 + e] = on + (S.pos[i * 3 + e] - on) * k;
+    }
+    S.bones.set([fore, hand, 0, 0], i * 4);
+    S.shares.set([255 - bent(left), bent(left), 0, 0], i * 4);
+  }
+  const from = S.pos.length / 3,
+    more = { pos: [], normal: [], bones: [], shares: [], uv: [], tangent: [], inside: [], index: [] },
+    // some place in the picture that is cloth: its colour is painted over
+    cloth = under.find((c) => S.inside[c.i * 2] > 0.02)?.i ?? 0;
+  RINGS.forEach(([left, out], j) => {
+    for (let q = 0; q < ROUND; q++) {
+      const turn = (q / ROUND) * 2 * Math.PI,
+        o = [0, 1, 2].map((e) => u[e] * Math.cos(turn) + v[e] * Math.sin(turn)),
+        r = smooth[j][q] + out;
+      more.pos.push(...o.map((w, e) => b[e] - n[e] * left + w * r));
+      more.normal.push(...o, 0);
+      more.tangent.push(...n, 1);
+      more.uv.push(S.uv[cloth * 2], S.uv[cloth * 2 + 1]);
+      more.bones.push(fore, hand, 0, 0);
+      more.shares.push(255 - bent(left), bent(left), 0, 0);
+      more.inside.push(0.0395 + left, 1);
+      if (j) {
+        const [c, e] = [from + (j - 1) * ROUND, from + j * ROUND],
+          w = (q + 1) % ROUND;
+        more.index.push(c + q, e + q, c + w, c + w, e + q, e + w);
+      }
+    }
+  });
+  for (const k in more) {
+    const all = new S[k].constructor(S[k].length + more[k].length);
+    all.set(S[k]);
+    all.set(more[k], S[k].length);
+    S[k] = all;
+  }
 }
 /** all of it at once */
 export function swimwear(A, mask) {
