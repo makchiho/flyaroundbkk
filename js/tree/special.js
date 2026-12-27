@@ -1,6 +1,10 @@
 // Kinds that do not branch like a broad-leaved tree: palms, banana, bamboo, the mast tree, frangipani, shrubs, casuarina and pine.
 import { Model, frond, sheetLeaf, way2, add, mul, dot, cross, len, unit, mix, lerp, clamp, UP, TAU } from './model.js';
 import { tile, GREEN } from './mesh.js';
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 const GOLD = 2.39996; // each leaf stands this much further round than the one below
 
 /** a stem with a slight bend: o.lean at the top as a share of its height, o.curve how the bend is spread */
@@ -558,6 +562,109 @@ function leader(o) {
   };
 }
 
+// The pine of the high plateaus: a bent red stem, bare to the middle, a few limbs of very unequal length that turn up at their ends, and the
+// needles in rounded pads with sky between them. Lopsided on purpose: turned about, one model gives many outlines.
+function kesiya(seed) {
+  const H = 22,
+    M = new Model(H, seed),
+    T = M.T,
+    side = T.r() * TAU,
+    n = 18,
+    axis = [],
+    pads = [];
+  for (let i = -1; i <= n; i++) {
+    const q = Math.max(0, i) / n,
+      s = smooth(0.1, 0.35, q),
+      b = 1.5 * s * Math.sin(q * 5.2) + 1.5 * q * q,
+      w = 0.75 * s * Math.sin(q * 7.5 + 1.1);
+    axis.push({
+      p: [Math.cos(side) * b - Math.sin(side) * w, i < 0 ? -0.6 : q * H * 0.9, Math.sin(side) * b + Math.cos(side) * w],
+      r: 0.29 * (1 + 0.4 * Math.exp((-q * H) / 0.5) - 0.78 * Math.pow(q, 1.3)),
+    });
+  }
+  M.tube(axis, { bark: 7 });
+  const top = axis[axis.length - 1].p;
+  pads.push([add(top, UP, 0.5), 1.25], [add(top, [Math.cos(side), 0.1, Math.sin(side)], 1.3), 1.05]);
+  // limbs: where on the stem, which way, how long, how steep at first
+  const limbs = [
+    [0.55, 0.3, 3.4, 0.1],
+    [0.6, 2.9, 4.7, 0.2],
+    [0.64, 5.0, 2.5, 0.3],
+    [0.7, 1.2, 4.4, 0.35],
+    [0.76, 3.6, 3.9, 0.45],
+    [0.82, 5.6, 3.3, 0.5],
+    [0.87, 2.1, 2.9, 0.65],
+    [0.93, 4.2, 2.2, 0.8],
+  ];
+  limbs.forEach(([q, turn, l, rise], k) => {
+    const at = axis[1 + Math.round(q * n)],
+      far = l * 1.5,
+      a0 = side + turn + T.u(-0.25, 0.25),
+      r0 = Math.min(at.r * 0.62, 0.05 + l * 0.02),
+      steps = 7,
+      P = [{ p: at.p, r: r0 * 1.2 }];
+    let c = at.p,
+      a = a0,
+      e = rise;
+    for (let j = 1; j <= steps; j++) {
+      a += T.u(-0.28, 0.28);
+      e += T.u(-0.16, 0.12) + (j > steps - 3 ? 0.28 : 0);
+      c = add(c, [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], far / steps);
+      P.push({ p: c, r: lerp(r0, 0.02, j / steps) });
+      if (j > 2 && j < steps) {
+        // a side branch, now left, now right, with a pad of its own
+        const b = a + (j % 2 ? 1 : -1) * T.u(0.6, 1.1),
+          m = far * T.u(0.2, 0.38),
+          tip = add(c, [Math.cos(b), T.u(0.35, 0.75), Math.sin(b)], m);
+        M.tube(
+          way2([c, add(mix(c, tip, 0.55), UP, -0.08 * m), tip], [r0 * 0.42, r0 * 0.3, 0.012]),
+          { bark: 7, sides: 4, flex: 0.4 },
+          [0, 1],
+        );
+        pads.push([tip, T.u(0.7, 1.1)], [mix(c, tip, 0.45), T.u(0.45, 0.7)]);
+      }
+    }
+    M.tube(P, { bark: 7, flex: 0.3 }, [0, 1, 2]);
+    pads.push([c, T.u(0.9, 1.25)]);
+    // a dead stub below the crown here and there
+    if (k < 3) {
+      const g = axis[4 + k * 2],
+        b = a0 + 2 + k,
+        d = [Math.cos(b), 0.25, Math.sin(b)];
+      M.tube(way2([g.p, add(g.p, d, 0.35), add(g.p, d, 0.75)], [0.05, 0.035, 0.012]), { bark: 7, sides: 4 }, [0]);
+    }
+  });
+  const all = pads.reduce((m, [, r]) => m + r * r, 0),
+    size = [0.62, 1.1, 1.6];
+  [3400, 1150, 420].forEach((count, w) => {
+    for (const [p, r] of pads)
+      for (let i = Math.round((count * r * r) / all); i > 0; i--) {
+        // needles point out of the pad, more of them on its upper side; a pad is flatter than wide
+        const d = unit(add(T.dir(), UP, 0.45)),
+          foot = add(p, [d[0] * r, d[1] * r * 0.6, d[2] * r], T.u(0.05, 1.15)),
+          s = size[w] * T.u(0.75, 1.15),
+          Y = unit(add(add(d, T.dir(), 0.95), UP, 0.35)),
+          f0 = add(add(UP, T.dir(), 0.75), d, 0.4),
+          face = unit(add(f0, Y, -dot(f0, Y)));
+        M.card(
+          {
+            foot: add(foot, Y, -0.3 * s),
+            Y: mul(Y, s),
+            X: mul(unit(cross(Y, face)), s * 0.5),
+            tile: 29,
+            N: unit(add(add(mul(face, 0.35), d, 0.8), UP, 0.3)),
+            tone: clamp(0.5 + 0.2 * d[1] + T.u(-0.22, 0.22)),
+            flex: 1,
+            bend: 0.6,
+            rank: T.r() * 0.98,
+          },
+          [w],
+        );
+      }
+  });
+  return M.finish();
+}
+
 // a ball of stiff fans on a black pole, last year's leaves hanging below
 function sugar(seed) {
   const M = new Model(17, seed),
@@ -717,23 +824,6 @@ export const SPECIAL = {
     leaf: { tile: 28, size: [0.85, 1.5, 2.1], count: [2100, 640, 230], rise: -0.12 },
   }),
   // the pine of the high north (Pinus kesiya): bare red stem, a rounded open head of long needles in tufts
-  pine: leader({
-    H: 22,
-    trunk: 0.29,
-    flare: 0.35,
-    lean: 0.03,
-    wave: 0.008,
-    taper: 0.8,
-    bark: 7,
-    branches: 34,
-    low: 0.5,
-    reach: 4.4,
-    shape: (q) => Math.pow(1 - q, 0.45) * (0.7 + 0.5 * Math.min(1, q * 3)),
-    limb: 0.08,
-    el0: 0.2,
-    el1: 0.9,
-    curl: 0.6,
-    leaf: { tile: 29, size: [0.75, 1.35, 1.9], count: [3000, 1150, 420], rise: 0.35 },
-  }),
+  pine: kesiya,
 };
 export { len };
