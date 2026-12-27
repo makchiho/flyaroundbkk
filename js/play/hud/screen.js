@@ -182,6 +182,8 @@ export function screen() {
     last = null;
   const waiting = []; // stamps that come down when nobody is speaking and nothing else is to be read
   const BUSY = '.h-talk.on,.h-slip.on,.h-card.on,.h-beat.on,.h-wide.on,.h-title.on,.h-again.on,.h-caption.on';
+  /** true while one climbs, on foot or up stairs: no stamp then */
+  S.hush = false;
   /** A new stamp comes down on a corner of paper. svg: see panes.js */
   S.stamp = (...a) => waiting.push(a);
   const press = (svg, name, sight) => {
@@ -191,7 +193,7 @@ export function screen() {
     show(mark, false);
     void mark.offsetWidth;
     show(mark, true);
-    markEnd = performance.now() + 5500;
+    markEnd = performance.now() + 3000;
   };
   /** Is anything written that wants to be read? */
   S.busy = () => !!(lineEnd || held || waiting.length || markEnd || keysEnd || root.querySelector(BUSY));
@@ -211,10 +213,10 @@ export function screen() {
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
     if (held && !markEnd) S.line(...held);
     if (waiting.length || markEnd) {
-      const busy = root.querySelector(BUSY) || (!markEnd && lineEnd);
+      const busy = S.hush || root.querySelector(BUSY) || (!markEnd && lineEnd);
       if (busy && markEnd) {
         // words that come while it lies there go first; if it was only just put down, it comes again
-        if (markEnd - t0 > 2500) waiting.unshift(last);
+        if (markEnd - t0 > 1800) waiting.unshift(last);
         ((markEnd = 0), show(mark, false));
       } else if (!busy && !markEnd) press(...(last = waiting.shift()));
     }

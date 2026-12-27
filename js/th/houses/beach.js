@@ -282,7 +282,8 @@ export function bar(m, b, env, detail) {
     string(m, -X - e0, X + e0, y, -Z - e0, s + 1);
     for (const e of [-1, 1]) m.put(e * (X + e0), 0, 0, (e * Math.PI) / 2, (m) => string(m, -Z - e0, Z + e0, y, 0, s + 2 + e));
     const e = q < 0 ? -1 : 1;
-    if (b.main.free > 1.5) m.put(-e * (X - 0.45), -fl - b.drop, Z + 0.55, 0, (m) => surfboard(m, pick(BRIGHT, r(70))));
+    // at the corner of the counter, away from the nameboard; none where that is a surfboard itself
+    if (b.main.free > 1.5 && !(b.name >= 0 && r(71) < 0.5)) m.put(e * (X - 0.45), m.ground(e * (X - 0.45), Z + 0.55, -fl - b.drop), Z + 0.55, 0, (m) => surfboard(m, pick(BRIGHT, r(70)))); // prettier-ignore
   }
   // steps down to the sand beside the counter, where the ground falls away
   const side = q < 0 ? 1 : -1,

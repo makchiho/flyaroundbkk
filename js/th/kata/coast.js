@@ -5,6 +5,7 @@ import { boat } from '../kit/town.js';
 import { stall } from '../kit/houses.js';
 import { umbrella, mat, guard } from '../patong/things.js';
 import { scooter } from '../patong/grime.js';
+import { country, guests } from '../andaman-life.js';
 const { sin, cos, PI, floor, atan2, hypot, max, min, abs } = Math;
 export const any = (n, k = 0) => { const x = sin(n * 71.7 + k * 143.1) * 43758.5453; return x - floor(x); }; // prettier-ignore
 /** x of a line [[z, x], ...] at z */
@@ -71,6 +72,10 @@ export function counter(g, P, lines, colour, w = 2.6) {
  *  with bean bags and a candle in a glass. Its floor at 0; ground(x, z): the sand there */
 export const STOOLS = [-2, -1.2, -0.4, 0.4, 1.2, 2].map((x) => [x, 1.95]);
 export const TABLES = [[-3.4, 5.6], [0.2, 6.6], [3.7, 5.4]]; // prettier-ignore
+export const RUGS = [
+  [-2.7, 12.6, 0x2f7f86],
+  [2.6, 13.1, 0xb8502e],
+]; // mats on the open sand before it, a lantern on each
 const BAG = 0.98; // from the middle of a table to who sits at it
 const POLES = [[-5.6, 3.2], [-4.6, 8.6], [0, 9.6], [4.8, 8.4], [5.6, 3]]; // prettier-ignore
 export function bar(g, P, name, ground = () => 0) {
@@ -113,6 +118,11 @@ export function bar(g, P, name, ground = () => 0) {
         .ball(x + e * BAG, y + 0.16, z, 0.46, 0.28, 0.46, g.sides(12, 7))
         .ball(x + e * (BAG + 0.27), y + 0.42, z, 0.2, 0.32, 0.36, g.sides(10, 6));
     g.ink('lamp', 0xffa040, { glow: 1 }).ball(x, y + 0.52, z, 0.045, 0.06, 0.045, 6);
+  }
+  for (const [x, z, c] of RUGS) {
+    const y = ground(x, z);
+    g.ink('cloth', c, { p: 0.1, glow: 0 }).box(x, y - 0.02, z, 2.1, 0.045, 1.5);
+    g.ink('iron', 0x2c2a28).box(x, y + 0.03, z - 0.45, 0.13, 0.03, 0.13).box(x, y + 0.25, z - 0.45, 0.13, 0.03, 0.13).ink('lamp', 0xffa848, { glow: 1 }).box(x, y + 0.06, z - 0.45, 0.09, 0.18, 0.09); // prettier-ignore
   }
   // bulbs from the eaves to the poles and from pole to pole
   const top = POLES.map(([x, z]) => [x, ground(x, z) + 2.9, z]);
@@ -206,6 +216,7 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
       }
     });
   }
+  if (bars.length) P.here(() => import('./sand.js').catch((e) => console.error('sand', e.message)));
   // the bars: on the upper sand, open to the sea; the evening meets there
   for (const [i, [z, name]] of bars.entries()) {
     const { turn } = T(z), x = at(z, 0.8), h = y(x, z) + 0.05, r = (turn * PI) / 180; // prettier-ignore
@@ -222,6 +233,16 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
     const [cx, cz] = out(3.9, 3.4);
     P.crowd(cx, cz, 3, 0.8, { turn: turn + 200, hours: [16.5, 1] });
     for (const [u, v, k, w] of [[0, 1.6, 0.9, 2.3], [-3.2, 6.4, 0.38, 2.4], [3.2, 6.2, 0.38, 2.4]]) { const [X, Z] = out(u, v); P.lamp(X, y(X, Z) + w, Z, k, 0xffbc70, { r: 8 }); } // prettier-ignore
+    for (const [u, v] of RUGS) { const [X, Z] = out(u, v - 0.45); P.lamp(X, y(X, Z) + 0.3, Z, 0.16, 0xffa848, { r: 4 }); } // prettier-ignore
+    // two on each mat, their faces to the sea
+    guests(
+      P,
+      out(0, 8),
+      [17, 23.9],
+      (folk, say) =>
+      RUGS.forEach(([u, v], k) => { for (const e of [-1, 1]) { const [X, Z] = out(u + e * 0.55, v + 0.1); say({ ...country(P, X, y(X, Z) + 0.03, Z, turn - e * 12), id: `${P.id} bar ${i} ${k} ${e}`, act: e < 0 ? 'mat sand l' : 'mat sand r', sit: 0.05, role: 'tourist', wear: { foot: 'bare', hat: 0, gear: 0 } }); } }), // prettier-ignore
+    );
+    P.sound('beach bar', x, h, z, { r: 75 }); // js/sound/beach.js: its radio
     P.sound('market', x, h + 1, z, { r: 45, gain: 0.35 });
   }
   // a walk behind the sand, with coconuts and shade trees on both its sides

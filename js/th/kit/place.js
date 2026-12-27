@@ -21,7 +21,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
-import { Pool, Sheet } from './pool.js';
+import { Pool, Sheet, several, single } from './pool.js';
 import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
@@ -275,7 +275,8 @@ export class Place {
     this.rows.files.push({ a, b, n, hours, o, on: false });
   }
   /** what the evenings of Yi Peng need to know (js/th/lanna/yipeng.js): lamps: [[x, y, z], ...] little oil lamps, over the zero of the place;
-   *  rings: [[x, z], ...] where people stand round a paper lantern before they let it go; crowd: [[x, z, n, radius], ...] guests of that evening */
+   *  rings: [[x, z, y], ...] where people stand round a paper lantern before they let it go; crowd: [[x, z, n, radius, y, turn], ...] guests of that evening,
+   *  seats: rows as for seat(). y may be left out where they stand on the ground */
   festival(o) {
     this.rows.festival = o;
   }
@@ -514,14 +515,14 @@ export class Place {
   }
   // a mesh, or the buffers for one of its own
   mesh(q, own, key) {
-    const a = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(false, true, own, key));
+    const a = q.isMesh ? q : several(q, (sort) => this.look.mat(false, true, own, key, sort));
     a.name = this.id;
     E.scene.add(a);
     return this.pose(a);
   }
   // the same for what casts shadows; test: see js/shadows.js
   caster(q, own, key, test) {
-    const b = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(true, true, own, key));
+    const b = q.isMesh ? q : single(q, this.look.mat(true, true, own, key));
     b.name = this.id;
     if (test) b.cast = test;
     E.shadowScene.add(b);

@@ -23,7 +23,7 @@ export const place = {
     // the view into the valley stays open
     { poly: [[-22, 14], [30, 14], [36, 42], [-26, 42]], grass: true }, // prettier-ignore
   ],
-  ground: [{ poly: [[-40, -18], [40, -18], [40, 7], [-40, 13]], kind: 7 }], // prettier-ignore
+  ground: [{ poly: [[-41, 7], [40, 7], [58, 38], [36, 42], [-26, 42], [-41, 20]], kind: 2 }, { poly: [[-40, -18], [40, -18], [40, 7], [-40, 13]], kind: 7 }], // prettier-ignore
   about:
     'Before it is light the women come in from the villages round about, with what grew in the garden and in the forest, and by nine they are gone. The noodles, the dough sticks and the red lanterns came over the mountains from Yunnan.',
 };

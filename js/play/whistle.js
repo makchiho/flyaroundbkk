@@ -1,6 +1,7 @@
 // The flying tuk-tuk while nobody sits in it. It waits where you stepped out, comes down the street when you whistle, and takes you up
 // again. index.js calls it: on foot, play.enter('fly') whistles, and being in the air only begins once you sit in it.
 //   stay(p, yaw)   it stands there now, p as in js/bird/flight.js     come(x, z, y)  -> false when there is no room to land
+//   away(p, yaw)   it flies off without anybody
 //   board(gone)    you sit down, it rises; then gone(p, yaw, speed)   drop()         it has gone
 //   update(dt, me), at() -> null or { x, y, z, yaw, state }
 import { Vector3, Quaternion, Matrix4 } from 'three';
@@ -50,6 +51,12 @@ export function stay(p, yaw) {
   it = { x: p.x, y: p.y - LEG, z: p.z, yaw: -yaw, state: 'stands', t: 9 };
   bird.on = true;
   place(it.x, it.y + LEG, it.z, it.yaw, 0, 0, { stand: 1, v: 0 }, 0);
+}
+/** somebody has jumped out of it over water: it flies off by itself */
+export function away(p, yaw) {
+  it = { x: p.x, y: p.y - LEG, z: p.z, yaw: -yaw, state: 'goes', t: 0, turn: 0, gone: () => (bird.on = false) };
+  bird.on = true;
+  place(it.x, it.y + LEG, it.z, it.yaw, 0, 0, { stand: 0, v: 0, beat: 0.8 }, 0);
 }
 export function come(x, z, y) {
   const p = landing(x, z, y);
