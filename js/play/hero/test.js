@@ -28,17 +28,27 @@ E.scene.add(slab);
 hooks.draw.push(ready);
 const focus = new THREE.Vector3();
 // walking goes towards +z here
-const stairs = (up) => (x, z) => ({ y: up * 0.16 * Math.floor(z / 0.3 + 0.5), nx: 0, ny: 1, nz: 0 }),
+const stairs =
+    (up, rise = 0.16, on = 0.3) =>
+    (x, z) => ({ y: up * rise * Math.floor(z / on + 0.5), nx: 0, ny: 1, nz: 0 }),
   slope = (up) => (x, z) => ({ y: up * 0.3 * z, nx: 0, ny: 0.958, nz: -up * 0.287 }),
-  HILLS = { up: stairs(1), down: stairs(-1), climb: slope(1), descend: slope(-1) };
+  HILLS = {
+    up: stairs(1),
+    down: stairs(-1),
+    climb: slope(1),
+    descend: slope(-1),
+    steep: stairs(1, 0.2, 0.22),
+    steepdown: stairs(-1, 0.2, 0.22),
+  };
 let worn = null,
   seated = null,
   block = null,
+  flight = null,
   hour = -1;
 /** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look };
  * or { ride: 'tuktuk', ... } for a seat in a vehicle, see test-ride.js;
  * from: [x, y, z] getting in from there, t seconds ago; to: [x, y, z] getting out to there, `after` seconds ago.
- * hill: 'up', 'down', 'climb' or 'descend': stairs or a slope (not drawn) that the way goes over */
+ * hill: 'up', 'down', 'climb' or 'descend': stairs or a slope (not drawn), 'steep' and 'steepdown': teak house stairs, drawn, that the way goes over */
 window.shot = async (o = {}) => {
   const base = hero.OUTFITS.find((q) => q.id === (o.wear?.id ?? o.wear)) ?? hero.OUTFITS[0],
     outfit = typeof o.wear === 'number' ? hero.random(o.wear) : { ...base.look, ...(typeof o.wear === 'object' ? o.wear : {}) };
@@ -55,6 +65,18 @@ window.shot = async (o = {}) => {
     t0 = performance.now();
   E.ride.on = false;
   if (block) block.visible = !!o.wall;
+  flight?.removeFromParent();
+  flight = null;
+  if (/steep/.test(o.hill)) {
+    flight = new THREE.Group();
+    for (let i = -20; i <= 20; i++) {
+      const g = new THREE.BoxGeometry(1.1, 0.04, 0.24).translate(0, HILLS[o.hill](0, i * 0.22).y - 0.02, i * 0.22),
+        q = new THREE.Mesh(g, slab.material);
+      flight.add(q);
+    }
+    E.scene.add(flight);
+    slab.visible = false;
+  } else slab.visible = true;
   const wheels = o.ride && (await import('./test-ride.js'));
   if (!o.ride) seated?.away();
   seated = wheels || null;

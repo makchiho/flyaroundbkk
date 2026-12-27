@@ -96,7 +96,8 @@ const asking = new Set();
 function level(line, a, b) {
   const g = table_(line),
     BIT = 20; // knots in one go
-  for (let k = Math.floor(Math.max(0, a) / grade.KNOT / BIT); k * BIT * grade.KNOT <= Math.min(b, line.len); k++) {
+  for (let k = Math.floor(Math.max(0, a) / grade.KNOT / BIT); k * BIT * grade.KNOT <= b && k * BIT < g.length; k++) {
+    // up to the last knot of the table, which lies beyond the end of the line: without it the last piece of track was never laid
     const key = line.id + ' ' + k;
     if (g[k * BIT] === g[k * BIT] || asking.has(key)) continue;
     asking.add(key);

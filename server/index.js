@@ -1,6 +1,7 @@
 // The door to the world of the other players. The page itself does not come from here, only the connection between players:
-//   wss://.../play?v=1&a=-3,12            the open world, at that square of the country
-//   wss://.../play?v=1&a=-3,12&r=CODE     a room of one's own; with &o=1 the friends of that code meet in the open world
+//   wss://.../play?v=2&a=-3,12&r=CODE     a room of one's own
+//   wss://.../play?v=2&a=-3,12            the open world, at that square of the country, if WORLD is 'yes' (wrangler.jsonc); then a room with &o=1
+//                                         meets in there
 // What it may cost is in limits.js. Nothing is written down about anybody: no addresses, no names, no places.
 import { VERSION, BYE } from '../js/play/online/wire.js';
 import { cleanCode } from '../js/play/online/words.js';
@@ -38,10 +39,12 @@ export default {
       code = q.has('r') ? cleanCode(q.get('r')) : '';
     if (q.get('v') !== String(VERSION)) return sorry(BYE.version);
     if (!area || code === null) return sorry(BYE.bad);
+    const world = env.WORLD === 'yes'; // the open world, where strangers meet; without it there are only rooms
+    if (!code && !world) return sorry(BYE.rooms);
     const address = request.headers.get('CF-Connecting-IP') || 'here';
     if (limits(env).door && !(await env.DOOR.limit({ key: address })).success) return sorry(BYE.flood);
     const L = limits(env),
-      open = !!code && q.get('o') === '1';
+      open = world && !!code && q.get('o') === '1';
     let g;
     try {
       g = await env.GATE.getByName('gate', { locationHint: L.place }).admit({ area, code, open });

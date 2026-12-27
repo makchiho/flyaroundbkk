@@ -1,35 +1,43 @@
 // What runs on the browser's own thread for sound: the engines, and the guard at the very end that lets nothing get too loud.
 import { Engine } from './engine.js';
-const k = (name, max, min = 0, defaultValue = 0) => ({
-  name,
-  minValue: min,
-  maxValue: max,
-  defaultValue,
-  automationRate: 'k-rate',
-});
-class EngineNode extends AudioWorkletProcessor {
-  static get parameterDescriptors() {
-    return [k('rpm', 20000), k('load', 1, -1), k('speed', 200), k('slip', 1), k('inside', 1)];
-  }
-  constructor({ processorOptions: o }) {
+// All engines in one node, each at an output of its own: a node costs as much as the engine in it, however little it does.
+//   { at, kind, seed }      a new engine at this output       { at, to: { rpm, load, speed, slip, inside, surface } }   where it goes from here
+//   { at }                  silence
+const GLIDE = { rpm: 0.03, load: 0.05, speed: 0.05, slip: 0.05, inside: 0.05 }; // seconds
+class Engines extends AudioWorkletProcessor {
+  constructor() {
     super();
-    this.engine = new Engine(o.kind, sampleRate, o.seed);
-    this.now = { rpm: 0, load: 0, speed: 0, slip: 0, inside: 0, surface: 'asphalt' };
-    this.on = true;
-    this.port.onmessage = (e) => (e.data === 'end' ? (this.on = false) : (this.now.surface = e.data));
+    this.all = [];
+    this.port.onmessage = ({ data: m }) => {
+      if (m.kind)
+        this.all[m.at] = {
+          engine: new Engine(m.kind, sampleRate, m.seed),
+          now: { rpm: 0, load: 0, speed: 0, slip: 0, inside: 0, surface: 'asphalt' },
+          to: null,
+        };
+      else if (!m.to) this.all[m.at] = null;
+      else if (this.all[m.at]) {
+        this.all[m.at].to = m.to;
+        this.all[m.at].now.surface = m.to.surface;
+      }
+    };
   }
-  process(_, [[out]], p) {
-    const n = this.now;
-    n.rpm = p.rpm[0];
-    n.load = p.load[0];
-    n.speed = p.speed[0];
-    n.slip = p.slip[0];
-    n.inside = p.inside[0];
-    if (n.rpm > 30 || n.speed > 0.2 || this.engine.was.rpm > 30) this.engine.run(out, out.length, n);
-    return this.on;
+  process(_, outs) {
+    for (let i = 0; i < outs.length; i++) {
+      const q = this.all[i];
+      if (!q?.to) continue;
+      const { engine, now, to } = q,
+        out = outs[i][0];
+      if (!out) continue;
+      // how many samples come at once is the browser's business
+      this.step ??= Object.entries(GLIDE).map(([k, sec]) => [k, 1 - Math.exp(-out.length / sampleRate / sec)]);
+      for (const [k, f] of this.step) now[k] += (to[k] - now[k]) * f;
+      if (now.rpm > 30 || now.speed > 0.2 || engine.was.rpm > 30) engine.run(out, out.length, now);
+    }
+    return true;
   }
 }
-registerProcessor('engine', EngineNode);
+registerProcessor('engines', Engines);
 
 // Looks 4 ms ahead and turns down before a peak arrives, so that nothing ever clips; below that it leaves the sound alone.
 class Limit extends AudioWorkletProcessor {

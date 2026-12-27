@@ -19,15 +19,17 @@ const WALKS = [[[14, 43], [14, 107], [-13, 106], [-13, 43]], [[-13, -40], [-13, 
 export function* build(P) {
   P.skin(skin(LIGHTS, WALKS.map((l) => [l, 2.4])));
   P.flood(0xffbc74, 1, 13);
-  const many = (name, list, o = {}) =>
-    P.part(name, { near: 130, close: 12, ...o }, function* (g) {
-      for (const [i, q] of list.entries()) {
-        const [x, z, r, left, kind = 'bell', lean = 0, to = 0, more = {}] = q;
+  // every one is a part of its own: only the one before the eye is drawn at its finest, not the whole row it belongs to
+  const many = (name, list, o = {}) => {
+    for (const [i, q] of list.entries()) {
+      const [x, z, r, left, kind = 'bell', lean = 0, to = 0, more = {}] = q;
+      P.part(`${name} ${i}`, { near: 110, close: 12, ...o }, function* (g) {
         g.push().move(x, more.y ?? 0, z);
         yield* ruin(g, { r, left, kind, lean, to, seed: Math.round(x * 7 + z * 3) + i + 500, ...more });
         g.pop();
-      }
-    });
+      });
+    }
+  };
   // ---- the ground ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-73, -99], [75, -101], [77, 103], [31, 107], [23, 112], [-22, 111], [-30, 107], [-72, 102]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.16, age: 0.35 }, lift: 0.03, cell: 16 }); // prettier-ignore
@@ -151,9 +153,9 @@ export function* build(P) {
     for (let c = from; c < to; c += 1.7) {
       if (q() < 0.22) continue;
       const a = (s * Math.PI) / 2, z = d - 2.1; // prettier-ignore
-      images.push([c * Math.cos(a) + z * Math.sin(a), 0.98, z * Math.cos(a) - c * Math.sin(a), s * 90 + 180 + (q() - 0.5) * 7, 1.3 + 0.35 * q(), [0x9c8a72, 0x8d7a66, 0xa39680, 0x93715a][Math.floor(q() * 4)], q() * 0.3, [0, 0, 1, 1, 1, 0, 2, 2, 2][Math.floor(q() * 9)]]); // prettier-ignore
+      images.push([c * Math.cos(a) + z * Math.sin(a), 0.98, z * Math.cos(a) - c * Math.sin(a), s * 90 + 180 + (q() - 0.5) * 7, 1.3 + 0.35 * q(), [0xb09c80, 0xa08c74, 0xb5a78e, 0xa88468][Math.floor(q() * 4)], q() * 0.3, [0, 1, 0, 1, 2, 0, 1, 0, 1][Math.floor(q() * 9)]]); // prettier-ignore
     }
-  const kinds = [{ left: 0.69, arms: 2 }, { left: 0.6, arms: 0 }, { left: 0.32, arms: 0 }].map((o, i) => ({ ...o, seed: i + 11, plaster: 0.45, colour: COPY, age: 0.75, worn: 1.3 })); // prettier-ignore
+  const kinds = [{ left: 0.69, arms: 2 }, { left: 0.6, arms: 0 }, { left: 0.32, arms: 0 }].map((o, i) => ({ ...o, seed: i + 11, mat: 'concrete', colour: COPY, age: 0.5, worn: 1.1 })); // prettier-ignore
   yield* before(kinds);
   kinds.forEach((o, k) => P.copies(`image ${k}`, { near: 24, close: 6, far: 150 }, (g) => seated(g, 1, o), images.filter((q) => q[7] === k).map((q) => q.slice(0, 7)))); // prettier-ignore
   P.copies('seat', { near: 60, far: 160, solid: true }, (g) => old(g, 0.2, 0.5, 0.85, 'brick').box(0, -0.45, 0, 1.3, 0.47, 0.95).box(0, -0.08, 0, 1.42, 0.1, 1.05), images.map(([x, y, z, a]) => [x, y, z, a, 1, undefined, q() * 0.4])); // prettier-ignore
@@ -214,14 +216,14 @@ export function* build(P) {
     g.pop();
   });
   // ---- lesser halls among the towers ----
-  const halls = (name, list) =>
-    P.part(name, { near: 105, close: 14 }, function* (g) {
-      for (const [i, [x, z, w, l, back]] of list.entries()) {
+  const halls = (name, list) => {
+    for (const [i, [x, z, w, l, back]] of list.entries())
+      P.part(`${name} ${i}`, { near: 100, close: 14 }, function* (g) {
         g.push().move(x, 0, z).turn(back ? 180 : 0); // prettier-ignore
         yield* hallRuin(g, w, l, { seed: Math.round(x + z * 2) + 300 + i, floor: 0.55 + 0.1 * (i % 4), wall: 1.5 + ((i * 7) % 5) * 0.4, columns: 1.6, stairs: 1, back: 0, image: i % 2 ? 1.5 : 0, imageOf: { left: 0.66, arms: 0, plaster: 0.4, cell: 1.9 } }); // prettier-ignore
         g.pop();
-      }
-    });
+      });
+  };
   halls('halls south', [[-50.2, 72.1, 11, 21.8], [-29.4, 68.6, 9.4, 15.2], [-58.1, 25.9, 8.8, 19.2], [-58.7, -1.9, 9.8, 20.8]]); // prettier-ignore
   halls('halls north', [[30.6, 63, 9.6, 18.6], [49.5, 71.9, 9.6, 18.8], [61.5, 32.5, 11.2, 21.8], [61.4, 1, 8.3, 15.8], [61, 16.3, 4.6, 4.8], [59.8, 50, 5.9, 6.5]]); // prettier-ignore
   halls('halls west', [[48.3, -72.5, 11.5, 24.2, 1], [-50.6, -70.4, 13, 28.6, 1], [-31.2, -77.5, 9.2, 19.5, 1], [26.7, -80.8, 16.2, 15, 1], [-40.5, -81.7, 4.4, 6.8, 1], [48.1, -93.3, 6.4, 6.4, 1]]); // prettier-ignore

@@ -96,12 +96,15 @@ export function mine(dt, { bird, aboard } = NOBODY) {
       ({ x, y, z, yaw, pitch, roll, vx, vy, vz } = c);
       bits |= (c.busy ? BIT.engine : 0) | (c.air ? 0 : BIT.ground);
     }
-  } else if (m === 'guest' || ride?.guest)
+  } else if (m === 'guest')
     mode = MODE.sit; // as somebody's guest: ride.js moves me along
   else if (aboard) {
+    // before the next: a train calls whoever is in it a guest as well
     mode = MODE.aboard;
     if (aboard.sits) bits |= BIT.sits;
-  } else if (m !== 'map') mode = MODE.foot;
+  } else if (ride?.guest)
+    mode = MODE.sit; // rowed about by one of the country's own people
+  else if (m !== 'map') mode = MODE.foot;
   if (mode === MODE.away) {
     // looking at the map: for the others I stand where I was
     vx = vy = vz = 0;

@@ -5,14 +5,16 @@
 Nothing in here ever throws at the player: no server, a full world or a day that is used up means playing alone.
 
 ## For the interface (js/play/hud/)
-- `on`, `state` 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page must be loaded again), event `play.on('online', f)`
+- `on`, `state` 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page must be loaded again) | 'rooms' (the server has only rooms and I am in none), event `play.on('online', f)`
 - `met`, `meet()`: before the button "Play together" has been pressed once, no line is opened and nobody is seen. Only that button calls `meet()`;
   `invited`: come by the link of a room and not asked yet, the interface opens the page "Together" by itself
 - `alone`, `setAlone(yes)`, `many`; `name` { en, th }, `rename()`; `riders` 'all' | 'friends' | 'none', `setRiders(k)`; `mute`, `setMute(yes)`
 - `near` = [{ id, name: { en, th }, E, N, y, yaw, d, friend, colour, vehicle, away, seen, say }]: `away` looks at the map just now (do not
   draw a name), `seen` false: a wall stands between, better no name. The list is kept in place and filled anew every picture
 - `hide(id)`: neither sees the other again; `forgive()` lets all of them back
-- `visit(id)`: off to somebody, a few steps behind. `sit(id)`: on a free seat of theirs
+- `visit(id)`: asks a friend of my room whether I may come; only after a yes I am put a few steps behind them. false for strangers. Who is asked has
+  `asks` with `visit: true`; no answer is a no. `world`: is there an open world at all; if not, offer only rooms. `hidden`: how many this device has hidden
+- `sit(id)`: on a free seat of theirs
 - `room` null | { code, link, open }, `makeRoom({ open })`, `joinRoom(code, { open })` -> false, `leaveRoom()`. A room is a world of its own;
   with `open` its friends meet among all the others and see each other from any distance. Links: `#room=CODE`, `#meet=CODE`
 - `groups`, `say(one of them)`: phrases, gestures and things to do together in one. `said`: what I said myself, while its bubble stands
