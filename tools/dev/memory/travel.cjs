@@ -39,9 +39,11 @@ const PLACES = {
         let [x, z] = ll(...at);
         C.set({ x, z, y: 10, d: 300, yaw: 0.4, pit: 0.35 });
         if (mode === "map") return;
+        // at once, as js/play/hud/panels.js does: a moment later the camera glides
+        if (mode === "fly") return mods.bird.enter({ auto: false });
         await new Promise((r) => setTimeout(r, 1500));
         [x, z] = ll(...at); // the middle of the scene may have moved along
-        mode === "fly" ? mods.bird.enter({ auto: false }) : play.enter("foot", { x, z, sudden: true });
+        play.enter("foot", { x, z, sudden: true });
       };
       window.__is = (at) => {
         const { C, ll, mods, E } = window.B,
