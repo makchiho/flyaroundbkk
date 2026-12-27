@@ -162,7 +162,7 @@ class Person {
   }
   /** Nobody walks into the hall of a temple with shoes on. They stay where one came under the roof, and are put on again on the way out */
   async threshold(inn) {
-    if (this.outfit?.figure) return; // theirs are painted on
+    if (this.outfit?.figure) return void (this.unshod = inn); // theirs are painted on, so they are painted over
     if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
     this.unshod = inn;
     const { A, figure, k } = this,
@@ -314,7 +314,8 @@ class Person {
         held = ['footL', 'footR'].map((n) => new THREE.Vector3().fromArray(this.frame.p[BONE[n]]).applyMatrix4(from));
       this.glide = { t: 0, T, from, held, high: T < 0.5 ? 0 : T < 1 ? 0.1 : -0.06 };
     }
-    // a figure out of a file has no helmet yet
+    // a figure out of a file has a helmet that is put over it, see pose()
+    this.helmet = !!seat.helmet;
     if (seat.helmet && this.outfit && this.outfit.head !== 'helmet' && !this.outfit.figure) {
       this.bare = this.outfit;
       this.look(this.outfit);
@@ -325,7 +326,7 @@ class Person {
     const f = this.last,
       near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
     this.glide = !near ? null : this.byDoor ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
-    this.byDoor = false;
+    this.byDoor = this.helmet = false;
     this.seated = null;
     const { bare } = this;
     this.bare = null;
@@ -384,6 +385,8 @@ class Person {
     f.root.copy(M);
     if (this.A?.whole) this.A.whole.take(frame, f.bones);
     else f.bones.set(frame.m);
+    f.helmet(this.helmet);
+    f.paint(mover.closed ?? 0, this.unshod);
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,

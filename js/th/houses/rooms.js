@@ -375,6 +375,105 @@ const TRADES = [
     right(m, R, -d * 0.35, 0, (m) => (poster(m, 45, 0, 1.2, 0.7, 0.7, 0), poster(m, 61, 0.8, 1.9, 0.3, 0.3, 0)));
   },
 ];
+// Not every door leads into a shop floor: halls of families who live behind and above their shop, seen through one door in three
+const HALLS = [
+  // a dark hall, the motorbike brought in, a steep stair to the family's rooms
+  (m, R) => {
+    const { w, d, h, r } = R,
+      up = Math.min(h, 2.75);
+    m.put(-w / 2 + 0.52, 0, 0, 0, (m) => {
+      const n = 11,
+        z = -Math.max(1.3, d - 3.1),
+        e = up / n;
+      m.ink([0.24, 0.15, 0.09], M.wood, 40, 24, 110);
+      for (let i = 0; i < n; i++)
+        m.wall(-0.42, 0.42, i * e, (i + 1) * e, z - i * 0.25).top(-0.42, 0.42, z - (i + 1) * 0.25, z - i * 0.25, (i + 1) * e);
+      m.face([0.42, 0, z], [0.42, 0, z - n * 0.25], [0.42, up, z - n * 0.25]).face(
+        [-0.42, 0, z - n * 0.25],
+        [-0.42, 0, z],
+        [-0.42, up, z - n * 0.25],
+      );
+      m.rod([0.42, 0.85, z], [0.42, Math.min(up + 0.6, h - 0.05), z - n * 0.25], 0.025, 4).rod(
+        [0.42, 0, z],
+        [0.42, 0.87, z],
+        0.035,
+        4,
+      );
+      m.solid(-0.42, 0.42, z - n * 0.25, z, 0, up);
+    });
+    m.put(w * 0.16, 0, -1.25, 0.25 + 0.4 * r(301), (m) => T.scooter(m, r));
+    right(m, R, -d * 0.62, 0.5, (m) => (m.ink(0x4a2f1c, M.wood, 7, 16).block(0, 0, -0.24, 1.3, 0.92, 0.44), m.put(-0.2, 0.92, -0.25, 0, (m) => T.tv(m, 0.7)))); // prettier-ignore
+    back(m, R, w * 0.2, 0, (m) => altar(m, 0, 1.75));
+    right(m, R, -0.75, 0.2, (m) => T.shoes(m, r, 5));
+  },
+  // a curtain across the shop, a bench and plants before it, the light of the altar in the gap
+  (m, R) => {
+    const { w, d, r } = R,
+      c = pick([0x7a2f35, 0x2c5560, 0xb08a4a, 0x5b6b3a, 0x8a5a78], r(302)),
+      gap = 0.55 + 0.35 * r(303),
+      z = -Math.min(1.7, d * 0.45);
+    m.ink(0x8a8c8c, M.steel).rod([-w / 2, 2.12, z], [w / 2, 2.12, z], 0.014, 4);
+    m.put(0, 0, z, 0, (m) => {
+      const n = Math.max(6, Math.round((w - gap) / 0.16));
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + ((w - gap) * i) / n,
+          e = x + (w - gap) / n,
+          q = (k) => (k % 2 ? 0.05 : -0.03);
+        m.ink(c, M.cloth, 20 + (i % 3), 0).quad([x, 0.14, q(i)], [e, 0.14, q(i + 1)], [e, 2.11, q(i + 1) * 0.5], [x, 2.11, q(i) * 0.5], null, true); // prettier-ignore
+      }
+    });
+    left(m, R, z * 0.55, 0.42, (m) => T.bench(m, Math.min(1.2, -z - 0.3)));
+    m.put(w / 2 - 0.35, 0, -0.35, 0, (m) => T.plant(m, r, 0.9 + 0.5 * r(304)));
+    m.put(-w * 0.1, 0, -0.35, 0.2, (m) => T.shoes(m, r, 4));
+    back(m, R, w / 2 - gap / 2 - 0.1, 0, (m) => altar(m, 0, 1.3));
+  },
+  // the store of a trader: sacks and cartons up both walls, a hand cart's width between them
+  (m, R) => {
+    const { w, d, r } = R;
+    for (const s of [-1, 1])
+      for (let i = 0, n = Math.floor((d - 0.9) / 0.72); i < n; i++) {
+        const q = (k) => r(310 + s * 40 + i * 5 + k),
+          z = -0.75 - i * 0.72;
+        m.put(s * (w / 2 - 0.42), 0, z, s > 0 ? -L : L, (m) => {
+          if (q(1) < 0.45) for (let j = 0, k = 3 + Math.floor(q(2) * 4); j < k; j++) m.ink(pick([0xd9cdb0, 0xcfc4ae, 0xe3dcc8], q(3)), M.cloth, 30 + j * 11).block(0.03 * (j % 2), j * 0.2, 0, 0.66, 0.19, 0.5, 'd'); // prettier-ignore
+          else for (let j = 0, y = 0; j < 4 && y < 1.7; j++) { const t = 0.34 + 0.16 * q(j + 2); m.put(0, y, 0, (q(j + 3) - 0.5) * 0.12, (m) => T.carton(m, 0.62, t, 0.5, q(j + 1))); y += t; } // prettier-ignore
+        });
+      }
+    back(m, R, 0, 0.36, rack(2.1, [CASES, RICE, CASES], 0.36, 0x6e4a2c)(w - 1.9));
+    m.put(0, 0, -d + 1.2, 0, (m) => T.woodTable(m, 0.9, 0.55, 0.76, 0x6e4a2c));
+    right(m, R, -0.3, 0.05, (m) => T.broom(m));
+  },
+  (m, R) => TRADES[8](m, R),
+];
+const OPEN = new Set([0, 3, 4, 6, 7, 9, 12, 13, 14]); // trades without a glass front, whose door may lead into a hall
+// a steel lattice that folds, drawn before a part of the door from the left
+function lattice(m, w, h, part) {
+  const e = -w / 2 + w * part,
+    n = Math.max(3, Math.round((w * part) / 0.13)),
+    s = (w * part) / n;
+  m.ink([0.36, 0.38, 0.38], M.steel);
+  for (let i = 0; i <= n; i++) m.block(-w / 2 + i * s, 0.02, -0.06, 0.018, h - 0.06, 0.03, 'du');
+  for (let i = 0; i < n; i++)
+    for (let y = 0.25, j = 0; y < h - 0.5; y += 0.62, j++) {
+      const a = -w / 2 + i * s;
+      m.rod([a, y + (i % 2 ? 0.3 : 0), -0.04], [a + s, y + (i % 2 ? 0 : 0.3), -0.04], 0.008, 3);
+    }
+  m.block(e, 0.02, -0.06, 0.05, h - 0.05, 0.05, 'du').solid(-w / 2, e, -0.09, -0.03, 0, h);
+}
+// The same room the other way round: what the trade puts down changes sides, each thing itself stays as it is
+function mirrored(m, f) {
+  const put = m.put;
+  let inside = false;
+  m.put = function (x, y, z, a, g) {
+    if (inside) return put.call(m, x, y, z, a, g);
+    inside = true;
+    put.call(m, -x, y, z, -a, g);
+    inside = false;
+    return m;
+  };
+  f(m);
+  delete m.put;
+}
 // what gathers in every room in twenty years: cartons on top of the shelves, a clock, a calendar, notices, the fuse box and its wires, and by the door
 // whatever has just been put down
 const RACKS = { 1: 2.05, 3: 2.1, 4: 2.3, 6: 2.1, 9: 2.1, 11: 1.8, 12: 2.4, 13: 2 }; // trades with shelves along the left wall, how high
@@ -480,8 +579,14 @@ export function room(m, { ty, w, d, h, r, sign = 0, fine = true }) {
       });
     });
   if (w > 2.4 && d > 2.8) {
-    TRADES[ty](m, { w, d, h, r, sign });
-    lived(m, { ty, w, d, h, r });
+    const hall = OPEN.has(ty) && r(305) < 0.36 ? HALLS[Math.floor(r(306) * 3.99)] : null,
+      all = (m) => {
+        (hall ?? TRADES[ty])(m, { w, d, h, r, sign });
+        lived(m, { ty: hall ? 2 : ty, w, d, h, r });
+      };
+    if (ty !== 4 && r(307) < 0.5) mirrored(m, all);
+    else all(m);
+    if (OPEN.has(ty) && !hall && r(308) < 0.16) lattice(m, w, h, 0.3 + 0.25 * r(309));
   }
   m.sky = was;
   return m;

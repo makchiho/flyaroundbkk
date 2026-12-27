@@ -157,7 +157,7 @@ const stand = async (x, z, y) => {
   }
 };
 // The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
-export async function band(id, x, far = 45) {
+export async function band(id, x, far = 45, stay = 0, line = null) {
   const { standing } = await get('js/th/index.js'),
     { mods } = await get('js/mods.js');
   mods.weather.set('clear', 0);
@@ -167,19 +167,36 @@ export async function band(id, x, far = 45) {
   await wait(8);
   if (!p.rows.sounds.some((q) => q.kind === 'northern band'))
     p.rows.sounds.push({ kind: 'northern band', x, y: 0.6, z: 0, r: 40 });
-  await stand(...p.toScene(x + far, 1.9), p.y0 + 0.4);
+  // line: two points in the middle of the street, [[x, z], [x, z]]
+  const middle = (u) => line[0][1] + ((line[1][1] - line[0][1]) * (u - line[0][0])) / (line[1][0] - line[0][0]),
+    way = (u) => p.toScene(u, line ? middle(u) + 2.6 : 1.9);
+  let at = x + far;
+  await stand(...way(at), p.y0 + 0.4);
   await wait(14);
   const log = [E.hour, window.clock.date().weekday];
   (async () => {
-    await wait(5);
-    const [a, b] = p.toScene(x + 2.5, 1.9);
-    for (let k = 0; k < 700 && Math.hypot(a - play.me.x, b - play.me.z) > 0.6; k++) {
-      L.hands('w');
-      window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
-      await wait(0.05);
-    }
-    L.hands('');
-    log.push(Math.hypot(a - play.me.x, b - play.me.z).toFixed(1) + ' m off');
+    // along the way beside the stalls: the street is not straight, and its middle belongs to those who sell
+    const go = async (to) => {
+      for (const step = Math.sign(to - at) * 3; at !== to;) {
+        at = Math.abs(to - at) <= 3 ? to : at + step;
+        const [a, b] = way(at),
+          left = () => Math.hypot(a - play.me.x, b - play.me.z);
+        for (let k = 0; k < 160 && left() > 0.7; k++) {
+          L.hands('w');
+          window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
+          await wait(0.05);
+        }
+        if (left() > 0.7) log.push(`${left().toFixed(1)} m short of ${at}`);
+      }
+      L.hands('');
+      log.push(`at ${to}: ${(performance.now() / 1000 - t0).toFixed(0)} s`);
+    };
+    const t0 = performance.now() / 1000;
+    await wait(4);
+    await go(x + 2.5);
+    if (!stay) return;
+    await wait(stay);
+    await go(x + far); // (beyond the mat it is in the way)
   })();
   return log;
 }
@@ -312,5 +329,48 @@ export async function roof(id, k = 0) {
     say('before');
   })();
   log.push(p.rows.roofs.length + ' roofs', JSON.stringify(q));
+  return log;
+}
+
+// On a platform of the city trains near where one is, from `before` seconds before a train stops there
+export async function metro(before = 22) {
+  const { mods } = await get('js/mods.js');
+  for (let k = 0; k < 60 && !mods.rail?.trains?.().length; k++) await wait(1);
+  mods.weather.set('clear', 0);
+  await wait(4);
+  const log = [];
+  let best = null;
+  for (let k = 0; k < 400 && !best; k++) {
+    best = mods.rail
+      .trains()
+      .find(
+        (q) =>
+          q.due > before + 6 && q.due < before + 12 && q.stop && Math.hypot(q.stop[0] - play.me.x, q.stop[1] + play.me.z) < 900,
+      );
+    await wait(0.5);
+  }
+  if (!best) return 'no train';
+  const [x, y, h] = best.stop,
+    to = Math.hypot(best.x - x, best.y - y),
+    [ux, uy] = [(best.x - x) / to, (best.y - y) / to];
+  // the platform lies on one side of the track
+  for (const side of [4, -4]) {
+    await stand(x - uy * side, -(y + ux * side), h + 1.6);
+    log.push(`side ${side}: ${(play.me.y - h).toFixed(1)} m over the rails`);
+    if (Math.abs(play.me.y - h - 1) < 1) break;
+  }
+  const now = () => mods.rail.trains().find((q) => q.id === best.id);
+  while (now()?.due > before) await wait(0.1);
+  setInterval(() => {
+    const q = now();
+    q &&
+      log.push(
+        [
+          (q.due ?? -q.since).toFixed(0),
+          'v' + q.speed.toFixed(0),
+          Math.hypot(q.x - play.me.x, q.y + play.me.z).toFixed(0) + ' m',
+        ].join(' '),
+      );
+  }, 3000);
   return log;
 }
