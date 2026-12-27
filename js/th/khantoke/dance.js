@@ -256,13 +256,17 @@ export function rowOf(costume, n) {
     if (q.fem > 0.5 === fem && q.years === 8 && abs(q.size - (fem ? 0.95 : 1.02)) < 0.05 && q.head !== 'round') break;
   }
   row = redress(row, o);
+  // nothing in the hands of the simple figure that stands for them far off, and the arms down
+  const set = (i, from, size, v) => (row[i] += (v - (floor(row[i] / from) % size)) * from);
+  set(2, 8, 8, 7);
+  set(2, 64, 16, 0);
   row[9] = 0x14 * 65536 + 0x16 * 256 + 0x1c; // black hair, all of them
   return row;
 }
 
 // ---- the programme ----
 export const LONG = 64, // seconds of one dance
-  REST = 8; // until the next
+  REST = 8; // until the next; meanwhile its dancers wait behind the curtain
 const NAIL = 'nails',
   CANDLE = 'candle',
   SWORD = 'sword'; // prettier-ignore
@@ -289,13 +293,13 @@ for (const { id, hold } of DANCES)
     to(P, 'head', k, 0.1, 0, 0);
     face(P, k, 0.5);
   };
-/** what is on at a time: { no, dance, u: seconds since it began, off: true in the rest } */
+/** what is on at a time: { no, dance, u: seconds since it began, below 0 while they wait for their turn } */
 export function on(time) {
   const T = LONG + REST,
     t = ((time % (T * DANCES.length)) + T * DANCES.length) % (T * DANCES.length),
     no = floor(t / T),
-    u = t - no * T;
-  return { no, dance: DANCES[no], u, off: u > LONG };
+    u = t - no * T - REST;
+  return { no, dance: DANCES[no], u };
 }
 // ---- who stands where; the stage: x to the wall behind it, z along it, 0, 0 its middle. Guests sit towards -x ----
 const FRONT = -90; // the way to the guests, in degrees of the place

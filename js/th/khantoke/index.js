@@ -20,6 +20,7 @@ const FL = 0.35, // the floor of the hall
   SHOW = [9.5, 21.7]; // by day they rehearse
 const SEATS = ROWS.flatMap((x) => [-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => [x, FL + 0.44, s * (1.75 + i * 0.84), 90 + 6 * sin(x * 3 + i * 5 + s)]))); // prettier-ignore
 const TRAYS = [...MATS.map(([x, z], i) => [x, FL + 0.03, z, i * 57]), ...ROWS.flatMap((x, k) => [-1, 1].flatMap((s) => [2.2, 4.0, 5.9].map((z, i) => [x + 0.78, FL + 0.31, s * z, i * 71 + k * 40, 0.92])))]; // prettier-ignore
+const RICE = TRAYS.map(([x, y, z], i) => [x + 0.44 * cos(i * 2.1 + 0.6), y, z + 0.44 * sin(i * 2.1 + 0.6), i * 40, i < 6 ? 1 : 0.9]); // prettier-ignore
 const CANES = [[-23.4, -0.2], [-23.4, 4.6], [-19.6, -2.4], [-19, 3.4], [-15.4, -2.6], [-15.4, 2.6]]; // prettier-ignore
 
 export function build(P) {
@@ -32,8 +33,9 @@ export function build(P) {
   P.roof((HALL.x0 + HALL.x1) / 2, 0, 90, HALL.z * 2, HALL.x1 - HALL.x0, 3.4, 'tile');
   P.part('stage', { near: 90, close: 22 }, stage);
   P.part('seats', { near: 60, close: 16 }, seats);
-  P.copies('khantoke', { near: 26, close: 7, far: 120 }, khantoke, TRAYS);
-  P.copies('rice', { near: 20, close: 5, far: 60 }, rice, TRAYS.flatMap(([x, y, z], i) => [[x + 0.44 * cos(i * 2.1 + 0.6), y, z + 0.44 * sin(i * 2.1 + 0.6), i * 40, i < 6 ? 1 : 0.9]])); // prettier-ignore
+  const trays = P.copies('khantoke', { near: 26, close: 7, far: 120 }, khantoke, TRAYS);
+  const baskets = P.copies('rice', { near: 20, close: 5, far: 60 }, rice, RICE); // prettier-ignore
+  served(P, [[trays, TRAYS], [baskets, RICE]]); // prettier-ignore
   const pads = [...MATS.flatMap(([x, z], i) => [[x - 1.35, FL + 0.03, z, 90 + 8 * sin(i), 1, [0x8a1a2c, 0x2a4a7a][i % 2]]]), ...SEATS.filter((_, i) => i % 2).map(([x, y, z], i) => [x - 0.75, y - 0.02, z, 90 + 12 * sin(i * 3), 1, [0x8a1a2c, 0x1f6a4a, 0x2a4a7a, 0xc07a1c][i % 4]])]; // prettier-ignore
   P.copies('cushions', { near: 24, close: 7, far: 90 }, cushion, pads);
   banners(P);
@@ -45,6 +47,21 @@ export function build(P) {
   P.point({ id: 'khantoke', name: 'A khantoke dinner', local: 'ขันโตกดินเนอร์', x: -16, z: 0, r: 5, kind: 'food', about: 'Sit down on the mat, wash your fingers, roll a little ball of sticky rice and dip it. The dances follow one another all evening: fingernails, swords, candles, drums, silk, and at the end a round dance. By day they rehearse, in full dress.' }); // prettier-ignore
 }
 
+// The trays are carried in one by one before the guests come, and out again after them
+function served(P, sets) {
+  const out = sets.map(([, rows]) => rows.map(() => true));
+  P.tick((dt, eye, time, hour) =>
+    sets.forEach(([set, rows], k) =>
+      rows.forEach((r, i) => {
+        const late = (i * 0.618) % 1,
+          on = hour > EVENING[0] - 0.5 + late * 0.5 && hour < EVENING[1] + late * 0.4;
+        if (on === out[k][i]) return;
+        out[k][i] = on;
+        set.set(i, on ? r : [r[0], r[1] - 60, r[2], r[3], 0.001, r[5]]);
+      }),
+    ),
+  );
+}
 // ---- the hall: open on both sides, teak columns with gold on red lacquer, a roof of shingles in two laps ----
 function hall(g) {
   const { x0, x1, z } = HALL,
@@ -234,11 +251,11 @@ function lights(P) {
     lantern(g, 0.44, COPY);
     if (g.fine) g.push().solid(false).ink('plain', 0x2a2622).tube([[0, 0, 0, 0.005], [0, 1.1, 0, 0.005]], 3).pop(); // prettier-ignore
   }, rows); // prettier-ignore
-  for (const x of [-10, -5.6, -1.2, 3.2]) for (const s of [-1, 1]) P.lamp(x, 3.4, s * 3.4, 0.42, 0xffc480, { spark: false });
+  for (const x of [-10, -5.6, -1.2, 3.2]) for (const s of [-1, 1]) P.lamp(x, 3.4, s * 3.4, 0.24, 0xffc480, { spark: false });
   // warm light on the stage, from under the beam before it
-  for (const z of [-2.6, 0, 2.6]) P.lamp(6.6, 4.3, z, 0.36, 0xffd8a4, { spark: false });
-  P.lamp(11.4, 4.0, 0, 0.3, 0xffc890, { spark: false });
-  P.lamp(8.6, 3.0, -6.4, 0.3, 0xffc480, { spark: false });
+  for (const z of [-2.6, 0, 2.6]) P.lamp(6.6, 4.3, z, 0.19, 0xffd8a4, { spark: false });
+  P.lamp(11.4, 4.0, 0, 0.2, 0xffc890, { spark: false });
+  P.lamp(8.6, 3.0, -6.4, 0.18, 0xffc480, { spark: false });
   P.part('spots', { near: 40, close: 14 }, (g) => {
     if (!g.fine) return;
     for (const z of [-3.4, -1.7, 0, 1.7, 3.4])
@@ -257,6 +274,8 @@ function garden(P) {
       });
       g.ink('teak', 0x5a3422, { age: 0.35 }).box(0, 2.9, 0, 5.2, 0.2, 0.26, { under: true });
       P.sign(g.push().move(0, 2.14, 0.1), ['ขันโตกดินเนอร์', 'KHANTOKE DINNER'], 3.7, 0.66, { back: 0x5a1610, ink: 0xf6dc9a }); // prettier-ignore
+      g.pop();
+      P.sign(g.push().turn(180).move(0, 2.14, 0.1), ['ขอบคุณเจ้า', 'THANK YOU, COME AGAIN'], 3.7, 0.66, { back: 0x5a1610, ink: 0xf6dc9a }); // prettier-ignore
       g.pop();
       g.at(0, 0, 0, 90, 1, (g) => roof(g, { style: 'plain', mat: 'shingle', field: 0x7a5a44, w: 1.9, l: 5.6, y: 3.0, h: 0.95, board: 'teak', gable: 'teak', ground: 0x5e3a22, soffit: 'teak', age: 0.45 })); // prettier-ignore
       for (const s of [-1, 1]) kalae(g.push().turn(90), 0, 3.95, s * 2.8, 0.7), g.pop(); // prettier-ignore
@@ -290,7 +309,7 @@ function music(g) {
 }
 // ---- who is there ----
 function life(P) {
-  P.seat(SEATS.filter((_, i) => (i * 7) % 10 > 1), { snap: { share: 0.25, hours: EVENING }, hours: EVENING }); // prettier-ignore
+  P.seat(SEATS.filter((_, i) => (i * 7) % 10 > 1), { hours: EVENING, dry: true }); // prettier-ignore
   P.walk([[-27, 2.4], [-21, 1.6], [-13.6, 0]], { width: 1.4, perMetre: 0.14, hours: [17.5, 21.9] }); // prettier-ignore
   let D = null;
   P.here(() => import('./dance.js').then((m) => (D = m)).catch((e) => console.error('khantoke', e.message))); // prettier-ignore
@@ -299,9 +318,9 @@ function life(P) {
   guests(P, [3, 0], EVENING, (folk, say) => {
     MATS.slice(0, 4).forEach(([x, z], i) => {
       const k = z > 0 ? -1 : 1;
-      say({ ...at(x - 0.82, FL + 0.03, z, 90), id: 'khantoke a' + i, sit: 0.05, act: i % 2 ? 'mat watch' : 'mat eat', role: i % 3 ? 'tourist' : 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
-      say({ ...at(x - 0.05, FL + 0.03, z - 0.86, 0), id: 'khantoke b' + i, sit: 0.05, act: i % 2 ? 'mat eat l' : 'mat watch l', role: 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
-      if (i !== 1) say({ ...at(x - 0.05, FL + 0.03, z + 0.86, 180), id: 'khantoke c' + i, sit: 0.05, act: i % 3 ? 'mat eat r' : 'mat watch r', role: 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
+      say({ ...at(x - 0.82, FL + 0.03, z, 90), id: 'khantoke a' + i, dry: true, sit: 0.05, act: i % 2 ? 'mat watch' : 'mat eat', role: i % 3 ? 'tourist' : 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
+      say({ ...at(x - 0.05, FL + 0.03, z - 0.86, 0), id: 'khantoke b' + i, dry: true, sit: 0.05, act: i % 2 ? 'mat eat l' : 'mat watch l', role: 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
+      if (i !== 1) say({ ...at(x - 0.05, FL + 0.03, z + 0.86, 180), id: 'khantoke c' + i, dry: true, sit: 0.05, act: i % 3 ? 'mat eat r' : 'mat watch r', role: 'walker', wear: { foot: 'bare', hat: 0, gear: 0 } }); // prettier-ignore
       void k;
     });
     say({ ...at(-14.6, 0.05, -1.5, -90), id: 'khantoke door', role: 'dancer', act: null, row: D?.rowOf('wong', 41), lines: [{ th: 'สวัสดีเจ้า เชิญนั่งก่อนเจ้า', en: 'Welcome. Come in and sit down, please.', mood: 'glad' }, { th: 'ถอดรองเท้าก่อนขึ้นเรือนนะเจ้า', en: 'Shoes off before the step, if you please.', mood: 'glad' }, { th: 'เดี๋ยวฟ้อนเล็บจะเริ่มแล้วเจ้า', en: 'The fingernail dance is about to begin.', mood: 'glad' }] }); // prettier-ignore
@@ -314,7 +333,7 @@ function life(P) {
     no = -1;
     const y = FL + 0.255;
     [['mat pluck', 7.3, ['sueng', 'L']], ['mat bars', 9, null], ['mat drum', 10.75, null]].forEach(([act, x, prop], i) =>
-      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, role: 'drummer', act, sit: 0.05, same: true, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
+      put({ ...at(x, y, -6.45, -12), id: 'khantoke band ' + i, dry: true, role: 'drummer', act, sit: 0.05, same: true, star: 4, prop: prop ?? undefined, row: D?.rowOf('player', 60 + i), mute: true })); // prettier-ignore
   }, (time) => {
     if (!D || !say) return;
     const now = D.on(time);
@@ -323,7 +342,7 @@ function life(P) {
       no = now.no;
       troupe = now.dance.who.map((c, i) => {
         const s = D.spot(now.dance, i, now.u);
-        return { act: s.act, q: say({ ...at(STAGE.x + s.x, STAGE.y, s.z, s.turn), id: `khantoke ${now.dance.id} ${i}`, role: 'dancer', same: true, mute: true, act: s.act, row: D.rowOf(c, i + no * 10) }) }; // prettier-ignore
+        return { act: s.act, q: say({ ...at(STAGE.x + s.x, STAGE.y, s.z, s.turn), id: `khantoke ${now.dance.id} ${i}`, role: 'dancer', same: true, mute: true, dry: true, star: 14, act: s.act, row: D.rowOf(c, i + no * 10) }) }; // prettier-ignore
       });
     }
     troupe.forEach((p, i) => {
