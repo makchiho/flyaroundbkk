@@ -62,6 +62,8 @@ const SHAPES = {
   vegStand: B(1.0, 0.5, 0.75),
   fishStand: B(1.0, 0.5, 0.8),
   clothStand: B(1.0, 0.15, 1.6),
+  swimRings: B(1.05, 0.2, 1.8),
+  tourBoard: B(0.4, 0.25, 1.25),
   trinkets: B(0.8, 0.35, 0.8),
   tent: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.3, t * 1.3, 0.04, 0, 2.2])) },
   // the table and its stools, on which one can sit (js/play/walk.js finds seats by their height)
