@@ -137,6 +137,30 @@ function table(profile) {
   }
   await shot('shown');
   console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => ({ ...window.B?.load, programs: B.E.renderer.info.programs.length, code: B.E.renderer.info.programs.reduce((n, q) => n + q.cacheKey.length, 0), textures: B.E.renderer.info.memory.textures, shapes: B.E.renderer.info.memory.geometries })))); // prettier-ignore
+  // which shader programs there are when the city comes on show, by what draws with them and how much code they have
+  if (a.includes('--programs'))
+    for (const l of await p.evaluate(() => {
+      const { E } = B,
+        by = new Map(E.renderer.info.programs.map((q) => [q, new Map()]));
+      for (const S of [E.scene, ...(E.stages || [])])
+        S.traverse((o) => {
+          for (const m of [o.material].flat())
+            for (const [, q] of (m && E.renderer.properties.get(m).programs) || []) {
+              const k = o.name || m.name || 'with ' + Object.keys(m.uniforms || {}).filter((u) => !/^u(Sun|Sky|Fog|Time)/.test(u)).slice(-5).join(' '); // prettier-ignore
+              if (by.has(q)) by.get(q).set(k, (by.get(q).get(k) || 0) + (o.visible ? 1 : 0));
+            }
+        });
+      return [...by].map(
+        ([q, l]) =>
+          q.id +
+          ' ' +
+          ([...l]
+            .slice(0, 5)
+            .map(([k, n]) => `${k} (${n} on show)`)
+            .join(', ') || '-'),
+      );
+    }))
+      console.log('program', l);
   if (a.includes('--after')) {
     await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
     await shot('after');
