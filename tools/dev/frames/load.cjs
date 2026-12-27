@@ -128,6 +128,14 @@ function table(profile) {
       console.log(m.type().toUpperCase(), m.text().slice(0, 300)),
   );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
+  // Without a graphics card the browser reads the canvas back whenever it puts the page together, and waits until all that was given to the
+  // card is done: one to four seconds of standstill that no visitor has. It lies behind the loading screen, so it is left out until that goes
+  await p.addInitScript(() => {
+    const hide = Object.assign(document.createElement('style'), {
+      textContent: 'body:has(#load:not(.done)) #c{visibility:hidden}',
+    });
+    new MutationObserver((_, o) => document.head && (document.head.append(hide), o.disconnect())).observe(document, { childList: true, subtree: true }); // prettier-ignore
+  });
   await p.addInitScript(() => {
     // the page writes B.load anew all the time: at the very moment when it says so, for soon after nothing in the page moves
     let B, load;
