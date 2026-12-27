@@ -11,6 +11,9 @@ import { body, CAST_VS, CAST_FS, SHADOW_VS, SHADOW_FS, WIDE, TILES } from './sha
 const phone = () => Q.near < 2000;
 export let ROWS = 96;
 const v = (x) => ({ value: x });
+// the floodlights of the place round the eye: colour and how high they reach; its middle and how far they go, 0: none
+export const uGlow = v(new THREE.Vector4()),
+  uGlowAt = v(new THREE.Vector4());
 const uAt = v(new THREE.Vector3()),
   uSunE = v(new THREE.Vector3(1, 0, 0)),
   uSunF = v(new THREE.Vector3(0, 0, 1)),
@@ -69,7 +72,11 @@ class Cast {
     this.A = A;
     this.id = K.id;
     stat.grown[K.id] = Math.round(performance.now() - stat.grown[K.id]);
-    const m = moving(mat(...paint(K), { uAt, tBones }, { side: K.thin ? THREE.DoubleSide : THREE.FrontSide }));
+    const m = moving(
+      mat(...paint(K), K.afloat ? { uAt, tBones } : { uAt, tBones, uGlow, uGlowAt }, {
+        side: K.thin ? THREE.DoubleSide : THREE.FrontSide,
+      }),
+    );
     this.lods = A.levels.map((M, l) => {
       const [g, I] = sheet(M, null, INST),
         o = new THREE.Mesh(g, m);
