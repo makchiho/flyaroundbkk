@@ -133,7 +133,7 @@ export function wares(P, g, is, i) {
   MAKE[is](g, P, i);
   return g;
 }
-/** table, cloth in the colour of its copy, the rail behind it and two bulbs; y = 0 is the street */
+/** table, cloth in the colour of its copy, the rail behind it; y = 0 is the street */
 export function stall(g) {
   const W = 1.95, h = 0.78, top = h + RAIL, D = 0.4; // prettier-ignore
   g.ink('cloth', COPY, { p: 0.02 });
@@ -148,12 +148,18 @@ export function stall(g) {
   g.solid(true).ink('steel', 0x8a8e90, { age: 0.4 });
   for (const s of [-1, 1]) g.box((s * W) / 2, 0, BACK, 0.03, top, 0.03, { no: 'Y' });
   g.solid(false).beam([-W / 2, top, BACK], [W / 2, top, BACK], 0.026, 0.026);
+  return g;
+}
+/** what lights a stall: taken down first when it is packed away */
+export function lamps(g) {
+  if (!g.fine) return;
+  const top = 0.78 + RAIL;
+  g.solid(false);
   // a bent arm over the goods with a bare bulb at either end
   for (const s of [-1, 1]) {
     g.ink('steel', 0x8a8e90).tube([[s * 0.6, top, BACK, 0.009], [s * 0.6, top + 0.12, BACK + 0.2, 0.009], [s * 0.6, top + 0.04, BACK + 0.42, 0.009]], 4, { smooth: g.close ? 2 : 0 }); // prettier-ignore
     g.ink('plain', 0x1a1a1a).box(s * 0.6, top - 0.04, BACK + 0.42, 0.035, 0.07, 0.035).ink('lamp', 0xffe2b0).ball(s * 0.6, top - 0.08, BACK + 0.42, 0.04, 0.05, 0.04, g.close ? 12 : 6); // prettier-ignore
   }
-  return g;
 }
 /** four posts and a canvas over one stall, in the colour of its copy */
 export function canopy(g) {

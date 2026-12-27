@@ -472,9 +472,14 @@
   border-color: var(--lit);
   background: rgba(217, 19, 110, 0.82);
 }
+/* above the round ones: its words can be long */
+.for-foot .use,
+.for-guest .use {
+  bottom: 148px;
+}
 .for-drive .use,
 .for-boat .use {
-  bottom: 196px;
+  bottom: 210px;
 }
 #hud[data-hand='touch'] {
   --mini: 112px;
