@@ -94,14 +94,14 @@ function hall(g) {
   for (let i = 0; i < 13; i++) g.ink('teak', 0x6a4028, { age: 0.4 }).box(a - 0.62, f + i * 0.27, -8 - i * 0.26, 1.1, 0.05, 0.3, { under: true }); // prettier-ignore
   g.solid(false).ink('teak', 0x4a2a1a).beam([a - 1.2, f + 0.95, -7.9], [a - 1.2, h, -10.8], 0.06, 0.07).beam([a - 1.2, f + 0.02, -7.9], [a - 1.2, h - 0.75, -11], 0.05, 0.2); // prettier-ignore
   if (g.close) for (let i = 0; i < 11; i++) g.box(a - 1.2, f + i * 0.27, -8 - i * 0.26, 0.03, 0.9, 0.03);
-  // on the walls: mirrors in dark frames, a landscape, tubes of light on the beams
+  // on the walls: brown photographs of long ago, landscapes, tubes of light on the beams
   if (g.close)
     for (const s of [-1, 1])
       for (let i = 0; i < 4; i++)
         g.at(s * (a - 0.02), 1.62, -2.4 - i * 1.7, -s * 90, 1, (g) => {
           const w = i % 2 ? 0.34 : 0.5, t = i % 2 ? 0.95 : 0.7; // prettier-ignore
           g.ink('teak', 0x3a2016).box(0, 0, 0.01, 2 * w + 0.12, t + 0.12, 0.04);
-          if (i % 2) return void g.ink('glass', 0x8aa0a0, { p: 0.1 }).quad([-w, 0.06, 0.035], [w, 0.06, 0.035], [w, t + 0.06, 0.035], [-w, t + 0.06, 0.035]); // prettier-ignore
+          if (i % 2) return void g.at(0, 0.06, 0.034, 0, 1, (g) => photo(g, w, t, (i >> 1) + (s > 0 ? 2 : 0)));
           g.ink('plain', s > 0 ? 0xe4d6ac : 0xc8dcd8, { glow: 0.8 }).quad([-w, 0.06, 0.035], [w, 0.06, 0.035], [w, t + 0.06, 0.035], [-w, t + 0.06, 0.035]); // prettier-ignore
           const lake = (i === 0) === s > 0;
           if (lake) return void g.ink('plain', 0x8ab4c0, { glow: 0.8 }).quad([-w, 0.06, 0.037], [w, 0.06, 0.037], [w, t * 0.42, 0.037], [-w, t * 0.42, 0.037]).ink('plain', 0x4a6a4a, { glow: 0.8 }).tri([-w, t * 0.42, 0.038], [-w * 0.1, t * 0.42, 0.038], [-w * 0.7, t * 0.85, 0.038]).ink('plain', 0x7a4a2a, { glow: 0.8 }).tri([0, t * 0.26, 0.039], [w * 0.7, t * 0.26, 0.039], [w * 0.5, t * 0.17, 0.039]).ink('plain', 0xf0e6cc, { glow: 0.8 }).tri([w * 0.35, t * 0.28, 0.039], [w * 0.66, t * 0.3, 0.039], [w * 0.4, t * 0.8, 0.039]); // prettier-ignore
@@ -109,6 +109,65 @@ function hall(g) {
         });
   for (const z of [-3.4, -5.85, -8.3]) for (const s of [-1, 1]) g.ink('lamp', 0xfff0d4, { glow: 0.6 }).box(s * 3, h - 0.29, z, 1.2, 0.04, 0.05, { under: true }); // prettier-ignore
   g.solid(true);
+}
+/** a brown photograph on a cream mount, half its width w, t high: 0 the street with its first car, 1 a boat with a square sail, 2 four generations before
+ *  the house, 3 the pit where the pigs hang */
+function photo(g, w, t, k) {
+  const at =
+    (z) =>
+    (c, ...p) =>
+      g.ink('plain', c, { glow: 0.75 }).plate(
+        p.map(([x, y]) => [x * w * 0.82, t * (0.12 + 0.78 * y)]),
+        z,
+        0.001,
+      ); // -1..1 and 0..1 of the picture
+  const LIGHT = 0xcdb48a, MID = 0x9a7a50, DARK = 0x5a4028, DEEP = 0x38261a; // prettier-ignore
+  g.ink('plain', 0xe2d6b8, { glow: 0.75 }).plate([[-w, 0], [w, 0], [w, t], [-w, t]], 0, 0.001); // prettier-ignore
+  at(0.002)(LIGHT, [-1, 0], [1, 0], [1, 1], [-1, 1]);
+  const a = at(0.004), b = at(0.006), c = at(0.008), box = (f, col, x, y, u, v) => f(col, [x, y], [x + u, y], [x + u, y + v], [x, y + v]); // prettier-ignore
+  const person = (f, x, y, s, col, top = DEEP) => (f(col, [x - 0.11 * s, y], [x + 0.11 * s, y], [x + 0.09 * s, y + 0.2 * s], [x - 0.09 * s, y + 0.2 * s]), f(top, [x - 0.045 * s, y + 0.21 * s], [x + 0.045 * s, y + 0.21 * s], [x + 0.05 * s, y + 0.27 * s], [x, y + 0.295 * s], [x - 0.05 * s, y + 0.27 * s])); // prettier-ignore
+  if (k === 0) {
+    a(MID, [-1, 0.12], [-0.22, 0.34], [-0.22, 0.62], [-1, 0.92]);
+    a(DARK, [1, 0.12], [0.22, 0.34], [0.22, 0.58], [1, 0.84]);
+    a(MID, [-1, 0], [1, 0], [0.14, 0.34], [-0.14, 0.34]);
+    for (let i = 0; i < 4; i++) { const x = -0.92 + i * 0.19, y = 0.17 + i * 0.05, q = 1 - i * 0.17; box(b, DEEP, x, y, 0.12 * q, 0.2 * q); box(b, LIGHT, -x - 0.12 * q, y + 0.27 * q, 0.1 * q, 0.1 * q); } // prettier-ignore
+    box(b, DEEP, 0.02, 0.12, 0.42, 0.11);
+    box(b, DEEP, 0.1, 0.23, 0.24, 0.08);
+    box(c, LIGHT, 0.13, 0.245, 0.08, 0.05);
+    person(b, -0.4, 0.1, 0.9, DARK);
+  } else if (k === 1) {
+    a(MID, [-1, 0], [1, 0], [1, 0.36], [-1, 0.36]);
+    a(DARK, [-1, 0.36], [-0.55, 0.36], [-0.72, 0.6], [-0.9, 0.52]);
+    b(DEEP, [-0.6, 0.2], [0.55, 0.2], [0.78, 0.33], [-0.72, 0.31]);
+    b(DARK, [-0.34, 0.34], [0.42, 0.36], [0.3, 0.84], [-0.24, 0.78]);
+    for (let i = 1; i < 5; i++) box(c, MID, -0.29, 0.34 + i * 0.09, 0.62, 0.008);
+    box(b, DEEP, 0.01, 0.3, 0.03, 0.6);
+    (box(b, LIGHT, -0.7, 0.1, 0.5, 0.01), box(b, LIGHT, 0.1, 0.07, 0.6, 0.01));
+  } else if (k === 2) {
+    box(a, MID, -1, 0.14, 2, 0.86);
+    box(b, DEEP, -0.3, 0.14, 0.6, 0.62);
+    for (const x of [-0.86, 0.56]) box(b, DARK, x, 0.4, 0.3, 0.34);
+    for (const [x, s, d] of [[-0.66, 1.5, DARK], [-0.3, 1.6, 0xb89a6a], [0.08, 1.65, DARK], [0.44, 1.55, 0xc8ac7c], [0.76, 1.45, DARK]]) person(b, x, 0.13, s, d); // prettier-ignore
+    for (const [x, s, d] of [[-0.46, 1.1, 0xd8c096], [-0.1, 1.25, 0x4a3422], [0.28, 0.95, 0xd8c096], [0.6, 0.85, 0x7a5c3a]]) person(c, x, 0.05, s, d, DARK); // prettier-ignore
+  } else {
+    box(a, DARK, -1, 0, 2, 1);
+    a(MID, [-1, 0], [1, 0], [0.7, 0.24], [-0.7, 0.24]);
+    box(b, DEEP, -0.9, 0.86, 1.8, 0.03);
+    for (const x of [-0.6, -0.2, 0.2])
+      b(0xa8845a, [x - 0.12, 0.42], [x + 0.12, 0.42], [x + 0.15, 0.62], [x + 0.05, 0.84], [x - 0.05, 0.84], [x - 0.15, 0.62]);
+    person(c, 0.64, 0.12, 1.7, LIGHT);
+  }
+}
+/** a clock on the wall, 0.36 m across, without its hands (P.moves in index.js turns them), and a calendar with its month on one sheet */
+export function wallclock(g) {
+  g.push().tilt(90).ink('teak', 0x3a2016).round([[0.18, 0], [0.185, 0.03], [0.165, 0.045]], g.sides(28, 14)).ink('plain', 0xf0e8d0, { glow: 0.8 }).round([[0.167, 0.03], [0, 0.031]], g.sides(28, 14)).pop(); // prettier-ignore
+  if (g.close) for (let i = 0; i < 12; i++) g.at(0, 0, 0.034, 0, 1, (g) => g.roll(i * 30).ink('plain', 0x2a2018).box(0, 0.125, 0, i % 3 ? 0.007 : 0.013, 0.028, 0.002)); // prettier-ignore
+}
+export const hand = (g, l, w) => g.ink('plain', 0x201812).box(0, -0.025, 0, w, l, 0.004, { under: true });
+export function calendar(g) {
+  g.ink('plain', 0xf4f0e4, { glow: 0.85 }).box(0, 0, 0.006, 0.42, 0.62, 0.006, { under: true });
+  g.ink('plain', 0xb03024, { glow: 0.85 }).box(0, 0.36, 0.011, 0.4, 0.24, 0.004).ink('plain', 0xe8b84a, { glow: 0.85 }).ball(0, 0.47, 0.012, 0.07, 0.07, 0.004, 14); // prettier-ignore
+  for (let i = 0; i < 31; i++) g.ink('plain', i % 7 ? 0x30343a : 0xc02a20, { glow: 0.85 }).box(-0.165 + (i % 7) * 0.055, 0.28 - ((i / 7) | 0) * 0.06, 0.01, 0.022, 0.026, 0.002); // prettier-ignore
 }
 /** a ceiling fan of old make, its middle at 0 */
 export function fan(g) {

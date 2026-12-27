@@ -89,7 +89,7 @@ void main() {
       ['teak', 0.12],
     ])};
     if (fract(r2.x * 7.) > .95) sl = ${K('bamboo')};
-    else if (fract(r2.x * 11.) > .955 && above < 850.) { sl = ${K('yang')}; tall = 26. + 8. * r1.x; }
+    else if (fract(r2.x * 11.) > .955 && above < 850.) { sl = ${K('yang')}; tall = 26. + (8. + 8. * south) * r1.x; }
   }
   else if (kind == 14.) { dens = .97; tall = 14. + 2. * r1.y; sl = ${K('rubber')}; }
   else if (kind == 15.) { dens = .95; tall = 8. + 2. * r1.y; sl = ${K('oilpalm')}; }
@@ -105,7 +105,12 @@ void main() {
   }
   else if (kind == 13.) { dens = .55; tall = 4. + 3. * r1.y; }
   else if (kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
-  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')}; }
+  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')};
+    // sugar palms, as in js/land/woods.js
+    float sweet = 1. - smoothstep(12000., 30000., length(place - vec2(-64666., -77150.))), dryer = max(isan, .7 * smoothstep(-330000., -200000., place.y) * smoothstep(260000., 120000., place.y));
+    dens *= 1. + 1.5 * sweet;
+    if (fract(r2.y * 17.) < max(.55 * dryer, .8 * sweet)) { sl = ${K('sugar')}; tall = 11. + 8. * r1.y; }
+  }
   if (kind == 1. || kind == 13.) {
     // what clings to a wall is small
     float e = 9., rise = length(vec2(landH(spot + vec2(e, 0.)), landH(spot + vec2(0., e))) - ground.x) / e;
@@ -120,7 +125,9 @@ void main() {
 s = swap(
   s,
   'float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;',
-  'float th = tall * 7. * (1. + .22 * step(12., gap) + .3 * step(24., gap)), lamp = 0.;',
+  // on open land a far crown stands for a clump of trees: it grows upwards as well, not only in width
+  `bool loose = kind == 2. || kind == 3. || kind == 0.;
+  float th = tall * 7. * (1. + .22 * step(12., gap) + .3 * step(24., gap)) * (loose ? 1. + .3 * step(12., gap) : 1.), lamp = 0.;`,
 );
 s = swap(s, 'float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;', 'float s = r1.y;');
 s = swap(
@@ -130,8 +137,8 @@ s = swap(
 );
 s = swap(
   s,
-  'float h = th / 7., k = h / z3.y;',
-  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), tall < 4.6 ? 1.6 : 9.));  // a bush is no pancake',
+  'float h = th > 224.5 ? th * .5 - 80. : th / 7., k = h / z3.y;  // heightOf() in js/species.js',
+  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : min(.95 * gap * (.68 + .4 * r1.x + .35 * fract(r2.y * 13.)) / (z3.x * k), loose ? 2. : tall < 4.6 ? 1.6 : 9.));  // only a closed wood is a roof: a bush or a grove on open land is no pancake',
 );
 s = swap(s, 'float share = pow(uFar / max(ds, 1.), 2.2), rank = (float(gl_InstanceID) + .5) / uCount;', '');
 s = swap(

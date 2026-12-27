@@ -1,6 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH, FOOT, kindOf } from '../species.js';
+import { GIRTH, FOOT, kindOf, heightOf } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -44,7 +44,7 @@ export class WildSource {
   }
   make(i, j, put) {
     for (const k of this.bins.get(j * this.n + i) || []) {
-      const h = (this.t[k + 2] & 255) / 7,
+      const h = heightOf(this.t[k + 2]),
         r = GIRTH[kindOf(this.t[k + 2])] * h,
         y = this.y[k / 4];
       if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[kindOf(this.t[k + 2])]);
@@ -365,7 +365,7 @@ export class CellSource {
   }
   tree(i, put) {
     const { t } = this.D,
-      h = (t[i + 2] & 255) / 7,
+      h = heightOf(t[i + 2]),
       r = GIRTH[kindOf(t[i + 2])] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,

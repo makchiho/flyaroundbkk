@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, making } from './hooks.js';
+import { sheets, waiting, queue, hold, making, apart } from './hooks.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -28,23 +28,29 @@ let C;
 async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
-  if (!still) E.wake(coarse || LIGHT ? 2 : 4);
+  // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
+  if (coarse) (E.hands(1), (apart.reach = LIGHT ? 1500 : 2600));
+  if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {
     // phones and tablets
     sheets.small = true;
     Object.assign(E.Q, {
+      slim: true,
       shadow: 1024,
       mirror: false,
       tier: 0,
-      trees: 1100,
-      near: 1700,
-      mid: 4800,
-      load: 5200,
+      trees: 1000,
+      near: 1400,
+      mid: 3200,
+      load: 1700,
+      rise: 0.8,
+      most: 2000,
+      plan: 1500,
       photo: 1024,
-      wide: 9000,
+      wide: 6000,
       out: Math.min(devicePixelRatio || 1, 2),
-    });
+    }); // a square is 5 km wide: with these four to six of them are there at a time, further out stands the skyline
   }
   if (P.has('lite')) Object.assign(E.Q, { near: 1100, mid: 2200, load: 1500, trees: 700, shadow: 1024, tier: 1 }); // quick test renders
   if (LIGHT)
@@ -53,11 +59,12 @@ async function boot() {
       mirror: false,
       tier: 0,
       photo: 1024,
-      trees: 900,
-      near: 1500,
-      mid: 3800,
-      load: 4200,
-      wide: 8000,
+      trees: coarse ? 600 : 900,
+      near: coarse ? 900 : 1500,
+      mid: coarse ? 2000 : 3800,
+      load: coarse ? 600 : 4200,
+      wide: coarse ? 4000 : 8000,
+      ...(coarse && { rise: 0.3, most: 600, plan: 900, out: Math.min(devicePixelRatio || 1, 1.5) }),
     }); // it has failed here before
   E.Q.keen = still && !P.has('live');
   if (still) stayAwake();
@@ -112,13 +119,17 @@ async function boot() {
   });
   // The ground all the way to the horizon: small pictures to begin with, the sharp ones once the city is on show
   const half = E.Q.photo < 2048 ? 2 : 1,
-    soil = (s, size) =>
+    soil = (s, size, from = 'data/') =>
       Promise.all(
         ['g0', 'g1'].map((g) =>
-          E.loadPhoto(`data/${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
+          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
         ),
       ),
-    sharp = () => soil('', { step: 64, half: half - 1 }),
+    // (a phone gets them made at that size where the country's files hold them: tools/half.py)
+    sharp = () =>
+      half > 1 && CITY.country
+        ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) => (g[0] && g[1] ? g : soil('', { step: 64, half: 1 })))
+        : soil('', { step: 64, half: half - 1 }),
     [g0, g1 = g0] = GROUND;
   let laid = false;
   const soiled = (still ? sharp() : soil('s', { step: 16, half: 0 })).then(([a, b]) => {
@@ -431,16 +442,26 @@ const note = (k, v) => {
   } catch {} // some browsers inside other apps keep nothing
 };
 if (!still) {
-  let died = false;
+  // how far this run has come: the next one can say where the last one ended
+  const t0 = performance.now();
+  let last = null;
   try {
-    died = sessionStorage.getItem('city-up') === '1';
+    last = sessionStorage.getItem('city-step');
   } catch {}
-  if (died && LIGHT < 2) {
-    // the last run never got to say goodbye
-    note('city-light', LIGHT + 1);
-    note('city-up', null);
-    location.reload();
+  if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
+  const step = (how = 'was closed') => {
+    const { play } = window.B?.mods?.play || {},
+      at = $('#load').classList.contains('done') ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map' : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+    note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
+  };
+  setInterval(() => gone || document.hidden || step(), 2000);
+  cv.addEventListener('webglcontextlost', () => gone || step('lost the graphics card'));
+  if (LIGHT > 2) {
+    // three times is enough: better a page that stands still than one that begins again and again
     gone = true;
+    note('city-light', 2);
+    $('#loadText').textContent = 'This device cannot hold the city. Tap here to try again, or open it on a computer.';
+    $('#load').addEventListener('click', () => location.reload(), { once: true });
   }
   const up = () => note('city-up', document.hidden ? null : '1');
   if (!gone) up();
@@ -451,7 +472,9 @@ if (!still) {
   }); // tabs in the background are closed without it being our fault
   addEventListener('pagehide', () => {
     note('city-up', null);
-    if (!gone) again.forget(); // leaving, not lost
+    if (gone) return;
+    note('city-step', null);
+    again.forget(); // leaving, not lost
   });
   addEventListener('pageshow', () => !gone && up());
 }
@@ -475,7 +498,7 @@ cv.addEventListener('webglcontextlost', (e) => {
     words.textContent = 'Starting again';
     return void setTimeout(anew, 100);
   }
-  note('city-light', LIGHT + 1);
+  note('city-light', Math.min(2, LIGHT + 1));
   mark('lost');
   if (LIGHT < 2) {
     words.textContent = 'Too much for this graphics card. Starting a lighter city';

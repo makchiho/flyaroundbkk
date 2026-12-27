@@ -21,6 +21,8 @@ import {
   landing,
   onward,
   ground,
+  long,
+  lingers,
 } from './waiting.js';
 import { list } from './city.js';
 import { hallOf, at as inHall, side, takers, comers } from './passengers.js';
@@ -111,10 +113,18 @@ function stands(q, { no, way, s, since }, left) {
   for (const p of waiters(q, no, way, E.hour, few())) {
     let h = here.get(p.id);
     const d = D.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a));
-    // where it begins they come out of the hall one by one while it stands there
-    if (left !== null && !h && left < p.before && p.before - left < 3 && left > 25)
-      h = put(q, m, p, inner(q, d, 0.3), WIDE(q.rank) - 0.6, {});
-    if (!h || h.going || (left === null && since < p.off)) continue;
+    // where it begins they come out of the hall one by one while it stands there, have a look at it, and get in after a while
+    const board = left === null ? 0 : lingers(p);
+    if (left !== null && !h && left < p.before && left > board) {
+      if (p.before - left < 3) {
+        const [e, n] = spot(q, m, p.x, -2),
+          b = put(q, m, p, inner(q, p.x, 0.3), WIDE(q.rank) - 0.6, {});
+        b.go = () => ((b.go = null), b.api.face(e, n).act(p.act));
+        b.api.walk(flat(q, m, [[p.x, p.z]]), p.pace);
+        h = b;
+      } else h = put(q, m, p, p.x, p.z, p);
+    }
+    if (!h || h.going || (left === null ? since < p.off : left > board)) continue;
     h.going = true;
     h.go = () => gone(p.id);
     h.api.act(null).walk(flat(q, m, [[d, 0.9], [d, -0.3]]), p.pace); // prettier-ignore
@@ -255,7 +265,7 @@ export function update(dt, eye, t) {
   for (const l of transit.lines) {
     if (!l.plan || !l.course) continue;
     for (const q of l.stations) {
-      if (q.E === undefined || Math.hypot(q.E - E0, q.N - N0) > 130) continue;
+      if (q.E === undefined || Math.hypot(q.E - E0, q.N - N0) > Math.max(130, long(q) + 25)) continue;
       // from the street nobody sees who is up there
       const h = l.rails ? hallOf(q, list()) : null; // nobody waits for trains that do not run
       if (!l.city || (h && eye.y > h.C - 2)) near.add(q);

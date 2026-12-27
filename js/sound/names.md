@@ -35,6 +35,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
 - `waterfall`: water.fall
+- `fire`: fire.kiln
+- `water film`: water.film
 - `stream`: water.stream
 - `canal`: water.lap
 - `fountain`: water.stream
@@ -42,6 +44,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `far sea`: sea.far
 - `bamboo floor`: 
 - `old planks`: 
+- `wet rock`: 
+- `soft masts`: 
+- `noodle shop`: pot.simmer, ladle.pot every 12 s, wok.clank every 21 s, stool.drag every 17 s, talk.woman every 26 s, radio.news
 - `wind pump`: wind.pump
 - `salt birds`: bird.stilt every 11 s, bird.wader every 8 s
 - `hollows`: wind.hollow, water.lap, drip every 7 s
@@ -84,7 +89,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `flame.breath` n 5, -36 at 1.2 m, to 14 m
 
 ## bats
-- `bats.wings` goes on, -31 at 32 m, to 420 m
+- `bats.wings` goes on, -29 at 32 m, to 420 m
 - `bats.call` n 6, -43 at 10 m, to 80 m
 
 ## bird
@@ -150,6 +155,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## water
 - `water.stream` goes on, -33 at 3 m, to 90 m
+- `water.film` goes on, -33 at 9 m, to 160 m
 - `water.fall` goes on, -26 at 12 m, to 700 m
 - `water.lap` goes on, -36 at 3 m, to 60 m
 
@@ -177,6 +183,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## splash
 - `splash.small` n 4, -30 at 3 m, to 60 m
 - `splash` n 4, -24 at 5 m, to 160 m
+
+## paddle
+- `paddle.pull` n 6, -34 at 2.5 m, to 40 m
 
 ## water
 - `water.stroke` n 5, -32 at 3 m, to 40 m
@@ -264,6 +273,21 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## fry
 - `fry` goes on, -34 at 2 m, to 32 m
 
+## pot
+- `pot.simmer` goes on, -39 at 1.6 m, to 22 m
+
+## ladle
+- `ladle.pot` n 5, -34 at 2 m, to 38 m
+
+## glass
+- `glass.stir` n 5, -37 at 1.6 m, to 28 m
+
+## radio
+- `radio.news` goes on, -39 at 1.6 m, to 26 m
+
+## fire
+- `fire.kiln` goes on, -31 at 3 m, to 70 m
+
 ## wok
 - `wok.clank` n 6, -33 at 2 m, to 40 m
 
@@ -278,6 +302,16 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## hand
 - `hand.bell` n 3, -31 at 4 m, to 150 m
+
+## broom
+- `broom.stroke` n 6, -33 at 2 m, to 30 m
+
+## stool
+- `stool.drag` n 5, -35 at 2 m, to 34 m
+
+## bus
+- `bus.sigh` n 4, -25 at 5 m, to 120 m
+- `bus.doors` n 4, -28 at 4 m, to 80 m
 
 ## broom
 - `broom` n 4, -37 at 2 m, to 30 m
@@ -340,7 +374,17 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `rail.door` n 5, -25 at 3 m, to 120 m
 - `rail.jerk` n 4, -25 at 5 m, to 260 m
 
+## hoof
+- `hoof.road` n 8, -29 at 4 m, to 140 m
+
+## harness
+- `harness.bells` n 6, -37 at 3 m, to 90 m
+
+## carriage
+- `carriage.wheels` goes on, -39 at 3 m, to 60 m
+
 ## whistle
+- `whistle.school` n 4, -26 at 3 m, to 130 m
 - `whistle.guard` n 3, -22 at 3 m, to 320 m
 
 ## station
@@ -386,8 +430,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `step.concrete` n 7, -37 at 1.6 m, to 26 m
 - `step.tile` n 7, -36 at 1.6 m, to 26 m
 - `step.wood` n 7, -34 at 1.6 m, to 26 m
+- `step.wet` n 7, -38 at 1.6 m, to 26 m
 - `step.bamboo` n 7, -36 at 1.6 m, to 26 m
-- `step.plank` n 7, -33 at 1.6 m, to 26 m
+- `step.plank` n 7, -35 at 1.6 m, to 26 m
 - `step.metal` n 7, -34 at 1.6 m, to 26 m
 - `step.earth` n 7, -38 at 1.6 m, to 26 m
 - `step.gravel` n 7, -34 at 1.6 m, to 26 m
@@ -492,7 +537,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## engines
 
-`sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor
+`sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, etan, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor, rowboat
 
 surfaces: asphalt, concrete, paving, wood, earth, gravel, rock, sand, mud, grass, water
 
@@ -506,14 +551,14 @@ quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, be
 
 ## radio
 
-- `molam` เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
-- `lukthung` ลูกทุ่งรวงทอง (Luk Thung Ruang Thong), 95.2: country songs
-- `citypop` กรุงเทพราตรี (Bangkok After Dark), 98.6: city pop
-- `reggae` คลื่นเกาะ (Island Wave), 101.3: soi reggae
-- `piphat` ลานระนาด (The Ranat Court), 92.8: classical piphat
-- `lofi` ฝนตกตอนดึก (Late Rain), 104.7: lo-fi for the night
-- `southern` กลองใต้ (Southern Drums), 89.9: nora and rong ngeng
-- `news` ข่าวด่วนทันทาง (Roads and News), 106.1: news and traffic
+- `molam` เพลงหมอลำ (Northeast Folk), 91.4: molam and lam sing
+- `lukthung` เพลงลูกทุ่ง (Thai Country), 95.2: country songs
+- `citypop` เพลงป๊อปกรุงเทพ (Bangkok Pop), 98.6: city pop
+- `reggae` เร็กเก้เกาะ (Island Reggae), 101.3: soi reggae
+- `piphat` ดนตรีไทยเดิม (Thai Classical), 92.8: classical piphat
+- `lofi` เพลงฟังสบาย (Calm Music), 104.7: lo-fi for the night
+- `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: nora and rong ngeng
+- `news` ข่าวและจราจร (News and Traffic), 106.1: news and traffic
 - `77.7` คลื่น 77.7 (77.7), 77.7: lost things, read at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
 - `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: gibbons at dawn, and what answers. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
 - `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: lam sing, live and without a break. A gift of a story: on the dial once `sound.radio.given(ids)` has its id

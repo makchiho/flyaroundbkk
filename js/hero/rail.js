@@ -11,7 +11,7 @@ import * as folk from '../rail/folk.js';
 import { mods } from '../mods.js';
 import { heroData } from './list.js';
 
-const small = () => Q.near < 2000 && Q.load > 2000;
+const small = () => Q.slim;
 export const stats = {
   ms: 0,
   longest: 0,

@@ -86,7 +86,7 @@ export const marble = (m, r = () => 0.5) => {
     m.block(0, 0.38, z, 1.2, 0.07, 0.3, '');
     for (const x of [-0.42, 0.42]) m.block(x, 0, z, 0.11, 0.38, 0.22, 'du');
   }
-  return m;
+  return m.solid(-0.62, 0.62, -0.31, 0.31, 0, 0.77);
 };
 // bamboo or plank platform to sit, eat and sleep on (khrae)
 export const platform = (m, l = 1.9, w = 1.35, c = 0x8c7046) => {
@@ -99,7 +99,8 @@ export const platform = (m, l = 1.9, w = 1.35, c = 0x8c7046) => {
 // earthenware jar with a lid for rain water (ong); glazed brown with dragons, or bare cement
 export const jar = (m, h = 1.1, c = 0x6e3a1e) => {
   m.ink(c, plain, 0, c === 0x6e3a1e ? 190 : 30).lathe([[0.22, 0], [0.4, 0.22], [0.47, 0.5], [0.44, 0.74], [0.3, 0.94], [0.32, 1]].map(([a, b]) => [a * h, b * h]), 12); // prettier-ignore
-  return m.ink(0x9a9d9f, steel).lathe([[0.34 * h, h], [0.1, h + 0.07], [0.001, h + 0.09]], 10); // prettier-ignore
+  m.ink(0x9a9d9f, steel).lathe([[0.34 * h, h], [0.1, h + 0.07], [0.001, h + 0.09]], 10); // prettier-ignore
+  return h < 0.7 ? m : m.solid(-0.4 * h, 0.4 * h, -0.4 * h, 0.4 * h, 0, h); // the small one stands at the foot of a stair
 };
 // a bowl with a handle for scooping water, upside down on the lid of the jar at y
 export const dipper = (m, y, c = 0xb9bdc0) => {
@@ -506,7 +507,7 @@ export const fridge = (m, r = () => 0.3) => {
 };
 export const freezer = (m, r = () => 0.3) => {
   m.ink(0xdadfe2, plain, 0, 170).block(0, 0.06, -0.3, 1.2, 0.78, 0.6).ink(0xffffff, poster, 41, 0).wall(-0.55, 0.55, 0.14, 0.78, 0.002, true); // prettier-ignore
-  return m.ink(0x9fb4be, plain, 0, 250).box(-0.56, 0.56, 0.84, 0.87, -0.56, -0.04);
+  return m.ink(0x9fb4be, plain, 0, 250).box(-0.56, 0.56, 0.84, 0.87, -0.56, -0.04).solid(-0.6, 0.6, -0.6, 0, 0, 0.87);
 };
 // television, fan, clock, calendar, altar: the walls of a room
 export const tv = (m, w = 0.95) => {
@@ -571,7 +572,7 @@ export const cartonPile = (m, r) => {
     m.put((r(i + 9) - 0.5) * 0.08, y, 0, (r(i + 12) - 0.5) * 0.3, (m) => carton(m, 0.42 + r(i + 15) * 0.12, h, 0.36, r(i + 18)));
     y += h;
   }
-  return m;
+  return m.solid(-0.27, 0.27, -0.2, 0.2, 0, y);
 };
 // light tube on a ceiling at y, along z
 export const tube = (m, x, y, z, l = 1.2, warm = false) => {
@@ -581,6 +582,20 @@ export const tube = (m, x, y, z, l = 1.2, warm = false) => {
     .box(x - 0.015, x + 0.015, y - 0.06, y - 0.032, z - l / 2 + 0.03, z + l / 2 - 0.03, 'u');
 };
 export const bulb = (m, x, y, z, k = 90, c = 0xffd08a) => m.ink(c, lamp, k).lathe([[0.001, y - 0.05], [0.035, y - 0.01], [0.012, y + 0.05]], 6, x, 0, z); // prettier-ignore
+// the blue plate with the number of the house, i of 32: the next house has the next one; y: its middle, w: how wide
+export const number = (m, i, y, w = 0.2) => {
+  const [a, b] = [(i & 3) / 4, 1 - ((i >> 2) & 7) / 8],
+    h = w / 4;
+  return m
+    .ink(0xffffff, poster, 91)
+    .quad(
+      [-w / 2, y - h, 0.012],
+      [w / 2, y - h, 0.012],
+      [w / 2, y + h, 0.012],
+      [-w / 2, y + h, 0.012],
+      [a, b - 1 / 8, a + 1 / 4, b],
+    );
+};
 // electricity meter: round glass on its base, with the wires that come and go
 export const meter = (m, y = 1.75) => {
   m.ink(0x55585a, plain, 0, 60).block(0, y, 0.03, 0.17, 0.24, 0.06, 'b').ink(0xd5d8d6, plain, 0, 240);

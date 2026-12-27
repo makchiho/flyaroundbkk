@@ -9,6 +9,7 @@
 // region(E, N), ok(E, N, r) free ground to stand on, free(E, N, E2, N2) nothing in between, wall(E, N) something to lie on -> height or null,
 // open(E, N) whether it is more than a gap between walls, month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
 import { dice } from '../../play/online/clock.js';
+import { seating } from './seats.js';
 const { floor, hypot, sin, cos, PI, abs, min, max } = Math;
 export const SIDE = 128;
 const ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
@@ -310,6 +311,7 @@ function perches(h) {
     const N = new Map();
     for (const q of L) if (q.nest) N.set(q.nest, [...(N.get(q.nest) ?? []), q]);
     h.nests = [...N.values()];
+    h.seats = seating(h.nests, h.n - floor(h.n / 5), h.seed); // every fifth is a young one and goes with the one before it
   }
   // every perch once, in an order of their own: two never sit on one
   h.way.push(...L.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
@@ -332,21 +334,22 @@ export function where(h, m, T, hour, x, out = {}) {
     { seed, K: L } = h.host ?? h,
     s = h.seed + m * 7919,
     // those of one nest set out together, or one would come before the other has left
-    late = h.nests ? (child(h, m) ? m - 1 : m) % h.nests.length : m,
+    late = h.nests ? place(h, m, 0, out.b ?? (out.b = []), hour).nest : m,
     t = T / L.turn + h.off + late * 0.021 * (K.flies ? 0.4 : 1),
     n = floor(t),
     f = (t - n) * L.turn;
   // How many steps it has made, so counted that any moment can be asked for without the ones before: one in every four turns for certain, and
   // with the chance K.go a little way ahead and back in between
   const step = (q) => floor(q / 4) + (q & 1 && dice(seed, 31, q) < L.go(hour, x) ? 1 : 0),
-    a = place(h, m, step(n - 1), out.a ?? (out.a = [])),
-    b = place(h, m, step(n), out.b ?? (out.b = [])),
+    a = place(h, m, step(n - 1), out.a ?? (out.a = []), hour),
+    b = place(h, m, step(n), out.b ?? (out.b = []), hour),
     d = hypot(b[0] - a[0], b[1] - a[1]),
     // it has arrived before the next walk begins, if need be by hurrying a little
     go = min(d / (K.flies && d > 5 ? K.flies : K.v * (0.85 + 0.3 * dice(s, 32))), L.turn * 0.9),
     v = d / max(go, 1e-6),
     u = d < 0.05 ? 1 : f / go;
   out.turn = n;
+  out.nest = b.nest;
   out.air = -1;
   if (u < 1) {
     out.E = a[0] + (b[0] - a[0]) * u;
@@ -375,17 +378,19 @@ export function where(h, m, T, hour, x, out = {}) {
   out.gone = K.seen ? !K.seen(hour, x, seed) : false;
   return out;
 }
-function place(h, m, k, out) {
+function place(h, m, k, out, hour = 12) {
   const { K, way, seed } = h;
   if (h.nests) {
     const q = child(h, m) ? m - 1 : m,
-      G = h.nests[q % h.nests.length],
-      j = (((k + floor(q / h.nests.length)) % G.length) + G.length) % G.length,
+      [g, seat] = h.seats(q - floor(q / 5), hour),
+      G = h.nests[g],
+      j = (((k + seat) % G.length) + G.length) % G.length,
       w = G[j],
       v = G[(j + 1) % G.length],
       f = q === m ? 0 : min(0.4, 0.34 / (hypot(v[0] - w[0], v[1] - w[1]) || 1));
     for (let i = 0; i < 3; i++) out[i] = w[i] + (v[i] - w[i]) * f;
     out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
+    out.nest = g;
     out[3] = 0;
     return out;
   }

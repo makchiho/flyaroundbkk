@@ -171,7 +171,7 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - **Guessed:** how high the backs and the heads stand (up to some 30 m), the beds, the plants on the rock.
 - The open heights know one point in 30 m and fill the clefts between the heads: three `cap` pads take that away again. The tails dive into the soil, so that one
   walks up without a step.
-- **Weak:** the cliff of the land in front of the heads has the pale rock of the engine, not this sandstone. The net of cracks is the one of the kit.
+- The cliff of the land below the heads takes the colour of this sandstone from `rock` in place.js. **Weak:** the net of cracks is the one of the kit.
 
 ![Shortly after sunrise](../shots/isan-14.jpg)
 
@@ -185,6 +185,29 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - **Weak:** doubles swing stiffly, and close by one may dance for some seconds until his finer body comes. The bells of the procession (`P.moving`) wait for `th/sound`.
 
 ![The feast](../shots/isan-16.jpg)
+
+### Phu Thok: wooden stairs round a red rock
+`js/th/phu-thok`: a rock of sandstone, some 50 m high, with ledges one above the other. One walks from the gate by plank stairs to its foot, to the fourth, fifth, sixth and seventh level, and out on the round top with its wood; 151 s at a run, no jump.
+- `rock.js` holds the rock as sums: `at(s, d)` is a point (s metres along the outline, d outwards), `wall(s, y)` how far the wall stands out there, `deep5`/`deep6` the ledges. `way.js` lays stairs and planks on it, `stone.js` is its skin, `index.js` hall, chapel, huts, plants, people.
+- Level 5 is the picture of the place, 17:24: hall under the overhang, bell, a bridge to the chapel on a rock of its own. A monk sweeps there, 6 to 7:24 and 16:24 to 18:18.
+- Rails are walls by `g.bar` (kit). To check after a change: walk all of it. `tools/test/floors.mjs` sees missing floors, not a step that is too high.
+- From the open map: where the rock, the temple and the road lie. From descriptions of travellers: seven levels, which of them are planks, the hall and the bridge on the fifth.
+- **Guessed:** the form of the rock and of every ledge, all heights, where each stair stands, the chapel's roof, the huts, the gate and its words, when somebody sweeps. The land has only one height in 30 m, so pads make the foot and the slope before it.
+- Left out: the levels 1 to 3 (one walks through wood there), the museum by the lake.
+- Steps on the planks creak (`old planks`, with `th/sound`). **Weak:** the planks do not move; the sixth level is not so low that one bows; the ledges are smoother than sandstone is.
+
+![Level 5 towards evening](../shots/isan-17.jpg)
+
+### Ubon: Wat Thung Si Mueang, the library in its pond
+`js/th/thung-si-mueang`: a library of wood on stilts, a footbridge to it, a room of books inside with a gallery round it, two halls, and the temple's candle on a wagon under a roof.
+- `library.js` is the house (stilts, panels, brackets, three steps of roof, chests, bundles of palm leaf), `wagon.js` the candle, `index.js` pond, bridge, halls, people.
+- **From the open map:** outlines of pond, library (the eaves), bridge and both halls, the lane.
+- **Guessed:** every height, panels, windows, carving, the gable, that the gable looks to the bridge, the inside, which hall is which and how they look, the whole wagon. No picture could be fetched, so nobody has compared the library with a photograph. Do that first.
+- The water lies 62 cm below the bank, because a swimmer climbs out over 85 cm at most. The long strips in `clear` keep the poles away: a wire spans up to 60 m.
+- 270 m to the west stands `candle-float` of the missions, 900 m to the north their `candle-yard`; the wagon here is another one.
+- **Weak:** the two halls are the kit's; the third building with a map outline in the north is the city's own. The procession itself does not exist.
+
+![The library after sunset](../shots/isan-18.jpg)
 
 ## Triangles
 

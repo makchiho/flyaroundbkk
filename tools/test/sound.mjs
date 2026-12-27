@@ -1,4 +1,5 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
+import { landed } from '../../js/sound/hooves.js';
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { dice } from '../../js/sound/dsp.js';
@@ -52,6 +53,11 @@ for (const name in BANK) {
         k = Math.max(Math.abs(d[1] - 2 * d[0] + d[e]), Math.abs(d[0] - 2 * d[e] + d[e - 1]));
       assert(k <= q * 1.25, `${name} clicks where it begins again: ${k / q}`);
     }
+  // on a phone: one channel, not longer than the longest music, so that the fullest place stays below 25 MB (CAP in js/sound/mixer.js)
+  const phone = render(name, 0, sr, true);
+  assert(phone.ch.length === 1 && phone.ch[0].every(isFinite) && phone.gain > 0, name + ' on a phone');
+  assert(phone.ch[0].length * 4 < 6e6, name + ' is too long for a phone');
+  assert(!phone.wide || (s.loop && ch.length > 1), name + ' cannot be made wide');
   n++;
 }
 for (const name in ROOMS) assert(echo(name, sr)[0].every(isFinite), name);
@@ -114,10 +120,24 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks'].includes(kind) ||
+        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
           sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
+// every hoof comes down once in a stride, however the frames cut it up
+for (const step of [0.013, 0.09, 0.31]) {
+  const n = [0, 0, 0, 0];
+  let a = 0.2;
+  for (let k = 0; k < 1000; k++) {
+    const b = (a + step) % 1;
+    for (const i of landed([0, 0.5, 0.5, 0], a, b)) n[i]++;
+    a = b;
+  }
+  assert(
+    n.every((m) => Math.abs(m - 1000 * step) <= 1.01),
+    'hoofs: ' + n,
+  );
+}
 // the strokes are the same however the time is cut up
 const whole = strikes(77, 9, 1000, 1200),
   parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();
