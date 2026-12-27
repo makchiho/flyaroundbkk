@@ -16,6 +16,13 @@ const HIM = {
   skin: 0xcd936b,
   arms: 0.08,
   eyes: [0.0294, 1.5875, 0.0145, 0.0082, 0, 0.067],
+  iris: {
+    open: [-0.0115, -0.0018, 0.0112, -0.0006],
+    rim: [0.0056, 0.0044, 0.0011],
+    at: [-0.0005, -0.0002, 0.0058],
+    tone: 0x4a2c1c,
+    ball: 0.0115,
+  },
   lid: 0xe59d7f,
   shoe: [0.127, 0.32],
   socks: 0x555a62,
@@ -29,6 +36,13 @@ const HER = {
   skin: 0xdaa27c,
   arms: -0.13,
   eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
+  iris: {
+    open: [-0.0215, -0.0062, 0.0185, 0.0025],
+    rim: [0.0102, 0.0094, 0.0026],
+    at: [-0.0058, -0.0006, 0.0107],
+    tone: 0x6e4220,
+    ball: 0.017,
+  },
   lid: 0xf6bc9c,
   shoe: [0.135, 0],
   socks: 0x8d8288,
@@ -42,6 +56,8 @@ const HER = {
  * eyes: the painted ones in the pose of the corners, metres of the resting body: from the middle, height, half as wide, half as high, slant,
  *   and how far forward the face goes there: hair may hang in front;
  *   lid: the colour painted round them
+ * iris: how they are drawn close by, metres from their middle, x away from the nose; see EYES in shade-whole.js: open: the corners; rim: how high
+ *   and how deep they open, how thick the lashes are; at: the iris and its radius; ball: the radius it turns on
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
  * wrist: of a bare arm: how far before the hand it still has steps in it, see wrists() in mend.js
@@ -60,6 +76,13 @@ export const FIGURES = {
     skin: 0xbf845c,
     arms: 0.08,
     eyes: [0.0297, 1.5925, 0.0135, 0.0072, 0, 0.102],
+    iris: {
+      open: [-0.0105, -0.0012, 0.0102, 0.0004],
+      rim: [0.0052, 0.0042, 0.0011],
+      at: [0, 0.0002, 0.0054],
+      tone: 0x452a1c,
+      ball: 0.011,
+    },
     lid: 0xd18d6f,
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
@@ -97,7 +120,7 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe, socks, suit, wrist } = {}) {
+export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, lid, shoe, socks, suit, wrist } = {}) {
   const c = H.corners(h),
     K = new Skeleton(bones(h), h.tall),
     k = K.k,
@@ -125,6 +148,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
       hair: hair && light(hair),
       skin: skin && light(skin),
       eyes,
+      iris: iris && { ...iris, tone: light(iris.tone) },
       lid: lid && light(lid),
       shoe,
       socks: socks && light(socks),

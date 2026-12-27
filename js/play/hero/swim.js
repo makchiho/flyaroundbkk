@@ -57,8 +57,9 @@ export function* swimming(A0, mask) {
       if ((y - hem) * (z - hem) < 0 && Math.min(Math.abs(y - hem), Math.abs(z - hem)) > 0.002) return (hem - y) / (z - y); // corners along the hem
       return far > (f ? 0.05 : 0.034) && Math.min(y, z) > 0.12 ? 0.5 : 0;
     }),
-    A = { ...A0, ...more, whole: { ...A0.whole, normal: more.normal } },
-    pos = A.pos.slice(),
+    A = { ...A0, ...more, whole: { ...A0.whole, normal: more.normal } };
+  yield;
+  const pos = A.pos.slice(),
     normal = A.whole.normal.slice(),
     bones = A.bones.slice(),
     shares = A.shares.slice(),
@@ -79,7 +80,9 @@ export function* swimming(A0, mask) {
   yield;
   shod.fill(1, more.from); // divided are only trousers
   for (const i of A0.index) shod[i] = 1;
+  yield;
   for (const i of A.whole.barefoot ?? []) if (!shod[i] && mask(A.uv[i * 2], A.uv[i * 2 + 1])[1] > 0.5) bare[i] = 1; // the rest of them closes the hem
+  yield;
   const legs = SIDES.map((s) => {
     const [thigh, knee, foot] = ['thigh', 'shin', 'foot'].map((n) => at(n + s));
     let top = 0,
@@ -164,7 +167,7 @@ export function* swimming(A0, mask) {
   };
 
   for (let i = 0; i < count; i++) {
-    if (i % 600 === 599) yield;
+    if (i % 200 === 199) yield;
     const p = [0, 1, 2].map((e) => A.pos[i * 3 + e]),
       [red, green, blue] = mask(A.uv[i * 2], A.uv[i * 2 + 1]),
       share = { leg: [0, 0], arm: [0, 0], trunk: 0, still: 0 };
@@ -190,10 +193,51 @@ export function* swimming(A0, mask) {
     // the folds of trousers hang on two bones unevenly; a leg bends evenly at the knee
     share.leg.forEach((w, s) => {
       const [thigh, shin] = ['thigh', 'shin'].map((n) => BONE[n + SIDES[s]]);
+      // round the hem nothing hangs on the hips any more, or its layers part in a step
+      const free = ss(hem + 0.13, hem + 0.05, p[1]);
+      if (
+        w > 0.5 &&
+        w < 0.98 &&
+        free > 0 &&
+        [0, 1, 2, 3].every((e) => !A.shares[i * 4 + e] || [thigh, shin, BONE.hips].includes(A.bones[i * 4 + e]))
+      ) {
+        const all = mix(w, 1, free),
+          bent = Math.round(255 * all * ss(legs[s].knee[1] + 0.06, legs[s].knee[1] - 0.06, p[1])),
+          held = Math.round(255 * (1 - all));
+        bones.set([thigh, shin, BONE.hips, 0], i * 4);
+        shares.set([255 - bent - held, bent, held, 0], i * 4);
+        share.leg[s] = all;
+        share.trunk = 1 - all;
+        return;
+      }
       if (w < 0.98 || ![0, 1, 2, 3].every((e) => !A.shares[i * 4 + e] || [thigh, shin].includes(A.bones[i * 4 + e]))) return;
       const low_ = Math.round(255 * ss(legs[s].knee[1] + 0.06, legs[s].knee[1] - 0.06, p[1]));
       bones.set([thigh, shin, 0, 0], i * 4);
       shares.set([255 - low_, low_, 0, 0], i * 4);
+    });
+    // a wide sleeve hangs partly on the trunk beside it, down to the elbow; drawn in to the arm it goes with that alone, and bends evenly
+    share.arm.forEach((w, s) => {
+      const names = ['arm', 'fore'].map((n) => BONE[n + SIDES[s]]);
+      if (!w || w + share.trunk < 0.98) return;
+      const [upper, fore, hand] = ['arm', 'fore', 'hand'].map((n) => at(n + SIDES[s])),
+        along = (a, b) => b.reduce((r, q, e) => r + (q - a[e]) * (p[e] - a[e]), 0) / b.reduce((r, q, e) => r + (q - a[e]) ** 2, 0),
+        free = ss(0.2, 0.42, along(upper, fore)),
+        all = mix(w, ss(0.3, 0.5, w), free),
+        rest = share.trunk ? (1 - all) / share.trunk : 0,
+        bent = ss(-0.2, 0.2, along(fore, hand)),
+        sum = new Map([[names[0], all * (1 - bent)], [names[1], all * bent]]); // prettier-ignore
+      for (let e = 0; e < 4; e++) {
+        const b = bones[i * 4 + e];
+        if (shares[i * 4 + e] && !names.includes(b)) sum.set(b, (sum.get(b) ?? 0) + (shares[i * 4 + e] / 255) * rest);
+      }
+      const four = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4),
+        total = four.reduce((r, q) => r + q[1], 0),
+        part = four.map((q) => Math.round((q[1] / total) * 255));
+      part[0] += 255 - part.reduce((r, q) => r + q, 0);
+      for (let e = 0; e < 4; e++) ((bones[i * 4 + e] = four[e]?.[0] ?? 0), (shares[i * 4 + e] = part[e] ?? 0));
+      share.arm[s] = all;
+      share.trunk = 1 - all;
+      inside[i * 2 + 1] = share.arm[0] + share.arm[1] + share.still;
     });
     // the cuff of a shirt goes with the arm: it ends as the sleeve does
     if (green < 0.5) {
@@ -262,7 +306,7 @@ export function* swimming(A0, mask) {
       breast.push(i);
   const even = [];
   for (const [n, i] of breast.entries()) {
-    if (n % 150 === 149) yield;
+    if (n % 40 === 39) yield;
     const sum = new Map();
     for (const j of breast) {
       const w = 0.03 - hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
