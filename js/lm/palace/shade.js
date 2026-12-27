@@ -93,12 +93,13 @@ void roofs(int k, out vec3 f, out vec3 r, out vec3 l) {
 }
 // Floodlights stand on the ground on four sides, one side stronger than the rest, and shine upwards in separate beams; a few masts
 // light the roofs from one side; lamps hang under the eaves. On gold the beams show as bright streaks.
+vec4 dP;  // how the place on the ground changes from pixel to pixel
 vec3 lamps(vec3 a, vec3 N, vec3 V, float me, float ro, float h, vec2 u, vec2 q, float g, float d) {
   float on = smoothstep(0., .55, uNight), sky = vK.z, E = 0., S = 0.;
   vec3 R = reflect(-V, N);
   for (int k = 0; k < 4; k++) {
     vec4 l = k == 0 ? vec4(.66, -.36, .66, 1.45) : k == 1 ? vec4(-.86, -.38, .34, .34) : k == 2 ? vec4(.34, -.40, -.85, .62) : vec4(-.60, -.34, -.72, .14);
-    float beam = .45 + 1.15 * smoothstep(.36, .66, ns(vec2(dot(vP.xz, vec2(-l.z, l.x)) * .031, float(k) * .23 + .1)).g);
+    float beam = .45 + 1.15 * smoothstep(.36, .66, textureGrad(tNoise, vec2(dot(vP.xz, vec2(-l.z, l.x)) * .031, float(k) * .23 + .1), vec2(dot(dP.xy, vec2(-l.z, l.x)) * .031, 0.), vec2(dot(dP.zw, vec2(-l.z, l.x)) * .031, 0.)).g);
     E += l.w * beam * max(dot(N, l.xyz) * .92 + .08, 0.);
     S += l.w * beam * pow(max(dot(R, l.xyz), 0.), mix(26., 7., smoothstep(.3, .55, ro)));
   }
@@ -131,6 +132,7 @@ float shard(vec2 u, out float r) {
 }
 void main() {
   float dith = ign();
+  dP = vec4(dFdx(vP.xz), dFdy(vP.xz));
   if (uNear > .5 ? dith >= vF : dith < vF) discard;
   int m = vM.x;
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = uCam - vP;
@@ -140,6 +142,7 @@ void main() {
   float w = max(fw.x, fw.y), L = vU.z, H = vU.w, h = max(vP.y - vK.y, 0.);
   vec3 a = vC, e = vec3(0.);
   float ro = .8, me = 0., f0 = .04, ao = mix(.72, 1., smoothstep(0., 2.2, h)) * vK.z, hh = 0., flood = 1., soft = 0.;
+  vec4 pane = vec4(0.);  // what is seen in the glass of a window, and how much of it
   vec2 q = abs(N.y) > .7 ? vP.xz : vec2(abs(N.x) > abs(N.z) ? vP.z : vP.x, vP.y);
   vec4 n = ns(q * .043), g = ns(q * .39);
   float near = 1. - smoothstep(60., 220., d), close = 1. - smoothstep(16., 60., d);
@@ -336,9 +339,10 @@ void main() {
     vec3 R = reflect(-V, N), G = vC * .5 * uSkyCol * .2 + envMap(R, .06) * mix(.10, 1., pow(1. - max(dot(N, V), 0.), 4.));
     G += vec3(1., .67, .32) * uNight * step(id, .34) * (.45 + 1.2 * id) * (.6 + .4 * smoothstep(0., 1.4, u.y));
     a = vec3(.62, .58, .48);
-    vec3 b = lit(a, N, vP, .6, 0., .04, ao) + a * NIGHT * uNight * .22;
-    gl_FragColor = vec4(mix(G, b, bar), 1.);
-    return;
+    // (no second lit() here: the compiler of Windows writes it out once more, and this one took it half a minute)
+    ro = .6;
+    flood = 0.;
+    pane = vec4(G, 1. - bar);
   } else if (m == 19) {  // storey with windows, for walls seen from further off
     float n1 = float(vM.y), c = u.x / L * n1, f = fw.x / L * n1, x = fract(c) - .5, y = u.y / H, s = L / n1;
     float hw = .5 * clamp(1.45 / s, .2, .5), top = vK.x > .5 ? .60 : .78, wy = fw.y / H;
@@ -450,12 +454,14 @@ void main() {
     }
   }
   // walls behind pillars: the deeper under the roof, the darker
-  if (vK.z < .95 && abs(N.y) < .5 && H < 50.) ao *= (1. - .7 * (1. - vK.z)) * (1. - 1.5 * (1. - vK.z) * smoothstep(.15, 1., u.y / H));
-  if (near > 0.) N = bump(N, hh);
-  gGlow = .55;
+  if (m != 9 && vK.z < .95 && abs(N.y) < .5 && H < 50.) ao *= (1. - .7 * (1. - vK.z)) * (1. - 1.5 * (1. - vK.z) * smoothstep(.15, 1., u.y / H));
+  vec3 Nb = bump(N, hh);  // derivatives stay outside of branches
+  if (near > 0.) N = Nb;
+  gGlow = m == 9 ? 1. : .55;
   vec3 c = lit(a, N, vP, ro, me, f0, ao);
   // the sunlit court throws warm light back up the walls
-  c += a * (1. - me) * uSunCol * max(uSun.y, 0.) * .085 * exp(-h / 10.) * clamp(.6 - .6 * N.y, 0., 1.) * mix(.5, 1., vK.z);
+  if (m == 9) c = mix(c + a * NIGHT * uNight * .22, pane.rgb, pane.a);
+  else c += a * (1. - me) * uSunCol * max(uSun.y, 0.) * .085 * exp(-h / 10.) * clamp(.6 - .6 * N.y, 0., 1.) * mix(.5, 1., vK.z);
   if (uNight > .01 && flood > 0.) c += lamps(a, N, V, me, ro, h, u, q, n.g, d) * flood;
   gl_FragColor = vec4(c + e, 1.);
 }`;

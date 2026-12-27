@@ -410,7 +410,6 @@ const KNOWN = [
   'js/shade/water.js: ns() in a loop of main()',
   'js/bird/draw.js: texture() in a loop of main()',
   'js/shade/sky.js: sun() in a loop of main()',
-  'js/lm/palace/shade.js: ns() in a loop of lamps()',
   'js/lm/chatuchak/skin.js: keeper() does not always set c',
   'js/shade/rain.js: water() does not always set p, n, V, ro, pud, w, d',
 ];
