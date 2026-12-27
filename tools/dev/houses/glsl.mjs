@@ -9,7 +9,7 @@ const R = pathOf(new URL('../../../js/', import.meta.url)),
 folder(D, { recursive: true });
 globalThis.FORCE_WIN = process.argv.includes('--win');
 const { NEAR_VS, NEAR_SHADOW, nearFS } = await import(R + 'th/houses/shade.js');
-const { BOX_VS, POLY_VS, FACADE, COMMON } = await import(R + 'glsl.js');
+const { BOX_VS, POLY_VS, FACADE, FAR_HOUSE, COMMON } = await import(R + 'glsl.js');
 const V = `#version 300 es
 #define attribute in
 #define varying out
@@ -39,7 +39,7 @@ const list = {
   'shadow.frag': F + NEAR_SHADOW,
   'box.vert': V + BOX_VS,
   'poly.vert': V + POLY_VS,
-  'far.frag': F + COMMON + FACADE + 'void main(){gl_FragColor=vec4(building(),1.);}',
+  'far.frag': F + FAR_HOUSE + COMMON + FACADE + 'void main(){gl_FragColor=vec4(building(),1.);}',
 };
 // for tools/windows-shaders/run.sh: SHADERS=$THAI/work/houses-glsl/win
 if (globalThis.FORCE_WIN) {

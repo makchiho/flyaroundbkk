@@ -13,12 +13,12 @@ import { strip } from './th/houses/strip.js'; // shops and guest houses along th
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
+import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet } from './th/transit/city.js';
-const S = 1250,
-  { x: GX, y: GY } = CITY.grid,
+import { fold, feet, viaducts } from './th/transit/city.js';
+const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
 // The points of a line that are worth drawing: the rest lie within `off` metres of it in plan and `up` in height.
@@ -78,28 +78,6 @@ export function ribbons(L, o, ox = 0, oy = 0) {
   ribbon({ ...L, ...worth(L, 0.08, 0.07) }, o, false);
   if (L.h && o.e) ribbon({ ...L, ...worth(L, 0.4, 0.5) }, { d: o.e }, true);
 }
-// the streets of a tile of the old city as they lie in the file, for what has to know those of the next cell
-function rough(T) {
-  const out = [];
-  for (let k = 0, r = 0, v = 0, q = 0; k < 16; k++) {
-    out.push([]);
-    for (let i = 0; i < T.c[k][5]; i++, r++) {
-      const m = T.rn[r],
-        f = (a) => Float32Array.from({ length: m }, (_, j) => a[v + j] / 10),
-        up = T.rf[r] & 4;
-      out[k].push({
-        x: f(T.rx),
-        y: f(T.ry),
-        h: up ? Float32Array.from({ length: m }, () => T.rh[q++] / 4) : null,
-        w: T.rw[r] / 10,
-        c: T.rc[r],
-        f: T.rf[r],
-      });
-      v += m;
-    }
-  }
-  return out;
-}
 // every street of a tile and of those around it, for the piers of a line that runs through many cells; from the corner of the tile
 function under(own, round, more) {
   const f = new Field();
@@ -107,7 +85,7 @@ function under(own, round, more) {
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
-        for (const M of l) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
+        for (const M of l) if (M.w) f.add(M, u * 5000 + ((k % 4) + 0.5) * S, v * 5000 + ((k >> 2) + 0.5) * S);
       });
   return f;
 }
@@ -480,7 +458,8 @@ async function beyond({ id, beyond: [X, Z] }) {
       { distance } = await import('./distance.js'),
       [a, b] = W.midOf(X * 80000 - 40000, -Z * 80000 - 40000);
     await Promise.all([W.rough(), ...[0, 1, 2, 3].map((i) => W.loadMid(a + (i & 1), b + (i >> 1)))]);
-    const { tr = [], ...o } = (await distance(X, Z, { farView: W.farView, at: W.distant }, { ribbons, worth })) || {};
+    const { tr = [], ...o } =
+      (await distance(X, Z, { farView: W.farView, at: W.distant, looms: W.looms }, { ribbons, worth })) || {};
     self.postMessage({ id, ...o }, tr);
   } catch (err) {
     self.postMessage({ id, err: String(err) });
@@ -712,26 +691,35 @@ function floor(W, pts, H) {
   const cut = Math.min(Math.max(0, hi - lo - 4) / 2, H * 0.4);
   return [hi - cut, hi - lo - cut];
 }
+// what a square of Bangkok needs besides its own file, fetched before that is there. No answer: the square asks for all of it once more
+function ready(id) {
+  const [E, N] = id.split('_').map((q, i) => [GX, GY][i] + q * 5000);
+  next(id);
+  surveyed.then(replaced).catch(() => 0);
+  (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
+}
 if (self.name !== 'static')
   self.onmessage = async (e) => {
+    if (e.data.up) return ready(e.data.up);
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
-    const { id, url, only } = e.data; // no url: a tile of the country
+    const { id, url, only, raw: file } = e.data; // no url: a tile of the country
     try {
+      const beyondEdge = url && next(id); // on its way while the square is unpacked
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),
         W = url ? null : await wild(),
         west = GX + tx * 5000,
         south = GY + ty * 5000,
-        T = await (W ? W.mapTile(tx, ty) : table(url, only && { cache: 'force-cache' })),
+        T = await (W ? W.mapTile(tx, ty) : table(file ? new Response(file) : url, only && { cache: 'force-cache' })),
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
       aside(T);
-      const round = new Map(); // the streets of the tiles next door
+      let round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
@@ -775,25 +763,7 @@ if (self.name !== 'static')
         gentle(T);
         houses = standing(T);
         // the streets next door, where an elevated line of this tile runs on over them
-        const want = new Set();
-        rough(T).forEach((l, k) => {
-          for (const L of l)
-            if (L.h)
-              for (let i = 0; i < L.x.length; i++) {
-                const u = Math.floor((((k % 4) + 0.5) * S + L.x[i]) / 5000),
-                  v = Math.floor((((k >> 2) + 0.5) * S + L.y[i]) / 5000);
-                if ((u || v) && Math.abs(u) < 2 && Math.abs(v) < 2) want.add(u + '_' + v);
-              }
-        });
-        await Promise.all(
-          [...want].map(async (q) => {
-            const [u, v] = q.split('_').map(Number),
-              t = await table(url.replace(/t\d+_\d+(?=\.\w+(\?|$))/, `t${tx + u}_${ty + v}`), { cache: 'force-cache' }).catch(
-                () => null,
-              );
-            if (t) round.set(q, mapped(t));
-          }),
-        );
+        round = await beyondEdge;
         // and nothing of the city stands on the ground lines of the railway (js/th/transit)
         const rails = await (tracks ??= import('./th/transit/clear.js'));
         await rails.need(west, south, west + 5000, south + 5000).catch((e) => console.warn('tracks', e));
@@ -1054,7 +1024,7 @@ if (self.name !== 'static')
             const line = soi({ x, y, h, w: T.rw[ri] / 10, c, f }, houses, k);
             const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
               oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
-            if (ours(line, ox, oy, await tracks)) continue;
+            if (!line.w || ours(line, ox, oy, await tracks)) continue;
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {
@@ -1064,6 +1034,9 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
+          if (!W)
+            for (const L of viaducts(id, k))
+              draw.push([L, GX + (tx * 4 + (k % 4) + 0.5) * S, GY + (ty * 4 + (k >> 2) + 0.5) * S]);
           if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;

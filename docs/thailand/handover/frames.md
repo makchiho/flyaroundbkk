@@ -3,22 +3,25 @@
 The part owns `js/engine.js`, `js/worker.js`, `js/land/frame.js`, `js/th/pads.js` and every place that uses the origin of the grid. Read
 `docs/thailand/BRIEF.md` first; the brief says what a frame, a country metre and a cell are.
 
-## Nobody has seen these in a picture yet
-All of it is written and most of it passes tests in Node, which draw nothing. Expect faults.
-1. **The five comparisons of Bangkok** before and after. The old "before" pictures had other hours and views, so make both sides anew:
-   `tools/dev/frames/views.sh bkk before`, `views.sh frames after`, `compare.py before after`. This is the promise that Bangkok looks as it did.
-2. **A drive over the edge of a frame.** In Node the scene goes to the next frame and back and 0 of 294 things are out of place; whether the
-   eye notices the moment is unknown. `tools/dev/frames/edge.sh edge` gives four pictures: 1 = 2 and 3 = 4, or something is wrong.
-3. **Memory of the whole page.** `tools/test/memory.mjs` was written and has never run to its end (no free slot). The streaming alone is tested.
-4. **The far view** of the country (dots, boxes and roads beyond the streamed cells): `js/distance.js`, `js/horizon.js`.
-5. **The mirror** in ponds and lakes at any height (`E.mirrorAt`): only its clipping plane was checked, with numbers.
-6. **The light of country towns at night** and the glow counted from the ground (`js/townlight.js`, `uHere.y`).
-7. **Pads** (`js/th/pads.js`): what is kept clear of generated houses and trees round a place made by hand.
-8. Cars' reflections, wet glow and lamps on roofs counted from the ground instead of from the sea: the shaders were changed last of all.
-9. Any place but Chiang Mai: Patong and the roads of Doi Suthep were never looked at, nor rain, night or full quality (without `--lite`).
+## What has been looked at, and what has not
+Seen in pictures and fine: the five views of Bangkok against the live city; the northern, western and south-eastern border (`shots/frames-strip-*.jpg`),
+the river across the northern one dry and in rain; a road on Doi Suthep at 727 m, Patong, Chiang Mai from 120 m at 19:20; Bangkok and the
+rim north of it before and after the scene is measured from another frame (`edge.sh`): nothing moves.
+Not looked at: the river at the northern border at night; a car driven over the frame edge by hand (only the jump itself and the counts);
+full quality in the country; memory in a real browser (`mem.sh`; in Node `memory.mjs` passes, also with `--phone`).
+No real graphics card was ever at hand: whatever is said here about the time of a frame is the work of the page alone.
 
-What has been seen: Chiang Mai's old town from 260 m by day (`docs/thailand/shots/frames-chiang-mai.jpg`): streets with their asphalt, houses,
-temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the page; 72 draw calls and 0.9 M triangles with `--lite`.
+## How the page starts (read before you touch js/main.js, js/mods.js or tools/build.mjs)
+1. Behind the loading screen nothing is drawn; `E.prepare()` has the shaders compiled. Land of the country is fetched only once the first city
+   tiles are there (`E.stream`), and in Bangkok the picture does not wait for it (`E.dressed`).
+2. `LATER` in `js/mods.js`: online, hud, missions, animals, yipeng, transit are *fetched* once the city is on show, then set up one a frame.
+   They may not listen to the cells while their file loads. `unseen()` in `js/hooks.js`: work nobody sees waits for the first picture.
+3. A file that never comes: after 40 s of the page's own time the city is shown without it, and the console says what was missing
+   (`shown without waiting any longer`). `load.cjs --lose water.png` tries it.
+4. `START` in `tools/build.mjs` puts what every visitor needs into two files (`main-…`, `main-soon-…`); `gather()` says how. A module that is
+   asked for with `import()` before the first picture belongs in that list: `load.cjs dist-frames OUT --list` shows what is fetched and when.
+5. Measure only packed pages, `bkk` and this in turns, three times each: `load.cjs dist-x OUT --mbit 10 --ms 150 [--phone --slow 4]`. Compare
+   `spent` (the page's own count of its loading work); the time on the clock swings by a factor of three on a machine without a graphics card.
 
 ## What stands and where
 - `js/land/frame.js` O, toScene, toCountry, geo. `js/engine.js` `shift(x, z)` moves the origin, calls `hooks.shift(dx, dz)`; cells stay and are moved.
@@ -31,10 +34,14 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `js/avenuelight.js` (shared sum), `js/static.js` (Bangkok), `js/townlight.js` (elsewhere), `js/lightmap.js`: the lamp map. Its alpha is
   height above the **sea** / 32; subtract `uHere.y` (height of the ground round the eye).
 - `js/th/pads.js` `level(E, N, h, raw, sure)`, `kept(E, N, 'house'|'tree'|'road')`, `use(places)`; flags `cap`, `dry`.
+- `js/sector.js` which way the eye looks, and `rushing()`: faster than 60 m/s. `E.stands({x,z})` 0 to 1: how far the world stands there.
+- `js/shade/land-water.js` runs the country's water into Bangkok's river and fades it within 380 m of the border; `beyond` in `js/static.js`.
 - `js/hooks.js` `under` (before the land is drawn), `atWork()` (is there work that does not rest). Work for Bangkok rests while away.
 - Flags of roads: 1 link, 2 one way, 4 heights, 8 unpaved, 16 bridge, 32 tunnel, 64 track, 128 unlit (set here, not in the files).
 
 ## How to look at it
+- `node tools/dev/frames/load.cjs CHECKOUT OUT.png …` a visit over a slow line: files, times, what is missing, `--profile`, `--programs`, `--jump lon,lat`.
+- `node --expose-gc tools/test/hitch.mjs FROM TO --kmh 100` frames that take long; `tris.mjs` triangles and calls in play by name; `stands.mjs`.
 - `node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] [--win]` starts the **whole page** in Node on a card that draws nothing:
   errors, uniforms missing or never declared, things that do not keep their place over a shift. One to three minutes; more than five at load 60. It does
   not compile shaders. Always before a picture. `LOUD=1` shows progress, `LINES=99` more of the differences.
@@ -44,18 +51,16 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `node tools/dev/frames/plinth.mjs lon,lat` how high houses stand on their bare foot round a place.
 
 ## Known faults, worst first
-1. The compile of the newest shader lines (`uHere.y` in `js/traffic/shade*.js`, `gait-win.js`, `js/shade/plant.js`) was only checked by reading:
-   if cars or things on roofs are missing in a picture, look there first.
-2. A tile full of houses takes long in the worker: Chiang Mai's middle (36 500 boxes) 12 s at load 40, 22 s at load 60, where 2 s would be right. It has not been
-   timed on a quiet machine. The heights under houses and roads are the first suspects.
-3. Where a land tile is missing the ground jumps to the coarse sheet, and houses on the seam stood on feet of up to 307 m (east of Chiang Mai,
-   tile -7_28, before houses were cut into slopes). Goes when the tile is there; until then a limit would do no harm.
-4. The lead saw a long building half dark blue in an earlier picture of Chiang Mai (upper left, from 500 m). Read as the bare foot of a building
-   on made-up hills, in shadow. **Not proven**: that view was not made again. With real heights no foot within 5 km of the old town is over 12 m (`plinth.mjs`).
-5. The parts of one building find their floors each for itself: on a slope a tower may stand a little off its podium.
-6. Wide buildings are now cut into the uphill side (`floor` in the worker). How that looks at a door on the uphill side: unknown.
-7. Heights still taken from 0: the wash of light on walls in `js/shade/low.js` (`P.y - 8.`), the foot of signs in `js/mod/signs.js` (`houses` owns both).
-8. `uHere.y` is one height for the whole picture (the ground round the eye): wrong by the slope for things far off.
+1. The start costs more work than the live city's; figures in the last report. About 15 more shader programs, more code.
+2. Fast flight over the city (1,500 km/h): about one frame in nine takes the page over 33 ms (`hitch.mjs`). Above 60 m/s the lists of small things take
+   turns (`waits()` in `js/sector.js`); what is left is spread thin: streets coming and going, traffic, garbage.
+3. Where a land tile is missing the ground jumps to the coarse sheet, and houses on the seam can stand on high feet. All tiles exist now.
+4. The parts of one building find their floors each for itself: on a slope a tower may stand a little off its podium.
+5. `uHere.y` is one height for the whole picture (the ground round the eye): wrong by the slope for things far off.
+6. Heights still taken from 0: the wash of light on walls in `js/shade/low.js` (`P.y - 8.`), the foot of signs in `js/mod/signs.js` (`houses` owns both).
+
+Measured: a full map tile takes 1.0 to 1.8 s in the worker (17,800 to 36,400 boxes); a jump between frames 10 to 45 ms; Yaowarat in play 2.0 to 2.6 M
+triangles in about 290 calls, worst frame 3.0 to 3.9 M; the country 0.7 to 1.2 M in 70 to 120 calls with `--lite`.
 
 ## Decisions, and ways that led nowhere
 - The scene is shifted in place; cells are not dropped. Only a jump of more than 12 km starts afresh. No veil of cloud was needed so far.
@@ -67,31 +72,15 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - The shape of a pavement must have a bounding sphere of its own: the cell's is moved by the shift already, and the sphere was then 80 km off.
 - `js/land/show.js` must carry every uniform of its shader (`uHills` once lacked and stopped phones). `page.mjs` finds that now.
 
-## Who waits for what
-- `houses` changes `js/engine.js` too (`arrive()`, `uAway`, `side: 2`): one clash with this branch, in `stream()`. Keep both; `arrive` is a good cut.
-- `walk`, `missions`, `hero`, `people` each add `hooks.draw`, `hooks.copies` or `add(...a)` with `mesh`. The same line comes more than once: keep one.
-- `transit` will have `js/th/transit/clear.js` with `clear(E, N, r)`: the worker should ask it so that no house stands on a railway. Not there yet.
-  Told about `lay()`; not tried with rails.
-- `sky` reads `AIR.uEdge` (set in the engine, wider with the distance of the camera) and the lamp map as described above. Agreed.
-- `chiangrai` has the call `E.mirrorAt(id, { x, z, r, y })` for its ponds, untested. `ground` uses `mirrored()` in the sea.
-- `mapdata`: everything in the files fits. Needed: far squares for all frames (three exist: -3_-8, -3_8, -2_-7). `landdata`: the tiles round every map tile.
+## What others stand on
+- `hud` shows `E.stands()` on the screen of a far jump. `sky` reads `AIR.uEdge` and the lamp map as described above.
+- Places with ponds call `E.mirrorAt(id, { x, z, r, y })`; one mirror a frame, for the nearest.
+- `transit` keeps tracks clear with `js/th/transit/clear.js`; `animals` reads trees from the first cell on in `js/th/animals/woods.js`.
 
-## The next ten steps
-1. Merge, `links.sh frames`, `page.mjs` at Bangkok and Chiang Mai until it says "page ok", also with `--phone` and `--win`.
-2. The five comparisons. Anything that differs in Bangkok is a fault of this part until shown otherwise.
-3. `edge.sh`, then a drive over the northern rim with `play.js`, looking at the pictures before and after the jump.
-4. `memory.mjs`, then `mem.sh` in the browser; bound it, first by letting go of hidden Bangkok on phones.
-5. Patong from 260 m and from the water, then a hairpin on Doi Suthep at the height of a driver: banks, asphalt, bridges, houses on slopes.
-6. The far view from Doi Suthep over the town at golden hour; count draw calls (limit 700 with shadows and mirror).
-7. Time a full tile in the worker on a quiet machine; bring it under 2 s.
-8. Night in Chiang Mai: town light, glow, cars' reflections; then rain with puddles on a slope.
-9. Pads and mirror with a place that needs them (white temple of Chiang Rai).
-10. `clear.js` of `transit`; then an hour of driving by script with the download counted (limit 6 MB a minute).
-
-Three postcards to aim for:
-- Golden hour from the last bends below Doi Suthep: road and guard rail near, the lit town and its far view below, hills in haze behind.
-- Night and rain in a street of Chiang Mai's old town: wet asphalt, shop light, a scooter's reflection, a temple roof above the houses.
-- Close enough to touch: the edge of a mountain road, broken asphalt, red earth of the cutting, roots and grass over it, a car coming.
+## Next steps
+1. The start on a slow phone, then fast flight.
+2. The things not looked at, above.
+3. Bangkok made by hand is only hidden while away. If memory is tight on real phones, let go of it there first.
 
 ## Lines changed in files of others
 Heights, shift and frames touched many: `js/shade/{post,lamp,water,ground,road,box,land,common,plant}.js`, `js/land/{show,height}.js`,

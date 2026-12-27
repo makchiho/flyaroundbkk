@@ -13,6 +13,7 @@
 //      edge   so many metres from the middle the tables stand along both sides, looking inwards, and people walk between them; without it they stand
 //             back to back in the middle. A grill smokes in every gap then, and there are no wires
 //      keep   [[x, side, r], ...] so much either way of x on that side (-1 or 1) stays free of stalls: something else stands there
+//      bare   true: the street has a paving of its own that takes the light, no asphalt is laid over it
 //      hours  [16, 23] when the street is closed
 //      yards  [{ x, z, w, d, name }] where the cooks are, x and z the middle
 import { lantern } from '../kit/parts.js';
@@ -33,7 +34,7 @@ const FRAME = 1,
 const REST = { massage: 7.6, music: 4, show: 7.5 }; // half the length of a gap
 export function market(
   P,
-  { line, half, cross, sorts, rests, yards = [], seed = 1, edge = 0, keep = [], hours: [H0, H1] = [16, 23] },
+  { line, half, cross, sorts, rests, yards = [], seed = 1, edge = 0, keep = [], bare = false, hours: [H0, H1] = [16, 23] },
 ) {
   // ---- the street as a ruler: x along it, off metres to the side (+ towards +z) ----
   const on = (x, off = 0) => {
@@ -78,7 +79,7 @@ export function market(
   const slabs = [];
   for (let x = A - 5; x < B + 5; x += 3.5) if (cross.every(([c, w]) => abs(x - c) > w + 1)) slabs.push(x);
   // four kinds of slab: joints, patches of younger tar, cracks, oil, what is left of the white lines
-  for (let v = 0; v < 4; v++) {
+  for (let v = 0; v < 4 && !bare; v++) {
     const mine = slabs.filter((_, i) => (i * 7 + (i >> 2)) % 4 === v);
     copies(LIGHTS, 'asphalt ' + v, { near: 60, far: 300 }, (g) => {
       const r = dice(seed * 13 + v), W = half - 0.05, flat = (w, d, y) => g.quad([-w, y, d], [w, y, d], [w, y, -d], [-w, y, -d]), any = () => [(r() - 0.5) * 2.4, (r() - 0.5) * 1.7 * W]; // prettier-ignore
