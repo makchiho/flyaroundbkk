@@ -158,24 +158,22 @@ function caster(i) {
   E.shadowScene.add(o);
 }
 // The nearest still water, a flooded paddy, a pond or a quiet river, gets a picture of what stands round it (js/engine.js). One look a frame,
-// further out each time.
+// further out each time; what a round has found is what the next picks from, by where the eye looks.
 let turn = 0,
-  found = null;
+  found = [];
 function pool(eye) {
   const n = 48,
     k = turn++ % n;
   if (!k) {
-    if (found) E.mirrorAt('land', found);
-    else E.mirrorAt('land');
-    found = null;
+    E.mirrorAt('land', found.length && { spots: found });
+    found = [];
   }
-  if (found) return;
   const r = 3 + 130 * (k / n) ** 1.5,
     x = eye.x + Math.cos(k * 2.39996) * r,
     z = eye.z + Math.sin(k * 2.39996) * r,
     w = land.water(x, z),
     y = w === null ? land.flood(x, z) : Math.abs(w) > 0.4 ? w : null; // the sea moves too much for it
-  if (y !== null && eye.y > y + 0.05) found = { x, z, r: 0, y };
+  if (y !== null && eye.y > y + 0.05) found.push({ x, z, y });
 }
 let last = 0,
   up = 100;
@@ -254,5 +252,6 @@ export function draw({ camera }) {
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
+export const planted = forest.planted;
 export const shown = (x, z) => stream.shown(x, z) && dressed();
 export const share = (x, z) => stream.share(x, z) * (dressed() ? 1 : 0.8);

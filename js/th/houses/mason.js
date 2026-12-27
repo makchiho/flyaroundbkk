@@ -389,6 +389,10 @@ export class Mason {
     this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
+  // how high the ground lies at x, z of the frame, above its origin; or, where nobody has told, or: what the caller thinks
+  ground(x, z, or = 0) {
+    return this.land ? this.land(...this.world(x, z)) - this.y : or;
+  }
   // where no grass grows: the four corners of a block of the frame, x and z in turn
   tread(x0, x1, z0, z1) {
     for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) this.bare.push(...this.world(x, z)); // prettier-ignore

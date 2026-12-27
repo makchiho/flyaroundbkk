@@ -28,6 +28,12 @@ float person(vec2 p, float h, float w) {  // p from the feet
   float legs = max(r.x, r.y);
   return cov(-min(head, min(torso, legs)), w);
 }
+// ... in what they wear: trousers, skin, hair, and round instead of flat. c: the shirt
+vec3 clothed(vec3 c, vec2 p, float h) {
+  float y = p.y / h, x = p.x / (y > .86 ? .11 : y > .47 ? .24 : .17);
+  c = y > .955 ? vec3(.04, .03, .03) : y > .86 ? vec3(.42, .27, .19) : y > .47 ? c : y > .03 ? mix(vec3(.05, .055, .08), c * .35, .4) : vec3(.04);
+  return c * (1.12 - .75 * x * x + .28 * x) * (.7 + .4 * y);
+}
 // q: metres in the room (from its left wall, from its floor); d: the ray, z going in; R: room width, height, depth; s: seed
 // day: daylight at the window; lamp: colour and strength of the electric light; w: one pixel in metres
 vec3 roomSeen(vec2 q, vec3 d, vec3 R, int kind, float s, vec3 day, vec3 lamp, float w) {
@@ -150,7 +156,7 @@ vec3 roomSeen(vec2 q, vec3 d, vec3 R, int kind, float s, vec3 day, vec3 lamp, fl
       ce = mo * step(.55, h11(r * 77.)) * mix(vec3(.45, .65, 1.), vec3(.9, .95, 1.), h11(r * 13.)) * (.35 + .65 * step(.35, fract(g.y * 11. + r))) * dot(lamp, vec3(.4)) * 1.6;
       if (h11(r * 53.) < .20) {
         float pe = person(g - vec2(.35 - r * .5, h11(r * 9.) < .6 ? -.42 : 0.), 1.68, w);
-        ca = mix(ca, h11(r * 31.) < .5 ? vec3(.62, .64, .68) : vec3(.12, .13, .18), pe);
+        ca = mix(ca, clothed(h11(r * 31.) < .5 ? vec3(.62, .64, .68) : vec3(.12, .13, .18), g - vec2(.35 - r * .5, h11(r * 9.) < .6 ? -.42 : 0.), 1.68), pe);
         ce *= 1. - pe;
         m = max(m, pe);
       }
@@ -159,8 +165,11 @@ vec3 roomSeen(vec2 q, vec3 d, vec3 R, int kind, float s, vec3 day, vec3 lamp, fl
       vec2 g = vec2((fract(p.x / 1.15 + s2) - .5) * 1.15, p.y);
       r = h11(n * 5.3 + float(k) * 17. + s * 33.);
       if (k == 0 && r < .55) {
-        m = person(g - vec2(0., .32), 1.7, w);
-        ca = (.05 + .75 * tone(h11(r * 71.)) * (.4 + .6 * h11(r * 37.))) * step(g.y, 1.75) + vec3(.5, .42, .36) * step(1.75, g.y);
+        // clothes on a rail over a low plinth
+        float gi = floor(g.x / .075), gf = fract(g.x / .075), gr = h11(gi * 3.7 + r * 90.), bar = rect(g, vec2(-.46, 1.60), vec2(.46, 1.63), w);
+        m = max(max(rect(g, vec2(-.4125, .62 + .3 * gr), vec2(.4125, 1.58), w), bar), rect(vec2(abs(g.x), g.y), vec2(.43, .3), vec2(.455, 1.62), w));
+        ca = (.04 + .7 * tone(h11(gr * 71.)) * (.4 + .6 * h11(gr * 37.))) * mix(.8, .5 + 1.4 * gf * (1.5 - gf), smoothstep(.05, .015, w)) * step(abs(g.x), .42);
+        ca = mix(ca, vec3(.35), max(bar, step(.42, abs(g.x))));
         float pl = rect(g, vec2(-.42, 0.), vec2(.42, .32), w);
         ca = mix(ca, vec3(.75), pl);
         m = max(m, pl);
@@ -168,7 +177,7 @@ vec3 roomSeen(vec2 q, vec3 d, vec3 R, int kind, float s, vec3 day, vec3 lamp, fl
         m = rect(g, vec2(-.5, 0.), vec2(.5, .55 + r * .85), w);
         ca = .10 + .7 * tone(h21(floor(g * vec2(9., 5.)) + r));
         float pe = person(g - vec2(r - .5, 0.), 1.66, w) * step(.62, r);
-        ca = mix(ca, vec3(.18, .16, .20), pe);
+        ca = mix(ca, clothed(.08 + .5 * tone(h11(r * 43.)), g - vec2(r - .5, 0.), 1.66), pe);
         m = max(m, pe);
       }
     } else if (kind == R_PARK) {
@@ -193,7 +202,7 @@ vec3 roomSeen(vec2 q, vec3 d, vec3 R, int kind, float s, vec3 day, vec3 lamp, fl
       r = h11(n * 9.1 + float(k) * 13. + s * 47.);
       if (r < .34) {
         m = person(g - vec2(r - .1, 0.), 1.6 + r * .4, w);
-        ca = mix(vec3(.55, .56, .6), vec3(.09, .09, .12), step(.17, r));
+        ca = clothed(mix(vec3(.55, .56, .6), vec3(.09, .09, .12), step(.17, r)), g - vec2(r - .1, 0.), 1.6 + r * .4);
       } else if (r < .52) {
         m = max(rect(g, vec2(-.22, 0.), vec2(.22, .5), w), fronds(g - vec2(0., .45), r, w));
         ca = g.y < .5 ? vec3(.5, .48, .44) : vec3(.05, .13, .04);

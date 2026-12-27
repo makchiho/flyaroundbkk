@@ -347,3 +347,5 @@ export function dress(r, kind, act = null, as = null) {
     q(((tall - 0.55) / 0.65) * 255, 255) + 256 * q((fat + 1) * 127.5, 255) + 65536 * (q(fem * 15, 15) + 16 * age),
   ]; // prettier-ignore
 }
+// the clothes of somebody under a roof: no umbrella, no cape (z: the third of the twelve numbers)
+export const under = (z) => z - (Math.floor(z / 262144) % 2) * 262144 - (Math.floor(z / 8388608) % 2) * 8388608;

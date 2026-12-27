@@ -161,6 +161,7 @@ export const FAMOUS = [
   ['su-tong-pae', 'Su Tong Pae Bridge', 'สะพานซูตองเป้', 97.9558, 19.3892, 'g', 500, 'Bamboo across the rice.', 'สะพานไม้ไผ่กลางนา'],
   ['white-temple', 'Wat Rong Khun', 'วัดร่องขุ่น', 99.7633, 19.8242, 't', 200, 'White as sugar, glass as frost.', 'ขาวเหมือนน้ำตาล วาวเหมือนน้ำแข็ง'],
   ['blue-temple', 'Wat Rong Suea Ten', 'วัดร่องเสือเต้น', 99.8420, 19.9230, 't', 150, 'All of it blue.', 'ฟ้าทั้งหลัง'],
+  ['ming-mueang', 'Wat Ming Mueang, Chiang Rai', 'วัดมิ่งเมือง เชียงราย', 99.8283, 19.9073, 't', 120, 'One hall of red and gold, one of white and green.', 'วิหารแดงทอง วิหารขาวเขียว'],
   ['golden-triangle', 'Golden Triangle', 'สามเหลี่ยมทองคำ', 100.0830, 20.3530, 'l', 600, 'Three countries, two rivers.', 'สามแผ่นดิน สองแม่น้ำ'],
   ['mae-salong', 'Mae Salong tea hills', 'ไร่ชาดอยแม่สลอง', 99.6607, 20.1598, 'm', 1500, 'Oolong and noodles from Yunnan.', 'ชาอู่หลงและบะหมี่ยูนนาน'],
   ['phu-chi-fa', 'Phu Chi Fa', 'ภูชี้ฟ้า', 100.4530, 19.8510, 'm', 1000, 'A finger pointing at the sunrise.', 'ผาที่ชี้ไปหาตะวัน'],

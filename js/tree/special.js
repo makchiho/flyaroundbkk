@@ -575,8 +575,8 @@ function kesiya(seed) {
   for (let i = -1; i <= n; i++) {
     const q = Math.max(0, i) / n,
       s = smooth(0.1, 0.35, q),
-      b = 1.5 * s * Math.sin(q * 5.2) + 1.5 * q * q,
-      w = 0.75 * s * Math.sin(q * 7.5 + 1.1);
+      b = 0.7 * s * Math.sin(q * 4.1) + 1.3 * q * q,
+      w = 0.32 * s * Math.sin(q * 6.3 + 1.1);
     axis.push({
       p: [Math.cos(side) * b - Math.sin(side) * w, i < 0 ? -0.6 : q * H * 0.9, Math.sin(side) * b + Math.cos(side) * w],
       r: 0.29 * (1 + 0.4 * Math.exp((-q * H) / 0.5) - 0.78 * Math.pow(q, 1.3)),
@@ -635,13 +635,13 @@ function kesiya(seed) {
     }
   });
   const all = pads.reduce((m, [, r]) => m + r * r, 0),
-    size = [0.62, 1.1, 1.6];
-  [3400, 1150, 420].forEach((count, w) => {
+    size = [0.8, 1.25, 1.75];
+  [1700, 700, 300].forEach((count, w) => {
     for (const [p, r] of pads)
       for (let i = Math.round((count * r * r) / all); i > 0; i--) {
         // needles point out of the pad, more of them on its upper side; a pad is flatter than wide
         const d = unit(add(T.dir(), UP, 0.45)),
-          foot = add(p, [d[0] * r, d[1] * r * 0.6, d[2] * r], T.u(0.05, 1.15)),
+          foot = add(p, [d[0] * r, d[1] * r * 0.55, d[2] * r], 0.2 + 1.15 * Math.sqrt(T.r())),
           s = size[w] * T.u(0.75, 1.15),
           Y = unit(add(add(d, T.dir(), 0.95), UP, 0.35)),
           f0 = add(add(UP, T.dir(), 0.75), d, 0.4),

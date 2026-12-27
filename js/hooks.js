@@ -6,6 +6,7 @@ export const hooks = {
   drop: [], //   (cell) => {}      the cell is leaving
   wild: [], //   (id, { x, z, side, t, y } or null) => {}  trees outside the city stand in a square (js/land/forest.js), or go: x, z its south-west corner in country metres, z minus north; t, y as woods.js in the worker gives them; or { x, z, side, stones } for boulders (js/land/boulders.js)
   room: [], //   (id, spots or null) => {}  where no tree outside the city may stand: E, N, radius, country metres, three numbers each (js/th/roadside)
+  floor: [], //  (id, { X, Z, y, c, s, floors, boxes, kinds } or null) => {}  what add() of js/play/solid.js was given to stand on, or it goes (js/land/floors.js)
   stuff: [], //  (key, { posts, boxes }) => {}  what stands along the roads of a cell and is hard, as for add() of js/play/solid.js (js/th/roadside)
   water: [], //  ({ top, bank, quay }) => {}  the water of Bangkok as js/static.js makes it, once
   shape: [], //  (geometry, name, { flat, mesh }) => {}  a shape modelled for Bangkok whose corners are still in memory; flat: it is only ground
@@ -95,6 +96,9 @@ export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
+// Models made by hand in Bangkok: each of these says how many within so many metres of x, z (scene) are not complete yet
+export const making = [];
+export const unmade = (x, z, reach) => (home() ? making.reduce((n, f) => n + f(x + O.x, z + O.z, reach), 0) : 0);
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?

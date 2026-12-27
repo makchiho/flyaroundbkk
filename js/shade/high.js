@@ -44,7 +44,10 @@ vec4 someone(vec2 p, float n, float w) {
   if (arm < .004 && p.y > .8) c = p.y > 1.12 && bend < .5 || b < .55 && p.y > .92 ? shirt * .85 : skin;
   if (head < .004) c = p.y > 1.625 || p.x < -.045 ? vec3(.035, .028, .025) : skin;
   if (leg < .004 && p.y < .07) c = vec3(.05);
-  return vec4(c * (.55 + .45 * smoothstep(0., -.05, d)) * (.75 + .25 * p.y), smoothstep(w * .7, -w * .7, d));
+  // round limbs: dark towards their outlines, brighter on the side of the lamps, darker towards the floor
+  float k = clamp(-d / .075, 0., 1.);
+  k = sqrt(k * (2. - k));
+  return vec4(c * (.30 + .85 * k) * (1. + clamp(p.x * 1.6, -.35, .35)) * (.55 + .30 * p.y), smoothstep(w * .7, -w * .7, d));
 }
 // An office floor seen through its glass: rows of light panels, desks with screens, columns, the core wall behind.
 // p metres along and up from the floor, d the view (along, up, in), head the ceiling's height, s which floor and tenant.
@@ -128,7 +131,7 @@ float glitter(vec2 c, float w, float s) {
   a = mix(a * a * a, b * b * b, l - i);
   return .30 + 2.8 * a;
 }
-// A shop or a lobby at street level. p metres across and up; goods 1: shelves and dressed figures, 0: a stone wall with a desk and planters.
+// A shop or a lobby at street level. p metres across and up; goods 1: shelves, clothes and boxes in the window, 0: a stone wall with a desk and planters.
 vec3 shopRoom(vec2 p, vec3 d, float s, float goods) {
   d.z = max(d.z, .05);
   float deep = mix(9., 4. + 4. * h11(s * 3.7), goods), ty = d.y > 0. ? (4.2 - p.y) / max(d.y, 1e-3) : p.y / max(-d.y, 1e-3), tz = deep / d.z;
@@ -154,14 +157,31 @@ vec3 shopRoom(vec2 p, vec3 d, float s, float goods) {
     c = mix(c, vec3(.20, .13, .08), step(h.y, 1.15) * step(.55, h11(floor(h.x / 7.) + s * 3.)));
   }
   c *= far;
-  // two rows of people behind the glass, some of them only passing
-  for (int j = 0; j < 2; j++) {
-    float back = j == 0 ? 3.4 : 1.1, wide = j == 0 ? 2.3 : 1.7;
-    vec2 a = p + d.xy * back / d.z;
-    float i = floor(a.x / wide), n = h11(i * 7.3 + s * 31. + float(j) * 5.7);
-    if (back > deep - .4 || n < mix(.72, .50, goods) || a.y > 2.) continue;
-    vec4 q = someone(vec2(a.x - (i + .5 + (h11(n * 19.) - .5) * .5) * wide, a.y), fract(n * 61.7), w);
-    c = mix(c, q.rgb, q.a);
+  // before the shelves what the window shows: clothes on a rail or a stack of boxes on a plinth
+  if (goods > .5) {
+    vec2 a = p + d.xy * 1.1 / d.z;
+    float i = floor(a.x / 1.7), n = h11(i * 7.3 + s * 31.), x = a.x - (i + .5) * 1.7, k = floor(x / .085), l = h11(k * 3.1 + n * 57.);
+    if (n > .42) {
+      bool rail = n > .7;
+      float t = rail ? 1.42 : .40 + .30 * floor(h11(floor(x / .34) + n * 91.) * 4.), y0 = rail ? .52 + .28 * l : 0.;
+      float in_ = step(abs(x), rail ? .60 : .51) * smoothstep(y0 - w, y0 + w, a.y) * smoothstep(t + w, t - w, a.y);
+      float q = h11((rail ? k : floor(x / .34) * 3. + floor((a.y - .4) / .30)) * 1.7 + n * 23.);
+      vec3 g = mix(vec3(.62, .59, .54), .5 + .5 * cos(6.283 * (vec3(0., .12, .25) + q)), .5) * (.35 + .45 * h11(q * 77.));
+      float f = rail ? fract(x / .085) : fract(x / .34);
+      g *= mix(1., .55 + .9 * f * (1.6 - f), smoothstep(.06, .02, w));
+      if (!rail) g = a.y < .4 ? vec3(.72, .70, .66) : g * (.65 + .35 * smoothstep(0., .06, fract((a.y - .4) / .30)));
+      c = mix(c, g, in_);
+      if (rail) c = mix(c, vec3(.30), smoothstep(.02 + w, .02, abs(a.y - 1.44)) * step(abs(x), .64) + smoothstep(.015 + w, .015, abs(abs(x) - .63)) * step(a.y, 1.45));
+    }
+  }
+  // further back people, some of them only passing
+  {
+    vec2 a = p + d.xy * 3.4 / d.z;
+    float i = floor(a.x / 2.3), n = h11(i * 7.3 + s * 31.);
+    if (3.4 < deep - .4 && n > mix(.72, .60, goods) && a.y < 2.) {
+      vec4 q = someone(vec2(a.x - (i + .5 + (h11(n * 19.) - .5) * .5) * 2.3, a.y), fract(n * 61.7), w);
+      c = mix(c, q.rgb, q.a);
+    }
   }
   return c;
 }
