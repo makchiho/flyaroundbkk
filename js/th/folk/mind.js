@@ -47,6 +47,8 @@ export class Person {
     this.steps = 0; // double steps so far
     this.base = BASE[NAME[floor(this.look[2] / 64) % 16]] ?? null;
     if (this.mode > 2.5 && this.mode < 3.5) this.base = this.base === 'eat' ? 'eat' : 'sit';
+    this.kneels = this.mode > 1.5 && this.mode < 2.5 && a[i + 11] === 8; // in a hall of a temple (temple.js)
+    if (this.kneels) this.base = 'pray';
     this.act = null; // a gesture on top of it, and since when
     this.t = 0;
     this.eyes = null; // whom or what they look at: [x, y, z]
@@ -305,7 +307,7 @@ export class Minds {
       } else if ((s === 'music' || s === 'dance') && this.signT > 1.5 + 14 * dice(p.dice, 13)) {
         // every other one who comes by stops for a while
         p.answered = true;
-        if (p.mode < 2.5 && dice(p.dice, 14) < 0.55 && p.who.role !== 'monk') {
+        if (p.mode < 2.5 && !p.kneels && dice(p.dice, 14) < 0.55 && p.who.role !== 'monk') {
           const a = atan2(p.x - me.x, p.z - me.z) + (dice(p.dice, 15) - 0.5) * 0.7,
             r = 2.4 + 1.9 * dice(p.dice, 16);
           p.ring = [me.x + sin(a) * r, me.z + cos(a) * r];
@@ -405,7 +407,7 @@ export class Minds {
       mz = rz + vz * t,
       miss = hypot(mx, mz);
     if (p.d < 5 && miss < 0.8 && (mv > 0.2 || p.d < 0.75)) {
-      if (p.mode > 2.5 && p.mode < 3.5) return ZERO; // on a stool one stays
+      if ((p.mode > 2.5 && p.mode < 3.5) || p.kneels || p.base === 'pray' || p.base === 'lap') return ZERO; // on a stool or on the knees one stays
       let sx, sz;
       if (pv > 0.3 || mv > 0.3) {
         // square to the way of whoever moves, to the side they are on already

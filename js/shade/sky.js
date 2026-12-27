@@ -739,7 +739,7 @@ uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uR, uU, uF, uCam, uSun;
 uniform vec2 uNF;
 uniform vec4 uHaz, uCloud, uCells[2];
-uniform float uFrame, uTime, uLay, uVol, uNight, uDamp, uFloor;
+uniform float uFrame, uTime, uLay, uVol, uNight, uDamp, uFloor, uFine;
 ${LAMPMAP}
 ${CLOUDSH}
 float sun(vec3 P) {
@@ -786,6 +786,8 @@ void main() {
     float x = (float(i) + j) / float(M), t = t0 + (t1 - t0) * x * mix(x, 1., .35), dt = (t1 - t0) * (2. * x * .65 + .35) / float(M);
     vec3 P = uCam + v * t;
     vec4 l = lampMap(P.xz);
+    vec2 fine = abs((P.xz - uLocA[0].xy) * uLocA[0].zw - .5);
+    if (max(fine.x, fine.y) < .5) l.rgb *= uFine;
     float y = max(P.y - uFloor, 0.), up = max(P.y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
     g += l.rgb * (.7 * exp(-up / 13.) + .3 * exp(-up / 42.)) * a * dt * exp(-a * t);
   }

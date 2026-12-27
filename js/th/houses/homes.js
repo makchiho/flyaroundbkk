@@ -262,13 +262,14 @@ function arrive(m, b) {
   m.solid(-0.62, 0.62, 0.07, 0.77, -0.3, 0.04, 1);
 }
 
+const reachOf = (w) => Math.min(w.free - 0.5, w.front ? w.kerb - 0.2 : 9);
 // the way up to the door of a raised house
 function climb(m, b, w, A, x) {
   const { y0, st } = A,
     c = dim(A.wood, 0.75);
   facing(m.push(), b, w);
   if (st === S1.HIP) {
-    steps(m, x, 0, 1.5, y0 + b.drop, [0.45, 0.42, 0.38]);
+    steps(m, x, 0, 1.5, y0 + b.drop, [0.45, 0.42, 0.38], reachOf(w));
     m.pop();
     return;
   }
@@ -311,7 +312,7 @@ function porch(m, b, w, A, x) {
   concrete(m, [0.5, 0.48, 0.44]).box(X - wd / 2, X + wd / 2, -b.drop - 0.4, fl, 0, d, 'dbu');
   m.ink([0.46, 0.4, 0.34], M.tile, 90, 30, 30, 70).top(X - wd / 2, X + wd / 2, 0, d, fl);
   m.solid(X - wd / 2, X + wd / 2, 0, d, -b.drop - 0.4, fl, 1);
-  if (fl > 0.2 || b.drop > 0.1) m.put(0, fl, 0, 0, (m) => steps(m, x, d, 1.4, fl + b.drop));
+  if (fl > 0.2 || b.drop > 0.1) m.put(0, fl, 0, 0, (m) => steps(m, x, d, 1.4, fl + b.drop, undefined, reachOf(w) - d));
   const flat = A.cube || h11(b.s * 6.1) < 0.35;
   A.render(m);
   for (const q of [X - wd / 2 + 0.12, X + wd / 2 - 0.12]) {
@@ -407,7 +408,7 @@ export default function homes(m, b, env, detail) {
     climb(m, b, w, A, at);
   } else if (fine) {
     if (A.st === S1.SHACK || A.st === S1.LOW ? h11(b.s * 4.7) < 0.55 : h11(b.s * 4.7) < 0.85) porch(m, b, w, A, at);
-    else (facing(m.push(), b, w), steps(m, at, 0, 1.3, 0.16 + b.drop), m.pop());
+    else (facing(m.push(), b, w), steps(m, at, 0, 1.3, 0.16 + b.drop, undefined, reachOf(w)), m.pop());
   }
   if (fine) yard(m, b, A, env, at);
 }
