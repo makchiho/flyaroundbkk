@@ -688,7 +688,7 @@ function relight() {
         t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) +
         [0.012, 0.018, 0.031][k] * late * deck +
         // far from every lamp a rainy night is still not black: the road shows, and trees stand against the cloud (see OWL)
-        ([0.0105, 0.0135, 0.021][k] * nt * dark + 1.2 * OWL[k] * owl),
+        ([0.0105, 0.0135, 0.021][k] * nt * dark + OWL[k] * owl),
     );
   // hail and a deep cloud with a low sun behind it: green before the storm
   sky.uLie.value.w = day * ss(0.5, 0.95, weather?.ahead ?? 0) * (1 - ss(0.45, 0.8, sy));
@@ -722,7 +722,7 @@ function relight() {
   // a black night is nearly grey; the moon paints a dim copy of the day's blue; in a town the lamps keep it a dull blue as before
   sky.uDark.value.set(
     ...mix3([0.0019, 0.003, 0.0058], [0.0028, 0.006, 0.0175], Math.min(1, town * 1.6)).map(
-      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_) + owl * [0.0045, 0.0062, 0.0123][k],
+      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_) + owl * [0.0034, 0.0048, 0.0098][k],
     ),
   );
   sky.uGal.value

@@ -244,7 +244,10 @@ export function lowMist(lat, day, hour, lon = 0) {
   const { m } = season(0, 0, day),
     // Cheow Lan lake lies in its ring of rain forest under mist at almost every dawn of the year
     lake = ss(8.85, 8.92, lat) * (1 - ss(9.22, 9.3, lat)) * ss(98.5, 98.56, lon) * (1 - ss(98.84, 98.9, lon));
-  return max(0.65 * lake * ss(3.5, 5.6, hour) * (1 - ss(7, 8.4, hour)), ss(13.9, 14.9, lat) * max(ss(9.4, 10, m), 1 - ss(1.3, 1.9, m)) * ss(3.5, 5.6, hour) * (1 - ss(6.8, 8, hour)));
+  return max(
+    0.65 * lake * ss(3.5, 5.6, hour) * (1 - ss(7, 8.4, hour)),
+    ss(13.9, 14.9, lat) * max(ss(9.4, 10, m), 1 - ss(1.3, 1.9, m)) * ss(3.5, 5.6, hour) * (1 - ss(6.8, 8, hour)),
+  );
 }
 
 // ---- towns ----
@@ -347,10 +350,15 @@ export function climate(E, N, day, hour, sec) {
       0.35 * (1 - ss(0, 1.5, hour)) * (hour < 1.5 ? 1 : 0),
     // over the mangroves at the head of Phang Nga bay thin fog lies at almost every dawn, until the sun stands clear of the hills of Krabi
     creeks = ss(18, 9, Math.hypot(x + 224, y + 609)) * ss(3.5, 5.6, hour) * (1 - ss(7.1, 8.6, hour)),
-    mist = max(
-      sat(S.mist * night * (1 - 0.8 * cover) * (0.55 + 0.75 * field(35, x / 150, y / 150, day / 1.3))),
-      0.4 * creeks * (1 - 0.6 * cover),
-    ) * (1 - ss(0.1, 0.4, rain)),
+    // most mornings it is thin; on one in three the air stands still, and then it takes the houses on the far bank
+    still = field(35, x / 150, y / 150, day / 1.3),
+    city = ss(42, 18, Math.hypot(x, y)), // Bangkok is too warm and too dry for that
+    mist =
+      max(
+        sat(S.mist * night * (1 - 0.8 * cover) * (0.45 + 0.35 * still + (1.2 - 0.9 * city) * ss(0.5, 0.72, still))),
+        0.4 * creeks * (1 - 0.6 * cover),
+      ) *
+      (1 - ss(0.1, 0.4, rain)),
     hill = sat(ss(0.25, 0.75, S.wet) * (0.55 + 0.45 * pulse) + 0.7 * grey + 0.5 * cover - 0.35 * (1 - S.wet));
   return {
     cover: sat(cover),

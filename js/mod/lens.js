@@ -228,10 +228,9 @@ function mixLook() {
       look[k] = lerp(NEUTRAL[k], s, k === 'ev' || k === 'key' ? 1 : g);
     }
   }
-  // eyes used to the dark see little contrast and little colour
+  // eyes used to the dark see little contrast (and little colour, see uRods)
   look.con = lerp(look.con, 1.04, here.owl);
   look.pow = lerp(look.pow, 0.98, here.owl);
-  look.sat = lerp(look.sat, 0.72, here.owl);
 }
 
 // ---- passes ----
@@ -329,6 +328,7 @@ function build() {
     uPow: v(1),
     uLift: v(new V3()),
     uShade: v(new V3()),
+    uRods: v(0),
     uHigh: v(new V3()),
     uRnd: v(new V4()),
     uAsp: v(1),
@@ -520,6 +520,7 @@ function finish(ctx, cur) {
   u.uWhite.value.fromArray(look.white);
   u.uLift.value.fromArray(look.lift);
   u.uShade.value.fromArray(look.shade);
+  u.uRods.value = 0.6 * here.owl * settings.grade;
   u.uHigh.value.fromArray(look.high);
   // grain is a property of the film, not of the screen: the same size against the picture at any resolution
   const g = 1 / (256 * Math.max(1, h / 900));
