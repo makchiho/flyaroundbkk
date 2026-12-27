@@ -401,7 +401,7 @@ function company(id, on) {
 }
 function walkers(dt) {
   let k = 0;
-  for (const a of actors.values()) {
+  for (const [id, a] of actors) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
     // an animal's head is higher when it sits and near the ground when it sleeps or grazes: the camera has to know
@@ -434,13 +434,35 @@ function walkers(dt) {
     }
     if (!a.with || !a.api) continue;
     k++;
-    const inside = play.mode !== 'foot';
+    const inside = play.mode !== 'foot',
+      seats = play.ride?.matrix && play.ride.seats?.length;
     if (inside !== !!a.inside) {
       a.inside = inside;
       const [e, n] = side(me.yaw, 1.4, -0.6);
-      if (inside)
-        a.api.move(a.E, a.N, -500, 0); // sits with the player, whom one sees from behind
-      else ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
+      if (!inside) {
+        if (p) Object.assign(p, { inside: null, ridden: false, seat: 0 });
+        ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
+        a.api.act?.('stand');
+      } else if (!(p && seats > k)) a.api.move(a.E, a.N, -500, 0); // no seat for them to be seen on: a flying tuk-tuk, a bicycle, a cat
+    }
+    // their company sends away whoever is far from where it was put, and lets them come when one is near; said without move(), at which they blink
+    const q = inside && seats > k && folk?.company?.puts.get('story/' + id);
+    if (q) ((q.E = a.E = me.E), (q.N = a.N = me.N));
+    // the seat behind the driver, or beside; js/th/folk keeps them on it
+    if (inside && p && seats > k && p.inside?.seat !== k) {
+      Object.assign(p, {
+        inside: { seat: k },
+        ridden: true,
+        seat: 0.36,
+        act: null,
+        base: null,
+        off: [0, 0],
+        offV: [0, 0],
+        fresh: true,
+      });
+    } else if (inside && p?.inside && !(seats > k)) {
+      Object.assign(p, { inside: null, ridden: false, seat: 0 });
+      a.api.move(a.E, a.N, -500, 0);
     }
     if (inside) continue;
     const [e, n] = side(me.yaw, k % 2 ? 1.2 : -1.2, -1 - 0.7 * k),

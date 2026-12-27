@@ -13,6 +13,9 @@ import { flatten } from './steps.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
 import { who, CAST } from './cast.js';
+import { named, hang } from './gifts.js';
+import { changes } from '../hud/who.js';
+import { RIDES } from './rides.js';
 import { clock } from '../online/clock.js';
 import ITEMS, { thing, from } from './items.js';
 const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
@@ -130,6 +133,15 @@ function reward(r) {
   W.give({ baht, car: first ? g.car : null });
   Object.assign(c, { baht, best: book.done[m.id].best, record: best, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
   if (!first) for (const k of ['stamp', 'car', 'outfit', 'radio']) delete c[k];
+  if (!(play.hero && changes(play.hero))) delete c.outfit; // whole figures wear their own: nothing is promised that cannot be put on
+  Object.assign(
+    c,
+    first && {
+      ...named({ ...g, outfit: c.outfit && g.outfit }),
+      ...(g.car && { car: words([RIDES[g.car].th, RIDES[g.car].en]) }),
+    },
+  );
+  hang(book.s.outfits, play.hero); // what was given can be worn
   play.tell('story', 'done', m.id);
 }
 const far = (m) => Math.hypot(W.at(m.at).E - me.E, W.at(m.at).N - me.N);

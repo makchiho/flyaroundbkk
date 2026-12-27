@@ -904,6 +904,11 @@ export async function init(c) {
   import('./hero/index.js').then(
     async (h) => {
       await h.init?.({ later: true });
+      // the clothes that stories have given hang there before anybody asks what is worn
+      await Promise.all([import('./missions/gifts.js'), import('./missions/save.js')]).then(
+        ([g, s]) => g.hang(s.load().outfits, h),
+        () => {},
+      );
       hero = play.hero = h;
       // as one was last time. The body and its pictures are fetched when somebody comes down, not while they still look on from the air
       dress = () => (

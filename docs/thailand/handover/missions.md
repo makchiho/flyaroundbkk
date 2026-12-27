@@ -68,6 +68,12 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - A sitting dog's head is higher than a standing one's: `eyes` of an animal come from its rig. Named by `look`, whoever stands turns their body.
 - `tools/test/missions-slopes.mjs`: a drive that says up or down does so. `stage.mjs`: heads of those a shot is named after stay in the picture
   (it knows no walls and not the pose, so it did not know of the headless dog). `missions.mjs` refuses a name given twice in `cast.js`.
+- **Whoever comes along is seen**: `walkers()` in `world.js` puts them on `play.ride.seats[1...]` (`inside: { seat }`, js/th/folk does the rest). Before,
+  company was sunk out of sight. A flying tuk-tuk and whatever has too few seats still hide them. Watched on scooter and tuk-tuk, not on boats.
+- The likay fair stood across a canal. It is now in the yard below the Golden Mount; `side/likay` begins on Arun Ammarin Road, no longer in the lane
+  whose bends run along a canal. `floors.mjs` says when a crowd, a walk or seats of any place are over open water.
+- `gifts.js` has the names of stamps, stations and clothes for the card (they were ids), `missions.mjs` refuses one without. The clothes hang in
+  `hero.OUTFITS`, but all people one can be have `outfits: false` now, so the card leaves clothes out until somebody can change.
 - **`node tools/dev/missions/lacking.mjs`** names the places whose land tile this workshop does not have (25 tiles on 27 December, Khanom, Betong,
   Tha Rae among them): a field without a road there is the workshop's fault, and nothing seen or measured there counts.
 
