@@ -220,6 +220,23 @@ const PARTS = {
         );
         for (const x of L.slice(0, 4)) assert.equal(x.told.find((t) => t[0] === 'over')[1].results.length, 4);
       },
+      async 'driving together lasts as long as they like, and leads to where the first one is'() {
+        const a = partner({ seed: 41, E: 0, N: 26000 }),
+          b = partner({ seed: 42, E: 20, N: 26000 }),
+          c = partner({ seed: 43, E: 40, N: 26000 });
+        await until(() => [a, b, c].every((x) => x.net.others.size === 2), 'the others');
+        await sleep(500);
+        b.yes = (g) => b.together.join(g);
+        const g = a.together.offer('convoy', { E: 0, N: 26000 }, a.me);
+        await until(() => g.with.size === 1 && b.together.mine() && c.told.some((t) => t[0] === 'offer'), 'the yes of one');
+        for (const x of [a, b, c]) for (const q of x.together.games.values()) q.made -= 61e3; // a minute later
+        ((a.to = [0, 26200]), (a.v = 40));
+        await until(() => b.together.mine()?.N > 26150, 'the goal to go with the first one');
+        assert.equal(a.together.mine(), g, 'over for the first one');
+        assert.equal(c.together.mine(), undefined);
+        b.together.leave(b.together.mine());
+        await until(() => g.state === 'over', 'the end when nobody follows');
+      },
       async 'an evening is offered to the friends of the room only, and a game nobody knows to no one'() {
         const code = newCode(),
           a = bot({ seed: 51, E: 0, N: 32000, code, open: true }),

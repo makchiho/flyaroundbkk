@@ -10,6 +10,7 @@ const { hypot, round, random } = Math,
   G = Object.fromEntries(GAMES.map((g, i) => [g, i])),
   LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3, evening: 3 * 3600e3 }, // ms an offer stands
   LEAD = { race: 6000, photo: 6000 }, // ms from the start being given to the moment itself
+  ATONCE = new Set(['convoy', 'goal']), // these have no start: they are on for whoever has said yes, until they are there or leave
   BREAK = 30e3, // ms somebody may be cut off and still be in the game
   THERE = 30, // metres from the finish that count as there
   FASTEST = 110; // m/s: whoever says to have been quicker than that is not believed
@@ -52,6 +53,7 @@ export class Together {
     const was = g.game === 'evening' ? this.evening() : this.mine();
     if (was && was !== g) this.leave(was);
     g.inn = true;
+    if (ATONCE.has(g.game)) g.state = 'on';
     this.send('join', g, { x: g.by.tag });
     this.tell('joined', g, 'me');
     return true;
@@ -107,6 +109,7 @@ export class Together {
       if (g.game === 'taxi' && g.by === 'me' && (g.driver || !this.fits(o))) return; // somebody else was faster, or it is a stranger
       if (g.with.has(o)) return;
       g.with.add(o);
+      if (g.by === 'me' && ATONCE.has(g.game)) g.state = 'on';
       // told once, however often somebody comes and goes
       if (!(g.ever ??= new Set()).has(o.tag)) (g.ever.add(o.tag), this.tell('joined', g, o));
       if (g.game === 'taxi' && g.by === 'me') {
