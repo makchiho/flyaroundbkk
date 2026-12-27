@@ -311,7 +311,8 @@ heap; every byte that comes out is the same, there and in 13 squares of the coun
 (Node, three runs each) does not show it: 148 to 167 MB with the old rules, 127 to 168 with these. What had halved it before were the changes in
 js/worker.js, js/soi.js and js/piers.js. What is won is time: about 100 ms less for clearing away in those seven squares.
 
-**Phones** (`Q.slim`): near houses to 60 m, in full within 24; the sheet of goods in half size (8 MB on the card instead of 33).
+**Phones** (`Q.slim`): near houses to 60 m, in full within 24; the sheet of goods in half size from the start (8 MB on the card, as `spent()` had it before,
+but no longer a canvas of 24 MB while it is painted); it goes to the card when its last square is painted, and its canvas is emptied then.
 `node tools/test/housecost.mjs [tile] --phone`: 31,000 to 79,000 triangles in the middle, 230,000 at most; 2 to 4.5 MB, 14 at most. A yard adds at most
 9,700 triangles and 0.65 MB to a square.
 
