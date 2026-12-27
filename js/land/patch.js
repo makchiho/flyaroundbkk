@@ -10,7 +10,7 @@ import { water } from './sea.js';
 import { LAND_FS } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
 import { clamp, mix } from './noise.js';
-export const uRock = { value: new THREE.Vector4() };
+export const uRock = { value: new THREE.Vector4(0, 0, 0, 0) }; // (without numbers the last one is 1, and it counts everywhere)
 export const stat = { ms: 0 };
 const VS = `
 precision highp float;

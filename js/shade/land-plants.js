@@ -127,6 +127,7 @@ void main() {
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .8) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);
+  if (k == 6. && r3 < smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) * .97) return;  // a swept yard, see js/shade/land.js
   // light falls on the bank beside a road through the woods: grass and weeds take it
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   // damp and cool lie in patches of some hundred metres, more of them up high; the ground of a hill in the far north dries out below 700 m
