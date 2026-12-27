@@ -112,7 +112,8 @@ export class Beast {
       this.kind === 'dog'
         ? [d(66), d(67)].map((q, i) => (((i ? d(68) < 0.25 : false) ? q : d(66)) < 0.5 ? 0 : 0.9 + 0.6 * q))
         : null;
-    this.mud = h.id === 'buffalo' ? 0.25 + 0.6 * d(69) : h.id === 'elephant' ? 0.3 * d(69) : 0;
+    this.mud =
+      h.id === 'buffalo' ? (h.site?.mire ? 0.7 + 0.3 * d(69) : 0.25 + 0.6 * d(69)) : h.id === 'elephant' ? 0.3 * d(69) : 0;
     this.wet = 0;
     this.x = this.y = this.z = this.yaw = this.v = this.w = 0;
     this.here = false;
@@ -601,8 +602,10 @@ export class Beast {
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
             : w.ground(this.x, this.z, this.y) + high;
-    const wet = w.water(this.x, this.z);
-    let on = y;
+    const mud = I?.act === 'soak' && this.h.site?.mire && this.mode === 'calm',
+      wet = w.water(this.x, this.z) ?? (mud ? y + 0.2 : null); // as deep as js/th/buffalo-wallow draws it
+    // a calf lies where it is shallow, or nothing of it would show
+    let on = mud && this.scale < 0.9 ? y + (1 - this.scale) * 0.55 : y;
     this.swims = 0;
     if (wet !== null && !high) {
       const deep = wet - y,
@@ -886,17 +889,18 @@ export class Beast {
   // bathes. No other place is needed for it: once it lets go it belongs beside the same buffalo
   ride(c) {
     const { h, I } = this,
-      o = h.host.beasts?.[0],
+      mire = h.host.site?.mire, // in a mud hole their backs stay dry, and there is one for every bird
+      o = h.host.beasts?.[this.m],
       { dt } = c,
       on =
         o?.here &&
         !o.gone &&
         o.B.back &&
-        !o.swims &&
+        (mire || !o.swims) &&
         (o.v || 0) < 1.8 &&
-        I.act !== 'soak' &&
+        (mire || I.act !== 'soak') &&
         !(I.air >= 0) &&
-        dice(h.seed, 44, floor(I.turn / 2)) < 0.6;
+        dice(h.seed, 44 + this.m * 100, floor(I.turn / 2)) < (mire ? 0.72 : 0.6);
     if (!on) {
       if (this.aboard || this.hops) ((this.aboard = this.hops = false), (this.lit = true), (this.act = 'fly'));
       return false;
@@ -959,7 +963,7 @@ export class Beast {
       } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40)
         ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
     }
-    if (h.host && this.m === 0 && !S.x && !S.z && this.ride(c)) return;
+    if (h.host && (this.m === 0 || h.host.site?.mire) && !S.x && !S.z && this.ride(c)) return;
     const u = cl((now - S.t - this.seed * 0.7) / (3.2 + this.seed * 1.2)),
       e = u * u * (3 - 2 * u),
       sx = S.ox + (S.x - S.ox) * e,
