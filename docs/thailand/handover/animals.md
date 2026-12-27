@@ -17,7 +17,7 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, catfish piers, reefs, dolphins, whale sharks |
 | `life.js` | `Beast`: follows `where`, answers to the player, vehicles, food; posture, gaze, tail, ears, blinking. Pure |
 | `flocks.js`, `swimmers.js` | paths of all that stays in the air or in the water, functions of the clock |
-| `reef.js` | corals: seven sorts, four draw calls, only near a reef; small fish that keep to one coral each |
+| `reef.js` | corals: ten sorts and rubble (boulder, brain, plates in tiers, sponge, leaves, fans, staghorn, soft, cauliflower), five draw calls, only near a reef; relief and colour in the shader by metres, growth on every large boulder; small fish that keep to one coral each |
 | `deep.js` | the eye under water: colour, sight, the window overhead, shafts of sun. A full-screen pass, only while the eye is under the surface |
 | `smoke.js` | the evening flight of a bat cave, thousands in one ribbon, placed by the graphics card alone |
 | `woods.js` | where the trees really stand, for fireflies |
@@ -47,6 +47,10 @@ curl localhost:8902/run --data-binary @tools/dev/animals/city.js
 curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,yaw:35,pit:12})'
 ```
 `city.js` gives `goto_`, `fill_`, `who_`, `find_`, `to_` and the free eye `eye_([x,y,z],[x,y,z],{fov})`. Start the browser anew after a change; the tool empties its cache. When a place has moved the origin, scene coordinates noted before are worthless: ask `world.js` again.
+
+## An animal led from outside
+
+`play.animals.puppet({ kind: 'pony', coat: 0, seed, scale })` gives `{ put(x, y, z, yaw, speed, dt), gone() }`: call `put` every frame with the middle of the body on the ground in scene metres; yaw 0 looks east, against the clock. The feet follow from how it is led (walk 1.6 m/s, trot 3 m/s); after three seconds of standing it tips one hind hoof. It moves with the scene when the origin shifts, so read `beast.x` again rather than keeping old numbers. `coat` is 0 bay, 1 chestnut, 2 dark, or four colours [body, legs and mane, belly, muzzle]; the sun makes brown coats much brighter, so choose them dark. Shoulder 1.3 m. Picture: `animals-pony.jpg`.
 
 ## Seen, and not seen
 - **City:** dogs, cats, sparrows, pigeons, mynas in Yaowarat by day and evening; monitors before the swan boats of Lumphini; swallows on the wires of Si Lom at dusk.
@@ -92,4 +96,6 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 5. The theft at Sam Yot with `play.body.act = 'eat'`; dogs and vehicles with `play.js`.
 6. Dust under hooves, grass pressed down under sleepers.
 
-**Postcards:** `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.
+**Sand under water** is coloured in `js/shade/land.js` (`dive`): seen from above it has the way of the light down and up in it, for a diver only the way down, and ripples.
+
+**Postcards:** `animals-reef.jpg` is the reef as it is now; `shots/animals-1.jpg` the bats leaving Khao Luk Chang at dusk; `-2.jpg` fireflies on the bank at Amphawa; `-3.jpg` in the reef of Ko Tao, close enough to touch. Other good ones: the monitor before the swan boats of Lumphini in the morning; swallows on the wires of Si Lom under a red sky; a macaque on the plinth of Sam Yot.
