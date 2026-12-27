@@ -232,6 +232,12 @@ Wat Arun beyond.
   the descent (`settling()`) the search for another place is still done in one go.
 - New cars on wide roads (`room()` of vehicles.js): 32 roads at Henri Dunant, Sukhumvit, Vibhavadi, Korat and Ratchadamnoen, all in a lane and the right way round. Measure:
   tools/dev/walk/newcars.js.
+- Coming from afar (`roam`): `choose()` on foot looks along the street it stands beside, this way or that, and keeps off stands; `wheel()` at the wheel takes a road of at least
+  5.5 m within 60 m, if there is one, under open sky, not against a one-way street. Both ask `clutter()`: is anything between lens and player, within 2 m of the lens, or filling
+  the picture? They wait for the poles and stands too (`furnished()`). Measure: tools/dev/walk/firstlook.js. Of 20 famous places the lens was not free at 5 at the wheel before (false alarms among them), at none
+  now; on foot at 5, now at 1 (Phuket town: walls within 2 m, none in the picture). No road of 5.5 m near: Wat Arun, Phuket town, Ao Nang, Ko Samui's middle, Chiang Khan.
+  firstlook.js says "hidden" wrongly where a road is cut into a slope: its rays know the hill as it was. Picture: walk-28.jpg.
+- The roof of the motorcycle taxis' stand and the `carport` (js/th/roadside/solids.js) are not solid: one walks through.
 - The places in KNOWN of js/play/spot.js are fixed points: when something is built there, tools/test/landings.mjs says "no view" (the stairs of the walkway did that to two of them).
 - Whether cars drive at a place says `among(x, z, y)` in js/play/lanes.js, from the traffic's own carriageways: solid.street() knows one line for a wide road. Asked by pavement(),
   spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk.
