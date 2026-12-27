@@ -57,14 +57,14 @@ export function music(P, W, turn, stalls) {
     P.part('street music ' + b.id, { near: 70, close: 10 }, (g) => g.at(x, h, z, a, 1, (g) => gear(g, P, b)));
     const [lx, lz] = out(0, 1.2);
     P.lamp(lx, h + 2.6, lz, 0.75, 0xffc888, { spark: false, r: 6 });
-    P.sound('street music', x, h + 1, z, { r: 28 });
+    P.sound('street music', x, h + 1, z, { r: 28, n: b.play.length }); // js/sound/buskers.js
     guests(P, [x, z], EVENING, (folk, say) => {
       // only the nearest have whole bodies and something in their hands: those who play come first, however full the street is
       const tell = say;
       say = (o) => tell({ ...o, star: o.role === 'musician' ? 16 : 3 });
       b.play.forEach(([act, u], i) => {
         const [X, Z] = out(u, act === 'drum' ? 0.25 : 0);
-        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
+        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', same: true, dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
       });
       b.hear.forEach(([w, d, act], i) => {
         const [X, Z] = out(sin((w * PI) / 180) * d, cos((w * PI) / 180) * d);

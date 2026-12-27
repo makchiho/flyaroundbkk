@@ -645,7 +645,7 @@ export async function init() {
         play,
         solid,
         transit,
-        list: () => home() && city.list(),
+        list: () => (home() ? city.list() : null), // away from Bangkok there are none: null, for false?.flatMap is an error
         O,
         emit,
         poolFor,
