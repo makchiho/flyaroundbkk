@@ -408,6 +408,8 @@ vec3 soffit(vec2 q, float k, float st, float s, vec4 dim, float dist) {
 }
 // what forty years of sun leave of the colour of timber: boards() in js/th/houses/shade.js in the middle
 vec3 greyed(vec3 a) { return mix(a, vec3(dot(a, vec3(.4, .45, .15))) * vec3(1.05, 1., .95) + .035, .30); }
+// is the bare side of a row painted like the house: kept() of js/th/houses/parts.js
+bool kept(float s) { return uAfar > .5 && h11(s * 29.3 + 2.1) < .6; }
 vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, vec3 rc, float dist) {
   vec2 w = vec2(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))) + 1e-4;
   float hs = h11(s * 57.), y = v - dim.z, top = dim.w * (1. - abs(u) * 2. / dim.y) - y, fine = 1. - smoothstep(120., 320., dist);
@@ -428,7 +430,7 @@ vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, ve
     a = mix(a, ground * .45, smoothstep(.55 + w.x, .55, top));  // the darker edge, and the gilded board along the slope
     a = mix(a, vec3(.60, .39, .11), smoothstep(.22 + w.x, .22, top));
   } else {
-    a = house ? mix(house_paint(hs), vec3(.72, .70, .65), .35) : k < .5 ? mix(house_paint(h11(s * 47. + 1.)), vec3(.47, .45, .42), .55) : mix(vec3(.78, .77, .74), house_paint(hs), .35);
+    a = house ? mix(house_paint(hs), vec3(.72, .70, .65), .35) : k < .5 ? mix(house_paint(h11(s * 47. + 1.)), vec3(.47, .45, .42), kept(s) ? .18 : .55) : mix(vec3(.78, .77, .74), house_paint(hs), .35);
     a = weather(a, u, v, dim.z + dim.w, s, 0., .7);
   }
   if (k < 5.5 && dim.y > 4.) {  // slats let the hot air out
@@ -464,18 +466,21 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   if (!front || H < 2.8) {
     // ---- blank party wall: render, brick showing through, drain pipes, the odd window, a faded painted advert ----
     // Behind a row (rear) every owner has a kitchen and a bathroom window on each floor and paint of his own. As in side(), js/th/houses/shops.js
-    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .22 : .55);
+    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .22 : kept(s) ? .18 : .55);
+    if (!rear && kept(s) && h11(s * 61.7) < .4) a *= mix(1., .5, clamp((.95 - v) / w.y + .5, 0., 1.));
     float gone = .60 + .17 * abs(sin(s * 40.)), br = smoothstep(gone, gone + .07, ns(vec2(u * .035 + s * 5., v * .05)).b * .8 + ns(vec2(u * .21, v * .23)).g * .2);
     float row = floor(v / .085), jt = max(pulse(v / .085, 0., .16, w.y / .085), pulse(u / .23 + .5 * mod(row, 2.), 0., .07, w.x / .23));
     vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(u / .23 + .5 * mod(row, 2.)), row)));
     brick = mix(brick, vec3(.40, .37, .33), jt * .8);
     if (rear) br *= .45;
+    else if (kept(s)) br = 0.;
     a = mix(a, mix(vec3(.36, .20, .14), brick, fine), br * .85);
     if (rear) a *= 1. - .3 * pulse(cx + .5, .47, .53, w.x / bw);
     a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);  // the broken edge of the render
     a *= 1. - .16 * pulse((v - g0) / fh, 0., .035, w.y / fh);
-    if (s > .86 && wl > 8. && H > 7.) {
-      vec4 r = vec4(-wl * .5 + 1., H - 1.2 - (wl - 2.) * .25, wl * .5 - 1., H - 1.2);
+    float wide = (wl - 2.) * .25, told = wl > 8. && (uAfar < .5 ? s > .86 && H > 7. : s > .6 && !rear && H - 1.4 - wide > 2.2) ? H - 1.2 - wide : 99.;
+    if (told < 99.) {
+      vec4 r = vec4(-wl * .5 + 1., told, wl * .5 - 1., H - 1.2);
       vec2 q = (vec2(u, v) - r.xy) / (r.zw - r.xy);
       if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.)
         a = mix(a, signCell(floor(h11(s * 7.) * ${WIDES}.), q, gx / (r.zw - r.xy), gy / (r.zw - r.xy)).rgb * .8, .72 * smoothstep(.62, .42, ns(vec2(u, v) * .12).r));
@@ -485,21 +490,27 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       a = greyed(timber(rear && h11(s * 19.3 + 4.) >= .45 ? uf(key, 16U) : h11(s * 23.))) * (.72 + .5 * h11(id + s * 17.)) * (.8 + .4 * ns(vec2(u * .12 + id * .37, v * 1.9)).r);
       a *= 1. - .5 * pulse(bd, 0., .10, w.y / .17) * mix(.35, 1., fine);
     }
-    a = weather(a, u, v, H, s, 0., 1.15);
-    vec2 cw = vec2(rear ? bw : 3.7, fh), c = vec2((u + wl * .5) / cw.x, (v - (rear ? g0 - fh : 1.)) / fh), ci = floor(c), cf = fract(c) * cw;
+    a = weather(a, u, v, H, s, 0., !rear && kept(s) ? .85 : 1.15);
+    bool each = rear || uAfar > .5;  // windows on every floor
+    float fl = each && fh <= 2.2 ? g0 : fh, y0 = rear ? g0 - fl : each ? max(g0 - fl, 0.) : 1.;  // from floor to floor: of one storey lay() gives a strip of wall for the upper one
+    vec2 cw = vec2(rear ? bw : 3.7, fl), c = vec2((u + wl * .5) / cw.x, (v - y0) / fl), ci = floor(c), cf = fract(c) * cw;
     float cr = h21(ci + s * 37.);
-    vec4 r = rear ? vec4(.5, 1., bw * .56, 2.1) : vec4(1.4, .5, 2.25, 1.5);
-    if (rear && v < H - .8 && fh > 2.2) {  // the louvre of the bathroom
+    vec4 r = rear ? vec4(.5, 1., bw * .56, 2.1) : each ? vec4(1.25, 1., 2.45, 2.1) : vec4(1.4, .5, 2.25, 1.5);
+    if (rear && v < H - .8) {  // the louvre of the bathroom
       float lv = rect(cf, vec4(bw - 1.15, 1.75, bw - .55, 2.25), w);
       a = mix(a, vec3(.10, .11, .11) * (.7 + .6 * pulse(cf.y / .1, 0., .5, w.y / .1)), lv);
       a *= 1. - .35 * span(cf.x, bw - 1.2, bw - .5, .12) * step(cf.y, 1.75) * smoothstep(.1, 1.75, cf.y);
     }
-    if (cr > (rear ? .12 : .72) && (rear || fh > 1.7 || mod(ci.y, 2.) < .5) && v < H - (rear ? .8 : 1.2) && ci.y > -.5) {
+    if (cr > (rear ? .12 : each ? .36 : .72) && (rear || !each || y0 + ci.y * fl + 2.2 < told) && (each || fh > 1.7 || mod(ci.y, 2.) < .5) && v < H - (each ? .8 : 1.2) && ci.y > -.5) {
       float win = rect(cf, r, w), fr = win - rect(cf, r + vec4(.06, .06, -.06, -.06), w);
       vec3 inn = upstairs((cf - r.xy) / (r.zw - r.xy), vec3(d, 1.), cr, sunny) * (.72 + .28 * pulse(cf.y / .1, 0., .7, w.y / .1));
       o.gl = win - fr;
       o.pane = mirror_(inn, N, V, P, .07, 0.);
       a = mix(a, vec3(.42, .42, .40), fr);
+      if (each && !rear && abs(st - 1.) > .5 && h11(s * 83.1) < .6) {  // the slab over it, and its shade
+        a *= 1. - .35 * rect(cf, vec4(r.x - .12, r.w - .35, r.z + .12, r.w + .06), w) * (1. - win);
+        a = mix(a, vec3(.40, .385, .355), rect(cf, vec4(r.x - .12, r.w + .06, r.z + .12, r.w + .14), w));
+      }
       a *= 1. - .5 * span(cf.x, r.x, r.z, .1) * smoothstep(1.4, 0., r.y - cf.y) * step(cf.y, r.y) * ns(vec2(u * 1.3, v * .1)).r;
     }
     if (rear && v < H - .8 && ci.y > .5) {  // below a window up there hangs the machine of the air conditioner, or the washing

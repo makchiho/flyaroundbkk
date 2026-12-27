@@ -843,5 +843,57 @@ for (const kind of ['dog', 'cat', 'hen']) {
   ok(jump < 0.3, 'a macaque on the way jumps by ' + jump.toFixed(2));
   ok(sunk < 0.6, 'a macaque sits in the air or in the ground: ' + sunk.toFixed(2));
 }
+// the evening bath of elephants in people's care: a river north of the meadow, two metres deep in its middle
+{
+  const { ford, bathing, bathe, throwing, isCalf, round, ROUND } = await import('../../js/th/animals/bath.js');
+  const at = (E, N) => (N < 40 ? 1.5 : N < 48 ? 1.5 - (N - 40) * 0.45 : -2.1),
+    w = { at, water: (E, N) => (N > 43.4 && N < 90 ? 0 : null), waterAt: (E, N) => (N > 43.4 && N < 90 ? 0 : null), free: () => true, kind: () => 'grass' }, // prettier-ignore
+    herd = (i, wild) => ({ id: 'elephant', n: 4, i, seed: 77 + i, site: { E: 300, N: 0, wild } });
+  const H = [herd(2), herd(3)]; // 300 lies in square 2: one group to either side
+  for (const h of H) h.ford = ford(h, w);
+  ok(
+    H.every((h) => h.ford?.at.length === 4),
+    'elephants find no place in the river',
+  );
+  ok(!isCalf(herd(2, true), 3) && isCalf(H[0], 3), 'which is the calf');
+  const all = H.flatMap((h) => h.ford.at.map((q, m) => [...q, m]));
+  ok(
+    all.every(([E, N, , m]) => at(E, N) < (m === 3 ? -0.1 : -0.6) && at(E, N) > -1.5),
+    'an elephant bathes on land or out of its depth',
+  );
+  let near = 99;
+  all.forEach((a, i) => all.forEach((b, j) => i < j && a[3] !== 3 && b[3] !== 3 && (near = Math.min(near, hypot(a[0] - b[0], a[1] - b[1]))))); // prettier-ignore
+  ok(near > 3.4, 'two elephants bathe in one place: ' + near.toFixed(1));
+  for (const h of H) {
+    const [a, , , c] = h.ford.at, far = hypot(a[0] - c[0], a[1] - c[1]); // prettier-ignore
+    ok(far > 0.9 && far < 1.6 && c[1] < a[1], 'the calf is not between its mother and the bank');
+    ok(!bathing(h, 12, 0) && bathing(h, 17, 0) && !bathing(h, 19, 0), 'the hours of the bath');
+    ok(!bathing({ ...h, ford: null }, 17, 0), 'a bath without a river');
+  }
+  const seen = new Set(), o = {}; // prettier-ignore
+  let turned = 0;
+  for (let T = 0; T < 4000; T += 7) for (let m = 0; m < 4; m++) (bathe(H[0], m, T, o), seen.add(o.act), (turned += !m && o.act === 'soak')); // prettier-ignore
+  ok(
+    ['douse', 'soak', 'stand'].every((a) => seen.has(a)),
+    'what they do in the river: ' + [...seen],
+  );
+  ok(!turned, 'she who has the calf at her side lies down');
+  ok(abs(throwing(5, 100) - throwing(5, 100 + ROUND)) < 1e-9 && throwing(5, -3) >= 0, 'the round of a throw');
+  // people: keepers at the edge, visitors well back, all of them dry and with their eyes on the river
+  const P = round(H[0].ford, w, 5);
+  ok(P.filter((p) => p[3] === 'keeper').length === 2 && P.length === 8, P.length + ' people by the river');
+  ok(
+    P.every(([, N]) => N < 43.4),
+    'somebody stands in the river',
+  );
+  ok(
+    P.every(([, N, , a]) => a === 'keeper' || N < 35),
+    'visitors at the edge of the water',
+  );
+  ok(
+    P.every(([, , yaw]) => Math.cos(yaw) > -0.2),
+    'somebody turns his back on the elephants',
+  );
+}
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

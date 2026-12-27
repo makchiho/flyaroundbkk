@@ -28,7 +28,7 @@ const used = (kind) => {
   hands.kind = kind;
   tell('kind', kind);
 };
-export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset' };
+export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset', KeyC: 'duck' };
 const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', KeyQ: 'radio', KeyT: 'say', Escape: 'menu', Tab: null };
 let el = null,
   mx = 0,
@@ -197,7 +197,7 @@ export function buzz(power = 0.5, ms = 90) {
 }
 
 // ---- once a frame ----
-const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', null, 'say', 'lights', 'photo', null, null];
+const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', 'duck', 'say', 'lights', 'photo', null, null];
 let done = false;
 /** Has somebody read the hands since this was last asked? js/play/index.js does it before the player moves */
 export const wasRead = () => {
@@ -213,7 +213,7 @@ export function read(dt) {
     T = hands.touch,
     K = (...k) => (k.some((q) => down.has(q)) ? 1 : 0);
   hands.at += dt;
-  I.jump = I.use = I.lights = I.view = I.reset = false;
+  I.jump = I.duck = I.use = I.lights = I.view = I.reset = false;
   I.zoom = 1;
   I.kind = hands.kind;
   I.calm = S.calm;
@@ -255,7 +255,7 @@ export function read(dt) {
     I.gas = max(I.gas, cl((T.y - 0.12) / 0.75, 0, 1));
     I.back = max(I.back, cl((-T.y - 0.2) / 0.7, 0, 1));
   }
-  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || T.dash || (P && (P.v(5) > 0.4 || P.v(10) > 0.4 || P.v(7) > 0.4)));
+  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || T.dash || (P && (P.v(5) > 0.4 || P.v(7) > 0.4)));
   I.brake = !!(K('Space') || T.brake || (P && P.v(0) > 0.4));
   I.horn = !!(K('KeyH') || T.horn || (P && P.v(1) > 0.4));
   I.ind = K('KeyC') - K('KeyZ') || (K('KeyX') ? 2 : 0);

@@ -8,6 +8,7 @@
 // w answers questions about the ground, all in country metres: kind(E, N) a name, at(E, N) height, water(E, N) surface or null, town(E, N) 0..1,
 // region(E, N), ok(E, N, r) free ground to stand on, free(E, N, E2, N2) nothing in between, wall(E, N) something to lie on -> height or null,
 // open(E, N) whether it is more than a gap between walls, month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
+import { bathe, bathing, cared, ford } from './bath.js';
 import { dice } from '../../play/online/clock.js';
 import { seating } from './seats.js';
 const { floor, hypot, sin, cos, PI, abs, min, max } = Math;
@@ -280,6 +281,7 @@ export function plan(h, w) {
     k++;
   }
   if (!h.way.length) return false;
+  h.ford = cared(h) ? ford(h, w) : null;
   // a wallow or a river near by
   if (K.bath)
     for (let t = 0; t < 24 && !h.bath; t++) {
@@ -329,6 +331,7 @@ const chain = (k, n) => {
 // ---- where is member m now? ----
 // out: { E, N, h: over the ground (perch), yaw: which way it looks or goes (scene: 0 east, left positive), v: speed, act, turn, since: seconds it has been there, air: 0..1 how far through a flight }
 export function where(h, m, T, hour, x, out = {}) {
+  if (h.ford && bathing(h, hour, m)) return bathe(h, m, T, out);
   const { K } = h,
     // who follows others goes when they go
     { seed, K: L } = h.host ?? h,

@@ -9,6 +9,7 @@ const soft = (x) => (x > 3 ? 1 : x < -3 ? -1 : (x * (27 + x * x)) / (27 + 9 * x 
 const RING = 1 << 19, // samples: about eleven seconds, no note is longer
   MASK = RING - 1;
 // ---- notes, kept for when they come again ----
+export const room = { notes: 5e6 }; // how many samples may be kept: 20 MB; the worker of a phone says less
 const kept = new Map();
 let held = 0;
 export function note(sr, e) {
@@ -30,9 +31,9 @@ export function note(sr, e) {
   if (key) {
     kept.set(key, s);
     held += s.length;
-    // the oldest go: some 20 MB are enough
+    // the oldest go: no more than there is room for
     for (const [k, q] of kept) {
-      if (held < 5e6) break;
+      if (held < room.notes) break;
       kept.delete(k);
       held -= q.length;
     }

@@ -2,7 +2,7 @@
 // tools/test/place.mjs looks from one spot only. This one walks a grid over the whole place, on the ground and on the lowest floor there is,
 // eye 1.7 m high, then looks closer round the dearest spot. Counted as js/th/kit/place.js chooses its levels on a computer (phones: less).
 // Without trees, people, animals, moving things, shadows and mirrors. Without a name: all places. --over K: only list those above K thousand;
-// --parts: the heaviest models too, with their triangles at levels 1 and 2. The shell round the engine is the one of place.mjs.
+// --phone: with the shorter distances of a phone, and how many MB the models there take on the card; --parts: the heaviest models too, with their triangles at levels 1 and 2. The shell round the engine is the one of place.mjs.
 import { registerHooks } from 'node:module';
 import { readdirSync, existsSync } from 'node:fs';
 const root = new URL('../../', import.meta.url).href;
@@ -42,7 +42,7 @@ registerHooks({
   },
 });
 globalThis.location = { search: '' };
-globalThis.matchMedia = () => ({ matches: false });
+globalThis.matchMedia = () => ({ matches: process.argv.includes('--phone') });
 globalThis.Worker = class {
   constructor(u) {
     if (/smith|th\/karst-worker/.test(u)) throw 1; // the page does that work itself then
@@ -63,6 +63,9 @@ const { Place } = await import(root + 'js/th/kit/place.js'),
   { hypot, max, min, ceil, floor, round, sqrt } = Math,
   dir = new URL('js/th/', root),
   args = process.argv.slice(2),
+  phone = args.includes('--phone'),
+  K = phone ? 0.55 : 1, // as update() and fill() in js/th/kit/place.js
+  KC = phone ? 0.6 : 1,
   over = args.includes('--over') ? +args.splice(args.indexOf('--over'), 2)[1] : 0,
   names = args.filter((n) => !n.startsWith('-')),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
@@ -88,6 +91,7 @@ async function look(name) {
     P = new Place(place, { flat: true }),
     eye = { x: P.at[0], y: P.y0 + 2, z: P.at[1] },
     part = new Map(), // k -> triangles at each level
+    bytes = new Map(), // 'part 3 1' -> what the model weighs
     t0 = performance.now(),
     order = P.order,
     rest = async () => {
@@ -100,6 +104,10 @@ async function look(name) {
     };
   P.order = (what, a, f) =>
     order.call(P, what, a, (o) => {
+      bytes.set(
+        `${what} ${a}`,
+        Object.values(o).reduce((n, q) => n + (q?.[0]?.byteLength ?? q?.byteLength ?? 0), 0),
+      );
       if (what === 'part') (part.get(a[0]) ?? part.set(a[0], [0, 0, 0]).get(a[0]))[a[1]] = o.any ? o.tris : 0;
       if (what === 'part' && a[1] === 1 && o.hits) floors.push(o.hits.floors);
       f(o);
@@ -129,9 +137,18 @@ async function look(name) {
     step = max(5, sqrt(((X1 - X0) * (Z1 - Z0)) / 4000)),
     mean = P.tally.far / max(1, P.parts.filter((p) => !p.of).length),
     level = (p, x, y, z) =>
-      ((d) => (p.of ? (level(p.of, x, y, z) < 2 ? 0 : d < p.close ? 2 : 1) : d < p.near ? (p.close && d < p.close ? 2 : 1) : 0))(
-        gap(p.box, x, y, z),
-      ); // pieces of a finest model: Shape.nook()
+      ((d) =>
+        p.of
+          ? level(p.of, x, y, z) < 2
+            ? 0
+            : d < p.close * K
+              ? 2
+              : 1
+          : d < p.near * K
+            ? p.close && d < p.close * K
+              ? 2
+              : 1
+            : 0)(gap(p.box, x, y, z)); // pieces of a finest model: Shape.nook()
   const count = (x, y, z, who) => {
     let n = 0;
     for (const p of P.parts) {
@@ -144,7 +161,7 @@ async function look(name) {
       let s = 0;
       for (const { p, big } of c.a) {
         const d = hypot(p[0] - x, p[1] - y, p[2] - z) / big;
-        if (d < c.far) s += c.lists[c.close && d < c.close ? 2 : d < c.near ? 1 : 0]?.tris ?? 0;
+        if (d < c.far) s += c.lists[c.close && d < c.close * KC ? 2 : d < c.near * KC ? 1 : 0]?.tris ?? 0;
       }
       n += s;
       who?.push([s, `${c.name} (copies)`]);
@@ -182,7 +199,14 @@ async function look(name) {
     who = [];
   count(B[1], B[2] + 1.7, B[3], who);
   who.sort((a, b) => b[0] - a[0]);
-  const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
+  // what lies on the card there: every level up to the one that is shown; of what is copied each model once
+  const held = (x, y, z) => {
+    let n = 0;
+    for (const p of P.parts) for (let l = level(p, x, y, z); l > 0; l--) n += bytes.get(`part ${[p.k, l]}`) ?? 0; // prettier-ignore
+    for (const [q, m] of bytes) if (!q.startsWith('part')) n += m;
+    return n;
+  };
+  const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}${phone ? `, ${(held(B[1], B[2] + 1.7, B[3]) / 1e6).toFixed(1)} MB` : ''}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
   const more = process.argv.includes('--parts')
     ? P.parts.map((p) => [p, part.get(p.k) ?? [0, 0, 0]]).sort((a, b) => b[1][2] - a[1][2] || b[1][1] - a[1][1]).slice(0, 14).map(([p, q]) => `\n  ${p.name}: ${k(q[1])} within ${p.near} m, ${k(q[2])} within ${p.close} m`).join('') // prettier-ignore
     : '';

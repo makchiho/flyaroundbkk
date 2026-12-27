@@ -14,21 +14,21 @@ const SQUARE = [[-98, 3], [74.6, 3], [75, 28.2], [29, 29.2], [-5.6, 46], [-14, 4
 const TREES = [[-112, -0.5, 'shower', 8], [-104.2, 0.1, 'angsana', 10], [-99.9, 6.3, 'angsana', 11], [-84.8, 6, 'trumpet', 9], [-75, 6.6, 'angsana', 11], [-61.4, 7.1, 'trumpet', 9], [-85.1, 15.3, 'rain', 14], [-71.9, 17.4, 'angsana', 12], [-89.1, 22.1, 'fig', 13], [-57.8, 20.4, 'rain', 14], [22.4, 26.4, 'trumpet', 9], [22.1, 8.6, 'shower', 8], [-25.6, 7.5, 'shower', 8], [-51.2, 7, 'angsana', 10], [-35.9, 6.7, 'trumpet', 9], [67.1, 8.7, 'angsana', 11], [56.9, 8.2, 'trumpet', 9], [48.1, 8.4, 'angsana', 11], [33.3, 8.5, 'trumpet', 9], [34.4, 25.3, 'angsana', 11], [59.8, 24.8, 'rain', 13], [47.5, 24.8, 'fig', 11], [-11.3, 42.5, 'angsana', 11], [-0.3, 38.3, 'trumpet', 9], [-25.5, 40.9, 'angsana', 11], [-47.2, 36.1, 'rain', 13], [-37.8, 38.6, 'trumpet', 9]]; // prettier-ignore
 
 export function build(P) {
-  P.flood(0xffb468, 0.62, 5.5);
+  P.flood(0xffbe80, 0.62, 3.6);
   leaves(P, TREES.map(([x, z, k, h]) => [k, x, z, h]), 0.085); // prettier-ignore
   relaid(P, 'slabs laid anew', [-95, 6, 70, 40], 90, { colour: 0xb4a798, y: 0.056 });
   // ---- the ground: brick-red setts in fields between bands of grey stone, a round of stone before the gate ----
   P.part('square', { solid: false, near: 220 }, (g) => {
     P.paving(g, SQUARE, { mat: 'slabs', colour: 0xb4a798, ink: { age: 0.35 }, lift: 0.05, kerb: 0.12 });
-    const field = (x0, z0, x1, z1) => P.paving(g, rect(x0, z0, x1, z1), { mat: 'setts', colour: 0xa8674e, ink: { age: 0.35 }, lift: 0.075 }); // prettier-ignore
+    const field = (x0, z0, x1, z1) => P.paving(g, rect(x0, z0, x1, z1), { mat: 'setts', colour: 0x8a7168, ink: { age: 0.35 }, lift: 0.075 }); // prettier-ignore
     for (let i = 0; i < 7; i++) field(18 + i * 8, 4.6, 24.8 + i * 8, 15.4), field(18 + i * 8, 16.6, 24.8 + i * 8, 27.4); // prettier-ignore
     for (let i = 0; i < 10; i++) field(-24.8 - i * 8, 4.6, -18 - i * 8, 15.4), i < 8 && field(-24.8 - i * 8, 16.6, -18 - i * 8, 27); // prettier-ignore
     for (let i = 0; i < 4; i++) field(-24.8 - i * 8, 28.2, -18 - i * 8, 34.6);
-    P.paving(g, circle(13.5, 40, 0, 19.5), { mat: 'setts', colour: 0x9c5c46, ink: { age: 0.35 }, lift: 0.08 });
+    P.paving(g, circle(13.5, 40, 0, 19.5), { mat: 'setts', colour: 0x7c655d, ink: { age: 0.35 }, lift: 0.08 });
     P.paving(g, circle(10.4, 36, 0, 19.5), { mat: 'granite', colour: 0xc2b8a8, ink: { age: 0.3 }, lift: 0.095 });
-    P.paving(g, circle(9.7, 36, 0, 19.5), { mat: 'setts', colour: 0xa8674e, ink: { age: 0.35 }, lift: 0.11 });
+    P.paving(g, circle(9.7, 36, 0, 19.5), { mat: 'setts', colour: 0x8a7168, ink: { age: 0.35 }, lift: 0.11 });
     for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, q = (r, d) => [sin(a + d) * r, 19.5 + cos(a + d) * r]; P.paving(g, [q(1.2, 0), q(4.6, 0.2), q(8.6, 0), q(4.6, -0.2)], { mat: 'granite', colour: 0xb9ae9e, ink: { age: 0.3 }, lift: 0.125 }); } // prettier-ignore
-    P.paving(g, rect(-2.6, -9, 2.6, 6), { mat: 'setts', colour: 0x8f5c48, ink: { age: 0.5 }, lift: 0.085 });
+    P.paving(g, rect(-2.6, -9, 2.6, 6), { mat: 'setts', colour: 0x786056, ink: { age: 0.5 }, lift: 0.085 });
     P.paving(g, rect(-97, -4.4, -2.6, -2.3), { mat: 'lawn', ink: { p: 0.2 }, lift: 0.07 });
     P.paving(g, rect(2.6, -4.4, 68, -2.3), { mat: 'lawn', ink: { p: 0.2 }, lift: 0.07 });
   });
@@ -42,7 +42,7 @@ export function build(P) {
     g.ink('teak', 0x3a2418, { age: 0.5, glow: 0.8 }).both((g) => g.box(2.6, 0, -1.2, 0.36, 5.1, 0.42)).box(0, 0, -1.2, 5.2, 0.05, 0.5); // prettier-ignore
   });
   // the wall in stretches, so that only what is near is drawn in full
-  const stretch = (name, x0, x1, ends) => P.part(name, { near: 200, close: 18 }, (g) => g.at((x0 + x1) / 2, 0, 0.05, 0, 1, (g) => townWall(g, x1 - x0, 4.4, 4.5, { ends }))); // prettier-ignore
+  const stretch = (name, x0, x1, ends) => P.part(name, { near: 200, close: 18 }, (g) => g.at((x0 + x1) / 2, 0, 0.05, 0, 1, (g) => townWall(g, x1 - x0, 4.4, 4.5, { ends, seed: x1 + 200 }))); // prettier-ignore
   stretch('wall north', 8.4, 38.4, [false, false]);
   stretch('wall north end', 38.4, 68.2, [false, true]);
   stretch('wall south', -38.4, -8.4, [false, false]);
@@ -59,7 +59,7 @@ export function build(P) {
     for (const x of [12, 15]) g.at(x, 0, 6.6, -6, 1, (g) => g.ink('granite', 0x8a8076, { age: 0.3 }).box(0, 0, 0, 1.3, 0.9, 0.8, { top: [0.96, 0.4] })); // prettier-ignore
   });
   const seats = TREES.filter(([, , k]) => k !== 'shower' && k !== 'trumpet').concat([[-0.3, 38.3], [22.4, 26.4], [-37.8, 38.6]]); // prettier-ignore
-  P.copies('seats round the trees', { near: 70, far: 500, solid: true }, (g) => { const n = g.sides(18, 8); g.ink('bricks', 0xa3614a, { age: 0.4 }).round([[1.75, 0], [1.75, 0.38]], n).ink('granite', 0xbcb2a2, { age: 0.3 }).round([[1.75, 0.38], [1.85, 0.4], [1.85, 0.47], [1.3, 0.47], [1.3, 0.4]], n).ink('lawn', 0x5a6a30, { p: 0.4 }).round([[1.32, 0.38], [0, 0.42]], n); }, seats.map(([x, z]) => [x, 0, z])); // prettier-ignore
+  P.copies('seats round the trees', { near: 70, far: 500, solid: true }, (g) => { const n = g.sides(18, 8); g.ink('bricks', 0x866250, { age: 0.4 }).round([[1.75, 0], [1.75, 0.38]], n).ink('granite', 0xbcb2a2, { age: 0.3 }).round([[1.75, 0.38], [1.85, 0.4], [1.85, 0.47], [1.3, 0.47], [1.3, 0.4]], n).ink('lawn', 0x5a6a30, { p: 0.4 }).round([[1.32, 0.38], [0, 0.42]], n); }, seats.map(([x, z]) => [x, 0, z])); // prettier-ignore
   for (const [x, z, k, h] of TREES) P.tree(k, x, z, h, { wide: 5, lamp: 9 });
   P.part('beds', { near: 90 }, (g) => {
     for (const s of [-1, 1]) hedge(g, [[s * 10, 3.6], [s * 36, 3.6]], 0.7, 0.55, 0x4a6a2c, 0.5); // prettier-ignore
@@ -118,12 +118,12 @@ export function build(P) {
   P.copies('banners', { near: 80, far: 500 }, (g) => tung(g, 7.6, 0.5, COPY), [-1, 1].flatMap((s) => [0, 1].map((i) => [s * (9.4 + i * 1.8), 0, 5.4, s * 10, 1 - i * 0.08, [0xe8b84a, 0xf0ece0][i]]))); // prettier-ignore
   P.copies('flags', { near: 60, far: 400 }, (g) => flag(g, 6, 1.5, [[0xc02a2a, 1], [0xf4f0e8, 1], [0x2a3a7a, 2], [0xf4f0e8, 1], [0xc02a2a, 1]]), [34, 44, 54, 64].map((x) => [x, 0, 28.6, -20])); // prettier-ignore
   const posts = [[14, 16.4], [-14, 16.4], [36, 17.2], [48, 17.2], [66, 16], [-30, 26], [-46, 28], [-62, 16], [-78, 24], [-95, 12], [-18, 42], [8, 36.5], [66, 27], [-8, -5.2], [8, -5.2]]; // prettier-ignore
-  for (const [x, z] of posts) P.lamp(x, 3.8, z, 0.6, 0xffcf96);
+  for (const [x, z] of posts) P.lamp(x, 3.8, z, 0.42, 0xffdcb0);
   P.copies('lamp posts', { near: 60, far: 500 }, (g) => lampPost(g, 3.8, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([x, z]) => [x, 0, z])); // prettier-ignore
   // lamps in the grass that light the wall
   const spots = [14, 24, 34, 46, 58, -14, -24, -34, -46, -58, -70, -82, -94].map((x) => [x, 0, 4.4]);
   P.copies('floodlights', { near: 30, far: 90 }, (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.36, 0.3, 0.2).ink('lamp', 0xffd090).box(0, 0.06, -0.11, 0.3, 0.2, 0.02), spots); // prettier-ignore
-  for (const [x, , z] of spots) P.lamp(x, 1, z - 1, 0.35, 0xffa850, { spark: false });
+  for (const [x, , z] of spots) P.lamp(x, 1, z - 1, 0.24, 0xffbe7c, { spark: false });
   fountains(P, [[91, -0.55, 14.9, 1.1], [-131, -1.5, 11.4, 1]]); // prettier-ignore
 
   pigeons(P, -13, 21, 7);
