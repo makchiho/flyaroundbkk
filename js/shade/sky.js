@@ -936,7 +936,7 @@ vec3 streets(vec3 s) {
 }
 // the sun in a pocket of damp air (js/sky/damp.js), s: how much of it the way to the eye has met
 vec3 damp(vec3 c, float s, float mu) {
-  return c * (1. - .2 * min(s, 1.)) + uSunCol * s * (.24 + .5 * pow(mu, 3.) + 1.2 * pow(mu, 16.));
+  return c * (1. - .07 * min(s, 1.)) + mix(uSunCol, vec3(dot(uSunCol, vec3(.3, .55, .15))), .4) * s * (.30 + .75 * pow(mu, 3.) + 1. * pow(mu, 16.));
 }
 // how much haze lies on the way to a point
 float air(float y0, float y1, float d) {
