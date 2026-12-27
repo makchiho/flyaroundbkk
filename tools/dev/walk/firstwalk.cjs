@@ -45,7 +45,7 @@ const [co, out, query = ''] = process.argv.slice(2);
     for (let k = 0; k < 12; k++) {
       shots.push((await p.screenshot({ timeout: 90000 })).toString('base64'));
       console.log('picture', k, 'at', sec(t1), 's');
-      await p.waitForTimeout(k < 8 ? 1500 : 4000);
+      await p.waitForTimeout(k < 10 ? 700 : 3000);
     }
     console.log(await p.evaluate(() => L.join('\n')));
     const q = await b.newPage({ viewport: { width: 2560, height: 1080 } });
