@@ -577,7 +577,10 @@ export function sample(E, N, step = 0, padded = true) {
     if (!isSea(E, N)) return padded ? level(E, N, distant(E, N), raw, ready) : distant(E, N);
     S.water = S.near = 0;
     S.shore = 300;
-    return Math.min(-4, -0.03 * (whole?.d?.[spot(E, N)] ?? 1000));
+    const sea = Math.min(-4, -0.03 * (whole?.d?.[spot(E, N)] ?? 1000)),
+      g = padded && flow(E, N) !== undefined ? level(E, N, sea, raw, ready) : sea; // a rock that a place has set up in the open sea
+    if (g > 0) S.water = null;
+    return g;
   }
   const x = (E - t.e) / STEP,
     y = (N - t.n) / STEP,
@@ -820,7 +823,7 @@ function cutWater(E, N) {
 export function water(E, N) {
   if (old(E, N)) return null;
   const t = find(E, N);
-  if (!t) return whole && distant(E, N) < -0.5 ? 0 : null;
+  if (!t) return whole && distant(E, N) < -0.5 && !(flow(E, N) === 0 && sample(E, N, 0) > 0) ? 0 : null;
   if (touched(E, N)) return cutWater(E, N); // a place may have cut an island down below the sea, or taken a pond away
   return shore(t, E, N) > 0 ? mix(RIVER, surface(t, E, N), rise(E, N)) : null;
 }

@@ -6,7 +6,7 @@
 import { TWIGS } from './twigs.js';
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
-const { sin, cos, atan2, hypot, max, min, floor, PI, abs } = Math,
+const { sin, cos, atan2, hypot, max, min, floor, PI, abs, sqrt } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -434,6 +434,36 @@ export function moths(lamps, c, put) {
   });
 }
 // ---- fish: a school keeps together, turns as one and gives way to whoever comes too close ----
+// a stream of fish that goes round and round at one place, each a little behind the next; barracuda hang in it like a slow tower
+export function ring(h, c, swim) {
+  const { a, b, y, tall, thick, share } = h.ring,
+    { look, size } = h.fish,
+    { me, T } = c,
+    pace = look === 'fusilier' ? 1.5 : look === 'barracuda' ? 0.55 : 0.22,
+    way = dice(h.seed, 1) < 0.5 ? 1 : -1,
+    w = (way * pace) / ((a + b) / 2);
+  for (let m = 0; m < h.n; m++) {
+    const s = h.seed + m * 7919,
+      q = w * T - way * share * TAU * (dice(s, 2) + 0.02 * sin(T * 0.23 + s)),
+      // the nearer to the middle of the stream the more of them
+      r = (dice(s, 3) + dice(s, 4) - 1) * thick + 0.12 * sin(T * 0.7 + s),
+      wide = share < 1 ? 1 : 0.35 + 0.65 * sqrt(dice(s, 5)),
+      bent = 1 + 0.12 * sin(3 * q + h.seed) * (share < 1);
+    let x = h.x + cos(q) * (a * wide * bent + r),
+      z = h.z + sin(q) * (b * wide * bent + r),
+      Y = y + (dice(s, 6) - 0.5) * tall + 0.6 * sin(2 * q + 1) * (share < 1) + 0.1 * sin(T * 0.5 + s);
+    const level = c.w.water(x, z);
+    if (level === null) continue;
+    Y = min(level - 0.4, max(c.w.ground(x, z) + 0.6, level + Y));
+    const ex = x - me.x,
+      ez = z - me.z,
+      e = hypot(ex, ez, Y - me.y),
+      R = 1.6 + size;
+    if (e < R) ((x += (ex / (e + 0.05)) * (R - e)), (z += (ez / (e + 0.05)) * (R - e)));
+    const yaw = atan2(-cos(q) * b * way, -sin(q) * a * way) + 0.12 * sin(T * 0.6 + s);
+    swim(look, x, Y, z, yaw, 0.06 * sin(T * 0.3 + s), T * (look === 'barracuda' ? 4 : 9) + s, dice(s, 7), size * (0.8 + 0.4 * dice(s, 8)), level, 0.07, look === 'barracuda' ? 0.5 : 1); // prettier-ignore
+  }
+}
 export function school(h, c, swim) {
   const { seed } = h,
     t = c.T,

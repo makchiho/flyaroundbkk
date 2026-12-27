@@ -178,6 +178,8 @@ export const FAMOUS = [
   ['khao-sok', 'Cheow Lan Lake', 'ทะเลสาบเชี่ยวหลาน', 98.7087, 8.9971, 'w', 9000, 'Limestone rising out of green water.', 'เขาหินปูนเหนือน้ำเขียว'],
   ['khao-lak', 'Khao Lak', 'เขาหลัก', 98.2340, 8.6370, 'b', 5000, 'Long beach, short street.', 'หาดยาว ถนนสั้น'],
   ['similan', 'Similan Islands', 'หมู่เกาะสิมิลัน', 97.6430, 8.6530, 'i', 6000, 'Sail Rock and very blue water.', 'หินเรือใบกับน้ำสีฟ้า'],
+  ['richelieu', 'Richelieu Rock', 'หินริเชลิว', 98.0235, 9.3645, 'i', 900, 'Dive among purple corals. A whale shark, with luck.', 'ดำน้ำชมปะการังสีม่วง โชคดีอาจเจอฉลามวาฬ'],
+  ['sail-rock', 'Sail Rock', 'หินใบ', 99.9885, 9.9445, 'i', 900, 'A lone rock in the Gulf with a whirl of fish round it.', 'หินโดดเดี่ยวกลางอ่าวไทยกับฝูงปลา'],
   ['ao-phangnga', 'Phangnga Bay', 'อ่าวพังงา', 98.5010, 8.2750, 'w', 15000, 'Stone towers standing in green water.', 'เขาหินกลางทะเลเขียว'],
   ['khao-phing-kan', 'Khao Phing Kan', 'เขาพิงกัน', 98.50061, 8.27455, 'i', 300, 'The nail-shaped rock from the film.', 'เขาตะปูในหนังสายลับ'],
   ['ko-panyi', 'Ko Panyi', 'เกาะปันหยี', 98.5010, 8.3360, 'd', 350, 'A village on stilts with a floating pitch.', 'หมู่บ้านบนเสาและสนามบอลลอยน้ำ'],

@@ -601,5 +601,45 @@ for (const kind of ['dog', 'cat', 'hen']) {
   for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
+// the schools at the rocks in the open sea: never in the rock, out of the water or anywhere by a leap, and heads first
+{
+  const { ring } = await import('../../js/th/animals/flocks.js'),
+    { SITES } = await import('../../js/th/animals/sites.js');
+  for (const [id, lon] of [
+    ['richelieu', 98.0235],
+    ['sail-rock', 99.9885],
+  ]) {
+    const rock = await import(`../../js/th/${id}/rock.js`),
+      site = SITES.find((q) => q.schools && q.lon === lon),
+      ground = (x, z) => rock.height(x, z),
+      w = { water: (x, z) => (ground(x, z) < 0 ? 0 : null), ground };
+    ok(site?.schools.length === 3, `${id} has its schools`);
+    for (const [k, [look, n, [e, u, y], a, b, tall, thick, share]] of site.schools.entries()) {
+      const h = { x: e, z: -u, n, seed: 7001 + k * 977, fish: { look, size: 0.3 }, ring: { a, b, y, tall, thick, share } },
+        at = (T) => {
+          const L = [];
+          ring(h, { T, w, me: { x: 1e4, y: 0, z: 0 } }, (_, x, Y, z, yaw) => L.push([x, Y, z, yaw]));
+          return L;
+        };
+      let gone = 0, low = 1e9, top = -1e9, leap = 0, ahead = 0, all = 0; // prettier-ignore
+      for (let T = 0; T < 900; T += 37) {
+        const p = at(T), q = at(T + 0.05); // prettier-ignore
+        gone = max(gone, n - p.length);
+        for (const [i, f] of p.entries()) {
+          const d = [q[i][0] - f[0], q[i][2] - f[2]];
+          low = Math.min(low, f[1] - ground(f[0], f[2]));
+          top = max(top, f[1]);
+          leap = max(leap, hypot(...d, q[i][1] - f[1]) / 0.05);
+          ahead += d[0] * cos(f[3]) - d[1] * sin(f[3]) > 0;
+          all++;
+        }
+      }
+      console.log(
+        `${id}, ${look}: ${low.toFixed(1)} m over the rock, up to ${top.toFixed(1)}, ${leap.toFixed(1)} m/s, ${((ahead / all) * 100).toFixed(0)} % heads first`,
+      );
+      ok(gone < n * 0.05 && low > 0.3 && top < -0.3 && leap < 8 && ahead > all * 0.9, `${id}: ${look} swim in open water`);
+    }
+  }
+}
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

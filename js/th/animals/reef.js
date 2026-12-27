@@ -10,11 +10,13 @@ import { dice } from '../../play/online/clock.js';
 import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
+import { water } from '../../land/sea.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
   TILE = 16,
-  STEP = 1.6; // metres from one coral to the next
+  STEP = 1.6, // metres from one coral to the next
+  SANDS = -28; // how high the sand lies round the foot of the rocks that come up out of deep water (pinnacle.js)
 const uAt = v(new THREE.Vector3()),
   uT = v(0);
 export const stat = { corals: 0, tris: 0, calls: 0 };
@@ -30,7 +32,7 @@ vec2 cups(vec3 p) { vec3 i = floor(p - .5), f = p - i; float d = 9., n = 0.;
   return vec2(d, n); }`;
 const VS = `
 precision highp float;
-attribute vec4 iA, iB; // place from uAt, size; kind, turn, seed, height of the surface from uAt
+attribute vec4 iA, iB; // place from uAt, size; kind, turn (+ 8 for every tenth it leans over that way), seed, height of the surface from uAt
 uniform vec3 uAt;
 uniform float uT;
 varying vec3 vP, vN, vL;
@@ -76,7 +78,8 @@ void main() {
   p.xz *= .85 + .3 * hh(vec3(floor(uv.y + .5), s * 91., 1.));
   if (k > 7.5) { p += n * .035; p *= vec3(1.05, .62, 1.05); } // cauliflower: short and thick
   else if (k > 6.5) { // soft: thick arms that go with the swell
-    p += n * .028; p.y *= .8; float q = max(p.y, 0.);
+    // a pale stem, and at the ends of its arms thick tufts of polyps
+    float tuft = smoothstep(.35, .95, vTip); p += n * (.03 + .045 * tuft); p.xz *= 1.15; p.y *= .8; float q = max(p.y, 0.);
     p.xz += q * q * (.30 * vec2(sin(uT * .8 + iA.x * .7), cos(uT * .63 + iA.z * .7)) + .10 * sin(uT * 1.7 + 9. * p.zx + s * 9.));
   }
 #else
@@ -92,8 +95,14 @@ void main() {
     if (dot(n, n) < 1e-9) n = vec3(0., 1., 0.);
   }
 #endif
-  float c = cos(iB.y), d = sin(iB.y);
+  // on a wall it stands out from the rock: turned about itself by its seed, leant over, and turned to where the wall looks
+  float lean = floor(iB.y / 8.), az = iB.y - 8. * lean, c = cos(az), d = sin(az);
   mat3 M = mat3(c, 0., -d, 0., 1., 0., d, 0., c);
+  if (lean > .5) {
+    float q = lean * .1, e = cos(q), f = sin(q), g = s * 40., i = cos(g), j = sin(g);
+    if (k > 4.5 && k < 5.5) { i = 1.; j = 0.; } // fans stand upright, their edge to the wall
+    M = M * mat3(e, -f, 0., f, e, 0., 0., 0., 1.) * mat3(i, 0., -j, 0., 1., 0., j, 0., i);
+  }
   vL = p; // its own measure, for the pattern
   vK = vec3(k, s, iA.w);
   vN = M * normalize(n);
@@ -127,7 +136,8 @@ void main() {
     a = pick < .34 ? vec3(.82, .10, .10) : pick < .62 ? vec3(.92, .34, .06) : pick < .78 ? vec3(.78, .14, .42) : pick < .9 ? vec3(.46, .16, .58) : vec3(.72, .62, .46);
   else // cauliflower
     a = pick < .45 ? vec3(.46, .20, .24) : pick < .75 ? vec3(.40, .30, .13) : vec3(.27, .32, .13);
-  a = mix(a * .7, a * 1.15 + vec3(.24, .22, .20), smoothstep(.45, 1., vTip) * (k < 6.5 ? .9 : k < 7.5 ? .35 : .55));
+  if (k > 6.5 && k < 7.5) a = mix(vec3(.62, .44, .52), a * (.75 + .6 * n2), smoothstep(.2, .6, vTip));
+  else a = mix(a * .7, a * 1.15 + vec3(.24, .22, .20), smoothstep(.45, 1., vTip) * (k < 6.5 ? .9 : .55));
   { vec2 c = cups(m * (k < 7.5 && k > 6.5 ? 90. : 130.)); float f = smoothstep(.0032, .0009, px); a *= mix(1., .62 + .75 * smoothstep(.12, .5, c.x), f); h += .0022 * smoothstep(.1, .5, c.x) * f; }
   a = mix(a, vec3(.17, .16, .09) * (.6 + n2), smoothstep(.42, .1, vTip) * .8); // the old wood at the foot is overgrown
 #else
@@ -314,17 +324,77 @@ export function init() {
   herds = [
     [
       make(sheet(44, 20), Math.round(15 * k), round),
-      make(sheet(20, 8), Math.round(100 * k), round),
-      make(sheet(11, 4), Math.round(640 * k), round),
+      make(sheet(20, 8), Math.round(170 * k), round),
+      make(sheet(11, 4), Math.round(620 * k), round),
     ],
-    [make(bush(7, 7), Math.round(22 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
+    [make(bush(7, 7), Math.round(40 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
   ];
 }
 // ---- what grows where ----
 const smooth = (a, b, x) => ((x = Math.min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 const tiles = new Map(); // 'i,j' of 16 m squares -> [[E, N, y, level, kind, size, turn, seed], ...]
-function plant(i, j, rich, w) {
-  const out = [];
+// On the steep sides of a rock: soft corals above all, fans, sponges, crusts of boulder coral; which of them, by what the site says
+const WALLS = {
+  soft: [[0.6, 7], [0.72, 5], [0.79, 8], [0.85, 3], [0.94, 0], [1, 4]],
+  mixed: [[0.24, 7], [0.34, 5], [0.5, 8], [0.62, 3], [0.86, 0], [1, 4]],
+}; // prettier-ignore
+const PURPLE = [0.63, 0.93]; // seeds whose soft corals are pink and violet: see `pick` in the shader
+function cling(i, j, site, w) {
+  const out = [],
+    L = WALLS[site.wall];
+  for (let a = 0; a * STEP < TILE; a++)
+    for (let b = 0; b * STEP < TILE; b++) {
+      const E0 = i * TILE + (a + 0.5) * STEP,
+        N0 = j * TILE + (b + 0.5) * STEP,
+        y0 = w.rock(E0, N0);
+      if (y0 === null) continue;
+      const gE = (w.rock(E0 + 0.7, N0) - w.rock(E0 - 0.7, N0)) / 1.4,
+        gN = (w.rock(E0, N0 + 0.7) - w.rock(E0, N0 - 0.7)) / 1.4,
+        slope = hypot(gE, gN);
+      if (slope < 0.45 && y0 < -24) continue; // the sand at its foot
+      // as many as the wall has room for, seen from the side
+      const many = Math.min(16, 2.6 * Math.sqrt(1 + slope * slope)) * site.rich;
+      for (let t = 0; t < many; t++) {
+        const d = (k) => dice(i * 7 + a, j * 7 + b, 200 + t * 20 + k);
+        if (t + d(1) > many) break;
+        const E = E0 + (d(2) - 0.5) * STEP,
+          N = N0 + (d(3) - 0.5) * STEP,
+          y = w.rock(E, N);
+        if (y === null || y > -0.9) continue;
+        const lean = Math.round(Math.min(1.3, Math.atan(slope) * 0.95) * 10),
+          q = d(4),
+          patch = 0.5 + 0.5 * sin(E / 7 + y / 3 + 2 * sin(N / 9)) * cos(N / 6 - y / 4),
+          // level places and the head near the light: tables, staghorn, boulders, brains, carpets of cauliflower
+          kind =
+            slope < 0.7 && y > -11
+              ? q < 0.24
+                ? 0
+                : q < 0.36
+                  ? 1
+                  : q < 0.52
+                    ? 2
+                    : q < 0.68
+                      ? 6
+                      : q < 0.84
+                        ? 8
+                        : 7
+              : L.find(([p]) => q * (0.7 + 0.5 * patch) <= p || p === 1)[1],
+          big = [1.1, 0.7, 0.9, 0.75, 0.55, 1, 0.85, 0.62, 0.42][kind] * (0.4 + 0.9 * d(6) ** 1.7),
+          size = Math.min(big, -y * 0.5),
+          seed =
+            kind === 7 && site.wall === 'soft' && d(8) < 0.8
+              ? (floor(d(9) * 13) + PURPLE[0] + (PURPLE[1] - PURPLE[0]) * d(7)) / 13.7
+              : d(7),
+          az = Math.atan2(-gN, -gE); // downhill is where the wall looks
+        out.push([E, N, y - (kind < 2 ? 0.3 : 0.06) * size, 0, kind, size, (lean ? (az + 2 * PI) % (2 * PI) : d(5) * 2 * PI) + 8 * lean, seed % 1]); // prettier-ignore
+      }
+    }
+  return out;
+}
+function plant(i, j, site, w) {
+  if (site.wall) return cling(i, j, site, w).sort((a, b) => b[5] - a[5]);
+  const rich = site.rich ?? 0.7,
+    out = [];
   for (let a = 0; a * STEP < TILE; a++)
     for (let b = 0; b * STEP < TILE; b++) {
       const s = [i * 7 + a, j * 7 + b],
@@ -395,8 +465,8 @@ function plant(i, j, rich, w) {
 // a diver swims round the heads, over the clams and under the plates: two round steps to a head, a disc to a plate
 function firm(key, L) {
   const posts = [];
-  for (const [E, N, y, , kind, s] of L) {
-    if (s < 0.35 || (kind > 2 && kind !== 10)) continue;
+  for (const [E, N, y, , kind, s, turn] of L) {
+    if (turn >= 24 || s < 0.35 || (kind > 2 && kind !== 10)) continue;
     const [x, z] = toScene(E, N);
     if (kind === 2) posts.push(x, z, s * 0.85, y + s * 0.44, y + s * 0.58);
     else if (kind === 10) posts.push(x, z, s * 0.7, y - 0.2, y + s * 0.6);
@@ -514,7 +584,7 @@ function* choose(E, N, x, y0, z, R) {
       h = L.find(
         (h, i) =>
           i === L.length - 1 ||
-          (d < (i || L.length < 3 ? 11 + 6 * size + (kind === 4 ? 8 : 0) : 3 + 4 * size) - fine && h.m < h.most),
+          (d < (i ? 11 + 6 * size + (kind === 4 ? 8 : 0) : L.length < 3 ? 12 + 6 * size : 3 + 4 * size) - fine && h.m < h.most),
       );
     if (h.m >= h.most) continue;
     const o = h.m++ * 4;
@@ -561,6 +631,8 @@ export function update(eye, T, sites, w, swim) {
   else if (!among && camera.closest === NIGH) camera.closest = undefined;
   if (!site || eye.y > 45) return show(false);
   if (!herds) init();
+  if (site.wall) water.uReef.value.set(...toScene(site.E, site.N), site.r + 40, SANDS);
+  else water.uReef.value.z = 0;
   uT.value = T % 4096;
   const R = Q.near < 2000 ? 40 : 66,
     I = floor(E / TILE),
@@ -574,7 +646,7 @@ export function update(eye, T, sites, w, swim) {
       waits++;
       later(() => {
         waits--;
-        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site.rich ?? 0.7, w)) : []);
+        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site, w)) : []);
         stale = true;
       });
     }
