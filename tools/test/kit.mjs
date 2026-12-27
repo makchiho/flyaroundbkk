@@ -115,7 +115,9 @@ for (const yaw of [0, 33, 90, 270]) {
 }
 // ---- the roofs of ordinary temple halls: the shares are whole, and numbers and shader choose alike ----
 {
-  const up = TEMPLE_ROOF.match(/TR_UPTO\[\d+\] = float\[\d+\]\(([^)]*)\)/)[1].split(',').map(Number),
+  const up = TEMPLE_ROOF.match(/TR_UPTO\[\d+\] = float\[\d+\]\(([^)]*)\)/)[1]
+      .split(',')
+      .map(Number),
     n = TEMPLE_ROOFS.length;
   for (let g = 0; g < 7; g++) {
     check(TEMPLE_ROOFS.reduce((q, r) => q + r.share[g], 0) === 100, 'shares of roofs in region', g);

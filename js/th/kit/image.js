@@ -156,7 +156,9 @@ export function cellOf(g, h) {
   if (!g.fine) return 0;
   const c = g.close
     ? max(h > 6 ? 0.0135 : h > 4 ? 0.021 : 0.028, h < 0.9 ? 0.042 / h : min(0.046, 0.05 / h))
-    : max(0.024, 0.06 / h);
+    : h > 1.28 && h < 2.2
+      ? 0.044 // a small one: as light as the tubes, but with its robe and its folds
+      : max(0.024, 0.06 / h);
   return c > 0.047 ? 0 : c;
 }
 // the body, its robe a little thicker than the skin, with a hem along every edge
