@@ -363,6 +363,8 @@ async function drive({ city, country, brief, skins, mains }) {
     });
   };
   if (city) {
+    // the page begins at a park, whose lamps come with its paths: on a busy machine later than everything else there
+    await attempt('lamps of a park', settle, must(/^js\/lights\.js/));
     // every site of the city that has a folder of its own
     for (const [n, L] of [...places].filter(([n]) => !/^(siam|th:)/.test(n)))
       await attempt(n, () => fly(L[0][0], -L[0][1], 150, 0), new RegExp(`^js/lm/${n}/`));
