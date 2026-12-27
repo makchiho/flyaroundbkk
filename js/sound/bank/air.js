@@ -139,7 +139,7 @@ export const air = {
   'sea.wave': { n: 5, level: -25, ref: 14, reach: 420, make: (sr, r, k) => wave(sr, r, r.to(7, 9.5), 0.55 + 0.1 * k) },
   'sea.ripple': { n: 5, level: -30, ref: 10, reach: 260, make: (sr, r) => wave(sr, r, r.to(4.5, 6.5), 0.3) },
   // head under water: the ears close, somewhere bubbles go up
-  'water.under': { loop: true, level: -30, sr: 24000, make(sr, r) {
+  'water.under': { loop: true, level: -30, sr: 32000, make(sr, r) {
     const n = bed(sr, r, 12, brown, ['low', 260, 0.7], ['high', 35]);
     return breathe(sr, r, 12, bubbles(sr, r, 12, 5, 240, 900, 16).map((d, c) => add(gain(d, 0.35), n[c], 0, 0.8)), 0.25);
   } },
@@ -179,7 +179,7 @@ export const air = {
       return slow(w, (t) => 0.75 + 0.25 * sin((TAU * 2 * t) / sec + k[2][1]), sr);
     });
   } },
-  'wind.low': { loop: true, level: -33, sr: 24000, make: (sr, r) => breathe(sr, r, 14, bed(sr, r, 14, brown, ['low', 300, 0.6], ['high', 40]), 0.3) },
+  'wind.low': { loop: true, level: -33, sr: 32000, make: (sr, r) => breathe(sr, r, 14, bed(sr, r, 14, brown, ['low', 300, 0.6], ['high', 40]), 0.3) },
   // rushing past the ears: used with a filter that opens with speed
   rush: { loop: true, level: -28, make: (sr, r) => breathe(sr, r, 8, bed(sr, r, 8, pink, ['high', 120]), 0.07, [3, 5, 8, 13]) },
   bamboo: { n: 5, level: -36, ref: 6, reach: 60, make(sr, r) {

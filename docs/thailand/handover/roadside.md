@@ -28,6 +28,10 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
 - `shade.js` moves whole things a hand's breadth towards the eye, never their feet alone: faces then tip and swallow what is printed on them.
 - `collect.js` hands its work out in slices (`rest()`); the scene's origin may move in between, so the cell's middle is read afresh each time.
+- `country.js` what a village shares (hall with loudspeakers, gate of a school) and the fences of its plots; models in `models/country.js`. A cell of
+  1,250 m with fewer than `TOWN` = 1,000 houses (`catalog.js`) is a village: no pavement on its lanes (js/mod/citystreets.js), no gutters, no city
+  fences (js/mod/signs.js), bins of old tyres. Rain jars, walking tractors, straw and drying rice stand by the houses (`GEAR` in `yards.js`), by part
+  of the country; in dense cells up to 2,200 houses less often. Schools are the houses the map knows as such.
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
@@ -76,6 +80,9 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
 - Bangkok's bins, bags, crates, stools, planters, sandwich boards and poles from close by, beside those of `main`: none worse. Chatuchak looks as on
   `main` (one stall seen).
+- An Isan village (103.4560,14.9280) and streets by Lampang at eye level, day and night; one street in Nan. Mine there: 165,000 to 285,000 triangles at
+  full quality, whole frame 2.6 to 3.2 million.
+- Trees of the forest may grow through a school's gate or before a hall: the rules do not know them.
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 
 ## Known faults and doubts, worst first

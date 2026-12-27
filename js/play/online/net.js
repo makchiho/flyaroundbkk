@@ -1,6 +1,6 @@
 // The connection to the other players: who is there, where they are, what they say. No picture and no page in here, so that the tests and the
 // bots (server/bots.mjs) use the very same code. The game talks to index.js, not to this.
-import { M, BYE, VERSION, AREA, In, Out, readMove, writeMove, moveLength, writeLook, readLook, writePlay, readPlay, areaOf } from './wire.js'; // prettier-ignore
+import { M, BYE, VERSION, HIDDEN, AREA, In, Out, readMove, writeMove, moveLength, writeLook, readLook, writePlay, readPlay, areaOf } from './wire.js'; // prettier-ignore
 import { Teller, Track } from './track.js';
 const steady = () => performance.now(),
   ALIVE = 40000, // ms without a word after which a sign of life is due
@@ -36,8 +36,10 @@ class Line {
     this.ws.binaryType = 'arraybuffer';
     this.ws.onopen = () => {
       this.asked = steady();
-      const o = new Out().u8(M.HELLO).u8(VERSION).bytes(net.secret);
+      const o = new Out().u8(M.HELLO).u8(VERSION).bytes(net.secret).bytes(net.device);
       this.send(writeLook(o, net.look));
+      for (let i = 0; i < net.hidden.length; i += 32)
+        this.send(net.hidden.slice(i, i + 32).reduce((o, m) => o.u32(m), new Out().u8(M.HIDE)));
     };
     this.ws.onmessage = (e) => {
       if (typeof e.data === 'string') return;
@@ -64,13 +66,14 @@ class Line {
   }
 }
 export class Net {
-  state = 'alone'; // 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page has to be loaded anew)
+  state = 'alone'; // 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page has to be loaded anew) | 'rooms' (there are only rooms)
   others = new Map(); // tag -> Other
   tag = 0;
   players = 0; // in the whole world
   pace = 1;
   code = '';
   open = false;
+  world = false; // is there an open world at all, or only rooms
   riding = null; // { on: Other, seat }
   lines = new Set();
   teller = new Teller();
@@ -86,9 +89,18 @@ export class Net {
   near = { d: Infinity, n: 0, pace: 1 };
   lazy = 0; // seconds between two looks at the others: none in the game, for bots by the hundred half a second
   wait = 0;
+  // device: a secret like that of the tab, but it stays, and only the server sees it; hidden: the marks of whom this device has hidden (server/hall.js)
   // clock: clock.js or something like it; socket: makes a WebSocket
-  constructor({ url, clock, secret, look, socket = (u) => new WebSocket(u) }) {
-    Object.assign(this, { url, clock, secret, look, socket });
+  constructor({
+    url,
+    clock,
+    secret,
+    device = crypto.getRandomValues(new Uint8Array(8)),
+    hidden = [],
+    look,
+    socket = (u) => new WebSocket(u),
+  }) {
+    Object.assign(this, { url, clock, secret, device, hidden, look, socket });
   }
   on(event, f) {
     (this.ears[event] ??= []).push(f);
@@ -144,6 +156,10 @@ export class Net {
     if (code === BYE.version) {
       this.want = false;
       return this.set('old');
+    }
+    if (code === BYE.rooms) {
+      this.want = false;
+      return this.set('rooms');
     }
     if (code === BYE.day) {
       const wait = Math.max(60e3, +reason - this.clock.now() || 0);
@@ -227,6 +243,7 @@ export class Net {
       this.players = r.u16();
       this.pace = r.u8() / 100;
       l.hall = r.u16();
+      this.world = !!(r.u8() & 1);
       clearTimeout(l.late);
       // the same hall twice: the older line goes, the server has seen to it
       this.stamp(t, steady() - l.asked);
@@ -271,6 +288,14 @@ export class Net {
     } else if (what === M.PLAY) {
       const o = l.slots[r.u8()];
       if (o) this.tell('play', o, readPlay(r, now));
+    } else if (what === M.HIDE) {
+      const mark = r.u32();
+      this.hidden = [...this.hidden.filter((m) => m !== mark), mark].slice(-HIDDEN);
+      this.tell('hidden', this.hidden);
+    } else if (what === M.VISIT) {
+      const o = l.slots[r.u8()],
+        w = r.u8();
+      if (o?.friend) this.tell('visit', o, w);
     } else if (what === M.NEWS) {
       this.pace = r.u8() / 100;
       this.players = r.u16();
@@ -322,7 +347,8 @@ export class Net {
     );
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
   block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
-  forgive = () => this.all(new Out().u8(M.BLOCK).u8(0));
+  visit = (o, w = 0) => this.to(o, (n) => new Out().u8(M.VISIT).u8(n).u8(w));
+  forgive = () => ((this.hidden = []), this.all(new Out().u8(M.BLOCK).u8(0)));
 
   // Once a frame. me: a state (wire.js) of mine, dt in seconds
   step(me, dt) {

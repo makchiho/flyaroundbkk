@@ -74,14 +74,19 @@ export function bays(g, l, h, what, { t = 0.12, inside = 0xe4d8b0 } = {}) {
   [...what].forEach((c, i) => {
     const x = -l / 2 + (i + 0.5) * b;
     if (c === 'd') holes.push({ x, y: 0, w: b * 0.62, h: 2.45 });
-    if (c === 'o') holes.push({ x, y: 0, w: b - 0.16, h: 2.75 });
+    if (c === 'o' && what[i - 1] !== 'o') {
+      // open bays side by side are one way through, without posts to run into
+      let k = 1;
+      while (what[i + k] === 'o') k++;
+      holes.push({ x: x + ((k - 1) * b) / 2, y: 0, w: k * b - 0.16, h: 2.75 });
+    }
     if (c === 'w') holes.push({ x, y: 0.98, w: b * 0.62, h: 1.5 });
     if (c === 't') holes.push({ x, y: 1.05, w: b * 0.6, h: 0.95 });
   });
   wall(g, l, h, t, holes, { mat: 'paint', colour: CREAM, o: { age: 0.3 }, inside: ['paint', inside, { age: 0.2 }] });
   if (!g.fine) return;
   red(g);
-  for (let i = 0; i <= n; i++) g.box(-l / 2 + i * b, 0, 0.03, 0.13, h, 0.1);
+  for (let i = 0; i <= n; i++) { const y = what[i - 1] === 'o' && what[i] === 'o' ? 2.76 : 0; g.box(-l / 2 + i * b, y, 0.03, 0.13, h - y, 0.1); } // prettier-ignore
   g.box(0, h - 0.14, 0.03, l, 0.14, 0.12, { under: true }).box(0, 2.76, 0.03, l, 0.11, 0.1, { under: true });
   [...what].forEach((c, i) => {
     const a = b * 0.31;
@@ -102,7 +107,7 @@ export function bays(g, l, h, what, { t = 0.12, inside = 0xe4d8b0 } = {}) {
       for (const s of [-1, 1])
         g.at(s * a, y0, 0.03, s * (180 - turned) * -1, 1, (g) => {
           g.move((-s * a) / 2, 0, 0);
-          g.ink('door', 0x8a3a26, { age: 0.3 }).box(0, 0.02, 0, a, H - 0.04, 0.04, { under: true });
+          g.ink('paint', 0x8a3a26, { age: 0.4 }).box(0, 0.02, 0, a, H - 0.04, 0.04, { under: true });
           if (g.close)
             for (let k = 0; k < 9; k++) red(g).box(0, 0.12 + (k * (H - 0.3)) / 9, 0, a * 0.8, 0.05, 0.065, { under: true });
         });

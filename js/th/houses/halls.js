@@ -1,7 +1,7 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
-import { FIRMS } from './rules.js';
+import { FIRMS, roofLook } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
 import { look } from './homes.js';
@@ -368,7 +368,7 @@ function inside(m, b, fine) {
 export function canopy(m, b, env, detail) {
   const { L, W, f, s } = b,
     y = f.foot,
-    c = pick([[0.5, 0.5, 0.48], [0.18, 0.3, 0.42], [0.2, 0.36, 0.26], [0.48, 0.2, 0.13]], h11(s * 8.3)); // prettier-ignore
+    c = roofLook(8, 0, s, b.rc).ink;
   m.push().at(b.x, b.y, b.z, b.yaw);
   const y1 = y + f.hr,
     X = L / 2,
@@ -481,8 +481,9 @@ export function hall(m, b, env, detail) {
 // steep roofs, one lapped over the other, glazed tiles with a border, gilded gables with a tail at each corner
 function tiers(m, b, fine, gold) {
   const { L, W, f, s } = b,
-    ink = pick([[0.62, 0.22, 0.05], [0.1, 0.3, 0.14], [0.55, 0.13, 0.05]], h11(s * 3.7)), // prettier-ignore
-    rim = pick([[0.1, 0.3, 0.14], [0.7, 0.42, 0.06], [0.1, 0.2, 0.42]], h11(s * 5.7)); // prettier-ignore
+    s3 = h11(s * 57.3 + 3), // templeTiles() in js/shade/low.js
+    ink = s3 < 0.45 ? [0.25, 0.1, 0.05] : s3 < 0.75 ? [0.2, 0.08, 0.045] : [0.165, 0.14, 0.1],
+    rim = s3 < 0.75 ? [0.085, 0.135, 0.075] : [0.28, 0.15, 0.06];
   const y1 = f.wt + f.hr,
     Z = W / 2 + f.ov,
     parts = [
@@ -513,15 +514,15 @@ function tiers(m, b, fine, gold) {
       // the gable: a gilded field in a frame that ends in a slender finial
       m.put(g * X, 0, 0, (g * Math.PI) / 2, (m) => {
         const [z0, h0] = P[0];
-        gold(m);
-        const T2 = P.map(([z, y]) => [z * 0.97, y - 0.03]);
-        for (let i = 1; i < T2.length; i++)
-          m.quad(
-            [-T2[i - 1][0], T2[i - 1][1], -0.3],
-            [T2[i - 1][0], T2[i - 1][1], -0.3],
-            [T2[i][0], T2[i][1], -0.3],
-            [-T2[i][0], T2[i][1], -0.3],
-          );
+        const T2 = P.map(([z, y]) => [z * 0.97, y - 0.03]),
+          at = ([z, y], q) => [q * z, y, -0.3],
+          uv = ([z, y], q) => [q * z, y - h0];
+        m.ink([0.8, 0.52, 0.13], M.gilt, s * 255, Math.min(255, (top - h0) * 12), h11(s * 6.3) < 0.7 ? 0 : 9); // the height for tendrils() in js/shade/low.js
+        for (let i = 1; i < T2.length; i++) {
+          const [a, c] = [T2[i - 1], T2[i]];
+          m.face(at(a, -1), at(a, 1), at(c, 1), [uv(a, -1), uv(a, 1), uv(c, 1)]);
+          if (c[0] > 0.01) m.face(at(a, -1), at(c, 1), at(c, -1), [uv(a, -1), uv(c, 1), uv(c, -1)]);
+        }
         m.ink([0.35, 0.05, 0.03], M.plain, 9, 90);
         m.wall(-z0 * 0.97, z0 * 0.97, h0 - 0.45, h0 - 0.02, -0.29);
         gold(m);

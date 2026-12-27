@@ -74,8 +74,8 @@ vec3 flight(float t) {
   vec3 o = h3(s), j = vec3(sin(t * .9 + s), sin(t * 1.3 + s * 2.), sin(t * 1.1 + s * 3.));
   if (iB.z < .5) {
     // the flock banks round its home, tightening and stretching as it turns
-    float a = t * 11.5 / R * (h1(f) < .5 ? 1. : -1.) + f + o.x * .16, r = R * (.72 + .28 * sin(t * .21 + f)) + o.y * R * .10;
-    vec3 p = vec3(cos(a) * r, sin(t * .31 + f + o.x * .3) * R * .16 + o.z * R * .07, sin(a) * r * .74);
+    float a = t * 11.5 / R * (h1(f) < .5 ? 1. : -1.) + f + o.x * .34, r = R * (.72 + .28 * sin(t * .21 + f)) + o.y * R * .24;  // loose enough that a flock far away is dots and not the crown of a tree
+    vec3 p = vec3(cos(a) * r, sin(t * .31 + f + o.x * .3) * R * .16 + o.z * R * .15, sin(a) * r * .74);
     return iA.xyz + p + j * .5;
   }
   if (iB.z < 1.5) {
@@ -115,7 +115,7 @@ void main() {
   if (aW.y > .5 && (k < .5 || k > 1.5)) p.x = max(p.x, -.2);
   if (k > 1.5 && w < .01) p *= vec3(.7, 1.1, 1.1);
   // never less than a few pixels across, or a far flock would flicker and vanish
-  span *= max(1., min(d, 420.) * uPx * (k < 1.5 ? 5.5 : 3.));
+  span *= max(1., min(d, 420.) * uPx * (k < .5 ? 3.6 : k < 1.5 ? 5.5 : 3.));
   float gone = k < .5 ? smoothstep(800., 550., d) : k < 1.5 ? smoothstep(1400., 1100., d) : smoothstep(90., 70., length(A.xz - uEye.xz));
   bool show = h1(sd * 331. + (k > .5 && k < 1.5 ? iB.y * 91. - sd * 331. : 0.)) < on && gone > .01 && d > 2.;
   p = A + (F * p.x + u * p.y + r * p.z) * span * gone;
@@ -200,12 +200,12 @@ function settle(eye) {
       const q = Math.abs(Math.sin((cx + i) * 12.99 + (cz + j) * 78.23) * 43758.5) % 1,
         x = (cx + i + 0.2 + q * 0.6) * s - O.x,
         z = (cz + j + 0.2 + ((q * 17) % 1) * 0.6) * s - O.z;
-      if (!inHero(x, -z)) H.push([x, land.at(x, z) + 62 + q * 25, z, 30 + q * 26]);
+      if (!inHero(x, -z) && (inBangkok() || land.at(x, z) > 1)) H.push([x, land.at(x, z) + 62 + q * 25, z, 30 + q * 26]);
     }
   H.sort((a, b) => Math.hypot(a[0] - eye.x, a[2] - eye.z) - Math.hypot(b[0] - eye.x, b[2] - eye.z));
   const A = home.array,
     F = birds.geometry.attributes.iB.array;
-  for (let i = 0; i < home.pig; i++) A.set(H[F[i * 4 + 3] % H.length], i * 4);
+  for (let i = 0; i < home.pig; i++) A.set(H[F[i * 4 + 3] % H.length] || [0, -500, 0, 40], i * 4); // no home on the open sea
   home.needsUpdate = true;
 }
 

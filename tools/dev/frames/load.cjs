@@ -1,4 +1,4 @@
-// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--lose water.png, a file that never comes] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
 // page's own count, js/main.js), when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
@@ -19,7 +19,8 @@ const fs = require('fs'),
   packed = new Map(),
   L = [], // everything asked for, by workers too, which the browser would neither count nor slow down
   line = []; // what is on its way: all share the megabits
-let t0 = 0,
+let onShow = 0,
+  t0 = 0,
   last = 0;
 const now = () => (performance.now() - (t0 ||= performance.now())) / 1000;
 setInterval(() => {
@@ -39,8 +40,10 @@ const server = require('http').createServer((q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
     file = path.join(root, name === '/' ? 'index.html' : name),
     kind = file.split('.').pop();
+  if (name === '/on-show') return ((onShow = now()), res.end()); // told by the page itself: whoever asks it waits for its next pause
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
     return res.writeHead(404).end();
+  if (opt('lose', 0) && name.endsWith(opt('lose', ''))) return; // never answered
   const text = ['html', 'js', 'css', 'json', 'svg'].includes(kind);
   let body = packed.get(file) || fs.readFileSync(file);
   if (text && !packed.has(file)) packed.set(file, (body = zlib.gzipSync(body)));
@@ -97,8 +100,22 @@ function table(profile) {
     await c.send('Profiler.setSamplingInterval', { interval: 1000 });
     await c.send('Profiler.start');
   }
-  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 300)));
+  p.on(
+    'console',
+    (m) =>
+      /^(error|warning)$/.test(m.type()) &&
+      !/GPU stall|GL Driver/.test(m.text()) &&
+      console.log(m.type().toUpperCase(), m.text().slice(0, 300)),
+  );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
+  await p.addInitScript(() => {
+    const seen = new MutationObserver(() => {
+      if (!document.querySelector('#load')?.classList.contains('done')) return;
+      seen.disconnect();
+      fetch('/on-show');
+    });
+    seen.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   const began = Date.now(),
     shots = [];
   await p.goto(`${home}index.html?${opt('at', '')}`, { waitUntil: 'commit' });
@@ -112,14 +129,14 @@ function table(profile) {
     await shot(s);
   }
   const done = await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, { timeout: +opt('most', 400) * 1000 }).then(() => true, () => false); // prettier-ignore
-  const shown = (Date.now() - began) / 1000;
+  const shown = onShow || (Date.now() - began) / 1000;
   if (!done)
     console.log('what stands:', await p.evaluate(() => JSON.stringify({ load: B.load, stat: B.E.stat, idle: B.E.idle(), dressed: B.E.dressed(), queue: B.queue().left, bar: document.querySelector('#loadText')?.textContent, kits: Object.entries(B.mods.hero?.hero?.kits || {}).map(([k, v]) => [k, v.made, v.pending, v.stat?.finish]) }))); // prettier-ignore
   if (a.includes('--profile')) {
     table((await c.send('Profiler.stop')).profile);
   }
   await shot('shown');
-  console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => window.B?.load))); // prettier-ignore
+  console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => ({ ...window.B?.load, programs: B.E.renderer.info.programs.length, code: B.E.renderer.info.programs.reduce((n, q) => n + q.cacheKey.length, 0), textures: B.E.renderer.info.memory.textures, shapes: B.E.renderer.info.memory.geometries })))); // prettier-ignore
   if (a.includes('--after')) {
     await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
     await shot('after');
@@ -197,7 +214,7 @@ function table(profile) {
     table((await c.send('Profiler.stop')).profile);
     await shot('jumped');
   }
-  const all = L.filter((q) => q.to && q.to < shown).sort((x, y) => x.to - y.to),
+  const all = L.filter((q) => q.to && q.from < shown).sort((x, y) => x.to - y.to),
     load = await p.evaluate(() => window.B?.load),
     sum = (l) => l.reduce((n, q) => n + q.bytes, 0),
     kinds = {};

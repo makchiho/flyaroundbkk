@@ -18,6 +18,7 @@ import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { old } from '../border.js';
+import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -26,7 +27,8 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   hero = null, // js/play/hero/index.js
   mods = null,
-  around = null; // js/play/around.js
+  around = null, // js/play/around.js
+  veil = 0;
 export const play = {
   mode: 'map',
   me: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 }, // scene metres, radians (0 looks north, clockwise), metres a second
@@ -412,7 +414,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
     }
     play.read?.(dt);
     return;
@@ -433,7 +435,10 @@ export function update(dt) {
     const had = play.ride;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) play.step(1 / 240);
+    if (play.ride && play.ride !== had) {
+      play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
+      play.step(1 / 240);
+    }
     offers(dt);
     keep(dt);
   } else pose(0);
@@ -469,11 +474,17 @@ function pilot(dt) {
   const { E, C } = ctx,
     m = modes.get(play.mode),
     w = m?.camera?.(dt);
-  if (!w) return;
+  if (!w) {
+    if (veil) E.G.uVeil.value.w = veil = 0;
+    return;
+  }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
+  // what moves or hangs between the eye and the player is left out, not when one sees with their eyes or rides
+  veil += ((play.mode === 'foot' && !v.eyes && v.back > 1 ? 1 : 0) - veil) * Math.min(1, dt * 5);
+  E.G?.uVeil?.value.set(v.at[0], v.at[1], v.at[2], veil < 0.01 ? 0 : veil);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
