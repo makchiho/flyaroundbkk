@@ -8,7 +8,7 @@ import { FAMOUS } from './thailand.js';
 import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
-import { start } from './start.js';
+import { start, meanwhile } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
@@ -327,8 +327,18 @@ export function panels({ me, S, ctx, hud }) {
   start(
     {
       // the tale goes on where it was left, or begins; from the air it needs no way down
-      story: () =>
-        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
+      story(id) {
+        const T = play.story;
+        if (!id) return T.start(T.book.s.at?.id ?? T.book.next()[0]?.id);
+        // one of the pictures begins at once, though in the ledger it comes after others
+        if (!T.start(id, { again: true }) || T.run.mission.self) return;
+        const began = T.run; // its clock stands still until the place does
+        meanwhile(
+          id,
+          () => E.stands?.({ x: play.me.x, z: play.me.z, y: 0 }) ?? 0.5,
+          () => T.run !== began || began.t > 0,
+        );
+      },
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
