@@ -46,18 +46,33 @@ Dust, tyre smoke and marks, dents (yard page). The road up Doi Suthep with a pic
 Shaders also compile the way Windows sees them (`glsl.mjs win`).
 
 A scooter on the same road in the rain, 200 m at up to 42 km/h without a fault.
+One drive in one go, by the pilot: Yaowarat, tollway, Don Mueang, Highway 1 to 14239,51071, 57 km of the route in 84 minutes of the game, 13 of them waiting
+(`shots/drive-long.jpg`). It ends where the country's map has no tile yet (8_16 and all to the north-east). On that drive the car fell through a hole in the tollway
+(closed since, `js/seam.js`; not driven again) and took a wrong exit once. Step of a frame, all but the drawing: 4.9 ms median, 10.1 ms at 95 %, 413 vehicles.
 Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
 1. Nobody has driven it with keys, sound and a real card. All drives were done by the pilot in `tools/dev/drive/stage.js`
 2. 14 places on lanes round Yaowarat are still blocked (`blocked.mjs`, 453 at first): 9 at edges, 3 ramps, a pier, a building
 3. About 530 crossings under short bridges stay too low for a car (`js/flyover.js` builds no ramp steeper than 8.5 %); most of them are footpaths. The bridges in
-   Bangkok's old tiles are not raised at all
+   Bangkok's old tiles are not raised at all; five of their slip roads are still steeper than 12 % for some 10 to 60 m, 20 % at most (`tools/dev/drive/steep.mjs`)
 4. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside.
 5. The windscreen pillar is wide from the seat; the little map on the screens is made up, not the real streets
 6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
+7. `decks.mjs` failed once in eight runs, on a busy machine; the reason was not seen
+
 ## Decisions and dead ends
+- The border of Bangkok's own files and the country's map: a road lies in the square of its middle, so a piece could be in neither. `js/seam.js` holds the seven missing
+  pieces and three bridge ends; `tools/test/seam.mjs [-v]` finds holes and steps of classes 0 to 4. Run it when a map of the strip is made anew
+- Slip roads of old tiles: `gentle()` in js/flyover.js spreads a fall along the line, level where it lies beside another road, and never takes the room above or below one
+- Traffic knows a long road where it passes, not only near the cell of its middle (`beyond()` in js/traffic.js)
+- Signals: red at most 35 s (`green.mjs`; `--me` with the player in the queue: 41 of 42 set off within 3 s). At merges one goes after the other (`zip` in sim.js).
+  `overlap.mjs` counts vehicles that stand in each other: 1.9 %, mostly motorbikes beside cars behind junctions; letting them look sideways made it worse. `flow.mjs E N` tells
+  why a place is jammed. Phetchaburi Road at 17 h is: one lane each way in the data
+- Crossheads of piers keep out of other roads (`open()`, `span()` in js/piers.js); 0 of 5,886 stand in one
+- Light pools under street lamps only lift what is dark (js/traffic/lights.js). On a dark country road and in rain not yet looked at
+- Buses: no seats and nobody at the doors on the kerb side (`KERB` in js/traffic/shade-big.js). The coaches at Chatuchak stand herringbone, their tails were in the hall
 - Mirrors (`js/play/rear.js`): one small picture backwards, from the seat only, every 2nd or 4th frame, not on tier 0. The shaders look it up by direction in
   `behind()`. It costs about 0.75M triangles in Yaowarat in the frame that draws it; what is too small for a mirror is listed in `SMALL`
 - Lanes keep to the free middle between houses: `room()` in js/soi.js measures it in the worker, `L.room` goes to js/traffic/net.js, `e.free` holds it. Sois
@@ -78,7 +93,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   along th/net from junction to junction; test `closed.mjs`. The markets themselves belong to whoever owns the place: ask `open(id)`
 - Knots in the traffic: who has waited while merging pushes on for 8 m (`push`), who stands in a short way inside a junction for 15 s goes regardless (`shove`).
   Patience must not start again after a hand's breadth, or a whole queue stands through the green. Stuck behind others for more than 12 s
-  (`driver.jam`), the player sees fewer come in, and cars over 75 m away dissolve (`quit`). Reds last 40 s at most, all on the shared clock
+  (`driver.jam`), the player sees fewer come in, and cars over 75 m away dissolve (`quit`). Reds last 35 s at most, all on the shared clock
 - Which vehicles where: js/traffic/region.js by region, town and class of road; js/traffic/farm.js the walking tractor with its cart and the bicycle taxi with its
   rider. They count as motorbikes (`k: 'moto'`, `m` the model) on the lanes of cars, and `SLOW` in sim.js holds their speed
 - Headlights on the ground multiply what is under them (`LIGHT` in js/traffic/lights.js: new = old x (1 + k)). `there` in the shader is a guess of the light that
