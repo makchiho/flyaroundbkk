@@ -17,18 +17,21 @@ vec2 blockAt(int i, int j) { return (vec2(float(i), float(j)) + .5 + (vec2(hashI
 struct Parcel { vec2 mid; float seed; float edge; float lane; float turn; float across; };
 float cutI(int c, int r, int b) { return float(c) + (hashI(c, r, b) - .5) * .5; }
 Parcel parcel(vec2 p) {  // east, north in metres of the country
-  vec2 q = p + vec2(noiseI(p / 37., 21), noiseI(p / 37., 22)) * 2.2 + vec2(noiseI(p / 210., 23), noiseI(p / 210., 24)) * 14., b = vec2(0.);
+  vec2 q = p, b = vec2(0.);
+  for (int i = 0; i < 4; i++) q += (noiseI(p / (i < 2 ? 37. : 210.), 21 + i) * (i < 2 ? 2.2 : 14.)) * ((i & 1) == 0 ? vec2(1., 0.) : vec2(0., 1.));
   ivec2 I = ivec2(floor(q / 420.)), B = I;
   float d1 = 1e12, lane = 1e9;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 m = blockAt(I.x + i, I.y + j), d = q - m;
-    if (dot(d, d) < d1) { d1 = dot(d, d); B = I + ivec2(i, j); b = m; }
-  }
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    if (I + ivec2(i, j) == B) continue;
-    vec2 d = blockAt(I.x + i, I.y + j) - b;
-    float l = length(d);
-    lane = min(lane, l * .5 - dot(q - b, d) / l);
+  // the nearest of nine blocks, and once more round how far it is to the line between it and each of the others
+  for (int i = 0; i < 18; i++) {
+    ivec2 J = I + ivec2(i % 3, (i % 9) / 3) - 1;
+    vec2 m = blockAt(J.x, J.y), d = q - m;
+    if (i < 9) {
+      if (dot(d, d) < d1) { d1 = dot(d, d); B = J; b = m; }
+    } else if (J != B) {
+      d = m - b;
+      float l = length(d);
+      lane = min(lane, l * .5 - dot(q - b, d) / l);
+    }
   }
   float turn = noiseI(b / 5200., 31) * 1.9 + (hashI(B.x, B.y, 13) - .5) * .3, c = cos(turn), s = sin(turn);
   float u = (q.x - b.x) * c + (q.y - b.y) * s, v = (q.y - b.y) * c - (q.x - b.x) * s;

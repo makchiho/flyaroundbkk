@@ -1,5 +1,6 @@
 // What people keep in and around a house, each a function of the mason (js/th/houses/mason.js) that builds it round 0, 0 of the frame,
 // standing on y = 0, its back to -z. r(n) gives the numbers it varies by, always the same ones for the same place.
+import { ANY } from '../../traffic/isles.js';
 import { M, lin } from './mason.js';
 const { plain, wood, steel, goods, cloth, leaf, bars, lamp, sheet, pane, poster, tile, brick, yard } = M;
 const shade = (c, k, to = [0, 0, 0]) => lin(c).map((v, i) => v * (1 - k) + to[i] * k);
@@ -152,7 +153,13 @@ export const creeper = (m, x0, x1, h, r) => {
         Y = y + (q(2) - 0.5) * 0.3,
         z = 0.03 + 0.08 * q(3);
       m.ink(c[(i + j * 2) % 3], leaf, (i * 37 + j * 91) % 255, 9 + ((i + j) % 4), 0);
-      m.quad([X - k, Math.max(Y - k, 0), z + 0.03], [X + k, Math.max(Y - k, 0), z + 0.05], [X + k, Y + k, z], [X - k, Y + k, z + 0.015], [0, 0, 1, 1]);
+      m.quad(
+        [X - k, Math.max(Y - k, 0), z + 0.03],
+        [X + k, Math.max(Y - k, 0), z + 0.05],
+        [X + k, Y + k, z],
+        [X - k, Y + k, z + 0.015],
+        [0, 0, 1, 1],
+      );
     }
   }
   return m;
@@ -200,7 +207,8 @@ export const bed = (m, x0, x1, drop, r) => {
     m.put(x0 + ((i + 0.5) * (x1 - x0)) / n, 0.08 - drop, w * (0.4 + 0.2 * q(2)), q(3) * 6, (m) => {
       if (tall) return bush(m, 3, q, 0.42, 1.5 + 0.5 * q(4), 0, 1, 0x4f8038, 3);
       bush(m, 3, q, 0.42 + 0.12 * q(5), 0.65 + 0.35 * q(4), 0, 0, pick([0x3f7030, 0x4c7d35, 0x35602f], q(6)), 7);
-      if (kind < 0.7) bush(m, 2, (k) => q(k + 5), 0.36, 0.5, 0.32, 0, pick([0xc23a5c, 0xd8662a, 0xe0c040, 0xd9d2dc], kind * 1.4), 9);
+      if (kind < 0.7)
+        bush(m, 2, (k) => q(k + 5), 0.36, 0.5, 0.32, 0, pick([0xc23a5c, 0xd8662a, 0xe0c040, 0xd9d2dc], kind * 1.4), 9);
     });
   }
   return m;
@@ -218,9 +226,24 @@ export const hedge = (m, x0, x1, h, r) => {
       q = (j) => r(1 + i * 5 + j),
       t = h + 0.1 * (q(0) - 0.5);
     m.push().move(0, (y[i] + y[i + 1]) / 2, 0);
-    m.ink([0.05, 0.1, 0.025], plain, 0, 10).box(x - st / 2, x + st / 2, -0.3, h - 0.05, -0.19, 0.19, (i ? 'l' : '') + (i < n - 1 ? 'r' : '') + 'd');
+    m.ink([0.05, 0.1, 0.025], plain, 0, 10).box(
+      x - st / 2,
+      x + st / 2,
+      -0.3,
+      h - 0.05,
+      -0.19,
+      0.19,
+      (i ? 'l' : '') + (i < n - 1 ? 'r' : '') + 'd',
+    );
     m.ink(c, leaf, q(1) * 255, 11, 0);
-    for (const e of [1, -1]) m.quad([x - e * k, -0.05, e * 0.27], [x + e * k, -0.05, e * 0.27], [x + e * k, t + 0.06, e * 0.19], [x - e * k, t + 0.06, e * 0.19], [0, 0, 1, 1]);
+    for (const e of [1, -1])
+      m.quad(
+        [x - e * k, -0.05, e * 0.27],
+        [x + e * k, -0.05, e * 0.27],
+        [x + e * k, t + 0.06, e * 0.19],
+        [x - e * k, t + 0.06, e * 0.19],
+        [0, 0, 1, 1],
+      );
     m.quad([x - k, t - 0.05, 0.36], [x + k, t - 0.05, 0.36], [x + k, t - 0.02, -0.36], [x - k, t - 0.02, -0.36], [0, 0, 1, 1]);
     m.pop();
   }
@@ -258,8 +281,123 @@ export const washing = (m, x0, x1, y, z, r) => {
   }
   return m;
 };
-// a small motorcycle on its stand, nose to +z: the step-through that carries the country
+// what gets about where the house stands that is being built: ways() of js/traffic/isles.js, set by work.js
+export const here = { ways: ANY };
+// a wheel at z, seen from the side: tyre, rim, spokes
+const spoked = (m, x, y, z, R, w, n = 14) =>
+  m.put(x, y, z, Math.PI / 2, (m) => {
+    const P = (t, q, z) => [Math.cos(t) * q, Math.sin(t) * q, z];
+    m.ink(0x1a1b1d, plain, 0, 60);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.2832,
+        b = ((i + 1) / n) * 6.2832,
+        q = R - w * 1.6;
+      m.quad(P(a, R, w), P(b, R, w), P(b, q, w * 0.8), P(a, q, w * 0.8)).quad(
+        P(b, R, -w),
+        P(a, R, -w),
+        P(a, q, -w * 0.8),
+        P(b, q, -w * 0.8),
+      );
+      m.quad(P(a, R, -w), P(b, R, -w), P(b, R, w), P(a, R, w)).quad(P(b, q, -w), P(a, q, -w), P(a, q, w), P(b, q, w));
+    }
+    m.ink(0x9a9da0, steel).rod([0, 0, -w * 1.5], [0, 0, w * 1.5], R * 0.1, 5);
+    for (let i = 0; i < 5; i++) m.rod([Math.cos(i * 0.628) * (R - w), Math.sin(i * 0.628) * (R - w), 0], [-Math.cos(i * 0.628) * (R - w), -Math.sin(i * 0.628) * (R - w), 0], 0.004, 3); // prettier-ignore
+  });
+// a bicycle for errands on its stand, nose to +z: low frame, mudguards, a basket before the handlebar
+export const bicycle = (m, r = () => 0.4) => {
+  const c = pick([0x7a1f22, 0x27508f, 0x2b6e62, 0x1d2126, 0xb9682a], r(1));
+  spoked(m, 0, 0.31, -0.52, 0.31, 0.018);
+  spoked(m, 0, 0.31, 0.54, 0.31, 0.018);
+  m.ink(c, steel)
+    .rod([0, 0.3, -0.06], [0, 0.76, -0.2], 0.018, 5)
+    .rod([0, 0.3, -0.06], [0, 0.62, 0.36], 0.02, 5)
+    .rod([0, 0.42, -0.1], [0, 0.72, 0.34], 0.014, 5)
+    .rod([0.05, 0.31, -0.52], [0.02, 0.62, -0.17], 0.01, 4)
+    .rod([-0.05, 0.31, -0.52], [-0.02, 0.62, -0.17], 0.01, 4)
+    .rod([0, 0.3, -0.06], [0, 0.31, -0.52], 0.013, 4)
+    .rod([0.045, 0.31, 0.54], [0.02, 0.66, 0.38], 0.012, 4)
+    .rod([-0.045, 0.31, 0.54], [-0.02, 0.66, 0.38], 0.012, 4);
+  m.ink(0x909396, steel)
+    .rod([0, 0.62, 0.36], [0, 0.98, 0.27], 0.013, 5)
+    .rod([-0.28, 1.0, 0.16], [0, 0.98, 0.28], 0.011, 4)
+    .rod([0.28, 1.0, 0.16], [0, 0.98, 0.28], 0.011, 4)
+    .rod([-0.1, 0.3, -0.06], [0.1, 0.3, -0.06], 0.02, 5)
+    .rod([-0.05, 0.3, -0.45], [-0.2, 0, -0.4], 0.009, 3)
+    .block(0, 0.64, -0.52, 0.13, 0.015, 0.36, '');
+  m.ink(0x17181a, plain, 0, 70).block(0, 0.78, -0.24, 0.15, 0.06, 0.25, '');
+  m.ink(0x5a5d60, bars, 0, 4, 4).box(-0.17, 0.17, 0.68, 0.92, 0.42, 0.68, 'u');
+  return m;
+};
+// the handcart that brings the luggage from the pier and the ice to the shops; its handle at -z
+export const handcart = (m, r = () => 0.4) => {
+  for (const x of [-0.44, 0.44]) spoked(m, x, 0.27, 0.1, 0.27, 0.025, 12);
+  m.ink(pick([0x2f6fb5, 0x3f7f5a, 0xb3261c, 0x8a8d90], r(1)), steel);
+  for (const x of [-0.36, 0.36]) {
+    m.rod([x, 0.38, 0.8], [x, 0.38, -0.7], 0.018, 5).rod([x, 0.38, -0.7], [x, 0.92, -1.0], 0.018, 5);
+    m.rod([x, 0.38, -0.55], [x, 0, -0.58], 0.016, 4).rod([x, 0.38, 0.8], [x, 0.78, 0.82], 0.016, 4);
+  }
+  m.rod([-0.36, 0.92, -1.0], [0.36, 0.92, -1.0], 0.018, 5).rod([-0.36, 0.78, 0.82], [0.36, 0.78, 0.82], 0.016, 4);
+  m.ink(0x7a5a3a, wood, 4, 12).box(-0.4, 0.4, 0.39, 0.42, -0.68, 0.82, '');
+  if (r(2) < 0.4) m.put(-0.05, 0.42, 0.35, 0.1, (m) => crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(3))));
+  else if (r(2) < 0.7)
+    m.put(0, 0.42, 0.3, 0.2, (m) => carton(m, 0.5, 0.4, 0.4, r(4))).put(0.05, 0.42, -0.25, -0.1, (m) =>
+      carton(m, 0.42, 0.3, 0.36, r(5)),
+    );
+  return m;
+};
+// a small wooden boat hauled up for new paint, bow to +z, 3.9 m long
+export const boat = (m, r = () => 0.4) => {
+  const c = pick([0x2f6f8f, 0x3f7f5a, 0xb5462f, 0xd6cfbd], r(1)),
+    N = 9,
+    at = (i) => {
+      const t = i / N, // from the stern to the bow
+        w = 0.56 * Math.min(1, 0.78 + t) * Math.sqrt(Math.max(1 - Math.max(t - 0.35, 0) ** 2 * 2.32, 0.003));
+      return {
+        z: -1.75 + 3.9 * t,
+        w,
+        keel: 0.62 + 0.42 * Math.max(t - 0.6, 0) ** 1.6 * 2,
+        rim: 1.1 + 0.5 * Math.max(t - 0.45, 0) ** 1.8,
+      };
+    };
+  for (let i = 0; i < N; i++) {
+    const a = at(i),
+      b = at(i + 1);
+    for (const s of [-1, 1]) {
+      const A = [s * a.w * 0.62, a.keel + 0.09, a.z],
+        B = [s * b.w * 0.62, b.keel + 0.09, b.z],
+        Au = [s * a.w, a.rim, a.z],
+        Bu = [s * b.w, b.rim, b.z],
+        q = (p, v, u, w, two) => (s > 0 ? m.quad(p, v, u, w, null, two) : m.quad(v, p, w, u, null, two));
+      m.ink(c, wood, 3, 6);
+      q(B, A, Au, Bu, true);
+      m.ink(0x5a2d22, wood, 3, 6); // the bottom, in red lead
+      q([0, b.keel, b.z], [0, a.keel, a.z], A, B, true);
+      m.ink(0xc9b48a, wood, 5, 14).rod(Au, Bu, 0.025, 4);
+    }
+  }
+  const a = at(0);
+  m.ink(c, wood, 3, 6).quad(
+    [-a.w, a.rim, a.z],
+    [a.w, a.rim, a.z],
+    [a.w * 0.62, a.keel + 0.05, a.z],
+    [-a.w * 0.62, a.keel + 0.05, a.z],
+    null,
+    true,
+  );
+  m.ink(0x9a7a50, wood, 7, 14);
+  for (const [z, w] of [[-0.9, 0.4], [0.35, 0.43]]) m.box(-w, w, 0.95, 0.98, z - 0.12, z + 0.12, ''); // prettier-ignore
+  m.ink(0x6a5236, wood, 9, 10); // two trestles
+  for (const z of [-1.05, 0.95]) {
+    m.block(0, 0.52, z, 1.0, 0.09, 0.09, '');
+    for (const x of [-0.42, 0.42]) for (const e of [-1, 1]) m.rod([x, 0.54, z], [x * 1.15, 0, z + e * 0.24], 0.028, 4);
+  }
+  m.solid(-0.55, 0.55, -1.75, 2.1, 0, 1.2);
+  if (r(2) < 0.6) m.put(0.85, 0, -0.6, 0, (m) => bucket(m, 0xd8d8d4));
+  return m;
+};
+// a small motorcycle on its stand, nose to +z: the step-through that carries the country. On an island without any, what does its work there
 export const scooter = (m, r = () => 0.4) => {
+  if (!here.ways.bikes) return r(3) < 0.55 ? bicycle(m, r) : handcart(m, (n) => r(n + 5));
   const c = pick([0xb3221d, 0x1d2126, 0x27508f, 0xd8d8d4, 0x2b6e62, 0x7a1f3a], r(1)),
     dark = 0x1a1b1d;
   const wheel = (z) => {

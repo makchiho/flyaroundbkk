@@ -44,7 +44,7 @@ function threeImages(g, h, o = {}) {
   g.ink('lacquer', 0x7a1a12).box(0, 0.35, h * 1.25, h * 2.6, 0.4, 0.7, { under: true }).both((g) => g.box(h * 1.2, 0, h * 1.25, 0.12, 0.35, 0.6)); // prettier-ignore
   offerings(g.push().move(0, 0.75, h * 1.25), h * 2.3);
   g.pop();
-  g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 0, h * 2.4, h * 2.6, 0.015, h * 1.4);
+  g.ink('carpet', undefined, { age: 0.4 }).box(0, 0, h * 2.4, h * 2.6, 0.015, h * 1.4);
 }
 // pictures on glass in a wooden frame along l metres of a wall at z = 0, two rows high
 function panes(g, l) {
@@ -79,7 +79,7 @@ function greatImage(g) {
   g.ink('lacquer', 0x7a1a12).box(0, 0.35, 3.2, 3.6, 0.42, 0.7, { under: true }).both((g) => g.box(1.6, 0, 3.2, 0.12, 0.35, 0.6)); // prettier-ignore
   offerings(g.push().move(0, 0.77, 3.2), 3.3);
   g.pop();
-  g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 0, 5.6, 4, 0.015, 3);
+  g.ink('carpet', undefined, { age: 0.5 }).box(0, 0, 5.6, 4, 0.015, 3);
 }
 
 // ---- small houses of the temples: white or wooden, two tiers of zinc ----

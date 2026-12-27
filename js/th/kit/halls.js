@@ -288,7 +288,7 @@ export function altar(
   g.both((g) => g.box(tw * 0.46, 0, z + 0.2, 0.08, 0.32, 0.08).box(tw * 0.46, 0, z - 0.2, 0.08, 0.32, 0.08));
   offerings(g.push().move(0, 0.72, z), tw * 0.9);
   g.pop();
-  if (rug) g.ink('cloth', 0x9a2a22, { age: 0.3 }).box(0, 0, z + 1.6, tw * 1.2, 0.015, 2);
+  if (rug) g.ink('carpet', undefined, { age: 0.5 }).box(0, 0, z + 1.6, tw * 1.2, 0.015, 2);
   return g.pop();
 }
 /** candles, a bowl of incense, vases of lotus, garlands, along w metres on a table at y = 0 */

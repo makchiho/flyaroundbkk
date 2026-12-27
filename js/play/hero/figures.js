@@ -9,7 +9,7 @@ import { BONE, COUNT } from './rig.js';
 
 // one man in three sets of clothes, one woman in two
 const HIM = {
-  moves: 'moves-all-m',
+  moves: 'moves-player-m',
   fem: 0,
   hair: 0x1a1512,
   skin: 0xcd936b,
@@ -21,7 +21,7 @@ const HIM = {
   pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
 };
 const HER = {
-  moves: 'moves-all-f',
+  moves: 'moves-player-f',
   fem: 1,
   hair: 0x14110f,
   skin: 0xdaa27c,
@@ -49,7 +49,7 @@ export const FIGURES = {
     en: 'Businessman',
     th: 'นักธุรกิจ',
     file: 'st-office',
-    moves: 'moves-all-m',
+    moves: 'moves-player-m',
     fem: 0,
     hair: 0x181414,
     skin: 0xbf845c,
@@ -112,6 +112,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
           for (let e = 0; e < 12; e++) out[s * 12 + e] = e % 4 === 3 ? m[i * 12 + e] / k : m[i * 12 + e];
         });
       },
+      barefoot: H.barefoot(h, 0), // the triangles without shoes and with feet, of the same corners; undefined: there are none, then socks
       normal: c.normal,
       tangent: c.tangent,
       tones: tones(h), // the means of the painted regions
@@ -141,7 +142,8 @@ export function figure(name) {
     const F = FIGURES[name],
       p = Promise.all([H.file(F.file), H.file(F.moves)]).then(([h, moves]) => {
         const A = body(h, moves, F);
-        A.whole.pictures = ['', '-n', '-m'].map((q) => H.HERE + F.file + q + '.webp'); // colours, relief, masks
+        const at = (q) => H.HERE + F.file + q + '.webp';
+        A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
         return A;
       });
     kept.set(name, p);
