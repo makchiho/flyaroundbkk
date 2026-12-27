@@ -195,8 +195,8 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - `swim.js`: swimming clothes without a file: the corners of a whole figure drawn in to a body, painted by `suited()` in shade-whole.js (colours: `suit` in
   figures.js). `change()` in index.js: on when somebody swims in the sea (water at sea level, outside the old map of Bangkok), off 20 s after coming out,
   in a temple or by the wardrobe. A river takes one as one is. Made in small steps near the shore (`sew()`), 90 ms in all.
-- `snorkel.js`: mask, snorkel and fins, cut to each whole figure from its corners; worn while swimming or diving within a reef of js/th/animals/sites.js
-  (`goods.mask`), off on land; no mask through one's own eyes. The pane has no glass (hero-dive.jpg).
+- `snorkel.js`: mask, snorkel and fins, cut to each whole figure from its corners; put on with the first dip in the sea within a reef of
+  js/th/animals/sites.js (`masked` in index.js), off on land; at rest under water the body hangs nearly level (`drift` in modes.js); no mask through one's own eyes. The pane has no glass (hero-dive.jpg).
 - For passers-by out of files, ready to take over (skin that stays skin under strong lamps): in js/th/humans/shade.js put `TINT` of shade-whole.js before
   `styledLight` and end it with `return settled(c + key(alb, M, V), alb, texture2D(tMask, uv).g);`, then take `TINT`, `LAST` and that replacement out of
   shade-whole.js, or it is done twice.

@@ -415,7 +415,10 @@ class Person {
     this.change(dt, S);
     f.swim(this.bathes);
     f.paint(mover.closed ?? 0, this.unshod || this.bathes);
-    f.goods.mask = this.reef && (S.mode === 'swim' || S.mode === 'dive'); // where there are corals to look at
+    // where there are corals to look at: put on with the head under water, and kept on until one is out
+    const wet = S.mode === 'swim' || S.mode === 'dive';
+    this.masked = wet && !!(this.masked || (S.mode === 'dive' && this.reef && this.sea));
+    f.goods.mask = this.masked;
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
