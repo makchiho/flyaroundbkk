@@ -41,14 +41,16 @@ export function build(P) {
   // the brook between them over its bed of lime
   BROOK.forEach((line, i) => {
     const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]), // out of whose pool it comes; none: out of the mountain
+      to = i < 7 && (i < 6 ? STEPS.findLast((q) => q.level === i + 1) : STEPS.at(-1)), // over whose lip it goes
+      low = to ? to.y + to.drop + 0.21 : undefined, // a finger over the water of feeder(), so that the two do not flicker
       from = q ? [q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]] : [undefined, undefined];
     P.part('brook ' + (i + 1), { near: 170, solid: false }, (g) => {
-      if (g.fine) return cascade(P, g, line, ...from);
+      if (g.fine) return cascade(P, g, line, ...from, low);
       g.ink('water', 0x4fa598);
       stream(P, g, line, 1.6, 0.16, 0.3);
     });
     P.part('banks ' + (i + 1), { near: 170 }, (g) => {
-      if (g.fine) return cascade(P, g, line, ...from, true);
+      if (g.fine) return cascade(P, g, line, ...from, low, true);
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
       g.ink('rock', LIME, { q: 0.35, age: 0.5 });

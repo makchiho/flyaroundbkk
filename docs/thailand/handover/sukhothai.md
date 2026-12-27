@@ -157,6 +157,9 @@ hill shows a white void, not a fault.
   the noise is added up to a cover and never cut at a threshold: a threshold in a stretched pattern gives upright white bars. Threads that all have one width look like a comb: three widths.
 - The land stays 30 cm under water behind every sill over which one pool runs into the next (`pads()` of `steps.js`): its bank looked out between the veils in dark points.
 - At 18:12 the last red sun strikes single trunks at Erawan's third level while the rock lies in shade: they look orange. The colour is that of the light, no bark is wrong.
+- **Over a lip fed by the brook** (`fed` not 'pool'): the land lies 34 cm over the rock's edge and dips under water in the shape of `feeder()`; the sheet of water is wider than that bed, so the land
+  itself cuts it off along a shore; the rock's top runs over the land beside the water and goes under it 6 m back. The last three metres of every brook lie level with that water (`low` of `pans()`).
+- After a change of `pads()`: `erawan-place.mjs`, prettier **and `tools/places.mjs`**, else the game shows the old land.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).

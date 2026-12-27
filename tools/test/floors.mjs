@@ -154,11 +154,12 @@ if (!isMainThread) {
   };
   const three = (F) => Array.from({ length: F.length / 9 }, (_, i) => F.slice(i * 9, i * 9 + 9));
   let bad = 0;
+  const wider = new Map(); // place -> how far out it asked for the land after all
   for (const name of names) {
     const { place, build } = await import(new URL(`${name}/index.js`, dir)),
       s = site(place);
     // how far out it asks for the land, then with the true land
-    let box = [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0; // prettier-ignore
+    let box = wider.get(name) ?? [-150, -150, 150, 150], S, told, ground = () => 0, sea = 0; // prettier-ignore
     for (let k = 0; k < 3; k++) {
       const c = [0, 1, 2, 3].map((q) => s.toCountry(box[q & 1 ? 2 : 0], box[q & 2 ? 3 : 1])),
         E = c.map((p) => p[0]),
@@ -174,6 +175,9 @@ if (!isMainThread) {
       if (asked[0] >= box[0] && asked[1] >= box[1] && asked[2] <= box[2] && asked[3] <= box[3]) break;
       box = [min(box[0], asked[0] - 10), min(box[1], asked[1] - 10), max(box[2], asked[2] + 10), max(box[3], asked[3] + 10)];
     }
+    // parts are modelled only now, and the squares are held against the land after that: far out it would be the last height at the edge
+    const land = ground, out = [...box]; // prettier-ignore
+    ground = (x, z) => ((out[0] = min(out[0], x)), (out[1] = min(out[1], z)), (out[2] = max(out[2], x)), (out[3] = max(out[3], z)), land(x, z)); // prettier-ignore
     // what carries and what stops: parts, copies, and what is given by hand
     const carry = new Map(), walls = [], blocks = [], look = [], tell = new Map(); // prettier-ignore
     for (const [k, [a]] of told.notes.filter(([k]) => k === 'bump')) {
@@ -250,6 +254,12 @@ if (!isMainThread) {
           if (one) break;
         }
       }
+    }
+    for (const [k, [x, z]] of told.notes) if (k === 'crowd') ground(x, z);
+    if (out.some((v, i) => v !== box[i]) && !wider.has(name)) {
+      wider.set(name, out.map((v, i) => (i < 2 ? v - 10 : v + 10))); // prettier-ignore
+      names.splice(names.indexOf(name) + 1, 0, name); // once more, with enough of it
+      continue;
     }
     // and the people a place puts there: is a floor over their feet? A crowd without y stands on the land, not on what was built there
     for (const [k, q] of told.notes) {
