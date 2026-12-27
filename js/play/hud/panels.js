@@ -77,9 +77,9 @@ export function panels({ me, S, ctx, hud }) {
       if (!air && !ready(x, z, 30)) return { of: 0.3, what: 'comes_streets' };
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
       const near = waiting({ x, z }, 60),
-        idle = E.idle?.() !== false;
+        part = E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
       return {
-        of: idle && !near ? 1 : Math.min(0.99, Math.max(0.3, E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9)), // prettier-ignore
+        of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
         what: !near && land.busy() ? 'comes_hills' : 'comes_life',
         foot: true,
       };
