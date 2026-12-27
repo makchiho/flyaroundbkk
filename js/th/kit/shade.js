@@ -294,6 +294,17 @@ void main() {
     vec3 dry = vec3(.27, .22, .09);
     alb = mix(alb, dry, clamp(vX.x + (n1.g - .5) * .9 + (n2.r - .5) * .5, 0., 1.) * .85);
     alb *= .8 + .5 * n1.r;
+    // the picture has too few dots for a blade seen from a few steps: two finer layers of blades then, lying across each other
+    float near = 1. - smoothstep(.0030, .0090, px);
+    if (near > .01) {
+      const mat2 one = 2.3 * mat2(.8, .6, -.6, .8), two = 3.6 * mat2(.28, -.96, .96, .28);
+      vec4 F = textureGrad(tRelief, vec3(one * uv, A.x), one * ux, one * uy), H = textureGrad(tRelief, vec3(two * uv + .37, A.x), two * ux, two * uy);
+      float top = smoothstep(-.12, .12, F.b - H.b), t = max(F.b, H.b);
+      vec2 lean = mix((H.rg - .502) * two / 3.6, (F.rg - .502) * one / 2.3, top) * 4. * A.w;
+      slope = mix(slope, slope * .35 + lean * .55, near);
+      tone = mix(tone, tone * .30 + (t * 2. - .95) * B.w * .75, near);
+      alb *= mix(vec3(1.), mix(vec3(.80, .92, .75), vec3(1.22, 1.10, .85), smoothstep(.25, .70, t)), near); // pale tips over deep green
+    }
   }
   if (IS(${KIND.leaf}.)) {
     alb *= .65 + .8 * n2.r;
