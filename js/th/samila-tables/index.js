@@ -58,8 +58,8 @@ export function build(P) {
     g.pop(); // prettier-ignore
   });
   P.smoke([[8.6, 2.5, -1.6]]);
-  P.lamp(-5, 2.7, 0.5, 0.42, 0xffb870, { spark: false });
-  P.lamp(2, 2.7, 0.5, 0.42, 0xffb870, { spark: false });
+  P.lamp(-5, 2.7, 0.5, 0.6, 0xffb870, { spark: false });
+  P.lamp(2, 2.7, 0.5, 0.6, 0xffb870, { spark: false });
   P.lamp(8.4, 1.2, -0.8, 0.4, 0xff9040, { spark: false });
   const at = [];
   for (const z of ROWS) for (let i = 0; i < 12; i++) for (const s of [-1, 1]) if (noise(i * 5 + z + s * 3) < 0.55) at.push([-8 + i * 1.18, 0.44, z + s * 0.95, s > 0 ? 180 : 0]); // prettier-ignore
