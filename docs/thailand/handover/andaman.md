@@ -140,6 +140,9 @@ Postcards still to aim for:
 - Maya Bay from the water line, bow with its coloured cloths very near, the walls closing round it, one beam of sun on the sand.
 - Wat Tham Suea before sunrise: the last flight of steps with its lamps, the golden image above, towers of rock standing in mist as far as the sea.
 
+- Clothes on the sand: `P.crowd(..., { who: 'beach' })` and `P.walk(..., { who: 'beach' })` put 85 of 100 in shorts and T-shirt or singlet (role `beach` in js/th/folk/cast.js), the rest are `tourist`. Children keep ordinary clothes. Any role goes.
+- Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
+
 ## The pictures (docs/thailand/shots, all from the game with the software renderer)
 Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
 

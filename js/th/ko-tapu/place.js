@@ -15,7 +15,12 @@ export const place = {
     { x: -45, z: -20, r: 215, y: -6, soft: 40, cap: true },
     { poly: EAST, y: -4, soft: 6, cap: true },
     { poly: WEST, y: -4, soft: 6, cap: true },
+    // sandbanks in shallow water before both beaches: without them the sand would end in a step
+    { poly: [[-98, -14], [-72, -26], [-56, -36], [-38, -22], [-34, 24], [-30, 46], [-42, 62], [-58, 70], [-86, 60], [-96, 30], [-88, 14], [-102, 4]], y: -0.8, soft: 20, soil: 8 }, // prettier-ignore
+    { poly: [[-198, 92], [-197, 52], [-182, 34], [-162, 24], [-142, 32], [-142, 84], [-164, 96]], y: -0.8, soft: 20, soil: 8 }, // prettier-ignore
     { poly: [[-90, -4], [-70, -9], [-58, -20], [-50, -6], [-47, 24], [-45, 36], [-54, 44], [-62, 52], [-84, 50], [-90, 26], [-84, 14], [-94, 6]], y: 1.9, soft: 22, soil: 8 }, // prettier-ignore
+    // blown up against the foot of the eastern hill
+    { poly: [[-51, 14], [-49, 23], [-48, 31], [-42, 31], [-42, 14]], y: 2.6, soft: 6, soil: 8 },
     { poly: [[-186, 80], [-184, 58], [-176, 46], [-162, 36], [-154, 40], [-154, 78], [-166, 84]], y: 1.7, soft: 22, soil: 8 },
   ],
   clear: [[[-215, -40], [-60, -140], [40, -150], [120, -60], [90, 80], [20, 100], [-140, 150], [-215, 120]]],
