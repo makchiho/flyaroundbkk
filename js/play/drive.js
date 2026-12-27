@@ -429,7 +429,12 @@ function lamps(dt, i, v) {
   const rain = E.G.uRain.value;
   if (rain > 0.03 || on.wipe > 0) {
     on.wipeTime = rain > 0.5 ? 1.15 : 1.9;
-    on.wipe = (on.wipe || 0) + dt / on.wipeTime;
+    const was = Math.max(on.wipe, 0) || 0;
+    on.wipe = was + dt / on.wipeTime;
+    if (S.kind === 'car' || S.kind === 'pickup' || S.kind === 'bus') {
+      if (!was || was >= 1) horn.wipe(0, on.wipeTime, view === 'inside');
+      else if (was < 0.5 && on.wipe >= 0.5) horn.wipe(1, on.wipeTime, view === 'inside');
+    }
     if (on.wipe >= 1) on.wipe = rain > 0.03 ? on.wipe - 1 : -1;
   } else on.wipe = -1;
 }

@@ -511,6 +511,27 @@ export function room(id, x, z, yaw = null, me = null) {
       }
       return true;
     };
+  // set right on an elevated road it stays up there, whatever street runs below
+  const up = level(x, z);
+  if (yaw !== null && up - land.at(x, z) >= 4) {
+    const a = PI / 2 - yaw,
+      c = cos(a),
+      s = sin(a),
+      floor = (px, pz, y) => solid.ground(px, pz, y, { fixed: true }).y;
+    for (const along of [0, -7, 7, -14, 14, -22, 22, 32])
+      for (const side of [0, 1.5, -1.5, 3, -3, 5, -5]) {
+        const px = x + c * along + s * side,
+          pz = z - s * along + c * side,
+          y = floor(px, pz, up + abs(along) * 0.1);
+        if (abs(y - up) > 0.5 + abs(along) * 0.12) continue;
+        const l = S.size[0] / 2,
+          b = S.size[1] / 2;
+        // all four corners on the road
+        if ([l, -l].some((u) => [b, -b].some((w) => abs(floor(px + c * u + s * w, pz - s * u + c * w, y + 0.6) - y) > 0.8)))
+          continue;
+        if (free(px, pz, a, y)) return { x: px, z: pz, y, a };
+      }
+  }
   if (q) {
     const to = yaw === null ? 1 : sign(q.dx * sin(yaw) - q.dz * cos(yaw)) || 1,
       ux = q.dx * to,
