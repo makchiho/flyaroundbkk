@@ -100,4 +100,20 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 Three postcards to aim for: the village wat at 18:05 from inside the gate, naga stairs leading in and the last sun on the gable; the brick prang in rain at dusk, its floodlit foot mirrored in wet laterite; the hand of the image touching the earth, close, gold leaf and dust in a shaft of light from a side door.
 
+Lamps of a place on what is not of the place: `js/th/lamplight.js`, 384 m round the eye at 0.75 m, made again every 48 m, in the slot of the light map that
+is Yaowarat's in Bangkok (`places()` in js/lightmap.js). So a place inside Bangkok (Hua Lamphong) has none of it. Light goes through walls, as in glow.js.
+Floodlights are not in it: beside a lit chedi a person gets nothing of its light. `tools/test/lamplight.mjs`.
+
+Bargeboards (`bargeboard()` in roof.js): gilded rims with a field of green glass between them, and on halls wider than 13 m they no longer grow in step with
+the width. Before, the hall at Tiger Cave (25 m) had smooth boards 65 cm high that looked like yellow plastic. `glass: 0` leaves the field out.
+
+Hollow things: `tools/test/floors.mjs`, its list `AIRY` with the reasons. It does not see what a place makes solid while it stands (the walking streets), nor
+whether one gets up to a floor.
+
+All shaders of the game: `tools/test/shaders.mjs`. A WebGL that does nothing (`listen()`) takes down the sources, `drive()` goes to where they are made,
+one empty page builds them all, and `tools/dev/kit/d3d.mjs` searches the tree of `glslangValidator -i` for what Direct3D refuses. The server marks each
+`void main` with its file and line, so a shader that never came by is a fault too. `KNOWN` holds six old findings of others (loops with a fixed number of
+rounds, outputs nobody looks at after a `false`); it is not proven on Windows that they are harmless. `NEVER` holds the lights of the airliners, for
+Bangkok has no runway in `js/city.js`.
+
 Skins that do not compile: `listen()` in shade.js hears it from the renderer and gives every material with that text the plain shader; `tools/test/skinsglsl.mjs` breaks one on purpose to see that. Whoever makes a material beside the kit's in a place's folder is told by that test to add it there (`OWN`).

@@ -324,7 +324,7 @@ export function build(P) {
     [22, 160],
   ])
     P.tree('frangipani', x, z, 4.8);
-  P.part('about', { near: 90, solid: false }, (g) => {
+  P.part('about', { near: 90 }, (g) => {
     for (const [x, z, R, n, s] of [[-19, 13, 1.6, 12, 1], [19, -10, 1.8, 12, 2], [-10, 236, 2, 14, 3], [12, 196, 1.6, 10, 4], [8, 510, 2, 12, 5]]) g.at(x, P.ground(x, z), z, 0, 1, (g) => S.rubble(g, R, n, { seed: s, mat: 'laterite', colour: G.LATERITE, size: 0.34 })); // prettier-ignore
     for (const [x, z, a] of [[-24, 62, 0], [25, 58, 0], [24, 176, -90], [-12, 250, 180]]) g.at(x, P.ground(x, z), z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     for (const [x, z, a, ...text] of [[6.5, 87.5, 0, 'วัดช้างล้อม', 'WAT CHANG LOM'], [-12.5, 145, 180, 'วัดเจดีย์เจ็ดแถว', 'WAT CHEDI CHET THAEO'], [4.5, 281, 180, 'วัดสวนแก้วอุทยานใหญ่', 'WAT SUAN KAEO UTTHAYAN YAI'], [6.5, 437.5, 180, 'วัดนางพญา', 'WAT NANG PHAYA'], [122.5, -131, 0, 'วัดเขาพนมเพลิง', 'WAT KHAO PHANOM PHLOENG']]) // prettier-ignore

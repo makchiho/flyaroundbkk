@@ -4,7 +4,7 @@ import { stool } from '../market/stalls.js';
 import { stall } from '../kit/houses.js';
 import { WAY } from './house.js';
 import { west, east } from './market.js';
-const { sin, cos, PI, floor, atan2, round, hypot } = Math;
+const { sin, cos, PI, floor, atan2, round, hypot, abs, min, max } = Math;
 const any = (n, k) => { const x = sin(n * 53.9 + k * 27.1) * 43758.5453; return x - floor(x); }; // prettier-ignore
 export const HOURS = [5.6, 9.3];
 const MONKS = [6, 7.8], SHUT = [[22.4, 7.6], [22.4, 8.6], [22.4, 9.4]]; // prettier-ignore
@@ -106,11 +106,13 @@ export function morning(P, H, out, road) {
   const y = P.ground;
   // ---- folding doors before the shops that are not open yet ----
   const shops = H.filter((h) => h.shop.front === 'open' && !['food', 'cafe'].includes(h.shop.trade) && !h.shop.live);
-  const doors = (g, h) => {
+  // side: only the leaves of that half, for doors on the move
+  const doors = (g, h, side = 0) => {
     const w = h.w - 0.5, n = 2 * round(w / 1.3), l = w / n, high = h.h1 - 1.15; // prettier-ignore
-    g.ink('paint', h.shutter, { age: 0.5, glow: 0.3 }).box(0, high, 0, w, 0.12, 0.1, { under: true });
-    for (let i = 0; i < n; i++) g.at((i - (n - 1) / 2) * l, 0, 0.02, i % 2 ? 7 : -7, 1, (g) => { g.box(0, 0.02, 0, l * 1.02, high - 0.02, 0.045); for (const [a, b] of [[0.06, 0.3], [0.36, 0.62], [0.68, 0.94]]) g.box(0, high * a, 0.02, l * 0.7, high * (b - a), 0.045, { no: 'z' }); }); // prettier-ignore
-    g.ink('metal', 0x8a7a3a).box(0, 1.05, 0.08, 0.09, 0.12, 0.05);
+    g.ink('paint', h.shutter, { age: 0.5, glow: 0.3 });
+    if (!side) g.box(0, high, 0, w, 0.12, 0.1, { under: true });
+    for (let i = side > 0 ? n / 2 : 0; i < (side < 0 ? n / 2 : n); i++) g.at((i - (n - 1) / 2) * l, 0, 0.02, i % 2 ? 7 : -7, 1, (g) => { g.box(0, 0.02, 0, l * 1.02, high - 0.02, 0.045); for (const [a, b] of [[0.06, 0.3], [0.36, 0.62], [0.68, 0.94]]) g.box(0, high * a, 0.02, l * 0.7, high * (b - a), 0.045, { no: 'z' }); }); // prettier-ignore
+    if (!side) g.ink('metal', 0x8a7a3a).box(0, 1.05, 0.08, 0.09, 0.12, 0.05);
   };
   const groups = SHUT.flatMap((hours, k) => [-1, 1].map((s) => [hours, shops.filter((h, i) => i % 3 === k && (h.x > -30 ? 1 : -1) === s)])).filter((q) => q[1].length); // prettier-ignore
   const thing = (name, hours, x, z, far, model) => {
@@ -121,7 +123,34 @@ export function morning(P, H, out, road) {
   P.tick((dt, eye, time, h) => (hour = h));
   groups.forEach(([hours, some], i) => {
     const x = some.reduce((s, h) => s + h.x, 0) / some.length, z = some.reduce((s, h) => s + h.z, 0) / some.length; // prettier-ignore
-    thing('doors ' + (i + 1), hours, x, z, 170, (g) => some.forEach((h) => { const q = out(h, 0, -WAY + 0.1); g.at(q[0], h.y + 0.2, q[1], h.turn, 1, (g) => doors(g, h)); })); // prettier-ignore
+    const y0 = y(x, z);
+    // whoever stands before a shop when its hour comes sees the leaves drawn aside, or together, in some seconds
+    const FOLD = 5, s = { to: null, at: -1e9, moving: false, shut: 0 }, leaves = []; // prettier-ignore
+    P.tick((dt, eye, time, h) => {
+      const to = within(h, hours) ? 1 : 0;
+      if (s.to !== to) s.at = s.to === null || abs(h - s.hour) > 0.1 ? -1e9 : time; // at once when the clock was set
+      s.to = to;
+      s.hour = h;
+      const k = min(1, max(0, (time - s.at) / FOLD)), e = k * k * (3 - 2 * k); // prettier-ignore
+      s.moving = k < 1;
+      s.shut = to ? e : 1 - e;
+      for (const m of leaves) m.far = s.moving ? 60 : 0; // else they are not drawn at all
+    });
+    P.moves('doors ' + (i + 1), { at: [x, y0 - 60, z], far: 170, cast: false }, (g) => {
+      g.push().move(-x, -y0, -z);
+      for (const h of some) { const q = out(h, 0, -WAY + 0.1); g.at(q[0], h.y + 0.2, q[1], h.turn, 1, (g) => doors(g, h)); } // prettier-ignore
+      g.pop();
+    }, (o) => o.position.set(x, s.to && !s.moving ? y0 : y0 - 60, z)); // prettier-ignore
+    for (const h of some)
+      for (const side of [-1, 1]) {
+        const e = h.w / 2 - 0.25,
+          q = out(h, side * e, -WAY + 0.1); // the post against which the leaves are folded; prettier-ignore
+        leaves.push(P.moves(`leaves ${h.row} ${h.n} ${side}`, { at: [q[0], h.y + 0.2, q[1]], far: 0, cast: false }, (g) => (g.push().move(-side * e, 0, 0), doors(g, h, side), g.pop()), (o) => {
+          o.position.set(q[0], h.y + 0.2, q[1]);
+          o.rotation.y = (h.turn * PI) / 180;
+          o.scale.set(0.1 + 0.9 * s.shut, 1, 1 + 2.5 * (1 - s.shut));
+        })); // prettier-ignore
+      }
   });
   // ---- breakfast: along the west wall of the lane, and before a few houses in Thalang Road ----
   const S = [[-19.6, 'dimsum'], [-23.4, 'dough'], [-27.2, 'coffee'], [-37, 'noodles'], [-41, 'dimsum']].map(([z, kind], s) => { const x = west(z) + 1.25; return { x, z, y: y(x, z) + 0.06, turn: 90, kind, s, cover: true }; }); // prettier-ignore

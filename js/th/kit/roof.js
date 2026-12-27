@@ -75,25 +75,37 @@ export function hanghong(g, s, heads = 1, mat = 'gold', o = {}) {
   if (heads > 1 && g.fine) for (const k of [-1, 1]) one(0.78, k);
   return g;
 }
-/** Board along one slope of a gable, on the +x side, facing +z at the frame's z = 0: t = [x upper, y upper, x lower, y lower]. w: its height; comb: length of its flames against w */
-export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads = 1, sag = 0.1, o = {} } = {}) {
+/** Board along one slope of a gable, on the +x side, facing +z at the frame's z = 0: t = [x upper, y upper, x lower, y lower]. w: its height; comb: length of its flames against w;
+ *  glass: colour of the mosaic between its gilded rims */
+export function bargeboard(
+  g,
+  t,
+  w,
+  { mat = 'gold', comb = 1, end = true, heads = 1, sag = 0.1, glass = mat === 'gold' ? 0x1f5f48 : 0, o = {} } = {},
+) {
   const n = g.sides(4, 1), P = Array.from({ length: n + 1 }, (_, i) => hang(t, i / n, sag)), d = w * 0.42, len = hypot(t[2] - t[0], t[3] - t[1]); // prettier-ignore
   ink(g, mat, { glow: 0.7, ...o });
   let run = 0;
   for (let i = 0; i < n; i++) {
-    const [a, b] = [P[i], P[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), U = [[run + l, 0], [run + l, w], [run, w], [run, 0]]; // prettier-ignore
+    const [a, b] = [P[i], P[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]); // prettier-ignore
     const lo = -w * 0.45, hi = w * 0.55; // prettier-ignore
-    g.quad([a[0], a[1] + lo, d], [b[0], b[1] + lo, d], [b[0], b[1] + hi, d], [a[0], a[1] + hi, d], { U: [[run, 0], [run + l, 0], [run + l, w], [run, w]], s: [run, len - run - l, 0, 0] }); // prettier-ignore
+    // near by: a rim below and above, rounded off, and a sunken field of glass between them
+    const F = g.close && w > 0.15 ? [[-0.45, 0], [-0.42, 0.09], [-0.27, 0.09], [-0.23, 0], [0.31, 0], [0.35, 0.09], [0.51, 0.09], [0.55, 0]] : glass && g.fine ? [[-0.45, 0], [-0.25, 0], [0.33, 0], [0.55, 0]] : [[-0.45, 0], [0.55, 0]]; // prettier-ignore
+    for (let k = 0; k + 1 < F.length; k++) {
+      const [[y0, z0], [y1, z1]] = [F[k], F[k + 1]].map(([y, z]) => [y * w, d + z * w]), field = glass && k * 2 + 2 === F.length && F.length > 2; // prettier-ignore
+      if (field) g.push().ink('mosaic', glass, { glow: 0.5, ...o });
+      g.quad([a[0], a[1] + y0, z0], [b[0], b[1] + y0, z0], [b[0], b[1] + y1, z1], [a[0], a[1] + y1, z1], { U: [[run, y0 - lo], [run + l, y0 - lo], [run + l, y1 - lo], [run, y1 - lo]], s: [run, len - run - l, 0, 0], E: F.length > 2 ? false : undefined }); // prettier-ignore
+      if (field) g.pop();
+    }
     if (g.fine) {
       g.quad([a[0], a[1] + hi, d], [b[0], b[1] + hi, d], [b[0], b[1] + hi, -d * 0.3], [a[0], a[1] + hi, -d * 0.3], { E: false });
       g.quad([b[0], b[1] + lo, d], [a[0], a[1] + lo, d], [a[0], a[1] + lo, -d * 0.3], [b[0], b[1] + lo, -d * 0.3], { E: false });
     }
-    void U;
     run += l;
   }
   if (comb && g.shows(w * comb * 0.8)) {
     // leaves of flame that all lean up the slope
-    const m = max(3, round(len / (w * 0.95))), h = w * 1.25 * comb, z = d * 0.4; // prettier-ignore
+    const m = max(3, round(len / (w * 0.85))), h = w * 1.25 * comb, z = d * 0.4; // prettier-ignore
     for (let i = 0; i < m; i++) {
       const a = hang(t, (i + 0.08) / m, sag),
         b = hang(t, (i + 0.98) / m, sag),
@@ -201,7 +213,7 @@ export function under(T, x, thick = 0.1) {
 export function roof(g, o) {
   const S = { ...STYLE[o.style || 'central'], ...o }, half = S.w / 2, rise = S.h ?? half * { central: 1.12, lanna: 0.92, isan: 1.05, south: 0.95, plain: 0.55 }[o.style || 'central'],
     T0 = o.section || section(half, S.y, rise, S.laps), drop = S.drop * S.w, run = S.run * S.l, runF = S.runs?.[0] ?? run, runB = S.runs?.[1] ?? run, bw = min(1, S.bw / 1.2), q = (EDGE[S.border] ?? 8) / 255,
-    bh = S.boardHeight ?? max(0.16, S.w * 0.026), F = S.front, B = S.back, z1 = S.l / 2 - F * runF, z0 = -S.l / 2 + B * runB; // prettier-ignore
+    high = max(0.16, S.w * 0.026), bh = S.boardHeight ?? (high > 0.34 ? 0.34 + (high - 0.34) * 0.4 : high) /* carpenters do not make it broader for a wider hall */, F = S.front, B = S.back, z1 = S.l / 2 - F * runF, z0 = -S.l / 2 + B * runB; // prettier-ignore
   const top = (g) => g.ink(S.mat, S.field, { p: S.mat === 'iron' ? 0 : bw, q, age: S.age, glow: 0.12 }),
     soffit =
       S.soffit === null
@@ -262,9 +274,15 @@ export function roof(g, o) {
       g.pop();
       if (S.chofa)
         g.at(0, T[0][1] + bh * 0.4, 0, 0, 1, (g) =>
-          chofa(g, S.chofaHeight ?? bh * 5.4, S.chofa, S.chofaMat || (S.board === 'mosaic' ? 'gold' : S.board), {
-            colour: S.boardColour,
-          }),
+          chofa(
+            g,
+            S.chofaHeight ?? (S.boardHeight ?? high) * 5.4,
+            S.chofa,
+            S.chofaMat || (S.board === 'mosaic' ? 'gold' : S.board),
+            {
+              colour: S.boardColour,
+            },
+          ),
         );
       g.pop();
       peaks.push([z, T[0][1], e]);

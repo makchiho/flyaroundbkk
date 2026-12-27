@@ -6,6 +6,7 @@ import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 const SEA = 26; // squares along the side of the map of the sea
+const HIGH = 0.6; // metres of foundation at which nobody drives up to the door any more
 const COVER = 32; // squares along the side of a cell
 // rest(): waits for the next frame if this one has had its share; false when the cell is gone
 export async function collect(cell, D, rest) {
@@ -20,14 +21,30 @@ export async function collect(cell, D, rest) {
     W = [];
   const T = []; // schools
   const Y = []; // how high its floor lies above the sea
-  const F = []; // which of its four sides look on a street, one bit each; -1: not known
+  const F = []; // which of its four sides look on a street, one bit each, and the style of the house << 4; -1: not known
   for (const b of boxes(cell, D))
     if (b.base < 3) {
       const h = read(D.b[b.i * 4 + 3]);
       if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
       B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
-      F.push(h.fronts ?? -1);
+      F.push(h.fronts >= 0 ? h.fronts | (h.st << 4) : -1);
       Y.push(b.y);
+    }
+  // which of the four sides stand on a foundation higher than a step or three, one bit each in the order of forecourt.js
+  const G = new Uint8Array(F.length);
+  if (cell.wild && D.ag)
+    for (let i = 0; i < G.length; i++) {
+      if (!(await on())) return null;
+      const [x, y, L, W, t, , kind] = B.slice(i * 7, i * 7 + 7);
+      if (kind !== 0 && kind !== 2 && kind !== 5) continue;
+      for (let k = 0; k < 4; k++) {
+        const c = Math.cos(t + (k * Math.PI) / 2),
+          s = Math.sin(t + (k * Math.PI) / 2),
+          out = (k % 2 ? W : L) / 2 + 1.2,
+          half = (k % 2 ? L : W) * 0.4;
+        for (const u of [-half, half])
+          if (Y[i] - land.at(cx + x + c * out - s * u, -(cy + y + s * out + c * u)) > HIGH) G[i] |= 1 << k;
+      }
     }
   // outlines come as walls of four corners each, then the corners of the roof
   if (D.poly) {
@@ -96,6 +113,7 @@ export async function collect(cell, D, rest) {
       boxes: keep(Float32Array.from(B)),
       floors: D.ag ? Y : null,
       fronts: F,
+      high: keep(G),
       homes: (D.b?.length || 0) / 4, // (an empty shore has none)
       schools: T,
       walls: keep(Float32Array.from(W)),

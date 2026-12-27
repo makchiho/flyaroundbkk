@@ -4,8 +4,9 @@ import { BLOOM, CLOTH, PAINT } from './colours.js';
 const TRADES = ['rent', 'food', 'swim', 'tours', 'laundry', 'massage'];
 // cells of the block `tour` (TOURS in prints.js)
 const SAYS = { rent: [0], laundry: [1], tours: [2, 9], massage: [3], food: [4, 5, 8, 10], room: [6], swim: [7] };
-/** P(u, d): u along the wall, d metres from it; long: how long the wall is; deep: metres to the road; D: dice of the house */
-export function seafront(C, D, guests, P, a, long, deep) {
+/** P(u, d): u along the wall, d metres from it; long: how long the wall is; deep: metres to the road; D: dice of the house;
+ *  own: the house has motorbikes for hire of its own at its right end, see hire() in forecourt.js */
+export function seafront(C, D, guests, P, a, long, deep, own = false) {
   const { ground: g, put } = C,
     end = long / 2 - 0.8,
     at = (u, d, r) => {
@@ -21,16 +22,19 @@ export function seafront(C, D, guests, P, a, long, deep) {
       set('tourBoard', u, Math.min(deep - 0.7, 3.6), 0.5, { v: D.pick(SAYS[what]) }, Math.PI / 2 + D.in(-0.5, 0.5)),
     // scooters side by side, noses to the road
     row = (u, n) => {
-      for (let i = 0; i < n; i++)
-        set('scooter', u + i * 0.8, Math.min(deep - 1.2, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
+      for (let i = 0; i < n && deep > 2.7; i++)
+        // all of it on the concrete
+        set('scooter', u + i * 0.8, Math.min(deep - 1.6, 2.7), 0.38, { col: D.pick(PAINT) }, Math.PI / 2 + D.in(-0.08, 0.08));
     };
   if (guests) {
     board('room', -end + 0.4);
-    row(D.in(-end + 1.6, 0), 2 + Math.floor(D() * 3));
-    for (let u = 1.5; u < end; u += 3.4) if (D.is(0.5)) set(D.is(0.6) ? 'planter' : 'pots', u, 1.9, 0.5, { col: D.pick(BLOOM) });
-    if (D.is(0.6)) set('laundry', end - 0.6, 2.1, 0.7);
-    if (deep > 5 && D.is(0.5) && set('tables', end - 2.6, 3.6, 0.8))
-      put('umbrella', ...P(end - 2.6, 3.6), a, { col: D.pick(CLOTH) });
+    const last = own ? end - 4.2 : end; // where its own begin
+    if (!own) row(D.in(-end + 1.6, 0), 2 + Math.floor(D() * 3));
+    for (let u = own ? -end + 2 : 1.5; u < last; u += 3.4)
+      if (D.is(0.5)) set(D.is(0.6) ? 'planter' : 'pots', u, 1.9, 0.5, { col: D.pick(BLOOM) });
+    if (D.is(0.6)) set('laundry', last - 0.6, 2.1, 0.7);
+    if (deep > 5 && D.is(0.5) && set('tables', last - 2.6, 3.6, 0.8))
+      put('umbrella', ...P(last - 2.6, 3.6), a, { col: D.pick(CLOTH) });
     return;
   }
   // a house of several doors has a trade for each; the first goes by the place, so that neighbours differ

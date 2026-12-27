@@ -4,7 +4,7 @@
 // The points are in the metres of the place: the first is where one starts, the third number how many seconds to stay there. It comes
 // back when the ear has got used to the first; from then on the walk goes on by itself, two seconds later.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)),
-  { get, play, camera, sound, frame, L } = window;
+  { get, play, camera, sound, frame, clock, E, L } = window;
 // The same for a shop in the street. Whoever minds an open shop stands a step inside its door and looks out: that is how one is found
 export async function shop({ rain = 'storm' } = {}) {
   const { mods } = await get('js/mods.js'),
@@ -126,4 +126,125 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
   })();
   log.push(p.rows.roofs.length + ' roofs');
   return log; // it goes on being written: the scene prints it at its end
+}
+
+const stand = async (x, z, y) => {
+  for (let k = 0; k < 2; k++) {
+    play.enter('map');
+    await wait(0.3);
+    play.enter('foot', { x, z, ...(y !== undefined && { y }) });
+    await wait(1);
+  }
+};
+// The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
+export async function band(id, x, far = 45) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return 'no ' + id;
+  await wait(8);
+  if (!p.rows.sounds.some((q) => q.kind === 'northern band'))
+    p.rows.sounds.push({ kind: 'northern band', x, y: 0.6, z: 0, r: 40 });
+  await stand(...p.toScene(x + far, 1.9), p.y0 + 0.4);
+  await wait(14);
+  const log = [E.hour, window.clock.date().weekday];
+  (async () => {
+    await wait(5);
+    const [a, b] = p.toScene(x + 2.5, 1.9);
+    for (let k = 0; k < 700 && Math.hypot(a - play.me.x, b - play.me.z) > 0.6; k++) {
+      L.hands('w');
+      window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
+      await wait(0.05);
+    }
+    L.hands('');
+    log.push(Math.hypot(a - play.me.x, b - play.me.z).toFixed(1) + ' m off');
+  })();
+  return log;
+}
+// Moves the clock to `before` seconds before the next call of a kind within r metres: for what is heard once in five minutes
+export async function soon(name, r, before = 8) {
+  const { due } = await get('js/sound/place.js'),
+    t = clock.time(),
+    rate = sound.probe.world.calls[name] || 0,
+    at = frame.toCountry(play.me.x, play.me.z);
+  for (let a = t + before; a < t + 5400; a += 4) {
+    const q = due(name, rate, a, a + 4, ...at, r)[0];
+    if (!q) continue;
+    clock.set(clock.now() + (q.at - before - clock.time()) * 1000, 0, 'page');
+    await wait(1);
+    return [
+      name,
+      'rate ' + rate.toFixed(1),
+      Math.round(Math.hypot(q.E - at[0], q.N - at[1])) + ' m',
+      Math.round(q.at - t) + ' s later',
+    ];
+  }
+  return ['none', rate, sound.probe.world.hour];
+}
+// Up to a tree full of cicadas, in the middle of their song
+export async function tree() {
+  const { loops } = await get('js/sound/mixer.js');
+  const { trees, swell } = await get('js/sound/fields.js'),
+    { land } = await get('js/land/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  await wait(6);
+  const q = trees(...frame.toCountry(play.me.x, play.me.z))[0],
+    [x, z] = frame.toScene(q.e, q.n),
+    on = (d) => stand(x + d, z, land.at(x + d, z) + 0.3);
+  await on(26);
+  await wait(12);
+  let t = clock.time();
+  while (![0, 6, 12, 18, 23].every((s) => swell(q.i, q.j, t + s) > 0.95)) t += 1;
+  clock.set(clock.now() + (t - clock.time()) * 1000, 0, 'page');
+  await wait(3);
+  const log = ['cicadas ' + sound.probe.world.cicadas];
+  (async () => {
+    await wait(6);
+    for (let k = 0; k < 400 && Math.hypot(x - play.me.x, z - play.me.z) > 2; k++) {
+      L.hands('w');
+      window.camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
+      await wait(0.05);
+      if (k % 20) continue;
+      const own = [...loops].filter((l) => /cicada/.test(l.name) && Math.hypot(l.x - x, l.z - z) < 3)[0];
+      log.push(
+        Math.hypot(x - play.me.x, z - play.me.z).toFixed(0) +
+          ' m ' +
+          (own ? own.gain.toFixed(2) + (own.real ? '' : ' unheard') : 'none'),
+      );
+    }
+    L.hands('');
+  })();
+  return log;
+}
+// Before the nearest cock one can see, at dawn: how often it opens its beak and what it says
+export async function cock() {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js');
+  mods.weather.set('clear', 0);
+  await wait(15);
+  // hens are drawn from 70 m on only: their squares know of them from further away
+  const A = mods.animals,
+    far = (h) => Math.hypot(h.x - play.me.x, h.z - play.me.z),
+    herds = [...A.animals.squares.values()].flatMap((q) => q.herds).filter((h) => h.id === 'hen');
+  let q = null;
+  for (const h of herds.sort((a, b) => far(a) - far(b)).slice(0, 8)) {
+    await stand(h.x + 9, h.z, land.at(h.x + 9, h.z) + 0.3);
+    for (let k = 0; k < 12 && !q; k++)
+      (await wait(0.5), (q = A.near(play.me.x, play.me.z, 60).find((b) => b.kind === 'rooster')));
+    if (q) break;
+  }
+  if (!q) return `no cock in ${herds.length} flocks`;
+  await stand(q.x + 9, q.z, land.at(q.x + 9, q.z) + 0.3);
+  await wait(8);
+  const log = ['drawn within 60 m: ' + A.choir(play.me.x, play.me.z, 60).length],
+    last = new Map();
+  setInterval(() => {
+    for (const b of herds.flatMap((h) => h.beasts ?? []))
+      if (b.kind === 'rooster' && b.crowed > (last.get(b) ?? 0) + 0.5)
+        (last.set(b, b.crowed), log.push([Math.round(b.d) + ' m', Math.round(clock.time() % 1000)]));
+  }, 100);
+  return log;
 }
