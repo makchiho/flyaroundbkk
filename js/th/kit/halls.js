@@ -257,17 +257,31 @@ export function hall(g, o) {
     g.push().move(0, F, z);
     typeof S.altar === 'function'
       ? S.altar(g)
-      : altar(g, S.w * 0.42, min(S.wall * 0.62, S.w * 0.34), { manner: lan ? 'lanna' : 'sukhothai' });
+      : altar(g, S.w * 0.42, min(S.wall * 0.62, S.w * 0.34), {
+          manner: lan ? 'lanna' : 'sukhothai',
+          posts: rows.flatMap(([pz, xs]) => (abs(pz - z) < S.w * 0.4 ? xs.map((x) => [x, pz - z, C.r * 1.15]) : [])),
+          room: S.open ? S.w / 2 : bw / 2 - t,
+        });
     g.pop();
   }
   return { floor: F, eaves: eave, ridge: eave + rise, front: S.l / 2, walls: { x: bw / 2, z0: in0, z1: in1 }, roof: RO, under };
 }
-/** An altar: a throne in tiers with an image on it, smaller images at its sides, vases of lotus, candles, a rug before it. w: width, h: height of the image to its crown */
+/** An altar: a throne in tiers with an image on it, smaller images at its sides, vases of lotus, candles, a rug before it. w: width, h: height of the image to its crown
+ *  attend: false, or where the small ones stand ([x, z] in the frame of the altar); posts: columns near it, [x, z, radius]: the small ones step out of their way, as far as room metres from the middle */
 export function altar(
   g,
   w,
   h,
-  { skin = 'gold', manner = 'sukhothai', pose = 'earth', attend = true, robe = 0xd9781a, rug = true } = {},
+  {
+    skin = 'gold',
+    manner = 'sukhothai',
+    pose = 'earth',
+    attend = true,
+    robe = 0xd9781a,
+    rug = true,
+    posts = [],
+    room = 1e9,
+  } = {},
 ) {
   const b = h * 0.42;
   g.push();
@@ -275,13 +289,20 @@ export function altar(
   g.at(0, b, 0, 0, 1, (g) => buddha(g, h, { skin, manner, pose, robe, base: 0.14, o: { glow: 0.7 } }));
   if (!g.fine) return g.pop();
   const f = h * 0.62;
-  if (attend)
+  if (attend) {
+    let [ax, az] = attend.length ? attend : [w * 0.42, h * 0.1];
+    const free = (x, z) => !posts.some(([px, pz, r]) => abs(x - abs(px)) < r + h * 0.22 && abs(z - pz) < r + h * 0.19);
+    // best outside of the columns, where one sees them from the middle; in a narrow hall a little back or forth between two columns
+    if (!free(ax, az)) {
+      const out = max(...posts.map(([x, , r]) => abs(x) + r)) + h * 0.24;
+      if (out + h * 0.22 < room) ax = out;
+      else [ax, az] = [0.1, -0.1, 0.2, -0.2, 0.3, -0.3].map((d) => [ax, az + d * h]).find((q) => free(...q)) ?? [ax, az];
+    }
     g.both((g) => {
-      g.push().move(w * 0.42, 0, h * 0.1).ink('gold', undefined, { age: 0.3 }).courses(square(h * 0.4, h * 0.34), lotus(b * 0.7, h * 0.025)).pop(); // prettier-ignore
-      g.at(w * 0.42, b * 0.7, h * 0.1, 0, 1, (g) =>
-        buddha(g, h * 0.42, { skin: 'bronze', manner, pose: 'earth', base: 0.12, eyes: false }),
-      );
+      g.push().move(ax, 0, az).ink('gold', undefined, { age: 0.3 }).courses(square(h * 0.4, h * 0.34), lotus(b * 0.7, h * 0.025)).pop(); // prettier-ignore
+      g.at(ax, b * 0.7, az, 0, 1, (g) => buddha(g, h * 0.42, { skin: 'bronze', manner, pose: 'earth', base: 0.12, eyes: false }));
     });
+  }
   // the table of offerings
   const z = f + h * 0.25, tw = min(w * 0.8, h * 1.6); // prettier-ignore
   g.ink('door', 0x5a1410, { age: 0.2 }).box(0, 0.32, z, tw, 0.4, 0.55, { under: true });
@@ -357,13 +378,13 @@ export function candle(g, h) {
 export function bud(g, h, colour = 0xf0a8bc) {
   const body = (t) => 0.27 * pow(sin(PI * pow(t, 0.72)), 0.8) * (1 - 0.25 * t) + 0.012;
   if (!g.shows(h * 0.12)) return g.ink('petal', colour, { p: 1, glow: 0.4 }).round([[0.02, 0], [0.24, 0.28], [0.21, 0.6], [0, 1]].map(([r, y]) => [r * h, y * h]), 6); // prettier-ignore
-  g.ink('plain', colour, { glow: 0.5 }).round(Array.from({ length: 7 }, (_, i) => [body(i / 6) * h * 0.93 * (i < 6 ? 1 : 0), (i / 6) * h * 0.97]), 9, { full: true }); // prettier-ignore
+  g.ink('plain', colour, { glow: 0.5 }).round(Array.from({ length: 7 }, (_, i) => [body(i / 6) * h * 0.93 * (i < 6 ? 1 : 0), (i / 6) * h * 0.97]), g.thrift ? 5 : 9, { full: true }); // prettier-ignore
   for (let i = 0; i < 8; i++) {
     const out = i > 4, top = out ? 0.62 + 0.06 * (i % 2) : 0.93 + 0.03 * (i % 3), a = (out ? i / 3 : i / 5) * 2 * PI + (out ? 0.5 : 0), half = out ? 0.95 : 0.88; // prettier-ignore
     g.ink('plain', out ? tint(colour, 0xdfe6b4, 0.5) : tint(colour, 0xffffff, 0.12 * (i % 3)), { glow: 0.5 }).sheet((u, v) => {
       const t = v * top, wide = half * pow(max(0, 1 - pow(v, 3.2)), 0.7), b = a + (u * 2 - 1) * wide, r = (body(t) + (out ? 0.026 : 0.012) + 0.016 * v * (1 - abs(u * 2 - 1))) * h; // prettier-ignore
       return [r * sin(b), t * h, r * cos(b)];
-    }, 4, 5); // prettier-ignore
+    }, g.thrift ? 2 : 4, g.thrift ? 3.5 : 5); // prettier-ignore
   }
   return g;
 }
@@ -395,7 +416,8 @@ export function vase(g, h, colour = 0xf0a8bc) {
   }
   for (let i = 0; i < 7; i++) {
     const a = i * 2.4, r = 0.1 + 0.35 * ((i % 3) / 2), x = sin(a) * r * h, z = cos(a) * r * h, y = h * (2.3 - r * 0.9 + (i % 2) * 0.25); // prettier-ignore
-    if (g.shows(h * 0.08)) g.ink('plain', 0x5a7d3c).tube([[x * 0.12, h * 0.8, z * 0.12, h * 0.022], [x * 0.4, h * 1.35, z * 0.4, h * 0.02], [x, y - h * 0.04, z, h * 0.02]], 5, { smooth: 3 }); // prettier-ignore
+    if (!g.shows(h * 0.08)) g.ink('plain', 0x5a7d3c).tube([[x * 0.1, h * 0.8, z * 0.1, h * 0.025], [x, y, z, h * 0.025]], 3); // prettier-ignore
+    else g.ink('plain', 0x5a7d3c).tube([[x * 0.12, h * 0.8, z * 0.12, h * 0.022], [x * 0.4, h * 1.35, z * 0.4, h * 0.02], [x, y - h * 0.04, z, h * 0.02]], 5, { smooth: 3 }); // prettier-ignore
     g.at(x, y - h * 0.08, z, 180 - (a * 180) / PI, 1, (g) => bud(g.tilt(r * 38), h * 0.56, i % 4 === 2 ? 0xf2e6e0 : colour));
   }
   return g;

@@ -26,7 +26,11 @@ export const place = {
     { poly: [[-54, -14], [-34, -22], [-18, 4], [-28, 18], [-50, 14]], y: 2, soft: 11, cap: true },
     { poly: [[26, -44], [44, -20], [62, 70], [40, 74], [30, 20]], y: -24, soft: 18, cap: true },
   ], // prettier-ignore
-  clear: [...OUTLINES, ...PATHS.map((p) => ({ poly: strip(p, 2.7), grass: true }))],
+  clear: [
+    ...OUTLINES,
+    ...PATHS.map((p) => ({ poly: strip(p, 3.2), grass: true })),
+    ...PATHS.map((p) => ({ poly: strip(p, 1.4) })),
+  ],
   ground: PATHS.map((p) => ({ poly: strip(p, 1.25), kind: 7 })),
   about:
     'Three backs of sandstone rise side by side out of the forest on Phu Sing, and from the air they look like a family of whales. One may walk out on the two bigger ones; in front of their heads the rock falls sheer, and the view goes over the plain to the Mekong.',

@@ -21,10 +21,11 @@ import { CABIN, FLOOR as CARPET } from './cabin.js';
 import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
 import { emit } from './many.js';
-import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
+import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
-  SAT = 0.7,
+  SAT = 0.74,
+  FORE = 0.16,
   view = play.view;
 const kindOf = (id) => KINDS[id] ?? { th: '', en: '' };
 const stands = (v) => abs(v) < 0.03;
@@ -230,7 +231,9 @@ const seats = () => {
   if (own) return own.filter((s) => !s.crew);
   const p = poolFor(part().name, 0);
   // nobody sits down on another player
-  return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || (!s.crew && !play.online?.taken(...world(...s.hip)))) : [];
+  return p
+    ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || (!s.crew && !play.online?.taken(...world(...s.hip))))
+    : [];
 };
 const rects = (p) => p.model.walk || [];
 const floorAt = (p, x, z) => {
@@ -487,6 +490,7 @@ export function put(q) {
       Object.assign(play.me, { x, z });
       return play.enter('foot', { x, z, yaw, y });
     }
+    l.course.at(q.s + houseAt(q), p);
     // the house stands to the right of the line when side is -1
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);
@@ -581,7 +585,7 @@ play.mode_('aboard', {
     if (h !== said) {
       said = h;
       // the name of a stop. "At the roadside" alone, at every red light, is none
-      if (h && T.kind !== 'road' && t - (me.told ?? 0) > 5) play.tell('hint', { en: h.en, th: h.th }, 4);
+      if (h && T.kind !== 'road' && t - (me.told ?? 0) > 5) name(h);
       me.told = t;
     }
     if (play.input.use) offer()?.go();
@@ -603,6 +607,9 @@ play.mode_('aboard', {
     me.lean += (to - me.lean) * 0.12;
     if (p.model.peep && s) eye[2] += Math.sign(eye[2]) * me.lean * p.model.peep;
     else if (p.model.open || !s) eye[2] += Math.sign(eye[2] || 1) * me.lean * (s ? 0.18 : 0.12);
+    // the eyes sit before the neck: else one's own shoulders fill the lower edge of the picture
+    eye[0] += FORE * cos(off);
+    eye[2] += FORE * side * (abs(eye[2]) > 1 && eye[2] * side > 0 ? 0.4 : 1);
     // steps, the joints of the rails, the swell
     const go = min(1, abs(at.v) / 18),
       calm = view.calm ? 0 : 1;
@@ -657,12 +664,12 @@ function offer() {
     const near = me.seat
       ? null
       : doorsOf(p, T.open?.(p, now, hold())).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
-    if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
+    if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h?.en ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
   }
   // on the street it stops where one likes
   if (T.kind === 'road') {
     if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
-    return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks(), (T.asks = null)) } : null;
+    return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks?.(), (T.asks = null)) } : null;
   }
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
@@ -761,7 +768,11 @@ function menu() {
     const t = transit.time(),
       h = now && T.here(now),
       list = [];
-    if (h) list.push({ label: { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` }, use: () => leave() });
+    if (h)
+      list.push({
+        label: h.en ? { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` } : { en: 'Get off here', th: 'ลงที่นี่' },
+        use: () => leave(),
+      });
     list.push(me.seat ? { label: { en: 'Stand up', th: 'ลุกขึ้น' }, use: up } : { label: { en: 'Find a seat by the window', th: 'หาที่นั่งริมหน้าต่าง' }, use: () => (me.want = true) }); // prettier-ignore
     list.push(...(T.naps ?? []));
     const A = T.ahead(t)
@@ -797,7 +808,25 @@ function menu() {
 Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
-export const update = (dt) => dream(dt);
+// The name of the stop stays for three seconds after one has got off, and goes at once when one walks on. The page itself gives words more time
+// where pictures come slowly, and there it hung over the platform long after the train had left.
+let named = null; // { words, off: seconds since one stands outside, x, z }
+function name(h) {
+  named = { words: { en: h.en, th: h.th }, off: 0, on: 0 };
+  play.tell('hint', named.words, 4);
+}
+play.on('hint', (w) => named && w !== named.words && (named = null)); // somebody else speaks now
+function unname(dt) {
+  if (!named) return;
+  const { x, z } = play.me;
+  if (play.mode === 'aboard') {
+    if ((named.on += dt) > 6) (play.tell('hint', '', 0), (named = null));
+    return;
+  }
+  if (!named.off) ((named.x = x), (named.z = z));
+  if ((named.off += dt) > 3 || hypot(x - named.x, z - named.z) > 1.2) (play.tell('hint', '', 0), (named = null));
+}
+export const update = (dt) => (dream(dt), unname(dt));
 
 // ---- what gets in one's way ----
 play.movers.push((x, z, r, out) => {

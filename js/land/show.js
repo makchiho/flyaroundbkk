@@ -102,7 +102,7 @@ export async function init(ctx) {
         stencilZPass: THREE.ReplaceStencilOp,
       },
     );
-    return [grid ??= mesh(), (half ??= mesh(2))].map((corners) => {
+    return [(grid ??= mesh()), (half ??= mesh(2))].map((corners) => {
       const o = new THREE.Mesh(list(MOST, corners), m);
       o.name = 'land';
       o.renderOrder = -9;
@@ -226,7 +226,7 @@ export function draw({ camera }) {
     if (k[i] >= MOST) return;
     const far = l < 2 && m[0] < 200 ? 0 : 1;
     if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
-    if (wet === 1) return; // the deep sea hides its bed
+    if (wet === 1 && (e.y > 0 || Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) > 400)) return; // the deep sea hides its bed, but not from a diver
     const q = k[i]++ * 4;
     a[i][q] = x;
     a[i][q + 1] = z;

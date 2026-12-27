@@ -101,6 +101,22 @@ export class Line {
     }
     return false;
   }
+  // how high the road lies at a point on it, as far as anybody knows
+  high(x, y) {
+    let best = 1e9,
+      up = 0;
+    for (let k = 1; k < this.x.length; k++) {
+      const ax = this.x[k - 1],
+        ay = this.y[k - 1],
+        dx = this.x[k] - ax,
+        dy = this.y[k] - ay,
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))),
+        d = Math.hypot(ax + dx * t - x, ay + dy * t - y),
+        of = (a) => (a ? a[k - 1] + (a[k] - a[k - 1]) * t : 0);
+      if (d < best) ((best = d), (up = of(this.g) + of(this.h)));
+    }
+    return up;
+  }
   // how wide the strip to the other carriageway is there, 0 where there is none
   gapAt(s) {
     return this.gap?.[Math.max(0, Math.min(this.gap.length - 1, Math.round((s - 4) / 8)))] || 0;

@@ -8,6 +8,7 @@ import { buddha } from '../kit/figures.js';
 import { bench, lampPost, lantern, precinct } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
 import { alms } from '../ayutthaya/alms.js';
+import { apron, asleep, parked, ragged, sellers, shoes, waiting } from '../ayutthaya/fore.js';
 import { bread, drape, lives } from './day.js';
 import { feed, quay } from './quay.js';
 export { place } from './place.js';
@@ -16,7 +17,7 @@ const F = 1.1, X = 14.6, Z = 20.6, SIDE = 11.4, NAVE = 10, TOP = 20.6; // the gr
 const BIG = [-4.4, -5, -90], IMAGE = -7.6; // where the hall stands, its front to the east (-x); the image in it
 const inBig = (x, y, z) => [BIG[0] - z, y, BIG[1] + x]; // from the hall to the place
 const TILES = { field: 0xc2602a, border: 'green', age: 0.22 }, W = ['wash', undefined, { age: 0.12, glow: 0.15 }], IN = ['paint', 0x7a1c18, { age: 0.15 }]; // prettier-ignore
-const WALKS = [[[3.8, 47], [3.8, 14.6], [-30, 14.6]], [[-30, 14.6], [-55.5, 14.6], [-55.5, -21], [22, -21], [22, 14.6], [3.8, 14.6]], [[-82, -4], [-58, -4]], [[-55.5, -4.6], [-26, -4.6]], [[3.8, 21.6], [-46, 21.6]]]; // prettier-ignore
+const WALKS = [[[3.8, 47], [3.8, 14.6], [-30, 14.6]], [[-30, 14.6], [-55.5, 14.6], [-55.5, -21], [22, -21], [22, 14.6], [3.8, 14.6]], [[-99, -4], [-58, -4]], [[-55.5, -4.6], [-26, -4.6]], [[3.8, 21.6], [-46, 21.6]]]; // prettier-ignore
 
 /** the great hall: a nave as high as the image, on both sides an aisle under a slope of its own */
 function* great(g) {
@@ -127,12 +128,26 @@ function* shrine(g) {
     g.ink('gold', undefined, { glow: 0.8 }).box(0, 1.6, -2.4, 1.1, 1.5, 0.3).ball(0, 2.5, -2, 0.34, 0.5, 0.3, 10);
   }
 }
+/** before the gate in the west, where the street comes, and before the one towards the river */
+function forecourts(P) {
+  apron(P, [-84, 20], [-84, -38.6], { out: 7, seed: 21, gaps: [[22, 26], [30, 40]] });
+  apron(P, [34, 36.6], [-39, 38.4], { out: 3.4, seed: 22, gaps: [[28, 32.4]], grass: 0.7 });
+  sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']]);
+  parked(P, [-80.6, 3.4], 0, 9, 4);
+  waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a], [-80.6, -16.2, -84, 0x2f5fae]]);
+  asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
+  P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });
+  P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19.4] });
+  P.crowd(-75.5, 0.6, 3, 1.2, { hours: [7, 19.4] });
+  // nobody goes up into the great hall with shoes on
+  shoes(P, [[-28.3, 0.06, -9.6, -90, 11], [-28.3, 0.06, -3, -90, 9]]);
+}
 export function build(P) {
   P.flood(0xffc88c, 0.9, 24, 1.8);
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-66, -38], [33, -39.6], [31.4, 17.6], [-65.6, 18.8]], { mat: 'slabs', colour: 0xb6ab9a, ink: { age: 0.5 }, lift: 0.04, cell: 12 }); // prettier-ignore
-    P.paving(g, [[-84, 20.4], [-84, -39], [-68, -38.6], [-67, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
-    P.paving(g, [[-64, 20.4], [34, 19.4], [34, 36], [-40, 38], [-62, 34]], { mat: 'slabs', colour: 0xa99c8a, ink: { age: 0.65 }, lift: 0.05, cell: 10 }); // prettier-ignore
+    P.paving(g, [...ragged([-84, 20.4], [-84, -39], 0.9, 5), [-68, -38.6], [-67, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
+    P.paving(g, [[-64, 20.4], [34, 19.4], ...ragged([34, 36.6], [-40, 38.4], 0.9, 6), [-62, 34]], { mat: 'slabs', colour: 0xa99c8a, ink: { age: 0.65 }, lift: 0.05, cell: 10 }); // prettier-ignore
     for (const l of WALKS) P.path(g, l, 2.6, { mat: 'granite', colour: 0x9a8c80, ink: { age: 0.35 }, lift: 0.09, step: 8 });
   });
   P.part('wall', { near: 160 }, (g) => {
@@ -212,6 +227,7 @@ export function build(P) {
   P.copies('red lantern', { near: 50, far: 260 }, (g) => lantern(g, 0.62, 0xd8301c), [-4.6, -1.6, 1.6, 4.6].map((x) => [-46 + x, 3.7, 29.2 + 5.9]).concat([-9, -3, 3, 9].map((x) => [3.8 + x * 0.32, 3.1, 19.6]))); // prettier-ignore
   for (const x of [-49, -43]) P.lamp(x, 3.6, 35.6, 0.8, 0xff7a40);
   quay(P);
+  forecourts(P);
   feed(P);
   bread(P);
   lives(P, inBig, F);

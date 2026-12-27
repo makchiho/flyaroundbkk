@@ -6,6 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { geo } from '../../js/land/frame.js';
 import { mapIndex, has, mapTile } from '../../js/land/mapfiles.js';
 import { furnish } from '../../js/th/roadside/rules.js';
+import { survey } from '../../js/th/roadside/terrain.js';
 import { KINDS } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
 import { STANDS } from '../../js/th/roadside/stands.js';
@@ -144,6 +145,27 @@ for (const [lon, lat] of places) {
       assert(fish(f) > 5, 'nothing of fishing by the sea');
       assert.deepEqual(furnish({ ...cell, sea }).rows, f.rows, 'not the same twice');
       console.log('by the sea', fish(f), 'things of fishermen');
+      // three of its houses are bars on the beach: 1.5 m round their steps nothing of ours stands, and no nets within 30 m
+      const about = (o, i) => {
+        const [x, y, L, w, a] = cell.boxes.subarray(i * 7, i * 7 + 5),
+          c = Math.cos(a),
+          s = Math.sin(a);
+        return [...o.K].map((k, j) => {
+          const u = o.rows[j * 16] - x,
+            v = -o.rows[j * 16 + 2] - y;
+          return { name: KINDS[k].name, far: Math.hypot(u, v), off: Math.max(Math.abs(u * c + v * s) - L / 2, Math.abs(v * c - u * s) - w / 2) };
+        });
+      };
+      const steps = (q) => /^(crab|net|stools|tables|cart|pots|aboard|bin|scooter)/.test(q.name) && q.off < 1.5,
+        nets = (q) => /^(net|crab|squidL|squidR|iceB)/.test(q.name) && q.far < 29,
+        bars = [];
+      for (let i = 0; i < cell.boxes.length / 7 && bars.length < 3; i++) {
+        const l = about(f, i);
+        if (l.some(steps) && l.some(nets)) bars.push(i);
+      }
+      assert.equal(bars.length, 3);
+      const b = furnish({ ...cell, sea, bars });
+      for (const i of bars) assert.deepEqual(about(b, i).filter((q) => steps(q) || nets(q)), []); // prettier-ignore
       shored = true;
     }
     n += o.K.length;
@@ -173,5 +195,15 @@ if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
     b = trodden(lane(6, 72, -190400, -664400));
   assert(a.w === 3.4 && a.f === WALKED && b.w === 1.8 && b.f === (72 | WALKED));
   for (const l of [lane(5, 0, 0, 0), lane(3, 0, -190400, -664400), lane(5, 4, -190400, -664400, [5, 5])]) assert.equal(trodden(l), l);
+}
+{
+  // what lies in a cell comes from the tiles of the country, not from what a page happens to have loaded: this edge of a village on Ko Lipe was once sea
+  const cell = { mid: [-131125, -801875], boxes: new Float32Array([-292.97, -605.47, 9, 9, 0, 4, 1]), roads: [] };
+  if (has(...cell.mid.map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000)))) {
+    await survey(cell);
+    assert.equal(cell.cover[8], 6); // a house stands there
+    assert(![0, 9].includes(cell.cover[9]) && ![0, 9].includes(cell.cover[40]));
+    assert(cell.sea.a.includes(1) && cell.sea.a.includes(0));
+  } else console.log('no map of Ko Lipe here');
 }
 console.log('roadside ok');

@@ -3,6 +3,7 @@
 //   pile.js      draws them all                    signs.js   signs with words of their own         signals.js            traffic lights
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
+//   siam.js      the pavements of Rama I Road, set by hand
 import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
