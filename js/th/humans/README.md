@@ -36,8 +36,9 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 | st-shirt | man | as st-man and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
 | st-blossom | man | as st-shaved and `"shirt":"pattern"`: the same with small blossoms | hair, skin, top, trousers |
 | st-blouse | woman | `"tall":1.68,"sex":"f","shirt":"blouse"`: her blazer made into a light blouse with short sleeves | hair, skin, blouse, trousers |
+| st-uncle | mechanic | `"tall":1.71,"uncle":1,"grey":1`: apron, straps and shirt made into one light shirt over the trousers, grey hair, milder brows; no finger bones | hair, skin, shirt, trousers |
 | st-elder | elderly-man | `"tall":1.66,"grey":1,"cuff":1,"cap":[1.598,3.7],"lens":[[-0.057,1.503,0.038],[0.057,1.503,0.038]],"q":64`: white hair, a cap that is not hair, the blind white glass of his spectacles made dark | hair, skin, cardigan, trousers |
-| st-granny | elderly-woman | `"tall":1.54,"sex":"f","grey":1,"q":60` | hair, skin, cardigan, trousers |
+| st-granny | elderly-woman | `"tall":1.54,"sex":"f","grey":1,"q":60,"clear":[1.405,1.47,0.05]` (the glass on her hair clear) | hair, skin, cardigan, trousers |
 | st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
 | st-athlete | female-athlete | | hair, skin, top, trousers |
 | st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |
