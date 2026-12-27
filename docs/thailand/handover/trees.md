@@ -43,5 +43,7 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
 - Fig bark redrawn, not looked at in rain. Far trunks still go pale in rain: the flat veil in `js/shade/rain.js`, told to its builder.
 - On phones the model at arm's length is grown lighter (`lighten` in `js/tree/mesh.js`); not seen on a phone.
 - Not done: night outside Lumphini, wind looked at in motion, rubber rows from inside.
-- In Bangkok a tree may still stand on a street of the next 5 km tile (79 in four tiles, 183,000 trees); inside a tile and in the country none was found (`tarmac()` in `js/worker.js`).
-- The pine (`kesiya()`) is one lopsided shape; seen alone on a field, not yet on its plateau.
+- Bangkok does not read the streets of the next 5 km tile. The trees that stood on them are listed once in `js/tree/lanes.js`; `node tools/dev/trees/lanes.mjs` makes the list and has to run again after new `data/` (empty the list first).
+- The pine (`kesiya()`) is one lopsided shape. On high flat tops (`mesa` in `js/land/woods.js` and in `js/shade/land-forest.js`, change both) it stands alone over grass.
+- After a long jump the near wood can be late: the first squares meet ground that is still coarse and are asked for again (`take()` in `js/land/forest.js`).
+- The foot of a trunk: `rootSwell()`, `surfaceRoots()` and `litter()` in `js/tree/broadleaf.js`. After a change there run `tools/dev/trees/feet.mjs` for `FOOT`; its numbers for mangrove, banyan and screw pine are too large and set by hand.

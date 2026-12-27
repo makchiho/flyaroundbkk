@@ -214,10 +214,12 @@ export class Company {
           this.squares.set(key, (q = { place, name: null }));
         }
         if (!q.place) continue;
-        const want = sceneOf(q.place.spot, now, [i, j], day);
+        let want = sceneOf(q.place.spot, now, [i, j], day);
+        // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
+        if (want === 'alms' && this.w.roofed?.(...toScene(q.place.E, q.place.N))) want = 'blessing';
         if (want === q.name) continue;
         // never in front of somebody's eyes
-        if (q.name && q.place && hypot(q.place.E - E, q.place.N - N) < 30) continue;
+        if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
         this.drop(key);
         q.name = want;
         if (!want) continue;
@@ -363,7 +365,10 @@ export class Company {
     // the ladle goes from the other fist to where it stirs, and waits over the rim while the pan is tossed
     const { off } = toss(s.t),
       a = s.t * 5.2,
-      e = [0, 1, 2].map((i) => mid[i] + X[i] * (0.06 * cos(a) * (1 - off) - 0.1 * off) + Y[i] * 0.06 * sin(a) * (1 - off) - Z[i] * (0.09 * off - 0.02)),
+      e = [0, 1, 2].map(
+        (i) =>
+          mid[i] + X[i] * (0.06 * cos(a) * (1 - off) - 0.1 * off) + Y[i] * 0.06 * sin(a) * (1 - off) - Z[i] * (0.09 * off - 0.02),
+      ),
       g = held('ladle', p.body, 'R')[3],
       d = e.map((v, i) => v - g[i]),
       l = hypot(...d) || 1,

@@ -82,7 +82,14 @@ if (check(P?.rides?.length, place.id, 'has its rides in the page'))
         (await go(0.4), (now = then));
       }
       if (!check(play.offer?.id === 'ride', name, 'is offered', play.offer?.id)) continue;
-      await go(0.1, true);
+      // the ground made by hand may come in this very moment: one is set down once more then, and presses the key again like anybody would
+      const by = { x: play.me.x, z: play.me.z, y: play.me.y + 0.3, yaw: 0 };
+      for (let n = 0; n < 12 && play.mode !== 'aboard'; n++) {
+        if (play.offer?.id !== 'ride') (play.enter('foot', by), await go(0.4));
+        now = then;
+        await go(0.1, play.offer?.id === 'ride');
+        if (play.mode !== 'aboard') await wait(100);
+      }
       if (!check(play.mode === 'aboard', name, 'takes one in', play.mode)) continue;
       let off = 0;
       for (let n = 0; n < 1500 && stop() !== 1 - k; n++) {

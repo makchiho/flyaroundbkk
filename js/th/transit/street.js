@@ -369,7 +369,8 @@ export async function init() {
         go: () => take(v),
       };
     if (wants?.v === v || v.v < 0.3) return null;
-    return { id: 'wave', d: min(reach, 1.4), en: 'Wave it down', th: 'โบกเรียก', say: { en: `Wave down the ${k.label.en.toLowerCase()}`, th: `โบกเรียก${k.label.th}` }, go: () => ((wants = { v, t: 0 }), play.hero?.wave?.()) }; // prettier-ignore
+    // last of all: whatever is at hand, such as the door of one's own tuk-tuk, is not taken away by a bus that happens to pass
+    return { id: 'wave', d: reach + 1.6, en: 'Wave it down', th: 'โบกเรียก', say: { en: `Wave down the ${k.label.en.toLowerCase()}`, th: `โบกเรียก${k.label.th}` }, go: () => ((wants = { v, t: 0 }), play.hero?.wave?.()) }; // prettier-ignore
   });
 }
 export const state = () => ({ mine, wants, asked: off_ });

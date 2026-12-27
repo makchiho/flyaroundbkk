@@ -135,8 +135,8 @@ export function fleet(P, name, kind, rows, { near = 90, far = 1600, draught = 0 
   const put = rows.map(([x, z, a, c, s], i) => [x, draught, z, a, s ?? 1, c ?? GAY[(i * 5 + round(abs(x))) % GAY.length]]),
     set = P.copies(name, { near, far, close: 0, rock: 140 }, MODEL[kind], put);
   // one cannot walk or steer through them
-  const [w, l] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8], ferry: [3.4, 15] }[kind];
-  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, 1]) });
+  const [w, l, top = 1] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8, 1.13], ferry: [3.4, 15] }[kind];
+  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, top]) });
   return set;
 }
 /** floats on a rope round something one must not come near: line of [x, z] */

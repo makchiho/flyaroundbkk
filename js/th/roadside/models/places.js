@@ -126,6 +126,16 @@ export const PLACES = {
     f.ink(CONC, M.concrete).box(0, -0.2, 0, 4, 0.28, 4, { sides: 15 }).flat(0, 0.08, 0, 3.95, 3.95).ink(0x6e675c, M.concrete);
     for (const s of [-1, 1]) f.flat(s * 1.9875, 0.08, 0, 0.025, 4).flat(0, 0.08, s * 1.9875, 3.95, 0.025);
   },
+  // the last hand's breadths of a forecourt, cast down to the pavement: 4 m of it, 0.6 m deep, grooved so that wheels and soles hold
+  ramp: (f) => {
+    const [a, b, y0, y1] = [-0.3, 0.3, 0.08, -0.06];
+    f.ink(CONC, M.concrete).quad([-2, y1, b], [2, y1, b], [2, y0, a], [-2, y0, a]);
+    for (const s of [-1, 1]) f.quad(...(s > 0 ? [[2, y1, b], [2, -0.25, b], [2, -0.25, a], [2, y0, a]] : [[-2, y0, a], [-2, -0.25, a], [-2, -0.25, b], [-2, y1, b]]));
+    if (f.q < 2) for (const t of [0.25, 0.5, 0.75]) {
+      const z = a + (b - a) * t, y = y0 + (y1 - y0) * t + 0.004;
+      f.ink(0x6e675c, M.concrete).quad([-2, y - 0.004, z + 0.012], [2, y - 0.004, z + 0.012], [2, y, z - 0.012], [-2, y, z - 0.012]);
+    }
+  }, // prettier-ignore
   // a metre of the band round the edge of the roof
   band: (f) =>
     f.ink(GREEN, M.paint).box(0, 0, 0, 1, 0.95, 0.14).ink(YELLOW, M.paint).box(0, 0.08, 0.01, 1, 0.16, 0.14, { sides: 63 }),

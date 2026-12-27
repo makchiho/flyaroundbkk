@@ -64,6 +64,14 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - **`js/th/list.js` holds a copy of every `place.js`**, and the workers read pads, level and clearings from there, not from `place.js`. After any change of
   a `place.js`: `node tools/places.mjs`. The lead commits that file, this part does not: `git checkout js/th/list.js` before a commit.
 
+## Bo Sang (`js/th/bo-sang`)
+- The yard lies on a plot that is free in the open map, beside Soi 6; lanes and neighbours are real, the yard is made up and says so in its text.
+- `umbrella.js`: `umbrella()`, `drying()`, `ribs()`, `closed()`, five painted `MOTIFS`, laid on the paper as flat shapes in units of the radius.
+- `index.js`: `FIELD` is worked out from rings round `MID`, less `WAYS`, trees and the stand. `hours()` brings them out from 7.1, takes them in from 17.3
+  and when it rains; `LIT` stand there from 18.1 to 22. All of it follows from clock and weather. `WORK` is the row of makers.
+- Seen in the game: 9.3, 17, 17.7 (half of them taken in), 19, 19.6, 20.5 h, rain at 11 h, a phone at 9.5 h. Not seen: arriving by car, rain at night.
+- Weak: one walks through the umbrellas on the grass; nobody carries them in and out; the makers' hands do not quite touch the paper.
+
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
 - The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.

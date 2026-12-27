@@ -225,7 +225,7 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   P.copies('kayaks', { near: 60, far: 500, close: 0 }, kayak, along([[-280, -84], [-222, -132]], 18, (x, z, u, v, i) => [x, north(x, z) + 0.05, z, turn(v, -u) + 5 * Math.sin(i * 3), 1, [0xe8a020, 0xd8452f, 0x2f9a62][i % 3]])); // prettier-ignore
-  P.copies('parasols', { near: 60, far: 700 }, parasol, along([[-470, 12], [-306, -66], [-215, -128], [-60, -300], [-18, -372]], 40, (x, z, u, v, i) => { const o = 3 * (i % 2); return [x + v * o, north(x + v * o, z - u * o) - 0.05, z - u * o, turn(v, -u) + 10 * Math.sin(i * 2), 1, [0xd84a3a, 0x2f8fa0, 0xf0c040, 0xf2eee2][(i * 7) % 4]]; })); // prettier-ignore
+  P.copies('parasols', { near: 60, far: 700, solid: true }, parasol, along([[-470, 12], [-306, -66], [-215, -128], [-60, -300], [-18, -372]], 40, (x, z, u, v, i) => { const o = 3 * (i % 2); return [x + v * o, north(x + v * o, z - u * o) - 0.05, z - u * o, turn(v, -u) + 10 * Math.sin(i * 2), 1, [0xd84a3a, 0x2f8fa0, 0xf0c040, 0xf2eee2][(i * 7) % 4]]; })); // prettier-ignore
   // ---- green ----
   palms(
     P,

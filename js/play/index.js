@@ -210,6 +210,7 @@ play.mode_('foot', {
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
         waiting.told += 3;
+        waiting.said = true;
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
@@ -217,6 +218,7 @@ play.mode_('foot', {
       if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come || early;
+        if (waiting.said) play.tell('hint', '', 0); // one is there
         arrive(waiting);
       } else return;
     }
@@ -384,7 +386,9 @@ function pose(dt) {
     hero.head?.(!camera.view.eyes || !!play.lens);
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
+    if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
+    else if (walk.manner.lug) s.act = 'lug';
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
@@ -739,6 +743,7 @@ export async function init(c) {
   import('./drive.js').then((d) => d.init(c));
   import('./hero/index.js').then(
     async (h) => {
+      await import('./hud/who.js').then((w) => void w.dress(h)).catch(() => {}); // as one was last time
       await h.init?.(c);
       hero = play.hero = h;
     },
