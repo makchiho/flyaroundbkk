@@ -401,7 +401,7 @@ export function build(P) {
     [118, 0.4, 4],
   ])
     P.crowd(beach(z, k), z, n, 4);
-  for (const [s, r] of [[70, 40], [140, 45], [215, 45], [290, 40]]) { const [x, z] = W(s, -3); P.sound('market', x, 2, z, { r, gain: 0.55 }); } // prettier-ignore
+  for (const [s, r] of [[70, 40], [140, 45], [215, 45], [290, 40]]) { const [x, z] = W(s, -3); P.sound('market', x, 2, z, { r, gain: 0.55 }); P.sound('party street', x, 3, z, { r }); } // prettier-ignore
   // those who stand before the open fronts and look in
   for (const h of H) if (h.k % 2 === 0) { const a = (h.turn * PI) / 180; P.crowd(h.x + sin(a) * 2.6, h.z + cos(a) * 2.6, 2 + (h.k % 3), 1.3, { turn: h.turn + (h.k % 4 ? 180 : 60) }); } // prettier-ignore
   // a bulb over every stall by the beach

@@ -22,6 +22,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `market`: crowd.market, crowd.night, vendor.call every 19 s, talk.woman every 8 s, mortar every 16 s, knife every 11 s
 - `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
+- `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
 - `northern band`: band.north
 - `ghost drums`: dance.ghosts
@@ -68,7 +69,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bird.hornbill` n 3, -28 at 25 m, to 500 m
 
 ## flame
-- `flame.breath` n 5, -40 at 1.2 m, to 14 m
+- `flame.breath` n 5, -36 at 1.2 m, to 14 m
 
 ## bird
 - `bird.wings` n 2, -28 at 12 m, to 320 m
