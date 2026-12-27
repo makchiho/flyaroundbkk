@@ -361,7 +361,7 @@ export const KINDS = {
     tip: 0.012,
     root: { n: 6, high: 0.45, wide: 0.7, sharp: 5, flute: 0.12 },
     bark: BARK.stringy,
-    leaf: { spray: 31, bough: 31, size: [0.95, 1.7, 2.4], count: [620, 520, 260], flat: 0.3, loose: 0.7, dry: 0.85 },
+    leaf: { spray: 31, bough: 31, size: [0.95, 1.7, 2.4], count: [230, 200, 105], flat: 0.3, loose: 0.7, dry: 0.85 },
   }),
   mangrove: wide({
     ...common,
