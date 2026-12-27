@@ -100,4 +100,10 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 Three postcards to aim for: the village wat at 18:05 from inside the gate, naga stairs leading in and the last sun on the gable; the brick prang in rain at dusk, its floodlit foot mirrored in wet laterite; the hand of the image touching the earth, close, gold leaf and dust in a shaft of light from a side door.
 
+All shaders of the game: `tools/test/shaders.mjs`. A WebGL that does nothing (`listen()`) takes down the sources, `drive()` goes to where they are made,
+one empty page builds them all, and `tools/dev/kit/d3d.mjs` searches the tree of `glslangValidator -i` for what Direct3D refuses. The server marks each
+`void main` with its file and line, so a shader that never came by is a fault too. `KNOWN` holds six old findings of others (loops with a fixed number of
+rounds, outputs nobody looks at after a `false`); it is not proven on Windows that they are harmless. `NEVER` holds the lights of the airliners, for
+Bangkok has no runway in `js/city.js`.
+
 Skins that do not compile: `listen()` in shade.js hears it from the renderer and gives every material with that text the plain shader; `tools/test/skinsglsl.mjs` breaks one on purpose to see that. Whoever makes a material beside the kit's in a place's folder is told by that test to add it there (`OWN`).

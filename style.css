@@ -512,11 +512,29 @@ dialog :focus-visible {
   line-height: 1;
 }
 #load small {
-  margin: 2px 0 10px;
+  min-height: 1.4em;
+  margin-top: 2px;
   font-size: 17px;
 }
-#load small:empty {
+/* a line of the release's own: one short sentence, and a small link under it */
+#loadNote {
+  max-width: 34em;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#loadNote a {
+  display: table;
+  padding: 6px 0;
+  color: inherit;
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+#loadNote:empty {
   display: none;
+}
+#loadText {
+  margin-top: 10px;
 }
 #load i {
   display: block;

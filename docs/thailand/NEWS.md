@@ -1,5 +1,16 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
+  place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
+  Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
+  at a rare moment, take the test there: `drive()` in it. Run it after any change to a shader, and after a merge. Under two minutes, and it wants the
+  computer for itself. It is no Windows: what is well here is not yet seen there.
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
+- **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
+- **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
+- **For rivers and rafts** (`sukhothai`): `heave(plan, x, z, time)` in `js/th/sakae-krang/wake.js` says how high the wake of a boat lifts a thing just then; `basket`, `traps`, `dipnet` (lift net), `punt` in `raft.js`.
+  A cock under a basket: `animals.put()` knows no rooster by itself, `cocks()` in `js/th/sakae-krang/index.js` shows the way round it.
+- **A pool painted by a place no longer opens round a swimmer** (kit, one word in `shade.js`): the lens looked through the water as if it were cloth. Falling water: `marble` in `js/th/erawan-falls/water.js`, sheets of it `falling()` in `rock.js`.
 - **New: the floating houses of Uthai Thani** (`sakae-krang`, by `sukhothai`): 77 raft houses, Wat Ubosatharam, a morning market, a boat past the rafts that one rides, fish to feed.
   Rafts for other rivers: `raft(g, 0..5)`, `cages`, `pandan`, `green`, `ladder` in `js/th/sakae-krang/raft.js`. `play.tell('afloat', { id, n })` (Sa Si) and
   `play.tell('fed', { id, left })` tell stories what the player did.
@@ -9,7 +20,6 @@
 - **`tools/test/rides.mjs` waits until the floors at a stop are there** (`P.firm`): before, whoever landed on a raft far from the middle of a place fell through.
 - **A place that stands only while its street is closed to traffic**: `street: 'ratchadamnoen'` in place.js, an id of `js/traffic/closed.js`. First used by the two walking streets of Chiang Mai (`sunday-street`,
   `saturday-street`). **Monks in every crowd near a temple?** `lay: true` in place.js keeps them out of a market or a food court.
-- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture

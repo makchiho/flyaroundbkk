@@ -96,10 +96,22 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
   touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
-- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js): moved along the bridge,
-  else beside it with an arm, else two legs and a beam. A line can be 2 km long and lies in ONE cell, so it asks a `Field` with the streets of the whole tile, and of the next where it
-  runs over. The first version asked only its own cell, and so did its test: 0 on streets there, 568 in truth
+- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). Order: single in the
+  middle, single up to 7 m beside it with an arm (so it finds the median), for rails a slim one (1.3 x 2.2 m) in a narrow median, and only then two legs with a beam.
+  Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
+  gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
+  model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
+  (`mid`: streets between houses are narrowed). What it touches all the same never moves the player (`soft` in js/play/wheels-thing.js). tools/test/standing-player.mjs: twelve places, ten minutes each.
+- Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
+- Motorbikes keep 0.6 m inside the asphalt (`kerb` in js/traffic/net.js); tools/test/bikes.mjs
+- Those four tests need `node --import ./tools/dev/drive/hook-game.mjs`. Long drives in the browser run from a frozen git worktree: a page that loads its worker after an edit
+  mixes old and new code, which once put invisible walls on the road
+- Level crossings: tools/dev/drive/barriers.mjs measures how long each stays shut; the one at Phaya Thai station (334,1366) up to 288 s, told to `transit`.
 - Skytrain stations over a street (js/aside.js marks them in `T.up`) hang 6.4 m up, kind 9; standing on the ground they were walls across the main roads
+- js/play/between.js: a vehicle of the traffic between the lens and your own is drawn thin (`v.thin`, picture only); parked ones and what you left are not
+- Queues: whoever waits longer than 14 s sees cars of the queue in front dissolve from 75 m on (`ease()` in js/traffic/sim.js). `queue.mjs` measures it: about a quarter further in
+  four minutes; the longest single wait did not clearly get shorter. `hold.mjs E N` tells what the first of a queue waits for
 - Trees on car streets are not planted (`tarmac()` in js/worker.js); those of the next cell count too, only over the edge of a whole tile (5 km) not
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the

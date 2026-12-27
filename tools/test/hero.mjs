@@ -412,4 +412,24 @@ for (const w of [1.5, 3, 5, -5]) {
     (m.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0 }, { holy: true }, () => ({ y: 0, nx: 0, ny: 1, nz: 0 })), seen.add(m.idle.act));
   assert(seen.size > 1 && !seen.has('hip') && !seen.has('stretch'), 'idle in a temple: ' + [...seen]);
 }
+// shoes left at the door: all of them, nothing else, standing on the floor side by side; bare feet leave none
+{
+  const { pairOf } = await import('../../js/play/hero/build.js');
+  for (const o of wardrobe.OUTFITS) {
+    const worn = wardrobe.whole(o.look),
+      A = make(wardrobe.cut(worn), 0.5),
+      pair = pairOf(A);
+    if (worn.feet === 'bare') continue;
+    assert(pair, o.id + ': no shoes to take off');
+    let [low, high, near] = [9, 0, 9];
+    for (const i of pair.index) {
+      low = Math.min(low, pair.pos[i * 3 + 1]);
+      high = Math.max(high, pair.pos[i * 3 + 1]);
+      near = Math.min(near, Math.abs(pair.pos[i * 3]));
+    }
+    assert(Math.abs(low) < 0.012 && high < 0.2 && near > 0.002, `${o.id}: shoes from ${low} to ${high}, ${near} from the middle`);
+    assert(pair.index.length < A.index.length / 3, o.id + ': more than shoes');
+    assert.equal(pairOf(make(wardrobe.cut({ ...worn, feet: 'bare' }), 0.5)), null, o.id + ': bare feet with shoes');
+  }
+}
 console.log('hero ok');

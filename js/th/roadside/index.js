@@ -68,12 +68,17 @@ function clear(key) {
   pave('@road ' + key, null);
 }
 const SLAB = KINDS.findIndex((k) => k.name === 'slab');
+// What nobody lays or sets on a bank: how steep the ground may be under it. On steeper ground it goes far below, out of sight and out of the way
+const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
+  BANK = KINDS.map((k) => STEEP[k.name] || 9),
+  GONE = -1000;
 // nothing grows through concrete
 function floor(key, K, rows) {
   const spots = [];
   K.forEach((k, i) => {
     if (k !== SLAB) return;
-    const [x, , z, turn, l, , w] = rows.subarray(i * ROW, i * ROW + 7);
+    const [x, y, z, turn, l, , w] = rows.subarray(i * ROW, i * ROW + 7);
+    if (y < GONE / 2) return;
     spots.push(...toCountry(x, z), Math.cos(turn), Math.sin(turn), l * 2, w * 2);
   });
   if (spots.length) pave('@road ' + key, Float64Array.from(spots));
@@ -179,13 +184,16 @@ async function furnish(cell, D) {
               lieLand(x - s * q, z - c * q),
               lieLand(x + s * q, z + c * q),
             ];
-          H[i] = (n + t) / 2 + rows[o + 1];
+          H[i] = Math.max(Math.abs(e - w) / (2 * p), Math.abs(t - n) / (2 * q)) > BANK[SLAB] ? GONE : (n + t) / 2 + rows[o + 1];
           rows[o + 12] = Math.max(-0.5, Math.min(0.5, (e - w) / (2 * p)));
           rows[o + 13] = Math.max(-0.5, Math.min(0.5, (t - n) / (2 * q)));
           return;
         }
-        rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);
-        rows[o + 13] = slope(cutLand(x + s * 0.7, z + c * 0.7) - y);
+        const a = cutLand(x + c * 0.7, z - s * 0.7) - y,
+          b = cutLand(x + s * 0.7, z + c * 0.7) - y;
+        rows[o + 12] = slope(a);
+        rows[o + 13] = slope(b);
+        if (Math.max(Math.abs(a), Math.abs(b)) > BANK[K[i]] * 0.7) H[i] = GONE;
       }
     }
   });
