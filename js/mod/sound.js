@@ -48,6 +48,7 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
 import { madeRoofs, outside, roofsAt } from '../sound/roofs.js';
@@ -521,6 +522,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
+  buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
@@ -914,6 +916,7 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
+  players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
   inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
@@ -924,6 +927,7 @@ function famous(ear, now) {
   given = [];
   court = 0;
   inns = [];
+  players = [];
   wild = false;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
@@ -931,6 +935,7 @@ function famous(ear, now) {
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
     if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
+    if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
@@ -976,6 +981,9 @@ function famous(ear, now) {
     if (!rows?.length || !p.at) continue; // it may still be coming up
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
+  buskers.look(ear, players, clock.time(), E.hour);
+  hush = min(hush, buskers.hush);
+  beach.soft = buskers.soft;
   const day = clock.date().weekday,
     [CE, CN] = toCountry(ear.x, ear.z);
   MARKS.forEach(([kind, e, n, r, o], i) => {

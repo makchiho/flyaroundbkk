@@ -412,7 +412,8 @@ function shopfront(g, H, { w, h, wall, trim, pick }) {
     const n = 4, dw = W / n; // prettier-ignore
     for (let i = 0; i < n; i++) {
       if (i === 1 + (H.seed % 2)) continue;
-      g.push().move(-W / 2 + (i + 0.5) * dw, 0, 0), sash(g, dw, Y, 1, 3, H.shutter, 0.02, -0.1); // prettier-ignore
+      if (H.shop.trade === 'cafe') { g.push().move(-W / 2 + (i + 0.5) * dw, 0, 0).ink('teak', H.shutter, { age: 0.25 }).both((g) => g.box(dw / 2 - 0.03, 0.75, -0.1, 0.05, Y - 0.75, 0.06)).box(0, 1.9, -0.1, dw - 0.06, 0.04, 0.05, { under: true }); } // the leaves of a coffee house stand without panes
+      else g.push().move(-W / 2 + (i + 0.5) * dw, 0, 0), sash(g, dw, Y, 1, 3, H.shutter, 0.02, -0.1); // prettier-ignore
       g.ink('teak', H.shutter, { age: 0.25 })
         .box(0, 0, -0.1, dw - 0.03, 0.75, 0.07, { no: 'z' })
         .pop();
