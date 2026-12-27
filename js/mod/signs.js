@@ -10,6 +10,7 @@ import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
+import { NINE, ACROSS, DOWN, LOW } from './boardgrid.js';
 import { TOWN } from '../th/roadside/catalog.js';
 import * as solid from '../play/solid.js';
 
@@ -23,7 +24,7 @@ const sheet = (w, h) => {
   t.size_ = [w, h];
   return t;
 };
-const signTex = sheet(2048, 2048),
+const signTex = sheet(2048, 2560),
   roomTex = sheet(2048, 1024);
 G.tBoard = { value: signTex };
 G.tShop = { value: roomTex };
@@ -138,7 +139,7 @@ void main() {
     a *= 1. - .25 * pulse(vP.y / .22, 0., .1, fwidth(vP.y) / .22);
   } else if (m == 7) {  // upright lightbox
     vec2 q = clamp(vec2(vW.x, 1. - vW.y), .004, .996);
-    vec3 t = pow(textureGrad(tBoard, vec2((vK.x + q.x) / 16., .75 + q.y * .25), dFdx(vW) * vec2(.0625, .25), dFdy(vW) * vec2(.0625, .25)).rgb, vec3(2.2));
+    vec3 t = pow(textureGrad(tBoard, vec2((vK.x + q.x) / 16., ${LOW} + q.y * ${1 - LOW}), dFdx(vW) * vec2(.0625, ${1 - LOW}), dFdy(vW) * vec2(.0625, ${1 - LOW})).rgb, vec3(2.2));
     a = t * .8 * (.8 + .3 * g.r);
     float bad = step(.93, vK.y) * step(.5, h11(floor(uTime * 11.) + vK.y * 91.));  // a tube on its way out
     e = t * (1.55 / (.75 + dot(t, vec3(.4, .5, .3)))) * uNight * (1. - .8 * bad) * step(.12, vK.y) * (.85 + .3 * sin(vW.y * 9.));
@@ -242,8 +243,8 @@ void main() {
       float in_ = smoothstep(-.02, .08, x) * smoothstep(1.02, .92, x), F = .05 + .95 * pow(1. - clamp(V.y, 0., 1.), 4.);
       vec2 q = vec2(clamp(x, .03, .97), 1. - clamp(h / 2.95, .02, .98)), e = (vec2(mod(ty, 8.), floor(ty / 8.)) + q) / vec2(8., 4.);
       vec3 s = pow(textureLod(tShop, e, 3.).rgb, vec3(2.2)) * c * 1.1 * step(h, 2.95);
-      float si = ty * 3.;
-      s += pow(textureLod(tBoard, (vec2(mod(si, 4.), floor(si / 4.)) + vec2(q.x, .5)) / vec2(4., 16.), 4.5).rgb, vec3(2.2)) * 1.4 * step(2.95, h) * step(h, 4.);
+      float si = ty * ${NINE}.;
+      s += pow(textureLod(tBoard, (vec2(mod(si, ${ACROSS}.), floor(si / ${ACROSS}. + .001)) + vec2(q.x, .5)) / vec2(${ACROSS}., ${DOWN}.), 4.5).rgb, vec3(2.2)) * 1.4 * step(2.95, h) * step(h, 4.);
       o += s * in_ * F * uWet * mix(.5, 1., smoothstep(.40, .58, n.b)) * smoothstep(4.5, 3.6, vQ.y);
     }
   }
@@ -1638,7 +1639,7 @@ export async function init(ctx) {
   still = ctx.still;
   const small = Q.near < 2000 && Q.load > 4000; // phones and tablets
   if (small) far = near * 0.6;
-  else roomTex.size_ = [3072, 1536];
+  else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {
     paint(signTex, signJobs);
     paint(roomTex, roomJobs);

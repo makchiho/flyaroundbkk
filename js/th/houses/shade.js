@@ -274,13 +274,26 @@ void main() {
   }
   if (m == ${M.leaf}) {
     float n = max(vD.y, 2.);
-    vec2 c = q * n, i = floor(c), f = fract(c) - .5, o = h22(i + s * 77. + vD.z) - .5;
-    f -= o * .55;
-    float an = vD.z > .5 ? (o.x * .8 + 1.57) : o.x * 6.3, lf, ed = length(q - vec2(.5, .48)) * 2.;
-    f = mat2(cos(an), -sin(an), sin(an), cos(an)) * f;
-    lf = length(f * vec2(1., vD.z > .5 ? 5. : 2.3));
-    if (lf > .49 || ed > 1. - .35 * h21(i)) discard;
-    a *= (.45 + 1.05 * h21(i + 3.)) * (.6 + .7 * q.y);
+    vec2 o;
+    if (vD.z > .5) {  // blades that come out of one root and bend outwards
+      vec2 b = vec2(q.x - .5, q.y + .05);
+      float l = length(b), t = atan(b.x, b.y), g, i, w;
+      t -= sign(b.x) * l * l * .35;
+      g = t * n * 1.35;
+      i = floor(g);
+      w = l / (.62 + .42 * h21(vec2(i, s * 77.)));
+      if (w > 1. || abs(t) > .8 || abs(g - i - .5) * l > .055 * n * (1. - w * w)) discard;
+      o = vec2(sin(t), .2);
+      a *= (.5 + .7 * h21(vec2(i, s * 31.))) * (.55 + .7 * w);
+    } else {
+      vec2 c = q * n, i = floor(c), f = fract(c) - .5;
+      o = h22(i + s * 77.) - .5;
+      f -= o * .55;
+      float an = o.x * 6.3;
+      f = mat2(cos(an), -sin(an), sin(an), cos(an)) * f;
+      if (length(f * vec2(1., 2.3)) > .49 || length(q - vec2(.5, .48)) * 2. > 1. - .35 * h21(i)) discard;
+      a *= (.45 + 1.05 * h21(i + 3.)) * (.6 + .7 * q.y);
+    }
     N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .7);  // never turned away from the eye: at the edge of view leaves shone white
     e = a * vec3(1.1, 1.2, .4) * uSunCol * .07 * step(0., uSun.y) * sky;
     ro = .75;
