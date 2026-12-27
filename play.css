@@ -1734,6 +1734,10 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-wide::after {
   bottom: 0;
 }
+/* what is said stands in the picture, not on the bar */
+#hud.wide > .h-talk {
+  bottom: max(calc(var(--b) + 18px), calc(9.5vh + 16px));
+}
 #hud.wide > :not(.h-wide, .h-talk, .h-title, .h-again) {
   opacity: 0;
   pointer-events: none;
