@@ -740,15 +740,17 @@ function beat(s, k, u, now) {
 }
 W.beat = beat;
 /** A real train on cue: the timetable of its line is put forward or back so that its nose comes to that place in so many seconds. The noise,
- *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other */
+ *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other; on: its nose so
+ *  many metres past the place; hold: it stands there while the scene is on */
 let rails = null,
+  held = null,
   gone_ = 0; // when the last one is by
 async function railway() {
   return (rails ??= await Promise.all([import('../../th/transit/index.js'), import('../../th/transit/barrier.js')]).catch(
     () => null,
   ));
 }
-async function passes({ line, sec = 4, way = 1 }, place) {
+async function passes({ line, sec = 4, way = 1, on = 0, hold }, place) {
   const R = await railway(),
     l = R?.[0].transit.lines.find((l) => l.id === line),
     p = W.at(place),
@@ -759,11 +761,13 @@ async function passes({ line, sec = 4, way = 1 }, place) {
     n = Math.floor((now - plan.phase) / plan.H);
   let best = null;
   for (let no = n - 12; no <= n + 12; no++) {
-    const w = R[1].passage(l, no, way, q[0]);
+    const w = R[1].passage(l, no, way, q[0] + on * way);
     if (w && (best === null || abs(w[0] - now) < abs(best))) best = w[0] - now;
   }
   if (best === null) return;
   plan.phase -= best;
+  // held at the signal: its timetable waits with it for as long as the scene is on
+  if (hold) return void (held = { plan, time: () => R[0].transit.time(), t: R[0].transit.time(), stage: W.stage });
   gone_ = performance.now() + (sec + 17) * 1000;
 }
 /** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
@@ -958,6 +962,12 @@ export function read(dt) {
     Object.assign(b, { E: b.from[0] + (b.to[0] - b.from[0]) * k, N: b.from[1] + (b.to[1] - b.from[1]) * k, yaw: atan2(b.to[0] - b.from[0], b.to[1] - b.from[1]), lift: 1.45 * max(0, 1 - k * 2.2) }); // prettier-ignore
     if (k > 1 || !W.stage) ((blown = null), things.wear('hat', null));
     else LOOSE.hat(b);
+  }
+  if (held) {
+    const t = held.time();
+    held.plan.phase += t - held.t;
+    held.t = t;
+    if (W.stage !== held.stage) held = null;
   }
   // nobody leads it any more: it sits down and looks round
   for (const m of movers.values()) if (m.loose && m.stand && !(m.led = !m.led)) ((m.v = 0), m.loose(m, true), (m.led = false));

@@ -201,7 +201,7 @@ export default [
     after: ['north/spectacles'],
     at: 'lampang-platform',
     who: 'prasit',
-    minutes: 7,
+    minutes: 6,
     online: { n: [1, 4], how: 'together' },
     items: ['lampang'],
     gives: { baht: 1000, car: 'motorbike', stamp: 'khun-tan' },
@@ -212,10 +212,10 @@ export default [
         ['prasit', 'นับตามระเบียบ ผมยังไม่ได้เกษียณ', 'By the regulations, I have not retired yet.', { act: 'salute' }],
         ['you', '(ล้วงกระเป๋า)', '(feels in a pocket)', { wait: 1.4 }],
         ['prasit', 'อย่าเพิ่งเอาออกมา ขึ้นรถก่อน จะเป่าต้องเป่าให้ถูกที่', 'Not here. Get on. A last whistle has to be blown in the right place.', { act: 'beckon' }],
-      ], { scene: { hour: 21.6, sky: 'rain' } }), // prettier-ignore
+      ], { scene: { hour: 17.4, sky: 'rain' } }), // prettier-ignore
       train('lampang-platform', 'khuntan-platform', {
-        arrive: 23.2,
-        sky: 'storm',
+        arrive: 18.45,
+        sky: 'rain',
         music: 'night-train',
         talk: [
           [
@@ -236,14 +236,22 @@ export default [
       scene(
         {
           at: 'khuntan-platform',
-          cast: { prasit: [0.8, 1.8, 205, 'stand'], ploy: [-1, 1.5, 150, 'eat'] },
-          you: [0, 0, 10],
-          shots: { 0: ['wide', 'prasit'], 2: ['two', 'ploy', 'you'], 4: ['over', 'you', 'prasit'] },
+          cast: { prasit: [0.3, 2.2, 190, 'stand'], ploy: [-1.3, 1.7, 150, 'eat'] },
+          you: [-0.4, 0, 10],
+          // the southbound stands beside them, its nose at the mouth of the tunnel
+          pass: { n: 0, line: 'north', way: -1, sec: 0, on: 11, hold: true },
+          shots: {
+            0: ['spot', [1.4, -5.5, 2.2], [-3.2, 12, 1.7], 46],
+            1: ['close', 'prasit'],
+            2: ['two', 'ploy', 'you'],
+            3: ['spot', [1.6, -2.4, 1.8], [-2.2, 12, 1.9], 34, 0.12],
+            4: ['over', 'you', 'prasit'],
+          },
         },
         [
           'prasit',
-          'รถหยุด สัญญาณปลายอุโมงค์ดับ ไม่รู้ว่าทางโล่งไหม',
-          'Held here. The signal at the far end is out. Is the line clear? Unknown.',
+          'ขบวนล่องติดอยู่นี่ สัญญาณปลายอุโมงค์ดับ ไม่รู้ว่าทางโล่งไหม',
+          'Southbound’s held here. The far signal is out. Is the line clear? Unknown.',
         ],
         ['prasit', 'บนรถสองร้อยคน ครึ่งหนึ่งต้องถึงก่อนเช้า', 'Two hundred aboard. Half of them must be there by morning.'],
         [
@@ -305,10 +313,14 @@ export default [
           you: [0, 0, 180, 'lamp'],
           cast: {},
           shots: {
-            0: ['crane', 'you', 'khuntan-far', 1.6, 9],
-            1: ['cut', 'khuntan-platform', 'prasit'],
-            3: ['close', 'prasit'],
+            0: ['spot', [-3.6, -4.2, 1.9], [-6, 26, 2.2], 36, 0.1],
+            1: ['toward', 'khuntan-far', 4.5, 0.06],
+            2: ['spot', [-5.6, -3, 1.4], [-6, 26, 2], 22, 0.5],
+            3: ['spot', [1.6, -7, 1.9], [-3.4, 9, 2.1], 48, 0],
+            4: ['close', 'you'],
           },
+          // the southbound, out of the tunnel at last
+          pass: { n: 2, line: 'north', way: -1, sec: 5.5 },
         },
         [
           'radio',
@@ -323,7 +335,7 @@ export default [
           '(blows the whistle, and does not stop for a long time)',
           { act: 'whistle', wait: 4, cue: 'whistle' },
         ],
-        ['prasit', 'ยี่สิบสามนาฬิกาสี่สิบเก้า ผมเกษียณแล้ว', 'Twenty-three forty-nine. I have retired.', { mood: 'soft' }],
+        ['prasit', 'สิบแปดนาฬิกาสี่สิบเก้า ผมเกษียณแล้ว', 'Eighteen forty-nine. I have retired.', { mood: 'soft' }],
         [
           'ploy',
           '...เด็กเกิดในอุโมงค์ เขาตั้งชื่อว่า "ขุน" ฉันร้องไห้นิดหน่อย',
