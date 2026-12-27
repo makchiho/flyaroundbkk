@@ -102,11 +102,15 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
 - They count roofs and rows of trees by the sea too: Nathon lay 30 m up on a wall, Ko Samet's guest houses on tree tops (13 m, now 5). `towns()` and
   `waterfront()` lay a ramp from the shore to the low ground 90 m and more behind it, in towns only. The sums of a tile reach beyond its edge and are
-  added up in the question, so there is no seam. Of 6400 places in towns 60 m from the sea 487 are still higher than 8 m (1030 before); most lie on real
+  added up in the question, so there is no seam. A hill is spared: ground that rises inland (40-110 m
+  from the shore against 150-260 m) or stands clearly above the ground by the shore, unless it is no higher than trees (14 to 28 m, for Ko Samet). Of 6400 places in towns 60 m from the sea 487 are still higher than 8 m (1030 before); most lie on real
   slopes, not looked at one by one. Whatever `sample()` takes off by the sea `even()` must take off as well, or roads hang in the air (worker.mjs).
 - Colour of the rock by region: `earthAt()` in soil.js sets `uStone` (limestone, sandstone on the plateau, granite by `graniteAt()`); a place names its
   own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
   Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
+- Surf by the room it has: `swell()` in sea.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
+  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye.
+- Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
 - The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
 - `GRANITE` (height.js): tiles without limestone walls: Ko Tao, Pha Ngan, Samui, Phuket. The Similan islands have no fine tile, so nothing can be set there.
 - High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.

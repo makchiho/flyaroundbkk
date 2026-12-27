@@ -75,13 +75,15 @@ float inland(vec2 xz) {
 }
 `;
 const SWELL = `
+uniform float uSwell;  // js/land/sea.js
 // metres from the shore, as the depth over a sandy bed tells it
 float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
 // height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks
 vec3 surge(vec2 q, float depth) {
   float t = uTime, n = textureLod(tNoise, q / 240., 2.).r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
   float open = smoothstep(.4, 5., depth), k = smoothstep(.0, .3, depth) * (1. - smoothstep(1.2, 3.4, depth)) * (.35 + 1.1 * textureLod(tNoise, q / 96. + floor(run) * .37, 2.).g);
-  float h = open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
+  k *= uSwell;
+  float h = uSwell * open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
   h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
   // the last of it runs up the sand and back
   h += .15 * sin(t * .92 + n * 16.) * (1. - smoothstep(.0, .7, depth));
