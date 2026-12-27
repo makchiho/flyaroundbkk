@@ -78,20 +78,27 @@ def furrowed(n=120, tall=4.6, deep=8, cut=0.017, seed=1, flake=2.6):
 
 
 def smooth_(lines=1.0, seed=3):
-    """fig, flame tree, rubber: a tight grey skin with rows of pores, faint rings and patches of lichen"""
-    f, g = fbm(20, 24, 5, 0.55), fbm(3, 14, 4)
+    """fig, flame tree, rubber: a grey skin over sinews, with fine upright cracks, warts, rows of pores and patches of lichen"""
+    f, g = fbm(20, 24, 5, 0.55), fbm(3, 12, 4)
+    sinew = fbm(5, 2, 3, 0.45)
     r = np.random.default_rng(seed)
-    pore = np.zeros((S, S))
-    for _ in range(900):
-        x, y, w = r.integers(S), r.integers(S), r.integers(2, 8)
+    pore, wart = np.zeros((S, S)), np.zeros((S, S))
+    for _ in range(520):
+        x, y, w = r.integers(S), r.integers(S), r.integers(2, 7)
         for i in range(-w, w + 1):
             pore[y, (x + i) % S] = pore[(y + 1) % S, (x + i) % S] = 1
-    pore = wrap(pore, 0.8)
-    ring = np.sin((Y * 14 + 2.2 * fbm(2, 5)) * 2 * np.pi) ** 8 * step(0.45, 0.7, fbm(4, 6))
-    moss = step(0.56, 0.68, fbm(5, 5, 6, 0.6))
-    h = 2.2 * f + 2.5 * g + 1.3 * pore + 1.2 * ring * lines
-    tone = 0.46 + 0.22 * (f - 0.5) + 0.30 * (g - 0.5) - 0.13 * pore - 0.06 * ring * lines + 0.22 * moss
-    return sheet(wrap(h, 0.6), tone, 1.0)
+    for _ in range(150):
+        wart[r.integers(S), r.integers(S)] = r.uniform(0.4, 1)
+    pore, wart = wrap(pore, 0.8), wrap(wart, 3.2) * 62
+    e, k = plates(130, 3.4, 0.06, seed, (8, 5))
+    # the skin has torn here and there, not everywhere
+    crack = (1 - step(0.0, 0.011, e)) * step(0.42, 0.60, fbm(6, 4, 4))
+    ring = np.sin((Y * 9 + 2.2 * fbm(2, 5)) * 2 * np.pi) ** 8 * step(0.45, 0.7, fbm(4, 6))
+    moss = step(0.56, 0.62, fbm(6, 6, 6, 0.62))
+    h = 26 * sinew + 3.4 * f + 2.5 * g + 1.6 * pore + 4.5 * wart + 1.6 * ring * lines - 4.2 * crack + 1.2 * moss
+    tone = 0.45 + 0.36 * (f - 0.5) + 0.26 * (g - 0.5) + 0.30 * (sinew - 0.5) - 0.12 * pore - 0.05 * ring * lines
+    tone += 0.15 * moss * (0.6 + 0.8 * f) - 0.24 * crack + 0.07 * wart + 0.08 * (k - 0.5)
+    return sheet(wrap(h, 0.6), tone, 1.25)
 
 
 def flaky(n=430, seed=5):
