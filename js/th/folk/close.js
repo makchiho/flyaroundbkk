@@ -118,7 +118,7 @@ void main() {
   ivec4 b = ivec4(aBones + .5) * 3;
   mat4 m = aShares.x * bone(b.x) + aShares.y * bone(b.y) + aShares.z * bone(b.z) + aShares.w * bone(b.w);  // rows
   vec2 f = position.x > 0. ? fold.xz : fold.yw;
-  vec3 p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5, n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  vec3 p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5, n = aN.xyz + (aTurnA.xyz * (abs(aInfo.x - 13.) < .5 ? 0. : f.x) + aTurnB.xyz * f.y) * 2.;  // not for hair: there it is the way of the strands
   float loose = aFoldA.w / 1000.;
   vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
   // where it was in the last picture, by the one bone that holds it most: enough for the antialiasing to find it again
