@@ -34,7 +34,11 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { CALLS, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { kept } from '../th/pads.js';
+import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
+import { Lake } from '../sound/lake.js';
+import { Hall } from '../sound/hall.js';
+import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
 import { Fields } from '../sound/fields.js';
@@ -55,7 +59,7 @@ const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 export let playing = false,
   failed = false;
-export const probe = { an: null, level: {}, claps: 0, trains: 0, calls: 0, count: desk.count, world: null };
+export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.count, world: null };
 let mods = null,
   vol = 0.8;
 
@@ -97,6 +101,8 @@ export function init() {
     [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
+    lake.shift();
+    metro.shift(dx, dz);
     beach.shift();
     fields.shift();
     given = [];
@@ -488,9 +494,12 @@ function traffic(e, up, dt) {
   if (river) sail(e);
 }
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
-const passers = new Passers(desk, toCountry, toScene),
+const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
+  passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
+  hall = new Hall(desk),
+  lake = new Lake(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
   // a phone has five places for all that goes on and on: two at most for singing trees
@@ -499,6 +508,7 @@ const passers = new Passers(desk, toCountry, toScene),
   barRadio = new Radio(desk, () => playing),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
 probe.passers = passers;
+probe.metro = metro;
 probe.houses = houses;
 let transit = null,
   waiting = null,
@@ -517,6 +527,7 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
+  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour);
   fields.look(
     ear,
     ...toCountry(ear.x, ear.z),
@@ -528,7 +539,7 @@ function others(ear) {
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
-  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level);
+  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush);
 }
 // metres a second the player walks, between two looks
 let stood = null;
@@ -606,6 +617,7 @@ function above(ear) {
 }
 const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 };
 function carriage() {
+  if (metro.shut) return metro.shut;
   const [id, no] = transit?.transit?.mine?.split(':') ?? [],
     line = id && !id.startsWith('fly ') && transit.transit.lines.find((l) => l.id === id);
   if (id?.startsWith('fly ')) return 0.92;
@@ -648,27 +660,6 @@ function sail(e) {
     surface: 'water',
   });
 }
-// the nearest train of the Skytrain: wheels, and motors that sing higher the faster it goes
-let train = null;
-function follow(e) {
-  let best = 420,
-    q = null;
-  for (const t of mods?.rail?.trains?.() ?? []) {
-    const d = hypot(t.x - e.x, t.h - e.y, t.y + e.z);
-    if (d < best) [best, q] = [d, t];
-  }
-  if (!q) {
-    train?.stop(1);
-    train = null;
-    return;
-  }
-  if (!train) {
-    train = loop('rail.electric', { x: q.x, y: q.h, z: -q.y, ref: 14 });
-    probe.trains++;
-  }
-  train.set({ x: q.x, y: q.h, z: -q.y, pitch: (170 + 15 * q.speed) / 290, gain: 0.1 + 0.9 * ss(0.3, 9, q.speed) });
-}
-
 // ---- in flight: the two-stroke, the jets under the tail, and the wind past the ears ----
 let flight = null;
 function fly(s) {
@@ -729,6 +720,7 @@ export function update(dt, eye) {
   else park();
   traffic(ear, up, passed);
   passers.move(passed);
+  metro.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
@@ -736,7 +728,17 @@ export function update(dt, eye) {
       R = hear(ways, ear, up, 220);
       W = wood(ear);
     } else R = { sum: 0, d: 1e9, n: 0 };
-    follow(ear);
+    metro.look(
+      ear,
+      (mods?.rail?.trains?.() ?? []).map((q) => ({
+        ...q,
+        y: q.h,
+        z: -q.y,
+        v: q.speed,
+        at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]],
+      })),
+      clock.time(),
+    );
     survey(now, up, under);
     famous(ear, now);
     others(ear);
@@ -835,13 +837,18 @@ function calls(ear) {
     const rate = world.calls[name];
     if (rate <= 0.01) continue;
     for (const c of due(name, rate, heardTo, t, CE, CN)) {
+      // no family lives on the ground of a place made by hand, be it a temple, a station or a dinner hall
+      if (HOUSES.test(name) && !name.startsWith('gecko') && !kept(c.E, c.N, 'house')) continue;
       const [x, z] = toScene(c.E, c.N),
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
       if (desk.meta[name]?.loop) {
         all.add(c.key);
         if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, gain: CALLS[name]?.g, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) });
+        desk.shot(name, {
+          ...at,
+          gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) * (TALK.test(name) ? hush : 1),
+        });
         probe.calls++;
       }
     }
@@ -857,21 +864,34 @@ function calls(ear) {
 const steady = new Map(); // what goes on there: key -> loop
 let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
+// people talk lower where somebody plays for them: 1, or less near a band
+let hush = 1;
+const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
+  const talk = hush;
+  hall.look(ear, standing.get('khantoke'), clock.time(), E.hour);
+  ({ hush } = hall);
   given = [];
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
+    if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
     if (d > r * 3) return;
     sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
-      const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet) * (id === 'maeklong' ? railmarket.level : 1),
+      const gain =
+          s.gain *
+          (q.gain ?? 1) *
+          s.when(E.hour, now.wet) *
+          (id === 'maeklong' ? railmarket.level : 1) *
+          (TALK.test(s.name) ? talk : 1),
         key = `${id},${i},${j}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {
         all.add(key);
+        if (s.name === 'band.north') hush = min(hush, 0.72 + 0.28 * ss(14, 24, d));
         const l = steady.get(key);
         if (l) l.set(at);
         else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));

@@ -7,6 +7,7 @@
 //   play.enter('drive', { ride })  play.enter('map')  play.enter('fly')
 //   play.use(name, f)                       things one can use: f(me, reach) -> null or { id, en, th, d: metres, go() }, asked ten times a
 //                                           second; the nearest is offered as play.offer and go() is called when the player presses "use".
+//                                           of: which one it is, if there are several of the same name
 //                                           A shop, a food stall or a ticket gate is one call of this.
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
@@ -20,7 +21,9 @@ import * as brink from './brink.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { land } from '../land/index.js';
 import { old } from '../border.js';
+import { cover, covered } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
@@ -161,6 +164,7 @@ function down(x, z) {
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(ctx.E.camera, x, z);
   goal = [x, z];
+  if (!ctx.still) cover(x, z);
 }
 // the picture stays in the air over there until play.enter() is called, however long that takes
 play.hover = (x, z) => {
@@ -218,12 +222,17 @@ play.mode_('foot', {
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
         waiting.told += 3;
-        saying = true;
-        play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+        // (in the cloud there is a line already, js/clouds.js)
+        if (!covered()) {
+          saying = true;
+          play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+        }
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
+      // the woods round the spot too, but nobody waits longer than 8 seconds for a tree
+      const grown = waiting.since > 8 || land.planted(waiting.x, waiting.z);
+      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);
@@ -290,7 +299,7 @@ play.mode_('foot', {
     stand();
     if (i.view && !aloft) camera.swap();
     if (i.use) {
-      if (play.offer?.go && !going) play.offer.go();
+      if (play.offer?.go && !going) ((spent = true), play.offer.go());
       else if (body.mode === 'sit') walk.stand();
     }
     pose(dt);
@@ -308,6 +317,7 @@ play.mode_('foot', {
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
@@ -434,6 +444,7 @@ play.use('vehicle', (me, reach) => {
   const [x, y, z] = v.door;
   return {
     id: 'in',
+    of: v.ride,
     ...(v.label || {}),
     astride: v.astride,
     busy: v.busy,
@@ -455,6 +466,30 @@ play.use('vehicle', (me, reach) => {
     },
   };
 });
+// A press of "use" that comes while the offer is gone for a moment (the ground made by hand arrives, one is set down anew) is kept for half a
+// second and goes to that same offer when it is back, never to another one
+const PATIENCE = 0.5;
+let spent = false, // this frame's press has done something
+  seen = null, // the last offer: { o, x, z, t: seconds since it was there }
+  held = null; // the press: { o, x, z, t }
+const same = (a, b) =>
+  a.id === b.id && a.en === b.en && a.who === b.who && a.of === b.of && (a.say?.en ?? a.say) === (b.say?.en ?? b.say);
+const beside = (q) => Math.hypot(play.me.x - q.x, play.me.z - q.z) < 3;
+function press(dt, use) {
+  if (spent || (seen && (seen.t += dt) > PATIENCE)) seen = null;
+  if (held && ((held.t += dt) > PATIENCE || play.mode !== 'foot' || going)) held = null;
+  if (use && !spent && seen && play.mode === 'foot' && !going && body.mode !== 'sit' && beside(seen)) held = { ...seen, t: 0 };
+  if (held) asked = 0;
+  offers(dt);
+  const o = play.offer;
+  if (!o?.go || play.mode !== 'foot') return;
+  if (held) {
+    const mine = same(o, held.o) && beside(held);
+    held = null; // what is offered instead is not what was meant
+    if (mine) return void ((seen = null), o.go());
+  }
+  seen = { o, x: play.me.x, z: play.me.z, t: 0 };
+}
 function offers(dt) {
   if ((asked -= dt) > 0) return;
   asked = 0.1;
@@ -540,14 +575,16 @@ export function update(dt) {
   whistle.box(near);
   solid.moving(near);
   if (!play.paused) {
-    const had = play.ride;
+    const had = play.ride,
+      use = play.input.use;
+    spent = false;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
     if (play.ride && play.ride !== had) {
       play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
       play.step(1 / 240);
     }
-    offers(dt);
+    press(dt, use);
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
@@ -764,7 +801,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, landed, late, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, late, waiting?.how.over, seen, held]) if (o) ((o.x += dx), (o.z += dz));
   if (late) ((late.from[0] += dx), (late.from[1] += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });

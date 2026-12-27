@@ -55,9 +55,10 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 ## Decided, and dead ends
 - "Get on" or "Get in": an offer with id 'in' brings `astride: true` for whatever has a saddle; `play.vehicles.astride(id)` knows (two wheels, samlor, jet-ski).
 - Pins of FAMOUS (thailand.js) were once written from memory. `node tools/test/pins.mjs` holds each to its place in js/th/list.js: 300 m, islands their own size.
-  Those without a place were compared by hand with the names of th/places. No name found there, so not checked: `phae-mueang-phi`.
+  Those without a place were compared by hand with the names of th/places. No name found there, so unproven: `phae-mueang-phi` (the health station of its subdistrict, Nam Cham, is 2.7 km to the east).
 - 'mae-salong' is the tea hills as modelled, by Ban Klang. The village itself (Wat Santi Khiri, school, tea market) is 3.7 km further west, at 99.626, 20.165.
-- On a phone held upright the passing line stands under the small map, off the player's head; with a stamp or a task on the screen it goes down again.
+- On a phone held upright the passing line stands under the small map, off the player's head. It never shares the screen with a stamp (whichever comes
+  second waits, `held` in screen.js) or with the words of a task: those step aside, since a task may last a quarter of an hour and the line cannot wait for that.
 - What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
   sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing
   bus takes "Get in" from under the thumb.

@@ -2,8 +2,9 @@
 // where the walls are, and what it costs in triangles and time
 import assert from 'node:assert/strict';
 import { tile } from './city.mjs';
-import { Survey, build, house, openAt } from '../../js/th/houses/build.js';
+import { Survey, LAND, build, house, openAt, square0 } from '../../js/th/houses/build.js';
 import { Mason } from '../../js/th/houses/mason.js';
+import { square } from '../../js/th/houses/rules.js';
 const cells = (await tile(process.argv[2] || '5_6')).filter(([, D]) => D.a),
   env = openAt(0, 0.5),
   sum = {};
@@ -59,5 +60,11 @@ for (const k of Object.keys(sum).sort()) console.log(k.padEnd(6), String(sum[k].
   for (const s of list) s.has = s.want;
   assert.equal(wants(), first);
   assert(share([{ d: 0, c1: 0, c2: 0 }, { d: 41, c1: 900, c2: 0 }, { d: 43, c1: 900, c2: 0 }], 42).map((s) => s.want).join('') === '221'); // prettier-ignore
+}
+// the heights that go with a square lie round it, whichever way its rows are counted
+for (const q of [0, 24, 37, 600, 624]) {
+  const [x, z] = square0(q, 1250),
+    w = (LAND.n - 1) * LAND.step;
+  for (const u of [26, w - 26]) assert.equal(square(x + u, z + u, 1250), q);
 }
 console.log('near houses ok');

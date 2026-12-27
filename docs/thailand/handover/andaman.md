@@ -114,7 +114,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
   A frame at Chaweng at 15:00, on foot: 0.84 M triangles lite, 1.70 M full, everything counted (frames/trace.cjs).
 - Wet sand (`ebbed()` in js/shade/land.js): seconds since the last wave left a spot, worked out from the same sum as `surge()` in js/shade/land-water.js (its last term, 0.15 m, 0.92 rad/s): change both or
   neither. Out of it come mirror, dark sand and threads of foam. `prints.js` keeps the player's last 27 steps: 90 s in dry sand, 7 s where the waves reach.
-- The relief of sand within about 0.2 m a dot is a slope worked out at every dot (`slope_` in js/shade/land.js), because dFdx() answers for four dots at once and leaves small squares. A footprint is `sole()`:
+- The relief of sand near the eye is `sandH()` and `dH` in js/shade/land.js, which belong to `ground`. A footprint is `sole()`, added to `dH`:
   left and right, deeper in wet sand; the next wave washes it soft, the one after it away.
 - Guests on the beach of a place: `guests: 0.8` on its sand pad in place.js (0 to 1 how many; `shallow: true`: they only wade, as at Maya Bay). js/th/beach lays towels, parasols, bathers and the line of the
   tide there once the place stands, round everything the place has in js/play/solid.js. Boats, bars and loungers stay the place's own.
@@ -139,3 +139,22 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 Postcards still to aim for:
 - Maya Bay from the water line, bow with its coloured cloths very near, the walls closing round it, one beam of sun on the sand.
 - Wat Tham Suea before sunrise: the last flight of steps with its lamps, the golden image above, towers of rock standing in mist as far as the sea.
+
+- Clothes on the sand: `P.crowd(..., { who: 'beach' })` and `P.walk(..., { who: 'beach' })` put 85 of 100 in shorts and T-shirt or singlet (role `beach` in js/th/folk/cast.js), the rest are `tourist`. Children keep ordinary clothes. Any role goes.
+- Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
+
+## The pictures (docs/thailand/shots, all from the game with the software renderer)
+Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
+
+| picture | where and which way | hour |
+| --- | --- | --- |
+| andaman-full-beach | Chaweng, Ko Samui, from the air, 32 m up; start 100.0623, 9.5289; to the south-east (128) along the beach | 15:00 |
+| andaman-wet-sand | Chaweng, on foot, same start | 6:54 |
+| andaman-footprints | Chaweng, on foot, same start, looking down; the prints were laid there for the picture | 16:36 |
+| andaman-patong | Patong, Phuket, on foot 8 m above the water's edge; start 98.2965, 7.8965; along the beach | 16:48 |
+| andaman-phra-nang | Phra Nang beach, Railay, on foot at x 165, z 575; along the beach to the north-west (307) | 17:30 |
+| andaman-phra-nang-cave | the same beach at x 70, z 502; to the cliff with the cave (122) | 17:30 |
+| andaman-railay-shore | Railay West at x -30, z 20; along the water to the north (356) | 17:30 |
+| andaman-maya-noon | Maya Bay, on foot; start 98.766, 7.6785; at x -80, z 240, to the north-east (63) | 12:00 |
+
+The older ones (andaman-1 to -3, bathers, beach, evening, maya-bay, railay-air, stone, tapu-*, tiger-*) have no such notes; look the place up before writing a caption.

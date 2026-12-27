@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as H from './index.js';
 import { COMMON, human, STYLED } from './shade.js';
 import { looks, light, tones, DRESS_GLSL, UNPACK_GLSL } from './looks.js';
-import { bake, row, pace, Crowd, CROWD_GLSL } from './crowd.js';
+import { bake, row, pace, Crowd, CROWD_GLSL, SPOT_VERT, SPOT_FRAG, STRIDE, FADE_GLSL } from './crowd.js';
 import { KEY } from '../../play/hero/key.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 Object.assign(E.Q, {
@@ -103,7 +103,7 @@ async function person(name) {
   const small = name.endsWith('-far') ? '-512' : '';
   if (c.colour) (base.setAttribute('aC', A(c.colour, 3, true)), base.setAttribute('aM', A(h.get('mask'), 3, true)));
   if (h.common) {
-    q.mask = picture(name.replace(/-far|-raw/, '') + '-m');
+    q.mask = picture(name.replace(/-(far|raw)$/, '') + '-m');
     q.dress = { tMask: { value: q.mask }, uTones: { value: tones(h).map((t) => new THREE.Vector3(...t)) } };
     for (const k of ['uHair', 'uSkin', 'uTop', 'uLegs']) q.dress[k] = { value: new THREE.Vector4() };
   }
@@ -115,7 +115,7 @@ async function person(name) {
       Object.assign(g.attributes, base.attributes);
       g.setIndex(index);
       g.setDrawRange(start, count);
-      const nm = name.replace('-far', '') + (h.common ? '' : ['-body', '-head', '-hair'][part]);
+      const nm = name.replace(/-far$/, '') + (h.common ? '' : ['-body', '-head', '-hair'][part]);
       q.pics[part] ??= [picture(nm + small), part < 2 ? picture(nm + '-n' + small) : null];
       const U = { ...KEY, ...OWN, ...M, tColour: { value: q.pics[part][0] }, tRelief: { value: q.pics[part][1] },  uSkin: v3(h.look?.skin ?? [1, 1, 1]), uHair: v3(h.look?.hair ?? [1, 1, 1]), uCloth: v3([1, 1, 1]), uSoaked: { value: 0 }, ...(h.common ? q.dress : {}) }; // prettier-ignore
       const m = h.common ? new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + STYLED + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;void main(){vec3 N=normalize(gl_FrontFacing?vN:-vN);gl_FragColor=vec4(styledLight(vP,vE,N,vT,vUv,own(vP,N,.0022,.004)),1.);}`, U)) : new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + human(part) + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;
@@ -129,7 +129,7 @@ async function person(name) {
     }
     q.levels.push(both);
   });
-  if (h.pictures) q.small = ['', '-m'].map((k) => picture(name.replace('-far', '') + k + h.pictures[1]));
+  if (h.pictures) q.small = ['', '-m'].map((k) => picture(name.replace(/-far$/, '') + k + h.pictures[1]));
   while (![q.mask, ...(q.small ?? []), ...q.pics.flat()].every((t) => !t || t.done)) await wait(20);
   made.set(name, q);
   return q;
@@ -144,6 +144,12 @@ window.show = async (o = {}) => {
     scene = new THREE.Scene();
   E.scene.clear();
   E.scene.add(ground);
+  if (o.stool)
+    for (let i = 0; i < who.length; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, o.stool, 0.34), E.mat('varying vec3 vN; void main() { vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', COMMON + 'varying vec3 vN; void main() { gl_FragColor = vec4(vec3(.5, .06, .05) * (.35 + .65 * max(dot(normalize(vN), uSun), 0.)), 1.); }', {})); // prettier-ignore
+      m.name = 'stool' + i;
+      E.scene.add(m);
+    }
   E.setHour(L.h);
   const s = E.G.uSun.value,
     turn = L.lamp ? 0 : Math.atan2(s.x, s.z) + (L.off * Math.PI) / 180;
@@ -164,6 +170,9 @@ window.show = async (o = {}) => {
     if (clip !== 'rest') H.sample(q.h, q.moves, clip, o.t ?? 0.5, P);
     H.matrices(q.h, P, undefined, q.data);
     q.M.tBones.value.needsUpdate = true;
+    const st = E.scene.getObjectByName('stool' + i);
+    if (st)
+      (st.rotation.set(0, turn, 0), st.position.set(x, o.stool / 2, -0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn));
     q.M.uTurn.value.makeRotationY(turn).multiply(new THREE.Matrix4().makeTranslation(x, 0, 0));
   });
   const a = turn + ((o.yaw ?? 0) * Math.PI) / 180, b = ((o.pit ?? 2) * Math.PI) / 180, fov = o.fov ?? 28, d = (o.size ?? 2.1) / 2 / Math.tan((fov * Math.PI) / 360), y = o.up ?? 0.92; // prettier-ignore
@@ -208,7 +217,23 @@ window.many = async (o = {}) => {
       h,
       q.moves,
       h.common
-        ? ['walk', 'stroll', 'run', 'stand', 'stand2', 'talk', 'listen', 'phone', 'wave', 'sitdown', 'standup', 'left', 'photo']
+        ? [
+            'walk',
+            'stroll',
+            'run',
+            'stand',
+            'stand2',
+            'talk',
+            'listen',
+            'phone',
+            'wave',
+            'sitdown',
+            'standup',
+            'left',
+            'photo',
+            'sit',
+            'sit2',
+          ]
         : ['walk', 'stroll', 'jog', 'idle', 'idle2', 'talk', 'listen', 'phone', 'wave'],
     ));
     q.tMoves = new THREE.DataTexture(T.data, T.width, T.height, THREE.RGBAFormat, THREE.FloatType);
@@ -220,9 +245,6 @@ window.many = async (o = {}) => {
   const T = q.table, names = Object.keys(T.clips).slice(0, 9), C = new Crowd(N, h.levels.length), r = (i, k) => (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1, side = Math.ceil(Math.sqrt(N)); // prettier-ignore
   const far = o.far ?? 0;
   C.origin = [far, 0, far];
-  E.renderer.setRenderTarget(map); // nobody throws the stage's own shadow here
-  E.renderer.clear();
-  E.renderer.setRenderTarget(null);
   for (let i = 0; i < N; i++) {
     const c = names[i % names.length], tall = 0.94 + 0.12 * r(i, 1), t = (o.t ?? 0) + r(i, 2) * 9, a = row(T, c, t * pace(T, c, c === 'jog' || c === 'run' ? 2.6 : c === 'stroll' ? 0.9 : 1.35, tall)); // prettier-ignore
     C.set(i, far + ((i % side) - side / 2 + r(i, 3) * 0.5) * 1.1, 0, far - (Math.floor(i / side) + r(i, 4) * 0.5) * 1.1, (r(i, 5) - 0.5) * (o.spin ?? 2.4), a, row(T, names[(i + 1) % names.length], t), i % 11 ? 0 : 0.5, tall, o.plain ? null : looks(((k) => () => r(i, k++))(7), 0.1)); // prettier-ignore
@@ -261,7 +283,7 @@ window.many = async (o = {}) => {
     // the same person at several distances from whoever looks, each level where it belongs
     const from = (o.size ?? 4) / 2 / Math.tan(Math.PI / 9);
     C.n = 0;
-    o.depths.forEach((d, i) => C.set(i, far + (i - (o.depths.length - 1) / 2) * 0.13 * d, 0, far + from - d, 0.25, row(T, 'stand', 1), 0, 0, 1, looks(() => 0.3))); // prettier-ignore
+    o.depths.forEach((d, i) => C.set(i, far + (i - (o.depths.length - 1) / 2) * (o.wide ?? 0.13) * d, 0, far + from - d, 0.25, row(T, 'stand', 1), 0, 0, 1, looks(() => 0.3))); // prettier-ignore
   }
   if (o.strip) {
     // one person at one moment after the other, from left to right; o.strip: [clip, clip, when it begins to go over, how long that takes, seconds between two]
@@ -282,24 +304,65 @@ window.many = async (o = {}) => {
   E.camera.updateMatrixWorld();
   E.camera.updateProjectionMatrix();
   const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse)); // prettier-ignore
-  C.sort([cam.x, cam.y, cam.z], f.planes.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant]), o.steps ?? [6, 20, 400]); // prettier-ignore
+  C.sort([cam.x, cam.y, cam.z], f.planes.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant]), o.steps ?? [6, 20, 400], o.soft); // prettier-ignore
   let triangles = 0, draws = 0; // prettier-ignore
+  // shadows: near by the figure itself with the fewest triangles, seen from the sun; further off a round patch
+  const near = o.near ?? 15, dark = new THREE.Scene(); // prettier-ignore
+  C.shadows([cam.x, cam.y, cam.z], f.planes.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant]), near, o.spots ?? 60); // prettier-ignore
+  const crowded = (g, list, n) => {
+    const b = new THREE.InstancedInterleavedBuffer(list.data, STRIDE);
+    ['iA', 'iB', 'iC'].slice(0, n).forEach((k, e) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, e * 4)));
+    g.instanceCount = list.n;
+    return g;
+  };
+  const R = near + 3, mid = new THREE.Vector3(cam.x, 0, cam.z), sun = new THREE.OrthographicCamera(-R, R, R, -R, 1, 120); // prettier-ignore
+  sun.position.copy(s).multiplyScalar(60).add(mid);
+  sun.lookAt(mid);
+  sun.updateMatrixWorld();
+  OWN.uOwn.value.makeTranslation(0.5, 0.5, 0.5).multiply(new THREE.Matrix4().makeScale(0.5, 0.5, 0.5)).multiply(sun.projectionMatrix).multiply(sun.matrixWorldInverse); // prettier-ignore
+  if (!o.bare) {
+    if (C.cast.n) {
+      const l = h.levels.length - 1,
+        g = new THREE.InstancedBufferGeometry();
+      Object.assign(g.attributes, q.base.attributes);
+      g.setIndex(new THREE.BufferAttribute(h.get('index' + l), 1));
+      g.setDrawRange(h.levels[l][0][1], h.levels[l][0][2]);
+      const m = new THREE.Mesh(crowded(g, C.cast, 3), E.mat(`attribute vec4 aN; ${CROWD_GLSL(2)} void main() { gl_Position = projectionMatrix * viewMatrix * vec4(folk(position, aN.xyz).p + uAway, 1.); }`, 'void main() { gl_FragColor = vec4(1.); }', { tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(...C.origin) } })); // prettier-ignore
+      m.frustumCulled = false;
+      m.material.side = THREE.DoubleSide;
+      dark.add(m);
+      draws++;
+    }
+    if (C.spots.n) {
+      const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)),
+        m = new THREE.Mesh(crowded(g, C.spots, 2), E.mat(SPOT_VERT, SPOT_FRAG, { uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, uReach: { value: new THREE.Vector2(near, o.spots ?? 60) }, uDark: { value: 0.6 } })); // prettier-ignore
+      Object.assign(m.material, { transparent: true, depthWrite: false });
+      m.frustumCulled = false;
+      E.scene.add(m);
+      draws++;
+    }
+  }
+  E.renderer.setRenderTarget(map);
+  E.renderer.clear();
+  E.renderer.render(dark, sun);
+  E.renderer.setRenderTarget(null);
   C.levels.forEach((lv, l) => {
     if (!lv.n) return;
-    const both = new THREE.InstancedInterleavedBuffer(lv.data, 12);
+    const both = new THREE.InstancedInterleavedBuffer(lv.data, STRIDE);
     for (const [part, start, count] of h.levels[l]) {
       const g = new THREE.InstancedBufferGeometry();
       Object.assign(g.attributes, q.base.attributes);
       ['iA', 'iB', 'iC'].forEach((k, e) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(both, 4, e * 4)));
+      g.setAttribute('iD', new THREE.InterleavedBufferAttribute(both, 1, 12));
       g.setIndex(new THREE.BufferAttribute(l ? h.get('index' + l) : q.c.index, 1));
       g.setDrawRange(start, count);
       g.instanceCount = lv.n;
       const U = { ...q.dress, tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, tColour: { value: q.pics[part][0] } }; // prettier-ignore
       if (l === 1 && q.small) ((U.tColour = { value: q.small[0] }), (U.tMask = { value: q.small[1] }));
-      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC, aM;' : ''} varying vec3 vK, vM; varying vec4 vH, vS, vT, vL; ${UNPACK_GLSL} varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
-        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vH = unpacked(iC.x); vS = unpacked(iC.y); vT = unpacked(iC.z); vL = unpacked(iC.w); vM = ${q.c.colour ? 'aM' : 'vec3(0.)'}; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
-        COMMON + `uniform sampler2D tColour; varying vec3 vK, vM, vE, vN; varying vec4 vH, vS, vT, vL; ${h.common ? DRESS_GLSL + 'uniform sampler2D tMask;' : ''} varying vec2 vUv; varying float vC;
-        void main() { vec4 S = ${h.common && l > 1 && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${h.common ? `c = dressed(c, ${l > 1 && q.c.colour ? 'vM' : 'texture2D(tMask, vUv).rgb'}, vH, vS, vT, vL);` : ''} ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
+      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC, aM;' : ''} varying vec3 vK, vM; varying vec4 vH, vS, vT, vL; ${UNPACK_GLSL} varying vec3 vE, vN; varying vec2 vUv; varying float vC, vD; attribute float iD; ${CROWD_GLSL(l > 1 ? 2 : 4)}
+        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vD = iD; vH = unpacked(iC.x); vS = unpacked(iC.y); vT = unpacked(iC.z); vL = unpacked(iC.w); vM = ${q.c.colour ? 'aM' : 'vec3(0.)'}; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
+        COMMON + `uniform sampler2D tColour; varying vec3 vK, vM, vE, vN; varying vec4 vH, vS, vT, vL; ${h.common ? DRESS_GLSL + 'uniform sampler2D tMask;' : ''} varying vec2 vUv; varying float vC, vD; ${FADE_GLSL}
+        void main() { if (away(vD)) discard; vec4 S = ${h.common && l > 1 && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${h.common ? `c = dressed(c, ${l > 1 && q.c.colour ? 'vM' : 'texture2D(tMask, vUv).rgb'}, vH, vS, vT, vL);` : ''} ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
         ${o.one === 'levels' ? `c = vec3(${['.8,.1,.1', '.1,.6,.1', '.1,.2,.8'][l]});` : ''}
         gl_FragColor = vec4(lit(c, N, uCam + vE, .8, 0., .02, 1.) + c * uSunCol * max(dot(N, uSun), 0.), 1.); }`, U)); // prettier-ignore
       m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;
@@ -316,7 +379,7 @@ window.many = async (o = {}) => {
     E.frame(i ? 0.001 : 0.016, at, d);
     await wait(0);
   }
-  return { levels: C.levels.map((l) => l.n), triangles, draws };
+  return { levels: C.levels.map((l) => l.n), shadows: [C.cast.n, C.spots.n], triangles, draws };
 };
 Object.assign(window, { E, H, THREE });
 document.title = 'ready';

@@ -15,6 +15,7 @@ export const buffalo = {
   melt: 0.08,
   lods: [5600, 1400, 360],
   trunk: [0.95, 0.36],
+  back: [-0.12, 1.225], // where a bird sits
   gait: { top: [1.5, 3.4], walk: { duty: 0.68, lift: 0.07, roll: 0.02, bend: 0.05 }, long: 0.95 },
   toes: [0.07, 0.07],
   level: 0.6,

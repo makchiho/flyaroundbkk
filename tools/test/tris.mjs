@@ -1,4 +1,4 @@
-// node tools/test/tris.mjs lon,lat,dist,yaw,pitch,height@hour [--drive KMH] [--still] [--all] : what the graphics card has to draw a frame in play,
+// node tools/test/tris.mjs lon,lat,dist,yaw,pitch,height@hour [--drive KMH] [--still] [--full (not only the 2 km round the eye)] [--all] : what the graphics card has to draw a frame in play,
 // by the name of the thing. This is the number the budget is about: a still draws all three shadow maps whole and always the river's mirror.
 // It moves for 4 seconds, 30 frames each, and says the average and the worst frame. main: the picture. mirror: only while water is in sight
 // (nobody can say here whether it is, so it stands by itself). shadow: maps are kept, and the wide ones are drawn in slices.
@@ -17,7 +17,7 @@ THREE.Object3D.prototype.add = function (...l) {
   for (const o of l) if (o && !from.has(o)) from.set(o, by || 'engine.js');
   return add.apply(this, l);
 };
-const { E, C } = await open(`?still&n=1&lite&at=${at}&h=${hour || 12}${still ? '' : '&live'}`),
+const { E, C } = await open(`?still&n=1${a.includes('--full') ? '' : '&lite'}&at=${at}&h=${hour || 12}${still ? '' : '&live'}`),
   { O } = await import('../../js/land/frame.js'),
   R = E.renderer,
   draw = R.renderBufferDirect,

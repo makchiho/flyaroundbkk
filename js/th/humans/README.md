@@ -1,6 +1,6 @@
 # People out of files
 
-The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman; adults only). Nothing in the game uses this folder yet.
+The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: grab3d.com/models/characters/man, woman, businessman, nurse, chef, mechanic, farmer-woman, female-athlete, elderly-man, elderly-woman; adults only). Nothing in the game uses this folder yet.
 
 | In `files/` | What | Size |
 |---|---|---|
@@ -27,6 +27,39 @@ Sensible distances: near file up to about 6 m, far file 3,000 up to 12 m, 700 up
 | `test.html`, `tools/people/see.sh` | the stage and pictures of it |
 
 The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Names of bones are those of `js/play/hero/rig.js`.
+
+## Who
+| name | from | hints for stylized.py | colours that can change |
+|---|---|---|---|
+| st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket), `"seam":1` (clean edges of the jacket when it gets another colour; also st-shaved) | hair, skin, top, trousers |
+| st-shaved | man | the same and `"shave":1`: without his beard | hair, skin, top, trousers |
+| st-shirt | man | as st-man and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
+| st-blossom | man | as st-shaved and `"shirt":"pattern"`: the same with small blossoms | hair, skin, top, trousers |
+| st-blouse | woman | `"tall":1.68,"sex":"f","shirt":"blouse"`: her blazer made into a light blouse with short sleeves | hair, skin, blouse, trousers |
+| st-elder | elderly-man | `"tall":1.66,"grey":1,"cuff":1,"cap":[1.598,3.7],"lens":[[-0.057,1.503,0.038],[0.057,1.503,0.038]],"q":64`: white hair, a cap that is not hair, the blind white glass of his spectacles made dark | hair, skin, cardigan, trousers |
+| st-granny | elderly-woman | `"tall":1.54,"sex":"f","grey":1,"q":60` | hair, skin, cardigan, trousers |
+| st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
+| st-athlete | female-athlete | | hair, skin, top, trousers |
+| st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |
+| st-field | farmer-woman | `"hat":1,"keep":1,"braid":[0.05,1.02]` | hair, skin |
+
+Heights: man 1.78, woman 1.68, office 1.74, nurse 1.64, chef 1.72 with his hat, mechanic 1.71, field 1.62, athlete 1.67 m; women need `"sex":"f"`.
+
+Fingers: the files of man and woman have bones for them; stylized.py finds the fingers of the others by itself (`fingers()`) and gives them the same 15 bones a hand. The mechanic has none, his fingers are grown together. Eyes and lids have no bones in any of them.
+
+`sprint` is a recorded fast run (5.6 m/s on st-man, 4.8 on st-woman); `run` is a jog of 3 m/s.
+
+## Sitting
+`sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once, and lets everybody sit at 0.47 m (`SEAT`; another height for one figure: `h.seat = 0.42` before the first sample or bake); the knees make up for it. In `sitdown` and `standup` hands may still sink into a leg.
+
+## Feet
+`ground(h, moves, clip)` measures each clip once on each figure: the foot that carries stands on the floor, the other is lifted by the knee where it would go through, and `speed` is the metres a second at which the soles do not slide. `pace()` and `pictures()` use it, not the `stride` in the file, which is up to a tenth too long.
+
+## Going over between levels
+Everybody has 13 numbers (`STRIDE`). The thirteenth, `iD`, says how much is shown: `FADE_GLSL` and `if (away(vD)) discard;`. sort() draws people in the last tenth before a step twice, each time with the dots the other lacks (`soft`, 0 turns it off), and thins them out before the last step. Own coming and going: the last argument of set(), 0..1; the one that takes its place gets the same number below 0.
+
+## Shadows of a crowd
+After sort(): `crowd.shadows(camera, planes, 15, 60)` fills `crowd.cast` (draw them from the sun with the 150 triangles and `CROWD_GLSL(2)`) and `crowd.spots` (one draw of flat squares with SPOT_VERT and SPOT_FRAG). Both ways are shown in test.js.
 
 ## Colours
 `looks.js`: palettes for hair (nearly black), skin (light to dark brown), tops and trousers; `looks(random)` gives one person's four. A colour replaces the mean of its region (`tones` in the file), so folds, strands and blush stay. Near: uniforms `uHair`, `uSkin`, `uTop`, `uLegs` (`light(colour)`, 1). Crowd: the last argument of `set()`; -1 leaves a region as painted.

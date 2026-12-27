@@ -106,6 +106,9 @@ The low growth is in `low.js`: tussocks and bushes of the material `cloth`, for 
 the evening). `PATH(s)` is the middle of the trodden path along the rim; `tools/dev/isan/rim.mjs` prints it into `ground` of place.js. The rock runs out
 between 13 and 31 m from the edge.
 
+Whoever falls off the edge is set down on the rock again (`back` in place.js, one entry a stretch of the rim, printed by rim.mjs as well). Walked off in
+the game at three spots: at the outlook, 55 m east of it and near the eastern end.
+
 
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
 
@@ -119,6 +122,37 @@ between 13 and 31 m from the edge.
 
 ![Pha Lom Sak at sunset](../shots/isan-8.jpg)
 ![The face](../shots/isan-9.jpg)
+
+The three huts have a floor to walk on, tables, a kitchen and two bulbs each; guests fill the benches from the late afternoon on. `rim.mjs` prints the bare yards
+round them as well (`yards`).
+
+### Sala Kaeo Ku
+
+`js/th/sala-kaeo-ku`: the park of cement figures at Nong Khai. `cement.js` holds the bodies (`idol`, `folk`, `serpent`, `tusker`, `dog`: fields of kit/flesh.js, so
+that eight arms grow out of one shoulder), `index.js` the great ones and where they stand, `wheel.js` the Wheel of Life, `hall.js` the hall and the gate.
+
+- **From open data:** the paths, the ponds, the ring of the wheel (its path is in the map), the origin.
+- **From general knowledge:** which figures there are and what they mean (the elephant who walks on through barking dogs; the god who swallows the moon; the life from
+  cradle to coffin), the serpent of some 25 m, grey cement.
+- **Guessed:** where each figure stands, their measures, faces and hands, the hall but for its three storeys and domes, the lamps. No picture could be looked at: compare when one can.
+- **Weak:** the real park is fuller. By day the lawn has bare patches, as all grass in the dry season here.
+
+![First view](../shots/isan-12.jpg)
+
+### Chiang Khan
+
+`js/th/chiang-khan`: 560 m of the old street with 180 houses, and the promenade on the bank (1 km). `house.js` has one house with eight sorts of it (`KINDS`), `plan.js`
+says where each stands (both places read it), `js/th/chiang-khan-street` is the market: `market()` of `walking-street` along both edges, every evening from 17 to 22 h
+while `chaikhong` is closed to cars (js/traffic/closed.js).
+
+- **From open data:** the line of the street, its lanes, the promenade. **Facts from the press:** about a mile of two-storey teak houses, a market every evening.
+- **Guessed:** which house stands where (the open map knows only some thirty footprints), all names over the doors, the terraces, the slope of stone.
+- The net of the land is wide-meshed: next to a cut it rises through a pavement. So the promenade takes its height from the land a step further in (`top` in `bank()`),
+  and the land is cut away under its outer half (`pads`).
+- After every change of `pads` in a place.js run `node tools/places.mjs`: the land reads js/th/list.js, not place.js.
+- **Weak:** the three temples of the street and its ends towards Soi 5 and Soi 20 are the ordinary town of the map. The backs of the houses are plain.
+
+![The street in the evening](../shots/isan-13.jpg)
 
 ## Triangles
 

@@ -182,3 +182,18 @@ Wat Arun beyond.
   metres and heights over its zero, `bearing` in degrees clockwise from its -z (270 is west with yaw 0). Only after a fall on foot of 4 m and more that began
   above `below` inside `poly`; they lie there for 1.3 s first. Then `node tools/places.mjs`. Pictures: `docs/thailand/shots/walk-15.jpg`. Not at the
   wheel yet, and the dark itself has only been tested in Node, not seen in a browser.
+- After a far jump the picture stays in the cloud until there is land to be seen over there (js/clouds.js), 25 real seconds at the longest, with a line that
+  says what it waits for: on foot, in flight (`journey()` in js/controls.js) and for a jump without a journey (`cover()`). Whoever has something else that must
+  stand first adds it: `need(id, [English, Thai], (x, z) => true when it is there)`. In Bangkok's own ground nothing waits. `land.shown()` is the measure: the
+  wide windows of the land half out, not all of it, for that took three times as long. Test: `node tools/test/clouds.mjs`; in a browser with late files:
+  `HOW=foot LAG=2 node tools/dev/walk/farjump.cjs walk OUT.png` (`HOW=fly` takes 7 min without a graphics card). Pictures: `docs/thailand/shots/walk-16.jpg`.
+  At the wheel: not looked at.
+- A press of "use" while the offer is gone for a moment (one is set down anew when ground made by hand arrives) is kept for half a second (`press()` in
+  js/play/index.js) and goes to the same offer within 3 m: same id, words and `of`. Whoever offers several things of one name should say which it is with
+  `of`. Tests: the end of tools/test/play.mjs, and `ONCE=1 node tools/test/rides.mjs doi-suthep` with a single press in that very moment.
+- Between two railings the camera comes closer and higher (`narrow`, `bridge` in js/play/camera.js). It costs 5 us, five times a second. It has to stay narrow
+  for a second and then be clearly over, or the camera goes in and out between the stalls of a market: over 140 s of walking in Yaowarat it turned back
+  10 times before that and 4 times now.
+- In a long fall the camera goes along (`fall` from `camera()` in js/play/index.js): it used to hang 1.5 m behind, and the player was below the lower edge of
+  the picture until he landed. Test: the end of tools/test/play.mjs. The blink of dark after the cliff of Phu Kradueng was seen in a browser
+  (`node tools/dev/walk/blink.cjs walk OUT.png`, docs/thailand/shots/walk-17.jpg): dark all over, no old picture shining through, and the lid is gone after.

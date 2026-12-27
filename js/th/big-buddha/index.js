@@ -445,7 +445,7 @@ export function build(P) {
     ],
     { width: 2, perMetre: 0.12 },
   );
-  P.crowd(CX + 14.6, CZ + 4.5, 5, 1.8, { turn: 270 });
+  P.crowd(CX + 17.5, CZ + 4.5, 5, 1.8, { turn: 270 });
   P.crowd(4 + 5.4, 30, 5, 2, { turn: 270 });
   P.crowd(127, 4, 7, 5, { turn: 110 });
   P.crowd(134, 24, 5, 4, { turn: 110 });

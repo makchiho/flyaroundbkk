@@ -37,6 +37,21 @@ for (const [k, q] of Object.entries(D.sky)) {
     N = -30000 + 5000 * (b + q.a[1] / 65535);
   assert(Math.abs(q.ag[0] - at(E, N)) < 0.5, 'a house stands on the ground');
 }
+{
+  // the 45 m of a house of the map give way to a place that builds something else there
+  const asked = [],
+    { sky } = await distance(-2, -7, { farView, at, looms: (E, N, high) => (asked.push([E, N, high]), E > -170000) }, { ribbons, worth: (L) => L }); // prettier-ignore
+  assert.deepEqual(asked, [[-159990, 560020, 45], [-199000, 599000, 45]]); // prettier-ignore
+  assert.equal(Object.keys(sky).length, 1, 'one of the two is left out');
+  // and at the real places: the Big Buddha's box goes, the great chedi's stays, for that is seen from beyond the reach of its place
+  const { looms } = await import('../../js/th/pads.js'),
+    { geo } = await import('../../js/land/frame.js'),
+    PLACES = Object.values(await import('../../js/th/list.js')).find(Array.isArray),
+    of = (id) => geo(...['lon', 'lat'].map((k) => PLACES.find((p) => p.id === id)[k]));
+  assert.equal(looms(...of('big-buddha'), 45), false);
+  assert.equal(looms(...of('nakhon-pathom'), 121), true);
+  assert.equal(looms(...of('nakhon-pathom'), 5), false);
+}
 const roads = Object.values(D.major);
 assert(roads.length >= 2 && roads.some((r) => r.d));
 for (const { g } of roads)

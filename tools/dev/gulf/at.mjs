@@ -12,7 +12,7 @@ const B = await open(`?still&n=1&lite&at=${place.lon},${place.lat},200,0,30,8`),
   { zero, stands } = await import('../../../js/th/index.js'),
   [x0, z0] = toScene(...S.toCountry(...spots[0].split(',').map(Number)));
 play.enter('foot', { x: x0, z: z0, sudden: true });
-for (let k = 0; k < 900 && !(stands(x0, z0) && solid.ready(x0, z0) && k > 200); k++) {
+for (let k = 0; k < 4000 && !(stands(x0, z0) && solid.ready(x0, z0) && k > 200); k++) {
   updateMods(1 / 30, B.E.camera.position);
   B.E.stream(B.E.camera.position, B.C.t);
   await new Promise((r) => setTimeout(r, 30));

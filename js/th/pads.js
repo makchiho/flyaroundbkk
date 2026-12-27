@@ -24,7 +24,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    const q = { at: site(p), reach: p.reach || 0, pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -42,7 +42,23 @@ function index(places) {
 const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
 const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
 // off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null, guests = 0, shallow = false }) {
+function pad({
+  x = 0,
+  z = 0,
+  r,
+  w,
+  d,
+  turn = 0,
+  poly,
+  y = 0,
+  soft = 8,
+  cap = false,
+  dry = false,
+  soil = 0,
+  pool = null,
+  guests = 0,
+  shallow = false,
+}) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     box = poly && boxOf(poly),
@@ -241,6 +257,9 @@ export function start(E, N, reach = 60) {
     }
   return best;
 }
+/** Does the map's box of a house `high` metres high stay in the far view? Not where a place builds something of its own, unless it is so
+ *  high that one would miss it from beyond the reach of the place, as the great chedi of Nakhon Pathom */
+export const looms = (E, N, high) => kept(E, N, 'house') || !!near(E, N)?.some((q) => q.clear.length && high > q.reach / 60);
 /** Does something of the map stay at this point? what: 'house', 'tree', 'blade' or 'road' */
 export function kept(E, N, what) {
   const L = near(E, N);
@@ -249,7 +268,13 @@ export function kept(E, N, what) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
     for (const c of q.clear)
-      if ((what !== 'road' || c.roads) && !(what === 'blade' && c.grass) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0)
+      if (
+        (what !== 'road' || c.roads) &&
+        !(what === 'blade' && c.grass) &&
+        (what !== 'parked' || c.parked) &&
+        !beside(c.box, x, z) &&
+        outside(c.poly, x, z) <= 0
+      )
         return false;
   }
   return true;

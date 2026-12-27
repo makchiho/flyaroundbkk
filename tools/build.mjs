@@ -6,6 +6,7 @@
 // starts with `new Worker(new URL('…', …))` or `addModule(new URL('…', …))` is packed too and keeps its address.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
 import { root, cityOf, dress } from './html.mjs';
@@ -55,12 +56,13 @@ const theCity = {
   },
 };
 // one file of the source with all it needs; what is asked for later (`import()`) becomes files of its own in js/c/
-async function pack(file) {
+async function pack(file, soon) {
   const r = await esbuild.build({
     entryPoints: [file],
     outdir: path.join(out, 'js'),
     outbase: js,
-    chunkNames: 'c/[hash]',
+    // a piece that the page and a worker share points to other files in each: they must not have one name
+    chunkNames: soon ? 'c/[hash]' : `c/${within(file).replace(/\.js$/, '').replace(/\W+/g, '_')}-[hash]`,
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -73,13 +75,100 @@ async function pack(file) {
     external: ['three'],
     plugins: [theCity],
   });
-  for (const f of r.outputFiles) {
-    const up = path.relative(path.dirname(f.path), path.join(out, 'js')).split(path.sep).join('/') || '.',
-      at = f.text.includes('__at(') ? `const __at=p=>new URL(${JSON.stringify(up + '/')}+p,import.meta.url).href;` : '';
-    fs.mkdirSync(path.dirname(f.path), { recursive: true });
-    fs.writeFileSync(f.path, at + f.text);
+  const { files, start } = await gather(r, soon || [[], []]);
+  for (const [to, text] of files) {
+    const up = path.relative(path.dirname(to), path.join(out, 'js')).split(path.sep).join('/') || '.',
+      at = text.includes('__at(') ? `const __at=p=>new URL(${JSON.stringify(up + '/')}+p,import.meta.url).href;` : '';
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, at + text);
   }
-  return r.metafile;
+  return { ...r.metafile, start };
+}
+/**
+ * esbuild cuts the code wherever two things that are asked for later share some of it, which makes a hundred small files out of what every
+ * visitor needs at once. Here they are put together again: one file with all that the entry needs before its first line runs and with
+ * soon[0], and a second one with soon[1]. The names they give to others get a number in front, _3a is `a` of the third.
+ */
+async function gather({ metafile: meta, outputFiles }, soon) {
+  const text = new Map(outputFiles.map((f) => [path.basename(f.path), f.text])), // the names of the pieces are hashes, so each is there once
+    about = new Map(Object.entries(meta.outputs).map(([f, m]) => [path.basename(f), { ...m, f }])),
+    entry = path.basename(outputFiles.find((f) => !/[\\/]c[\\/][^\\/]+$/.test(f.path)).path),
+    whole = (f) => [about.get(f).f, ...needs(meta, about.get(f).f)[0]].map((g) => path.basename(g)),
+    of = new Map(), // piece -> [the file it goes into, its number there]
+    groups = [];
+  const group = (name, list) => {
+    const L = [...new Set(list)].filter((f) => f !== entry && !of.has(f));
+    if (L.length < 2) return;
+    const file = `${name}-${createHash('sha256').update(L.join()).digest('hex').slice(0, 8)}.js`;
+    L.forEach((f, i) => of.set(f, [file, i]));
+    groups.push([file, L]);
+  };
+  const base = path.basename(entry, '.js');
+  const all = (list) =>
+    list.flatMap((q) => {
+      const hit = [...about].find(([, m]) => m.entryPoint && path.resolve(m.entryPoint) === path.join(js, q));
+      if (!hit) console.warn(`js/${q} is not asked for by itself: does it still belong in START of tools/build.mjs?`);
+      return hit ? whole(hit[0]) : [];
+    });
+  group(base, [...whole(entry), ...all(soon[0])]);
+  group(base + '-soon', all(soon[1]));
+  // points what a file asks for to where it is now; `self`: the file it goes into, inside which esbuild puts the pieces together
+  const point = (code, self) => {
+    const once = new Set();
+    return code
+      .replace(/\bimport\("((?:\.\.?\/)+(?:c\/)?)([\w-]+\.js)"\)/g, (all, dir, f) =>
+        of.has(f) ? `import("${dir}${of.get(f)[0]}").then(m=>m._${of.get(f)[1]})` : all,
+      )
+      .replace(/\bimport(?:\{([^{}]*)\}from)?"((?:\.\.?\/)+(?:c\/)?)([\w-]+\.js)";?/g, (all, names, dir, f) => {
+        if (!of.has(f) || of.get(f)[0] === self) return all;
+        const [to, i] = of.get(f);
+        if (names)
+          return `import{${names.replace(/(^|,)\s*([\w$]+)(?:\s+as\s+([\w$]+))?/g, (_, c, a, b) => `${c}_${i}${a} as ${b || a}`)}}from"${dir}${to}";`;
+        if (once.has(to)) return '';
+        once.add(to);
+        return `import"${dir}${to}";`;
+      });
+  };
+  const files = [],
+    dir = path.join(out, 'js/c');
+  for (const [file, L] of groups) {
+    const r = await esbuild.build({
+      stdin: {
+        contents: L.map((f, i) => {
+          const names = about.get(f).exports;
+          return `import"./${f}";${names.length ? `export{${names.map((n) => `${n} as _${i}${n}`)}}from"./${f}";` : ''}export*as _${i} from"./${f}";`;
+        }).join('\n'),
+        resolveDir: dir,
+      },
+      bundle: true,
+      format: 'esm',
+      minify: true,
+      target: 'es2022',
+      charset: 'utf8',
+      logLevel: 'warning',
+      write: false,
+      plugins: [
+        {
+          name: 'pieces',
+          setup(b) {
+            b.onResolve({ filter: /.*/ }, (a) => {
+              const f = path.basename(a.path);
+              if (a.kind === 'import-statement' && L.includes(f)) return { path: f, namespace: 'piece' };
+              return { path: a.path, external: true };
+            });
+            b.onLoad({ filter: /.*/, namespace: 'piece' }, (a) => ({
+              contents: point(text.get(a.path), file),
+              loader: 'js',
+              resolveDir: dir,
+            }));
+          },
+        },
+      ],
+    });
+    files.push([path.join(dir, file), r.outputFiles[0].text]);
+  }
+  for (const f of outputFiles) if (!of.has(path.basename(f.path))) files.push([f.path, point(f.text, null)]);
+  return { files, start: groups.map(([file]) => `/js/c/${file}`) };
 }
 /** What an output needs before its first line runs: [files, does three.js belong to it] */
 function needs(meta, from) {
@@ -92,9 +181,28 @@ function needs(meta, from) {
       else if (!all.includes(i.path)) all.push(i.path);
   return [all.slice(1), three];
 }
-const plan = await pack(path.join(js, 'main.js'));
+// What the page asks for with `import()` before the city is on show, whatever the visitor does: small things that the first steps wait for,
+// and the large parts made by hand, which must not hold those up. (--list of tools/dev/frames/load.cjs shows what is fetched and when.)
+const START = [
+  [
+    `extras/${extras}/ground.js`,
+    'mod/weather.js',
+    'land/mapfiles.js',
+    'land/show.js',
+    'mods.js',
+    'traffic.js',
+    'th/folk/cast.js',
+    'hero/ground.js',
+  ],
+  [`extras/${extras}/page.js`, 'hero/furniture.js', 'th/folk/index.js', 'th/folk/close.js'],
+];
+if (extras === 'bangkok')
+  START[1].push(
+    ...['square', 'erawan', 'pathum', 'central', 'mbk', 'paragon', 'gaysorn', 'chidlom', 'ploenchit'].map((f) => `hero/${f}.js`),
+  );
+const plan = await pack(path.join(js, 'main.js'), START);
 const done = new Set();
-for (let more = true; more; ) {
+for (let more = true; more;) {
   more = false;
   for (const w of [...workers]) {
     if (done.has(w)) continue;
@@ -103,25 +211,44 @@ for (let more = true; more; ) {
     // a worker has no import map: neither it nor a place it builds may ask for three.js
     const meta = await pack(w);
     for (const [f, { entryPoint: e }] of Object.entries(meta.outputs))
-      if (e && (path.resolve(e) === w || (/th[\\/][\w-]+[\\/]index\.js$/.test(e) && fs.existsSync(path.join(path.dirname(e), 'place.js')))) && needs(meta, f)[1])
+      if (
+        e &&
+        (path.resolve(e) === w ||
+          (/th[\\/][\w-]+[\\/]index\.js$/.test(e) && fs.existsSync(path.join(path.dirname(e), 'place.js')))) &&
+        needs(meta, f)[1]
+      )
         throw new Error(`${within(w)} would load three.js through ${e}`);
   }
 }
+// a file that asks for one that is not there does nothing at all, and says so only in the browser
+for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true }))
+  if (f.endsWith('.js'))
+    for (const [, to] of fs
+      .readFileSync(path.join(out, 'js', f), 'utf8')
+      .matchAll(/(?:\b(?:import|export)(?:[\w$*]|\s|\{[^{}]*\})*?(?:from)?|\bimport\()"(\.\.?\/[\w./-]+\.js)"/g))
+      if (!fs.existsSync(path.join(out, 'js', path.dirname(f), to)))
+        throw new Error(`js/${f} asks for ${to}, which was not packed`);
 // files that the code reads beside itself
 for (const f of fs.readdirSync(js, { recursive: true }))
-  if (/(^|[\\/])data[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
+  if (/(^|[\\/])(data|files)[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
 // the browser fetches at once what js/main.js needs from the start
-const [first] = needs(plan, Object.keys(plan.outputs).find((f) => f.endsWith('/js/main.js')));
-const ahead = first.map((f) => `<link rel="modulepreload" href="js/${f.split('/js/').pop()}">\n`).join('');
+const first = plan.start;
+const ahead = first
+  .map((f, i) => `<link rel="modulepreload" href="js/${f.split('/js/').pop()}"${i ? ' fetchpriority="low"' : ''}>\n`)
+  .join('');
 fs.writeFileSync(
   path.join(out, 'index.html'),
-  dress(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), city).replace(/(?=<link rel="modulepreload" href="js\/main\.js">)/, () => ahead),
+  dress(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), city).replace(
+    /(?=<link rel="modulepreload" href="js\/main\.js">)/,
+    () => ahead,
+  ),
 );
 for (const f of ['style.css', 'play.css']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.copyFileSync(path.join(root, 'lib/three.module.min.js'), path.join(out, 'lib/three.module.min.js'));
 // leaves and bark, the same in every city (tools/leaves.py, tools/bark.py)
 fs.mkdirSync(path.join(out, 'js/tree'), { recursive: true });
-for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp']) fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
+for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp'])
+  fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
 if (city.cover) {
   const near = path.join(path.dirname(cityFile), city.cover); // next to the city's own file, or in the repository
   fs.copyFileSync(fs.existsSync(near) ? near : path.join(root, city.cover), path.join(out, city.cover));

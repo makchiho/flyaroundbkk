@@ -684,6 +684,13 @@ const LK = 1 / 1.5,
   LW = Math.round(MW * LK),
   LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
+hooks.shift.push((dx, dz) => {
+  const b = G.uHeroBox.value,
+    l = lampUniforms.uLampAt.value;
+  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
+  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
+  l.set(l.x + dx, l.y + dz, l.z, l.w);
+});
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   t.needsUpdate = true;
@@ -849,7 +856,7 @@ function bake(D, foot) {
 }
 
 // ---- signals ----
-const CYCLE = 84;
+const CYCLE = 62; // red for 34 seconds: nobody plays to wait
 export function signalPhase(i, t) {
   const j = i >> 1,
     u = (t + j * 17 + (i & 1 ? 0 : CYCLE / 2)) % CYCLE,
