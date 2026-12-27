@@ -143,7 +143,7 @@ export function* build(P) {
   enclosures(P, 'wall east', [[[[-77, 48], [-0.6, 48.9], [75.2, 49.7]], 1.7, 1800, 0.25]], o);
   enclosures(P, 'wall south', [[[[-76.4, -130], [-76.7, -40], [-77, 48]], 1.5, 1820, 0.3]], o);
   enclosures(P, 'wall north', [[[[75.2, 49.7], [75.7, -115]], 1.6, 1840, 0.2]], o);
-  P.part('fallen bricks', { near: 80, solid: false }, (g) => heaps(g, [[-14, 30, 1.2], [15, -14, 1.5], [-37, -4, 1.2], [38, -18, 1.4], [26, -48, 1.6], [-27, -72, 1.4], [40, 28, 1.1], [-40, 31, 1.2]], 1860)); // prettier-ignore
+  P.part('fallen bricks', { near: 80 }, (g) => heaps(g, [[-14, 30, 1.2], [15, -14, 1.5], [-37, -4, 1.2], [38, -18, 1.4], [26, -48, 1.6], [-27, -72, 1.4], [40, 28, 1.1], [-40, 31, 1.2]], 1860)); // prettier-ignore
   P.copies('tufts', { near: 40, far: 90 }, tuft, tufts([[[-75.4, -120], [-75.8, 46.6]], [[-34, -91], [-34, -25]], [[34, -91], [34, -25]], [[-70, 47.4], [-4, 47.8]], [[4, 47.8], [73, 48.4]]], 1.3, 1870)); // prettier-ignore
   P.copies('floodlights', { near: 40, far: 90, solid: true }, floodlight, housings(LIGHTS));
   for (const [x, z, a] of [[-10, 40.6, 0], [9, 40.4, 0], [-22, 39.6, 0]]) P.part(`bench ${x}`, { near: 60 }, (g) => g.at(x, 0.03, z, a, 1, (g) => bench(g, 1.7, 'granite'))); // prettier-ignore

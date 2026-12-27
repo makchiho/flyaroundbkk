@@ -1,5 +1,12 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **At night the lamps of a place light people, cars, animals, the grass and the damp air too** (kit, js/th/lamplight.js). `P.lamp()` is all a place says. They
+  go on the finest map of the town's light (js/lightmap.js), which `lit()` reads anyway: no shader, no texture and no array more, and whoever writes a
+  new shader with `lit()` has it. In Bangkok that map stays Yaowarat's. A surface that knows its lamps from a map of its own sets `gMap = 1`.
+- **`node tools/test/floors.mjs [PLACE ...]`** (kit): does what looks like a floor carry, does what looks like a wall stop, do soles sink into a court? All
+  places on the true heights of the land, in a minute; `--cost` says what `solid: true` would add. What is hollow on purpose goes on its list, with the reason.
+  New: `solid: 'floor'` carries and stops nobody, `solid: 5` stands for the first five copies only. Paving carries even in a part with `solid: false`.
+- **Rain is heard on every roof of iron or tiles by itself** (kit/rain.js); `P.roof()` is only needed for others.
 - **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
   place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
   Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
