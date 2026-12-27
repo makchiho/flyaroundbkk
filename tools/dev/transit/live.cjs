@@ -1,5 +1,5 @@
 // A browser that stays open, so that a picture takes seconds and not the minutes the city needs to come up.
-//   node tools/dev/transit/live.cjs serve [--port 8811] [--at lon,lat] [--page js/th/transit/test.html] [--w 960 --h 540] [--full]    leave it running
+//   node tools/dev/transit/live.cjs serve [--port 8811] [--at lon,lat] [--page js/th/transit/test.html] [--w 960 --h 540] [--full] [--phone]    leave it running
 //   node tools/dev/transit/live.cjs do [--port 8811] [out.png] "js" ["js" ...]     runs each piece (await allowed), prints what it returns; with out.png a
 //                                                                      picture after each, side by side
 //   node tools/dev/transit/live.cjs profile "js"                                      where the time goes while it runs (own time, by function)
@@ -16,6 +16,7 @@ const a = process.argv.slice(2),
   rest = [];
 while (a.length) {
   const k = a.shift();
+  if (k === '--phone') o.phone = 1;
   if (k === '--full') o.full = 1;
   else if (/^--(port|w|h|at|page|n|co)$/.test(k)) o[k.slice(2)] = a.shift();
   else rest.push(k);
@@ -204,7 +205,7 @@ const files = () =>
         '--js-flags=--max-old-space-size=6000',
       ],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
+    p = await b.newPage({ viewport: { width: +o.w, height: +o.h }, ...(o.phone && { hasTouch: true, isMobile: true }) });
   p.setDefaultTimeout(400000);
   let said = [];
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));

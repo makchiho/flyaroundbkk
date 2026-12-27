@@ -3,9 +3,21 @@
 // of line gives the roof and the colours. lod 0: with everything inside; 1: from across the city. No three.js.
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
+import { consist } from './consist.js';
+import { CARS } from './cars.js';
 export const floorOf = (up) => Math.min(up - 6, 13); // of the concourse; pipeline/country/transit_halls.mjs has the same
 export const RUN = 1.9, // metres along for each metre down a stair, landings included; there too
   STAIR = 2.2; // how wide
+/** the gaps in the barrier of a station, [from, to] along the hall: a hand wider than the doors of the trains, which stop at its middle (stops.json) */
+export function gates(o) {
+  const out = [];
+  for (const c of consist({ id: 'hall ' + o.line, kind: o.kind }, o.kind, 0, 1).cars)
+    for (const d of CARS[c.name].doors) out.push(c.at + (c.turned ? -d : d));
+  return out
+    .filter((x) => Math.abs(x) < o.l - 1.5)
+    .sort((a, b) => a - b)
+    .map((x) => [x - 0.95, x + 0.95]);
+}
 const EDGE = 1.62, // from the middle of a track to its platform
   UP = 1.4; // from the map's deck to the platform
 const LOOK = {
@@ -275,13 +287,19 @@ export function hall(o, text) {
       const f = island ? (e === z0 ? 1 : -1) : Math.sign(e); // towards the platform
       S.ink(K.concrete, 0xe0b020, { light: 0.4 });
       bar(-l, l, P, P + 0.012, e + f * 0.55, e + f * 0.85, 'yxX');
-      // breast-high doors along the edge
-      for (let x = -l + 1; x < l - 4; x += 5.4) {
+      // a breast-high barrier along the edge, open where the doors of the trains are
+      const gaps = [-l + 0.6, ...gates(o).flatMap(([a, b]) => [a, b]), l - 0.6]; // from where to where it is shut, by turns
+      for (let i = 0; i < gaps.length; i += 2) {
+        const [a, b] = [gaps[i], gaps[i + 1]];
+        if (b - a < 0.4) continue;
         S.ink(K.steel, 0xd4d8d8, { light: 0.4 });
-        for (const q of [0.12, 1.98]) S.box(x + q - 0.12, P, e + f * 0.08, x + q + 0.12, P + 1.38, e + f * 0.26, 'y');
-        S.box(x + 2.1, P + 1.26, e + f * 0.12, x + 5.4, P + 1.36, e + f * 0.22, 'xX');
-        S.box(x + 0.24, P + 1.22, e + f * 0.14, x + 1.86, P + 1.3, e + f * 0.2, 'xX');
-        S.ink(K.pane, GLASS, { more: 26 }).face([[x, P + 0.06, e + f * 0.17], [x + 5.4, P + 0.06, e + f * 0.17], [x + 5.4, P + 1.26, e + f * 0.17], [x, P + 1.26, e + f * 0.17]]); // prettier-ignore
+        const m = Math.max(1, Math.round((b - a) / 4));
+        for (let j = 0; j <= m; j++) {
+          const x = a + 0.12 + ((b - a - 0.24) * j) / m;
+          S.box(x - 0.12, P, e + f * 0.08, x + 0.12, P + 1.38, e + f * 0.26, 'y');
+        }
+        S.box(a + 0.2, P + 1.26, e + f * 0.12, b - 0.2, P + 1.36, e + f * 0.22, 'xX');
+        S.ink(K.pane, GLASS, { more: 26 }).face([[a, P + 0.06, e + f * 0.17], [b, P + 0.06, e + f * 0.17], [b, P + 1.26, e + f * 0.17], [a, P + 1.26, e + f * 0.17]]); // prettier-ignore
       }
       S.stop(-l, P, e, l, P + 1.4, e + f * 0.3);
     }
