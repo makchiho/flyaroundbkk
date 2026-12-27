@@ -192,3 +192,9 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Sam Yot**: 34 macaques in nine nests all over the place were two small dark animals from any one spot. Now fruit lies on a plinth with a red cloth (`FEAST` in its index.js, from 7:00 to 17:30), and four of the nests are round it and on it. The nests on the fence, both lawns and the east wall of the hall are gone for that. The number of animals per nest is 34 / nests: a nest needs at least four places.
 - After a long jump the game shows the place from above until its ground has come (js/play/index.js, `waiting`): in pictures wait about a minute, that is no fault.
 - The sellers of the west gate and of Phanan Choeng were watched packing and setting off as well.
+
+## Seventeenth round
+
+- **Why the head in the roots was an egg at first**: the kit orders all models of level 1 within reach by distance and only then those of level 2 (`update()` in kit/place.js), and the face was in level 2 alone. After a jump from Lopburi it came as model 105 of 107. Now `headInRoots()` draws its finest shape at level 1 already (`close: 0`, 8k triangles more within 70 m): model 48 of 106. The order goes by the distance to the eye, which still hangs high above during a jump.
+- `whole: true` in Mahathat's place.js: a jump ends only when what stands within 8 m is there at level 1 (or after the patience of js/play/index.js).
+- `tools/dev/ayutthaya/first.mjs` counts it: `watch(id)` before a jump from far away, `seen(name)` after it.
