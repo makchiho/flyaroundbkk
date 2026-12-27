@@ -132,7 +132,7 @@ function cob(g, x, y, z, a, s) {
 function maize(g, rows, w, y, z, seed) {
   const n = Math.round(w / 0.24), d = dice(seed + 11); // prettier-ignore
   g.solid(false)
-    .ink('bamboo', CANE, { age: 0.5 })
+    .ink('teak', 0xa58c54, { age: 0.35 })
     .beam([-w / 2, y, z], [w / 2, y, z], 0.05, 0.05);
   for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n - 0.5) * w, h = 0.3 + 0.12 * d(), c = [0xe6a828, 0xdc9420, 0xeebc48, 0xb8521e][(d() * 3.3) | 0]; // prettier-ignore

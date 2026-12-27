@@ -86,7 +86,7 @@ export function build(P) {
     const [x, z, y] = POOLS[0];
     for (let i = 0; i < 4; i++)
       g.at(x - 2 + i * 1.35, y, z + 2.6 + 0.35 * sin(i * 2), i * 40, 1, (g) => {
-        g.ink('bamboo', 0x9a8250, { age: 0.5 }).tube([[0, 0.1, 0.9, 0.022], [0, 1.0, 0.2, 0.02], [0, 1.15, -0.45, 0.014]], 5); // prettier-ignore
+        g.ink('teak', 0x9a8250, { age: 0.35 }).tube([[0, 0.1, 0.9, 0.022], [0, 1.0, 0.2, 0.02], [0, 1.15, -0.45, 0.014]], 5); // prettier-ignore
         g.beam([0, 1.12, -0.42], [0, 0.42, -0.42], 0.008, 0.008);
         g.ink('bamboo', 0xb59a58).round([[0.09, 0.2], [0.17, 0.42], [0.15, 0.42], [0.08, 0.24]], 10); // prettier-ignore
         if (g.fine)

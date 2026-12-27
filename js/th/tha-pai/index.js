@@ -119,8 +119,8 @@ function pier(g) {
 /** a raft of bamboo, 8 m long, with a bench; someone poles it */
 function raft(g, seed, seats) {
   const r = dice(seed + 2);
-  for (let i = 0; i < 11; i++) g.ink('bamboo', 0xb8a468 + ((r() * 4) | 0) * 0x050504, { age: 0.5 }).tube([[(i - 5) * 0.14, 0.02, -4 + r() * 0.3, 0.06], [(i - 5) * 0.14, 0, 0, 0.065], [(i - 5) * 0.13, 0.1, 4 + r() * 0.3, 0.05]], 7, { smooth: 3 }); // prettier-ignore
-  g.ink('bamboo', 0x8a7444, { age: 0.6 });
+  for (let i = 0; i < 11; i++) g.ink('teak', 0xb8a468 + ((r() * 4) | 0) * 0x050504, { age: 0.5 }).tube([[(i - 5) * 0.14, 0.02, -4 + r() * 0.3, 0.06], [(i - 5) * 0.14, 0, 0, 0.065], [(i - 5) * 0.13, 0.1, 4 + r() * 0.3, 0.05]], 7, { smooth: 3 }); // prettier-ignore
+  g.ink('teak', 0x8a7444, { age: 0.5 });
   for (const z of [-3, 0, 3]) g.beam([-0.8, 0.09, z], [0.8, 0.09, z], 0.07, 0.07);
   if (seats || seed & 1) {
     g.box(0, 0.36, -0.6, 1.1, 0.06, 0.5, { under: true }).both((g) => g.box(0.45, 0.08, -0.6, 0.07, 0.3, 0.4));
