@@ -159,6 +159,7 @@ const WORDS = [
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
   ['หยุด', 'stop'],
   ['47  คลองเตย', 'sign'],
+  ['กรุงเทพฯ - เชียงใหม่', 'sign'],
   ['LOM TAI AIR', 'livery'],
   ['MEKHALA', 'livery'],
   ['KAEW ISLANDS', 'livery'],

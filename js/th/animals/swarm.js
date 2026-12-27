@@ -107,6 +107,8 @@ void main() {
   float L = A.y, S = A.x * .5, open = iC.y, u = position.x, w = position.y, sd = iC.z, sort = C.y;
   vec3 p = vec3(0.), n = vec3(0., 1., 0.);
   float r = C.x * L * .5;
+  // what stands up although the body is tilted: the neck of a heron, everybody's legs
+  mat2 level = mat2(cos(iB.y), -sin(iB.y), sin(iB.y), cos(iB.y));
   if (aPart < .5) {
     // bill, head, neck, breast, belly, root of the tail
     float e = B.w / .09, b = L * (1. - B.x * .8);
@@ -114,6 +116,7 @@ void main() {
     float t = clamp((u - .1) / .9, 0., 1.), body = sqrt(max(0., t * (1. - t))) * 2. * (1.15 - .3 * t);
     q = max(q, body * smoothstep(.10, .10 + C.z * 1.6 + .02, u));
     if (sort > .5) q = u < .05 ? .3 : .55 + .45 * step(u, .5) * step(sort, 2.5) - .25 * u;
+    if (B.z > .2 && u > .3) q *= mix(1.9, 1., open); // folded wings and loose feathers
     float a = w * 6.2832;
     n = vec3(0., cos(a), sin(a));
     p = vec3(L * .5 - u * b - (u < .1 ? 0. : 0.) + (u < .001 ? L * max(0., B.w - .06) : 0.), 0., 0.) + n * r * q * vec3(1., 1.08, 1.);
@@ -121,6 +124,15 @@ void main() {
     float up = (1. - open) * step(sort, .5) * (1. - smoothstep(.0, .5, u));
     p.y += up * r * 1.1 * (1. - 2.2 * iC.w);
     p.x -= up * L * .1;
+    if (B.z > .2 && u < .43) {
+      // a heron: from the shoulder up along the neck, the head, the bill ahead; or all of it down to the grass
+      float t = clamp((.42 - u) / .28, 0., 1.), b = clamp((.14 - u) / .14, 0., 1.);
+      vec2 sh = vec2(.13, .05) * L, hd = mix(vec2(.21, .42), vec2(.50, -.36), iC.w) * L, tip = hd + mix(vec2(.17, -.02), vec2(.08, -.15), iC.w) * L;
+      vec2 c = b > 0. ? mix(hd, tip, b) : mix(sh, hd, t) + vec2(.05 * sin(t * 6.28) * L, 0.), d = normalize(b > .5 ? tip - hd : hd - sh);
+      float thick = b > 0. ? mix(.033, .006, b) : mix(q * r / L, .026, smoothstep(0., .55, t));
+      vec3 stand = vec3(level * (c + vec2(-d.y, d.x) * n.y * thick * L), n.z * thick * L);
+      p = mix(stand, p, open);
+    }
   } else if (aPart < 1.5) {
     float side = position.z, s = u, c = w, ch = A.w * S;
     // outline: from pointed and swept to broad and fingered
@@ -146,6 +158,8 @@ void main() {
     float len = B.z * L, side = position.z;
     // in flight behind the tail, on the ground under the body
     vec3 a = vec3(-L * .3 - u * (L * .2 + len), -r * .2, side * r * .25 + w * .012 * L), b = vec3(-L * .02 + w * .012 * L, -r * .6 - u * max(len * 1.25, L * .22), side * r * .4);
+    if (B.z > .2) b.y = -r * .6 - u * L * .6; // down to the ground
+    b.xy = level * b.xy;
     p = mix(b, a, open) * step(sort, .5);
     n = vec3(0.);
   }

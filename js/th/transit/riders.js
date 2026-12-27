@@ -27,7 +27,8 @@ const hash = (s) => {
   return h;
 };
 /** is that seat of a train somebody else's? */
-export const taken = (key, part, i, kind) => (kind === 'bus' && i === 0) || dice(hash(key), part, i, 11) < share(kind);
+export const taken = (key, part, i, kind) =>
+  ((kind === 'bus' || kind === 'coach') && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);
@@ -66,7 +67,7 @@ function nearest(eye, t) {
   let best = 45,
     is = null;
   passing(eye.x + O.x, -(eye.z + O.z), 190, t, (kind, l, no, way, w) => {
-    if (Math.abs(w.v) > 14) return;
+    if (kind === 'plane' || Math.abs(w.v) > 14) return;
     const T = known(kind, l, no, kind === 'train' ? way : w.way);
     if (kind !== 'train') T.when(t);
     T.parts.forEach((p, i) => {

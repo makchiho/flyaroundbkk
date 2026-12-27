@@ -228,11 +228,11 @@ export function bell(g, h, o = {}) {
   g.round([[0.33, 0.03], [0.36, 0], [0.372, 0.02], [0.365, 0.06], [0.335, 0.1], [0.315, 0.19], [0.3, 0.3], [0.288, 0.45], [0.275, 0.6], [0.255, 0.74], [0.215, 0.84], [0.15, 0.895], [0.06, 0.915]], 18); // prettier-ignore
   if (!g.shows(0.02)) return g.round([[0.05, 0.9], [0.05, 1]], 6).pop(); // prettier-ignore
   // cast bands, the bosses where it is struck, and the loop it hangs by
-  for (const [y, r] of [[0.115, 0.334], [0.145, 0.328], [0.63, 0.274], [0.665, 0.269]]) g.round([[r - 0.004, y - 0.009], [r + 0.007, y - 0.005], [r + 0.007, y + 0.005], [r - 0.004, y + 0.009]], 18); // prettier-ignore
+  for (const [y, r] of [[0.115, 0.334], [0.145, 0.328], [0.63, 0.274], [0.665, 0.269]]) g.round([[r - 0.004, y - 0.009], [r + 0.008, y], [r - 0.004, y + 0.009]], 18); // prettier-ignore
   for (let i = 0; i < 4; i++) {
     const a = (i * PI) / 2, c = cos(a), q = sin(a); // prettier-ignore
     g.ball(c * 0.325, 0.215, q * 0.325, 0.034, 0.034, 0.034, 8);
-    if (g.close) for (let j = 0; j < 8; j++) { const b = (j * PI) / 4, u = cos(b) * 0.05, v = sin(b) * 0.05; g.ball(c * 0.313 - q * u, 0.215 + v, q * 0.313 + c * u, 0.015, 0.015, 0.015, 5); } // prettier-ignore
+    if (g.close) for (let j = 0; j < 8; j++) { const b = (j * PI) / 4, u = cos(b) * 0.05, v = sin(b) * 0.05; g.ball(c * 0.313 - q * u, 0.215 + v, q * 0.313 + c * u, 0.015, 0.015, 0.015, 4); } // prettier-ignore
     g.tube([[c * 0.306, 0.27, q * 0.306, 0.008], [c * 0.289, 0.45, q * 0.289, 0.008], [c * 0.276, 0.62, q * 0.276, 0.008]], 4); // prettier-ignore
   }
   g.tube([[-0.06, 0.9, 0, 0.026], [-0.062, 0.965, 0, 0.026], [0, 1.01, 0, 0.026], [0.062, 0.965, 0, 0.026], [0.06, 0.9, 0, 0.026]], 6, { smooth: 2 }); // prettier-ignore
@@ -388,8 +388,24 @@ export function pot(g, d = 0.7, plant = 0x3f6a30) {
   }
   return g.solid(true);
 }
-/** a bench of concrete or teak, l long */
-export const bench = (g, l = 1.6, mat = 'terrazzo', colour) => g.ink(mat, colour, { age: 0.3, q: 1 }).box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
+/** a bench without a back, l long: of 'teak' boards on two trestles, or cast in 'terrazzo' or concrete */
+export function bench(g, l = 1.6, mat = 'terrazzo', colour) {
+  g.ink(mat, colour, { age: 0.3, q: 1 });
+  if (!g.close) return g.box(0, 0.38, 0, l, 0.08, 0.42, { under: true }).both((g) => g.box(l * 0.38, 0, 0, 0.1, 0.38, 0.36)); // prettier-ignore
+  if (mat === 'teak') {
+    for (let i = 0; i < 4; i++) g.box(0, 0.425, (i - 1.5) * 0.107, l - 0.012 * (i % 2), 0.035, 0.097, { under: true });
+    g.both((g) => {
+      g.box(l * 0.38, 0.365, 0, 0.07, 0.06, 0.4, { under: true });
+      for (const z of [-1, 1]) g.beam([l * 0.38, 0, z * 0.185], [l * 0.38, 0.37, z * 0.135], 0.06, 0.06);
+      g.box(l * 0.38, 0.12, 0, 0.032, 0.05, 0.31, { under: true });
+    });
+    return g.box(0, 0.13, 0, l * 0.76 + 0.1, 0.05, 0.03, { under: true });
+  }
+  // the seat with a round nose, on two feet drawn in at the waist
+  const nose = Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * PI; return [0.18 + 0.04 * cos(a), 0.42 + 0.04 * sin(a)]; }); // prettier-ignore
+  g.push().turn(90).plate([...nose, ...nose.map(([x, y]) => [-x, 0.84 - y])], 0, l).pop(); // prettier-ignore
+  return g.both((g) => g.push().move(l * 0.38, 0, 0).turn(90).plate([[-0.18, 0], [0.18, 0], [0.18, 0.05], [0.115, 0.1], [0.095, 0.2], [0.115, 0.3], [0.17, 0.38], [-0.17, 0.38], [-0.115, 0.3], [-0.095, 0.2], [-0.115, 0.1], [-0.18, 0.05]], 0, 0.1).pop()); // prettier-ignore
+}
 // a small roof of two slopes that sag, its ridge along z: w wide, l long, rise high, its eaves at y; for what is no bigger than a doll's house
 function tinyRoof(g, w, l, y, rise, field) {
   const n = g.close ? 5 : 3, on = (v) => [(v * w) / 2, y + rise * (1 - v) ** 1.4]; // prettier-ignore

@@ -170,9 +170,8 @@ const mix = (w) => {
   return (w.mix = mixOf(w.e.X[i] + O.x, w.e.Y[i] - O.z));
 };
 const pose = [0, 0, 0, 0];
-function add(lane, p, i) {
+function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,
-    fit = outfit(w.c, lane.moto, false, mix(w)),
     side = fit.m === 'cart',
     size = side ? [1.95, 1.5] : TYPES[fit.k].size,
     m = lane.moto,
@@ -358,6 +357,8 @@ function mind() {
       for (let j = j0; j < j0 + 3; j++)
         for (let u = grid[slot(i, j)]; u; u = u.more) {
           if (u === v || u.lane === v.lane) continue;
+          // the street below an elevated road is another world
+          if (Math.abs((u.h || 0) - (v.h || 0)) > 2.5) continue;
           // no part of it within the nine metres that sees() looks at
           const dx = u.x - v.x,
             dy = u.y - v.y,
@@ -510,6 +511,13 @@ export function join(v) {
   q.splice(i, 0, v);
   v.v = 0;
   cars.add(v);
+}
+/** puts one of our own there, fit as outfit() gives it, and takes away who is in its place or within so many metres ahead */
+export function place(lane, p, fit, ahead = 22) {
+  for (const u of [...lane.q]) if (u.p > p - 22 && u.p - u.L < p + ahead) leave(u);
+  let i = lane.q.length;
+  while (i > 0 && lane.q[i - 1].p < p) i--;
+  return add(lane, p, i, fit);
 }
 const onTime = () => (clock = world.time());
 world.onJump.push(onTime);

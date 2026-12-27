@@ -139,6 +139,14 @@ export function grip(pose, s, c, { spread = 0, oppose = 0.3, tips = 1, w = 1 } =
     }
   });
 }
+/** the thumb laid over the folded ring finger, as in a V sign; the angles bring its tip to within half a centimetre of the finger's back */
+export function tuck(pose, s, w = 1) {
+  const hinge = unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 + HANDS.c[k] * 0.35));
+  [qmul(spin(HANDS.b, -0.2), spin(HANDS.c, -1.4)), spin(hinge, 0.6), spin(hinge, 0.36)].forEach((q, j) => {
+    const n = 'thumb' + j + s;
+    set(pose, n, slerp(get(pose, n), sided(s, q), w));
+  });
+}
 /**
  * A hand closed round a tube of 16 mm: a steering wheel, a handlebar, a rail. Worked out from the lengths of the fingers, so that every joint
  * lies on it and the thumb comes over the other side. TUBE: where its middle runs through the hand (towards the fingers, out of the palm,
