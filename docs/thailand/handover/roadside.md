@@ -80,6 +80,15 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   19:30 before the way in to the garages; the flower sellers by the temple, the north side further east and rain were not.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
+`terrain.js` (worker) reads cover, sea and heights of a cell from the country's own tiles, never from the windows round the eye: those are rough or
+empty far off, and the edge of a village on Lipe was taken for sea there, so that things came and went with the way one arrived. To check: count
+`pile.places(kind)` after going straight to a place and after coming by another one.
+
+Beach bars (`S1.BAR` of `houses`) keep 3.6 m clear round their walls and 30 m clear of nets and traps (`BAR_ROOM` in `rules.js`, `fishing.js`).
+`carless.js` also takes out crash barriers, delineators and tyre boards where nobody drives.
+
+`js/land/brands.js` takes the names of real companies off roads and stops as the map is read, for the map, the signs and the search alike.
+
 ## How to look at it
 ```
 node tools/test/roadside.mjs                       real tiles laid out and checked (nothing on a road, in a house, in water)

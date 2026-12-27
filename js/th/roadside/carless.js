@@ -8,7 +8,7 @@ export const carless = (E, N) =>
 const MOTOR = new Set('pickup fruitTruck caneTruck tractor carport scooter scooterBox scooterBasket winStand tyreShop tyreBin bottleRack handPump coinPump pump totem apron shelter zebra signal signal2 signRound signWarn signSquare signStop signGive signBig chevron chevronL guide gantry shield stone jersey billboard'.split(' ')), // prettier-ignore
   BOARDS = new Set(['tourBoard', 'lightBox']),
   CARS = new Set(
-    'pickup fruitTruck caneTruck carport signBig gantry shield stone jersey rail guide chevron chevronL cone billboard signal signal2'.split(
+    'pickup fruitTruck caneTruck carport signBig gantry shield stone jersey rail railEnd guide chevron chevronL cone billboard signal signal2'.split(
       ' ',
     ),
   ), // no place for these where only motorbikes go
