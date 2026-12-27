@@ -38,7 +38,7 @@ export class Paper {
     this.movers = [];
     this.trees = [];
     this.lamps = [];
-    this.pools = []; // still water: [x0, z0, x1, z1, y]
+    this.pools = []; // still water: [x0, z0, x1, z1, y, outline]
     this.signs = new Sheet();
     this.notes = []; // [call, arguments]
     this.live = 0; // calls that carry functions
@@ -107,7 +107,14 @@ export class Paper {
   basin = (g, plan, y, o) => {
     const c = plan.map(([x, z]) => g.to(x, y, z)),
       [x, z] = [0, 2].map((k) => c.map((p) => p[k]));
-    this.still(Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z), c[0][1]);
+    this.still(
+      Math.min(...x),
+      Math.min(...z),
+      Math.max(...x),
+      Math.max(...z),
+      c[0][1],
+      c.map((p) => [p[0], p[2]]),
+    );
     return grounds.basin(this, g, plan, y, o);
   };
   still(...pool) {

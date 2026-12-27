@@ -36,6 +36,8 @@ export const KINDS = {
   'night market': () => [go('crowd.night', evening), go('fry', evening, 0.8), now('wok.clank', 9, evening), now('vendor.call', 23, evening, 0.7), now('laugh.woman', 26, evening, 0.7)],
   crowd: () => [go('crowd.hall', sum(open, evening)), now('talk.man', 12, open), now('talk.woman', 11, open), now('laugh.child', 40, day)],
   kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
+  // salo, sueng and drums on a mat in the street, at a dinner, at a fair
+  'northern band': () => [go('band.north', sum(open, evening))],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water
