@@ -81,6 +81,32 @@ S[bike]='{"at":[100.5035,13.7566],"hour":4,"sec":42,"warm":0,"js":"return (await
 # the khantoke hall: swords, candles, drums; the rafts on Cheow Lan at six
 S[hall]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall()"}'
 S[raft]='{"at":[98.7087,8.9971],"hour":6,"sec":100,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).raft()"}'
+# the other dances, each from the end of the one before; a boat of the tour on the lake
+S[hall-mai]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall(3)"}'
+S[hall-wong]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall(4)"}'
+S[hall-lep]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall(5)"}'
+S[raft-tour]='{"at":[98.7087,8.9971],"hour":10,"sec":90,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).raft(true)"}'
+# ten places of the country where a visitor arrives, by day and by night: what is loudest, what is missing, what does not belong   scenes.sh country
+S[c-yaowarat-day]='{"en":[-2292,-458,60],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
+S[c-yaowarat-night]='{"en":[-2292,-458,60],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
+S[c-siam-day]='{"en":[210,20,60],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
+S[c-siam-night]='{"en":[210,20,60],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
+S[c-railay-day]='{"at":[98.838,8.01],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
+S[c-railay-night]='{"at":[98.838,8.01],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"railay\")"}'
+S[c-phiphi-day]='{"at":[98.774,7.74],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phi-phi\")"}'
+S[c-phiphi-night]='{"at":[98.774,7.74],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phi-phi\")"}'
+S[c-thaphae-day]='{"at":[98.993238,18.787764],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"tha-phae\")"}'
+S[c-thaphae-night]='{"at":[98.993238,18.787764],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"tha-phae\")"}'
+S[c-phimai-day]='{"at":[102.493816,15.221043],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phimai\")"}'
+S[c-phimai-night]='{"at":[102.493816,15.221043],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phimai\")"}'
+S[c-maesalong-day]='{"at":[99.661835,20.160272],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-salong\")"}'
+S[c-maesalong-night]='{"at":[99.661835,20.160272],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"mae-salong\")"}'
+S[c-chiangkhan-day]='{"at":[101.65592,17.89595],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chiang-khan\")"}'
+S[c-chiangkhan-night]='{"at":[101.65592,17.89595],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chiang-khan\")"}'
+S[c-sametnangshe-day]='{"at":[98.4386,8.2393],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"samet-nangshe\")"}'
+S[c-sametnangshe-night]='{"at":[98.4386,8.2393],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"samet-nangshe\")"}'
+S[c-isan-day]='{"at":[103.65,16.05],"hour":9.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
+S[c-isan-night]='{"at":[103.65,16.05],"hour":20.5,"sec":40,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'
@@ -105,6 +131,7 @@ S[phuket]='{"at":[98.2950,7.8960],"hour":17,"sec":30,"warm":25}'
 S[isan]='{"at":[103.6500,16.0500],"hour":21,"sec":30,"warm":25}'
 S[paddylong]='{"en":[216458,170591,60],"hour":20.5,"sec":30,"warm":25}'
 [ "$1" = row ] && set -- yaowarat-20 temple-noon phuket road-1095 paddylong
+[ "$1" = country ] && set -- c-yaowarat-day c-yaowarat-night c-siam-day c-siam-night c-railay-day c-railay-night c-phiphi-day c-phiphi-night c-thaphae-day c-thaphae-night c-phimai-day c-phimai-night c-maesalong-day c-maesalong-night c-chiangkhan-day c-chiangkhan-night c-sametnangshe-day c-sametnangshe-night c-isan-day c-isan-night
 [ "$1" = regions ] && set -- bangkok central chiangmai khaoyai phuket isan paddylong
 A=(yaowarat tuktuk train park longtail bus station) B=(beach forest forestnight village north scooter passing plane boat)
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
