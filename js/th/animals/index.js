@@ -19,6 +19,9 @@ import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
+import * as deep from './deep.js';
+import * as smoke from './smoke.js';
+import { trees } from './woods.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -97,7 +100,7 @@ function look(eye) {
       if (hypot(x - E1, z - N1) > R + SIDE) return;
       const herds = q?.herds ?? settle(i, j, country);
       // the streets and houses are there now: whoever stood in the middle of one finds a better place
-      for (const h of herds) ((h.way = null), (h.tried = 0), (h.bath = null), middle(h));
+      for (const h of herds) ((h.way = null), (h.tried = 0), (h.bath = h.trees = null), middle(h));
       squares.set(k, { i, j, herds, firm });
     });
   }
@@ -113,13 +116,39 @@ const release = (h) => {
 };
 
 // ---- places known for their animals ----
+// the mouth of a cave: in the steepest slope near the place on the map, two thirds up its hill. Where the ground knows of no hill they come up
+// from among the trees
+function mouth(s) {
+  const low = land.at(s.x, s.z);
+  if (s.low !== undefined && abs(s.low - low) < 0.5 && s.asks > tick) return void ((s.x += s.dx), (s.z += s.dz));
+  s.low = low;
+  s.asks = tick + 1200; // finer ground may have come
+  let best = 0.25,
+    at = null;
+  for (let r = 0; r <= 420; r += 30)
+    for (let k = 0; k < 24; k++) {
+      const x = s.x + r * cos(k * 0.2618),
+        z = s.z + r * sin(k * 0.2618),
+        gx = land.at(x + 12, z) - land.at(x - 12, z),
+        gz = land.at(x, z + 12) - land.at(x, z - 12),
+        steep = hypot(gx, gz) / 24;
+      if (steep * (1 - r / 900) > best) ((best = steep * (1 - r / 900)), (at = [x - s.x, z - s.z, Math.atan2(gz, -gx)]));
+    }
+  s.up = at ? 4 : 11;
+  s.out = at?.[2] ?? s.toward;
+  s.dx = at?.[0] ?? 0;
+  s.dz = at?.[1] ?? 0;
+  s.x += s.dx;
+  s.z += s.dz;
+  s.y = land.at(s.x, s.z);
+}
 let spots = null;
 function sites(eye) {
   spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost');
   for (const s of spots) {
     [s.x, s.z] = w.scene(s.E, s.N);
     s.d = hypot(s.x - eye.x, s.z - eye.z);
-    if (s.d < 3000) s.y = land.at(s.x, s.z);
+    if (s.d < 5000) s.kind === 'bats' ? mouth(s) : (s.y = land.at(s.x, s.z));
     if (s.kind === 'roost' && s.d < 700) s.wires = wires(s.x, s.z, s.r);
   }
   // places built by hand say where a macaque may sit
@@ -190,6 +219,9 @@ function meet(dt, eye) {
     if (c.drives && !cars.some((q) => hypot(q.x - me.x, q.z - me.z) < 2))
       cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.5, yaw: PI / 2 - play.me.yaw, hl: 1.6, hw: 0.8, v: me.v });
     c.calm = !c.x.rain && !cars.some((q) => abs(q.v || 0) > 3 && hypot(q.x - me.x, q.z - me.z) < 8);
+    // and nobody is run over by somebody on foot
+    if (play.mode === 'foot' && me.v > 2)
+      cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.7, yaw: PI / 2 - Math.atan2(play.me.vx, -play.me.vz), hl: 0.3, hw: 0.3, v: me.v, runner: true }); // prettier-ignore
   }
 }
 
@@ -231,7 +263,8 @@ function body(b, px, dt) {
           sound.step(w.under(b.x, b.z, b.y), { x: b.x, y: b.y, z: b.z, gain: 0.5, heavy: true });
   }
   if (b.body) b.body.flew = air;
-  rig.over = b.I.h > 0.15;
+  // the tail hangs down behind who sits on an edge, and lies behind who sits in the middle of a floor
+  rig.over = b.I.h > 0.15 && (!b.h.jumps || b.y - w.ground(b.x - cos(b.yaw) * 0.4, b.z + sin(b.yaw) * 0.4, b.y - 1) > 0.15);
   rig.solve(pose, b.yaw, b.act === 'fly' ? 0 : b.slope, b.act === 'fly' ? 0 : b.lean, feet && !air ? feet.rel : null, r[0], r[1]);
   for (let i = 0; i < 12; i++) F[i] = rig.legs[floor(i / 3)]?.D?.[i % 3] ?? 9;
   A.x = b.x;
@@ -453,7 +486,7 @@ function herd(h, eye, dt) {
     if (!seen) return;
     if (h.id === 'swallow' && h.d < 200) strung(h, 60);
     h.show = 1;
-    if (h.id === 'firefly' && !h.trees) h.trees = banks(h);
+    if (h.id === 'firefly' && tick >= (h.asks ?? 0)) ((h.asks = tick + (h.trees?.length ? 1500 : 240)), (h.trees = banks(h))); // trees may come later, and finer ground under them
     return flocks.fly(h, c, swarm.fly, swarm.glow);
   }
   if (h.id === 'school') return flocks.school(h, c, swarm.swim);
@@ -504,19 +537,21 @@ function herd(h, eye, dt) {
   }
 }
 let plans = 0;
-// trees full of fireflies stand on the bank and hang over the water
+// trees full of fireflies stand on the bank and hang over the water: the real ones, those nearest to the water first. [x, y, z, height of the tree]
 function banks(h) {
-  const out = [];
-  for (let k = 0; k < 60 && out.length < Math.ceil(h.n / 14); k++) {
-    const a = dice(h.seed, k, 51) * 2 * PI,
-      d = 64 * dice(h.seed, k, 52),
-      x = cos(a) * d,
-      z = sin(a) * d;
-    if (w.water(h.x + x, h.z + z) !== null || !country.shore(...toCountry(h.x + x, h.z + z), 4)) continue;
-    if (out.every((p) => hypot(p[0] - x, p[2] - z) > 9)) out.push([x, w.ground(h.x + x, h.z + z) - h.y, z]);
+  const most = Math.ceil(h.n / 22),
+    near = [],
+    rest = [];
+  for (const [x, z, tall] of trees(h.x, h.z, 70, 3)) {
+    if (w.water(x, z) !== null) continue;
+    const [E, N] = toCountry(x, z),
+      wet = [4, 9, 16].find((r) => country.shore(E, N, r)) ?? 99;
+    (wet < 99 ? near : rest).push([wet + 4 * dice(h.seed, Math.round(E), Math.round(N)), x, z, tall]);
   }
-  // away from any water a few in the grass and the low trees, as in the hills
-  return out.length || h.site ? out : [0, 1].map((k) => [30 * dice(h.seed, k, 53) - 15, 0, 30 * dice(h.seed, k, 54) - 15]);
+  near.sort((a, b) => a[0] - b[0]);
+  // away from any water a few in the low trees, as in the hills
+  const L = near.length || h.site ? near : rest.slice(0, 2);
+  return L.slice(0, most).map(([, x, z, tall]) => [x - h.x, w.ground(x, z), z - h.z, tall]);
 }
 // the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
 function strung(h, r) {
@@ -578,6 +613,9 @@ export function update(dt, eye) {
   c.cool = m >= 10 || m <= 3;
   plans = 2;
   if (over > 1300) {
+    deep.own.on = false;
+    smoke.begin();
+    smoke.end(stat);
     if (squares.size) (squares.forEach((q) => q.herds.forEach(release)), squares.clear());
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
@@ -590,15 +628,20 @@ export function update(dt, eye) {
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
   cand.sort((a, b) => b[0] - a[0]);
   for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
+  smoke.begin();
   for (const s of spots ?? []) {
-    if (s.kind === 'bats' && s.d < 3000) flocks.stream(s, c, swarm.fly, phone() ? 900 : 2600);
+    if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
+      smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
+      if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
+    }
     if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 700 : 2400);
   }
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
   }
-  if (land.on) reef.update(eye, c.T, w.sites, w);
+  if (land.on) reef.update(eye, c.T, w.sites, w, swarm.swim);
+  deep.look(eye, c.T, w);
   show.end();
   swarm.end();
   // whom the traffic has to wait for
@@ -616,6 +659,7 @@ export function update(dt, eye) {
   stat.small = swarm.stat.flying + swarm.stat.swimming;
   stat.tris = show.stat.tris + swarm.stat.tris + reef.stat.tris;
   stat.calls = show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;
   stat.most = max(stat.most * 0.995, ms);

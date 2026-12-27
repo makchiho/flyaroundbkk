@@ -12,6 +12,7 @@ const at0 = (f) => import(new URL('js/play/online/' + f, document.baseURI).href)
   friends = (window.friends = []),
   look0 = [1, 2, 3, 4, 5, 6];
 window.friend = (o = {}) => {
+  if (!play.online?.met) play.online?.meet(); // as if the button had been pressed
   const i = friends.length,
     me = play.me,
     yaw = me.yaw,
