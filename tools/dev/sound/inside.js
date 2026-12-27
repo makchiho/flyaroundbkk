@@ -548,6 +548,17 @@ export async function raft(tour = false) {
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
 /** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+// Two metres before the first glass lift that stands, on the pavement
+export async function lift() {
+  const { transit } = await get('js/th/transit/index.js');
+  for (let k = 0; k < 60 && !transit.lifts?.all()?.length; k++) await wait(1);
+  const s = transit.lifts.all()[0],
+    w = transit.lifts.place(s, clock.time(), {}),
+    [x, z] = frame.toScene(w.E, w.N);
+  play.enter('foot', { x: x + 2.5, z });
+  await wait(25);
+  return { off: Math.hypot(play.me.x - x, play.me.z - z), rise: s.rise };
+}
 // The guitars of Bangla Road: from half a minute before the end of a song until the next one; half: the one who plays alone rests half a turn later
 export async function guitars(spot, half = false) {
   const { BUSK, busked } = await get('js/sound/bank/pace.js'),

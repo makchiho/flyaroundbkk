@@ -48,6 +48,7 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
@@ -109,6 +110,7 @@ export function init() {
     lake.shift();
     underway.shift();
     metro.shift(dx, dz);
+    lifts.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -522,6 +524,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
+  lifts = new Lifts(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
@@ -548,6 +551,7 @@ function others(ear) {
   }
   lid = carriage();
   above(ear);
+  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
