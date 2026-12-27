@@ -336,11 +336,13 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 R = reflect(-V, M);
   float er = rough, g = 0.;
 #ifndef HOUSE
-  // over hot asphalt the far end of the road mirrors the sky. Looked at so flatly both mirrors show the same place: one look is enough
+  // over hot asphalt the far end of the road mirrors the sky. Looked at so flatly both mirrors show nearly the same place: one look is enough
   if (uHere.w > .01 && N.y > .9 && V.y < .02) {
     g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet) *
         smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
-    if (g > 0.) { R = vec3(-V.x, .03, -V.z); er = .2; }
+    float k = min(g * 4., 1.);  // eased in, or the road shows an edge where it begins
+    R = mix(R, vec3(-V.x, .03, -V.z), k);
+    er = mix(rough, .2, k);
   }
 #endif
   vec3 E = envMap(R, er);
