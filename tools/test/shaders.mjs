@@ -219,7 +219,8 @@ async function drive({ city, country, brief, skins, mains }) {
       fresh = t, // no new material has come
       last = '',
       n = 0;
-    while (performance.now() - t < 30000) {
+    // what has to come is waited for longer: beside other programs a machine may be three times as slow
+    while (performance.now() - t < (of?.all ? 90000 : 30000)) {
       runJobs(80, E.camera.position);
       // a picture now and then is enough
       if (k++ % 8 === 0) tick(0.05);
@@ -237,10 +238,10 @@ async function drive({ city, country, brief, skins, mains }) {
       if (now !== last) ((last = now), (since = time));
       // what is still lacking after that is made elsewhere, or missed below
       if (of?.all && lacks()) continue;
-      if (time - since > 200 && (!lacks() || time - since > 2500)) return;
-      if (time - fresh > 5000) return;
+      if (time - since > 200 && (!lacks() || time - since > 8000)) return;
+      if (time - fresh > (lacks() ? 12000 : 5000)) return;
     }
-    log.push(['?', `still waiting for ${of ?? 'quiet'} after 30 s`]);
+    log.push(['?', `still waiting for ${of ?? 'quiet'} after ${of?.all ? 90 : 30} s`]);
   };
   const fly = async (x, z, d, y) => (C.set({ x, z, d, yaw: 0, pit: 0.3, y }), await settle());
   const go = (what, lon, lat, d, y, files) => attempt(what, () => fly(...ll(lon, lat), d, y), files);
