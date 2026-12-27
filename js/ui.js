@@ -71,7 +71,8 @@ export function ui(C, still = false) {
     own = true;
     if (run) toggleRun();
     toHour(localTime(), 2);
-    setTimeout(() => hourAnim || run || E.followClock(), calm ? 0 : 2300);
+    // once the sun has got there, however long that takes a slow machine, it goes with the clock
+    hourAnim ? (hourAnim.then = () => E.followClock()) : E.followClock();
   };
   const toggleRun = () => {
     run = !run;
@@ -646,7 +647,10 @@ export function ui(C, still = false) {
       a.t += dt / a.T;
       const t = Math.min(1, a.t);
       hour(a.a + a.d * (t * t * (3 - 2 * t)));
-      if (t >= 1) hourAnim = null;
+      if (t >= 1) {
+        if (hourAnim === a) hourAnim = null;
+        a.then?.();
+      }
     } else if (run) hour(E.hour + dt * 0.32);
     const up = bird.flying?.();
     // Start on a gamepad takes off and comes back
