@@ -34,6 +34,8 @@ const name = (o, m) => {
 // triangles of one call, worked out here: an endless number of instances means as many as there are places for them
 const count = (g, o, k) => {
   if (!o.isMesh) return 0;
+  // many pieces of one buffer in one call: only what is on the list, not the whole buffer
+  if (o.isBatchedMesh) return o._multiDrawCounts.subarray(0, o._multiDrawCount).reduce((s, n) => s + n, 0) / 3;
   const { start, count: most } = k || g.drawRange,
     n =
       Math.max(

@@ -101,7 +101,7 @@ export function build(P) {
   const corners = [];
   STOREYS.forEach(([a, f, h], k) => { for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const e = a - 0.35, [x, z] = c(i * e, j * e); corners.push([x, y(...CHEDI) + f + h + 0.6, z, TURN, [6.6, 5.6, 5][k]]); } }); // prettier-ignore
   for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const [x, z] = c(i * (EDGE - 0.6), j * (EDGE - 0.6)); corners.push([x, y(...CHEDI) + BASE, z, TURN, 5.4]); } // prettier-ignore
-  P.part('chedi storeys', { near: 260, close: 30 }, function* (g) {
+  P.part('chedi storeys', { near: 260, close: 12 }, function* (g) {
     at(g, CHEDI, shell);
     yield;
     for (const [x, h, z, a, k] of corners) (g.at(x, h, z, a, k, corner), yield);
@@ -162,7 +162,7 @@ export function build(P) {
 
   // ---- the hall of the abbots ----
   const v = from(VIHARN);
-  P.part('viharn', { near: 300, close: 28 }, (g) => at(g, VIHARN, cross));
+  P.part('viharn', { near: 300, close: 12 }, (g) => at(g, VIHARN, cross));
   P.part('the abbots', { near: 50, close: 12 }, (g) => {
     if (!g.fine) return;
     at(g, VIHARN, (g) => {
@@ -175,7 +175,7 @@ export function build(P) {
 
   // ---- the ordination hall in its yard ----
   const u = from(UBOSOT), q = from(YARD); // prettier-ignore
-  P.part('ubosot', { near: 300, close: 28 }, function* (g) {
+  P.part('ubosot', { near: 300, close: 12 }, function* (g) {
     g.push().move(UBOSOT[0], y(...UBOSOT), UBOSOT[1]).turn(TURN); // prettier-ignore
     hall(g, { style: 'central', w: 15, l: 18.6, floor: 1.2, wall: 5.2, bays: 5, porch: [1, 1], colonnade: true, walk: 2.2, aisles: 2, front: 2, back: 1, steps: 3.4, altar: true, roof: { laps: 3, front: 1, back: 1, field: 0x2f6a45, border: 'yellow' } }); // prettier-ignore
     yield;
@@ -198,7 +198,7 @@ export function build(P) {
   });
 
   // ---- the gate to the road in the south, a wall to each side ----
-  P.part('gate', { near: 260, close: 26 }, (g) => {
+  P.part('gate', { near: 260, close: 12 }, (g) => {
     const [x, z] = [4.9, 23.4]; // on the way that comes up from the road
     g.at(x, y(x, z), z, -17, 1, (g) => {
       // two piers with niches, a lintel with the name, a roof in two laps with a smaller one riding on it, a low door to each side
@@ -223,13 +223,13 @@ export function build(P) {
 
   // ---- smaller halls ----
   P.part('old viharn', { near: 220, close: 24 }, (g) => g.at(42.4, y(42.4, 5.4), 5.4, TURN - 90, 1, (g) => hall(g, { style: 'south', w: 7.4, l: 9.6, floor: 0.7, wall: 3.4, bays: 3, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, altar: true, roof: { laps: 2, front: 1, back: 0 } }))); // prettier-ignore
-  P.part('salas', { near: 200, close: 22 }, (g) => {
+  P.part('salas', { near: 200, close: 12 }, (g) => {
     g.at(58.1, y(58.1, -34.1), -34.1, TURN + 90, 1, (g) => { sala(g, { w: 9.4, l: 13, bays: 4, floor: 0.6, wall: 3.6, steps: 3, roof: { field: 0xc0501c } }); for (const x of [-2.8, 2.8]) for (const z of [-3.6, 0, 3.6]) g.at(x, 0.6, z, x > 0 ? -90 : 90, 1, (g) => bench(g, 2.2, 'teak')); }); // prettier-ignore
     g.at(-42, y(-42, 2.2), 2.2, TURN + 90, 1, (g) => sala(g, { w: 13, l: 25.6, bays: 7, floor: 0.6, wall: 4.2, steps: 4, aisles: 2, roof: { field: 0xb8481c, front: 1, back: 1 } })); // prettier-ignore
   });
-  P.part('great sala', { near: 220, close: 24 }, (g) => g.at(-26.2, y(-26, -66), -66.1, TURN + 90 + 1.5, 1, (g) => hall(g, { style: 'central', w: 18.4, l: 34.6, floor: 0.8, wall: 5, bays: 8, porch: [1, 1], aisles: 2, front: 3, back: 3, steps: 6, altar: true, roof: { laps: 3, front: 1, back: 1, field: 0xc65a1e } }))); // prettier-ignore
-  P.part('museum', { near: 200, close: 22 }, (g) => g.at(6.3, y(6.3, -60), -60, TURN + 90 - 1.5, 1, (g) => hall(g, { style: 'central', w: 11.2, l: 16.8, floor: 0.9, wall: 4, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.6, roof: { laps: 2, front: 1, back: 0, field: 0xc0501c } }))); // prettier-ignore
-  P.part('wooden house', { near: 160, close: 20 }, (g) => {
+  P.part('great sala', { near: 220, close: 12 }, (g) => g.at(-26.2, y(-26, -66), -66.1, TURN + 90 + 1.5, 1, (g) => hall(g, { style: 'central', w: 18.4, l: 34.6, floor: 0.8, wall: 5, bays: 8, porch: [1, 1], aisles: 2, front: 3, back: 3, steps: 6, altar: true, roof: { laps: 3, front: 1, back: 1, field: 0xc65a1e } }))); // prettier-ignore
+  P.part('museum', { near: 200, close: 12 }, (g) => g.at(6.3, y(6.3, -60), -60, TURN + 90 - 1.5, 1, (g) => hall(g, { style: 'central', w: 11.2, l: 16.8, floor: 0.9, wall: 4, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.6, roof: { laps: 2, front: 1, back: 0, field: 0xc0501c } }))); // prettier-ignore
+  P.part('wooden house', { near: 160, close: 12 }, (g) => {
     g.at(17, y(17, -78), -78, TURN + 90, 1, (g) => stilt(g, { style: 'central', w: 7.4, l: 11, h: 1.8, veranda: 2.6, seed: 3 }));
     const [x, z] = v(-2, 21.5);
     g.at(x, y(x, z), z, TURN, 1, (g) => belfry(g, 2.8, 8.4, { style: 'central' }));

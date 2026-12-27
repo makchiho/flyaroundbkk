@@ -91,7 +91,11 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   // no boat nearer to the nail than this
-  buoys(P, 'buoys', Array.from({ length: 13 }, (_, i) => [NAIL[0] + 21 * Math.cos(i * 0.4 + 2.2), NAIL[1] + 21 * Math.sin(i * 0.4 + 2.2)]), 2.4); // prettier-ignore
+  buoys(P, 'buoys', Array.from({ length: 13 }, (_, i) => {
+      // each drifts on its rope a little otherwise
+      const a = i * 0.4 + 2.2 + 0.11 * Math.sin(i * 5.3), r = 21 + 1.6 * Math.sin(i * 3.1 + 1); // prettier-ignore
+      return [NAIL[0] + r * Math.cos(a), NAIL[1] + r * Math.sin(a)];
+    }), 2.4); // prettier-ignore
   // ---- life ----
   for (const [x, z, h, k] of [
     [-59, 12, 9, 'tamarind'],

@@ -4,6 +4,8 @@
 import { make } from '../../play/hero/build.js';
 import { wear } from './worn.js';
 import { CUTS } from './robes.js';
+import { mane } from './mane.js';
+const OWN = { ...CUTS, hair: mane };
 const queue = [];
 let busy = false;
 function next() {
@@ -12,7 +14,7 @@ function next() {
   busy = true;
   const t0 = performance.now();
   try {
-    const { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft } = wear(make(job.look, job.detail, CUTS), job.look.on, job.detail), // prettier-ignore
+    const { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft } = wear(make(job.look, job.detail, OWN), job.look.on, job.detail), // prettier-ignore
       mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft };
     postMessage({ id: job.id, mesh, ms: performance.now() - t0 }, [...new Set(Object.values(mesh).filter((a) => a?.buffer).map((a) => a.buffer))]); // prettier-ignore
   } catch (e) {

@@ -147,7 +147,7 @@ export function rootSwell(T, o) {
     sharp = f.sharp ?? 6;
   const f2 = (a, y, r) => {
     const u = Math.max(y, -0.15);
-    let k = 1 + 0.3 * wide * Math.exp(-u / (high * 0.45)) + 0.12 * wide * Math.exp(-Math.max(u, 0) / 0.07);
+    let k = 1 + 0.3 * wide * Math.exp(-u / (high * 0.45)) + 0.04 * wide * Math.exp(-Math.max(u, 0) / 0.07);
     for (const q of K) {
       const c = Math.cos((a - q.a) / 2),
         e = Math.pow(c * c, sharp);
@@ -156,7 +156,7 @@ export function rootSwell(T, o) {
         e *
         q.s *
         (wide * Math.exp(-Math.max(u, 0) / (high * q.h * 0.62)) +
-          0.4 * wide * Math.exp(-Math.max(u, 0) / 0.08) +
+          0.25 * wide * Math.exp(-Math.max(u, 0) / 0.08) +
           (f.flute ?? 0.07) * Math.exp(-Math.max(u, 0) / (high * 6)));
     }
     return r * k;

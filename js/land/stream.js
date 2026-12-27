@@ -45,7 +45,6 @@ export const spare = (msg, then) => hands[1].busy < 2 && (ask(hands[1], msg, the
 export function open(r, phone, lite) {
   renderer = r;
   gl = r.getContext();
-  height.rough();
   const small = phone || lite ? 1024 : 2048;
   cover.open(small);
   // the tables are made empty and written piece by piece
@@ -155,6 +154,7 @@ function further(E, N_) {
 let steady = 0;
 /** Once a frame. up: metres of the eye above the ground. now: a still, which wants all there is at once */
 export function stream(eye, up, dt, now) {
+  height.rough();
   const [E, N_] = toCountry(eye.x, eye.z);
   C.E = E;
   C.N = N_;
@@ -195,5 +195,11 @@ export function stream(eye, up, dt, now) {
   }
   place();
   cover.place();
+}
+/** How much of the land round a place of the scene is there, 0 to 1: its shape and its colours */
+export function share(x, z) {
+  const [E, N_] = toCountry(x, z),
+    all = [...levels, ...cover.layers].filter((w) => w.l); // the finest reach 300 m and come by the way
+  return all.reduce((s, w) => s + w.share(E, N_), 0) / Math.max(1, all.length);
 }
 export const busy = () => waiting.size > 0 || answers.length > 0;
