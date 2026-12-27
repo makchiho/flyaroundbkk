@@ -40,7 +40,13 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 Heights: man 1.78, woman 1.68, office 1.74, nurse 1.64, chef 1.72 with his hat, mechanic 1.71, field 1.62, athlete 1.67 m; women need `"sex":"f"`.
 
 ## Sitting
-`sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once. In `sitdown` and `standup` hands may still sink into a leg.
+`sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once, and lets everybody sit at 0.47 m (`SEAT`; another height for one figure: `h.seat = 0.42` before the first sample or bake); the knees make up for it. In `sitdown` and `standup` hands may still sink into a leg.
+
+## Feet
+`ground(h, moves, clip)` measures each clip once on each figure: the foot that carries stands on the floor, the other is lifted by the knee where it would go through, and `speed` is the metres a second at which the soles do not slide. `pace()` and `pictures()` use it, not the `stride` in the file, which is up to a tenth too long.
+
+## Going over between levels
+Everybody has 13 numbers (`STRIDE`). The thirteenth, `iD`, says how much is shown: `FADE_GLSL` and `if (away(vD)) discard;`. sort() draws people in the last tenth before a step twice, each time with the dots the other lacks (`soft`, 0 turns it off), and thins them out before the last step. Own coming and going: the last argument of set(), 0..1; the one that takes its place gets the same number below 0.
 
 ## Shadows of a crowd
 After sort(): `crowd.shadows(camera, planes, 15, 60)` fills `crowd.cast` (draw them from the sun with the 150 triangles and `CROWD_GLSL(2)`) and `crowd.spots` (one draw of flat squares with SPOT_VERT and SPOT_FRAG). Both ways are shown in test.js.
