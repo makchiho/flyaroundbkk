@@ -13,7 +13,7 @@ Sources, and what is worked out instead of known, are named in the head of every
 | `si-chum` | `index.js`: the chamber with its slit, the seated image, the two viharns, the trees | 4.8k / 60k |
 | `sa-si` | `index.js`: two islands, lake, footbridges, bell chedi, viharn, walking Buddha | 5.7k / 196k |
 | `kwai-bridge` | `index.js`: eight curved spans, two straight ones, plank way with bays, piers, square, four restaurant rafts, boats | 4.1k / 27k |
-| `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 17.8k / 147k |
+| `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `brook.js` (pans, dams and falls of the brook between the levels), `ways.js` (line of the brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 22.5k / 190k |
 | `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
 | `si-satchanalai` | `hills.js` (two hills and their stairs), `guard.js` (elephants, their chedi, niches), `towers.js` (towers of the garden, Buddha under the naga, wall of vines), `index.js` (the rest) | 11.2k / 123k |
 | `sakae-krang` | Uthai Thani. `lay.js` (both banks, where the 77 rafts lie: pure sums), `raft.js` (six kinds of raft house, cages, beds of pandanus, green afloat, ladders), `temple.js` (Wat Ubosatharam and its hall afloat), `town.js` (promenade, landing, morning market, footbridge), `trip.js` (the boat one rides, `P.rides`), `wake.js` (how the wake lifts rafts and boats), `feed.js` (fish food, page only), `index.js` (the rest: people, the monk's boat, points) | 14.4k / 367k |
@@ -67,12 +67,12 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
+- The brook of Erawan (`brook.js`) in the game at levels 2 and 3 and above level 4, the outlets of levels 1 and 5 on the test page; the long stretches between were not walked along.
 - Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
 
 ## Known faults, worst first
-0. Erawan, level 3: at the foot of the pool's rim, about (-9, 24), the rim of rock hangs hollow over the slope; one can get under it and sees it from below.
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
-2. The brook between the levels is a flat ribbon (`stream()` in `rock.js`) that only ever falls; where it is steep there are no rapids.
+2. The brook between the levels (`brook.js`) is a stair of pans behind dams of lime; from more than 170 m it is still the flat ribbon of `stream()`. The dams do not bear: one wades through them on the bed. It does not swell in the rainy season.
 3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
 4. The trail follows the open map except above level 6, where it goes round the spur (the straight way fell 16 m over 11 m). `trail-erawan.json` holds the
    ground along it before it was graded: when a line of it or a step moves, write the place with `erawan-place.mjs --bare`, measure anew, write it again.

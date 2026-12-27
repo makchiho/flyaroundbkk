@@ -208,5 +208,8 @@ Object.assign(land, {
   draw: (ctx) => show?.draw(ctx),
   busy: () => !!show?.busy(),
   dressed: () => !show || show.dressed(),
+  /** the trees round a place of the scene stand */
+  planted: (x, z) => show?.planted(x, z) ?? true,
   share: (x, z) => show?.share(x, z) ?? 1,
+  shown: (x, z) => show?.shown(x, z) ?? true, // whether there is land to be seen round a place of the scene
 });

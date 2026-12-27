@@ -197,6 +197,22 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
     sat = [];
   roost({ x: 0, y: 0, z: 0, wires: spans }, { hour: 20, T: 5000, cool: true }, (_, x, y, z) => sat.push([z.toFixed(1), x]), 2400);
   sat.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // the cloud before: each bird goes on evenly although it works its way out only now and then
+  for (const fps of [60, 30, 12]) {
+    const o = { x: 0, y: 0, z: 0, wires: spans };
+    let was = null, most = 0; // prettier-ignore
+    for (let i = 0; i < 90; i++) {
+      const now = [];
+      roost(o, { hour: 17.9, T: 5000 + i / fps, cool: true }, (_, x, y, z) => y > 14 && now.push([x, y, z]), 1800);
+      if (was?.length === now.length)
+        now.forEach((p, k) => (most = Math.max(most, Math.hypot(p[0] - was[k][0], p[1] - was[k][1], p[2] - was[k][2]))));
+      was = now;
+    }
+    ok(
+      was.length > 1000 && most > 0.1 && most * fps < 50,
+      `the cloud of swallows at ${fps} frames: ${was.length}, up to ${(most * fps).toFixed(0)} m/s`,
+    );
+  }
   ok(sat.length === 2400, sat.length + ' swallows at the roost');
   ok(!sat.some((p, i) => i && p[0] === sat[i - 1][0] && p[1] - sat[i - 1][1] < 0.08), 'two swallows on one seat');
   ok(Math.max(...sat.map((p) => p[1])) - Math.min(...sat.map((p) => p[1])) < 260, 'the roost is thin');
@@ -387,6 +403,40 @@ for (const kind of ['dog', 'cat', 'hen']) {
   }
   ok(legs[0] > 5 && legs[1] > 5, `hen rakes with one leg only: ${legs}`);
 }
+// a temple dog asleep: whoever walks up to it makes it get up, look and go aside; it neither runs nor stays, and lies down again afterwards
+{
+  const ww = { ...W, ground: () => 0, water: () => null, dry: () => true },
+    me = { x: 12, y: 0, z: 0, v: 0, still: 0 },
+    cc = { T: 5000, dt: 1 / 30, hour: 13, x: { rain: 0, wet: 0 }, me, cars: [], w: ww, say() {}, calm: true },
+    h = { id: 'dog', key: 'dog,0,0', seed: 11, n: 1, K: KIND.dog, E: 0, N: 0, off: 0, site: { kind: 'dog' }, way: [[0, 0, 0, null]] }, // prettier-ignore
+    dog = new Beast(h, 0),
+    own = where;
+  dog.near = 100;
+  const seen = [];
+  let top = 0,
+    asleep = 0;
+  // a moment at which it sleeps
+  for (let i = 0; i < 900 && !asleep; i++)
+    ((cc.T += 1),
+      own(h, 0, cc.T, 13, cc.x).act === 'sleep' && own(h, 0, cc.T + 100, 13, cc.x).act === 'sleep' && (asleep = cc.T));
+  ok(asleep, 'a temple dog never sleeps at noon');
+  const run = (s, vx) => {
+    for (let i = 0; i < s * 30; i++) {
+      ((cc.T += cc.dt), (me.x += vx / 30), (me.v = abs(vx)), (me.still = vx ? 0 : me.still + cc.dt));
+      dog.step(cc, false);
+      seen.push(dog.mode);
+      top = max(top, dog.v);
+    }
+  };
+  run(3, 0);
+  ok(dog.up > 0.9, 'dog does not lie');
+  run(9, -1.2);
+  ok(seen.includes('rouse') && !seen.includes('flee'), 'dog is not roused: ' + [...new Set(seen)]);
+  ok(dog.up < 0.2 && top < 1.6, `dog lies on or runs: ${dog.up.toFixed(2)}, ${top.toFixed(1)} m/s`);
+  ok(hypot(dog.x - me.x, dog.z - me.z) > 1, 'dog is walked over');
+  run(25, -1.2);
+  ok(dog.mode === 'calm' && hypot(dog.x, dog.z) < 0.7, `dog does not go back: ${dog.mode} ${hypot(dog.x, dog.z).toFixed(1)}`);
+}
 // flying foxes: all in their trees by day, inside the crown and the same for everybody; all gone at night; none leaps
 {
   const site = { x: 100, z: 50, trees: [[0, 2, 0, 30, 7], [20, 2, 5, 24, 8]] }, // prettier-ignore
@@ -454,6 +504,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
     abs(own[1][1] - (0x68 / 255) ** 2.2) < 1e-9 && COATS.dog.flat(2).every((q) => q > 0.001 && q <= 1),
     'colours of the coats are wrong',
   );
+  for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);

@@ -60,7 +60,7 @@ if (one) {
   const places = fs.readdirSync(th).filter((d) => {
     const f = path.join(th, d, 'index.js');
     return (
-      fs.existsSync(path.join(th, d, 'place.js')) && fs.existsSync(f) && /from '\.\.\/karst\.js'/.test(fs.readFileSync(f, 'utf8'))
+      fs.existsSync(path.join(th, d, 'place.js')) && fs.existsSync(f) && /from ['"]\.\.\/karst\.js['"]/.test(fs.readFileSync(f, 'utf8'))
     );
   });
   const run = (id) =>

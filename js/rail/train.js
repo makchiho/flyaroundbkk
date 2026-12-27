@@ -605,7 +605,8 @@ export function update(dt, eye, camera, range) {
     stats.tris += g.instanceCount * tris;
   }
 }
-// for others who want to know: every train as { track, x, y, h, speed }
+// for others who want to know: every train as { track, id, x, y, h, speed, half }, and of the stop before it or where it stands: due (seconds
+// until then) or since (seconds since), dwell, and stop [x, y, h]
 export function list() {
   const L = [];
   for (const key in R)
@@ -616,7 +617,14 @@ export function list() {
       if (t >= r.total) continue;
       const [s, v] = where(r, t),
         p = r.t.at(s);
-      L.push({ track: key, x: p[0], y: p[1], h: p[2], speed: v });
+      const q = { track: key, id: key + i, x: p[0], y: p[1], h: p[2], speed: v, half: 43 },
+        next = r.S.findIndex((to, n) => r.go[n] > r.come[n] && r.go[n] > t);
+      if (next >= 0) {
+        q[t < r.come[next] ? 'due' : 'since'] = Math.abs(r.come[next] - t);
+        q.dwell = DWELL;
+        q.stop = r.t.at(r.S[next]).slice(0, 3);
+      }
+      L.push(q);
     }
   return L;
 }

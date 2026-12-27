@@ -208,7 +208,8 @@ export function draw({ camera }) {
     // What has not arrived would be drawn as deep sea. Near Bangkok the plate round the city stands in for it (soils in js/engine.js);
     // further out its picture is drawn out into stripes, and open sea is better
     bare =
-      there < 45000 && Math.hypot(Math.max(0, OLD.west - C.E, C.E - OLD.east), Math.max(0, OLD.south - C.N, C.N - OLD.north)) < 15000;
+      there < 45000 &&
+      Math.hypot(Math.max(0, OLD.west - C.E, C.E - OLD.east), Math.max(0, OLD.south - C.N, C.N - OLD.north)) < 15000;
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
     if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
     const i = level ? 1 : 0;
@@ -241,4 +242,6 @@ export function draw({ camera }) {
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
+export const planted = forest.planted;
+export const shown = (x, z) => stream.shown(x, z) && dressed();
 export const share = (x, z) => stream.share(x, z) * (dressed() ? 1 : 0.8);

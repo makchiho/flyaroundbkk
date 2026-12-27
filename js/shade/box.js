@@ -193,7 +193,7 @@ void main() {
   vN = normal;
   vU = r ? w.xz : vec2(aQ0.x, y);
   float q1 = floor(aQ1.x), k = mod(q1, 16.);
-  bool typed = q1 > 4095.5;
+  bool typed = k < 2.5 || (k > 4.5 && k < 8.5);  // LOW_KINDS of js/th/houses/rules.js
   vS = vec4(r ? 40. : 14., r ? 40. : aQ0.y, aQ1.y, 0.);
   vI = vec4(k, fract(aQ1.x), r ? 4. : 0., 0.);
   vT = vec4(typed ? mod(floor(q1 / 16.), 16.) : 0., fract(fract(aQ1.x) * 7.31), typed && !r ? mod(floor(q1 / 256.), 2.) : -1., typed ? mod(floor(q1 / 512.), 8.) : 0.);

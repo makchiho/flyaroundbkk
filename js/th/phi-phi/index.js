@@ -90,8 +90,15 @@ export function* build(P) {
   );
   lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
   // ---- the stair to the first view: the slope is too steep for feet ----
-  // [share of CLIMB, height]: over the land as it lies there, nowhere steeper than 45 degrees; the bump is what one walks on
-  const RISE = [[14, 10.4], [17, 13.9], [20, 18], [23, 23.1], [25, 27.2], [30, 42.2], [34, 54.2], [37, 61.5], [39, 63.7], [41, 64.1]].map(([k, y]) => [224 + (95 * k) / 47, y + 0.12, -169 - (105 * k) / 47]); // prettier-ignore
+  // over the land as it lies there, both edges, nowhere steeper than 45 degrees; the bump is what one walks on
+  const RISE = Array.from({ length: 29 }, (_, i) => 13 + i).map((k) => [224 + (95 * k) / 47, 0, -169 - (105 * k) / 47]);
+  // clear of it by 0.4 m, at the foot no more than a step. The heights come here every ten metres only, and a round shoulder lies above the
+  // straight lines between them: by a quarter of what it rises over the middle of its neighbours ten metres off
+  const over = (x, z) => y(x, z) + Math.max(0, y(x, z) - (y(x - 6.7, z + 7.4) + y(x + 6.7, z - 7.4)) / 2) / 4;
+  RISE.forEach((q, i) => {
+    q[1] = Math.max(...[-1.2, 0, 1.2].map((s) => over(q[0] + 0.7415 * s, q[2] + 0.671 * s))) + Math.min(0.4, 0.12 + i * 0.07);
+  });
+  for (let i = RISE.length - 1; i > 0; i--) RISE[i - 1][1] = Math.max(RISE[i - 1][1], RISE[i][1] - 3);
   const u = 0.671, v = -0.7415, at = (q, s, y = 0) => [q[0] - v * s, q[1] + y, q[2] + u * s]; // prettier-ignore
   const pairs = RISE.slice(1).map((b, i) => [RISE[i], b]);
   P.bump({ floors: pairs.flatMap(([a, b]) => [[at(a, 1.2), at(a, -1.2), at(b, -1.2)], [at(a, 1.2), at(b, -1.2), at(b, 1.2)]]) }); // prettier-ignore
@@ -276,7 +283,7 @@ export function* build(P) {
   P.crowd(-352, 214, 16, 6, { y: DECK });
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
-  P.crowd(438, -640, 9, 5, { y: V.y + 1.6, turn: 225 });
+  P.crowd(438, -640, 6, 2.2, { y: V.y + 2.2, turn: 225 });
   P.crowd(310, -262, 5, 4, { y: LOW.y + 0.15, turn: 225 });
   for (const [x, z] of [
     [-420, 4],

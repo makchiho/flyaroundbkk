@@ -14,7 +14,7 @@ import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
 import { BONE, rest, MAN } from './rig.js';
-import { PEOPLE, figure } from './figures.js';
+import { FIGURES, PEOPLE, figure } from './figures.js';
 import { painting } from './draw.js';
 import { CHOICES, OUTFITS, cut, pack, paint, random, shape, unpack, whole } from './wardrobe.js';
 
@@ -160,21 +160,40 @@ class Person {
     this.show(false);
     if (this.first) E.ride.on = false;
   }
-  /** Nobody walks into the hall of a temple with shoes on. They stay where one came under the roof, and are put on again on the way out */
+  /** Nobody walks into the hall of a temple with shoes on. They stay at the edge of the floor, where one stepped up, and are put on again on the way out */
   async threshold(inn) {
-    if (this.outfit?.figure) return; // theirs are painted on
     if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
     this.unshod = inn;
     const { A, figure, k } = this,
-      at = (this.door = { ...this.at });
+      at = (this.door = this.sill()),
+      painted = FIGURES[this.outfit.figure]?.pair; // shoes that are only painted: over them come socks, and the pair is one of ours
     if (!inn) this.pair = this.pair?.free();
-    await this.look(this.outfit);
-    if (!inn || !this.unshod || this.gone || !A || this.pair || this.A === A) return;
-    // beside the way, on the same floor
-    const spot = [0.42, -0.42, 0].map((q) => [at.x + Math.cos(at.yaw) * q, at.z + Math.sin(at.yaw) * q]),
-      level = ([x, z]) => Math.abs(floor_(x, z, at.y + 0.3).y - at.y) < 0.06,
-      [x, z] = spot.find(level) ?? spot[2];
-    this.pair = leave(A, figure, { x, y: floor_(x, z, at.y + 0.3).y, z, yaw: at.yaw + 0.12 }, k);
+    const theirs = painted && inn && { ...cobbler(FIGURES[this.outfit.figure]), feet: 'trainers' },
+      shoes = painted ? theirs && (await made(theirs, 0.5)) : (await this.look(this.outfit), A);
+    if (!inn || !this.unshod || this.gone || !shoes || this.pair || (!painted && this.A === A)) return;
+    // beside the way, on the same floor, and not in a column
+    const spot = [0.42, -0.42, 0.7, -0.7, 0].map((q) => [at.x + Math.cos(at.yaw) * q, at.z + Math.sin(at.yaw) * q]),
+      level = ([x, z]) =>
+        Math.abs(floor_(x, z, at.y + 0.3).y - at.y) < 0.06 && !solid_?.inside(x, z, 0.18, at.y + 0.1, 0.5).length,
+      [x, z] = spot.find(level) ?? spot[4];
+    this.pair = leave(
+      shoes,
+      painted ? dyed(theirs, painted) : figure,
+      { x, y: floor_(x, z, at.y + 0.3).y, z, yaw: at.yaw + 0.12 },
+      k,
+    );
+  }
+  /** where the floor one stands on begins, on the way from where one last was outside */
+  sill() {
+    const { at, outside: o } = this,
+      d = o ? Math.hypot(at.x - o.x, at.z - o.z) : 0;
+    if (d < 0.3 || d > 14) return { ...at };
+    const [dx, dz] = [(at.x - o.x) / d, (at.z - o.z) / d],
+      on = (q) => Math.abs(floor_(o.x + dx * q, o.z + dz * q, at.y + 0.3).y - at.y) < 0.06;
+    let q = d;
+    while (q > 0.2 && on(q - 0.2)) q -= 0.2;
+    q = Math.min(d, q + 0.35);
+    return { x: o.x + dx * q, y: at.y, z: o.z + dz * q, yaw: Math.atan2(dx, -dz) };
   }
   free() {
     this.gone = true;
@@ -314,7 +333,8 @@ class Person {
         held = ['footL', 'footR'].map((n) => new THREE.Vector3().fromArray(this.frame.p[BONE[n]]).applyMatrix4(from));
       this.glide = { t: 0, T, from, held, high: T < 0.5 ? 0 : T < 1 ? 0.1 : -0.06 };
     }
-    // a figure out of a file has no helmet yet
+    // a figure out of a file has a helmet that is put over it, see pose()
+    this.helmet = !!seat.helmet;
     if (seat.helmet && this.outfit && this.outfit.head !== 'helmet' && !this.outfit.figure) {
       this.bare = this.outfit;
       this.look(this.outfit);
@@ -325,7 +345,7 @@ class Person {
     const f = this.last,
       near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
     this.glide = !near ? null : this.byDoor ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
-    this.byDoor = false;
+    this.byDoor = this.helmet = false;
     this.seated = null;
     const { bare } = this;
     this.bare = null;
@@ -384,6 +404,8 @@ class Person {
     f.root.copy(M);
     if (this.A?.whole) this.A.whole.take(frame, f.bones);
     else f.bones.set(frame.m);
+    f.helmet(this.helmet);
+    f.paint(mover.closed ?? 0, this.unshod);
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
@@ -421,14 +443,16 @@ class Person {
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
         roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
+        round = this.holy && !car ? [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length : 0, // prettier-ignore
         inn =
           this.hall &&
           !this.seated &&
           at.y > solid_.bare(at.x, at.z) + 0.12 &&
-          [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length > 2; // prettier-ignore
+          round > 2; // prettier-ignore
       if (this.holy && this.first && !this.ahead && this.outfit) ((this.ahead = true), made(unshod(this.outfit), 1)); // so that it is ready at the door
       if (!this.holy) this.ahead = false;
-      this.outs = this.hall ? 0 : (this.outs ?? 0) + 1;
+      this.outs = this.hall || round ? 0 : (this.outs ?? 0) + 1; // between two roofs of one hall the look up finds none: still inside
+      if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
     // in the hall of a temple the lamps burn at night
@@ -529,6 +553,13 @@ class Person {
 }
 const helmeted = (o) => ({ ...o, head: 'helmet', headc: o.topc });
 const unshod = (o) => ({ ...o, feet: 'bare' });
+// a pair for those whose shoes are painted on: from a body of ours of their size, in their colours
+const cobbler = (f) => ({ sex: f.fem ? 'f' : 'm' });
+const dyed = (o, [upper, sole, lace]) => {
+  const p = paint(whole(o)),
+    all = (c, own) => Array.from({ length: 16 }, (_, i) => linear(own[i] ?? c[i] ?? 0));
+  return { u: { uCol: { value: all(p.col, { 6: upper, 8: sole, 9: lace }) }, uAlt: { value: all(p.alt, { 6: upper }) } } };
+};
 /** in a cool cabin */
 const car_ = (p) => !!p.deck || p.seated?.seat.style === 'car';
 // the weather over the page and what is solid in it, known once init() has run
@@ -557,7 +588,7 @@ export async function init() {
         p.mover.shift(dx, dz);
         p.soft.shift(dx, dz);
         if (p.at) ((p.at.x += dx), (p.at.z += dz));
-        if (p.door) ((p.door.x += dx), (p.door.z += dz));
+        for (const q of [p.door, p.outside]) if (q) ((q.x += dx), (q.z += dz)); // prettier-ignore
       }
       for (const f of [p.figure, p.pair]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
       for (const m of [p.last, p.seated ? null : p.glide?.from]) if (m) ((m.elements[12] += dx), (m.elements[14] += dz)); // prettier-ignore
