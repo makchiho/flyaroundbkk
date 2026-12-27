@@ -82,6 +82,8 @@ much of the chimney stands; the feet of three older ones; every piece on the tab
 Look first: `eye(13.9,.8,-2.35,20,1.6,-2.1)` through the fire mouth, `eye(-.6,3.05,2.75,-.6,2.48,3.3)` the two fish, `hour(18.6)` with `eye(-16,1.7,25,-6,1.5,22.6)` the fire.
 A spot is left free for somebody with a story (a sherd that belongs to a bowl in Bangkok): x 8.2, z 3.4, y 1.5, turn 230, at the end of the passage by the last table, with the kiln in view.
 The painting is in `paint()` of pots.js: a dish is recognised by its place in `DISHES`, so move it there and nowhere else.
+Walked in the whole game (`follow.mjs`, line `sangkhalok`, 145 m): door, passage, down to the fire mouth, up again, round the pit, out to the river, stuck nowhere.
+Not there: kneeling. Whoever walks sees the mouth over the shoulder of their figure and only part of the chamber; a look with the eye near the ground needs something of `play`.
 Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 
 ## Known faults, worst first

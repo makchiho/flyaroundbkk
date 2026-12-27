@@ -227,6 +227,8 @@ export function build(P) {
     wall(g, [-15.5, 12.4], [-15.5, -1.7], -0.6, E, [[7.9 + 0.3, 14.1 - 0.3, F, F + 2.75]]);
     wall(g, [-15.5, -1.7], [-31.2, -1.7], -0.6, E, slits(15.7, F + 2.9, 4));
     for (const [x, z0, z1, h, s] of [[30, -12.5, 4.5, 4.6, 1], [9.9, -12.5, 4.5, 4.6, -1], [-15.5, -1.7, 12.4, 3.8, 1], [-31.2, -1.7, 12.4, 3.8, -1]]) gable(g, x, z0, z1, E, h, s); // prettier-ignore
+    // the lamp over the door
+    if (g.fine) g.ink('iron', 0x3b3a36, { age: 0.4 }).beam([-31.2, F + 3.2, 1.4], [-31.8, F + 3.2, 1.4], 0.03).round([[0.17, F + 3.06], [0.05, F + 3.17], [0, F + 3.19]], 12, { at: [-31.75, 1.4] }); // prettier-ignore
     // a foot of laterite against the damp
     g.ink('laterite', undefined, { age: 0.5 });
     for (const [a, b] of [[[-15.5, 4.5], [9.9, 4.5]], [[9.9, -1.7], [-15.5, -1.7]], [[9.9, 4.5], [30, 4.5]], [[30, -12.5], [9.9, -12.5]], [[-31.2, 12.4], [-15.5, 12.4]], [[-15.5, -1.7], [-31.2, -1.7]]]) { const l = hypot(b[0] - a[0], b[1] - a[1]), k = b[0] > a[0] ? 1 : -1; g.box((a[0] + b[0]) / 2, -0.7, a[1] + k * 0.05, l + 0.2, 1.5, 0.22); } // prettier-ignore
@@ -383,7 +385,6 @@ export function build(P) {
     ])
       g.at(x, P.ground(x, z), z, t, 1, (g) => bench(g, 1.8, 'teak'));
   });
-  P.seat([[-3.8, F + 0.46, -0.95, 0], [20.4, F + 0.46, 3.7, 180]], { hours: [9, 16.5] }); // prettier-ignore
   // ---- the kiln that is fired ----
   P.part('heap', { near: 170, close: 20 }, (g) => {
     g.ink('lawn', 0x6a6a3c, { p: 0.7, age: 0.4 });
@@ -416,7 +417,7 @@ export function build(P) {
     way([[36, 2], [30, 12], [22, 17], [10, 16.2], [-6, 16], [-13, 21]], 1.6); // prettier-ignore
   });
   // prettier-ignore
-  for (const [k, x, z, h, w] of [['rain', -47, -19, 17], ['rain', 16, 34, 18], ['tamarind', -44, 25, 12], ['tamarind', 44, -14, 13], ['mango', -28, 30, 9], ['mango', 6, -24, 10], ['bamboo', 70, -12, 11], ['bamboo', 73, 14, 12], ['bamboo', 68, 30, 11], ['bamboo', 72, -34, 12], ['fig', 46, 38, 15], ['rain', -78, 20, 16], ['mango', -80, -14, 9], ['tamarind', -108, 14, 12], ['rain', -112, -16, 16], ['mango', -140, 16, 9], ['banana', -24, 17, 3.4], ['banana', -26, 18.4, 3], ['bamboo', -8, -22, 10], ['tamarind', 24, -28, 12]]) P.tree(k, x, z, h, w ? { wide: w } : {});
+  for (const [k, x, z, h, w] of [['rain', -47, -19, 17], ['rain', 16, 34, 18], ['tamarind', -44, 25, 12], ['tamarind', 44, -14, 13], ['mango', -28, 30, 9], ['mango', 6, -24, 10], ['bamboo', 70, -12, 11], ['bamboo', 73, 14, 12], ['bamboo', 68, 30, 11], ['bamboo', 72, -34, 12], ['fig', 46, 38, 15], ['rain', -78, 20, 16], ['mango', -80, -14, 9], ['tamarind', -108, 14, 12], ['rain', -112, -16, 16], ['mango', -140, 16, 9], ['banana', -27, 34, 3.4], ['banana', -24.6, 35.5, 3], ['bamboo', -8, -22, 10], ['tamarind', 24, -28, 12]]) P.tree(k, x, z, h, w ? { wide: w } : {});
   P.lamp(17.2, F + 3.6, 0.8, 0.5, 0xffc98a, { spark: false });
   P.lamp(23.5, F + 3.6, -8.6, 0.35, 0xffc98a, { spark: false });
   P.lamp(-23, F + 3.4, 7.6, 0.45, 0xffc98a, { spark: false });
@@ -425,7 +426,7 @@ export function build(P) {
   P.lamp(OLD[0] + 9.9, OLD[1] + 3.4, OLD[2], 0.25, 0xffe2c0, { spark: false });
   P.lamp(NEW[0] - 0.9, 0.7, NEW[2], 0.42, 0xff8a3a, { spark: false });
   P.lamp(NEW[0] + 1.2, 1, NEW[2], 0.6, 0xff7a2a, { spark: false });
-  P.lamp(-34, 2.6, 4.2, 0.4);
+  P.lamp(-31.75, F + 3.02, 1.4, 0.4);
   P.crowd(8.5, 1.2, 3, 1, { y: F, turn: 90, hours: [9.3, 16.4] });
   P.crowd(-3, 1.4, 2, 0.9, { y: F, turn: 0, hours: [9, 16] });
   P.crowd(-23, 2.4, 2, 0.8, { y: F, turn: 0, hours: [9.5, 15.5] });
