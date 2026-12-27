@@ -15,7 +15,7 @@ const WHITE = ['wash', 0xf6f2e8, { age: 0.22, glow: 0.7 }],
   CLAY = 0x8f4b34; // the roofs: small flat tiles of fired clay, gone brown
 
 export function build(P) {
-  P.flood(0xffc078, 2.1, 44);
+  P.flood(0xffc078, 2.1, 44, 3); // the lamps of the halls burn by day too
   ground(P);
 
   // ---- the great hall of 1925, the first thing one sees from the street ----
@@ -132,7 +132,7 @@ export function build(P) {
   });
 
   // ---- by the street: wall, gate posts, a pavilion for the flower sellers, a long one for resting ----
-  P.part('street wall', { near: 150 }, (g) => {
+  P.part('street wall', { near: 150, close: 14 }, (g) => {
     const wall = (line) => precinct(P, g, line, { h: 1.35, t: 0.4, posts: 4.6, coping: 'round', cap: 'bud', ink: { age: 0.25 } });
     wall([
       [8.6, 60.6],
