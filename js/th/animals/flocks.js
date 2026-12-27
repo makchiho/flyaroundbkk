@@ -1,7 +1,7 @@
 // What stays in the air or in the water: paths that are a function of the common clock and nothing else, so everybody sees the same swallow in
 // the same place. Swallows on their wires at dusk, kites, hornbills, butterflies, dragonflies, fireflies, bats out of a cave, schools of fish.
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
-//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
+//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, most), sitters(...)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
@@ -242,66 +242,44 @@ function crowd(site, most) {
   site.from = site.wires;
   return (site.rows = rows);
 }
-// the roost: every bird has its minute of coming in, till then it is part of the cloud over the street
-export function roost(site, c, put, most) {
-  const { hour, T: t } = c;
-  if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return;
+// the roost: every bird has its minute of coming in, till then it is part of the cloud over the street. The graphics card moves them all by the
+// clock (`Cloud` in swarm.js); from here it gets, once, what each of them is like. -> null, or { rows, birds, sit, air }, both shares 0..1
+export function roost(site, c, most) {
+  const { hour } = c;
+  if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return null;
   const rows = crowd(site, most),
-    n = min(most, rows.n >> 1),
-    sit = perched(hour),
-    air = hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour),
-    x0 = site.x + rows.x,
-    z0 = site.z + rows.z,
-    shift = (rows.frame = ((rows.frame ?? 0) + 1) % 4),
-    turn = floor(t / 3);
-  // what stays the same for one of them is worked out once
+    n = min(most, rows.n >> 1);
   if (rows.birds?.length !== n) rows.birds = Array.from({ length: n }, (_, m) => lodger(rows, m));
-  const fuss = rows.turn !== turn;
-  rows.turn = turn;
-  for (let i = 0; i < n; i++) {
-    const b = rows.birds[i];
-    if (sit >= b.when + 0.004) {
-      if (fuss) b.fuss = dice(b.s, turn, 25) > 0.965;
-      const f = b.fuss ? sin(t * 40) * 0.5 : 0;
-      put('swallow', site.x + b.x, b.y, site.z + b.z, b.side, 0.88, 0, f, b.fuss ? 0.5 : 0, b.tone, b.size, 0);
-    } else if (b.air < air) {
-      // as WAY.chase, and which way it goes by the derivative. A path this wide hardly bends in four frames: each works its own out in every fourth
-      // and goes straight on in between, never for longer than seven hundredths of a second: a hand beside it at most
-      if (i % 4 === shift || !(t >= b.at && t - b.at < 0.07)) course(b, t);
-      const d = t - b.at;
-      put('swallow', x0 + b.X + b.vx * d, site.y + b.Y + b.vy * d, z0 + b.Z + b.vz * d, b.yaw, b.pitch, b.bank, wing('swallow', t, b.s, 0, b.fast, b.from), 1, b.tone, 1); // prettier-ignore
-    }
+  return { rows, birds: rows.birds, sit: perched(hour), air: hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour) };
+}
+// those on the wires within `reach` metres of the eye: they get the finer body
+export const REACH = 22;
+export function sitters(site, { birds, sit }, t, put, eye = null, reach = REACH) {
+  const turn = floor(t / 3);
+  for (const b of birds) {
+    if (sit < b.when) continue;
+    const x = site.x + b.x,
+      z = site.z + b.z;
+    if (eye && (x - eye.x) ** 2 + (b.y - eye.y) ** 2 + (z - eye.z) ** 2 >= reach * reach) continue;
+    const f = dice(b.s, turn, 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
+    put('swallow', x, b.y, z, b.side, 0.88, 0, f, f ? 0.5 : 0, b.tone, b.size, 0);
   }
 }
-function course(b, t) {
-  const { p, q, R } = b,
-    v = b.a * 1.5,
-    u = v * t,
-    k1 = u + p,
-    k2 = 2.3 * u + q,
-    k3 = 0.83 * u + q,
-    k4 = 2.9 * u + p,
-    k5 = 1.3 * u + p,
-    k6 = 4.1 * u + q,
-    r = 0.85 * R;
-  b.at = t;
-  b.X = r * (sin(k1) + 0.5 * sin(k2));
-  b.Y = 17 + 61 * (0.5 + 0.32 * sin(k5) + 0.18 * sin(k6));
-  b.Z = r * (cos(k3) + 0.42 * sin(k4));
-  b.vx = r * v * (cos(k1) + 1.15 * cos(k2));
-  b.vy = 61 * v * (0.416 * cos(k5) + 0.738 * cos(k6));
-  b.vz = r * v * (1.218 * cos(k4) - 0.83 * sin(k3));
-  b.yaw = atan2(-b.vz, b.vx);
-  b.pitch = 0.45 * cos(k5);
-  b.bank = 0.4 * sin(t + b.s);
-}
+// how far each is on its way at second t. The card counts on from there with the small numbers it can keep apart: all bends of the path come
+// round again after a hundred turns
+export const phases = (b, t) => [
+  (b.a * 1.5 * t) % (100 * TAU),
+  (6 * b.fast * t + b.from) % 1,
+  (0.9 * t + 1.7 * b.s) % TAU,
+  (t + b.s) % TAU,
+];
 function lodger(rows, m) {
   const s = 90001 + m * 7919,
     i = (m * rows.step) % rows.n,
     [w, first] = rows.findLast((r) => r[1] <= i),
-    b = { s, when: 0.005 + 0.99 * dice(s, 13), air: dice(s, 15), a: 0.17 + 0.06 * dice(s, 1), p: dice(s, 2) * TAU, q: dice(s, 3) * TAU, R: 30 + 26 * dice(s, 4), fuss: false, fast: 0.93 + 0.14 * dice(s, 7), from: dice(s, 8) }; // prettier-ignore
+    b = { s, when: 0.009 + 0.99 * dice(s, 13), air: dice(s, 15), a: 0.17 + 0.06 * dice(s, 1), p: dice(s, 2) * TAU, q: dice(s, 3) * TAU, R: 30 + 26 * dice(s, 4), fast: 0.93 + 0.14 * dice(s, 7), from: dice(s, 8) }; // prettier-ignore
   // its seat, as perch() gives it
-  perch(w, i - first, s, 0, 0, 0, (_, x, y, z, side, p, k, f, o, tone, size) => Object.assign(b, { x, y, z, side, tone, size }), 0.94 + 0.12 * dice(s, 12)); // prettier-ignore
+  perch(w, i - first, s, 0, 0, 0, (_, x, y, z, side, p, k, f, o, tone, size) => Object.assign(b, { x, y, z, side, tone, size: 0.94 + 0.12 * tone })); // prettier-ignore
   return b;
 }
 // Flying foxes: by day they hang on the outside of the crowns, wrapped in their wings, fan themselves and squabble; from sunset on one after the
