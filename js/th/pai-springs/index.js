@@ -129,7 +129,7 @@ export function build(P) {
   P.walk(WALK, { width: 1.2, perMetre: 0.05 });
   P.sound('water', -10, 0, -14, { r: 45 });
   P.sound('birds', -40, 6, -30, { r: 90 });
-  if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, POOLS.flatMap(([x, z, y, r, , , s], i) => Array.from({ length: 9 }, (_, k) => { const a = k * 2.4 + i, q = r * 0.82 * Math.sqrt(k / 9); return [x + q * cos(a), y + LIFT, z + q * sin(a), s, k % 3 ? 1 : 0]; })))).catch(() => {}); // prettier-ignore
+  P.smoke(POOLS.flatMap(([x, z, y, r, , , s], i) => Array.from({ length: 9 }, (_, k) => { const a = k * 2.4 + i, q = r * 0.82 * Math.sqrt(k / 9); return [x + q * cos(a), y + LIFT, z + q * sin(a), s, k % 3 ? 1 : 0]; }))); // prettier-ignore
   P.point({ id: 'eggs', name: 'Eggs in a basket', local: 'ต้มไข่', x: 26, z: -7.5, r: 4, kind: 'food', about: { en: 'Up here the water would scald you, and an egg on a stick of bamboo is done in about a quarter of an hour. Lower down it is only as hot as a bath.', th: 'น้ำตรงนี้ร้อนพอจะต้มไข่ แต่ร้อนเกินกว่าจะลงแช่ ลงไปบ่อล่าง ๆ จึงอุ่นกำลังดี' } }); // prettier-ignore
   P.point({ id: 'bath', name: 'The bathing pool', local: 'บ่อแช่', x: -60, z: -53, r: 5, kind: 'view', about: { en: 'Rain that sank into the hills long ago comes back warm from deep down. Early in the cool season the steam stands between the trees until the sun gets in.', th: 'น้ำฝนที่ซึมลงใต้ภูเขานานมาแล้วกลับขึ้นมาอุ่น เช้าหน้าหนาวไอน้ำลอยอยู่ระหว่างต้นไม้จนแดดส่องถึง' } }); // prettier-ignore
 }

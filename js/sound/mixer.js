@@ -21,6 +21,8 @@ export let ctx = null,
 // how loud each bus stands when nothing else is said
 const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, interface: 1 };
 let small = false,
+  // hrtf: so many of the nearest sound with the real shape of a head, for headphones: the only thing
+  // that tells front from back. The four together cost 1.5 to 2 % of a core in a busy street
   CAP = { all: 32, loops: 8, engines: 4, hrtf: 4, bytes: 90e6 },
   wets = {},
   lid,

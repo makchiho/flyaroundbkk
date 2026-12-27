@@ -466,7 +466,7 @@
 "yaw": 289
 },
 "salt-hut": {
-"E": -45561.8,
+"E": -45546.8,
 "N": -27318.0,
 "kind": "side",
 "area": "samutsakhon",
@@ -801,8 +801,8 @@
 "yaw": 84
 },
 "ayu-wall-rat": {
-"E": 3463.9,
-"N": 67985.1,
+"E": 3462.3,
+"N": 67985.3,
 "kind": "path",
 "area": "ayutthaya",
 "off": 18,
@@ -833,6 +833,13 @@
 "area": "ayutthaya",
 "off": 2,
 "info": ""
+},
+"ayu-chai-bank": {
+"E": 898,
+"N": 66192,
+"kind": "field",
+"area": "ayutthaya",
+"yaw": 268
 },
 "ayu-chai-wall": {
 "E": 690.3,
@@ -1392,13 +1399,13 @@
 "yaw": 263
 },
 "rung-axis": {
-"E": 259366.2,
-"N": 90228.2,
+"E": 259272.3,
+"N": 90219.2,
 "kind": "path",
 "area": "phanomrung",
 "off": 16,
 "info": "steps ",
-"yaw": 263
+"yaw": 84
 },
 "rung-doors": {
 "E": 259227.9,

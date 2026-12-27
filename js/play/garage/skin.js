@@ -8,6 +8,7 @@ import { CAR, INSIDE, LAMPS } from '../../traffic/shade-car.js';
 import { BIG, BIG_HEAD } from '../../traffic/shade-big.js';
 import { BIKE } from '../../traffic/shade-bike.js';
 import { sheet } from '../../traffic/ink.js';
+import { REAR, rear } from '../rear.js';
 import * as THREE from 'three';
 const VS = `
 attribute vec3 aC;
@@ -80,7 +81,7 @@ float roofed(vec3 L, vec3 d) {
 }
 `;
 const own = (s) =>
-  s
+  REAR(s)
     .replace(/vec3 world\(vec3 d\)[^\n]*/, OWN + 'vec3 world(vec3 d) { return uAx * d; }')
     .replace(/vec3 local\(vec3 d\)[^\n]*/, 'vec3 local(vec3 d) { return d * uAx; }')
     .replace('float worn = .25 + .75 * fract(sd * 43.),', 'float worn = .15 + .35 * fract(sd * 43.) + uDirt * 2.4,')
@@ -397,6 +398,7 @@ export function skins(T, cab) {
       uCabB: { value: new THREE.Vector4(...(cab?.[1] || [0, 0, 0, 0])) },
       uLit: { value: 0 },
       uBack: { value: 0 },
+      ...rear,
       uRead: { value: new THREE.Vector4() },
       uWipe: { value: new THREE.Vector4(-1, 1.5, 0, 0) },
       uFilm: { value: new THREE.Vector3(0.8, 0.62, 0.55) },
