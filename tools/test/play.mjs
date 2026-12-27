@@ -281,4 +281,19 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
   assert.deepEqual(got, [], 'whoever pressed before anything was offered has not chosen it');
   play.use('test', null);
 }
+// in a long fall the player stays in the picture (the camera once hung a metre and a half behind, and only the sky and the land were seen)
+{
+  const { view } = await import('../../js/play/camera.js'),
+    y = me.y + 60;
+  play.enter('foot', { x: me.x, z: me.z, y, yaw: 0, again: true });
+  let low = 0;
+  for (let k = 0; k < 30; k++) {
+    go(0.1);
+    low = Math.max(low, view.rx - Math.atan2(me.y + 1.7 - view.y, Math.hypot(me.x - view.x, me.z - view.z)));
+  }
+  assert(
+    me.y < y - 20 && low < (view.fov / 2) * 0.65 * (Math.PI / 180),
+    `falls out of the picture: ${(low * 57.3).toFixed(0)} degrees down`,
+  );
+}
 console.log('play ok:', news.join(' '));
