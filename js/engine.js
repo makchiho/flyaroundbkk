@@ -96,6 +96,7 @@ export const Q = {
   jobs: 3,
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
+  landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
@@ -989,7 +990,8 @@ export function stream(eye, focus) {
   TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
+    all = Q.load + Math.min(high * 2.2, 9000),
+    R = Q.early || Q.landing ? Math.min(Q.load, 3200) : all; // what is there already stays
   const want = [],
     call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
   for (const k of index.files) {
@@ -999,7 +1001,7 @@ export function stream(eye, focus) {
   around(px + O.x, -(pz + O.z), R + HALF, call);
   for (const [k, f] of files) {
     const [x, z] = fileXY(k);
-    if (f.cells && past(Math.hypot(x - px, z - pz), R)) drop(k, f);
+    if (f.cells && past(Math.hypot(x - px, z - pz), Math.max(R, all))) drop(k, f);
   }
   if (!Q.early) ahead.clear();
   want.sort((a, b) => a[0] - b[0]);
@@ -1025,7 +1027,7 @@ export function stream(eye, focus) {
   handOut();
   dismiss();
   let t = performance.now();
-  while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
+  while (upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
     j.f.cells.push(arrive(...j.a));
@@ -1308,11 +1310,12 @@ function photoStream(px, pz, eye) {
       key = k,
       [x, z, sz] = photoAt(k);
     const d = Math.max(0, Math.max(Math.abs(x - px), Math.abs(z - pz)) - sz / 2),
-      lim = big ? (Q.early ? 2500 : Q.wide) : Q.early ? 700 : near,
+      keep = big ? Q.wide : near,
+      lim = Q.early || Q.landing ? (big ? 2500 : 700) : keep,
       h = ptex.get(key);
     if (d < lim && !(high > 3000 && !big)) {
       if (!h) want.push([big ? d - 9e4 : d, key]);
-    } else if (h && h.t && d > lim * 1.4 + 300) {
+    } else if (h && h.t && d > keep * 1.4 + 300) {
       scene.remove(h.m);
       h.m.material.dispose();
       h.m.geometry.dispose();

@@ -84,7 +84,13 @@ export function panels({ me, S, ctx, hud }) {
         foot: true,
       };
     };
-    await map.dive(E1, N1, how, share);
+    // first what lies round the place, the wide view once one stands there: it is some thirty megabytes
+    if (E.Q) E.Q.landing = true;
+    try {
+      await map.dive(E1, N1, how, share);
+    } finally {
+      if (E.Q) E.Q.landing = false;
+    }
     if (open === 'dive') back();
   }
   // ---- anywhere in the country ----
