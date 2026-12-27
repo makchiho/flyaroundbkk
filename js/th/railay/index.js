@@ -1,13 +1,14 @@
 // Railay and Phra Nang near Krabi: outlines of cliffs, beaches, ways, caves and piers from the open map; heights of the rocks are a little above
 // what the survey from space has, which rounds off everything steep (about 130 m for the headland of Phra Nang and 115 m for the western one).
 import { karst, rocks, stone } from '../karst.js';
-import { sand, foam, fleet, lane, palms, walkway, kayak, bulbs } from '../andaman.js';
-import { taxi, bathers, climbers, paddlers, guests, country } from '../andaman-life.js';
+import { sand, foam, fleet, lane, palms, walkway, kayak, bulbs, keepers } from '../andaman.js';
+import { taxi, bathers, climbers, paddlers, guests, country, lounge } from '../andaman-life.js';
 import { spiritHouse, lampPost, bench } from '../kit/parts.js';
 import { boat } from '../kit/town.js';
 import { place, outlines, BEACH, CAVE } from './place.js';
 export { place };
 const { PHRANANG, WAND, NORTH } = outlines;
+const BARS = [[11, -138], [15, -95], [13, -42]]; // prettier-ignore
 const STREET = [[8, -160], [90, -163], [184, -232], [268, -249]],
   DOWN = [[268, -249], [269, -148], [261, -79], [367, -28]],
   PIER = [[367, 3.3, -28], [420, 3.3, -6.7], [651, 3.3, 86]]; // prettier-ignore
@@ -58,7 +59,13 @@ export function* build(P) {
     P.path(g, DOWN, 2.6, { mat: 'concrete', smooth: 2 });
     P.path(g, [[336, 47], [323, 104], [317, 168], [324, 231], [364, 283], [361, 314], [336, 346], [318, 362], [310, 394], [262, 455], [246, 500], [250, 548], [244, 575]], 2, { mat: 'concrete', smooth: 2 }); // prettier-ignore
   });
-  lane(P, 'street', STREET, { off: 3.2, seed: 4, skip: [[0, 8]] });
+  const shops = lane(P, 'street', STREET, { off: 3.2, seed: 4, skip: [[0, 8]] });
+  keepers(P, shops, { every: 2 });
+  // bars of palm leaves behind the sand, their fronts to the sunset, and low tables before them
+  const bars = lane(P, 'beach bars', BARS, { off: 3, sides: [-1], seed: 17, w: [7, 10], d: 5.5, gap: 5, fill: 0.92, piece: 120 });
+  keepers(P, bars);
+  bulbs(P, 'bar bulbs', [BARS], { zig: 1.3, every: 8, h: 3.1 });
+  lounge(P, 'lounge', [-128, -122, -108, -102, -84, -78, -60, -54].map((z, i) => [6 - 2.4 * (i % 2), z]), { look: [-400, -90], hours: [16.8, 23.5] });
   lane(P, 'east', DOWN, {
     off: 3,
     seed: 9,

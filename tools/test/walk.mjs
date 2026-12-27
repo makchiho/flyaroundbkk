@@ -203,6 +203,30 @@ for (let k = 0; k < 30 * 180; k++) {
   was.push(see());
   if (was.join() !== 'false,true,false') throw new Error('the view through the eyes: ' + was);
 }
+// in a talk, from whichever side one came: the other's face in the upper half and near the middle, the player beside it
+{
+  const [x, z] = [51000, 51000],
+    y = solid.ground(x, z, 1e3).y;
+  for (const from of [0, 1, 2, 3, 4, 5])
+    for (const d of [1.1, 1.8, 2.8]) {
+      const face = [x, y + 1.52, z - d],
+        w = { at: [x, y + 1.42, z], yaw: 0, speed: 0, back: 2.9, up: 0.28, side: 0.42, fov: 54, view: 'over', face };
+      camera.cut(from);
+      let v;
+      for (let k = 0; k < 150; k++) v = camera.follow(dt, w);
+      const at = (p) => {
+          const [a, b, c] = [p[0] - v.x, p[1] - v.y, p[2] - v.z],
+            off = Math.atan2(a, -c) - v.ry;
+          return [Math.atan2(Math.sin(off), Math.cos(off)), Math.atan2(b, Math.hypot(a, c)) - v.rx];
+        },
+        [side, up] = at(face),
+        me = at([x, y + 1.55, z]);
+      if (process.argv.includes('talk'))
+        console.log(from, d, side.toFixed(2), up.toFixed(2), 'player', me.map((q) => q.toFixed(2)).join(' '));
+      assert(Math.abs(side) < 0.08 && up > 0.12 && up < 0.36, `talk: the face stands at ${side}, ${up}`);
+      assert(Math.abs(me[0]) > 0.22, `talk: the player hides the other one, ${me[0]}`);
+    }
+}
 console.log(
   `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
   seen,
@@ -232,7 +256,13 @@ console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b
 assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
 assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
 // whoever arrives where a raised way lies too low to stand under stands on it, elsewhere on the ground
-solid.add('way', { x: X, y: 0, z: Z + 300, yaw: 0, floors: [-6, 0.7, -6, -6, 0.7, 6, 6, 0.7, 6, -6, 0.7, -6, 6, 0.7, 6, 6, 0.7, -6] });
+solid.add('way', {
+  x: X,
+  y: 0,
+  z: Z + 300,
+  yaw: 0,
+  floors: [-6, 0.7, -6, -6, 0.7, 6, 6, 0.7, 6, -6, 0.7, -6, 6, 0.7, 6, 6, 0.7, -6],
+});
 solid.load(X, Z + 300);
 near(walk.pavement(X, Z + 300).y, 0.7, 0.01, 'arriving on a raised way');
 near(walk.pavement(X, Z + 340).y, 0, 0.01, 'arriving on open ground');

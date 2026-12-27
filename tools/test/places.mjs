@@ -55,3 +55,4 @@ if (site) {
   assert(court > 3000, 'through the gates');
 }
 console.log('places ok');
+process.exit(0); // js/doze.js would wait for ever for the worker that is only a stand-in here

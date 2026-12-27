@@ -15,6 +15,7 @@ export const U = { uStall: { value: new Float32Array(MOST * 4) } };
 export const LAMP_GLSL = `
 uniform vec4 uStall[${MOST}];
 vec3 stall(vec3 P, vec3 N) {
+  if (uStall[0].w <= 0.) return vec3(0.); // the list is filled from the front: no lamp near, as nearly everywhere
   float s = 0.;
   for (int i = 0; i < ${MOST}; i++) {
     if (uStall[i].w <= 0.) continue;
@@ -49,6 +50,7 @@ class Lamps {
   constructor() {
     this.list = [];
     this.key = '';
+    this.held = []; // lanterns in people's hands: [x, y, z, floor, strong], put here by js/th/lanna/yipeng.js
     this.floor = { value: new THREE.Vector3(...TARMAC) };
   }
   make() {
@@ -86,6 +88,7 @@ class Lamps {
     this.list.push({ x, y, z, height, strong });
   }
   end() {
+    for (const [x, y, z, floor, strong] of this.held) this.at(x, y, z, () => floor, strong);
     const night = E.G.uNight?.value > 0.02,
       eye = E.camera.position,
       d = (q) => Math.hypot(q.x - eye.x, q.z - eye.z),
