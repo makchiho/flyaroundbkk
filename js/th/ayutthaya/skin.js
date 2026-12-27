@@ -204,7 +204,8 @@ const main = /* glsl */ `
       l *= inversesqrt(d2 + 1e-4);
       e += uBeam[i].w * smoothstep(.10, .85, dot(-l, uAim[i].xyz)) * max(dot(nn, l) * .9 + .1, 0.) / (1. + d2 / uAim[i].w);
     }
-    glow += alb * e * uFlood.rgb * dusk * mix(1., ao, .75);
+    // gold is no paint: it gives back little of such light; and under a roof the beams do not get far
+    glow += alb * (1. - me * .75) * (1. - .92 * deep) * e * uFlood.rgb * dusk * mix(1., ao, .75);
   }
 `;
 /** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up]; ways: its walks of
