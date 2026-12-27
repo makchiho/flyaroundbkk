@@ -501,13 +501,65 @@ function sash(D, how) {
     return D.strap([[0.075, 0.93, 0.15], [0.075, 1.1, 0.15], [0.078, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.082, 1.2, -0.14], [0.08, 1.02, -0.14]], 0.125, SLOT.top, { off: 0.009, thick: 0.009, n: 40, stuff: STUFF.linen }); // prettier-ignore
   if (how !== 'waist') D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
   D.tuck(0.96);
-  const cols = D.detail > 0.25 ? 40 : 24,
-    m = sheet(3, cols, (v, u) => {
-      const a = u * TAU,
-        r = max(D.over(0.945, a), D.over(0.985, a)) + 0.003 + 0.002 * sin(v * PI);
-      return [sin(a) * r, mix(0.99, 0.935, v), cos(a) * r - 0.02];
-    }); // prettier-ignore
-  D.add(m, STUFF.metal, SLOT.trim, { ao: () => 0.9 });
+  // the belt lies on the cloth and follows its folds
+  D.layer(SLOT.top, [(x) => 0.24 - abs(x), (x, y) => y - 0.985, (x, y) => 1.035 - y], D.detail > 0.25 ? 0.004 : 0.007, STUFF.metal, SLOT.trim); // prettier-ignore
+}
+// what a dancer wears besides: a garland round the bun, gold flowers that stand above it, a necklace
+function jewels(D, how) {
+  const { pos, info } = D.A,
+    band = (slot, keep, off = 0.0026) => D.layer(slot, keep, D.detail > 0.25 ? off : off + 0.003, STUFF.linen, SLOT.trim);
+  if (how === 'he') {
+    // a cloth tied round the brow, gold braid on the sleeves
+    const y0 = H + 0.052,
+      cols = D.detail > 0.25 ? 36 : 20,
+      far = new Float32Array(cols);
+    for (let i = 0; i < pos.length / 3; i++)
+      if (abs(pos[i * 3 + 1] - y0) < 0.02 && (info[i * 4 + 1] === SLOT.hair || info[i * 4 + 1] === SLOT.face)) {
+        const a = ((Math.atan2(pos[i * 3], pos[i * 3 + 2]) / TAU) * cols + cols) % cols | 0; // prettier-ignore
+        for (const j of [a, (a + 1) % cols]) far[j] = max(far[j], Math.hypot(pos[i * 3], pos[i * 3 + 2]));
+      }
+    for (let j = 0; j < cols; j++) far[j] ||= max(far[(j + 1) % cols], far[(j + cols - 1) % cols], 0.085);
+    const m = sheet(3, cols, (v, u) => {
+      const j = Math.round(u * cols) % cols,
+        q = (far[(j + cols - 1) % cols] + 2 * far[j] + far[(j + 1) % cols]) / 4 + 0.003 + 0.002 * sin(v * PI);
+      return [sin(u * TAU) * q, y0 + mix(0.016, -0.016, v), cos(u * TAU) * q];
+    });
+    D.add(m, STUFF.linen, SLOT.trim, { hold: () => [['head', 1]], ao: () => 0.95 });
+    const arm = (x, y) => (abs(x) - 0.2) * 0.66 - (y - 1.4) * 0.75;
+    band(SLOT.top, [(x) => abs(x) - 0.2, (x, y) => arm(x, y) - 0.12, (x, y) => 0.15 - arm(x, y), (x, y) => y - 1.24]);
+    return;
+  }
+  // gold woven into the skirt: a broad hem and thin lines above it
+  for (const [a, b] of [[0.13, 0.235], [0.255, 0.27], [0.3, 0.308], [0.64, 0.65], [0.665, 0.67]]) band(SLOT.legs, [(x, y) => y - a, (x, y) => b - y]); // prettier-ignore
+  const back = [];
+  let z0 = 9;
+  for (let i = 0; i < pos.length / 3; i++) if (info[i * 4 + 1] === SLOT.hair) (back.push(i), (z0 = min(z0, pos[i * 3 + 2])));
+  const knot = back.filter((i) => pos[i * 3 + 2] < z0 + 0.035);
+  if (!knot.length) return;
+  const mid = [0, 1, 2].map((k) => knot.reduce((s, i) => s + pos[i * 3 + k], 0) / knot.length),
+    way = unit([0, mid[1] - (H + 0.02), mid[2]]), // out of the head
+    up = unit([0, way[2] * -1, way[1]]),
+    hold = () => [['head', 1]],
+    fine = D.detail > 0.25;
+  const on = (a, r, o) => [sin(a) * r, 0, 0].map((v, k) => mid[k] + (k ? 0 : v) + up[k] * cos(a) * r + way[k] * o);
+  // blossoms in a ring at the foot of the bun
+  const ring = sheet(fine ? 8 : 5, fine ? 72 : 30, (v, u) => {
+    const a = u * TAU,
+      b = v * TAU,
+      r = 0.0125 * (1 + 0.28 * sin(a * 12) + 0.12 * sin(a * 24 + b * 3));
+    return on(a, 0.05 + cos(b) * r, -0.012 + sin(b) * r);
+  });
+  D.add(ring, STUFF.linen, SLOT.gear, { hold, ao: () => 0.92 });
+  // seven gold flowers on stalks in a fan over it
+  for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * 0.36,
+      c = on(a, 0.078 + 0.006 * cos(a * 3), 0.0);
+    D.add(sheet(4, 7, (v, u) => {
+      const b = u * TAU, r = 0.0095 * sin(v * PI); // prettier-ignore
+      return [c[0] + cos(b) * r, c[1] + sin(b) * r, c[2] - 0.0095 * cos(v * PI)];
+    }), STUFF.metal, SLOT.trim, { hold, ao: () => 1 }); // prettier-ignore
+  }
+  D.strap([[0, 1.485, -0.075], [0.066, 1.462, -0.03], [0.07, 1.43, 0.035], [0.04, 1.375, 0.09], [0, 1.352, 0.105], [-0.04, 1.375, 0.09], [-0.07, 1.43, 0.035], [-0.066, 1.462, -0.03], [0, 1.485, -0.075]], (u) => 0.007 + 0.011 * sin(u * PI) ** 6, SLOT.trim, { stuff: STUFF.metal, n: 34, off: 0.008 }); // prettier-ignore
 }
 function apron(D) {
   const rows = D.detail > 0.25 ? 16 : 9,
@@ -710,6 +762,7 @@ export function wear(A, on, detail = 1) {
   if (on.vest) vest(D);
   if (on.border) border(D);
   if (on.sash) sash(D, on.sash);
+  if (on.jewels) jewels(D, on.jewels);
   if (on.buttons) buttons(D, 1.39, on.belt ? 1.0 : 0.93);
   if (on.belt) belt(D); // after the buttons: they look at the whole shirt
   if (on.collar) collar(D, on.collar === 'polo');

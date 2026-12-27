@@ -302,7 +302,7 @@ function step(dt) {
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
       p.look,
-      sit ? 7 : 0,
+      sit ? (p.seat && p.seat < 0.2 ? 3 : 7) : 0, // on a mat, or on a seat
       p.shown || 0,
     );
   }
