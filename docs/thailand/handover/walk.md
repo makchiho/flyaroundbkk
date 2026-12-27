@@ -73,6 +73,12 @@ With pictures:
 - Postcards: `shots/walk-1.jpg` (river wall), `walk-2.jpg` (skywalk in the rain; the trains' clock put forward to bring one in), `walk-3.jpg` (Yaowarat).
 - Under water: `shots/walk-4.jpg` (Chao Phraya, just below the surface and deeper), `walk-5.jpg` (reef of Ko Tao: `--at 99.83173,10.12455`, enter with
   `{x:5622,z:701,y:0,yaw:1.5}`).
+- Narrow gaps: `shots/walk-6.jpg` (Yaowarat, through a gap 1.2 m wide and back). Between two walls the camera stands 1.6 m away, nearly straight behind
+  and feels less for walls beside it (`snug` in js/play/camera.js); beside the shoulder it was pressed to .6 m and the player fell out of the picture.
+- Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
+  Only in the page: node play has no js/mods.js. Plants, tanks and signs on the pavement can still be walked through.
+- `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
+  in again to the eyes is a cut on purpose.
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
   night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
 
