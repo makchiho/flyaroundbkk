@@ -2,7 +2,7 @@
 // stair, the small chedis and the long cloister. Plan and the height of the chedi: the open map (OpenStreetMap, Overture). Heights of the parts, the
 // number and places of the small chedis and everything small are made up after the way such temples are built.
 import { chedi, bellShape, rings } from '../kit/chedi.js';
-import { altar, cloister, column, hall, offerings, sala } from '../kit/halls.js';
+import { altar, bud, cloister, column, hall, offerings, sala } from '../kit/halls.js';
 import { buddha, elephant, singha } from '../kit/figures.js';
 import { bench, lampPost, pot } from '../kit/parts.js';
 import { square, lotus } from '../kit/outline.js';
@@ -165,7 +165,7 @@ export function* build(P) {
   grid(-21, 26, 24, 34.6, 4.5, 4.3); // south
   grid(-34.4, -62, -20, -41, 4.6, 4.3); // north-west
   grid(20, -76, 33, -73, 4.4, 4.3);
-  for (let i = 0; i < 3; i++) P.copies('small chedis ' + i, { near: 30, far: 900, close: 0, solid: true }, (g) => gift(g, i), small[i]); // prettier-ignore
+  for (let i = 0; i < 3; i++) P.copies('small chedis ' + i, { near: 30, far: 900, close: 4.5, solid: true }, (g) => gift(g, i), small[i]); // prettier-ignore
   for (const [i, [x, z, w, l, a]] of HALLS.entries())
     P.part('small hall ' + i, { near: 30, close: 3 }, (g) =>
       g.at(x, 0, z, a, 1, (g) => hall(g, { w, l, floor: 0.5, wall: 3.4, bays: 3, porch: [1, 0], aisles: 0, steps: 2, windows: false, roof: { ...roof, laps: 2, front: 0, back: 0 }, altar: (g) => altar(g, 2.4, 1.5, { manner: 'sukhothai', attend: false }) })), // prettier-ignore
@@ -306,7 +306,7 @@ function great(g) {
 }
 /** one of the small chedis, six metres high: a square foot, a round, stepped or eight-sided waist, the bell, the rings */
 function gift(g, kind) {
-  const fine = g.fine, seg = kind === 2 ? 8 : fine ? 18 : 8, ink = () => g.ink('wash', COPY, { age: 0.27, glow: 0.25 }); // prettier-ignore
+  const fine = g.fine, seg = kind === 2 ? 8 : g.close ? 40 : fine ? 18 : 8, ink = () => g.ink('wash', COPY, { age: 0.27, glow: 0.25 }); // prettier-ignore
   ink();
   const foot = (w, y, h) => fine ? g.push().move(0, y, 0).courses(square(w), [[0.1, 0], [0.1, h * 0.25], [0, h * 0.4], [0, h * 0.7], [0.1, h * 0.82], [0.1, h]]).pop() : g.box(0, y, 0, w + 0.1, h, w + 0.1); // prettier-ignore
   foot(2.3, 0, 0.75);
@@ -317,9 +317,15 @@ function gift(g, kind) {
   const t = y + 0.62 + b, left = 5.55 - t; // prettier-ignore
   g.box(0, t - 0.06, 0, r * 0.82, 0.3, r * 0.82);
   if (fine) g.box(0, t + 0.24, 0, r * 0.96, 0.08, r * 0.96);
-  g.round(fine ? rings(0.3, 0.09, left - 0.3, 14, t + 0.32, 0.36) : [[0.3, t + 0.24], [0.07, 5.55]], fine ? 10 : 5); // prettier-ignore
+  g.round(fine ? rings(0.3, 0.09, left - 0.3, 14, t + 0.32, 0.36) : [[0.3, t + 0.24], [0.07, 5.55]], g.close ? 20 : fine ? 10 : 5); // prettier-ignore
   if (kind === 1) gold(g);
   g.round(fine ? [[0.09, 5.5], [0.12, 5.58], [0.08, 5.7], [0, 6]] : [[0.08, 5.52], [0, 6]], 6); // prettier-ignore
+  if (!g.close) return;
+  // what a family leaves at the foot: sand and incense in a jar, a lotus
+  g.solid(false).ink('glaze', 0x4a3a2c, { age: 0.4 }).round([[0.07, 0], [0.12, 0.05], [0.13, 0.13], [0.1, 0.17], [0.09, 0.14], [0, 0.14]], 16, { at: [0.25, 1.36] }); // prettier-ignore
+  g.ink('plain', 0x8a2a22);
+  for (let i = 0; i < 5; i++) g.tube([[0.25 + 0.03 * cos(i * 2.4), 0.13, 1.36 + 0.03 * sin(i * 2.4), 0.003], [0.25 + 0.06 * cos(i * 2.4), 0.3 + 0.02 * (i % 3), 1.36 + 0.06 * sin(i * 2.4), 0.003]], 4); // prettier-ignore
+  g.at(-0.12, 0, 1.36, 0, 1, (g) => bud(g, 0.2, 0xf0b8c8));
 }
 /** a seated image as one sees it from across the court, 1.65 m high: there are a hundred and seventy of them */
 function seated(g) {

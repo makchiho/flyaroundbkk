@@ -290,7 +290,8 @@ export function lay(g, body, cell, paint, edge) {
   };
   const put = (c, up) => {
     const q = read(N, 3, c), p = read(P, 3, c).map((v, k) => v + q[k] * up); // prettier-ignore
-    return g.v(p, q, (p[0] + 0.55 * p[2]) * size, (p[1] - 0.6 * p[2]) * size, undefined, read(A, 1, c)[0]);
+    const k = size / g.big; // real metres, unless v() sees to it
+    return g.v(p, q, (p[0] + 0.55 * p[2]) * k, (p[1] - 0.6 * p[2]) * k, undefined, read(A, 1, c)[0]);
   };
   paint.forEach(([dip, , up = 0], r) => {
     if (!lists[r].length) return;

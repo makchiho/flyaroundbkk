@@ -32,12 +32,13 @@ export function pinnacle({ box, floor, steep = 3.4, towers, slots = [], seed = 1
         v = (z - t.z) * t.c - (x - t.x) * t.s,
         r = hypot(u / t.a, v / t.b),
         d = (r - 1) * t.m + wild * min(1, t.m / 9);
-      if (d - t.m > (t.top - floor) / steep + 4) continue;
-      // a rounded head, then the wall
-      const y = t.top - max(2, 0.3 * t.m) * clamp(1 + d / t.m) ** 4 - steep * max(0, d);
+      if (d - t.m > (t.top - floor) / steep + 6) continue;
+      // a dome, a shoulder that rolls over, then the wall, steeper the further down
+      const y = t.top - max(3, 0.62 * t.m) * clamp(1 + d / t.m) ** 2.2 - steep * (max(0, d + 1.5) ** 2 / (max(0, d + 1.5) + 2.5));
       spot.d = min(spot.d, d);
       spot.y = max(spot.y, y);
     }
+    if (spot.y > -1e8) spot.y += 1.1 * noise(x / 6.5, z / 6.5, seed + 10) * smooth(2, -3, spot.y); // lumps on the domes
     // ledges, not quite level, one every six metres or so
     if (spot.y > -1e8) spot.y += 0.75 * sin(spot.y * 1.05 + 2.2 * noise(x / 17, z / 17, seed + 4)) * smooth(1.5, -1.5, spot.y);
     return spot;
@@ -47,7 +48,7 @@ export function pinnacle({ box, floor, steep = 3.4, towers, slots = [], seed = 1
     let h = max(
       y,
       floor -
-        26 * smooth(70, 210, hypot(x, z)) +
+        26 * smooth(70, 210, hypot(x, z)) * (1 - smooth(250, 430, hypot(x, z))) +
         1.3 * noise(x / 38, z / 38, seed + 5) +
         0.1 * noise(x / 6, z / 6, seed + 6) +
         5 * exp(-max(0, d) / 9),

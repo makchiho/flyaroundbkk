@@ -244,7 +244,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
           if (pines && r > 0.92 - 0.55 * mesa) continue;
           // in the cloud: trees low and broad, and tree ferns under them (an oil palm of a man's height has just their shape)
           const cloud = pines ? 0 : smooth(1500, 2100, y);
-          if (cloud > 0 && hash(i, j, 141) < 0.3 * cloud) put(E + 2.6, N - 2.2, 2.6 + 2.8 * hash(i, j, 142), s.oilpalm, 0.9, r);
+          if (cloud > 0 && hash(i, j, 141) < 0.3 * cloud) put(E + 2.6, N - 2.2, 2.6 + 2.8 * hash(i, j, 142), s.treefern, 0.95, r);
           put(
             ...[
               E,

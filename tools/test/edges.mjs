@@ -39,10 +39,26 @@ async function line(A, B, across) {
     }
   assert(level / all > 0.5, `only ${((100 * level) / all).toFixed()} % of the paddies near Pai are level`);
 }
+// Towns by the sea go up from it as a ramp: Nathon stood on a wall of 30 m, the guest houses of Ko Samet on tree tops (13 m in the middle)
+for (const [town, E0, N0, most] of [
+  ['Nathon', -62750, -466000, 9],
+  ['Hat Sai Kaeo', 102400, -129700, 7],
+]) {
+  await H.need(E0 - 300, N0 - 300, E0 + 300, N0 + 300);
+  const h = [];
+  for (let y = -300; y <= 300; y += 20)
+    for (let x = -300; x <= 300; x += 20) {
+      const is = H.sample(E0 + x, N0 + y, 0);
+      if (H.S.water === null && H.S.shore > -200 && [6, 25, 26].includes(H.kind(E0 + x, N0 + y))) h.push(is);
+    }
+  h.sort((a, b) => a - b);
+  const middle = h[h.length >> 1];
+  assert(h.length > 20 && middle < most, `${town}: ${h.length} places in the town, half of them above ${middle?.toFixed(1)} m`);
+}
 const some = [];
 for (let A = -14; A < 28; A++) for (let B = -34; B < 45; B++) if (hash(A, B, 5) < (process.env.ALL ? 1 : 0.06)) some.push([A, B]);
 for (const [A, B] of some) (await line(A, B, true), await line(A, B, false));
-console.log(`${pairs} edges, ${n} places, ${bad.length} steps`, bad.slice(0, 100).join("  "));
+console.log(`${pairs} edges, ${n} places, ${bad.length} steps`, bad.slice(0, 100).join('  '));
 assert(pairs > 5, 'no tiles to be tested');
 // (between two fields there is a real one now and then, and it may lie on the line)
 assert(bad.length <= n / 5000, 'the ground has a step between two tiles');

@@ -23,7 +23,7 @@ const VOICE = {
     loops: [['plane.jet', { bus: 'own', gain: 0 }], ['rail.aboard', { bus: 'own', gain: 0 }], ['rail.fans', { bus: 'own', gain: 0.5 }], ['crowd.hall', { bus: 'own', gain: 0.12 }]], // prettier-ignore
   }),
   boat: (at, line) => ({
-    motor: [line.trade?.model === 'speed' ? 'speedboat' : 'ferry', { ...at, ref: 7, reach: 520, own: false }],
+    motor: [{ speed: 'speedboat', tail: 'longtail' }[line.trade?.model] ?? 'ferry', { ...at, ref: line.trade?.model === 'tail' ? 20 : 7, reach: 520, own: false }], // prettier-ignore
     loops: [],
   }),
   plane: (at, line, w) => ({ loops: [[w.kind === 'p' ? 'plane.prop' : 'plane.jet', { ...at, gain: 0 }]] }),
@@ -109,8 +109,9 @@ export class Passers {
         run = cl(v / top);
       // a small boat that lies at its pier for longer has the engine off, on a ship only the lighting set runs
       h.lies = v < 0.1 ? (h.lies ?? 24) + max(0, dt) : 0;
-      h.motor.set(q.line.trade?.model === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water', gain: cl((12 - h.lies) / 3) } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water', gain: cl((24 - h.lies) / 6, 0.12) }); // prettier-ignore
-      if (h.v < 0.25 && v >= 0.25)
+      const small = q.line.trade?.model;
+      h.motor.set(small === 'tail' ? { rpm: 900 + 1900 * run, load: 0.15 + 0.45 * run, speed: v, surface: 'water', gain: cl((12 - h.lies) / 3) } : small === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water', gain: cl((12 - h.lies) / 3) } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water', gain: cl((24 - h.lies) / 6, 0.12) }); // prettier-ignore
+      if (h.v < 0.25 && v >= 0.25 && small !== 'tail')
         desk.shot(top > 6 && top < 15 ? 'horn.ship' : 'horn.boat', { ...at, last: 1.8, patience: 2, gain: 0.5 });
     } else if (h.own) {
       const run = cl(w.run ?? 0.6),

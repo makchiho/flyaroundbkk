@@ -20,6 +20,7 @@ export const place = {
   yaw: 0,
   arrive: { of: 'hin-sam-wan', x: -9, z: -51, y: 18, yaw: 160 }, // where a visitor stands first, and which way they look
   reach: 7000,
+  rock: { tint: 0xae9c7e, r: 400 }, // the sandstone below the heads as light as they are (read by the land as soon as it knows the field)
   // the open heights know one point in some 30 m and fill the clefts between the heads
   pads: [
     { poly: [[-22, -62], [30, -20], [46, 60], [6, 64], [-28, 24], [-38, 8], [-26, -12], [-20, -32]], y: -5, soft: 15, cap: true },

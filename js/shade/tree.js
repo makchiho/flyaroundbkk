@@ -5,6 +5,8 @@
 import { slotOf } from '../species.js';
 import { WIND_GLSL } from './wind.js';
 import { CUT_GLSL } from './cut.js';
+// how many pictures the sheet of trees has across and down (js/trees.js draws it)
+export const SHEET = [16, 36];
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -33,9 +35,9 @@ float goes(float reach, float d) { return smoothstep(reach * .88, reach, d); }`;
 
 // light on leaves: L = how much light gets through to here (average in w, direction in xyz), worked out when the tree was grown
 const LEAF = `
-uniform vec3 uLa[32], uLb[32], uFa[32], uFb[32], uBk[32];
+uniform vec3 uLa[33], uLb[33], uFa[33], uFb[33], uBk[33];
 flat varying float vRoot;  // height of the ground the tree stands on
-uniform float uBloom[32], uFoot;  // uFoot: metres to a pixel, one metre away
+uniform float uBloom[33], uFoot;  // uFoot: metres to a pixel, one metre away
 // Bunches of leaves shading one another, about two pixels wide: what keeps a crown crisp at any distance. About -2 to 2.
 // It is fixed to the world; as the eye comes closer one size hands over to the next finer one.
 float grain(vec2 p, float far) {
@@ -124,7 +126,7 @@ export const NEAR_VS = `
 attribute vec4 aN, aL, aK;  // aN.w: which twigs come and go first
 attribute vec2 aU;
 attribute vec4 iA, iB;
-uniform vec3 uSize[32];
+uniform vec3 uSize[33];
 uniform vec3 uCam;
 uniform float uSlot, uLod;  // uLod: 0 at arm's length, 1 near, 2 middling
 ${WIND}
@@ -177,7 +179,7 @@ ${LEAF}
 uniform sampler2D tLeaf;
 uniform sampler2DArray tBark;  // red, green: slope of the bark; blue: how light it is
 uniform float uSlot, uLod;
-uniform vec3 uSize[32];
+uniform vec3 uSize[33];
 varying vec3 vP, vN, vC;
 varying vec4 vL;
 varying vec3 vK;
@@ -332,7 +334,7 @@ uniform vec3 uCell;
 uniform float uFar, uCount;  // all trees stand out to uFar; beyond, only the larger ones, fewer and fewer
 uniform vec3 uFace;
 uniform vec2 uTreePx;
-uniform vec3 uSize[32];  // of each model: crown radius, height, nothing
+uniform vec3 uSize[33];  // of each model: crown radius, height, nothing
 uniform float uDig;  // 1: it goes down and up with the ground a road or a railway is cut into
 ${CUT_GLSL}
 ${WIND}
@@ -348,6 +350,7 @@ flat varying float vS;  // kind
 flat varying float vRoot;
 void main() {
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
+  if (sl == ${slotOf.oilpalm}. && abs(lamp - .1429) < .01) sl = 32.;  // a tree fern: pack() in js/species.js
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
@@ -367,6 +370,7 @@ void main() {
   float el = asin(clamp(f.y, -1., 1.)), az = (atan(f.x, f.z) - s * 62.8318) / 6.2831853 * 8. + 16.;
   float a0 = floor(az), row = el > 1.08 ? 2. : step(.42, el), ea = row > 1.5 ? 1.5708 : row > .5 ? .733 : .105;
   vec2 at = vec2(mod(sl, 2.) * 8., floor(sl * .5) * 2. + row), top = vec2(mod(sl, 16.), 32. + floor(sl / 16.));
+  if (sl > 31.5) { at = vec2(0., 34. + row); top = vec2(8., 34.); }
   vF = row > 1.5 ? top.xyxy : vec4(at.x + mod(a0, 8.), at.y, at.x + mod(a0 + 1., 8.), at.y);
   vG = vec4(row > 1.5 ? 0. : smoothstep(.40, .60, az - a0), 1., 0., z3.x * k * wd);
   vS = sl;
@@ -400,7 +404,7 @@ varying vec2 vU;
 flat varying vec4 vI, vF, vG;
 vec2 turned(vec2 v) { return vec2(vG.y * v.x + vG.z * v.y, vG.y * v.y - vG.z * v.x); }
 // g: 0 to 1, chooses between the two sides that are nearest
-vec2 shotUv(float g) { return ((g < vG.x ? vF.zw : vF.xy) + turned(vU) * .5 * .985 + .5) / vec2(16., 34.); }`;
+vec2 shotUv(float g) { return ((g < vG.x ? vF.zw : vF.xy) + turned(vU) * .5 * .985 + .5) / vec2(${SHEET[0]}., ${SHEET[1]}.); }`;
 export const TREE_FS = `
 ${LEAF}
 ${PICK}
