@@ -5,6 +5,7 @@
 //                               none nearer than `from` metres: there it is the cocks one sees that crow
 //   turns(t0, t1, e, n, much, a, b)   -> [seconds]   the same for one cock at e, n; a, b: its number
 //   swell(i, j, t)              0..1  how loud the tree in square i, j sings
+//   trees(E, N)                 [{ i, j, e, n, d }]   the trees that sing, nearest first
 //   ride(i, j, t)               { x, z: metres from its yard, v: m/s, up: 0..1 how far the throttle is open } or null
 //   new Fields(desk, toScene)   .look(ear, E, N, t, w, pace)   twice a second; w: the world of js/mod/sound.js, pace: how fast the player walks
 //                               .shift()                    the scene has a new origin
@@ -52,6 +53,20 @@ export function cocks(t0, t1, E, N, much, from = 0) {
 // ---- cicadas ----
 const WOOD = 48, // metres from one singing tree to the next
   SONG = 58; // seconds from swell to swell
+// the singing trees round E, N, nearest first
+export function trees(E, N) {
+  const I = floor(E / WOOD),
+    J = floor(N / WOOD),
+    L = [];
+  for (let i = I - 3; i <= I + 3; i++)
+    for (let j = J - 3; j <= J + 3; j++) {
+      if (dice(726, i, j) > 0.42) continue;
+      const e = (i + dice(727, i, j)) * WOOD,
+        n = (j + dice(728, i, j)) * WOOD;
+      L.push({ i, j, e, n, d: hypot(e - E, n - N) });
+    }
+  return L.sort((a, b) => a.d - b.d);
+}
 export function swell(i, j, t) {
   // a patch of the wood sings together, the next one at another time
   const p = floor(i / 5),
@@ -127,18 +142,7 @@ export class Fields {
     const much = w.cicadas ?? 0,
       all = new Map();
     if (much > 0.05) {
-      const I = floor(E / WOOD),
-        J = floor(N / WOOD),
-        L = [];
-      for (let i = I - 3; i <= I + 3; i++)
-        for (let j = J - 3; j <= J + 3; j++) {
-          if (dice(726, i, j) > 0.42) continue;
-          const e = (i + dice(727, i, j)) * WOOD,
-            n = (j + dice(728, i, j)) * WOOD;
-          L.push({ i, j, e, n, d: hypot(e - E, n - N) });
-        }
-      L.sort((a, b) => a.d - b.d);
-      for (const { i, j, e, n, d } of L.slice(0, this.places())) {
+      for (const { i, j, e, n, d } of trees(E, N).slice(0, this.places())) {
         const key = `${i},${j}`;
         // somebody walks past underneath: not a sound for a quarter of a minute
         if (d < 9 && pace > 0.5) this.hush.set(key, t + 15);

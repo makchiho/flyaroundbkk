@@ -408,7 +408,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `ui.go` n 1, -32 at 3 m, to 200 m
 
 ## band
-- `band.north` goes on, -27 at 4 m, to 130 m
+- `band.north` goes on, -24 at 4 m, to 130 m
 
 ## engines
 

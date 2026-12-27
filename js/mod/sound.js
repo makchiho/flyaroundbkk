@@ -863,7 +863,7 @@ function famous(ear, now) {
         all.add(key);
         const l = steady.get(key);
         if (l) l.set(at);
-        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
+        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));
       }
     });
   };

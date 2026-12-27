@@ -23,7 +23,7 @@ const pong = (sr, f, v) => modes(0.6, sr, [[f, 0.42, v], [f * 1.52, 0.2, 0.4 * v
   };
 export const north = {
   // k: another order of the lines and other mistakes
-  'band.north': { n: 2, loop: true, level: -27, ref: 4, reach: 130, sr: 24000, make(sr, r, k) {
+  'band.north': { n: 2, loop: true, level: -24, ref: 4, reach: 130, sr: 24000, make(sr, r, k) {
     const order = ['abac', 'cabc'][k % 2],
       beats = order.length * 16,
       d = new Float32Array(floor(beats * BEAT * sr)),

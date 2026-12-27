@@ -512,7 +512,13 @@ export class Loop {
       src.connect(line.g);
       count.tell?.(this.name, this.v.loud);
       // at a whole sample, or every one of them has to be mixed from two
-      src.start(0, this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate);
+      const now = this.how.time?.(); // music is at the same bar for everybody
+      src.start(
+        0,
+        now !== undefined
+          ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
+          : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
+      );
       b.busy++;
       this.real = { line, src, b };
       this.weigh();
