@@ -512,6 +512,10 @@ const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
   movers = new Map();
 function vehicle(name, ride, place) {
   const old = cars.get(name);
+  if (ride === null) {
+    if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
+    return void cars.delete(name);
+  }
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
@@ -593,7 +597,8 @@ function pose(key, e, n, yaw, v) {
     a = PI / 2 - yaw;
   Object.assign(m, { E: e, N: n, yaw, v });
   if (m.loose) return ((m.led = true), m.loose(m));
-  const y = SPECS[m.id].water ? (solid.wet(x, z) ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
+  // under a bridge no water is found: as high as before
+  const y = SPECS[m.id].water ? (solid.wet(x, z) ?? m.stand?.y ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
   if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] });
   const s = m.stand;
   Object.assign(s, { x, z, y: s.y + (y - s.y) * 0.4, a: s.a + turn(a - s.a) * 0.3, v, va: 0 });

@@ -1,5 +1,12 @@
 // Bangkok's corners and the river plain: small things, taken home.
 import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+// both of them on the bank below the bridge, his boat behind them
+const FINISH = {
+  at: 'saensaep-end',
+  cast: { jit: [-0.9, 2.2, 160], yot: [0.9, 2.4, -150] },
+  you: [0, 0, 0],
+  stands: [['yot', 'longtail', 'saensaep-moor']],
+};
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -73,35 +80,74 @@ export default [
     online: { n: [1, 6], how: 'versus' },
     gives: { baht: 600, outfit: 'win-vest' },
     steps: [
-      meet('jit', 'saensaep-win', ['คุยกับพี่จิต วินมอเตอร์ไซค์', 'Talk to Jit at the taxi rank'], [
-        ['jit', 'ผัวขับเรือ ฉันขับวิน กินข้าวไม่เคยสงบ', 'My husband drives the canal boat. I drive this. Dinner is never peaceful.'],
-        ['jit', 'เขาว่าคลองไม่มีไฟแดง ฉันว่าคลองไม่มีทางลัด', 'He says canals have no red lights. I say canals have no shortcuts.'],
-        ['jit', 'วันนี้หลังฉันไม่ดี เธอขี่แทน อย่าให้ฉันแพ้ในบ้านตัวเอง', 'My back’s bad today. You ride. Don’t make me lose in my own home.', { act: 'give' }],
-      ], { scene: { hour: 17.2 } }), // prettier-ignore
-      ride('scooter', 'saensaep-win', { as: 'win' }),
-      race('pon', ['saensaep-win', 'saensaep-mid', 'saensaep-end'], {
-        kind: 'scooter',
+      meet(
+        'jit',
+        'saensaep-win',
+        ['คุยกับพี่จิต วินมอเตอร์ไซค์ ริมคลองแสนแสบ', 'Talk to Jit, on the bank of the canal'],
+        [
+          ['jit', 'ผัวขับเรือ ฉันขับวิน กินข้าวไม่เคยสงบ', 'My husband drives the canal boat. I drive this. Dinner is never peaceful.'],
+          ['yot', 'คลองไม่มีไฟแดง', 'A canal has no red lights.', { look: 'jit' }],
+          ['jit', 'คลองไม่มีทางลัด เก้าปีแล้ว!', 'A canal has no shortcuts. Nine YEARS, Yot!', { look: 'yot' }],
+          ['jit', 'วันนี้หลังฉันไม่ดี เธอขี่แทน อย่าให้ฉันแพ้ในบ้านตัวเอง', 'My back’s bad today. You ride. Don’t make me lose in my own home.', { act: 'give' }],
+        ],
+        {
+          scene: {
+            hour: 16.2,
+            at: 'saensaep-win',
+            cast: { jit: [-0.9, 1.1, 150], yot: [1.1, 1.3, -150] },
+            you: [0, -1.1, 0],
+            stands: [['yot', 'longtail', 'saensaep-boat']],
+            shots: { 0: ['spot', [3.6, -4, 1.9], [-0.9, 3, 0.9], 50, 0.4], 1: ['close', 'yot'], 2: ['spot', [2.9, -1.2, 1.6], [-0.1, 1.3, 1.3], 40, 0.2], 3: ['close', 'jit'] },
+          },
+        },
+      ), // prettier-ignore
+      ride('scooter', 'saensaep-bike', { as: 'win' }),
+      race('yot', ['saensaep-win', 'saensaep-mid', 'saensaep-end'], {
+        kind: 'longtail',
+        other: ['saensaep-boat', 'saensaep-moor'],
         by: 'scooter',
-        pace: 11.5,
+        pace: 10,
         lost: 'lost',
-        goal: ['ไปถึงท่าปลายทางก่อนเรือ', 'Beat the boat to the last pier'],
+        r: 14,
+        goal: ['ไปถึงสะพานอโศกก่อนเรือ', 'Beat the boat to the Asok bridge'],
         music: 'race',
         talk: [
           [['jit', '(วิทยุ) เขาออกแล้ว! คนลงเรือยังไม่ทันนั่งเลย!', '(radio) He’s off! They haven’t even sat down yet!', { at: 0 }]],
           [['jit', '(วิทยุ) ฟุตบาทไม่ใช่ถนนนะ ฉันถือ', '(radio) The pavement is not a road. I’m strict about that.', { at: 0.4 }]],
-          [['jit', '(วิทยุ) เห็นหลังคาเรือไหม โบกมือให้เขา ช้า ๆ', '(radio) See his roof? Wave. Slowly.', { at: 0.75 }]],
+          [
+            [
+              'jit',
+              '(วิทยุ) เร็วอีก! ...ไม่ใช่เธอ ฉันพูดกับ... ช่างเถอะ',
+              '(radio) Faster! ...Not you. I was talking to... never mind.',
+              { at: 0.7 },
+            ],
+          ],
         ],
       }),
-      say(['jit', 'ชนะ! คืนนี้ฉันเลือกช่อง!', 'WON! Tonight I choose the channel!']),
+      scene(
+        FINISH,
+        ['jit', 'ชนะ! คืนนี้ฉันเลือกช่อง!', 'WON! Tonight I choose the channel!', { act: 'cheer' }],
+        ['yot', 'ฉันจอดรับแม่ค้าสองท่า', 'I stopped twice. For ladies with shopping.'],
+      ),
       jump('end'),
       label('lost'),
-      say(['jit', 'แพ้สิบวินาที เดี๋ยวจะบอกเขาว่าเธอเป็นนักท่องเที่ยว', 'Ten seconds. I’ll tell him you were a tourist.']),
+      scene(
+        FINISH,
+        ['yot', 'อ้าว มาแล้วเหรอ กินข้าวหรือยัง', 'Oh. You’re here. Have you eaten?'],
+        ['jit', 'เธอเป็นนักท่องเที่ยว ไม่นับ!', 'They’re a tourist, Yot. It doesn’t COUNT.', { look: 'yot' }],
+      ),
       label('end'),
-      say([
-        'jit',
-        'เอาเสื้อวินไป ใส่แล้วรถทุกคันจะหลบ หรือไม่หลบ ลองดู',
-        'Take a vest. Wear it and every car makes way. Or doesn’t. Try it.',
-      ]),
+      scene(
+        {
+          ...FINISH,
+          keep: true,
+          shots: { 0: ['close', 'yot'], 1: ['close', 'jit'], 3: ['spot', [-5.5, -3.2, 2], [0.8, 4, 0.6], 52, 0.4] },
+        },
+        ['yot', 'ถามเขาสิ ว่าเขามายังไง', 'Ask her how she got here.', { look: 'jit' }],
+        ['jit', '...', '...', { wait: 2.4 }],
+        ['jit', '...เรือ', '...By boat.', { mood: 'soft' }],
+        ['jit', 'ก็หลังฉันไม่ดี! เอาเสื้อวินไป แล้วห้ามบอกใคร', 'My BACK is bad! Here, have a vest. And tell nobody.', { act: 'give' }],
+      ),
     ],
   }),
   side({

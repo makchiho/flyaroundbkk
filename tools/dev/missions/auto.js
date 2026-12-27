@@ -73,7 +73,7 @@ export function auto(id, o = {}) {
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             const v = me.v;
             H.gas = v < (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.abs(off) > 0.6 ? 4 : 11) ? 0.8 : 0;
-            H.brake = d < 14 && v > (s.lane ? 4.6 : 3);
+            H.brake = s.do !== 'race' && d < 14 && v > (s.lane ? 4.6 : 3);
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
@@ -107,7 +107,8 @@ export function auto(id, o = {}) {
 }
 // on a narrow way the hands follow the way itself, five metres ahead, not the light further on
 function along(r, me) {
-  const w = play.mode === 'drive' && r.step_.lane && r.m?.lane;
+  const race = r.step_.do === 'race' && r.m?.road?.p,
+    w = play.mode === 'drive' && (race || (r.step_.lane && r.m?.lane));
   if (!w) return null;
   let best = 1e9,
     at = null;
@@ -118,6 +119,12 @@ function along(r, me) {
         d = Math.hypot(E - me.E, N - me.N);
       if (d < best) ((best = d), (at = i + t - 1));
     }
+  if (race) {
+    // in a street some metres to the left of its middle, as everybody drives
+    const s = r.m.road.along(me.E, me.N, r.m.mine).s,
+      q = r.m.road.pose(s + 6 + me.v * 0.9);
+    return { E: q[0] - Math.cos(q[2]) * 2.2, N: q[1] + Math.sin(q[2]) * 2.2, h: 0, r: 1, kind: 'go' };
+  }
   const j = Math.min(w.length - 1.001, at + 0.85),
     i = Math.floor(j),
     t = j - i;

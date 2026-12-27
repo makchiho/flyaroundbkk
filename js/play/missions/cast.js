@@ -332,6 +332,7 @@ export const GUESTS = {
     low: ['trousers', '7a1f2a'],
     hair: ['long', '15110f'],
   }), // the villain of the same company
+  yot: one('พี่ยศ', 'Yot', 'man', 44, { top: ['polo', '2f6fb0'], low: ['trousers', '2c2f38'] }), // canal boat, her husband
   jit: one('พี่จิต', 'Jit', 'woman', 39, { top: ['vest', 'df7f34'], wear: ['helmet'] }), // motorcycle taxi, boat race
   nok: one('น้องนก', 'Nok', 'girl', 13, { top: ['school blouse', 'f5f4f1'] }),
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market

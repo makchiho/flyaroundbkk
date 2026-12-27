@@ -215,6 +215,8 @@ export class Run {
   }
   stage(spec) {
     this.staged = true;
+    // what is moored or parked there: [name, ride, place]
+    for (const [name, ride, at] of spec.stands ?? []) (this.W.mover(name, null), this.W.vehicle(name, ride, at));
     this.W.scene(spec, this);
   }
   unstage() {
@@ -564,7 +566,7 @@ export const DO = {
       // the places on the way, one after the other: a race counts along its way, so nobody is sent straight to the finish
       if (!m.gates) {
         let from = 0;
-        m.gates = s.path.slice(1, -1).map((at) => ({ at, s: (from = M.path.along(W.at(at).E, W.at(at).N, from).s) }));
+        m.gates = s.path.slice(1, -1).map((at) => ({ at, s: (from = m.road.along(W.at(at).E, W.at(at).N, from).s) }));
       }
       const was = m.gate,
         g = m.gates.find((q) => m.mine < q.s - 25),
@@ -573,12 +575,12 @@ export const DO = {
       if (was !== undefined && was !== m.gate) W.cue('gate');
       run.mark(next, 'go', g ? 30 : reach(s, W.me), g?.at ?? s.path.at(-1));
       ui.route = { E: next.E, N: next.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
-      const ahead = m.mine - M.s;
+      const ahead = m.mine - M.s / m.share;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
-      m.p = m.mine / M.path.long;
+      m.p = m.mine / m.road.long;
       // a round course ends where it begins
-      if (gap(W.me, end) < reach(s, W.me) && m.mine > M.path.long * 0.8) return ((run.vars.won = true), true);
+      if (gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
         if (m.late <= 1.5) return;
@@ -903,15 +905,22 @@ function pursue(run, s, m, mood, start = 0) {
   const key = s.rival ?? s.whom,
     kind = s.kind ?? 'blackpickup';
   m.key = key;
+  run.W.vehicle(key, null); // it was lying there already
   run.W.mover(key, { kind, who: s.driver ?? key });
-  run.way(s.path, kind, (path) => {
+  // other: a rival with a way of its own, a boat beside the street; how far each has come counts by the share of the way
+  let road = null;
+  run.way(s.path, kind, (path) => (road = path));
+  run.way(s.other ?? s.path, kind, (path) => {
     if (run.step_ !== s) return;
-    const me = path.along(run.W.me.E, run.W.me.N);
+    road ??= path;
+    m.road = road;
+    m.share = path.long / road.long;
+    const me = road.along(run.W.me.E, run.W.me.N);
     m.M = run.movers[key] = new Mover(
       path,
       s.pace ?? RIDES[kind].pace,
       mood,
-      mood === 'race' ? me.s + (s.start ?? 12) : max(me.s, 0) + start,
+      mood === 'race' ? me.s * m.share + (s.start ?? 12) : max(me.s, 0) + start,
     );
     m.mine = me.s;
   });
@@ -920,8 +929,8 @@ function moved(run, s, m, dt) {
   const { W } = run,
     M = m.M;
   if (!M) return null;
-  m.mine = M.path.along(W.me.E, W.me.N, m.mine).s;
-  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine, 1 - 0.06 * min(run.tries, 4));
+  m.mine = m.road.along(W.me.E, W.me.N, m.mine).s;
+  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine * m.share, 1 - 0.06 * min(run.tries, 4));
   else M.path.pose(M.s, M.out);
   // the line lies in the middle of the road: they keep to their side of it
   const l = s.left ?? 0;
