@@ -110,7 +110,8 @@ const uses = new Map(),
 play.use = (name, f) => uses.set(name, f);
 play.walkTo = (x, z, yaw, then) => then();
 play.on('stall', (what, s) => told.push(what + ' ' + s.kind));
-play.folk = { stall: (o) => (told.push('keeper'), { remove: () => told.push('off') }) };
+const come = () => (told.push('keeper'), { remove: () => told.push('off') });
+play.folk = { stall: come, put: come };
 roadside.init();
 await until(() => pile.kind('pole') >= 0 && roadside.isReady(), 'the sheets');
 const asked = (id) =>

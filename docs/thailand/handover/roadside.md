@@ -31,6 +31,9 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - Evening behind a beach: `bar` among the TRADES, strings of `bulbs` and `lightBox` where nothing else stands (`evening()` in `seafront.js`). A lamp with
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
 - `ramp`: the last 60 cm of a forecourt, down to the pavement; only where the plan has a pavement there, else the slab still ends in a step.
+- Who minds a stand: `minder()` in `stalls.js`. They stand, or sit where `stands.js` says `sit`; a seat may not be solid where they sit, as people are
+  pushed out of solid things. `tools/test/roadside.mjs` holds every keeper against their own stand, `tools/test/feet.mjs` looks for feet on
+  benches and tables in 21 streets (some 4 minutes).
 - No forecourt where the floor is more than 0.6 m (`HIGH` in `collect.js`) above the ground before a wall. What a household sets out stands behind the
   pavement where there is one (`household()` in `life.js`), except in old Bangkok.
 - What nobody lays or sets on a bank (`STEEP` in `index.js`): a slab on ground steeper than 24 %, tables, boards, scooters from about 30 % go 1,000 m
