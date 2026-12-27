@@ -20,7 +20,7 @@ export const FIELDS = [
     [-76.4, 36.6],
     [-84.9, 58.5],
     [-101.9, 49.7],
-  ], // under the terrace of the market // prettier-ignore
+  ], // the slope to the south-west // prettier-ignore
 ];
 // no trees on the roads, nor within four metres of them
 const strips = ROADS.flatMap((line) =>

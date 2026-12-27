@@ -209,7 +209,7 @@ export function piers(L, all, X = 0, Y = 0) {
     const thin = rail ? 0.65 : r * 0.8;
     for (const p of tries) {
       const side = (k) => {
-          for (let o = Math.max(wide - thin, 2); o < wide + REACH; o += 0.75)
+          for (let o = Math.max(wide - thin, 2); o < wide + REACH + (rail ? 6 : 0); o += 0.75)
             if (free(p.x + p.nx * (mid + o * k), p.y + p.ny * (mid + o * k), p.up, thin + 0.4)) return o;
           return 0;
         },

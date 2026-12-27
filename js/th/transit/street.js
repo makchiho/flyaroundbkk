@@ -1,7 +1,7 @@
 // Songthaews, tuk-tuks and the old open buses of the street, to wave down and ride along in: they drive where the traffic takes them (js/traffic/sim.js), and stop
 // when one asks. While the player sits in one, the traffic moves on before the camera is set, not after it, so that
 // nothing trembles.
-import { play, camera } from '../../play/index.js';
+import { play, solid, camera } from '../../play/index.js';
 import { SPECS } from '../../play/vehicles-specs.js';
 import { O, geo } from '../../land/frame.js';
 import { transit, poolFor } from './index.js';
@@ -9,6 +9,8 @@ import { emit } from './many.js';
 import { SEATS, WALK, FLOOR, DOOR } from './bus.js';
 import { aboard, off, doze } from './ride.js';
 import { COACH } from './coach.js';
+import { COOL } from './cool.js';
+import { livery } from './kinds.js';
 import { CITIES, lay, townAt, bound, ways, kerb } from './cities.js';
 import { land } from '../../land/index.js';
 const { cos, sin, hypot, abs, min, max, PI } = Math,
@@ -35,23 +37,18 @@ KIND.bus = {
 };
 // the coach between the cities
 KIND.coach = { label: { th: 'รถทัวร์', en: 'Coach' }, name: 'coach', model: COACH.coach };
+// the cooled ones of the city, and the electric ones
+KIND.cool = { label: { th: 'รถเมล์ปรับอากาศ', en: 'Air-conditioned bus' }, name: 'cool', model: COOL.cool };
+KIND.volt = { label: { th: 'รถเมล์ไฟฟ้า', en: 'Electric bus' }, name: 'volt', model: COOL.volt };
+const BUSES = [null, KIND.bus, KIND.cool, KIND.volt, KIND.coach]; // by the variant in js/traffic/sim.js
 const kindOf = (v) =>
-  v.k === 'bus'
-    ? v.vr === 1
-      ? KIND.bus
-      : v.vr === 4
-        ? KIND.coach
-        : null
-    : v.k === 'tuk'
-      ? KIND.tuk
-      : v.k === 'pickup' && v.vr === 2
-        ? KIND.pickup
-        : null;
+  v.k === 'bus' ? (BUSES[v.vr] ?? null) : v.k === 'tuk' ? KIND.tuk : v.k === 'pickup' && v.vr === 2 ? KIND.pickup : null;
 let Tr = null, // js/traffic.js
   folk = null,
   mine = null, // the vehicle one sits in
   wants = null, // one that has been waved to: { v, t }
-  off_ = false; // asked to stop
+  off_ = false, // asked to stop
+  gape = 0; // how far the doors of a cooled bus stand open, 0 to 1
 const pose = [0, 0, 0, 0];
 const NOWHERE = { th: 'ที่ที่ถนนพาไป', en: 'wherever the road goes' };
 let count = 0;
@@ -93,14 +90,14 @@ function trip(v) {
     here: (w) => (abs(w.v) < 0.25 ? { th: 'ริมถนน', en: 'at the roadside', E: w.E, N: w.N } : null),
     ahead: () => [],
     next: () => [],
-    beside,
+    beside: () => ashore(v),
     asks: off_ ? null : ask,
     naps:
       tour && !tour.there
         ? [{ label: { en: `Sleep until ${tour.to.en}`, th: `หลับจนถึง${tour.to.th}` }, use: () => (tour.t = LEG + 1) }]
         : null,
     end: () => {
-      const to = beside(v);
+      const to = ashore(v);
       mine = journey = null;
       off(to);
     },
@@ -140,8 +137,19 @@ function beside(v = mine ?? wants?.v) {
   const c = cos(v.an),
     s = sin(v.an),
     d = v.W / 2 + 0.75,
-    back = v.k === 'bus' ? (v.vr === 4 ? 2.2 : DOOR[0]) : v.k === 'tuk' ? -0.2 : -v.wb / 2 - 0.6;
+    back = v.k === 'bus' ? (v.vr === 4 ? 2.2 : (kindOf(v)?.model.door[0] ?? DOOR[0])) : v.k === 'tuk' ? -0.2 : -v.wb / 2 - 0.6;
   return { x: (v.x + v.rx) / 2 + c * back - s * d, z: -((v.y + v.ry) / 2 + s * back + c * d), y: v.h, yaw: PI / 2 - v.an };
+}
+// where one is set down: over the kerb if it is near, or the motorbikes that squeeze past push one along
+function ashore(v) {
+  const b = beside(v),
+    k = kerb(Tr.net.edges, b.x, -b.z, 14);
+  if (!k) return b;
+  // to the left of its side, never under it where it stands close to the kerb
+  const out = -(k[0] - b.x) * sin(v.an) + (-k[1] - b.z) * -cos(v.an);
+  // and on a bridge there is nothing over the edge
+  const there = out > 0 && hypot(k[0] - b.x, -k[1] - b.z) < 6.5 && abs(solid.ground(k[0], -k[1], b.y + 1).y - b.y) < 0.4;
+  return there ? { ...b, x: k[0], z: -k[1] } : b;
 }
 const ask = () => (off_ = true);
 // brakes gently, and stands for as long as it takes
@@ -158,6 +166,7 @@ export function take(v) {
   mine = v;
   wants = null;
   off_ = false;
+  gape = 1;
   v.held = 0;
   if (!aboard(trip(v), { part: 0, seat: true })) mine = null;
   // out of the window at once
@@ -286,11 +295,12 @@ export function tours() {
   }));
 }
 
+const PAINTS = { 4: 'busBlue', 2: 'busSun', 6: 'busLeaf' }; // by the second colour
 const W0 = { v: 0, E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
 /** the bus one sits in, with an inside; that of the traffic stays away meanwhile */
 export function draw() {
   if (mine?.k !== 'bus') return;
-  const p = poolFor(mine.vr === 4 ? 'coach' : 'bus', 0);
+  const p = poolFor(kindOf(mine)?.name ?? 'bus', 0);
   mine.own = !!p;
   if (!p) return;
   const w = body(mine, W0);
@@ -302,11 +312,11 @@ export function draw() {
     w.a,
     w.pitch,
     w.roll,
-    0,
-    5 | (mine.br > 0.5 ? 8 : 0),
+    mine.vr === 3 ? livery.busSea : mine.vr === 2 ? (livery[PAINTS[mine.tone]] ?? livery.busBlue) : 0,
+    5 | 16 | (mine.br > 0.5 ? 8 : 0),
     mine.sd * 255,
     (mine.run ?? 0) % 500,
-    0,
+    gape - 1,
   );
 }
 /** once a frame */
@@ -315,6 +325,7 @@ export function update(dt) {
   const T = play.mode === 'aboard' ? transit.riding()?.trip : null;
   if (mine && T?.car !== mine) (go(mine), (mine.own = false), (mine = null), (off_ = false), (journey = null));
   if (mine && off_) stop(mine);
+  if (mine) gape = min(1, max(0, gape + (off_ && mine.v < 0.25 ? dt : -dt) / 0.9));
   if (!wants) return;
   const { v } = wants;
   wants.t += dt;
@@ -354,7 +365,7 @@ export async function init() {
     if (play.mode !== 'foot') return null;
     const q = near(m, 38);
     if (!q) return null;
-    if (q.v.k === 'bus') poolFor(q.v.vr === 4 ? 'coach' : 'bus', 0); // so that it is there when one gets on
+    if (q.v.k === 'bus') poolFor(kindOf(q.v).name, 0); // so that it is there when one gets on
     const { v } = q,
       k = kindOf(v),
       b = beside(v),

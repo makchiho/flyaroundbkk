@@ -59,6 +59,8 @@ const LOOPS = [
     ['metro.whine', { bus: 'own', cut: 900 }],
     ['metro.wheels', { bus: 'own', cut: 650 }],
     ['metro.air', { bus: 'own' }],
+    // another one that goes by a hand's breadth from the glass
+    ['metro.wheels', { bus: 'own', cut: 1900, slow: 0.12 }],
   ];
 export class Metro {
   constructor(desk, most = () => 2) {
@@ -129,6 +131,7 @@ export class Metro {
     return [h.x + (h.ux ?? 0) * s, h.y, h.z + (h.uz ?? 0) * s];
   }
   move(dt) {
+    let beside = 0;
     for (const h of this.here.values()) {
       h.v = max(0, h.v + h.a * dt);
       h.x += h.ux * h.v * dt;
@@ -142,10 +145,14 @@ export class Metro {
         h.loops[2].set({ gain: 0.75 });
         continue;
       }
+      // it is as long as it is: the rush stands while its cars go by, and is gone at a stroke
+      const e = this.desk.ear;
+      beside = max(beside, cl((14 - hypot(x - e.x, z - e.z)) / 7) * cl((14 - abs(y - e.y)) / 7) * cl(h.v / 14));
       h.loops[0].set({ x, y, z, gain: (0.12 + 0.88 * works) * cl(h.v * 2), pitch: sings(h.v) / 510 });
       // standing, there is still the air of its cooling
       h.loops[1].set({ x, y, z, gain: 0.1 + 0.9 * cl(h.v / 19) ** 0.9, pitch: 0.7 + 0.5 * cl(h.v / 22) });
     }
+    for (const h of this.here.values()) if (h.mine) h.loops[3].set({ gain: 2.6 * beside, pitch: 1.25 });
   }
   shift(dx, dz) {
     for (const h of this.here.values()) Object.assign(h, { x: h.x + dx, z: h.z + dz, x0: h.x0 + dx, z0: h.z0 + dz });

@@ -75,12 +75,16 @@ for wkb, c, levels in zip(R["geometry"].to_pylist(), R["class"].to_pylist(), R["
             turn = np.degrees(np.arctan2(b.y - a.y, b.x - a.x) - np.arctan2(v.y - u.y, v.x - u.x)) % 180
             if 20 < turn < 160:
                 found.setdefault(runs[i]["id"], []).append([round(runs[i]["s"] + s, 1), round(turn), KIND[c][1], KIND[c][0]])
+# where the game's own map has no such road, barriers would stand in the open country: line, from, to
+NOT = [("north", 637500, 637560)]
 # two carriageways, or a road and the footpath beside it, are one crossing
 out = {}
 for k, L in found.items():
     L.sort()
     J = []
     for s, a, w, r in L:
+        if any(k == n and lo < s < hi for n, lo, hi in NOT):
+            continue
         q = J[-1] if J else None
         if q and s - w / 2 < q[0] + q[2] / 2 + 3:
             lo, hi = min(q[0] - q[2] / 2, s - w / 2), max(q[0] + q[2] / 2, s + w / 2)
