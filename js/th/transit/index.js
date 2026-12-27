@@ -11,7 +11,7 @@ import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { BOATS } from './boats.js';
-import { cuts, ground as grounds } from './waiting.js';
+import { cuts, long, ground as grounds } from './waiting.js';
 import { LIFT, init as elevators } from './elevator.js';
 import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
@@ -439,7 +439,8 @@ async function put(key, l, q) {
     h0 = railTop(l, q.s),
     bends = {};
   // the line as the station sees it: x up the line, z to its right
-  for (let x = -140; x <= 140; x += 10) {
+  const reach = Math.max(140, Math.ceil(long(q) / 10) * 10 + 10);
+  for (let x = -reach; x <= reach; x += 10) {
     c.at(q.s + x, Q);
     const e = Q[0] - e0,
       n = Q[1] - n0;
@@ -454,9 +455,10 @@ async function put(key, l, q) {
       rank: q.rank,
       side: -q.side,
       uv: board(q.th, q.en, 'old'),
-      apart: l.apart(q.s),
+      apart: l.apart(l.hand.hall?.at === q.en ? l.hand.hall.to + 60 : q.s),
       cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
+      half: long(q),
       plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
       bends,

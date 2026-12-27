@@ -39,11 +39,18 @@ const RULES = {
 //   rails: [from, to] where only rails and trains are ours, `high` metres above the sea;
 //   straight: [from, to, a point, another, blend]: dead straight there along the line through two points of the country, easing in and out over so many metres;
 //   first: where the middle of a train stands at the beginning of the line;
+//   hall: { at: a station in a hall built by hand that has its own platforms, up to `to` metres of the line; apart: how far its tracks lie from the middle there; half: how far ours go to either side of the station; many: people who wait }
 //   plain: stations of which we lay the platforms and nothing else
+const HUA = {
+  // the bay at the left of the old terminus (js/th/hua-lamphong): 6.7 m between two platforms, 10.85 m beside the middle of the hall
+  straight: [0, 82, [-1507.596, -577.535], [-1495.475, -496.436], 60],
+  hall: { at: 'Bangkok', to: 73, apart: 1.75, half: 190, many: 26 },
+  plain: ['Bangkok'],
+};
 const HANDS = {
   // at the old terminus the longest train stands with its engine three metres from the buffers
-  east: { first: 97 },
-  pattaya: { first: 106 },
+  east: { first: 97, ...HUA },
+  pattaya: { first: 106, ...HUA },
   silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
@@ -207,9 +214,11 @@ export class Line {
   }
   // how far each of the two tracks lies from the middle: 0 on single track
   apart(s) {
-    const o = this.on && this.same(s);
+    const o = this.on && this.same(s),
+      H = this.hand.hall;
     if (o && o[0].pairs) return o[0].apart(o[1]);
-    for (const [a, b, d] of this.pairs) {
+    for (const [a, b, wide] of this.pairs) {
+      const d = H && s < H.to + 60 ? H.apart + (wide - H.apart) * smooth((s - H.to) / 60) : wide;
       if (s < a - 70) return 0;
       if (s <= b + 70) return d * smooth((s - a + 70) / 70) * smooth((b + 70 - s) / 70);
     }

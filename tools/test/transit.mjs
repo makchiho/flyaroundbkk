@@ -57,7 +57,8 @@ for (const L of lines) {
       checked++;
       const m = L.apart(a),
         n = L.apart(b);
-      ok(m > 1.9 && n > 1.9, L.id, 'face to face at', a.toFixed(0), b.toFixed(0), 'tracks', m.toFixed(1), n.toFixed(1), 't', t);
+      // a carriage is 2.82 m wide: in the hall at Bangkok the tracks lie as close as they can
+      ok(m > 1.7 && n > 1.7, L.id, 'face to face at', a.toFixed(0), b.toFixed(0), 'tracks', m.toFixed(1), n.toFixed(1), 't', t);
     }
   }
 }
