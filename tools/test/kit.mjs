@@ -110,11 +110,12 @@ check(hits(s, 0, -1, 0, 1, 0.05, 0.25) && !hits(s, 0, -1, 0, 1, 0.32, 1.7), 'a s
 // ---- what the shader may leave out before the camera (veiled): cloth and loose things, never a part of a figure ----
 for (const pose of ['earth', 'meditation', 'standing', 'walking', 'reclining']) {
   const g = new Shape(2);
-  buddha(g, 1.6, { pose, robe: 0xd98026 });
+  F.buddha(g, 1.6, { pose, robe: 0xd98026 });
+  const own = g.n;
   g.ink('cloth', 0xc83428).box(3, 0, 0, 1, 2, 0.02);
   const odd = (from, to) => { let n = 0; for (let i = from; i < to; i++) n += g.E[i * 4 + 1] & 1; return n; }; // prettier-ignore
-  check(odd(0, g.n - 24) === 0, 'no part of an image comes apart:', pose);
-  check(odd(g.n - 24, g.n) === 24, 'a cloth beside it does');
+  check(own > 0 && odd(0, own) === 0, 'no part of an image comes apart:', pose);
+  check(odd(own, g.n) === g.n - own, 'a cloth beside it does');
 }
 // ---- where it stands ----
 for (const yaw of [0, 33, 90, 270]) {
