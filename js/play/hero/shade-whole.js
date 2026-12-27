@@ -67,9 +67,9 @@ uniform vec4 uMouth, uChin;  // the line between the lips: its height, half as w
 uniform vec4 uCollar;        // its colour; 1: a neck in an open collar, whose edge is painted ragged on both
 vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
-  // whatever is dark on the forehead itself; the strand hangs some millimetres before it
+  // whatever is dark on the forehead itself; the strand hangs some millimetres before it, and the back of the head lies behind it too
   float in_ = smoothstep(-.002, .002, min(min(vB.x - uFleck.x, uFleck.y - vB.x), min(vB.y - uFleck.z, uFleck.w - vB.y)));
-  float on = uBrow.w * in_ * (1. - smoothstep(.004, .006, vB.z - uBrow.x - uBrow.y * vB.x * vB.x - uBrow.z * vB.y));
+  float on = uBrow.w * in_ * step(.03, vB.z) * (1. - smoothstep(.004, .006, vB.z - uBrow.x - uBrow.y * vB.x * vB.x - uBrow.z * vB.y));
   a = mix(a, skin, on * (1. - smoothstep(.6, .88, dot(a, EYE) / dot(skin, EYE))));
   // lips: a line, a darker upper lip, a fuller lower one
   float t = vB.x / max(uMouth.y, .001), wide = 1. - smoothstep(.8, 1.05, abs(t)), y = vB.y - uMouth.x - uMouth.z * t * t, bow = sqrt(max(1. - t * t, 0.));
