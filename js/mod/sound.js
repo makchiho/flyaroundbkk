@@ -48,6 +48,7 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
 import { roofsOf } from '../th/transit/places.js';
@@ -109,6 +110,7 @@ export function init() {
     lake.shift();
     underway.shift();
     metro.shift(dx, dz);
+    lifts.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -522,6 +524,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
+  lifts = new Lifts(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
@@ -548,6 +551,7 @@ function others(ear) {
   }
   lid = carriage();
   above(ear);
+  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
@@ -838,7 +842,7 @@ function survey(now, up, under) {
     up,
     high: land.at(ear.x, ear.z),
     sea,
-    still,
+    still: afloat() ? 5 : still,
     stream: stream < 1e8 ? stream : undefined,
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
@@ -1028,10 +1032,13 @@ const words = new Map(),
     if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
     return n;
   };
+/** water on all sides within 150 m: a village on stilts, a boat, the end of a long pier */
+const afloat = () => !!shore && (world?.near?.water ?? 0) > 0.85;
 // Each wave where the sand is nearest, one after the other, as slowly as the wind lets them. A beach is a line, not a point: twice as far away
 // it is only 3 dB softer, and a wave does not break everywhere at once.
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;
+  if (afloat()) return; // nothing to break on: it laps under the boards
   // the south-west monsoon throws itself on the Andaman side from May to October
   const swell =
       world.wind +

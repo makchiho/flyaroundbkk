@@ -153,6 +153,19 @@ S[y-ping]='{"at":[99.004123,18.787238],"hour":19.5,"sec":75,"warm":0,"js":"retur
 # the guitars of Bangla Road: the three by the arch from where one arrives, the one alone from before
 S[g-three]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars()"}'
 S[g-one]='{"at":[98.295,7.894],"hour":21,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).guitars([224.5, 59.1, 4.2], true)"}'
+# ten more places, where one arrives
+S[e-erawan-falls]='{"at":[99.143212,14.367397],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"erawan-falls\")"}'
+S[e-floating-market]='{"at":[99.95941,13.519457],"hour":8.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"floating-market\")"}'
+S[e-hua-lamphong]='{"at":[100.516714,13.7387],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-lamphong\")"}'
+S[e-ko-panyee]='{"at":[98.503,8.3355],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"ko-panyee\")"}'
+S[e-phuket-old-town]='{"at":[98.3892,7.885],"hour":18.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phuket-old-town\")"}'
+S[e-pai-springs]='{"at":[98.476008,19.307405],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"pai-springs\")"}'
+S[e-sala-kaeo-ku]='{"at":[102.7825449,17.8873677],"hour":10,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sala-kaeo-ku\")"}'
+S[e-sam-phan-bok]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\")"}'
+S[e-sanctuary]='{"at":[100.88913,12.97277],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sanctuary\")"}'
+S[e-hua-hin-night]='{"at":[99.955852,12.571233],"hour":20,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-hin-night\")"}'
+# before a glass lift of an elevated station
+S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'

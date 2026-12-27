@@ -329,6 +329,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.fold` n 6, -30 at 2.5 m, to 60 m
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
+## lift
+- `lift.ding` n 2, -33 at 2 m, to 35 m
+- `lift.hum` goes on, -38 at 2 m, to 35 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 
@@ -447,7 +451,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## street
 - `street.trio` goes on, -23 at 4 m, to 70 m
-- `street.alone` goes on, -26 at 3.5 m, to 70 m
+- `street.alone` goes on, -24 at 3.5 m, to 70 m
 
 ## clap
 - `clap.few` n 3, -30 at 3 m, to 50 m

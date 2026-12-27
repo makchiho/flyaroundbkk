@@ -25,6 +25,8 @@ import { starts } from '../../js/sound/hall.js';
 import { BUSK, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
+import { Lifts } from '../../js/sound/lifts.js';
+import { lift } from '../../js/th/transit/elevator.js';
 import { Buskers } from '../../js/sound/buskers.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
@@ -506,6 +508,25 @@ assert(whole.length > 18 && whole.length < 26);
   const d = BANK['street.trio'].make(24000, dice(4), 0);
   const loud = (a, z) => Math.sqrt(d.subarray(a * 24000, z * 24000).reduce((s, v) => s + v * v, 0) / ((z - a) * 24000));
   assert(loud(BUSK.long - 0.6, BUSK.long) < 0.08 * loud(0, 10), 'the last bar dies away');
+}
+
+// a glass lift: a hum from end to end, two notes at each, and quiet when nobody is near
+{
+  const heard = [],
+    on = new Set(),
+    desk = { shot: (n) => heard.push(n), Loop: class { constructor(n) { on.add(this); } set() {} stop() { on.delete(this); } } }, // prettier-ignore
+    shaft = { id: 'a', no: 3, rise: 6, o: { E: 0, N: 0 } },
+    lifts = { all: () => [shaft], place: (s, t, o) => ((q) => Object.assign(o, { E: 0, N: 0, h: q.up * 6, stop: q.stop }))(lift(t, s.rise, s.no)) }, // prettier-ignore
+    l = new Lifts(desk),
+    same = (x, z) => [x, -z];
+  for (let t = 1000; t < 1200; t += 0.5) {
+    l.look({ x: 3, y: 0, z: 0 }, lifts, t, same, same);
+    assert.equal(on.size, lift(t, 6, 3).stop < 0 ? 1 : 0);
+  }
+  const dings = heard.filter((n) => n === 'lift.ding').length;
+  assert(dings >= 10 && dings <= 13 && Math.abs(heard.length - 3 * dings) <= 2);
+  l.look({ x: 60, y: 0, z: 0 }, lifts, 1200, same, same);
+  assert(!on.size && !l.here.size);
 }
 
 // ---- the radio ----
