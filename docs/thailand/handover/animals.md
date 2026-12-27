@@ -48,6 +48,10 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 ```
 `city.js` gives `goto_`, `fill_`, `who_`, `find_`, `to_` and the free eye `eye_([x,y,z],[x,y,z],{fov})`. Start the browser anew after a change; the tool empties its cache. When a place has moved the origin, scene coordinates noted before are worthless: ask `world.js` again.
 
+## An animal led from outside
+
+`play.animals.puppet({ kind: 'pony', coat: 0, seed, scale })` gives `{ put(x, y, z, yaw, speed, dt), gone() }`: call `put` every frame with the middle of the body on the ground in scene metres; yaw 0 looks east, against the clock. The feet follow from how it is led (walk 1.6 m/s, trot 3 m/s); after three seconds of standing it tips one hind hoof. It moves with the scene when the origin shifts, so read `beast.x` again rather than keeping old numbers. `coat` is 0 bay, 1 chestnut, 2 dark, or four colours [body, legs and mane, belly, muzzle]; the sun makes brown coats much brighter, so choose them dark. Shoulder 1.3 m. Picture: `animals-pony.jpg`.
+
 ## Seen, and not seen
 - **City:** dogs, cats, sparrows, pigeons, mynas in Yaowarat by day and evening; monitors before the swan boats of Lumphini; swallows on the wires of Si Lom at dusk.
 - **Country:** the macaques of Phra Prang Sam Yot on plinth, lawn and running; bats out of Khao Luk Chang; fireflies in the trees of Amphawa; the reef of Ko Tao from above, in the water and looking up.
