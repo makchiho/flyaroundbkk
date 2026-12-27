@@ -17,6 +17,7 @@
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
 //      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
+import { ways } from '../../traffic/isles.js';
 import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
@@ -104,6 +105,9 @@ export function furnish({
   C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false, seed } = {}) => {
     const s = Array.isArray(size) ? size : [size, size, size],
       h = hash(x * 10, y * 10, 9);
+    const go = ways(ME + x, MN + y); // islands without cars or motorbikes
+    if (!go.trucks && /^(pickup|fruitTruck|caneTruck|carport)$/.test(name)) return;
+    if (!go.bikes && /^(scooter|winStand)$/.test(name)) return;
     if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
     // every third scooter carries something, every second table has stools of its own colour
     if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
