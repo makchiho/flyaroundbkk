@@ -91,6 +91,7 @@ export class Figure {
       uStride: v(new THREE.Vector2()),
       uSwirl: v(0),
       uTwist: v(0),
+      uReach: v(new THREE.Vector2()),
       uBow: v(0),
       uSoaked: v(0),
       uBare: v(0),

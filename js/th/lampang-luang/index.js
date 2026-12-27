@@ -105,7 +105,6 @@ function greatHall(P) {
     yield;
     // the golden tower at its end, in it the image of the Lan Thong
     g.at(0, 0.95, -13.4, 0, 1, (g) => tower(g, 7.4));
-    if (g.fine) for (const s of [-1, 1]) g.at(s * 4.6, 0.95, -14.4, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }));
     if (g.fine) g.at(0, 0.95, -9.9, 0, 1, (g) => (g.ink('door', 0x5a1410, { age: 0.3 }).box(0, 0, 0, 3.4, 0.7, 0.7), g.at(0, 0.7, 0, 0, 1, (g) => offerings(g, 3)))); // prettier-ignore
     // a pulpit of gilded wood between the columns
     g.at(4.2, 0.95, -4, -90, 1, (g) => {
@@ -115,6 +114,8 @@ function greatHall(P) {
     });
     g.pop();
   });
+  // the altars are parts of their own: nobody sees every lotus of them from the other end of the hall
+  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 4.6, 0.95, 3, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }))); // prettier-ignore
   for (const z of [6, 16, 26]) for (const s of [-1, 1]) P.lamp(s * 3.4, 3.7, z, 0.45, 0xffc478, { spark: false });
   P.lamp(0, 3.4, 8, 0.8, 0xffb458, { spark: false });
 }
@@ -184,19 +185,20 @@ function chedi(P) {
 
 // ---- the lesser halls: to the north the open Nam Taem hall, to the south the closed hall of the Buddha, the others behind and before ----
 function halls(P) {
-  const at = (name, x, z, turn, o, inside, near = 70) =>
+  const at = (name, x, z, turn, o, inside, near = 70, more) => {
     P.part(name, { near, close: 5 }, function* (g) {
       g.push().move(x, 0, z).turn(turn);
       const H = vihara(g, { floor: 0.7, porch: [1, 0], front: 1, steps: 2, altar: false, dress: null, brow: 0.7, walls: OLD, ...o, columns: { r: 0.22, ...POST }, roof: { ...ROOF, front: 1, back: 1, chofaHeight: 1.6, ...o.roof } }); // prettier-ignore
       yield;
-      inside?.(g, H, o);
+      more?.(g, H, o);
       g.pop();
     });
+    P.part('altar of the ' + name, { near: 34, close: 2.5 }, (g) => g.at(x, 0, z, turn, 1, (g) => inside(g, null, o)));
+  };
   const image = (h, w = h * 2.2) => (g, H, o) => g.at(0, o.floor ?? 0.7, -o.l / 2 + 2.4, 0, 1, (g) => altar(g, w, h, { manner: 'lanna' })); // prettier-ignore
-  at('Nam Taem hall', 21.7, -13.7, 0, { w: 8.8, l: 21.4, wall: 2.9, bays: 6, aisles: 2, open: true, roof: { h: 5.6, front: 2, head: 3.2 } }, (g, H, o) => {
+  at('Nam Taem hall', 21.7, -13.7, 0, { w: 8.8, l: 21.4, wall: 2.9, bays: 6, aisles: 2, open: true, roof: { h: 5.6, front: 2, head: 3.2 } }, image(1.7), 70, (g) => {
     // painted boards under the eaves, the oldest that are left in the north
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) g.at(s * 4.2, 0.7, -8.9 + i * 3.56, s * 90, 1, (g) => (g.ink('mural', 0x94784e, { age: 0.7 }).box(0, 1.75, 0, 3.4, 0.95, 0.06), g.ink('teak', 0x4a2a1c, { age: 0.6 }).box(0, 1.65, 0, 3.4, 0.1, 0.12, { under: true }))); // prettier-ignore
-    image(1.7)(g, H, o);
   }); // prettier-ignore
   at('hall of the Buddha', -20.3, -17.9, 0, { w: 8.8, l: 24, wall: 4.2, bays: 7, aisles: 2, windows: { w: 0.6, h: 1.5, y: 1.3 }, dress: 0x5a1610, roof: { h: 6, front: 2, head: 3.5 } }, image(3.1, 5.4)); // prettier-ignore
   at('hall behind the chedi', 2.1, -42.7, 0, { w: 6.6, l: 13, wall: 3.3, bays: 4, aisles: 0, windows: { w: 0.6, h: 1.3, y: 0.9 }, roof: { h: 4.2, head: 2.9 } }, image(1.6, 3.6), 45); // prettier-ignore

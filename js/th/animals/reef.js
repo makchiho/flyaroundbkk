@@ -1,6 +1,6 @@
 // Coral reefs: boulders, brains, tables, leaves, barrel sponges, sea fans and thickets of staghorn, for those who dive or look down through
 // clear shallows. What grows where follows from the place alone. Two bodies, each in two levels of detail: a round sheet bent into six
-// shapes in the vertex shader, and a bush of branches. Four draw calls, and only where there is a reef.
+// shapes in the vertex shader, and a bush of branches. Five draw calls, and only where there is a reef.
 //   update(eye, T, sites, w, swim)       swim: swarm.swim, for the small fish that keep to one coral each
 import * as THREE from 'three';
 import { Q, mat, scene } from '../../engine.js';
@@ -18,6 +18,15 @@ const uAt = v(new THREE.Vector3()),
   uT = v(0);
 export const stat = { corals: 0, tris: 0, calls: 0 };
 
+const NOISE = `float hh(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+float bump(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hh(i), hh(i + vec3(1., 0., 0.)), f.x), mix(hh(i + vec3(0., 1., 0.)), hh(i + vec3(1., 1., 0.)), f.x), f.y),
+             mix(mix(hh(i + vec3(0., 0., 1.)), hh(i + vec3(1., 0., 1.)), f.x), mix(hh(i + vec3(0., 1., 1.)), hh(i + vec3(1.)), f.x), f.y), f.z); }`;
+// uneven cells: how far from the nearest middle, and a number of that cell
+const CUPS = `
+vec2 cups(vec3 p) { vec3 i = floor(p - .5), f = p - i; float d = 9., n = 0.;
+  for (int q = 0; q < 8; q++) { vec3 o = vec3(q & 1, q >> 1 & 1, q >> 2), g = i + o; float w = hh(g), e = length(o + .5 + .55 * (vec3(w, fract(w * 57.3), fract(w * 911.7)) - .5) - f); if (e < d) { d = e; n = fract(w * 31.7); } }
+  return vec2(d, n); }`;
 const VS = `
 precision highp float;
 attribute vec4 iA, iB; // place from uAt, size; kind, turn, seed, height of the surface from uAt
@@ -27,28 +36,27 @@ varying vec3 vP, vN, vL;
 varying float vWay, vTip;
 flat varying vec3 vK;
 ${THROUGH}
-float hh(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
-float bump(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(hh(i), hh(i + vec3(1., 0., 0.)), f.x), mix(hh(i + vec3(0., 1., 0.)), hh(i + vec3(1., 1., 0.)), f.x), f.y),
-             mix(mix(hh(i + vec3(0., 0., 1.)), hh(i + vec3(1., 0., 1.)), f.x), mix(hh(i + vec3(0., 1., 1.)), hh(i + vec3(1.)), f.x), f.y), f.z); }
+${NOISE}
 // the shapes: u once round, t from the foot to the top
 vec3 shape(float k, float u, float t, float s) {
   float a = u * 6.2832, c = cos(a), d = sin(a), r, y;
-  if (k < 1.5) { // boulder and brain
+  if (k < 1.5 || k > 5.5) { // boulder, brain, rubble
     float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
-    float l = bump(vec3(c * r, y, d * r) * (k < .5 ? 2.6 : 1.7) + s * 9.) - .5;
-    r *= 1. + l * (k < .5 ? .55 : .25); y *= 1. + l * .4;
+    vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 2.2 : 1.7) + s * 9.) - .5, g = bump(e * 5.5 + s * 40.) - .5;
+    if (k > 5.5) { l *= 1.8; y *= .6; }
+    r *= 1. + l * (k < .5 ? .75 : .3) + g * (k < .5 ? .28 : .06); y *= 1. + l * (k < .5 ? .7 : .4) + g * (k < .5 ? .25 : .05);
   } else if (k < 2.5) { // table on a short stalk, uneven rim
     float R = 1. + .28 * (bump(vec3(c * 1.6, s * 7., d * 1.6)) - .5) * 2.;
-    if (t < .3) { r = mix(.24, .15, t / .3); y = t / .3 * .38; }
-    else if (t < .8) { float q = (t - .3) / .5; r = mix(.15, R, q); y = .38 + .15 * sqrt(q); }
-    else { float q = (1. - t) / .2; r = R * q; y = .57 + .03 * (bump(vec3(c * r, s, d * r) * 6.) - .5); }
+    // the bends lie on rows of points in every level of detail: quarters of the way
+    if (t < .251) { r = mix(.22, .13, t * 4.); y = t * 4. * .42; }
+    else if (t < .751) { float q = (t - .25) * 2.; r = mix(.13, R, q); y = .42 + .13 * sqrt(q); }
+    else { float q = (1. - t) * 4.; r = R * q; y = .575 - .03 * smoothstep(.8, 1., q) + .025 * (bump(vec3(c * r, s, d * r) * 6.) - .5) - .03 * (1. - q); }
   } else if (k < 3.5) { // barrel sponge, ribbed, hollow
-    float rib = 1. + .07 * sin(a * 11.) * step(t, .62);
-    if (t < .62) { float q = t / .62; r = (.30 + .22 * sin(q * 2.4)) * rib; y = q * 1.05; }
-    else { float q = (t - .62) / .38; r = mix(.40, .16, q); y = 1.05 - .55 * q; }
+    float rib = 1. + .07 * sin(a * 11.) * step(t, .5);
+    if (t < .501) { float q = t * 2.; r = (.30 + .22 * sin(q * 2.4)) * rib; y = q * 1.05; }
+    else { float q = (t - .5) * 2.; r = mix(.40, .16, q); y = 1.05 - .55 * q; }
   } else { // leaves in a bowl with a wavy rim
-    r = .1 + .95 * t; y = .7 * pow(t, 1.4) + .16 * t * t * sin(a * 5. + s * 20.) + .07 * t * sin(a * 11. + s * 50.);
+    r = .1 + .95 * t; y = .7 * pow(t, 1.4) + .13 * t * t * sin(a * 3. + s * 20.) + .05 * t * sin(a * 5. + s * 50.);
   }
   return vec3(c * r, y, d * r);
 }
@@ -59,9 +67,14 @@ void main() {
 #ifdef BUSH
   p = position; n = normal; vTip = uv.x;
   p.xz *= .85 + .3 * hh(vec3(floor(uv.y + .5), s * 91., 1.));
+  if (k > 7.5) { p += n * .035; p *= vec3(1.05, .62, 1.05); } // cauliflower: short and thick
+  else if (k > 6.5) { // soft: thick arms that go with the swell
+    p += n * .028; p.y *= .8; float q = max(p.y, 0.);
+    p.xz += q * q * (.30 * vec2(sin(uT * .8 + iA.x * .7), cos(uT * .63 + iA.z * .7)) + .10 * sin(uT * 1.7 + 9. * p.zx + s * 9.));
+  }
 #else
   float u = position.x, t = position.y;
-  if (k > 4.5) { // a fan, flat, waving a little with the swell
+  if (k > 4.5 && k < 5.5) { // a fan, flat, waving a little with the swell
     float a = (u * 1.12 - .06) * 3.1416;
     p = vec3(cos(a) * t * .95, sin(a) * t * 1.1 + .1 * t, .12 * sin(t * 3. + s * 9.) + .1 * t * sin(uT * .9 + iA.x + p.x));
     n = vec3(.15 * cos(a), .1, 1.);
@@ -88,54 +101,85 @@ varying vec3 vP, vN, vL;
 varying float vWay, vTip;
 flat varying vec3 vK;
 ${DEEP}
+${NOISE}
+${CUPS}
 void main() {
   vec3 P = vP + uAt, V = normalize(uCam - P), N = normalize(vN);
   if (dot(N, V) < 0.) N = -N;
-  float k = vK.x, s = vK.y, px = length(uCam - P) * .0012 / vK.z;
-  vec4 q = textureLod(tNoise, vL.xz * .35 + vL.y * .23 + s * 7., WLOD(px, .35)), g = textureLod(tNoise, vL.xz * 1.7 + vL.y * 1.1 + s, WLOD(px, 1.7));
+  float k = vK.x, s = vK.y, px = length(uCam - P) * .0012, close = smoothstep(.0045, .001, px); // px: metres of one pixel; close: within an arm's length or three
+  vec3 m = vL * vK.z + s * 37.; // metres, another piece of the pattern for each
+  float n1 = bump(m * 3.1), n2 = bump(m * 9.), n3 = mix(.5, bump(m * 31.), smoothstep(.02, .006, px)), pick = fract(s * 13.7), pic2 = fract(s * 71.3);
   vec3 a;
-  vec3 F = abs(cross(dFdx(vL), dFdy(vL))); // which way it faces, in its own measure
-  float pick = fract(s * 13.7), polyp = g.a;
+  float h = 0.; // relief, metres
 #ifdef BUSH
-  // brown to olive branches with pale growing tips, some violet or blue
-  a = pick < .35 ? vec3(.30, .18, .07) : pick < .55 ? vec3(.34, .29, .09) : pick < .72 ? vec3(.17, .16, .42) : pick < .86 ? vec3(.42, .20, .30) : vec3(.13, .30, .20);
-  a = mix(a, a * 1.2 + vec3(.24, .22, .20), smoothstep(.7, 1., vTip));
-  // small cups all round the branches
-  a *= mix(1., .62 + .6 * smoothstep(.25, .6, textureLod(tNoise, (F.x > F.z ? vL.zy : vL.xy) * vec2(5., 3.) + s, 0.).b), smoothstep(.012, .004, px * vK.z));
+  if (k < 6.5) // staghorn: brown to olive with pale growing tips, some violet or blue
+    a = pick < .4 ? vec3(.30, .18, .07) : pick < .62 ? vec3(.36, .29, .10) : pick < .76 ? vec3(.16, .17, .42) : pick < .88 ? vec3(.40, .21, .32) : vec3(.14, .27, .17);
+  else if (k < 7.5) // soft corals
+    a = pick < .35 ? vec3(.62, .16, .34) : pick < .6 ? vec3(.44, .16, .50) : pick < .8 ? vec3(.68, .30, .10) : vec3(.62, .55, .45);
+  else // cauliflower
+    a = pick < .45 ? vec3(.46, .20, .24) : pick < .75 ? vec3(.40, .30, .13) : vec3(.27, .32, .13);
+  a = mix(a * .7, a * 1.15 + vec3(.24, .22, .20), smoothstep(.45, 1., vTip) * (k < 6.5 ? .9 : k < 7.5 ? .35 : .55));
+  { vec2 c = cups(m * (k < 7.5 && k > 6.5 ? 90. : 130.)); float f = smoothstep(.0032, .0009, px); a *= mix(1., .62 + .75 * smoothstep(.12, .5, c.x), f); h += .0022 * smoothstep(.1, .5, c.x) * f; }
+  a = mix(a, vec3(.17, .16, .09) * (.6 + n2), smoothstep(.42, .1, vTip) * .8); // the old wood at the foot is overgrown
 #else
-  if (k < .5) a = pick < .4 ? vec3(.33, .25, .09) : pick < .6 ? vec3(.20, .27, .08) : pick < .8 ? vec3(.36, .19, .30) : vec3(.40, .26, .19);
-  else if (k < 1.5) { // winding grooves
-    a = pick < .45 ? vec3(.36, .26, .10) : pick < .75 ? vec3(.15, .30, .14) : vec3(.30, .20, .13);
-    float w = sin((vL.x + vL.y * .7 + q.r * .55) * 34. + 5. * sin((vL.z + q.g * .4) * 15.)), f = smoothstep(.05, .012, px);
-    a *= mix(1., .55 + .7 * smoothstep(-.4, .5, w), f);
-  } else if (k < 2.5) a = (pick < .4 ? vec3(.30, .21, .10) : pick < .7 ? vec3(.17, .24, .32) : vec3(.20, .30, .15)) + vec3(.16, .15, .15) * smoothstep(.85, 1.1, length(vL.xz));
-  else if (k < 3.5) a = vec3(.30, .115, .10) * (.8 + .5 * smoothstep(.2, .6, sin(atan(vL.z, vL.x) * 11.)));
-  else if (k < 4.5) a = mix(pick < .6 ? vec3(.33, .28, .09) : vec3(.36, .20, .28), vec3(.50, .46, .28), smoothstep(.8, 1.05, length(vL.xz)));
-  else { // a net of fine branches: what lies between them is not there
-    a = pick < .5 ? vec3(.42, .07, .06) : pick < .8 ? vec3(.50, .24, .05) : vec3(.38, .10, .30);
-    float r = length(vL.xy), an = atan(vL.y, vL.x) * 26. + 3. * sin(r * 9. + s * 20.), f = smoothstep(.06, .02, px);
+  if (k < .5) { // boulders: knobs, and small cups close together
+    a = pick < .35 ? vec3(.34, .27, .11) : pick < .55 ? vec3(.22, .27, .10) : pick < .72 ? vec3(.33, .20, .30) : pick < .86 ? vec3(.38, .27, .20) : vec3(.20, .23, .28);
+    h += .05 * n1 + .022 * n2;
+    a *= .55 + .9 * smoothstep(.15, .75, n2 * .6 + n1 * .4);
+    float f = smoothstep(.005, .0012, px);
+    vec2 c = cups(m * mix(95., 170., pic2));
+    a *= mix(1., mix(.62, 1.12, smoothstep(.05, .4, c.x)) * (.8 + .4 * c.y), f); h += .0018 * smoothstep(.05, .45, c.x) * f;
+  } else if (k < 1.5) { // brains: ridges that wind about, with a fine groove along the top
+    a = pick < .5 ? vec3(.44, .33, .14) : pick < .75 ? vec3(.27, .32, .15) : vec3(.40, .28, .20);
+    float w = sin(55. * dot(m, vec3(.62, .5, .6)) + mix(40., 58., pic2) * bump(m * 6.5) + 24. * bump(m * 13. + 5.)), f = smoothstep(.007, .002, px);
+    float ridge = smoothstep(-.55, .35, w);
+    a = mix(a, mix(vec3(.10, .15, .06) + .35 * a, a * 1.35, ridge) * (1. - .3 * smoothstep(.93, 1., w)), f);
+    h += .03 * n1 + .011 * ridge * f + .002 * n3;
+  } else if (k < 2.5) { // plates: small upright branchlets, a pale rim that grows
+    float R = length(vL.xz);
+    a = (pick < .4 ? vec3(.36, .25, .12) : pick < .75 ? vec3(.30, .28, .13) : vec3(.25, .24, .33)) * (.65 + .6 * n2);
+    vec2 c = cups(m * 70.); float f = smoothstep(.006, .0015, px);
+    a *= mix(1., mix(1.35, .4, smoothstep(.1, .55, c.x)) * (.75 + .5 * c.y), f); h += .012 * (1. - smoothstep(.0, .6, c.x)) * f;
+    a += vec3(.20, .17, .20) * smoothstep(.82, 1.05, R) * step(.42, vL.y);
+    a *= .75 + .25 * smoothstep(.3, .9, R);
+  } else if (k < 3.5) { // barrel sponges
+    float rib = sin(atan(vL.z, vL.x) * 11. + 2. * n2);
+    a = (pick < .6 ? vec3(.34, .13, .10) : vec3(.36, .22, .13)) * (.65 + .55 * smoothstep(-.6, .7, rib)) * (.7 + .6 * n2); h += .02 * n2 + .006 * n3;
+  } else if (k < 4.5) { // leaves: ribs from the middle outwards, a pale rim
+    float R = length(vL.xz);
+    a = (pick < .5 ? vec3(.36, .31, .12) : pick < .8 ? vec3(.36, .22, .29) : vec3(.22, .30, .22)) * (.65 + .6 * n2);
+    float f = smoothstep(.008, .002, px), rib = sin(atan(vL.z, vL.x) * 38. + 3. * n1 + 2. * sin(R * 9.));
+    a *= mix(1., .88 + .2 * smoothstep(-.7, .7, rib), f); h += .0022 * rib * f;
+    a = mix(a, vec3(.58, .53, .38), smoothstep(.88, 1.04, R));
+  } else if (k < 5.5) { // a net of fine branches: what lies between them is not there
+    a = pick < .5 ? vec3(.46, .09, .08) : pick < .8 ? vec3(.52, .27, .07) : vec3(.40, .13, .34);
+    float r = length(vL.xy), an = atan(vL.y, vL.x) * 26. + 3. * sin(r * 9. + s * 20.), f = smoothstep(.06, .02, px / vK.z);
     float net = max(smoothstep(.45, .8, abs(sin(an * .5 * floor(1.5 + r * 2.)))), smoothstep(.6, .9, sin(r * 70. + 2. * sin(an))));
-    if (mix(.62, net, f) < .45 + .1 * q.r || r > .95 + .16 * q.g) discard;
+    if (mix(.62, net, f) < .45 + .1 * n1 || r > .95 + .16 * n2) discard;
+    a *= .7 + .6 * n2;
+  } else { // rubble: dead pieces, turf and pink crusts on them
+    a = mix(vec3(.38, .35, .29), vec3(.24, .22, .13), smoothstep(.3, .7, n2 + .3 * pick)); h += .012 * n2 + .004 * n3;
+  }
+  // nothing down there is all of one kind: pink crusts, turf in the hollows, pale scars
+  if (k < .5 || k > 2.5 && k < 3.5 || k > 5.5) {
+    float crust = bump(m * 4.3 + 50.) + .35 * (n2 - .5) + .12 * (n3 - .5), low = smoothstep(.75, .1, vL.y);
+    a = mix(a, vec3(.42, .20, .25) * (.7 + .6 * n3), smoothstep(.70, .74, crust + .1 * low) * .85);
+    a = mix(a, vec3(.16, .17, .07) * (.5 + n3), smoothstep(.60, .72, bump(m * 3.6 + 90.) * .8 + .3 * low + .15 * (n3 - .5)) * .9);
+    a = mix(a, vec3(.52, .50, .42), smoothstep(.80, .83, bump(m * 6. + 130.) + .1 * (n3 - .5)) * .6);
   }
 #endif
-  a *= (.62 + .75 * q.r) * (.75 + .5 * polyp);
-#ifndef BUSH
-  // polyps: small cups close together, each with a dark mouth; seen from two metres and nearer
-  if (k < .5 || k > 1.5 && k < 2.5 || k > 3.5 && k < 4.5) {
-    vec2 c2 = (F.y > max(F.x, F.z) ? vL.xz : F.x > F.z ? vL.zy : vL.xy) * vK.z * 55.;
-    c2.x += .5 * mod(floor(c2.y), 2.);
-    float cup = length(fract(c2) - .5);
-    a *= mix(1., mix(.45, 1.22, smoothstep(.10, .34, cup)) * (1. - .45 * smoothstep(.42, .62, cup)), smoothstep(.009, .003, px * vK.z));
-  }
-#endif
+  a *= .8 + .4 * n3;
+  // the relief turns the light
+  { vec3 dx = dFdx(vP), dy = dFdy(vP), rx = cross(dy, N), ry = cross(N, dx); float det = dot(dx, rx), hx = clamp(dFdx(h), -2. * px, 2. * px), hy = clamp(dFdy(h), -2. * px, 2. * px);
+    vec3 t = abs(det) * N - sign(det) * (hx * rx + hy * ry); if (dot(t, t) > 1e-14) N = normalize(mix(N, normalize(t), .85)); }
   // sand and algae towards the foot
-  a = mix(vec3(.17, .16, .10), a, smoothstep(-.02, .2, vL.y + q.b * .1));
-  float ao = smoothstep(-.1, .55, vL.y) * .6 + .4;
+  a = mix(vec3(.15, .14, .09) * (.6 + .8 * n3), a, smoothstep(-.02, .2, vL.y + n2 * .16));
+  float ao = (smoothstep(-.1, .6, vL.y) * .72 + .28) * (.6 + .4 * N.y);
   vec3 c = lit(a, N, P, .85, 0., .03, ao);
   // the net of light that the waves throw on the bottom
   vec2 u = P.xz * .55;
   float w1 = sin(u.x * 2.1 + uT * 1.1 + 2. * sin(u.y * 1.3 + uT * .7)), w2 = sin(u.y * 2.3 - uT * .9 + 2. * sin(u.x * 1.7 - uT * .8));
-  c *= 1. + .55 * pow(max(0., 1. - abs(w1 + w2) * .8), 3.) * max(N.y, 0.);
+  c *= .82 + .95 * pow(max(0., 1. - abs(w1 + w2) * .8), 3.) * max(N.y, 0.);
   if (sunk(vWay, .07, c)) discard;
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -228,8 +272,12 @@ export function init() {
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
-    [make(sheet(20, 11), Math.round(75 * k), round), make(sheet(11, 4), Math.round(1500 * k), round)],
-    [make(bush(7, 7), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(420 * k), twigs)],
+    [
+      make(sheet(44, 20), Math.round(15 * k), round),
+      make(sheet(20, 8), Math.round(100 * k), round),
+      make(sheet(11, 4), Math.round(800 * k), round),
+    ],
+    [make(bush(7, 7), Math.round(30 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
   ];
 }
 // ---- what grows where ----
@@ -250,12 +298,20 @@ function plant(i, j, rich, w) {
       if (deep < 1 || deep > 14) continue;
       // gardens and bare sand take turns
       const patch = 0.5 + 0.5 * sin(E / 11 + 2 * sin(N / 17)) * cos(N / 13 + 1.7 * sin(E / 19));
+      // broken pieces lie between and round the gardens
+      for (let t = 0; t < 3; t++)
+        if (d(80 + t) < rich * smooth(0.2, 0.5, patch) * 0.9)
+          out.push([E + (d(83 + t) - 0.5) * 2.2, N + (d(86 + t) - 0.5) * 2.2, y - 0.01, level, 9, 0.05 + 0.13 * d(89 + t) ** 2, d(92 + t) * 2 * PI, d(95 + t)]); // prettier-ignore
       if (d(3) > rich * (0.03 + 1.05 * smooth(0.38, 0.62, patch))) continue;
       const q = d(4) + 0.12 * (dice(floor(E / 9), floor(N / 9), 5) - 0.5), // the same kinds stand together
         // tables and staghorn like the light, fans and sponges the depth
         kind =
           q < 0.34
-            ? 6
+            ? q < 0.17
+              ? 6
+              : q < 0.25
+                ? 7
+                : 8
             : q < 0.52
               ? 0
               : q < 0.62
@@ -271,9 +327,26 @@ function plant(i, j, rich, w) {
                         ? 3
                         : 5
                       : 0,
-        big = [0.9, 0.7, 1.0, 0.65, 0.6, 0.75, 0.95][kind] * (0.45 + 0.95 * d(6) ** 1.6),
+        big = [0.9, 0.7, 0.85, 0.65, 0.6, 0.75, 0.95, 0.55, 0.45][kind] * (0.45 + 0.95 * d(6) ** 1.6),
         size = Math.min(big, deep * 0.55);
-      out.push([E, N, y - 0.04 * size, level, kind, size, d(7) * 2 * PI, d(8)]);
+      out.push([E, N, y - (kind < 2 ? 0.16 : 0.04) * size, level, kind, size, d(7) * 2 * PI, d(8)]);
+      // plates stand in tiers, each a little to the side and smaller
+      if (kind === 2)
+        for (let t = 1, S = size, X = E, Z = N, Y = y; t <= floor(1 + 2.4 * d(9)); t++) {
+          const f = 0.62 + 0.22 * d(10 + t),
+            u = d(14 + t) * 2 * PI;
+          ((X += cos(u) * S * 0.3), (Z += sin(u) * S * 0.3), (Y += S * 0.34), (S *= f));
+          if (Y + S * 0.6 < level - 0.3) out.push([X, Z, Y, level, 2, S, d(18 + t) * 2 * PI, d(8)]);
+        }
+      // and on every large boulder something else has settled
+      if (kind < 2 && size > 0.45)
+        for (let t = 0; t < floor(size * 7 * (kind ? 0.5 : 1)); t++) {
+          const u = d(20 + t) * 2 * PI,
+            r = 0.25 + 0.62 * d(30 + t),
+            w = [8, 7, 4, 8, 0, 6, 4, 7][floor(d(40 + t) * 8)],
+            S = size * (0.14 + 0.2 * d(50 + t));
+          out.push([E + cos(u) * r * size, N + sin(u) * r * size, y + size * 0.6 * Math.sqrt(1 - r * r) - S * 0.12, level, w, S, d(60 + t) * 2 * PI, d(70 + t)]); // prettier-ignore
+        }
     }
   return out;
 }
@@ -368,15 +441,20 @@ export function update(eye, T, sites, w, swim) {
       for (const c of list ?? []) {
         const d = hypot(c[0] - E, c[1] - N);
         // the far small ones would be a point or two in the haze of the water
-        if (d < R && c[5] > 0.023 * (d - 14)) seen.push([d, c]);
+        if (d < R && c[5] > (c[4] === 9 ? 0.03 * (d - 5) : 0.023 * (d - 14))) seen.push([d, c]);
       }
     }
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
     seen.sort((a, b) => a[0] - b[0]);
-    homes = seen.filter(([d, c]) => d < 30 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
+    homes = seen.filter(([d, c]) => d < 30 && c[4] < 9 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
     for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
-      const L = herds[kind === 6 ? 1 : 0],
-        h = d < 11 + 6 * size && L[0].n < L[0].most ? L[0] : L[1];
+      const L = herds[kind > 5 && kind < 9 ? 1 : 0],
+        fine = kind === 9 || size < 0.12 ? 9 : 0, // rubble needs no fine body
+        h = L.find(
+          (h, i) =>
+            i === L.length - 1 ||
+            (d < (i || L.length < 3 ? 11 + 6 * size + (kind === 4 ? 8 : 0) : 3 + 4 * size) - fine && h.n < h.most),
+        );
       if (h.n >= h.most) continue;
       const o = h.n++ * 4;
       h.a[0].array.set([e - E, y - eye.y, -(n_ - N), size], o);

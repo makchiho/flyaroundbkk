@@ -1,5 +1,5 @@
 import { CITY } from './city.js';
-// The sixteen kinds of tree, and the rule that decides which one stands where.
+// The kinds of tree, 32 at the most, and the rule that decides which one stands where.
 // H: height of the model in metres. wide: crown radius as a share of the height. bloom: share of these trees in flower.
 // Colours are linear reflectance, dark leaf to light leaf (a, b), dark petal to light petal (f, g), and bark (w).
 export const SPECIES = [
@@ -69,21 +69,37 @@ export const SPECIES = [
   { id: 'coconut', H: 13, wide: 0.33, bloom: 0, a: [0.03, 0.056, 0.012], b: [0.112, 0.136, 0.03], w: [0.16, 0.142, 0.118] },
   { id: 'royal', H: 14, wide: 0.27, bloom: 0, a: [0.022, 0.052, 0.012], b: [0.086, 0.132, 0.028], w: [0.25, 0.238, 0.21] },
   { id: 'banana', H: 4.5, wide: 0.52, bloom: 0, a: [0.038, 0.085, 0.013], b: [0.142, 0.21, 0.04], w: [0.12, 0.13, 0.05] },
+  // ---- the country's own (js/land/woods.js says where they grow) ----
+  { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
+  { id: 'sugar', H: 17, wide: 0.18, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
+  { id: 'oilpalm', H: 9, wide: 0.52, bloom: 0, a: [0.02, 0.046, 0.012], b: [0.082, 0.122, 0.028], w: [0.075, 0.062, 0.045] },
+  { id: 'beachpalm', H: 13, wide: 0.33, bloom: 0, a: [0.03, 0.056, 0.012], b: [0.116, 0.138, 0.03], w: [0.17, 0.152, 0.126] },
+  { id: 'yang', H: 34, wide: 0.2, bloom: 0, a: [0.022, 0.046, 0.013], b: [0.082, 0.122, 0.032], w: [0.21, 0.195, 0.165] },
+  { id: 'teak', H: 20, wide: 0.22, bloom: 0, a: [0.034, 0.066, 0.015], b: [0.118, 0.158, 0.038], w: [0.15, 0.128, 0.1] },
+  { id: 'teak2', H: 20, wide: 0.22, bloom: 0, a: [0.07, 0.048, 0.02], b: [0.19, 0.135, 0.06], w: [0.165, 0.145, 0.118] },
+  { id: 'casuarina', H: 17, wide: 0.24, bloom: 0, a: [0.026, 0.044, 0.02], b: [0.088, 0.112, 0.046], w: [0.088, 0.072, 0.056] },
+  { id: 'mangrove', H: 8, wide: 0.36, bloom: 0, a: [0.024, 0.056, 0.012], b: [0.094, 0.142, 0.028], w: [0.12, 0.1, 0.08] },
+  { id: 'pine', H: 22, wide: 0.21, bloom: 0, a: [0.018, 0.04, 0.014], b: [0.074, 0.108, 0.034], w: [0.135, 0.082, 0.052] },
+  { id: 'banyan', H: 18, wide: 0.76, bloom: 0, a: [0.018, 0.041, 0.012], b: [0.062, 0.102, 0.028], w: [0.15, 0.137, 0.113] },
+  { id: 'jungle1', H: 25, wide: 0.32, bloom: 0, a: [0.02, 0.043, 0.013], b: [0.074, 0.116, 0.03], w: [0.17, 0.155, 0.128] },
+  { id: 'jungle2', H: 17, wide: 0.42, bloom: 0, a: [0.03, 0.06, 0.013], b: [0.1, 0.15, 0.03], w: [0.1, 0.086, 0.068] },
+  { id: 'young', H: 8, wide: 0.23, bloom: 0, a: [0.026, 0.06, 0.013], b: [0.094, 0.146, 0.03], w: [0.11, 0.096, 0.076] },
 ];
-// All sixteen places are taken in Bangkok. Out in the country two kinds that hardly grow there make room for two that make a landscape:
-// rubber in its rows, and the sugar palm of the dry fields (js/trees.js, abroad())
-export const WILD = {
-  7: { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
-  14: { id: 'sugar', H: 17, wide: 0.15, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
-};
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
-for (const i in WILD) slotOf[WILD[i].id] = +i;
+// How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
+//   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
+export const pack = (h, kind, lamp = 0) =>
+    Math.max(1, Math.min(255, Math.round(h * 7))) + 256 * kind + 8192 * Math.round(lamp * 7),
+  heightOf = (v) => (v & 255) / 7,
+  kindOf = (v) => (v >> 8) & 31,
+  lampOf = (v) => (v >> 13) / 7;
 
 // how likely each kind is for a given height and room to spread
 const W = (h, room) => {
   const big = Math.max(0, Math.min(1, (h - 8) / 5)),
     small = Math.max(0, Math.min(1, (6.5 - h) / 2.5)),
     mid = Math.max(0, 1 - big - small),
+    tall = Math.max(0, Math.min(1, (h - 17) / 6)),
     open = Math.max(0, Math.min(1, (room - 2.5) / 5));
   return [
     big * 26 * open,
@@ -102,7 +118,16 @@ const W = (h, room) => {
     big * 7 + mid * 7,
     (big * 4 + mid * 3) * (open < 0.4 ? 2 : 1),
     small * 11,
-  ];
+    ...[0, 0, 0, 0], // rubber, sugar, oil palm, palms by the sea: not in a town
+    // the tallest are of the narrow kinds
+    tall * 13,
+    big * 5 + mid * 2,
+    ...[0, 0, 0, 0],
+    big * 2 * open,
+    tall * 14,
+    big * 8 + mid * 5,
+    small * 5,
+  ].map((w, k) => (SPECIES[k].wide * h * 0.6 > room + 3.5 ? w * 0.02 : w)); // no crown that would fill the house beside it
 };
 const fr = (x) => x - Math.floor(x),
   hash = (a, b, c) => fr(Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453);
@@ -164,13 +189,14 @@ function pathLamps(out, near, X0, Y0, S) {
       y = (out[i + 1] / 65535) * S;
     let d = 1e6;
     for (const q of L) d = Math.min(d, (q[0] - x) ** 2 + (q[1] - y) ** 2);
-    const k = Math.round(13 * Math.max(0, 1 - Math.sqrt(d) / 17));
-    if (k > out[i + 2] >> 12) out[i + 2] = (out[i + 2] & 4095) + 4096 * k;
+    const k = Math.round(6 * Math.max(0, 1 - Math.sqrt(d) / 17));
+    if (k > out[i + 2] >> 13) out[i + 2] = (out[i + 2] & 8191) + 8192 * k;
   }
   return L.map(([x, y]) => [X0 + x, 3.7, -(Y0 + y), 0.3]);
 }
 // Thin a cell's raw tree spots into real crowns, choose a kind for each, and note how near a lit street it stands.
 // spots: [x, y, h] in metres from the cell's south-west corner; near(x, y) gives [metres to the nearest building, metres to the nearest street edge]
+const WIDEST = 11.5; // metres from trunk to rim: more than that hardly any tree in a town has
 export function wood(spots, near, X0, Y0, S) {
   const G = 10,
     n = Math.ceil(S / G) + 1,
@@ -193,23 +219,22 @@ export function wood(spots, near, X0, Y0, S) {
             }
       }
     if (!ok) continue;
-    const [room, road] = near(x, y),
-      k = species(X0 + x, Y0 + y, h, room, seed),
-      r = SPECIES[k].wide * h,
+    const [room, road] = near(x, y);
+    let k = species(X0 + x, Y0 + y, h, room, seed);
+    if (k === slotOf.banyan && road < 14) k = slotOf.fig; // no roots hang over a road
+    const r = SPECIES[k].wide * h,
       wd = Math.max(
         0,
-        Math.min(7, Math.round((Math.min(1.25, Math.max(0.6, (room + 2.2) / r)) * (0.86 + 0.28 * fr(seed * 13.7)) - 0.6) * 10)),
+        Math.min(
+          7,
+          Math.round((Math.min(1.25, WIDEST / r, Math.max(0.6, (room + 2.2) / r)) * (0.86 + 0.28 * fr(seed * 13.7)) - 0.6) * 10),
+        ),
       ),
       R = r * (0.6 + 0.1 * wd),
-      lamp = Math.round(15 * Math.max(0, Math.min(1, 1 - (road - 5) / 16)));
+      lamp = Math.max(0, Math.min(1, 1 - (road - 5) / 16));
     const c = cy * n + cx;
     (grid.get(c) || grid.set(c, []).get(c)).push([x, y, (R * 0.74) ** 2]);
-    out.push(
-      (x / S) * 65535,
-      (y / S) * 65535,
-      Math.min(255, Math.round(h * 7)) + 256 * k + 4096 * lamp,
-      Math.floor(seed * 8191) * 8 + wd,
-    );
+    out.push((x / S) * 65535, (y / S) * 65535, pack(h, k, lamp), Math.floor(seed * 8191) * 8 + wd);
   }
   const a = Uint16Array.from(out);
   return { lamps: pathLamps(a, near, X0, Y0, S), ...byBins(a) };
