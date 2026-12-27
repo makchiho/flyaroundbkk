@@ -38,7 +38,7 @@ export function line(P, folk, say, x, z, n, seed) {
       ...country(P, X, 0, Z, (atan2(dx * up, dz * up) * 180) / PI),
       y: undefined,
       id: `tea ${seed} ${i}`,
-      role: 'hill',
+      role: i % 3 === 0 ? 'hill' : 'farmer', // one in three in the striped jacket of the hills
       act: 'pick',
       hat: i % 4 === 3 ? 'sun' : 'ngob',
     });

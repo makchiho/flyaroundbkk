@@ -45,6 +45,16 @@ vec4 groundInfo(vec2 xz) {
   vec4 a = textureLod(tCover_, vec3(u, 0.), 0.), b = texelFetch(tCover_, ivec3(ivec2(floor(fract(u) * uCoverN)), 0), 0);
   return vec4(floor(b.r * 255. + .5), b.g, (abs(a.b - b.b) < .12 ? a.b : b.b) * 8., b.a * 3.14159265);
 }
+// how much of the ground there is of kind k, 0 to 1: the nearest four dots of the table, by their distance
+float shareOf(float k, vec2 xz) {
+  vec2 u = coverUv(0, xz) * uCoverN - .5, i = floor(u), f = u - i;
+  vec4 s;
+  for (int n = 0; n < 4; n++) {
+    vec2 o = vec2(float(n & 1), float(n >> 1));
+    s[n] = abs(texelFetch(tCover_, ivec3(ivec2(mod(i + o, uCoverN)), 0), 0).r * 255. - k) < .5 ? 1. : 0.;
+  }
+  return mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y);
+}
 vec4 tintL(int l, vec2 xz) { return textureLod(tCover_, vec3(coverUv(l, xz), float(l)), 0.); }
 vec3 groundTint(vec2 xz, float px) {
   vec2 q = abs(xz - uLandC);

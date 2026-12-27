@@ -28,8 +28,8 @@ export function block(m, b, env, detail) {
       open = w.front && (school || flats) && bw > 2.6,
       near = fine && (w.front || w.free > 3);
     facing(m.push(), b, w);
-    plinth(m, b, w, 0.03);
     const high = w.front && terrace(m, b, w, fine, 2);
+    if (!high) plinth(m, b, w, 0.03);
     for (let j = 0; j < floors; j++) {
       const y = j * fh;
       if (open) {

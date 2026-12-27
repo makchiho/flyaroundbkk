@@ -161,7 +161,10 @@ class Dresser {
         for (const e of [0, 0.5, -0.5]) {
           const p = q.p.map((v, k) => v + side[k] * e * wide),
             c = this.cling(p, over);
-          up = max(up, [0, 1, 2].reduce((s, k) => s + (c.p[k] - p[k]) * q.n[k], 0));
+          up = max(
+            up,
+            [0, 1, 2].reduce((s, k) => s + (c.p[k] - p[k]) * q.n[k], 0),
+          );
         }
         return { p: q.p.map((v, k) => v + q.n[k] * min(up, 0.02)), n: q.n };
       }),
@@ -352,10 +355,11 @@ const HATS = {
   bucket: { rows: [[0.02, 0.136], [0.6, 0.134], [0.84, 0.122], [0.95, 0.085], [1.0, 0.045], [1.0, 0.04, 0.012], [1.0, 0.012, 0.042], [1.0, 0.008, 0.041], [0.97, 0.036]], stuff: 'linen' },
   sun: { rows: [[0.02, 0.142], [0.5, 0.139], [0.82, 0.121], [0.97, 0.08], [1.02, 0.045], [1.02, 0.036, 0.03], [1.02, 0.02, 0.085], [1.02, 0.013, 0.108], [1.02, 0.01, 0.107], [0.98, 0.036]], stuff: 'straw', band: true },
   ngob: { rows: [[0.02, 0.178], [0.62, 0.174], [0.8, 0.166], [0.86, 0.15], [1.08, 0.118], [1.2, 0.098, 0.03], [1.2, 0.068, 0.085], [1.2, 0.046, 0.12], [1.2, 0.04, 0.119], [1.18, 0.09, 0.02]], stuff: 'straw' },
+  crown: { rows: [[0.02, 0.36], [0.07, 0.3], [0.12, 0.262], [0.3, 0.226], [0.31, 0.216], [0.24, 0.208], [0.54, 0.168], [0.55, 0.157], [0.46, 0.149], [0.8, 0.112], [0.82, 0.098], [0.76, 0.09], [1.0, 0.066], [1.16, 0.056], [1.18, 0.042], [1.03, 0.032], [0.98, 0.034]], stuff: 'metal' },
   hardhat: { rows: [[0.02, 0.158], [0.4, 0.154], [0.72, 0.138], [0.94, 0.105], [1.05, 0.06], [1.07, 0.038], [1.07, 0.034, 0.014], [1.07, 0.031, 0.013], [1.0, 0.036]], peak: 0.04, stuff: 'plastic' },
 }; // prettier-ignore
 /** hair is pressed flat from this height over the eyes up; for look.head.brim */
-export const BRIM = { cap: 0.03, bucket: 0.035, sun: 0.036, ngob: 0.09, hardhat: 0.03 };
+export const BRIM = { cap: 0.03, bucket: 0.035, sun: 0.036, ngob: 0.09, hardhat: 0.03, crown: 0.035 };
 function hat(D, kind) {
   const h = HATS[kind],
     cols = D.detail > 0.25 ? 36 : 20,
@@ -493,6 +497,9 @@ function border(D) {
 // a pleated silk cloth over the left shoulder, as dancers wear it
 // a gold belt, and for her a cloth over the left shoulder
 function sash(D, how) {
+  // the second robe of a monk, folded lengthwise to a hand's breadth, hangs over the left shoulder to the waist in front and behind
+  if (how === 'folded')
+    return D.strap([[0.075, 0.93, 0.15], [0.075, 1.1, 0.15], [0.078, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.082, 1.2, -0.14], [0.08, 1.02, -0.14]], 0.125, SLOT.top, { off: 0.009, thick: 0.009, n: 40, stuff: STUFF.linen }); // prettier-ignore
   if (how !== 'waist') D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
   D.tuck(0.96);
   const cols = D.detail > 0.25 ? 40 : 24,

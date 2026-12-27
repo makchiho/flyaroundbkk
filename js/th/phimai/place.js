@@ -6,6 +6,7 @@ export const place = {
   lon: 102.493816,
   lat: 15.221043,
   yaw: 338.7,
+  arrive: { of: 'phimai', x: 0, z: 118, yaw: 0 }, // where a visitor stands first, and which way they look
   reach: 3000,
   pads: [
     { x: 0, z: 0, r: 30, y: 0, soft: 10, soil: 3 },

@@ -474,6 +474,36 @@ const shoe = {
   },
 };
 
+// number nine: battens, boards with gaps, two loops of rope
+const crate = {
+  r: 3.4,
+  mid: 1.7,
+  draw(g, board) {
+    g.old(0.5);
+    const [w, h, d] = [6.2, 3.3, 3.3],
+      tone = (i) => [0xb08a56, 0xa57e4c, 0xbb965f, 0x9c7747][i % 4];
+    g.ink('plain', 0x2a2018).box(0, 0.12, 0, w - 0.35, h - 0.24, d - 0.35);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.06 + i * 0.81;
+      for (const s of [-1, 1]) {
+        g.ink('teak', tone(i + s + 1)).box(0, y, (s * d) / 2, w, 0.73, 0.12);
+        g.ink('teak', tone(i + s + 2)).box((s * w) / 2, y, 0, 0.12, 0.73, d);
+      }
+      g.ink('teak', tone(i + 1)).box(0, h - 0.06, -d / 2 + 0.45 + i * 0.8, w + 0.12, 0.12, 0.72);
+    }
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) g.ink('teak', 0x8c683c).box((x * (w - 0.42)) / 2, 0, z * (d / 2 + 0.1), 0.42, h - 0.06, 0.12);
+    for (const s of [-1, 1]) g.ink('rope').tube([[s * (w / 2 + 0.06), 2.3, -0.7, 0.09], [s * (w / 2 + 0.3), 1.85, -0.45, 0.09], [s * (w / 2 + 0.34), 1.75, 0, 0.09], [s * (w / 2 + 0.3), 1.85, 0.45, 0.09], [s * (w / 2 + 0.06), 2.3, 0.7, 0.09]], 7, { smooth: 5 }); // prettier-ignore
+    for (const s of [0, 180]) {
+      g.push()
+        .turn(s)
+        .move(0, 0.95, d / 2 + 0.07);
+      board(g, ['๙', 'No. 9'], 1.9, 1.3, { back: 0xe4d6b2, ink: 0x9a2a20, thick: 0.03 });
+      g.pop();
+    }
+  },
+};
+
 const satchel = {
   r: 2.3,
   mid: 1.25,
@@ -895,7 +925,7 @@ const bottle = {
   glass: [['lathe', [-0.15, 0.4, 0], [[0, -0.95], [0.33, -0.95], [0.36, -0.9], [0.36, 0.42], [0.3, 0.7], [0.15, 0.95], [0.13, 1.3], [0.165, 1.32], [0.165, 1.38], [0.13, 1.4]], -16]], // prettier-ignore
 };
 
-export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+export const MODELS = { stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

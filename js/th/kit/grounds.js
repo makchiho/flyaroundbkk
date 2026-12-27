@@ -16,6 +16,8 @@ const cut = (P, f) => {
   }
   return o;
 };
+// what lies a hand over the land has to say so to whoever walks on it, or soles sink in; also where its part has `solid: false`
+const trodden = (g, from, mat) => mat !== 'water' && g.i > from && g.tread.push([from, g.i]);
 /** A floor that follows the land. plan: [[x, z], ...] (convex, or any shape if the land is level there). o: mat, colour, ink: options of ink();
  *  lift: metres over the land, kerb: height and width of a kerb round it, cell: metres between the points where it bends */
 export function paving(
@@ -26,6 +28,7 @@ export function paving(
 ) {
   const at = (x, z) => (y ?? P.ground(x, z)) + lift,
     xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), x0 = min(...xs), x1 = max(...xs), z0 = min(...zs), z1 = max(...zs); // prettier-ignore
+  const from = g.i;
   g.push().ink(mat, colour, ink);
   const level = y !== undefined || plan.every((p) => abs(P.ground(...p) - P.ground(...plan[0])) < 0.02);
   if (level || holes) g.flat(plan, at, { holes });
@@ -50,6 +53,7 @@ export function paving(
         for (const t of tris) g.face(k[t[0]], k[t[1]], k[t[2]]);
       }
   }
+  trodden(g, from, mat);
   if (kerb) {
     g.ink(kerbMat, undefined, { age: 0.4 });
     const ring = area(plan) > 0 ? plan : [...plan].reverse(),
@@ -70,6 +74,7 @@ export function path(P, g, line, width, { mat = 'slabs', colour, ink = {}, lift 
     const a = Q[max(0, i - 1)], b = Q[min(Q.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; // prettier-ignore
     return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
   });
+  const from = g.i;
   g.push().ink(mat, colour, ink);
   let run = 0;
   const side = (i, s) => {
@@ -81,6 +86,7 @@ export function path(P, g, line, width, { mat = 'slabs', colour, ink = {}, lift 
     g.quad(side(i, -w), side(i, w), side(i + 1, w), side(i + 1, -w), { U: [[-w, run], [w, run], [w, run + l], [-w, run + l]] }); // prettier-ignore
     run += l;
   }
+  trodden(g, from, mat);
   if (edge)
     for (const s of [-1, 1]) {
       g.ink('granite', undefined, { age: 0.4 });

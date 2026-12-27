@@ -353,8 +353,8 @@ export function front(m, b, w, env, detail) {
     deep = shared ? depth / 2 - 0.3 : main ? depth - 0.5 : across ? 0.04 : 0.3;
   if (H < 2.8) return side(m, b, w, detail);
   facing(m.push(), b, w);
-  if (b.drop > 0.1) plinth(m, b, w);
   const high = terrace(m, b, w, fine);
+  if (b.drop > 0.1 && !high) plinth(m, b, w);
   if (far) m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
   if (far && detail < 2) {
     sheer(m, b, w, L, env);

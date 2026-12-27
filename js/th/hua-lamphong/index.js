@@ -423,8 +423,8 @@ function sides(P) {
   };
   const rows = [];
   for (let i = 0; i < 11; i++) rows.push([HALL.x, 0, -3 - i * 6, 270, 1], [-HALL.x, 0, -3 - i * 6, 90, 1]);
-  P.copies('bays', { near: 200, close: 24 }, bay, rows);
-  P.copies('arcade', { near: 200 }, (g) => wall(g, 8.4, 4.9, 0.55, [{ x: 0, y: 0, w: 5.8, h: 3.9, arch: 0.5 }], { mat: 'paint', colour: CREAM, o: { age: 0.45 } }), Array.from({ length: 10 }, (_, i) => i).flatMap((i) => [[SHED.x, 0, -70.2 - i * 8.4, 90, 1], [-SHED.x, 0, -70.2 - i * 8.4, 270, 1]])); // prettier-ignore
+  P.copies('bays', { near: 200, close: 24, solid: true }, bay, rows);
+  P.copies('arcade', { near: 200, solid: true }, (g) => wall(g, 8.4, 4.9, 0.55, [{ x: 0, y: 0, w: 5.8, h: 3.9, arch: 0.5 }], { mat: 'paint', colour: CREAM, o: { age: 0.45 } }), Array.from({ length: 10 }, (_, i) => i).flatMap((i) => [[SHED.x, 0, -70.2 - i * 8.4, 90, 1], [-SHED.x, 0, -70.2 - i * 8.4, 270, 1]])); // prettier-ignore
   // low rooms along both sides, behind the shops
   P.part('aisles', { near: 180 }, (g) => {
     for (const s of [-1, 1]) {
@@ -542,7 +542,7 @@ function furniture(P) {
 // ---- two trains in cream and maroon that go nowhere tonight ----
 function trains(P) {
   const L = 19.6;
-  P.copies('coaches', { near: 200, close: 30 }, (g) => {
+  P.copies('coaches', { near: 200, close: 30, solid: true }, (g) => {
     const w = 1.36,
       RED = 0x6a1f22,
       top = [[w, 3.05], [w * 0.93, 3.4], [w * 0.66, 3.68], [w * 0.3, 3.8]]; // prettier-ignore

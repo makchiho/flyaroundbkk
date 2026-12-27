@@ -165,11 +165,12 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
     }
     return m;
   }
+  if (down > 0.9 && w > 2) w = Math.max(1.6, w * 0.45); // up a high foundation goes a stair, not a grandstand
   const n = Math.max(1, Math.ceil(Math.min(down, 2.4) / 0.17));
   concrete(m, c);
   for (let i = 0; i < n; i++) {
     const y = -i * 0.17 - 0.01;
-    m.box(x - w / 2, x + w / 2, y - 0.17 - (i === n - 1 ? 0.5 : 0), y, z0, z0 + (i + 1) * 0.29, 'db');
+    m.box(x - w / 2, x + w / 2, y - 0.17 - (i === n - 1 ? 0.5 + Math.max(0, down - n * 0.17) : 0), y, z0, z0 + (i + 1) * 0.29, 'db');
     m.solid(x - w / 2, x + w / 2, z0 + i * 0.29 - 0.02, z0 + (i + 1) * 0.29, y - 0.17, y, 1); // no seam to fall through
   }
   return m;
@@ -486,19 +487,33 @@ export function traced(m, b) {
 // the frame of a wall: x along it, z out of it, y from the floor
 export const facing = (m, b, w) => m.at(w.x, b.y, w.z, w.yaw);
 // the foot of a wall where the ground falls away
-export function plinth(m, b, w, out = 0.05) {
-  if (b.drop <= 0.6)
-    return concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
-  return footing(m, b).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, -0.1, -0.1, out, 'dblr');
-}
-// what holds a house up on a slope: squared stones, render stained by the rain, or grey blocks
+// what holds a house up on a slope, the same on all its sides
 export function footing(m, b) {
-  const k = h11(b.s * 8.7),
-    v = h11(b.s * 3.1);
-  if (k < 0.45) return m.ink(mix([0.3, 0.27, 0.23], [0.4, 0.34, 0.26], v), M.tile, b.s * 255, 27, 55, 170);
-  if (k < 0.8) return plaster(m, b, mix([0.5, 0.48, 0.43], b.rc, 0.12), 0.95);
-  return m.ink([0.36, 0.35, 0.33], M.brick, b.s * 255, 1);
+  const s = h11(b.s * 91.7);
+  if (s < 0.62) return m.ink(s < 0.4 ? [0.4, 0.385, 0.35] : [0.44, 0.24, 0.16], M.brick, b.s * 255, s < 0.4 ? 1 : 0);
+  return plaster(m, b, mix(housePaint(h11(b.s * 13.1)), [0.36, 0.34, 0.31], 0.6), 1.09);
 }
+export const plinth = (m, b, w, out = 0.05) => {
+  const X = w.l / 2 + out,
+    low = -b.drop - 0.4;
+  if (b.drop < 0.6 || w.l < 2) return concrete(m, [0.42, 0.4, 0.37]).box(-X, X, low, 0.02, -0.1, out, 'dblr');
+  // a high one is built: blocks or bricks between pillars of concrete, or render with the stains of many rains, a ledge on top, pipes that let
+  // the water out of the fill behind it, shrubs at its foot where nobody walks
+  const n = Math.max(1, Math.round(w.l / 2.9)),
+    st = (2 * X - 0.24) / n;
+  footing(m, b);
+  m.box(-X, X, low, 0.02, -0.1, out, 'dblr');
+  concrete(m, [0.4, 0.385, 0.355]).box(-X - 0.03, X + 0.03, -0.12, 0.0, out, out + 0.05, 'b');
+  for (let i = 0; i <= n; i++) m.box(-X + i * st, -X + i * st + 0.24, low, -0.12, out, out + 0.035, 'udb');
+  m.ink([0.42, 0.5, 0.56], M.plain, 9, 60);
+  for (let i = 0; i < n; i++) {
+    const x = -X + (i + 0.5) * st + 0.12;
+    m.rod([x, -b.drop * 0.62, out - 0.02], [x, -b.drop * 0.62 - 0.02, out + 0.09], 0.035, 6);
+  }
+  if (!w.front && w.free > 1.5 && w.l > 4 && h11(b.s * 7.7 + w.face) < 0.6)
+    T.bed(m, -X + 0.4, X - 0.4, b.drop, (k) => rnd(Math.floor(b.s * 1e6), k + 640 + w.face * 90));
+  return m;
+};
 
 // A board with lettering in a shallow steel box, d deep on a wall at z. The box is open in front and has a rim: lettering a few millimetres
 // before a closed one flickers. n: which of the wide signs

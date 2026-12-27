@@ -2,6 +2,7 @@
 //   sim.js decides who is where on the streets around the eye; net.js is the street graph; models.js, shade.js and fleet.js draw the vehicles;
 //   lights.js throws their light on the road; flow.js carries the streams in the distance; river.js is everything afloat.
 import { cleared } from './extras/ground.js';
+import { kept } from './th/pads.js';
 import * as THREE from 'three';
 import { G, alt, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from './engine.js';
 import { COMMON } from './glsl.js';
@@ -103,7 +104,7 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
-          if (closed.on(x + O.x, y - O.z)) out.pop(); // only now: the dice of all the others must not change
+          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked')) out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }
@@ -215,6 +216,24 @@ export function init() {
   // the lamps of the district's signals keep time with the cars
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
 }
+// metres to the nearest of a cell's roads that run far beyond it
+const longs = new WeakMap(); // the list of its lines -> those
+function beyond(c, eye) {
+  let l = longs.get(c.cars);
+  if (!l) longs.set(c.cars, (l = c.cars.filter((L) => L.c < 4.5 && !(L.f & 64) && [L.x, L.y].some((a) => a.some((v) => Math.abs(v) > S / 2 + 60))))); // prettier-ignore
+  let best = 1e9;
+  const [ox, oy] = l.length ? net.centre(c) : [0, 0];
+  for (const { x, y } of l)
+    for (let i = 1; i < x.length; i++) {
+      const ax = x[i - 1] + ox - eye.x,
+        ay = y[i - 1] + oy + eye.z,
+        dx = x[i] - x[i - 1],
+        dy = y[i] - y[i - 1],
+        t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(ax + dx * t, ay + dy * t));
+    }
+  return best;
+}
 // the simulated circle: wide enough that a car leaving it is only a few pixels long
 export let reach = 0;
 let at = null,
@@ -228,7 +247,8 @@ function stream(eye, dens) {
     if (!small.has(k)) continue;
     const dx = Math.max(0, Math.abs(c.mid.x - eye.x) - S / 2),
       dz = Math.max(0, Math.abs(c.mid.z - eye.z) - S / 2),
-      d = Math.hypot(dx, dz),
+      // a long road lies in the cell of its middle, and can pass here all the same
+      d = Math.min(Math.hypot(dx, dz), Math.hypot(dx, dz) < 1500 ? beyond(c, eye) : 1e9),
       inn = net.edges.has(k);
     if (!inn && reach && d < reach + 100) {
       sim.enter(c, unfold(small.get(k)));
@@ -296,6 +316,7 @@ export function update(dt, eye) {
       return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < 0);
     };
   if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
+  mouths.tick(Math.min(dt, 0.2));
 
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);

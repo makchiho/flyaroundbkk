@@ -6,6 +6,7 @@ export const place = {
   lat: 17.016882,
   yaw: 262,
   level: 60.445, // the untouched land at the origin; it must be said, or nobody can swim in the ponds
+  arrive: { of: 'sukhothai', x: 62, z: 34, yaw: -67 }, // where a visitor stands first, and which way they look: by the pond, the towers behind it
   reach: 2200,
   // the precinct, then its waters: the moat on three sides, the ponds in the north, the one before the east front; pool: their surface, WATER of index.js
   // prettier-ignore

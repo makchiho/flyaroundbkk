@@ -5,11 +5,11 @@ export const place = {
   local: 'ท่าอากาศยานภูเก็ต',
   lon: 98.3064247,
   lat: 8.1079215,
+  arrive: { x: -30, z: 18.2, yaw: 72 }, // where a visitor stands first, and which way they look
   yaw: 284.1, // the front looks towards the car park and the road
   level: 7,
   reach: 1500,
   airport: 'hkt', // the id in js/th/transit/data/air.json
-  arrive: { x: -14, z: 2, yaw: 0 }, // where a visitor stands first, and which way they look
   pads: [{ poly: [[-362, -96], [92, -96], [92, 168], [-146, 168], [-146, 56], [-362, 56]], y: 0, soft: 9 }], // prettier-ignore
   clear: [{ poly: rect(-144, -86, 90, 164), roads: true }, rect(-362, -98, -186, 54), rect(-190, -96, -106, -12)], // prettier-ignore
   ground: [{ kind: 3, poly: rect(-144, 104, 90, 164) }],
