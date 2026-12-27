@@ -81,6 +81,11 @@ void main() {
     float w = aX.x / 255., t = uTime * 2.3 + seed * 40.;
     p += n * w * (sin(t + p.x * 2.1 + p.y * 1.3) * .16 + sin(t * 2.7 + p.x * 5. - p.y * 3.1 + p.z * 4.) * .05);
   }
+  // the flame of a candle (p: .9) leans and flickers, each by the place it stands in; aW.y: how far up the flame
+  if (abs(id - ${M.lamp}.) < .5 && abs(aX.x - 229.5) < 1.) {
+    float a = p.x * 7. + p.z * 5.;
+    p += aW.y * vec3(.20 * sin(uTime * 1.6 + a) + .05 * sin(uTime * 7.1 + a * 2.3), .10 * sin(uTime * 5.3 + a * 3.1), .16 * sin(uTime * 1.3 + a * 1.7));
+  }
   if (aX.w > ${CHUNKS - 0.5}) {
     int row = int(aX.w + .5) - ${CHUNKS};
     vec4 reach = texelFetch(tHead, ivec2(0, row), 0), head = texelFetch(tHead, ivec2(1, row), 0);
@@ -196,6 +201,7 @@ void main() {
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
   vec2 slope = (R.rg - .502) * 4. * A.w * flip;
   float tone = (R.b * 2. - 1.) * B.w, m = R.a, crease = 0., pit = 0., leafy = 0.;  // leafy: gold leaf on lacquer
+  vec2 foil = vec2(0.);  // how far a leaf of gold lies askew, which only a lamp brings out
   if (IS(${KIND.cloth}.) && vX.y > .01) {
     // a robe on a body: folds of different depth that begin and end (flesh.js says which way they run)
     vec4 a = ns(vW * vec2(.55, .35) + .3), b = ns(vW * vec2(1.3, .9) + .7);
@@ -237,6 +243,7 @@ void main() {
     float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
     slope += (k - .5) * (id == ${M.gold} ? .13 : .01) * near + (n4.gb - .5) * (id == ${M.gold} ? .10 : .05); // smooth work was burnished: its leaves hardly show
     alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - ((id == ${M.gold} ? .16 : .07) * k.x + .10 * lap) * near);
+    foil = (k - .5) * (1. - smoothstep(.010, .040, px)) * (id == ${M.gold} ? 1. : .35) + (n4.gb - .5) * .35;
     float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
     alb = mix(alb, vec3(.17, .030, .016), worn);
     me *= own ? .25 : 1. - worn;
@@ -526,6 +533,12 @@ void main() {
     vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
     vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach * uDim;  // the eye gets used to a bright room
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
+    // bare gold gives a lamp back as many small glints, one leaf here and one there as the eye moves, and is dark between them
+    vec3 across = normalize(cross(Nw, vec3(.01, 1., .02)));
+    vec3 Rg = normalize(Rv + (across * foil.x + cross(across, Nw) * foil.y) * .75);
+    float bare = step(1e-5, dot(foil, foil)) * me, hit = max(dot(Rg, Lw), 0.);
+    lampy *= 1. - .42 * bare;
+    c += lampy * alb * bare * (pow(hit, 9.) * 1.2 + pow(hit, 60.) * 3. + pow(clamp(Rg.y * .75 + .25, 0., 1.), 4.) * 1.9) * ao; // the last: all those overhead
     c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 - .07 * leafy + (1.5 + 1.1 * leafy) * pow(gl, 3. + 2. * leafy))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);

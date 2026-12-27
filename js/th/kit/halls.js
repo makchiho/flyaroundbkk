@@ -367,7 +367,7 @@ export function candle(g, h) {
   if (!g.close) {
     g.round([[0.05, 0], [0.05, 0.015], [0.015, 0.03], [0.015, 0.08], [0.035, 0.1]], 8); // prettier-ignore
     g.ink('plain', 0xf0c040, { glow: 0.6 }).tube([[0, 0.1, 0, 0.014], [0, 0.1 + h, 0, 0.012]], 6); // prettier-ignore
-    return g.ink('lamp', 0xffb050, { p: 1 }).round([[0.001, 0.11 + h], [0.011, 0.125 + h], [0.006, 0.15 + h], [0, 0.175 + h]], 5); // prettier-ignore
+    return g.ink('lamp', 0xffb050, { p: 0.9 }).round([[0.001, 0.11 + h], [0.011, 0.125 + h], [0.006, 0.15 + h], [0, 0.175 + h]], 5); // prettier-ignore
   }
   // a turned foot, a dish that catches the wax
   const foot = [[0.05, 0], [0.051, 0.006], [0.046, 0.011], [0.03, 0.017], [0.015, 0.027], [0.012, 0.036], [0.017, 0.044], [0.012, 0.052], [0.011, 0.072], [0.016, 0.084], [0.035, 0.094], [0.037, 0.099], [0.034, 0.1], [0.012, 0.094]]; // prettier-ignore
@@ -377,7 +377,7 @@ export function candle(g, h) {
   g.ink('plain', 0xeebf48, { glow: 0.6 }).round([[0.0145, 0.094], [0.0135, y - 0.05], [0.0132, y - 0.004], [0.0118, y], [0.0095, y - 0.003], [0, y - 0.005]], 14, { least: 14, full: true }); // prettier-ignore
   for (const [a, l] of [[0.6, 0.3], [2.9, 0.16], [4.4, 0.45]]) g.tube([[0.0118 * sin(a), y - 0.001, 0.0118 * cos(a), 0.002], [0.0134 * sin(a), y - l * h * 0.5, 0.0134 * cos(a), 0.0024], [0.0138 * sin(a), y - l * h, 0.0138 * cos(a), 0.0034], [0.0138 * sin(a), y - l * h - 0.005, 0.0138 * cos(a), 0.0008]], 5, { smooth: 2 }); // prettier-ignore
   g.ink('plain', 0x2a2019).tube([[0, y - 0.006, 0, 0.0011], [0.0012, y + 0.007, 0, 0.0009]], 4); // prettier-ignore
-  return g.ink('lamp', 0xffb050, { p: 1 }).round(flow([[0, y + 0.002], [0.0045, y + 0.007], [0.0066, y + 0.016], [0.0045, y + 0.031], [0.0016, y + 0.046], [0, y + 0.054]], 2), 10, { least: 10, full: true }); // prettier-ignore
+  return g.ink('lamp', 0xffb050, { p: 0.9 }).round(flow([[0, y + 0.002], [0.0045, y + 0.007], [0.0066, y + 0.016], [0.0045, y + 0.031], [0.0016, y + 0.046], [0, y + 0.054]], 2), 10, { least: 10, full: true }); // prettier-ignore
 }
 /** A bud of the lotus that stands at its foot in the frame, h: its height. The outer petals are greener and end lower */
 export function bud(g, h, colour = 0xf0a8bc) {
