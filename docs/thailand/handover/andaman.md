@@ -87,6 +87,15 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 - On foot over water `firm()` in js/play/walk.js looks up to 3 m above the sea: else one began under the planks of Ko Panyee, swimming.
 
+## Beaches of the whole country (js/th/beach)
+- `lay.js`: squares of 96 m; finds the edge of the sea, the way to the land and the width of the sand, then puts there what fits the coast (`andaman()`: west or Gulf) and how much
+  of a town lies behind (`busy`): loungers, bar, kayaks, swing palm, net, flag, boats; on a lonely beach driftwood and the line of the tide only. Same dice for everybody, no three.js.
+- `index.js`: one square a frame within 520 m, drawn by the pile of the roadside (models in js/th/roadside/models/beach.js): no draw call of its own. Guests from js/mod/people.js. Loungers
+  are stacked between 19:30 and 7:00. Places made by hand keep their beaches (`kept()`).
+- Tall things need level ground and keep off the coconuts: `trunk()` throws the same dice as js/land/woods.js. Whoever changes that rule there changes it here.
+- `node tools/test/beach.mjs [lon,lat ...]`. Seen in the game: Khao Lak by day and night, Hua Hin, Patong's south end, the cove in the north of Phi Phi.
+- Weak: boats at anchor do not bob; nobody lies down; squares of a creek or lagoon count as sea when it is wide.
+
 ## Waiting for each other
 - From us: `limestone()` has been seen and looks right (`dry` goes in, `leaf` comes out). Macaques are at tiger-cave (js/th/animals/sites.js and the points `perch`).
 - From others: nothing blocks. The pictures need `th/` tiles of Phang Nga and Krabi for the land round the places.
