@@ -208,6 +208,7 @@ const main = /* glsl */ `
     // gold is no paint: it gives back little of such light; and under a roof the beams do not get far
     vec3 f = alb * (1. - me * .75) * (1. - .92 * deep) * e * uFlood.rgb * dusk * mix(1., ao, .75);
     // pale plaster close to a lamp keeps its shape: the brighter, the less is added; dark brick hardly changes
+    f *= min(1., vX.z / .035); // glow below 0.035: the beams graze it only (pale images before a wall that is lit)
     glow += f / (1. + 1.6 * max(f.r, max(f.g, f.b)));
   }
 `;
