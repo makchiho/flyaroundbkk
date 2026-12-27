@@ -600,7 +600,7 @@ dialog :focus-visible {
     order: -1;
   }
   #hint {
-    bottom: 200px;
+    bottom: min(200px, 26vh);
   }
 }
 @media (max-width: 680px) {
@@ -673,7 +673,7 @@ dialog :focus-visible {
     display: none;
   }
   #hint {
-    bottom: 120px;
+    bottom: 82px;
   }
 }
 /* on its side the words of the wings stand in the corner, or they would lie across the tuk-tuk */
