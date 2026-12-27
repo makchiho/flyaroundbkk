@@ -36,7 +36,7 @@ the sand. `patong/yard.js`: three food trucks and sixteen tables in the open gro
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
-The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 454, Promthep 325, Sarasin 171, Rawai (see worst.mjs),
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 454, Promthep 325, Sarasin 171, Rawai 141,
 Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
 Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
 
