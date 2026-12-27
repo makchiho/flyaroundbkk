@@ -134,7 +134,17 @@ export function build(P) {
   );
   P.crowd(30.4, 2.2, 4, 1.2, { turn: 0, snap: { share: 0.4, hours: OPEN }, hours: OPEN });
   P.crowd(26, -17.4, 2, 0.8, { hours: OPEN });
-  P.walk([[32, -27], [31.6, -22], [27, -14.6], [33, -8], [35, 2], [16, 2.2]], { width: 1.4, perMetre: 0.1, hours: [18.2, 21.8] });
+  P.walk(
+    [
+      [32, -27],
+      [31.6, -22],
+      [27, -14.6],
+      [33, -8],
+      [35, 2],
+      [16, 2.2],
+    ],
+    { width: 1.4, perMetre: 0.1, hours: [18.2, 21.8] },
+  );
   P.crowd(18.6, -4.4, 3, 1, { snap: { share: 0.5, hours: [18.2, 21.8] }, hours: [18.2, 21.8] });
   P.seat([[0.9, 40], [0.9, 130], [0.9, 250]].map(([r, a]) => [MID[0] + sin((a * PI) / 180) * 1.35, 0.5, MID[1] + cos((a * PI) / 180) * 1.35, a]), { snap: { share: 0.4, hours: OPEN }, hours: OPEN }); // prettier-ignore
   makers(P);
