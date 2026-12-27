@@ -952,7 +952,11 @@ void main() {
     c = heavens(D) + c * exp(-900. * (uHaz.x + uHaz.y * .3));
     c = between(c, D, 90000., pan(skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb, 0.);
     if (uNight > .02 && D.y < .5) c += streets(aerial(60000.));
-    if (uBeamC.x > 0.) c += beamLight(uCam - uBeamAt.xyz, D, 9000., dot(D, uSun));
+    if (uBeamC.x > 0.) {
+      // through a row of doors the sun is white: its red disc gives way to the glare
+      c *= 1. - .97 * uBeamSun.w * smoothstep(.99985, .99996, dot(D, uSun));
+      c += beamLight(uCam - uBeamAt.xyz, D, 9000., dot(D, uSun));
+    }
     gl_FragColor = vec4(max(c, 0.), 1.);
     return;
   }

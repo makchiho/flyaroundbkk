@@ -14,6 +14,7 @@
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
 //      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
+import { yards } from './yards.js';
 import { KINDS } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
@@ -31,7 +32,20 @@ const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
 
 const STOOLS = [0xc8321e, 0x2f6ea8, 0xe0a81c, 0x2f8f5c, 0xd8437a, 0xc8321e];
 
-export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], trees = [], cover, points = [], shut }) {
+export function furnish({
+  mid,
+  half,
+  old = false,
+  month = 1,
+  roads,
+  boxes,
+  fronts = [],
+  walls = [],
+  trees = [],
+  cover,
+  points = [],
+  shut,
+}) {
   const [ME, MN] = mid,
     K = [],
     R = [],
@@ -143,7 +157,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     else highway(C, l);
   }
   corners(C);
-  if (!old) entrances(C);
+  if (!old) (entrances(C), yards(C, boxes, fronts));
   return {
     K: Uint16Array.from(K),
     rows: Float32Array.from(R),
@@ -356,8 +370,27 @@ function market(C) {
           put('tent', x, y, a, { col: D.pick(CLOTH) });
           C.stand(D.pick(WARES), ...from(x, y, b, 0, 0.1), b, D);
         }
-      for (let i = -1; i < 2; i++)
-        (put('festoon', ...from(cx, cy, a, i * 6, 0), a, { up: 3.1 }), C.lamps.push(...from(cx, cy, a, i * 6, 0), 2.6, 0.45));
+      // strings of bulbs from tent to tent across the aisle, a little askew
+      for (let i = -3; i < 4; i++) {
+        const [x, y] = from(cx, cy, a, i * 2.72 + 1.36, 0);
+        if (i < 3) put('festoon', x, y, a + Math.PI / 2 + (i % 2 ? 0.32 : -0.32), { up: 2.75, size: 0.62 });
+        if (i % 2 === 0) C.lamps.push(x, y, 2.5, 0.2);
+      }
+      // what stands about between the stands, and where one sits down with what one has bought
+      for (let i = -3; i < 3; i++)
+        for (const r of [-1, 1]) {
+          const kind = D.pick(['crates', 'icebox', 'jugs', 'stools', 'trash', 'crates', '', '']);
+          if (kind)
+            put(kind, ...from(cx, cy, a, i * 2.72 + 1.36, r * 1.95), a + (r > 0 ? 0 : Math.PI), {
+              col: D.pick(CLOTH),
+              size: 0.7,
+            });
+        }
+      for (const i of [-2, 0, 2])
+        if (D.is(0.75))
+          put('tables', ...from(cx, cy, a, i * 2.72 + D.in(-0.5, 0.5), D.in(-0.3, 0.3)), a + D.in(-0.2, 0.2), { size: 0.92 });
+      for (let i = 0; i < 9; i++)
+        put(i % 3 ? 'litter' : 'leaves', ...from(cx, cy, a, D.in(-9, 9), D.in(-1.6, 1.6)), D() * 6, { size: D.in(0.6, 1) });
       put('spirit', ...from(cx, cy, a, n * 1.36 + 2.4, -3), a);
       for (let i = 0; i < 6; i++)
         put('scooter', ...from(cx, cy, a, -n * 1.36 - 1 - i * 0.75, -3.4), a + Math.PI / 2 + D.in(-0.1, 0.1), {

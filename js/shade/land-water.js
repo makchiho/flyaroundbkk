@@ -76,8 +76,10 @@ void main() {
   float y = h.y > -400. ? h.y : h.x - 2.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x;
-    vW = vec3(surge(vQ + vec2(e, 0.), h.y - landH(p + vec2(e, 0.))).x - a, surge(vQ + vec2(0., e), h.y - landH(p + vec2(0., e))).x - a, a * e) * k / e;
+    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    // no breaker rises where the bed drops away at once, at the foot of a cliff
+    k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
     y += a * k;
   }
   vP = vec3(p.x, y, p.y);
@@ -90,6 +92,7 @@ ${COVER_GLSL}
 ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform sampler2D tWave;  // the same of Bangkok's river (js/river.js), 48 m and 7.3 m
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
@@ -98,7 +101,10 @@ varying vec2 vQ;
 ${SWELL}
 ${LOTUS_GLSL}
 void main() {
-  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  // it ends a good way inside Bangkok, over the city's own water: seen at a slant the bed beyond the border shows before the border is reached
+  vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  float in_ = 1. - smoothstep(120., 380., min(rim.x, rim.y));
+  if (in_ <= 0.) discard;
   vec3 Vd = uCam - vP;
   float d = length(Vd), foot = max(length(dFdx(vQ)), length(dFdy(vQ))), t = uTime;
   vec3 V = Vd / d;
@@ -120,8 +126,17 @@ void main() {
   }
   const mat2 M1 = mat2(.8192, .5736, -.5736, .8192), M2 = mat2(.2588, -.9659, .9659, .2588);
   vec2 s = texture2D(tSea, p / 60.).rg + texture2D(tSea, M1 * p / 37.3 + .37).rg * M1, u = texture2D(tSea, p / 9.6).ba + texture2D(tSea, M2 * p / 5.3 + .11).ba * M2;
+  if (home > 0.) {
+    vec2 gx_ = dFdx(p), gy_ = dFdy(p);
+#define SHEET(q, m, k) textureGrad(tWave, q, m * gx_ * k, m * gy_ * k)
+    const mat2 I_ = mat2(1.);
+    s = mix(s, SHEET(c_ / 48., I_, (1. / 48.)).rg + SHEET(M1 * c_ / 31.3 + .37, M1, (1. / 31.3)).rg * M1, home);
+    u = mix(u, SHEET(c_ / 7.3, I_, (1. / 7.3)).ba + SHEET(M2 * c_ / 4.1 + .11, M2, (1. / 4.1)).ba * M2, home);
+  }
   vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
-  float kA = clamp(log(20. / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(2.4 / (2.2 * foot)) / 2.7, 0., 1.);
+  vec3 wash = uLotus.w > 0. && still > .5 && d < 400. ? lotusWake(vP.xz - uLotus.xy, foot) : vec3(0.);
+  g += wash.xy;
+  float kA = clamp(log(mix(20., 16., home) / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(mix(2.4, 1.8, home) / (2.2 * foot)) / 2.7, 0., 1.);
   float lost = sA * sA * (1. - kA) + sB * sB * (1. - kB) + .0002 + uRain * .004;
   vec3 N = normalize(vec3(-g.x, 1., -g.y));
   float st = sqrt(sA * sA + sB * sB + lost), sg = sqrt(lost), ny = max(V.y, .001), nv = max(dot(N, V), .015);
@@ -186,6 +201,6 @@ void main() {
     c = mix(c, lily.rgb * E * .8, lily.a);
     cover = mix(cover, 1., lily.a);
   }
-  gl_FragColor = vec4(c, mix(cover, 1., foam));
+  gl_FragColor = vec4(c, mix(cover, 1., foam)) * in_;
 }
 `;

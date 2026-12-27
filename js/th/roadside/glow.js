@@ -67,19 +67,31 @@ export function init() {
   });
 }
 export function light(key, rows) {
+  // where lamps stand close, as in a market, they share the ground: their pools would add up to daylight
+  const n = rows.length / 5,
+    share = new Float32Array(n).fill(1);
+  const by = Array.from({ length: n }, (_, i) => i).sort((a, b) => rows[a * 5] - rows[b * 5]); // from west to east
+  for (let p = 0; p < n; p++)
+    for (let q = p + 1; q < n && rows[by[q] * 5] - rows[by[p] * 5] < 6; q++) {
+      const i = by[p],
+        j = by[q],
+        w = 1 - Math.hypot(rows[i * 5] - rows[j * 5], rows[i * 5 + 2] - rows[j * 5 + 2]) / 6;
+      if (w > 0) ((share[i] += w * 0.8), (share[j] += w * 0.8));
+    }
+  for (let i = 0; i < n; i++) rows[i * 5 + 3] /= share[i];
   sets.set(key, { a: rows, s: new Float32Array((rows.length / 5) * 2).fill(NaN) });
   at = null;
 }
 export function drop(key) {
   if (sets.delete(key)) at = null;
 }
-export function update(eye) {
+export function update(eye, up) {
   if (!mesh) return;
   if (at && at.distanceTo(eye) < 12) return;
   at = (at || new THREE.Vector3()).copy(eye);
   const near = [],
     reach = Q.near < 2000 ? REACH * 0.6 : REACH;
-  if (eye.y < 500)
+  if (up < 500)
     for (const c of sets.values())
       for (let i = 0; i < c.a.length; i += 5) {
         const d = Math.hypot(c.a[i] - eye.x, c.a[i + 2] - eye.z);

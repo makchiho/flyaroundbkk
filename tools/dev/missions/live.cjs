@@ -5,6 +5,7 @@
 //   node tools/dev/missions/live.cjs run SECONDS "until"       plays on until the expression holds, in game seconds
 //   node tools/dev/missions/live.cjs story bkk/sit /abs/prefix [--every 4] [--from 3] [--to 9] [--pick 1]
 //                                              the robot plays it; a picture at every step, every line of a scene and every so many seconds
+//   node tools/dev/missions/live.cjs stack            where the page is stuck, when it does not answer
 //   node tools/dev/missions/live.cjs close
 const http = require('http'),
   a = process.argv.slice(2),
@@ -95,6 +96,9 @@ async function open() {
     };
     await imp('tools/dev/missions/auto.js');
     window.story = B.mods.missions.story;
+    // a still bakes the whole sky for every step of the clock, thirteen seconds each: here the hour jumps
+    const { W } = await imp('js/play/missions/world.js');
+    W.clock = (h) => E.setHour(h);
     document.body.classList.replace('clean', 'rest'); // as after a few seconds without a hand on the mouse
   });
   const js = (c) => p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), c),
@@ -140,6 +144,23 @@ async function open() {
     close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };
   const play_ = (v) => v.join(' ');
+  // where the page is at this moment, for when it does not answer
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Debugger.enable');
+  const stack = () =>
+    new Promise((ok) => {
+      const late = setTimeout(() => ok('nothing runs'), 8000);
+      cdp.once('Debugger.paused', async (e) => {
+        clearTimeout(late);
+        const out = [];
+        for (const f of e.callFrames.slice(0, 14))
+          out.push(`${f.functionName || '-'} ${f.url.split('/missions/')[1] ?? ''}:${f.location.lineNumber + 1}`);
+        const v = await cdp.send('Debugger.evaluateOnCallFrame', { callFrameId: e.callFrames[0].callFrameId, expression: 'JSON.stringify([...arguments]).slice(0,300)', silent: true }).catch(() => null); // prettier-ignore
+        await cdp.send('Debugger.resume').catch(() => null);
+        ok(out.join('\n') + '\n' + (v?.result?.value ?? ''));
+      });
+      cdp.send('Debugger.pause').catch(() => null);
+    });
   let line = Promise.resolve();
   http
     .createServer((q, r) => {
@@ -147,17 +168,16 @@ async function open() {
       q.on('data', (d) => (s += d));
       q.on('end', () => {
         const { what, rest, o } = JSON.parse(s);
+        if (what === 'stack') return void stack().then((v) => r.end(v)); // past the queue: the page may hang
         line = line.then(async () => {
           let v;
           try {
             v = await DO[what](rest, o);
+            if (typeof v !== 'string') v = JSON.stringify(v) ?? '';
           } catch (e) {
             v = 'FAIL ' + e.message.slice(0, 900);
           }
-          r.end(
-            (typeof v === 'string' ? v : (JSON.stringify(v) ?? '')) +
-              (said.length ? '\n!! ' + [...new Set(said.splice(0))].slice(0, 12).join('\n!! ') : ''),
-          );
+          r.end(v + (said.length ? '\n!! ' + [...new Set(said.splice(0))].slice(0, 12).join('\n!! ') : ''));
         });
       });
     })

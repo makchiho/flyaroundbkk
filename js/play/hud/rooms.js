@@ -68,6 +68,25 @@ export function together(box, api) {
     }
     return [row(t('riders'), g)];
   };
+  // once, before anything else: what the others see of me, and how to get away from them
+  const first = () => {
+    const H = play.hero,
+      doll = el('span', { className: 'doll' }),
+      done = (alone) => {
+        kept.told.together = 1;
+        keep();
+        if (O.alone !== alone) O.setAlone(alone);
+        draw();
+        box.querySelector('button')?.focus({ preventScroll: true });
+      };
+    H?.picture?.(H.outfit(), 240)
+      .then((c) => c && doll.append(c))
+      .catch(() => {});
+    const name = el('p', {}, t('first_name') + ' ', el('b', { textContent: own(O.name) })),
+      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_leave')));
+    const pick = el('div', { className: 'pick' }, word(t('first_yes'), () => done(false), 'main'), word(t('alone'), () => done(true))); // prettier-ignore
+    box.replaceChildren(el('h3', { textContent: t('first_see') }), el('div', { className: 'first' }, doll, words), pick);
+  };
   const draw = () => {
     const lead = O.alone ? t('alone_now') : O.on ? t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) }) : STATES.has(O.state) ? t('on_' + O.state) : t('not_there'), // prettier-ignore
       name = el(
@@ -85,7 +104,8 @@ export function together(box, api) {
       ...(O.alone ? [] : [row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
     );
   };
-  draw();
+  if (kept.told.together) draw();
+  else first();
 }
 
 export function wardrobe(box) {

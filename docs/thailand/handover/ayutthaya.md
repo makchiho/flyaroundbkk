@@ -1,23 +1,26 @@
 # Handover: ayutthaya
 
-Five places built by hand: four temples of the old capital and the three towers of Lopburi. All five are complete in shape, ground, life and text. **None has ever been seen in the real renderer** (the one page job waited an hour in the queue and was stopped at its first picture for this move): everything below was judged in the sketch, which has no materials, no shadows and no night. That is the first thing to do.
+Five places built by hand: four temples of the old capital and the three towers of Lopburi, complete in shape, material, light, life and text. All were looked at on the test page with the light of the game; two of them, so far, in the game itself (see "Seen and never seen").
 
 ## What stands and where
-| folder in js/th | what | triangles far (level 0), parts / copies | level 1, parts / copies | with the eye in it, near things fine |
-| --- | --- | --- | --- | --- |
-| `chaiwatthanaram` | great prang, four smaller, eight towers, the gallery with 120 headless images, ordination hall, two chedis, river front | 18.0k / 30.5k | 173k / 204k | 326k |
-| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 20.8k / 22.4k | 283k / 152k | **560k** |
-| `si-sanphet` | three great chedis with porches, chapels between, the great viharn with its columns, two rows of small chedis; Viharn Phra Mongkhon Bophit whole with its great image | 23.4k / 0.9k | 317k / 14k | **500k** |
-| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges | 15.8k / 26.9k | 229k / 196k | **557k** |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, 24 perches for macaques | 8.4k / 3.8k | 45k / 21k | 155k |
+| folder in js/th | what | triangles far | with the eye in it |
+| --- | --- | --- | --- |
+| `chaiwatthanaram` | great prang, four smaller, eight towers, the gallery with 120 headless images, ordination hall, two chedis, river front; swifts, two long-tail boats, the mirror in the river, a landing on the other bank | 18.3k | 310k |
+| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 499k |
+| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 470k |
+| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 426k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, 24 perches for macaques; swifts | 8.6k | 225k |
 
-The budget is 25k, 500k. Copies of images reach only 170 to 190 m (`far`), so they do not count from a distance.
+Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
 Shared tools, `js/th/ayutthaya/` (no `place.js`, so it is not a place), all through `index.js`:
 - `worn.js` old masonry. `worn(g, plan, prof, o)` is the heart: a body with mouldings whose edges are eaten, courses missing, top broken off. Also `wornWall`, `wallLine` (walls along points, with gaps), `wornColumn`, `wornStair`, `old(g, plaster, grass, age, mat, colour)` for the ink. All but the last two are generators: `yield*` them.
 - `towers.js` `bellTower`, `redentTower` (lists of sections for `tower()`), `prangTower`, `meru`, and `ruin()`: one tower out of a field, by kind, how much is left, how far it leans.
 - `images.js` seated images as one skin over limbs. `image()` broken ones, `robed()` whole ones in yellow cloth, `before()` works the skins out in slices ahead of `P.copies`.
-- `grounds.js` `hallRuin`, `chapelRuin`, `enclosure`, `heaps`, `tufts`, `floodlight`. `roots.js` the bodhi tree and the head.
+- `grounds.js` `hallRuin`, `chapelRuin`, `enclosure`, `heaps`, `tufts`, `floodlight`. `roots.js` the bodhi tree and the head; `stone()` is the ink for carved stone (never `sandstone`, it has joints, nor `stucco`, it has flowers).
+- `skin.js` the looks: brick, plaster, laterite, stucco, stone, bark, boat foam, and up to 32 floodlight beams, `[x, y, z, turn, strength, metres, tilt]` in the table `LIGHTS` of each place.
+- `life.js` `swifts(P, towers, n)` and `longtails(P, line, y, boats)`, functions of the shared clock.
+- `wornStair(..., { ramp: true })`: steps too steep for the player are not solid; the place lays a slope under them with `P.bump({ floors })`.
 
 Sources stand in the first lines of each `index.js`.
 
@@ -26,6 +29,9 @@ From the root of the checkout, after `tools/dev/setup.sh ayutthaya`:
 - `tools/dev/ayutthaya/sketch.sh sam-yot /tmp/a.png --w 1000 --h 560 --n 2 "eye(-14,2,27, -6,9,0, 60)" "look(0,5,3, 55,30,20, 45)"` seconds, no browser. `--level 0` from afar, `--solids 1` adds what one bumps into.
 - `tools/dev/ayutthaya/count.sh PLACE...` triangles of every part. `node tools/test/place.mjs PLACE...` sets a place up without a browser and gives the last column above; all five passed.
 - `tools/dev/ayutthaya/page.sh chaiwatthanaram chai "await eye(0,3,118,0,12,0,45)" "await hour(19.6); await eye(20,2,70,0,12,0,60)"` with the light of the game. Four views to a job at most.
+- `node tools/dev/ayutthaya/stage.mjs PLACE OUT.png [--new] [--land] "await hour(18); await eye(...)"` keeps one page open between calls (`--new` loads it again, `--land` puts it on the real land with map and trees).
+- `tools/dev/ayutthaya/reach.sh PLACE "x,z" 120 "[['name',x,y,z]]"` floods the place from a point as the player walks and says how near one gets to each target. The start must be free ground; steps under a floor count as the floor below.
+- In the game: `play.js` with `--en E,N,yaw` (E, N from `site(place).toCountry(x, z)`); it may move the start to the nearest street, `js=walk.put(x, 80000 - N, yaw, y)` puts the player exactly.
 - `tools/dev/ayutthaya/plan.sh maha` ground plan from the open map in the frame of the place, then `outlines.py` for the numbers. It reads the origin out of `place.js`.
 - `tools/links.sh` after every merge; tests `pads` and `place` pass. `solid` passed before the last merge and ran out of time after it, on a crowded machine: run it again.
 
@@ -36,22 +42,24 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - yai-chai-mongkhon: `eye(24,16,62,0,28,0,75)`, rows `eye(-19.5,1.7,30,-27,2,8,65)`, reclining `eye(49.5,2.4,99,49.5,2,86,65)`, ubosot `eye(0,3,78,0,3.6,50,70)`
 - sam-yot: through all three towers `eye(-9.5,2.9,0.3,0,2.7,0.3,75)`
 
-`docs/thailand/shots/ayutthaya-sketch-*.jpg` show two views of each, as sketches.
+`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg`: all out of the game. In `-1` the blur of the lens was switched off and the shared clock set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
 
 ## Seen and never seen
-Seen, in the sketch: shape, proportions, level 0 silhouettes, level 1 from many sides, insides of Bophit, the ubosot, the chamber and the corridors, solids of Chaiwatthanaram, Yai Chai Mongkhon and Sam Yot.
-Never seen: the solids of Si Sanphet and Mahathat (made, not looked at); brick, plaster, laterite, grass, gold and cloth as materials; shadows; night, lamps, floodlights; rain; trees, people and sound in place; any of them in the country with its real land, water and roads. Nobody has walked in them with the player: the stairs have steps below the 0.46 m a person can climb, but that is arithmetic, not a walk.
+**In the game, with the player** (`play.js`, one or two standpoints each, software renderer, late December 2026): Chaiwatthanaram from the landing across the river in the last sun and the walk over the gallery into the inner court; Yai Chai Mongkhon from the court, up the great stair, in the chamber, and the court in rain at night; Mahathat from the front, at the rope and at the head; Bophit from the forecourt to the great image; Sam Yot's lawn, cell, corridor and a macaque on the terrace.
+**On the test page:** all five by day from several sides; night at all five; storm at Sam Yot only; swifts and boats at Chaiwatthanaram.
+**By `reach.sh`, over the real solids and land:** gallery and inner court of Chaiwatthanaram, chamber and ubosot of Yai Chai Mongkhon, all three cells and corridors of Sam Yot, porches of two of the three chedis and Bophit, prang terrace, great hall and rope at Mahathat.
+**Never seen:** the swifts at Yai Chai Mongkhon and Sam Yot, any place from a vehicle or from the air in the game, any frame time on a real graphics card, phones.
 
 ## Known faults, worst first
-1. Materials and light unjudged (above). Ink is `p` share of plaster, `q` grass and moss, both guesses. Likely trouble: everything the same orange, too much `age`.
-2. Mahathat and Yai Chai Mongkhon are about 12 % over the budget with the eye inside, Si Sanphet is on the line. Remedy: smaller `near` (180 to 240 now) for halls beside, small chedis and `halls of the monks`, smaller `near` and `close` for the images (30 to 34 and 9 now).
-3. 90 to 115 meshes are made for each temple, over all levels; how many are drawn at once has not been measured (budget 40).
-4. Land. The heights of the country were not there for Ayutthaya, so the river bank at Chaiwatthanaram and the canal under the bridges of Yai Chai Mongkhon (piers go 4 m down) are guesses. Check that water meets bank.
-5. Heights without a source, worked out from proportions: chedis of Si Sanphet 38 m, towers of Sam Yot 21 and 18 m, Bophit's roof, most small towers, the reclining image 11.6 m. Known: Chaiwatthanaram 35 m; Yai Chai Mongkhon 62.1 m, base 15 m, corner chedis 12 m (one travel page that names the Fine Arts Department).
-6. Trees at Yai Chai Mongkhon and Sam Yot are placed by judgement; the open map has none there. At the others they are where the map has them.
-7. The walls round Yai Chai Mongkhon are old brick; what they really look like was not checked.
-8. The upper walls of Sam Yot's brick hall show a straight joint between the kit's wall and the broken crest on it.
-9. Building is slow: 14 to 32 s for a temple in `place.mjs` on a machine with load 30 to 40. Masonry costs about 5 microseconds a triangle. Everything yields, but watch for hitches on arrival.
+1. Mahathat has 0.8k triangles left in its budget. The remedy is `cell` of the small towers or a smaller `near` for the halls beside.
+2. The great stair of Mahathat's prang is too steep for the player (steps of 0.3 m in 0.29 m) and has no slope under it: one stops at its foot. The real one is closed too.
+3. A player set down by `put()` before the solids have arrived stands under the floor and squats there. Nobody who walks or drives up meets that, but a teleport into the middle of a place could.
+4. The middle towers of Chaiwatthanaram look like ways through and are not: their floor lies 1.4 m up. One crosses beside them, over the gallery.
+5. Doorways of the great prangs are flat dark plates.
+6. Night colours were softened after the last look in the game at Chaiwatthanaram, Mahathat, Si Sanphet and Sam Yot; only Yai Chai Mongkhon was looked at again.
+7. Heights without a source, worked out from proportions: chedis of Si Sanphet 38 m, towers of Sam Yot 21 and 18 m, Bophit's roof, most small towers, the reclining image 11.6 m. Known: Chaiwatthanaram 35 m; Yai Chai Mongkhon 62.1 m, base 15 m, corner chedis 12 m (one travel page that names the Fine Arts Department).
+8. The landing across the river from Chaiwatthanaram is an invention: the bank there is a public one, a landing at that spot is not on the map.
+9. Trees at Yai Chai Mongkhon and Sam Yot are placed by judgement, and its walls of old brick were not checked against a picture.
 
 ## Decisions and dead ends
 - Broken tops: running the cap to one point gave scallop shells, averaging neighbours closed the doors. Now the rim keeps its own height for the thickness of the wall, then drops to a smoothed low. Walls use `even`, columns `small`.
@@ -63,25 +71,14 @@ Never seen: the solids of Si Sanphet and Mahathat (made, not looked at); brick, 
 - No climbing on images: they are solid and nothing leads up to them.
 
 ## Waiting for each other
-- `animals`: perches of Sam Yot are `P.point` with `kind: 'perch'`, an empty name and a height `y` over the zero of the place. Its code reads exactly that.
+- `animals`: its macaques live on the 24 perches of Sam Yot (`P.point`, `kind: 'perch'`, empty name). It finds the solid floor itself and adds `y`, so `y` is 0 there; with the real height they hung in the air.
 - `hud`, `missions`: whoever lists points as finds must leave out `kind: 'perch'`.
 - `kit`: nothing missing. The branch `kit` had `show(name)` for the viewer (another place in the same page) before main did; with it one job can look at several places.
 - From `landdata`, `ground`: heights and water for Ayutthaya and Lopburi.
 - `js/th/list.js` is never committed from here.
 
-## The next ten steps
-1. `page.sh` for Chaiwatthanaram by day, close and far. Judge brick, plaster, grass; correct `old()` and the inks once for all places.
-2. The same at 17.6 and 19.6: warm floodlights from below, dark sky, no flat white.
-3. Mahathat: the head in the roots at arm's length. It is the one picture everybody knows.
-4. The other three, inside Bophit and the corridors of Sam Yot as well.
-5. Bring Mahathat, Yai Chai Mongkhon and Si Sanphet under 500k; measure draw calls.
-6. Walk each with `play.js`: up the stair of Yai Chai Mongkhon to the chamber, through the corridors, into Bophit and the ubosot.
-7. Where things meet the ground: dirt, fallen plaster, more grass and creepers in the joints, dead leaves under the bodhi tree, dark rain runs below ledges.
-8. Something moving in every view: the ends of the yellow cloth, incense smoke, pigeons lifting off the prang, a longtail boat on the river, a train past Sam Yot.
-9. Set them on the real land when it is there: bank, canal, roads up to the gates.
-10. Rain: wet brick turns dark, puddles stand in the worn floors.
-
-Three postcards to aim for:
-1. Chaiwatthanaram at golden hour from across the water: the prangs against the sun, their reflection, a boat's wake leading in.
-2. Yai Chai Mongkhon at night or after rain: the row of robed images running away into the dark, lamps on wet brick, the great chedi lit above.
-3. The stone face in the roots, close enough to touch: moss, a dead leaf, one gold flake, morning light from the side.
+## What would help next
+1. Look at the four softened nights in the game.
+2. A slope under the stair of Mahathat's prang, or a rope before it.
+3. Creepers and dead leaves where walls meet the ground, incense smoke in Bophit, pigeons on the prangs.
+4. Frame time on a real card: Chaiwatthanaram from the landing, with the mirror, is the dearest view.

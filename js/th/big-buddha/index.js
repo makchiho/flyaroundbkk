@@ -5,9 +5,9 @@ import { buddha, throne } from '../kit/figures.js';
 import { nagaStair, bells, flag, lampPost, bench, gate, pot, drum } from '../kit/parts.js';
 import { column, offerings } from '../kit/halls.js';
 import { stall } from '../kit/houses.js';
-import { image } from './body.js';
 export { place } from './place.js';
-const { PI, sin, cos, hypot, max, min, round, atan2 } = Math;
+const { PI, sin, cos, hypot, max, min, round, ceil, atan2 } = Math;
+const mix = (a, b, t) => a + (b - a) * t;
 const CX = 1.2,
   CZ = -3.3; // the middle of the statue
 const EAST = 90; // he looks east
@@ -98,8 +98,7 @@ function base(g) {
 }
 // his skin: marble in small slabs, their joints seen from near
 const stone = (g, what) => {
-  if (what === 'eye') return g.ink('marble', 0xf4f2ec, { glow: 0.9 });
-  if (what === 'pupil' || what === 'lip') return g.ink('marble', what === 'lip' ? 0xe2dcd2 : 0xb8b2a8, { glow: 0.7 });
+  if (what === 'eye') return g.ink('marble', 0xb8b2a8, { glow: 0.5 }); // in the shadow of the lowered lid
   return g.ink('marble', { robe: 0xefece4, hair: 0xe6e3db }[what] ?? 0xf6f4ef, { age: 0.1, glow: 1 });
 };
 // a balustrade of marble along points [x, z] at height y: posts with lotus buds, turned balusters between
@@ -183,13 +182,8 @@ export function build(P) {
       g.at(0, 0.95, 2.4, 0, 1, (g) => offerings(g, 2));
     });
   });
-  P.part('statue', { near: 1500, close: 90 }, function* (g) {
-    g.push().move(CX, top, CZ).turn(EAST).move(0, 0, -2.2);
-    // he sits under the open sky: what leans over his chest and arms is he himself, no roof (see cover.js)
-    const from = g.i;
-    yield* image(g, 26.6, stone);
-    g.bare.push([from, g.i]);
-    g.pop();
+  P.part('statue', { near: 1500, close: 90 }, (g) => {
+    g.at(CX, top, CZ, EAST, 1, (g) => g.at(0, 0, -2.2, 0, 1, (g) => buddha(g, 26.6, { pose: 'earth', skin: stone, flame: 3, shoulder: 1.12 }))); // prettier-ignore
   });
 
   // ---- the round terrace with its balustrade, on a wall over the slope ----
@@ -232,7 +226,7 @@ export function build(P) {
   // ---- the golden image and the marble slabs with names, on the southern terrace ----
   P.part('golden image', { near: 170, close: 20 }, (g) => {
     const Y = y(4, 30);
-    P.paving(g, Array.from({ length: 24 }, (_, i) => [4 + 8.6 * cos((i / 24) * 2 * PI), 30 + 8.6 * sin((i / 24) * 2 * PI)]), { mat: 'marble', colour: 0xd8d2c4, lift: 0.08, y: Y }); // prettier-ignore
+    P.paving(g, Array.from({ length: 24 }, (_, i) => [4 + 8.6 * cos((i / 24) * 2 * PI), 30 + 8.6 * sin((i / 24) * 2 * PI)]), { mat: 'marble', colour: 0xd8d2c4, lift: 0.1, y: Y }); // prettier-ignore
     g.at(4, Y + 0.08, 32, EAST, 1, (g) => {
       g.ink('marble', 0xe4dfd2, { age: 0.2 }).box(0, 0, 0, 7.6, 0.7, 5.6).box(0, 0.7, 0, 6.8, 0.6, 4.8);
       g.at(0, 1.3, -0.2, 0, 1, (g) => buddha(g, 5.4, { pose: 'earth', skin: 'gold', base: 0.2 }));
@@ -304,8 +298,15 @@ export function build(P) {
 
   // ---- the round court between terrace, halls and golden image, and beds along the great stair ----
   P.part('court', { near: 260, solid: false, cast: false }, (g) => {
-    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.045, cell: 2.5 };
-    P.paving(g, [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]], o); // prettier-ignore
+    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.06, cell: 1 };
+    const edge = [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]]; // prettier-ignore
+    // a ring round the terrace of marble, whose floor it must not reach under: strips from its rim out to the edge
+    const rim = ([x, z]) => { const f = (R - 0.5) / hypot(x - CX, z - CZ); return [CX + (x - CX) * f, CZ + (z - CZ) * f]; }; // prettier-ignore
+    const wide = (p) => hypot(p[0] - CX, p[1] - CZ) > R - 0.4;
+    edge.forEach((a, i) => {
+      const b = edge[(i + 1) % edge.length], n = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 3), on = (k) => [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]; // prettier-ignore
+      for (let k = 0; k < n; k++) if (wide(on(k)) && wide(on(k + 1))) P.paving(g, [on(k), on(k + 1), rim(on(k + 1)), rim(on(k))], o); // prettier-ignore
+    });
   });
   P.part('beds', { near: 110, close: 18, solid: false }, (g) => {
     // low hedges with flowers behind them on both sides of the stair, terraces of stone that hold the slope
