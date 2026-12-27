@@ -56,6 +56,15 @@ function empty(t) {
   t.onUpdate = null;
   t.image.data = null;
 }
+// Pictures with lettering are painted when the lettering is there: with the browser's stand-in for Thai it takes several times as long, and is
+// painted over a moment later. Where it is slow to come they are painted without and once more with it. paint(true): that was the last time
+export function lettered(fonts, sample, paint) {
+  if (!globalThis.document?.fonts?.load) return paint(true);
+  const late = setTimeout(() => paint(false), 4000);
+  Promise.all(fonts.map((f) => document.fonts.load(f, sample)))
+    .catch(() => 0)
+    .then(() => (clearTimeout(late), paint(true)));
+}
 // Wraps the per-frame work of the parts: a fault in one is told once and never holds up the others (or the queue below).
 export const guard = (kind, f) => {
   const told = new Set();

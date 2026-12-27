@@ -393,16 +393,17 @@ export function off({ s, x, z, ring, turn, first, stay, over, to, lane }, g, t, 
     0.5 * sin(t * 0.7 + s);
 }
 // Bats leave the cave in one long ribbon that winds over the hills (smoke.js); these are the ones with bodies, on its first metres
+export const CLIMB = [175, 480]; // how high the ribbon of bats climbs, over how many metres: out of the shade of the hill into the light sky
 export const leaving = (hour) => from(hour, 17.95, 18.75, 0.12);
-/** the middle of the ribbon at time t, d metres from the cave, from the site */
+/** the middle of the ribbon (the same line as in smoke.js) at time t, d metres from the cave, from the site */
 export function ribbon(site, t, d, o) {
   const toward = site.out ?? site.toward, // out of the hill, not through it
     dx = cos(toward),
     dz = -sin(toward),
     k = d / 1250;
-  o[0] = dx * d + dz * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
-  o[2] = dz * d - dx * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
-  o[1] = site.up + 95 * ss(0, 700, d) + 24 * sin(d / 140 - t * 0.07) * ss(60, 500, d);
+  o[0] = dx * d - dz * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
+  o[2] = dz * d + dx * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
+  o[1] = site.up + CLIMB[0] * ss(0, CLIMB[1], d) + 24 * sin(d / 140 - t * 0.07) * ss(60, 500, d);
   return o;
 }
 export function stream(site, c, put, most) {

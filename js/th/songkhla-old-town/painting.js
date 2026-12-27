@@ -60,7 +60,7 @@ export function painting(P, h) {
           0xf2e6cc,
           q.map(([u, v]) => [x + (u - x) * 1.12, y + (v - y) * 1.16]),
         ),
-          fill(i % 3 ? 0xb8a88c : 0x9a6a4e, q));
+          fill(i % 5 ? 0xcabf9f : 0xa87c5c, q));
       }
     }),
   );
