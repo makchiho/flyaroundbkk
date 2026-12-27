@@ -114,7 +114,7 @@ function chedi(P) {
       g.at(0, 0, 0, s * 90, 1, (g) => portal(g.base(TERRACE - 0.5), s)),
     );
   }
-  P.part('fallen bricks', { near: 90, solid: false }, (g) => {
+  P.part('fallen bricks', { near: 90 }, (g) => {
     for (const [x, z, r, s] of [[31, 14, 2.2, 1], [-31.5, -17, 2.4, 2], [16, -31.5, 2.6, 3], [-14, -31, 1.8, 4], [31, -20, 1.8, 5]]) g.at(x, 0, z, 0, 1, (g) => rubble(g, r, 18, { seed: s })); // prettier-ignore
   });
 }

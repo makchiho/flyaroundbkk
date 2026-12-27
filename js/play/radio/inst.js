@@ -224,6 +224,30 @@ export const BAND = {
     for (let i = 0; i < w.length; i++) w[i] *= 0.05 * e(i / sr); // the bow
     return add(o, filter(w, sr, 'band', 2400, 0.8));
   },
+  // salo of the north: half a coconut on a long neck, held upright and bowed. Thin and a little hoarse, the hand slides more than it trembles
+  salo(sr, r, { f, d, v, from = 0, vib = 0.16 }) {
+    const o = secs(d + 0.09, sr),
+      e0 = env(d, 0.09, 0.5, 0.85, 0.08),
+      ph = r() * 6,
+      // the bow is never quite even
+      e = (t) => e0(t) * (0.55 + 0.45 * v) * (0.9 + 0.07 * sin(TAU * 2.3 * t + ph) + 0.03 * sin(TAU * 7.1 * t)),
+      w = white(o.length, r);
+    osc(o, sr, 'fiddle', bend(f, { from, slide: 0.075, vib, rate: 4.9, late: 0.35, ph }), e);
+    // where the bow bites there is more hair than tone
+    for (let i = 0; i < w.length; i++) w[i] *= (0.055 + 0.16 * exp(-i / sr / 0.03)) * e(i / sr);
+    return filter(add(o, filter(w, sr, 'band', 2100, 0.7)), sr, 'peak', 1050, 1.6, 5);
+  },
+  // sueng: four strings of steel in two pairs over a flat body of one piece of teak, struck with a chip of horn; no two of a pair agree
+  sueng(sr, r, { f, d, v }) {
+    const how = { bright: 0.5 + 0.2 * v, ring: 1.1, pos: 0.14, pick: 0.75, mute: 0.05 },
+      a = string(sr, r, f * cents(-4), max(d, 0.5), how),
+      b = string(sr, r, f * cents(5), max(d, 0.5), how),
+      n = white(floor(0.012 * sr), r);
+    for (let i = 0; i < n.length; i++) n[i] *= exp(-i / sr / 0.003);
+    add(a, b, 0.004 * sr, 0.8);
+    add(a, filter(n, sr, 'band', 1900, 1), 0, 0.12 * v); // the chip on the wood
+    return body(a, sr, [[310, 1.6, 5], [760, 1.5, 4], [2600, 1.2, 2]]); // prettier-ignore
+  },
   violin(sr, r, { f, d, v, from = 0, vib = 0.28 }) {
     const o = secs(d + 0.07, sr),
       e = env(d, 0.05, 0.3, 0.95, 0.065);
@@ -398,5 +422,5 @@ function throat(sr, r, e, who, o) {
   return filter(d, sr, 'highshelf', 4500, 0.7, 3);
 }
 /* prettier-ignore */
-export const LEVEL = { phin: 0.24, khaen: 0.39, ranat: 0.21, thum: 0.27, khong: 0.18, khim: 0.28, pi: 0.33, saw: 0.29, violin: 0.31, khlui: 0.28, guitar: 0.31, cut: 0.45, lead: 0.23, bass: 0.32, slap: 0.31, sub: 0.29, epiano: 0.26, bell: 0.21, organ: 0.29, accordion: 0.13, melodica: 0.32, brass: 0.21, sax: 0.25, strings: 0.16, pad: 0.1, synth: 0.23, woman: 0.11, man: 0.098, choir: 0.077, gibbon: 0.2, air: 1,
+export const LEVEL = { phin: 0.24, khaen: 0.39, ranat: 0.21, thum: 0.27, khong: 0.18, khim: 0.28, pi: 0.33, saw: 0.29, salo: 0.28, sueng: 0.27, violin: 0.31, khlui: 0.28, guitar: 0.31, cut: 0.45, lead: 0.23, bass: 0.32, slap: 0.31, sub: 0.29, epiano: 0.26, bell: 0.21, organ: 0.29, accordion: 0.13, melodica: 0.32, brass: 0.21, sax: 0.25, strings: 0.16, pad: 0.1, synth: 0.23, woman: 0.11, man: 0.098, choir: 0.077, gibbon: 0.2, air: 1,
   kick: 0.38, boom: 0.34, thud: 0.44, snare: 0.31, gated: 0.34, dusty: 0.6, rim: 0.7, clap: 0.9, hat: 0.55, open: 0.31, ride: 0.23, crash: 0.21, tom: 0.43, shaker: 0.6, tambourine: 0.5, cowbell: 0.44, conga: 0.5, timbale: 0.45, ching: 0.29, chap: 0.8, chab: 0.29, krap: 0.7, mong: 0.18, long: 0.43, taphon: 0.39, thap: 0.48, rammana: 0.48, pip: 0.21, cup: 0.5, whoosh: 0.39, crackle: 3 };

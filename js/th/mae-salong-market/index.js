@@ -73,7 +73,7 @@ export function build(P) {
   // ---- the houses ----
   for (const h of HOUSES) P.part('house ' + h.x, { near: 190, close: 20, cast: true }, (g) => g.at(h.x, 0, h.z, h.turn || 0, 1, (g) => house(P, g, h))); // prettier-ignore
   P.part('gate', { near: 220, close: 24 }, (g) => g.at(35.2, 0, 0.2, 90, 1, (g) => gate(P, g)));
-  P.part('street', { near: 160, close: 26, solid: false, cast: false }, (g) => {
+  P.part('street', { near: 160, close: 26, solid: 'floor', cast: false }, (g) => {
     P.paving(g, [[-37, -4.6], [35, -4.6], [35, 5.2], [-37, 5.2]], { mat: 'setts', colour: 0x8c857a, ink: { age: 0.6 }, lift: 0.04, y: 0 }); // prettier-ignore
     P.paving(
       g,
