@@ -5,6 +5,7 @@ import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
+import { shine } from '../../th/lamplight.js';
 import { view } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
@@ -187,6 +188,8 @@ export const high = (e, n, y = null) => {
   return y === null && g.water !== null && g.water > g.y + 1.1 ? solid.ground(x, z, g.water + 1.2, G).y : g.y;
 };
 
+// the ground, or the water over it, for a camera that is not to dive
+const dry = (e, n, y) => max(high(e, n, y), solid.wet(...toScene(e, n)) ?? -1e9);
 /** the ground itself, and the top of whatever stands on it */
 export const bare = (e, n) => solid.bare(...toScene(e, n)),
   // how high one stands on a roof or terrace, if it is built yet
@@ -392,6 +395,15 @@ function furry(a, C) {
 }
 const person = (id) => actors.get(id)?.api?.person ?? null;
 // somebody comes along: on foot a step behind, else in the seat
+// the boat one has just been taken out of does not stay beside the one one sits in
+function lonely(id) {
+  const sweep = () => {
+    for (const s of [...(veh?.stands ?? [])])
+      if (s.mine && s.id === id && s !== play.ride?.stand && hypot(s.x - play.me.x, s.z - play.me.z) < 90) gone(s);
+  };
+  sweep();
+  setTimeout(sweep, 400);
+}
 function company(id, on) {
   const a = actors.get(id);
   if (!on) {
@@ -800,6 +812,8 @@ function helm(m, key) {
 // turned, what they do, from this step on], ...] } of a mission. Whoever plays a part in a scene just now is not up there
 const band = new Map();
 let truck = null; // where it was when it was last driven
+/** the crowd of js/th/folk, once it is there */
+export const people = () => folk;
 export function onDeck(D, i) {
   if (!D) {
     for (const b of band.values()) b.api?.remove();
@@ -883,9 +897,9 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
+    return { ...p, y: p.kind !== 'roof' ? dry(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
-  high,
+  high: dry,
   up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
@@ -932,7 +946,10 @@ function scene(spec, run) {
   if (at && spec.you) {
     const q = put(spec.you);
     if (at.kind === 'water') {
-      if (hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60)) move(q, { ride: me.ride?.name });
+      // a place that says which way one looks there turns the boat as well
+      const turned = P[spec.at]?.[3] !== undefined && (abs(turn(q.yaw - me.yaw)) > 0.12 || hypot(q.E - me.E, q.N - me.N) > 1.5);
+      if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
+        (move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined }), lonely(play.ride?.id));
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
@@ -941,8 +958,13 @@ function scene(spec, run) {
     const c = spec.cast[id];
     if (!c || id === 'you') continue;
     if (at) {
-      const q = put(c),
-        a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
+      const q = put(c);
+      // on open water nobody stands beside the boat, which would be on the bed of the lake: they are in it
+      if (at.kind === 'water' && c[3] !== 'row' && c[3] !== 'floor' && (!me.ride || SPECS[RIDES[me.ride.name]?.ids[0]]?.water)) {
+        if (!actors.get(id)?.with) company(id, true);
+        continue;
+      }
+      const a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
       if (a) ((a.extra = true), (a.on = at.point ? at : null));
     }
   }
@@ -1008,6 +1030,9 @@ async function passes({ line, sec = 4, way = 1, on = 0, hold }, place) {
     n = Math.floor((now - plan.phase) / plan.H);
   let best = null;
   for (let no = n - 12; no <= n + 12; no++) {
+    // one with people in it
+    const kind = plan.order[((no % plan.order.length) + plan.order.length) % plan.order.length];
+    if (kind < 0 || l.runs[kind] === 'freight') continue;
     const w = R[1].passage(l, no, way, q[0] + on * way);
     if (w && (best === null || abs(w[0] - now) < abs(best))) best = w[0] - now;
   }
@@ -1317,6 +1342,7 @@ function lug(what, at) {
   const { handL: a, handR: b } = play.hero?.points ?? {};
   if (!a || !walk.manner.lug) return things.wear(what, null);
   const yaw = play.me.yaw;
+  if (what === 'branch') return trail(what, b, yaw);
   things.wear(what, {
     x: (a[0] + b[0]) / 2 + sin(yaw) * 0.04,
     y: (a[1] + b[1]) / 2 - 0.13,
@@ -1325,8 +1351,48 @@ function lug(what, at) {
     size: 1,
   });
 }
+/** Something long, held by one end at the right hand (scene metres): the rest of it comes along behind on the ground, as a trailer does */
+let tail = null;
+function trail(what, hand, yaw) {
+  const long = 3.2,
+    [c, s] = [cos(yaw), sin(yaw)],
+    x = hand[0] + c * 0.16,
+    z = hand[2] + s * 0.16;
+  if (!tail || hypot(tail[0] - x, tail[1] - z) > 2 * long) tail = [x - s * long + c, z + c * long + s];
+  let [dx, dz] = [tail[0] - x, tail[1] - z];
+  // never through whoever pulls it: always to the right of them
+  const ahead = dx * s - dz * c,
+    right = max(dx * c + dz * s, 0.42 * abs(ahead), 0.3);
+  dx = ahead * s + right * c;
+  dz = -ahead * c + right * s;
+  const l = hypot(dx, dz) || 1;
+  tail = [x + (dx / l) * long, z + (dz / l) * long];
+  const y = solid.ground(tail[0], tail[1], hand[1]).y,
+    rise = atan2(y + 0.05 - hand[1], long);
+  things.wear(what, { x, y: hand[1] - 0.05, z, turn: [0, atan2(-dz, dx), rise], size: 1, hold: [-1.55, 0.13, 0] });
+}
+/** The green lamp of the railway, held up; what is near stands in its light */
+let lit = null;
+/** how the player is in a scene, by the fourth word of its `you` */
+const DOWN = { kneel: 'kneel', sit: 'sitfloor', floor: 'sitfloor', drum: 'sitfloor' };
+function raise(yes) {
+  walk.manner.lamp = yes && play.mode === 'foot';
+  const a = walk.manner.lamp && play.hero?.points?.handR;
+  if (!a) {
+    if (lit) (things.wear('signal', null), shine('lost: lamp', null), (lit = null));
+    return;
+  }
+  const { E, N, yaw } = W.me;
+  things.wear('signal', { x: a[0], y: a[1], z: a[2], turn: [0, PI - yaw, 0], size: 1 });
+  if (lit && hypot(lit[0] - E, lit[1] - N) < 1) return;
+  lit = [E, N];
+  shine('lost: lamp', [{ E: E + sin(yaw) * 0.6, N: N + cos(yaw) * 0.6, y: play.me.y, r: 7, s: 1.5, c: [0.12, 1, 0.42] }]);
+}
 /** Everybody goes home */
 export function clear() {
+  tail = null;
+  raise(false);
+  walk.manner.down = null;
   onDeck(null);
   hush();
   lug(null);
@@ -1344,13 +1410,15 @@ export function clear() {
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
-  if (!s || run.over) return;
+  if (!s || run.over) return raise(false);
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
   guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
   const load = s.load ?? s.spec?.load;
   if (load) lug(load);
-  else lug(...(s.lies ?? [null]));
+  else lug(...(s.lies ?? s.spec?.lies ?? [null]));
+  raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
+  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[s.spec?.you?.[3]]) || null;
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';
