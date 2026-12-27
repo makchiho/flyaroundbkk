@@ -117,7 +117,11 @@ function hush() {
 function arrive({ x, z, how }) {
   hush();
   let s;
+  const was = Number.isFinite(how.stood) ? solid.ground(x, z, how.stood + 0.4) : null;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
+  // the page has begun anew (js/again.js): right where one stood, unless the floor has not come yet or something is there now
+  else if (was && was.water === null && Math.abs(was.y - how.stood) < 1 && !solid.inside(x, z, 0.3, was.y + 0.5, 1.1).length)
+    s = { x, z, y: was.y, sure: true, yaw: how.yaw };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
     // a place has said where its visitors arrive (js/th/index.js, arrival)
     const y = mods.places.zero(how.spot.id) + how.spot.y;
