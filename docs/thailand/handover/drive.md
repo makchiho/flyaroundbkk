@@ -146,7 +146,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
   the columns. docs/thailand/shots/drive-rama1.jpg.
 - Open, not in files of `drive`: 14 of the 22 stairs of the walkway in data/hero-ground.json (`stair`) end up to 4.5 m inside the carriageway; the
-  platform of the halt Ratchaprarop lies across its level crossing (71 stations in the country alike, told to `transit`).
+  platform of the halt Ratchaprarop lay across its level crossing (repaired by `transit`, driven over again: open).
 - A column within half a metre of the asphalt gets a kerbed island round its foot: part 3 of js/piers.js, only in the picture (js/worker.js, painted in
   js/shade/road.js), not in the solid shapes. docs/thailand/shots/drive-islands.jpg.
 - The sixteen cells of a square arrive one by one, the far model of it goes with the last. Until then a cell is `early` (js/engine.js) and its
