@@ -101,6 +101,34 @@ export function show(id, at) {
   glassy.uniforms.uEx.value = E.exposure;
   glassy.uniforms.uDay.value = Math.min(1, Math.max(0.12, E.sky.uSun.value.y * 4 + 0.4));
 }
+/** worn, or blown about: a second one of the thing, held at x, y, z of the scene. turn: [about x, y, z], or R, o: the turn of a bone; hold: the
+ *  point of it that comes there, twist: degrees it is drawn askew. null: gone */
+const worn = new Map(),
+  T4 = new THREE.Matrix4(),
+  T5 = new THREE.Matrix4(),
+  V = new THREE.Vector3();
+export function wear(id, p, soon) {
+  let g = worn.get(id);
+  if (soon && !g) worn.set(id, (g = make(id, true).group));
+  if (!p) return void (g && (g.visible = false));
+  if (!g) worn.set(id, (g = make(id, true).group));
+  if (p.R) {
+    // the bone looks along its x: the thing along its z
+    const { R, o } = p;
+    T4.set(-R[o + 2], R[o + 1], R[o], 0, -R[o + 5], R[o + 4], R[o + 3], 0, -R[o + 8], R[o + 7], R[o + 6], 0, 0, 0, 0, 1);
+    g.quaternion.setFromRotationMatrix(T4.multiply(T5.makeRotationY(-(p.twist ?? 0) * RAD)));
+  } else g.rotation.set(...p.turn, 'YXZ');
+  g.scale.setScalar(0.1 * p.size);
+  g.position.set(p.x, p.y, p.z);
+  // hold is given in metres as it stands straight, before the twist is taken out
+  if (p.hold) g.position.sub(V.set(...p.hold).multiplyScalar(p.size).applyAxisAngle(UP, (p.twist ?? 0) * RAD).applyQuaternion(g.quaternion)); // prettier-ignore
+  g.visible = true;
+  if (id !== on?.id) {
+    glassy.uniforms.uEx.value = E.exposure;
+    glassy.uniforms.uDay.value = Math.min(1, Math.max(0.12, E.sky.uSun.value.y * 4 + 0.4));
+  }
+}
+const UP = new THREE.Vector3(0, 1, 0);
 // red stools for whoever sits down: the same clay without its tag
 const rest = [];
 export function stools(L) {

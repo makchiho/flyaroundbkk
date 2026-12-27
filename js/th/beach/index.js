@@ -15,6 +15,7 @@ import { KINDS } from '../roadside/catalog.js';
 import { hash } from '../../land/noise.js';
 import { lay, SIDE } from './lay.js';
 import * as life from './life.js';
+import * as prints from './prints.js';
 const { ROW } = pile,
   REACH = 520,
   names = KINDS.map((k) => k.name),
@@ -135,8 +136,9 @@ const drop = (key) => {
   pile.drop('@beach ' + key);
   solid.remove('@beach ' + key);
 };
-export function update(eye) {
+export function update(eye, dt = 0) {
   if (!cover.a || alt() > 900) return;
+  prints.update(dt);
   life.update(eye, hour);
   const E = eye.x + O.x,
     N = -(eye.z + O.z),
