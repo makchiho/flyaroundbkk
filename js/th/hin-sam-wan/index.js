@@ -68,9 +68,6 @@ export function build(P) {
       g.at(0, 0.82, 0.05, 0, 1, (g) => P.sign(g, ['หินสามวาฬ', 'THREE WHALE ROCK'], 2.5, 0.7, { back: 0x4a3424, ink: 0xf2e6cc }));
     });
   });
-  // ---- the paths of the map ----
-  for (const line of [[[-186, -253], [-173, -251], [-166, -232], [-164, -214], [-158, -203], [-142, -189], [-116, -167], [-92, -140]], [[-173, -251], [-153, -260], [-136, -277], [-134, -290]], [[-82, -116], [-70, -98], [-64, -75], [-47, -60]]]) // prettier-ignore
-    P.part('path ' + line[0][0], { near: 60, cast: false }, (g) => P.path(g, line, 1.6, { mat: 'mud', colour: 0x8a7458, ink: { age: 0.6 } })); // prettier-ignore
   // ---- people: they come for the sunrise, and again before the evening ----
   const early = [5.3, 7.6], snap = { share: 0.45, hours: [5.7, 6.8] }; // prettier-ignore
   const sit = (k, s, c, turn) => { const [x, y, z] = on(k, s, c); return [x, y + 0.24, z, turn]; }; // prettier-ignore

@@ -7,6 +7,7 @@ import { bargeboard, roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost, lantern, precinct } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
+import { bread, drape, lives } from './day.js';
 import { feed, quay } from './quay.js';
 export { place } from './place.js';
 const { sin, cos, PI, hypot, abs } = Math;
@@ -170,6 +171,7 @@ export function build(P) {
     o.rotation.x = 0.012 * sin(t * 0.7) + 0.006 * sin(t * 1.9);
     o.scale.set(1, 1 + 0.03 * sin(t * 1.3 + 1), 1 + 0.012 * sin(t * 0.9));
   }); // prettier-ignore
+  drape(P, inBig, F, IMAGE, BIG[2]);
   // niches in both walls, hundreds of them, a gilded image in each
   const niches = [];
   for (const s of [-1, 1]) for (let r = 0; r < 5; r++) for (let i = 0; i < 30; i++) niches.push([...inBig(s * (X - 0.73), F + 1.3 + r * 1.2, (i - 14.5) * 1.3), s > 0 ? 180 : 0]); // prettier-ignore
@@ -208,6 +210,8 @@ export function build(P) {
   for (const x of [-49, -43]) P.lamp(x, 3.6, 35.6, 0.8, 0xff7a40);
   quay(P);
   feed(P);
+  bread(P);
+  lives(P, inBig, F);
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['bodhi', -61, 14, 13], ['bodhi', 27, 10, 12], ['frangipani', 28, -14, 5], ['frangipani', 28, -4, 5.4], ['frangipani', -60, -14, 5], ['mango', -76, 12, 9], ['mango', -76, -16, 9], ['rain', -76, -32, 13], ['frangipani', -8, 24, 5], ['coconut', 40, 44, 11], ['coconut', 64, 46, 12], ['coconut', -34, 42, 11]]) P.tree(k, x, z, h); // prettier-ignore
   const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -8], [-72, 1], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
@@ -220,10 +224,8 @@ export function build(P) {
     }); // prettier-ignore
     for (const [x, z, a] of [[12, 14.6, 180], [-20, 14.8, 180], [20, 2, -90]]) g.at(x, 0, z + 1.4, a, 1, (g) => bench(g));
   });
-  P.smoke([[-29, 1.2, -4.7, 0.5, 2], [-46, 1.2, 37.4, 0.7, 2], [...inBig(0, F + 1.4, 6.4), 0.3, 2]]);
-  P.crowd(...[0, 2].map((i) => inBig(0, 0, 12)[i]), 14, 5, { y: F, turn: 90 });
-  P.crowd(-46, 37.6, 6, 2.6, { turn: 180 });
-  P.crowd(-29, -4.7, 4, 2);
+  P.smoke([[-29, 1.2, -4.7, 0.8, 2], [-46, 1.2, 37.4, 0.9, 2], [...inBig(0, F + 1.4, 6.4), 0.3, 2]]);
+  P.crowd(...[0, 2].map((i) => inBig(0, 0, 14)[i]), 22, 5.4, { y: F, turn: 90, hall: true });
   P.crowd(3.8, 27, 5, 4);
   P.walk([[3.8, 46], [3.8, 14.6], [-28.6, 14.6], [-28.6, -4.6], [-55.5, -4.6]], { width: 2, perMetre: 0.12 });
   P.sound('chant', ...inBig(0, 4, 6), { r: 34, gain: 0.6 });
