@@ -873,8 +873,13 @@ export async function init(c) {
     nested = true;
     hover = null;
     // where one sees it from now: leaving the flight puts the camera back over the map
-    const { position, quaternion, rotation, fov } = ctx.E.camera;
-    eye = was === 'fly' ? { position: position.clone(), quaternion: quaternion.clone(), rotation: rotation.clone(), fov } : null;
+    const cam = ctx.E.camera;
+    eye = was === 'fly' && {
+      position: cam.position.clone(),
+      quaternion: cam.quaternion?.clone(),
+      rotation: cam.rotation?.clone(),
+      fov: cam.fov,
+    };
     if (name !== 'foot') descent.end();
     try {
       if (mine(name) && !mine(was)) C.stop?.();
