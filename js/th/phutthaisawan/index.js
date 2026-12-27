@@ -13,7 +13,7 @@ const WHITE = { low: [1, 0.03, 0.12, 'wash'], mid: [1, 0.02, 0.08, 'wash'], high
 const LIGHTS = [[-13.5, COURT, 15.5, -40, 0.62, 24, 54], [13.5, COURT, 15.5, 40, 0.34, 24, 54], [-13.5, COURT, -18, -140, 0.5, 24, 54], [13.5, COURT, -18, 140, 0.5, 24, 54], [-15.6, COURT, 13.6, 0, 0.6, 12, 40], [15.6, COURT, 13.6, 0, 0.6, 12, 40], [41, 0, 2.3, 90, 0.8, 10, 42], [41, 0, 42, 90, 0.8, 10, 42], [-9.4, 0, 52, -90, 0.8, 10, 34], [13, 0, 52, 90, 0.8, 10, 34]]; // prettier-ignore
 // from the pier through the gate of the river, round the cloister to its doors in the east and the west
 const WALKS = [[[43.6, -18.8], [31.6, -18.8], [31.6, 31.4], [11.8, 31.4], [11.8, 26]], [[31.6, -18.8], [31.6, -32.2], [14, -32.2], [14, -26]], [[14, -32.2], [-3.7, -32.2], [-3.7, -41]], [[14, -32.2], [12.7, -84]], [[31.6, 31.4], [22, 52], [22, 96], [2.7, 96], [2.7, 106]], [[-9, 31.4], [-20, 31.4], [-20, 49.5]], [[-20, 49.5], [-20, 96], [2.7, 96]]]; // prettier-ignore
-const LANDING = [[66, 9.4], [57.4, 8.6], [55.4, -18.8], [43.6, -18.8]]; // prettier-ignore
+const LANDING = [[63.6, 13.6], [59.4, 12.6], [57, 7], [55.4, -18.8], [43.6, -18.8]]; // prettier-ignore
 /** a mondop: a white cube with a door, on it roofs in steps and a spire */
 function mondop(g, w, h) {
   const b = h * 0.4, ink = () => g.ink('wash', undefined, { age: 0.4 }); // prettier-ignore
@@ -72,11 +72,13 @@ export function build(P) {
       });
   });
   P.part('name', { near: 90, close: 16 }, (g) => {
+    // where the gangway of the boat meets the bank
+    g.ink('concrete', 0xb0a99c, { age: 0.55 }).box(64.4, -2.6, 13.6, 2.6, 1.9, 3);
     const post = (x, z, turn, lines) => g.at(x, P.ground(x, z), z, turn, 1, (g) => {
       for (const s of [-1, 1]) g.ink('teak', 0x4a3424, { age: 0.6 }).box(s * 1.3, -0.4, 0, 0.12, 2.7, 0.12);
       [0, 180].forEach((a, i) => g.at(0, 1.3, 0, a, 1, (g) => P.sign(g.move(0, 0, 0.05), lines[i], 2.46, 0.95, { back: 0x1f5a48, ink: 0xfff4d8, night: 0.7 })));
     }); // prettier-ignore
-    post(59.6, 5.4, 90, [['วัดพุทไธศวรรย์', 'WAT PHUTTHAISAWAN'], ['ท่าเรือชมเกาะเมือง', 'ISLAND BOAT']]);
+    post(60.8, 9.6, 90, [['วัดพุทไธศวรรย์', 'WAT PHUTTHAISAWAN'], ['ท่าเรือชมเกาะเมือง', 'ISLAND BOAT']]);
   });
 
   // ---- the white prang on its terrace; a deep porch with the stair to the east, a mondop on either side ----
@@ -127,7 +129,7 @@ export function build(P) {
   run('west end', 22.2, -G, 0, 2 * (G - 22.2));
   run('east', -19.6, G, 180, 2 * (G - 19.6));
   run('east end', 20.9, G, 180, 2 * (G - 20.9));
-  P.copies('gilded image', { near: 40, close: 9, far: 160 }, (g) => {
+  P.copies('gilded image', { near: 16, close: 3.4, far: 160 }, (g) => {
     g.ink('mosaic', 0x7a2a24, { age: 0.2, glow: 0.4 }).box(0, 0, 0, 1.36, 0.3, 1.05).ink('gold', undefined, { age: 0.25, glow: 0.5 }).box(0, 0.3, 0, 1.2, 0.34, 0.92, { top: [0.9, 0.9] }).box(0, 0.64, 0, 1.3, 0.12, 0.98); // prettier-ignore
     g.at(0, 0.76, 0, 0, 1, (g) => buddha(g, 1.3, { pose: 'earth', skin: 'gold', o: { glow: 0.6, age: 0.2 } }));
   }, rows.filter(([x, , z]) => Math.hypot(Math.abs(x) - G, Math.abs(z) - G) > 5)); // prettier-ignore
@@ -137,7 +139,7 @@ export function build(P) {
     yield* hallRuin(g, 17.6, 50, { seed: 41, floor: 1, wall: 3.4, low: 0.3, columns: 5, fallen: 1.3, thick: 0.9, image: 2.6, imageOf: { left: 1, arms: 1, plaster: 0.9 }, ink: [0.5, 0.3] }); // prettier-ignore
     g.pop();
   });
-  P.part('ordination hall', { near: 260, close: 28 }, (g) =>
+  P.part('ordination hall', { near: 260, close: 9 }, (g) =>
     g.at(-3.8, 0, -60, 0, 1, (g) => hall(g, { style: 'central', w: 12.6, l: 32, floor: 1.2, wall: 6, bays: 8, porch: [1, 1], aisles: 2, front: 2, back: 0, steps: 5, altar: true, walls: ['wash', undefined, { age: 0.22, glow: 0.2 }], roof: { field: 0xb8522a, border: 'green', age: 0.25 } }))); // prettier-ignore
   const SEMA = [[-14.1, -60.3], [-14.4, -78.6], [-4.6, -79.4], [6.3, -78.9], [6.3, -60.6], [6.5, -42.1], [-4.1, -41], [-13.9, -41.7]]; // prettier-ignore
   P.copies('boundary stone', { near: 50, close: 8, far: 300, solid: true }, (g) => {
@@ -172,9 +174,10 @@ export function build(P) {
       g.pop();
     })); // prettier-ignore
   const small = (x, z, w, l, turn = 0) => (g) => g.at(x, 0, z, turn, 1, (g) => hall(g, { style: 'central', w, l, floor: 0.6, wall: 3.2, bays: Math.round(l / 3), porch: [1, 0], aisles: 0, front: 1, steps: 2, altar: true, walls: ['wash', undefined, { age: 0.35 }], roof: { laps: 2, front: 1, back: 0, field: 0xa85030, border: 'green', age: 0.4 } })); // prettier-ignore
-  P.part('rest hall', { near: 150, close: 18 }, (g) => g.at(36.1, 0, 21.3, -90, 1, (g) => sala(g, { w: 8.4, l: 9.4, bays: 3, aisles: 0, floor: 0.6, steps: 2.4 }))); // prettier-ignore
-  P.part('river halls', { near: 150, close: 18 }, (g) => (small(35.1, 59.4, 6.2, 13)(g), small(35.1, 81.8, 7.2, 17.6)(g)));
-  P.part('south halls', { near: 150, close: 18 }, (g) => (small(-29.3, 81, 5.6, 12.6)(g), small(-29, -63.4, 5, 9)(g)));
+  P.part('rest hall', { near: 150, close: 18 }, (g) => g.at(38, 0, 21.3, 0, 1, (g) => sala(g, { w: 7.6, l: 9.4, bays: 3, aisles: 0, floor: 0.6, steps: 2.4 }))); // prettier-ignore
+  P.part('river halls', { near: 90, close: 6 }, (g) => (small(35.1, 59.4, 6.2, 13)(g), small(35.1, 81.8, 7.2, 17.6)(g)));
+  P.part('south hall', { near: 90, close: 6 }, (g) => small(-29.3, 81, 5.6, 12.6)(g));
+  P.part('west hall', { near: 90, close: 6 }, (g) => small(-29, -63.4, 5, 9)(g));
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['frangipani', 26, 60, 5], ['frangipani', 26, 72, 5.6], ['frangipani', -19, 38, 5], ['frangipani', 20, -44, 5.4], ['frangipani', 20, -56, 5], ['frangipani', -36, 24, 5.5], ['bodhi', -30, 98, 15], ['bodhi', 32, 98, 13], ['mango', -36, 4, 9], ['mango', -36, -22, 10], ['rain', -34, -36, 13], ['tamarind', 36, -56, 11], ['mango', 35, -72, 9], ['frangipani', 38.6, -32, 5], ['coconut', 56, 20, 11], ['coconut', 52, -28, 12], ['coconut', 60, 21, 10]]) P.tree(k, x, z, h); // prettier-ignore
   const posts = [[57.6, 4], [54.4, -14], [46, -16.6], [33.4, -14], [33.4, 28], [16, -34], [14.6, -58], [23.8, 56], [23.8, 78], [-21.8, 44], [-21.8, 72]]; // prettier-ignore

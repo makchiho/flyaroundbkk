@@ -19,8 +19,8 @@ const WALKS = [[[3.8, 47], [3.8, 14.6], [-30, 14.6]], [[-30, 14.6], [-55.5, 14.6
 /** the great hall: a nave as high as the image, on both sides an aisle under a slope of its own */
 function* great(g) {
   g.ink('wash', undefined, { age: 0.4 }).courses(square(2 * X + 0.8, 2 * Z + 0.6), [[0.3, 0], [0.3, 0.3], [0, 0.45], [0, F - 0.22], [0.16, F - 0.1], [0.16, F]], { lid: false }); // prettier-ignore
-  g.ink('marble', 0x988a78, { age: 0.15 }).flat(square(2 * X + 1, 2 * Z + 0.8), F);
-  hall(g, { style: 'central', w: 2 * NAVE, l: 46, floor: F, wall: TOP, bays: 8, porch: [1, 0], aisles: 0, open: true, steps: g.level ? 10 : 0, columns: { r: 0.62, kind: g.level ? 'redent' : 'square', mat: 'stencil', colour: 0x7a1814, o: { glow: 0.12 } }, floorMat: ['marble', 0x988a78, { age: 0.15 }], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 1, h: 11.4, ...TILES }, altar: false }); // prettier-ignore
+  g.ink('marble', 0x84807a, { age: 0.2 }).flat(square(2 * X + 1, 2 * Z + 0.8), F);
+  hall(g, { style: 'central', w: 2 * NAVE, l: 41.6, floor: F, wall: TOP, bays: 8, porch: [1, 0], aisles: 0, open: true, steps: g.level ? 10 : 0, columns: { r: 0.62, kind: g.level ? 'redent' : 'square', mat: 'stencil', colour: 0x7a1814, o: { glow: 0.12 } }, floorMat: ['marble', 0x84807a, { age: 0.2 }], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 1, h: 11.4, ...TILES }, altar: false }); // prettier-ignore
   yield;
   g.push().move(0, F, 0);
   for (const s of [1, -1]) {
@@ -63,10 +63,10 @@ function altar(g) {
 }
 /** the cloth let down from the lap of the image over the heads of those who stand before it; 0 is where it leaves the lap */
 function cloth(g) {
-  g.ink('cloth', 0xe88a1a, { age: 0.05, glow: 0.3 });
+  g.ink('cloth', 0xd9801c, { age: 0.1, glow: 0.12 });
   g.sheet((u, v) => {
     // out over the table in a long bow, then over raised hands, its end hanging
-    const e = Math.max(0, v - 0.9) / 0.1, w = 4.4 + 1.6 * v, z = 13.6 * Math.min(1, v / 0.9) + 0.25 * e; // prettier-ignore
+    const e = Math.max(0, v - 0.9) / 0.1, w = 2.6 + 1.5 * v, z = 13.6 * Math.min(1, v / 0.9) + 0.25 * e; // prettier-ignore
     const y = -3.1 * sin(Math.min(1, v / 0.9) * PI * 0.5) ** 0.7 - 0.55 * sin(Math.min(1, v / 0.9) * PI) - 0.9 * e, rib = 0.09 * sin(u * 24 + v * 5) * (0.4 + v) + 0.22 * sin(v * 15 + u * 4) * v * (1 - e); // prettier-ignore
     return [(u - 0.5) * w, y + rib - 0.5 * (u * 2 - 1) ** 2 * v, z];
   }, 26, 26, { thick: 0.03 }); // prettier-ignore
@@ -185,7 +185,7 @@ export function build(P) {
   for (const q of hang) P.lamp(...inBig(...q), 0.8, 0xffb060, { spark: false });
   for (const [x, y, z, s] of [[-5, 14, 2, 1.3], [5, 14, 2, 1.3], [0, 7, 3, 0.7]]) P.lamp(...inBig(x, F + y, z), s, 0xffd090, { spark: false }); // prettier-ignore
   // ---- the ordination hall and the vihara before it, side by side; long halls in the south ----
-  P.part('two halls', { near: 260, close: 28 }, function* (g) {
+  P.part('two halls', { near: 260, close: 20 }, function* (g) {
     for (const z of [4.6, -14.2]) {
       g.at(-41.8, 0, z, -90, 1, (g) => hall(g, { style: 'central', w: 11, l: 21.8, floor: 1, wall: 5.4, bays: 6, porch: [1, 1], aisles: 2, front: 2, back: 0, steps: 4, altar: true, walls: W, roof: { ...TILES, front: 2, back: 1 } })); // prettier-ignore
       yield;

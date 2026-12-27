@@ -22,7 +22,7 @@ export function quay(P) {
   for (let c = 0; c < ceil(n / size); c++)
     P.part(`quay ${c}`, { near: 130, close: 16 }, (g) => {
       for (let i = c * size; i < Math.min(n, (c + 1) * size); i++) {
-        const [x, z, a] = at((i + 0.5) * BAY), y = deck(x), open = Math.abs(x + 9) < 3; // prettier-ignore
+        const [x, z, a] = at((i + 0.5) * BAY), y = deck(x), open = Math.abs(x + 11) < 3; // prettier-ignore
         g.at(x, y, z, a, 1, (g) => {
           const l = BAY + 0.06;
           g.ink('concrete', 0xb0a99c, { age: 0.55 }).box(0, -3.4, 0, l, 3.4, WIDE);
@@ -44,10 +44,20 @@ export function quay(P) {
         });
       }
     });
+  // down the bank to the gangway of the island boat
+  P.part('steps to the pier', { near: 90, close: 12 }, (g) => {
+    const X = -11, y0 = deck(X), z0 = 52.1, n = 7, rise = 0.19, go = 0.38; // prettier-ignore
+    for (let i = 0; i < n; i++) g.ink('concrete', 0xb0a99c, { age: 0.5 }).box(X, y0 - (i + 1) * rise - 1.6, z0 + (i + 0.5) * go, 3, 1.6, go + 0.02); // prettier-ignore
+    if (!g.level) return;
+    for (const s of [-1, 1]) {
+      g.ink('steel', 0xc0c4c4, { age: 0.3 }).tube([[X + s * 1.42, y0 + 0.95, z0, 0.028], [X + s * 1.42, y0 - n * rise + 0.95, z0 + n * go, 0.028]], 6); // prettier-ignore
+      for (const k of [0, 0.5, 1]) g.box(X + s * 1.42, y0 - k * n * rise - 0.2, z0 + k * n * go, 0.05, 1.15, 0.05);
+    }
+  });
   for (let i = 1; i < n; i += 4) { const [x, z] = at((i + 0.5) * BAY); P.lamp(x, deck(x) + 2.7, z, 0.5, 0xfff0d8, { spark: false }); } // prettier-ignore
   P.part('board of the pier', { near: 100, close: 16 }, (g) => {
     const y = P.ground(-9, 47);
-    g.at(-13.6, y, 46.8, 0, 1, (g) => {
+    g.at(-15.6, y, 46.8, 0, 1, (g) => {
       for (const s of [-1, 1]) g.ink('teak', 0x4a3424, { age: 0.6 }).box(s * 1.36, -0.4, 0, 0.12, 2.8, 0.12);
       [['ท่าเรือชมเกาะเมือง', 'ISLAND BOAT'], ['วัดพนัญเชิง', 'WAT PHANAN CHOENG']].forEach((t, i) => g.at(0, 1.4, 0, i ? 0 : 180, 1, (g) => P.sign(g.move(0, 0, 0.05), t, 2.56, 0.95, { back: 0x1f5a48, ink: 0xfff4d8, night: 0.7 }))); // prettier-ignore
     });
