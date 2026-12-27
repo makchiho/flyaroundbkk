@@ -169,7 +169,9 @@ void main() {
   if (uRock.w > 0. && still > .5 && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);
-  in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
+  // (the Gulf just outside Bangkok has the level of the city's river and is none: from above its bare bed lay there as a green and blue stripe)
+  float gulf = smoothstep(9.5, 12., depth) * (1. - smoothstep(2000., 3000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.))));
+  in_ *= 1. - still * (1. - gulf) * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
   still = max(still, vCalm);  // (after the line above: only what stands higher is painted on the land from afar)
   // gusts, and lee under the shore
   // (three sizes, each turned another way: one alone showed from high above that it repeats every 320 m; the smallest goes first)

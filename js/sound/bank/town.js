@@ -387,6 +387,13 @@ export const town = {
     add(d, shape(filter(pink(0.5 * sr, r), sr, 'low', r.to(1800, 2800), 0.7), flap, sr), r.to(0.5, 0.7) * sr, 1.3);
     return add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.07, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), r.to(0.95, 1.15) * sr, 0.8);
   } },
+  // a lift of glass: two notes where it stops, the second up at the top (k 1) and down in the street (k 0); a motor and a rope on the way
+  'lift.ding': { n: 2, level: -33, ref: 2, reach: 35, make: (sr, r, k) => { const d = secs(1.6, sr), bell = (f) => modes(1.3, sr, [[f, 0.9, 0.7], [f * 2.01, 0.4, 0.2], [f * 3.02, 0.2, 0.08]], 0.002); add(d, bell(k ? 988 : 1245), 0); return add(d, bell(k ? 1245 : 988), 0.32 * sr); } },
+  'lift.hum': { loop: true, level: -38, ref: 2, reach: 35, make(sr, r) {
+    const sec = 4, d = secs(sec, sr);
+    for (const [f, a] of [[50, 0.5], [100, 1], [200, 0.45], [300, 0.25], [612, 0.12]]) { const p = r() * TAU; for (let i = 0; i < d.length; i++) d[i] += a * sin((TAU * f * i) / sr + p); }
+    return add(gain(d, 0.2), noiseLoop(sr, r, sec, pink, ['band', 1400, 0.6]), 0, 0.5);
+  } },
   'doors.slide': { n: 2, level: -32, ref: 3, reach: 40, make(sr, r) { const d = shape(filter(pink(1.1 * sr, r), sr, 'band', 900, 0.8), (t) => ss(0, 0.1, t) * ss(1, 0.8, t), sr); return add(d, knock(sr, r, 0.2, [[140, 0.12, 1], [520, 0.05, 0.3]], 0.4), 0.88 * sr, 0.8); } },
   'plane.jet': { loop: true, level: -15, ref: 60, reach: 6000, make(sr, r) {
     return both(() => { const d = noiseLoop(sr, r, 8, pink, ['low', 1500, 0.5], ['peak', 210, 0.7, 6]), p = r() * 9; add(d, noiseLoop(sr, r, 8, white, ['band', 2900, 9]), 0, 0.12); return slow(d, (t) => 1 + 0.16 * sin((TAU * 3 * t) / 8 + p) + 0.1 * sin((TAU * 7 * t) / 8 + p), sr); });

@@ -105,6 +105,38 @@ function covered(f, l, h, w, y0, col, seed, hump = 0.12) {
   return f;
 } // prettier-ignore
 
+// clothes drying on a rack in the sun, each household's own; without a number they have been taken in
+const laundry = (own) => (f) => {
+  f.ink(STEEL, M.chrome);
+  for (const s of [-1, 1]) f.rod([s * 0.85, 0, -0.3], [s * 0.85, 1.5, 0], 0.012, undefined, 6).rod([s * 0.85, 0, 0.3], [s * 0.85, 1.5, 0], 0.012, undefined, 6);
+  const lines = [[1.5, 0], [1.12, 0.09], [1.12, -0.09]];
+  for (const [y, z] of lines) f.rod([-0.9, y, z], [0.9, y, z], 0.01, undefined, 5);
+  if (own === undefined) return;
+  const R = rnd([21, 5, 34, 58][own]),
+    C = [
+      [0xe9e8e2, 0x2f5fa8, 0xd8729a, 0x23262a, 0xf2c21c, 0x7ab0c8, 0xc8321e, 0x6a8a5a, 0xe9e8e2],
+      [0xe9e8e2, 0xe9e8e2, 0xd9dde0, 0x23304a, 0x23304a, 0x8a8f94], // school and office
+      [0x23262a, 0x4a4f55, 0x6a3a2a, 0x2f4a3a, 0xc9b48a, 0x7a2230], // work
+      [0xf0b8c8, 0xf4e6b0, 0x9ad0d8, 0xe9e8e2, 0xb8a0d0, 0xe0703a], // a house full of children
+    ][own];
+  lines.forEach(([y, z], k) => {
+    for (let x = -0.82; x < 0.7; ) {
+      const shirt = R.is(0.55),
+        w = shirt ? R.in(0.34, 0.44) : R.in(0.22, 0.62),
+        h = k ? R.in(0.3, 0.55) : R.in(0.5, 0.72),
+        c = R.pick(C),
+        a = x,
+        b = Math.min(0.88, x + w);
+      f.hang((_, py) => ((y - py) / h) * 0.95, () => {
+        f.ink(c, M.cloth).sheet([a, y - h, z + 0.012], [b, y - h, z + 0.012], [b, y, z + 0.012], [a, y, z + 0.012], 3, 4, (u, v) => [0, 0, 0.025 * Math.sin(u * 8 + x * 9) * (1 - v)]);
+        if (shirt) f.quad([a, y, z + 0.014], [a, y - 0.16, z + 0.014], [a - 0.1, y - 0.22, z + 0.02], [a - 0.12, y - 0.08, z + 0.02]).quad([b, y, z + 0.014], [b + 0.12, y - 0.08, z + 0.02], [b + 0.1, y - 0.22, z + 0.02], [b, y - 0.16, z + 0.014]);
+      });
+      if (f.q === 0) for (const p of [a + 0.03, b - 0.03]) f.ink(R.pick(TUBS), M.plastic).box(p, y - 0.02, z + 0.012, 0.012, 0.05, 0.03);
+      x = b + R.in(0.04, 0.15);
+    }
+  });
+  f.ink(0x9ad0d8, M.plastic).lathe([[0.2, 0], [0.27, 0.24], [0.28, 0.24]], 16, 0.35, 0, 0.42);
+}; // prettier-ignore
 export const FRONT = {
   // the green before every other door
   pots: (f) => {
@@ -194,32 +226,11 @@ export const FRONT = {
     }
     for (let i = 0; i < 3; i++) f.push().move(0.72 + i * 0.045, 0, 0).tilt(0, -0.14).ink(0xc3c8ca, M.steel).box(0, 0.02, 0, 0.028, 0.95, 0.62, { r: 0.006 }).ink(0x8f9598, M.steel).box(-0.02, 0.1, 0.2, 0.012, 0.75, 0.02).box(-0.02, 0.1, -0.2, 0.012, 0.75, 0.02).pop();
   }, // prettier-ignore
-  // clothes drying on a rack in the sun
-  laundry: (f) => {
-    f.ink(STEEL, M.chrome);
-    for (const s of [-1, 1]) f.rod([s * 0.85, 0, -0.3], [s * 0.85, 1.5, 0], 0.012, undefined, 6).rod([s * 0.85, 0, 0.3], [s * 0.85, 1.5, 0], 0.012, undefined, 6);
-    const lines = [[1.5, 0], [1.12, 0.09], [1.12, -0.09]];
-    for (const [y, z] of lines) f.rod([-0.9, y, z], [0.9, y, z], 0.01, undefined, 5);
-    const R = rnd(21),
-      C = [0xe9e8e2, 0x2f5fa8, 0xd8729a, 0x23262a, 0xf2c21c, 0x7ab0c8, 0xc8321e, 0x6a8a5a, 0xe9e8e2];
-    lines.forEach(([y, z], k) => {
-      for (let x = -0.82; x < 0.7; ) {
-        const shirt = R.is(0.55),
-          w = shirt ? R.in(0.34, 0.44) : R.in(0.22, 0.62),
-          h = k ? R.in(0.3, 0.55) : R.in(0.5, 0.72),
-          c = R.pick(C),
-          a = x,
-          b = Math.min(0.88, x + w);
-        f.hang((_, py) => ((y - py) / h) * 0.95, () => {
-          f.ink(c, M.cloth).sheet([a, y - h, z + 0.012], [b, y - h, z + 0.012], [b, y, z + 0.012], [a, y, z + 0.012], 3, 4, (u, v) => [0, 0, 0.025 * Math.sin(u * 8 + x * 9) * (1 - v)]);
-          if (shirt) f.quad([a, y, z + 0.014], [a, y - 0.16, z + 0.014], [a - 0.1, y - 0.22, z + 0.02], [a - 0.12, y - 0.08, z + 0.02]).quad([b, y, z + 0.014], [b + 0.12, y - 0.08, z + 0.02], [b + 0.1, y - 0.22, z + 0.02], [b, y - 0.16, z + 0.014]);
-        });
-        if (f.q === 0) for (const p of [a + 0.03, b - 0.03]) f.ink(R.pick(TUBS), M.plastic).box(p, y - 0.02, z + 0.012, 0.012, 0.05, 0.03);
-        x = b + R.in(0.04, 0.15);
-      }
-    });
-    f.ink(0x9ad0d8, M.plastic).lathe([[0.2, 0], [0.27, 0.24], [0.28, 0.24]], 16, 0.35, 0, 0.42);
-  }, // prettier-ignore
+  laundry: laundry(0),
+  laundry2: laundry(1),
+  laundry3: laundry(2),
+  laundry4: laundry(3),
+  laundryRack: laundry(),
   // before a village shop: brooms, a rack of snacks, plastic ware on hooks
   sundries: (f) => {
     f.ink(STEEL, M.steel);

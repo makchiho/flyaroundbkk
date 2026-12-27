@@ -5,6 +5,7 @@ import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HI
 import * as T from './things.js';
 import { terrace } from './terrace.js';
 import { room } from './rooms.js';
+import { backdoor, entrance, WAY } from './entry.js';
 const frac = (v) => v - Math.floor(v);
 const GLAZED = new Set([1, 5, 7, 10, 15]); // trades behind glass
 const TINT = [[0.3, 0.44, 0.42], [0.34, 0.42, 0.52], [0.46, 0.38, 0.28]]; // prettier-ignore
@@ -449,18 +450,18 @@ function clutter(m, b, B, L, w, r) {
   if (r(1) < 0.3) m.ink([0.5, 0.51, 0.52], M.steel).rod([0.07, 1.95, 0.05], [0.07, L.g + 0.2, 0.05], 0.014, 4);
   if (b.drop > 0.5) return; // nobody knows how deep the ground lies here
   if (home || opn < 0.5) {
-    if (room > 0.7 && r(2) < 0.5) m.put(bw - 0.5, 0, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
-    if (room > 0.7 && r(3) < 0.35) m.put(0.75, 0, 0.45, 0, (m) => T.bench(m, 1.1));
-    if (r(4) < 0.4) m.put(bw / 2 + 0.6, 0, 0.3, 0, (m) => T.shoes(m, r));
+    if (room > 0.7 && r(2) < 0.5) m.place(bw - 0.5, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
+    if (room > 0.7 && r(3) < 0.35) m.place(0.75, 0.45, 0, (m) => T.bench(m, 1.1));
+    if (r(4) < 0.4) m.place(bw / 2 + 0.6, 0.3, 0, (m) => T.shoes(m, r));
     if (r(5) < 0.25) m.put(0.22, 0, 0, 0, (m) => T.letterbox(m));
     return;
   }
   if (room < 0.6) return;
-  if (r(2) < 0.35) m.put(0.45, 0, 0.5, r(6) - 0.5, (m) => T.plant(m, r, 0.9));
-  if (ty === 0 && room > 1.6) m.put(bw * 0.62, 0, 0.95, 0, (m) => T.eating(m, (n) => r(n + 40)));
-  else if (ty === 9 && room > 1.4) m.put(bw * 0.6, 0, 0.95, 1.4, (m) => T.scooter(m, r));
-  else if (ty === 6) m.put(bw - 0.6, 0, 0.42, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(7))));
-  if ((ty === 4 || ty === 6) && r(8) < 0.7) m.put(0.6, 0, 0.35, 0, (m) => T.gas(m));
+  if (r(2) < 0.35) m.place(0.45, 0.5, r(6) - 0.5, (m) => T.plant(m, r, 0.9));
+  if (ty === 0 && room > 1.6) m.place(bw * 0.62, 0.95, 0, (m) => T.eating(m, (n) => r(n + 40)));
+  else if (ty === 9 && room > 1.4) m.place(bw * 0.6, 0.95, 1.4, (m) => T.scooter(m, r));
+  else if (ty === 6) m.place(bw - 0.6, 0.42, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(7))));
+  if ((ty === 4 || ty === 6) && r(8) < 0.7) m.place(0.6, 0.35, 0, (m) => T.gas(m));
 }
 
 // a side or a back: bare render, brick where it has gone, now and then a window; the row's back doors
@@ -496,6 +497,12 @@ export function side(m, b, w, detail) {
   if (fine && (w.rear || (!b.tris && w.face > 1)) && w.free > 1.5)
     for (let i = 0, u = lay(w.l, H); i < u.n; i++)
       if (h21(i + 7, s * 53) < 0.6) doors.push([-w.l / 2 + i * u.bw + 0.5, -w.l / 2 + i * u.bw + 1.35, 0, 2.02, h21(i, s * 91)]);
+  // the way in for all who live above, where this back looks on open ground
+  const at = fine && rear && backdoor(b, w) ? -w.l / 2 + Math.floor((R.n - 1) / 2) * R.bw + 1.25 : null;
+  if (at !== null) {
+    for (let i = doors.length; i--; ) if (Math.abs(doors[i][0] - at) < 3) doors.splice(i, 1);
+    doors.push([at - WAY / 2, at + WAY / 2, FLOOR, FLOOR + 2.15, -1]);
+  }
   const open = [...doors, ...holes.filter((h) => !doors.some((d) => d[0] < h[1] && d[1] > h[0] && h[2] < 2.1))];
   if (rear) {
     const same = h11(s * 19.3 + 4) < 0.45;
@@ -517,6 +524,7 @@ export function side(m, b, w, detail) {
     for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
   } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
   for (const h of open) {
+    if (h[4] === -1) continue;
     if (doors.includes(h)) {
       const c = pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]);
       door(m, h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, -0.085, c, { r: h[4] });
@@ -531,8 +539,9 @@ export function side(m, b, w, detail) {
       if (fine && h[4] > 0.86) bars(m, h[0], h[1], h[2], h[3], -0.01, Math.floor(h[4] * 9999), false);
     }
   }
+  if (at !== null) entrance(m, b, w, at, detail);
   m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
-  if (w.free > 1.5 && w.l > 5 && h11(s * 5.3 + w.face) < 0.3) {
+  if (w.free > 1.5 && w.l > 5 && at === null && h11(s * 5.3 + w.face) < 0.3) {
     const x = (h11(s * 6.1 + w.face) - 0.5) * (w.l - 4);
     T.creeper(m, x - 1.8, x + 1.8, Math.min(H - 0.5, 2.5 + 5 * h11(s * 8.3)), (n) => rnd(Math.floor(s * 1e6) + w.face, n));
   }
@@ -558,7 +567,7 @@ export function side(m, b, w, detail) {
       fine ? 6 : 4,
     );
   }
-  if (fine && w.free > 1 && w.free < 9 && h11(s * 5.7) < 0.4) m.put(-w.l * 0.3, 0, 0.45, 0, (m) => T.gas(m)); // prettier-ignore
+  if (fine && w.free > 1 && w.free < 9 && h11(s * 5.7) < 0.4) m.place(-w.l * 0.3, 0.45, 0, (m) => T.gas(m)); // prettier-ignore
   m.pop();
 }
 export default function shops(m, b, env, detail) {

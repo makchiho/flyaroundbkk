@@ -20,6 +20,9 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 - `groups`, `say(one of them)`: phrases, gestures and things to do together in one. `said`: what I said myself, while its bubble stands
 - `asks` null | { name, words, answer(yes) }; `game` the game I am in or null, `start()` (a race before all have come), `quit()`
 - `play.on('player', (name, words) => {})`: somebody said something, for a line that is read aloud. `play.on('photo', ({ by, inn }) => {})`: now
+- the evening of a festival: `play.tell('evening', { id: 'ping' | 'sa-si' } | null, mine)` from `js/th/lanna/evening.js`. With `mine` the friends of my
+  room are asked, also those who come later; whoever says yes is taken there with `go(id, { with: true })` of that file. Whoever does not is asked no more
+  and keeps their own ordinary evening. `null` ends it for me alone. Strangers never hear of it, and a server that does not know it is not told
 - it asks for `hud.goal(E, N, name)`, `hud.way.goal`, `purse.add(baht, why)`, `play.jump(E, N, { mode, yaw })`
 
 ## For driving (js/play/drive.js)

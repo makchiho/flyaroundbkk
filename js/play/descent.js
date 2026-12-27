@@ -2,6 +2,7 @@
 // once somebody stands there it comes down behind them on a curve that touches nothing.
 //   begin(cam, x, z)   cam: the camera of the page. From where it is, or from HIGH metres over a place far away
 //   hang(dt)           -> { x, y, z, rx, ry, fov }, until there is ground
+//   shy(box)           what one has just got out of, { x, z, yaw, hl, hw, y0, y1 }: the curve keeps away from it, or its roof fills the picture
 //   land(dt, v)        -> the same, on the way to v (the view of camera.js), or null: it is there
 //   dt is real time: on a slow machine a step of the game is much shorter than what has passed
 import * as solid from './solid.js';
@@ -12,6 +13,7 @@ const HIGH = 70,
 let on = false,
   way = null, // the curve: { a, b, c: its first three points (the fourth is the view), t, T }
   known = false,
+  box = null,
   tries = 0;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
   turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -26,13 +28,13 @@ export function end() {
   way = null;
 }
 export function shift(dx, dz) {
-  for (const o of [p, to, way?.a, way?.b, way?.c]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [p, to, box, way?.a, way?.b, way?.c]) if (o) ((o.x += dx), (o.z += dz));
 }
 export function begin(cam, x, z) {
   on = true;
   known = false;
   tries = 0;
-  way = null;
+  way = box = null;
   to.x = x;
   to.z = z;
   const c = cam.position,
@@ -117,9 +119,52 @@ function clears(w, v) {
   }
   return true;
 }
+export const shy = (b) => (box = b && { ...b });
+const off = ({ x, y, z }) => {
+  const c = Math.cos(box.yaw),
+    s = Math.sin(box.yaw),
+    dx = x - box.x,
+    dz = z - box.z;
+  return Math.hypot(
+    Math.max(0, Math.abs(dx * c - dz * s) - box.hl),
+    Math.max(0, y - box.y1, box.y0 - y),
+    Math.max(0, Math.abs(dx * s + dz * c) - box.hw),
+  );
+};
+// how near the curve comes to it, more than it has to for its two ends
+function skims(w, v) {
+  const ends = Math.min(off(w.a), off(v));
+  let least = 9;
+  for (let k = 0.1; k < 0.96; k += 0.05) least = Math.min(least, off(at(w, v, k)));
+  return Math.max(0, Math.min(2.4, ends) - least);
+}
+// round it: a bow to either side, or higher
+function round(v) {
+  const a = { x: p.x, y: p.y, z: p.z },
+    dx = v.x - a.x,
+    dz = v.z - a.z,
+    l = Math.hypot(dx, dz) || 1,
+    L = [];
+  for (const side of [0, 2, -2, 4, -4, 6, -6, 9, -9])
+    for (const up of [0, 1.5, 3]) {
+      const put = (k) => ({
+          x: a.x + dx * k - (dz / l) * side,
+          y: a.y + (v.y - a.y) * k + up,
+          z: a.z + dz * k + (dx / l) * side,
+        }),
+        w = { a, b: put(0.33), c: put(0.67) };
+      L.push([skims(w, v) * 6 + Math.abs(side) * 0.35 + up * 0.6, w]);
+    }
+  L.sort((x, y) => x[0] - y[0]);
+  return L.find(([, w]) => clears(w, v))?.[1];
+}
 const mid = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
 function find(v) {
   const a = { x: p.x, y: p.y, z: p.z };
+  if (box && Math.hypot(a.x - v.x, a.z - v.z) < 30) {
+    const w = round(v);
+    if (w) return w;
+  }
   // the last bit from behind and not steeply, so that one sees where one will be going
   if (Math.hypot(a.x - v.x, a.z - v.z) > 5 || a.y > v.y + 8)
     for (const r of [8, 6, 4])

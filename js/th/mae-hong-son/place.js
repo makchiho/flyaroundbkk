@@ -15,7 +15,7 @@ export const place = {
   lon: 97.9675,
   lat: 19.2985,
   yaw: 0,
-  arrive: { x: -12, z: -130.3, yaw: 171 }, // where a visitor stands first, and which way they look
+  arrive: { x: -54.2, z: -55.8, yaw: 146 }, // where a visitor stands first, and which way they look
   level: 255.6,
   reach: 1500,
   pads: [
@@ -30,6 +30,18 @@ export const place = {
   ],
   clear: [
     { poly: [[-41.5, 8], [73, 0.5], [92, 12], [96, 28], [88, 59], [63, 79], [52, 89], [34.5, 97], [-33.5, 82], [-41, 29]], roads: true }, // prettier-ignore
+    [
+      [-70, -40],
+      [-64, -13],
+      [-46, 0],
+      [74, -9.5],
+      [86, -8],
+      [94, 12],
+      [73, 3],
+      [-40, 12],
+      [-56, 14],
+      [-80, -14],
+    ], // the street between: it stays, but no poles and wires before the temples
     { poly: [[-49, -137], [-72, -55], [-66, -14], [-46, 0], [74, -9.5], [84, -8], [104, -15], [122, -24], [128, -42], [128, -62], [118, -90], [106, -102], [72, -123], [56, -134], [27, -143], [-28, -140]], roads: true }, // prettier-ignore
   ],
   replaces: [

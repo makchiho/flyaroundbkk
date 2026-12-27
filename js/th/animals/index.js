@@ -832,6 +832,15 @@ export function puppet(o) {
 }
 /** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
  *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
+/** the caves near by whose bats are out, for the ear: how many, 0 to 1, and where their ribbon is d metres from the mouth, in the scene */
+export const bats = () => {
+  const on = flocks.leaving(c.hour);
+  return on > 0
+    ? (spots ?? [])
+        .filter((s) => s.kind === 'bats' && s.d < 1200 && s.y !== undefined)
+        .map((s) => ({ id: s.E, on, at: (d) => ((p) => [s.x + p[0], s.y + p[1], s.z + p[2]])(flocks.ribbon(s, c.T, d, [0, 0, 0])) })) // prettier-ignore
+    : [];
+};
 export function choir(x, z, r) {
   c.choir = c.T + 2;
   return near(x, z, r)
@@ -874,5 +883,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

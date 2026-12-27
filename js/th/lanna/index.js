@@ -145,7 +145,7 @@ export const pilaster = (g, w, h, d = w, o = {}) => g.ink('wash', undefined, { a
 /** A deva of stucco, h high to the tip of its crown, that stands out from a wall at z = 0: hands together, sashes flying, a leaf of light behind it */
 export function deva(g, h, { mat = 'wash', colour, o = {} } = {}) {
   const ink = (m = mat, c = colour) => g.ink(m, c, { age: 0.45, glow: 0.8, ...o });
-  g.push().size(h);
+  g.push().grow(h);
   ink('stucco');
   if (g.shows(0.6)) g.plate([[0.0, 0.42], [0.17, 0.5], [0.23, 0.68], [0.17, 0.88], [0, 1.08], [-0.17, 0.88], [-0.23, 0.68], [-0.17, 0.5]], 0.012, 0.03); // prettier-ignore
   ink();
@@ -174,7 +174,7 @@ export function deva(g, h, { mat = 'wash', colour, o = {} } = {}) {
 /** a monk who stands, h high, his robe over the left shoulder; skin and robe: [material, colour] */
 export function monk(g, h, { skin = ['bronze', 0x4a3a26], robe = ['bronze', 0x6a5230], o = {} } = {}) {
   const ink = ([m, c]) => g.ink(m, c, { age: 0.3, glow: 0.8, ...o });
-  g.push().size(h);
+  g.push().grow(h);
   ink(robe);
   g.round([[0.13, 0.05], [0.12, 0.2], [0.125, 0.42], [0.135, 0.6], [0.14, 0.74], [0.115, 0.81], [0.05, 0.845]], 14, { sz: 0.66 }); // prettier-ignore
   if (g.shows(0.1)) for (const [a, b] of [[-0.07, 0.05], [0.0, 0.085], [0.07, 0.03]]) g.tube([[a, 0.07, 0.078, 0.012], [a * 0.8, 0.35, 0.08, 0.012], [b, 0.78, 0.06, 0.008]], 4); // prettier-ignore
