@@ -46,9 +46,70 @@ export function build(P) {
   // the ditches
   P.part('ditches', { near: 300, solid: false, cast: false }, (g) => {
     g.ink('water', 0x3f4630);
-    for (const [a, b] of DITCH) for (let s = a; s < b; s += 8) g.flat(strip(s, min(b, s + 8), -1.2, -4.9, 4), WATER);
-    g.at(YARD[0] + 9, -0.3, YARD[1] + 9, 0, 1, (g) => g.round([[4.4, 0], [0, 0]], 24)); // prettier-ignore
+    for (const [a, b] of DITCH) for (let s = a; s < b; s += 8) g.flat(strip(s, min(b, s + 8), -1.6, -4.5, 4), WATER);
+    g.at(YARD[0] + 9, WATER, YARD[1] + 9, 0, 1, (g) => g.round([[4.4, 0], [0, 0]], 24)); // prettier-ignore
   });
+  // earth thrown out of them, round every piece
+  P.part('banks', { near: 140, far: 420, solid: false }, (g) => {
+    g.ink('mud', 0x5a4630, { age: 0.8 });
+    for (const [a, b] of DITCH) {
+      const L = strip(a, b, -1.55, -4.55, 4),
+        ring = L.reduce((n, [x, z], i) => ((q) => n + x * q[1] - q[0] * z)(L[(i + 1) % L.length]), 0) > 0 ? L : L.reverse();
+      g.sweep([[0.62, -0.06], [0.24, 0.2], [-0.12, 0.23], [-0.5, -0.06]], ring.map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
+    }
+  });
+  // nipa palms stand in the water, all leaf and no trunk: oil palms sunk to their heads
+  DITCH.forEach(([a, b], i) => {
+    for (let k = 0, s = a + 2.5; s < b - 1; k++, s += 4.4 + 4 * noise(i * 9 + k)) {
+      const q = i * 17 + k,
+        h = 6.2 + 3.4 * noise(q + 61),
+        [x, z] = beside(s, -4.9 - 1.9 * noise(q + 60));
+      if (noise(q + 62) > 0.24) P.tree('oilpalm', x, z, h, { y: -0.76 * h, wide: 3 });
+    }
+  });
+  // old trees beside the path; ferns sit on their trunks where the rain runs down
+  const nests = [];
+  for (let s = 21, i = 0; s < LONG - 16; s += 23, i++) {
+    const kind = ['rain', 'fig', 'jungle2', 'tamarind'][i % 4],
+      h = 13 + 6 * noise(i + 210),
+      thick = { rain: 0.031, fig: 0.041, jungle2: 0.0145, tamarind: 0.031 }[kind] * h,
+      off = 2.7 + thick + noise(i + 220),
+      [x, z] = beside(s, i % 3 === 2 ? -6.4 - noise(i) : off);
+    P.tree(kind, x, z, h, { wide: 5 });
+    for (let k = 0; k < 4; k++) {
+      const turn = 360 * noise(i * 5 + k + 230),
+        t = (turn * PI) / 180,
+        y = 1.7 + 0.62 * k + 0.4 * noise(i * 7 + k);
+      nests.push([x + sin(t) * thick * 0.93, y, z + cos(t) * thick * 0.93, turn, 0.55 + 0.6 * noise(i * 3 + k + 240)]);
+    }
+  }
+  // bird's nest fern: a funnel of long straps, those outside hang
+  P.copies('nest ferns', { near: 26, far: 80, solid: false }, (g) => {
+    const n = [6, 11, 17][g.level + (g.fine ? 1 : 0)] ?? 17,
+      m = g.level ? 5 : 2;
+    g.ink('mud', 0x4a3522, { age: 0.9 }).ball(0, -0.06, 0.02, 0.13, 0.12, 0.11, 7);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4,
+        up = 1.25 - 0.95 * (i / n),
+        l = 0.72 + 0.3 * noise(i + 5),
+        w = 0.055 + 0.02 * noise(i + 8),
+        c = [0x5f9a35, 0x4f8a30, 0x79ab44, 0x3f7628][i % 4],
+        // straight up at first, bending over to the tip; what would grow into the trunk turns outwards
+        at = (t, e) => {
+          const r = l * (cos(up) * t + 0.34 * t * t),
+            x = sin(a) * r + cos(a) * e,
+            z = max(cos(a) * r - sin(a) * e, -0.02) + 0.1 * t;
+          return [x, l * (sin(up) * t - 0.62 * (1.2 - 0.5 * up) * t * t), z];
+        },
+        wide = (t) => w * sqrt(max(0, sin(PI * min(1, 0.12 + t * 0.88)))) + 0.004;
+      for (let j = 0; j < m; j++) {
+        const [t, u] = [j / m, (j + 1) / m],
+          Q = [at(t, -wide(t)), at(t, wide(t)), at(u, wide(u)), at(u, -wide(u))];
+        g.ink('plain', c, { age: 0.2 }).quad(...Q, { E: false });
+        g.quad(Q[1], Q[0], Q[3], Q[2], { E: false });
+      }
+    }
+  }, nests); // prettier-ignore
   // lotus leaves on the water, and on its banks what gardeners plant
   const pads_ = [],
     flowers = [];
@@ -56,7 +117,7 @@ export function build(P) {
     for (let k = 0; k < 26; k++) {
       const q = i * 40 + k;
       if (noise(i + 3) < 0.3) continue;
-      const [x, z] = beside(a + 1.5 + noise(q) * (b - a - 3), -2.1 - 2 * noise(q + 500));
+      const [x, z] = beside(a + 1.5 + noise(q) * (b - a - 3), -2.2 - 1.7 * noise(q + 500));
       pads_.push([x, WATER + 0.012 + 0.004 * noise(q + 7), z, 360 * noise(q + 90), 0.5 + 0.8 * noise(q + 33)]);
       if (noise(q + 71) > 0.88) flowers.push([x + 0.1, WATER, z, 360 * noise(q), 0.8 + 0.4 * noise(q + 5)]);
     }
@@ -128,7 +189,7 @@ export function build(P) {
   for (let i = 0; i < 6; i++)
     P.moves(
       `duck ${i}`,
-      { at: [X + 9, -0.32, Z + 9], far: 70 },
+      { at: [X + 9, WATER - 0.02, Z + 9], far: 70 },
       (g) => {
         const c = i % 3 ? 0xf2ede0 : 0x8a7a5e;
         g.ink('plain', c).ball(0, 0.09, 0, 0.1, 0.085, 0.17, 10);
@@ -149,7 +210,7 @@ export function build(P) {
         const w = (0.09 + 0.02 * (i % 3)) * (i % 2 ? 1 : -1),
           a = (t * w + i * 1.05) % (2 * PI),
           r = 1 + 0.36 * i + 0.25 * sin((t * 0.21 + i) % (2 * PI));
-        o.position.set(X + 9 + r * sin(a), -0.32 + 0.008 * sin((t * 2.1 + i) % (2 * PI)), Z + 9 + r * cos(a));
+        o.position.set(X + 9 + r * sin(a), WATER - 0.02 + 0.008 * sin((t * 2.1 + i) % (2 * PI)), Z + 9 + r * cos(a));
         o.rotation.y = a + (w > 0 ? PI / 2 : -PI / 2);
       },
     );

@@ -6,7 +6,8 @@ export const LINK = 1,
   BRIDGE = 16,
   TUNNEL = 32,
   TRACK = 64,
-  UNLIT = 128; // no lamps there: beyond the last houses
+  UNLIT = 128, // no lamps there: beyond the last houses
+  WALKED = 256; // a lane without cars, of blocks, concrete or sand (js/traffic/isles.js)
 export function hash(a, b = 0, c = 0) {
   let h =
     Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^
