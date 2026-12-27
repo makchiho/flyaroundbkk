@@ -196,7 +196,8 @@ function ceiling(g, b, y, hole, i) {
       }
 }
 function* rooms(g, i0, i1) {
-  if (!g.level) return;
+  // from afar only a lid under the roof: without it the sky would shine through the slit round the body down to the lowest floor (cover.js)
+  if (!g.level) return void (i0 && white(g).flat(square(2 * A[8] + 1.5), Y[9] - 0.15));
   for (let i = i0; i < i1; i++) {
     const b = A[i] - T, y = Y[i], h = H[i]; // prettier-ignore
     if (i) slab(g, y, A[i] - T, holeOf(i - 1));

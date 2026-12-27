@@ -40,12 +40,11 @@ export function init({ E, own, phone, mirror }) {
   half = ((n - 1) / 2) * step;
   const I = new Uint32Array((n - 1) ** 2 * 6);
   for (let j = 0, q = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], q); q += 6; } // prettier-ignore
-  const index = new THREE.BufferAttribute(I, 1),
-    m = E.mat(VS, COMMON + FS, { ...own, ...mirror });
+  const m = E.mat(VS, COMMON + FS, { ...own, ...mirror });
   // two of them: one is seen while the other is worked out
   for (let k = 0; k < 2; k++) {
     const g = new THREE.BufferGeometry();
-    g.setIndex(index);
+    g.setIndex(new THREE.BufferAttribute(I.slice(), 1));
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
     g.setAttribute('aN', new THREE.BufferAttribute(new Int8Array(n * n * 4), 4, true));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -99,7 +98,17 @@ function* work(o, E, N) {
     }
     if (j % 2) yield;
   }
-  P.needsUpdate = A.needsUpdate = true;
+  // every square is folded along the wall that crosses it, or walls would have teeth
+  const F = o.geometry.index, I = F.array; // prettier-ignore
+  for (let j = 0, q = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++, q += 6) {
+      const a = j * n + i, b = a + 1, c = a + n, d = c + 1, f = Math.abs(h[a] - h[d]) < Math.abs(h[b] - h[c]); // prettier-ignore
+      ((I[q] = a), (I[q + 1] = c), (I[q + 2] = f ? d : b));
+      ((I[q + 3] = f ? a : b), (I[q + 4] = f ? d : c), (I[q + 5] = f ? b : d));
+    }
+    if (j % 16 === 0) yield;
+  }
+  P.needsUpdate = A.needsUpdate = F.needsUpdate = true;
   o.at = [E, y0, N];
   return true;
 }
