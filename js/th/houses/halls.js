@@ -4,6 +4,7 @@ import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, houseP
 import { FIRMS, SHOWN, roofLook } from './rules.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
 import * as T from './things.js';
+import { terrace } from './terrace.js';
 import { yard, garden } from './yard.js';
 import { look } from './homes.js';
 
@@ -28,6 +29,7 @@ export function block(m, b, env, detail) {
       near = fine && (w.front || w.free > 3);
     facing(m.push(), b, w);
     plinth(m, b, w, 0.03);
+    const high = w.front && terrace(m, b, w, fine, 2);
     for (let j = 0; j < floors; j++) {
       const y = j * fh;
       if (open) {
@@ -102,7 +104,7 @@ export function block(m, b, env, detail) {
         } else {
           for (const [x0] of holes) m.solid(x0 - 0.26, x0, -0.2, 0, y, y + fh);
           m.solid(-w.l / 2, w.l / 2, -dp - 0.1, -dp, 0, H);
-          if (fine && b.drop > 0.12) m.put(0, FLOOR, 0, 0, (m) => steps(m, 0, 0, Math.min(w.l, 6), b.drop));
+          if (fine && b.drop > 0.12 && !high) m.put(0, FLOOR, 0, 0, (m) => steps(m, 0, 0, Math.min(w.l, 6), b.drop));
         }
       } else {
         const band = !flats && !school,
@@ -123,7 +125,7 @@ export function block(m, b, env, detail) {
           window(m, h[0], h[1], h[2], h[3], z, { trim, n: way ? 4 : band ? 3 : 4, r: rnd(key, 3), tint: band ? 80 : 0, fine: near && j < 4, light: way ? 0.5 : 0 }); // prettier-ignore
           if (way && fine) {
             // steps, a canopy, the plate with the name
-            steps(m, (h[0] + h[1]) / 2, 0, 3, 0.16 + b.drop);
+            if (!high) steps(m, (h[0] + h[1]) / 2, 0, 3, 0.16 + b.drop, undefined, Math.min(w.free, w.kerb));
             concrete(m, [0.6, 0.6, 0.57]).box(h[0] - 0.5, h[1] + 0.5, 2.75, 2.95, 0, 1.9, 'b');
             for (const x of [h[0] - 0.3, h[1] + 0.3])
               m.block(x, 0, 1.65, 0.22, 2.75, 0.22, 'du').solid(x - 0.11, x + 0.11, 1.54, 1.76, 0, 2.75);
@@ -677,7 +679,7 @@ export function hall(m, b, env, detail) {
     m.solid(-w.l / 2, w.l / 2, -0.34, 0, -b.drop - 0.4, H);
     if (w === b.main) {
       const x = holes[Math.floor(n / 2)];
-      m.put(0, base, 0, 0, (m) => steps(m, (x[0] + x[1]) / 2, 0.1, Math.min(bw, 3), base + b.drop, [0.7, 0.68, 0.63]));
+      m.put(0, base, 0, 0, (m) => steps(m, (x[0] + x[1]) / 2, 0.1, Math.min(bw, 3), base + b.drop, [0.7, 0.68, 0.63], w.free - 0.5));
     }
     m.pop();
   }

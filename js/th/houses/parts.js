@@ -141,7 +141,30 @@ export const shutterInk = (hs, jt) => SHUTTER[hs < 0.34 || jt < 0.35 ? 0 : jt < 
 // steps from a floor at y = 0 down to where the ground must be, going out from z0; w wide about x
 /** Floors lie one low step above the ground, so that it never shows through them */
 export const FLOOR = 0.13;
-export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37]) {
+// Where the heights of the ground are known they reach it, whatever `down` says; further out than `room` they turn and go on along the wall
+export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
+  if (m.land) {
+    let n = 0;
+    while (n < 40 && (n + 1) * -0.17 - 0.2 > m.ground(x, z0 + (n + 0.5) * 0.29, -down)) n++;
+    if (n && n * 0.29 > room) {
+      const L = 1.1,
+        [dir] = way(m, x, z0 + L / 2, 0),
+        X = x - (dir * w) / 2;
+      concrete(m, c).box(x - w / 2, x + w / 2, m.ground(x, z0 + L / 2, -down) - 0.6, -0.01, z0, z0 + L, 'db');
+      m.solid(x - w / 2, x + w / 2, z0, z0 + L, -down - 0.4, -0.01, 1);
+      flight(m, X + dir * w, z0, L, 0, dir, c);
+      return m;
+    }
+    concrete(m, c);
+    for (let i = 0; i < Math.max(n, 1); i++) {
+      const y = -i * 0.17 - 0.01,
+        z = z0 + i * 0.29,
+        low = Math.min(y - 0.2, m.ground(x - w / 2, z + 0.29, -down) - 0.15, m.ground(x + w / 2, z + 0.29, -down) - 0.15);
+      m.box(x - w / 2, x + w / 2, low, y, i ? z : z0, z + 0.29, i ? 'db' : 'db');
+      m.solid(x - w / 2, x + w / 2, z - 0.02, z + 0.29, low, y, 1);
+    }
+    return m;
+  }
   const n = Math.max(1, Math.ceil(Math.min(down, 2.4) / 0.17));
   concrete(m, c);
   for (let i = 0; i < n; i++) {
@@ -150,6 +173,41 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37]) {
     m.solid(x - w / 2, x + w / 2, z0 + i * 0.29 - 0.02, z0 + (i + 1) * 0.29, y - 0.17, y, 1); // no seam to fall through
   }
   return m;
+}
+// how many steps it takes along a wall from x at height y to the ground: [1 or -1, the shorter way; how many]
+export function way(m, x, z, y, dir = 0) {
+  const go = (d) => {
+    let n = 0;
+    while (n < 60 && y - (n + 1) * 0.18 - 0.1 > m.ground(x + d * (n + 0.5) * 0.28, z, -9)) n++;
+    return n;
+  };
+  if (dir) return [dir, go(dir)];
+  const a = go(1),
+    b = go(-1);
+  return a <= b ? [1, a] : [-1, b];
+}
+// a flight of solid steps along the wall from x, z0 to z0 + w, from y down to the ground, a rail on its outer side
+export function flight(m, x, z0, w, y, dir, c = [0.42, 0.4, 0.37]) {
+  const n = way(m, x, z0 + w / 2, y, dir)[1],
+    X = (i) => x + dir * i * 0.28;
+  concrete(m, c);
+  for (let i = 0; i < n; i++) {
+    const a = Math.min(X(i), X(i + 1)),
+      e = a + 0.28,
+      top = y - (i + 1) * 0.18,
+      low = Math.min(top - 0.2, m.ground(a + 0.14, z0 + w, -9) - 0.25, m.ground(a + 0.14, z0, -9) - 0.25);
+    m.box(a, e, low, top, z0, z0 + w, dir > 0 ? 'dbl' : 'dbr').solid(a - 0.01, e + 0.01, z0, z0 + w, low, top, 1);
+  }
+  if (n < 3) return n;
+  m.ink([0.5, 0.51, 0.5], M.steel);
+  const z = z0 + w - 0.06,
+    at = (i) => y - i * 0.18;
+  for (const h of [0.9, 0.5]) m.rod([X(0.5), at(0.5) + h, z], [X(n - 0.5), at(n - 0.5) + h, z], h > 0.8 ? 0.025 : 0.014, 5);
+  for (let i = 0, k = Math.max(1, Math.round(n / 5)); i <= k; i++) {
+    const q = 0.5 + ((n - 1) * i) / k;
+    m.rod([X(q), at(q) - 0.2, z], [X(q), at(q) + 0.9, z], 0.02, 5);
+  }
+  return n;
 }
 export const risers = (h) => Math.max(2, Math.ceil(h / 0.21 - 0.01));
 // open stairs of timber or concrete from the ground at y0 up to y1, climbing towards -z; foot at z0; rails on both sides. Returns where they end
@@ -412,8 +470,18 @@ export function traced(m, b) {
 // the frame of a wall: x along it, z out of it, y from the floor
 export const facing = (m, b, w) => m.at(w.x, b.y, w.z, w.yaw);
 // the foot of a wall where the ground falls away
-export const plinth = (m, b, w, out = 0.05) =>
-  concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
+export function plinth(m, b, w, out = 0.05) {
+  if (b.drop <= 0.6) return concrete(m, [0.42, 0.4, 0.37]).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, 0.02, -0.1, out, 'dblr');
+  return footing(m, b).box(-w.l / 2 - out, w.l / 2 + out, -b.drop - 0.4, -0.1, -0.1, out, 'dblr');
+}
+// what holds a house up on a slope: squared stones, render stained by the rain, or grey blocks
+export function footing(m, b) {
+  const k = h11(b.s * 8.7),
+    v = h11(b.s * 3.1);
+  if (k < 0.45) return m.ink(mix([0.3, 0.27, 0.23], [0.4, 0.34, 0.26], v), M.tile, b.s * 255, 27, 55, 170);
+  if (k < 0.8) return plaster(m, b, mix([0.5, 0.48, 0.43], b.rc, 0.12), 0.95);
+  return m.ink([0.36, 0.35, 0.33], M.brick, b.s * 255, 1);
+}
 
 // A board with lettering in a shallow steel box, d deep on a wall at z. The box is open in front and has a rim: lettering a few millimetres
 // before a closed one flickers. n: which of the wide signs

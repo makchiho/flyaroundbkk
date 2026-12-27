@@ -2,19 +2,29 @@
 // 50 m; a worker builds the squares round the eye (build.js), in full within FINE metres and plainer further out. A square comes in grain by
 // grain over the painted houses, and when all of it is there a texel of the cell's tNear tells the shaders to leave theirs out.
 // When the eye moves on, all of it is given back.
-import * as THREE from 'three';
-import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
-import { hooks, later, spent } from '../../hooks.js';
-import { O, home } from '../../land/frame.js';
-import { YAOWARAT, away } from '../../shade/low.js';
-import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
-import { sheetJobs, SIZE } from './sheet.js';
-import { openAt } from './build.js';
-import { share } from './share.js';
-import * as solid from '../../play/solid.js';
-import { pave } from '../../land/stream.js';
-import { land } from '../../land/index.js';
-import { LAND, square0 } from './build.js';
+import * as THREE from "three";
+import {
+  mat,
+  scene,
+  shadowScene,
+  S,
+  GX,
+  GY,
+  Q,
+  G,
+  shadowsDirty,
+} from "../../engine.js";
+import { hooks, later, spent } from "../../hooks.js";
+import { O, home } from "../../land/frame.js";
+import { YAOWARAT, away } from "../../shade/low.js";
+import { nearFS, NEAR_VS, NEAR_SHADOW } from "./shade.js";
+import { sheetJobs, SIZE } from "./sheet.js";
+import { openAt } from "./build.js";
+import { share } from "./share.js";
+import * as solid from "../../play/solid.js";
+import { pave } from "../../land/stream.js";
+import { land } from "../../land/index.js";
+import { LAND, square0 } from "./build.js";
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
@@ -37,26 +47,29 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
+  const c = Object.assign(document.createElement("canvas"), {
+      width: SIZE[0],
+      height: SIZE[1],
+    }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
   t.anisotropy = 4;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
-  const g = c.getContext('2d');
-  g.fillStyle = '#8a8274';
+  const g = c.getContext("2d");
+  g.fillStyle = "#8a8274";
   g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
-  const list = sheetJobs(c.getContext('2d'));
+  const list = sheetJobs(c.getContext("2d"));
   list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {
   if (!data) return;
   const f = waiting.get(data.id);
   waiting.delete(data.id);
-  if (data.err) console.error('houses', data.err);
+  if (data.err) console.error("houses", data.err);
   f?.(data.g);
 }
 export async function init(ctx = {}) {
@@ -67,7 +80,7 @@ export async function init(ctx = {}) {
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
   if (still) {
     // everything at once, so that the next picture has it
-    const { answer } = await import('./work.js');
+    const { answer } = await import("./work.js");
     send = (m) => {
       const t = performance.now(),
         a = answer(m);
@@ -75,8 +88,11 @@ export async function init(ctx = {}) {
       got(a);
     };
   } else {
-    const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
-    worker.onerror = (e) => console.error('houses', e.message);
+    const worker = new Worker(
+      new URL("js/th/houses/worker.js", document.baseURI),
+      { type: "module", name: "houses" },
+    );
+    worker.onerror = (e) => console.error("houses", e.message);
     worker.onmessage = ({ data }) => got(data);
     send = (m) => worker.postMessage(m);
   }
@@ -87,30 +103,44 @@ export async function init(ctx = {}) {
     [shadowScene, shade],
   ]) {
     const o = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), m); // prettier-ignore
-    o.name = 'near houses';
+    o.name = "near houses";
     o.visible = false;
     where.add(o);
   }
   hooks.cell.push((cell, D) => {
-    const key = cell.cx + '_' + cell.cy;
+    const key = cell.cx + "_" + cell.cy;
     forget(key); // a cell can come anew
     if (!D.a && !D.poly) return;
     // the lowest and the highest floor: seen from far above all that nothing is built
     let lo = Infinity,
       hi = -Infinity;
     for (const ag of [D.ag, D.poly?.ag])
-      for (let i = 0; i < (ag?.length || 0); i += 2) ((lo = Math.min(lo, ag[i])), (hi = Math.max(hi, ag[i])));
+      for (let i = 0; i < (ag?.length || 0); i += 2)
+        ((lo = Math.min(lo, ag[i])), (hi = Math.max(hi, ag[i])));
     if (lo > hi) lo = hi = 0;
-    surveys.set(key, { key, cell, D, lo, hi, told: false, squares: new Map(), cost: new Map(), firm: new Set(), t: null, tex: null });
+    surveys.set(key, {
+      key,
+      cell,
+      D,
+      lo,
+      hi,
+      told: false,
+      squares: new Map(),
+      cost: new Map(),
+      firm: new Set(),
+      t: null,
+      tex: null,
+    });
   });
-  hooks.drop.push((cell) => forget(cell.cx + '_' + cell.cy));
+  hooks.drop.push((cell) => forget(cell.cx + "_" + cell.cy));
   hooks.shift.push((dx, dz) => {
     for (const o of meshes())
       for (const m of [o.a, o.b]) {
         m.position.x += dx;
         m.position.z += dz;
         place(m);
-        if (m.box) for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
+        if (m.box)
+          for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
       }
     thought = 1e9;
   });
@@ -132,7 +162,8 @@ function forget(key) {
   if (!v) return;
   for (const s of v.squares.values()) (drop(s.o), drop(s.old));
   for (const q of v.squares.keys()) pave(`house ${key} ${q}`);
-  for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
+  for (const g of [...going])
+    if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
   surveys.delete(key);
@@ -143,7 +174,11 @@ const firm = []; // one square a frame
 function tell(v, q, r) {
   if (!r && !v.firm.delete(q)) return;
   if (r) v.firm.add(q);
-  firm.push({ v, q, what: r && { boxes: r.boxes, rings: r.rings, solids: r.solids } });
+  firm.push({
+    v,
+    q,
+    what: r && { boxes: r.boxes, rings: r.rings, solids: r.solids },
+  });
 }
 function firmUp() {
   const f = firm.shift();
@@ -161,23 +196,31 @@ function drop(o) {
 // ---- a square arrives ----
 function mesh(v, r) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(r.p, 3));
-  g.setAttribute('aQ', new THREE.BufferAttribute(r.q, 4));
-  g.setAttribute('aU', new THREE.BufferAttribute(r.u, 2));
-  g.setAttribute('aC', new THREE.BufferAttribute(r.c, 4));
-  g.setAttribute('aD', new THREE.BufferAttribute(r.d, 4));
+  g.setAttribute("position", new THREE.BufferAttribute(r.p, 3));
+  g.setAttribute("aQ", new THREE.BufferAttribute(r.q, 4));
+  g.setAttribute("aU", new THREE.BufferAttribute(r.u, 2));
+  g.setAttribute("aC", new THREE.BufferAttribute(r.c, 4));
+  g.setAttribute("aD", new THREE.BufferAttribute(r.d, 4));
   g.setIndex(new THREE.BufferAttribute(r.i, 1));
   // the card has its own copy
-  for (const a of [g.index, ...Object.values(g.attributes)]) a.onUploadCallback = letGo;
+  for (const a of [g.index, ...Object.values(g.attributes)])
+    a.onUploadCallback = letGo;
   const lo = new THREE.Vector3(...r.lo),
     hi = new THREE.Vector3(...r.hi);
-  g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2);
-  const m = mat(NEAR_VS, FADING, look(0), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }),
+  g.boundingSphere = new THREE.Sphere(
+    lo.clone().add(hi).multiplyScalar(0.5),
+    lo.distanceTo(hi) / 2,
+  );
+  const m = mat(NEAR_VS, FADING, look(0), {
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -6,
+    }),
     a = new THREE.Mesh(g, m),
     b = new THREE.Mesh(g, shade),
     { mid } = v.cell;
   for (const o of [a, b]) {
-    o.name = 'near houses';
+    o.name = "near houses";
     o.matrixAutoUpdate = false;
     o.position.set(mid.x, 0, mid.z);
     place(o);
@@ -195,7 +238,13 @@ function letGo() {
 function hide(v, q, on) {
   if (!v.tex) {
     v.t = new Uint8Array(N * N);
-    v.tex = new THREE.DataTexture(v.t, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+    v.tex = new THREE.DataTexture(
+      v.t,
+      N,
+      N,
+      THREE.RedFormat,
+      THREE.UnsignedByteType,
+    );
     v.tex.unpackAlignment = 1;
     v.cell.u.tNear.value = v.tex;
   }
@@ -216,10 +265,13 @@ const halt = (o) => {
 };
 // heights of the ground round square q, for the ways through the gardens: see land() in build.js
 function lie(mid, q) {
-  if (!land.ready(mid.x, mid.z)) return null;
   const [x0, z0] = square0(q, S),
-    l = new Float32Array(LAND.n * LAND.n);
-  for (let j = 0, k = 0; j < LAND.n; j++) for (let i = 0; i < LAND.n; i++) l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
+    half = ((LAND.n - 1) * LAND.step) / 2;
+  if (!land.ready(mid.x + x0 + half, mid.z + z0 + half)) return null;
+  const l = new Float32Array(LAND.n * LAND.n);
+  for (let j = 0, k = 0; j < LAND.n; j++)
+    for (let i = 0; i < LAND.n; i++)
+      l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
   return l;
 }
 // four corners each, from the middle of the cell -> as pave() wants them
@@ -228,7 +280,14 @@ function spots(L, mid) {
   for (let i = 0; i < L.length; i += 8) {
     const [ax, az, bx, bz, cx, cz] = L.slice(i, i + 6),
       l = Math.hypot(bx - ax, bz - az);
-    out.push(mid.x + O.x + (ax + cx) / 2, -(mid.z + O.z + (az + cz) / 2), (bx - ax) / l, (az - bz) / l, l / 2, Math.hypot(cx - bx, cz - bz) / 2);
+    out.push(
+      mid.x + O.x + (ax + cx) / 2,
+      -(mid.z + O.z + (az + cz) / 2),
+      (bx - ax) / l,
+      (az - bz) / l,
+      l / 2,
+      Math.hypot(cx - bx, cz - bz) / 2,
+    );
   }
   return Float32Array.from(out);
 }
@@ -243,10 +302,11 @@ function arrived(v, key, q, s, r, env, detail) {
   if (s.o) halt(s.o);
   s.old = s.o;
   s.o = mesh(v, r);
-  s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
+  s[detail > 1 ? "c2" : "c1"] = s.o.tris;
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
-  if (r.bare.length && v.cell.wild) pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
+  if (r.bare.length && v.cell.wild)
+    pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -281,22 +341,44 @@ function mind(eye) {
           E = x + O.x,
           N = -(z + O.z),
           id = `shop ${Math.round(E * 2)}_${Math.round(N * 2)}`;
-        if (d < (minding.has(id) ? 32 : 24)) near.push({ d: d - (minding.has(id) ? 5 : 0), id, E, N, y: k[i + 2], yaw: Math.PI - k[i + 3] });
+        if (d < (minding.has(id) ? 32 : 24))
+          near.push({
+            d: d - (minding.has(id) ? 5 : 0),
+            id,
+            E,
+            N,
+            y: k[i + 2],
+            yaw: Math.PI - k[i + 3],
+          });
       }
   if (!near.length && !minding.size) return;
-  if (!folk) return void (folk = import('../folk/index.js').then((m) => (folk = m.folk), () => (folk = {})));
+  if (!folk)
+    return void (folk = import("../folk/index.js").then(
+      (m) => (folk = m.folk),
+      () => (folk = {}),
+    ));
   if (!folk.company) return; // still on its way, or a page without people
   near.sort((a, b) => a.d - b.d).length = Math.min(near.length, 3);
-  for (const [id, p] of minding) if (!near.some((q) => q.id === id)) (p?.remove(), minding.delete(id));
+  for (const [id, p] of minding)
+    if (!near.some((q) => q.id === id)) (p?.remove(), minding.delete(id));
   for (const { id, E, N, y, yaw } of near) if (!minding.has(id)) minding.set(id, folk.put({ id, E, N, y, yaw, role: ['market', 'staff', 'keeper'][Math.abs(Math.round(E + N)) % 3] })); // prettier-ignore
 }
 
 // ---- which squares ----
 const neon = YAOWARAT.length
-  ? [0, 1].map((i) => [Math.min(...YAOWARAT.map((p) => p[i])) - 60, Math.max(...YAOWARAT.map((p) => p[i])) + 60])
+  ? [0, 1].map((i) => [
+      Math.min(...YAOWARAT.map((p) => p[i])) - 60,
+      Math.max(...YAOWARAT.map((p) => p[i])) + 60,
+    ])
   : null;
 // the street of neon signs has fronts of its own: the painted ones stay
-const special = (x, z) => neon && home() && x > neon[0][0] && x < neon[0][1] && -z > neon[1][0] && -z < neon[1][1];
+const special = (x, z) =>
+  neon &&
+  home() &&
+  x > neon[0][0] &&
+  x < neon[0][1] &&
+  -z > neon[1][0] &&
+  -z < neon[1][1];
 function choose(eye) {
   const want = [],
     seen = [],
@@ -306,7 +388,12 @@ function choose(eye) {
       x0 = cell.mid.x - S / 2,
       z0 = cell.mid.z + S / 2,
       lift = Math.max(0, eye.y - v.hi - 12, v.lo - eye.y - 12);
-    if (eye.x < x0 - reach * 1.3 || eye.x > x0 + S + reach * 1.3 || eye.z > z0 + reach * 1.3 || eye.z < z0 - S - reach * 1.3) {
+    if (
+      eye.x < x0 - reach * 1.3 ||
+      eye.x > x0 + S + reach * 1.3 ||
+      eye.z > z0 + reach * 1.3 ||
+      eye.z < z0 - S - reach * 1.3
+    ) {
       for (const [q, s] of v.squares) leave(v, key, q, s);
       if (v.told) (send({ forget: key }), (v.told = false));
       continue;
@@ -314,10 +401,15 @@ function choose(eye) {
     const far = (q) => {
       const x = x0 + ((q % N) + 0.5) * SIDE,
         z = z0 - (Math.floor(q / N) + 0.5) * SIDE,
-        d = Math.hypot(Math.max(Math.abs(eye.x - x) - SIDE / 2, 0), Math.max(Math.abs(eye.z - z) - SIDE / 2, 0), lift);
+        d = Math.hypot(
+          Math.max(Math.abs(eye.x - x) - SIDE / 2, 0),
+          Math.max(Math.abs(eye.z - z) - SIDE / 2, 0),
+          lift,
+        );
       return special(x, z) ? 1e9 : d;
     };
-    for (const [q, s] of v.squares) if (far(q) > reach * 1.15) leave(v, key, q, s);
+    for (const [q, s] of v.squares)
+      if (far(q) > reach * 1.15) leave(v, key, q, s);
     const at = (e, o) => Math.floor((e - o) / SIDE),
       r = Math.ceil(reach / SIDE),
       i0 = at(eye.x, x0),
@@ -328,7 +420,17 @@ function choose(eye) {
           d = far(q);
         if (d > reach) continue;
         let s = v.squares.get(q);
-        if (!s) v.squares.set(q, (s = { want: 0, has: 0, asked: 0, c1: v.cost.get(q)?.[0] || 0, c2: v.cost.get(q)?.[1] || 0 }));
+        if (!s)
+          v.squares.set(
+            q,
+            (s = {
+              want: 0,
+              has: 0,
+              asked: 0,
+              c1: v.cost.get(q)?.[0] || 0,
+              c2: v.cost.get(q)?.[1] || 0,
+            }),
+          );
         if (s.none) continue;
         s.d = d;
         seen.push(s);
@@ -337,31 +439,48 @@ function choose(eye) {
   }
   for (const s of share(seen, fine)) {
     // built again when shops have opened or shut since
-    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2),
+    const stale =
+        s.env &&
+        (Math.abs(s.env.share - env.share) > 0.12 ||
+          Math.abs(s.env.lit - env.lit) > 0.2),
       [v, key, q] = s.of;
     if (!s.want) leave(v, key, q, s);
-    else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
+    else if (!s.asked && (s.has !== s.want || stale))
+      want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
   want.sort((a, b) => a.d - b.d);
-  let sent = 0;
+  let sent = 0,
+    late = 0;
   for (const { v, key, q, s } of want) {
     if (waiting.size > 1) break;
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
       const { a, b, ag, poly, cars, lanes } = v.D,
-        lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
+        lines = [...(cars || []), ...(lanes || [])]
+          .filter((l) => !l.h && l.c < 8)
+          .map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
       send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
+    }
+    // a house on a slope is built when the heights are there; if they do not come within four seconds, without them
+    const lies = v.cell.wild ? lie(v.cell.mid, q) : null;
+    if (
+      v.cell.wild &&
+      !lies &&
+      performance.now() - (s.since ??= performance.now()) < 4000
+    ) {
+      late++;
+      continue;
     }
     const id = ++asks;
     s.asked = id;
     const detail = s.want;
     waiting.set(id, (g) => arrived(v, key, q, s, g, env, detail));
-    send({ build: key, q, detail, env, id, land: detail > 1 && v.cell.wild ? lie(v.cell.mid, q) : null });
+    send({ build: key, q, detail, env, id, land: lies });
     sent++;
   }
-  return still ? sent : want.length;
+  return still ? sent + late : want.length;
 }
 let left = 0;
 export function update(dt, eye) {
@@ -393,7 +512,8 @@ export function tally() {
   stats.squares = stats.tris = stats.solids = 0;
   for (const v of surveys.values()) {
     stats.solids += v.firm.size;
-    for (const s of v.squares.values()) if (s.o) (stats.squares++, (stats.tris += s.o.tris));
+    for (const s of v.squares.values())
+      if (s.o) (stats.squares++, (stats.tris += s.o.tris));
   }
   return stats;
 }
