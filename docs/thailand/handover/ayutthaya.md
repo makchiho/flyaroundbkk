@@ -163,4 +163,12 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **Evening at the gate**: parasols fold and are tied, a cloth goes over the table, who sat gets up and walks off (`sunk` in `closing()`). The tables themselves stay where they are: they are solid.
 - Grass in the gravel is blades on earth hardly greener than the gravel. Flat patches of `lawn` with small ones round them were tried: they look like stickers.
 - The face of the great image does not show from the arrival, the door hides it, as doors of that hall do; left so.
-- Weak: a lamp post stands right before the flower table at Phanan Choeng; nothing before the south gate of Phutthaisawan; the tar of the market is plain.
+
+## Thirteenth round
+
+- **The flagstones carried nobody** in the twelfth round: their faces were wound downwards. They look the same from above, and floors.mjs does not see it; `heights()` of smoke.mjs does (first number: feet, second: bare land). Turned. `P.path()` of the kit has the same fault, see NEWS.
+- `flags(..., { curve: true })` lets the courses fan round a bend; corners split into spikes otherwise.
+- **Phutthaisawan**: a way of flagstones winds from the pier to the gate, another leads through the gate in the west, with three stalls, motorbikes and a tuk-tuk. `whole: true` in place.js, because the bank slopes and the stones were laid on the coarse land of the first moment: half of them lay under the grass. After a change of `clear` or `whole` run `node tools/places.mjs`, or the game does not know of it.
+- **The street of Chao Phrom** (`street()`): patched, cracked, and it runs out ragged where the lane meets the wide road, 38 m up. From 4:48 to 9:00 damp hollows with a little shining water (`glaze`; the `water` of the kit has waves and looked like a dark hole).
+- The covers come off one by one between 5:12 and 6:12 h; at 5:12 h they lie on the goods, nothing hangs in the air.
+- Weak: the gate in the east of Phutthaisawan has only a short way before it. The tuk-tuk is not a ride. No frame time on a real card.
