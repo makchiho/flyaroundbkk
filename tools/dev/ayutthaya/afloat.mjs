@@ -2,6 +2,7 @@
 //   T.where()        where its four boats are, and where the player is
 //   T.on(no)         on to boat `no`, wherever it is, on a seat
 //   T.at('Phanan')   seconds until a boat lies at that stop, and which
+import * as solid from '../../../js/play/solid.js';
 import { transit } from '../../../js/th/transit/index.js';
 import { boat, aboard } from '../../../js/th/transit/ride.js';
 import { play } from '../../../js/play/index.js';
@@ -29,4 +30,34 @@ export function pier(name) {
   const q = line().stations.find((s) => s.en.includes(name)), d = q.jetty + 3, [x, z] = toScene(q.E0 + Math.cos(q.out) * d, q.N0 + Math.sin(q.out) * d); // prettier-ignore
   play.enter('foot', { x, z, y: 4, yaw: Math.PI / 2 - q.out });
   return where();
+}
+/** waits until a boat lies at a stop and steps to its door. Start the job at that stop: no frame is drawn while a script waits, so a pier
+ *  one is only just set down at is not built yet, and one falls through */
+export async function meet(name) {
+  const v = line(), best = v.stations.filter((q) => q.en.includes(name)).flatMap((q) => v.arrivals(q, transit.time(), 4).map((a) => [a.in, q])).filter((a) => a[0] > 8).sort((a, b) => a[0] - b[0])[0]; // prettier-ignore
+  const q = best[1], until = transit.time() + best[0] + 6;
+  while (transit.time() < until) await new Promise((r) => setTimeout(r, 500));
+  // to the edge, before the door
+  const w = [0, 1, 2, 3].map((no) => { const [way, s] = v.where(no, transit.time()); return v.place(way, s, { v }); }).sort((a, b) => Math.hypot(a.E - q.E0, a.N - q.N0) - Math.hypot(b.E - q.E0, b.N - q.N0))[0]; // prettier-ignore
+  const d = v.boat.door[0], side = q.jetty + 4.6, E = w.E + Math.cos(w.a) * d, N = w.N + Math.sin(w.a) * d, off = side - ((E - q.E0) * Math.cos(q.out) + (N - q.N0) * Math.sin(q.out)); // prettier-ignore
+  const [x, z] = toScene(E + Math.cos(q.out) * off, N + Math.sin(q.out) * off);
+  play.enter('foot', { x, z, y: solid.ground(x, z, 5).y + 0.05, yaw: Math.PI / 2 - q.out });
+  await new Promise((r) => setTimeout(r, 1500));
+  return q.en + ' ' + where();
+}
+/** heights across the pontoon of a stop, from the water to the land: is there a deck one can stand on? */
+export async function deck(id, name) {
+  const v = transit.boats.find((v) => v.id === id), q = v.stations.find((s) => s.en.includes(name)), [x0, z0] = toScene(q.E0 + Math.cos(q.out) * (q.jetty + 3), q.N0 + Math.sin(q.out) * (q.jetty + 3)); // prettier-ignore
+  play.enter('foot', { x: x0, z: z0, y: 6, yaw: Math.PI / 2 - q.out });
+  const seen = [];
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 2500));
+    seen.push(+play.me.y.toFixed(2));
+  }
+  const rows = [];
+  for (let d = -4; d <= q.jetty + 9; d += 1) {
+    const [x, z] = toScene(q.E0 + Math.cos(q.out) * d, q.N0 + Math.sin(q.out) * d), g = solid.ground(x, z, 5); // prettier-ignore
+    rows.push([d, +g.y.toFixed(2), g.kind]);
+  }
+  return JSON.stringify({ q: { en: q.en, own: q.own, jetty: q.jetty, berth: q.berth }, seen, rows });
 }
