@@ -161,7 +161,10 @@ class Dresser {
         for (const e of [0, 0.5, -0.5]) {
           const p = q.p.map((v, k) => v + side[k] * e * wide),
             c = this.cling(p, over);
-          up = max(up, [0, 1, 2].reduce((s, k) => s + (c.p[k] - p[k]) * q.n[k], 0));
+          up = max(
+            up,
+            [0, 1, 2].reduce((s, k) => s + (c.p[k] - p[k]) * q.n[k], 0),
+          );
         }
         return { p: q.p.map((v, k) => v + q.n[k] * min(up, 0.02)), n: q.n };
       }),
@@ -494,6 +497,9 @@ function border(D) {
 // a pleated silk cloth over the left shoulder, as dancers wear it
 // a gold belt, and for her a cloth over the left shoulder
 function sash(D, how) {
+  // the second robe of a monk, folded lengthwise to a hand's breadth, hangs over the left shoulder to the waist in front and behind
+  if (how === 'folded')
+    return D.strap([[0.075, 0.93, 0.15], [0.075, 1.1, 0.15], [0.078, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.082, 1.2, -0.14], [0.08, 1.02, -0.14]], 0.125, SLOT.top, { off: 0.009, thick: 0.009, n: 40, stuff: STUFF.linen }); // prettier-ignore
   if (how !== 'waist') D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
   D.tuck(0.96);
   const cols = D.detail > 0.25 ? 40 : 24,

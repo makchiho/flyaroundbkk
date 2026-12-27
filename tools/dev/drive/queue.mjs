@@ -1,10 +1,10 @@
 // how far somebody gets who keeps to a lane in town and waits like everybody else, and how long the longest wait is
-// node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/queue.mjs [starts] [seconds]
+// node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/queue.mjs [starts] [seconds] [E N of one place, and the way: degrees from north]
 import { city } from './game.mjs';
 const D = new URL('../../../js/', import.meta.url).href,
   sim = await import(D + 'traffic/sim.js'),
   net = await import(D + 'traffic/net.js'),
-  [N, T] = [+process.argv[2] || 12, +process.argv[3] || 240];
+  [N = 12, T = 240, E, U, W = 0] = process.argv.slice(2).map(Number);
 for (const id of ['4_5', '5_5', '4_6', '5_6'])
   for (const [c, d] of await city.tile(id)) sim.enter({ ...c, key: c.cx + '_' + c.cy, cars: d.cars || [] }, net.minor(d));
 const away = (w) => {
@@ -15,12 +15,18 @@ const dens = sim.busy(17),
   out = [];
 for (let n = 0; n < N; n++) {
   // Yaowarat, Sathon, Phetchaburi Road, Victory Monument
-  const [x, y] = [[-2500, 0], [100, -1500], [600, 1000], [748, 2250]][n % 4]; // prettier-ignore
+  const [x, y] = E !== undefined ? [E, U] : [[-2500, 0], [100, -1500], [600, 1000], [748, 2250]][n % 4]; // prettier-ignore
   sim.focus(x, y, 430, dens);
   for (let i = 0; i < 60; i++) sim.step(0.35);
   const me = [...sim.cars]
-    .filter((v) => ['sedan', 'taxi', 'hatch', 'suv', 'pickup'].includes(v.k) && v.lane.way.c < 4)
-    .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[n >> 2];
+    .filter(
+      (v) =>
+        ['sedan', 'taxi', 'hatch', 'suv', 'pickup'].includes(v.k) &&
+        v.lane.way.c < 4 &&
+        (E === undefined || (Math.cos(v.an - Math.PI / 2 + (W * Math.PI) / 180) > 0.8 && (v.h || 0) < 3)),
+    )
+    .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[E === undefined ? n >> 2 : n % 4];
+  if (!me) continue;
   me.own = true;
   sim.driver.jam = 0;
   let [far, wait, most, px, py] = [0, 0, 0, me.x, me.y];

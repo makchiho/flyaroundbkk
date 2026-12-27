@@ -32,7 +32,7 @@ const [co, out, query = ''] = process.argv.slice(2);
           q = [c.x, c.y, c.z],
           n = (v) => +v.toFixed(1),
           g = m.play;
-        L.push([((performance.now() - window.T0) / 1000).toFixed(1), g.mode, ...q.map(n), m.solid.inside(q[0], q[2], 0.1, q[1] - 0.1, 0.2).length ? 'INSIDE' : '', 'me', n(g.me.x), n(g.me.y), n(g.me.z), last ? 'step ' + n(Math.hypot(...q.map((v, i) => v - last[i]))) : '', document.querySelector('.h-line.on')?.textContent || ''].join(' ')); // prettier-ignore
+        L.push([((performance.now() - window.T0) / 1000).toFixed(1), g.mode, ...q.map(n), m.solid.inside(q[0], q[2], 0.1, q[1] - 0.1, 0.2).length ? 'INSIDE' : '', document.querySelector('.h-blink.shut') ? 'DARK' : '', 'me', n(g.me.x), n(g.me.y), n(g.me.z), last ? 'step ' + n(Math.hypot(...q.map((v, i) => v - last[i]))) : '', document.querySelector('.h-line.on')?.textContent || ''].join(' ')); // prettier-ignore
         last = q;
         requestAnimationFrame(look);
       };

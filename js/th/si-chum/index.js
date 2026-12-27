@@ -144,7 +144,7 @@ export function build(P) {
       }
     });
   });
-  P.part('about', { near: 90, solid: false }, (g) => {
+  P.part('about', { near: 90 }, (g) => {
     for (const [x, z, r, n, s] of [[-17, -11, 1.5, 12, 1], [12.5, 18, 1.8, 14, 2], [-9, 30, 1.6, 12, 3], [27, 6, 2, 12, 4]]) g.at(x, 0, z, 0, 1, (g) => rubble(g, r, n, { seed: s, size: 0.24 })); // prettier-ignore
     for (const [x, z, a] of [[-18, 24, 90], [-18, 6, 90], [8, 50, 200], [-24, -26, 0]]) g.at(x, 0, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     for (const x of [-2.2, 5.4]) g.at(x, 0, 45, 0, 1, (g) => jar(g, 0.8));

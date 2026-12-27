@@ -136,9 +136,8 @@ function* seek(f) {
       Y = A.map((p) => p[1]),
       step = max(12, hypot(max(...X) - min(...X), max(...Y) - min(...Y)) / 60);
     for (let e = min(...X); e < max(...X); e += step) {
-      let k = 0;
       for (let n = min(...Y); n < max(...Y); n += step) {
-        if (!(k++ % 6)) yield;
+        yield;
         let inside = false,
           rim = 1e9;
         for (let i = 0, j = A.length - 1; i < A.length; j = i++) {
@@ -173,7 +172,7 @@ function clubs(E0, N0) {
   if (!F?.length) return;
   if (looking) {
     const t = performance.now();
-    while (performance.now() - t < 1.5) {
+    while (performance.now() - t < 1) {
       const q = looking.g.next();
       if (!q.done) continue;
       looking.f.club ??= q.value;

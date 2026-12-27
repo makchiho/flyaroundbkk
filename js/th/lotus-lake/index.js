@@ -37,7 +37,7 @@ export function build(P) {
   });
   P.copies(
     'boats',
-    { near: 80, close: 14, far: 900 },
+    { near: 80, close: 14, far: 900, solid: true },
     (g) => boards(boat(g, 8.4, { colour: 0xe0457a, ribbons: false }), 8.4),
     moored,
   );

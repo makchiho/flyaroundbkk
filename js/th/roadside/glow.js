@@ -1,5 +1,5 @@
 // The light that the lamps of stands, stations and strings of bulbs throw on the ground round them: soft pools, one draw call.
-//   light(key, rows)  x, height of the lamp, z, strength, height of the ground: five numbers a lamp;   drop(key)
+//   light(key, rows)  x, height of the lamp, z, strength (below 0: coloured, as before a bar), height of the ground: five numbers a lamp;   drop(key)
 import * as THREE from 'three';
 import { mat, scene, Q } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
@@ -13,7 +13,9 @@ attribute vec4 iA, iB;  // x, ground, z, strength ; slope x, slope z, reach, hei
 varying vec2 vU;
 varying vec3 vP;
 flat varying vec3 vK;
+flat varying float vH;
 void main() {
+  vH = step(.5, fract(floor(iA.x) * .37));
   vU = position.xz;
   vec2 q = position.xz * iB.z;
   vP = iA.xyz + vec3(q.x, dot(q, iB.xy) + .1, q.y);
@@ -26,14 +28,16 @@ const FS = `
 varying vec2 vU;
 varying vec3 vP;
 flat varying vec3 vK;
+flat varying float vH;
 void main() {
   float r = length(vU);
   if (r > 1. || uNight < .02) discard;
   float d = length(uCam - vP), l = r * vK.y / vK.z;
   vec4 n = ns(vP.xz * .7), m = ns(vP.xz * 2.9);
   float a = pow(1. + l * l, -1.5) * smoothstep(1., .55, r) * (.55 + .5 * n.r + .5 * (m.g - .5) * smoothstep(40., 8., d));
-  a *= vK.x * uNight * smoothstep(${REACH}., 110., d) * smoothstep(.2, .8, m.b + .45);
-  gl_FragColor = vec4(vec3(1., .66, .34) * vec3(.50, .47, .40) * a, 0.);
+  a *= abs(vK.x) * uNight * smoothstep(${REACH}., 110., d) * smoothstep(.2, .8, m.b + .45);
+  vec3 c = vK.x > 0. ? vec3(1., .66, .34) : mix(vec3(1.1, .16, .62), vec3(.12, .62, 1.05), vH);
+  gl_FragColor = vec4(c * vec3(.50, .47, .40) * a, 0.);
 }`;
 let mesh = null,
   buf = null,
@@ -109,7 +113,7 @@ export function update(eye, up) {
       s[j] = flat ? 0 : (cutLand(x + 1.5, z) - cutLand(x - 1.5, z)) / 3;
       s[j + 1] = flat ? 0 : (cutLand(x, z + 1.5) - cutLand(x, z - 1.5)) / 3;
     }
-    buf.array.set([x, g, z, Math.min(1, p * 1.5), s[j], s[j + 1], 1.4 + h * 1.9, h], k * 8);
+    buf.array.set([x, g, z, Math.max(-1, Math.min(1, p * 1.5)), s[j], s[j + 1], 1.4 + h * 1.9, h], k * 8);
   }
   mesh.geometry.instanceCount = n;
   mesh.visible = n > 0;
