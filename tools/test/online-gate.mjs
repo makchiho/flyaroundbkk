@@ -11,6 +11,10 @@ const STORE = 'flyaround.online',
     'by a link to meet among all': { hash: '#meet=' + CODE },
     'pressed Play alone before': { kept: { [STORE]: '{"alone":true}' } },
     'played before this rule': { kept: { [STORE]: '{"alone":false,"riders":"all"}' } },
+    'pressed it, and there are only rooms': {
+      kept: { [STORE]: `{"met":true,"alone":false,"world":{"ok":false,"at":${Date.now() - 3600e3}}}` },
+      rooms: true,
+    },
     'pressed it last time': { kept: { [STORE]: '{"met":true,"alone":false}' }, in: true },
     'pressed it, now alone, by a link': { kept: { [STORE]: '{"met":true,"alone":true}' }, hash: '#room=' + CODE },
   };
@@ -50,13 +54,27 @@ const { page } = await import('./online-page.mjs'),
   };
 G.go({ mode: 'foot', E: 0, N: 0, yaw: 0, v: 1.4 });
 run(3);
-if (C.in) {
+if (C.rooms) {
+  // whoever is in no room does not even ask; the next day once, in case that has changed
+  assert.deepEqual(asked, []);
+  assert(online.state === 'rooms' && !online.alone && !online.world);
+  const now = Date.now;
+  Date.now = () => now() + 864e5;
+  run(1);
+  assert.equal(asked.length, 1, 'never asks again');
+  Date.now = now;
+  online.makeRoom({ open: true });
+  run(1);
+  assert.equal(asked.length, 2, 'a room is a reason to go there');
+  assert(online.room.link.includes('#room=') && !online.room.open, 'a link into a world that is not there');
+} else if (C.in) {
   assert.equal(asked.length, 1, 'who has pressed it once joins by themselves the next time');
 } else {
   const quiet = (what) => assert.deepEqual(asked, [], `${which}: a connection after ${what}`);
   quiet('the start');
   assert(online.alone && online.state === 'alone' && !online.on && !online.near.length);
   assert.equal(online.invited, !!C.hash, 'invited');
+  if (!C.kept) assert(online.riders === 'friends' && !online.world, 'not the careful way to begin');
   if (!C.hash) {
     // everything that can be called, but the button
     for (const [what, f] of Object.entries({
@@ -85,5 +103,9 @@ if (C.in) {
   assert(asked[0].startsWith('ws://127.0.0.1:') && !online.invited);
   assert(JSON.parse(localStorage.getItem(STORE)).met, 'not remembered');
 }
-console.log('ok  ', which + ':', C.in ? 'joins by itself' : 'nothing before the button, one line after it');
+console.log(
+  'ok  ',
+  which + ':',
+  C.rooms ? 'asks only for a room' : C.in ? 'joins by itself' : 'nothing before the button, one line after it',
+);
 process.exit(0);
