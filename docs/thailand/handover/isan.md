@@ -34,7 +34,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Known faults, worst first
 1. White walls look blue in the shade towards evening.
-2. `phanom-rung`: the part `porches` has 40.5k triangles at level 1 and some 259k at level 2. Split it in three.
+2. `phanom-rung` from its dearest spot still draws 693k triangles (767k before the porches became three parts and the mandapa three). `mandapa` with 134k at level 2 is the dearest.
 3. The boat for hire is not at the same place for friends online: they see one sitting on the water without the boat under one.
 4. The engine box of the boats is plain; the boatman sits still.
 5. The terraces of the great stair at Phanom Rung are hollow. Nobody arrives in there any more, but nothing fills them.
