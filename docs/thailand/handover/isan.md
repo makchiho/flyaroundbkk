@@ -106,6 +106,9 @@ The low growth is in `low.js`: tussocks and bushes of the material `cloth`, for 
 the evening). `PATH(s)` is the middle of the trodden path along the rim; `tools/dev/isan/rim.mjs` prints it into `ground` of place.js. The rock runs out
 between 13 and 31 m from the edge.
 
+Whoever falls off the edge is set down on the rock again (`back` in place.js, one entry a stretch of the rim, printed by rim.mjs as well). Walked off in
+the game at three spots: at the outlook, 55 m east of it and near the eastern end.
+
 
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
 
