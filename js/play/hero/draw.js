@@ -192,6 +192,7 @@ export class Figure {
     const [light, dark] = A.whole ? this.figure(A.whole) : [null, this.dark];
     for (const g of A.groups) put(geo(g.start, g.count), light ?? this.mats[g.kind], E.scene);
     this.cast = put(geo(0, A.index.length), dark, stage);
+    if (A.whole) this.painted[2].uNeck.value.fromArray(A.bind[BONE.neck]).y += 0.03;
     // a figure with feet of its own: the same corners with other triangles, see paint()
     this.soles = A.whole?.barefoot && { shod: index, bare: attr(A.whole.barefoot, 1), off: false };
     this.A = A;
@@ -213,6 +214,7 @@ export class Figure {
         uSocks: v(new V4(0, 0, 0, 0)),
         uShoe: v(new V3()), // and the slant of the eyes
         uLid: v(new V4()),
+        uNeck: v(new V3()), // where it is closed without the head
         uShut: v(0),
       };
       this.painted = [
@@ -326,6 +328,13 @@ export function ready() {
     e[12] -= eye.x;
     e[13] -= eye.y;
     e[14] -= eye.z;
+    // who looks through these eyes may do so from the middle of the body, as aboard a train: then the body steps back until its eyes are there,
+    // or one looks down into one's own collar
+    if (f.u.uBare.value > 0.5 && f.eyes) {
+      const [x, , z] = f.eyes,
+        by = Math.min(1, 0.3 / (Math.hypot(eye.x - x, eye.z - z) || 1));
+      if (by > 0.3) ((e[12] += (eye.x - x) * by), (e[14] += (eye.z - z) * by));
+    }
     came(f, eye);
     // the light looks at the middle of the body
     const h = BONE.spine2 * 12,

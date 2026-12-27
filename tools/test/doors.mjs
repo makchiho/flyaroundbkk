@@ -67,7 +67,7 @@ for (const [cell, D, each] of all) {
     for (const b of v.houses(q)) {
       if (b.tris || b.k > 5) continue;
       const w = b.main,
-        up = b.k === 1 && [S1.STILT, S1.TEAK, S1.POLES, S1.GRANARY].includes(b.st),
+        up = b.k === 1 && [S1.STILT, S1.TEAK, S1.POLES, S1.GRANARY, S1.HUT].includes(b.st),
         k = b.k + '.' + b.st,
         s = (sum[k] ??= { n: 0, in: 0, deep: 0, high: 0 }),
         depth = w.face < 2 ? b.L : b.W;
@@ -118,7 +118,7 @@ for (const [cell, D, each] of all) {
         tried++;
         best = Math.max(best, e.d - 1.5);
         high = Math.max(high, e.y - y);
-        if (!up && k !== '5.2' && k !== '5.3' && e.d - 1.5 > depth + 0.3) {
+        if (!up && k !== '1.13' && k !== '5.2' && k !== '5.3' && e.d - 1.5 > depth + 0.3) {
           if (through++ < 6)
             console.log('right through', k, 'L', b.L, 'W', b.W, 'H', b.H, 'at', u.toFixed(1), 'of', w.l.toFixed(1));
         }

@@ -43,6 +43,7 @@ vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
   vec3 seat = old ? vec3(.10, .03, .025) : coach ? mix(vec3(.16, .03, .05), vec3(.04, .06, .18), step(.5, fract(sd * 9.))) : E.z < 2.5 ? vec3(.05, .07, .22) : vec3(.05, .20, .22);
   float k, pitch = .82, x0 = xr + .35, xe = E.x - .35, rate = on(16.) ? 0. : coach ? .62 : .72;
   if (cab) { xe = xr + 1.; pitch = 5.; x0 = xr - 1.75; rate = .5; seat = vec3(.05); }
+  gWheel = vec4(xf - (cab ? .50 : .42), X.x, .23, .5);
   // the four rows of seats along the bus, met where the line of sight crosses them, and the people standing between
   for (int c = 0; c < 5; c++) {
     if (c == 4 && (coach || cab || uLod < 1.5)) break;
@@ -60,7 +61,7 @@ vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
       k = crate(os, ds, vec3(cx - .20, y0 + (coach ? .86 : .74), z), vec3(.05, coach ? .42 : .30, .20), n);
       near_(e, k, seat, n);
       if (h < rate || cab && c == 0 && !on(16.)) {
-        body_(e, o, d, vec3(cx - .06, y0 + .46, z), h * 7.7 + sd, false);
+        body_(e, o, d, vec3(cx - .06, y0 + .46, z), h * 7.7 + sd, cab && c == 0);
         if (uLod > 1.5) { k = crate(o, d, vec3(cx + .13, y0 + .44, z), vec3(.23, .075, .15), n); near_(e, k, mix(vec3(.03, .035, .06), vec3(.10, .08, .06), step(.6, fract(h * 13.))), n); }
       }
     } else if (h < .42) {
@@ -81,7 +82,7 @@ vec3 saloon(vec3 o, vec3 d, float film, float lamp) {
         if (zc != 0.) { k = crate(o, d, vec3(cx - .2, y0 + .78, zc), vec3(.05, .34, .20), n); near_(e, k, seat, n); }
         if (h < rate) body_(e, o, d, vec3(cx, y0 + (zc == 0. ? .92 : .46), zc), h * 7.7 + sd, false);
       }
-    if (!on(16.)) body_(e, o, d, vec3(xf - .95, y0 + .50, .66), sd, false);
+    if (!on(16.)) body_(e, o, d, vec3(xf - .95, y0 + .50, .66), sd, true);
     k = crate(o, d, vec3(xf - 1.15, y0 + .6, .66), vec3(.06, .55, .28), n);
     near_(e, k, vec3(.04), n);
     // steel poles
@@ -375,6 +376,7 @@ void flank(inout Skin s, inout vec3 N, vec3 vl, float d, float fw, out vec3 glas
   s.ao *= 1. - .5 * gap;
   if (w_ > .004) {
     vec3 g;
+    if (c == 1) { fl *= mix(.40, .8, uNight); shine = 1. + .9 * (1. - uNight); }   // the big screen is as dark as that of a car, and by day full of sky
     if (open_) { fl = 1.; shine = 0.; }
     if (uLod > .5) g = saloon(o, R, fl, lamp) * (open_ ? 1. : fl * 1.15);
     else {

@@ -3,6 +3,7 @@
 // the shapes worn, so that one draw call shows a crowd in which no two are dressed alike. Five levels of detail are cut from the same
 // shapes, which is why nobody changes when they come closer. The vertex shader in gait.js reads the table, moves and dresses it.
 import * as THREE from 'three';
+import { given } from '../hooks.js';
 import {
   TAU, LEG, LIMB, SHOULDER, WRIST, Sheet, ankleW, arm, armDir, bell, clamp, clear, curve, elbowW, headW, hipW, kneeW, measureBody, mix, point,
   rays, shoulderW, skin, smooth, ss, sweep, unit, wristW,
@@ -1146,7 +1147,7 @@ export function figures() {
       }),
     );
   }
-  jobs.push(() => (table.needsUpdate = true));
+  jobs.push(() => given(table)); // full now: once the card has it, its numbers go
   return {
     table,
     jobs,

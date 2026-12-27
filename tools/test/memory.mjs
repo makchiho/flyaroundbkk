@@ -103,6 +103,13 @@ for (const [name] of PLACES) {
   const [first, a, b] = rounds.map((r) => r[name]); // the first round makes what stays for good: the third is held against the second
   assert(first.ok, name + ' arrives the first time');
   assert(a.ok && b.ok, name + ' arrives');
+  // a phone closes a page that takes too much: 242 and 273 on 27 December, 308 and 413 before the arrays were let go
+  if (phone && globalThis.gc)
+    for (const [k, most] of [
+      ['heap', 275],
+      ['buffers', 320],
+    ])
+      assert(b[k] <= most, `${name}: ${k} ${b[k]} MB, at most ${most}`);
   for (const k of ['shapes', 'pictures', 'geometries', 'textures', 'things'])
     assert(b[k] <= a[k] * 1.15 + 12, `${name}: ${k} grow from ${a[k]} to ${b[k]}`);
 }

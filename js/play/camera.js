@@ -43,9 +43,11 @@ let arm = 3, // the length it has now, shorter in front of a wall
   level = 0, // the height it follows, without the jolts of steps and kerbs
   quiet = 9, // seconds since the player turned it
   fresh = true,
+  first, // the tilt it starts with, where somebody asked for one
   t = 0;
-// to a new place at once; without a direction (in or out of a vehicle) it glides there within a second, and looks where it looked
-export const cut = (yaw = null) => {
+// to a new place at once, tilted by `pitch` (up is plus) until one walks; without a direction (in or out of a vehicle) it glides there within a second, and looks where it looked
+export const cut = (yaw = null, pitch) => {
+  first = pitch;
   glide = yaw === null && !fresh ? { x: view.x, y: view.y, z: view.z, rx: view.rx, ry: view.ry, t: 0 } : null;
   fresh = true;
   gap = 0;
@@ -137,7 +139,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     arm = w.back;
     side = w.side || 0;
     level = y;
-    v.pitch = w.pitch ?? -0.12;
+    v.pitch = first ?? w.pitch ?? -0.12;
   }
   if (look[0] || look[1]) quiet = 0;
   else quiet += dt;
