@@ -11,13 +11,23 @@ const bank = (x, z, P) => {
   return d;
 };
 export const leaf = (g) => {
-  // a disc with a notch, its rim lifted a little
-  const n = g.fine ? 11 : 5, a = (i) => 0.25 + (i / n) * (2 * PI - 0.5); // prettier-ignore
+  // a round leaf with a narrow notch, its lobes rounded off, its rim lifted and a little wavy, the under side red where it shows
+  const n = g.close ? 30 : g.fine ? 16 : 7, gap = 0.17, a = (i) => gap + (i / n) * (2 * PI - 2 * gap); // prettier-ignore
+  const R = (t) => 0.5 * (1 - 0.16 * Math.exp(-min(t - gap, 2 * PI - gap - t) / 0.13)) * (1 + 0.012 * sin(t * 5 + 1)),
+    up = (t) => 0.02 + 0.007 * sin(t * 4 + 0.6) + 0.004 * sin(t * 9);
+  const at = (t, k, y) => [cos(t) * R(t) * k, y, sin(t) * R(t) * k];
   g.solid(false).ink('glaze', 0xff00ff, { age: 0.3 });
   for (let i = 0; i < n; i++) {
     const [p, q] = [a(i), a(i + 1)];
-    g.tri([0, 0.012, 0], [cos(q) * 0.5, 0.004, sin(q) * 0.5], [cos(p) * 0.5, 0.004, sin(p) * 0.5], { E: false });
-    if (g.close) g.quad([cos(p) * 0.5, 0.004, sin(p) * 0.5], [cos(q) * 0.5, 0.004, sin(q) * 0.5], [cos(q) * 0.53, 0.035, sin(q) * 0.53], [cos(p) * 0.53, 0.035, sin(p) * 0.53], { E: false }); // prettier-ignore
+    g.tri([0.02, 0.006, 0], at(q, 0.9, 0.012), at(p, 0.9, 0.012), { E: false });
+    if (g.fine) g.quad(at(p, 0.9, 0.012), at(q, 0.9, 0.012), at(q, 1, up(q)), at(p, 1, up(p)), { E: false });
+  }
+  if (g.close) {
+    g.ink('glaze', 0x6a3a30, { age: 0.3 });
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [a(i), a(i + 1)];
+      g.quad(at(q, 0.97, -0.01), at(p, 0.97, -0.01), at(p, 1, up(p)), at(q, 1, up(q)), { E: false });
+    }
   }
   return g;
 };
@@ -43,7 +53,7 @@ export function lilies(
   name,
   pond,
   y,
-  { every = 0.75, reach = 3.2, open = () => false, seed = 7, tint = [0xf4b8cc, 0xfbf3f0, 0xe87fa8] } = {},
+  { every = 0.62, reach = 3.2, open = () => false, seed = 7, tint = [0xf4b8cc, 0xfbf3f0, 0xe87fa8] } = {},
 ) {
   const pads = [],
     flowers = [];
@@ -51,10 +61,10 @@ export function lilies(
     const d = bank(x, z, pond),
       family = sin(x * 0.42 + seed) * sin(z * 0.37 + seed * 2) + 0.35 * sin(x * 1.3 + z * 0.9);
     const a = r(), b = r(), c = r(); // prettier-ignore
-    if (d < 0.45 || d > reach * (0.5 + 0.5 * a) || family < 0.12 || open(x, z)) return;
-    pads.push([x, y, z, b * 360, 0.5 + 0.55 * q, [0x355a2c, 0x446a32, 0x5c6a30, 0x2c5032][(c * 4) | 0], c * 0.3]);
-    if (a > 0.84) flowers.push([x + 0.2, y + 0.02, z + 0.12, b * 360, 0.9 + 0.5 * c, tint[(c * 97) % tint.length | 0]]);
+    if (d < 0.85 || d > reach * (0.5 + 0.5 * a) || family < 0.12 || open(x, z)) return;
+    pads.push([x, y + 0.022 * a, z, b * 360, 0.34 + 0.4 * q, [0x355a2c, 0x446a32, 0x5c6a30, 0x2c5032][(c * 4) | 0], c * 0.3]);
+    if (a > 0.84) flowers.push([x + 0.2, y + 0.03, z + 0.12, b * 360, 0.7 + 0.35 * c, tint[(c * 97) % tint.length | 0]]);
   }, { seed }); // prettier-ignore
-  P.copies(name, { near: 26, close: 6, far: 200 }, leaf, pads);
+  P.copies(name, { near: 26, close: 8, far: 200 }, leaf, pads);
   if (flowers.length) P.copies(name + ' in flower', { near: 26, close: 7, far: 160 }, flower, flowers);
 }
