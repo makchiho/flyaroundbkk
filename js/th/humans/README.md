@@ -5,13 +5,13 @@ The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: gr
 | In `files/` | What | Size |
 |---|---|---|
 | `st-man`, `st-woman`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
-| the same with `-far.bin`, `-512.webp`, `-n-512.webp` | for the crowd: 3,000 with the picture, 700 and 150 with the colour in the corners (`colour`), no picture | 0.27 to 0.3 MB each, masks counted |
+| the same with `-far.bin`, `-512.webp`, `-n-512.webp`, `-256.webp`, `-m-256.webp` | for the crowd: 3,000 with the picture; 700 with a small one of its own (`-256`), a good part of it the face; 150 with the colour in the corners (`colour`, `mask`) | 0.27 to 0.3 MB each, masks counted |
 | `moves-all-m.bin`, `moves-all-f.bin` | the movements, one file for every figure | 0.45 MB each |
 
 **Notice that has to stay:** the movements were recorded by Microsoft Rocketbox (MIT): `LICENSE.txt` stays beside them and they go into the credits. Only `walkB` and `runB` are Grab3D's.
 
 One movement file fits all because every bone is told against one common pose (arms straight out, palms down, legs straight): `common()` in `rigged.py`. A figure without fingers leaves the fingers out. Soles that would sink are lifted when a pose is taken (`lifts` in `index.js`).
-Sensible distances: near file up to about 6 m, far file 3,000 up to 14 m, 700 up to 45 m, 150 beyond. The two coarse levels are closed skins: do not turn their normals round at the back.
+Sensible distances: near file up to about 6 m, far file 3,000 up to 12 m, 700 up to 40 m, 150 beyond (a face is then under 7 of 1080 lines). Which picture belongs to which level of the far file: `pictures` in its head. The two coarse levels are closed skins: do not turn their normals round at the back.
 
 | File | What |
 |---|---|
@@ -39,7 +39,7 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 const T = bake(h, moves, ['walk', 'idle']);          // float picture, RGBA, not smoothed
 const C = new Crowd(500);  C.origin = [x, 0, z];     // near whoever looks
 C.set(i, x, y, z, turn, row(T, 'walk', t * pace(T, 'walk', 1.3)));   // second row and weight: going over
-C.sort(camera, planes, [14, 45, 150]);                 // levels[l].data: 12 numbers a person, levels[l].n
+C.sort(camera, planes, [12, 40, 150]);                 // levels[l].data: 12 numbers a person, levels[l].n
 ```
 The corners: `CROWD_GLSL(4)` near, `CROWD_GLSL(2)` far. `test.js`, `window.many`, shows the whole use. One draw for each level and material.
 

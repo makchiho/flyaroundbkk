@@ -129,7 +129,8 @@ async function person(name) {
     }
     q.levels.push(both);
   });
-  while (![q.mask, ...q.pics.flat()].every((t) => !t || t.done)) await wait(20);
+  if (h.pictures) q.small = ['', '-m'].map((k) => picture(name.replace('-far', '') + k + h.pictures[1]));
+  while (![q.mask, ...(q.small ?? []), ...q.pics.flat()].every((t) => !t || t.done)) await wait(20);
   made.set(name, q);
   return q;
 }
@@ -207,7 +208,7 @@ window.many = async (o = {}) => {
       h,
       q.moves,
       h.common
-        ? ['walk', 'stroll', 'run', 'stand', 'stand2', 'talk', 'listen', 'phone', 'wave']
+        ? ['walk', 'stroll', 'run', 'stand', 'stand2', 'talk', 'listen', 'phone', 'wave', 'sitdown', 'standup', 'left', 'photo']
         : ['walk', 'stroll', 'jog', 'idle', 'idle2', 'talk', 'listen', 'phone', 'wave'],
     ));
     q.tMoves = new THREE.DataTexture(T.data, T.width, T.height, THREE.RGBAFormat, THREE.FloatType);
@@ -216,7 +217,7 @@ window.many = async (o = {}) => {
   E.scene.clear();
   E.scene.add(ground);
   E.setHour(L.h);
-  const T = q.table, names = Object.keys(T.clips), C = new Crowd(N, h.levels.length), r = (i, k) => (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1, side = Math.ceil(Math.sqrt(N)); // prettier-ignore
+  const T = q.table, names = Object.keys(T.clips).slice(0, 9), C = new Crowd(N, h.levels.length), r = (i, k) => (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1, side = Math.ceil(Math.sqrt(N)); // prettier-ignore
   const far = o.far ?? 0;
   C.origin = [far, 0, far];
   E.renderer.setRenderTarget(map); // nobody throws the stage's own shadow here
@@ -256,6 +257,12 @@ window.many = async (o = {}) => {
       C.set(i, far + x0 + way * v * gone, 0, far + z, (way * Math.PI) / 2, row(T, 'walk', from + gone * pace(T, 'walk', v, tall)), row(T, 'stand', from + t), w, tall, mine); // prettier-ignore
     }
   }
+  if (o.depths) {
+    // the same person at several distances from whoever looks, each level where it belongs
+    const from = (o.size ?? 4) / 2 / Math.tan(Math.PI / 9);
+    C.n = 0;
+    o.depths.forEach((d, i) => C.set(i, far + (i - (o.depths.length - 1) / 2) * 0.13 * d, 0, far + from - d, 0.25, row(T, 'stand', 1), 0, 0, 1, looks(() => 0.3))); // prettier-ignore
+  }
   if (o.strip) {
     // one person at one moment after the other, from left to right; o.strip: [clip, clip, when it begins to go over, how long that takes, seconds between two]
     const [c, d, when, takes, dt] = o.strip;
@@ -288,10 +295,11 @@ window.many = async (o = {}) => {
       g.setDrawRange(start, count);
       g.instanceCount = lv.n;
       const U = { ...q.dress, tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, tColour: { value: q.pics[part][0] } }; // prettier-ignore
+      if (l === 1 && q.small) ((U.tColour = { value: q.small[0] }), (U.tMask = { value: q.small[1] }));
       const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC, aM;' : ''} varying vec3 vK, vM; varying vec4 vH, vS, vT, vL; ${UNPACK_GLSL} varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
         void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vH = unpacked(iC.x); vS = unpacked(iC.y); vT = unpacked(iC.z); vL = unpacked(iC.w); vM = ${q.c.colour ? 'aM' : 'vec3(0.)'}; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
         COMMON + `uniform sampler2D tColour; varying vec3 vK, vM, vE, vN; varying vec4 vH, vS, vT, vL; ${h.common ? DRESS_GLSL + 'uniform sampler2D tMask;' : ''} varying vec2 vUv; varying float vC;
-        void main() { vec4 S = ${h.common && l && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${h.common ? `c = dressed(c, ${l && q.c.colour ? 'vM' : 'texture2D(tMask, vUv).rgb'}, vH, vS, vT, vL);` : ''} ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
+        void main() { vec4 S = ${h.common && l > 1 && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${h.common ? `c = dressed(c, ${l > 1 && q.c.colour ? 'vM' : 'texture2D(tMask, vUv).rgb'}, vH, vS, vT, vL);` : ''} ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
         ${o.one === 'levels' ? `c = vec3(${['.8,.1,.1', '.1,.6,.1', '.1,.2,.8'][l]});` : ''}
         gl_FragColor = vec4(lit(c, N, uCam + vE, .8, 0., .02, 1.) + c * uSunCol * max(dot(N, uSun), 0.), 1.); }`, U)); // prettier-ignore
       m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;

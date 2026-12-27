@@ -1,6 +1,6 @@
 """A finely sculpted figure of one mesh and one picture (Grab3D, CC0) as game files: python3 tools/people/stylized.py FILE.glb NAME [settings of rigged.py]
 NAME.bin: about 14,000 and 3,000 triangles on one layout, with NAME.webp (colour) and NAME-n.webp (slope, blue: how much it shines), 1024 px
-NAME-far.bin: 3,000 on the same layout (pictures NAME-512...) and 700 and 150 with the colour in the corners: so coarse no layout holds"""
+NAME-far.bin: 3,000 on the same layout (pictures NAME-512...) 700 with a picture of its own (NAME-256, NAME-m-256) and 150 with the colour in the corners"""
 import io, json, os, sys, time
 import numpy as np
 import meshoptimizer as mo, numba as nb, xatlas
@@ -75,7 +75,7 @@ def run(path, name, s):
     bone = J[src][I1[t, b.argmax(1)], 0]; M, tones = regions(pp, C, bone, names, f0); say('tones', tones, 'shares', M.mean(0).round(3)); im = np.zeros((size, size, 9), 'f4'); im[y, x] = np.c_[C, g * .5 + .5, 1 - R, packed(M)]; near_ = distance_transform_edt(who < 0, return_distances=False, return_indices=True); im = im[near_[0], near_[1]][::-1]; total = 0
     for px, tag in ((1024, ''), (512, '-512')):
         z = im.reshape(px, size // px, px, size // px, 9).mean((1, 3)); z = np.clip(np.round(z * 255), 0, 255).astype('u1')
-        for a_, f_, q_ in ((z[..., :3], '', 88 if px > 600 else 82), (z[..., 3:6], '-n', 82)): Image.fromarray(a_).save(OUT + name + f_ + tag + '.webp', quality=q_, method=6)
+        for a_, f_, q_ in ((z[..., :3], '', 88 if px > 600 else 76), (z[..., 3:6], '-n', 82 if px > 600 else 45)): Image.fromarray(a_).save(OUT + name + f_ + tag + '.webp', quality=q_, method=6)
         if px == 512: Image.fromarray(z[..., 6:]).save(OUT + name + '-m.webp', quality=45, method=6)  # the masks: 512 for both
     I2, e2 = thin(I1, Q[src], s.get('mid', 3000)); say('second level', len(I2), 'off by', e2); q8 = lambda a: np.round(np.clip(a, 0, 1) * 255).astype('u1'); i8 = lambda a: np.round(a * 127).astype('i1')
     ex = dict(sex=s.get('sex', 'm'), source='Grab3D, CC0 1.0', common=1); ex['tones'] = tones; A = store(o, names, OUT + name + '.bin', p, n, W[src], J[src], [I1, I2], dict(uv=i16(UV, 1 / 32767), t=i8(T)), ex)
@@ -83,12 +83,17 @@ def run(path, name, s):
     u2, F2 = compact(I2); parts = [(src[u2], F2, UV[u2], T[u2], np.ones((len(u2), 3)))]
     full_m, _ = regions(P, look(col, o.UV[first]), J[:, 0], names, f0); mm = [np.zeros((len(u2), 3))]; SP, SI = shell(spread(P, I)); edges = np.sort(np.r_[SI[:, :2], SI[:, 1:], SI[:, ::2]], 1); say('skin', len(SI), 'triangles, open edges', int((np.unique(edges, axis=0, return_counts=True)[1] == 1).sum())); near_p = cKDTree(P); full = look(col, o.UV[first]); sq = SP + (SP - h) * np.clip((SP[:, 1:2] - h[1] + .06) / .10, 0, 1) * .5; count = []; all_ = [[p[u2]], [n[u2]], [W[src[u2]]], [J[src[u2]]]]
     for want in (700, 150):
-        g_, e = thin(SI, sq, want, 8); u3, F3 = compact(g_); count.append((len(F3), round(e, 4))); q = SP[u3]; k9 = near_p.query(q, workers=-1)[1]; own_ = cKDTree(q).query(P, workers=-1)[1]
+        ds_ = SP - f0; swell = ds_ * np.exp(-(ds_ ** 2).sum(1, keepdims=True) / (2 * .085 ** 2)); g_, e = thin(SI, sq + swell * (1.2 if want == 700 else 0), want, 8); u3, F3 = compact(g_); count.append((len(F3), round(e, 4))); q = SP[u3]; uq = np.zeros((len(u3), 2))
+        if want == 700:  # a small picture of its own, half of it the face: at 15 m one still sees eyes, brows and mouth
+            vv, F3, uq = xatlas_((SP + swell * 2.1 + (SP - h) * np.clip((SP[:, 1:2] - h[1] + .06) / .10, 0, 1) * .5)[u3], F3, 256); q = q[vv]; nq = sound(smooth(SP[u3], compact(g_)[1]), np.zeros((len(u3), 3)) + [0, 0, 1])[vv]; who2, ba2 = paint(uq[F3].astype('f8'), 1024); y2, x2 = np.nonzero(who2 >= 0); t2 = who2[y2, x2]; b2 = np.c_[1 - ba2[y2, x2].sum(1), ba2[y2, x2]].astype('f8'); p2 = np.einsum('nk,nkc->nc', b2, q[F3[t2]]); n2 = np.einsum('nk,nkc->nc', b2, nq[F3[t2]])
+            f2, w2, _ = fine.near(p2, n2, 14); c2 = look(col, np.einsum('nk,nkc->nc', w2, o.UV[o.I[f2]])); m2, _ = regions(np.einsum('nk,nkc->nc', w2, o.P[o.I[f2]]), c2, o.J[o.I[f2][np.arange(len(f2)), w2.argmax(1)], 0], names, f0); im2 = np.zeros((1024, 1024, 6), 'f4'); im2[y2, x2] = np.c_[c2, packed(m2)]; e2_ = distance_transform_edt(who2 < 0, return_distances=False, return_indices=True); im2 = im2[e2_[0], e2_[1]][::-1].reshape(256, 4, 256, 4, 6).mean((1, 3)); im2 = np.round(np.clip(im2, 0, 1) * 255).astype('u1')
+            Image.fromarray(im2[..., :3]).save(OUT + name + '-256.webp', quality=88, method=6); Image.fromarray(im2[..., 3:]).save(OUT + name + '-m-256.webp', quality=50, method=6)
+        k9 = near_p.query(q, workers=-1)[1]; own_ = cKDTree(q).query(P, workers=-1)[1]
         # the colour that most of the surface round a corner has, not a mixture of jacket and trousers
-        cc = np.array([np.median(full[own_ == i], 0) if (own_ == i).any() else full[k9[i]] for i in range(len(q))]); full5 = np.c_[full_m, np.maximum(1 - full_m.sum(1), 0)]; mm.append(packed(np.eye(5)[[int((full5[own_ == i].mean(0) if (own_ == i).any() else full5[k9[i]]).argmax()) for i in range(len(q))]][:, :4])); parts.append((u3, F3, np.zeros((len(u3), 2)), np.tile([1., 0, 0, 1], (len(u3), 1)), cc)); [x.append(y) for x, y in zip(all_, (q, sound(smooth(q, F3), N[k9]), W[k9], J[k9]))]
+        cc = np.array([np.median(full[own_ == i], 0) if (own_ == i).any() else full[k9[i]] for i in range(len(q))]); full5 = np.c_[full_m, np.maximum(1 - full_m.sum(1), 0)]; mm.append(packed(np.eye(5)[[int((full5[own_ == i].mean(0) if (own_ == i).any() else full5[k9[i]]).argmax()) for i in range(len(q))]][:, :4])); nn_ = nq if want == 700 else smooth(q, F3); parts.append((q, F3, uq, np.tile([1., 0, 0, 1], (len(q), 1)), cc)); [x.append(y) for x, y in zip(all_, (q, sound(nn_, N[k9]), W[k9], J[k9]))]
     st = np.cumsum([0] + [len(q[0]) for q in parts]); ids = np.zeros(st[-1]); pf, nf, wf, jf = [np.concatenate(x) for x in all_]
-    B = store(o, names, OUT + name + '-far.bin', pf, nf, wf, jf, [q[1] + a for q, a in zip(parts, st)], dict(uv=i16(np.concatenate([q[2] for q in parts]), 1 / 32767), t=i8(np.concatenate([q[3] for q in parts])), colour=q8(np.concatenate([q[4] for q in parts])), mask=q8(np.concatenate(mm))), ex)
-    size_ = lambda *f: sum(os.path.getsize(OUT + x) for x in f); say('done', dict(near=A + size_(name + '.webp', name + '-n.webp', name + '-m.webp'), far=B + size_(name + '-512.webp', name + '-n-512.webp', name + '-m.webp'), levels=[len(I1), len(I2)] + count, corners=[len(p), len(ids)], tall=o.P[:, 1].max().round(3), low=o.P[:, 1].min().round(3))); return o, names
+    B = store(o, names, OUT + name + '-far.bin', pf, nf, wf, jf, [q[1] + a for q, a in zip(parts, st)], dict(uv=i16(np.concatenate([q[2] for q in parts]), 1 / 32767), t=i8(np.concatenate([q[3] for q in parts])), colour=q8(np.concatenate([q[4] for q in parts])), mask=q8(np.concatenate(mm))), dict(ex, pictures=['-512', '-256', None]))
+    size_ = lambda *f: sum(os.path.getsize(OUT + x) for x in f); say('done', dict(near=A + size_(name + '.webp', name + '-n.webp', name + '-m.webp'), far=B + size_(name + '-512.webp', name + '-n-512.webp', name + '-m.webp', name + '-256.webp', name + '-m-256.webp'), levels=[len(I1), len(I2)] + count, corners=[len(p), len(ids)], tall=o.P[:, 1].max().round(3), low=o.P[:, 1].min().round(3))); return o, names
 def spread(P, I, n=1500000):
     """points all over the surface, evenly"""
     g = np.random.default_rng(1); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; w = np.linalg.norm(np.cross(b - a, c - a), axis=1); t = g.choice(len(I), n, p=w / w.sum()); u, v = g.random((2, n, 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); return np.r_[P, a[t] + (b[t] - a[t]) * u + (c[t] - a[t]) * v]
@@ -115,6 +120,6 @@ def regions(p, c, bone, names, face):
     top = cloth * soft(da, 16, 24) * np.where(same, ~low, da < db) * ~on('foot', 'toe'); legs = cloth * soft(db, 16, 24) * np.where(same, low, (da >= db) & on('thigh', 'shin', 'hips', 'spine1')) * ~(on('foot', 'toe') & (p[:, 1] < .09))
     M = np.c_[hair, skin, top, legs]; L = linear(c); return M, {k: [round(float(x), 4) for x in (L * M[:, i:i + 1]).sum(0) / max(M[:, i].sum(), 1e-6)] for i, k in enumerate(('hair', 'skin', 'top', 'legs'))}
 def packed(M): return np.c_[np.maximum(M[:, 0], M[:, 3]), M[:, 1], np.maximum(M[:, 2], M[:, 3])]  # three rows for four things: trousers are where hair and top both are
-def xatlas_(P, I):
-    a = xatlas.Atlas(); a.add_mesh(P.astype('f4'), I.astype('u4')); c = xatlas.ChartOptions(); c.max_iterations = 2; k = xatlas.PackOptions(); k.resolution = 1024; k.padding = 3; k.bilinear = True; k.create_image = False; a.generate(c, k); v, i, uv = a[0]; print('  charts', a.chart_count, 'used', round(float(a.utilization), 2) if np.isscalar(a.utilization) else a.utilization); return v.astype(int), i.astype(int), uv.astype(float)
+def xatlas_(P, I, px=1024):
+    a = xatlas.Atlas(); a.add_mesh(P.astype('f4'), I.astype('u4')); c = xatlas.ChartOptions(); c.max_iterations = 2; k = xatlas.PackOptions(); k.resolution = px; k.padding = 3 if px > 600 else 2; k.bilinear = True; k.create_image = False; a.generate(c, k); v, i, uv = a[0]; print('  charts', a.chart_count, 'used', round(float(a.utilization), 2) if np.isscalar(a.utilization) else a.utilization); return v.astype(int), i.astype(int), uv.astype(float)
 if __name__ == '__main__': run(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else {})
