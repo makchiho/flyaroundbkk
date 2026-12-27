@@ -331,7 +331,7 @@ const roofed = (x, y, z) => solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1,
   inHall = ({ x, y, z }) => solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && roofed(x, y, z);
 // a body for somebody who has just woken up
 function ready(p) {
-  p.fit = p.who.close ? fit(p.look, 0, p.who, inHall(p)) : null;
+  p.fit = p.who.close ? fit(p.look, 0, p.who, inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
   if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;

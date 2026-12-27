@@ -3,6 +3,7 @@
 import { FRUIT } from './towns.js';
 import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
+import { PAVE } from './catalog.js';
 // is the land beside the road as high as the road? What is built there would stand in a pit or on a bank
 const level = (l, side, s) => !l.left || Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) < 0.7;
 const CROP = 4,
@@ -134,10 +135,16 @@ function household(C, l, at, side) {
   if (!kind || !D.is(0.85)) return at;
   const size = { bougain: 0.62, jars: 0.72, corner: 0.85, planter: 0.75, laundry: 0.9 }[kind] || 0.85,
     half = (WIDTH[kind] || { scooter: 0.95, bougain: 1.1 }[kind] || 0.45) * size,
-    [px, py, a] = l.beside(at + half, side, l.half + 0.52);
+    // where there is a pavement, on its far side: nobody hangs washing on a kerb
+    walk = C.old || l.f & 204 || !(C.town || l.c < 3.5) ? 0 : PAVE[Math.round(l.c)] || 0,
+    [px, py, a] = l.beside(at + half, side, l.half + (walk ? walk + 0.75 : 0.52));
   // the metre is narrower than the squares of the plan, so only its middle is asked, from end to end
   if (at + half * 2 > l.len - 4 || g.trunk(px, py) || g.shut?.(px, py)) return at;
-  if (![-half, 0, half].every((u) => !(g.look(...from(px, py, a, u, 0)) & 3) && g.alone(...from(px, py, a, u, 0), 0.32)))
+  if (
+    ![-half, 0, half].every(
+      (u) => !(g.look(...from(px, py, a, u, 0)) & (walk ? 7 : 3)) && g.alone(...from(px, py, a, u, 0), 0.32),
+    )
+  )
     return at;
   for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), Math.max(0.35, half * 0.5));
   const col = kind === 'scooter' ? D.pick(PAINT) : kind === 'bin' ? D.pick([0x2f8f5c, 0xf2c21c, 0x2f6ea8]) : D.pick(BLOOM);

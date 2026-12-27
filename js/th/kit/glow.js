@@ -3,7 +3,7 @@ import { toHalf } from './cover.js';
 const { min, max, ceil, floor, hypot } = Math;
 const linear = (c) => ((c /= 255), c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-/** lamps: what P.lamp() was given, one array each -> { at, w, h, a: four half floats a cell }, or null */
+/** lamps: what P.lamp() was given, one array each -> { at, w, h, a: four half floats a cell, spots: the lamps, for js/th/lamplight.js }, or null */
 export function glowOf(lamps, ground) {
   if (!lamps.length) return null;
   const L = lamps.map(([x, y, z, s = 0.4, c = 0xffc27a, o]) => {
@@ -35,5 +35,5 @@ export function glowOf(lamps, ground) {
     for (let e = 0; e < 3; e++) o[k * 4 + e] = toHalf(a[k * 4 + e]);
     o[k * 4 + 3] = toHalf(a[k * 4 + 3] / t[k]);
   }
-  return { at: [x0, z0, 1 / (w * step), 1 / (h * step)], w, h, a: o };
+  return { at: [x0, z0, 1 / (w * step), 1 / (h * step)], w, h, a: o, spots: L };
 }

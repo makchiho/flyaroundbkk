@@ -135,7 +135,10 @@ function edge(x, y, h, w, c, f, cell, g, room) {
     const L = v.lanes;
     v.cars = L.length;
     if (c > 0.5) {
-      const kerb = L[0].o + v.dir * KEEP * (lw * 0.5 - 0.15);
+      // along the kerb, but with both wheels well on the asphalt: a lane in a soi ends beyond its edge
+      const out = v.dir * KEEP,
+        kerb = out * Math.min(L[0].o * out + lw * 0.5 - 0.15, Math.max(w / 2 - 0.85, 0.3));
+      if (c < 4.5 && lw > 3) L[0].o -= out * 0.2; // the cars leave them that much more room
       L.push(new Lane(v, kerb, true));
       for (let i = 1; i < v.cars; i++) L.push(new Lane(v, (L[i].o + L[i - 1].o) / 2, true));
       // too narrow for a car between the houses of a soi: only motorbikes go there

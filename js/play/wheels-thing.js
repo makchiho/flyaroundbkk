@@ -107,8 +107,16 @@ export class Thing {
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
         m = o.m || 1e9,
-        hard = b.meet(Q, [c.nx, 0, c.nz], 0.15, 0.3, [o.vx || 0, 0, o.vz || 0], m),
-        share = m / (m + S.mass);
+        // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
+        soft = o.soft,
+        mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
+        theirs = (o.vx || 0) * c.nx + (o.vz || 0) * c.nz,
+        less = soft ? max(0, theirs) : 0,
+        idle = soft && mine < 0.3;
+      let hard = 0;
+      if (idle) b.last = 0;
+      else hard = b.meet(Q, [c.nx, 0, c.nz], 0.15, 0.3, [(o.vx || 0) - c.nx * less, 0, (o.vz || 0) - c.nz * less], m);
+      const share = idle ? 0 : m / (m + S.mass);
       b.p[0] += c.nx * c.d * share;
       b.p[2] += c.nz * c.d * share;
       // the other one gets the same knock, and makes room for what is left
@@ -117,7 +125,7 @@ export class Thing {
         jz: -c.nz * b.last,
         x: c.x,
         z: c.z,
-        hard,
+        hard: soft ? max(hard, theirs) : hard,
         dx: -c.nx * c.d * (1 - share),
         dz: -c.nz * c.d * (1 - share),
       });
