@@ -31,7 +31,7 @@ for (const [name, lon, lat, may] of [
   }
   const awake = [...net.edges.values()].flat().filter((e) => e.on).length;
   console.log(`${name}: ${awake} streets awake, ${most} vehicles`);
-  if (!awake) bad.push(name + ': no street awake, so nothing is proved');
+  if (!awake) bad.push(name + ': no street awake, so nothing is proved (is its map tile in th/map? else tools/dev/setup.sh NAME again)');
   if (may ? !most : most) bad.push(`${name}: ${most} vehicles`);
   if (Object.keys(wrong).length) bad.push(`${name}: ${JSON.stringify(wrong)}`);
 }

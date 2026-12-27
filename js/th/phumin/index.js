@@ -235,7 +235,7 @@ export function build(P) {
   });
   // nobody climbs the throne or walks through the tables of offerings
   P.bump({ boxes: [[0, 0, 0, 1.9, 1.9, F, F + 1.4], ...[0, 90, 180, 270].map((a) => [2.4 * sin((a * PI) / 180), 2.4 * cos((a * PI) / 180), a, 0.95, 0.28, F, F + 1.1])] }); // prettier-ignore
-  P.part('stairs and nagas', { near: 240, close: 26 }, (g) => {
+  P.part('stairs and nagas', { near: 240, close: 7 }, (g) => {
     g.ring(4, (g, i) => {
       g.at(0, F, REACH[i], 0, 1, portal);
       g.move(0, 0, REACH[i] + 1.28);
@@ -258,7 +258,7 @@ export function build(P) {
   P.part('house of the hells', { near: 220 }, (g) => g.at(-17.4, 0, -13.2, 0, 1, hells));
   P.part('library', { near: 200, close: 12 }, (g) => g.at(22.9, 0, 18.9, 0, 1, (g) => library(g, { w: 3.8, l: 5.4, h: 3.2 })));
   P.part('boat house', { near: 200, close: 20 }, (g) => g.at(19.4, 0, -17.1, 0, 1, boatHouse));
-  P.part('southern houses', { near: 200, close: 9 }, function* (g) {
+  P.part('southern houses', { near: 30, close: 9 }, function* (g) {
     const at = (x, z, a, o) => (g.push().move(x, 0, z).turn(a), hall(g, { ...SMALL, ...o, roof: { ...TILE, ...o.roof } }), g.pop()); // prettier-ignore
     at(-3.9, -50.3, 90, { w: 8, l: 18, wall: 3.6, bays: 5, altar: true, steps: 2, roof: { front: 1, back: 1 } });
     yield;
@@ -281,7 +281,7 @@ export function build(P) {
   });
   // ---- the wall, gates, ground ----
   const line = [[30.6, 0], [31.7, 43.5], [11.1, 45.6], [-7.5, 45.2], [-32.3, 44.4], [-34.8, -69.2], [-35.6, -101.7], [-5.9, -103.7], [30.3, -3.4]]; // prettier-ignore
-  P.part('wall', { near: 180 }, (g) => {
+  P.part('wall', { near: 180, close: 0 }, (g) => {
     const run = (n) => line.slice(1, n + 1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0); // prettier-ignore
     const north = run(3), east = run(4) + 76; // prettier-ignore
     precinct(P, g, line, { h: 1.15, t: 0.36, coping: 'flat', posts: 4, cap: 'bud', colour: 0xf6f3ea, ink: { age: 0.3 }, gaps: [[north - 2.6, north + 2.6], [east - 2.4, east + 2.4]] }); // prettier-ignore

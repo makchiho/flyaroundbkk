@@ -104,7 +104,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - `scallop` in js/th/karst-field.js: dishes and pillars at the foot of a rock on dry land (Thaiwand); costs only where `fine` cuts the tiles smaller.
 - Weak: people and player are dark under the lamps of a place by night: `P.lamp()` lights only what the kit draws (its own map, glow.js), `lit()` of bodies does not know it.
 
-**Evening.** `fireshow(P, name, { at, turn, y, hours, seed })` and `lounge(P, name, rows, { look, y, hours })` in andaman-life.js, `keepers(P, lane(...), { y, every })` in andaman.js (who sells, cooks and eats in the shops of a lane) serve any beach. A `taxi` comes in once more after 19:18 and lies on the sand until 5:54. Guests on seats appear some seconds after the player: wait eight before you judge a picture.
+**Evening.** `fireshow(P, name, { at, turn, y, hours, seed })` and `lounge(P, name, rows, { look, y, hours })` in andaman-life.js, `keepers(P, lane(...), { y, every })` in andaman.js (who sells, cooks and eats in the shops of a lane) serve any beach. `wares(P, shops, { y })` in andaman-wares.js puts what they sell into the shops of lane(): fish on ice, grills with smoke, dishes on the tables, fruit on the bars, shirts, souvenirs, diving gear, boards; call it once for all shops of a place (some fifteen draw calls near, none far). A `taxi` comes in once more after 19:18 and lies on the sand until 5:54. Guests on seats appear some seconds after the player: wait eight before you judge a picture.
 
 **Under water** the bed is 3.2 m deep and the corals are those of js/th/animals (sites.js). To look: enter on foot over deep water, then set `body.mode = 'dive'`, `body.y` and `body.time = 0` of js/play/walk.js. `SUNK` in similan/index.js are the blocks on the bed; the tallest just break the surface, and no boat lies nearer than 20 m.
 
@@ -167,7 +167,8 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-maya-noon | Maya Bay, on foot; start 98.766, 7.6785; at x -80, z 240, to the north-east (63) | 12:00 |
 | andaman-similan-sail | Similan, on the deck of granite before the Sail Rock, about x 15, z -97; to the north-west (325) | 16:36 |
 | andaman-similan-beach | Similan, on the sand at about x -12, z -40; to the rocks in the north (346); start 97.64809, 8.66624 | 16:36 |
-| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 212, z 63; along the street to the east (65); start 99.3042, 6.4863 | 20:30 |
+| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 120, z 110; to the kitchens (10); start 99.3042, 6.4863 | 19:30 |
+| andaman-lipe-dusk | the same street at x 73, z 134; along it to the east (60) | 18:30 |
 | andaman-lipe-sunrise | Ko Lipe, Sunrise Beach from 25 m up at x 685, z -150; to Ko Adang and Ko Kra in the north-east (40) | 17:12 |
 | andaman-similan-water | Similan, a swimmer at x -106, z -53.5, half under water; to the Sail Rock (60) | 12:00 |
 | andaman-similan-under | Similan, diving at x -122, z -32, 2.4 m down; to the sunken blocks (50) | 12:00 |

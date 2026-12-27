@@ -218,7 +218,7 @@ export function build(P) {
     for (let i = 0; i < 6; i++) g.box(0, 0, 3.6 + (6 - i) * 0.15, 3, 0.2 * (i + 1), (6 - i) * 0.3, { no: 'yZ' });
     g.pop();
   });
-  P.part('small chedi', { near: 200, close: 20 }, (g) => {
+  P.part('small chedi', { near: 200, close: 10 }, (g) => {
     g.at(-34.5, 0, 10.8, 0, 1, (g) => shanChedi(g, 3.7, { niches: false }));
   });
   // a hall in three parts: what one touches, what stands in it, and the roofs, which nobody sees from very near
@@ -245,7 +245,7 @@ export function build(P) {
       for (const z of [-4.6, 2]) g.at(r.w / 2, 0, z, -90, 1, (g) => figures(g, 4.4));
     },
   }); // prettier-ignore
-  P.part('west wing', { near: 240, close: 24 }, (g) => {
+  P.part('west wing', { near: 240, close: 12 }, (g) => {
     g.push().move(-23.3, 0, 48.3).turn(175.2);
     kuti(g, 8.4, 30.4, { h: 4.2, raise: 1.4 });
     g.pop();
@@ -288,7 +288,7 @@ export function build(P) {
       yield;
     }
   });
-  P.part('walls and gates', { near: 200, close: 10 }, (g) => {
+  P.part('walls and gates', { near: 200, close: 0 }, (g) => {
     for (const w of WALLS)
       precinct(P, g, w, { h: 1.35, t: 0.32, coping: 'flat', posts: 3.6, cap: 'bud', colour: 0xf4f1e8, ink: { age: 0.25 } });
     g.at(-26, 0, 5.4, 176, 1, (g) => gate(g, 2.6));

@@ -56,7 +56,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
-2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 328k, Phumin 399k, Blue Temple 340k.
+2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 342k, White Temple 328k, Phumin 342k, Blue Temple 304k.
 3. Houses on slopes stand on a foot of concrete as high as the ground falls under them (`floor()` in js/worker.js, up to 4 m and more). Looked at closely at the Golden Triangle: plain, but right. None left at Mae Hong Son since the town was levelled.
 4. Mae Salong: the mist lies only in the bottom of the valley, not as a sea below the terrace: `over` in js/sky/mist.js needs the eye 500 m over the floor, here it is about 195. The real squares round it are in the samples now: roads run where the rows had been left out for them. A row of tea stops the player (`wood()`: a hard core under the leaves, only in the model at level 1); with a run and a jump one goes over it. `trumpet` stands in for cherry trees. Tea house and terrace are designs of our own. The White Temple's canal and moat: nobody has swum there. The player is lit on its porch after dark by `uRoom` (js/play/hero/key.js); the other people are not.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
@@ -139,4 +139,4 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - **Golden Triangle**: looked at at dawn and by day, nothing changed.
 - **The summit**: the lamp posts at the sign and at the trail are gone, the crooked trees stand 0.9 m further from the planks. The way to the boardwalk began on the road with slabs that floated, and one stuck in them: beside a road the game cuts the land lower than `P.ground()` says, `tools/dev/gulf/at.mjs` shows the true height. Slabs begin on the levelled ground now. Walked in the game: from the road onto the boardwalk, and from the car park to the highest spot. The last metres before the boardwalk are half overgrown.
 - `chiangrai-15.jpg` Mae Hong Son 6:42 (`h=6.7`, `eye(-20,1.2,-38,2,6,24,58)`, over the water, no one can stand there), `chiangrai-16.jpg` Phumin 8:36 (`eye(-8.2,1.8,28,1,4.2,8,62)`), `chiangrai-17.jpg` the boardwalk in cloud, from the game itself (`W.force.hill = 0.9`; the bench has no cloud).
-- The new arrival at the Blue Temple (2 m back from the one seen in the game) was only looked at on the bench.
+- Blue Temple and Phumin tilt the first look up a little (`pitch`): roof and spire are whole in the first picture, seen in the game.

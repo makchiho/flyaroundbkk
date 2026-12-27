@@ -4,7 +4,7 @@ export const place = {
   local: 'วัดเจดีย์หลวงวรวิหาร',
   lon: 98.986571,
   lat: 18.786955,
-  arrive: { of: 'chedi-luang', x: 54, z: 44, yaw: 296 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'chedi-luang', x: 45, z: 45, yaw: 312, pitch: 0.25 }, // where a visitor stands first, and which way they look
   yaw: 268.3,
   reach: 1600,
   pads: [

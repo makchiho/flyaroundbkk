@@ -4,7 +4,7 @@ export const place = {
   local: 'วัดไชยธาราราม (วัดฉลอง)',
   lon: 98.337,
   lat: 7.8465,
-  arrive: { x: 8, z: 12, yaw: 50 }, // where a visitor stands first, and which way they look
+  arrive: { x: 8, z: 12, yaw: 50, pitch: 0.34 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 2600,
   // prettier-ignore
