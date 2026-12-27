@@ -32,6 +32,14 @@ export function country(C, boxes, schools) {
       for (const u of [-4.6, 0, 2.6, 5.4, 7]) g.take(...from(x, y, a, u, 0.4), 1.4);
       C.say('school', 'strip', x, y, a, { village: name(X, Y), school: true });
       for (const w of [1, -1]) C.plate(l, s - w * 60, w, 'signWarn', 40, 1.2);
+      // somebody sees the children over the road: what they need for it stands at the kerb, on both sides
+      for (const w of [1, -1])
+        for (const t of [-9, 9, -11.5, 11.5]) {
+          const [u, v, b] = l.beside(s + t, w, l.half + 0.75);
+          if (!g.claim(u, v, 0.45, 0.8)) continue;
+          C.put('schoolKerb', u, v, b);
+          break;
+        }
       break;
     }
   }

@@ -218,11 +218,67 @@ function fronts(C, l) {
 }
 const CARTS = ['cartGrill', 'cartBalls', 'cartNoodle', 'cartFruit', 'cartDrinks', 'cartRoti', 'cartSweets', 'cartFried', 'cartSquid', 'garlandStand', 'lottery', 'cartInsects'], // prettier-ignore
   YARD = ['somtam', 'tyreShop', 'curryStand', 'somtam', 'spirit', 'spirit', 'fruitStand', 'coconutStand', 'treeShrine'];
+// Before rows of shops somebody always cooks: from first light porridge, fried dough and coffee, later the day's or the night's trade of the same spot.
+// One such place every eighty metres or so on each side: one or two carts at the kerb, tables along the pavement beside them
+const COOKS = ['cartNoodle', 'cartNoodle', 'cartRoti', 'cartSquid', 'cartNoodle', 'cartInsects'];
+export function cooks(C, l) {
+  if (!C.town || l.f & (LINK | TRACK) || l.c < 1.5 || l.c > 5.6) return;
+  const g = C.ground,
+    off = l.half + (l.c < 4.5 ? 1.35 : 1.1);
+  for (const side of [1, -1]) {
+    const D = dice(C.ME + l.at(0, side * off)[0], C.MN + l.at(0, side * off)[1], 89);
+    for (let s = D.in(9, 45); s < l.len - 12; s += D.in(62, 112)) {
+      // the first free spot from here on, before a wall
+      let spot = null;
+      for (let t = s; t < Math.min(s + 34, l.len - 12) && !spot; t += 2.1) {
+        const [x, y, a] = l.beside(t, side, off);
+        if (l.clear(t, l.half + 7) && !(side < 0 && l.gapAt(t)) && g.home(x, y, a, 10) && g.claim(x, y, 0.72, 1.25))
+          spot = [t, x, y, a];
+      }
+      if (!spot) continue;
+      const [t, x, y, a] = spot,
+        first = D.pick(COOKS);
+      C.stand(first, x, y, a, D);
+      let u = t + 3;
+      if (D.is(0.6)) {
+        const [px, py, b] = l.beside(u, side, off);
+        if (g.claim(px, py, 0.72, 1.25)) (C.stand(D.pick(COOKS.filter((k) => k !== first)), px, py, b, D), (u += 3));
+      }
+      for (let k = 0, n = 2 + Math.floor(D() * 2); k < n; k++, u += 2.1) {
+        const [px, py, b] = l.beside(u, side, off + 0.15);
+        if (g.claim(px, py, 0.62, 0.95)) C.put('tables', px, py, b + D.in(-0.12, 0.12));
+      }
+      const [wx, wy, wa] = l.beside(t - 2, side, off + 0.3);
+      if (g.claim(wx, wy, 0.5, 0.6)) C.put(D.pick(['stools', 'icebox', 'jugs']), wx, wy, wa, { col: D.pick(CLOTH) });
+      s = u;
+    }
+  }
+}
+// what is put out in the early morning before a house, close to its wall, for the monks who come by on their round
+export function morning(C, l) {
+  if (l.f & (LINK | TRACK) || l.c < 1.5) return;
+  const g = C.ground;
+  for (const side of [1, -1])
+    for (let s = 11; s < l.len - 9;) {
+      const at = l.at(s, side * l.half),
+        D = dice(C.ME + at[0], C.MN + at[1], 87);
+      s += D.in(26, 80) / (C.town ? 1 : 0.6);
+      if (!l.clear(s, l.half + 6) || s > l.len - 9 || (side < 0 && l.gapAt(s))) continue;
+      for (let off = l.half + 1; off < l.half + 11; off += 0.7) {
+        const [x, y, a] = l.beside(s, side, off),
+          wall = [1.1, 1.7].some((d) => g.look(...from(x, y, a, 0, d)) & 2);
+        if (!wall) continue;
+        // the way to it must be open, too: nobody sets it down behind a fence
+        if (!(g.look(...from(x, y, a, 0, -1.2)) & 4) && g.claim(x, y, 0.5, 0.7)) C.put('alms', x, y, a);
+        break;
+      }
+    }
+}
 export function street(C, l) {
   if (l.f & (LINK | TRACK)) return;
   const { ground: g, put, town, old } = C,
     big = l.c < 3.5,
-    food = l.c > 4.5 ? 0.05 : 0.15, // the share of carts: few in the lanes
+    food = l.c > 4.5 ? 0.06 : 0.19, // the share of carts: few in the lanes
     off = l.half + (big ? 1.9 : l.c < 4.5 ? 1.5 : 1.15),
     busy = town ? 1 : 0.45; // each side by itself
   for (const side of [1, -1])

@@ -1,5 +1,5 @@
 // What gathers before a shop, a workshop or a house: pots, stools, buckets, washing, brooms; and what lies about. Front is +z, towards the road.
-import { M, TINT, rnd, rect, pick, print, sign, stool, table, jar, bottle, bowl, basket, crate, gas, stain, tuft, bulbs as string, STEEL, WHITE } from './parts.js'; // prettier-ignore
+import { M, TINT, rnd, rect, pick, print, sign, stool, table, jar, bottle, bowl, basket, tray, crate, gas, stain, tuft, bulbs as string, STEEL, WHITE } from './parts.js'; // prettier-ignore
 import { shed } from './stalls.js';
 // a soft line through a few points
 const soft = (f, P) => {
@@ -138,6 +138,39 @@ const laundry = (own) => (f) => {
   f.ink(0x9ad0d8, M.plastic).lathe([[0.2, 0], [0.27, 0.24], [0.28, 0.24]], 16, 0.35, 0, 0.42);
 }; // prettier-ignore
 export const FRONT = {
+  // a low table with a white cloth: rice in a silver bowl, food in tied bags, water, lotus buds; for the monks' round in the early morning
+  alms: (f) => {
+    const R = rnd(23),
+      h = 0.6;
+    f.ink(0x8f9598, M.steel);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) f.rod([s * 0.4, 0, t * 0.17], [s * 0.36, h - 0.03, t * 0.17], 0.012, undefined, 5);
+    f.ink(0xf4f1e8, M.cloth).box(0, h - 0.03, 0, 0.92, 0.03, 0.48);
+    f.hang((_, y) => (y < h - 0.16 ? 0.5 : 0), () => {
+      for (const s of [-1, 1]) f.sheet([-0.46, h - 0.24, s * 0.243], [0.46, h - 0.24, s * 0.243], [0.46, h - 0.002, s * 0.241], [-0.46, h - 0.002, s * 0.241], 6, 2, (u) => [0, 0, s * 0.012 * Math.sin(u * 40)]);
+    });
+    f.ink(0xccd0d3, M.sheen).lathe([[0.06, 0], [0.065, 0.012], [0.045, 0.03], [0.11, 0.07], [0.14, 0.15], [0.146, 0.152], [0.13, 0.145]], 20, -0.24, h, 0.02);
+    f.ink(0xfbf8ee, M.grain).lathe([[0.135, 0.14], [0.09, 0.175], [0, 0.19]], 14, -0.24, h, 0.02);
+    f.ink(0xd9dcde, M.chrome).rod([-0.2, h + 0.17, 0.05], [-0.08, h + 0.25, 0.13], 0.006, undefined, 5);
+    tray(f, 0.16, h, 0.03, 0.38, 0.3, 0xe9e4d4, M.plastic);
+    const food = [0xd8741c, 0x6f9a34, 0xa3401a, 0xe9d8a0, 0x7a4a20, 0xd8a01c];
+    food.forEach((c, i) => {
+      const x = 0.05 + (i % 3) * 0.11,
+        z = -0.035 + ((i / 3) | 0) * 0.125;
+      f.ink(c, M.liquid).ball(x, h + 0.07, z, 0.04, 0.036, 0.036, 8).ink(0xf0f2f0, M.plastic).lathe([[0.012, 0.1], [0.02, 0.135], [0.012, 0.137]], 7, x, h, z).ink(0xd8362a, M.plastic).ball(x, h + 0.103, z, 0.012, 0.006, 0.012, 6);
+    });
+    for (let i = 0; i < 3; i++) f.ink(0xcfe6ee, M.liquid).lathe([[0.024, 0], [0.026, 0.1], [0.011, 0.13]], 9, -0.4 + i * 0.058, h, 0.19).ink(0x3a7fc8, M.plastic).lathe([[0.012, 0.13], [0.012, 0.145], [0, 0.146]], 7, -0.4 + i * 0.058, h, 0.19);
+    // three lotus buds with incense and candles, wrapped in a leaf
+    for (let i = 0; i < 3; i++) {
+      const x = 0.41 + R.in(-0.02, 0.02),
+        z = -0.14 + i * 0.05;
+      f.ink(0x5f8a3a, M.leaf).rod([x, h + 0.012, z + 0.2], [x, h + 0.03, z], 0.006, undefined, 5);
+      f.ink(i === 1 ? 0xf6e4ea : 0xe88ab0, M.flower).ball(x, h + 0.035, z - 0.035, 0.022, 0.022, 0.045, 8);
+    }
+    // whoever gives takes off their shoes: a mat, a pair of slippers beside it
+    f.ink(0xb58a4a, M.weave).box(0, 0.004, 0.66, 0.9, 0.008, 0.5);
+    for (const s of [-1, 1]) f.ink(0x2f5a8a, M.plastic).box(0.62 + s * 0.055, 0.004, 0.62 + s * 0.02, 0.085, 0.02, 0.24, { r: 0.008 });
+  }, // prettier-ignore
+
   // the green before every other door
   pots: (f) => {
     stain(f, 0, 0, 1.9, 0.8, 0x2a241c);

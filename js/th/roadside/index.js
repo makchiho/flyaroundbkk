@@ -4,7 +4,7 @@
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
 //   siam.js      the pavements of Rama I Road, set by hand
-import { cells, S, Q, alt } from '../../engine.js';
+import { cells, S, Q, alt, hour } from '../../engine.js';
 import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
@@ -126,6 +126,7 @@ export function update(eye) {
   // the first drops send people out for their washing, one house after another; it hangs again when the ground is drying
   if (now.rain > 0.03) pile.indoors(now.rain * 4);
   else if (now.wet < 0.3) pile.indoors(0);
+  pile.hour(hour);
   pile.update(eye, up);
   signs.update(eye, up);
   signals.update(eye);
