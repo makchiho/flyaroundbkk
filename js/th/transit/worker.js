@@ -13,6 +13,7 @@ import { SNACKS } from './snacks.js';
 import { CABIN } from './cabin.js';
 import { partings } from './points.js';
 import { COACH } from './coach.js';
+import { COOL } from './cool.js';
 import { ready, knot } from './grade.js';
 import { STATIC } from './places.js';
 import { hall } from './halls.js';
@@ -23,7 +24,7 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN, ...COACH },
+const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN, ...COACH, ...COOL },
   PLACES = { ...STATIC, pier, slip, crossing, hall, iron };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));

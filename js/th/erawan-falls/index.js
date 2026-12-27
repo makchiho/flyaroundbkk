@@ -3,11 +3,11 @@
 import { shed, stall } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
 import { bench } from '../kit/parts.js';
-import { jetty } from '../kit/town.js';
 import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
+import { footbridge } from './bridge.js';
 import { cascade } from './brook.js';
 import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
 export { place };
@@ -63,11 +63,7 @@ export function build(P) {
     }
   });
   P.part('bridges', { near: 160, close: 20 }, (g) => {
-    // the deck reaches a metre onto the rock at both ends: the land is drawn too coarsely to meet it at a line
-    for (const [a, b, y] of BRIDGES) {
-      const k = 1 / hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) * k, v = (b[1] - a[1]) * k; // prettier-ignore
-      jetty(g, [[a[0] - u, a[1] - v], [b[0] + u, b[1] + v]], y + 0.12, 1.9, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
-    }
+    for (const b of BRIDGES) footbridge(P, g, b);
   });
   // ---- where one arrives: the hut of the park with a map, and the last place to eat ----
   P.roof(-176, 197, 168 + 90, 6.4, 8.4, P.ground(-176, 197) + 3.1);

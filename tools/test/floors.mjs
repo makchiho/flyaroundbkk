@@ -20,6 +20,7 @@ const AIRY = [
   [/^(forms|swatches)\//, 'a show of shapes and stuffs, nobody plays there'],
   [/\/(surf|foam|wake)/, 'foam on water'],
   [/\/lilies/, 'leaves on water'],
+  [/salt-pans\/crust/, 'wet salt at the edge of the brine, one wades through both'],
   [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
