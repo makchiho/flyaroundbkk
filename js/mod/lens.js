@@ -229,8 +229,9 @@ function mixLook() {
     }
   }
   // eyes used to the dark see little contrast (and little colour, see uRods)
-  look.con = lerp(look.con, 1.04, here.owl);
-  look.pow = lerp(look.pow, 0.98, here.owl);
+  // Under stars the film stays hard: a soft one makes the sky grey and drowns the Milky Way
+  look.con = lerp(look.con, 1.04, here.lid);
+  look.pow = lerp(look.pow, 0.98, here.lid);
 }
 
 // ---- passes ----

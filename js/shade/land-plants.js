@@ -254,6 +254,7 @@ void main() {
     N = normalize(N + (vein - .5) * .22 * seen * normalize(dFdx(vP) + 1e-6));
   }
   gWet = .35;
+  gLoc = byLamps(vP.xz);
   vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;

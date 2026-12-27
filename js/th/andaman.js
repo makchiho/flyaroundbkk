@@ -1,5 +1,6 @@
 // What the places on the Andaman coast have in common: sand that runs out under the water, foam round the rocks, boats that rock at their
 // ropes, ways on piles and rows of stalls. Heights are metres above the sea (`level: 0` in place.js).
+import { fishes } from './andaman-wall.js';
 import { boat } from './kit/town.js';
 import { COPY } from './kit/mats.js';
 import { within } from './karst-field.js';
@@ -301,7 +302,10 @@ function poster(g, dice) {
 export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
   let s = seed * 7919 + 13;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
-    h = 2.75, palm = roof ?? dice() < 0.55, wall = [0x8a6a48, 0x6f523a, 0x9a8058, 0x4f7f86, 0xb9a888][floor(dice() * 5)]; // prettier-ignore
+    h = 2.75, palm = roof ?? dice() < 0.55, plain = [0x8a6a48, 0x6f523a, 0x9a8058, 0x4f7f86, 0xb9a888][floor(dice() * 5)], // prettier-ignore
+    // three in five are painted, as everybody does who wants to be seen in such a row
+    wall = seed % 5 < 3 ? [0x2f9a98, 0xe0a63a, 0xd4684c, 0x3a78b0, 0x86bfa0, 0xe6dfce][seed % 6] : plain,
+    sea = sign && /DIVE|SNORKEL|KAYAK/.test(sign[1]);
   g.ink('teak', 0x8a7254, { q: 1, age: 0.6 }).box(0, -0.6, -d / 2, w, 0.85, d, { no: 'y' });
   g.ink('teak', wall, { age: 0.55 });
   g.box(0, 0.25, -d + 0.05, w, h - 0.25, 0.1).both((g) => g.box(w / 2 - 0.05, 0.25, -d * 0.62, 0.1, h - 0.25, d * 0.76));
@@ -372,9 +376,16 @@ export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
       g.ink('cloth', [0xd8a040, 0x9a3a4a, 0x3a7a78][k % 3]).box(x, 0.25, -d * 0.55, 0.9, 0.22, 2.0).ink('cloth', 0xf0ece0).box(x, 0.47, -d * 0.55 - 0.75, 0.5, 0.12, 0.34); // prettier-ignore
     }
   } else {
+    if (sea) {
+      // the wall behind is the sea itself, and a kayak hangs over the heads
+      const k = min((w - 0.4) / 5.6, 0.82);
+      g.at(0, 0.27, -d + 0.13, 0, k, (g) => fishes(g, 5.6, 2.95));
+      g.at(0, h - 0.62, -0.75, 90, 0.92, (g) => kayakIn(g, seed % 2 ? 0xe8842a : 0xd8c030));
+      g.ink('rope', 0xd8d0b8).both((g) => g.box(1, h - 0.45, -0.75, 0.02, 0.45, 0.02));
+    }
     g.ink('teak', 0x7a5a3a).box(0, 0.25, -1.1, w * 0.6, 0.95, 0.6).ink('teak', 0x5a3e26).box(0, 1.2, -1.1, w * 0.64, 0.05, 0.7, { under: true });
     // pictures of islands and prices on the wall
-    for (let k = 0, n = floor(w / 1.1) - 1; k < n; k++) g.at(-w / 2 + 1 + k * 1.1, 1.3, -d + 0.14, 0, 1, (g) => poster(g, dice)); // prettier-ignore
+    for (let k = 0, n = sea ? 0 : floor(w / 1.1) - 1; k < n; k++) g.at(-w / 2 + 1 + k * 1.1, 1.3, -d + 0.14, 0, 1, (g) => poster(g, dice)); // prettier-ignore
   }
   g.solid(true);
 }
@@ -434,7 +445,7 @@ export function lane(
           key = floor((run + m) / piece);
         (groups.get(key) || groups.set(key, []).get(key)).push(o);
         all.push(o);
-        if (night) P.lamp(x - nx * 0.6, y(x, z) + 2.4, z - nz * 0.6, COOL.has(sign[1]) ? night * 0.9 : night, COOL.has(sign[1]) ? 0xdcecff : 0xffd2a0, { r: 7 });
+        if (night) P.lamp(x - nx * 0.6, y(x, z) + 2.4, z - nz * 0.6, COOL.has(sign[1]) ? night * 0.55 : night, COOL.has(sign[1]) ? 0xdcecff : 0xffd2a0, { r: 7 });
       }
       free[side] = run + t;
     }
@@ -456,7 +467,7 @@ export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'co
     let t = left;
     for (; t < l; t += every * (0.6 + 0.8 * dice())) {
       const x = a[0] + ((b[0] - a[0]) * t) / l + (dice() - 0.5) * 2 * off, z = a[1] + ((b[1] - a[1]) * t) / l + (dice() - 0.5) * 2 * off; // prettier-ignore
-      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0 });
+      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0, roots: true });
     }
     left = t - l;
   }

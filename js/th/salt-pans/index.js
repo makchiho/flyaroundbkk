@@ -156,6 +156,9 @@ export function build(P) {
   );
   P.crowd(56, 74, 3, 5, { hours: [6, 17] });
   P.crowd(-20, 108, 3, 6, { hours: [6, 17] });
+  for (const [x, z] of mills) P.sound('wind pump', x, 1.5, z, { r: 50 });
+  P.sound('salt birds', 24, 1, 70, { r: 90 });
+  P.sound('salt birds', -30, 1, 130, { r: 90 });
   P.tree('coconut', 19, -3, 9, { lean: 40 });
   P.tree('coconut', 21, 8, 7);
   P.point({ id: 'yard', name: 'The salt yard', local: 'ลานเกลือ', x: 4.5, z: 6, r: 5, kind: 'view', about: 'A pan takes about four months. A cloud takes ten minutes.' }); // prettier-ignore
