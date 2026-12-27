@@ -354,7 +354,7 @@ export default [
         by: 'pickup',
         r: 20,
         time: 150,
-        goal: ['ลงเขาจากเบตง', 'Down the mountain from Betong'],
+        goal: ['ออกจากเบตง ลัดเลาะไปตามเขา', 'Out of Betong, through the hills'],
         music: 'relay',
         talk: [
           [['mek', 'โค้งนี้กลิ่นใบยาง โค้งหน้ากลิ่นขนมจีบ', 'This bend smells of rubber leaves. The next one, dumplings.', { at: 0.1 }]],
