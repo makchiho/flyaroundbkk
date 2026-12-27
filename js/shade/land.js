@@ -212,6 +212,7 @@ void main() {
   if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = smoothstep(.80, .58, N.y);
+  wetness *= smoothstep(.86, .95, N.y);  // water lies level; the map has a paddy or two on a cliff
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float lime = k == 13. ? 1. : smoothstep(.70, .52, N.y);
@@ -222,13 +223,17 @@ void main() {
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
     vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
-    c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .7);
+    float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
+    c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .25 + .45 * tile);
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
     vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
-    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - w2.a) * .10 - .03) * (rock ? 1. : .8);
+    // the first repeats after 26 m: from afar larger patches, which do not, decide
+    float g0 = mix(textureLod(tNoise, q.xy / vec2(233., 141.), max(lp - 7.4, 0.)).r, textureLod(tNoise, q.zy / vec2(233., 141.) + .7, max(lp - 7.4, 0.)).r, turn_);
+    g1.b = mix(mix(g0, g1.b, .3), g1.b, tile);
+    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - mix(.5, w2.a, tile)) * .10 - .03) * (rock ? 1. : .8);
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
@@ -236,7 +241,8 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  // (a cliff that the picture from space took for water, in its shade, is none)
+  bool river = near <= 0. && N.y > .85 && (k == 24. || (k == 9. && level.y < -400.));
   if (river && depth < -.02 && d < (level.y > -400. ? 2500. : 1000.)) {
     // the foot of the bank: marked as river, but already above the water. As water it would be a row of white teeth
     river = false;
