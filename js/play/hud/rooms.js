@@ -87,7 +87,7 @@ export function together(box, api) {
       .then((c) => c && doll.append(c))
       .catch(() => {});
     const name = el('p', {}, t('first_name') + ' ', el('b', { textContent: own(O.name) })),
-      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_leave')));
+      words = el('div', {}, text(t('first_figure')), name, text(t('first_text')), text(t('first_place')), text(t('first_leave')));
     const pick = el('div', { className: 'pick' }, word(t('first_yes'), () => done(false), 'main'), word(t('alone'), () => done(true))); // prettier-ignore
     box.replaceChildren(
       ...(O.invited ? [text(t('first_room'), 'lead')] : []),
