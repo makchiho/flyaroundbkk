@@ -285,6 +285,7 @@ function grounds(P) {
   P.walk([[-34, F, 1.5], [-12, F, 1.5], [-6, F, 5.5], [6, F, 5.5], [12, F, -1.5], [34, F, -1.5]], { width: 2, perMetre: 0.12 }); // prettier-ignore
   P.sound('surf', -30, -5, -66, { r: 80 });
   P.sound('surf', 60, -5, -40, { r: 70 });
+  P.sound('far sea', 10, -5, -90, { r: 130 }); // up to the deck from which one sees it first
   P.sound('birds', -30, 12, 44, { r: 50 });
   P.point({ id: 'temple', name: 'Sanctuary of Truth', local: 'ปราสาทสัจธรรม', x: 0, y: F, z: 9, r: 9, kind: 'view', about: 'All of it is wood, joined with pegs, dovetails and wedges. Its four wings look to the four sides and its carvings draw on the old stories of Siam, India, China and the Khmer.' }); // prettier-ignore
   P.point({ id: 'carvers', name: 'The carvers', local: 'ช่างแกะสลักไม้', x: -39, z: 39, r: 7, kind: 'view', about: 'Wood by the sea does not last for ever: what the salt and the rain have eaten is carved anew, year after year.' }); // prettier-ignore

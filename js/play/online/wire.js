@@ -41,7 +41,8 @@ export const BYE = {
   rooms: 4009,
 }; // rooms: there is no open world, only rooms
 export const WHY = ['yes', 'no', 'far', 'taken', 'gone', 'closed']; // of an ANSWER
-export const GAMES = ['goal', 'race', 'taxi', 'photo', 'convoy'];
+export const GAMES = ['goal', 'race', 'taxi', 'photo', 'convoy', 'evening']; // new ones at the end, and only for servers that say they know them (KNOWS)
+export const KNOWS = { world: 1, evening: 2 }; // the last byte of WELCOME, bits: there is an open world; evenings of a festival are passed on to the friends of a room
 export const OPS = ['offer', 'join', 'leave', 'start', 'mark', 'done', 'stop'];
 export const RIDERS = ['all', 'friends', 'none']; // whom I let sit with me
 export const HIDDEN = 64; // so many are remembered, the last ones

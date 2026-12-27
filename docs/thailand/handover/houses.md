@@ -160,7 +160,7 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
 - `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
 - Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
-- Weak: grass grows through the edge of a pool; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+- Weak: grass grows through the edge of a pool; no pool from the air beyond 110 m.
 
 ### Names, beds, and the eye in motion
 
@@ -252,3 +252,40 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   awnings, goods, tanks, fences, upright signs, light before doors) was drawn anywhere outside Bangkok, though one bumped into the fences.
 - Galleries of guest houses: `sky` just below 0 is daylight by day and lamplight after dark (shade.js, `eve`).
 - Walked from end to end at eye height: Hat Sai Kaeo (Samet), Pattaya Beach and Sunrise (Lipe), Ao Nang.
+
+## Things on slopes, lamps on the beach
+
+- `settle()` in `js/mod/signs.js` (only where `cell.wild`): fences, gates, tanks, drums, plants and goods stand on `cutLand()`, each piece by itself, so a fence
+  climbs in steps. What would tilt too much (`STANDS`, `GOODS`) or lies deeper than one reaches is left out; so is an awning a hillside grows into (`OUT`).
+- `m.place()` in mason.js is `put()` on the ground there; yards and shop fronts use it. Beds, the stains below drain pipes and the floors of car roofs run
+  down into the earth: the heights a near house knows lie five metres apart, the ground drawn is finer.
+- A condenser hangs on the piece of wall between two windows, in Bangkok too.
+- Strings of bulbs along the foot of a beach with houses behind it: `bulbs` in `js/th/beach/lay.js`, about 20 m apart, light in `js/th/beach/index.js`
+  through `roadside/glow.js` and `lights.js`; not on beaches made by hand.
+- Main thread, `Props` in this container: all 83 lists filled anew 0.3-2.5 ms, eye at rest or walking 0.01 ms, 16-41 lists drawn.
+- One call for several kinds is not worth it: each kind is a geometry of its own, and an instanced call has one. Merged into one, every
+  instance would run the vertices of all kinds; a multi-draw cannot give each kind its own first instance in WebGL2 without an extension few have.
+- Weak: goods outside shops on steep streets are fewer than on the flat; the table and the boxes of the roadside on Patong's steepest lane were seen from afar only.
+
+## Blocks of flats, backs, old ports
+
+- `entry.js`. Flats with galleries in the country: every fifth bay is a stair tower with a lattice, a way in, letter boxes and a guard's table; doors in a
+  colour against the wall; in just over half of those with six bays or more the first one or two bays below are a shop. `blockWall()` in low.js paints the same.
+- High rows (over 8.8 m) whose back looks on open ground have a way in there: porch, double door, letter boxes, a path, motorbikes under a roof; at the back
+  nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
+- `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the
+  town. The rule for merchants' houses fades out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
+  **Ranong has no tile in `th/map/`**: there are streets but no house in the whole town, only fields and wood.
+- `m.lamp(x, y, z, strength)` in mason.js: a lamp that lights the ground, as a pool of `js/th/roadside/glow.js` (key `house CELL SQUARE`), no draw call more.
+  Porches and the ways into stair towers have one.
+- Porches stand as far as near houses are built (110 m, 60 m on weak machines), without bikes and boxes further off, and come in with the grain of the rest.
+- Karaoke bars (trade 14) open by night only: `late` in `openAt()` and the same sum in `shopWall()`. After midnight a third stay open until dawn: neither
+  the worker nor the shader knows the hour, only how dark it is and how many lamps burn.
+
+![Takua Pa from the air and on foot, Trang, a back in Korat at 19:30: before on the left, after on the right](../shots/houses-ports.jpg)
+- Maeklong: `js/th/maeklong/ends.js` draws the free ends of its rows (frame, windows, side door, tin, crates). Ordinary rows of timber have boards at the
+  ends and the back as well, near (`side()`) and painted (`shopWall()`).
+
+![Nan, Korat, Maeklong: before on the left, after on the right](../shots/houses-doors.jpg)
+
+- Weak: no numbers on the doors.

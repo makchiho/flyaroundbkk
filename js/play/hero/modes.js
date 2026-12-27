@@ -152,7 +152,10 @@ const air = (m, p) => {
     rise = ss(0.3, 3.2, vy),
     fall = ss(-1, -6, vy),
     long = ss(0.7, 1.6, m.modeT) * ss(-6, -10, vy), // a real fall: arms beat about
-    top = 1 - max(rise, fall),
+    // only a step off something, or set down a little too high: arms stay by the sides and knees nearly straight until it becomes a fall
+    calm = m.leapt ? 0 : 1 - ss(0.3, 0.8, m.modeT),
+    wide = fall * (1 - calm),
+    top = (1 - max(rise, fall)) * (1 - 0.8 * calm),
     go = ss(1, 4, m.sp),
     t = m.time;
   m.free = true;
@@ -173,12 +176,12 @@ const air = (m, p) => {
     set(p, 'toe' + s, spin(X, 0.1 * rise));
     m.c.arm(p, s, {
       flex: 0.35 - k * 0.55 + 0.55 * rise + 0.25 * top - 0.1 * fall + long * 0.7 * sin(t * 9 + q),
-      out: 0.25 + 0.35 * top + 0.75 * fall + long * 0.3 * cos(t * 9 + q),
+      out: 0.25 - 0.13 * calm + 0.35 * top + 0.55 * wide + long * 0.3 * cos(t * 9 + q),
       roll: 0.2,
-      elbow: 0.75 - 0.25 * fall,
+      elbow: 0.75 - 0.25 * wide - 0.4 * calm,
     }); // prettier-ignore
-    set(p, 'clav' + s, spin(Z, q * (0.08 + 0.1 * fall)));
-    grip(p, s, 0.18 + 0.1 * top, { spread: 0.5 * fall });
+    set(p, 'clav' + s, spin(Z, q * (0.08 * (1 - calm) + 0.1 * wide)));
+    grip(p, s, 0.18 + 0.1 * top, { spread: 0.35 * wide });
   }
 };
 
@@ -205,7 +208,9 @@ const swim = (m, p, S) => {
     // on the surface the shoulders come up to breathe with every stroke
     tilt = go * (deep ? PI / 2 + clamp(climb, -1.3, 1.3) - 0.1 : 1.36 - 0.22 * pull) + rest * (1.32 + 0.05 * sin(m.time * 0.9));
   const surface = S.water ?? W.y + 0.25,
-    hips = deep ? W.y + 0.35 : surface - mix(0.49, 0.17 - 0.03 * pull, go) * W.k + 0.025 * sin(m.time * 1.7);
+    hips = deep
+      ? W.y + 0.35
+      : surface - mix(0.49, 0.17 - 0.03 * pull, go) * W.k + 0.025 * sin(m.time * 1.7) - 0.45 * (m.duck ?? 0);
   p.at = [0, (hips - W.y) / W.k - m.rest[0][1], -0.35 * lie];
   set(p, 'hips', euler(tilt, 0, -m.lean[1] * 0.8 + 0.04 * sin(m.time * 1.3)));
   back(p, -0.16 * go - 0.22 * pull * go + 0.05 * (1 - lie) - 0.12 * rest, 0.05 * sin(m.time * 1.1) * (1 - go), 0);
@@ -383,19 +388,19 @@ const ride = (m, p, S) => {
   let along = 0;
   if (driver && !door && V.grips && V.S?.bars?.w) {
     const [L, R] = V.grips.map(to);
-    along = -0.8 * atan2(L[2] - R[2], L[0] - R[0]) * (1 - over);
+    along = -1.1 * atan2(L[2] - R[2], L[0] - R[0]) * (1 - over);
   }
   back(p, (two ? 0.2 - lean * 0.35 : 0.2) * sat + b + up * (two ? 0.3 : 0.75) + 0.6 * bow, 0.42 * over + along, side * 0.6);
   // one sits so that the elbows stay bent: whoever is too far from the bar leans towards it (not while getting in through a door)
   if (driver && V.grips) {
     const far = (d) => {
       set(p, 'hips', euler(pitch + d, 0.05 * over, side * 0.4));
-      return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - 0.6; // prettier-ignore
+      return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - m.c.up - m.c.low - 0.075; // prettier-ignore
     };
     let d = 0;
     if (!door) {
       d = clamp(far(0) / 0.4, 0, 0.42);
-      d = clamp(d + far(d) / 0.4, 0, 0.42);
+      for (let n = 0; n < 3; n++) d = clamp(d + far(d) / 0.4, 0, 0.62);
     }
     // out of the door and in again it comes and goes by degrees
     m.bow = !door && (m.bow === undefined || S.enter) ? d : (m.bow || 0) + (d - (m.bow || 0)) * ease(9, dt);
@@ -474,10 +479,18 @@ const ride = (m, p, S) => {
         lets = V.free?.[i] || 0, // on the way to another place on the wheel
         was = takes < 1 && ARM.map((b) => [...get(p, b + s)]);
       let q = m.c.of(p, 'arm' + s).p,
-        ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]];
-      // hand and forearm decide about each other: a few rounds, each half way
-      for (let k = 0; k < 4; k++) {
-        const h = clasped(s, G, B, ahead, V.roll);
+        ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]],
+        push = 0,
+        slip = 0;
+      // hand and forearm decide about each other: a few rounds, each half way; where the arm is too short the shoulder comes forward
+      for (let k = 0; k < 8; k++) {
+        const h = clasped(s, slip ? G.map((v, o) => v + B[o] * slip) : G, B, ahead, V.roll),
+          o_ = m.c.of(p, 'arm' + s).p,
+          short = hypot(...h.wrist.map((v, o) => v - o_[o])) - (m.c.up + m.c.low) * 0.985;
+        push = clamp(push + short / 0.17, 0, 0.6);
+        // a small driver at full lock: the hand slides along the bar towards its middle
+        if (V.S?.bars?.w && push > 0.59) slip = clamp(slip + short * 0.8, 0, 0.1);
+        if (!door) set(p, 'clav' + s, spin([0, 1, 0], -push * e));
         m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along });
         q = m.c.of(p, 'fore' + s).p;
         ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));

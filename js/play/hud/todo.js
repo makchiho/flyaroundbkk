@@ -10,7 +10,7 @@ import { t, own, clock, metres, minutes, money } from './say.js';
 import { stamp, day } from './panes.js';
 import { land } from '../../land/index.js';
 import { standing } from '../../th/index.js';
-import { Finds, reading } from './finds.js';
+import { Finds, pieces, reading } from './finds.js';
 const { hypot } = Math;
 let H = null; // { me, S, ctx }
 export let jobs = null;
@@ -50,7 +50,7 @@ export function begin(h) {
       S.slip({ title: own(slip.title), rows, total: slip.pay ? money(slip.pay) : '' });
     },
   });
-  finds = new Finds({ standing, kept, today, found });
+  finds = new Finds({ standing, kept, today, found, more });
   jobs.add(rides);
   jobs.add(deliveries);
   play.on('bump', (p) => jobs.bump(p ?? 0.5));
@@ -104,8 +104,16 @@ function found(f, fresh) {
   }
   if (jobs.now) return; // somebody is talking from the back seat
   const words = [own(f.name), own(f.about)].filter(Boolean).join('. ');
-  H.S.line(fresh ? `${t('found')}: ${words}` : words, reading(words));
+  rest = pieces(fresh ? `${t('found')}: ${words}` : words);
+  say();
 }
+// what there is to say about it, a piece at a time for as long as one stays: a page of words would stand before the thing itself
+let rest = [];
+const say = () => {
+  const w = rest.shift();
+  if (w) H.S.line(w, reading(w));
+};
+const more = () => rest.length && !jobs.now && !H.S.busy() && say();
 /** What is written at the side while something is under way */
 export function atHand() {
   const j = jobs?.now;

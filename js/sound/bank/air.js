@@ -210,6 +210,16 @@ export const air = {
     return breathe(sr, r, 12, bed(sr, r, 12, white, ['band', 2300, 0.5]).map((d, c) => add(gain(d, 0.16), g[c], 0, 0.5)), 0.36);
   } },
   // on summits and high roofs: a moan that wanders
+  // wind across the mouths of holes in rock: a breath with hardly a note in it, now from this one, now from that
+  'wind.hollow': { loop: true, level: -37, ref: 6, reach: 160, make(sr, r) {
+    const sec = 14, n = sec * sr, d = new Float32Array(n);
+    for (const [f, q, w] of [[96, 5, 1], [141, 7, 0.8], [188, 8, 0.5], [420, 0.7, 0.35]]) {
+      const b = seam(pink((sec + 1) * sr, r), sr), p = r() * TAU, m = r.int(1, 3);
+      filterLoop(b, sr, 'band', f, q);
+      for (let i = 0; i < n; i++) { const u = (TAU * i) / n; d[i] += w * b[i] * (0.45 + 0.35 * sin(m * u + p) + 0.2 * sin(5 * u + 2 * p)); }
+    }
+    return d;
+  } },
   'wind.high': { loop: true, level: -32, make(sr, r) {
     return both(() => {
       const sec = 16, d = pink((sec + 2) * sr, r), k = [1, 2, 3, 5].map((q) => [q, r() * TAU]);

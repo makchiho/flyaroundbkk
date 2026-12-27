@@ -229,4 +229,13 @@ export const KINDS = [
   K('alms', 240, 50, { hours: [5.6, 8] }),
   K('schoolKerb', 300, 60, { wide: 2, lessons: true, hours: [6.5, 8.4, 14.8, 16.8] }),
   K('schoolRide', 260, 60, { lessons: true, hours: [6.6, 8.2, 15.1, 16.8] }), // of parents who bring their children
+  // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
+  K('deckLamp', 1100, 160, POLE),
+  K('overhead', 900, 190, { wide: 10, keen: 1.8 }),
+  K('soundWall', 700, 150, { wide: 2.2 }),
+  K('kmPlate', 260, 40),
+  K('tollRoof', 900, 180, { wide: 7 }),
+  K('tollBooth', 500, 120, { wide: 1.5 }),
+  K('tollArm', 420, 90, { wide: 4, keen: 2 }),
+  K('tollArmUp', 420, 90, { wide: 4, keen: 2 }),
 ];

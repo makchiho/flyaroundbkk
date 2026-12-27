@@ -122,7 +122,8 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - The people on the steps are groups (`seats` in index.js: `[x, y, z, turn, kind, group]`), kind 'child' sits lower or on a lap. Nobody lies back: the
   figure of the crowd has no such pose. Whoever is far off holds the lantern with the arms of `ACT.bowl` and looks after it with `ACT.strap`.
 - The other bank: a walk of brick at WALK along BRINK. The road right behind the brink brings a bank of its own along (js/cut.js: 1 m down for each 1.5 m
-  out, up to 16 m), which is drawn over whatever a place cuts out there; so the walk lies at the foot of that slope and not nearer. The flower market of Ton Lamyai is
+  out, up to 16 m), which is drawn over whatever a place cuts out there; so the walk lies at the foot of that slope and not nearer. Above the bridge `above(P)`: four stairs (UP) with landings, two boats with a lamp over the bow, lamps along the
+  road, on the festival lamps down the stairs. It is what the river postcard sees under the arch. The flower market of Ton Lamyai is
   not there: it lies on the near side, upstream of the bridge.
 - Lines in files of others for this: kit/parts.js (`lantern` round when close), kit/shade.js (sun through paper), kit/place.js and js/mod/people.js
   (`kind` in the rows of `seat`), sa-si/index.js (the offer).

@@ -6,6 +6,7 @@ import { G, GX, GY, S, Q, alt, renderer } from '../engine.js';
 import { hooks, later, spent, unseen } from '../hooks.js';
 import { O } from '../land/frame.js';
 import { land } from '../land/index.js';
+import { cutLand } from '../cut.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
@@ -677,6 +678,25 @@ const MODELS = {
     const f = (x0, x1, y0, y1, z, U) => uvq(b, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], U);
     b.ink(0xe6e9ea, KIT.plain).box(0, 0.1, 0.32, 0.72, 1.88, 0.6);
     b.ink(0x1c1e20, KIT.plain).box(0, 0, 0.32, 0.66, 0.1, 0.54);
+    // at the sides a print: one colour that swings up into another, and drops
+    for (const s of [-1, 1]) {
+      const p = (z, y, o = 0) => [s * (0.364 + o), y, z],
+        side = (...q) => uvq(b, ...(s > 0 ? q : q.reverse()));
+      b.ink(0x1f6f8f, KIT.plain);
+      side(p(0.6, 0.14), p(0.04, 0.14), p(0.04, 1.94), p(0.6, 1.94));
+      b.ink(0xe8c35a, KIT.plain);
+      side(p(0.6, 0.14, 0.003), p(0.04, 0.14, 0.003), p(0.04, 0.5, 0.003), p(0.6, 1.05, 0.003));
+      b.ink(0xf4f6f6, KIT.plain);
+      side(p(0.6, 1.05, 0.004), p(0.04, 0.5, 0.004), p(0.04, 0.58, 0.004), p(0.6, 1.2, 0.004));
+      for (const [z, y, q] of [[0.44, 1.5, 0.05], [0.28, 1.32, 0.035], [0.2, 1.62, 0.06]])
+        side(p(z + q, y, 0.004), p(z, y - q, 0.004), p(z - q, y, 0.004), p(z, y + q * 1.7, 0.004));
+    }
+    // at the back the coil, the motor behind slots, the cable
+    b.ink(0x4a4e50, KIT.plain).box(0, 0.75, 0.012, 0.6, 1.05, 0.012);
+    b.ink(0x1c1e20, KIT.plain).box(0, 0.12, 0.01, 0.62, 0.52, 0.016);
+    b.ink(0x8b9092, KIT.plain);
+    for (let i = 0; i < 5; i++) b.box(0, 0.18 + i * 0.09, 0, 0.56, 0.03, 0.012);
+    b.ink(0x141516, KIT.plain).rod([0.24, 0.3, 0], [0.3, 0.02, -0.02], 0.012, 0.012, 3);
     // the motor behind its grille, below the door
     b.ink(0x3a3d40, KIT.plain);
     for (let i = 0; i < 4; i++) b.box(0, 0.13 + i * 0.03, 0.625, 0.62, 0.014, 0.012);
@@ -958,7 +978,7 @@ const OUTSIDE = [
   ['cartons', 'shelf'],
   ['fruit', 'shelf', 'cartons'],
   ['rack', 'rack', 'dummies'],
-  ['fridge'],
+  [],
   [],
 ];
 const TINT = { fruit: 'pots', cartons: 'dress', fridge: 'heads', table: 'stools', tyres: 'stools', dummies: 'dress' };
@@ -1514,7 +1534,8 @@ function dressHouse(r, b, out) {
       );
     }
     if (beach || R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
-    const u = (R(i + 5) - 0.5) * w.l * 0.6,
+    // on the piece of wall between two windows, each in the middle of its bay
+    const u = bays > 1 ? ((1 + Math.floor(R(i + 5) * (bays - 1))) / bays - 0.5) * w.l : (R(i + 5) < 0.5 ? -1 : 1) * (w.l / 2 - 0.6),
       yaw = Math.atan2(w.nx, w.nz),
       x = w.x + w.nz * u,
       z = w.z - w.nx * u;
@@ -1581,6 +1602,34 @@ function dressHouse(r, b, out) {
       0.5,
     );
 }
+// What was put up for a house in the country goes up there with it, and what stands on the ground goes down to where that lies: the pieces of a fence
+// climb the slope in steps. Nobody keeps goods further below the door than one reaches, nor has an awning that a hillside grows into
+const STANDS = { fence: [1.2, 1.1, 2.5], gate: [1.75, 0.7, 1.5], tank: [0.4, 0.5, 2], drum: [0.3, 0.5, 2], plant: [0, 1, 1.5] }, // half its length, the most the ground may differ along it, and from the floor of the house
+  GOODS = [0.35, 0.3, 0.8],
+  OUT = { awning: 1.2, leanto: 1.2, balcony: 0.8, sign: 0.5 }; // how far from the wall
+function settle(k, l, from, floor) {
+  const [half, most, deep] = STANDS[k] || GOODS,
+    stands = STANDS[k] || WARES.has(k);
+  let to = from;
+  for (let q = from; q < l.length; q += 12) {
+    const x = l[q],
+      z = l[q + 2],
+      n = Math.sin(l[q + 3]),
+      c = Math.cos(l[q + 3]);
+    let y = l[q + 1] + floor;
+    if (k === 'spill') y = Math.min(y, cutLand(x + n * 1.5, z + c * 1.5) + 0.2);
+    else if (stands && l[q + 1] < 0.2) {
+      const a = cutLand(x + c * half, z - n * half),
+        b = cutLand(x - c * half, z + n * half);
+      y = Math.min(a, b);
+      if (Math.abs(a - b) > most || Math.abs(y - floor) > deep) continue;
+    } else if (OUT[k] && cutLand(x + n * OUT[k], z + c * OUT[k]) > y - 1.8) continue;
+    for (let j = 0; j < 12; j++) l[to + j] = l[q + j];
+    l[to + 1] = y;
+    to += 12;
+  }
+  l.length = to;
+}
 function dress(r, i) {
   const key = r.cell.key + '_' + i,
     out = {};
@@ -1592,8 +1641,7 @@ function dress(r, i) {
     const was = {};
     for (const k in prop) was[k] = out[k].length;
     dressOne(r, b, out);
-    // what was put up for a house on a hill goes up there with it
-    if (b.y) for (const k in prop) for (let q = was[k] + 1; q < out[k].length; q += 12) out[k][q] += b.y;
+    if (r.cell.wild) for (const k in prop) settle(k, out[k], was[k], b.y);
   }
   // the light of the lamps over the tables a guest house sets on the sand: dine() in js/th/houses/rules.js, dinner() in beach.js there
   const { dine = [] } = r.D;
@@ -1739,6 +1787,7 @@ export async function init(ctx) {
     });
   }
   prop.spill = new Props({
+    name: 'spill',
     geo: new THREE.BufferGeometry()
       .setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 1, -0.5, 0, 1]), 3))
       .setIndex([0, 2, 1, 0, 3, 2]),
