@@ -54,6 +54,11 @@ export const story = {
         arrive = 0.6;
       }
     }
+    // the opening flight, begun from the menu: whoever is on foot or at the wheel sits in the air first, or it would be over in the same frame
+    if (m.self && play.mode !== 'fly' && !(left?.i >= 4)) {
+      play.enter('fly', { sudden: true });
+      W.move(m.at, { ride: 'flytuk' });
+    }
     run = new Run(m, W, { book, from: left });
     W.beasts?.(m.steps);
     show();
