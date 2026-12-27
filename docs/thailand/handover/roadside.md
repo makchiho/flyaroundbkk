@@ -34,7 +34,7 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
 - Evening behind a beach: `bar` among the TRADES, strings of `bulbs` and `lightBox` where nothing else stands (`evening()` in `seafront.js`). A lamp with
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
-- `beachLamp`: lanterns on posts along the upper edge of the sand, some 20 m apart, 19 m from the water, in the resorts of `fishing.js` and wherever a cell has
+- `beachLamp`: a lantern on a post where a lane comes down to the sand (between them `houses` hangs `bulbs`, js/th/beach/lay.js), 19 m from the water, in the resorts of `fishing.js` and wherever a cell has
   two bars. `lamps()` in `terrain.js` finds the points (the tile knows the sand), `lanterns()` in `seafront.js` sets them within 60 m of a house.
 - Washing: `laundry`, `laundry2..4`, no two near each other alike (`rules.js`); as rain begins they are drawn as the empty `laundryRack` one after the other
   (`pile.indoors(share)`), and come out again when it has dried. What hangs on lines and balconies of houses is `houses`' and stays out.
