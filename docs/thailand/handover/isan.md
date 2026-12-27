@@ -90,6 +90,20 @@ The open height data have only the surface of the Mekong here, so the bed is wor
 
 ![The landing after dark](../shots/isan-7.jpg)
 
+### Phu Kradueng: Pha Lom Sak
+
+`js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
+
+- **From open data:** the viewpoint (the origin), the huts, the path, the line where the plateau breaks off (read by eye from the heights, one point in some 30 m).
+- **Guessed:** the slab and the pine in size and shape, every bed and block (`rim.js`), the height of the face (up to 40 m), what the huts look like.
+- The heights round the edge away. So the rock is a shell of its own over it, and the slope beneath is cut deeper by pads. `node tools/dev/isan/rim.mjs` works out `level`, `pads` and `clear` of `place.js`: run it again after every change of `rim.js` and copy its three lines.
+- The shell must lie closely on the soil where people walk (less than the 1.2 m of a step, `STEP_UP` in js/play/solid.js), or somebody who is set down on the soil walks on beneath the rock and into the mountain. `tools/dev/isan/floor.mjs` says in the game what the feet find.
+- A sheet whose rows meet in one point has a hole there for the feet: the top of the slab is therefore a grid.
+- **Weak:** the bedding waves a little too softly; where two parts of the rim meet, a faint upright line can be seen from afar. Whoever falls off gets up again in the forest, but there is no way back up on foot nearby. The rest of the plateau (camp, waterfalls, the other cliffs, the way up) is only land and forest.
+
+![Pha Lom Sak at sunset](../shots/isan-8.jpg)
+![The face](../shots/isan-9.jpg)
+
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.
