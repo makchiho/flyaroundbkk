@@ -219,8 +219,15 @@ export function flight(m, x, z0, w, y, dir, c = [0.42, 0.4, 0.37]) {
   return n;
 }
 export const risers = (h) => Math.max(2, Math.ceil(h / 0.21 - 0.01));
+// where stairs from height 0 of the frame meet the ground, which lies at `low` at its lowest: at(run) is the place of their foot, [x, z]
+export function meets(m, low, at) {
+  let y = low;
+  for (let i = 0; i < 6; i++) y = Math.min(-0.3, Math.max(low - 3, m.ground(...at(risers(-y) * 0.24), low) - 0.03));
+  return y;
+}
 // open stairs of timber or concrete from the ground at y0 up to y1, climbing towards -z; foot at z0; rails on both sides. Returns where they end
-export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid = false } = {}) {
+export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid = false, base = y0 } = {}) {
+  base = Math.min(base, y0);
   const n = risers(y1 - y0), // two at once must stay below the highest step one takes (STEP in js/play/walk.js)
     h = (y1 - y0) / n,
     end = z0 - n * run;
@@ -237,7 +244,7 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
       m.top(x - w / 2, x, z - run - 0.02, z, y).top(x, x + w / 2, z - run - 0.02, z, y);
       for (const e of [1, 2, 4, 7]) for (const [q, v] of [0.72, 0.66, 0.56].entries()) m.c[(at + e) * 4 + q] += (v * 255 - m.c[(at + e) * 4 + q]) * k; // prettier-ignore
     }
-    m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, y0, y, 1);
+    m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, base, y, 1); // base: the lowest ground, where the slope falls away under them
   }
   m.ink(c, solid ? M.yard : M.wood, solid ? 0 : 40, 24, 110);
   for (const s of [-1, 1]) {
