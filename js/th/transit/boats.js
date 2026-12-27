@@ -417,6 +417,42 @@ function speed(lod) {
   wake(S, 6, 1.4);
   return S;
 }
+// A long-tail: a slim wooden hull with a high stem, cloth over the benches, and at the stern the motor of a car on a pole, with its long shaft in the water
+function tail(lod) {
+  const S = new Shape(),
+    F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14], [6.1, 0.1, 0.05, 1.62, -0.04]]; // prettier-ignore
+  hull(S, F, { strake: 0.14, bottom: [K.wood, 0x5a3a24], side: [K.wood, WOOD], band: [K.paint, 0xffffff, { slot: 1 }] });
+  deck(S, F.slice(0, 5), 0.16, [K.wood, 0x9a7448], 0.08);
+  // sides seen from within
+  S.ink(K.wood, 0x9a6b3e);
+  for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[a[0], 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [b[0], 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
+  // the stem goes on upwards, with cloths tied round it for luck
+  S.ink(K.wood, 0x6e4526).pipe([[5.2, 0.95, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
+  [0xd8433b, 0xf0c23a, 0x2f8f5b].forEach((c, i) => S.ink(K.curtain, c).rod([6.28 + i * 0.14, 1.66 + i * 0.13, 0], [6.4 + i * 0.14, 1.77 + i * 0.13, 0], 0.13, { n: lod ? 5 : 8 })); // prettier-ignore
+  awning(S, -3.5, 2.9, 0.98, 2.12, 0.16, [K.curtain, 0xffffff, { slot: 2 }], { posts: 2.1, floor: 0.6, hem: 0.1, post: [K.wood, 0x7a5030], n: lod ? 4 : 6 }); // prettier-ignore
+  // the motor on its pole: shaft and propeller behind, the bar one steers with before it
+  S.ink(K.gear, 0x3a3d42).rod([-5.35, 0.66, 0], [-5.35, 1.02, 0], 0.06, { n: 6 });
+  S.ink(K.gear, 0x6d2f28).box(-5.75, 1.02, -0.2, -4.95, 1.42, 0.2);
+  S.ink(K.steel, 0xb9bcbd).rod([-5.7, 1.14, 0], [-9.3, -0.22, 0], 0.035, { n: 5 });
+  S.rod([-4.95, 1.2, 0.05], [-3.85, 1.26, 0.2], 0.022, { n: 5 });
+  if (lod < 2) {
+    S.ink(K.gear, 0x2b2d30).box(-5.55, 1.42, -0.12, -5.15, 1.58, 0.12, 'y').pipe([[-5.3, 1.3, -0.2], [-5.3, 1.35, -0.34], [-5.5, 1.75, -0.36]], 0.03, 5); // prettier-ignore
+    const seats = [{ hip: [-4.3, 0.65, -0.3], f: 1, side: 0, crew: true }]; // who steers is the first
+    for (let i = 0; i < 6; i++) {
+      const x = -3 + i * 0.98;
+      S.ink(K.wood, 0xa87a48).box(x - 0.18, 0.5, -0.86, x + 0.18, 0.55, 0.86);
+      if (!lod) S.ink(K.wood, 0x7a5030).box(x - 0.03, 0.16, -0.7, x + 0.03, 0.5, -0.6, 'yY').box(x - 0.03, 0.16, 0.6, x + 0.03, 0.5, 0.7, 'yY'); // prettier-ignore
+      for (const s of [1, -1]) seats.push({ hip: [x, 0.65, s * 0.5], f: 1, side: 0 });
+    }
+    S.ink(K.wood, 0xa87a48).box(-4.5, 0.5, -0.7, -4.1, 0.55, 0.7);
+    S.seats = seats;
+    // jackets under the cloth, an anchor stone and a coil of rope in the bow
+    if (!lod) for (const x of [-2.4, -0.4, 1.6]) S.ink(K.curtain, 0xe2711d).box(x, 1.98, -0.5, x + 0.5, 2.06, 0.5); // prettier-ignore
+    S.ink(K.gear, 0xb79a5f).wheel(4.1, 0.24, 0, 0.14, 0.24, { n: 9, hub: 0.1 });
+  }
+  wake(S, 5.6, 0.9);
+  return S;
+}
 // A pontoon with its roof: where the boats lie. z towards the land; the boat lies at z = 0
 export function pier(o) {
   const S = new Shape(),
@@ -565,5 +601,6 @@ export const BOATS = {
   cross: { make: cross, half: 7.2, pitch: 14.6, side: 2.6, floor: 0.7, door: [3.6, 2.1], walk: [[-6.2, -1.7, 4, 1.7, 0.7]] }, // prettier-ignore
   car: { make: car, half: 30, pitch: 62, side: 7.6, floor: 6.15, door: [-20, 5], walk: [[-29, -1, -16.3, 1, 6.15], [-29, -6.9, -28.2, 6.9, 6.15], [-29, 6.2, 16.5, 6.9, 6.15], [-29, -6.9, 16.5, -6.2, 6.15], [14.7, -6.9, 16.6, 6.9, 6.15]] }, // prettier-ignore
   ferry: { make: ferry, half: 16.5, pitch: 33, side: 3.6, floor: 4.32, door: [-14.6, 2.4], walk: [[-15, -2.7, -14.2, 2.7, 4.32], [-15, -0.35, 3, 0.35, 4.32]] }, // prettier-ignore
+  tail: { make: tail, half: 5.8, pitch: 13, side: 1, floor: 0.16, door: [3.2, 0.7], walk: [[-3.6, -0.14, 3.9, 0.14, 0.16]] }, // prettier-ignore
   speed: { make: speed, half: 6, pitch: 13, side: 1.9, floor: 0.55, door: [3.2, 1.0], walk: [[-4.4, -0.9, 3.4, 0.9, 0.55]] }, // prettier-ignore
 };

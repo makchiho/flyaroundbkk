@@ -179,3 +179,11 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
   They all show line 47, as the old bus does. Nobody stands in the aisle yet. Asked to stop, got out and seen it drive off with the keys only.
 - Wheels of road vehicles have tyres now (`seed: 1` with `K.wheel` in skin.js); before, the old bus and the coach ran on railway wheels.
 - Whoever gets off in the street is set down over the kerb if it is within 6.5 m and as high as the road (`ashore` in street.js); on the carriageway passing motorbikes pushed one along.
+- **Nobody gets from a platform onto the rails** (`transit-edges.mjs`: somebody walks, climbs and falls everywhere they can at all 138 stations). The barrier looks 1.4 m high and stops one up to 2.6 m, or it would be climbed. At curved stations floor, barrier and walls are solid in pieces of 10 m that follow the curve (`solid()` in halls.js).
+- **A train never goes through a player**: `aside.js`. Five seconds before it comes one walks off the track, in the last two one is set beside it, whatever key is held. Tried on the ground at Ban Chimphli, standing still and running back. On viaducts nobody can stand on the track: whoever falls there falls through to the storey below or the street. Maeklong has its own. Who sits in a car on the rails is not looked after.
+- `first` in `HANDS`: at Hua Lamphong the longest train stops three metres from the buffers; a railcar, which is shorter, about 34 m, because all trains of a line share one place for their middle.
+- Aboard, the eyes sit 16 cm before the neck (`FORE` in ride.js): one's own shoulders filled the lower edge of the picture.
+- `tail` in boats.js is a long-tail. `cheowlan`: from the dam to the raft houses, the way found by a search over the lake that keeps off the shores. `similan` goes on from Ko Miang to Donald Duck Bay; that end was drawn by hand on the coarse land, for the survey has no tile there: run transit_piers.mjs when it comes, and look.
+- A pier inland is built only once its land has come (`known` in afloat.js): before, that of the lake lay 85 m under water. Boats of other lakes and rivers go the same way.
+- js/sound/metro.js gets what it needs from `rows()` in index.js (`mine`, `due`, `since`).
+- Postcards 23 to 26: the platform of Nana at 17:15, the city from the train, the viaduct from the air, the long-tail on Cheow Lan.
