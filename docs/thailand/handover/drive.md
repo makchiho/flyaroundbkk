@@ -20,6 +20,8 @@ parking, getting out and the next scooter work in Yaowarat; nobody has yet held 
 
 ## How to look at it
 From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a free machine.
+- `node tools/test/ride-page.mjs` (1 min): the whole page without a card; into four vehicles and out, by name and with the key. Fails on any error and on
+  any picture in which the player is missing
 - `node tools/test/getin.mjs` gets into four vehicles, drives, gets out: the whole mode without a picture. Run it after every change to drive.js
 - `node tools/test/drive.mjs` physics, says `all well`. Also run `walk.mjs` and `solid.mjs`, they share files with us
 - `node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/getin.mjs` walk to a parked car, in, off. Same way: `all.mjs` every land vehicle,

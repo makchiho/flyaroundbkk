@@ -86,7 +86,7 @@ export const KIND = {
   hornbill: { p: (s, x) => (x.wild ? 0.14 * s.forest * s.forest : 0), n: [2, 2], air: 'cross', up: [22, 34], sight: 700, seen: (h) => from(h, 6, 18) > 0.3 },
   butterfly: { p: (s) => 0.35 * s.forest + 0.6 * s.lawn + 0.6 * (s.shrub + s.orchard + s.grass) + 0.2 * s.town, n: [3, 9], air: 'flutter', up: [0.3, 1.8], sight: 45, looks: ['butterfly', 'white', 'blue', 'white'], seen: (h, x) => from(h, 7.5, 17.3) > 0.2 && x.rain < 0.1 },
   dragonfly: { p: (s) => 0.7 * (s.paddy + s.marsh) + ss(0.02, 0.2, s.fresh) * 0.6, n: [4, 10], air: 'dart', up: [0.5, 2.2], sight: 40, seen: (h, x) => from(h, 7, 18) > 0.2 && x.rain < 0.1 },
-  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [24, 60], air: 'glow', up: [1.2, 6.5], sight: 140, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
+  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [90, 180], air: 'glow', up: [1.2, 6.5], sight: 260, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
   bat: { p: (s) => 0.3 * (s.crop + s.paddy + s.orchard + s.fresh) + 0.2 * s.town, n: [2, 6], air: 'hawk', up: [5, 16], sight: 110, seen: (h, x) => from(h, 18.3, 5.6) > 0.2 && x.rain < 0.3 },
   // ---- in the water ----
   school: { p: (s, x) => (x.site('catfish') ? 1 : ss(0.03, 0.4, s.water) * 0.95), n: [14, 40], swim: true, sight: 55 },
@@ -256,8 +256,9 @@ export const holds = (h, w) =>
         (!i || h.way[i - 1][3] || h.K.flies || w.free(h.way[i - 1][0], h.way[i - 1][1], a[0], a[1]))),
   );
 function perches(h) {
-  const L = h.site.perch;
-  for (let k = 0; k < min(14, L.length); k++) h.way.push([...L[floor(dice(h.seed, 23, k) * L.length)]]);
+  // every perch once, in an order of their own: two never sit on one
+  h.way.push(...h.site.perch.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
+  h.n = min(h.n, h.way.length);
   h.jumps = true;
   return true;
 }
@@ -317,7 +318,7 @@ export function where(h, m, T, hour, x, out = {}) {
 }
 function place(h, m, k, out) {
   const { K, way, seed } = h;
-  let w = h.jumps ? way[(k + m * 5) % way.length] : way[chain(k, way.length)];
+  let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;
   if (bath) w = h.bath;

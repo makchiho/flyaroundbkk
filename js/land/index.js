@@ -206,5 +206,4 @@ Object.assign(land, {
   stream: (eye, focus) => show?.follow(eye, focus),
   draw: (ctx) => show?.draw(ctx),
   busy: () => !!show?.busy(),
-  left: () => show?.left?.() || 0, // pieces of ground on their way
 });
