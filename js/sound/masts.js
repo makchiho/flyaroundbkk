@@ -1,15 +1,16 @@
 // The loudspeakers of the villages: at six in the morning and at six in the evening a short tune, and the headman murmurs the news. All masts
 // say the same at the same time, but the sound needs its three seconds a kilometre: so each word comes again from further away, and again.
 //   programme(turn) -> [[seconds, name, k], ...]   what is said in that turn of TURN seconds: alike for all players
-//   on(hour)                                       whether it is the time for it
-//   new Masts(desk, toScene)   .look(ear, E, N, t, hour, masts)   twice a second; masts: Map(cell -> [{ E, N, y }]) of js/th/roadside
+//   on(hour, late)                                 whether it is the time for it; late: hours by which a place has its morning begin later
+//   new Masts(desk, toScene)   .look(ear, E, N, t, hour, masts, quiet)   twice a second; masts: Map(cell -> [{ E, N, y }]) of js/th/roadside;
+//                                  quiet: { late, gain } where a place wants the dawn for itself, P.sound('soft masts', ...)
 import { dice } from '../play/online/clock.js';
 const { hypot, abs, floor, cos, sin, PI } = Math;
 const AHEAD = 0.6,
   FAR = 2000, // metres
   AIR = 343;
 export const TURN = 80;
-export const on = (hour) => [6, 18].some((h) => hour >= h - 0.005 && hour < h + 0.2);
+export const on = (hour, late = 0) => [6 + late, 18].some((h) => hour >= h - 0.005 && hour < h + 0.2);
 export function programme(turn) {
   const out = [[2, 'mast.tune', floor(dice(turn, 1) * 3)]];
   let at = 8;
@@ -38,10 +39,10 @@ export class Masts {
     }
     return out;
   }
-  look(ear, E, N, t, hour, all) {
+  look(ear, E, N, t, hour, all, { late = 0, gain = 1 } = {}) {
     const from = this.from ?? t;
     this.from = t + AHEAD;
-    if (!all?.size || !on(hour) || abs(t + AHEAD - from) > 4) return;
+    if (!all?.size || !on(hour, late) || abs(t + AHEAD - from) > 4) return;
     const turn = floor(t / TURN);
     let L = null;
     for (const k of [turn, turn + 1])
@@ -50,7 +51,7 @@ export class Masts {
         if (when < from || when >= t + AHEAD) continue;
         for (const m of (L ??= this.near(E, N, all))) {
           const [x, z] = this.toScene(m.E, m.N);
-          this.desk.shot(name, { x, y: m.y, z, k: which, delay: when - t + m.d / AIR, patience: 4, vary: 0 });
+          this.desk.shot(name, { x, y: m.y, z, gain, k: which, delay: when - t + m.d / AIR, patience: 4, vary: 0 });
         }
       }
   }

@@ -10,7 +10,7 @@ import { CHUNKS } from './chunks.js';
 /** what is hard of a part or a copy. solid: all of it, 'floor': it carries but stops nobody, false: only its paving carries */
 export function hitsOf(g, solid, stands) {
   if (solid === 'floor') g.tread = [[0, g.i]];
-  return (solid && solid !== 'floor') || g.tread.length ? solids(g, stands, !solid || solid === 'floor') : null;
+  return (solid && solid !== 'floor') || g.tread.length || g.bars.length ? solids(g, stands, !solid || solid === 'floor') : null;
 }
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {

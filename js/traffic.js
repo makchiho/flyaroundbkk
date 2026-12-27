@@ -109,7 +109,9 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
-          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked')) out.pop(); // only now: the dice of all the others must not change
+          const v = out[out.length - 1]; // where it stands counts too, not only the middle of its road: else it sticks in the wall of a temple
+          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked') || !kept(v.x + O.x, -v.z - O.z, 'parked'))
+            out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }

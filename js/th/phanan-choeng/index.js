@@ -155,7 +155,7 @@ export function build(P) {
     P.paving(g, [...ragged([-84, 20.4], [-84, -39], 0.9, 5), [-66, -38.6], [-65.6, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
     P.paving(g, [[-64, 20.4], [34, 19.4], ...ragged([34, 36.6], [-40, 38.4], 0.9, 6), [-62, 34]], { mat: 'slabs', colour: 0xa99c8a, ink: { age: 0.65 }, lift: 0.05, cell: 10 }); // prettier-ignore
   });
-  flags(P, 'flagstones', WALKS, 2.6, { seed: 3 });
+  flags(P, 'flagstones', WALKS, 2.6, { seed: 3, wear: 0 });
   P.part('wall', { near: 160 }, (g) => {
     const o = { h: 1.7, t: 0.45, coping: 'tile', tile: 0xb0562c, posts: 5, ink: { age: 0.35 } };
     precinct(P, g, [[6, 18.7], [32.1, 18.4], [34.1, -40.7], [-67.7, -38.4], [-66.9, -6.2]], o); // prettier-ignore

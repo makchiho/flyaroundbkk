@@ -150,8 +150,9 @@ const TRADE = {
   grill: fry(0.55), balls: fry(0.45), fried: fry(0.9), squid: fry(0.6), roti: fry(0.7), insects: fry(0.5), noodle: { on: ['fry', 0.25], do: ['wok.clank', 8, 0.6] }, curry: { do: ['wok.clank', 14, 0.5] },
   somtam: { do: ['mortar', 6, 0.9] }, fruitcart: { do: ['knife', 7, 0.8] }, fruit: { do: ['vendor.call', 34, 0.7] }, coconut: { do: ['knife', 13, 1.1] }, veg: { do: ['vendor.call', 41, 0.6] }, fish: { do: ['knife', 9, 1] },
   drinks: { do: ['bottles', 17, 0.6] }, bottles: { do: ['bottles', 26, 0.5] }, clothes: { do: ['vendor.call', 47, 0.6] }, shop: { on: ['aircon', 0.8], do: ['shop.door', 38, 0.7] }, taxi: { do: ['talk.man', 14, 0.6] },
-  coffee: { do: ['bottles', 21, 0.4] }, trinkets: { do: ['talk.woman', 25, 0.6] },
+  coffee: { do: ['bottles', 21, 0.4] }, porridge: { on: ['pot.simmer', 1], do: ['ladle.pot', 11, 0.8] }, dough: { on: ['fry', 0.9], do: ['wok.clank', 19, 0.3] }, oldcoffee: { on: ['radio.news', 1], do: ['glass.stir', 9, 0.9] }, trinkets: { do: ['talk.woman', 25, 0.6] },
 };
+const keyOf = (s) => s.id + s.sells; // a cart can have another trade in the morning
 export class Stands {
   constructor(desk) {
     Object.assign(this, { desk, on: new Map(), busy: [] });
@@ -163,12 +164,12 @@ export class Stands {
     const steady = all.filter((s) => TRADE[s.sells].on).slice(0, 2);
     for (const s of steady) {
       const [name, gain] = TRADE[s.sells].on;
-      if (!this.on.has(s.id))
-        this.on.set(s.id, new this.desk.Loop(name, { x: s.x, y: s.y + 0.9, z: s.z, gain, rise: 0.8, k: floor(s.x) & 7 }));
-      this.on.get(s.id).set({ x: s.x, y: s.y + 0.9, z: s.z });
+      if (!this.on.has(keyOf(s)))
+        this.on.set(keyOf(s), new this.desk.Loop(name, { x: s.x, y: s.y + 0.9, z: s.z, gain, rise: 0.8, k: floor(s.x) & 7 }));
+      this.on.get(keyOf(s)).set({ x: s.x, y: s.y + 0.9, z: s.z });
     }
     for (const [id, l] of this.on)
-      if (!steady.some((s) => s.id === id)) {
+      if (!steady.some((s) => keyOf(s) === id)) {
         l.stop(1);
         this.on.delete(id);
       }

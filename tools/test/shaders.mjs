@@ -350,9 +350,17 @@ async function drive({ city, country, brief, skins, mains }) {
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
       new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      const { Rocket } = await import('/js/play/missions/rocket.js');
+      new Rocket(E, null, {}); // the smoke of the rain festival's rocket
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
+      (await import('/js/th/erawan-falls/mist.js')).mist(
+        { id: 'mist', look: materials('mist'), pose() {} },
+        [[0, 0, 0, 1, 0, 1]],
+        [[0, 0, 0, 1]],
+      );
+      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
       (await import('/js/th/animals/smoke.js')).init();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);

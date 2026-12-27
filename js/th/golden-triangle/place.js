@@ -107,7 +107,7 @@ export const place = {
     { poly: [[-60, -31], [-60, 12], [-40, 24.6], [-20, 32], [8, 33], [30, 24], [46, 9], [44, -30], [34, -27], [12, -15], [-1, -11], [-15, -11], [-35, -17]] }, // prettier-ignore
     { poly: [[-104, -24], [-104, -2], [-83, -2], [-83, -24]] }, // prettier-ignore
     { poly: [[108, -192], [108, -172], [128, -172], [128, -192]] }, // prettier-ignore
-    { poly: [[10, -148], [48, -156], [56, -112], [18, -104]], roads: true }, // prettier-ignore
+    { poly: [[10, -148], [48, -156], [56, -112], [18, -104]], roads: true, parked: true }, // prettier-ignore
   ],
   replaces: [
     'Golden Triangle',

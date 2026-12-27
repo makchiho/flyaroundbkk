@@ -1,5 +1,5 @@
-// The world of the other players is full, slow, forbidden, or breaks off in the middle: the game goes on alone, without a word and without an
-// error, and does not knock like mad. The real page side (online-page.mjs) with connections that behave badly. 16 seconds, no server.
+// The world of the other players is full, slow, forbidden, or breaks off in the middle: the game goes on alone, with a word only to somebody
+// who was not alone, and without an error, and does not knock like mad. The real page side (online-page.mjs) with connections that behave badly. A minute, no server.
 // node tools/test/online-gone.mjs [one of the cases]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -16,6 +16,10 @@ const HOW = {
   rooms: { state: 'rooms', most: 1 }, // there is no open world
   flood: { state: 'down' },
   rubbish: { state: 'on', wait: 3000 }, // it lets me in and then sends nonsense
+  slow: { state: 'on', wait: 26000, words: [/line is slow/, /with the others again/] }, // nothing comes for twenty seconds, then it goes on
+  dead: { state: 'on', wait: 52000, words: [/line is slow/, /with the others again/], least: 2 }, // nothing comes any more, and nobody says so: a new line
+  still: { state: 'on', wait: 26000 }, // nobody moves, but the line is well
+  left: { state: 'down', wait: 11000, words: [/line to the others is gone/], most: 7 }, // breaks off and stays so
   dies: { state: 'down', wait: 6000 }, // breaks off while I sit on somebody's back seat
 };
 const how = process.argv[2];
@@ -59,6 +63,7 @@ class Socket {
   }
   give = (o) => this.onmessage?.({ data: o.done().buffer });
   send(b) {
+    if (b === 'p' && how === 'still') return void this.onmessage?.({ data: 'q' });
     if (typeof b === 'string' || b[0] !== M.HELLO || how === 'silent') return;
     if (BYE[how]) return setTimeout(() => this.end(BYE[how], how === 'day' ? String(Date.now() + 3600e3) : ''), 20);
     const now = Date.now();
@@ -74,6 +79,9 @@ class Socket {
     const look = { name: [0, 0, 7], lang: 'en', riders: 0, kind: 0, colour: 0x3060b0, variant: 0, tone: 0, seed: 0.3, look: [] };
     this.give(writeLook(new Out().u8(M.LOOK).u8(2).u32(99).u8(0), look));
     this.give(writeMove(new Out().u8(M.MOVE).u8(2), { ...EMPTY, t: now, E: 2, N: 0, vN: 5, mode: MODE.drive, bits: BIT.ground }));
+    if (how === 'slow') setTimeout(() => this.give(writeMove(new Out().u8(M.MOVE).u8(2), { ...EMPTY, t: Date.now(), E: 2, N: 30, mode: MODE.drive, bits: BIT.ground })), 23000); // prettier-ignore
+    if (['slow', 'still', 'dead'].includes(how)) return;
+    if (how === 'left') return setTimeout(() => ((gone = true), this.end(1006)), 2500);
     setTimeout(() => this.give(new Out().u8(M.SEAT).u8(1).u8(2).u8(1)), 600);
     setTimeout(() => ((gone = true), this.end(1006)), 2500);
   }
@@ -112,10 +120,12 @@ const before = S.N;
 for (let i = 0; i < 60; i++) G.step(1 / 60);
 assert(Math.abs(S.N - before - 1.4) < 0.01, 'I cannot walk on');
 if (how !== 'rubbish') {
-  assert.deepEqual(G.hints, [], 'a word about it: ' + G.hints);
+  const { words = [] } = HOW[how];
+  assert(G.hints.length === words.length && words.every((w, i) => w.test(G.hints[i])), 'words: ' + G.hints.join(' | '));
   assert.deepEqual(said, [], 'an error: ' + said[0]);
 }
 assert(asked <= (HOW[how].most ?? (how === 'dies' ? 6 : 4)), `knocked ${asked} times in ${(long / 1000).toFixed(0)} s`);
+assert(asked >= (HOW[how].least ?? 1), 'no new line');
 took.sort((a, b) => a - b);
-console.log('ok  ', how.padEnd(10), 'I walk on alone;', online.state.padEnd(7), 'asked', asked, 'times in', (long / 1000).toFixed(0) + (how === 'rubbish' ? ' s,' : ' s, no word, no error,'), took[took.length >> 1].toFixed(2), 'ms a picture'); // prettier-ignore
+console.log('ok  ', how.padEnd(10), 'I walk on alone;', online.state.padEnd(7), 'asked', asked, 'times in', (long / 1000).toFixed(0) + (how === 'rubbish' ? ' s,' : ' s, ' + (G.hints.length || 'no') + ' words, no error,'), took[took.length >> 1].toFixed(2), 'ms a picture'); // prettier-ignore
 process.exit(0);
