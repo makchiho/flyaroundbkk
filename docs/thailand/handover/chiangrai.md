@@ -148,3 +148,12 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The sea of mist is the sky's own (`js/sky/mist.js`), it comes by itself only on some cool mornings. For pictures: `W.set('live', true); Object.assign(W.force, { mist: 0.9, cover: 0.1 })` in the game, 7:00 to 7:10. The bench has none.
 - Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, night, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
 - `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, both from the game with the mist switched on.
+
+## Su Tong Pae (`js/th/su-tong-pae/`)
+- `line.js` holds the line of the bridge from the open map and the height of its floor. The last stretch, bend to hill, is drawn as one straight line (at most 1.3 m off the map), because `P.file` walks monks only from one point to one other.
+- The fields are the game's own: `ground: kind 5` over VALLEY, trees and houses cleared with `grass: true`. Water, stubble and young rice come from js/land by field. The stream under the bridge was in the game's land already.
+- Sourced: line, steps, places of the small houses, 2 m wide, floor of bamboo on given posts that are all different, about seven monks at six in the morning, golden image in the Burmese manner in a hall on the hill, open since 2012, a coffee shop at the temple end. The articles say 500 to 600 m; the map's bridge is 303 m, 421 m with the way up as walked.
+- Guessed: rail, shelter at the bend, flags, boards, the shape of the hall (the kit of Chong Klang, made smaller), huts of the monks, height of the floor (some 1.5 m over the fields).
+- The monks go from 5:42 to 7:36, a little later than told, because in December it is light only then.
+- Walked in the game from the lane to the image, nothing stuck. Seen at 6:42, 7:03, 7:12, 9:00, 17:36 (emulated phone), 21:00. Not seen: rain, a real phone.
+- `chiangrai-20.jpg` monks on the bridge 7:03 (16, -8, bearing 63), `chiangrai-21.jpg` the arrival 7:12, both from the game.
