@@ -79,11 +79,11 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
 11. `crowns()` in height.js works across tile edges now; measured by numbers, not looked at there.
 
-12. Flooded terraces on a slope look folded from some 60 m on: the mesh there is wider than their steps (country metres -245450, 491500, looking 260).
+12. Flooded terraces on a slope: level since their steps are counted by `stair()` (height.js), but from some 60 m on a far edge still zigzags: the mesh there
+    is wider than their walls (country metres -245450, 491500, looking 260).
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
-15. Rice standing in water near Pai (-222063, 614508, looking 110) has humps of pale water between the blades.
 
 ## Decisions, and roads not to walk again
 
@@ -152,6 +152,8 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   in the water's own program does it find the exact place and give walls the colour of rock (`WALLS`). Its ray must tilt as little as `mirrored()`
   does (`Rh`), or the trees on a rim lie in the lake without the wall. Phones do not look at all (`uHills` 0): there the trees still float.
 - Compile times scatter by a tenth and by the hour: compare in turns, six rounds, never with yesterday's number.
+- Never let the height of a step change with the place when steps are counted from the sea (`stair()`): 500 m up it tilts every terrace. And never average two
+  level things: between wide steps and terraces there is a bank (`steep`).
 - The photographs are shares of their own mean: brown earth in a green one is pink (`pale`, for SPROUTS).
 - A program asked for only at some places never comes by in tools/test/shaders.mjs: make it there by hand (`atOnce()` of js/land/patch.js).
   `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
