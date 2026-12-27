@@ -135,6 +135,7 @@ export function build(P) {
   // ---- the halls behind: roofs over rows of tables ----
   const HALLS = [[-24, -22, 17, 66], [23.5, -41, 24, 35], [-25, 66, 19, 60]]; // prettier-ignore
   const TABLES = HALLS.flatMap(([x, z, w, l], k) => Array.from({ length: floor((l - 6) / 4.4) * 2 }, (_, i) => { const r = dice(k * 50 + i); return { k, x: x + (i % 2 ? 1 : -1) * w * 0.23, z: z - l / 2 + 4 + floor(i / 2) * 4.4, b: floor(r() * 6) }; })); // prettier-ignore
+  HALLS.forEach(([x, z, w, l]) => P.roof(x, z, 0, w, l, 4.1));
   P.part('halls', { near: 110, close: 0 }, (g) =>
     HALLS.forEach(([x, z, w, l], k) => {
       P.paving(g, [[x - w / 2, z - l / 2], [x + w / 2, z - l / 2], [x + w / 2, z + l / 2], [x - w / 2, z + l / 2]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.05 }); // prettier-ignore
@@ -414,17 +415,17 @@ function boats(P) {
       if (b.shade) U.set(b.top, [x + s * MAST, bob + 1.77, z + c * MAST, turn, [1.02, 0.34, 1.02], b.shade]);
       b.fires.forEach(([d, y], k) => air?.set(b.smoke + k, x + s * d, WATER + y, z + c * d, ...V[i]));
       stroke(i, x, z, turn, 0);
-      if (folk && near) folk.sit(P, x + s * SEAT, bob + SEAT_Y - 0.02, z + c * SEAT, turn, i + 1, folk.seller(i + 1));
+      if (folk && near) folk.sit(P, x + s * SEAT, bob + SEAT_Y - 0.02 - folk.LAP, z + c * SEAT, turn, i + 1, folk.seller(i + 1));
     });
     visitors.forEach((v, i) => {
       const [x, z, turn, s, c] = go(v, under.length + i);
       F.set(i, [x, WATER, z, turn, 1, v.colour]);
       stroke(under.length + i, x, z, turn, -1.05);
       if (!folk || !near) return;
-      folk.sit(P, x + s * -3.1, WATER + 0.42, z + c * -3.1, turn, 40 + i, folk.seller(40 + i));
-      BENCHES.forEach((b, k) => { for (const e of [-0.21, 0.21]) { const n = 60 + i * 10 + k * 2 + (e > 0 ? 1 : 0); if ((k * 2 + i + (e > 0 ? 1 : 0)) % 5) folk.sit(P, x + s * b + c * e, WATER + 0.28, z + c * b - s * e, turn, n, folk.guest(n)); } }); // prettier-ignore
+      folk.sit(P, x + s * -3.1, WATER + 0.42 - folk.LAP, z + c * -3.1, turn, 40 + i, folk.seller(40 + i));
+      BENCHES.forEach((b, k) => { for (const e of [-0.21, 0.21]) { const n = 60 + i * 10 + k * 2 + (e > 0 ? 1 : 0); if ((k * 2 + i + (e > 0 ? 1 : 0)) % 5) folk.sit(P, x + s * b + c * e, WATER + 0.28 - folk.LAP, z + c * b - s * e, turn, n, folk.guest(n)); } }); // prettier-ignore
     });
-    if (folk && near) sellers.forEach(([x, y, z, turn], i) => hypot(x - eye.x, z - eye.z) < 150 && folk.sit(P, x, y, z, turn, 100 + i, folk.seller(100 + i))); // prettier-ignore
+    if (folk && near) sellers.forEach(([x, y, z, turn], i) => hypot(x - eye.x, z - eye.z) < 150 && folk.sit(P, x, y - folk.LAP, z, turn, 100 + i, folk.seller(100 + i))); // prettier-ignore
   });
   function stroke(i, x, z, turn, back) {
     const s = sin(turn / DEG), c = cos(turn / DEG), q = sin(clock.time() * 2.1 + i) * 0.28, along = SEAT + back + 0.45 + q; // prettier-ignore

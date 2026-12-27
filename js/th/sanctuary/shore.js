@@ -109,6 +109,7 @@ export function scaffold(P) {
 
 /** the long hall in which the large pieces are made */
 export function workshops(P) {
+  P.roof(-92, 35, 7, 13, 34, 4.6);
   P.part('long workshop', { near: 150, close: 16 }, (g) => {
     g.at(-92, 0, 35, 7, 1, (g) => {
       shed(g, 13, 34, { h: 4.6, posts: 5.6, age: 0.6 });

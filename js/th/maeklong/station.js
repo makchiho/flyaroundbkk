@@ -93,6 +93,14 @@ export function station(P) {
       g.pop();
     });
   };
+  for (const [a, b, side, wide, mid] of [
+    [-131, -78, -1, 6.4, -5.2],
+    [-98, -77, 1, 4.6, -3.7],
+  ]) {
+    // prettier-ignore
+    const [x, , z, turn] = beside((a + b) / 2, side, 0, 0, mid);
+    P.roof(x, z, turn + 90, wide, b - a, TOP + 3.45);
+  }
   // the house: a hall to wait in, open to the platform, and the office with its two windows
   P.part('station', { near: 150, close: 10 }, function* (g) {
     things(g);
