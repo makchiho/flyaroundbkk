@@ -15,6 +15,7 @@ import { stat as shapes, update as shown, measured } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as descent from './descent.js';
+import * as spot from './spot.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -102,26 +103,6 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
 // has the ground made by hand come there, the measured streets round Siam too?
 const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
-// where to stand near x, z: on the pavement, and if the way to look is known, not with the back so close to a wall that the picture
-// would be taken over the player's ear: a little further up or down the street then
-const lane = (s) => solid.ground(s.x, s.z, s.y + 0.3).kind === 'asphalt';
-function roomy(x, z, yaw) {
-  const first = walk.pavement(x, z);
-  if (yaw === undefined) return first;
-  let best = first,
-    most = -9;
-  for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15]) {
-    const s = along ? walk.pavement(x + Math.sin(yaw) * along, z - Math.cos(yaw) * along, 12) : first,
-      off = Math.hypot(s.x - first.x, s.z - first.z);
-    if (off > 24 || Math.abs(s.y - first.y) > 1.5) continue;
-    // with no pavement within reach it is the very spot that comes back: in the lane there is always room
-    if (lane(s) && !lane(first)) continue;
-    const free = camera.room(s.x, s.y + 1.5, s.z, yaw, 3.4);
-    if (free - off * 0.04 > most) ((most = free - off * 0.04), (best = s));
-    if (!along && free > 3) break;
-  }
-  return best;
-}
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
@@ -129,11 +110,11 @@ function arrive({ x, z, how }) {
     // a place has said where its visitors arrive (js/th/index.js, arrival)
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
-    if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = roomy(x, z, how.yaw); // a train is there just now
-  } else s = roomy(x, z, how.yaw);
-  walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
+    if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
+  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
-  if (how.yaw === undefined) {
+  if (how.yaw === undefined && !s.sure) {
     let best = -9;
     for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
       const a = s.yaw + turn,
@@ -211,8 +192,8 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       const d = passed(dt);
-      solid.hurry(waiting.x, waiting.z, 32, Math.min(60, Math.max(2, d * 60)));
-      const come = solid.ready(waiting.x, waiting.z, 30);
+      solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
@@ -567,6 +548,23 @@ function submerge(v, dt) {
     body.water ?? 0,
   );
 }
+// a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
+let lid = null;
+function blink(shut) {
+  if (shut === !!lid || typeof document === 'undefined' || !document.body) return;
+  if (shut) {
+    lid = document.createElement('div');
+    lid.className = 'h-blink';
+    document.body.append(lid);
+    lid.offsetWidth;
+    lid.classList.add('shut');
+  } else {
+    const old = lid;
+    lid = null;
+    old.classList.remove('shut');
+    setTimeout(() => old.remove(), 700);
+  }
+}
 function turnTo(c, p) {
   c.position.set(p.x, p.y, p.z);
   c.rotation.order = 'YXZ';
@@ -578,6 +576,7 @@ function pilot(dt) {
   const { E, C } = ctx;
   const over = waiting ?? hover;
   if (over && descent.active()) {
+    blink(false);
     const { x, z } = over,
       p = descent.hang(drawn(dt));
     turnTo(E.camera, p);
@@ -596,6 +595,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
+  blink(descent.dark());
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
@@ -692,7 +692,7 @@ export async function init(c) {
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
-      if (!mine(name)) hand();
+      if (!mine(name)) (hand(), blink(false));
       if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
@@ -733,7 +733,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, landed, late]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, late, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
   if (late) ((late.from[0] += dx), (late.from[1] += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });

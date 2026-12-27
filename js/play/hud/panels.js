@@ -116,7 +116,7 @@ export function panels({ me, S, ctx, hud }) {
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
     play.me.y = bare(x, z);
     // again: whoever is on foot or at the wheel already is put down there all the same
-    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm, spot };
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm, over: how.over, spot };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
@@ -224,7 +224,8 @@ export function panels({ me, S, ctx, hud }) {
       chosen = mode;
       let [E1, N1] = from();
       want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
-      const q = await desk.snap(E1, N1, 'car').catch(() => null),
+      const above = [E1, N1],
+        q = await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
       if (then !== mode) return away(then)();
@@ -234,7 +235,8 @@ export function panels({ me, S, ctx, hud }) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();
       }
-      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true });
+      const [x, z] = toScene(...above);
+      return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, found: true, over: { x, z } });
     }
     chosen = mode;
     let [E1, N1] = from(),

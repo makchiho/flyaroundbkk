@@ -179,4 +179,31 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
   );
   assert(!solid.inside(me.x, me.z, 0.2, me.y + 0.5, 1).length);
 }
+// a wide deck over the place and the picture above it: no way leads down, so it jumps under the deck, and only in the dark
+{
+  const { dark, landing } = await import('../../js/play/descent.js');
+  const [X, Z] = [me.x + 90, me.z];
+  solid.add('deck', { x: X, z: Z, boxes: [0, 0, 0, 160, 160, 14, 15], box: [-160, 14, -160, 160, 15, 160] });
+  play.enter('map');
+  camera.position.set(X - 20, 45, Z + 10);
+  solid.load(X, Z, 60);
+  let was = null,
+    shut = 0,
+    most = 0,
+    jump = 0,
+    n = 0;
+  const c = camera.position;
+  play.enter('foot', { x: X, z: Z, again: true });
+  go(40, {}, () => {
+    const d = was ? Math.hypot(c.x - was[0], c.y - was[1], c.z - was[2]) : 0;
+    if (dark()) (shut++, (jump = Math.max(jump, d)));
+    else if (was && landing()) most = Math.max(most, d);
+    was = [c.x, c.y, c.z];
+    n++;
+    return !!poses[0] && !landing() && Math.hypot(c.x - me.x, c.z - me.z) < 5 && c.y < 5;
+  });
+  assert(shut >= 3 && jump > 15, `it jumps in the dark: ${shut} pictures, ${jump} m`);
+  assert(most < 4, 'and never in the light: ' + most);
+  assert(c.y < 13, 'under the deck: ' + c.y);
+}
 console.log('play ok:', news.join(' '));
