@@ -199,7 +199,7 @@ let here = null,
   since = 0,
   look = 0,
   small = null, // the famous place whose stamp came last
-  rest = 0; // until when nothing else is stamped there
+  calm = 0; // until when nothing else is stamped there
 const fresh = (p, s) => {
   if (kept.stamps[p[0]]) return;
   kept.stamps[p[0]] = today();
@@ -213,10 +213,10 @@ export function visit(now, province) {
   look = now + 700;
   // one place, one stamp: the smaller one first, and that of the province when one has gone on or stayed for a good minute
   const s = sightAt(H.me.E, H.me.N);
-  if (s && !kept.stamps[s.id]) return ((small = s.id), (rest = now + 75000), fresh([s.id, s.name, s.th], true));
+  if (s && !kept.stamps[s.id]) return ((small = s.id), (calm = now + 75000), fresh([s.id, s.name, s.th], true));
   // (the desk answers with a new object each time: the names tell whether it is another one)
   if (province && own(province) !== own(here)) ((here = province), (since = now));
-  if (here && now - since > 3500 && (now > rest || s?.id !== small)) {
+  if (here && now - since > 3500 && (now > calm || s?.id !== small)) {
     const p = PROVINCES.find((q) => q[1] === here.en || q[1] === here[0]);
     if (p && !kept.stamps[p[0]]) fresh(p);
   }

@@ -6,7 +6,7 @@
 //   first.placed   somebody stands on the ground               pick(folk)   who may be spoken to, for everybody and always
 import { play } from '../index.js';
 import * as solid from '../solid.js';
-import { leave } from '../vehicles.js';
+import { leave, take, stands, solids } from '../vehicles.js';
 import { SPECS } from '../vehicles-specs.js';
 import { hands } from '../input.js';
 import { toCountry, geo } from '../../land/frame.js';
@@ -83,13 +83,32 @@ function kerb(p) {
       const o = solid.push(X + hx * u * S.size[0], Z + hz * u * S.size[0], S.size[1] / 2 + 0.1, y + 0.4, 1.2, D);
       free &&= hypot(o[0], o[1]) < 0.02;
     }
-    if (!free) continue;
+    if (!free && !cleared(X, Z, a, S)) continue;
     const s = leave({ id: 'tuktuk', x: X, z: Z, y, a, mine: true });
     s.car = {}; // as one whose driver has just got out: its lights are on. It never drives off by itself, nobody asks it to
     const [E, N] = toCountry(X, Z);
     return { s, E, N, driver: driver(s, kx, kz, hx, hz) };
   }
   return null;
+}
+// A bus may be waiting just there. Nothing has been seen of this street yet, so it is taken away; false if it is no vehicle that is in the way
+function cleared(x, z, a, S) {
+  const c = cos(a),
+    n = sin(a),
+    there = solids(x, z, 4).filter((b) => {
+      const dx = b.x - x,
+        dz = b.z - z,
+        // how far the other one reaches along and across this one
+        t = Math.abs(cos(b.yaw - a)),
+        q = Math.abs(sin(b.yaw - a));
+      return Math.abs(dx * c - dz * n) < S.size[0] / 2 + b.hl * t + b.hw * q + 0.6 && Math.abs(dx * n + dz * c) < S.size[1] / 2 + b.hl * q + b.hw * t + 0.25; // prettier-ignore
+    });
+  if (!there.length || there.some((b) => b.ride.from === 'stand' || !b.ride.id)) return false;
+  for (const b of there) {
+    const i = stands.indexOf(take(b.ride));
+    if (i >= 0) stands.splice(i, 1);
+  }
+  return true;
 }
 // leaning on it from the pavement, by the front, so that the way in is free
 function driver(s, kx, kz, hx, hz) {
@@ -131,8 +150,8 @@ export const hand = () => first.on && first.placed && show(first.step);
 function ride() {
   const { me } = H;
   let least = 3000;
-  aim = null;
-  for (const s of SIGHTS) {
+  // out and in again, or into another one: it stays the same place
+  for (const s of aim ? [] : SIGHTS) {
     const d = hypot(s.E - me.E, s.N - me.N);
     if (d > 250 && d < least) ((least = d), (aim = s));
   }
@@ -147,6 +166,7 @@ export function over() {
   first.on = false;
   for (const k of ['first', 'could', 'how-foot-touch', 'how-drive-touch', 'how-foot-keys', 'how-drive-keys', 'how-foot-pad', 'how-drive-pad']) once(k); // prettier-ignore
   H.S.root.classList.remove('first', 'show-walk', 'show-gas');
+  if (first.step === 'go' && !H.hud.story) H.S.line('', 0); // the hint for the ride has had its time
   H.hud.over.add('first', null);
 }
 /** Ten times a second; dt: seconds since the last time */

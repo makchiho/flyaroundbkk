@@ -117,6 +117,7 @@ function mode(m, was) {
 // how it is done, said once for each way of getting about and each kind of hand
 let hintDue = 0,
   falling = 0; // until when one may still be on the way down: nobody reads how to walk in mid-air
+const landing = (now) => now < falling && !(play.ride?.way >= 1);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
@@ -210,7 +211,7 @@ async function look(now) {
   const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
-  if ((w.district || w.province) && key !== told && me.out) {
+  if ((w.district || w.province) && key !== told && me.out && !landing(now)) {
     const begun = !told;
     told = key;
     if (!first.on) S.caption(w.district || w.province, w.district ? own(w.province) : '', begun ? 4 : 5);
@@ -218,7 +219,8 @@ async function look(now) {
   }
   const r = own(w.road);
   if (r !== toldRoad) ((toldRoad = r), (roadAt = now));
-  S.road(w.road || w.district, w.road ? area : own(w.province));
+  // off the roads nothing: the name of the district has just stood there in large letters
+  S.road(w.road, own(w.road) ? area : '');
 }
 
 // a way the mission knows itself, where no map of the streets has one: [[E, N], ...]
@@ -355,9 +357,10 @@ function wayOut(now) {
   sat = true;
   if (settling()) return '';
   if (play.ride.way < 1) return ''; // still at the door: a press would do nothing
-  if (me.speed > 2) stood = 0;
-  else stood ||= now;
-  return !kept.told.out || (stood && now - stood > 2000) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
+  // nobody gets out at speed
+  if (me.speed > 2) return ((stood = 0), '');
+  stood ||= now;
+  return now - stood > (kept.told.out ? 2000 : 700) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],
@@ -431,7 +434,7 @@ function words(now) {
   else S.turn(null);
   const task = side || hud.task || todo.atHand() || crowd.game();
   S.task(task);
-  if (!first.on) todo.visit(now, hud.place.province);
+  if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone
   const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task && !mine && !first.on;
   if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
