@@ -299,8 +299,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         to = (up) => [px, top, pz, px - fx * l, top - fy * l + up * (l / reach), pz - fz * l];
       let need = 0;
       if (clear(...to(0)) < 1 && solid.ray(...to(0), 0.35, true) === 1)
-        need = [0.6, 1.2, 1.8].find((up) => clear(...to(up)) === 1) ?? 1.2;
-      climb += (need - climb) * ease(fresh ? 1e9 : need > climb ? 3.5 : 1, dt);
+        need = ([0.6, 1.2, 1.8, 2.4, 3, 3.8, 4.6].find((up) => clear(...to(up)) === 1) ?? 0.9) + 0.4; // (what only just clears it is never quite reached)
+      climb += (need - climb) * ease(fresh ? 1e9 : need > climb ? 7 : 1, dt);
       if (climb < 0.01) climb = 0;
     } else climb = 0;
     const rise = climb / reach;

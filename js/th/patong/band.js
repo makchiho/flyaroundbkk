@@ -64,7 +64,7 @@ export function music(P, W, turn, stalls) {
       say = (o) => tell({ ...o, star: o.role === 'musician' ? 16 : 3 });
       b.play.forEach(([act, u], i) => {
         const [X, Z] = out(u, act === 'drum' ? 0.25 : 0);
-        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', same: true, dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
+        say({ ...country(P, X, y(X, Z) + 0.05, Z, a - u * 7), id: `${P.id} ${b.id} ${i}`, role: 'musician', same: true, rate: 2.1, dress: 'campus', wear: { gear: 0 }, act, prop: act === 'drum' ? ['longdrum', 'belly'] : ['guitar', 'belly'] }); // prettier-ignore
       });
       b.hear.forEach(([w, d, act], i) => {
         const [X, Z] = out(sin((w * PI) / 180) * d, cos((w * PI) / 180) * d);

@@ -146,6 +146,21 @@ run(1);
 play.tell('evening', null, false);
 ok('yes takes one there, beside the games, and only once it can be asked');
 
+// set down where the friend stands already: beside them
+P.go({ mode: 'foot', E: 3, N: 2 });
+run(12);
+says(2, 'offer', 0, 9);
+run(1);
+online.asks.answer(true);
+await calm();
+run(1);
+const apart = Math.hypot(P.S.E - 3, P.S.N - 2);
+assert(apart > 1 && apart < 2, `one stands ${apart} m from the other`);
+says(2, 'stop', 0, 9);
+P.go({ E: 0, N: 0 });
+run(1);
+ok('nobody is set down inside another');
+
 // ---- the one who asks ----
 run(12);
 sent.length = 0;

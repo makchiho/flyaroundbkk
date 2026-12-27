@@ -26,7 +26,7 @@ export const theirs = (line, s) => {
 };
 const spanOf = (line, s) => line.bridge.find(([a, b, l]) => l > 0 && s > a && s < b);
 
-export function stretch(line, a, b, top, ground) {
+export function stretch(line, a, b, top, ground, streams = []) {
   const c = line.course,
     mid = (a + b) / 2;
   c.at(mid, P);
@@ -161,7 +161,16 @@ export function stretch(line, a, b, top, ground) {
     ties.push(p[0] - p[3] * left, p[1] + p[2] * left, top(s) + 0.006, Math.atan2(p[3], p[2]), long),
   );
   furnish(S, line, a, b, at);
-  columns(line, a, b, top, ground, S, at);
+  columns(line, a, b, top, ground, S, at, streams);
+  // the water in the hollow under a bridge (streams() of index.js): the ground rises out of it on all sides
+  for (const { s, half, h } of streams)
+    if (s >= a && s < b) {
+      const y = h - top(s),
+        w = half + 2,
+        q = [[s - w, -13], [s + w, -13], [s + w, 13], [s - w, 13]].map(([u, o]) => at(u, o, y + top(s) - top(u))); // prettier-ignore
+      S.ink(K.paint, 0x383a2b);
+      S.face([q[0], q[1], q[2], q[3]]);
+    }
   return { shape: S, E: E0, N: N0, h: h0, ties };
 }
 function rails(S, at, s0, s1, d0, d1) {
@@ -182,7 +191,7 @@ function rails(S, at, s0, s1, d0, d1) {
   }
 }
 // what stands under bridges and viaducts, and the steel above
-function columns(line, a, b, top, ground, S, at) {
+function columns(line, a, b, top, ground, S, at, streams = []) {
   const c = line.course,
     Q = [0, 0, 0, 0, 0],
     low = (s, left = 0) => ground(s, left) - top(s),
@@ -204,7 +213,7 @@ function columns(line, a, b, top, ground, S, at) {
       const s = p + i * w;
       if (s < a || s >= b) continue;
       const d = line.apart(s),
-        g = Math.min(-2.4, low(s) - 1.5),
+        g = Math.min(streams.some((w) => w.s > p && w.s < q) ? -5.2 : -2.4, low(s) - 1.5),
         end = i === 0 || i === n;
       here(s, () => {
         const h = d + (truss ? 2.6 : 1.7),

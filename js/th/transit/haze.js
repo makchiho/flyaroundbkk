@@ -1,7 +1,7 @@
 // From a seat behind glass, a storey above the streets, nobody counts the small houses three kilometres off: aboard, the city far away is drawn
 // one step coarser, and comes back when one gets off. It goes over a few seconds; the houses sink and rise by themselves (js/shade/box.js).
 const LEAST = 2000; // below this the page takes itself for a phone (Q.near)
-export const SEAT = { near: 0.64, mid: 0.45, trees: 0.55 };
+export const SEAT = { near: 0.64, mid: 0.3, trees: 0.5 };
 /** Q: the measures of the picture (js/engine.js). -> f(dt, aboard) once a frame */
 export function haze(Q, secs = 4) {
   let k = 0,

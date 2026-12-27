@@ -175,6 +175,24 @@ S[f-hall]='{"at":[100.516714,13.7387],"hour":17.5,"sec":45,"warm":0,"js":"return
 S[f-bats]='{"at":[101.361,14.5274],"hour":18.25,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).dusk()"}'
 # by the water at Sam Phan Bok, where the boats land
 S[f-narrows]='{"at":[105.40207,15.793],"hour":16.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"sam-phan-bok\",undefined,[50,-30])"}'
+# the ear leads: Phanom Rung at noon, the hall of Phra Singh in the evening, from the lane into the yard of the shrine in Phuket
+S[h-phanom-rung]='{"at":[102.940256,14.531904],"hour":12.3,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[h-phanom-april]='{"at":[102.940256,14.531904],"hour":12.3,"sec":45,"warm":0,"js":"clock.set(Date.UTC(2027,3,12,5,20),0,\"page\");return (await get(\"tools/dev/sound/inside.js\")).survey(\"phanom-rung\")"}'
+S[h-phra-singh]='{"at":[98.981862,18.788562],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"phra-singh\",undefined,[0,4,2])"}'
+S[h-phuket-lane]='{"at":[98.3892,7.885],"hour":19,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).shrine()"}'
+# a boat comes in at Sam Phan Bok, the procession of Dan Sai, and ten more places where one arrives
+S[i-landing]='{"at":[105.40207,15.793],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).landing()"}'
+S[i-feast]='{"at":[101.1490774,17.2745174],"hour":10.2,"sec":95,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).feast()"}'
+S[i-big-buddha]='{"at":[98.3128,7.8277],"hour":11,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"big-buddha\")"}'
+S[i-chedi-luang]='{"at":[98.986571,18.786955],"hour":17.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chedi-luang\")"}'
+S[i-hua-hin]='{"at":[99.9547057,12.5673203],"hour":9.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"hua-hin\")"}'
+S[i-koh-kret]='{"at":[100.490662,13.91343],"hour":10.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"koh-kret\")"}'
+S[i-lampang-luang]='{"at":[99.388993,18.217348],"hour":8,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"lampang-luang\")"}'
+S[i-nakhon-pathom]='{"at":[100.060113,13.819672],"hour":18.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"nakhon-pathom\")"}'
+S[i-si-chum]='{"at":[99.693133,17.026827],"hour":7,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"si-chum\")"}'
+S[i-that-phanom]='{"at":[104.7239,16.942657],"hour":18,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"that-phanom\")"}'
+S[i-tiger-cave]='{"at":[98.9245,8.1265],"hour":15,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"tiger-cave\")"}'
+S[i-kachao-walk]='{"at":[100.56781,13.693332],"hour":6.5,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kachao-walk\")"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
