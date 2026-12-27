@@ -43,7 +43,7 @@ export function build(P) {
   });
   P.part('squares', { near: 110, solid: false }, (g) => {
     for (const s of [1, -1]) {
-      const a = s > 0 ? [[-10, 97.6], [3.6, 97.6], [3.6, 117], [-10, 117]] : [[-8, -115], [3.6, -115], [3.6, -97.6], [-8, -97.6]]; // prettier-ignore
+      const a = s > 0 ? [[-10, 95.9], [3.6, 95.9], [3.6, 117], [-10, 117]] : [[-8, -115], [3.6, -115], [3.6, -95.9], [-8, -95.9]]; // prettier-ignore
       P.paving(g, a, { mat: 'bricks', colour: 0x9a5f48, lift: 0.13, kerb: 0.1 });
     }
     // trodden down to the sand

@@ -14,7 +14,7 @@ export const place = {
     { poly: [[-11, 95.4], [4, 95.4], [4, 118], [-11, 118]], y: 0.9, soft: 3.5 },
   ],
   // prettier-ignore
-  clear: [[[-11, -118], [4.5, -118], [4.5, 122], [-20, 122], [-20, 92], [-11, 90]], [[-46, -84], [-4, -84], [-4, 60], [-46, 60]]],
+  clear: [[[-11, -118], [4.5, -118], [4.5, 122], [-20, 122], [-20, 92], [-11, 90]], [[-46, -84], [-4, -84], [-4, 60], [-46, 60]], [[3, -94], [10, -94], [8, 92], [3, 92]]],
   about:
     'In the last war soldiers and villagers bridged the river here for a road over the mountains to Burma. The steel that stands today came after the war. The main road runs beside it now, and the planks belong to people on foot.',
 };
