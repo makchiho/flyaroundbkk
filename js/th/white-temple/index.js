@@ -558,7 +558,9 @@ export function build(P) {
   P.walk([[-33, 74], [-33.2, 20], [-33.5, -40], [-34.4, -100]], { width: 4, perMetre: 0.1 }); // prettier-ignore
   P.walk([[0, 64], [-9, 65.8], [-17, 65], [-28, 55], [-44, 55], [-46, 28], [-46.4, 2]], { width: 2.4, perMetre: 0.16 }); // prettier-ignore
   P.walk([[-33.2, 24], [-33.4, 1.2], [-9.6, 0.6], [-9.6, -20], [-15.1, -22.6], [-33.4, -21.1]], { width: 2, perMetre: 0.13 }); // prettier-ignore
-  P.sound('bell', 0, 5, -20, { r: 60, every: 40 });
+  P.sound('bell', 0, 5, -20, { r: 60, every: 90 });
+  P.sound('bells', 0, 7, 8, { r: 60, gain: 0.8 }); // under the eaves
+  P.sound('still', -8, 0, 20, { r: 80 });
   P.sound('water', -16, 0, 44, { r: 25 });
   P.point({ id: 'bridge', name: 'The bridge', local: 'สะพาน', x: 0, z: 46, r: 4, kind: 'view', about: 'It leads out of the round of birth and death, past longing and pain, up to the house of the Buddha.' }); // prettier-ignore
   P.point({ id: 'pond', name: 'Over the water', local: 'มุมถ่ายภาพริมสระ', x: -17, z: 66, r: 4, kind: 'view', about: 'The picture everybody knows. Bits of mirror are set in the white plaster, so the hall glitters as one walks by.' }); // prettier-ignore

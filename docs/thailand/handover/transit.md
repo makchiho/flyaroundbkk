@@ -88,18 +88,17 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
-2. Not built: cooled city buses one can ride in (they drive in the traffic, but have painted windows);
-   helicopters that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
-   (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
-   as before; decide first whether ours replace them or keep away from them.
+2. Not built: helicopters that fly by themselves.
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
-5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
+5. Three piers are guessed, the land there is not surveyed: Pak Bara, the Similan islands, Ranong (`piers guessed` in the test of the boats). At Nathon the land itself is wrong: the town
+   lies 25 to 40 m up behind a cliff at the shore, streets and lamp posts stand in the sea.
 6. Airports: all have heights now. Sakon Nakhon, Trang, Narathiwat and Mae Sot were last and have not been looked at since.
 7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .2 ms, 99 of 100 under 2.5 to 2.9 ms, the slowest 9 to 13 ms from run to run, 1 to 5 of 1200 over 6 ms. What is left: `clubs`/`seek` (wings.js, looks for the airfield near by, up to 9 ms), the first trains placed (5 to 7 ms), collecting rubbish. Aim: 6 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
-10. Phones get the same models; only distances shrink.
+10. Phones get the same models; only distances shrink, and at most five fellow passengers are drawn. Measured with `live.sh 8811 --full --phone --w 844 --h 390` (touch, no real phone): in the street at Nana 2.1 M triangles
+   and 329 calls, aboard a city train 2.5 M and 445 in one frame, in a bus 2.1 M and 319. The limit is 2 M and 350, so trains are over it. The ride from Nana to Siam works there.
 
 ## Cost
 Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million. That was a still, which draws the mirror and all shadow maps whole: about twice what it costs in play (tools/test/tris.mjs --drive).
@@ -117,9 +116,9 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
 3. Something growing on the closed hill over the mouths of tunnels; inside, the track is lit as if by day, weeds grow in the ballast and petals fall.
 4. Two players in one carriage (`together.js`).
-5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
-6. Cooled city buses to ride in.
-7. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes.
+5. City trains: look at the lines nobody has seen since their viaducts changed (see the last section), and listen to them.
+6. (done) Cooled city buses, see the last section.
+7. Run piers, air and clear of the pipeline again when the last land is there (piers also works out the river's ferries again: keep their old values unless the river changed); smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
 sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.
@@ -130,7 +129,7 @@ sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan,
 
 ## Streets and tracks
 `js/worker.js` (`onRails`) cuts a street of the map where it lies on the tracks for more than about 40 m; before, 25 on 14 tiles did, most by the Maeklong line. `node tools/test/transit-streets.mjs
-[a_b ...]` checks it, and that crossings keep their street: 10 of 103 have none, 8 of them paths of 1.4 m or lanes by Chumphon, and two of a main road at Lampang (`north` s 637520), not looked into.
+[a_b ...]` checks it, and that crossings keep their street: 8 of 101 have none, paths of 1.4 m or lanes by Chumphon. (Two of a main road at Lampang were taken out: the map has no such road there, `NOT` in transit_cross.py.)
 
 Riding the bus street at Si Phraya in play: 2.0 M triangles and 317 calls a frame, 3.05 M and 467 with the river's mirror (`tris.mjs --drive 25`). The worst frames come to about 4.2 M.
 
@@ -154,3 +153,29 @@ Riding the bus street at Si Phraya in play: 2.0 M triangles and 317 calls a fram
   by Chong Nonsi 4.7 to 5.8 and 947 to 1,020. Over the budget of 4 million and 700 calls. The mirror takes 1.3 to 1.7 million and about 300 to 350 calls of it, at Sala Daeng for the lake in Lumphini Park
   (`lost`, `pose(mirror)`, `waterNear` in js/engine.js); then `cell box`, 0.9 to 1 million. The hand-made track ends at Chong Nonsi, so a ride from Siam to Saphan Taksin does not exist,
   and nobody can get into these trains: the eye was put there. Milliseconds on a real card: not measured. `frames/trace.cjs` is not in the tree.
+
+## City trains on all seven lines (27 December, last)
+The hand-made trains of js/rail are gone. All city trains are those of the timetable, on the clock everybody shares. Seen in play with the keys only: on at Nana, stops at Phloen Chit and Chit Lom, out through the open door at Siam.
+- `RUNS` in index.js: which lines run. `rails(l)` loads `data/decks.json` (where each track lies and how high, every 10 m) and lends the trains to js/rail/train.js (`lend`), which asks for the clock,
+  the cars and `rows()`: what js/sound/metro.js hears. Pass `() => transit.time()`, never the function itself.
+- `metro.js` the cars, `iron.js` rails, third rail and monorail beams, `halls.js` the stations, `passengers.js` who waits, walks and gets in (pure), `platform.js` puts them there. From the street nobody
+  is on the platform: they come when the eye is above the concourse. After a leap of the clock on to a standing train the platform is empty, as those people never came; begin 20 s earlier.
+- `data/viaducts.json`: one viaduct without a hole for every line, in the place of the map's pieces (`fold` and `viaducts` in city.js, used by js/worker.js). The map had some 40 holes. No slope over 4 %.
+- **The columns under a station are the viaduct's piers.** Take them away and it hangs in the air (tried, by mistake). `transit-columns.mjs` watches it.
+- Order of the pipeline: `transit_rail.py`, `transit_halls.mjs`, `transit_decks.mjs` (writes decks, stops and viaducts).
+- Tests: `transit-city` (beat, slopes, bends, both tracks beside every platform, a gap in the barrier at every door), `transit-halls`, `transit-passengers`, `transit-columns`.
+- A bare frame in the air in a picture may be a house seen from within: walls are not drawn from behind. The "portal beside Ari" was that.
+- Seen since the viaducts changed: Nana, Ari, Phaya Thai, Siam, Samrong, Sirindhorn, Tao Poon, Bang Kapi. Also Hua Mak, Lak Si, Sai Ma, Krung Thon Buri and, at night, Phrom Phong. Never heard: any of it.
+- Cost at the eye's height: Nana's platform 3.2 to 3.9 M triangles and 450 to 550 calls; aboard 4.1 M at Nana and 4.4 M at Siam, over the budget. From 40 m above Sirindhorn 858 calls, nearly all of them the
+  houses of the city (`cell poly`, `cell box`, `far box`); ours are about 20 in each pass.
+- The pink line ends at Bang Chan and the yellow one at Thipphawan, where the map's data ends; the real ones go on to Min Buri and Samrong.
+- Goods trains are cut to a length that leaves the next main road free while they wait (`goods` in consist.js): the crossing beside Phaya Thai is shut for 73 s at most, it was 288.
+- Lines changed in files of others: js/worker.js (`viaducts`, lines of width 0 are skipped), js/piers.js (rails may have legs 6 m further out), js/rail/train.js, js/rail/station.js (`WAIT`), js/hero/rail.js,
+  js/play/hero/shade-whole.js (`vGone`: the head is discarded in first person, not moved away).
+- **Piers at the coast** keep 48 m from each other, 70 m from a car ferry's slip, ashore and at the outer end (`APART`, `SLIP` in transit_piers.mjs). Before, routes with the same landing lay in each other for up to
+  an hour and a half a day, and the test did not see it: it only looked at the river of Bangkok. Now it looks at the sea over a whole day as well. What is left are courses that cross at sea, under a minute a day.
+- **Cooled city buses** (`cool.js`): `cool` (blue, orange, white) and `volt` (electric, low), models and seats from one builder, in the place of variants 2 and 3 of the traffic's bus; the paint comes from
+  the livery (`bus...` in kinds.js). Their doors slide open once the bus stands because somebody asked, and shut when one has got on (`gape` in street.js). In the test page: `T.street('bus', { vr: 2 })`, 3 for the electric one.
+  They all show line 47, as the old bus does. Nobody stands in the aisle yet. Asked to stop, got out and seen it drive off with the keys only.
+- Wheels of road vehicles have tyres now (`seed: 1` with `K.wheel` in skin.js); before, the old bus and the coach ran on railway wheels.
+- Whoever gets off in the street is set down over the kerb if it is within 6.5 m and as high as the road (`ashore` in street.js); on the carriageway passing motorbikes pushed one along.

@@ -7,7 +7,10 @@ import { G } from '../../engine.js';
 import * as crowd from './crowd.js';
 const { sin, cos, hypot, PI, round } = Math;
 const NEAR = 70, // of the eye, before anybody is put there
+  DEEP = 0.2, // a swimmer lies so far under the height of the water: the back awash, the head out
   LAZY = { hat: 0, gear: 0, foot: 'bare', wear: 0 };
+// for these the crowd of js/mod/people.js has no figure (LIES in js/th/folk/index.js): they are drawn here until the finer body is there
+const LOW = new Set(['swim', 'sun', 'perch', 'lounge']);
 const sets = new Map(); // square -> [{ ...of lay.js, key, put }]
 let folk = null,
   asked = false,
@@ -53,7 +56,7 @@ function come(q) {
   if (q.as === 'ball') return folk.scene('sandball', { E, N, yaw: yaw + PI / 2, seed, key: q.key });
   if (q.as === 'swim') {
     const [e, n, a] = course(q, clock.time());
-    return folk.put({ id: q.key, E: e, N: n, y: y - 0.1, yaw: a, role: 'beach', act: 'swim', wear: LAZY, mute: true });
+    return folk.put({ id: q.key, E: e, N: n, y: y - DEEP, yaw: a, role: 'beach', act: 'swim', wear: LAZY, mute: true });
   }
   if (q.as === 'wade') return folk.put({ id: q.key, E, N, y, yaw, role: 'beach', act: 'wade', wear: LAZY });
   // on the towel, 2 cm over the sand
@@ -98,11 +101,15 @@ export function update(eye, hour) {
         if (want) call();
         if (want && !q.put && folk?.minds) q.put = come(q);
         else if (!want && q.put) go(q);
-        if (here && d < 420) far.push({ q, off: q.as === 'ball' ? !!q.put && d < 48 : !!q.put?.person });
+        if (here && d < 420)
+          far.push({
+            q,
+            off: q.as === 'ball' ? !!q.put && d < 48 : LOW.has(q.as) ? q.put?.person?.shown > 0.5 : !!q.put?.person,
+          });
       }
       if (q.put && q.as === 'swim') {
         const [e, n, a] = course(q, clock.time());
-        q.put.move(e, n, q.y - 0.1, a);
+        q.put.move(e, n, q.y - DEEP, a);
       }
     }
   if (far) {

@@ -7,7 +7,8 @@ import { SHAPES, Shape } from '../../th/folk/shapes.js';
 import { COMMON } from '../../shade/common.js';
 import { OWN, LAMPS, WAS } from './shade.js';
 import { add, cross, mix, qmul, spin, ss, turn, unit, abs, sin, cos, PI, TAU } from './maths.js';
-import { handFrame } from './rig.js';
+import { BONE, handFrame } from './rig.js';
+import { snorkel } from './snorkel.js';
 import { TUBE } from './limbs.js';
 
 const HAND = handFrame(),
@@ -169,7 +170,7 @@ function palm(m, s) {
 }
 /** where a thing is, as three axes and a place in the body's space */
 function place(kind, m) {
-  if (kind === 'helmet') {
+  if (kind === 'helmet' || kind === 'mask') {
     const { r, p } = m.c.of(m.pose, 'head');
     return { p, x: turn(r, [1, 0, 0]), y: turn(r, [0, 1, 0]), z: turn(r, [0, 0, 1]) };
   }
@@ -205,7 +206,7 @@ function place(kind, m) {
   if (kind === 'umbrella') {
     // held upright: the wrist gives way; it leans back over the shoulder, beside the ear and not before the face, and into the wind
     const lean = m.brolly.lean,
-      y = unit([mix(h.y[0], 0, 0.85) - 0.05 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.13 + lean[1]]),
+      y = unit([mix(h.y[0], 0, 0.85) - 0.11 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.13 + lean[1]]),
       z = unit(cross(h.x, y)); // prettier-ignore
     const { p } = m.c.of(m.pose, 'handR');
     return { p: add(p, h.x.map((q, i) => q * TUBE[0] + h.z[i] * TUBE[1])), x: cross(y, z), y, z }; // prettier-ignore
@@ -330,17 +331,20 @@ function helmet() {
   return s.tube(rim, 0.0095, 6, DARK);
 }
 KINDS.helmet = { shape: helmet, gloss: 0.2 };
-function geometry(kind) {
-  if (!made.has(kind)) {
-    const s = KINDS[kind].shape(),
+KINDS.mask = { shape: (A) => snorkel(A, A.bind[BONE.head]), gloss: 0.3, own: true }; // own: another one for every body
+/** A: the body it is for */
+function geometry(kind, A) {
+  const key = KINDS[kind].own ? A : kind;
+  if (!made.has(key)) {
+    const s = KINDS[kind].shape(A),
       g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nrm), 3));
     g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(s.col), 4, true));
     g.setIndex(s.index);
-    made.set(kind, g);
+    made.set(key, g);
   }
-  return made.get(kind);
+  return made.get(key);
 }
 const CLOTHS = [[0.016, 0.03, 0.085], [0.24, 0.018, 0.02], [0.02, 0.1, 0.075], [0.13, 0.03, 0.1], [0.42, 0.24, 0.03], [0.05, 0.05, 0.055]]; // prettier-ignore
 
@@ -363,7 +367,7 @@ export class Goods {
         },
         two = { side: THREE.DoubleSide },
         put = (m, to) => {
-          const o = new THREE.Mesh(geometry(kind), m);
+          const o = new THREE.Mesh(geometry(kind, this.figure.A), m);
           Object.assign(o, {
             onBeforeRender: this.figure.sized,
             frustumCulled: false,
@@ -390,12 +394,14 @@ export class Goods {
     for (const k in m.held) if (m.held[k]) want.add(k === 'phone' && m.held[k] === 'photo' ? 'photo' : k);
     if (m.brolly.up > 0.45) want.add('umbrella');
     if (this.helmet && this.figure.u.uBare.value < 0.5) want.add('helmet'); // not before the eyes of who looks out of it
+    if (this.mask && this.figure.A?.whole && !want.has('helmet') && this.figure.u.uBare.value < 0.5) want.add('mask');
     for (const [k, t] of this.all) if (!want.has(k) || !this.figure.shown) t.mesh.visible = false;
     if (!this.figure.shown) return;
     for (const k of want) {
       if (!KINDS[k]) continue;
       const t = this.get(k),
         { p, x, y, z } = place(k, m);
+      if (KINDS[k].own) t.mesh.geometry = t.cast.geometry = geometry(k, this.figure.A);
       t.u.uThing.value.set(x[0], y[0], z[0], p[0], x[1], y[1], z[1], p[1], x[2], y[2], z[2], p[2], 0, 0, 0, 1);
       if (k === 'umbrella') ((t.u.uOpen.value = m.brolly.open), (t.u.uWetness.value = wet));
       t.mesh.visible = true;
