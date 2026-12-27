@@ -7,6 +7,7 @@ import { taxiSign, load } from './extras.js';
 import { moto, scoot, cart, tuk } from './bikes.js';
 import { bus, truck, BUS, LORRY, STYLES } from './big.js';
 import { SPORTS, OFFROAD, wing, expedition, roadster, bicycle, samlor } from '../play/garage/shapes.js';
+import { etan, peddler } from './farm.js';
 import { afloat } from '../play/garage/boats.js';
 export { skin } from './skin.js';
 const make = (f) => (lod) => {
@@ -72,6 +73,8 @@ export const MODELS = {
   roadster: open(roadster, [2.05, 0.74, 1.15], 0.3, [0.64, 0.86, 0, -0.9, 0.855, 0], { max: [6, 20, 60], axles: [0.71, -0.69, 0], high: [0.4, -0.8, 0.2, 1.05] }), // prettier-ignore
   bicycle: open(bicycle, [1.75, 0.56, 1.08], 0.34, [0.47, 0.88, 0, -0.77, 0.66, 0], { max: [6, 20, 60], axles: [0.53, -0.52, 0], low: [0.4, -0.5, 0.05, 0.8], high: [0.3, -0.4, 0.1, 1.05] }), // prettier-ignore
   samlor: open(samlor, [2.5, 1.12, 1.78], 0.34, [0.95, 0.9, 0, -1.15, 0.65, 0.33], { max: [4, 16, 40], axles: [1, -0.75, 0.47], low: [0.3, -1.1, 0.45, 0.9], high: [-0.1, -1.15, 0.48, 1.75] }), // prettier-ignore
+  peddler: open(peddler, [2.5, 1.12, 1.78], 0.34, [0.95, 0.9, 0, -1.15, 0.65, 0.33], { max: [6, 24, 60], axles: [1, -0.75, 0.47], low: [0.3, -1.1, 0.45, 0.9], high: [-0.1, -1.15, 0.48, 1.75] }), // prettier-ignore
+  etan: open(etan, [4.3, 1.66, 1.75], 0.35, [2.04, 0.86, 0, -2.17, 0.66, 0.5], { max: [6, 20, 60], axles: [1.32, -1.22, 0.74], low: [2.0, -2.15, 0.62, 1.1], high: [0.1, -0.5, 0.25, 1.7] }), // prettier-ignore
   longtail: boat('longtail', [11.2, 1.7, 1.9]),
   speedboat: boat('speedboat', [7.6, 2.4, 2.2]),
   jetski: boat('jetski', [3.25, 1.2, 1.1]),

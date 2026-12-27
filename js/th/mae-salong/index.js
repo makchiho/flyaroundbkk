@@ -4,7 +4,7 @@ import { bench, jar, lantern, pot } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
 import { guests } from '../andaman-life.js';
 import { FIELDS, ROADS, place } from './place.js';
-import { rows } from './rows.js';
+import { off, rows } from './rows.js';
 export { place };
 const { PI, sin, cos, max, min, floor, hypot, atan2, abs } = Math;
 const DECK = 0.5, // the terrace over the ground of the yard
@@ -24,6 +24,19 @@ const TABLE = [0x4f7430, 0x5a8034, 0x688c36, 0x779938, 0x86a63b, 0x97b440],
 // a bush is never quite as wide or as high as its neighbour; the same from every side
 const wild = (x, z, k = 1) => 0.5 + 0.5 * sin(x * 1.9 * k + 2.1 * sin(z * 1.3 * k)) * cos(z * 2.3 * k + 1.7 * sin(x * 0.9 * k));
 
+// a footpath in pieces: it stops at the verge of a road and goes on beyond it
+function verges(line) {
+  const out = [[]];
+  line.forEach((b, i) => {
+    const a = line[i - 1] || b, n = max(1, floor(hypot(b[0] - a[0], b[1] - a[1]))); // prettier-ignore
+    for (let k = i ? 1 : n; k <= n; k++) {
+      const p = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+      if (ROADS.some((r) => off(r, ...p) < 3.6)) out[out.length - 1].length && out.push([]);
+      else out[out.length - 1].push(p);
+    }
+  });
+  return out.filter((l) => l.length > 1);
+}
 /** the rows of all fields, cut into squares: { 'i_j': [[points, first, last], ...] }, worked out once */
 let garden = null;
 function tea(P) {
@@ -52,6 +65,17 @@ function squares() {
   for (let i = floor(min(...xs) / CELL); i <= max(...xs) / CELL; i++) for (let j = floor(min(...zs) / CELL); j <= max(...zs) / CELL; j++) out.push([i, j]); // prettier-ignore
   return out;
 }
+/** what one bumps into: the hard wood within a row, hidden by its leaves (a leaf stops nobody). Only the model from which the solids are read has it */
+function wood(g, pts, a, b) {
+  g.ink('bark', 0x2c2618, { age: 0.6 });
+  const last = b === pts.length - 1 ? b - 1 : b;
+  for (let i = a || 1; i < last; i += 4) {
+    const p = pts[i], q = pts[min(last, i + 4)], l = hypot(q[0] - p[0], q[2] - p[2]) || 1, u = (-(q[2] - p[2]) / l) * 0.35, v = ((q[0] - p[0]) / l) * 0.35; // prettier-ignore
+    const at = (e, s, y) => [e[0] + u * s, e[1] + y, e[2] + v * s];
+    for (const s of [1, -1]) g.quad(at(p, s, -0.3), at(q, s, -0.3), at(q, s, 0.68), at(p, s, 0.68));
+    g.quad(at(p, 1, 0.68), at(q, 1, 0.68), at(q, -1, 0.68), at(p, -1, 0.68)); // with a run one goes over it, a hand on top
+  }
+}
 /** a clipped row of bushes along pts[a..b]: its table of young shoots light, its flanks dark */
 function hedge(g, pts, a, b) {
   const every = g.close ? 1 : g.fine ? 3 : 15, at = []; // prettier-ignore
@@ -75,6 +99,12 @@ function hedge(g, pts, a, b) {
       g.quad(cut[i][k + 1], cut[i + 1][k + 1], cut[i + 1][k], cut[i][k]);
     }
   }
+  // the ends of a row are leafy too
+  if (g.fine)
+    for (const [c, i, on] of [[cut[0], 0, a === 0], [[...cut[cut.length - 1]].reverse(), cut.length - 1, b === pts.length - 1]]) {
+      if (!on) continue;
+      g.ink('leaf', FLANK[tones[i]], { age: 0.35 }).quad(c[0], c[1], c[5], c[6]).quad(c[1], c[2], c[4], c[5]).tri(c[2], c[3], c[4]);
+    } // prettier-ignore
   if (!g.close) return;
   // young shoots over the table, two leaves and a bud
   const r = dice(floor(x * 13 + z * 7) & 1023);
@@ -183,12 +213,12 @@ export function build(P) {
   for (const [i, j] of squares()) {
     const near = FIELDS.some((F) => F.some(([x, z]) => floor(x / CELL) === i && floor(z / CELL) === j)) || FIELDS.some((F) => touches(F, i, j)); // prettier-ignore
     if (!near) continue;
-    P.part(`tea ${i} ${j}`, { near: 170, close: 9, solid: false, cast: true }, (g) => {
-      for (const [pts, a, b] of tea(P).get(i + '_' + j) || []) hedge(g, pts, a, b);
+    P.part(`tea ${i} ${j}`, { near: 170, close: 9, cast: true }, (g) => {
+      for (const [pts, a, b] of tea(P).get(i + '_' + j) || []) (hedge(g, pts, a, b), g.level === 1 && wood(g, pts, a, b));
     });
   }
   P.part('paths', { near: 150, solid: false }, (g) => {
-    for (const line of PATHS) P.path(g, line, 1.3, { mat: 'mud', colour: 0x7c5f45, lift: 0.04, step: 2 });
+    for (const line of PATHS.flatMap(verges)) P.path(g, line, 1.3, { mat: 'mud', colour: 0x7c5f45, lift: 0.04, step: 2 });
     P.paving(g, [[-40, -19], [-17, -7.2], [-4, 0], [1.2, 6], [1.2, 18], [-6, 20], [-15, 8], [-36, -9]], { mat: 'gravel', colour: 0x9a7a5c, lift: 0.05, y: 0 }); // prettier-ignore
   });
   // ---- the tea house ----
@@ -246,6 +276,17 @@ export function build(P) {
     g.at(24, y, -149.6, 180, 1, (g) => bench(g, 2, 'teak', 0x7a5a3c));
   });
   for (const [x, z, h] of [[-3, 26, 1.8], [-9, 24, 1.5], [-20, 15, 1.6], [-42, -2, 1.9], [-48, -8, 1.6], [-1, -6, 1.7], [4, -9.5, 1.5], [-12, -13, 1.4], [-36, 5, 1.3], [6, 34.5, 1.6]]) P.tree('shrub', x, z, h); // prettier-ignore
+  // the lane is cut into the slope: bushes hold its banks, thick on the side of the hill, a few on the other
+  for (let i = 5, line = ROADS[0]; i < 10; i++) {
+    const [a, b] = [line[i - 1], line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; // prettier-ignore
+    for (let t = 0.8; t < l; t += 1.5)
+      for (const d of [4.3, 6.1, 7.8, -4.6]) {
+        const w = wild(a[0] + t * u + d, a[1] + t * v), e = d + (wild(t * 3.1, d + i) - 0.5) * 1.4, x = a[0] + t * u - v * e, z = a[1] + t * v + u * e; // prettier-ignore
+        if (w < (d < 0 ? 0.72 : 0.34) || (d < 0 && z < 30) || x > 14) continue;
+        if (ROADS.some((r) => off(r, x, z) < 3.7) || hypot(x + 6, z - 42) < 1.5) continue;
+        P.tree(w > 0.96 ? 'banana' : 'shrub', x, z, w > 0.96 ? 2.8 : 0.8 + 1.1 * wild(x, z));
+      }
+  }
   P.tree('trumpet', 19, -145.6, 8.5, { wide: 5 });
   for (const [k, x, z, h] of [['trumpet', -60, -2, 9], ['trumpet', -6, 42, 8.5], ['trumpet', 8, 40, 9], ['trumpet', -66, -44, 8], ['trumpet', -40, 24, 9.5], ['pine', -48, 26, 15], ['pine', -56, 20, 17], ['bamboo', -26, 34, 11], ['young', -90, -26, 8], ['pine', 150, -70, 14], ['trumpet', 132, -64, 7.5]]) P.tree(k, x, z, h); // prettier-ignore
   // ---- by the road ----

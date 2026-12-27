@@ -2,7 +2,7 @@
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
 import { O, home } from '../land/frame.js';
-import { kept } from '../th/pads.js';
+import { kept, start } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -129,6 +129,16 @@ export function pavement(x, z, reach = 60, sky = true) {
             q = free(px, pz, s.y);
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
+  }
+  // the place says itself where one begins: on the planks of its pier, not on the sand beside them
+  const its = own && sky && start(x + O.x, -(z + O.z), reach);
+  if (its) {
+    const px = its[0] - O.x,
+      pz = -its[1] - O.z,
+      y = solid.ground(px, pz, solid.bare(px, pz) + its[2]).y;
+    // (as long as the deck has not been built there is only sand or water)
+    const q = y > solid.bare(px, pz) + 0.4 ? (free(px, pz, y, false) ?? [px, pz, y]) : null;
+    if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
   }
   // no street, or not the map's: the nearest free spot, in widening rings
   for (let r = 0; r < reach; r += 1.5)
@@ -301,7 +311,7 @@ export function step(dt, i, yaw, pitch = 0) {
     goal *= Math.max(0.25, Math.cos(Math.min(Math.abs(off), 1.4)));
     const pull = goal > b.speed ? (b.speed < 1.2 ? 9 : 5.5) : goal ? 9 : 11;
     b.speed += cl(goal - b.speed, -pull * dt, pull * dt);
-    if (b.speed < 0.02 && !goal) b.speed = 0;
+    if (b.speed < 0.02 && !goal) b.speed = i.back ? -i.back : 0; // back: a slow step away from whom one faces, m/s
     b.vx = Math.sin(b.yaw) * b.speed;
     b.vz = -Math.cos(b.yaw) * b.speed;
   } else if (air && way !== null && !down) {

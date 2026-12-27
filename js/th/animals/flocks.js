@@ -33,6 +33,22 @@ const WAY = {
     o[2] = R * cos(0.37 * t + q) + 4 * sin(1.9 * t + p) + 0.8 * cos(4.9 * t + q);
     o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.3 * sin(0.9 * t + p) + 0.2 * sin(3.3 * t + q));
   },
+  // swifts: the whole pack on one track round the roofs, each a moment behind the first and a little to the side
+  race(s, t, h, o) {
+    const g = h.seed ?? 1,
+      p = dice(g, 41) * TAU,
+      q = dice(g, 42) * TAU,
+      u = t - 1.5 * dice(s, 2),
+      a = 0.27 + 0.05 * dice(g, 43),
+      R = 38 + 14 * dice(g, 44),
+      w = 1.5 + 2.5 * dice(s, 3);
+    o[0] = R * sin(a * u + p) + 13 * sin(a * 2.7 * u + q) + w * sin(1.1 * t + s);
+    o[2] = R * cos(a * 0.87 * u + q) + 13 * sin(a * 2.3 * u + p) + w * cos(0.9 * t + s * 2);
+    o[1] =
+      h.K.up[0] +
+      (h.K.up[1] - h.K.up[0]) * (0.5 + 0.38 * sin(a * 1.7 * u + q) + 0.1 * sin(a * 4.3 * u + p)) +
+      0.8 * w * (dice(s, 4) - 0.5);
+  },
   // kites and eagles: circles on rising air, that drift
   soar(s, t, h, o) {
     const R = 20 + 22 * dice(s, 4),
@@ -81,12 +97,14 @@ const heading = (a, b, d, dt) => {
   d[2] = (b[2] - a[2]) / dt;
 };
 // wing beats: [beats a second, how wide, share of the time it glides]
-const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
+const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], swift: [8.5, 0.6, 0.42], fox: [2.7, 0.75, 0.12], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
 const wing = (look, t, s, v = 0) => {
   const [hz, wide, glide] = BEAT[look],
     g = glide ? ss(1 - glide * 2 - 0.12, 1 - glide * 2 + 0.12, sin(t * 0.9 + s * 1.7) + v) : 0;
   return (
-    sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) + (look === 'bat' ? 0.1 : 0.16) + 0.02 * g
+    sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) +
+    (look === 'bat' || look === 'fox' ? 0.1 : 0.16) +
+    0.02 * g
   );
 };
 // how many sit on the wires at this hour, 0..1: they come in with the last light and are gone before the sun is up
@@ -96,16 +114,16 @@ export function fly(h, c, put, glow) {
     t = c.T,
     way = WAY[K.air];
   if (K.air === 'glow') {
-    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall]
+    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall, share of the height that the crown is broad, if known]
     const L = h.trees;
     if (!L?.length) return;
-    for (let m = 0; m < min(h.n, L.length * 36); m++) {
+    for (let m = 0; m < min(h.n, L.length * (h.site?.thick ?? 36)); m++) {
       const s = seed + m * 31,
         tree = m % L.length,
         at = L[tree],
         b = dice(s, 3) * TAU,
         up = 0.3 + 0.58 * dice(s, 8), // from the lowest leaves to near the top
-        r = at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
+        r = at[4] ? at[3] * at[4] * sin(PI * (0.3 + 0.62 * dice(s, 8))) * (0.97 + 0.14 * dice(s, 4)) : at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.75 : 0.55, 0.06, u);
@@ -260,6 +278,90 @@ export function roost(site, c, put, most) {
       );
     }
   }
+}
+// Flying foxes: by day they hang on the outside of the crowns, wrapped in their wings, fan themselves and squabble; from sunset on one after the
+// other lets go, wheels over the temple and rows off to the orchards. Before dawn they come home the same way. site.trees as in fireflies
+export function foxes(site, c, put, most, eye = null) {
+  const L = site.trees;
+  if (!L?.length) return;
+  const { hour, T: t } = c,
+    n = min(most, L.length * 170),
+    AWAY = 210; // seconds until it is out of sight
+  // a colony is far larger than what hangs in sight: while it leaves or comes home, others follow without end
+  const show = hour > 12 ? hour - 18.3 : 5.6 - hour, // hours since the first left, or until the last is back
+    more = show > 0 && show < 0.33 ? floor(most * 0.45) : 0;
+  // what stays the same for one of them is worked out once: twenty dice for each of a thousand, every frame, took two milliseconds
+  if (site.hung?.L !== L)
+    site.hung = { L, all: [], turn: Float32Array.from({ length: n + floor(most * 0.45) }, (_, m) => AWAY * dice(m, 21)) };
+  const { all, turn } = site.hung,
+    [hz, wide] = BEAT.fox;
+  for (let m = 0; m < n + more; m++) {
+    const lap = m < n ? 0 : show * 3600 + turn[m],
+      s = 70001 + m * 7919 + floor(lap / AWAY) * 104729;
+    let b = all[m];
+    if (b?.s !== s) b = all[m] = hung(s, L[m % L.length], m % L.length);
+    // seconds since it left, or until it is back
+    const gone =
+      m < n
+        ? (hour > 12 ? hour - 18.3 - 0.27 * b.w : 5.35 + 0.25 * b.w - hour) * 3600
+        : lap % AWAY < show * 3600
+          ? lap % AWAY
+          : AWAY + 1;
+    if (gone > AWAY) continue;
+    const x = site.x + b.x,
+      z = site.z + b.z;
+    if (gone <= 0) {
+      if (eye && (x - eye.x) ** 2 + (z - eye.z) ** 2 > 12100) continue; // smaller than three pixels
+      const k = floor(t / 9 + b.beat);
+      if (b.k !== k) ((b.k = k), (b.q = dice(s, k, 10))); // what it does in these nine seconds
+      const hot = hour > 9 && hour < 17 ? 0.3 : 0.1,
+        fan = b.q < hot ? 0.16 + 0.1 * sin(t * 5 + s) : b.q > 0.985 ? 0.5 + 0.3 * sin(t * 13) : 0;
+      put('fox', x, b.y, z, b.yaw, -PI / 2 + 0.07 * sin(t * 0.9 + s), 0, 0.5 * fan, fan, b.seed, b.size);
+      continue;
+    }
+    off(b, gone, t, A);
+    off(b, gone + 0.3, t, B);
+    const k = hour > 12 ? 1 : -1;
+    put('fox', x + A[0], b.y + A[1], z + A[2], atan2(-(B[2] - A[2]) * k, (B[0] - A[0]) * k), cl(atan2((B[1] - A[1]) * k, max(1, hypot(B[0] - A[0], B[2] - A[2]))), -0.5, 0.5), 0.12 * sin(t * 0.6 + s), sin((t * hz * b.rate + b.phase) * TAU) * wide + 0.1, 1, b.seed, b.size); // prettier-ignore
+  }
+}
+// one of them: its place in tree number i, in bunches on the outer branches, and how it will leave
+function hung(s, [x0, y0, z0, tall, wide], i) {
+  const bunch = floor(dice(s, 3) * 14),
+    b = dice(i, bunch, 4) * TAU + 0.34 * (dice(s, 5) - 0.5),
+    up = 0.57 + 0.28 * dice(i, bunch, 6) + 0.05 * (dice(s, 7) - 0.5),
+    // just inside the leaves of a round crown, whose widest place is a little above half the height
+    r = wide * Math.sqrt(max(0.1, 1 - ((up - 0.6) / 0.45) ** 2)) * (0.82 + 0.14 * dice(s, 8)) * (1 - 3 * max(0, 0.58 - up)),
+    ring = 9 + 19 * dice(s, 15);
+  return {
+    s,
+    w: dice(s, 1),
+    size: 0.85 + 0.25 * dice(s, 2),
+    seed: dice(s, 12),
+    beat: dice(s, 9) * 9,
+    rate: 0.93 + 0.14 * dice(s, 7),
+    phase: dice(s, 8),
+    yaw: dice(s, 11) * TAU,
+    x: x0 + cos(b) * r,
+    y: y0 + tall * up,
+    z: z0 + sin(b) * r,
+    to: -0.6 + 0.9 * (dice(s, 13) - 0.5) + (dice(s, 14) < 0.3 ? 2.2 : 0),
+    ring,
+    turn: (dice(s, 16) < 0.75 ? 7.5 : -7.5) / ring,
+    first: dice(s, 17) * TAU,
+    stay: 18 + 45 * dice(s, 18),
+    over: 5 + 13 * dice(s, 19),
+  };
+}
+// g seconds after it let go: it wheels over the trees for up to a minute, then goes straight away, a dozen metres higher every hundred
+function off({ s, ring, turn, first, stay, over, to }, g, t, o) {
+  const k = max(0, g - stay),
+    away = k < 9 ? (k * k) / 18 : k - 4.5, // the seconds it has flown straight on; the rest it went round
+    a = first + turn * (g - away),
+    d = 7.5 * away;
+  o[0] = ring * (cos(a) - cos(first)) + d * cos(to);
+  o[2] = ring * (sin(a) - sin(first)) + d * sin(to);
+  o[1] = -1.5 * sin(PI * min(1, g / 3)) + over * ss(2, 16, g) + 0.05 * d + 0.5 * sin(t * 0.7 + s);
 }
 // Bats leave the cave in one long ribbon that winds over the hills (smoke.js); these are the ones with bodies, on its first metres
 export const leaving = (hour) => from(hour, 17.95, 18.75, 0.12);

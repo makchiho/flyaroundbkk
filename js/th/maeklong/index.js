@@ -85,12 +85,13 @@ export function build(P) {
   shades.forEach((s, i) => ((s.set = C), (s.i = i)));
   roofed.forEach((s, i) => (s.poles = i * 2));
   // the talk of the market, there and there along the rail: it falls while the train goes by and comes back behind it
-  const VOICES = [[0, 60], [40, 50]].map(([x, r]) => (P.sound('market', x, 1.5, 0, { r }), P.rows?.sounds.at(-1))).filter(Boolean); // prettier-ignore
-  let way = null;
+  for (const [x, r] of [[0, 60], [40, 50]]) P.sound('market', x, 1.5, 0, { r }); // prettier-ignore
+  let way = null, veils = null; // prettier-ignore
+  if (!P.flat) import('../../play/solid.js').then((m) => (veils = m.veils)).catch(() => {});
   if (!P.flat) import('../../mod/people.js').then((m) => (way = m.makeWay)).catch(() => {});
-  P.tick(() => {
+  P.tick((dt, eye) => {
     const T = trains(P);
-    for (const q of VOICES) q.gain = 1 - 0.72 * drawnBack(T, q.x, 0.5);
+    for (const q of P.rows.sounds) if (q.kind === 'market') q.gain = 1 - 0.72 * drawnBack(T, q.x, 0.5);
     STALLS.forEach((s, i) => {
       const c = drawnBack(T, s.u, s.late);
       if (abs(c - now[i]) < 0.002) return;
@@ -100,6 +101,16 @@ export function build(P) {
       boards[s.low].set(s.at, cart(s, c, 0.44));
       wheels.set(i, [...cart(s, c, 0), 1, carts[i][5]]);
     });
+    // the camera keeps out of cloth that hangs folded beside the rail
+    if (veils) {
+      const L = STALLS.flatMap((s, i) => {
+        const c = now[i], [x, , z, t] = beside(s.u, s.side, 0, 0, -HINGE + reach(s, c) / 2); // prettier-ignore
+        if (c < 0.3 || s.cover === 'parasol' || abs(x - eye.x) > 12) return [];
+        const [X, Z] = P.toScene(x, z);
+        return [[X, Z, (t * Math.PI) / 180 + P.site.turn, s.w / 2 + 0.12, reach(s, c) / 2 + 0.12, P.y0 + HIGH - 0.45 - 0.38 * sag(c), P.y0 + HIGH + 0.1]];
+      }); // prettier-ignore
+      L.length ? veils.set(P.id, L) : veils.delete(P.id);
+    }
     if (!way || !T.length) return;
     // people step out of its way along the stretch it is about to pass
     const [a, b, v, to] = T[0], from = max(-62, to > 0 ? a - 4 : a - 24), till = min(90, to > 0 ? b + 24 : b + 4); // prettier-ignore

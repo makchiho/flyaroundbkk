@@ -94,8 +94,10 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 - The gestures climb, hang and belay and the scene `raft` are added to the tables of js/th/folk from outside; nothing in js/th/folk is changed. Climbers are there from 42 m on.
 - To see a boat land at once: set `clock.time` of js/play/online/clock.js in the page to the moment you want.
 - After changing pads in a place.js run `node tools/places.mjs`, or the game keeps the old land.
-- Weak: the wake of a taxi cannot be made out from the beach; passengers have no luggage; large flat facets remain on some slabs (Thaiwand overhang); the wet sand under the feet is still
-  plain; the light of the shops at Ko Panyi's back lanes is very low at midnight.
+- Weak: the wake of a taxi cannot be made out from the beach; passengers have no luggage; the light of the shops at Ko Panyi's back lanes is very low at midnight.
+- `start: [[x, z, up], ...]` in place.js: where one begins who comes on foot (metres over the bare ground, below the next roof). `stands()` of js/th/index.js waits for the place out to there.
+- `scallop` in js/th/karst-field.js: dishes and pillars at the foot of a rock on dry land (Thaiwand); costs only where `fine` cuts the tiles smaller.
+- Weak: people and player are dark under the lamps of a place by night: `P.lamp()` lights only what the kit draws (its own map, glow.js), `lit()` of bodies does not know it.
 
 ## Beaches of the whole country (js/th/beach)
 - `lay.js`: squares of 96 m; finds the edge of the sea, the way to the land and the width of the sand, then puts there what fits the coast (`andaman()`: west or Gulf) and how much
@@ -104,13 +106,18 @@ Never seen: the middle of the night, anything on a real card or on Windows.
   are stacked between 19:30 and 7:00. Places made by hand keep their beaches (`kept()`).
 - Tall things need level ground and keep off the coconuts: `trunk()` throws the same dice as js/land/woods.js. Whoever changes that rule there changes it here.
 - `node tools/test/beach.mjs [lon,lat ...]`. Seen in the game: Khao Lak by day and night, Hua Hin, Patong's south end, the cove in the north of Phi Phi.
-- Weak: boats at anchor do not bob; nobody lies down; squares of a creek or lagoon count as sea when it is wide.
 - Weak: squares of a creek or lagoon count as sea when it is wide; things may stand on visibly steep sand.
 - People: `lay()` also returns `folk` (who is where), `life.js` tells js/th/folk when the eye is within 70 m, `acts.js` has the gestures lounge, wade and swim and the scene `sandball`.
   Loungers 8:30 to 18:12, bathers and swimmers from early morning, football from 16:00; nobody in the rain. js/th/folk shows them within 42 m.
+  From there to 300 m `crowd.js` draws the same guests: two triangles for the body, turned to the eye and cut out in the shader, two for the shadow, one draw call for all beaches. Told anew only when
+  somebody comes, goes or is taken over by js/th/folk. Clothes near and far do not match. Guests on towels (`sun`, `perch`, models `towels`, `towel`), standing in the run of the waves (`stand`, `talk`).
+  A frame at Chaweng at 15:00, on foot: 0.84 M triangles lite, 1.70 M full, everything counted (frames/trace.cjs).
+- Wet sand (`ebbed()` in js/shade/land.js): seconds since the last wave left a spot, worked out from the same sum as `surge()` in js/shade/land-water.js (its last term, 0.15 m, 0.92 rad/s): change both or
+  neither. Out of it come mirror, dark sand and threads of foam. `prints.js` keeps the player's last 27 steps: 90 s in dry sand, 7 s where the waves reach.
+- The beaches of ko-tapu, railay, maya-bay and phi-phi are ground of the country: a pad with `soil: 8`, and `sand(P, ..., { land: true })` only answers with the height.
 - Whoever stands on something solid gets the height of its top from js/th/folk: give `y` for somebody who lies on a thing.
 - Anchored boats rock in the shader of the pile (js/th/roadside/shade.js): slope gx = 100 means afloat. No shadow or solid follows, the movement is a few centimetres.
-- `trunk()` assumes the highest chance js/land/woods.js can give a tree (0.54 behind the sand, 0.05 on it): it may avoid a tree that is not there, never the other way round.
+- `trunk()` assumes the highest chance js/land/woods.js can give a tree (0.84 behind the sand, 0.05 on it): it may avoid a tree that is not there, never the other way round.
 
 ## Waiting for each other
 - From us: `limestone()` has been seen and looks right (`dry` goes in, `leaf` comes out). Macaques are at tiger-cave (js/th/animals/sites.js and the points `perch`).

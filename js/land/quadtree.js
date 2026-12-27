@@ -8,6 +8,28 @@ export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.
   TOP = 12, // largest: 160 km
   FAR = 92000;
 const range = [0, 0, 0, 0];
+// How low and how high roads and railways lie (js/cut.js): the ground gives way to them, so a square reaches further than the land's own heights
+// say, and in a deep cutting it would be left out right under the eye. By squares of 4 to 128 units, each in a map of its own.
+const beds = [2, 3, 4, 5, 6, 7].map(() => new Map()),
+  spot = (i, j) => (i + 32768) * 65536 + j + 32768;
+/** the ground from W to E and S to N, in country metres, may now be as low as lo and as high as hi */
+export function gives(W, S, E, N, lo, hi) {
+  for (const [k, m] of beds.entries()) {
+    const u = UNIT * 2 ** (k + 2);
+    for (let i = Math.floor((W - WEST) / u); i <= Math.floor((E - WEST) / u); i++)
+      for (let j = Math.floor((S - SOUTH) / u); j <= Math.floor((N - SOUTH) / u); j++) {
+        const q = spot(i, j),
+          v = m.get(q);
+        if (!v) m.set(q, [lo, hi]);
+        else {
+          if (lo < v[0]) v[0] = lo;
+          if (hi > v[1]) v[1] = hi;
+        }
+      }
+  }
+}
+/** all of it is forgotten; true if there was much */
+export const forgets = (most) => beds[0].size > most && (beds.forEach((m) => m.clear()), true);
 // lowest and highest ground with some room, whether water and dry ground are there (1, 2), and the rise without the room, in a square that starts at place i, j of the units and is 2^n units wide
 export function relief(i, j, n) {
   // windows have squares of 16 x 16 posts: 19.5, 78, 312, 1250, 5000 m
@@ -40,6 +62,14 @@ export function relief(i, j, n) {
     range[1] = hi + room;
     range[2] = wet;
     range[3] = hi - lo;
+    if (n < 8) {
+      const k = Math.max(n, 2),
+        v = beds[k - 2].get(spot(Math.floor(i / 2 ** k), Math.floor(j / 2 ** k)));
+      if (v) {
+        range[0] = Math.min(range[0], v[0] - 1.5);
+        range[1] = Math.max(range[1], v[1] + 1.5);
+      }
+    }
     return range;
   }
   range[0] = -60;
