@@ -41,7 +41,11 @@ for (const todo = ['js/main.js']; todo.length;) {
   }
 }
 // what this city never makes: file -> why
-const NEVER = { 'js/mod/air.js:358': 'the lights of the airliners: only for a city with a runway in js/city.js' };
+const NEVER = {
+  'js/mod/air.js:358': 'the lights of the airliners: only for a city with a runway in js/city.js',
+  'js/th/humans/crowd.js:129': 'the soft shade under a figure: so far only on the page js/th/humans/test.js',
+  'js/th/humans/crowd.js:132': 'as above',
+};
 const mains = [...files]
   .flatMap((f) => [...read(f).matchAll(MAIN)].map((m) => `${f}:${lineOf(read(f), m.index)}`))
   .filter((m) => !NEVER[m]);
@@ -324,6 +328,16 @@ async function drive({ city, country, brief, skins, mains }) {
         gather();
       }
     });
+    // friends beyond the first few metres; without a server nobody ever comes
+    await attempt(
+      'a friend further off',
+      async () => {
+        const { FIGURES } = await import('/js/play/hero/figures.js');
+        (await import('/js/play/online/afar.js')).call(Object.keys(FIGURES)[0]);
+        await settle();
+      },
+      must(/^js\/play\/online\/afar\.js/),
+    );
     // what only a certain moment of the game brings: made here by hand, by its own code
     await attempt('moments', async () => {
       const at = E.camera.position,
