@@ -6,6 +6,7 @@ export const place = {
   lat: 14.3215,
   yaw: 270,
   reach: 1300,
+  level: 2.9, // the zero the land gave it (tools/dev/sukhothai/zero.mjs), said so that it stays there
   pads: [
     { x: 0, z: 0, r: 22, y: 0, soft: 6 },
     {
