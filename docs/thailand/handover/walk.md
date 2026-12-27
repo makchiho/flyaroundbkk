@@ -204,3 +204,7 @@ Wat Arun beyond.
   Test: `node tools/test/below.mjs [region]`, about 180 landings from 7, 20 and 35 m in nine regions. In a browser: `tools/dev/walk/getoff.cjs`.
 - **Roofs of houses with rooms**: `solid.homes()` used to take the plain house away with its roof, and whoever stood on it fell into the house. Now the
   uppermost 15 cm stay (`hollow()` in js/play/solid.js).
+- `tools/test/landings.mjs` was red in one run of several: a kiosk 10 m away stood between the three rays with which `spot.choose()` looks for a free view, and
+  that place only won when the clock ended the search at a certain moment. Now seven rays (`FAN`). The test prints every bad landing with its number, the
+  street, how much of the search was done and what the search itself thought; `MS=11,40` makes the search end as on a slower machine. There is no seed, only
+  the clock. 20 runs with 15 different limits: 0 bad.

@@ -2,6 +2,19 @@
 import { geo } from '../../land/frame.js';
 import { list } from '../list.js';
 const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
+// Schools that keep to a place on a rock in the open sea: kind, how many, middle [east, north, height] in metres from the site, half length and half
+// width of the round they swim, metres up and down, how thick the stream is, how much of the round it fills
+// turtle: one that grazes along the wall: middle, half length and half width of its round, how deep
+const RICHELIEU = [
+  ['snapper', 120, [10, 4, -9], 5, 3.2, 2.6, 1.5, 1],
+  ['fusilier', 150, [0, -30, -8], 20, 33, 1.5, 1.6, 0.3],
+  ['barracuda', 70, [0, -46, -13], 7.5, 6.5, 7, 1.2, 1],
+];
+const SAIL = [
+  ['barracuda', 80, [-31, 7, -12], 7.5, 6.5, 7, 1.2, 1],
+  ['fusilier', 150, [0, 0, -9], 44, 37, 2, 1.8, 0.16],
+  ['snapper', 100, [9, 21, -14], 5, 3.2, 2.6, 1.5, 1],
+];
 export const SITES = [
   // forests under protection
   S('park', 101.38, 14.42, 24000, { wild: true, big: true }), // Khao Yai
@@ -67,6 +80,8 @@ export const SITES = [
   S('reef', 99.8135, 10.1185, 900, { rich: 1 }), // Ko Nang Yuan
   S('reef', 97.64, 8.65, 4000, { rich: 1 }), // Similan
   S('reef', 97.88, 9.43, 4000, { rich: 1 }), // Surin
+  S('reef', 98.0235, 9.3645, 150, { rich: 1.15, wall: 'soft', schools: RICHELIEU, turtle: [0, -12, 28, 18, [4, 8.5]] }), // Richelieu Rock, all purple; js/th/richelieu
+  S('reef', 99.9885, 9.9445, 130, { rich: 1, wall: 'mixed', schools: SAIL, turtle: [-8, -32, 16, 18, [4, 8]] }), // Sail Rock; js/th/sail-rock
   S('reef', 98.77, 7.74, 3500, { rich: 0.9 }), // Phi Phi
   S('reef', 99.3, 6.53, 3500, { rich: 1 }), // Lipe, Adang
   S('reef', 98.37, 7.6, 2500, { rich: 0.8 }), // Racha
