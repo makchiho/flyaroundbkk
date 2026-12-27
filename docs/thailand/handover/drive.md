@@ -20,6 +20,8 @@ parking, getting out and the next scooter work in Yaowarat; nobody has yet held 
 
 ## How to look at it
 From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a free machine.
+- `node tools/test/ride-page.mjs` (1 min): the whole page without a card; into four vehicles and out, by name and with the key. Fails on any error and on
+  any picture in which the player is missing
 - `node tools/test/getin.mjs` gets into four vehicles, drives, gets out: the whole mode without a picture. Run it after every change to drive.js
 - `node tools/test/drive.mjs` physics, says `all well`. Also run `walk.mjs` and `solid.mjs`, they share files with us
 - `node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/getin.mjs` walk to a parked car, in, off. Same way: `all.mjs` every land vehicle,
@@ -61,6 +63,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Mountain roads: heights are evened out by distance, not by points (js/roadbed.js). `node tools/dev/drive/grades.mjs lon,lat` prints how steep and how kinked
   the roads of a tile are; main roads should stay under 17 % for 99 % of their length. Cuttings are limited by the true ground, see tools/test/hills.mjs
 - Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
+- `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road. It cuts bends, so it
+  touches railings and oncoming cars that wait for it; that is the pilot, not the road
+- Trees on car streets are not planted (`tarmac()` in js/worker.js); a few whose street belongs to the next square of the map remain
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
   streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else

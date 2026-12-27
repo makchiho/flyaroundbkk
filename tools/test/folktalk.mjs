@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 const js = (s) => ({ url: 'data:text/javascript,' + encodeURIComponent(s), shortCircuit: true });
 const EMPTY = {
   three: 'export class DataTexture{};export const RGBAFormat=0,FloatType=0;',
-  '/engine.js': 'export const E={};export const Q={near:3000};export const G={uRain:{value:0},uSun:{value:{x:0,y:.5,z:0}}};export let hour=12;export const camera={position:{x:0,y:1.6,z:3}};export const at=(h)=>(hour=h);',
+  '/engine.js': 'export const E={};export const Q={near:3000};export const G={uRain:{value:0},uNight:{value:0},uSun:{value:{x:0,y:.5,z:0}}};export let hour=12;export const camera={position:{x:0,y:1.6,z:3}};export const at=(h)=>(hour=h);',
   '/mod/people.js': 'export const mind={};export const rows=new Map();export const led=[];export const nearby=()=>{},roundOf=()=>[0,0,0],rowsOf=(k)=>rows.get(k),wake=()=>{},stepsOf=()=>0,lead=(...a)=>led.push(a);',
   '/traffic/net.js': 'export const junctions=[];',
   '/traffic.js': 'export const lag=0;export const sim={cars:new Set()};',

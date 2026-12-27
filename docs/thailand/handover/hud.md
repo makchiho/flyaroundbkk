@@ -53,7 +53,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
-- A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, the things within 60 m and the pieces of ground (`land.left()`) are there; a minute at most, standstills not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
+- A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, and what stands on it are there; the bar shows `E.stands()` of the engine. Twelve seconds at most once there is ground underfoot, else a minute; standstills are not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
 - On a flight the map orders only the squares of the goal and of the top of the way. It used to order everything it passed, hundreds, and the finished ones were thrown out to make room for orders: that was every empty map, large and small. What nobody looks at any more is cancelled, and hills have a queue of their own in ink-worker.js.
 - Fine ground fades into the coarse where its neighbour is missing (`soften()` in atlas.js).
 - Open: arriving in Chiang Mai froze the page once for 90 to 100 s here (no graphics card), between `jump` and the first streets. Not looked into; belongs to the engine.

@@ -39,13 +39,9 @@ const start = (data) => {
 
 const id = '-2_1', // west of Bangkok, where one may be in the frame of the city or in the next, depending on where one comes from
   cells = await answer(start({ tiles: [id] }));
-// the busiest corner of it: where most of the big streets run
+// a corner of big streets with people about, near the place that had the most of them
 const main = cells.flatMap((D) => (D.cars || []).filter((L) => L.c < 4.5 && !(L.f & 4)).flatMap((L) => [...L.x].map((x, i) => [-25500 + (D.cx + 0.5) * 1250 + x, -30000 + (D.cy + 0.5) * 1250 + L.y[i]]))), // prettier-ignore
-  close = (p) => main.reduce((n, q) => n + (Math.hypot(p[0] - q[0], p[1] - q[1]) < 250), 0),
-  AT = main
-    .filter((p) => p[0] < -32600)
-    .map((p) => [close(p), p])
-    .sort((a, b) => b[0] - a[0])[0][1];
+  AT = main.map((p) => [Math.hypot(p[0] + 34577, p[1] + 23603), p]).sort((a, b) => a[0] - b[0])[0][1];
 console.log(
   '     map:',
   id,
@@ -98,8 +94,13 @@ for (let i = 0; i < A.length; i++) {
   // passers-by: the same person, at the same place
   const names = new Map(b.folk.map((p) => [p[0], p])),
     same = a.folk.filter((p) => names.has(p[0])),
+    // each page looks 45 m round its own player, and those stand 2 m apart: whoever is at the edge may be missing in one
+    inner = (L) => L.filter((p) => Math.hypot(p[1] - AT[0], p[2] - AT[1]) < 42),
+    theirs = new Set(a.folk.map((p) => p[0])),
+    lost = inner(a.folk).filter((p) => !names.has(p[0])).length + inner(b.folk).filter((p) => !theirs.has(p[0])).length,
     d = same.map((p) => Math.hypot(p[1] - names.get(p[0])[1], p[2] - names.get(p[0])[2])).sort((p, q) => p - q);
-  say(a.folk.length > 7 && same.length > 0.97 * Math.max(a.folk.length, b.folk.length) && d.at(-1) < 0.5, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
+  // one may be turning round just then, which the sums do in one step to the other side of the pavement
+  say(a.folk.length > 7 && !lost && d.at(-2) < 0.2 && d.at(-1) < 1, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
   const L = new Map(b.lights.map((l) => [l[0], l])),
     lit = a.lights.filter((l) => L.has(l[0])),
     agree = lit.filter((l) => l[1] === L.get(l[0])[1]).length;

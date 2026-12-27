@@ -2,7 +2,7 @@
 // signs. Everything is worked out from the building data around the camera, a small chunk of the map at a time, and drawn as instanced
 // props. The painted part of each front (js/shade/low.js) uses the same layout sums, so the pieces land where the wall expects them.
 import * as THREE from 'three';
-import { G, GX, GY, S, Q } from '../engine.js';
+import { G, GX, GY, S, Q, alt } from '../engine.js';
 import { hooks, later, spent } from '../hooks.js';
 import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
@@ -1643,7 +1643,7 @@ export function update(dt, eye) {
   since += dt;
   if (since < 0.25 && !still) return;
   since = 0;
-  const reach = eye.y > 900 ? 0 : Math.max(far, 950 * (far / near));
+  const reach = alt() > 900 ? 0 : Math.max(far, 950 * (far / near));
   for (const r of known.values()) {
     const x0 = GX + r.cell.cx * S,
       z1 = -(GY + r.cell.cy * S),

@@ -72,6 +72,11 @@ const send = (g, n) => {
   a.addUpdateRange(0, n * 4);
   a.needsUpdate = true;
 };
+// The photographed grounds come with the first of the land: Bangkok's own ground does without them, so the city does not wait
+let asked = null;
+const soiled = () => (asked ??= loadSoil(E.renderer, phone).catch((e) => (console.error('soil', e), (soil.none = true))));
+/** Can the land be seen as it is meant? */
+export const dressed = () => !!soil.tSoil.value || !!soil.none;
 export async function init(ctx) {
   ({ E, G } = ctx);
   phone = E.Q.near < 2000;
@@ -80,7 +85,7 @@ export async function init(ctx) {
     own.uHills.value = 0;
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
-  await loadSoil(E.renderer, phone);
+  if (E.Q.keen) await soiled();
   const m = E.mat(
     LAND_VS,
     COMMON + LAND_FS,
@@ -165,6 +170,7 @@ function pool(eye) {
 let last = 0,
   up = 100;
 export function follow(eye) {
+  soiled();
   const t = performance.now(),
     dt = Math.min(0.1, (t - last) / 1000);
   last = t;
@@ -220,4 +226,4 @@ export function draw({ camera }) {
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
-export const left = () => stream.left();
+export const share = (x, z) => stream.share(x, z) * (dressed() ? 1 : 0.8);

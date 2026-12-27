@@ -19,12 +19,21 @@ export async function stage(id, s, lon, lat, yaw = 0) {
   car = veh.leave({ id, x: q.x, z: q.z, a, look: { seed: 0.31 } });
   // to the right of the nose is (sin a, cos a)
   play.enter('foot', { x: q.x + Math.sin(a) * 2.6 * s - Math.cos(a) * 1.2, z: q.z + Math.cos(a) * 2.6 * s + Math.sin(a) * 1.2, y: car.y, yaw: Math.PI / 2 - a }); // prettier-ignore
-  for (let k = 0; k < 40; k++) {
-    await settle(20);
+  // the offer has to be this car's: one that is just driving by may be offered a moment longer
+  const mine = () => {
+    const v = veh.near(play.me.x, play.me.y, play.me.z, 4);
+    return (
+      v?.ride.v === car &&
+      play.offer?.id === 'in' &&
+      Math.abs(play.offer.d - Math.hypot(v.door[0] - play.me.x, v.door[2] - play.me.z)) < 0.1
+    );
+  };
+  for (let k = 0; k < 600; k++) {
+    if (k % 30 === 0) await settle(20);
     tick(1 / 30);
-    if (play.offer?.id === 'in' && k > 10) break;
+    if (mine() && k > 10) break; // others who stop there may be offered first
   }
-  if (play.offer?.id !== 'in') return 'no car offered: ' + JSON.stringify(state());
+  if (!mine()) throw new Error('no car offered: ' + play.offer?.id + ' ' + play.mode);
   play.offer.go();
   return state();
 }
@@ -47,9 +56,10 @@ export async function at(phase, share) {
     tick(1 / 60);
     if (k % 10 === 9) await wait(0);
   }
+  const o = play.mode === 'drive' ? state_() : null;
+  if (o) side = o.side || side; // out by the door the game has chosen
   look();
   await draw(5);
-  const o = play.mode === 'drive' ? state_() : null;
   return [play.mode, o?.phase, o && +(o.t / o.took).toFixed(2), o?.side, state().at].join(' ');
 }
 export async function drive(sec) {
@@ -60,3 +70,5 @@ export async function drive(sec) {
   await go(0.1, { use: true });
   return [...from, JSON.stringify(state())].join(' ');
 }
+/** how far one is: "in", "go" or "out" */
+export const phase = () => state_().phase;
