@@ -129,3 +129,6 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing in the country.
 3. Tips of long hair. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Menu pictures.
+- The dark spot beside the neck was the neckline running back on itself (tailor() in cloth.js spreads the corners of every hem now) and the turned-in
+  edge, which is a sheet that shows its FRONT: `within` in CLOTH_FS lets the day through to it.
+- The thinned nape of HAIR_FS counts on `hem` (metres to the hairline): closed long hair (js/th/folk/mane.js) must give the way to its tips there.
