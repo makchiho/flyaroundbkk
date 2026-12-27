@@ -32,7 +32,7 @@ export const mirrors = ({ lines = true, scroll = 3.6 } = {}) => `
   vec2 inside = smoothstep(vec2(.5), vec2(.42), abs(fract(cell) - .5));
   float cut = inside.x * inside.y;
   if (frost > .5) {
-    alb = vC.rgb * (.58 + .24 * R.b); // white leaves room above it for what glitters
+    alb = vC.rgb * (.70 + .26 * R.b); // white, with a little room above it for what glitters
     me = 0.; ro = .55;
     float ground = smoothstep(.34, .08, m) * (1. - stem * large);
     bits = ground * mix(.42, step(.56, chip.x) * cut, fade);
@@ -42,8 +42,8 @@ export const mirrors = ({ lines = true, scroll = 3.6 } = {}) => `
     float rim = smoothstep(.0, .3, B2.a) * smoothstep(.8, .45, B2.a) * large; // each stem is lined with mirror
     bits = max(bits, rim * mix(.7, cut, fade));
   }
-  if (wash > .5) alb *= .80;
-  if (scale > .5) alb *= .72;
+  if (wash > .5) alb *= .95;
+  if (scale > .5) alb *= .84;
   if (wash > .5 && ${lines ? '1' : '0'} == 1) {
     float e = min(vE.z, vE.w), s = min(min(vE.x, vE.y), e), k = step(.45, min(hi, wide)) * step(e, 9.);
     float strip = band(e, .13, fwidth(e) + 1e-4) - band(e, .08, fwidth(e) + 1e-4);

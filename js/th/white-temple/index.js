@@ -5,10 +5,10 @@
 import { hall } from '../kit/halls.js';
 import { roof, section } from '../kit/roof.js';
 import { naga } from '../kit/figures.js';
-import { bench, lampPost } from '../kit/parts.js';
+import { bench } from '../kit/parts.js';
 import { cross, indented, lotus, polygon, square, step } from '../kit/outline.js';
 import { rings } from '../kit/chedi.js';
-import { flame as tongue } from './flame.js';
+import { flame as tongue, lick } from './flame.js';
 import { lawn, MOWN } from './lawn.js';
 import { glitter } from './glitter.js';
 import { lilies } from './lilies.js';
@@ -408,16 +408,15 @@ export function build(P) {
       plaster(g).sweep([[-0.15, -0.2], [-0.15, 0.55], [0.15, 0.55], [0.15, -0.2]], edge.map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
     }
   };
-  const tongues = [];
-  P.scatter([[-6.2, 44], [6.2, 44], [6.2, 57], [-6.2, 57]], 0.62, (x, z, q, r) => {
-    if (Math.abs(x) > 2.3 && hypot(x, z - 50.3) < 5.9) tongues.push([x, 0.05, z, r() * 360, 0.75 + q * 0.75]);
+  // crowded and all in motion, the tallest in the middle
+  const longing = [];
+  P.scatter([[-6.2, 44], [6.2, 44], [6.2, 57], [-6.2, 57]], 0.5, (x, z, q, r) => {
+    const d = hypot(x, z - 50.3);
+    if (abs(x) < 2.35 || d > 5.95) return;
+    const h = 0.8 + 0.9 * q + 0.5 * max(0, 1 - d / 6), w = h * (0.8 + 0.3 * r());
+    longing.push([x, 0.02, z, r() * 360, [w, h, w * 0.6]]);
   }, { seed: 4 }); // prettier-ignore
-  P.copies('tongues', { near: 45, close: 9, far: 220 }, (g) => {
-    plaster(g, { glow: 0.5 }).solid(false);
-    if (!g.fine) return g.tri([-0.09, 0, 0], [0.09, 0, 0], [0.06, 1, 0], { E: false });
-    g.tube([[0, 0, 0, 0.075], [0.05, 0.36, 0.02, 0.06], [-0.02, 0.7, 0.04, 0.045], [0.08, 1, 0, 0.006]], 6, { smooth: 2 }); // prettier-ignore
-    g.tube([[0, 0.1, 0, 0.05], [-0.1, 0.4, 0.03, 0.035], [-0.08, 0.66, -0.03, 0.005]], 5);
-  }, tongues); // prettier-ignore
+  P.copies('longing', { near: 24, close: 6, far: 220 }, (g) => lick(plaster(g, { glow: 0.5 }).solid(false)), longing);
 
   P.part('relics', { near: 260 }, (g) => g.at(0.2, 0, -23.8, 0, 1, relics));
   flamesOfRelics(0.2, -23.8);
@@ -427,8 +426,8 @@ export function build(P) {
     span(g, -38.4, -59.4, g.sides(12, 5), y, () => 1.7, 0.8, 0.4, 0.5);
   });
   P.part('island', { near: 300, close: 12 }, (g) => set(g, 1.2, -79.7, 0, 1, island));
-  P.part('golden hall', { near: 260, close: 10 }, (g) => set(g, -63.6, -27, -8, 0.93, golden)); // prettier-ignore
-  P.part('washrooms', { near: 240, close: 10 }, (g) => set(g, -69.2, 30.6, 82, 0.98, washrooms)); // prettier-ignore
+  P.part('golden hall', { near: 34, close: 4 }, (g) => set(g, -63.6, -27, -8, 0.93, golden)); // prettier-ignore
+  P.part('washrooms', { near: 20, close: 10 }, (g) => set(g, -69.2, 30.6, 82, 0.98, washrooms)); // prettier-ignore
   flamesOfTower(1.2, -79.7, 0, 8.7, 4.4, ISLAND, 0.74);
   for (let i = 0; i < 4; i++) for (const s of [1, -1]) { const [x, z] = seat(1.2, -79.7, i * 90, s * 2.95, 8.9); flame(x, 1.3, z, i * 90 + (s > 0 ? 0 : 180), 1.5); } // prettier-ignore
   P.part('well', { near: 160 }, (g) => g.at(-54.7, 0, -5.5, 0, 1, well));
@@ -540,8 +539,12 @@ export function build(P) {
   });
   const posts = [66, 50, 34, 18, 2, -14, -32, -48].flatMap((z) => [[-29.9, 0, z], [-42, 0, z - 6]]); // prettier-ignore
   posts.push([5, 0, 62], [-5, 0, 64], [-13, 0, -62], [12, 0, -58], [-12, 0, -98], [14, 0, -98]); // prettier-ignore
-  P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3, { colour: 0xe8e8e4 }), posts);
-  for (const [x, , z] of posts) P.lamp(x, 3, z, 0.4, 0xffe2b8);
+  // white posts that end in a flame, and the light comes out of it
+  P.copies('lamp posts', { near: 60, far: 300, solid: true }, (g) => {
+    plaster(g, { age: 0.15 }).round([[0.2, 0], [0.2, 0.18], [0.11, 0.3], [0.07, 0.5], [0.055, 2.3], [0.1, 2.38], [0.16, 2.5], [0.05, 2.54]], g.fine ? 12 : 5); // prettier-ignore
+    g.solid(false).at(0, 2.5, 0, 0, 1, (g) => tongue(lace(g).push().size(0.3, 0.75, 0.3))).pop();
+  }, posts); // prettier-ignore
+  for (const [x, , z] of posts) P.lamp(x, 2.85, z, 0.3, 0xffe2b8);
   for (const [x, y, z] of [[0, 5.4, 6], [0, 5, -4], [0, 4, 12.5]]) P.lamp(x, y, z, 0.24, 0xffd6a8, { spark: false }); // prettier-ignore
   for (const [x, z] of [[-55, 27], [-50, -27], [-54.7, -5.5]]) P.lamp(x, 3.6, z, 0.6, 0xffb860, { spark: false }); // prettier-ignore
   P.copies('benches', { near: 200, far: 200, solid: true }, (g) => bench(g, 1.7, 'wash', 0xf4f2ec), [46, 40, 33, 27, 21, 8, -10, -24].map((z) => [-36.6, 0, z, 90])); // prettier-ignore
