@@ -1,7 +1,7 @@
 // Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
 // turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
 import { christen } from './names.js';
-import { DINE, S1, S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
+import { DINE, S1, S2, isPublic, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
 export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
 const FAR = 9; // how far we look for the next house
 const lin = (v) => v ** 2.2;
@@ -159,6 +159,36 @@ export class Survey {
       street: front ? kerb : this.roads.from(x, z, nx, nz)[0],
     };
   }
+  // the ground before a school or an office: metres from each bay of its main wall to the street, 0 where another house stands in between or no
+  // street runs by; and for a school the place of its sports ground, beside a wall with room before it
+  court(h, w) {
+    const n = Math.max(1, Math.floor(w.l / 4 + 0.5)),
+      out = (w, t, far) => {
+        const x = w.x + w.nz * t,
+          z = w.z - w.nx * t;
+        return [this.roads.from(x, z, w.nx, w.nz)[0], this.plan.free(x, z, w.nx, w.nz, far)];
+      };
+    const edge = Array.from({ length: n }, (_, i) => {
+      const [kerb, free] = w.front ? out(w, ((i + 0.5) / n - 0.5) * w.l, 26) : [99, 0];
+      return kerb < 24 && free > kerb - 1.5 ? kerb : 0;
+    });
+    let pitch = null;
+    if (h.st === S2.SCHOOL)
+      for (const q of h.walls) {
+        if (q.l < 20) continue;
+        const [X, D] = [15, 24]; // half its length along the wall and how far it reaches
+        let clear = true;
+        for (let t = -X; t <= X && clear; t += 3) {
+          const [kerb, free] = out(q, t, D);
+          clear = kerb > D && free >= D;
+        }
+        if (clear) {
+          pitch = q;
+          break;
+        }
+      }
+    return { edge, pitch };
+  }
   houses(q) {
     const [boxes, polys] = this.at.get(q) || [[], []],
       { S } = this,
@@ -202,6 +232,7 @@ export class Survey {
             (q.front ? 100 - Math.min(q.kerb, 60) : q.free) +
             (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02),
         ) || h.walls[0];
+      if (h.k === 2 && h.reg > 0 && isPublic(h.st)) h.court = this.court(h, h.main);
       // the garden before a guest house ends where the street comes nearest, which may be at a corner of the house
       if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && (h.st === S1.BUNGALOW || h.st === S1.HUT))) {
         const { x, z, nx, nz, l } = h.main;

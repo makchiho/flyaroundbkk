@@ -18,7 +18,7 @@ const holders = (g) =>
       .filter((b) => b && (b.usage ?? STILL) === STILL && !b.isInstancedBufferAttribute && !b.isInstancedInterleavedBuffer),
   );
 // The work is done in a worker: in the page every step of it would wait for a picture to be drawn. It goes when there is nothing left to do
-const REST = 20000; // ms
+const REST = globalThis.matchMedia?.('(pointer:coarse)').matches ? 2500 : 20000; // ms; on phones its fifty megabytes are missed elsewhere
 let worker = null,
   count = 0,
   leave = 0;

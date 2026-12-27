@@ -82,7 +82,7 @@ varying vec2 vU;
 varying float vSky;
 flat varying float vM;
 flat varying vec4 vD;
-const vec2 GOODS = vec2(8., 11.);
+const vec2 GOODS = vec2(8., 12.);
 vec3 goodsAt(vec2 cell, vec2 q, vec2 gx, vec2 gy) {
   q = clamp(vec2(q.x, 1. - q.y), .008, .992);
   return pow(textureGrad(tGoods, (cell + q) / GOODS, gx / GOODS, gy / GOODS).rgb, vec3(2.2));

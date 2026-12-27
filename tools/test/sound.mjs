@@ -1,4 +1,5 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
+import { landed } from '../../js/sound/hooves.js';
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { dice } from '../../js/sound/dsp.js';
@@ -114,9 +115,24 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
+        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
+          sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
+// every hoof comes down once in a stride, however the frames cut it up
+for (const step of [0.013, 0.09, 0.31]) {
+  const n = [0, 0, 0, 0];
+  let a = 0.2;
+  for (let k = 0; k < 1000; k++) {
+    const b = (a + step) % 1;
+    for (const i of landed([0, 0.5, 0.5, 0], a, b)) n[i]++;
+    a = b;
+  }
+  assert(
+    n.every((m) => Math.abs(m - 1000 * step) <= 1.01),
+    'hoofs: ' + n,
+  );
+}
 // the strokes are the same however the time is cut up
 const whole = strikes(77, 9, 1000, 1200),
   parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();

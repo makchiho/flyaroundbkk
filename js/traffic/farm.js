@@ -4,6 +4,7 @@ import { K } from './kinds.js';
 import { person, SHIRT, SHIRT2, LEGS2 } from './rider.js';
 import { hoop, lens, block } from './bikes.js';
 import { samlor } from '../play/garage/shapes.js';
+import { farmtruck } from '../play/garage/story.js';
 const BODY = [1, 1, 1],
   IRON = [0.05, 0.05, 0.052],
   STEEL = [0.42, 0.42, 0.42],
@@ -11,6 +12,7 @@ const BODY = [1, 1, 1],
   GREY = [0.27, 0.2, 0.135],
   HAT = [0.52, 0.39, 0.17],
   SACK = [0.62, 0.58, 0.47],
+  OWN = [0, 0, 1], // a shirt of anybody's; the one with a trade's colours would be a motorbike taxi's vest
   GRASS = [0.07, 0.17, 0.03];
 const s2 = [1, -1];
 export function etan(b, lod) {
@@ -81,6 +83,11 @@ export function etan(b, lod) {
     person(b, lod, { hip: [-1.62, 0.85, -0.28], lean: 0.05, hand: [0.28, 0.06, 0.15], foot: [0.5, -0.08, 0.12], shirt: LEGS2, legs: SHIRT2, helmet: false, look: -0.4, knee: [0.2, 1, 0.3], size: 0.94 }); // prettier-ignore
     b.ink([0.32, 0.17, 0.05], K.rough).lathe([-1.5, 0.72, 0.36], 1, [[0.13, 0], [0.2, 0.2], [0.21, 0.22], [0.17, 0.2], [0, 0.16]], near ? 14 : 7); // prettier-ignore
   });
+  loads(b, lod);
+}
+// what comes off the fields, on a bed from -.4 to -2.12 and 1.24 wide: also under the farm truck's boards
+function loads(b, lod) {
+  const near = lod > 1;
   // rice in sacks, two layers
   b.only(2, () => {
     b.ink(SACK, K.rough);
@@ -111,4 +118,18 @@ export function peddler(b, lod) {
   samlor(b, lod);
   b.only(7, () => person(b, lod, { hip: [0.18, 1.0, 0], lean: 0.17, hand: [0.5, 0.06, 0.29], foot: [0.2, -0.72, 0.1], shirt: SHIRT, helmet: false, cap: HAT })); // prettier-ignore
   b.only(1, () => person(b, lod, { hip: [-0.74, 0.88, 0.05], lean: -0.03, hand: [0.3, 0.02, 0.14], foot: [0.46, -0.42, 0.1], shirt: SHIRT2, legs: LEGS2, helmet: false, look: 0.3 })); // prettier-ignore
+}
+/** The farm truck as others drive it: a wheel to hold, the farmer behind it, and on the bed the family, sacks of rice, cut grass or nothing */
+export function dok(b, lod) {
+  const near = lod > 1;
+  farmtruck(b, lod);
+  b.ink(IRON, K.dark).tube([[0.94, 0.62, 0.3], [0.56, 1.24, 0.3]], 0.02, near ? 8 : 4); // prettier-ignore
+  b.put([0.55, 1.26, 0.3], [0, 0.55, 0], null, () => b.lathe([0, 0, 0], 1, [[0.18, -0.012], [0.2, 0], [0.18, 0.012], [0.165, 0], [0.18, -0.012]], near ? 22 : 9)); // prettier-ignore
+  b.only(10, () => person(b, lod, { hip: [0.02, 1.04, 0.3], lean: 0.06, hand: [0.5, 0.2, 0.15], foot: [0.62, -0.44, 0.14], shirt: OWN, helmet: false, cap: HAT, long: 1 })); // prettier-ignore
+  b.only(1, () => {
+    person(b, lod, { hip: [0.0, 1.04, -0.34], lean: -0.04, hand: [0.32, 0.03, 0.14], foot: [0.56, -0.44, 0.1], shirt: [0.4, 0.1, 0.13], legs: [0.05, 0.05, 0.08], helmet: false, look: 0.4 }); // prettier-ignore
+    person(b, lod, { hip: [-0.82, 0.96, 0.42], lean: 0.08, hand: [0.3, 0.05, 0.16], foot: [0.52, -0.07, 0.12], shirt: [0.05, 0.13, 0.26], legs: LEGS2, helmet: false, cap: HAT, knee: [0.2, 1, 0.3] }); // prettier-ignore
+    person(b, lod, { hip: [-1.66, 0.96, -0.4], lean: 0.05, hand: [0.28, 0.06, 0.15], foot: [0.5, -0.07, 0.12], shirt: [0.5, 0.44, 0.34], legs: LEGS2, helmet: false, look: -0.4, knee: [0.2, 1, 0.3], size: 0.92 }); // prettier-ignore
+  });
+  b.put([-0.08, 0.03, 0], null, [1.05, 1.15, 1.32], () => loads(b, lod));
 }

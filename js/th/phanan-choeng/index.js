@@ -135,7 +135,12 @@ function forecourts(P) {
   apron(P, [34, 36.6], [-39, 38.4], { out: 3.4, seed: 22, gaps: [[28, 32.4]], grass: 0.7 });
   sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']], { to: [[-82, -3], [-98, -4.2], [-100.6, -13], [-101, -42]] });
   parked(P, [-80.6, 3.4], 0, 9, 4);
-  waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a], [-80.6, -16.2, -84, 0x2f5fae]]);
+  waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a]]);
+  // beside it one that can be driven
+  P.here((P) => {
+    if (typeof document === 'undefined' || !document.baseURI) return;
+    import('../airport/rank.js').then((m) => m.rank(P, { cars: [{ id: 'frog', x: -80.6, z: -16.2, y: P.ground(-80.6, -16.2) + 0.03, turn: -84 }] })).catch((e) => console.warn('tuk-tuk', e.message)); // prettier-ignore
+  });
   asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
   P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });
   P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19] });
@@ -150,7 +155,7 @@ export function build(P) {
     P.paving(g, [...ragged([-84, 20.4], [-84, -39], 0.9, 5), [-66, -38.6], [-65.6, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
     P.paving(g, [[-64, 20.4], [34, 19.4], ...ragged([34, 36.6], [-40, 38.4], 0.9, 6), [-62, 34]], { mat: 'slabs', colour: 0xa99c8a, ink: { age: 0.65 }, lift: 0.05, cell: 10 }); // prettier-ignore
   });
-  flags(P, 'flagstones', WALKS, 2.6, { seed: 3 });
+  flags(P, 'flagstones', WALKS, 2.6, { seed: 3, wear: 0 });
   P.part('wall', { near: 160 }, (g) => {
     const o = { h: 1.7, t: 0.45, coping: 'tile', tile: 0xb0562c, posts: 5, ink: { age: 0.35 } };
     precinct(P, g, [[6, 18.7], [32.1, 18.4], [34.1, -40.7], [-67.7, -38.4], [-66.9, -6.2]], o); // prettier-ignore

@@ -17,7 +17,7 @@ const root = new URL('../../', import.meta.url),
   );
 if (!names.length) throw new Error('no such place');
 // places whose files make a material of their own, beside the kit's: each has to be made in page() below
-const OWN = ['lanna/yipeng.js', 'market/smoke.js', 'hot-waterfall/rings.js'],
+const OWN = ['erawan-falls/mist.js', 'hot-waterfall/rings.js', 'lanna/yipeng.js', 'market/smoke.js'],
   PARTS = ['kit', 'animals', 'transit', 'folk', 'houses', 'roadside', 'beach', 'humans']; // these have tests of their own (humans: "whole figure" in heroglsl.mjs)
 for (const d of readdirSync(new URL('js/th/', root), { withFileTypes: true }))
   if (d.isDirectory() && !PARTS.includes(d.name))
@@ -146,6 +146,11 @@ async function page({ names, loud }) {
     yipeng = await import('/js/th/lanna/yipeng.js');
   smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
   (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
+  (await import('/js/th/erawan-falls/mist.js')).mist(
+    { id: 'mist', look: materials('mist'), pose() {} },
+    [[0, 0, 0, 1, 0, 1]],
+    [[0, 0, 0, 1]],
+  );
   // an evening of the festival, at a place that has it
   yipeng.force(1);
   yipeng.stand.all = () => [{ rows: { festival: true, lamps: [], people: [] }, state: 'on' }];

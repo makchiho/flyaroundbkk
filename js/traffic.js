@@ -23,7 +23,7 @@ import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
 import * as express from './traffic/express.js';
 import { clock } from './play/online/clock.js';
-import { mixOf } from './traffic/region.js';
+import { mixOf, day } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river, express };
 export let count = 0;
@@ -109,7 +109,9 @@ function park(cell, small) {
               pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
             }),
           });
-          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked')) out.pop(); // only now: the dice of all the others must not change
+          const v = out[out.length - 1]; // where it stands counts too, not only the middle of its road: else it sticks in the wall of a temple
+          if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked') || !kept(v.x + O.x, -v.z - O.z, 'parked'))
+            out.pop(); // only now: the dice of all the others must not change
         }
         d += l;
       }
@@ -195,7 +197,7 @@ const unfold = (a) => {
   return out;
 };
 let seen = null;
-const density = () => sim.busy(hour) * (Q.near < 2000 ? 0.5 : 1);
+const density = () => sim.busy((day.h = hour)) * (Q.near < 2000 ? 0.5 : 1);
 export function init() {
   lights.init();
   flow.init(Q.near < 2000);
