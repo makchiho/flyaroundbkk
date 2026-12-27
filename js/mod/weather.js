@@ -13,9 +13,9 @@
 //   addLights(pos, col, { height, power })   more lamps that should streak on wet ground (the street lamps are found by themselves)
 //   lensDrops(0..1)      beads of water on the camera
 //   shelter(matrix, middle, half)   no drops fall inside this box: the cabin the player sits in; shelter() to end it
-import { G, Q, camera, hour } from '../engine.js';
+import { G, Q, camera, exposure, hour } from '../engine.js';
 import { here } from '../sky/index.js';
-import { climate } from '../sky/climate.js';
+import { clearUp, climate } from '../sky/climate.js';
 import { clock, dice } from '../play/online/clock.js';
 import { blow } from '../shade/wind.js';
 import * as drift_ from '../sky/drift.js';
@@ -52,6 +52,9 @@ for (const k in STATE) for (const m of MORE) STATE[k][m] ??= m === 'gust' ? 0.25
 export let current = 'clear';
 export const now = { ...STATE.clear, wind: [1.1, -0.5], live: false, storms: null, steer: null, sec: 0, glow: 0 }; // cover: how much cloud deck, haze: how thick the air, both 0..1
 export const force = {};
+let fair = 0;
+/** the live weather shown fairer than it is, 0..1: first visits, see js/sky/welcome.js */
+export const fairer = (k) => (fair = k);
 const pick = () => Object.fromEntries(['wet', 'rain', 'cover', 'haze', ...MORE].map((k) => [k, now[k]]));
 /** one word for it: clear, cloudy, haze, smoke, mist, rain or storm */
 export const word = () =>
@@ -115,12 +118,16 @@ function breathe(dt) {
   if ((look -= dt) <= 0 || come || cut) {
     look = 0.5;
     air = climate(E, N, here.day, hour, now.sec);
+    if (fair > 0) air = clearUp(air, fair);
     if (cut || come) {
       // whoever arrives finds the streets as wet as the last half hour has left them
       now.wet = force.wet ?? 0;
       if (force.wet === undefined)
         for (let k = 0; k < 6; k++)
-          now.wet = Math.max(now.wet, Math.min(1, 2.2 * climate(E, N, here.day, hour, now.sec - k * 240).rain) * (1 - k / 7));
+          now.wet = Math.max(
+            now.wet,
+            Math.min(1, 2.2 * climate(E, N, here.day, hour, now.sec - k * 240).rain) * (1 - k / 7) * (1 - fair),
+          );
     }
     // after a shower the wet ground steams and rags of cloud rise out of the forest, until the sun has dried it
     air.steam =
@@ -271,7 +278,9 @@ function lightning(dt) {
   G.uFlash.value = f < 0.004 ? 0 : Math.min(1, f * power * wide);
   now.glow = f < 0.004 ? 0 : Math.min(1, f * (0.35 + 0.65 * power));
   now.wide = wide;
-  setGlow(shown ? Math.min(1, f * 1.4) : 0);
+  // on a dark coast the film is exposed for far longer than in town, and the halo of a stroke would burn out into a lantern
+  const thin = Math.min(1, 1.4 / exposure);
+  setGlow(shown ? Math.min(1, f * 1.4) * thin ** 2 : 0, thin ** 1.4);
 }
 
 let frozen = false;

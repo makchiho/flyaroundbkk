@@ -14,6 +14,7 @@ uniform vec3 uCam;
 ${LAND_GLSL}
 ${COVER_GLSL}
 ${CUT_GLSL}
+uniform float uNight;
 ${PLACE_GLSL}
 attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
 attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
@@ -24,6 +25,7 @@ uniform vec2 uCorner;
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
+varying float vGl;  // light of the street lamps beside a road
 varying vec4 vLf;   // up the leaf, across it (1: half its greatest width), 0 blade 1 leaf 2 fern, a number of its own
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -60,7 +62,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
     else if (stage < .46) f = Form(0., .34, .0055, 1.42, .35, 1., .55, .25, vec3(.07, .11, .02), vec3(.20, .36, .05), .15);
     else if (stage < .72) f = Form(0., .78, .008, 1.40, .65, 1., .8, 0., vec3(.03, .055, .010), vec3(.13, .24, .035), .3);
     else if (stage < .88) f = Form(0., .88, .0085, 1.36, 1.5, 1., .9, 0., vec3(.10, .09, .025), vec3(.52, .36, .085), .35);
-    else f = Form(0., .20, .006, 1.42, .1, .85, .6, 0., vec3(.20, .15, .07), straw * 1.05, .35);
+    else f = Form(0., .25, .0075, 1.40, .15, .96, .34, .25, vec3(.20, .15, .07), straw * 1.12, .25);  // stubble: tussocks as they were planted
   }
   else if (k == 6.) { f.dens = clump * .95 + .04; f.len = .12 + .22 * clump; }
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
@@ -96,12 +98,12 @@ void main() {
   if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;
   float bank = 0.;
-  if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
+  if ((k == 4. || k == 5.) && edge < .8) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);
   // light falls on the bank beside a road through the woods: grass and weeds take it
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   Form f = formOf(k, I.y, r4, clump, d);
-  if (bank > 0.) { f.dens = .55; f.len = .2; }
+  if (bank > 0.) { f.dens = .92; f.len = .22 + .26 * r2; f.hi = mix(vec3(.17, .235, .05), vec3(.38, .30, .13), r1 * .7); }
   // broad leaves: the strip is drawn wide and the outline is cut out of it dot by dot, or they look like folded paper
   float leaf = uHill.z < 2. && k != 11. && (f.y0 > .3 || f.wid > .015) ? 1. : 0.;
   if (leaf > .5 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) { leaf = 2.; f.wid = .17; f.len *= 1.15; }
@@ -118,6 +120,7 @@ void main() {
   // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
+  vGl = uNight > .02 ? lampSpill(p) : 0.;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
@@ -168,8 +171,10 @@ void main() {
 export const PLANT_FS = `
 varying vec3 vP, vN, vC;
 varying vec4 vB;
+varying float vGl;
 varying vec4 vLf;
 void main() {
+  if (veiled(vP)) discard;
   vec3 N = normalize(vN), V = normalize(uCam - vP), col = vC;
   float t = vLf.x, y = abs(vLf.y), ft = fwidth(vLf.x) + 1e-5, fy = fwidth(vLf.y) + 1e-5;
   if (vLf.z > 1.5) {
@@ -191,6 +196,7 @@ void main() {
   }
   gWet = .35;
   vec3 c = lit(col, N, vP, vB.w + .2, 0., .02, vB.y);
+  c += col * vec3(1., .72, .45) * uNight * vGl * mix(.55, 1., uHere.x) * .45 * (.35 + .65 * vB.x);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += col * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));

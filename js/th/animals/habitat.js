@@ -24,7 +24,9 @@ export const from = (h, a, b, soft = 0.5) => {
 // where: the ground they stand on; day: what they do by the hour: [[weight(h, x), doing], ...] with x = { rain, hot }
 const night = (h) => from(h, 18.8, 5.6),
   noon = (h) => from(h, 10.8, 15, 1),
-  dusk = (h) => from(h, 17, 19.2) + from(h, 5, 6.8);
+  dusk = (h) => from(h, 17, 19.2) + from(h, 5, 6.8),
+  dry = (x) => ss(0.25, 0.08, x.rain || 0),
+  under = (x, seed, brave) => !(x.rain > 0.2) || dice(seed, 71) < brave;
 const LAND = [
     'grass',
     'crop',
@@ -47,13 +49,14 @@ export const KIND = {
   dog: {
     p: (s, x) => 0.25 * s.lawn + 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
     n: [1, 3], r: 2.2, roam: 34, turn: 70, lull: 200, v: 0.95, sight: 130, where: LAND,
-    day: [[(h) => 0.35 + 1.6 * noon(h) + 0.5 * night(h), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h) => 0.35 + 0.4 * noon(h), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
-    go: (h) => 0.22 + 0.4 * dusk(h) + 0.2 * night(h) - 0.12 * noon(h),
+    day: [[(h, x) => (0.35 + 1.6 * noon(h) + 0.5 * night(h)) * dry(x), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h, x) => (0.35 + 0.4 * noon(h)) * dry(x), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
+    seen: (h, x, s) => under(x, s, 0.35), // most of them wait under a roof until the rain is over
+    go: (h, x) => 0.22 + 0.4 * dusk(h) + 0.2 * night(h) - 0.12 * noon(h) + 0.5 * (1 - dry(x)),
   },
   cat: { p: (s) => 0.3 * s.lawn + 0.55 * ss(0.1, 0.6, s.town), n: [1, 2], r: 1.2, roam: 16, turn: 110, lull: 260, v: 0.55, sight: 70, where: LAND, high: true,
-    day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h) },
+    day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h), seen: (h, x, s) => under(x, s, 0) },
   hen: { p: (s) => 0.55 * ss(0.05, 0.3, s.town) * ss(0.95, 0.5, s.dense) + 0.12 * (s.crop + s.orchard), n: [2, 6], r: 1.6, roam: 14, turn: 40, v: 0.35, sight: 60, where: LAND,
-    flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h) },
+    flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h), seen: (h, x, s) => under(x, s, 0.3) },
   buffalo: { p: (s, x) => (x.wild ? 0 : 1) * ((0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1)), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
     where: [...OPEN, 'water'], big: true, day: [[(h) => 1.5 - noon(h) - night(h), 'graze'], [(h) => 0.35, 'stand'], [(h) => 0.3 + 1.2 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.45 - 0.3 * noon(h) - 0.4 * night(h), bath: (h) => noon(h) },
   cow: { p: (s, x) => (x.wild ? 0 : 1) * (0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub), n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
@@ -331,7 +334,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.since = f - go;
     out.act = b[3] ? 'soak' : doing(K, hour, x, dice(s, 35, floor((T + (s % 997)) / (K.lull ?? K.turn * 1.7))));
   }
-  out.gone = K.seen ? !K.seen(hour, x) : false;
+  out.gone = K.seen ? !K.seen(hour, x, seed) : false;
   return out;
 }
 function place(h, m, k, out) {

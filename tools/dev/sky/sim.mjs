@@ -158,7 +158,10 @@ SIM.pass = (m, t, layer) => {
     // only the strips that this view can see; the rest is filled from the small picture
     const c = ((t.scissor.x + t.scissor.z / 2) / t.width) * 360 - 180,
       a = Math.abs(((c - view.yaw + 540) % 360) - 180);
-    if (a > view.half + 5 && !op.mips) return;
+    if (a > view.half + 5 && !op.mips) {
+      if (ops.at(-1)?.name === 'far towers') ops.pop(); // nor its towers
+      return;
+    }
   }
   ops.push(op);
 };
@@ -307,7 +310,7 @@ for (const [i, V] of list.entries()) {
   sky.setHour(hour);
   // twice: the mist tells the light how deep the eye lies in it
   for (let k = 0; k < 2; k++) {
-    ops = ops.filter((o) => o.name === 'sky');
+    ops = ops.filter((o) => o.name === 'sky' || o.name === 'far towers');
     weather.update(k ? 0 : 0.016, cam.position);
     if (w !== 'live') Object.assign(weather.now, f);
     E.AIR.uEdge.value.set(...(height.old(Ee, N) ? [7000, 15000] : [45000, 35000]));

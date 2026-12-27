@@ -478,6 +478,7 @@ uniform float uOver;
 uniform vec2 uPx;
 uniform vec4 uGlass;   // fringe, edge softness, sharpness, vignette
 uniform vec4 uGlow;    // bloom share, halation, streak, grain
+uniform float uPale;   // 1: colours that burn out grow pale instead (see below)
 uniform vec4 uTone;    // exposure, contrast, saturation, saturation of warm lights
 uniform vec3 uWhite;   // light balance
 uniform float uPow;    // weight of the middle tones
@@ -527,7 +528,7 @@ void main() {
   c = uLift + c * (1. - uLift);
   // colour that would burn out in one channel pales instead, at the same brightness: or the sky round a low sun becomes a flat orange plate
   float bright = dot(c, vec3(.2126, .7152, .0722)), top = max(c.r, max(c.g, c.b));
-  if (top > .8) c = bright + (c - bright) * clamp((.8 + .2 * (1. - exp((.8 - top) * 5.)) - bright) / max(top - bright, 1e-3), 0., 1.);
+  if (top > .8) c = bright + (c - bright) * mix(1., clamp((.8 + .2 * (1. - exp((.8 - top) * 5.)) - bright) / max(top - bright, 1e-3), 0., 1.), uPale);
   if (uGlow.w > 0.) {
     vec3 n = textureLod(tG, gl_FragCoord.xy * uRnd.zw + uRnd.xy, 0.).rgb - .5;
     c += (dot(n, vec3(.34)) + (n - dot(n, vec3(.34))) * .35) * uGlow.w * (.35 + 2.6 * l * (1. - l)) * (1. - l * .5);

@@ -2,6 +2,7 @@
 //
 // Close by the satellite's picture is far too coarse (a dot is ten metres), so the outlines come from rules: every field has one colour, the
 // one the picture shows in its middle, and a bund round it; edges between woods, fields and sand wander instead of going in steps.
+import { shaper } from '../th/pads.js';
 import * as files from './sources.js';
 import * as H from './height.js';
 import { field } from './fields.js';
@@ -100,7 +101,7 @@ function ashore(E, N) {
     for (let i = 0; i < 8; i++) {
       const q = H.kind(E + d * Math.cos(i * 0.7854), N + d * Math.sin(i * 0.7854));
       if (q === 8) return 8;
-      if (k === 3 && (q === 13 || q === 11 || q === 10)) k = q;
+      if (k === 3 && (q === 13 || q === 17 || q === 11 || q === 10)) k = q;
     }
   return k;
 }
@@ -148,6 +149,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
     on = await built(E0, N0, E0 + w * step, N0 + h * step),
     c = new Uint8Array(w * h * 4),
     kinds = new Uint8Array(w * h);
+  await H.need(E0, N0, E0 + w * step, N0 + h * step); // others have asked for other tiles meanwhile
   for (let j = 0, q = 0; j < h; j++) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
@@ -184,6 +186,7 @@ async function tint({ step, fine, r: [i0, j0, w, h] }) {
     sharp = step < 5;
   if (fine) await H.need(E0, N0, E1, N1);
   const P = await shown(E0, N0, E1, N1, fine);
+  if (fine) await H.need(E0, N0, E1, N1);
   for (let j = 0, q = 0; j < h; j++) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
@@ -196,7 +199,8 @@ async function tint({ step, fine, r: [i0, j0, w, h] }) {
         o = farmed(P, f);
         l = mix(0.8, 1, smooth(0.4, 2.2, f.edge));
       }
-      const p = seen(P, E, N),
+      const own = fine ? shaper(E, N) : null, // a place that shapes its ground knows its colour too
+        p = own && own.rock.part(own.x, own.z) > 0.4 ? own.rock.tint(own.x, own.z) : seen(P, E, N),
         m = o ? 0.8 : 0;
       c[q] = (p[0] + ((o?.r ?? 0) - p[0]) * m) * l;
       c[q + 1] = (p[1] + ((o?.g ?? 0) - p[1]) * m) * l;

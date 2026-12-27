@@ -1,6 +1,6 @@
 // How the small things along the road look: one vertex shader that reads packed models (form.js) out of a texture, and one skin with a
 // material for each kind of stuff, made to hold at arm's length. No derivative and no plain texture2D() inside a branch (Windows).
-import { BLOCK_GLSL } from './blocks.js';
+import { BLOCK_GLSL, pick } from './blocks.js';
 import { FREE, LOOSE } from './form.js';
 import { WIND_GLSL } from '../../shade/wind.js';
 export const WIDE = 2048; // corners in a row of the vertex texture
@@ -107,8 +107,15 @@ void main() {
   float block = vM.x - 33.;
   vec3 at = m > 32 && m < 44 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
   vec3 ink = texture2D(tInk, at.xy).rgb, named = texture2D(tNames, at.xy).rgb;
-  vec2 u = vW + vec2(vM.z * 7.3, vM.z * 3.1);
-  if (m == 5 && veiled(P)) discard;
+  vec2 w0 = vW;
+  if (m == ${pick('stone')} && vC.r > .3) {
+    // the words on a kilometre stone are painted on its concrete and weather with it, in the measure of the stone below
+    w0 = vW.y > .499 ? vec2((vW.x - .5) * .56, vW.y * 1.12 - .14) : vec2((vW.x - .5) * .34, .29 + vW.y * .84);
+    a *= min(pow(named, vec3(2.2)) * 1.12, 1.);
+    m = 2;
+  }
+  vec2 u = w0 + vec2(vM.z * 7.3, vM.z * 3.1);
+  if (veiled(P)) discard;
   float ro = .6, me = 0., f0 = .04, sky = mix(.18, 1., vS.x), own = vS.y, near = 1. - smoothstep(9., 34., d), bump = 0., high = P.y;
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
   float dirt = smoothstep(.35, .75, n.g * .55 + g.r * .45), grime = 1. - vS.x;  // dirt gathers where the rag never comes

@@ -51,6 +51,8 @@ Whole game (lite): road 1004 to Doi Suthep on foot, Patong, all four edges of ol
 
 Also in the whole game (lite): the forest floor at Doi Suthep (`shots/ground-forest-foot.jpg`), Lumphini, Phimai, the Mekong at Sop Ruak from 3 m to
 2500 m, the bridge at Kwai, Chiang Mai's moat, Chaiwatthanaram, Promthep, Ko Tapu's neighbours, Phi Phi from 2.5 and 7 km.
+After that: Phanom Rung's plain up to 1500 m, Isan's stubble, flooded and ploughed fields on foot (`shots/ground-stubble.jpg`), Nan's lawns, Maya Bay,
+the pier of Phi Phi, Inthanon's chedis, Promthep's shore, Khao Lak's beach.
 
 ## Never seen
 Erawan and Sam Yot after the change of leaves. Houses and piers on high river banks other than at Kwai and Sop Ruak: the banks are flatter now.
@@ -69,12 +71,18 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
 7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
    edge meets the border of a tile there can be a step.
-8. Of the list of `eyes`: pale far woods not begun; Promthep's slope is still a smooth dune from close by. Leaves within 34 m of the eye (`sprays()` in
+8. Of the list of `eyes`: pale far woods not begun. Leaves within 34 m of the eye (`sprays()` in
    js/shade/tree.js) cost two more reads a dot; no time known. Some thin river banks still show a hairline of light at 12 degrees zoom.
    `levelled()` (places' pads on the far land) is tested by numbers (bays.mjs) and looked at from Phi Phi only.
 9. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
+10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
+11. `crowns()` in height.js fades out within 200 to 300 m of a tile's edge (every 20 km): there the dune of tree tops behind a beach is still there.
+
 ## Decisions, and roads not to walk again
+- The heights count woods as ground. Behind a beach `crowns()` takes that away; farther inland nobody does, so the edge of a wood can be a bank.
+- High ground behind sand comes down to the sea as a slope (`bank()`): half levelled it was a wall of spikes in the surf.
+- The bed of the sea has one rule near and far (`sea_`, `meadow()`); two rules drew a straight line through the water 150 m out.
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
 - Limestone from the 30 m survey looks like cones; `upright()` pushes heights to foot or top. Modelled rock belongs to `andaman`, hung before my cliffs.
 - Bangkok's water is drawn through a stencil that the land clears. The land's bed must not be drawn where one looks at it through that water
@@ -87,6 +95,13 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - No footpaths from noise: they looked like veins. A path needs two ends.
 - A uniform that is missing is silently 0. That switched hills' shadows off and stopped phones from starting; landpage.mjs now catches it.
 - The test page must change frames with `E.shift()`, never by writing `O`. Deep sea squares (`wet === 1`) skip their bed: nothing shows below 25 m.
+- What is asked for with `qn` (from `uNear`, always small numbers) must repeat in 480 m: use it for all that is seen at one's feet, and take slopes from
+  `vR`, never from `vP`: at some thousand metres a float's step is as wide as a dot, and sand breaks into squares. js/land/patch.js has its own copy of `vR`.
+- A picture magnified gives a jump of light at each of its dots; `rounded()` in land-soil.js cures it, for fine pictures only (coarse ones turn to squares).
+- Lamps: the third number of `cutAt()` is the lamplight beside a street (js/cut.js, out to 16 m), `lampSpill()` lays it on ground and grass. Trees, walls
+  and stones do not get it yet. Small streets are dimmed where the night is dark (`uHere.x`, js/shade/road.js).
+- A tree hung in the air when a tile had failed to load: heights then came from the coarse map. `need()` now asks until all is there (`again` in
+  sources.js, `lost()` in windows.js); `node tools/test/standing.mjs` fails files on purpose and measures 170,000 trees (`CALM=1`: none fail).
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
@@ -100,7 +115,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - To here: `andaman` offers `limestone()` in js/shade/limestone.js, meant for the `steep` branch of js/shade/land.js; they had not yet said that it looks
   right. `landdata` replaces tiles in place. `sky` owns haze, mist, night and wind.
 - Lines in files of others: js/species.js, js/grow.js (trunk, limbs), js/trees.js (`WILD`), js/shade/tree.js (bark, `sprays()`, `lean()`, `vRoot`, `bunches()`), js/shade/mirror.js (level
-  tolerance .9 m), js/shade/ground.js (the outskirts), js/engine.js (the mirror leaves out meshes named 'sea'), js/play/cells.js and solid.js (`StoneSource`), js/hooks.js (a comment), js/th/pads.js (`dry`, `touched`), index.html and DATA.md (credits).
+  tolerance .9 m), js/shade/ground.js (the outskirts), js/engine.js (the mirror leaves out meshes named 'sea'), js/play/cells.js and solid.js (`StoneSource`), js/hooks.js (a comment), js/th/pads.js (`dry`, `touched`), js/cut.js (light in the third number), js/shade/cut.js (`lampSpill()`), js/shade/road.js (one line in `lampPool()`), js/land/patch.js (`vR`), index.html and DATA.md (credits).
 
 ## Next steps
 1. The list "Never seen", and a drive of 20 km without a hole or a jolt.

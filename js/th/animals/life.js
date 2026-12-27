@@ -18,6 +18,7 @@ const T = {
   hen: { shy: [1.3, 4], run: 3, size: [0.9, 1.1], can: ['feed', 'photo'], turn: 6, voice: ['bird.hen', 12] },
   buffalo: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.1, voice: ['buffalo', 2] },
   cow: { shy: [1.4, 6], run: 5, size: [0.9, 1.08], can: ['pet', 'feed', 'photo'], turn: 1.2, voice: ['cow', 3] },
+  pony: { shy: [0, 0], run: 4, size: [1, 1], can: ['pet', 'photo'], turn: 1.5 },
   goat: { shy: [1.2, 5], run: 5, size: [0.85, 1.1], can: ['pet', 'feed', 'photo'], turn: 4, voice: ['goat', 8] },
   elephant: { shy: [5, 14], run: 3.4, size: [0.78, 1.1], can: ['feed', 'photo'], turn: 0.7, voice: ['elephant.rumble', 6] },
   macaque: { shy: [1.0, 5], run: 6, size: [0.75, 1.1], can: ['feed', 'photo'], turn: 7, voice: ['monkey.chatter', 9] },
@@ -35,6 +36,8 @@ const T = {
   egret: { shy: [11, 26], run: 1.2, size: [0.9, 1.1], can: ['photo'], turn: 3 },
 }; // prettier-ignore
 export const TEMPER = T;
+// who goes home when it rains, and how it waits there
+const HOME = { dog: 'sit', cat: 'loaf', hen: 'stand', rooster: 'stand', chick: 'stand' };
 // which body a member of a herd has
 const bodyOf = (h, m) =>
   h.id === 'hen'
@@ -142,8 +145,24 @@ export class Beast {
       { w, dt, me } = c;
     if (h.lead) h.lead(c, I);
     else where(h, this.m, c.T, c.hour, c.x, I);
-    const [tx, tz] = w.scene(I.E, I.N);
-    this.gone = I.gone;
+    let [tx, tz] = w.scene(I.E, I.N);
+    // nobody comes or goes before somebody's eyes. Whom the rain sends home trots to a wall or roof and waits there until it is out of sight
+    const unseen = !this.here || h.lead || !(this.near > 5);
+    if (I.gone !== this.gone && unseen) this.gone = !!I.gone;
+    if (!I.gone || this.gone) this.den = null;
+    else if (HOME[this.kind] && !this.den) {
+      // side by side along the wall, not all in one place
+      const [x, z, a, wall] = (this.den = w.refuge(this.x, this.y, this.z, me)),
+        o = wall ? (this.m - (h.n - 1) / 2) * this.B.size * 0.8 : 0;
+      ((this.den[0] = x - sin(a) * o), (this.den[1] = z - cos(a) * o));
+    }
+    const den = this.den;
+    if (den) {
+      ((tx = den[0]), (tz = den[1]));
+      ((I.h = 0), (I.top = undefined), (I.yaw = den[2]), (I.v = 0));
+      // it turns round before it sits down
+      I.act = abs(turnTo(den[2] - this.yaw)) < 0.35 || this.up > 0.3 ? HOME[this.kind] : 'stand';
+    }
     // back in its place at once only where nobody sees it
     const off = hypot(tx - this.x, tz - this.z);
     if (
@@ -239,7 +258,8 @@ export class Beast {
       else want = I.v > 0 || e > 0.45 * (K.big ? 3 : 1) ? min(K.v * 2.2, I.v + e * 0.8) : 0;
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
       if (h.lead && !want && I.act === 'go') act = 'stand';
-      if (!want && !LOW.has(I.act)) face = I.yaw;
+      if (den) want = e > 0.35 ? min(t.run * 0.45, 0.4 + e) : 0;
+      if (!want && (den || !LOW.has(I.act))) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
       if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
     }
