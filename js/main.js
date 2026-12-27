@@ -27,8 +27,10 @@ const FIRST = 900;
 let C;
 async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  if (!still) E.wake(coarse || LIGHT ? 2 : 4);
   await surveyed;
-  if (matchMedia('(pointer:coarse)').matches) {
+  if (coarse) {
     // phones and tablets
     sheets.small = true;
     Object.assign(E.Q, {
@@ -60,16 +62,20 @@ async function boot() {
   E.Q.keen = still && !P.has('live');
   if (still) stayAwake();
   // river, main roads and skyline: fetched and made while the engine starts, handed over when it runs
-  const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
+  const w = new Worker(new URL('js/static.js' + (still || location.hash ? '' : '?after'), document.baseURI), {
+    type: 'module',
+    name: 'static',
+  });
   const early = [];
   w.onmessage = (e) => early.push(e);
   // The squares are the longest wait of all, so they are sent for as soon as there is a list of them. Those where the visit begins, and that
   // is not where the camera stands just now: with the flight (js/ui.js), or with a link to a place, which is known only later
   await E.init(cv, still && !P.has('hq'), () => {
     if (still || location.hash) return;
-    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
+      to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands
-    E.fetchAhead(x, -y);
+    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]]);
   });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
@@ -371,7 +377,7 @@ async function boot() {
             placed &&
             (!waiting(E.camera.position, 2000) || now - stood > 1500));
         // Drawn from the next frame on, which can hold everything up for some seconds: said before, for nothing on the page moves then
-        if (first) bar((high = 0.97), 'Opening the view');
+        if (first) (bar((high = 0.97), 'Opening the view'), E.rest());
         if (first && !(placed && ready === 1))
           console.warn(
             'shown without waiting any longer:',

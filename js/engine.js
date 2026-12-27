@@ -987,27 +987,68 @@ const drop = (k, f) => {
 };
 // The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
 const ahead = new Map();
-export function fetchAhead(x, z, much = 6) {
+export function fetchAhead(x, z, look = null, much = 6) {
   if (!home()) return;
+  if (look) {
+    // what the visit begins with, seen from the height of the roofs: the way it looks, in the scene
+    const l = Math.hypot(...look) || 1;
+    opening = { x, z, dx: look[0] / l, dz: look[1] / l };
+  }
   const first = index.files
     .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
     .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
     .sort((a, b) => a[0] - b[0])
     .slice(0, much)
-    .map(([, k]) => {
-      const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
-      got.catch(() => 0); // the worker asks again itself
-      ahead.set(k, got);
-      return k;
-    });
-  // the workers get up meanwhile and fetch the small things they need besides, or that would only begin when the squares are there
-  for (let i = 0; i < Math.min(crew(), first.length); i++) {
+    .map(([, k]) => k);
+  // Each worker gets up and fetches its square and the small things it needs besides: the page itself is still being set up and has no ear for
+  // what arrives. The others wait here for the next free hand
+  let n = 0;
+  for (; n < Math.min(crew(), first.length); n++) {
     const w = hand();
     if (!w) break;
-    w.k = 'up'; // or the next one asked for would be the same
-    w.postMessage({ up: first[i] });
+    unpack(w, first[n], null, Math.min(crew(), first.length));
   }
-  for (const w of workers) if (w.k === 'up') w.k = null;
+  for (const k of first.slice(n)) {
+    const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+    got.catch(() => 0); // the worker asks again itself
+    ahead.set(k, got);
+  }
+}
+// among: how many come at the same time at the start, for js/static.js
+function unpack(w, k, raw, among) {
+  w.k = k;
+  w.did = (w.did || 0) + 1;
+  busy++;
+  w.f = {};
+  files.set(k, w.f);
+  w.postMessage({ id: k, url: tileURL(k), raw, soon: tileURL(k) ? soon(k) : null, among }, raw ? [raw] : []);
+}
+// Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
+// come while it is being drawn, for they are half of the work. null: all of them
+let opening = null;
+const facing = new V3();
+function soon(k) {
+  const o = Q.early && home() && opening;
+  if (!o) return null;
+  const [a, b] = k.split('_').map(Number),
+    wide = Math.cos(Math.min(1.5, Math.atan(0.6 * Math.max(innerWidth / innerHeight, 0.5)) + 0.3)), // a good deal wider than the picture
+    list = [];
+  for (let i = 0; i < 16; i++) {
+    let yes = false;
+    for (let j = 0; j < 36 && !yes; j++) {
+      const x = GX + (a * 4 + (i % 4) + (j % 6) / 5) * S - o.x,
+        z = -(GY + (b * 4 + (i >> 2) + Math.floor(j / 6) / 5) * S) - o.z,
+        d = Math.hypot(x, z);
+      yes = d < 1250 || x * o.dx + z * o.dz > d * wide;
+    }
+    if (yes) list.push(i);
+  }
+  return list.length && list.length < 16 ? list : null;
+}
+/** The first picture is on its way: now for what it does not show */
+export function rest() {
+  opening = null;
+  for (const w of workers) if (w.rest) w.postMessage({ rest: true });
 }
 let streamed = 0,
   high = 0; // of the eye above the ground
@@ -1037,25 +1078,28 @@ export function stream(eye, focus) {
     if (f.cells && past(Math.hypot(x - px, z - pz), Math.max(R, all))) drop(k, f);
   }
   if (!Q.early) ahead.clear();
+  if (opening) {
+    // whoever begins somewhere else, or looks another way, needs the squares whole
+    const { x, z } = facing.set(0, 0, -1).applyQuaternion(camera.quaternion), // (its matrix is made anew only when something is drawn)
+      l = Math.hypot(x, z) || 1;
+    if (!Q.early || Math.hypot(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
+  }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
-  stat.first = Math.max(stat.first, want.length);
+  stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
   while (want.length) {
     const w = hand();
     if (!w) break;
-    const k = want.shift()[1];
-    w.k = k;
-    w.did = (w.did || 0) + 1;
-    busy++;
-    files.set(k, {});
-    const got = ahead.get(k);
+    const k = want.shift()[1],
+      got = ahead.get(k);
     ahead.delete(k);
-    if (!got) w.postMessage({ id: k, url: tileURL(k) });
-    else
-      got.then(
-        (raw) => w.postMessage({ id: k, url: tileURL(k), raw }, [raw]),
-        () => w.postMessage({ id: k, url: tileURL(k) }),
-      );
+    if (!got) unpack(w, k);
+    else {
+      w.k = k; // taken, until the file is there
+      files.set(k, {});
+      const go = (raw) => unpack(w, k, raw);
+      got.then(go, () => go());
+    }
   }
   handOut();
   dismiss();
@@ -1066,13 +1110,15 @@ export function stream(eye, focus) {
     const c = arrive(...j.a);
     c.early = true; // its viaducts wait until the far ones go, or two rows of piers stand side by side
     j.f.cells.push(c);
+    j.part.cells.push(c);
     if (j.last) {
-      for (const q of j.f.cells) q.early = false;
-      j.f.sheets = [];
-      if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
-      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
+      const { cells: L, second } = j.part;
+      for (const q of L) q.early = false;
+      j.f.sheets ??= [];
+      if (L.some((c) => c.e)) j.f.sheets.push(new Slabs(L));
+      if (L.some((c) => c.g)) j.f.sheets.push(new Streets(L, hilly(j.k)));
       far(j.k, false);
-      stat.files++;
+      if (!second) stat.files++;
       shadowsDirty();
     }
   }
@@ -1172,23 +1218,33 @@ function hand() {
     workers.splice(workers.indexOf(w), 1);
     w = null;
   }
-  if (w || workers.length >= crew()) return w;
-  w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
+  return w || workers.length >= crew() ? w : another();
+}
+function another() {
+  const w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
   workers.push(w);
   return w;
+}
+/** So many of them get up right away. A browser cannot start one while the page stands still, and that it does for seconds when the graphics card
+ *  gets its first work: whoever is not awake by then fetches nothing until it is over */
+export function wake(n) {
+  slack = performance.now();
+  while (workers.length < n) another();
 }
 // other work for them: ask(message) -> their answer
 const asks = [];
 const ask = (msg) => new Promise((got) => asks.push({ msg, got }));
 function handOut() {
   while (asks.length) {
-    const w = hand();
+    const small = !!asks[0].msg.coarse,
+      w = hand() || (small && workers.find((w) => (w.k === 'small' || w.rest) && !(w.got?.length > 2)));
     if (!w) return;
     const { msg, got } = asks.shift();
-    w.k = 'ask';
-    w.got = got;
+    // The plainer shapes are worked out at one go, so a few of them may lie ready with a worker: a page that is busy looks after it only now and then
+    if (!w.rest) w.k = small ? 'small' : 'ask';
+    (w.got ??= []).push(got);
     w.postMessage(msg);
   }
 }
@@ -1201,26 +1257,35 @@ function dismiss() {
 function onTile(e) {
   const w = e.target,
     k = e.data.id;
-  w.k = null;
-  if (w.got) {
-    const f = w.got;
-    w.got = null;
+  if (w.got?.length) {
+    const f = w.got.shift();
+    if (!w.got.length && !w.rest) w.k = null;
     stat.bytes += e.data.bytes || 0;
     f(e.data);
     return;
   }
-  busy--;
+  const { which, more } = e.data,
+    second = w.rest;
+  w.rest = !!more;
+  if (more && !opening) w.postMessage({ rest: true });
+  if (!more) {
+    w.k = null;
+    busy--;
+  }
   if (e.data.err) {
     console.error('tile', k, e.data.err);
     return;
   }
   const f = files.get(k);
   stat.bytes += e.data.bytes || 0;
-  if (!f) return;
-  f.cells = [];
+  if (!f || f !== w.f) return; // let go of meanwhile
+  f.cells ??= [];
   const [a, b] = k.split('_').map(Number);
   if (!e.data.cells.length) f.sheets = []; // nothing there
-  e.data.cells.forEach((D, i) => upl.push({ a: [a * 4 + (i % 4), b * 4 + (i >> 2), D], f, k, last: i === 15 }));
+  const part = { cells: [], second };
+  e.data.cells.forEach((D, i, all) =>
+    upl.push({ a: [a * 4 + (which[i] % 4), b * 4 + (which[i] >> 2), D], f, k, part, last: i === all.length - 1 }),
+  );
 }
 // The worker counts in country metres: [x, y, z, strength] each
 const settle = (q) => {
@@ -1281,25 +1346,27 @@ export const loadPhoto = (u, crop, size, w = hand()) =>
     ? loadTex(u, crop, size)
     : new Promise((ok, no) => {
         w.k = u;
-        w.got = ({ photo, err }) => {
-          if (err) return no(err);
-          const t = new THREE.CompressedTexture(
-            photo,
-            photo[0].width,
-            photo[0].height,
-            packs === 'dxt' ? THREE.RGB_S3TC_DXT1_Format : THREE.RGB_ETC2_Format,
-          );
-          t.anisotropy = 8;
-          t.minFilter = THREE.LinearMipmapLinearFilter;
-          t.magFilter = THREE.LinearFilter;
-          t.onUpdate = () => {
-            t.mipmaps = [];
-            t.onUpdate = null;
-            for (const m of photo) scrap(m.data);
-          };
-          t.needsUpdate = true;
-          ok(t);
-        };
+        w.got = [
+          ({ photo, err }) => {
+            if (err) return no(err);
+            const t = new THREE.CompressedTexture(
+              photo,
+              photo[0].width,
+              photo[0].height,
+              packs === 'dxt' ? THREE.RGB_S3TC_DXT1_Format : THREE.RGB_ETC2_Format,
+            );
+            t.anisotropy = 8;
+            t.minFilter = THREE.LinearMipmapLinearFilter;
+            t.magFilter = THREE.LinearFilter;
+            t.onUpdate = () => {
+              t.mipmaps = [];
+              t.onUpdate = null;
+              for (const m of photo) scrap(m.data);
+            };
+            t.needsUpdate = true;
+            ok(t);
+          },
+        ];
         w.postMessage({ photo: true, id: u, url: new URL(u, document.baseURI).href, crop, size, format: packs });
       });
 const loadTex = async (u, crop, size) => {
