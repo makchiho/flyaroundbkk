@@ -26,15 +26,18 @@ vec3 bedLight(vec2 xz, float depth, float level) {
 export const HILLS_GLSL = `
 vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg) {
   vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
-  float a = 4. + 14. * ign(), hit = 0., y = 0.;
+  float a = 4. + 14. * ign(), hit = 0., y = 0., leaves = 0.;
   for (int i = 0; i < 6; i++) {
     vec3 p = P + q * a;
-    float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
-    if (hit < .5 && up > p.y && gr > P.y + .8) { hit = a; y = gr; }
+    // a wood stands as high as its crowns, also on level ground: without it a field in front of trees shows the white haze of the horizon
+    float gr = landR(p.xz), kd = groundKind(p.xz), wood = kd == 1. || kd == 11. || (kd > 13.5 && kd < 16.5) ? 1. : 0.;
+    float up = max(gr + min(8., max(gr - P.y, 0.)), gr + wood * 11.);
+    if (hit < .5 && up > p.y && (gr > P.y + .8 || wood > .5)) { hit = a; y = gr; leaves = wood; }
     a *= 2.4;
   }
   if (hit < .5) return r;
   vec3 c = groundTint(P.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
+  c *= 1. - .45 * leaves;  // one looks at the shaded side of the crowns
   float far = exp(-hit * .00016);
   return mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
 }
