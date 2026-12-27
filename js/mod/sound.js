@@ -465,7 +465,7 @@ const MODEL = {
     tuk: 'tuktuk',
     moto: 'scooter',
   },
-  REVS = { scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
+  REVS = { etan: [420, 1900, [3, 6, 10]], scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
   live = new Map(); // vehicle of the simulation -> its engine
 /** turns of an engine at v metres a second, as a driver in no hurry changes gear */
 function revs(kind, v) {
@@ -504,7 +504,7 @@ function traffic(e, up, dt) {
     if (!m)
       live.set(
         v,
-        (m = engine(MODEL[v.k] || 'car', {
+        (m = engine((v.m === 'farmtruck' || v.m === 'etan' ? 'etan' : MODEL[v.k]) || 'car', {
           x: v.x,
           y: v.h + 0.7,
           z: -v.y,

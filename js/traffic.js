@@ -23,7 +23,7 @@ import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
 import * as express from './traffic/express.js';
 import { clock } from './play/online/clock.js';
-import { mixOf } from './traffic/region.js';
+import { mixOf, day } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river, express };
 export let count = 0;
@@ -195,7 +195,7 @@ const unfold = (a) => {
   return out;
 };
 let seen = null;
-const density = () => sim.busy(hour) * (Q.near < 2000 ? 0.5 : 1);
+const density = () => sim.busy((day.h = hour)) * (Q.near < 2000 ? 0.5 : 1);
 export function init() {
   lights.init();
   flow.init(Q.near < 2000);

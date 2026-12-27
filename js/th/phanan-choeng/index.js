@@ -135,7 +135,12 @@ function forecourts(P) {
   apron(P, [34, 36.6], [-39, 38.4], { out: 3.4, seed: 22, gaps: [[28, 32.4]], grass: 0.7 });
   sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']], { to: [[-82, -3], [-98, -4.2], [-100.6, -13], [-101, -42]] });
   parked(P, [-80.6, 3.4], 0, 9, 4);
-  waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a], [-80.6, -16.2, -84, 0x2f5fae]]);
+  waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a]]);
+  // beside it one that can be driven
+  P.here((P) => {
+    if (typeof document === 'undefined' || !document.baseURI) return;
+    import('../airport/rank.js').then((m) => m.rank(P, { cars: [{ id: 'frog', x: -80.6, z: -16.2, y: P.ground(-80.6, -16.2) + 0.03, turn: -84 }] })).catch((e) => console.warn('tuk-tuk', e.message)); // prettier-ignore
+  });
   asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
   P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });
   P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19] });
