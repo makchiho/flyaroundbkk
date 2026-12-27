@@ -27,6 +27,7 @@ export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0
   scene=new THREE.Scene(),shadowScene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),renderer={capabilities:{}},
   mat=(vs,fs,u,o)=>{const m={vertexShader:vs,fragmentShader:fs,uniforms:u};made.push(m);return m},
   post=(fs,u)=>mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fs,u),rt=()=>({}),
+  alt=()=>100,
   moving=(m)=>{m.fragmentShader=m.fragmentShader.replace(/}\\s*$/,'gl_FragColor.a=.98;}');return m};`;
 registerHooks({
   resolve(name, c, next) {
