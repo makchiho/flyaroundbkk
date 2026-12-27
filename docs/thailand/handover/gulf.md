@@ -33,6 +33,8 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - A white floor in a picture means the eye is under the ground: the town of Pattaya lies 2.6 m above the zero of its place.
 - `js/th/list.js` must be made again (`page.sh` does it) before the workers know changed pads. It is not committed.
 
+- `arrive: { of, x, z, y, yaw }` in a place.js says where somebody who goes to that place on foot (map, search, wishes) stands first: metres of the place, `y` over its zero (only for decks and bridges), `yaw` as `put=` in walk.sh, `of` the id of its point in `js/play/hud/thailand.js` if that lies more than 40 m off. `jump()` in `js/play/hud/panels.js` asks `arrival()` of `js/th/index.js`; `js/play/index.js` puts the player exactly there, without looking for a pavement, and once more when the place comes late. Not for missions and other players, who bring a `yaw`. Any place may have one; without it all is as before. `node tools/test/arrive.mjs` checks them. Leave 3 m free behind for the camera.
+
 ## Decisions and dead ends
 - `level` belongs in every place by water. Without it the zero of the floating market was the bed of the canal, and the water of the map stood over the boats.
 - `pool: -0.7` at a pad of `place.js` says how high the water stands that a place draws itself (needs `level`): only then does one fall in and swim. Used by the floating market, Plai Laem and the Sanctuary; the moats of `sukhothai-mahathat`, `sa-si` and the pond of `white-temple` do not have it yet, there one still walks on the bed.
@@ -69,6 +71,8 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 6. The bare twigs at the ends of frangipani boughs hang down like hooks when one stands under the tree (js/trees.js, not ours).
 7. Bare banks of the Mae Klong and its canals (13.4240, 99.9546) have surf like the sea, seen while the place was not standing; js/land or js/shade, not ours.
 8. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
+
+- Arrivals on the two canal bridges (Amphawa, Damnoen Saduak): the bridges are narrow, so the camera stands beyond the rear railing, which crosses the player's legs in the picture.
 
 ## Next
 1. Fish that crowd round the bridges of Plai Laem.

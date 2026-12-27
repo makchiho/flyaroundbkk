@@ -27,6 +27,7 @@ const modes = new Map(),
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   blind = false, // and before the houses
+  late = null, // { x, z, how }: put down where a place wants its visitors, but before it stood
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
@@ -118,7 +119,12 @@ function roomy(x, z, yaw) {
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  else s = roomy(x, z, how.yaw);
+  else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
+    // a place has said where its visitors arrive (js/th/index.js, arrival)
+    const y = mods.places.zero(how.spot.id) + how.spot.y;
+    s = { x, z, y: solid.ground(x, z, y + 0.4).y };
+    if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = roomy(x, z, how.yaw); // a train is there just now
+  } else s = roomy(x, z, how.yaw);
   walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   if (how.yaw === undefined) {
@@ -133,6 +139,7 @@ function arrive({ x, z, how }) {
   }
   camera.cut(how.from === 'drive' ? null : body.yaw);
   waiting = null;
+  late = early && how.spot ? { x, z, how } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -207,7 +214,7 @@ play.mode_('foot', {
       }
       const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > 8)) || waiting.since > 20) {
+      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come;
         arrive(waiting);
@@ -216,6 +223,10 @@ play.mode_('foot', {
     // it began before the ground made by hand was there: once that has come, up on to it
     if (early && !aloft && mods?.places?.stands?.(body.x, body.z) && solid.ready(body.x, body.z)) {
       early = false;
+      // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
+      const l = late;
+      late = null;
+      if (l && Math.hypot(l.x - body.x, l.z - body.z) < 8) return arrive(l);
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
