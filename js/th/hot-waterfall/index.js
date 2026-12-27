@@ -132,6 +132,13 @@ export function build(P) {
     g.solid(false).ink('bark', 0x6a5440, { age: 0.5 }).box(0, -0.4, 0, 0.13, 1.4, 0.13).ink('lamp', 0xffdfa0).box(0, 1, 0, 0.1, 0.16, 0.1).ink('teak', 0x5f4128).box(0, 1.16, 0, 0.24, 0.05, 0.24, { under: true }); // prettier-ignore
   }, LAMPS.map((p) => [...p, 0])); // prettier-ignore
   for (const [x, h, z] of LAMPS) P.lamp(x, h + 1.08, z, 0.34, 0xffc880);
+  // two lanterns on posts over the basins, for those who bathe after dark
+  const TALL = [on(-9.6, 10.2), on(9.6, 9.6)].map(([x, z]) => [x, y(x, z), z]);
+  P.copies('lanterns at the basins', { near: 50, close: 0, far: 170 }, (g) => {
+    g.solid(true).ink('bark', 0x6a5440, { age: 0.5 }).box(0, -0.5, 0, 0.15, 3.1, 0.15).solid(false).beam([0, 2.35, 0], [0, 2.35, 0.62], 0.08, 0.08); // prettier-ignore
+    g.ink('lamp', 0xffdfa0).box(0, 1.98, 0.56, 0.17, 0.24, 0.17).ink('teak', 0x5f4128).box(0, 2.22, 0.56, 0.3, 0.05, 0.3, { under: true }).box(0, 1.94, 0.56, 0.22, 0.04, 0.22, { under: true }); // prettier-ignore
+  }, TALL.map(([x, h, z]) => [x, h, z, (Math.atan2(on(0, 10)[0] - x, on(0, 10)[1] - z) * 180) / PI])); // prettier-ignore
+  for (const [x, h, z] of TALL) { const [u, v] = on(0, 10), l = hypot(u - x, v - z); P.lamp(x + ((u - x) / l) * 0.56, h + 2.05, z + ((v - z) / l) * 0.56, 0.62, 0xffbe70, { r: 7.5 }); } // prettier-ignore
   wood(P, y);
   // ---- warmth, sounds, people ----
   const steam = (x, h, z, r, s, n) => Array.from({ length: n }, (_, k) => { const a = k * 2.4 + x, q = r * 0.85 * Math.sqrt((k + 0.5) / n); return [x + q * cos(a), h, z + q * sin(a), s, k % 2]; }); // prettier-ignore
