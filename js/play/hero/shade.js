@@ -216,8 +216,8 @@ vec3 lamplight(vec3 alb, vec3 N, vec3 V, vec3 P, float rough, float f0, float ao
   float street = uHere.x * .10 * exp(-max(P.y - uHere.y, 0.) / 6.), turn = (P.x + P.z * .7) * .16;
   for (int i = 0; i < 5; i++) {
     float a = float(i) * 1.5708 + .5, l = i < 4 ? col[i].r + col[i].g + col[i].b : 0.;
-    vec3 L = i < 4 ? normalize(vec3(cos(a), .42, sin(a))) : normalize(vec3(cos(turn), 1.1, sin(turn))),
-      k = i < 4 ? col[i] * l / max(most, 1e-4) * .80 : vec3(1., .68, .40) * street * 1.7;
+    vec3 L = i < 4 ? normalize(vec3(cos(a), .42, sin(a))) : normalize(vec3(cos(turn), 1.1, sin(turn)) + V * .9),  // somewhat towards whoever looks: a face lit from behind has no form
+      k = i < 4 ? col[i] * l / max(most, 1e-4) * .80 : vec3(1., .68, .40) * street * 3.4;
     float n = clamp((dot(N, L) + wrap) / (1. + wrap), 0., 1.);
     c += k * (alb * n * n * mix(ao, 1., .15) * .85 + gleam * ggx(N, V, L, max(rough, .2)) * (f0 + (1. - f0) * pow(1. - max(dot(normalize(V + L), V), 0.), 5.)) * ao * 2.);
   }
@@ -272,7 +272,7 @@ void main() {
     brow = smoothstep(half_ * 1.6, half_ * .1, off) * step(.03, h.z) * smoothstep(-.05, .70, hairs + .34 * smoothstep(half_, 0., off));
     brow *= smoothstep(-.06, .10, t) * smoothstep(1.08, .85, t);
     // lips
-    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0007 * exp(-pow(X / .0052, 2.)) + .0004 * exp(-pow((X - .0095) / .006, 2.)) + .0004 * smoothstep(.45, 1., m), dy = h.y - y0;
+    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0007 * exp(-pow(X / .0052, 2.)) + .0004 * exp(-pow((X - .0095) / .006, 2.)) + .0013 * smoothstep(.4, 1., m), dy = h.y - y0;
     float up = .0082 * uFace.y * k * (1. - .17 * exp(-pow(X / .0034, 2.)) + .1 * exp(-pow((X - .0066) / .0045, 2.))) * (1. - .18 * m), lo = .0101 * uFace.y * k * (1. - .12 * m);
     lip = h.z > .055 && X < uFace.x ? smoothstep(up * 1.16 + .0008, up * .66, dy) * smoothstep(-lo * 1.12 - .0010, -lo * .62, dy) : 0.;
     upper = smoothstep(-.0006, .0012, dy);
@@ -287,7 +287,7 @@ void main() {
       + .30 * dab(f, vec2(.0200, -.0430), vec2(.0030, .0075)) + .42 * dab(f, vec2(0., -.0550), vec2(.0135, .0046)) + .34 * dab(f, vec2(0., -.0868), vec2(.0155, .0040)) + .16 * dab(f, vec2(uFace.x + .002, -.0725), vec2(.004, .005));
     alb *= 1. - dim * smoothstep(.04, .06, h.z) * vec3(.58, .74, .80);
   } else if (vSlot == 1) pink = .12 * smoothstep(.2, .7, -dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) * step(.6, vQ.y) * smoothstep(-.1, .3, mottle);
-  else if (vSlot == 3) pink = .8;
+  else if (vSlot == 3) pink = .3;
   float palm = vSlot == 1 && vQ.y > .6 ? smoothstep(.35, .8, dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) : 0.;
   float nail = vSlot == 1 ? smoothstep(150., 200., vI.z) : 0.;
   alb = mix(alb, sqrt(alb) * vec3(.74, .55, .46), palm * .45);
@@ -422,12 +422,14 @@ void main() {
     lid = mix(.42, 1., smoothstep(.52, .02, y)) * mix(.55, 1., smoothstep(-.62, -.3, y)) * mix(.55, 1., smoothstep(1.4, .9, abs(e.x + g.x * 1.36)));
     vec3 out_ = normalize(E - v * dot(E, v) + 1e-5);
     if (eye) E = normalize(E + out_ * .30 * smoothstep(.66, .5, r0) * smoothstep(0., .5, r0));
+    if (eye && e.x > 5.) { col = vec3(.90, .82, .67); ring = 0.; lid = 1.; E = N; }  // teeth: warm, not as white as an eye
     if (eye) { alb = col; iris = ring; ao = lid * vI.x; rough = .3; relief = 0.; pink = 0.; }
   }
   vec3 M = press(N, relief);
   if (eye) M = N;
   // ---- light ----
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0., self = own(vE, N, .0055);
+  if (eye && vUv.x > 5.) self = mix(self, 1., .6);  // what falls in between the lips is thrown about in there
   if (vSlot == 3 && !eye) self *= .4;  // the hair behind an ear is finer than the shadow map
   // water stands in drops and runs in tracks: no even varnish
   if (!eye) rough = mix(rough, mix(.44, .25, smoothstep(-.12, .2, noise(vec2(flat_.x * 6., flat_.y * 1.3), px * 6.) + .6 * drop)), wetSkin);
@@ -451,7 +453,7 @@ void main() {
     c += .55 * alb * a3 * (vec3(1.15, .66, .46) * dot(am, vec3(.3, .55, .15)) - am * .3);
   }
   // ears, fingers and the wings of the nose let the sun through
-  float thin = vSlot == 3 && !eye ? clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
+  float thin = vSlot == 3 && !eye ? .5 * clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
   c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .24 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
   if (!eye) f *= smoothstep(-.02, .16, n0) * (vSlot == 3 ? .3 : 1.);  // no glitter on edges that face away from the sun
@@ -460,6 +462,7 @@ void main() {
     // wet: the sky stands in it as a small bright window, cut off below by the ground and above by the lid
     float fr = .03 + .6 * pow(1. - max(dot(E, V), 0.), 5.);
     vec3 R = reflect(-V, E);
+    if (vUv.x > 5.) fr *= .25;  // no blue sky on teeth
     c += envMap(R, .12) * fr * lid * lid * vI.x * .8;
     c += mix(vec3(dot(uSkyCol, vec3(.33))), uSkyCol, .4) * smoothstep(.30, .40, R.y) * smoothstep(.74, .64, R.y) * smoothstep(.27, .17, abs(dot(R, normalize(vec3(-V.z, 0., V.x) + 1e-5)) + .24)) * .3 * lid * vI.x;
     // and one point of light, always on the same side: without it eyes look at nothing
@@ -549,6 +552,9 @@ vec3 print_(int k, vec2 u, vec3 q, vec3 a, vec3 b, float girth, float w) {
   } else if (k == 7 || k == 11) {
     // sports shirt: a panel down each side and piping, no badge; 11 has a number on the back
     float s = girth > .1 ? abs(abs(u.x / girth) - 1.5708) * girth - .035 : abs(u.x / girth - 1.5708) * girth - .018;
+    // it ends short of the seam round the shoulder, from either side: there one flat pattern meets the other along the ragged edge of the net
+    float seam = (abs(q.x) - .160) * .66 - (q.y - 1.402) * .75 - .012;
+    s = max(s, girth > .1 ? seam + .022 : .022 - seam);
     c = mix(c, b, INK(s));
     c = mix(c, vec3(.8), INK(abs(s - .006) - .0018));
     if (k == 11 && girth > .1 && q.z < 0.) {
@@ -808,7 +814,8 @@ void main() {
     one = clamp(.5 + lump * 1.1 + (h11(mod(c, 997.)) - .5) * .7 * sharp, 0., 1.);
     deep = abs(fract(s) - .5) * .8 * sharp;
     float nape = smoothstep(-.03, -.07, vQ.z);  // there it is cut shorter and shorter, and the skin shows through
-    a = smoothstep(.0, .35, one * .42 + .2 * noise(u * vec2(9., 2.1), px * 9.) + (vI.y - mix(.0068, .0095, nape)) * mix(75., 30., nape));  // the hairline is no edge: it thins out over a finger's breadth
+    a = smoothstep(.0, .35, one * .42 + .2 * noise(u * vec2(9., 2.1), px * 9.)
+      + (1. - nape) * (.55 * noise(u * vec2(64., 5.), px * 64.) - .12) + (vI.y - mix(.0068, .0095, nape)) * mix(48., 30., nape));  // the hairline is no edge: it thins out over a finger's breadth
   }
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;

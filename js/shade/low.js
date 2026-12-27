@@ -949,7 +949,7 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
 vec3 blockWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float wl, float H, vec2 w, float dist, float s, float face, float st, bool front) {
   Wall o = bare(N);
   w = max(w, vec2(1e-3));
-  bool school = st > 2.5, flats = st < 1.5;
+  bool school = abs(st - 3.) < .5, hotel = st > 4.5, flats = st < 1.5 || hotel;
   float fh = flats ? 2.95 : 3.5, m = max(1., floor(H / fh + .4)), n = max(1., floor(wl / (school ? 4. : 3.6) + .5)), bw = wl / n;
   fh = H / m;
   float cx = (u / wl + .5) * n, i = clamp(floor(cx), 0., n - 1.), j = min(floor(v / fh), m - 1.), X = (cx - i) * bw, Y = v - j * fh;
@@ -958,9 +958,9 @@ vec3 blockWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
   vec2 d = dT.xy / max(dT.z, .09) * fine, p = vec2(X, Y);
   vec3 S = vec3(dot(uSun, T), uSun.y, dot(uSun, N));
   vec2 sd = S.z > .02 ? S.xy / S.z : vec2(0., 40.);
-  vec3 paint = school ? mix(vec3(.80, .77, .68), house_paint(hs), .3) : flats ? mix(house_paint(hs), vec3(.74, .73, .69), .5) : mix(vec3(.78, .77, .74), house_paint(hs), .5);
+  vec3 paint = school ? mix(vec3(.80, .77, .68), house_paint(hs), .3) : flats ? mix(house_paint(hs), hotel ? vec3(.86, .83, .74) : vec3(.74, .73, .69), hotel ? .2 : .5) : mix(vec3(.78, .77, .74), house_paint(hs), .5);
   vec3 trim = school ? (hs < .4 ? vec3(.12, .26, .46) : hs < .7 ? vec3(.44, .20, .10) : vec3(.12, .36, .22)) : vec3(.46, .47, .47);
-  vec3 a = weather(paint, u, v, H, s, smoothstep(fh * .75, fh, Y), .7);
+  vec3 a = weather(paint, u, v, H, s, smoothstep(fh * .75, fh, Y), hotel ? .12 : .7);
   vec3 b = a;
   bool open_ = front && (school || flats);
   if (open_) {

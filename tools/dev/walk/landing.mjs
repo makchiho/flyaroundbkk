@@ -30,6 +30,8 @@ for (const s of starts) {
     inside = 0,
     through = 0,
     far = 0,
+    steep = 0,
+    front = 0,
     n = 0;
   play.enter('foot', { x: X, z: Z, again: true });
   const t0 = performance.now(),
@@ -52,13 +54,18 @@ for (const s of starts) {
       if (d > 0.01 && solid.ray(...was, ...q, 0) < 1)
         (through++, through < 4 && console.log('  through', was.map(f).join(' '), '->', q.map(f).join(' ')));
     }
+    if (stood && !down) {
+      const m = play.me,
+        d = Math.hypot(q[0] - m.x, q[1] - m.y - 1.5, q[2] - m.z);
+      if (d < 6) ((steep = Math.min(steep, E.camera.rotation.x)), (front += (q[0] - m.x) * Math.sin(m.yaw) - (q[2] - m.z) * Math.cos(m.yaw) > 0.3)); // prettier-ignore
+    }
     was = q;
     if (!stood && play.offer !== undefined && Math.hypot(play.me.x - X, play.me.z - Z) > 0 && play.body.time > 0 && k > 1) ((stood = (performance.now() - t0) / 1000), seen.push('stands')); // prettier-ignore
     if (stood && !down && Math.hypot(q[0] - camera.view.x, q[1] - camera.view.y, q[2] - camera.view.z) < 0.01) down = k;
     if (seen.length < 40 && (slow || k % 15 === 0 || (stood && !down && k % 6 === 0))) seen.push(q.map(f).join(' '));
     await wait(slow ? 1000 : 4);
   }
-  console.log(`${s}: ${n} frames, stands after ${stood.toFixed(1)} s, down after ${((performance.now() - t0) / 1000).toFixed(1)} s at ${[play.me.x, play.me.y, play.me.z].map(f)}; inside ${inside}, through ${through}, largest step ${f(far)} m`); // prettier-ignore
+  console.log(`${s}: ${n} frames, stands after ${stood.toFixed(1)} s, down after ${((performance.now() - t0) / 1000).toFixed(1)} s at ${[play.me.x, play.me.y, play.me.z].map(f)}; inside ${inside}, through ${through}, largest step ${f(far)} m; in the last 6 m it looks down by ${((-steep * 180) / Math.PI).toFixed(0)} degrees at most, ${front} frames in front of the player`); // prettier-ignore
   console.log('  ' + seen.join(' | '));
 }
 process.exit(0);

@@ -49,6 +49,7 @@ people.init();
 while (jobs.length) runJobs(200);
 const T = new THREE.Vector3();
 let D = 3;
+window.E = E; // for tools/dev/hero/s.sh
 const S = (window.S = {
   E,
   THREE,

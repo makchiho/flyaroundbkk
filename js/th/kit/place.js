@@ -68,7 +68,7 @@ export class Place {
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y] of each still water
-    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], points: [] };
+    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], roofs: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
     this.look = materials(this.spec.id);
@@ -223,21 +223,23 @@ export class Place {
     const n = this.rows.trees.length;
     this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
   }
-  /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground */
-  crowd(x, z, n, radius = 3, { y, turn } = {}) {
-    this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn });
+  /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
+   *  snap: { share, hours } so many of them raise a phone then (js/mod/people.js); hours: [16.5, 19] they are there only then, [20, 2] past midnight */
+  crowd(x, z, n, radius = 3, { y, turn, snap, hours } = {}) {
+    this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, snap, hours });
   }
-  /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet */
-  seat(rows) {
-    this.rows.people.push({ is: 'seat', rows });
+  /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet; snap and hours as for a crowd */
+  seat(rows, { snap, hours } = {}) {
+    this.rows.people.push({ is: 'seat', rows, snap, hours });
   }
-  /** people walking to and fro along points [x, z] or [x, y, z] */
-  walk(points, { width = 2.5, perMetre = 0.15 } = {}) {
+  /** people walking to and fro along points [x, z] or [x, y, z]; hours as for a crowd */
+  walk(points, { width = 2.5, perMetre = 0.15, hours } = {}) {
     this.rows.people.push({
       is: 'walk',
       points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])),
       width,
       perMetre,
+      hours,
     });
   }
   /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
@@ -263,6 +265,11 @@ export class Place {
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
     this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  }
+  /** a roof the rain is heard on: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
+   *  loudest) or 'tile'. Nothing is drawn. Said here and not by shed() itself, which runs in the worker */
+  roof(x, z, turn, w, l, y = 3, of = 'tin') {
+    this.rows.roofs.push({ x, z, turn, w, l, y, of });
   }
   /** steam and smoke that rise from [x, y, z, strength 0..1, kind: 0 steam | 1 a grill | 2 incense], ...: say it once for all of them. A source that
    *  moves: js/th/market/smoke.js itself, inside P.here() */
@@ -517,37 +524,50 @@ export class Place {
   }
   people() {
     if (this.rough || this.hidden) return;
-    const id = this.id, T = (turn) => { const a = turn * RAD + this.site.turn; return Math.atan2(-Math.cos(a), Math.sin(a)); },
-      Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0, at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }; // prettier-ignore
-    people.remove(id);
-    for (const p of this.rows.people) {
-      const few = this.small ? 0.5 : 1;
-      // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
-      if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)])); // prettier-ignore
-      if (p.is === 'crowd')
-        people.crowd(
-          id,
-          ...at(p.x, p.y, p.z),
-          max(1, Math.round(p.n * few)),
-          p.radius,
-          p.turn === undefined ? undefined : T(p.turn),
-        );
-      if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
+    people.remove(this.id);
+    for (const p of this.rows.people) if (!p.hours) this.folk(this.id, p);
+  }
+  folk(id, p) {
+    if (this.spec.lay) people.lay?.add(id);
+    const T = (turn) => {
+        const a = turn * RAD + this.site.turn;
+        return Math.atan2(-Math.cos(a), Math.sin(a));
+      },
+      Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0,
+      at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }, // prettier-ignore
+      few = this.small ? 0.5 : 1,
+      how = { snap: p.snap };
+    // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
+    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), how); // prettier-ignore
+    if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), how); // prettier-ignore
+    if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
+  }
+  // files of people come and go with the hour, and so does whoever has hours of their own
+  files() {
+    const at = ([x, y, z]) => ((p) => [p[0], -p[1], y + this.y0])(this.toScene(x, z));
+    for (const [f, key] of this.timed()) {
+      const [a, b] = f.hours,
+        h = E.hour,
+        on = a <= b ? h >= a && h < b : h >= a || h < b;
+      if (on === !!f.on) continue;
+      f.on = on;
+      if (!on) people.remove(key);
+      else if (f.is) this.folk(key, f);
+      else people.file(key, at(f.a), at(f.b), f.n, f.o);
     }
   }
-  // files of people come and go with the hour
-  files() {
-    this.rows.files.forEach((f, i) => {
-      const on = E.hour >= f.hours[0] && E.hour < f.hours[1],
-        at = ([x, y, z]) => ((p) => [p[0], -p[1], y + this.y0])(this.toScene(x, z));
-      if (on === f.on) return;
-      f.on = on;
-      if (on) people.file(`${this.id}:file${i}`, at(f.a), at(f.b), f.n, f.o);
-      else people.remove(`${this.id}:file${i}`);
-    });
+  /** who is there only at certain hours, each with a key of its own */
+  timed() {
+    const { files, people } = this.rows,
+      n = files.length + people.length;
+    if (this.clocked?.n !== n) {
+      this.clocked = [...files.map((f, i) => [f, `${this.id}:file${i}`]), ...people.map((p, i) => [p, `${this.id}:folk${i}`]).filter(([p]) => p.hours)]; // prettier-ignore
+      this.clocked.n = n; // asked for in every frame, so it is not made anew each time
+    }
+    return this.clocked;
   }
   unfile() {
-    this.rows.files.forEach((f, i) => f.on && ((f.on = false), people.remove(`${this.id}:file${i}`)));
+    for (const [f, key] of this.timed()) if (f.on) ((f.on = false), people.remove(key));
   }
   // what you bump into, part by part as their near models come
   solids(p) {

@@ -86,3 +86,13 @@ Good spots (x, y, z of the eye, then of what it looks at):
 ## Walks and beams
 `skin(LIGHTS, ways)` takes the walks of brick, `[[[x, z], ...], width]`: earth and straw spread from them into the lawn and the outer stones sink in; at most 48 pieces a place. `verge(ways, not)` gives short grass along them. No floodlight may stand on a walk.
 What moves (`P.moves`) is drawn round its own zero, so to the shader it stands in the middle of the temple. `g.lit(0)` keeps the beams of `skin.js` off it; the lamps of the kit (`tPool` in `js/th/kit/shade.js`) still shine on it as if it stood there.
+
+## Fifth round
+
+- **The ferry of Chaiwatthanaram** (`ferry()` in `js/th/ayutthaya/life.js`, called in `js/th/chaiwatthanaram/index.js`): two long-tail boats on one closed course `COURSE`, half a round apart, 90 s under way and 35 s at a landing; ridden through `P.rides` (`js/th/transit/hoist.js`). The two boats that only pass by come every 250 s, the length of a whole round, so that nobody ever meets: change one number and check the distances again.
+- The river runs between z = 136 and 217 there since the land was made anew; the quay at z = 122 stands on grass. `stage()` builds the two landing stages over the slope.
+- `tools/dev/ayutthaya/ferry.mjs`, for play.js: `until(s)` waits for a second of the boats' round (their clock is the real one, a script cannot hurry it), `plan()` prints the river from above, `spots()` heights of the ground, `put()` sets one down.
+- Every place states its `level`.
+- `tools/test/skins.mjs`: names that a skin declares and the engine too. The engine once took `uWide`, and five places were gone.
+- Weak: the guests in the boats have no faces, only shape; seen from the next bench that shows.
+- Reeds and grass grow on the bank on both sides of the landing stages (`grass: true` strips in `clear`, `place.js`); the ways to the stages and the view across stay open. A row of pictures of one ride at 17:45: `shots/ayutthaya-ride.jpg`.

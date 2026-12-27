@@ -1,5 +1,6 @@
 // Streets and elevated decks.
 import { HERO_CUT } from './ground.js';
+import { CUT_GLSL } from './cut.js';
 // Lamps every 32 m, on alternate sides, warm on back streets and whiter on main roads: the light they throw on street and pavement
 const LAMP_POOL = `
 vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
@@ -211,6 +212,7 @@ vec3 street(float c, float fl, out vec3 em) {
 `;
 export const ROAD_FS =
   ROADFN +
+  CUT_GLSL +
   `
 uniform vec4 uPh;
 void main() {
@@ -218,6 +220,8 @@ void main() {
   float d = length(uCam - vP);
   vec3 em;
   vec3 a = street(vK.x, vK.y, em);
+  // a road without lamps has the light of those it meets: no black end of it on the crossing
+  if (uNight > .01 && vK.x < 7.5 && flag(vK.y, 128.) > .5) em += a * vec3(1., .66, .36) * uNight * lampSpill(vP.xz) * mix(.3, 1., uHere.x * uHere.x) * .95;
   float hw = vR.z * .5;
   // a kerb ends sharply; away from the towns the edge frays
   vec4 torn = ns(vP.xz * .43);
@@ -230,6 +234,7 @@ void main() {
   // the far view of the country: up to uPh.x metres js/th/transit lays the track itself, in cuttings and tunnels, where this one would hang in the air
   if (uPh.w < -.5 && vK.x > 7.5) al *= smoothstep(.85, 1., d / uPh.x);
   if (al <= 0.) discard;
+  gStreet = 0.;
   vec3 c = vK.x > 7.5 ? lit(vec3(.13, .115, .10) + .25 * pulse(vR.y / .7, 0., .35, fwidth(vR.y) / .7) *
                                                        step(abs(vR.x), 1.3) * (1. - smoothstep(60., 160., d)),
                             vec3(0., 1., 0.), vP, .9, 0., .03, .9)
@@ -262,6 +267,7 @@ void main() {
     em = a * vec3(1., .62, .3) * uNight * .22;
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
+  gStreet = 0.;
   gl_FragColor = vec4(lit(a, N, vP, .88, 0., .04, ao) + em, 1.);
 }
 `;
@@ -290,6 +296,7 @@ void main() {
   a *= (.68 + .42 * id) * (1. - .45 * ln) * (.75 + .5 * n.r) * (1. - .42 * smoothstep(.42, .86, m.g * .6 + q.g * .4));
   a *= .84 + .32 * mix(q.a, .5, smoothstep(.01, .05, fu));
   a = mix(a, vec3(.40, .39, .36), smoothstep(.12 + fu, .12, hw - abs(u)));  // edging
+  gStreet = 0.;
   vec3 c = lit(a, vec3(0., 1., 0.), vP, .85, 0., .04, .9);
   c += a * lampPool(vP, u, s, hw - 1.6, vK.x, fs) * .7;
   gl_FragColor = vec4(c * al, al);

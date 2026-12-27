@@ -1,16 +1,22 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH } from '../species.js';
+import { GIRTH, FOOT } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { girth, crown } from '../land/boulders.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
+import { PART } from '../piers.js';
 import { form, read } from '../th/houses/rules.js';
 const S = 1250,
   SIDE = S / 8,
   { x: GX, y: GY } = CITY.grid,
   PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // width of the pavement by class of road, as in js/mod/citystreets.js
+// a trunk, and round its foot the roots: nobody walks into a buttress
+const stem = (put, x, z, y, h, r, foot) => {
+  put(new Post(x, z, r, y - 1, y + h * 0.75, 'wood'));
+  if (foot > 1.15) put(new Post(x, z, r * foot, y - 1, y + 0.07 * h, 'wood'));
+};
 // The trees of a square of forest, plantation or field (hooks.wild): their trunks
 export class WildSource {
   constructor({ x, z, side, t, y }) {
@@ -41,7 +47,7 @@ export class WildSource {
       const h = (this.t[k + 2] & 255) / 7,
         r = GIRTH[(this.t[k + 2] >> 8) & 31] * h,
         y = this.y[k / 4];
-      if (r >= 0.03) put(new Post(...this.place(k), r, y - 1, y + h * 0.75, 'wood'));
+      if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[(this.t[k + 2] >> 8) & 31]);
     }
   }
 }
@@ -85,7 +91,7 @@ export class CellSource {
   bin(i, j) {
     const k = this.key(i, j);
     let b = this.bins.get(k);
-    if (!b) this.bins.set(k, (b = { box: [], ring: [], line: [], tree: [] }));
+    if (!b) this.bins.set(k, (b = { box: [], ring: [], line: [], tree: [], pier: [] }));
     return b;
   }
   at(x, z) {
@@ -99,10 +105,21 @@ export class CellSource {
       for (let i = 0; i < D.a.length; i += 4) this.at(x0 + (D.a[i] / 65535) * S, z0 + S - (D.a[i + 1] / 65535) * S).box.push(i);
     if (this.step === 2 && D.poly) this.rings(D.poly);
     if (this.step === 3)
-      for (const L of [...(D.cars || []), ...(D.lanes || [])]) for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
+      for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+        for (let i = 0; i + 1 < L.x.length; i++) this.along(L, i);
+        for (let k = 0; k < (L.piers?.length || 0); k += PART) if (!L.piers[k + 7]) this.stands(L.piers, k);
+      }
     if (this.step === 4 && D.t)
       for (let i = 0; i < D.t.length; i += 4) this.at(x0 + (D.t[i] / 65535) * S, z0 + S - (D.t[i + 1] / 65535) * S).tree.push(i);
     return this.step >= 4;
+  }
+  stands(P, k) {
+    const x = this.west + S / 2 - this.x0 + P[k],
+      z = this.north + S / 2 - this.z0 - P[k + 1],
+      r = Math.hypot(P[k + 3], P[k + 4]),
+      block = (v) => Math.max(0, Math.min(this.n - 1, Math.floor(v / SIDE)));
+    for (let p = block(x - r); p <= block(x + r); p++)
+      for (let q = block(z - r); q <= block(z + r); q++) this.bin(p, q).pier.push([P, k]);
   }
   // a stretch of road is noted in every block it comes through, and each makes its own share
   along(L, i) {
@@ -131,6 +148,7 @@ export class CellSource {
     for (const k of b.box) this.plain(k, put);
     for (let k = 0; k < b.ring.length; k += 2) this.plain(-1 - b.ring[k], put, b.ring[k + 1]);
     for (const [L, k] of b.line) this.stretch(L, k, (shape) => put(shape, true));
+    for (const [P, k] of b.pier) this.pier(P, k, put);
     for (const k of b.tree) this.tree(k, put);
   }
   // one house as a box or by its outline, unless it is there with its rooms
@@ -316,21 +334,11 @@ export class CellSource {
       edge.of = deck;
       put(edge);
     }
-    // piers
-    const every = rail ? 28 : 34;
-    let from = 0;
-    for (let j = 0; j < i; j++) from += Math.hypot(L.x[j + 1] - L.x[j], L.y[j + 1] - L.y[j]);
-    const l = Math.hypot(bx - ax, bz - az),
-      r = rail ? 0.95 : Math.min(1.5, 0.7 + L.w * 0.05);
-    for (let s = (Math.ceil(from / every - 0.5) + 0.5) * every; s < from + l; s += every) {
-      const t = (s - from) / l,
-        h = ha + (hb - ha) * t,
-        x = ax + (bx - ax) * t,
-        z = az + (bz - az) * t;
-      if (h < 4.2) continue;
-      const y = ya + (yb - ya) * t;
-      put(new Box(x, z, Math.atan2(uy, ux), r, r * 0.8, y - 2, y + h - deep));
-    }
+  }
+  // the parts of a pier lie as js/piers.js has put them, for the picture too
+  pier(P, k, put) {
+    const [x, y, a, hx, hz, y0, y1] = P.subarray(k, k + PART);
+    put(new Box(this.west + S / 2 + x, this.north + S / 2 - y, -a, hx, hz, y0 - (y0 ? 0 : 2), y1));
   }
   tree(i, put) {
     const { t } = this.D,
@@ -340,6 +348,6 @@ export class CellSource {
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,
       y = this.foot(x, z);
-    put(new Post(x, z, r, y - 1, y + h * 0.75, 'wood'));
+    stem(put, x, z, y, h, r, FOOT[(t[i + 2] >> 8) & 31]);
   }
 }

@@ -58,6 +58,7 @@ export function hall(P) {
     if (k) P.walk([[x - W / 2, FRONT + 1.5], [x - W / 2, FRONT + l * 0.9]], { width: 1.8, perMetre: 0.1 }); // prettier-ignore
   });
   for (const c of COUNTERS) if (c.seed % 3 === 0) P.crowd(c.x, c.z + EACH / 2, 1, 0.2, { turn: c.seed % 2 ? 90 : -90 });
+  LENGTH.forEach((l, k) => P.roof(X0 + k * W, FRONT + l / 2 - 0.4, 0, W - 0.5, l, 4.3));
   P.sound('market', 11, 2, 28, { r: 45 });
 }
 const TINT = { veg: 'kale', herbs: 'lime', fruit: 'orange', mackerel: 'mackerel', sea: 'bass', eggs: 'eggs', sweets: 'custard', food: 'fried', local: 'pomelo', dried: 'driedShrimp', paste: 'redPaste', flowers: 'marigold', snacks: 'packets' }; // prettier-ignore

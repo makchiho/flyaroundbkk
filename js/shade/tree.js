@@ -81,7 +81,9 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   pc = mix(pc, dot(pc, vec3(.3, .5, .2)) * vec3(1.15, .95, .9), .4 * uNight) * mix(1., .6, uNight);  // colours sink after dark
   a = mix(a, pc, petal);
   vec3 thr = mix(a * vec3(1.25, 1.30, .50), pc * .75, petal);  // colour of light that has come through a leaf
-  a = mix(a, uBk[sl], wood);
+  // at arm's length the bark has its own picture; farther off, streaks and patches keep a trunk from being one flat tone
+  vec4 st = ns(vec2((P.x + P.z) * .9 + s * 9., P.y * .11)), pa = ns(vec2((P.x - P.z) * .21, P.y * .23 + s * 5.));
+  a = mix(a, uBk[sl] * mix(clamp(.35 + st.r * .85 + pa.g * .45, .45, 1.35), 1., fine), wood);
   float wet = uWet * mix(1., .75, wood);
   a *= mix(1., mix(.82, .52, wood), wet);  // bark drinks the rain, a leaf only shines
   thr *= mix(1., .92, wet);
@@ -101,7 +103,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   // the sky behind a leaf shines through it too: a crown is brighter from below than its shade alone would have it
   c += thr * (uSkyCol + uSunCol * .10 * max(uSun.y, 0.)) * (1. - wood) * (.20 + .55 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .35);
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
-  c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * .17, wood) * (1.15 - ao);
+  c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * mix(.10, .15, fine), wood) * (1.15 - ao);
   // street lamps: warm light from below, strongest around the lantern height
   float y = P.y - vRoot;
   float lp = uNight * lamp * exp(-abs(y - 4.5) / 4.2) * (.55 - .45 * N.y) * (.35 + .9 * n.r) * (.5 + .7 * t + .4 * wood);

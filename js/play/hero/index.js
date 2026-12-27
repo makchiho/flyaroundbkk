@@ -1,5 +1,6 @@
 // The person you play, and the few others who are drawn as finely (friends online, whoever a mission brings close). What others need to
 // know stands in SEAMS.md. Bodies are made in a worker; until the first one is there nothing shows and nothing fails.
+import { KEY } from './key.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
@@ -170,22 +171,24 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
-    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0 };
+    if (this.first) S = { ...S, hot: S.hot ?? this.heat ?? 0, holy: S.holy ?? this.holy };
     this.mover.kit = this.outfit;
     this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
     if (this.first && !this.deck) {
       const does = (this.manners ??= new Manners()).step(dt, this.at, S, folk),
         { mover } = this,
         { idle, brolly } = mover;
+      if (idle.act === 'respect') does.look = null; // head and eyes go down with it
       if (does.look) ((S = { ...S, look: does.look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
       if (does.pose && !S.act) S = { ...S, act: does.pose };
-      if (does.wai && !brolly.up) idle.act = 'wai';
+      if (does.wai && !brolly.up) idle.act = does.deep ? 'respect' : 'wai';
       else if (does.tell && !brolly.up && !idle.act) ((idle.act = 'tell'), (this.manners.telling = false)); // a wai is finished first
       // the mover takes these for one picture; a gesture may overrule them
       if (does.smile !== undefined) mover.smile = does.smile;
       if (does.nod) mover.nod = does.nod;
       if (does.jaw) mover.jaw = does.jaw;
       this.aside = does.turn ?? 0;
+      this.backs = !!does.back;
     }
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
@@ -379,7 +382,14 @@ class Person {
           : this.seated?.seat.style === 'tuk'
             ? 0.25
             : 1;
+      this.holy = !!solid_?.isHoly(x, z);
+      this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
     }
+    // in the hall of a temple the lamps burn at night
+    const lit = (this.hall ?? 0) * E.G.uNight.value,
+      room = KEY.uRoom.value;
+    this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
+    room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
     const rain = (air?.rain ?? 0) * this.open,
       water = S.mode === 'swim' || S.mode === 'dive';
     this.rained = water
@@ -512,6 +522,8 @@ export const outfit = () => you().outfit;
 export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
 export const pose = (state, dt) => you().pose(state, dt);
 export const faces = (dt) => you().faces(dt);
+/** whether one stands too close to a monk and steps back */
+export const backs = () => !!you().backs;
 export const sit = (ride, dt, seat, doing) => you().sit(ride, dt, seat, doing);
 export const aboard = (matrix) => you().aboard(matrix);
 export const stand = () => {};
