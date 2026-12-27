@@ -141,11 +141,11 @@ function arrive({ x, z, how }) {
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
-  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam);
+  walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
-  if (!s.sure && (how.yaw === undefined || how.roam)) {
+  if (!s.sure && !s.good && (how.yaw === undefined || how.roam)) {
     const along = how.yaw !== undefined,
       from = body.yaw,
       y = body.y + 1.5,
@@ -256,7 +256,7 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
