@@ -47,7 +47,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
    3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of
    that; the rest is the page's own pass over `build()` in small steps, before the smith is asked at all. Asking it at once would save 2 to 3 s:
    that is js/th/kit/place.js, `kit`'s. What costs most in the worker now is `thin()`.
-2. Some big slabs of rock end in a flat facet with a straight edge (the "tooth" over the beach of Khao Phing Kan, about x -54, y 18, z -58).
+2. The "tooth" over the beach of Khao Phing Kan, once a flat facet, has folds since the rocks are meshed anew; looked at from two sides only.
 3. On the nail there is a dark rectangle of shadow whose origin was not found. Block culling in `skin()` is not the cause.
 4. phi-phi: the eastern half is the survey's round wooded hills throughout; far shape 25.5k triangles, just over the limit.
 5. tiger-cave: steps are bare concrete; walls of the gorge to the valley are plain; where things stand on the terrace, and which way
