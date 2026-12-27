@@ -35,16 +35,13 @@ const files = new Map(),
   };
 const PLACES = {
   Siam: [100.534, 13.7455],
-  Yaowarat: [100.5095, 13.7405],
   DonMueang: [100.606, 13.913],
   Suvarnabhumi: [100.7475, 13.694],
   WangNoi: [100.735, 14.27],
   Ayutthaya: [100.5605, 14.3535],
   Nonthaburi: [100.52, 13.86],
-  BangNa: [100.64, 13.668],
   RamaII: [100.46, 13.665],
   Minburi: [100.73, 13.813],
-  Thonburi: [100.47, 13.72],
   Rangsit: [100.617, 13.988],
 };
 const at = Object.fromEntries(Object.entries(PLACES).map(([k, [lon, lat]]) => [k, F.geo(lon, lat)])),
@@ -76,8 +73,9 @@ for (const from of names)
       seen = new Set(),
       L = [];
     for (let i = 0; i < R.length; i += 2)
-      for (const dx of [-60, 60])
-        for (const dy of [-60, 60]) {
+      for (const dx of [-2600, 0, 2600])
+        // a long piece lies in the tile of its middle
+        for (const dy of [-2600, 0, 2600]) {
           const a = Math.floor((R[i] + dx + 25500) / 5000),
             b = Math.floor((R[i + 1] + dy + 30000) / 5000);
           if (seen.has(a + '_' + b)) continue;
@@ -150,6 +148,7 @@ for (const from of names)
                 n: 0,
                 why: here.size ? 'not joined, or shut that way' : 'no road here',
                 by: from + ' > ' + to,
+                line: [...R.slice(Math.max(0, i - 10), i + 8)].map(Math.round).join(),
                 km: (l / 1000).toFixed(1),
               };
             was.n++;
@@ -167,4 +166,6 @@ for (const from of names)
   }
 console.log(`${routes} routes, ${km.toFixed(0)} km, ${bad.size} places where the line leaves the roads`);
 for (const b of [...bad.values()].sort((p, q) => q.n - p.n).slice(0, loud ? 200 : 15))
-  console.log(`  ${b.x.toFixed(0)},${b.y.toFixed(0)}  ${b.n} routes  ${b.why}  (${b.by}, km ${b.km})`);
+  console.log(
+    `  ${b.x.toFixed(0)},${b.y.toFixed(0)}  ${b.n} routes  ${b.why}  (${b.by}, km ${b.km})${loud ? '  ' + b.line : ''}`,
+  );
