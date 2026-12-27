@@ -29,7 +29,7 @@ function dome(u, t, between) {
 }
 function umbrella() {
   const s = new Shape();
-  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, DARK).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
   // a curved handle, which hangs over the arm when it is not wanted
   const hook = [
     [0, 0.06, 0],

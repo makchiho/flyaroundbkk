@@ -143,6 +143,7 @@ export function fit(row, at, who, unshod = false, kneels = false) {
   const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider' || who.role === 'warden'),
     on = { vest: rider, border: who.role === 'hill', sash: who.role === 'dancer' && (she ? 'shoulder' : 'waist'), collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: (['open', 'tucked', 'blouse'].includes(q.trunk) && who.role !== 'dancer') || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt && who.role !== 'dancer', gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: q.hair === 'scarf' ? 0 : (who.hat ?? q.hat), face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
   if (on.border) on.buttons = 0;
+  if (who.role === 'dancer' && (!she || q.hair === 'bun')) on.jewels = she ? 'she' : 'he'; // flowers round the bun, a necklace; a cloth round the brow
   if (q.trunk === 'robe' && unshod) on.sash = 'folded'; // indoors: the right shoulder bare, the second robe folded over the left
   for (const k in on) if (!on[k]) delete on[k];
   if (on.hat && look.hair.kind === 'bun') look.hair.kind = 'tail'; // it would come through the crown
@@ -176,6 +177,7 @@ export function fit(row, at, who, unshod = false, kneels = false) {
   put(SLOT.under, [0.04, 0.045, 0.06]);
   put(SLOT.gear, on.gear === 'pass' ? [0.74, 0.75, 0.77] : on.face === 'mask' && !on.gear ? (r() < 0.6 ? [0.42, 0.56, 0.66] : [0.7, 0.71, 0.72]) : bagC); // prettier-ignore
   put(SLOT.trim, trim);
+  if (on.jewels) put(SLOT.gear, [0.8, 0.74, 0.62]); // jasmine
   if (rider) {
     // the bright vest of the rank over whatever they put on this morning
     put(SLOT.gear, topC);
