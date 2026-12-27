@@ -195,8 +195,8 @@ export function build(P) {
 
   // ---- the hall of the abbots ----
   const v = from(VIHARN);
-  P.part('viharn', { near: 180, close: 8 }, (g) => at(g, VIHARN, cross));
-  P.part('the abbots', { near: 26, close: 6 }, (g) => {
+  P.part('viharn', { near: 180, close: 5 }, (g) => at(g, VIHARN, cross));
+  P.part('the abbots', { near: 26, close: 3 }, (g) => {
     if (!g.fine) return;
     at(g, VIHARN, (g) => {
       g.ink('lacquer', 0x7a1f18, { age: 0.15 }).box(0, 1.1, -7.6, 6.6, 0.8, 3).box(0, 1.9, -8, 6, 0.6, 2);
@@ -389,11 +389,20 @@ export function build(P) {
         const [x, z] = v(s * 3, 15.4);
         g.at(x, y(x, z), z, 0, 1, (g) => pot(g, 0.95));
       }
-      { const [x, z] = c(-14.4, 5); g.at(x, y(x, z), z, TURN + 90, 1, (g) => bells(g, 9)); } // prettier-ignore
-      g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3));
-      for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2], [-22, -13.5, 'fruit', 3]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
       for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
     });
+  // what is dear when near stands by itself: else all of it would be drawn in full from every corner of its heap
+  P.part('row of bells', { near: 70, close: 4 }, (g) => {
+    const [x, z] = c(-14.4, 5);
+    g.at(x, y(x, z), z, TURN + 90, 1, (g) => bells(g, 9)); // prettier-ignore
+  });
+  P.part('stalls by the way', { near: 70, close: 5 }, (g) => {
+    g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3));
+    for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
+  });
+  P.part('fruit stall', { near: 70, close: 5 }, (g) => {
+    for (const [x, z, goods, i] of [[-22, -13.5, 'fruit', 3]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
+  });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
   const inside = [[...c(0, 3), BASE + 4.4, 0.2], [...c(-5, 1), BASE + 3.4, 0.12], [...c(5, 1), BASE + 3.4, 0.12], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.5], [...c(0, 0.6), STOREYS[2][1] + 3.8, 1.2], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6], [-29.9, -67.6, 4.6, 0.8], [-20.6, -63.9, 4.6, 0.5]]; // prettier-ignore
   // the storeys of the chedi lie over one another in the map of lamps and add up there: their lamps are of a dimmer colour
