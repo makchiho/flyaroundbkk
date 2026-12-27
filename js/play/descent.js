@@ -49,6 +49,8 @@ export function begin(cam, x, z) {
     aim(1);
   }
 }
+/** the place turns out to lie a little further on: the picture stays where it is */
+export const over = (x, z) => ((to.x = x), (to.z = z), (known = false));
 // turns to the place, k: how much of the way
 function aim(k, x = to.x, y = solid.bare(to.x, to.z) + 1.5, z = to.z) {
   const flat = Math.hypot(x - p.x, z - p.z);
@@ -115,8 +117,20 @@ function clears(w, v) {
 }
 const mid = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
 function find(v) {
-  const a = { x: p.x, y: p.y, z: p.z },
-    line = { a, b: mid(a, v, 0.33), c: mid(a, v, 0.67) };
+  const a = { x: p.x, y: p.y, z: p.z };
+  // the last bit from behind and not steeply, so that one sees where one will be going
+  if (Math.hypot(a.x - v.x, a.z - v.z) > 5 || a.y > v.y + 8)
+    for (const r of [8, 6, 4])
+      for (const h of [0.35, 0.6])
+        for (const s of [0, 0.3, -0.3, 0.6, -0.6]) {
+          const c = { x: v.x - Math.sin(v.ry + s) * r, y: v.y + r * h, z: v.z + Math.cos(v.ry + s) * r };
+          for (const far of [2.4, 1.2]) {
+            const b = { x: v.x + (c.x - v.x) * far, y: Math.max(c.y, v.y + (a.y - v.y) * 0.55), z: v.z + (c.z - v.z) * far },
+              w = { a, b, c };
+            if (clears(w, v)) return w;
+          }
+        }
+  const line = { a, b: mid(a, v, 0.33), c: mid(a, v, 0.67) };
   if (clears(line, v)) return line;
   // round what is in the way: down over a point beside the player, the nearest first, best from behind
   const L = [];
@@ -162,12 +176,14 @@ export function land(dt, v) {
   }
   Object.assign(p, q);
   aim(1 - Math.exp(-5 * dt), ...v.at);
-  const s = k * k * k;
+  const s = k * k * k,
+    // near the ground it no longer looks down on to the paving
+    low = -0.61 - Math.max(0, Math.hypot(p.x - v.x, p.y - v.y, p.z - v.z) - 6) * 0.1;
   return {
     x: p.x,
     y: p.y,
     z: p.z,
-    rx: p.rx + (v.rx - p.rx) * s,
+    rx: Math.max(low, p.rx + (v.rx - p.rx) * s),
     ry: p.ry + turn(v.ry - p.ry) * s,
     fov: p.fov + (v.fov - p.fov) * k,
   };

@@ -1,5 +1,5 @@
-// Stones and boulders near the eye: one instance is one stone, a ball pushed out of shape. Of the small ones 64 lie in a square, and the
-// place says how large and how many; with BIG each has its place from js/land/boulders.js, where the walker finds it too.
+// Stones and boulders near the eye: one instance is one stone, a ball pushed out of shape. js/land/stones.js says where a small one can lie, and
+// the ground says how large it is and whether it lies there; with BIG each has its place from js/land/boulders.js, where the walker finds it too.
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { CUT_GLSL } from './cut.js';
@@ -15,10 +15,8 @@ ${LAND_GLSL}
 ${COVER_GLSL}
 ${CUT_GLSL}
 ${PLACE_GLSL}
-attribute vec4 iP;  // the square: west and south edge in the scene, side, a number of its own; BIG: place in the scene, size, number
-#ifdef BIG
-attribute vec4 iQ;  // height and depth to a width of 1, turn, 1: moss grows on it
-#endif
+attribute vec4 iP;  // place in the scene, side of its square; BIG: place in the scene, size, number
+attribute vec4 iQ;  // four numbers of its own; BIG: height and depth to a width of 1, turn, 1: moss grows on it
 uniform vec2 uCorner;
 varying vec3 vP, vN, vO, vC;
 varying float vMoss;
@@ -36,8 +34,7 @@ void main() {
   vec3 s = vec3(1., iQ.xy);
   vMoss = iQ.w;
 #else
-  int id = gl_InstanceID & 63;
-  vec2 ij = vec2(id & 7, id >> 3), a = rnd(ij * 1.7 + iP.w * 733.), b = rnd(ij * 2.9 + iP.w * 391. + 20.), l = (ij + a) * iP.z / 8., p = iP.xy + vec2(l.x, -l.y), q = p - uCorner;
+  vec2 a = iQ.xy, b = iQ.zw, p = iP.xy, q = p - uCorner;
   float d = length(vec3(p.x - uCam.x, 0., p.y - uCam.z)), big = pow(b.x, 9.);
   if (d > iP.z * (2.2 + 3.6 * big)) return;
   vec4 I = groundInfo(p);

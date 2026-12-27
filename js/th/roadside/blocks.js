@@ -1,6 +1,6 @@
 // Where things lie on the two printed sheets. Plain data, for the models (worker), the painters and the shader alike.
 // block: [x, y, width, height of a cell, cells in a row, cells, which sheet: 0 painted once, 1 painted again as places come near]
-export const SIZE = [2048, 2048]; // both sheets
+export const SIZE = [2048, 2240]; // both sheets
 export const BLOCKS = {
   plate: [0, 0, 128, 128, 16, 64, 0], // traffic signs
   stall: [0, 512, 256, 96, 8, 40, 0], // boards of the stalls
@@ -11,6 +11,7 @@ export const BLOCKS = {
   guide: [0, 0, 512, 256, 4, 20, 1], // direction signs
   strip: [0, 1280, 512, 128, 4, 16, 1], // names of villages, soi, rivers, stops
   stone: [0, 1792, 128, 256, 16, 16, 1], // kilometre stones (upper half: the number; lower half: a town and how far)
+  tour: [0, 2048, 128, 192, 16, 16, 0], // boards behind a beach: scooters, washing, trips
 };
 export const NAMES = Object.keys(BLOCKS);
 export const cells = (block) => BLOCKS[block][5];

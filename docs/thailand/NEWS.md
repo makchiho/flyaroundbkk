@@ -1,5 +1,13 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
+- **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
+  unseen box 2 cm below the boards, as at the landing of `sa-si`.
+- **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture
+  of the whole body (`play.use`, `purse`, `hero.points`, a new entry in `ACTS`); it is fetched by a tick only once somebody is near, so that neither the worker nor the first picture needs it.
+  A thing in the hands is a `P.moves`, not a copy: copies leave a shadow of themselves in the picture when they move fast. Bicycles: `bikes(P, rows)` of
+  `js/th/sukhothai-mahathat/bikes.js` makes a row of them something to hire, at any place.
+- **`tools/dev/sukhothai/ride.mjs` rides along the way the interface shows**, on whatever one sits, and says where one stood still.
 - **`node tools/test/skinsglsl.mjs [PLACE ...]`** (kit) really compiles the materials of every place in the browser, in the full variant, the one for Windows and the one for phones: about 20 seconds, so run it before every push that touches a `P.skin()`, js/shade/common.js or the kit. It names the place and the line, and also a uniform that a skin declares and nobody fills. In the game a place whose skin does not compile now stands there in the kit's plain look, with one line in the console, instead of vanishing.
 - **Halls too dark by day?** `P.flood(colour, strength, height, 3)`: the last number lets `P.lamp()` light a hall by day, where the sky does not reach. Nothing changes for places that leave it out. First used in Phra Singh.
 - **A carriage goes round the village at Lampang**, with a living pony and room for a guest (`js/th/lampang-luang/round.js`). What a place lets one ride in is now tested: `node tools/test/rides.mjs`. New in `P.rides`: `cabin.sit`, one sits down on getting on.

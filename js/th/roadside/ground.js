@@ -5,7 +5,7 @@ export class Ground {
   constructor(half, cover, shut) {
     this.half = half;
     this.N = Math.round(half * 2);
-    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead, 64 pavement
     this.cover = cover;
     this.n = cover ? Math.sqrt(cover.length) : 0;
     this.shut = shut;
@@ -29,14 +29,23 @@ export class Ground {
     });
   }
   // a bridge overhead: nothing tall below it, and in the country nothing at all
-  deck(ax, ay, bx, by, r) {
+  deck(ax, ay, bx, by, r, bit = 32) {
     const l = Math.hypot(bx - ax, by - ay) || 1,
       ux = (bx - ax) / l,
       uy = (by - ay) / l;
     this.each(Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r, (k, x, y) => {
       const t = Math.max(0, Math.min(l, (x - ax) * ux + (y - ay) * uy));
-      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= 32;
+      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= bit;
     });
+  }
+  // the pavement beside a road: metres from its middle to the far edge
+  pave(ax, ay, bx, by, r) {
+    this.deck(ax, ay, bx, by, r, 64);
+  }
+  walk(x, y) {
+    const i = Math.floor(x + this.half),
+      j = Math.floor(y + this.half);
+    return i >= 0 && j >= 0 && i < this.N && j < this.N && (this.plan[j * this.N + i] & 64) > 0;
   }
   below(x, y) {
     const i = Math.floor(x + this.half),
@@ -123,6 +132,8 @@ export class Ground {
   }
   // room for something of radius r: no road, no house, nothing else
   free(x, y, r = 0.4) {
+    // beyond the border of the cell runs the road of another, which this plan does not know, and it may reach over as far as this
+    if (Math.max(Math.abs(x), Math.abs(y)) > this.half - 7) return false;
     if (this.look(x, y) !== 0 || this.trunk(x, y) || (this.cover && this.below(x, y))) return false;
     if (r > 0.6) for (const s of [-1, 1]) if (this.trunk(x + s * r * 0.8, y) || this.trunk(x, y + s * r * 0.8)) return false;
     for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
