@@ -189,7 +189,8 @@ export function follow(eye) {
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
   // Behind the loading screen nothing is drawn yet: what the first picture will stand on is asked for already
-  if (!drawn && up < NEAR) for (let i = 0; i < 9; i++) ask(needs(eye.x + (i % 3) * 80 - 100, eye.z + ((i / 3) | 0) * 80 - 60, UNIT));
+  if (!drawn && up < NEAR)
+    for (let i = 0; i < 9; i++) ask(needs(eye.x + (i % 3) * 80 - 100, eye.z + ((i / 3) | 0) * 80 - 60, UNIT));
   forest.follow(eye, up);
   stones.follow(eye, up);
   patch.follow(eye, up);

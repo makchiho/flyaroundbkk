@@ -7,6 +7,13 @@ import { WIND_GLSL } from './wind.js';
 import { CUT_GLSL } from './cut.js';
 // how many pictures the sheet of trees has across and down (js/trees.js draws it)
 export const SHEET = [16, 36];
+// where the pictures of a kind lie: eight sides at two heights, then the one from straight above; column, row, how many across and down, and the
+// first of its three rows of views. Below 32 kinds two rows of views from above, below those number 32 with its own beside it. TREE_VS says
+// the same once more: tools/test/pictures.mjs compares the two
+export const placesOf = (slot) => [
+  slot > 31 ? [0, 34, 8, 2, 0] : [(slot % 2) * 8, (slot >> 1) * 2, 8, 2, 0],
+  slot > 31 ? [8, 34, 1, 1, 2] : [slot % 16, 32 + (slot >> 4), 1, 1, 2],
+];
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -24,8 +31,9 @@ vec3 sway(vec3 o, float y, float h, float s) {
 const LEAN = `
 vec3 lean(float kind, float lamp, float s, float y, float h) {
   if (kind != ${slotOf.beachpalm}. || abs(lamp - .1429) > .01) return vec3(0.);
-  float q = clamp(y / h, 0., 1.1), a = floor(s * 10.) * .075;
-  return vec3(cos(s * 62.8318), -.4 * a, -sin(s * 62.8318)) * a * h * q * (1.35 - .35 * q);
+  // low over the sand first, then up towards the light: the crown stands upright on the end
+  float q = clamp(y / h, 0., 1.), a = floor(s * 10.) * .062;
+  return vec3(cos(s * 62.8318), -.4 * a, -sin(s * 62.8318)) * a * h * q * (1.95 - .95 * q);
 }`;
 const FADE = `
 uniform vec3 uNear;  // how far each weight of the models reaches; pictures beyond
@@ -78,11 +86,11 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   float age = fract(s * 23.9);
   a *= mix(vec3(1.), vec3(1.62, 1.30, .72), smoothstep(.70, .95, age) * (.45 + .55 * t));
   a *= mix(vec3(1.), vec3(1.38, .97, .82), smoothstep(.22, .04, age));
-  a = mix(a, vec3(.19, .125, .05) * (.6 + .7 * t), dry);
+  a = mix(a, (sl == ${slotOf.sugar} ? vec3(.105, .088, .064) : vec3(.19, .125, .05)) * (.6 + .7 * t), dry);  // old fans of a sugar palm are grey
   vec3 pc = mix(uFa[sl], uFb[sl], clamp((code - .65) / .35 * .85 + (tone - .5) * .4 + .05, 0., 1.));
   pc = mix(pc, dot(pc, vec3(.3, .5, .2)) * vec3(1.15, .95, .9), .4 * uNight) * mix(1., .6, uNight);  // colours sink after dark
   a = mix(a, pc, petal);
-  vec3 thr = mix(a * vec3(1.50, 1.28, .40), pc * .75, petal);  // colour of light that has come through a leaf
+  vec3 thr = mix(a * mix(vec3(1.50, 1.28, .40), vec3(.5, .42, .28), sl == ${slotOf.sugar} ? dry : 0.), pc * .75, petal);  // colour of light that has come through a leaf
   // at arm's length the bark has its own picture; farther off, streaks and patches keep a trunk from being one flat tone
   vec4 st = ns(vec2((P.x + P.z) * .9 + s * 9., P.y * .11)), pa = ns(vec2((P.x - P.z) * .21, P.y * .23 + s * 5.));
   a = mix(a, uBk[sl] * mix(clamp(.35 + st.r * .85 + pa.g * .45, .45, 1.35), 1., fine), wood);
