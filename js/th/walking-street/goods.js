@@ -189,7 +189,7 @@ export function recliner(g) {
   g.ink('cloth', 0xf0e8d8).box(0, 0.9, -0.7, 0.4, 0.1, 0.12).box(0, 0.27, 0.72, 0.42, 0.14, 0.34).ink('teak', 0x5a3a22).box(0, 0, 0.72, 0.4, 0.27, 0.32).box(0, 0, 1.28, 0.34, 0.24, 0.28); // prettier-ignore
   return g;
 }
-/** before a player of the north who sits on the ground at 0, 0, 0 and looks along +z. k: 0 a lute with a pear-shaped body, 1 a fiddle with a coconut, 2 a pair of drums, 3 a small gong rack */
+/** before a player of the north who sits on the ground at 0, 0, 0 and looks along +z. k: 0 a lute with a pear-shaped body, 1 a fiddle with a coconut, 2 a pair of drums */
 export function instrument(g, k) {
   g.solid(false);
   if (k === 0) {
@@ -204,11 +204,8 @@ export function instrument(g, k) {
       ],
       4,
     );
-  } else if (k === 2) {
-    for (const [x, r, l] of [[-0.2, 0.15, 0.62], [0.22, 0.12, 0.5]]) g.ink('teak', 0x7a3a22).at(x, 0.16, 0.42, 88, 1, (g) => g.tilt(90).round([[r * 0.8, -l / 2], [r, 0], [r * 0.8, l / 2]], g.sides(16, 8)).ink('plain', 0xe0d2b4).round([[r * 0.8, l / 2], [0, l / 2 + 0.004]], g.sides(16, 8))); // prettier-ignore
   } else {
-    g.ink('teak', 0x8a1c14).box(0, 0, 0.5, 1.0, 0.1, 0.24).box(-0.48, 0.1, 0.5, 0.05, 0.42, 0.05).box(0.48, 0.1, 0.5, 0.05, 0.42, 0.05).box(0, 0.5, 0.5, 1.06, 0.05, 0.05); // prettier-ignore
-    for (let i = 0; i < 4; i++) g.ink('gold').at(-0.33 + i * 0.22, 0.32, 0.5, 0, 1, (g) => g.tilt(90).round([[0.09, 0], [0.09, 0.03], [0.03, 0.035], [0.028, 0.055], [0, 0.058]], g.sides(14, 8))); // prettier-ignore
+    for (const [x, r, l] of [[-0.2, 0.15, 0.62], [0.22, 0.12, 0.5]]) g.ink('teak', 0x7a3a22).at(x, 0.16, 0.42, 88, 1, (g) => g.tilt(90).round([[r * 0.8, -l / 2], [r, 0], [r * 0.8, l / 2]], g.sides(16, 8)).ink('plain', 0xe0d2b4).round([[r * 0.8, l / 2], [0, l / 2 + 0.004]], g.sides(16, 8))); // prettier-ignore
   }
   return g;
 }

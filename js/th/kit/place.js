@@ -232,13 +232,14 @@ export class Place {
   seat(rows, { snap, hours } = {}) {
     this.rows.people.push({ is: 'seat', rows, snap, hours });
   }
-  /** people walking to and fro along points [x, z] or [x, y, z] */
-  walk(points, { width = 2.5, perMetre = 0.15 } = {}) {
+  /** people walking to and fro along points [x, z] or [x, y, z]; hours as for a crowd */
+  walk(points, { width = 2.5, perMetre = 0.15, hours } = {}) {
     this.rows.people.push({
       is: 'walk',
       points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])),
       width,
       perMetre,
+      hours,
     });
   }
   /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
