@@ -367,6 +367,9 @@ export const GUESTS = {
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
+  mate1: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 51),
+  mate2: one('เพื่อนร่วมรุ่น', 'A classmate', 'man', 52),
+  mate3: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 50),
   local4: one('พี่คนขับ', 'The driver', 'man', 38),
 };
 export const who = (id) => CAST[id] ?? GUESTS[id];

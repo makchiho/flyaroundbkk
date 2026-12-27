@@ -371,24 +371,39 @@ export default [
         goal: ['เดินไปบันไดนาค', 'Walk to the naga stairs'],
         talk: [['dao', '(ใส่รองเท้าข้างเก่าไม่เข้า เลยถือไป)', '(the old shoe doesn’t fit; she carries it)', { wait: 3 }]],
       }),
-      leap('doi-terrace', {
+      leap('doi-view', {
         by: 'foot',
-        hour: 6.1,
+        hour: 6.35,
         title: ['สามร้อยหกขั้น', 'Three hundred and six steps', 'สามสิบปี / thirty years'],
       }),
       scene(
         {
-          at: 'doi-terrace',
-          cast: { dao: [0.4, 2.2, 10, 'stand'] },
-          you: [-1.2, 0.6, 5],
-          shots: { 0: ['wide', 'dao'], 1: ['close', 'dao'], 3: ['two', 'dao', 'you'], 5: ['crane', 'dao', 'cnx-thaphae', 2, 16] },
+          at: 'doi-view',
+          cast: {
+            dao: [0.5, 2.4, -6, 'stand'],
+            mate1: [1.9, 1.5, -20, 'stand'],
+            mate2: [2.8, 2.2, -25, 'stand'],
+            mate3: [-2.3, 1.7, 15, 'stand'],
+          },
+          you: [-0.6, 2.1, 4],
+          // the sun comes up while they talk
+          hour: 6.95,
+          quick: 40,
+          shots: {
+            0: ['spot', [0.6, -3.6, 2.5], [0.5, 9, 0.2], 48],
+            1: ['spot', [1.5, 5.2, 1.6], [0.3, 2.2, 1.4], 34],
+            2: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
+            3: ['two', 'dao', 'you'],
+            4: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
+            5: ['spot', [-0.4, -5.2, 2.9], [0.6, 9, 0.7], 50, -0.12],
+          },
           music: 'dawn',
         },
         ['dao', '...เมืองทั้งเมืองเลย', '...That’s the whole city.', { wait: 3 }],
         ['dao', 'ฉันเล่าให้ลูกฟังว่าเคยขึ้นมาเห็น โกหกมาตลอด', 'I told my children I’d seen this. I’ve been lying for years.'],
-        ['crowd', 'ดาว พวกเรารู้ตั้งแต่ปี 2536 แล้ว', 'Dao, we’ve known since 1993.'],
+        ['mate1', 'ดาว พวกเรารู้ตั้งแต่ปี 2536 แล้ว', 'Dao, we’ve known since 1993.'],
         ['dao', 'แล้วทำไมไม่พูด!', 'Then why didn’t anyone SAY!', { look: 'you' }],
-        ['crowd', 'ก็รอเธอชวนขึ้นมาไง', 'We were waiting for you to ask us up.'],
+        ['mate2', 'ก็รอเธอชวนขึ้นมาไง', 'We were waiting for you to ask us up.'],
         ['dao', '...ข้าวซอยยังร้อนอยู่ไหม', '...Is that khao soi still hot?', { mood: 'soft' }],
       ),
     ],
@@ -411,9 +426,14 @@ export default [
         ['nawpaw', 'เชียงใหม่ถึงแม่ฮ่องสอน หนึ่งพันแปดร้อยหกสิบสี่', 'Chiang Mai to Mae Hong Son: one thousand eight hundred and sixty-four.'],
         ['nawpaw', 'ฉันนำด้วยลม เธอตามด้วยล้อ เจอกันข้างบน', 'I’ll go by air, you go by road. See you up there.', { act: 'point' }],
         ['nawpaw', 'ถ้าเมฆลงมาถึงถนน อย่าแข่งกับมัน เปิดไฟแล้วไปช้า ๆ', 'If the cloud comes down to the road, don’t race it. Lights on, go slow.'],
-      ], { scene: { hour: 5.6, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.3, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'pai-bridge', { as: 'mailtruck' }),
-      leap('pai-road-low', { by: 'pickup', hour: 6.1, title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'] }),
+      leap('pai-road-low', {
+        by: 'pickup',
+        hour: 6.6,
+        sky: 'mist',
+        title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'],
+      }),
       go('pai-road-end', {
         by: 'pickup',
         r: 18,
@@ -455,7 +475,7 @@ export default [
         ],
         ['nawpaw', 'วิ่งแปดก้าว ก้าวที่เก้าไม่มีพื้น ไม่เป็นไร', 'Run eight steps. There’s no ground for the ninth. That’s fine.'],
       ),
-      ride('paramotor', 'pai-meadow', { as: 'wing', goal: ['สวมปีก', 'Strap on the wing'] }),
+      ride('paramotor', 'pai-meadow', { as: 'wing', hour: 7, quick: 20, goal: ['สวมปีก', 'Strap on the wing'] }),
       fly('ridge-school', {
         by: 'paramotor',
         r: 45,
@@ -491,6 +511,7 @@ export default [
       scene(
         {
           at: 'ridge-school',
+          hour: 7.4,
           cast: { od: [0.6, 2, 195, 'stand'], nawpaw: [-1.3, 1.6, 140, 'stand'] },
           you: [0, 0, 5],
           shots: { 0: ['wide', 'od'], 2: ['insert', 'letter'], 3: ['close', 'od'], 6: ['two', 'od', 'nawpaw'] },
