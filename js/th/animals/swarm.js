@@ -25,7 +25,7 @@ const LOOK = {
   hornbill: { span: 1.55, long: 1.15, wing: 0.95, chord: 0.38, tail: 0.38, bill: 0.17, neck: 0.12, fat: 0.1, mark: 1, c: [0x1a1a1c, 0xd8d0c0, 0x18181a, 0xd8b23a] },
   bat: { span: 0.28, long: 0.09, wing: 0.55, chord: 0.52, tail: 0.1, bill: 0.02, neck: 0.02, fat: 0.24, sort: 3, c: [0x2a211b, 0x33281f, 0x1c1613, 0x1a1411] },
   swift: { span: 0.35, long: 0.15, wing: 0, chord: 0.2, tail: 0.22, fork: 0.15, bill: 0.02, neck: 0.02, fat: 0.15, mark: 0, c: [0x1d1b1c, 0x2b2728, 0x232021, 0x121112] },
-  fox: { span: 0.95, long: 0.24, wing: 0.5, chord: 0.46, tail: 0.02, bill: 0.05, neck: 0.07, fat: 0.24, sort: 3, c: [0x3a2416, 0x9a6230, 0x1d1613, 0x2a1b13] },
+  fox: { span: 0.95, long: 0.24, wing: 0.5, chord: 0.46, tail: 0.02, bill: 0.05, neck: 0.07, fat: 0.24, sort: 3, c: [0x2c1b11, 0x5a3820, 0x1d1613, 0x2a1b13] },
   butterfly: { span: 0.075, long: 0.028, wing: 1, chord: 1.15, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x2a1d14, 0xe8a23a, 0xe08a22, 0x15110e] },
   white: { span: 0.055, long: 0.02, wing: 1, chord: 1.1, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, c: [0x3a362e, 0xe8e6c8, 0xe6e2a8, 0x2a2822] },
   blue: { span: 0.11, long: 0.034, wing: 1, chord: 1.2, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x14120f, 0x3a88c8, 0x1c5a9a, 0x0e0e12] },

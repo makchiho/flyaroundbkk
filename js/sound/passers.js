@@ -40,7 +40,8 @@ export class Passers {
     const near = { train: [], boat: [], plane: [] },
       [E, N] = this.toCountry(ear.x, ear.z);
     passing(E, N, 6000, t, (what, line, no, way, w) => {
-      if (!near[what] || w.E === undefined) return;
+      // the electric trains of the city are heard in js/sound/metro.js
+      if (!near[what] || w.E === undefined || (what === 'train' && line?.city)) return;
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),

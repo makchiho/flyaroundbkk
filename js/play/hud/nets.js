@@ -1,8 +1,9 @@
 // The road network of the country (th/net/, js/land/netfiles.js) in the shape route.js works with. Runs in workers and in Node.
 import { net } from '../../land/netfiles.js';
 import { Net } from '../route.js';
+import { own } from '../../border.js';
 export const LAND = 20000; // metres: a file of the network covers this much
-export const landOf = (E, N) => [Math.floor((E + 25500) / LAND), Math.floor((N + 30000) / LAND)];
+export const landOf = (E, N, side = LAND) => [Math.floor((E + 25500) / side), Math.floor((N + 30000) / side)];
 // numbers of highways as one says them: "1;32" is two of them, the first will do
 const numbered = (r) => ((r = r.split(';')[0]), ['Highway ' + r, (/^\d/.test(r) ? 'ทางหลวง ' : 'ถนน ') + r]);
 /** One network from one or more files: they share the junctions along their edges, to the very decimetre */
@@ -48,7 +49,9 @@ export function joined(files) {
     for (let i = 0; i < F.edges; i++, e++) {
       a[e] = mine[F.from[i]];
       b[e] = mine[F.to[i]];
-      c[e] = F.cls[i];
+      // Bangkok's own files have no underpasses: nobody is sent into one, the way leads over the crossing above it (class 9: closed to all)
+      const under = F.flags[i] & 32 && own(...landOf(F.x[F.from[i]] / 10, F.y[F.from[i]] / 10, 5000));
+      c[e] = under ? 9 : F.cls[i];
       f[e] = F.flags[i] & 3; // link and one-way; bridges and tunnels are plain road here
       v[e] = F.kmh[i];
       if (F.name[i]) name[e] = N + F.name[i] - 1;

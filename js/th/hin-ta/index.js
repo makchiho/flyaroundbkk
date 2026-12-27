@@ -1,9 +1,9 @@
 // The Grandfather Rock on Samui: rounded granite by the sea, the way down to it, and the lane where caramel is stirred. Outline of the rocks and the
 // ways: the open map (OpenStreetMap, Overture). Shape and size of single rocks, shops and signs are made up; the stone itself is only a weathered pillar.
+import { granite } from '../granite.js';
 import { rocks } from '../karst.js';
 import { foam, longtail, palms, shack, walkway } from '../andaman.js';
 import { bench } from '../kit/parts.js';
-import { GRANITE } from '../granite.js';
 import { place, LANE, VIEW } from './place.js';
 export { place };
 const { sin, cos, hypot, atan2, PI } = Math;
@@ -15,7 +15,7 @@ const SLABS = [[-20, -4, 8, 6, 0.9], [-10, 6, 9, 6, 0.55], [3, 10, 8, 6, 0.7], [
 const ring = (x, z, a, b, i) => Array.from({ length: 12 }, (_, k) => [x + a * (1 + 0.12 * sin(i * 2 + k * 1.9)) * cos(k * 0.5236), z + b * (1 + 0.12 * cos(i * 3 + k * 2.3)) * sin(k * 0.5236)]); // prettier-ignore
 const smooth = { notch: 0, ledges: 0, drip: 0, rough: 0.05, hollow: 0, lean: 0, shoulder: 0.2, round: 1 };
 export function* build(P) {
-  P.skin({ main: GRANITE });
+  P.skin({ main: granite() });
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x35a79c).flat([[-200, 14], [200, 14], [200, 200], [-200, 200]], 0)); // prettier-ignore
   const look = { colour: 0xb09c84, green: 0, age: 0.55 };
   const slabs = yield* rocks(P, 'slabs', SLABS.map(([x, z, a, b, h], i) => ({ plan: ring(x, z, a, b, i), h: F + h, foot: F - 5, seed: 20 + i, ...smooth, shoulder: 0.93, round: 0.9 })), { near: 160, close: 26, cells: [2.4, 1, 0.45], ...look }); // prettier-ignore

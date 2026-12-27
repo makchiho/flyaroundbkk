@@ -113,7 +113,7 @@ const swap = (v) =>
     E.scene.traverse((o) => {
       const m = o.material;
       if (!m?.isShaderMaterial) return;
-      if (o.name === 'land') put(m, land.LAND_VS, C + land.LAND_FS);
+      if (o.name === 'land') put(m, land.LAND_VS, (m.fragmentShader.includes(land.FAR) ? land.FAR : '') + C + land.LAND_FS);
       else if (o.name.startsWith('plants')) put(m, plants.PLANT_VS, C + plants.PLANT_FS);
       else if (o.name === 'stones') put(m, stones.STONE_VS, C + stones.STONE_FS);
       else if (o.name === 'sea') put(m, water.SEA_VS, C + water.SEA_FS);

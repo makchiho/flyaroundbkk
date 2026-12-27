@@ -124,6 +124,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `water.fall` goes on, -26 at 12 m, to 700 m
 - `water.lap` goes on, -36 at 3 m, to 60 m
 
+## raft
+- `raft.under` goes on, -35 at 2.5 m, to 45 m
+- `raft.creak` n 6, -39 at 2.5 m, to 40 m
+
 ## sea
 - `sea.far` goes on, -32 at 3 m, to 200 m
 - `sea.wave` n 5, -25 at 14 m, to 420 m
@@ -416,6 +420,14 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## band
 - `band.north` goes on, -24 at 4 m, to 130 m
+
+## dance
+- `dance.lep` goes on, -24 at 6 m, to 130 m
+- `dance.dap` goes on, -23 at 6 m, to 130 m
+- `dance.tian` goes on, -27 at 6 m, to 130 m
+- `dance.drum` goes on, -20 at 6 m, to 130 m
+- `dance.mai` goes on, -24 at 6 m, to 130 m
+- `dance.wong` goes on, -23 at 6 m, to 130 m
 
 ## engines
 
