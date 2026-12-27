@@ -29,12 +29,14 @@ const LOOP = (() => {
 export function theBeach(P) {
   const y = (x, z) => (P.flat ? 0 : P.ground(x, z)),
     on = (u, v, up = 0) => { const [x, z] = beach(u, v); return [x, y(x, z) + up, z]; }; // prettier-ignore
-  for (let a = 0; a < END; a += 110)
-    P.part('sand ' + a, { near: 160, close: 0, solid: false }, (g) => {
-      const L = [];
-      for (let u = a; u <= Math.min(END, a + 110) + 0.1; u += 10) L.push(beach(u, 10));
-      P.path(g, L, 32, { mat: 'sand', colour: 0xd4c098, ink: { age: 0.2 }, lift: 0.03, step: 3, edge: 0 });
-    });
+  // the land has its own sand there (`ground` in place.js); only the viewer without land needs some
+  if (P.flat)
+    for (let a = 0; a < END; a += 110)
+      P.part('sand ' + a, { near: 160, close: 0, solid: false }, (g) => {
+        const L = [];
+        for (let u = a; u <= Math.min(END, a + 110) + 0.1; u += 10) L.push(beach(u, 10));
+        P.path(g, L, 32, { mat: 'sand', colour: 0xd4c098, ink: { age: 0.2 }, lift: 0.03, step: 3, edge: 0 });
+      });
   // casuarinas in a loose row
   const trees = [];
   for (let u = 6, i = 0; u < END; u += 5.4, i++) {

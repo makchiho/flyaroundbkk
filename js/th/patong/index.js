@@ -8,6 +8,7 @@ import { stall } from '../kit/houses.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { hotel, shack, guests, frame4 } from './hotel.js';
 import { flank, scooter, pole, cables, crates } from './grime.js';
+import { yard } from './yard.js';
 export { place } from './place.js';
 const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
 const any = (a, b = 0) => { const x = sin(a * 127.1 + b * 311.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
@@ -135,7 +136,7 @@ export function build(P) {
       if (rows.length) P.seat(rows);
     }
   // the street from wall to wall
-  const LINE = [[22, -18.9, -2.6], [58.7, -15.8, -1.3], [63, -12.6, -1.1], [83.4, -11.6, -0.2], [95.3, -11, 0.4], [111.9, -9.9, 1.2], [112, -19.3, 1.2], [128.5, -18.8, 2], [128.6, -11.8, 2], [147.7, -11.2, 2.9], [155.4, -9.1, 3.4], [162.9, -9.2, 3.8], [163, -15.1, 3.8], [177, -14.3, 5.1], [195, -14, 6.2], [195.4, -14, 16], [208, -14, 16.2], [208.7, -14, 18.4], [224.4, -14, 18], [224.5, -14.2, 8.3], [259, -15.3, 8.3], [277, -16.1, 7], [280.5, -10.1, 7.1], [288, -10.4, 9.6], [312.5, -11.4, 9.6], [330, -11.6, 9.8]]; // prettier-ignore
+  const LINE = [[22, -18.9, -2.6], [58.7, -15.8, -1.3], [63, -12.6, -1.1], [83.4, -11.6, -0.2], [95.3, -11, 0.4], [111.9, -9.9, 1.2], [112, -19.3, 1.2], [128.5, -18.8, 2], [128.6, -11.8, 2], [147.7, -11.2, 2.9], [155.4, -9.1, 3.4], [162.9, -9.2, 3.8], [163, -15.1, 3.8], [177, -14.3, 5.1], [195, -14, 6.2], [195.4, -14, 16], [208, -14, 16.2], [208.7, -14, 18.4], [224.4, -14, 18], [224.5, -14.2, 8.3], [259, -15.3, 8.3], [277, -16.1, 7], [280.5, -10.1, 7.1], [288, -10.4, 9.6], [312.5, -11.4, 9.6], [330, -11.6, 9.8], [330.1, -8.4, 4.4], [361.5, -8.4, 4.2]]; // prettier-ignore
   P.part('street', { near: 260, solid: false, cast: false }, (g) => {
     for (let i = 1; i < LINE.length; i++) {
       const [a, b] = [LINE[i - 1], LINE[i]];
@@ -149,13 +150,19 @@ export function build(P) {
       P.paving(g, [at(-q, f - 0.5), at(q, f - 0.5), at(q, f + (h.floors ? 6.5 : 2.4)), at(-q, f + (h.floors ? 6.5 : 2.4))], { mat: 'slabs', colour: 0xb0a290, ink: { age: 0.6 }, lift: 0.05 }); // prettier-ignore
     }
     // a gutter of darker stone down each side
-    for (const t of [-1, 1]) P.path(g, [[26, -9.6], [60, -7.2], [100, -4.8], [150, -3.4], [200, -3], [270, -3.6], [328, -1.2]].map(([s, m]) => W(s, m + t * 3)), 0.5, { mat: 'granite', lift: 0.07 }); // prettier-ignore
+    for (const t of [-1, 1]) P.path(g, [[26, -9.6], [60, -7.2], [100, -4.8], [150, -3.4], [200, -3], [270, -3.6], [328, -1.2], [340, -2], [361, -2]].map(([s, m]) => W(s, m + t * 3)), 0.5, { mat: 'granite', lift: 0.07 }); // prettier-ignore
   });
 
   // ---- the arch at the beach end, strings of light over the street ----
-  const [gx, gz] = W(33, -10.2);
-  P.part('arch', { near: 200, close: 30 }, (g) => {
-    g.at(gx, y(gx, gz), gz, TURN - 90, 1, (g) => {
+  // one arch by the beach, one where the street meets the road behind
+  for (const [name, s, t] of [
+    ['arch', 33, -10.2],
+    ['arch in the east', 356, -2.2],
+  ]) {
+    const [gx, gz] = W(s, t);
+    P.part(name, { near: 200, close: 30 }, (g) => {
+      // prettier-ignore
+      g.at(gx, y(gx, gz), gz, TURN - 90, 1, (g) => {
       const w = 13.2, h = 6.2; // prettier-ignore
       for (const s of [-1, 1]) {
         g.ink('granite', 0x4a4a50).box((s * w) / 2, 0, 0, 0.9, 0.7, 0.9);
@@ -169,12 +176,13 @@ export function build(P) {
       g.ink('steel', 0x3a4048).solid(false);
       for (const [r, o] of [[-0.75, 0], [0.75, 0]]) g.tube(bow(r, o).map((p) => [...p, 0.09]), 6); // prettier-ignore
       for (const [c, r] of [[0xff3f8f, 0.95], [0x35c8ff, -0.95]]) for (const o of [-0.22, 0.22]) g.ink('neon', c, { q: 0.2 }).tube(bow(r, o).map((p) => [...p, 0.05]), 5, { caps: false }); // prettier-ignore
-      for (const a of [0, 180]) g.at(0, h + 1.62, 0, a, 1, (g) => g.at(0, 0, 0.12, 0, 1, (g) => P.sign(g, ['BANGLA ROAD', 'ถนนบางลา · ป่าตอง ภูเก็ต'], 7, 1.45, { back: 0x141020, ink: 0xffe9a8, night: 1, thick: 0.1 }))); // prettier-ignore
+      for (const a of [0, 180]) g.at(0, h + 1.62, 0, a, 1, (g) => g.at(0, 0, 0.12, 0, 2, (g) => P.sign(g, ['BANGLA ROAD', 'ถนนบางลา · ป่าตอง ภูเก็ต'], 3.5, 0.725, { back: 0x141020, ink: 0xffe9a8, night: 1, thick: 0.05 }))); // prettier-ignore
       g.both((g) => g.at(5.1, h + 1.6, 0.1, 0, 1, (g) => neon(g, 'palm', 1.5, 0.3)));
     });
-  });
+    });
+  }
   const bulbs = [], wires = []; // prettier-ignore
-  for (let s = 44, i = 0; s < 322; s += 9, i++) {
+  for (let s = 44, i = 0; s < 352; s += 9, i++) {
     const L = LINE.filter((q) => q[0] <= s).pop(), a = W(s, max(-14, L[1]) + 0.6), b = W(s + (i % 2 ? 7 : -5), L[2] > 9 ? 8 : L[2] - 0.6), Y = y(...a) + 6.4; // prettier-ignore
     wires.push([a, b, Y]);
     const n = round(hypot(b[0] - a[0], b[1] - a[1]) / 0.95);
@@ -184,6 +192,11 @@ export function build(P) {
     for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine ? 6 : 3); // prettier-ignore
     if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: 8 }, (_, i) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / 7)), 3, { caps: false }); // prettier-ignore
   });
+
+  yard(P, W, TURN);
+  for (const [s, c] of [[334, 0xffb52e], [350, 0xff9a70]]) { const [x, z] = W(s, -2); P.lamp(x, y(x, z) + 4.6, z, 0.2, c, { spark: false, r: 11 }); } // prettier-ignore
+  P.crowd(...W(344, -4), 5, 3);
+  P.crowd(...W(352, 0), 4, 2.4);
 
   // ---- out on the street: a ring for Thai boxing, the garden with tables, stalls ----
   P.part('ring for boxing', { near: 110, close: 14 }, (g) => {
@@ -247,11 +260,11 @@ export function build(P) {
 
   // ---- the beach road: tuk-tuks, the name in tall letters, lamps, benches ----
   const front = [-130, -108, -86, -64, -42, 26, 48, 70, 92, 114, 136, 158, 180].map((z) => [between(LAND, z) + 7, z]);
-  const tuks = [[27, -20.5, 30], [30.6, -26.2, 32], [34.2, -31.6, 34], [1.4, 12.4, 214], [-2.6, 18.6, 212], [-6.2, 25, 210], [57.5, -61, 28]].map(([x, z, a], i) => [x, y(x, z) + 0.04, z, a, 1, [0xc8261e, 0xe04a8a, 0xf0b020, 0x2a7ab8, 0xc8261e, 0x3a9a5a, 0xc8261e][i]]); // prettier-ignore
+  const tuks = [[29.1, -19.3, 30], [32.7, -25, 32], [36.4, -30.3, 34], [1.4, 12.4, 214], [-2.6, 18.6, 212], [-6.2, 25, 210], [57.5, -61, 28]].map(([x, z, a], i) => [x, y(x, z) + 0.04, z, a, 1, [0xc8261e, 0xe04a8a, 0xf0b020, 0x2a7ab8, 0xc8261e, 0x3a9a5a, 0xc8261e][i]]); // prettier-ignore
   // scooters nose to the kerb in rows, as everywhere
   const PAINT = [0xc8261e, 0x2a5aa8, 0xe8e8e4, 0x1e1e22, 0xe04a8a, 0x3a9a8a, 0xf0b020], bikes = []; // prettier-ignore
-  for (const [x, z, a, n] of [[20, -31, 32, 9], [36, -46, 32, 11], [5, 24, 212, 8], [-7, 45, 208, 12], [-24, 80, 208, 10], [-46, 124, 207, 9]]) for (let i = 0; i < n; i++) { if (any(x + i, z) < 0.14) continue; const t = (a * PI) / 180, X = x + sin(t) * i * 0.74, Z = z + cos(t) * i * 0.74; bikes.push([X, Z, a - 90 + 8 * (any(i, x) - 0.5), PAINT[floor(any(i, z) * 7)]]); } // prettier-ignore
-  const POLES = [[60, -84], [40, -52], [22, -23], [9, 17], [-8, 50], [-24, 82], [-41, 115], [-58, 148]]; // prettier-ignore
+  for (const [x, z, a, n] of [[36, -46, 32, 11], [5, 24, 212, 8], [-7, 45, 208, 12], [-24, 80, 208, 10], [-46, 124, 207, 9]]) for (let i = 0; i < n; i++) { if (any(x + i, z) < 0.14) continue; const t = (a * PI) / 180, X = x + sin(t) * i * 0.74, Z = z + cos(t) * i * 0.74; bikes.push([X, Z, a - 90 + 8 * (any(i, x) - 0.5), PAINT[floor(any(i, z) * 7)]]); } // prettier-ignore
+  const POLES = [[60, -84], [48.5, -47.1], [31, -21.9], [9, 17], [-8, 50], [-24, 82], [-41, 115], [-58, 148]]; // prettier-ignore
   P.part('beach road', { near: 110, close: 14 }, function* (g) {
     for (const [x, b, z, a, , c] of tuks) (g.at(x, b, z, a, 1, (g) => tuktuk(g, c)), yield); // prettier-ignore
     for (const [x, z, a, c] of bikes)

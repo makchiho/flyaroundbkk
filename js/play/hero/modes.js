@@ -29,12 +29,15 @@ const foot = (m, p, S, ground) => {
       idle.want = m.rnd() < 0.2 ? 0 : -Math.sign(idle.want || 1) * (0.55 + 0.45 * m.rnd());
       idle.next = 3.5 + m.rnd() * 6;
     }
+    if (S.holy && /hip|stretch/.test(idle.act)) idle.act = null;
     if (S.still) ((idle.act = null), (idle.wait = max(idle.wait, 4)));
     else if ((idle.wait -= dt) < 0) {
       const list =
         (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'wipe', 'stretch', 'phone'] : ['scratch', 'phone', 'phone', 'stretch', 'neck'];
-      // both hands go behind the back where nothing hangs there
       list.push('hip', 'hip');
+      // on the ground of a temple nobody stretches or stands with a hand on the hip
+      if (S.holy) list.splice(0, 9, 'phone', 'scratch');
+      // both hands go behind the back where nothing hangs there
       if (!m.kit || m.kit.back === 'none') list.push('clasp', 'clasp');
       idle.act = list[(m.rnd() * list.length) | 0];
       idle.wait = LASTS[idle.act] + 5 + m.rnd() * 9;
@@ -450,7 +453,7 @@ const ride = (m, p, S) => {
         ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]];
       // hand and forearm decide about each other: a few rounds, each half way
       for (let k = 0; k < 4; k++) {
-        const h = clasped(s, G, B, ahead);
+        const h = clasped(s, G, B, ahead, V.roll);
         m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along });
         q = m.c.of(p, 'fore' + s).p;
         ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));

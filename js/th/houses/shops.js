@@ -475,7 +475,7 @@ export function side(m, b, w, detail) {
       const x = -w.l / 2 + i * R.bw,
         mine = open.filter((h) => h[0] >= x - 0.01 && h[1] <= x + R.bw + 0.01),
         key = unitKey(s, w.l, w.face, i),
-        c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.42);
+        c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.22);
       plaster(m, b, c, 1.09).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
       // soot over the kitchen's fan, a clothes rail on two brackets
       if (fine && rnd(key, 50) < 0.5)

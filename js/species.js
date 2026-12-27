@@ -84,6 +84,28 @@ export const SPECIES = [
   { id: 'jungle1', H: 25, wide: 0.32, bloom: 0, a: [0.02, 0.043, 0.013], b: [0.074, 0.116, 0.03], w: [0.17, 0.155, 0.128] },
   { id: 'jungle2', H: 17, wide: 0.42, bloom: 0, a: [0.03, 0.06, 0.013], b: [0.1, 0.15, 0.03], w: [0.1, 0.086, 0.068] },
   { id: 'young', H: 8, wide: 0.23, bloom: 0, a: [0.026, 0.06, 0.013], b: [0.094, 0.146, 0.03], w: [0.11, 0.096, 0.076] },
+  { id: 'pandan', H: 5, wide: 0.55, bloom: 0, a: [0.03, 0.056, 0.022], b: [0.105, 0.148, 0.055], w: [0.17, 0.155, 0.13] },
+  {
+    id: 'hibiscus',
+    H: 5,
+    wide: 0.62,
+    bloom: 0.9,
+    a: [0.028, 0.062, 0.014],
+    b: [0.1, 0.158, 0.034],
+    f: [0.5, 0.3, 0.03],
+    g: [0.95, 0.78, 0.16],
+    w: [0.13, 0.115, 0.095],
+  },
+];
+// radius of the trunk for every metre of the tree's height, by kind (js/tree); 0: nothing to bump into
+export const GIRTH = [
+  ...[0.031, 0.037, 0.041, 0.031, 0.029, 0.024, 0, 0.013, 0.028, 0.018, 0.018, 0.032, 0.075, 0.012, 0.02, 0.06, 0.008, 0.012],
+  ...[0.04, 0.011, 0.0165, 0.0105, 0.0105, 0.014, 0.06, 0.013, 0.056, 0.0145, 0.014, 0.006, 0.026, 0],
+];
+// how much wider than its trunk a tree is at the foot, buttresses and all, as drawn (tools/dev/trees/feet.mjs; props of banyan and mangrove only in part)
+export const FOOT = [
+  ...[1.5, 1.6, 1.8, 1.3, 1.1, 1.6, 0, 1, 1.2, 1, 1, 1, 1, 1.4, 1.1, 1, 1, 1.4, 1.1, 1],
+  ...[1.8, 1.5, 1.4, 1.3, 2.4, 1.4, 1.7, 2.4, 1.6, 1, 2.6, 0],
 ];
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
@@ -222,6 +244,7 @@ export function wood(spots, near, X0, Y0, S) {
     const [room, road] = near(x, y);
     let k = species(X0 + x, Y0 + y, h, room, seed);
     if (k === slotOf.banyan && road < 14) k = slotOf.fig; // no roots hang over a road
+    if (road < 6.5 && GIRTH[k] * h > 0.55) k = slotOf.angsana; // no trunk wider than a door right beside a road
     if (k === slotOf.mast && room > 14) k = h > 11 ? slotOf.jungle2 : slotOf.angsana; // planted beside houses, never wild
     const r = SPECIES[k].wide * h,
       wd = Math.max(

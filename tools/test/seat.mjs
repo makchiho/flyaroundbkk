@@ -81,7 +81,7 @@ let n = 0,
   worst = 0;
 for (const t of drawn) {
   const key = t.x.toFixed(1) + ' ' + t.z.toFixed(1);
-  if (seen.has(key) || t.h < 6 || ['shrub', 'banana', 'bamboo', 'mangrove'].includes(t.kind)) continue;
+  if (seen.has(key) || t.h < 6 || ['shrub', 'banana', 'bamboo', 'mangrove', 'hibiscus'].includes(t.kind)) continue;
   seen.add(key);
   solid.load(t.x, t.z, 12);
   // the wooden post nearest to its foot, whatever else stands there

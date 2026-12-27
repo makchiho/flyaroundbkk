@@ -69,7 +69,7 @@ export async function init(c) {
   onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
   onWay((w) => {
     S.root.classList.toggle('led', !!way.goal);
-    if (w === 'none') S.line(t('no_way'), 6);
+    if (w === 'none' && !way.goal?.hold) S.line(t('no_way'), 6);
     if (w === 'there' && !way.last?.why) (S.turn(null), S.caption(way.last.name || t('arrive'), t('arrive'), 4));
   });
   onTongue(() => (pads.words(), (told = ''), (S.root.lang = lang())));
@@ -120,13 +120,8 @@ function giveHint() {
   if (h === 'touch') return S.line(t(m === 'drive' && hands.tilt !== null ? 't_tilt' : 't_' + m), 7);
   if (h === 'pad') return S.line(t('p_' + m), 8);
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
-  // four things, no more: the rest is in the settings, for those who look for it
-  S.keys(
-    m === 'drive'
-      ? [W, [[t('space')], t('h_hand')], [['Q'], t('h_radio')], [['E'], t('h_out')], [['M'], t('h_map')]]
-      : [W, [['Shift'], t('h_run')], [['E'], t('h_in')], [['M'], t('h_map')]],
-    14,
-  );
+  // three things, no more: the rest is in the settings, for those who look for it
+  S.keys(m === 'drive' ? [W, [['E'], t('h_out')], [['Q'], t('h_radio')]] : [W, [['E'], t('h_in')], [['M'], t('h_map')]], 14);
 }
 
 // ---- where that is ----

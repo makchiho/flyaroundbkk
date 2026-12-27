@@ -15,6 +15,15 @@ const under = (a, b, w, n) =>
       cap: true,
     };
   });
+export const POND = [[-77.8, -29], [-78.9, -31.8], [-81.5, -33.2], [-84, -35.5], [-85.3, -36.6], [-85.8, -39.2], [-85.7, -41.7], [-87.5, -42.7], [-89.2, -41.2], [-88.6, -39.8], [-91.4, -38.3], [-94.8, -41.2], [-97.8, -41.1], [-99.3, -39.4], [-98.8, -38.3], [-95.6, -35.5], [-92.9, -34.8], [-91.2, -34], [-89.1, -29.2], [-86, -26.6], [-81, -26.6]]; // prettier-ignore
+// the same outline d metres further in, so that the land outside the wall stays whole
+const inner = (P, d) => {
+  const up = Math.sign(P.reduce((s, [x, z], i) => ((q) => s + x * q[1] - q[0] * z)(P[(i + 1) % P.length]), 0));
+  return P.map(([x, z], i) => {
+    const a = P.at(i - 1), b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); // prettier-ignore
+    return [x - (up * d * (b[1] - a[1])) / l, z + (up * d * (b[0] - a[0])) / l];
+  });
+};
 export const place = {
   id: 'inthanon',
   name: 'The twin chedis of Doi Inthanon',
@@ -22,6 +31,7 @@ export const place = {
   lon: 98.4797,
   lat: 18.5533,
   yaw: 0,
+  level: 2142.26, // the zero the game finds here by itself; a pool has to know it
   reach: 5000, // they are seen from the ridges all round
   pads: [
     { poly: [[-60.8, 85.1], [-46.5, 76.9], [-28.9, 81.4], [-13, 92.6], [-7.6, 102.7], [-14.9, 127.7], [-38.5, 132.4], [-51.3, 124.5], [-65.2, 122.1], [-75.7, 109.7], [-74.2, 96.2]], y: -2.2, soft: 22 }, // prettier-ignore
@@ -38,32 +48,12 @@ export const place = {
     ...under([55.6, -11.95, 44.8], [46.6, -4.85, 32.8], 3.4, 5),
     { x: -16.5, z: 12.5, r: 7, y: 0.25, soft: 2.5, cap: true }, // the paving at the head of the stair
     {
-      poly: [
-        [-77.8, -29],
-        [-78.9, -31.8],
-        [-81.5, -33.2],
-        [-84, -35.5],
-        [-85.3, -36.6],
-        [-85.8, -39.2],
-        [-85.7, -41.7],
-        [-87.5, -42.7],
-        [-89.2, -41.2],
-        [-88.6, -39.8],
-        [-91.4, -38.3],
-        [-94.8, -41.2],
-        [-97.8, -41.1],
-        [-99.3, -39.4],
-        [-98.8, -38.3],
-        [-95.6, -35.5],
-        [-92.9, -34.8],
-        [-91.2, -34],
-        [-89.1, -29.2],
-        [-86, -26.6],
-        [-81, -26.6],
-      ],
+      poly: inner(POND, 0.8),
       y: -3,
-      soft: 0.9,
-    }, // the bed of the pond // prettier-ignore
+      soft: 0.7,
+      dry: true,
+      pool: -1.35,
+    }, // the bed of the pond, deep enough to swim in // prettier-ignore
   ],
   clear: [
     { poly: OPEN, grass: true },

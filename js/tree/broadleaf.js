@@ -131,7 +131,7 @@ export function skeleton(o, seed) {
   thicken(N, { tip: o.tip ?? 0.007, foot: o.trunk, power: o.power ?? 2.3 });
   // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
   for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
-  calm(N, 5, n + 1);
+  calm(N, 9, n + 1);
   // and hands its width on little by little, or there is a ledge above the fork that hides the foot of the next limb
   for (let i = n, r = N[n].r; N[i].kids.length;) {
     const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a));
@@ -181,7 +181,7 @@ function surfaceRoots(T, o, swell) {
   if (!f.run) return out;
   for (const q of swell.K) {
     if (q.s < 0.75) continue;
-    const l = f.run * q.s * T.u(0.7, 1.2),
+    const l = f.run * q.s * T.u(0.55, 0.95),
       r0 = o.trunk * 0.3 * q.s,
       n = 12;
     let a = q.a,
@@ -190,10 +190,10 @@ function surfaceRoots(T, o, swell) {
     const P = [];
     for (let i = 0; i <= n; i++) {
       const s = i / n,
-        r = r0 * (1 - 0.82 * Math.pow(s, 0.8));
-      // only its back shows, now more, now less
+        r = r0 * (1 - 0.97 * Math.pow(s, 0.8));
+      // only its back shows, now more, now less; and it goes under soon, or it would hang in the air where the ground falls away
       P.push({
-        p: [x, -r * lerp(0.25, 1.05, s) + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
+        p: [x, -r * lerp(0.25, 1.05, s) - 0.38 * l * s * s + 0.28 * r * Math.sin(s * 11 + q.a * 5), z],
         r: r * (1 + 0.12 * Math.sin(i * 2.3 + q.a)),
       });
       a += T.u(-0.28, 0.28);

@@ -10,14 +10,14 @@ const STEP = 0.5, // metres between two points of the line
   CARS = 3;
 // the middle of the streets [x, z], and how far left of it one keeps
 // prettier-ignore
-const EAST = [[18, 74], [29, 72], [41, 70], [51, 68.2], [64, 67], [76, 66.4], [83, 65.6]],
-  LANES = [[87.2, 59], [86.6, 52], [88, 40], [91, 29], [94, 20], [104, 9], [110, 2], [116, -5], [122, -14], [127, -24], [131, -34], [135, -44], [138, -56], [140, -68], [141, -80], [142, -92], [142, -104], [142, -118], [141, -129],
-    [134, -132], [124, -127], [113, -123.4], [100, -123], [88, -123], [76, -124], [64, -125], [51, -126], [38, -126.4], [27, -126.6]],
-  WALL = [[23.4, -119], [26, -105], [28, -93], [31, -81], [35, -66], [39, -56], [45, -41], [51, -27], [55, -20.5]],
+const EAST = [[18, 73.6], [32, 71.2], [45.8, 68.9], [65, 67.4], [82, 66.1]],
+  LANES = [[85.5, 60.8], [85.9, 51], [87.2, 42.1], [89.2, 33.3], [91.4, 26.6], [94.2, 20.3], [99.6, 13.2], [105.5, 6.3], [116.7, -6], [123.9, -17.3], [128.8, -27.3], [132.8, -37.7], [140.2, -62.7], [141, -80], [141.8, -96.7], [142, -116], [142.2, -130],
+    [136, -133], [116.4, -123.1], [94.4, -122.5], [65, -124.6], [36.9, -126.6], [32, -124.5], [27, -122]],
+  WALL = [[24.3, -116], [26, -104.2], [28.5, -90.1], [31.7, -76.2], [37.8, -59.7], [40.9, -51.5], [44.4, -43.5], [51.5, -27.5], [55, -20.5]],
   NARROW = [[61, -14], [66, -7.5], [71, 1], [75, 13], [77.4, 22], [77, 30], [74, 39], [66, 45], [58, 47.4], [54, 53], [49, 62]],
-  WEST = [[41, 70], [29, 72], [18, 74], [6, 76], [0, 77]];
+  WEST = [[42, 69.5], [32, 71.2], [18, 73.6], [6, 75.6], [0, 76.6]];
 export const HALT = [56, -119.4]; // beside the lane, half way
-const START = [3, 71.6];
+const START = [3, 70.4]; // on the forecourt, clear of the motorbikes at the edge of the road
 const left = (line, off) =>
   line.map(([x, z], i) => {
     const a = line[max(0, i - 1)], b = line[min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz); // prettier-ignore
@@ -25,15 +25,15 @@ const left = (line, off) =>
   });
 /** the line as { n, x, z, s0, s1 }: points STEP apart, closed, and the numbers of the two halts */
 function track() {
-  const turn = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI; return [-2.5 - 3.6 * sin(a), 75.1 + 3.5 * cos(a)]; }), // prettier-ignore
+  const turn = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI; return [-2.5 - 4 * sin(a), 74.3 + 3.9 * cos(a)]; }), // prettier-ignore
     p = [
       START,
-      [9, 71.6],
-      ...left(EAST, 1.5),
-      ...left(LANES, 1.2),
-      ...left(WALL, 1.1),
+      [9, 70.7],
+      ...left(EAST, 1.6),
+      ...left(LANES, 1.75),
+      ...left(WALL, 1.7),
       ...left(NARROW, 0.8),
-      ...left(WEST, 1.5),
+      ...left(WEST, 1.6),
       ...turn,
     ];
   let x = [], z = [], over = 0; // prettier-ignore
@@ -133,9 +133,9 @@ export function round(P) {
       const q = pose(time, i);
       return { p: [q.x, q.y, q.z], turn: (q.a * 180) / PI + 180, stop: q.stop };
     },
-    cabin: { half: 1.15, side: 0.8, floor: 0.57, back: 7.5, open: true, sit: true, seats: [-0.23, 0.23].map((z) => ({ hip: [-0.5, 1.13, z], f: 1, side: 0, view: 1 - z * 0.1 })), walk: [[-0.15, -0.3, 0.4, 0.3]] },
+    cabin: { half: 1.15, side: 0.8, floor: 0.57, back: 7, outside: { up: 0.9, pitch: -0.2, swing: 2 }, open: true, sit: true, seats: [-0.23, 0.23].map((z) => ({ hip: [-0.5, 1.13, z], f: 1, side: 0, view: 1 - z * 0.1 })), walk: [[-0.15, -0.3, 0.4, 0.3]] },
     stops: [
-      { th: 'วัด', en: 'the temple', door: 0, out: [2.4, -7.5, 69.4], yaw: 0 },
+      { th: 'วัด', en: 'the temple', door: 0, out: [2.4, -7.5, 68.7], yaw: 0 },
       { th: 'หมู่บ้าน', en: 'the village', door: 0, out: [HALT[0] + 0.6, -7.1, -121.4], yaw: 180 },
     ],
     t: null,
@@ -160,10 +160,9 @@ export function round(P) {
     for (let i = 0; i < CARS; i++) {
       const q = pose(time, i), s = sin(q.a), c = cos(q.a), { all, axles } = sets[i], far = hypot(eye.x - q.x, eye.z - q.z); // prettier-ignore
       let team = teams.get(i);
-      if (!team) teams.set(i, (team = { pony: null, guest: { x: 0, y: 0, h: 0, r: 0.75 } }));
+      if (!team) teams.set(i, (team = { pony: null, box: { x: 0, y: 0, h: 0, an: 0, hl: 2.6, hw: 0.8, v: 0 } }));
       if (far > 260) {
         if (team.pony) (team.pony.gone(), (team.pony = null));
-        if (sim?.guests.includes(team.guest)) sim.guests.splice(sim.guests.indexOf(team.guest), 1);
       }
       all.o.position.set(q.x, q.y, q.z);
       all.o.rotation.set(-q.up, q.a, 0, 'YXZ');
@@ -186,9 +185,16 @@ export function round(P) {
         );
       const [X, Z] = P.toScene(q.x + s * 2.72, q.z + c * 2.72);
       if (sim) {
-        [team.guest.x, team.guest.y] = ((g) => [g[0], -g[1]])(P.toScene(q.x + s * 0.4, q.z + c * 0.4));
-        team.guest.h = P.y0 + q.y;
-        if (!sim.guests.includes(team.guest)) sim.guests.push(team.guest);
+        // the drivers see it as they see each other: they queue behind, pull out when nobody comes, and wait
+        const [bx, bz] = P.toScene(q.x + s * 1.2, q.z + c * 1.2), l = hypot(X - bx, Z - bz), fx = (X - bx) / l, fy = (bz - Z) / l; // prettier-ignore
+        sim.foreign.push(Object.assign(team.box, { x: bx, y: -bz, h: P.y0 + q.y, an: atan2(fy, fx), v: q.v }));
+        // it cannot wait, for it goes by the clock: whoever hangs about right in front of it is urged on
+        if (q.v)
+          for (const v of sim.cars) {
+            const dx = v.x - bx, dy = v.y + bz, on = dx * fx + dy * fy; // prettier-ignore
+            if (on > 2 && on < 18 && abs(dx * fy - dy * fx) < 1.8 && v.fx * fx + v.fy * fy > 0.2 && v.v < PACE + 0.4)
+              v.pass = max(v.pass, 5);
+          }
       }
       const A = beasts?.();
       if (A?.puppet) {
