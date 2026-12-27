@@ -1410,10 +1410,10 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
-// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
-// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+// Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
+// than about a degree stands behind the trees of the other bank
 function lost(o, e) {
-  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  if (o.name === 'far deck' || o.name === 'roadside' || o.across < 3) return true;
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
@@ -1441,8 +1441,9 @@ function drawMirror(focus, cut) {
     }
     for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
   }
-  if (e.y < 30 !== low) {
-    low = !low;
+  if (e.y < 30 !== low || (low && Math.hypot(e.x + O.x - lowAt[0], e.z + O.z - lowAt[1]) > 500)) {
+    low = e.y < 30;
+    lowAt = [e.x + O.x, e.z + O.z];
     lanes.forEach((f) => f());
   }
   // from low down, water far away is thinner than a line
@@ -1914,7 +1915,8 @@ export function farSky(o, of = '') {
 const lanes = [],
   sheetsFar = [],
   none = [0, 0, 0, 0];
-let low = false;
+let low = false,
+  lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   if (name === 'far deck') {
@@ -1923,11 +1925,21 @@ function farSheet(L, name, m, ro, x, z) {
   }
   const runs = new Runs(all, m, ro, name),
     on = L.map(() => 1),
-    lay = () => runs.lay(name === 'far road' && low ? none : on);
+    seen = new Int8Array(L.length),
+    // from the street a road on pillars seven kilometres off is thinner than two dots, and there are houses in between
+    near = ({ k }) => {
+      const [a, b] = fileXY(k);
+      return Math.hypot(a - camera.position.x, b - camera.position.z) < 7000 + HALF;
+    },
+    lay = () => {
+      if (name === 'far road' || !low) return runs.lay(low ? none : on);
+      L.forEach((q, i) => (seen[i] = on[i] && +near(q)));
+      runs.lay(seen);
+    };
   lay();
   sheetsFar.push(runs);
   runs.list.forEach((o) => slide(settled(o), x, z));
-  if (name === 'far road') lanes.push((runs.lay0 = lay));
+  lanes.push((runs.lay0 = lay));
   L.forEach(({ k }, i) =>
     farAdd(k, {
       a: {
