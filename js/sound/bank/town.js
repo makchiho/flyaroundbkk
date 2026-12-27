@@ -339,11 +339,11 @@ export const town = {
   } },
   // the masts of the villages (js/sound/masts.js): three short tunes of our own on a cheap electric chime, and the headman, whom nobody
   // understands; what a horn of tin makes of both: no lows, no highs, a rasp in the middle
-  'mast.tune': { n: 3, level: -18, ref: 45, reach: 2300, sr: VOICE, make(sr, r, k) {
+  'mast.tune': { n: 3, level: -13, ref: 45, reach: 2300, sr: VOICE, make(sr, r, k) {
     const f = (s) => 494 * pow(2, s / 12), T = [[0, 5, 3, 10, 7], [7, 3, 5, 0, -2], [5, 10, 7, 12, 3]][(k ?? 0) % 3], D = [0, 0.42, 0.63, 1.26, 1.68];
     return tin(series(sr, 4.6, T.map((s, i) => [D[i], glock(sr, f(s)), i === 4 ? 1 : 0.8])), sr, r);
   } },
-  'mast.murmur': { n: 6, level: -17, ref: 45, reach: 2300, sr: VOICE, make(sr, r) {
+  'mast.murmur': { n: 6, level: -11, ref: 45, reach: 2300, sr: VOICE, make(sr, r) {
     const a = r.to(3.2, 4), b = a + r.to(0.5, 0.9), man = (sec, polite) => talk(sr, r, { who: 'man', sec, mood: 0.22, polite, pace: 0.8 });
     return tin(series(sr, 9, [[0.05, man(a, 0)], [b, man(r.to(2.6, 3.6), 1), 0.92]]), sr, r);
   } },
