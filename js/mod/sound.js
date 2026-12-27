@@ -458,10 +458,15 @@ function traffic(e, up, dt) {
       L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
-  const keep = new Set(L.slice(0, 4).map((q) => q[1]));
+  // as many as the desk has voices for; the last of them fade out as they fall behind, so nobody hears them go
+  const mine = new Set(live.values()),
+    others = [...desk.engines].filter((m) => !mine.has(m) && m.real).length, // boats, a train, what the player drives
+    most = max(2, desk.limits().engines - others),
+    keep = new Set(L.slice(0, most).map((q) => q[1])),
+    edge = L.length > most ? L[most][0] : 90;
   for (const [v, m] of live)
     if (!keep.has(v)) {
-      m.stop(0.6);
+      m.stop(1.3);
       live.delete(v);
     }
   for (const v of keep) {
@@ -482,9 +487,11 @@ function traffic(e, up, dt) {
     m.was = v.v;
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
+    const back = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z) * 0.75;
+    m.near = (m.near ?? 1) + (0.08 + 0.92 * cl((edge - back) / (0.3 * edge)) - (m.near ?? 1)) * min(1, 4 * dt);
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
     m.set({
-      gain: 0.95 * m.here * m.here,
+      gain: 0.95 * m.here * m.here * m.near * (1 - 0.5 * court),
       x: v.x,
       y: v.h + 0.7,
       z: -v.y,
@@ -820,12 +827,15 @@ function survey(now, up, under) {
     under,
     relief,
     room,
+    mist: now.mist ?? 0,
+    court,
   };
   desk.room(room);
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;
   world.cicadas = a.cicadas;
+  desk.calm(a.calm);
   // those who talk behind walls are few where the street itself is full of people
   for (const k of ['talk.woman', 'talk.man', 'laugh.woman'])
     world.calls[k] *= (crowd.n > 0.5 ? 0.25 : 0.5) * min(1, railmarket.level);
@@ -882,26 +892,32 @@ const steady = new Map(); // what goes on there: key -> loop
 let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
-let hush = 1;
+let hush = 1,
+  court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
   const talk = hush;
   hall.look(ear, standing.get('khantoke'), clock.time(), E.hour);
   ({ hush } = hall);
   given = [];
+  court = 0;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
     const r = q.r || 40,
       d = hypot(x - ear.x, z - ear.z);
+    if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
-    sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
+    // koels and mynas do not live on the high mountains
+    const kind = q.kind === 'birds' && y > 1500 ? 'mountain birds' : q.kind;
+    sounds(kind, r, q.every, desk.meta).forEach((s, j) => {
       const gain =
           s.gain *
           (q.gain ?? 1) *
           s.when(E.hour, now.wet) *
           (id === 'maeklong' ? railmarket.level : 1) *
-          (TALK.test(s.name) ? talk : 1),
+          (TALK.test(s.name) ? talk : 1) *
+          (s.name.startsWith('bird') ? 1 - 0.5 * (now.mist ?? 0) : 1),
         key = `${id},${i},${j}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {

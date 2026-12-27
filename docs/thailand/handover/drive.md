@@ -139,6 +139,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   25 m short of its line: `loose()` in sim.js finds them, they rest while it is closed and get barriers as well.
 - Islands without cars: the list is js/traffic/isles.js. `mixOf` (region.js) turns it into `only`: none, bikes or songs (songthaews and motorbikes),
   for what drives and what is parked. Test `carless.mjs`; side-car taxis of those islands have no model yet.
+- A step of the traffic: `mind()` prepares, `look()` looks about, a quarter in the same step and the rest in the next, so that no step is twice as
+  heavy as the other. Phetchaburi Road at 17 h, 95 %: 7.6 ms before, 6.1 now, 5.8 in 54ffbb78; the median is some 20 % above that one, with 8 %
+  more vehicles. Letting those who stand look half as often gained nothing. No eyes on the heads behind the glass: they stare.
 - Drivers behind the glass are rays against round shapes: `body_` in shade-car.js, also used by shade-big.js. The hands go to `gWheel`, which each
   cabin sets before. Look at them with tools/dev/drive/fronts.js (docs/thailand/shots/drive-fronts.jpg). The slim shaders for Windows show no people.
 - Motorbikes keep 0.6 m inside the asphalt (`kerb` in js/traffic/net.js); tools/test/bikes.mjs

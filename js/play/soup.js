@@ -100,10 +100,23 @@ export class Soup {
         if (h > (far ? 0.8 : least) && (!far || Math.hypot(w[2] - w[0], w[3] - w[1]) > 0.7))
           W.push(w[0], w[1], w[2], w[3], w[s], w[s + 1]);
       }
-    this.lines = null;
-    if (!W.length && !this.F.length) return null;
-    return { walls: new Float32Array(W), floors: new Float32Array(this.F), kinds: new Uint8Array(this.K), box: this.box };
+    const { F, K, box } = this;
+    // whoever still holds the soup holds no copy of the shape any more: together they were 85 MB on a phone (tools/dev/memory/)
+    this.p = this.index = this.m = this.lines = this.F = this.K = null;
+    if (!W.length && !F.length) return null;
+    return { walls: new Float32Array(W), floors: new Float32Array(F), kinds: new Uint8Array(K), box };
   }
+}
+
+/** What done() gives in half the memory: walls and floors counted in steps of a centimetre or less from the middle of the shape, as add() in
+ *  solid.js reads them. The longest shapes stay in metres */
+export function pack(s) {
+  const { box } = s,
+    step = Math.max(...[0, 1, 2].map((k) => box[k + 3] - box[k]), 1) / 65000;
+  if (step > 0.01) return s;
+  const from = [0, 1, 2].map((k) => (box[k] + box[k + 3]) / 2),
+    whole = (a, axes) => Int16Array.from(a, (v, i) => Math.round((v - from[axes[i % axes.length]]) / step));
+  return { ...s, walls: whole(s.walls, [0, 2, 0, 2, 1, 1]), floors: whole(s.floors, [0, 1, 2]), step, from };
 }
 
 // A shape that stands in many places (js/props.js, columns and statues of temples), as a few upright blocks:

@@ -54,8 +54,19 @@ const WET = `
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
 `;
+/** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on
+ *  skin than on cloth, and what is very bright is held back a little, so that a hand keeps its form. By day nothing changes */
+const TINT = `
+vec3 settled(vec3 c, vec3 a, float skinny) {
+  const vec3 EYE = vec3(.2126, .7152, .0722);
+  float y = dot(c, EYE);
+  c = mix(c, a * y / max(dot(a, EYE), .004), uNight * mix(.3, .62, skinny));
+  return c / (1. + uNight * skinny * .5 * max(y - .22, 0.));
+}
+`;
+const LAST = 'return c + key(alb, M, V);';
 /** the light of the crowd's figures with that in between */
-export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + 'vec3 styledLight(').replace(DAMP, WET).replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
+export const PAINTED = STYLED.replace('vec3 styledLight(', OVER + TINT + 'vec3 styledLight(').replace(LAST, 'return settled(c + key(alb, M, V), alb, skinny);').replace(DAMP, WET).replace(PLAIN, `float plain; alb = over(alb, texture2D(tMask, uv).rgb, length(E), plain); R = mix(R, vec3(.5, .5, .08), plain);\n  ${PLAIN}`); // prettier-ignore
 
 const BONES = `
 attribute vec4 aBones, aShares;
@@ -79,7 +90,7 @@ ${WAS}
 attribute vec4 aN, aT;
 uniform highp sampler2D tWas;
 uniform mat4 uRoot;
-uniform vec3 uCam;
+uniform vec3 uCam, uNeck;
 uniform float uGo, uBare;  // uBare 1: without the head, for the view through its eyes
 varying vec3 vP, vE, vN, vB;
 varying vec4 vT;
@@ -88,6 +99,9 @@ varying float vGone;
 void main() {
   float head = headed();
   vec3 q = pressed(position, head);
+  // without its head the neck is drawn together at its root: a lid on the clothes, or one would look down into them
+  bool closes = uBare > .5 && position.y > uNeck.y;
+  if (closes) q = uNeck;
   vB = position;
   mat4 m = bones(tBones);
   mat3 R = mat3(uRoot);
@@ -99,7 +113,7 @@ void main() {
   vT = vec4(R * (aT.xyz * mat3(m)), aT.w);
   vUv = uv;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
-  vGone = uBare > .5 && head > .3 ? 1. : 0.; // not moved away: skin that reaches from the neck into the head would be drawn out with it
+  vGone = uBare;
 }
 `;
 export const WHOLE_FS = `
@@ -111,7 +125,9 @@ varying vec4 vT;
 varying vec2 vUv;
 varying float vGone;
 void main() {
-  if (vGone > 0.) discard;
+  vec3 mk = texture2D(tMask, vUv).rgb;
+  float hair = mk.r - min(mk.r, mk.b); // both: trousers, see dressed() in js/th/humans/looks.js
+  if (vGone > .5 && (hair > .4 || length(vE) < .16)) discard; // hair on the shoulders goes with the head, and nothing hangs right before the eyes
   vec3 N = normalize(gl_FrontFacing ? vN : -vN);
   gl_FragColor = vec4(styledLight(vP, vE, N, vT, vUv, own(vE, N, .0055)), 1.);
 }

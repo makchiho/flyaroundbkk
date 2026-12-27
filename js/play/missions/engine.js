@@ -24,10 +24,20 @@ const { max, min, hypot, abs, exp, sin, cos } = Math,
 // these steps lead their own conversation; in all others people talk while something else goes on
 const TALKERS = ['say', 'meet', 'scene', 'choose', 'title', 'cook', 'leap'];
 
+// not everything one carries is soup
+const BROKEN = { th: 'บุบสลาย', en: 'Damage' },
+  SHAKEN = { th: 'ช้ำ', en: 'Bruised' };
+const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
+const LOST = {
+  garland: ['มะลิร่วงหมด ร้อยใหม่ ไปต่อ', 'Petals everywhere. We string it again and go on.'],
+  shirt: ['ยับหมดแล้ว รีดใหม่ ไปต่อ', 'Creased beyond rescue. We iron it and go on.'],
+};
+for (const [id, h] of Object.entries(HARM))
+  if (h === BROKEN || h === SHAKEN) LOST[id] ??= ['พังหมดแล้ว ซ่อมก่อน แล้วไปต่อ', 'Too many knocks. We patch it up and go on.'];
 // what is said when something goes wrong and the step has no words of its own
 export const OOPS = {
   time: ['ไม่ทันแล้ว ลองใหม่นะ', 'Too late. Let’s try that again.'],
-  spill: ['หกหมดแล้ว ตักใหม่ เริ่มใหม่', 'All of it spilled. We refill, we restart.'],
+  spill: ['หกหมดแล้ว ตักใหม่ ไปต่อ', 'All of it spilled. We refill, we go on.'],
   lost: ['คลาดกันแล้ว', 'Lost them.'],
   seen: ['ใกล้ไป เขาเห็นแล้ว', 'Too close. We were seen.'],
   woke: ['ตื่นแล้ว! ถอยก่อน', 'It’s awake! Back up.'],
@@ -200,7 +210,9 @@ export class Run {
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
       for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);
       this.back = { E: W.me.E, N: W.me.N, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
-    }
+      this.first = this.back;
+      this.mile = null;
+    } else if (this.back.t) [this.t, this.m.d0] = [this.back.t, this.back.d0];
     this.talk = null;
     // what is said on the way: groups of lines, spread over the way or at their own share of it (at: 0..1)
     const T = s.talk;
@@ -215,6 +227,8 @@ export class Run {
   }
   stage(spec) {
     this.staged = true;
+    // what is moored or parked there: [name, ride, place]
+    for (const [name, ride, at] of spec.stands ?? []) (this.W.mover(name, null), this.W.vehicle(name, ride, at));
     this.W.scene(spec, this);
   }
   unstage() {
@@ -267,7 +281,7 @@ export class Run {
   }
   fail(why) {
     const s = this.step_,
-      w = s.oops?.[why] ?? OOPS[why] ?? OOPS.time;
+      w = s.oops?.[why] ?? (why === 'spill' && LOST[s.carry]) ?? OOPS[why] ?? OOPS.time;
     this.tries++;
     this.fails++;
     this.down = 0.001;
@@ -278,6 +292,10 @@ export class Run {
   retry() {
     this.down = 0;
     this.unstage();
+    // a long way with something fragile goes on from the last good place, not from the beginning; against the clock from the start
+    const lost = this.why === 'spill' || this.why === 'broke';
+    if (lost && this.mile) this.back = this.mile;
+    else if (!lost && this.why !== 'edge' && this.back.t) this.back = this.first;
     // whoever began on foot beside the bicycle does not have to fetch it out of the ditch first
     const by = arr(this.step_?.by);
     this.W.move(this.back, {
@@ -324,17 +342,40 @@ export class Run {
     }
     // what may go wrong in any step
     if (s.time) {
-      const of = s.time * (1 + 0.2 * this.tries);
+      const of = s.time * (1 + 0.2 * min(this.tries, 4));
       ui.clock = { left: max(0, of - this.t), of };
       if (this.t > of) return s.late ? this.next(s.late) : this.fail('time');
     }
     if (s.whole !== undefined && (W.me.ride?.damage ?? 0) > s.whole + 0.15 * this.tries) return this.fail('broke');
     if (s.carry) {
       const load = (m.load ??= { v: 0 }),
-        limit = 3.1 + 0.4 * this.tries,
+        limit = 3.1 + 0.4 * min(this.tries, 5),
         felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 4.4 ? 5.4 : 0; // walking is safe, running is not (js/play/walk.js: 3.4 with a key held, 6.4 at a run)
-      load.v = cl(load.v + max(0, felt - limit) * 0.085 * dt + (W.me.bump ?? 0) * 0.35);
-      ui.meters.push({ id: 'spill', th: 'หก', en: 'Spilled', v: load.v, bad: true, what: s.carry });
+      if (
+        s.do === 'go' &&
+        W.me.ride &&
+        !s.lane &&
+        W.me.v > 4 &&
+        felt < 2 &&
+        !W.me.bump &&
+        load.v < 0.6 &&
+        gap(W.me, this.mile ?? this.back) > 100
+      )
+        this.mile = {
+          ...this.first,
+          E: W.me.E,
+          N: W.me.N,
+          up: 0,
+          yaw: W.me.yaw,
+          ride: W.me.ride.name ?? this.first.ride,
+          t: this.t,
+          d0: m.d0,
+        };
+      // one knock never costs all of it, and less each time one has had to begin again
+      load.v = cl(
+        load.v + max(0, felt - limit) * 0.085 * dt + min(0.6, (W.me.bump ?? 0) * 0.35) / (1 + 0.3 * min(this.tries, 5)),
+      );
+      ui.meters.push({ id: 'spill', ...(HARM[s.carry] ?? HARM.any), v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');
     }
     if (s.keep) {
@@ -451,7 +492,12 @@ export const DO = {
           return { fail: 'edge' };
         }
       } else run.mark(p, s.mark ?? 'go', r, s.to);
-      ui.route = s.lane ? null : { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+      // way: the place from which it is known, for paths the map of the streets does not have
+      if (s.way && !m.way) W.path([s.way, s.to], null, (way) => (m.way = way));
+      ui.route =
+        s.lane || s.open // open: over open ground, where one sees the mark and no street leads
+          ? null
+          : { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
         m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
@@ -564,7 +610,7 @@ export const DO = {
       // the places on the way, one after the other: a race counts along its way, so nobody is sent straight to the finish
       if (!m.gates) {
         let from = 0;
-        m.gates = s.path.slice(1, -1).map((at) => ({ at, s: (from = M.path.along(W.at(at).E, W.at(at).N, from).s) }));
+        m.gates = s.path.slice(1, -1).map((at) => ({ at, s: (from = m.road.along(W.at(at).E, W.at(at).N, from).s) }));
       }
       const was = m.gate,
         g = m.gates.find((q) => m.mine < q.s - 25),
@@ -573,12 +619,12 @@ export const DO = {
       if (was !== undefined && was !== m.gate) W.cue('gate');
       run.mark(next, 'go', g ? 30 : reach(s, W.me), g?.at ?? s.path.at(-1));
       ui.route = { E: next.E, N: next.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
-      const ahead = m.mine - M.s;
+      const ahead = m.mine - M.s / m.share;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
-      m.p = m.mine / M.path.long;
+      m.p = m.mine / m.road.long;
       // a round course ends where it begins
-      if (gap(W.me, end) < reach(s, W.me) && m.mine > M.path.long * 0.8) return ((run.vars.won = true), true);
+      if (gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
         if (m.late <= 1.5) return;
@@ -903,15 +949,22 @@ function pursue(run, s, m, mood, start = 0) {
   const key = s.rival ?? s.whom,
     kind = s.kind ?? 'blackpickup';
   m.key = key;
+  run.W.vehicle(key, null); // it was lying there already
   run.W.mover(key, { kind, who: s.driver ?? key });
-  run.way(s.path, kind, (path) => {
+  // other: a rival with a way of its own, a boat beside the street; how far each has come counts by the share of the way
+  let road = null;
+  run.way(s.path, kind, (path) => (road = path));
+  run.way(s.other ?? s.path, kind, (path) => {
     if (run.step_ !== s) return;
-    const me = path.along(run.W.me.E, run.W.me.N);
+    road ??= path;
+    m.road = road;
+    m.share = path.long / road.long;
+    const me = road.along(run.W.me.E, run.W.me.N);
     m.M = run.movers[key] = new Mover(
       path,
       s.pace ?? RIDES[kind].pace,
       mood,
-      mood === 'race' ? me.s + (s.start ?? 12) : max(me.s, 0) + start,
+      mood === 'race' ? me.s * m.share + (s.start ?? 12) : max(me.s, 0) + start,
     );
     m.mine = me.s;
   });
@@ -920,8 +973,8 @@ function moved(run, s, m, dt) {
   const { W } = run,
     M = m.M;
   if (!M) return null;
-  m.mine = M.path.along(W.me.E, W.me.N, m.mine).s;
-  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine, 1 - 0.06 * min(run.tries, 4));
+  m.mine = m.road.along(W.me.E, W.me.N, m.mine).s;
+  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine * m.share, 1 - 0.06 * min(run.tries, 4));
   else M.path.pose(M.s, M.out);
   // the line lies in the middle of the road: they keep to their side of it
   const l = s.left ?? 0;

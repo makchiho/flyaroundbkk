@@ -177,6 +177,8 @@ void main() {
     vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
+    vec2 lw = landW(vP.xz);
+    a = tint = ashore(tint, lw.x - lw.y);
   }
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree

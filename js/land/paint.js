@@ -27,10 +27,12 @@ const unpack = (p, e, n, side) => {
   const size = side / w;
   return { e, top: n + size * h, size, w, h, d };
 };
-// a few at a time stay unpacked: each is sixteen megabytes
+// A few at a time stay unpacked, each sixteen megabytes and the whole country 28, and only while they are being asked for: js/land/files.js keeps the
+// packed ones, so that unpacking again takes a tenth of a second
+const IDLE = 6000;
 class Shelf {
   constructor(most, get) {
-    Object.assign(this, { most, get, m: new Map() });
+    Object.assign(this, { most, get, m: new Map(), used: new Map() });
   }
   async take(a, b) {
     const k = a + '_' + b;
@@ -38,14 +40,25 @@ class Shelf {
     this.m.delete(k);
     p ??= this.get(a, b).catch(() => null);
     this.m.set(k, p);
+    this.used.set(k, Date.now());
+    this.watch ??= setInterval(() => this.tidy(), 2000);
     while (this.m.size > this.most) this.m.delete(this.m.keys().next().value);
     return p;
   }
+  tidy() {
+    was = null; // the last one looked at
+    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > IDLE) this.m.delete(k);
+    for (const k of [...this.used.keys()]) if (!this.m.has(k)) this.used.delete(k);
+    if (!this.m.size) this.watch = clearInterval(this.watch);
+  }
 }
 const near = new Shelf(4, async (A, B) => unpack(await files.picture(A, B), WEST + A * 20000, SOUTH + B * 20000, 20000)),
-  mid = new Shelf(4, async (a, b) => unpack(await files.midPicture(a, b), WEST + a * 80000, SOUTH + b * 80000, 80000));
-let far = null;
-const farOne = () => (far ??= files.farPicture().then((p) => p && unpack(p.p, p.e, p.n, p.step * p.p.width)));
+  mid = new Shelf(4, async (a, b) => unpack(await files.midPicture(a, b), WEST + a * 80000, SOUTH + b * 80000, 80000)),
+  far = new Shelf(1, async () => {
+    const p = await files.farPicture();
+    return p && unpack(p.p, p.e, p.n, p.step * p.p.width);
+  }),
+  farOne = () => far.take(0, 0);
 const rgb = [0, 0, 0];
 function look(p, E, N) {
   const x = clamp((E - p.e) / p.size - 0.5, 0, p.w - 1.001),

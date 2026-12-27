@@ -376,6 +376,7 @@ void flank(inout Skin s, inout vec3 N, vec3 vl, float d, float fw, out vec3 glas
   s.ao *= 1. - .5 * gap;
   if (w_ > .004) {
     vec3 g;
+    if (c == 1) { fl *= mix(.40, .8, uNight); shine = 1. + .9 * (1. - uNight); }   // the big screen is as dark as that of a car, and by day full of sky
     if (open_) { fl = 1.; shine = 0.; }
     if (uLod > .5) g = saloon(o, R, fl, lamp) * (open_ ? 1. : fl * 1.15);
     else {

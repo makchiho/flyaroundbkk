@@ -52,18 +52,14 @@ void body_(inout Eye e, vec3 o, vec3 d, vec3 p, float sd, bool wheel) {   // som
   float t = egg(o, d, c, vec3(.098, .125, .08));
   if (t < 90.) {
     vec3 n = normalize((o + d * t - c) / vec3(.098, .125, .08));
-    // a full head of hair: from the brow back over the ears, some down to the shoulders; and enough of a face to look at from two metres
+    // a full head of hair: from the brow back over the ears, some down to the shoulders
     float brow = n.x > .22 ? .46 + .10 * n.x - .55 * smoothstep(.62, .80, abs(n.z)) : -.12 - .75 * step(.5, fract(sd * 91.));
     vec3 f = skin;
     if (uLod > 1.5 && n.x > .3) {
-      float az = abs(n.z), px = t * .012;   // a pixel, about
-      vec2 eye = vec2(az - .36, n.y - .06) / vec2(.15, .075);
-      f *= 1. - .30 * smoothstep(.34, .16, length(vec2(az - .36, (n.y - .10) * 1.1)));   // sockets
-      f *= 1. - .28 * smoothstep(.17, .11, az) * smoothstep(-.34, -.28, n.y) * smoothstep(-.18, -.26, n.y);   // under the nose
-      f = mix(f, f * vec3(1.18, 1.15, 1.12), smoothstep(.11, .05, az) * smoothstep(-.26, -.20, n.y) * smoothstep(.12, .02, n.y));
-      f = mix(f, vec3(.018, .013, .011), smoothstep(1. + px * 6., 1. - px * 6., length(eye)) * .92);
-      f = mix(f, hair, smoothstep(.035 + px, .035 - px, abs(n.y - .25 + az * az * .18)) * smoothstep(.56, .50, az) * smoothstep(.13, .18, az) * .85);
-      f = mix(f, skin * vec3(.62, .36, .36), smoothstep(.045 + px, .045 - px, abs(n.y + .50)) * smoothstep(.30, .22, az) * .85);
+      float az = abs(n.z);
+      // no eyes, brows or mouth: drawn on a plain egg they stare. Only the shade under the brow and the nose, so that it looks ahead
+      f *= 1. - .20 * smoothstep(.42, .10, length(vec2(az - .34, (n.y - .10) * 1.2)));
+      f *= 1. - .16 * smoothstep(.20, .10, az) * smoothstep(-.36, -.28, n.y) * smoothstep(-.14, -.26, n.y);
     }
     near_(e, t, n.y > brow ? hair : f, n);
   }

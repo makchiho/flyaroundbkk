@@ -124,7 +124,7 @@ export function bus(lod, text) {
       for (const e of [x - 0.62, x + 0.6]) b.box(e, SOLE, i, e + 0.02, 1.04, o);
       b.box(x - 0.62, SOLE, s * 0.72 - 0.01, x + 0.62, 1.04, s * 0.72 + 0.01);
       const [w0, w1] = z(x > 0 ? 0.95 : 0.76, 1.2);
-      b.ink(K.wheel, 0x1b1a1a, { more: R * 100 }).wheel(x, R, w0, w1, R, { n: lod ? 12 : 24 });
+      b.ink(K.wheel, 0x1b1a1a, { more: R * 100, seed: 1 }).wheel(x, R, w0, w1, R, { n: lod ? 12 : 24 });
     }
   if (lod > 1) return b;
 

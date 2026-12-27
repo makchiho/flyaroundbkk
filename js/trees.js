@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
-import { hooks, later } from './hooks.js';
+import { given, hooks, later } from './hooks.js';
+import { doze, awake } from './doze.js';
 import { O } from './land/frame.js';
 import { clock } from './play/online/clock.js';
 export { slotOf, SPECIES };
@@ -138,8 +139,8 @@ function bark({ bark: d, w, h, err }) {
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
-  t.onUpdate = () => (t.image.data = null); // read by nothing but the card
-  t.needsUpdate = true;
+  // to the card at once: it may be long before a tree is seen from so near, and until then the page would keep the 8 MB
+  E.renderer.initTexture(given(t));
   U.tBark.value.dispose();
   U.tBark.value = t;
 }
@@ -160,6 +161,9 @@ const WEIGHTS = [
   ['near', 48],
   ['mid', 250],
 ];
+function letGo() {
+  this.array = null;
+}
 function settle(g) {
   const size = U.uSize.value[g.slot].set(g.r, g.y, 0);
   slots[g.slot] = {};
@@ -177,6 +181,8 @@ function settle(g) {
     G.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 4));
     G.instanceCount = 0;
     G.boundingSphere = new THREE.Sphere(new V3(), 1e5);
+    // the model stays on the card only
+    for (const a of [G.index, ...['position', 'aN', 'aU', 'aL', 'aK'].map((k) => G.attributes[k])]) a.onUploadCallback = letGo;
     const u = { ...U, uSlot: v(g.slot), uLod: v(lod) },
       mesh = new THREE.Mesh(G, E.mat(NEAR_VS, COMMON + NEAR_FS, u, { side: 2 }));
     mesh.name = 'tree ' + name; // tools/test/tris.mjs counts by name
@@ -192,6 +198,7 @@ function settle(g) {
       shade.grain = 8;
       E.shadowScene.add(shade);
     }
+    if (!lod) doze(G); // the finest one is for arm's length only
     slots[g.slot][name] = { G, b, mesh, shade, n: 0, cap };
   }
   return size;
@@ -240,6 +247,7 @@ function shoot(slot) {
   const g = new THREE.BufferGeometry(),
     src = slots[slot].near.G;
   g.setIndex(src.index);
+  g.boundingSphere = src.boundingSphere; // three.js would look for it after the corners have gone to the card
   for (const k of ['position', 'aN', 'aU', 'aL', 'aK']) g.setAttribute(k, src.attributes[k]);
   const m = new THREE.Mesh(g, shotM),
     { x: R, y: Y } = U.uSize.value[slot],
@@ -541,6 +549,7 @@ export function updateTrees(eye, cam, Q) {
     const seed = (c.s >> 3) / 8192,
       y = c.dig ? c.y + (dig.at?.(c.x, c.z) ?? 0) : c.y;
     if (y !== y) continue;
+    if (c.d < 60) awake(S.arm.G);
     for (const [b, on] of [
       [S.arm, c.d <= goal[0] * 1.15],
       [S.near, c.d <= goal[1] * 1.15],
@@ -553,7 +562,7 @@ export function updateTrees(eye, cam, Q) {
     if (s)
       for (const b of [s.arm, s.near, s.mid]) {
         b.G.instanceCount = b.n;
-        b.mesh.visible = b.n > 0;
+        b.mesh.visible = b.n > 0 && (b !== s.arm || awake(b.G));
         if (b.shade) b.shade.visible = b.n > 0;
         b.b.clearUpdateRanges();
         b.b.addUpdateRange(0, b.n * 8);
