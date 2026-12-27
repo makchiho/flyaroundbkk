@@ -22,6 +22,7 @@ import * as reef from './reef.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
+import { guest } from './guests.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -176,6 +177,8 @@ function meet(dt, eye) {
     walks = play.mode === 'foot' || play.mode === 'drive',
     P0 = walks ? play.me : play.mode === 'fly' ? eye : null;
   c.drives = play.mode === 'drive';
+  me.drive = play.mode !== 'foot';
+  me.yaw = play.me.yaw;
   me.eats = play.mode === 'foot' && (play.body.act === 'eat' || play.body.act === 'drink');
   if (!P0) ((me.x = eye.x), (me.y = -9999), (me.z = eye.z), (me.v = 0), (me.still = 0));
   else {
@@ -247,7 +250,7 @@ function body(b, px, dt) {
   A.z = b.z;
   A.scale = s;
   A.yaw = b.yaw;
-  A.coat = coat(b.kind, b.set);
+  A.coat = b.own ? (b.ownPack ??= show.pack(b.own)) : coat(b.kind, b.set);
   A.blink = b.blink;
   A.seed = b.seed;
   A.wet = min(1, b.wet + c.x.rain * 0.8);
@@ -451,6 +454,27 @@ function runners(h, dt) {
 
 // ---- a frame ----
 const cand = [];
+function live(h, dt) {
+  const slow = h.d > 60 + 30 * h.K.r ? 3 : 1;
+  for (const b of h.beasts) {
+    if ((tick + b.m) % slow === 0 || !b.here) {
+      c.dt = min(0.1, b.owed || dt);
+      b.owed = 0;
+      b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
+    }
+    b.owed = (b.owed || 0) + dt;
+    stat.live++;
+    if (b.gone && (b.h.lead || b.d > 6)) continue;
+    const px = show.size(b.B, b.x, b.y, b.z, b.scale);
+    b.near = px;
+    if (!px || abs(px) < 5) {
+      if (px > 1.2 && SMALL.has(b.kind)) small(b);
+      continue;
+    }
+    if (abs(px) < 42 && SMALL.has(b.kind)) small(b);
+    else cand.push([abs(px), px, b]);
+  }
+}
 function herd(h, eye, dt) {
   const { K } = h;
   h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
@@ -491,25 +515,7 @@ function herd(h, eye, dt) {
   wash(h.host ?? h, c.hour);
   if (h.host) h.wash = 0;
   h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.6) : h.n }, (_, m) => new Beast(h, m));
-  const slow = h.d > 60 + 30 * K.r ? 3 : 1;
-  for (const b of h.beasts) {
-    if ((tick + b.m) % slow === 0 || !b.here) {
-      c.dt = min(0.1, b.owed || dt);
-      b.owed = 0;
-      b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
-    }
-    b.owed = (b.owed || 0) + dt;
-    stat.live++;
-    if (b.gone && b.d > 6) continue;
-    const px = show.size(b.B, b.x, b.y, b.z, b.scale);
-    b.near = px;
-    if (!px || abs(px) < 5) {
-      if (px > 1.2 && SMALL.has(b.kind)) small(b);
-      continue;
-    }
-    if (abs(px) < 42 && SMALL.has(b.kind)) small(b);
-    else cand.push([abs(px), px, b]);
-  }
+  live(h, dt);
 }
 let plans = 0;
 // trees full of fireflies stand on the bank and hang over the water: the real ones, those nearest to the water first. [x, y, z, height of the tree]
@@ -552,6 +558,7 @@ export function init(ctx) {
         h.z += dz;
         for (const b of h.beasts ?? []) b.move(dx, dz);
       }
+    for (const g of placed.values()) if (g.beast.here) g.beast.move(dx, dz);
     ((c.me.x += dx), (c.me.z += dz), (was.x += dx), (was.z += dz));
     cars.length = bulbs.length = 0;
     reef.forget();
@@ -601,6 +608,13 @@ export function update(dt, eye) {
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  for (const g of placed.values()) {
+    const { h } = g.beast,
+      [x, z] = w.scene(...g.goal());
+    h.d = hypot(x - eye.x, z - eye.z);
+    if (h.d > 260 && !g.follows) continue;
+    live(h, min(dt, 0.1));
+  }
   cand.sort((a, b) => b[0] - a[0]);
   for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
   smoke.begin();
@@ -661,9 +675,22 @@ export function near(x, z, r = 12) {
       if (h.beasts && h.d < r + 90)
         for (const b of h.beasts)
           if (b.here && !b.gone && hypot(b.x - x, b.z - z) < r) out.push({ ...info(b), d: hypot(b.x - x, b.z - z) });
+  for (const { beast: b, hidden } of placed.values())
+    if (b.here && !hidden && hypot(b.x - x, b.z - z) < r) out.push({ ...info(b), d: hypot(b.x - x, b.z - z) });
   return out.sort((a, b) => a.d - b.d);
 }
+const placed = new Map();
+/** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
+export function put(o) {
+  const g = guest(o, toCountry);
+  g.beast.h.beasts = [g.beast];
+  placed.get(g.id)?.remove();
+  placed.set(g.id, g);
+  g.remove = () => placed.get(g.id) === g && placed.delete(g.id);
+  return g;
+}
 const find = (id) => {
+  if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
   return squares.get(`${i},${j}`)?.herds.find((h) => h.key === `${k},${i},${j}`)?.beasts?.[m];
 };
@@ -688,5 +715,5 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, stat, squares, hold, names: NAMES };
+export const animals = { near, act, put, stat, squares, hold, names: NAMES };
 play.animals = animals;
