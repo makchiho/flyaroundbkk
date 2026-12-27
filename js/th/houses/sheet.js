@@ -1,7 +1,8 @@
-// The sheet of goods and small printed things that near houses use, painted on a canvas at start-up: 8 x 8 squares of 256 dots.
+// The sheet of goods and small printed things that near houses use, painted on a canvas at start-up: 8 x 10 squares of 256 dots.
 // Rows 0 to 4 are goods standing on shelves (material `goods` of mason.js, by column and row), rows 5 to 7 posters, plates and the faces
-// of small machines (material `poster`, counted from 0 at the top left). Everything on them is invented.
+// of small machines (material `poster`, counted from 0 at the top left), rows 8 and 9 the names of guest houses, four to a square. Everything on them is invented.
 import { FONTS, fit } from '../../mod/shopart.js';
+import { NAMES, BOARDS } from './names.js';
 const N = 256,
   { TH, FAT, SOFT, PEN } = FONTS,
   dice = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
@@ -579,17 +580,9 @@ const PRINTS = [
     label(c, i ? '5550' : '2558', 24, 146, 208, 94, '#111');
   }),
   (c) => {
-    // names of guest houses, one above the other, all invented: guests() in halls.js
-    [
-      ['บ้านปูลม', 'BAAN POO LOM GUESTHOUSE', '#1d5a6b', '#fff'],
-      ['เรือนดาวเล', 'RUEAN DAO LAY ROOMS', '#5a2f1a', '#f6dca0'],
-      ['สวนใบเตย', 'SUAN BAI TOEI BUNGALOWS', '#24573a', '#f4f0d8'],
-      ['เก๋งหอยขาว', 'KENG HOI KHAO INN', '#f1e7d0', '#8a2a1c'],
-    ].forEach(([t, e, f, ink], i) => {
-      box(c, f, 0, i * 64, N, 64);
-      label(c, t, 14, i * 64 + 4, 228, 34, ink, FAT, { weight: 400 });
-      label(c, e, 14, i * 64 + 40, 228, 18, ink);
-    });
+    frame(c, '#f4f4f0', '#222', 5);
+    label(c, '3กข 5521', 12, 60, 232, 110, '#111');
+    label(c, 'ขอนแก่น', 60, 186, 136, 44, '#111');
   },
   (c) => {
     frame(c, '#0e3f8f', '#e8e8e4', 8);
@@ -730,8 +723,19 @@ const PRINTS = [
     for (let i = 0; i < 6; i++) box(c, '#f7f3ea', 24 + (i % 3) * 72, 70 + Math.floor(i / 3) * 86, 60, 74);
   },
 ];
+// four names, one above the other: guests() in halls.js
+const HOTELS = Array.from({ length: NAMES.length / 4 }, (_, q) => (c) => {
+  for (let i = 0; i < 4; i++) {
+    const [th, en] = NAMES[q * 4 + i],
+      [f, ink] = BOARDS[(q * 4 + i) % BOARDS.length];
+    box(c, f, 0, i * 64, N, 64);
+    label(c, th, 14, i * 64 + 4, 228, 34, ink, FAT, { weight: 400 });
+    label(c, en, 14, i * 64 + 40, 228, 18, ink);
+  }
+});
+export const SIZE = [8 * N, 10 * N];
 export function sheetJobs(c) {
-  return [...GOODS, ...PRINTS].map((f, i) => () => {
+  return [...GOODS, ...PRINTS, ...HOTELS].map((f, i) => () => {
     c.save();
     c.translate((i % 8) * N, (i >> 3) * N);
     c.beginPath();
