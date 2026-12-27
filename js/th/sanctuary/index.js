@@ -18,7 +18,7 @@ const spin = (t, x, z) => { const a = (t * PI) / 180; return [x * cos(a) + z * s
 
 export function build(P) {
   P.skin(weather(P));
-  P.flood(0xffd9a0, 1, 70);
+  P.flood(0xffcf8c, 3.6, 95); // dark teak swallows light: it takes much of it to stand out against the evening sea
   const figures = [[], [], [], []], columns = [], // prettier-ignore
     put = (pose, t, x, y, z, turn = 0, size = 2) => { const [a, b] = spin(t, x, z); figures[pose].push([a, y, b, t + turn, size]); }; // prettier-ignore
 
@@ -113,7 +113,7 @@ export function build(P) {
   }
 
   // ---- the middle: four walls of trunks, open high up into the great spire ----
-  P.part('middle', { near: 260, close: 10 }, function* (g) {
+  P.part('middle', { near: 260, close: 8 }, function* (g) {
     g.push().move(0, F, 0);
     // the corners between the arms
     for (let i = 0; i < 4; i++) {
@@ -213,8 +213,8 @@ export function build(P) {
   TIERS.slice(0, 4).forEach(([y, w, h], k) => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put((i + k + (s > 0 ? 1 : 0)) % 3, i * 90, s * w * 0.4, y + h * 0.05, w * 0.6, 0, h * 0.4); }); // prettier-ignore
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(0, 45 + i * 90, s * 2.9, F + 16, C * 1.24 + 0.5, 0, 3.4); // prettier-ignore
 
-  P.copies('trunk', { near: 70, close: 11, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
-  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 46, close: 8, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
+  P.copies('trunk', { near: 70, close: 8, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
+  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 46, close: 6, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
   grounds(P);
 }
 
