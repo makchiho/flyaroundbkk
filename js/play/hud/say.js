@@ -218,6 +218,7 @@ export const WORDS = {
     'You can leave at any time: switch on “Play alone” at the top of this page. If somebody bothers you, choose “Hide” beside their name.',
     'เลิกเล่นด้วยกันได้ทุกเมื่อ แค่เปิด “เล่นคนเดียว” ที่ด้านบนของหน้านี้ ถ้ามีใครกวนใจ กด “ซ่อน” ข้างชื่อเขา',
   ],
+  first_room: ['A friend has sent you a link to play together.', 'เพื่อนส่งลิงก์ชวนคุณมาเล่นด้วยกัน'],
   first_yes: ['Play together', 'เล่นด้วยกัน'],
   hear: ['Hear what others say', 'เห็นคำพูดของคนอื่น'],
   visit: ['Go to them', 'ไปหา'],
