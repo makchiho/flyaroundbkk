@@ -38,7 +38,7 @@ export const fetch = (spec) => void (start() && send(spec.id, 'fetch', []).catch
 /** build: only needed where the worker fails. o: { grid, small, flat } */
 export async function open(id, spec, build, o) {
   // finished pieces of rock lie with the country's files
-  if (CITY.country) o = { ...o, files: new URL(CITY.country + 'karst/', document.baseURI).href };
+  if (CITY.country && document.baseURI) o = { ...o, files: new URL(CITY.country + 'karst/', document.baseURI).href };
   if (start())
     try {
       return await send(id, 'open', [spec.id, o]);
