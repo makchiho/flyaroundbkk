@@ -2,7 +2,10 @@
 # Compiles every shader of the page with the compiler Windows uses. Browsers there turn WebGL into Direct3D, and that compiler can
 # refuse, or chew for minutes on, a shader that every other system takes at once. Fails when one is refused or takes over LIMIT ms.
 #
-#   npm run check:windows [-- --data DIR --city FILE --window]
+#   npm run check:windows [-- --data DIR --city FILE --window --spot ID]
+#
+# Without options it takes every program of the whole game, from place to place (tools/test/shaders.mjs --keep); with any it opens the one page
+# they describe, as another city needs it (collect.mjs).
 #
 # SHADERS=DIR compiles the programs in a folder (NAME.v, NAME.f, names.txt) instead of those of the page.
 #
@@ -41,7 +44,7 @@ fi
 "$gcc" -O1 -o "$CACHE/bin/compile.exe" "$here/compile.c"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-if [ -n "${SHADERS:-}" ]; then cp -r "$SHADERS" "$work/shaders"; else node "$here/collect.mjs" "$work/shaders" "$@"; fi
+if [ -n "${SHADERS:-}" ]; then cp -r "$SHADERS" "$work/shaders"; elif [ $# -gt 0 ]; then node "$here/collect.mjs" "$work/shaders" "$@"; else node "$here/../test/shaders.mjs" --keep "$work/shaders"; fi
 # with nothing else in its environment, which some versions of wine trip over
 compile() {
   env -i HOME="$HOME" PATH="$PATH" DISPLAY="${DISPLAY:-}" WINEPREFIX="$CACHE/prefix" WINEDEBUG=-all \

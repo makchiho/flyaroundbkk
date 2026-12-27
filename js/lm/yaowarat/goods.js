@@ -506,6 +506,7 @@ const firm = {},
     cart: GOODS.cart[0],
     ice: GOODS.ice[0],
     barrow: GOODS.barrow[0],
+    stock: GOODS.stock[0],
     heap: (b) => b.ink(0xffffff).box(0, 0, 0, 2, 0.95, 0.9),
     table: (b) => b.ink(0xffffff).box(0, 0, 0, 0.7, 0.74, 0.7),
   };

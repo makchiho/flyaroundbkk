@@ -70,6 +70,7 @@ writeFileSync(
   level: 116.5, // the land at the foot of the third fall; it must be said, for the terrace over that fall reaches to the origin
   arrive: { of: 'erawan-falls', x: -3, z: 23, y: 0.3, yaw: 8 }, // where a visitor stands first, and which way they look: the pool of the third level
   reach: 1600,
+  whole: true, // after a jump nobody sees it before it stands on the fine land: else the brook hangs in the air for a moment
   // worked out by pads() of steps.js and clear() of ways.js: when something moves there, print them anew
   // prettier-ignore
   pads: [

@@ -9,7 +9,7 @@ export function glowOf(lamps, ground) {
   const L = lamps.map(([x, y, z, s = 0.4, c = 0xffc27a, o]) => {
     // the floor a lamp hangs over: the ground, or a terrace not far below it
     const g = ground(x, z);
-    return { x, z, s, r: o?.r ?? 5 + 9 * s, y: y - g > 7 ? y - 4 : g, c: [16, 8, 0].map((k) => linear((c >> k) & 255)) };
+    return { x, z, lamp: y, s, r: o?.r ?? 5 + 9 * s, y: y - g > 7 ? y - 4 : g, c: [16, 8, 0].map((k) => linear((c >> k) & 255)) };
   });
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; // prettier-ignore
   for (const l of L) {

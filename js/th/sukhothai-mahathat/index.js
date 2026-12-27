@@ -7,7 +7,7 @@ import { bench } from '../kit/parts.js';
 import * as S from './forms.js';
 import { base, rubble, ruinWall } from './forms.js';
 import { rect, row } from './candles.js';
-import { morning } from './mist.js';
+import { deep } from './mist.js';
 import { bikes } from './bikes.js';
 import { place } from './place.js';
 export { place };
@@ -52,7 +52,7 @@ export function build(P) {
     way([[-38.7, 99], [-38.1, 150]], 3.4); // prettier-ignore
     way([[0, 97], [-20, 100], [-21.5, 130], [-37.6, 137]], 2); // prettier-ignore
   });
-  P.skin(morning);
+  P.skin(deep);
   // bridges over the moat
   P.part('bridges', { near: 90 }, (g) => {
     for (const [x, z, turn, l] of [

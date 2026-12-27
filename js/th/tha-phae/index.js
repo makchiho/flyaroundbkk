@@ -165,7 +165,7 @@ function pigeons(P, X, Z, R) {
 
 function life(P) {
   // rings of people on the square: on the evenings of Yi Peng they have a lantern between them (js/th/lanna/yipeng.js)
-  const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [0, 36, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
+  const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [-1, 33, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
   // each stands at arm's length from the lantern and looks at it
   for (const [x, z, n] of rings)
     for (let i = 0; i < n; i++) {
