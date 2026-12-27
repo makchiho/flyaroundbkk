@@ -120,7 +120,7 @@ export function fallen(y, sea, line) {
     const r = rough(i * 7.3, 5), q = rough(i * 3.1, 9); // prettier-ignore
     if (r < 0.52) continue;
     const a = line[i - 3], b = line[i + 3], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], s = y(line[i][0] + u[0] * 8, line[i][1] + u[1] * 8) > sea ? 1 : -1, d = 3 + 9 * q; // prettier-ignore
-    out.push([line[i][0] - u[0] * s * d, sea - 0.35, line[i][1] - u[1] * s * d, 0.7 + 2.6 * q * q * r, i]);
+    out.push([line[i][0] - u[0] * s * d, sea - 1.1, line[i][1] - u[1] * s * d, 0.7 + 2.6 * q * q * r, i]);
   }
   return out;
 }
@@ -133,7 +133,7 @@ export const SKIN = {
     if (vX.y * 6. < .95 + (n1.g - .5) * 1.6 || smoothstep(26., 62., dist + (n1.r - .5) * 24.) < g0 * .98 + .01) discard;
     // grass holds on ledges, not on walls; it ends in tufts
     float tuft = (n1.g - .5) * .42 + (n2.b - .5) * .34 + (n3.g - .5) * .2;
-    if (up < .60 + tuft || vL.y < -39.4 + tuft * 9.) discard;
+    if (up < .60 + tuft || vL.y < -42. + tuft * 9.) discard;
     float dry = n1.b * .6 + n2.g * .4;
     alb *= mix(vec3(.72, .84, .62), vec3(1.16, 1.06, .92), smoothstep(.34, .64, dry));
   }

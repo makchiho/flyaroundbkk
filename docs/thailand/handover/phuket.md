@@ -76,7 +76,9 @@ On the test page with materials, light and the real land:
 
 Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum;
 anything on a phone; the second lamps of the great sala at Chalong; the lamps of the market stands since they were made dimmer.
-Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
+The bars of Patong were seen from inside at 21:00 with guests on their stools, Kata and Karon after the ordinary beach things were kept out, Promthep from the water.
+Promthep states its `level` (44.9): without it the zero followed the land, which had changed, and all rock hung 2.6 m over the sea. The middle of its
+western shore is still a smooth bank without the skin of rock. Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.
 
