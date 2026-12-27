@@ -356,6 +356,26 @@ export const ACTS = {
       grip(p, 'R', mix(0.15, 0.62, shut), { oppose: 0.7, w: k });
     },
   },
+  // a heavy box in both arms, against the belly
+  lug: {
+    time: 1.2,
+    loops: true,
+    do(m, p, t) {
+      const w = ss(0, 0.35, t),
+        c = chest(m, p);
+      bow(p, -0.07 * w);
+      for (const s of SIDES) {
+        const q = s === 'L' ? 1 : -1;
+        m.c.reach(p, s, c.at(0.315 * q, 1.03, 0.33), {
+          pole: c.way(0.7 * q, -0.7, -0.8),
+          palm: c.way(-0.85 * q, 0.45, 0),
+          along: c.way(-0.15 * q, -0.1, 1),
+          w,
+        });
+        grip(p, s, 0.22, { spread: 0.1, oppose: 0.3, w });
+      }
+    },
+  },
   push: {
     time: 1.2,
     loops: true,

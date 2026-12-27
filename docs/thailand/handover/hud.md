@@ -53,6 +53,9 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
+  sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing
+  bus takes "Get in" from under the thumb.
 - Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
   a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look, picture, outfits }]` (who.js says what each is); then the page shows those, however many. `outfits: false`: no clothes to
   choose, only portraits; `picture`: an image made beforehand, nothing is drawn. Pictures: `shots.sh OUT people peoplesmall peopleth peopleside`. js/play/index.js calls `dress()` before the

@@ -5,7 +5,13 @@ import { Stands, solids, stands } from './solids.js';
 import { coverOf } from './cover.js';
 import { glowOf } from './glow.js';
 import { Paper, finish, gridded } from './paper.js';
+import { note, roofsOf } from './rain.js';
 import { CHUNKS } from './chunks.js';
+/** what is hard of a part or a copy. solid: all of it, 'floor': it carries but stops nobody, false: only its paving carries */
+export function hitsOf(g, solid, stands) {
+  if (solid === 'floor') g.tread = [[0, g.i]];
+  return (solid && solid !== 'floor') || g.tread.length ? solids(g, stands, !solid || solid === 'floor') : null;
+}
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
     this.P = new Paper(spec, { ground: gridded(grid), small, flat, files });
@@ -42,8 +48,26 @@ export class Smith {
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
     const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
+    const roofs = await this.roofs(g);
     // sky and light stand beside their maps so that buffers() finds them
-    return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky, glow, light: glow?.a });
+    return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky, glow, light: glow?.a, roofs });
+  }
+  /** what rain is heard on: see rain.js */
+  async roofs(g) {
+    const net = note(new Map(), g, this.P.ground);
+    for (const c of this.P.sets) {
+      if (!c.solid || !c.rows.length) continue; // stalls and small things
+      const m = new Shape(0, c.small?.[0]);
+      await finish(c.model(m));
+      for (const [x, y, z, turn = 0, size = 1] of c.rows) {
+        const a = (turn * Math.PI) / 180, [e, f, h] = typeof size === 'number' ? [size, size, size] : size, q = Math.cos(a), r = Math.sin(a); // prettier-ignore
+        note(net, m, this.P.ground, ([u, v, w]) => [x + u * e * q + w * h * r, y + v * f, z + w * h * q - u * e * r]);
+      }
+    }
+    return roofsOf(
+      net,
+      this.P.notes.filter(([k]) => k === 'roof').map(([, a]) => a),
+    );
   }
   // where a part is that has nothing to show from afar: else it would count as standing in the middle of the place, and come and go there
   async extent(p) {
@@ -66,7 +90,7 @@ export class Smith {
     await finish(p.f(g));
     while (g.st.length) g.pop();
     let hits = null;
-    if (level === 1 && p.solid && g.i) hits = solids(g, this.stands);
+    if (level === 1 && g.i) hits = hitsOf(g, p.solid, this.stands);
     if (hits && !hits.walls.length && !hits.floors.length) hits = null;
     return this.out(g, { hits });
   }
@@ -75,7 +99,7 @@ export class Smith {
       g = new Shape(level, c.small?.[level]);
     g.part = CHUNKS + k;
     await finish(c.model(g));
-    return this.out(g, { hits: level === 1 && c.solid ? solids(g) : null });
+    return this.out(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
   }
   async mover(k) {
     const g = new Shape(1);

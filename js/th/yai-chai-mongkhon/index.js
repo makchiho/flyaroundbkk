@@ -356,7 +356,7 @@ export function* build(P) {
   enclosures(P, 'wall south', [[wall.slice(4, 12), 1.7, 380, 0.7]], o);
 
   // ---- small things ----
-  P.part('small things', { near: 80, solid: false }, (g) => {
+  P.part('small things', { near: 80 }, (g) => {
     heaps(g, [[-38, 20, 1.8], [36, -14, 2], [37, 38, 2], [-37, -20, 1.8], [30, -60, 2], [-20, 53, 1.6], [16, -34, 1.8], [52, -30, 2], [-50, -8, 1.8]], 1300); // prettier-ignore
     for (const [x, z, a] of [[57.6, 20, 270], [57.6, -20, 270], [-51.6, -20, 90], [-51.6, 22, 90], [30, 80, 200], [15, 95, 180]]) g.at(x, 0.03, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     for (const [x, z] of [[-6.8, 45.6], [6.8, 45.6], [-7.6, 88.6], [7.6, 88.6], [42.8, 94.2], [56.2, 94.2]]) g.at(x, 0.05, z, 0, 1, (g) => jar(g, 0.62)); // prettier-ignore

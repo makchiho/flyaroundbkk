@@ -104,8 +104,8 @@ export const GIRTH = [
 ];
 // how much wider than its trunk a tree is at the foot, buttresses and all, as drawn (tools/dev/trees/feet.mjs; props of banyan and mangrove only in part)
 export const FOOT = [
-  ...[1.5, 1.6, 1.8, 1.3, 1.1, 1.6, 0, 1, 1.2, 1, 1, 1, 1, 1.4, 1.1, 1, 1, 1.4, 1.1, 1],
-  ...[1.8, 1.5, 1.4, 1.3, 2.4, 1.4, 1.7, 2.4, 1.6, 1, 2.6, 0],
+  ...[1.2, 1.4, 1.5, 1.2, 1.2, 1.4, 0, 1, 1.3, 1.2, 1.1, 1, 1, 1.4, 1.1, 1, 1.2, 1.4, 1.1, 1],
+  ...[1.6, 1.4, 1.4, 1.3, 2.4, 1.3, 1.7, 2.4, 1.5, 1, 2.6, 0],
 ];
 // what share of them is in flower, January to December: pink trumpet trees at the end of the cool season, golden shower in the hot one,
 // flame trees until the rains are well under way. Out of season a few flower all the same, as planted ones do. Others: SPECIES.bloom all year

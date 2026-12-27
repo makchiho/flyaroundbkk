@@ -63,7 +63,7 @@ const ROLES = {
   farmer: (s, n) =>
     (s.at === 'field' ? 6 : s.town < 0.2 ? 0.8 : 0) * between(n.hour, 5.5, 17.5) * (1 - 0.6 * between(n.hour, 11.5, 14)),
   fisher: (s, n) => (s.near === 'sea' && s.region !== 'bangkok' ? (s.at === 'pier' ? 4 : 0.7) : 0) * between(n.hour, 4, 18),
-  hill: (s) => (s.region === 'north' && s.high > 750 ? (s.at === 'temple' ? 0.5 : 5) : 0),
+  hill: (s) => (s.region === 'north' && s.high > 750 ? (s.at === 'temple' ? 0.5 : 1.5) : 0),
   beach: (s, n) => (s.at === 'beach' ? 5 * between(n.hour, 8, 18.5) : 0),
   staff: (s, n) => (s.at === 'station' || s.at === 'pier' ? 0.8 * between(n.hour, 5, 24) : 0),
   builder: (s, n) => (s.at === 'site' ? 6 : 0.04) * between(n.hour, 7.5, 17.5),

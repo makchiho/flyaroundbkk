@@ -6,6 +6,7 @@ export const place = {
   lon: 101.050911,
   lat: 16.790271,
   yaw: 322.6,
+  arrive: { of: 'pha-sorn-kaew', x: 6, z: 33.5, y: 4.03, yaw: 351 }, // where a visitor stands first, and which way they look
   reach: 9000,
   pads: [
     { x: -71.5, z: 87, r: 33, y: 10, soft: 11 },

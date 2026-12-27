@@ -8,11 +8,13 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { piers, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
+import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { Houses, between, room } from './soi.js';
+import { fold, feet } from './th/transit/city.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -97,8 +99,9 @@ function rough(T) {
   return out;
 }
 // every street of a tile and of those around it, for the piers of a line that runs through many cells; from the corner of the tile
-function under(own, round) {
+function under(own, round, more) {
   const f = new Field();
+  for (const L of more) f.add(L); // the stairs of stations
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
@@ -723,6 +726,7 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
+      if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       aside(T);
       const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
@@ -1056,7 +1060,7 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
-          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round);
+          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
@@ -1084,6 +1088,7 @@ if (self.name !== 'static')
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
             onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || []), ...(cell.beside || near())]), // (a cell can have trees and no street)
+            astray = new Set(W ? [] : LANES[id]), // on a street of the tile next door
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
@@ -1093,7 +1098,8 @@ if (self.name !== 'static')
             if (
               !BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) &&
               !hero.at(wx, wy, 0) &&
-              !onAsphalt(x - S / 2, y - S / 2)
+              !onAsphalt(x - S / 2, y - S / 2) &&
+              !astray.has(Math.round((k % 4) * S + x) * 10000 + Math.round((k >> 2) * S + y))
             )
               spots.push([x, y, T.th[ti] / 7]);
           }
