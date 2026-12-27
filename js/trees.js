@@ -17,7 +17,7 @@ import { clock } from './play/online/clock.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
-  KINDS = 32, // places for kinds in the shaders (js/shade/tree.js)
+  KINDS = 33, // places for kinds in the shaders (js/shade/tree.js)
   all = (f) => v(Array.from({ length: KINDS }, (_, i) => f(SPECIES[i] || SPECIES[0]))),
   cols = (k) => all((s) => new V3(...(s[k] || [0, 0, 0])));
 export const U = {
@@ -46,9 +46,10 @@ export const growing = () => todo > 0;
 const slots = [], // per kind: { arm, near, mid } instanced meshes
   asked = new Set(),
   stands = new Map(); // per cell or planted group: { x, z, S, t, bins }
-// pictures of a kind lie on the sheet as eight sides at two heights, sixteen across; below all of them the views from straight above
+// pictures of a kind lie on the sheet as eight sides at two heights, sixteen across; below 32 kinds the views from straight above, two rows,
+// and below those number 32 with its view from above beside it
 const ACROSS = 16,
-  DOWN = KINDS + 2;
+  DOWN = 36;
 
 export function initTrees(engine, small) {
   E = engine;
@@ -295,8 +296,8 @@ function shoot(slot) {
     [shots.b, 2, 1],
   ])
     for (const [col, row, wide, high, from] of [
-      [(slot % 2) * 8, (slot >> 1) * 2, 8, 2, 0],
-      [slot % 16, KINDS + (slot >> 4), 1, 1, 2],
+      slot > 31 ? [0, 34, 8, 2, 0] : [(slot % 2) * 8, (slot >> 1) * 2, 8, 2, 0],
+      slot > 31 ? [8, 34, 1, 1, 2] : [slot % 16, 32 + (slot >> 4), 1, 1, 2],
     ]) {
       const x = (col * tw) / k,
         y = (row * th) / k;
