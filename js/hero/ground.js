@@ -671,6 +671,14 @@ lampUniforms.tLamp.value = (() => {
   t.needsUpdate = true;
   return t;
 })();
+// only now: a hook left behind by a module that broke off half way (without a browser) must not trip over what it never made
+hooks.shift.push((dx, dz) => {
+  const b = G.uHeroBox.value,
+    l = lampUniforms.uLampAt.value;
+  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
+  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
+  l.set(l.x + dx, l.y + dz, l.z, l.w);
+});
 // the lamps of the streets, also for the map of what they shed on the walls (glow.js)
 export const pools = [];
 // ... and the lit shop fronts, x0, y0, x1, y1, how bright, one after the other; null until the map below is baked

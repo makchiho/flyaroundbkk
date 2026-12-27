@@ -67,5 +67,28 @@ for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
     check(ride, 'threw', false, e.stack.split('\n').slice(0, 3).join(' | '));
   }
 }
+{
+  // beside your own car a stranger's passes, and stops: the offer is never the one that drives by, and yours goes first
+  const { V, Tr } = await import('../dev/drive/game.mjs'),
+    { x, z } = play.me,
+    y = play.me.y;
+  V.stands.length = 0;
+  Tr.sim.cars.clear();
+  const mine = V.leave({ id: 'taxi', x: x + 3.2, z, y, a: 0, mine: true }),
+    other = { k: mine.k, x, rx: x, y: -z - 1.6, ry: -z - 1.6, h: y, rh: y, an: 0, v: 4, vr: 0, tone: 0, sd: 0.4, wb: 2.6 };
+  Tr.sim.cars.add(other);
+  const get = () => V.near(x, y, z, 3.9);
+  check('offer', 'is your own car while another drives by', get()?.ride.v === mine);
+  other.v = 0;
+  check('offer', 'is your own car though a stranger stands nearer', get()?.ride.v === mine);
+  V.stands.length = 0;
+  other.v = 1;
+  check('offer', 'is nothing when somebody only drives by', !get());
+  other.v = 0.2;
+  const o = get();
+  check('offer', 'is who has stopped', o?.ride.v === other && V.still(o));
+  other.x = other.rx = x + 30;
+  check('offer', 'is over when it has driven on', !V.still(o));
+}
 console.log(bad ? `${bad} faults` : 'getin ok');
 process.exit(bad ? 1 : 0);
