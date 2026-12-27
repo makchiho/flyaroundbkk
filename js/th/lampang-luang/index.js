@@ -116,7 +116,7 @@ function greatHall(P) {
     g.pop();
   });
   // the altars are parts of their own: nobody sees every lotus of them from the other end of the hall
-  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 4.6, 0.95, 3, 0, 1, (g) => altar(g, 2.6, 1.7, { manner: 'lanna' }))); // prettier-ignore
+  for (const s of [-1, 1]) P.part('altar ' + (s < 0 ? 'left' : 'right') + ' of the tower', { near: 34, close: 2.5 }, (g) => g.at(0.2 + s * 3.75, 0.95, 5, 0, 1, (g) => altar(g, 2.4, 1.7, { manner: 'lanna', attend: false }))); // prettier-ignore
   for (const z of [6, 16, 26]) for (const s of [-1, 1]) P.lamp(s * 3.4, 3.7, z, 0.45, 0xffc478, { spark: false });
   P.lamp(0, 3.4, 8, 0.8, 0xffb458, { spark: false });
 }
