@@ -306,6 +306,39 @@ for (const cut of [
   other.act = null;
   other.with = true;
   assert(go(5, { still: true }).looks > 4.9, 'in a conversation the eyes stay on the other one');
+  // face to face: a greeting, nods while the other one speaks, lips and one gesture while the player does
+  const count = (m, seconds, S = {}) => {
+    const n = { wai: 0, tell: 0, nod: 0, jaw: 0, turn: 0 };
+    for (let t = 0; t < seconds; t += dt) {
+      const r = m.step(dt, at, S, folk);
+      if (r.tell) m.telling = false;
+      for (const k in n) n[k] += k === 'turn' ? Math.abs(r.turn ?? 0) * dt : r[k] ? 1 : 0;
+    }
+    return n;
+  };
+  const m = new Manners(() => 0.5);
+  other.speak = 3;
+  let n = count(m, 3);
+  assert(n.wai === 1 && n.nod > 5 && !n.jaw && !n.tell, `listening: ${JSON.stringify(n)}`);
+  other.speak = 0;
+  m.speaks(2);
+  n = count(m, 3);
+  assert(n.wai === 0 && n.tell === 1 && n.jaw > 20, `speaking: ${JSON.stringify(n)}`);
+  n = count(new Manners(() => 0.5), 3, { still: true });
+  assert(!n.wai && !n.nod && !n.turn, 'on stage only the eyes move');
+  // before a camera: it is looked at and posed for, not when it stands behind, nobody poses with two fingers at a temple
+  folk.minds = [];
+  const poses = (S) => {
+      const q = new Manners(() => 0.5),
+        seen = new Set();
+      for (let t = 0; t < 60; t += dt) seen.add(q.step(dt, at, S, folk).pose);
+      return seen;
+    },
+    front = { x: 0.5, y: 1.5, z: -2 };
+  assert(poses({ camera: front }).has('peace'));
+  assert(!poses({ camera: { ...front, z: 2 } }).has('peace'), 'nobody poses for a camera behind them');
+  const quiet_ = poses({ camera: front, holy: true });
+  assert(quiet_.has('wai') && !quiet_.has('peace') && !quiet_.has('cheer'), 'before a temple');
 }
 // turning on the spot: the legs never cross and the feet come along
 for (const w of [1.5, 3, 5, -5]) {
@@ -317,6 +350,31 @@ for (const w of [1.5, 3, 5, -5]) {
     const [a, b] = [m.feet.ankle(m.feet.L, W), m.feet.ankle(m.feet.R, W)];
     assert(a.p[0] - b.p[0] > 0.06, `turning at ${w}: legs cross, ${(a.p[0] - b.p[0]).toFixed(3)} m`);
     assert(Math.max(Math.abs(a.d), Math.abs(b.d)) < 0.95, `turning at ${w}: a foot is left behind`);
+  }
+}
+// the edge of a neckline never runs back on itself: that is a small dark flap beside the neck
+{
+  const { dressed, measures } = await import('../../js/play/hero/build.js'),
+    { form } = await import('../../js/play/hero/form.js'),
+    { top } = await import('../../js/play/hero/garments.js'),
+    { tailor, rim } = await import('../../js/play/hero/cloth.js'),
+    { lines } = await import('../../js/play/hero/mesh.js'),
+    { OUTFITS, cut } = await import('../../js/play/hero/wardrobe.js');
+  for (const o of OUTFITS) {
+    const look = dressed(cut(o.look)),
+      { b, at } = measures(look);
+    if (look.dress) continue;
+    const g = top(form(b, at), at, look.top.cut),
+      st = g.step * 1.4,
+      m = tailor(g, lines(-0.66, 0.66, st), lines(0, 1.52, st), lines(-0.36, 0.42, st), 1),
+      next = rim(m),
+      way = (i, j) => [0, 1, 2].map((k) => m.P[j * 3 + k] - m.P[i * 3 + k]);
+    for (const [i, j] of next) {
+      if (m.P[i * 3 + 1] < 1.36 || Math.abs(m.P[i * 3]) > 0.15 || !next.has(j)) continue;
+      const u = way(i, j),
+        v = way(j, next.get(j));
+      assert(u[0] * v[0] + u[1] * v[1] + u[2] * v[2] > 0, `${o.id}: the neckline runs back on itself`);
+    }
   }
 }
 console.log('hero ok');

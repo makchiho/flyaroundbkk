@@ -20,7 +20,8 @@ const bare = new Uint8Array(32);
 bare[KIND.water] = bare[25] = bare[26] = 1;
 export const stat = { squares: 0, tris: 0 };
 const rings = [],
-  up = v(0);
+  up = v(0),
+  south = v(0); // 1 in the south, where it rains all year and the woods are never dry (as js/land/woods.js has it)
 // one square: hills on a grid, blades as strips that end in a point
 function square({ hills, blades, bits }) {
   const n = bits * 2 + 1,
@@ -73,6 +74,7 @@ export function init({ E, own, phone, lite }) {
           uRing: v(new THREE.Vector4(...d)),
           uHill: v(new THREE.Vector4(ring.side / ring.hills, ring.blades, ring.broad, 0.001)),
           uLandY: up,
+          uSouth: south,
         },
         { side: 2 },
       ),
@@ -100,6 +102,7 @@ const grows = (E, N, s) => {
 const span = [0, 0];
 export function draw({ camera, high, sees, px }) {
   up.value = camera.position.y - high;
+  south.value = Math.max(0, Math.min(1, (-160000 + camera.position.z + O.z) / 120000));
   stat.squares = stat.tris = 0;
   for (const r of rings) {
     const s = r.side,

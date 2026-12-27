@@ -2,6 +2,7 @@
 //   id, label: { th, en }, cars: how many
 //   where(time, i)   -> { p: [x, y, z], turn: degrees, stop: index of the stop where it stands, or -1 }: a pure function of the clock, in metres of the place
 //   cabin            as the `model` of a carriage in ride.js, x forward (the -z of the car as the place draws it), z to its right; back: how far off one sees it from outside
+//                    sit: true if one sits down on getting on
 //   stops: [{ th, en, door: x of the door there, out: [x, y, z] of the place where one steps out, yaw: degrees of the place one looks to then }]
 //   t                the time for which the place has drawn its cars in this frame (it writes that down in its tick, which comes before the player's
 //                    step). The rider is put where the car was drawn: some milliseconds apart, one would tremble in the other
@@ -87,7 +88,7 @@ play.use('lift', (m, reach) => {
     en: 'Get on',
     th: 'ขึ้น',
     say: { en: `Get on: ${ride.label.en} to ${to.en}`, th: `ขึ้น${ride.label.th} ไป${to.th}` },
-    go: () => aboard(trip(P, ride, i), { part: 0, x: s.door * 0.8, z: 0, keep: true }),
+    go: () => aboard(trip(P, ride, i), { part: 0, x: s.door * 0.8, z: 0, keep: !ride.cabin.sit, seat: ride.cabin.sit }),
   };
 });
 // nobody walks through a car, but whoever rides in it is not pushed out

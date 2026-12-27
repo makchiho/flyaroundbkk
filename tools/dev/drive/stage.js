@@ -155,6 +155,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     let past = 0; // to the right: room given to what stands at the side
     for (const b of play.vehicles.solids(me.x, me.z, 40)) {
       if (b.id === state_().stand) continue;
+      if (b.y1 < me.y - 1 || b.y0 > me.y + 3) continue; // on the street below, or on the road above
       if (b.ride?.from === 'parked' || b.ride?.from === 'stand') {
         // how it lies to the way ahead, not to the nose
         const A = P(w, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z)))),
