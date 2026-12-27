@@ -99,7 +99,7 @@ function build(key, v, q) {
   const c = Math.cos(q.out),
     s = Math.sin(q.out),
     h = level(q.E, q.N),
-    ground = Math.max(0.7, land.at(q.E0 - c * 4 - O.x, -(q.N0 - s * 4) - O.z) - h),
+    ground = Math.max(0.7, (q.land ?? land.at(q.E0 - c * 4 - O.x, -(q.N0 - s * 4) - O.z)) - h),
     // the side the boat lies on; z of the model runs towards the land
     z = q.jetty + (v.kind === 'car' ? 0 : HEAD),
     e = q.E0 + c * z - s * q.berth * BERTH,
