@@ -2,11 +2,11 @@
 // The beaches themselves are the land's (js/th/beach) and the houses behind the shops the map's. The single shops and their names are made up.
 import { granite, block, boulder, over, strewn } from '../granite.js';
 import { within } from '../karst-field.js';
-import { fleet, lane, bulbs, walkway, keepers, inShop } from '../andaman.js';
-import { barbecue } from '../hua-hin-night/index.js';
+import { fleet, lane, bulbs, walkway, keepers } from '../andaman.js';
+import { wares } from '../andaman-wares.js';
 import { place, STREET, SIDE, KRA, USEN } from './place.js';
 export { place };
-const { floor, max, sin, atan2, hypot, PI } = Math;
+const { max, sin, atan2, hypot, PI } = Math;
 const SHAPES = [3, 14, 21].map(block);
 // n places along a line, evenly: f(x, z, ux, uz, i)
 const along = (L, n, f) => {
@@ -18,23 +18,6 @@ const along = (L, n, f) => {
     return f(L[k][0] + u * t, L[k][1] + v * t, u, v, i);
   });
 };
-// crushed ice in a tray on legs, and what the boats brought: red snapper, mackerel, prawns, squid
-function tray(g) {
-  g.ink('steel', 0xb0b4b8, { age: 0.3 }).box(0, 0.62, 0, 1.9, 0.2, 0.78, { under: true });
-  if (!g.fine) return;
-  g.both((g) => g.box(0.88, 0, 0.32, 0.05, 0.62, 0.05).box(0.88, 0, -0.32, 0.05, 0.62, 0.05));
-  g.solid(false).ink('plain', 0xe4eef2, { glow: 0.15 }).flat([[-0.9, -0.34], [0.9, -0.34], [0.9, 0.34], [-0.9, 0.34]], 0.825); // prettier-ignore
-  for (let i = 0; i < 13; i++) {
-    const x = -0.78 + i * 0.13, k = floor(i / 3.4); // prettier-ignore
-    if (k < 2) {
-      g.ink('glaze', k ? 0x7f929c : 0xc65f50).ball(x, 0.86, 0.03, 0.05, 0.04, 0.2, g.close ? 12 : 7);
-      g.quad([x - 0.012, 0.86, -0.15], [x + 0.012, 0.86, -0.15], [x + 0.06, 0.87, -0.27], [x - 0.06, 0.87, -0.27]);
-    } else
-      for (const z of [-0.22, -0.07, 0.08, 0.23])
-        g.ink('glaze', k === 2 ? 0xe0906c : 0xe2d6da).ball(x, 0.85, z, 0.045, 0.028, 0.07, 6);
-  }
-  g.solid(true);
-}
 export function build(P) {
   P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5, stain: 1, lichen: 1 }) });
   const y = (x, z) => P.ground(x, z),
@@ -43,11 +26,9 @@ export function build(P) {
   P.part('street', { near: 160, close: 0 }, (g) =>
     P.path(g, STREET, 4.6, { mat: 'brick', colour: 0xb08a72, lift: 0.05, step: 2.5 }),
   );
-  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.16 }); // prettier-ignore
-  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.2 });
-  const kitchens = shops.filter((q) => q[3] === 'food');
-  P.copies('catch', { near: 26, close: 5, far: 130, solid: true }, tray, kitchens.map((q) => inShop(q, -q[4] * 0.2, 0.42, 0, y))); // prettier-ignore
-  P.copies('grills', { near: 26, close: 5, far: 70, solid: true }, (g) => g.fine && barbecue(g), kitchens.map((q) => inShop(q, q[4] * 0.32, 0.4, 0, y))); // prettier-ignore
+  const shops = lane(P, 'shops', STREET, { off: 3.1, seed: 44, y, w: [5, 8], d: 5.4, fill: 0.95, piece: 60, skip: [[0, 9]], open: SIDE, night: 0.08 }); // prettier-ignore
+  bulbs(P, 'bulbs', [STREET.slice(1)], { y, h: 4.1, zig: 2.5, every: 9, light: 0.1 });
+  wares(P, shops, { y });
   keepers(P, shops, { y });
   P.part('gate', { near: 220 }, (g) => {
     const [x, z] = [36, 172];
@@ -103,7 +84,7 @@ export function build(P) {
   );
   // ---- people ----
   P.walk(STREET, { width: 3.4, perMetre: 0.07, who: 'beach', hours: [7, 17] });
-  P.walk(STREET, { width: 3.6, perMetre: 0.26, hours: [17, 23.5] });
+  P.walk(STREET, { width: 3.6, perMetre: 0.75, hours: [17, 23.5] });
   P.walk([from - 12, from + 20, end].map((d) => { const [x, z] = on(d, 0); return [x, max(0.6, y(x, z)), z]; }), { width: 1.4, perMetre: 0.12, who: 'beach', hours: [7, 18.5] }); // prettier-ignore
   {
     const [x, z] = on(from, 0);

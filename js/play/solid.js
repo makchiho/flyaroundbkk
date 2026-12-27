@@ -321,7 +321,9 @@ function each(source, list, open) {
     const b = source.home(k);
     at.get(b)?.add(k) || at.set(b, new Set([k]));
   }
-  for (const [b, houses] of at) if (source.blocks.has(b)) hollow(source.blocks.get(b), houses, open);
+  for (const [b, houses] of at)
+    if (b === undefined) for (const q of source.blocks.values()) hollow(q, houses, open);
+    else if (source.blocks.has(b)) hollow(source.blocks.get(b), houses, open);
 }
 const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);

@@ -1,7 +1,7 @@
 // Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
 // turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
 import { christen } from './names.js';
-import { S1, S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
+import { DINE, S1, S2, form, read, readPoly, REAR, rings, seedOf, Streets, Plan } from './rules.js';
 export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
 const FAR = 9; // how far we look for the next house
 const lin = (v) => v ** 2.2;
@@ -177,7 +177,7 @@ export class Survey {
         f = form(k, st, s, L, W, b[i + 1] / 20);
       const walls = [[c, -n, L, W], [-c, n, L, W], [n, c, W, L], [-n, -c, W, L]].map(([nx, nz, d, l], face) => this.wall(x + (nx * d) / 2, z + (nz * d) / 2, nx, nz, l, face, fronts < 0 || !!((fronts >> face) & 1))); // prettier-ignore
       for (const w of walls) w.rear = !w.front && (walls[w.face ^ 1].front || w.l > REAR);
-      out.push({ k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
+      out.push({ id: i, k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
     }
     for (const o of polys) {
       const v = o.ring[0],
@@ -186,11 +186,13 @@ export class Survey {
         H = A[v * 5 + 4],
         walls = o.walls.map(([x, z, nx, nz], i) => this.wall(x, z, nx, nz, A[(v + i * 4) * 5 + 1], 0, !!readPoly(A[(v + i * 4) * 5 + 3]).front)); // prettier-ignore
       for (const w of walls) w.rear = !w.front && w.l > REAR;
-      out.push({ k, st, s, reg: region, H, f: { hr: 0, rl: 0.5, ov: 0, par: 0, wt: H, H, foot: 0 }, x: o.x, y: poly.ag ? poly.ag[v * 2] : 0, z: o.z, yaw: 0, L: o.L, W: o.W, drop: poly.ag ? poly.ag[v * 2 + 1] % 64 : 0, rc: colour(A[v * 5 + 2]), walls, tris: o.tris }); // prettier-ignore
+      out.push({ id: -1 - v, k, st, s, reg: region, H, f: { hr: 0, rl: 0.5, ov: 0, par: 0, wt: H, H, foot: 0 }, x: o.x, y: poly.ag ? poly.ag[v * 2] : 0, z: o.z, yaw: 0, L: o.L, W: o.W, drop: poly.ag ? poly.ag[v * 2 + 1] % 64 : 0, rc: colour(A[v * 5 + 2]), walls, tris: o.tris }); // prettier-ignore
     }
+    const { dine = [] } = this.D;
     for (const h of out) {
       h.town = this.town(h.x, h.z);
       if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BAR)) h.name = this.names().get(h.x + '_' + h.z) ?? -1;
+      if (h.name !== undefined) for (let i = 0; i < dine.length; i += DINE) if (dine[i] === h.id) h.dine = h.walls[dine[i + 1]];
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);

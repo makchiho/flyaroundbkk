@@ -44,7 +44,7 @@ export class Soup {
         hi = Math.max(y0, y1, y2);
       if (up > 0.6) {
         // the underside of something counts too: many shapes are drawn from both sides, and the way round is not always right
-        if (l < (lo > HIGH ? 1 : 0.03)) continue;
+        if (l < (lo > HIGH && !names.step?.has(kind) ? 1 : 0.03)) continue; // steps count at any height
         F.push(p[a], y0, p[a + 2], p[b], y1, p[b + 2], p[c], y2, p[c + 2]);
         K.push(
           names.wood?.has(kind) ? 1 : names.metal?.has(kind) ? 2 : names.grass?.has(kind) ? 3 : names.sand?.has(kind) ? 4 : 0,

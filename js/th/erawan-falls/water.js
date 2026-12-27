@@ -123,7 +123,7 @@ float carp(vec2 q, float way, float beat, float soft) {
       float thick = vX.x * (1.66 - .12 * high * min(fell, 1.6)) + (body - .5) * mix(3.0, 2.1, high * min(fell, 1.)) + (pulse - .5) * .7 - .62 + burst * (.35 + (puff - .5) * 1.4);
       thick = mix(thick, vX.x * (.32 + .55 * burst) + (drops - .5) * 2.4 + (strand - .5) * 1.7 - .42 + .12 * min(quick, 3.), loose);
       thick = thick * side - (1. - side) * .5;
-      float on = smoothstep(.0, .62, thick) * mix(.96, .5, loose);
+      float on = smoothstep(.08, .52, thick) * mix(.96, .5, loose);
       if (on <= g0) discard;
       // glassy green where it is thin and still whole, white where there is air in it
       float air = clamp(smoothstep(.0, .22, fell) * .55 + smoothstep(.25, 1.2, thick) * .35 + burst * .8 + loose + (fine - .5) * .7, 0., 1.);
@@ -140,7 +140,8 @@ float carp(vec2 q, float way, float beat, float soft) {
       float a = nz((q + k) * .33, lod).r * .55 + nz((q.yx - k) * .8 + t * .05, lod).g * .45, cell = fold(nz((q + k) * .24 + 7., lod).b);
       float boil = nz(vec2(vW.x * .7, vW.y * .7) + vec2(sin(t * 1.3), cos(t * 1.1)) * .12, lod).g;
       float thick = vX.x * vX.x * 1.7 + (a - .5) * 2.2 + (cell - .6) * 1.1 * (1. - vX.x) - .55 + (boil - .5) * vX.x;
-      if (smoothstep(0., .5, thick) * smoothstep(.0, .12, vX.x) * .95 <= g0) discard;
+      // a crisp lace, never a scatter of dots: on moving water the antialiasing remembers two or three frames only
+      if (smoothstep(.16, .34, thick) * smoothstep(.05, .12, vX.x) <= g0) discard;
       alb = mix(vec3(.72, .84, .80), vec3(.97, .98, .97), smoothstep(.1, .9, thick));
       N = normalize(vec3((a - .5) * 1.2, 1., (boil - .5) * 1.2));
       ro = .6;
@@ -150,17 +151,22 @@ float carp(vec2 q, float way, float beat, float soft) {
     } else {
       // spray and air: hardly anything of each sheet, and only where the light of the sun comes through
       vec3 V = normalize(uCam - vP);
+      // where one looks through them into the pool they are left out: each dot before moving water would stay a dot (see the foam)
+      float pooled = max(vW.y, 0.) * length(V.xz) / max(V.y, 1e-3), dry = V.y <= 0. ? 1. : smoothstep(rate < .65 ? 1.5 : 7., rate < .65 ? 3.5 : 14., pooled);
+      if (dry <= 0.) discard;
       float face = smoothstep(.12, .55, abs(dot(V, normalize(mat3(modelMatrix) * vN)))), sh = shadow(vP, vec3(0.)), a;
       if (rate < .65) {
         float n = nz(vec2(vW.x * .10 + seed, vW.y * .10 - t * .035), 1.).r * .6 + nz(vec2(vW.x * .29 - t * .02, vW.y * .23 - t * .07 + seed), 1.).g * .4;
-        a = vX.x * smoothstep(.22, .70, n) * .62 * face;
+        a = max(vX.x * smoothstep(.22, .70, n) * .66 * face - .05, 0.); // a dot here and there would never become a haze
         soft = uSkyCol * 1.05 + uSunCol * (sh * .42 + max(uSun.y, 0.) * .24);
       } else {
         float n = nz(vL.xy * .05 + vec2(t * .006, seed), 1.).g, ahead = pow(max(dot(-V, uSun), 0.), 4.);
-        a = vX.x * (.03 + .10 * smoothstep(.35, .7, n)) * face * smoothstep(3., 9., dist) * sh;
-        soft = uSunCol * (.22 + 1.1 * ahead) + uSkyCol * .2;
+        // the leaves cut the light into shafts by their own shadow; they are strongest in the damp of the morning and when the sun is low
+        float low = mix(.45, 1., smoothstep(.80, .30, uSun.y));
+        a = max(vX.x * (.03 + .24 * smoothstep(.30, .65, n)) * face * smoothstep(3., 9., dist) * sh * low - .015, 0.);
+        soft = uSunCol * (.30 + 1.1 * ahead) + uSkyCol * .2;
       }
-      if (a * (1. - uNight) <= g0) discard;
+      if (a * dry * (1. - uNight) <= g0) discard;
       gl_FragColor = vec4(soft * mix(vec3(1.), vec3(.86, 1., .82), step(.65, rate)), 1.); // not .98: the antialiasing needs many frames to make a haze of the dots
       return;
     }
@@ -173,7 +179,9 @@ float carp(vec2 q, float way, float beat, float soft) {
     vec2 ua = vec2(vL.x + bent, vL.y), ub = vec2(vL.z + bent + 31., vL.y);
     vec4 hang = mix(nz(vec2(ua.x * .20, ua.y * .030 + .3), lod), nz(vec2(ub.x * .20, ub.y * .030 + .3), lod), side),
          fine = mix(nz(vec2(ua.x * .83, ua.y * .16), lod), nz(vec2(ub.x * .83, ub.y * .16), lod), side),
-         grain = nz(mix(vL.xz, mix(ua, ub, side), steep) * .55, lod), pit = nz(mix(vL.xz, mix(ua, ub, side), steep) * 1.7, lod + 1.);
+         // from above and from the side: what the three show is mixed, never the places where they look, or every bend of the rock is full of lines
+         grain = mix(nz(vL.xz * .55, lod), mix(nz(ua * .55, lod), nz(ub * .55, lod), side), steep),
+         pit = mix(nz(vL.xz * 1.7, lod + 1.), mix(nz(ua * 1.7, lod + 1.), nz(ub * 1.7, lod + 1.), side), steep);
     float drape = hang.r * .6 + fine.g * .4;
     slope = slope * .10 + vec2((fine.r - .5) * 1.1 + (hang.g - .5) * .8, (grain.g - .5) * .6) * mix(.35, 1., steep) + (pit.rg - .5) * .5;
     vec3 young = mix(vec3(.56, .47, .32), vec3(.84, .78, .64), drape), aged = mix(vec3(.17, .165, .145), vec3(.44, .41, .34), drape);

@@ -2,15 +2,16 @@
 // signs. Everything is worked out from the building data around the camera, a small chunk of the map at a time, and drawn as instanced
 // props. The painted part of each front (js/shade/low.js) uses the same layout sums, so the pieces land where the wall expects them.
 import * as THREE from 'three';
-import { G, GX, GY, S, Q, alt } from '../engine.js';
-import { hooks, later, spent } from '../hooks.js';
+import { G, GX, GY, S, Q, alt, renderer } from '../engine.js';
+import { hooks, later, spent, unseen } from '../hooks.js';
 import { O } from '../land/frame.js';
+import { land } from '../land/index.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
-import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
+import { read, readPoly, form, seedOf, shops, REAR, DINE, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
-import { NINE, ACROSS, DOWN, LOW } from './boardgrid.js';
+import { NINE, ACROSS, DOWN, LOW, WIDTH, WIDES } from './boardgrid.js';
 import { TOWN } from '../th/roadside/catalog.js';
 import * as solid from '../play/solid.js';
 
@@ -28,7 +29,7 @@ const signTex = sheet(2048, 2560),
   roomTex = sheet(2048, 1024);
 G.tBoard = { value: signTex };
 G.tShop = { value: roomTex };
-function paint(t, jobs) {
+function paint(t, jobs, after) {
   const c = document.createElement('canvas');
   [c.width, c.height] = t.size_;
   const x = c.getContext('2d');
@@ -38,7 +39,61 @@ function paint(t, jobs) {
     t.dispose();
     t.image = c;
     spent(t);
+    after?.(t.image.width / 2048);
   });
+}
+// The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on
+// a sheet of their own: a canvas that is copied onto itself is doubled whole for every single copy.
+const few = (c) => {
+  const one = document.createElement('canvas').getContext('2d'),
+    k = signTex.size_[0] / 2048,
+    jobs = signJobs(one),
+    at = (i) => [(i % ACROSS) * WIDTH, Math.floor(i / ACROSS) * HIGH],
+    firsts = [...Array(WIDES).keys()].filter((i) => i % NINE < 3),
+    spot = (i) => at(Math.floor(i / NINE) * 3 + (i % 3)); // where the design that stands for sign i is painted
+  [one.canvas.width, one.canvas.height] = [2048 * k, Math.ceil((firsts.length / ACROSS) * HIGH * k)];
+  return [
+    ...firsts.map((i) => () => {
+      const [x, y] = spot(i),
+        [x0, y0] = at(i);
+      one.setTransform(k, 0, 0, k, (x - x0) * k, (y - y0) * k);
+      jobs[i]();
+    }),
+    () => {
+      for (let i = 0; i < WIDES; i++) c.drawImage(one.canvas, ...[...spot(i), WIDTH, HIGH].map((q) => q * k), ...at(i), WIDTH, HIGH);
+      one.canvas.width = one.canvas.height = 0;
+    },
+    ...signJobs(c).slice(WIDES),
+  ];
+};
+// ... and then all of them come in strips of three rows, which are whole pixels on every sheet; k: its size against the one they are drawn for
+const HIGH = WIDTH / 4,
+  ROWS = 3;
+function rest(k) {
+  const h = HIGH * ROWS,
+    big = Math.max(1, k); // a small sheet is painted large and brought down, as the first one is: finer letters
+  for (let y = 0; y < WIDES / ACROSS; y += ROWS) {
+    const c = document.createElement('canvas').getContext('2d'),
+      jobs = signJobs(c).slice(y * ACROSS, (y + ROWS) * ACROSS);
+    unseen(() => {
+      [c.canvas.width, c.canvas.height] = [2048 * big, Math.round(h * big)];
+      c.setTransform(big, 0, 0, big, 0, -y * HIGH * big);
+    });
+    for (const j of jobs) unseen(j);
+    unseen(() => {
+      let from = c.canvas;
+      if (k < big) {
+        from = Object.assign(document.createElement('canvas'), { width: 2048 * k, height: Math.round(h * k) });
+        const g = from.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(c.canvas, 0, 0, from.width, from.height);
+      }
+      const t = new THREE.CanvasTexture(from);
+      renderer.copyTextureToTexture(t, signTex, null, new THREE.Vector2(0, Math.round(y * HIGH * k)));
+      t.dispose();
+      c.canvas.width = c.canvas.height = from.width = from.height = 0;
+    });
+  }
 }
 
 // ---- one shader for all the small things; the material number is aM ----
@@ -217,7 +272,7 @@ void main() {
   vQ = vec2(position.x * (iB.x + 1.6), position.z * iB.z);
   vP = iA.xyz + vec3(t.x * vQ.x + n.x * vQ.y, 0., t.y * vQ.x + n.y * vQ.y);
   float fade = 1. - smoothstep(uRange * .7, uRange, length(iA.xyz - uEye));
-  vS = vec4(iB.w, opn * fade, iB.x, iC.w);
+  vS = vec4(iB.w, opn * fade * iB.y, iB.x, iC.w);  // iB.y: how strong
   vT = n;
   gl_Position = opn * fade * uNight < .01 ? vec4(2.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
@@ -230,11 +285,12 @@ flat varying vec4 vS;
 flat varying vec2 vT;
 void main() {
   float ty = vS.x, hw = vS.z * .5;
-  vec3 c = ty == 2. ? vec3(1., .66, .22) : ty == 14. ? vec3(.62, .16, .46) : ty == 10. || ty == 7. ? vec3(1., .62, .28) : vS.w < .3 ? vec3(.80, .95, .92) : vec3(1., .78, .46);
-  float a = exp(-vQ.y * .75) * smoothstep(hw + .8, hw - .7, abs(vQ.x)) * smoothstep(4.5, 3., vQ.y);
+  bool pool = ty > 15.5;  // 16: under lamps on a wire, soft on all sides, no doorway behind it
+  vec3 c = ty == 2. ? vec3(1., .66, .22) : ty == 14. ? vec3(.62, .16, .46) : ty == 10. || ty == 7. || pool ? vec3(1., .62, .28) : vS.w < .3 ? vec3(.80, .95, .92) : vec3(1., .78, .46);
+  float a = (pool ? smoothstep(0., 1.8, vQ.y) : exp(-vQ.y * .75)) * smoothstep(hw + .8, hw - .7, abs(vQ.x)) * smoothstep(4.5, pool ? 2.6 : 3., vQ.y);
   vec4 n = ns(vP.xz * .23), m = ns(vP.xz * .9);
   vec3 o = c * a * .11 * (.8 + .4 * n.r);
-  if (uWet > .02) {
+  if (uWet > .02 && !pool) {
     vec3 V = normalize(uCam - vP), R = vec3(-V.x, V.y, -V.z);
     R = normalize(R + vec3(n.r - .5, 0., n.g - .5) * .10 + vec3(m.r - .5, 0., m.g - .5) * .06);
     float rn = dot(R.xz, vT);
@@ -1008,6 +1064,10 @@ class Grid {
 const NCH = 5,
   CH = S / NCH; // a cell is dressed in 25 chunks of 250 m
 const known = new Map(); // cell key -> { cell, D, chunks, grid, roads, done }
+const chunkOf = (cell, x, z) => {
+  const at = (v) => Math.min(NCH - 1, Math.max(0, Math.floor(v / CH)));
+  return at(-(GY + cell.cy * S) - z) * NCH + at(x - GX - cell.cx * S);
+};
 function survey(r) {
   const { cell, D } = r,
     x0 = GX + cell.cx * S,
@@ -1015,9 +1075,7 @@ function survey(r) {
   r.chunks = Array.from({ length: NCH * NCH }, () => []);
   r.grid = new Grid(20);
   for (const b of buildings(cell, D)) {
-    const i = Math.min(NCH - 1, Math.max(0, Math.floor((b.x - x0) / CH))),
-      j = Math.min(NCH - 1, Math.max(0, Math.floor((z1 - b.z) / CH)));
-    r.chunks[j * NCH + i].push(b);
+    r.chunks[chunkOf(cell, b.x, b.z)].push(b);
     if (b.poly) {
       const X = b.walls.flatMap((w) => [w.A[0], w.B[0]]),
         Z = b.walls.flatMap((w) => [w.A[1], w.B[1]]);
@@ -1537,7 +1595,22 @@ function dress(r, i) {
     // what was put up for a house on a hill goes up there with it
     if (b.y) for (const k in prop) for (let q = was[k] + 1; q < out[k].length; q += 12) out[k][q] += b.y;
   }
-  for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]));
+  // the light of the lamps over the tables a guest house sets on the sand: dine() in js/th/houses/rules.js, dinner() in beach.js there
+  const { dine = [] } = r.D;
+  for (let q = 0; q < dine.length; q += DINE) {
+    const [, , u, v, nx, nz, l] = dine.subarray(q, q + DINE),
+      w = Math.min(l, 15) - 1;
+    if (chunkOf(r.cell, r.cell.mid.x + u, r.cell.mid.z + v) !== i) continue;
+    // in small pieces, each on the ground where it lies
+    for (const d of [-0.6, 1.8, 4.2])
+      for (const e of [-w / 3, 0, w / 3]) {
+        const x = r.cell.mid.x + u + nx * d + nz * e,
+          z = r.cell.mid.z + v + nz * d - nx * e;
+        out.spill.push(x, land.at(x + nx * 2.2, z + nz * 2.2) + 0.14, z, Math.atan2(nx, nz), w / 3, 0.3, 4.5, 16, 1, 1, 1, 0.1);
+      }
+  }
+  // the frame in so many words: props.js takes a key of this form for something made by hand in Bangkok's metres, and in the country nothing was drawn
+  for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]), [O.x, O.z]);
   (r.rails ??= [])[i] = rails(r.cell.mid, out);
   // where goods stand on the pavement, x and z of their middles from the middle of the cell
   const goods = ((r.goods ??= [])[i] = []);
@@ -1645,7 +1718,8 @@ export async function init(ctx) {
   if (small) far = near * 0.6;
   else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {
-    paint(signTex, signJobs);
+    if (still) paint(signTex, signJobs);
+    else paint(signTex, few, rest);
     paint(roomTex, roomJobs);
   });
   if (still) await ready;

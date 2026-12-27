@@ -480,6 +480,8 @@ void main() {
     float back = max(dot(-Nw, uSun), 0.);
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
+  // paper: the side turned from the sun is lit from within. Its own far wall is not in the way: the shadow is asked for half a metre towards the sun
+  if (IS(${KIND.lamp}.) && uSunCol.r > 1e-4) c += vC.rgb * vC.rgb * uSunCol * (.05 + .16 * max(dot(-Nw, uSun), 0.)) * shadow(vP + uSun * .5, uSun);
   vec3 V = normalize(uCam - vP), Rv = reflect(-V, Nw);
   if (me > .5) {
     // the engine's mirror of the sky ends in a hard line at the horizon, fit for glass and chrome. On leaf beaten by hand sky and land melt
