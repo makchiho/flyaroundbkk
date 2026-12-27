@@ -324,6 +324,7 @@ export function* build(P) {
   }; // prettier-ignore
   const SETS = [{ ...FRUIT, ...ROUND }, { ...FRUIT, ...late, ...down }, NIGHT].map((S) => Object.entries(S).flatMap(([nest, L]) => L.map(([x, y, z], i) => ({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })))); // prettier-ignore
   for (const o of SETS[0]) P.point(o);
+  by([-1.4, -0.7, 0, 0.7, 1.4].flatMap((r) => [[r, 0.38], [r, -0.55]]), 0.36).forEach(([x, y, z], i) => P.point({ id: `feast-${i}`, name: '', local: '', x, y, z, r: 0.35, kind: 'feast', from: 7, to: 17.5 })); // prettier-ignore
   // js/th/animals reads the places anew when their number changes, and the troop is then at once where it belongs: only while nobody is near enough to see it
   let now = 0, first = true; // prettier-ignore
   P.tick((dt, eye, time, h) => {

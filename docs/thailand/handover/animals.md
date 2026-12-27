@@ -15,6 +15,8 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `swarm.js` | small and many: birds, bats, butterflies, fish, glow points. Three herds, four draw calls |
 | `habitat.js` | `KIND` table: who lives on what ground, when they do what. `settle` a square of 128 m, `plan` its places, `where` is member m at second T. Pure |
 | `sites.js` | known places by lon, lat: parks, elephants, macaques, fireflies, bat caves, swallow roosts, flying foxes, catfish piers, reefs, dolphins, whale sharks |
+| `meal.js` | Macaques at laid out fruit: what is within reach of a perch, and by the common clock who reaches, eats, rests or runs off. Pure |
+| `pieces.js` | The pieces in hands and mouths: one call, up to 40 |
 | `life.js` | `Beast`: follows `where`, answers to the player, vehicles, food; posture, gaze, tail, ears, blinking. Pure |
 | `flocks.js`, `swimmers.js` | paths of all that stays in the air or in the water, functions of the clock |
 | `reef.js` | corals: nine sorts, giant clams and rubble (boulder, brain, plates in tiers, sponge, leaves, fans, staghorn, soft, cauliflower), five draw calls, only near a reef; relief and colour in the shader by metres, growth on every large boulder; small fish that keep to one coral each, and over at most two large heads near by a cloud of small orange ones. Heads, plates and clams from 0.35 m are solid (`solid.add('reef:…')`); branches, leaves and fans shrink away from an eye that swims into them. Which corals are drawn is worked out aside in pieces of 0.25 ms a frame (`choose`) and shown all at once. Among corals the free camera gets `camera.closest` 0.121, or it cuts branches open below half a metre; one that is set already (the player's) is left alone. Colours get red back with the length of the way through water, so that a reef from 15 m is brown, ochre and violet |
@@ -120,7 +122,7 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 
 ## Who waits for whom
 - From us: `missions` and `hud` can use `play.animals` (feeding, photographs). Neither does yet.
-- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them; every macaque has one of its own.
+- `ayutthaya`: Phra Prang Sam Yot offers 24 points of kind `perch`; `sites()` in `index.js` reads them; every macaque has one of its own. Its table of fruit gives ten points of kind `feast` (meal.js; `animals-feast.jpg`). Not solved: two that reach at once may pass through each other.
 - `sound`: names from `js/sound/names.md` are played through `mod/sound.js`; not heard.
 - `people`, `drive`: vehicles of the player are avoided through `play.movers`.
 

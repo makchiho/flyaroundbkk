@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { land } from '../../land/index.js';
 import { O, geo, frameOf } from '../../land/frame.js';
 import * as show from './show.js';
+import * as pieces from './pieces.js';
 import * as swarm from './swarm.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { Feet } from './gait.js';
@@ -22,6 +23,7 @@ E.renderer.clear();
 E.G.tCover.value = open.depthTexture;
 E.resize(innerWidth, innerHeight);
 show.init();
+pieces.init();
 // flat dry ground to stand on
 {
   const g = new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2);
@@ -89,15 +91,18 @@ export async function put(L) {
 }
 function draw() {
   show.begin(E.camera);
+  pieces.begin(E.camera);
   for (const a of herd) {
     const px = show.size(a.c.K, a.x, a.y, a.z, a.scale),
       r = show.room();
     if (!r) break;
     a.rig.solve(a.p, a.yaw, 0, 0, a.rel || null, r[0], r[1]);
     const F = Array.from({ length: 12 }, (_, i) => a.rig.legs?.[Math.floor(i / 3)]?.D?.[i % 3] ?? 9);
+    if (a.fruit) pieces.hold(a, a.rig, a.scale, a.fruit, a.left ?? 1, [0.78, 0.4, 0.03], 0.3);
     show.add(a.c, a, r[2], a.lod !== undefined ? [1000, 200, 20][a.lod] : px, F);
   }
   show.end();
+  pieces.end();
 }
 export async function shot({ yaw = 0, pit = 10, dist = 3, y = 0.3, x = 0, z = 0, h, fov = 30, n = 5 } = {}) {
   if (h) E.setHour(h);
