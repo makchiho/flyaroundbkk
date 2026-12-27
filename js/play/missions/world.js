@@ -260,7 +260,7 @@ function move(to, o = {}) {
     return sense(0);
   }
   const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
-  named = id ? o.ride : null;
+  named = lent = id ? o.ride : null;
   soared = 0;
   if (o.ride === 'paramotor' && wings) {
     // under the wing: up there where one was, or with both feet on the grass
@@ -268,6 +268,14 @@ function move(to, o = {}) {
       y = p.up > 6 ? g + max(p.up, 40) : g;
     play.enter('wing', { kind: 'paramotor', again: true, x, y, z, yaw, speed: p.up > 6 ? 10 : 0, power: p.up > 6 ? 0.5 : 0 });
     return sense(0);
+  }
+  // just here and nowhere else, where the next street would be the wrong place: on a stand of its own
+  if (p.exact && id && veh && solid.ready(x, z)) {
+    const stand = veh.leave({ id, x, z, y: high(p.E, p.N), a: PI / 2 - yaw, mine: true, look: PAINT[o.ride] });
+    if (play.mode === 'drive') play.enter('foot', { x, z, y: stand.y, yaw, sudden: true, again: true });
+    play.enter('drive', { ride: { from: 'stand', v: stand, id }, sudden: true, again: true });
+    [me.E, me.N] = [p.E, p.N];
+    return;
   }
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
@@ -318,6 +326,7 @@ W.beasts = (steps) => {
   const t = JSON.stringify(steps);
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
   if (t.includes('"glasses"') && t.includes('"monkey"')) setTimeout(() => things.wear('glasses', null, true), 1500);
   if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
@@ -498,6 +507,7 @@ function stools() {
 }
 
 // ---- vehicles that wait, and those that drive ahead ----
+let lent = null; // what one was put into, until it is known as the one of the story
 const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
   movers = new Map();
 function vehicle(name, ride, place) {
@@ -532,6 +542,15 @@ function whereCar(name) {
 // they are put there once the ground is
 function park() {
   if (!veh) return;
+  // put into the seat of a new one: that is the one of the story now, and the old one does not stay behind in the ditch
+  if (lent && play.mode === 'drive' && play.ride?.stand) {
+    const c = [...cars.values()].reverse().find((c) => c.ride === lent && !c.wing);
+    if (c && c.stand !== play.ride.stand) {
+      if (c.stand) gone(c.stand);
+      c.stand = play.ride.stand;
+    }
+    lent = null;
+  }
   for (const c of cars.values()) {
     if (c.wing) {
       if (!wings) wing_();

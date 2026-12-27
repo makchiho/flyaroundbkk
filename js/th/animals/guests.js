@@ -19,7 +19,7 @@ let count = 0;
 // country: (x, z) of the scene -> [E, N]
 export function guest(o, country) {
   const K = KIND[o.kind];
-  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || K.swim) throw new Error('no animal to be placed by hand: ' + o.kind);
+  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || (K.swim && !K.where)) throw new Error('no animal to be placed by hand: ' + o.kind);
   const id = o.id ?? `guest ${++count}`,
     h = { id: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead },
     b = new Beast(h, 0),

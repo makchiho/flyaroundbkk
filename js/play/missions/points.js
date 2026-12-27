@@ -17,6 +17,8 @@ export default {
   'chan-table-3': 'gem-tables/thien',
   'hlp-hall': 'hua-lamphong/board',
   'likay-stage': 'likay-fair/stage',
+  'kachao-mid': 'kachao-walk/middle',
+  'kachao-end': 'kachao-walk/yard',
   'maeklong-stall': 'maeklong/mackerel',
   'nan-phumin': 'phumin/images',
   'panyee-pitch': 'ko-panyee/pitch',

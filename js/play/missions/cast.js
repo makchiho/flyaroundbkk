@@ -378,6 +378,13 @@ export const GUESTS = {
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
+  nuan: one('ยายนวล', 'Yai Nuan', 'woman', 77, { top: ['blouse', 'd9a441'], low: ['skirt', '4a3a5e'], hair: ['bun', 'c9c5bf'] }), // duck eggs
+  lizard: {
+    name: ['ตะกวดบางกะเจ้า', 'A monitor lizard'],
+    animal: 'monitor',
+    about: ['ตะกวดเจ้าของทาง นอนตรงนี้มาก่อนมีทาง', 'A monitor lizard. Was lying here before there was a path.'],
+    look: { scale: 1.2 },
+  },
   monkey: {
     name: ['ลิงลพบุรี', 'A monkey of Lopburi'],
     animal: 'macaque',
