@@ -6,6 +6,7 @@ export const place = {
   lat: 17.019723,
   yaw: 261.5,
   level: 62.2, // the lake lies at 61.5
+  arrive: { x: -80, z: 34, yaw: 67 }, // where a visitor stands first, and which way they look: across the lake
   reach: 1200,
   // the lake Traphang Trakuan, its two islands, and the pond in the larger one
   // prettier-ignore

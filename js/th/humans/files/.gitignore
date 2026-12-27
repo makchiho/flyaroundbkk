@@ -1,0 +1,7 @@
+# made by tools/people; only the chosen figures (st-*, stylized.py) and their movements (moves-all-*, movements.py) go in
+*.bin
+*.webp
+!st-*.bin
+!st-*.webp
+!moves-all-*.bin
+*-raw*

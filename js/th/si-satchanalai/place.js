@@ -1,6 +1,6 @@
 // written by tools/dev/sukhothai/satchanalai-place.mjs
 // prettier-ignore
-export const place = {id:"si-satchanalai",name:"Si Satchanalai",local:"ศรีสัชนาลัย",lon:99.785153,lat:17.432006,yaw:315,reach:2400,pads:[
+export const place = {id:"si-satchanalai",name:"Si Satchanalai",local:"ศรีสัชนาลัย",lon:99.785153,lat:17.432006,yaw:315,arrive:{of:"si-satchanalai",x:22,z:34,yaw:-33},reach:2400,pads:[
   {x:-122.8,z:-350,r:19,y:32,soft:85,soil:3},
   {x:-40,z:-310,r:14,y:14,soft:55},
   {x:134.9,z:-207,r:15,y:20,soft:52,soil:3},

@@ -18,7 +18,7 @@ const root = new URL('../../', import.meta.url),
 if (!names.length) throw new Error('no such place');
 // places whose files make a material of their own, beside the kit's: each has to be made in page() below
 const OWN = ['lanna/yipeng.js', 'market/smoke.js'],
-  PARTS = ['kit', 'animals', 'transit', 'folk', 'houses', 'roadside', 'beach']; // these have tests of their own
+  PARTS = ['kit', 'animals', 'transit', 'folk', 'houses', 'roadside', 'beach', 'humans']; // these have tests of their own (humans: "whole figure" in heroglsl.mjs)
 for (const d of readdirSync(new URL('js/th/', root), { withFileTypes: true }))
   if (d.isDirectory() && !PARTS.includes(d.name))
     for (const f of readdirSync(new URL(`js/th/${d.name}/`, root)))

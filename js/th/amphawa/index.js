@@ -56,8 +56,17 @@ const SIGNS = [
 ];
 const HULLS = [0x7a5236, 0x8a6a48, 0x5a4030, 0x2a708a, 0x9a3c2c];
 
+// water on the boards: darker where it has soaked in, shining under the lamps where it still stands
+const WET = `
+  if (id == ${M.teak} && vX.x > .01 && up > .7) {
+    float w = ns(vL.xz * .061).g * .6 + ns(vL.xz * .23).r * .4 + (vX.x - .75) * .55, soak = smoothstep(.40, .56, w), film = smoothstep(.50, .60, w);
+    alb *= mix(1., .48, soak);
+    ro = mix(ro, .13, film);
+    slope *= 1. - .7 * film;
+  }`;
+
 export function build(P) {
-  P.skin({ ...water, main: water.main.replace('WATER', M.water) });
+  P.skin({ ...water, main: water.main.replace('WATER', M.water) + WET });
   P.still(-11, A - 4, 11.4, END + 2, WATER);
   P.part('water', { near: 400, close: 0, solid: false }, (g) => {
     g.ink('water', 0x4c5538);
@@ -78,7 +87,9 @@ export function build(P) {
           if (!g.fine) return;
           g.ink('teak', 0x5a4430, { age: 0.9 }).box(0, -0.12, 0.05, L, 0.2, 0.1, { under: true });
           for (const x of [-1.5, 1.5]) g.box(x, -2.6, 0.12, 0.13, 3.0, 0.13);
-          if (!late) for (let i = 0; i < 9; i++) g.ink('teak', 0x8a7052, { q: 1, age: 0.7 }).box(0, QUAY, -0.35 - i * 0.37, L, 0.03, 0.34, { no: 'y' }); // prettier-ignore
+          if (late) return;
+          // p: 1 marks the boards next to the water, wet here and there from boats and feet (see WET)
+          for (let i = 0; i < 9; i++) g.ink('teak', 0x8a7052, { q: 1, p: 1 - i / 8, age: 0.7 }).box(0, QUAY, -0.35 - i * 0.37, L, 0.03, 0.34, { no: 'y' }); // prettier-ignore
         });
     // steps into the water, broad enough to sit on them for supper
     for (const [side, z, l] of STEPS)
@@ -226,7 +237,9 @@ function lights(P) {
     if (s.q <= 0.12) continue;
     for (let i = 0; i < 4; i++) bulbs.push(by(s.side, s.z, ((i + 0.5) / 4 - 0.5) * s.w, 2.5 - 0.09 * sin(((i + 0.5) / 4) * PI), -0.16));
     if (s.seed % 2 === 0) lanterns.push([...by(s.side, s.z, s.w / 2 - 0.2, 2.2, -0.95), 1, [0xd8281c, 0xe8922a, 0xd8281c][s.seed % 3]]);
-    if (s.seed % 2) P.lamp(...by(s.side, s.z, 0, 2.3, -2.4).slice(0, 3), 0.2, 0xffc07a, { spark: false });
+    // a warm pool under every second bulb and a small one on the wares of each house: dark between them, dark towards the water
+    if (s.seed % 2) P.lamp(...by(s.side, s.z, 0, 2.3, -2.3).slice(0, 3), 0.3, 0xffb468, { spark: false, r: 2.5 });
+    P.lamp(...by(s.side, s.z, -0.5, 2.3, -WALK - 0.25).slice(0, 3), 0.1, 0xffc88a, { spark: false, r: 1.5 });
   }
   P.copies('bulbs', { near: 30, far: 420 }, (g) => { g.ink('lamp', 0xffd48a).ball(0, 0, 0, 0.05, 0.065, 0.05, g.fine ? 8 : 4); if (g.fine) g.ink('plain', 0x181818).box(0, 0.06, 0, 0.03, 0.06, 0.03); }, bulbs); // prettier-ignore
   P.copies('lanterns', { near: 30, far: 300 }, (g) => { g.ink('lamp', COPY, { p: 0.4 }).round([[0.06, -0.17], [0.17, -0.08], [0.19, 0], [0.17, 0.08], [0.06, 0.17]], g.fine ? 14 : 6); if (g.fine) g.ink('plain', 0x2a1c10).round([[0.065, 0.16], [0.065, 0.19], [0, 0.19]], 10).box(0, 0.18, 0, 0.008, 0.26, 0.008).ink('cloth', 0xd8a030).box(0, -0.4, 0, 0.03, 0.23, 0.03); }, lanterns); // prettier-ignore
