@@ -3,7 +3,7 @@
 // again. js/sound/hall.js starts them on a footfall. All tunes are made up here. Entries as in wild.js.
 import { add, addLoop, filter, hz, modes, white } from '../dsp.js';
 import { BAND } from '../../play/radio/inst.js';
-import { TIME } from './pace.js';
+import { GHOSTS, TIME } from './pace.js';
 import { pitch, pong, STEPS, tup } from './north.js';
 const { floor, exp, pow } = Math;
 // [step of the five notes, beats], null is a breath
@@ -86,9 +86,37 @@ function piece(sr, r, { beat, beats }, { lines, salo = 0, sueng = 0, thum = 0, p
   for (let bar = 0; bar < beats / 4; bar++) drums?.((s, b, g) => put(s, bar * 4 + b, r.to(0, 0.012), g * r.to(0.85, 1)), bar, r);
   return d;
 }
+// a cow bell of beaten tin with a wooden clapper: more clank than ring
+const tin = (sr, r, v) => {
+  const f = r.to(620, 1150);
+  return modes(0.35, sr, [[f, 0.16, v], [f * 1.47, 0.11, 0.8 * v], [f * 2.09, 0.08, 0.55 * v], [f * 2.76, 0.05, 0.5 * v], [f * 4.3, 0.025, 0.35 * v]], 0.0006); // prettier-ignore
+};
 const gong = (sr, r, f = 98) => BAND.khong(sr, r, { f, d: 2, v: 0.6 }),
   all = { loop: true, level: -24, ref: 6, reach: 130, sr: 24000 };
 export const dances = {
+  // the masked ghosts of Dan Sai: three long drums that walk, and call each other at the end of eight steps
+  'dance.ghosts': { ...all, level: -23, ref: 7, reach: 260, make: (sr, r) =>
+    piece(sr, r, GHOSTS, { drums(hit, bar) {
+      hit(boom(sr, r, 1), 0, 0.5);
+      hit(pong(sr, 96, 1), 1, 0.42);
+      hit(boom(sr, r, 0.8), 2, 0.42);
+      hit(pong(sr, 96, 0.9), 3, 0.4);
+      for (const b of [0.5, 1.5, 2.5]) hit(tup(sr, r, 168, 0.6), b, 0.24);
+      hit(pong(sr, 142, 0.7), bar % 2 ? 2.75 : 1.75, 0.24);
+      if (bar % 4 === 3) for (const b of [3, 3.25, 3.5, 3.75]) hit(pong(sr, 142, 0.6 + 0.1 * b), b, 0.3);
+      hit(chap(sr, r), 1, 0.08);
+      hit(chap(sr, r), 3, 0.1);
+    } }) },
+  // and the tin bells at the hips of eight of them, shaken with every step, and a little when the hip swings back
+  'dance.bells': { ...all, level: -27, ref: 5, reach: 150, make: (sr, r) =>
+    piece(sr, r, GHOSTS, { drums(hit) {
+      for (let b = 0; b < 4; b++)
+        for (let i = 0; i < 8; i++) {
+          hit(tin(sr, r, r.to(0.5, 1)), b + r.to(0, 0.13), 0.2);
+          if (r.is(0.7)) hit(tin(sr, r, r.to(0.2, 0.6)), b + r.to(0.1, 0.32), 0.16);
+          if (r.is(0.35)) hit(tin(sr, r, r.to(0.1, 0.4)), b + r.to(0.4, 0.75), 0.12);
+        }
+    } }) },
   // fingernails: the long drum and the gongs walk, two and two, and the salo sings over them
   'dance.lep': { ...all, make: (sr, r) =>
     piece(sr, r, TIME.lep, { lines: [LEP[0], LEP[1]], salo: 0.34, sueng: 0.34, drums(hit, bar) {

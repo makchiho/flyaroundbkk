@@ -1,6 +1,8 @@
 // All lettering of trains, stations and piers on one sheet: numbers and notices near the top, below them name boards that come and go with
-// the places round the eye. text(words, style) -> [u0, v0, u1, v1, width / height] (v upwards).
+// the places round the eye. The card alone has the sheet: each piece is painted by itself and copied onto it before the next picture. text(words, style) -> [u0, v0, u1, v1, width / height] (v upwards).
 import * as THREE from 'three';
+import { renderer } from '../../engine.js';
+import { hooks } from '../../hooks.js';
 import { shared } from './skin.js';
 const W = 2048,
   H = 2048,
@@ -25,22 +27,43 @@ let x = 4,
   bottom = TOP;
 function open() {
   if (c) return;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  c = canvas.getContext('2d', { willReadFrequently: false });
-  tex = new THREE.CanvasTexture(canvas);
+  c = document.createElement('canvas').getContext('2d');
+  tex = new THREE.DataTexture(null, W, H);
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.source.dataReady = false; // there is nothing to send yet
+  tex.needsUpdate = true;
   tex.anisotropy = 8;
   shared.tText.value = tex;
 }
 // the face of the page arrives late: whatever was written before is written again
 document.fonts?.ready.then(() => {
   if (!known.size) return;
-  c.clearRect(0, 0, W, H);
-  for (const k of known.values()) k.draw();
-  tex.needsUpdate = true;
+  for (const k of known.values()) fresh.add(k);
+});
+const fresh = new Set(); // to be painted: { box: [x, y, w, h] on the sheet, draw }
+hooks.draw.push(() => {
+  if (!fresh.size) return;
+  renderer.initTexture(tex);
+  let left = fresh.size;
+  for (const k of fresh) {
+    const [px, py, w, h] = k.box,
+      cv = c.canvas;
+    cv.width = w; // this empties it as well
+    cv.height = h;
+    // painted head down: the copy asks the sheet, not the canvas, whether to turn the picture over, and the sheet says no
+    c.setTransform(1, 0, 0, -1, 0, h);
+    c.translate(-px, -py);
+    k.draw();
+    const t = new THREE.CanvasTexture(cv);
+    t.flipY = false;
+    tex.generateMipmaps = !--left; // the smaller sizes once, after the last piece
+    renderer.copyTextureToTexture(t, tex, null, new THREE.Vector2(px, H - py - h));
+    t.dispose();
+  }
+  fresh.clear();
+  c.canvas.width = c.canvas.height = 1;
 });
 const place = (px, py, w, h) => [px / W, 1 - (py + h) / H, (px + w) / W, 1 - py / H, w / h];
 export function text(words, style) {
@@ -66,6 +89,7 @@ export function text(words, style) {
   if (py + h > TOP) console.warn('transit: no room left for', words);
   k = {
     at: place(px, py, w, h),
+    box: [px, py, w, h],
     draw() {
       if (s.paper) ((c.fillStyle = s.paper), c.fillRect(px, py, w, h));
       c.font = font;
@@ -75,9 +99,8 @@ export function text(words, style) {
       lines.forEach((l, i) => c.fillText(l, px + w / 2, py + pad + (i + 0.54) * s.px * 1.3));
     },
   };
-  k.draw();
   known.set(key, k);
-  tex.needsUpdate = true;
+  fresh.add(k);
   return k.at;
 }
 // The name board of a station or pier: Thai large, the Latin letters below. look: 'old' (black on white), 'new' (dark on white with a
@@ -96,6 +119,7 @@ export function board(th, en, look = 'old') {
         py = bottom + Math.floor(n / 4) * 160;
       if (py + h > H) {
         slot = boards.reduce((a, b) => (a.last < b.last ? a : b));
+        fresh.delete(known.get(slot.used));
         known.delete(slot.used);
       } else boards.push((slot = { px, py }));
     }
@@ -104,6 +128,7 @@ export function board(th, en, look = 'old') {
     k = {
       slot,
       at: place(px, py, w, h),
+      box: [px, py, w, h],
       draw() {
         c.save();
         c.beginPath();
@@ -130,10 +155,9 @@ export function board(th, en, look = 'old') {
         c.restore();
       },
     };
-    k.draw();
     known.set(key, k);
     slot.used = key;
-    tex.needsUpdate = true;
+    fresh.add(k);
   }
   k.slot.last = performance.now();
   return k.at;

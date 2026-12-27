@@ -3,7 +3,7 @@
 // yard.js the depot, trains.js the rolling stock, fine.js and life.js what is seen close by; stage.js decides what is drawn when.
 import { from, later } from '../../hooks.js';
 import { camera, hour, shadowsDirty } from '../../engine.js';
-import { Mk, lettering, uHour } from './mat.js';
+import { Mk, lettering, letters, uHour } from './mat.js';
 import { world, ANG, O } from './plan.js';
 import { here } from './shape.js';
 import * as hall from './hall.js';
@@ -144,9 +144,16 @@ export async function init(ctx) {
     step = () => !it.next().done && later(step);
   if (ctx?.still) while (!it.next().done);
   else from('aphiwat', () => later(step));
+  known = true;
 }
+let known = false, // the places on the sheet of letters
+  painted = false;
 export function update(dt, eye) {
   uHour.value = hour % 12;
+  if (known && !painted && Math.hypot(eye.x - O[0], eye.z + O[1], eye.y) < 4000) {
+    painted = true;
+    later(letters);
+  }
   watch(eye, camera);
   life.run(dt, eye);
 }

@@ -160,7 +160,7 @@ void main() {
   float leaf = uHill.z < 2. && k != 11. && (f.y0 > .3 || f.wid > .015) ? 1. : 0.;
   if (leaf > .5 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) { leaf = 2.; f.wid = .17; f.len *= 1.15; }
   // further out one broad strip stands for a whole frond or leaf, or the floor of the forest looks bare from there on
-  if (uHill.z > 2. && uHill.z < 3. && f.wid > .015 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) f.wid *= 1.9;
+  if (uHill.z > 2. && f.wid > .015 && f.y0 < .3 && (k == 1. || k == 13. || k == 14. || k == 15.)) f.wid *= 1.9;
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field
@@ -180,6 +180,9 @@ void main() {
   f.sat *= I.x == 25. ? .1 : vivid(tint);
   // the blade
   float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
+  // far off a leaf is one triangle: it stands on its point and carries its broad end, in the light. The other way round nothing of it was left
+  bool turned = uHill.z > 2. && k != 4. && k != 5. && k != 11. && (f.y0 > .3 || f.wid > .015);
+  if (turned) t = .8 * (1. - t);
   vec2 dir = vec2(cos(a), sin(a));
   float len = f.len * tall, th = f.up + (aB.w - .5) * .35, dr = f.droop * mix(.6, 1.3, fract(aB.w * 7.)) + .02;
   float out_ = (sin(th) - sin(th - dr * t)) / dr, high = (cos(th - dr * t) - cos(th)) / dr;
@@ -194,7 +197,7 @@ void main() {
   b.xz += blow * t * t * len;
   b.y -= dot(blow, blow) * t * t * len * .6;
   // never thinner than a dot of the picture
-  float real = f.wid * (f.y0 > .3 || f.wid > .015 ? 4. * t * (1. - t) + .25 * (1. - t) : 1. - .85 * t * t), px = d * uHill.w,
+  float real = f.wid * (turned ? .1 + 1.1 * t : f.y0 > .3 || f.wid > .015 ? 4. * t * (1. - t) + .25 * (1. - t) : 1. - .85 * t * t), px = d * uHill.w,
         wid = max(real * uHill.z, px * .55 * (1. - .7 * t));
   if (leaf > .5) {
     float room = uHill.z < 1.5 ? 1.12 : 2.04;  // so that the outline fits into the last piece, which ends in a point

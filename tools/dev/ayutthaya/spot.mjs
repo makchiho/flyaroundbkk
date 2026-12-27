@@ -17,3 +17,13 @@ export function at(E, N, yaw, y = 30) {
   play.enter('foot', { x, z, y: solid.ground(x, z, y).y + 0.05, yaw: (yaw * Math.PI) / 180 });
   return JSON.stringify(solid.ground(x, z, y));
 }
+/** the same in metres of a place: from x0 to x1 and z0 to z1; what stands over it, seen from `top` metres over its zero */
+export async function plan(id, x0, x1, z0, z1, step = 0.5, top = 30) {
+  const { place } = await import(`../../../js/th/${id}/place.js`), { site } = await import('../../../js/th/site.js'), S = site(place), rows = []; // prettier-ignore
+  for (let z = z0; z <= z1; z += step) {
+    let l = z.toFixed(1).padStart(6);
+    for (let x = x0; x <= x1; x += step) { const g = solid.ground(...toScene(...S.toCountry(x, z)), place.level + top); l += (g.y - place.level).toFixed(1).padStart(5); } // prettier-ignore
+    rows.push(l);
+  }
+  return rows.join('\n');
+}
