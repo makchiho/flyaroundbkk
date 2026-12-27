@@ -34,7 +34,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Known faults, worst first
 1. White walls look blue in the shade towards evening.
-2. `phanom-rung` from its dearest spot still draws 693k triangles (767k before the porches became three parts and the mandapa three). `mandapa` with 134k at level 2 is the dearest.
+2. `phanom-rung` draws 455k triangles from its dearest spot, `sala-kaeo-ku` 484k: little room left there under the 500k. `mandapa` with 104k at level 2 is the dearest part.
 3. The boat for hire is not at the same place for friends online: they see one sitting on the water without the boat under one.
 4. The engine box of the boats is plain; the boatman sits still.
 5. The terraces of the great stair at Phanom Rung are hollow. Nobody arrives in there any more, but nothing fills them.
@@ -69,7 +69,6 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Next
 1. The faults above, in their order.
-2. A long-tail boat to take out from the pier; smoke of incense and bells that ring at That Phanom.
 
 ## Sam Phan Bok
 
