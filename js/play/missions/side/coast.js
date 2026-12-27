@@ -1,5 +1,5 @@
 // Both seas and the deep south, off the main line: a flute, hawks, a pebble, a hundred dumplings, a frog, a kite, golden fingernails.
-import { go, ride, off, fly, leap, photo, cook, hold, say, meet } from '../steps.js';
+import { scene, go, ride, off, fly, leap, photo, cook, hold, say, meet } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -135,13 +135,31 @@ export default [
         [['timsam', '(วิทยุ) เลี้ยวขวาแล้วขนมจีบไหลซ้าย จำไว้', '(radio) Turn right and the dumplings slide left. Remember that.', { at: 0.1 }]],
         [['timsam', '(วิทยุ) เมืองเก่าถนนแคบ ลุงฝั่งขวาไม่เคยหลบใคร', '(radio) Old town, narrow streets. The gentleman on the right yields to nobody.', { at: 0.45 }]],
       ], oops: { spill: ['ซาลาเปากลิ้งลงทะเลสาบ มันลอยนะ', 'The buns are in the lake. They float, though.'] } }), // prettier-ignore
-      say(
-        ['crowd', 'มาแล้ว! ...เธอ ฉันจำเธอได้! เธอลอกการบ้านฉัน!', 'It’s here! ...YOU! I remember you! You copied my homework!'],
+      scene(
+        {
+          at: 'samila-party',
+          cast: { somsi: [0.75, 1.1, 230], wichai: [-0.7, 1.3, 140], timsam: [1.5, -0.6, 300] },
+          you: [-1.1, -0.5, 20],
+          hour: 6.4,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [-2.2, -5, 1.95], [0.6, 7, 0.9], 56, 0.4],
+            1: ['close', 'somsi'],
+            2: ['close', 'wichai'],
+            3: ['two', 'somsi', 'wichai'],
+            4: ['spot', [-7.5, 3, 3.4], [2.6, 8, 0.8], 58, 1.2],
+          },
+        },
+        ['timsam', 'ร้อยเข่ง! ร้อน! ...นับแล้วครบ', 'A hundred baskets! Hot! ...All there, I counted.'],
+        ['somsi', 'เธอ! ฉันจำเธอได้! เธอลอกการบ้านฉัน!', 'YOU! I remember you! You copied my homework!', { act: 'point' }],
         [
-          'timsam',
-          '(วิทยุ) หกสิบปียังจำได้ ...ติ่มซำต้องร้อน เรื่องอื่นเย็นได้',
-          '(radio) Sixty years. ...Dumplings must be hot. Other things may cool.',
+          'wichai',
+          'หกสิบปีแล้วสมศรี ...แล้วข้อสามเธอก็ผิด',
+          'That’s sixty years ago, Somsi. ...And you got question three wrong.',
+          { wait: 2.6 },
         ],
+        ['somsi', '...นั่งตรงนี้ ข้างฉัน', '...Sit here. Next to me.', { mood: 'soft' }],
+        ['timsam', 'ติ่มซำต้องร้อน เรื่องอื่นเย็นได้', 'Dumplings must be hot. Other things may cool.', { wait: 3.6 }],
       ),
     ],
   }),
@@ -249,9 +267,27 @@ export default [
         [['nora', 'ถนนนี้ตรงยาวเหมือนปี่โหมโรง ไม่มีพัก', 'This road’s like our overture: long, straight and no rests.', { at: 0.1 }]],
         [['nora', 'เลี้ยวนิ่ม ๆ เล็บฉันยื่นออกนอกรถ', 'Gently round the bends. My nails stick out.', { at: 0.5 }]],
       ] }), // prettier-ignore
-      say(
+      scene(
+        {
+          at: 'nora-mat',
+          cast: { nora: [-0.6, 0.3, 80] },
+          you: [0.7, 0.1, 280],
+          hour: 19,
+          sky: 'clear',
+          shots: { 0: ['spot', [3.4, -7.4, 1.8], [-0.4, 3, 1.5], 54, 0.4], 1: ['close', 'nora'] },
+        },
         ['nora', 'ได้ยินไหม ทับ กลอง โหม่ง ...เขารอฉันอยู่', 'Hear them? Drums, gongs. ...They’re waiting for me.'],
-        ['nora', 'นกมีปีกสองข้างแล้วคืนนี้', 'Tonight the bird has both her wings.', { act: 'dance', mood: 'soft' }],
+        ['nora', 'สิบปีที่ฉันซ่อนมือขวาไว้ข้างหลัง', 'Ten years I kept my right hand behind my back.', { mood: 'soft' }],
+      ),
+      scene(
+        {
+          at: 'nora-mat',
+          cast: { nora: [0, 3.4, 180, 'dance'] },
+          you: [1.7, -1.6, 340],
+          shots: { 0: ['spot', [-1.7, -0.9, 1.25], [0, 3.4, 1.2], 42, 0.4], 1: ['spot', [-2.4, -6.2, 1.5], [0.3, 3.4, 1.4], 48, 1] },
+        },
+        ['crowd', '(กลองเงียบไปหนึ่งจังหวะ แล้วเธอก็ยกมือทั้งสองข้าง)', '(the drums miss one beat, and she lifts both hands)', { wait: 5 }],
+        ['nora', 'คืนนี้นกมีปีกสองข้าง', 'Tonight the bird has both her wings.', { wait: 5 }],
       ),
     ],
   }),
