@@ -222,9 +222,8 @@ export class Figure {
       ];
     }
     const [, , u] = this.painted;
-    const { colours, masks, relief } = pictures;
-    u.tColour.value = painting(colours);
-    u.tMask.value = painting(masks);
+    const { colours, masks, relief } = pictures ?? {};
+    if (pictures) ((u.tColour.value = painting(colours)), (u.tMask.value = painting(masks)));
     if (this.relief !== relief) ((this.relief = relief), (this.worn = 0), (u.tRelief.value = FLAT));
     tones.forEach((q, i) => u.uTones.value[i].fromArray(q));
     // the fourth number: 0 leaves it as it is painted
