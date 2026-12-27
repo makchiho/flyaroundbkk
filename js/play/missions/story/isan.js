@@ -389,7 +389,7 @@ export default [
         by: 'soundtruck',
         r: 26,
         keep: [15, 40],
-        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'The shore is filling up. Slow is fine. Stopped is not.'],
+        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'People all along the shore. Slow is fine. Stopped is not.'],
         talk: [
           [
             [
