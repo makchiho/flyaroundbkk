@@ -13,6 +13,7 @@ import { FRONT, plant } from '../phuket-old-town/shops.js';
 import { house } from './house.js';
 import { mill, X0, X1 } from './mill.js';
 import { painting } from './painting.js';
+import { ngam } from './ngam.js';
 export { place } from './place.js';
 const { floor, sin, PI, hypot, max, min } = Math;
 export const LAKE = -1.9,
@@ -35,15 +36,15 @@ const ROWS = [
 ];
 const KIND = { w: 'wood', e: 'euro', c: 'court', p: 'plain', r: 'ruin' };
 /** every house: middle of its front, turn, looks */
-export function houses() {
+export function houses({ rows = ROWS, shops = SHOPS, west = WEST, east = EAST, first = 0 } = {}) {
   const all = [];
-  for (const [side, from, list, deep] of ROWS) {
+  for (const [side, from, list, deep] of rows) {
     const L = list.split(' ');
     let z = from;
     L.forEach((q, i) => {
-      const n = all.length, r = dice(n * 7 + 3), w = +q.slice(1), kind = KIND[q[0]], S = SHOPS[(n * 5 + 2) % SHOPS.length], live = kind === 'court' || r() < 0.18, F = FRONT[S[3]], c = COATS[(n * 4 + (side > 0 ? 2 : 0)) % COATS.length]; // prettier-ignore
+      const n = first + all.length, r = dice(n * 7 + 3), w = +q.slice(1), kind = KIND[q[0]], S = shops[(n * 5 + 2) % shops.length], live = kind === 'court' || r() < 0.18, F = FRONT[S[3]], c = COATS[(n * 4 + (side > 0 ? 2 : 0)) % COATS.length]; // prettier-ignore
       all.push({
-        n, side, kind, w, z: z + w / 2, x: side < 0 ? WEST : EAST, turn: side * -90, d: deep - 3 + 4 * r(), seed: n + 1, colour: c[0], trim: c[1], wood: WOODS[(n * 5 + 1) % 6], board: [0x7a5a40, 0x6a4a36, 0x8a7258, 0x5a6a62][n % 4],
+        n, side, kind, w, z: z + w / 2, x: side < 0 ? west : east, turn: side * -90, d: deep - 3 + 4 * r(), seed: n + 1, colour: c[0], trim: c[1], wood: WOODS[(n * 5 + 1) % 6], board: [0x7a5a40, 0x6a4a36, 0x8a7258, 0x5a6a62][n % 4],
         roof: [0x9a5038, 0x8a4634, 0xa85e44, 0x7e4a3a][n % 4], age: kind === 'ruin' ? 0.85 : 0.35 + 0.45 * r(), h1: 3.55 + 0.3 * r(), h2: 3.1 + 0.5 * r(),
         open: (i === 0 ? (side < 0 ? 2 : 1) : 0) | (i === L.length - 1 ? (side < 0 ? 1 : 2) : 0), flank: !(side < 0 && i === 0),
         shop: { th: S[0], zh: S[1], en: S[2], trade: S[3], live, front: kind === 'ruin' ? 'shut' : F[floor(r() * F.length)] === 'old' ? 'open' : 'open' },
@@ -59,9 +60,8 @@ const NOODLES = [
   [-14.5, -9.4],
   [-18.6, -9.8],
 ]; // tables before the wall of the mill // prettier-ignore
-export function build(P) {
-  P.flood(0xff9a68, 0.7, 14);
-  const H = houses();
+/** the boards over the doors */
+export function dress(P, H) {
   for (const h of H) {
     const [back, ink] = BOARDS[(h.seed * 3) % 5];
     h.sign = (g, where, o) => {
@@ -75,6 +75,11 @@ export function build(P) {
     h.menu = (g) =>
       P.sign(g, ['โกปี๊ · โอเลี้ยง', 'KOPI · ICED COFFEE'], 1.35, 0.62, { back: 0x1c2622, ink: 0xf0ead8, night: 0.4, thick: 0.03 });
   }
+}
+export function build(P) {
+  P.flood(0xff9a68, 0.7, 14);
+  const H = houses();
+  dress(P, H);
   const at = (h, x, z) => [h.x - h.side * z, h.z + h.side * x]; // a point in the frame of a house, out of its door is +z
   for (let i = 0; i < H.length; i += 2) {
     const some = H.slice(i, i + 2).filter((h) => h.side === H[i].side);
@@ -91,6 +96,7 @@ export function build(P) {
   lake(P);
   lights(P, H, at);
   life(P, H, at);
+  ngam(P);
 }
 
 function street(P, H, at) {
