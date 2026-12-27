@@ -231,11 +231,11 @@ export class Streets {
 }
 // a map of what is built, 1 bit for each 1.25 m, to look along a line of sight
 export class Plan {
-  constructor(S) {
+  constructor(S, bits = null) {
     this.n = 1024;
     this.k = this.n / S;
     this.S = S;
-    this.bits = new Uint8Array(this.n * this.n);
+    this.bits = bits?.fill(0) || new Uint8Array(this.n * this.n);
   }
   box(x, z, c, n, hl, hw, id) {
     const e = Math.abs(c) * hl + Math.abs(n) * hw,
@@ -467,11 +467,12 @@ export function beside(roads, k, S, round = null, reach = 48) {
     }
   return out;
 }
+let sheet = null; // a megabyte, used again for every cell
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
   const roads = new Streets([...(cell.cars || []), ...(cell.lanes || []), ...(more || [])]),
-    plan = new Plan(S),
+    plan = new Plan(S, (sheet ??= new Uint8Array(1024 * 1024))),
     all = [],
     beach = new Map(),
     byPlace = new Map();
@@ -479,7 +480,10 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     all.push(o);
     o.id = 1 + (all.length % 255);
     const k = Math.floor(o.x / 45) * 4099 + Math.floor(o.z / 45);
-    (byPlace.get(k) || byPlace.set(k, []).get(k)).push(o);
+    let l = byPlace.get(k);
+    if (!l) byPlace.set(k, (l = { all: [], at: [] }));
+    l.all.push(o);
+    l.at.push(o.x, o.z);
   };
   if (a)
     for (let i = 0; i < a.length; i += 4) {
@@ -589,9 +593,13 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       J = Math.floor(o.z / 45);
     look: for (let i = I - 1; i <= I + 1; i++)
       for (let j = J - 1; j <= J + 1; j++)
-        for (const q of byPlace.get(i * 4099 + j) || []) {
+        for (let l = byPlace.get(i * 4099 + j), e = 0, n = l?.all.length; e < n; e++) {
           if (near > 14 && (twins > 3 || o.k !== 1)) break look; // enough to know
-          if (q === o || (q.x - o.x) ** 2 + (q.z - o.z) ** 2 > 2025) continue;
+          const dx = l.at[e * 2] - o.x,
+            dz = l.at[e * 2 + 1] - o.z;
+          if (dx * dx + dz * dz > 2025) continue;
+          const q = l.all[e];
+          if (q === o) continue;
           near++;
           if (!o.ring && !q.ring && q.k === o.k && Math.abs(q.L - o.L) < o.L * 0.09 && Math.abs(q.W - o.W) < o.W * 0.09) twins++;
         }
