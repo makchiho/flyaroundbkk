@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from fbx import Scene, child, quat
+from store import File
 RB = os.path.expanduser(os.environ.get('RB', '~/thai/rb')) + '/repo/Assets/'; OUT = HERE + '/../../js/th/humans/files/'
 # name -> folder, pictures' prefix is found there; what may be changed: skin (warmth), hair (how dark), cloth
 WHO = json.load(open(HERE + '/humans.json'))
@@ -11,12 +12,6 @@ SHAPES = {'blinkL': ['AK_09'], 'blinkR': ['AK_10'], 'open': ['AK_25'], 'aa': ['A
           'smile': ['AK_44', 'AK_45'], 'sad': ['AK_30', 'AK_31'], 'brow': ['AK_03', 'AK_04', 'AK_05'], 'worry': ['AK_03'], 'frown': ['AK_01', 'AK_02'], 'squint': ['AK_19', 'AK_20'], 'stare': ['AK_21', 'AK_22'], 'cheek': ['AK_07', 'AK_08'],
           'down': ['AK_11', 'AK_12'], 'up': ['AK_17', 'AK_18']}
 MM = 1e-5
-class File:
-    def __init__(s): s.head = {}; s.data = b''; s.at = {}
-    def put(s, name, a): s.data += b'\0' * (-len(s.data) % 4); s.at[name] = [len(s.data), int(a.size), a.dtype.str[1:]]; s.data += a.tobytes()
-    def save(s, path):
-        h = json.dumps({**s.head, 'at': s.at}, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
-        open(path, 'wb').write(b'HMAN' + struct.pack('<I', len(h)) + h + s.data); return os.path.getsize(path)
 small = lambda n: n.replace('Bip01 ', '').replace(' ', '') if n != 'Bip01' else 'root'
 def layer(g, kind, val, idx):
     e = child(g, kind); v = child(e, val)[1][0]; r = child(e, 'ReferenceInformationType')[1][0]; m = child(e, 'MappingInformationType')[1][0]
