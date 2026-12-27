@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Things for an altar** (kit, js/th/kit/halls.js), made to be looked at from half a metre: `offerings(g, w)` for the whole table, or one by one `incense(g, r)`, `candle(g, h)`, `vase(g, h, colour)`, `bud(g, h, colour)` (lotus), `marigold(g, x, y, z, r, colour)`; `flow(profile)` rounds the corners of a profile for `round()`.
 - **`round(profile, n, { at: [x, z] })` stands where `at` says** (kit): it was ignored, so the urn, jars and glasses of the coffee hut at Samet Nangshe and the drums of the rafts on Cheow Lan all stood in one spot on the axis. If you worked round this, look at your place again.
 - **`whole: true` in place.js** (`sukhothai`), for long places with narrow valleys: the drawn land is fine only 300 m round the eye, so a place a kilometre long was built on coarse land at its far end, and its brook hung in the air. Now it asks the land's worker for the true heights (some seconds more after a jump: only where it is needed), and a jump ends in the cloud until it stands. `stands()` in js/th/index.js takes a filter.
 - **Falling water must not be solid** (`sukhothai`): with `solid: 'floor'` a face with a slope near 51 degrees stands in the way like a rail. Use `solid: false` and put what carries into `g.tread` (`[from g.i, to g.i]`).
