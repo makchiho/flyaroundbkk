@@ -80,7 +80,7 @@ With pictures:
   that the near limit cuts nothing open. Used by: shade/tree.js, shade/land-plants.js, roadside/shade.js, hero/furniture.js, mod/signs.js,
   folk/things.js, and only the cloth of hero/solid.js. `unveiled(P)` in js/traffic/gait.js leaves out whole people; the finer bodies have `hides`.
   `bareLimb` in shade/tree.js: a limb at eye level goes where the leaves give way. Walls, houses and js/th/kit are not in it: there the camera comes nearer.
-  `shots/walk-7.jpg` Yaowarat in the rain, `walk-8.jpg` hills by Pai: each pair with and without.
+  `shots/walk-7.jpg` Yaowarat in the rain, `walk-8.jpg` hills by Pai (with the trees as they were before the new kinds): each pair with and without.
 - Tanks, plants and upright signs of js/mod/signs.js and the tanks of js/th/houses are solid; `walk-9.jpg`: the tank in Hat Yai, before, against and behind it.
   Open: with less than about 1.2 m of room behind, the player still sinks out of the lower edge of the picture (its third and fifth picture).
 - Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).

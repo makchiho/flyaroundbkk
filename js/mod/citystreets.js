@@ -27,7 +27,7 @@ function pavement(cell, D) {
     P = new Float32Array(p),
     A = new Float32Array(a),
     ok = new Uint8Array(n),
-    village = cell.wild && (D.b?.length ?? 0) / 4 < TOWN; // its lanes have grass at their edge
+    village = cell.wild && (D.b?.length || 0) / 4 < TOWN; // its lanes have grass at their edge
   for (let v = 0; v + 1 < n; v += 2) {
     const e = PAVE[a[v * 4 + 3] % 16] || 0;
     // in the country a road beyond the last houses has none

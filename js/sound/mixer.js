@@ -76,30 +76,69 @@ function spread(out) {
 }
 
 // ---- setting up ----
-export async function open(phone) {
+// 32000 a second reach up to 16 kHz, higher than any radio station, and everything costs a third less than at the rate of the loudspeakers.
+// It is the rate of the worker's sounds as well: what need not be stretched is only copied. And 512 at a time instead of 128 (browsers that
+// cannot do that take no notice): the way from node to node costs more than the work there. Who refuses is asked for less
+function context() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) throw Error('this browser has no Web Audio');
+  let no;
+  for (const how of [{ latencyHint: 'playback', sampleRate: 32000, renderSizeHint: 512 }, { latencyHint: 'playback' }, undefined])
+    try {
+      return how ? new Context(how) : new Context();
+    } catch (e) {
+      no = e;
+    }
+  throw no;
+}
+/** wakes the context; to be called inside a touch or a key. Never throws, but what it promises may never come */
+export async function touch() {
+  if (!ctx) return;
+  // an iPhone whose switch at the side is on "silent" would keep quiet otherwise
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {}
+  try {
+    if (ctx.state === 'running') return;
+    const woken = ctx.resume();
+    // old ones wake only when something is played
+    const s = ctx.createBufferSource();
+    s.buffer = ctx.createBuffer(1, 1, 22050);
+    s.connect(ctx.destination);
+    s.start();
+    await woken;
+  } catch {}
+}
+const within = (p, sec, what) => {
+  let clock;
+  return Promise.race([p, new Promise((_, no) => (clock = setTimeout(() => no(Error(what + ' did not answer')), sec * 1000)))]).finally(() => clearTimeout(clock)); // prettier-ignore
+};
+let made = null;
+/** builds the desk, once; if that fails the next call begins afresh */
+export function open(phone) {
+  return (made ??= build(phone).catch((e) => {
+    made = null;
+    worker?.terminate();
+    ctx?.close()?.catch?.(() => {});
+    ctx = main = worker = null;
+    throw e;
+  }));
+}
+async function build(phone) {
   small = phone;
   if (small) CAP = { all: 16, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
-  // 32000 a second reach up to 16 kHz, higher than any radio station, and everything costs a third less than at the rate of the loudspeakers.
-  // It is the rate of the worker's sounds as well: what need not be stretched is only copied
-  const Context = window.AudioContext || window.webkitAudioContext;
-  try {
-    // and 512 at a time instead of 128 (browsers that cannot do that take no notice): the way from node to node costs more than the work there
-    ctx = new Context({ latencyHint: 'playback', sampleRate: 32000, renderSizeHint: 512 });
-  } catch {
-    ctx = new Context({ latencyHint: 'playback' });
-  }
-  ctx.resume();
+  ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();
   main.gain.value = 0;
   try {
-    await ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI));
+    await within(ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI)), 8, 'the worklet');
     worklet = true;
     // a few more than may sound, for those that are just fading away
     const n = CAP.engines + 3;
     yard = new AudioWorkletNode(ctx, 'engines', { numberOfInputs: 0, numberOfOutputs: n, outputChannelCount: Array(n).fill(1) });
     free = Array.from({ length: n }, (_, i) => i);
   } catch {
-    worklet = false; // an old browser, or a page without https: no engines, and a compressor instead of the limiter
+    worklet = false; // an old browser, or a page without https: engines from the worker (Motor.wake) and a compressor instead of the limiter
   }
   let last;
   if (worklet) last = new AudioWorkletNode(ctx, 'limit', { outputChannelCount: [2], processorOptions: { top: 0.84 } });
@@ -129,11 +168,14 @@ export async function open(phone) {
   wide = spread(outside);
   worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
   worker.onmessage = heard;
-  worker.onerror = (e) => console.error('sound worker', e.message);
-  const known = new Promise((r) => (told = r));
+  const known = new Promise((yes, no) => {
+    told = yes;
+    // one that cannot even begin never will
+    worker.onerror = (e) => (console.error('sound worker', e.message), no(Error('sound worker ' + (e.message ?? ''))));
+  });
   rate = min(ctx.sampleRate, 48000);
   worker.postMessage({ rate });
-  await known;
+  await within(known, 20, 'the sound worker');
 }
 let told = null;
 // The ear gets used to a place: where it is quiet it hears further, where it is loud a little less. What counts is the background, not what
@@ -498,6 +540,19 @@ let yard = null, // the node in which they all run
 // as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
 const FULL = { longtail: 7, speedboat: 5, jetski: 4, bus: 5, truck: 5, ferry: 8 };
 let seeds = 1;
+// turns at which the worker makes an engine where there is no worklet; the small ones have no turns at all
+const BASE = {
+    bus: 1200,
+    truck: 1200,
+    ferry: 600,
+    loco: 700,
+    scooter: 4200,
+    bigbike: 4500,
+    electric: 1200,
+    bicycle: 1200,
+    samlor: 1200,
+  },
+  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor']);
 export class Motor {
   constructor(kind, how = {}) {
     this.kind = kind;
@@ -525,7 +580,7 @@ export class Motor {
   stop(sec = 0.5) {
     this.gone = true;
     engines.delete(this);
-    if (this.real) this.tell(0, 0);
+    if (this.real && !this.real.src) this.tell(0, 0);
     this.rest(sec);
   }
   // the vehicle the player sits in is not behind the windscreen
@@ -555,7 +610,8 @@ export class Motor {
     return v.loud * (0.15 + 0.85 * max(this.p.load, this.p.rpm / 5000, this.p.speed / 30));
   }
   wake() {
-    if (this.real || !worklet) return;
+    if (this.real) return;
+    if (!worklet) return this.plain();
     const at = free.pop();
     if (at === undefined) return; // those that go have not quite gone
     const line = new Line(this.v);
@@ -570,6 +626,27 @@ export class Motor {
     line.g.gain.setValueAtTime(0, ctx.currentTime);
     this.follow(0.06);
   }
+  // no worklet: the same engine at one speed and half load, made by the worker, played faster or slower. A poor relation, but it goes
+  plain() {
+    if (this.asked) return;
+    this.asked = true;
+    const base = BASE[this.kind] ?? 2400;
+    need('engine ' + this.kind, { engine: this.kind, base }, (s) => {
+      if (this.gone || this.real || !this.asked) return;
+      const line = new Line(this.v),
+        src = ctx.createBufferSource();
+      src.buffer = s.buffer;
+      src.loop = true;
+      src.connect(line.g);
+      line.set(0);
+      line.g.gain.value = 0;
+      line.g.gain.goal = undefined;
+      src.start(0, (this.seed * 0.37) % s.buffer.duration);
+      s.busy++;
+      this.real = { line, src, store: s, base, from: ctx.currentTime };
+      this.follow(0.06);
+    });
+  }
   follow(k = 0.05) {
     if (!this.real) return;
     const { line } = this.real,
@@ -577,6 +654,16 @@ export class Motor {
       cranking = this.crank > ctx.currentTime;
     // there are few engines at a time, and they change places: nobody shall hear the change
     this.v.scale = this.v.bus === 'own' ? 1 : cl((ctx.currentTime - this.real.from) / 0.7);
+    if (this.real.src) {
+      const runs = !this.off && !cranking && (p.rpm > 30 || p.speed > 0.2);
+      this.v.scale *= runs ? 0.45 + 0.55 * max(0, p.load) : 0;
+      to(
+        this.real.src.playbackRate,
+        cl(((KINDS_DRY.has(this.kind) ? 300 + 60 * p.speed : p.rpm) * (this.shift || 1)) / this.real.base, 0.2, 3.2),
+        k,
+      );
+      return line.set(k);
+    }
     line.set(k);
     this.tell(this.off || cranking ? 0 : p.rpm * (this.shift || 1), p.speed);
   }
@@ -589,10 +676,17 @@ export class Motor {
   }
   rest(sec = 0.9) {
     const r = this.real;
+    this.asked = false;
     if (!r) return;
     this.real = null;
     to(r.line.g.gain, 0, sec / 3);
     setTimeout(() => {
+      if (r.src) {
+        r.src.stop();
+        r.src.disconnect();
+        r.store.busy--;
+        return r.line.end();
+      }
       yard.disconnect(r.line.g, r.at);
       yard.port.postMessage({ at: r.at });
       free.push(r.at);
@@ -657,13 +751,13 @@ export function room(name) {
 
 // ---- stepping back, and lids ----
 const ducked = {};
-export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music']) {
+export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music'], soft = 0.06) {
   for (const b of which) {
     if (!bus[b]) continue;
     const until = ctx.currentTime + sec;
     if (ducked[b]?.until > until && ducked[b].k <= k) continue;
     ducked[b] = { until, k };
-    to(bus[b].gain, SHARE[b] * (1 - k), 0.06);
+    to(bus[b].gain, SHARE[b] * (1 - k), soft);
   }
 }
 const unduck = () => {
