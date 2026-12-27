@@ -85,11 +85,14 @@ export function body(g, { body = 0x1a1a1c, trim = 0xd8a020, seat = 0x8a1a1c, tea
     ),
   );
   B().quad([-0.42, 0.62, 1.42], [0.42, 0.62, 1.42], [0.42, 1.1, 1.52], [-0.42, 1.1, 1.52]).quad([0.42, 0.62, 1.42], [-0.42, 0.62, 1.42], [-0.42, 1.1, 1.52], [0.42, 1.1, 1.52]).box(0, 0.55, 1.28, 0.84, 0.06, 0.34); // prettier-ignore
+  g.both((g) => g.ink('lamp', 0xffd8a0).box(0.52, 1.03, 1.0, 0.115, 0.17, 0.115));
+  // and a small red one on either side behind
+  g.both((g) => g.ink('lamp', 0xff3a20).box(0.4, 0.68, -0.89, 0.09, 0.12, 0.08).ink('gold').box(0.4, 0.8, -0.89, 0.12, 0.03, 0.11).box(0.4, 0.65, -0.88, 0.12, 0.03, 0.11)); // prettier-ignore
   if (g.fine) {
     g.both((g) => {
       g.ink('steel', 0x4a4a4c).box(0.6, 0.34, 0.28, 0.2, 0.03, 0.26);
       // brass lamps, and bunches of paper flowers along the sides
-      g.ink('gold').box(0.52, 1.02, 1.0, 0.13, 0.2, 0.13); // prettier-ignore
+      g.ink('gold').box(0.52, 1.0, 1.0, 0.14, 0.03, 0.14).box(0.52, 1.2, 1.0, 0.15, 0.03, 0.15).box(0.52, 1.23, 1.0, 0.07, 0.05, 0.07); // prettier-ignore
       [0xe83a6a, 0xf4c030, 0xf2f2f2, 0x8a3ac0, 0xe83a6a, 0xf08020, 0xf2f2f2].forEach((c, i) => g.ink('plain', c).ball(0.55, 1.13 - i * 0.05 + (i % 2) * 0.05, -0.76 + i * 0.13, 0.055)); // prettier-ignore
     });
   }
