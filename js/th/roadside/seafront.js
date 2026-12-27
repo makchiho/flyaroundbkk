@@ -2,7 +2,9 @@
 // kilo, tables under parasols, swimming rings. One trade a house, and next door another one. Pure sums, as rules.js.
 import { BLOOM, CLOTH, PAINT } from './colours.js';
 import { dice, from } from './lines.js';
+import { shore } from './fishing.js';
 import { PAVE } from './catalog.js';
+const FACE = [0, 3, 1, 2]; // the order of the walls in the map
 const TRADES = ['rent', 'food', 'bar', 'swim', 'tours', 'laundry', 'massage'];
 // cells of the block `tour` (TOURS in prints.js)
 const SAYS = { rent: [0], laundry: [1], tours: [2, 9], massage: [3], food: [4, 5, 8, 10], bar: [11, 12], room: [6], swim: [7] };
@@ -112,6 +114,53 @@ export function evening(C, l, beach) {
         C.lamps.push(x, y, 2.5, 0.3);
       }
     }
+}
+/** Low tables with cushions and a lantern in the sand before a beach bar, which turns to the sea; bars: numbers of their boxes */
+export function sands(C, fronts, bars) {
+  const { ground: g } = C,
+    salt = shore(C.sea);
+  C.bars.forEach(([x, y, L, W, t], n) => {
+    const f = fronts[bars[n]],
+      D = dice(C.ME + x, C.MN + y, 121);
+    if (!(f >= 0)) return;
+    for (let i = 0; i < 4; i++) {
+      if (!((f >> FACE[i]) & 1)) continue;
+      const a = t + (i * Math.PI) / 2,
+        [c, s] = [Math.cos(a), Math.sin(a)],
+        long = i % 2 ? L : W,
+        laid = [],
+        paved = (px, py) =>
+          C.slabs.some(
+            ([u, v, b, l, w]) =>
+              Math.abs((px - u) * Math.cos(b) + (py - v) * Math.sin(b)) < l &&
+              Math.abs((py - v) * Math.cos(b) - (px - u) * Math.sin(b)) < w,
+          ),
+        // nobody sits down to look at a wall
+        view = (px, py) => [2, 4, 6, 8, 10, 12].every((d) => !(g.look(px + c * d, py + s * d) & 2));
+      // behind the steps, two rows deep
+      for (let row = 0; row < 2; row++)
+        for (let u = -long / 2 + row * 1.2; u <= long / 2 + 0.1; u += 2.9) {
+          const d = (i % 2 ? W : L) / 2 + 6.4 + row * 2.7 + D.in(-0.3, 0.3),
+            v = u + D.in(-0.25, 0.25),
+            [px, py] = [x + c * d - s * v, y + s * d + c * v];
+          if (
+            !D.is(0.8) ||
+            g.wet(px, py) ||
+            salt(px, py) < 7 ||
+            g.look(px, py) & 4 ||
+            paved(px, py) ||
+            !view(px, py) ||
+            !g.claim(px, py, 1.05, 1.15)
+          )
+            continue;
+          C.put('sandTable', px, py, a + Math.PI / 2 + D.in(-0.15, 0.15), { col: D.pick(CLOTH) });
+          C.lamps.push(px, py, 0.55, 0.32);
+          laid.push([px, py]);
+        }
+      // no shrine, bin or washing right beside them
+      for (const p of laid) g.take(...p, 2.4);
+    }
+  });
 }
 /** A lamp on a post where a lane comes down to the sand: points along its upper edge as terrain.js finds them. Between them hang strings of bulbs, js/th/beach/lay.js */
 export function lanterns(C, points, boxes) {

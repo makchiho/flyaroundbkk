@@ -71,7 +71,21 @@ export class Shape {
     this.whole = false; // a figure is being drawn
     this.soft = []; // ranges of triangles you do not bump into
     this.tread = []; // ranges that carry feet even where nothing else of the part is solid: paving() and path() of grounds.js
+    this.bars = []; // walls that stop the feet and are not drawn: bar()
     this.ink('plain');
+  }
+  /** A rail stops whoever walks: solids.js finds no wall in poles of a few centimetres. points: [[x, y, z], ...] along its foot, h: its height. Draws nothing */
+  bar(points, h = 1) {
+    if (this.level !== 1) return this;
+    const p = points.map((q) => this.to(...q));
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]], n = max(1, round(abs(b[1] - a[1]) / 0.4)), on = (t) => a.map((v, k) => v + (b[k] - v) * t); // on a stair in short pieces // prettier-ignore
+      for (let j = 0; j < n; j++) {
+        const c = on(j / n), d = on((j + 1) / n);
+        this.bars.push(c[0], c[2], d[0], d[2], min(c[1], d[1]), max(c[1], d[1]) + h);
+      }
+    }
+    return this;
   }
   get fine() {
     return this.level > 0;

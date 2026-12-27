@@ -141,11 +141,11 @@ function arrive({ x, z, how }) {
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
-  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam);
+  walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
-  if (!s.sure && (how.yaw === undefined || how.roam)) {
+  if (!s.sure && !s.good && (how.yaw === undefined || how.roam)) {
     const along = how.yaw !== undefined,
       from = body.yaw,
       y = body.y + 1.5,
@@ -257,7 +257,7 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
@@ -425,6 +425,28 @@ const off = () => {
   return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
 };
 function ways() {
+  // at the bars of the flying tuk-tuk sits whoever one is
+  const S = { bars: { at: [0.98, 1.08, 0], w: 0.3 } }, // prettier-ignore
+    ride = { id: 'flytuk', S, matrix: null, seat: { style: 'tuk', hip: [0.27, 0.91, 0], lean: 0.04 }, grips: [[0, 0, 0], [0, 0, 0]], gripDir: [[0, 0, -1], [0, 0, 1]], free: [0, 0], pedals: [[0.74, 0.33, -0.2], [0.74, 0.33, 0.2]], look: [0, 0], g: [0, 0, 0], speed: 0, steer: 0, lean: 0 }; // prettier-ignore
+  mods.bird.ways.seat = (matrix, steer, dt) => {
+    if (play.mode !== 'fly' || !hero?.sit) return false;
+    dress?.();
+    ride.matrix = matrix;
+    ride.steer = steer;
+    ride.speed = mods.bird.state.v;
+    const c = Math.cos(steer),
+      s = Math.sin(steer);
+    for (const n of [0, 1]) {
+      const z = n ? 0.3 : -0.3,
+        x = -0.095;
+      ride.grips[n] = [0.98 + x * c + z * s, 1.13, z * c - x * s];
+      ride.gripDir[n] = [Math.sign(z) * s, 0, Math.sign(z) * c];
+    }
+    hero.show?.();
+    hero.head?.(true);
+    hero.sit(ride, dt, 0, play.online?.doing);
+    return !!hero.self?.()?.posed;
+  };
   mods.bird.ways.off = () => (off(), true);
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
@@ -576,6 +598,13 @@ function pose(dt) {
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
+    // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
+    if (play.lens?.act)
+      Object.assign(s, {
+        act: play.lens.act,
+        t: Math.min(1.42, (performance.now() - play.lens.since) / 1000),
+        look: [play.lens.x, play.lens.y, play.lens.z],
+      });
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -751,6 +780,7 @@ export function update(dt) {
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
+  if (play.lens && play.mode === 'foot') me.yaw = body.yaw; // others see them turn to it
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
@@ -916,7 +946,10 @@ export async function init(c) {
       if (!how.quiet) bird.enter?.(how);
       if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
     },
-    stop: () => bird.flying?.() && bird.leave(),
+    stop() {
+      hero?.hide?.();
+      return bird.flying?.() && bird.leave();
+    },
   });
   let nested = false;
   const enter = play.enter,

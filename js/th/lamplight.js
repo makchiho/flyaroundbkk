@@ -50,6 +50,19 @@ export function shines(x, z) {
         sum += fall(hypot(e - E, n - M) / r, s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
   return min(1, sum / 0.5);
 }
+/** how much the eye at x, z of the scene is taken up by our lamps, 0 to 1: also from some way off, where their light no longer falls */
+export function amid(x, z) {
+  if (!sets.size) return 0;
+  const [E, M] = toCountry(x, z);
+  let sum = 0;
+  for (const set of sets.values())
+    for (const { E: e, N: n, r, s, c } of set) {
+      const far = r * 1.6 + 16,
+        d = hypot(e - E, n - M);
+      if (d < far) sum += min(1, (far - d) / 16) * (0.5 + s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
+    }
+  return min(1, sum / 1.5);
+}
 function* build(X, Y, N) {
   const half = (N * CELL) / 2,
     rim = min(RIM, half / 3),

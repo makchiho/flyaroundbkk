@@ -252,7 +252,7 @@ function band(b, lod, y) {
     b.ink([0.4, 0.4, 0.42], K.chrome).ball(0.405, y + 1.435, z, 0.034, 0.034, 0.034, near ? 12 : 6, near ? 8 : 4);
   }
 }
-export const DECK = { y: 2.86, x0: 1.15, x1: -3.5, w: 1.05, roof: 4.32 }; // where the band stands
+export const DECK = { y: 2.86, x0: 1.15, x1: -3.5, w: 1.05, roof: 4.8 }; // where the band stands
 export function soundtruck(b, lod) {
   const near = lod > 1;
   if (b.sift) {

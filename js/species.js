@@ -118,19 +118,19 @@ export const SEASON = {
 };
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
-//   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
+//   height (8 bits: sevenths of a metre up to 32, half metres beyond, up to 47.5), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
 // The tree fern of the cloud forest is an oil palm in the faintest lamplight (1 of 7), which no oil palm ever stands in
 const PALM = slotOf.oilpalm;
 export const FERN = slotOf.treefern;
 export const pack = (h, kind, lamp = 0) => {
     const l = Math.round(lamp * 7);
     return (
-      Math.max(1, Math.min(255, Math.round(h * 7))) +
+      Math.max(1, Math.min(255, Math.round(h <= 32 ? h * 7 : 160 + h * 2))) +
       256 * (kind === FERN ? PALM : kind) +
       8192 * (kind === FERN ? 1 : kind === PALM && l === 1 ? 0 : l)
     );
   },
-  heightOf = (v) => (v & 255) / 7,
+  heightOf = (v) => ((v & 255) <= 224 ? (v & 255) / 7 : (v & 255) / 2 - 80),
   kindOf = (v) => (((v >> 8) & 255) === PALM + 32 ? FERN : (v >> 8) & 31),
   lampOf = (v) => (v >> 13) / 7;
 

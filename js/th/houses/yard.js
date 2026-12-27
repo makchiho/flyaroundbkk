@@ -52,8 +52,15 @@ export function yard(m, b, A, env, door) {
   if (room > 1) {
     m.place(side * (X - 0.7), 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
     if (r(1) < 0.6) m.place(-side * (X - 0.4), 0.45, 0, (m) => T.plant(m, r, 1.2));
-    if (b.reg !== REGION.BANGKOK && r(2) < 0.65)
-      m.place(-side * (X - 1.2), 0.6, 0, (m) => (T.jar(m, 1.15), m.move(-side * -1, 0, 0), r(3) < 0.6 && T.jar(m, 1.0)));
+    // rain jars, never before the door or its stair
+    const clear = (x) => Math.abs(x - door) > 1.3;
+    if (b.reg !== REGION.BANGKOK && r(2) < 0.65 && clear(-side * (X - 1.2)))
+      m.place(
+        -side * (X - 1.2),
+        0.6,
+        0,
+        (m) => (T.jar(m, 1.15), m.move(-side * -1, 0, 0), r(3) < 0.6 && clear(-side * (X - 2.2)) && T.jar(m, 1.0)),
+      );
     if (r(4) < 0.35) m.place(side * (X - 1.7), 0.5, 0, (m) => T.bowls(m)); // the dog's
   }
   if (room > 2.6) {

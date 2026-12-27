@@ -72,10 +72,51 @@ export function joined(files) {
   made.sure = true; // its speeds are what one really drives
   return made;
 }
+/** Only the roads of a file with an end between two corners, in the same shape: a hundredth of it, with nothing that holds on to the rest */
+export function cut(F, [E0, N0, E1, N1]) {
+  const inside = (i) => F.x[i] > E0 * 10 && F.x[i] < E1 * 10 && F.y[i] > N0 * 10 && F.y[i] < N1 * 10,
+    L = [];
+  let p = 0;
+  for (let e = 0; e < F.edges; e++) if (inside(F.from[e]) || inside(F.to[e])) (L.push(e), (p += F.first[e + 1] - F.first[e]));
+  const m = L.length,
+    pick = (v) => v.constructor.from(L, (e) => v[e]),
+    // 0 is 'none'; the others are counted anew
+    words = (v, W) => {
+      const M = new Map([[0, 0]]);
+      return [v.constructor.from(L, (e) => M.get(v[e]) ?? (M.set(v[e], M.size), M.size - 1)), [...M.keys()].map((k) => W[k])];
+    },
+    nodes = new Map(),
+    end = (v) => Uint32Array.from(L, (e) => nodes.get(v[e]) ?? (nodes.set(v[e], nodes.size), nodes.size - 1)),
+    from = end(F.from),
+    to = end(F.to),
+    first = new Uint32Array(m + 1),
+    px = new Int32Array(p),
+    py = new Int32Array(p);
+  L.forEach((e, i) => {
+    px.set(F.px.subarray(F.first[e], F.first[e + 1]), first[i]);
+    py.set(F.py.subarray(F.first[e], F.first[e + 1]), first[i]);
+    first[i + 1] = first[i] + F.first[e + 1] - F.first[e];
+  });
+  const [name, names] = words(F.name, F.names),
+    [ref, refs] = words(F.ref, F.refs),
+    at = [...nodes.keys()];
+  return { nodes: at.length, edges: m, x: Int32Array.from(at, (i) => F.x[i]), y: Int32Array.from(at, (i) => F.y[i]), from, to, cls: pick(F.cls), flags: pick(F.flags), kmh: pick(F.kmh), name, ref, first, px, py, long: pick(F.long), names, refs }; // prettier-ignore
+}
+/** Read when it is asked for and forgotten a while after: for what is large, and soon worked out into something small */
+export function brief(f, ms = 3000) {
+  let p = null,
+    t = 0;
+  return () => {
+    clearTimeout(t);
+    if (!p) (p = f()).catch(() => (p = null));
+    t = setTimeout(() => (p = null), ms);
+    t.unref?.();
+    return p;
+  };
+}
 /** All that the country has of its network, below `base` (with a slash at the end). Everything is asked for once and may be missing */
-export function netFiles(base) {
-  let list = null,
-    main = null;
+export function netFiles(base, keep = 6, ms = 0) {
+  let list = null;
   const got = new Map(),
     index = () =>
       (list ??= fetch(base + 'index.json')
@@ -88,18 +129,25 @@ export function netFiles(base) {
       const I = await index();
       if (!I?.tiles?.includes(key)) return null;
       let p = got.get(key);
+      if (ms) {
+        if (!p) got.set(key, (p = brief(() => net(base + key + '.png'), ms)));
+        return p();
+      }
       if (!p) {
         p = net(base + key + '.png');
         got.set(key, p);
         p.catch(() => got.delete(key));
-        if (got.size > 6) got.delete(got.keys().next().value);
+        if (got.size > keep) got.delete(got.keys().next().value);
       }
       return p;
     },
     /** The main roads of the whole country as one network, or null */
-    main: () =>
-      (main ??= index()
-        .then((I) => (I?.main === false || !I ? null : net(base + 'main.png').then((F) => joined([F]))))
-        .catch(() => null)),
+    main: brief(
+      () =>
+        index()
+          .then((I) => (I?.main === false || !I ? null : net(base + 'main.png').then((F) => joined([F]))))
+          .catch(() => null),
+      ms || 10000,
+    ),
   };
 }

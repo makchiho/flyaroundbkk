@@ -325,7 +325,8 @@ function wing(P) {
   P.copies('waiting', { near: 60 }, (g) => bench(g, 1.9, 'teak', 0x7a4e2c), [[HATCH - 4.6, y, LOW + 0.6, 0, 1], [HATCH + 2.9, y, LOW + 0.6, 0, 1]]); // prettier-ignore
 }
 // ---- floors, tracks ----
-const TRACKS = [-12.3, -9.3, 9.3, 12.3];
+const LINE = [-12.6, -9.1], // here trains run: their rails come from js/th/transit (HUA in its lines.js)
+  TRACKS = [9.3, 12.3];
 function floors(P) {
   P.part('floor', { near: 220 }, (g) => {
     // dark, polished, with bands of white: one row for each arch
@@ -360,8 +361,8 @@ function floors(P) {
       g.solid(true);
     }
     g.ink('gravel', 0x7f776a, { age: 0.6 }).both((g) => g.box(10.85, 0, -111, 6.7, 0.05, 78));
-    for (const x of TRACKS) {
-      g.ink('steel', 0x9a948c, { age: 0.4 })
+    for (const x of [...LINE, ...TRACKS]) {
+      if (x > 0) g.ink('steel', 0x9a948c, { age: 0.4 })
         .box(x - 0.5, 0.05, -111, 0.07, 0.13, 78)
         .box(x + 0.5, 0.05, -111, 0.07, 0.13, 78);
       if (!g.fine) continue;
@@ -381,7 +382,7 @@ function floors(P) {
           g.beam(at(k / n), at((k + 1) / n), 0.07, 0.13);
         }
     };
-    for (const [a, b] of [[-12.3, -12.3], [-9.3, -8], [9.3, -3.6], [12.3, 0.8], [-28, -16.8], [-34.2, -21.2], [-38.8, -25.6], [-45, -30]]) line(a, b); // prettier-ignore
+    for (const [a, b] of [[9.3, -3.6], [12.3, 0.8], [-28, -16.8], [-34.2, -21.2], [-38.8, -25.6], [-45, -30]]) line(a, b); // prettier-ignore
     g.solid(true);
     // signals, green for nobody
     if (g.fine)
@@ -499,7 +500,7 @@ function furniture(P) {
     // the board, across the way to the platforms
     g.ink('metal', GREEN, { age: 0.3 }).both((g) => g.box(6.2, F, -60, 0.26, 9.4, 0.26));
     g.box(0, 9.5, -60, 12.8, 0.2, 0.3).box(0, 5.2, -60, 12.8, 0.2, 0.3);
-    g.at(0, 5.4, -59.8, 0, 1, (g) => P.sign(g, ['ขาออก  DEPARTURES', 'เหนือ  เชียงใหม่  Chiang Mai', 'อีสาน  อุบลราชธานี  Ubon', 'ตะวันออก  อรัญประเทศ  Aranyaprathet', 'ใต้  สุไหงโก-ลก  Su-ngai Kolok'], 12, 4, { back: 0x1d2a26, ink: 0xf2d27a, night: 0.8 })); // prettier-ignore
+    g.at(0, 5.4, -59.8, 0, 1, (g) => P.sign(g, ['ขาออก  DEPARTURES', 'ตะวันออก  อรัญประเทศ  Aranyaprathet', 'ชายทะเล  พัทยา  Pattaya', 'เหนือ อีสาน ใต้  ที่สถานีกลางกรุงเทพอภิวัฒน์', 'North, north-east, south: Krung Thep Aphiwat'], 12, 4, { back: 0x1d2a26, ink: 0xf2d27a, night: 0.8 })); // prettier-ignore
     g.at(0, 5.4, -60.2, 180, 1, (g) => P.sign(g, ['ยินดีต้อนรับสู่กรุงเทพ', 'WELCOME TO BANGKOK'], 12, 4, { back: 0x1d2a26, ink: 0xf2d27a, night: 0.8 })); // prettier-ignore
     // the gates to the platforms
     if (g.fine) {
@@ -569,5 +570,5 @@ function trains(P) {
       for (const a of [-0.95, 0.95]) for (const x of [-0.5, 0.5]) g.at(x, 0.6, z + a, 90, 1, (g) => g.tilt(90).round([[0, -0.06], [0.42, -0.06], [0.42, 0.06], [0, 0.06]], 14)); // prettier-ignore
     }
     g.ink('cloth', 0x1c1c1e).box(0, 1, L / 2 + 0.16, 1.1, 2.2, 0.34).box(0, 1, -L / 2 - 0.16, 1.1, 2.2, 0.34);
-  }, [[-9.3, 0, -90, 0, 1], [-9.3, 0, -110.2, 0, 1], [9.3, 0, -99, 0, 1], [9.3, 0, -119.2, 0, 1], [9.3, 0, -139.4, 0, 1]]); // prettier-ignore
+  }, [[9.3, 0, -99, 0, 1], [9.3, 0, -119.2, 0, 1], [9.3, 0, -139.4, 0, 1]]); // prettier-ignore
 }

@@ -206,7 +206,10 @@ const main = /* glsl */ `
       e += uBeam[i].w * smoothstep(.10, .85, dot(-l, uAim[i].xyz)) * max(dot(nn, l) * .9 + .1, 0.) / (1. + d2 / uAim[i].w);
     }
     // gold is no paint: it gives back little of such light; and under a roof the beams do not get far
-    glow += alb * (1. - me * .75) * (1. - .92 * deep) * e * uFlood.rgb * dusk * mix(1., ao, .75);
+    vec3 f = alb * (1. - me * .75) * (1. - .92 * deep) * e * uFlood.rgb * dusk * mix(1., ao, .75);
+    // pale plaster close to a lamp keeps its shape: the brighter, the less is added; dark brick hardly changes
+    f *= min(1., vX.z / .035); // glow below 0.035: the beams graze it only (pale images before a wall that is lit)
+    glow += f / (1. + 1.6 * max(f.r, max(f.g, f.b)));
   }
 `;
 /** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up]; ways: its walks of

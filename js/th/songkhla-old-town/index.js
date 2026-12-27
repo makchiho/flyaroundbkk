@@ -393,7 +393,7 @@ function life(P, H, at) {
   P.crowd(-29, -8.4, 2, 0.8, { y: 0.03, turn: 0, hours: [9, 21] });
   P.seat([[END - 3, 0.5, PIER - 4.2, 0], [-46.2, 0.49, -18.3, -90], [-46.2, 0.49, -26.3, -90], [-46.2, 0.49, -37.7, -90]], { hours: [6, 21] }); // prettier-ignore
   for (const h of H) if (!h.shop.live && h.kind !== 'ruin' && h.n % 2) { const [x, z] = at(h, h.w * 0.1, -1.4); P.crowd(x, z, 1, 0.2, { y: 0.14, turn: h.turn, hours: [7, 21.5] }); } // prettier-ignore
-  P.sound('water', -50, -1, -20, { r: 55 }), P.sound('market', 0, 1.6, 20, { r: 30, gain: 0.5 }), P.sound('birds', -24, 5, 40, { r: 45 }); // prettier-ignore
+  P.sound('water', -50, -1, -20, { r: 55 }), P.sound('market', 0, 1.6, 20, { r: 30, gain: 0.5 }), P.sound('noodle shop', -10.6, 1.2, -10.6, { r: 14 }), P.sound('birds', -24, 5, 40, { r: 45 }); // prettier-ignore
   P.point({ id: 'mill', name: 'The red rice mill', local: 'โรงสีแดง หับ โห้ หิ้น', x: -12, y: 0.06, z: -38.5, r: 7, kind: 'door', about: 'Bright red walls, a brick chimney and machines gone to rust. It hulls no more rice; the doors stand open, and one walks straight through to the lake.' }); // prettier-ignore
   P.point({ id: 'pier', name: 'The pier on the lake', local: 'ท่าเรือทะเลสาบสงขลา', x: END - 3, y: 0.06, z: PIER, r: 5, kind: 'view', about: 'The town turns its back to the lake, but for this pier. In the evening the sun goes down on the far side of the water.' }); // prettier-ignore
   P.point({ id: 'painting', name: 'The cat and the fish', local: 'ภาพแมวเฝ้าปลา', x: -10, y: 0, z: -2, r: 4, kind: 'view', about: 'It has been waiting since the paint was wet.' }); // prettier-ignore

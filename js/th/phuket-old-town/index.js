@@ -86,6 +86,45 @@ const ROAD = [[-191.3, 13.7], [-180.7, 14.1], [-7, 24.6], [61.3, 29.5], [169, 37
 const toRoad = (x, z) => ROAD.slice(1).reduce((least, b, i) => { const a = ROAD[i], u = b[0] - a[0], v = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return min(least, hypot(x - a[0] - u * t, z - a[1] - v * t)); }, 1e9); // prettier-ignore
 /** z of the middle of Thalang Road at x */
 const road = (x) => { let i = 1; while (i < ROAD.length - 1 && ROAD[i][0] < x) i++; const [a, b] = [ROAD[i - 1], ROAD[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); }; // prettier-ignore
+const KERB = 3.35,
+  ROOM = 1.15; // where a foot is off the road; what a round needs: it may drift 0.4 m to either side, and has shoulders // prettier-ignore
+/** how far the front of a house is from the middle of Thalang Road, at the nearest */
+const strip = (h) => min(...[-0.5, 0, 0.5].map((t) => toRoad(h.x + h.r[0] * h.w * t, h.z + h.r[1] * h.w * t)));
+/** the rounds before the houses: [[x, z], [x, z], width], straight pieces as long as the pavement stays wide enough */
+export function ways(H) {
+  const all = [];
+  for (const [row, side] of [
+    ['north', -1],
+    ['south', 1],
+  ]) {
+    const L = H.filter((h) => h.row === row).sort((a, b) => a.x - b.x);
+    let run = [];
+    const close = () => {
+      while (run.length) {
+        // as many houses as one straight line can pass
+        let k = run.length, fit = null; // prettier-ignore
+        for (; k && !fit; k--) {
+          const some = run.slice(0, k), a = some[0].x - some[0].w / 2, b = some[k - 1].x + some[k - 1].w / 2, far = min(...some.map(strip)) - 0.4, room = far - KERB; // prettier-ignore
+          if (room >= ROOM - 0.35 && (k < 2 || b - a < 48))
+            fit = { a, b, e: (far + KERB) / 2, width: max(0, min(1.2, room - 0.8)), k };
+        }
+        if (!fit) return void (run = []);
+        if (fit.b - fit.a > 8) all.push([[fit.a, road(fit.a) + side * fit.e], [fit.b, road(fit.b) + side * fit.e], fit.width]); // prettier-ignore
+        run = run.slice(fit.k);
+      }
+    };
+    for (const h of L) {
+      if (
+        strip(h) - 0.4 - KERB < ROOM - 0.35 ||
+        (run.length && h.x - h.w / 2 - run[run.length - 1].x - run[run.length - 1].w / 2 > 2)
+      )
+        close();
+      if (strip(h) - 0.4 - KERB >= ROOM - 0.35) run.push(h);
+    }
+    close();
+  }
+  return all;
+}
 const BOARDS = [[0x2a1a12, 0xe8c060], [0xf4ecd8, 0x3a2418], [0x7a1f18, 0xf6e2a8], [0x24483c, 0xf2e6c0], [0x2c4a68, 0xf6f0e0], [0xe8d8b0, 0x7a2f1c]]; // prettier-ignore
 // the boards of a shop: over the arch, over the door, or upright at a pillar
 function boards(P, H) {
@@ -184,7 +223,7 @@ function before(P, g, h, out) {
     for (let i = 0; i < n; i++) { const x = (i - n / 2) * 0.72 + 0.4 * (s % 2), z = max(0.45, toRoad(...out(h, x, 0)) - 3.1) + 0.95; g.at(x, at(x, z) - 0.06, z, 188 + 5 * ((s + i * 3) % 4), 1, (g) => scooter(g, [0x8a2a22, 0xd8d4c8, 0x24384e, 0x1e1e20, 0x5a7a72, 0xb8892e][(s + i * 5) % 6])); } // prettier-ignore
   }
   const side = s % 2 ? 1 : -1;
-  if (s % 3 !== 1) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
+  if (s % 3 !== 1 && !((h.row === 'north' || h.row === 'south') && strip(h) < 5.7)) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
   if (s % 4 === 0) g.at(-side * (a - 0.75), 0.2, -0.75, s * 70, 1, (g) => plant(g, 0.95, [0x8a4a2c, 0x2f5a6a][s % 2]));
   // things in the covered way: tables, a rail of cloth, a bench, a bicycle's worth of clutter
   if ((T === 'cafe' || T === 'food') && !h.shop.live)
@@ -307,8 +346,8 @@ function furnish(P, H, out) {
     P.lamp(lx, h.y + 2.6, lz, 0.55, 0xffc484, { spark: false });
   }
   shrine(P, [-148.2, 68.5], -94.9);
-  // on both pavements, never in the road itself, where the cars drive
-  for (const e of [-3.75, 3.75]) P.walk([-182, -100, -7, 60, 165].map((x) => [x, road(x) + e]), { width: 0.9, perMetre: 0.2 }); // prettier-ignore
+  // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
+  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: 0.3 });
   P.walk(
     [
       [-6.6, 20],
