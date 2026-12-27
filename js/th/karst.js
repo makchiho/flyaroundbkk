@@ -17,18 +17,33 @@ import { field, fielding, skin, light, coarse } from './karst-field.js';
 import { seek, book } from './karst-seek.js';
 import { thin } from './karst-thin.js';
 import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
+import * as tiles from './karst-tiles.js';
 export { field };
-// only the page plants trees; the worker that makes the models need not look for places for them
-const smith = typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope;
 const { max, min, ceil, floor, round } = Math;
 export const ROCK = 0x8f8a7e;
+/** the net of one box of rock */
+export function hew(F, box, cell, unit, level) {
+  const c = unit / round(unit / (cell * [0.5, 0.68, 0.8][level]));
+  return light(F, thin(skin(F, box, c), cell * [0.13, 0.1, 0.07][level]));
+}
+/** the same, from a file where there is one (karst-tiles.js); body: the rock as it was given to fielding(). `const m = yield* piece(...)` */
+function* piece(F, body, box, cell, unit, level) {
+  const name = tiles.nameOf(body, box, cell, unit, level), file = tiles.ask(name, level); // prettier-ignore
+  if (tiles.tally.list) return void tiles.tally.list.push(name); // tools/karst.mjs --check
+  let m = null;
+  if (file) yield file.then((r) => (m = r));
+  tiles.done(name);
+  tiles.tally[m ? 'file' : 'made']++;
+  if (!m) m = hew(F, box, cell, unit, level);
+  tiles.tally.keep?.(name, m, level);
+  return m;
+}
 /** one box of rock, drawn into the clay */
 export function draw(g, F, box, cell, o = {}) {
   // worked out finer than asked for and then thinned, so that the triangles are where the shape needs them. The grain has to go into `unit`, which
   // goes into the box: so parts side by side meet
   const unit = o.unit ?? cell,
-    c = unit / round(unit / (cell * [0.5, 0.68, 0.8][g.level])),
-    m = light(F, thin(skin(F, box, c), cell * [0.13, 0.1, 0.07][g.level]));
+    m = o.piece ?? hew(F, box, cell, unit, g.level);
   g.push().ink('rock', o.colour ?? ROCK, { q: o.green ?? 0.6, age: o.age ?? 0.7 });
   if (o.foot !== undefined) g.base(o.foot);
   const b = g.n;
@@ -42,14 +57,19 @@ export function draw(g, F, box, cell, o = {}) {
 }
 /** A rock as parts of the place P. -> its body: f(x, y, z), top(x, z) ... Say `yield* karst(P, ...)` in `function* build(P)` */
 export function* karst(P, name, rock) {
-  if (!smith) yield book(P.spec.id);
+  yield book(P.spec.id);
+  tiles.from(P.files);
   const { near = 320, close = 34, tile = 48, cells = [tile / 8, tile / 26, tile / 64], trees = 6.5, tall = [5, 11], keep, colour, green, age, solid = true, fine = [], ...body } = rock, // prettier-ignore
     F = yield* fielding(body),
     [x0, y0, z0, x1, y1, z1] = F.box;
-  const piece = (x, z, w, d, grain) =>
-    P.part(`${name} ${round(x)} ${round(z)}`, { near, close, solid }, (g) =>
-      draw(g, F, [x, y0, z, x + w, y1, z + d], grain[g.level], { colour, green, age, foot: 0, unit: grain[0] }),
-    );
+  const put = (x, z, w, d, grain) => {
+    const box = [x, y0, z, x + w, y1, z + d];
+    // ahead: fetches the file while the smith is still at something else
+    P.part(`${name} ${round(x)} ${round(z)}`, { near, close, solid, ahead: (l) => tiles.ask(tiles.nameOf(body, box, grain[l], grain[0], l), l) }, function* (g) {
+      const piece_ = yield* piece(F, body, box, grain[g.level], grain[0], g.level);
+      if (piece_) draw(g, F, box, grain[g.level], { colour, green, age, foot: 0, unit: grain[0], piece: piece_ });
+    }); // prettier-ignore
+  };
   const squares = (x0, z0, x1, z1, t, grain, whole) => {
     for (let z = floor(z0 / t) * t; z < z1; z += t)
       for (let x = floor(x0 / t) * t; x < x1; x += t) {
@@ -60,14 +80,14 @@ export function* karst(P, name, rock) {
         if (!on) continue;
         if (whole && fine.some(([a, b, r]) => a > x - r && a < x + t + r && b > z - r && b < z + t + r))
           squares(x, z, x + t, z + t, t / 2, [grain[0], grain[1], grain[2] / 2], false);
-        else piece(x, z, t, t, grain);
+        else put(x, z, t, t, grain);
       }
   };
   if (x1 - x0 < tile * 1.33 && z1 - z0 < tile * 1.33) {
     const c = cells[0], x = floor(x0 / c) * c, z = floor(z0 / c) * c; // prettier-ignore
-    piece(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
+    put(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
   } else squares(x0, z0, x1, z1, tile, cells, true);
-  if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
+  if (trees && !P.brief) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
   yield* hang(P, body, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep, cells[1] * 0.45, cells[0]);
   return F;
 }
@@ -110,14 +130,13 @@ const vine = (k) => (g) => {
 const HUNG = new WeakMap();
 function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6) {
   const S = [[], [], []], V = [[], []]; // prettier-ignore
-  // the worker makes only the models, it need not know where they hang
-  if (every && !smith) {
+  // brief: build() runs in the page, which has been told of every tree and every row already
+  if (every && !P.brief) {
     const { roofs, lips } = yield* seek(P.spec.id, 'edges', body, F, every, seed, 2.5, rock);
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
     let n = 0;
     for (const [x, y, z, air] of roofs) {
-      // the page has a few milliseconds a picture for this
       if (++n % 6 === 0) yield;
       for (let i = 0, n = 2 + 3 * dice(); i < n; i++) {
         const l = Math.min(air * 0.5, 0.5 + 3.4 * dice() ** 2.2), w = l ** 0.72 * (0.8 + 0.5 * dice()), X = x + (dice() - 0.5) * every * 0.9, Z = z + (dice() - 0.5) * every * 0.9, r = dice(); // prettier-ignore
@@ -142,7 +161,7 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
   // all rocks of a place share the same few sets, or each would cost a dozen draw calls
   let sets = HUNG.get(P);
   if (!sets) {
-    const drips = { near: 45, close: 12, far: 420 },
+    const drips = { near: 30, close: 4, far: 420 },
       vines = { near: 60, close: 14, far: 600 };
     sets = [
       ...[0, 1, 2].map((k) => P.copies(`drip ${k}`, drips, drop(k), [])),
@@ -156,18 +175,29 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
 }
 /** Many small rocks as one part of the place: [rock, ...]. -> their bodies */
 export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2, 0.6], colour, green, age } = {}) {
-  if (!smith) yield book(P.spec.id);
+  yield book(P.spec.id);
+  tiles.from(P.files);
   const all = [];
   for (const { trees = 0, tall = [2, 4], keep, ...body } of list) {
     const F = yield* fielding(body);
-    all.push(F);
-    if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
+    all.push([F, body]);
+    if (trees && !P.brief) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep, cells[0]);
   }
-  P.part(name, { near, close }, (g) => {
-    const c = cells[g.level], a = (x) => floor(x / c) * c; // prettier-ignore
-    for (const F of all) draw(g, F, [a(F.box[0]), F.box[1], a(F.box[2]), a(F.box[3]) + c, F.box[4], a(F.box[5]) + c], c, { colour, green, age, foot: 0, unit: cells[g.level] }); // prettier-ignore
+  const boxOf = (F, l) => {
+    const c = cells[l], a = (x) => floor(x / c) * c; // prettier-ignore
+    return [a(F.box[0]), F.box[1], a(F.box[2]), a(F.box[3]) + c, F.box[4], a(F.box[5]) + c];
+  };
+  const ahead = (l) => {
+    for (const [F, body] of all) tiles.ask(tiles.nameOf(body, boxOf(F, l), cells[l], cells[l], l), l);
+  };
+  P.part(name, { near, close, ahead }, function* (g) {
+    const l = g.level;
+    for (const [F, body] of all) {
+      const box = boxOf(F, l), piece_ = yield* piece(F, body, box, cells[l], cells[l], l); // prettier-ignore
+      if (piece_) draw(g, F, box, cells[l], { colour, green, age, foot: 0, unit: cells[l], piece: piece_ });
+    }
   });
-  return all;
+  return all.map(([F]) => F);
 }
 const CROWN = ['fig', 'tamarind', 'angsana', 'fig', 'mango', 'tamarind', 'bamboo'];
 /** trees on the crown and shrubs on every ledge of a body */

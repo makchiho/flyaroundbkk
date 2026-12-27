@@ -1,5 +1,5 @@
 // Who drives where: lanes, following distances, red lights, motorbikes filtering to the front.
-import { edges, light, redFor, at, wrap, link, addCell, dropCell, busyZebra } from './net.js';
+import { edges, light, redFor, at, wrap, link, addCell, dropCell, busyZebra, clear as aside } from './net.js';
 import { TYPES } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
@@ -250,7 +250,8 @@ function pickLane(v) {
 function route(v) {
   while (v.path.length < 3) {
     const last = v.path.length ? v.path[v.path.length - 1] : v.lane,
-      o = last.way.options();
+      all = last.way.options(),
+      o = v.lane.moto ? all : all.filter((q) => !q.w.slim); // cars keep out of what is too narrow for them
     if (!o.length) return;
     let s = 0;
     for (const q of o) s += q.p;
@@ -412,7 +413,7 @@ function obstruct() {
       if (s < -along || s > e.len + along) continue;
       for (const q of e.ways)
         for (const lane of q.lanes) {
-          if (Math.abs(o - lane.o) > across + (lane.moto ? 0.35 : 0.85)) continue;
+          if (Math.abs(o - lane.o) > across + (lane.moto ? 0.35 : 1)) continue;
           const p = q.dir > 0 ? s : e.len - s;
           (lane.wall ??= []).push({ p0: p - along, p1: p + along, v: g.v * c * q.dir, o, w: across });
           walls.add(lane);
@@ -447,10 +448,12 @@ function around(v) {
     return;
   }
   if (Math.abs(b.v) > 0.4 || v.mad < 3) return;
-  const half = w.e.w / 2 - v.W / 2 - 0.1,
-    room = b.w + v.W / 2 + 0.3,
+  const small = w.e.c > 4.5, // in a lane two wheels go on the verge, where no house stands
+    half = w.e.w / 2 - v.W / 2 + (small ? 0.6 : -0.1),
+    room = b.w + v.W / 2 + (small ? 0.2 : 0.3),
+    s = w.dir > 0 ? v.p : w.len - v.p,
     sides = [b.o + room, b.o - room]
-      .filter((o) => Math.abs(o) < half)
+      .filter((o) => Math.abs(o) < half && (!w.e.free || Math.abs(aside(w.e.free, s, o) - o) < 0.1))
       .sort((p, q) => Math.abs(p - lane.o) - Math.abs(q - lane.o));
   if (!sides.length) return;
   const other = w.e.ways.find((q) => q !== w),
@@ -458,7 +461,7 @@ function around(v) {
     over = other && sides[0] * other.lanes[0].o > 0,
     from = w.len - v.p;
   if (over && other.lanes.some((l) => l.q.some((u) => u.p < from + 4 && u.p > from - 45))) return;
-  v.dodge = sides[0] - lane.o;
+  v.dodge = sides[0] - lane.o - v.j;
   v.past = b;
 }
 // pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks

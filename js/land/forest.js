@@ -4,12 +4,15 @@ import { within } from '../border.js';
 import * as THREE from 'three';
 import { O } from './frame.js';
 import { hooks } from '../hooks.js';
-import { stand, fell, U } from '../trees.js';
+import { stand, fell, need, U } from '../trees.js';
+import { slotOf } from '../species.js';
+import { clock } from '../play/online/clock.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
 import { WEST, SOUTH } from './height.js';
 import { hash } from './noise.js';
+import { land } from './index.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
 const CELL = 625, // as in woods.js
@@ -18,6 +21,8 @@ let E,
   ask,
   far = v(420), // all trees stand out to here; at 2.6 times this the last is gone
   phone = false;
+const home = v(new THREE.Vector3()), // where the scene lies in the country; z: share of the teak that is bare
+  bare = () => [1, 2, 3, 4].includes(clock.date().month);
 const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
 export const stat = { trees: 0, cells: 0, crowns: 0 };
 // side of a square in units of the quadtree (2^n); distances [0 there, all there, still there, gone]
@@ -40,7 +45,12 @@ export function init(ctx) {
     g.setAttribute('iP', a);
     g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = E.mat(FOREST_VS, COMMON + TREE_FS, { ...ctx.own, ...U, uRing: v(new THREE.Vector4(...d)) }, { side: 2 }),
+    const m = E.mat(
+        FOREST_VS,
+        COMMON + TREE_FS,
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)) },
+        { side: 2 },
+      ),
       o = new THREE.Mesh(g, m);
     o.name = 'woods ' + r.n;
     o.renderOrder = 1;
@@ -53,8 +63,13 @@ export function init(ctx) {
 const take = (k, r) => {
   const c = cells.get(k);
   if (!c) return; // out of reach again
+  // Not come, or planted on another ground than the one drawn here: once more after a while. No trees are better than trees in the air
+  if (!r || astray(k, r)) {
+    cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
+    return;
+  }
   cells.set(k, { n: 0 });
-  if (!r?.n) return;
+  if (!r.n) return;
   const [a, b] = k.split('_').map(Number),
     x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
@@ -62,6 +77,21 @@ const take = (k, r) => {
   for (const f of hooks.wild) f('wild ' + k, { x: WEST + a * CELL, z: -(SOUTH + b * CELL), side: CELL, t: r.t, y: r.yt });
   E.shadowsDirty();
 };
+// do most of some dozen of its trees stand off the ground the page knows?
+function astray(k, r) {
+  if (!r.n) return false;
+  const [a, b] = k.split('_').map(Number);
+  let off = 0,
+    all = 0;
+  for (let i = 0; i < r.n; i += Math.ceil(r.n / 12)) {
+    const x = WEST + ((a + r.t[i * 4] / 65535) * CELL) - O.x,
+      z = -(SOUTH + (b + r.t[i * 4 + 1] / 65535) * CELL) - O.z;
+    if (!land.ready(x, z)) continue;
+    all++;
+    if (Math.abs(land.at(x, z) - r.yt[i]) > 6) off++;
+  }
+  return off * 2 > all;
+}
 const drop = (k, c) => {
   if (c.o) {
     E.kill(c.o);
@@ -98,25 +128,49 @@ export function follow(eye, high) {
     stat.trees += d < out ? n : 0;
   }
   if (high > out) return;
+  const now = performance.now();
   let best = null,
     least = out;
   const r = Math.sqrt(out * out - high * high);
   for (let b = Math.floor((eN - r - SOUTH) / CELL); b <= (eN + r - SOUTH) / CELL; b++)
     for (let a = Math.floor((eE - r - WEST) / CELL); a <= (eE + r - WEST) / CELL; a++) {
       const d = gap(a, b);
-      if (d < least && !cells.has(a + '_' + b)) {
+      const c = cells.get(a + '_' + b);
+      if (d < least && (!c || c.until < now)) {
         least = d;
         best = [a, b];
       }
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1 }, (r) => take(k, r))) cells.set(k, { n: 0 });
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r)))
+      cells.set(k, { n: 0, fails: cells.get(k)?.fails });
   }
 }
-const span = [0, 0];
+const span = [0, 0],
+  // the kinds js/shade/land-forest.js plants
+  FAR = [
+    'rain',
+    'fig',
+    'tamarind',
+    'mango',
+    'angsana',
+    'bamboo',
+    'coconut',
+    'rubber',
+    'oilpalm',
+    'yang',
+    'teak',
+    'teak2',
+    'mangrove',
+    'pine',
+    'jungle1',
+    'jungle2',
+  ].map((k) => slotOf[k]);
+
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
+  home.value.set(O.x, -O.z, bare() ? 0.85 : 0);
   for (const r of rings) {
     const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j, E, N) => {
         if (within(E, N, UNIT * 2 ** r.n)) return null;
@@ -128,6 +182,7 @@ export function draw({ camera, high, sees }) {
       n = Math.min(r.most, list.length);
     for (let i = 0; i < n; i++)
       r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
+    if (n) need(FAR);
     r.g.instanceCount = n * 256;
     r.o.visible = n > 0 && U.tShotA.value !== null;
     r.a.clearUpdateRanges();

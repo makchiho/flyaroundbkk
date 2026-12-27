@@ -67,8 +67,17 @@ uniform vec3 uSand;  // of its beaches: white coral in the south, yellow at the 
 #define STONE 13.
 #define SPROUTS 14.
 #define GRAVEL 15.
+// Where a dot of a picture is larger than one on the screen: between two of them the height is a straight line, so its slope, and with it
+// the light, would jump at every one of them. x: place in dots of the picture, w: how much of this is wanted
+vec2 rounded(vec2 x, float w) {
+  vec2 f = fract(x - .5);
+  return x - f + mix(f, f * f * (3. - 2. * f), w);
+}
 vec4 soilTex(float l, vec2 q, float s, vec2 gx, vec2 gy) {
-  vec4 t = textureGrad(tSoil, vec3(q * s, l), gx * s, gy * s);
+  float n = float(textureSize(tSoil, 0).x);
+  // (only those of small dots: in a coarse one, laid over for its colour, it would draw squares)
+  vec2 uv = rounded(q * s * n, step(.3, s) * (1. - smoothstep(.35, .9, max(length(gx), length(gy)) * s * n))) / n;
+  vec4 t = textureGrad(tSoil, vec3(uv, l), gx * s, gy * s);
   return vec4(pow(t.rgb, vec3(2.2)) * 5., t.a);
 }
 // a, b: the two grounds; ca, cb: their colours; m: share of b; sat: how much of the colour comes from the satellite; rough: their shine
@@ -94,6 +103,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   else if (k == 12.) s = Soil(GRASS, LEAVES, .45, .3, vec3(.12, .13, .04), vec3(.17, .10, .05));
   else if (k == 13.) s = Soil(STONE, KARST, .5, .3, vec3(.26, .25, .22), vec3(.23, .22, .20));
   else if (k == 14.) s = Soil(LEAVES, GRASS, .42, .1, vec3(.27, .155, .070), vec3(.12, .15, .035));
+  else if (k == 17.) s = Soil(STONE, KARST, .4, .3, mix(vec3(.27, .245, .21), tint, .6), mix(vec3(.24, .22, .19), tint, .5));
   else if (k == 15.) s = Soil(GRASS, LEAVES, .4, .2, vec3(.10, .115, .035), vec3(.13, .085, .045));
   else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
   else if (k == 25.) s.sat = .05;

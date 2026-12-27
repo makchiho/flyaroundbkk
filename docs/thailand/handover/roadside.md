@@ -28,6 +28,10 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
 - `shade.js` moves whole things a hand's breadth towards the eye, never their feet alone: faces then tip and swallow what is printed on them.
 - `collect.js` hands its work out in slices (`rest()`); the scene's origin may move in between, so the cell's middle is read afresh each time.
+- `country.js` what a village shares (hall with loudspeakers, gate of a school) and the fences of its plots; models in `models/country.js`. A cell of
+  1,250 m with fewer than `TOWN` = 1,000 houses (`catalog.js`) is a village: no pavement on its lanes (js/mod/citystreets.js), no gutters, no city
+  fences (js/mod/signs.js), bins of old tyres. Rain jars, walking tractors, straw and drying rice stand by the houses (`GEAR` in `yards.js`), by part
+  of the country; in dense cells up to 2,200 houses less often. Schools are the houses the map knows as such.
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
@@ -76,6 +80,9 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
 - Bangkok's bins, bags, crates, stools, planters, sandwich boards and poles from close by, beside those of `main`: none worse. Chatuchak looks as on
   `main` (one stall seen).
+- An Isan village (103.4560,14.9280) and streets by Lampang at eye level, day and night; one street in Nan. Mine there: 165,000 to 285,000 triangles at
+  full quality, whole frame 2.6 to 3.2 million.
+- Trees of the forest may grow through a school's gate or before a hall: the rules do not know them.
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 
 ## Known faults and doubts, worst first
@@ -106,6 +113,8 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - The bed of the road decides heights: always `cutLand(x, z)`, not `land.at`. One call costs about 25 millionths of a second, hence the slices.
 - Kilometre stones and shields carry no emblem, posters look nothing like an election, brands are invented. Keep it so.
 - `street.mjs` skips every other face of clear glass on purpose. Windows with half a pane there are no fault of the model.
+- A cable thinner than a dot is blended, never dithered. The fog paints the sky over every dot without depth and adds what stands there, so before
+  the sky a strand gives its colour less the sky's (`FS(1)` in `cables.js`). Anything else half-transparent before the sky needs the same.
 - In Node, `js/engine.js` cannot start; `roadpage.mjs` puts a small stand-in in its place (see `STUBS`). Good for other parts too.
 
 ## Between the parts
@@ -116,12 +125,15 @@ stay behind when the scene moves to another frame. By their attributes they belo
   for that. Not tried together.
 - `mapdata` will send points beside the road (stops, crossings, lights, petrol stations, markets, kilometre stones; `sx sy sk sq`). `js/worker.js`
   hands them on as `D.points`; `along.js` uses stops, `rules.js` petrol stations and markets. Today's samples have none, then the rules guess.
-- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles), `js/shade/road.js` (laterite, slabs, frayed edges,
+- `hooks.room` (js/hooks.js) tells the country's trees where halls and school gates stand; `js/land/forest.js` has to listen, `trees` has been asked.
+- `js/cut.js`: the road table of a cell is built in flat arrays, 0.65 ms instead of 1.2 in Node on average, about 4 for the first; same answers as
+  before at 640,000 places. It is still made in one go: whoever asks for a height needs all of it.
+- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
   patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points).
 
 ## The next steps
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.
-2. The lower half of the kilometre stones: white print meets weathered paint in a hard line.
+2. Country towns (Nan, Korat): the wide lawns between road and houses want forecourts, pickups, signs on posts, benches, goods. With `houses`.
 3. The bare yards behind the lanes, together with `houses`.
 4. A market worth a detour: a roof of tarpaulins, a crowd between the rows, steam against the light. `market()` in `rules.js` has the rows,
    bulbs across the aisle, tables and boxes.

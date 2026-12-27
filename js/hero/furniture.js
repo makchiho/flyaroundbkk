@@ -45,6 +45,7 @@ void main() {
   float d = length(uCam - P), ro = .6, me = 0., f0 = .04, ao = mix(.6, 1., smoothstep(0., 1.2, P.y));
   int m = int(vM + .5);
   vec4 n = ns(vec2(P.x + P.z, P.y) * .23), g = ns(vec2(P.x - P.z, P.y) * 1.3);
+  if (veiled(P)) discard;
   float near = 1. - smoothstep(20., 80., d);
 #ifdef WIN
   vec2 fW = fwidth(vW);

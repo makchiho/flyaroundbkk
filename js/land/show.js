@@ -8,6 +8,7 @@ import * as plants from './plants.js';
 import * as forest from './forest.js';
 import * as sea from './sea.js';
 import * as stones from './stones.js';
+import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
@@ -27,7 +28,8 @@ let E,
 let half = null; // the mesh with every other corner
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
-  corner = v(new THREE.Vector2());
+  corner = v(new THREE.Vector2()),
+  near = v(new THREE.Vector3());
 export const stat = { squares: 0, tris: 0, ms: 0 };
 export const own = {
   ...uniforms,
@@ -36,6 +38,8 @@ export const own = {
   ...sea.water,
   uLook: look,
   uCorner: corner,
+  uNear: near,
+  uRock: patch.uRock,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
 };
@@ -109,6 +113,7 @@ export async function init(ctx) {
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
+  patch.init({ E, own, phone, mirror });
   skin = list(200);
   flat = list(MOST, mesh(2));
   sea.init({ E, G, own, phone }, [skin, flat]);
@@ -176,6 +181,7 @@ export function follow(eye) {
   stream.stream(eye, up, dt, E.Q.keen);
   forest.follow(eye, up);
   stones.follow(eye, up);
+  patch.follow(eye, up);
   if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
 const pv = new THREE.Matrix4();
@@ -190,6 +196,7 @@ export function draw({ camera }) {
   G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
+  near.value.set(Math.round((e.x + O.x) / 480) * 480 - O.x, Math.round(e.y / 64) * 64, Math.round((e.z + O.z) / 480) * 480 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);

@@ -1,0 +1,38 @@
+// node tools/test/aside.mjs : no house stands on a main street (js/aside.js). Says `aside ok`
+import assert from 'node:assert/strict';
+import { aside } from '../../js/aside.js';
+// a street along x through the middle of the first cell, 10 m wide, and houses at [x, y from its middle line, length, width]
+const tile = (houses, c = 2, f = 0) => {
+  const cells = Array.from({ length: 16 }, () => [0, 0, 0, 0, 0, 0, 0, 0]);
+  cells[0][0] = houses.length;
+  cells[0][5] = 1;
+  return {
+    c: cells,
+    rn: [2],
+    rf: [f],
+    rc: [c],
+    rw: [100],
+    rx: [-6000, 6000],
+    ry: [0, 0],
+    bx: Uint16Array.from(houses, (h) => ((625 + h[0]) / 1250) * 65535),
+    by: Uint16Array.from(houses, (h) => ((625 + h[1]) / 1250) * 65535),
+    bl: Uint16Array.from(houses, (h) => h[2] * 50),
+    bw: Uint16Array.from(houses, (h) => h[3] * 50),
+    ba: new Uint16Array(houses.length),
+  };
+};
+const north = (T, i) => (T.by[i] / 65535) * 1250 - 625;
+let T = tile([
+  [0, 9, 8, 12], // two metres into the street on the left
+  [100, -9, 8, 12], // and on the right
+  [200, 0, 6, 5], // right in it
+  [300, 12, 8, 12], // where it belongs
+  [400, 0, 40, 30], // a hall over the street
+]);
+assert.deepEqual(aside(T), [2, 1]);
+assert(Math.abs(north(T, 0) - 11) < 0.1 && Math.abs(north(T, 1) + 11) < 0.1, 'set back to the kerb, each on its own side');
+assert.equal(T.bl[2], 0);
+assert(Math.abs(north(T, 3) - 12) < 0.1 && T.bl[4] > 0);
+assert.deepEqual(aside(tile([[0, 9, 8, 12]], 5)), [0, 0], 'small lanes find their own way between the houses');
+assert.deepEqual(aside(tile([[0, 0, 8, 12]], 2, 4)), [0, 0], 'under a bridge there is room for houses');
+console.log('aside ok');

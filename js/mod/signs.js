@@ -10,6 +10,7 @@ import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
+import { TOWN } from '../th/roadside/catalog.js';
 import * as solid from '../play/solid.js';
 
 // ---- the two painted sheets every facade reads; they start as one plain pixel ----
@@ -70,6 +71,7 @@ void main() {
   if (back) N = -N;
   int m = int(vM + .5);
   vec2 fw = fwidth(vW) + 1e-4;
+  if (veiled(vP)) discard;
   float ro = .75, me = 0., f0 = .04, ao = 1.;
   vec4 g = ns(vec2(vP.x + vP.z, vP.y) * .37), st = ns(vec2((vP.x + vP.z) * 1.3, vP.y * .09));
   if (m == 0) {
@@ -973,7 +975,7 @@ const boxWalls = (b) =>
     l,
     face,
     front: b.front(face),
-    rear: !b.front(face) && b.front(face ^ 1),
+    rear: !b.front(face) && (b.front(face ^ 1) || l > REAR),
   }));
 const inside = (b, x, z) => {
   if (b.poly) {
@@ -1388,6 +1390,7 @@ function dressRoof(r, b, out) {
 }
 // a wall with a gate along the edge of the plot, wherever a house looks on to a street and there is room for one
 function fence(r, b, w, out, R, gate) {
+  if (r.cell.wild && (r.D.b?.length || 0) / 4 < TOWN) return false; // villages have their own: js/th/roadside/country.js
   const [kerb] = street(r, w.x, w.z, w.nx, w.nz);
   if (kerb < 2.4 || kerb > 11) return false;
   const off = Math.min(kerb - 1.1, 3.5 + R(1) * 2),
@@ -1560,16 +1563,19 @@ const BODY = {
   tyres: [0.18, 0.37, 0.94, 0.31, 0.75],
   rack: [0, 0.3, 0.8, 0.12, 2.02],
   dummies: [0, 0.37, 0.58, 0.2, 1.75],
+  tank: [0, 0, 0.53, 0.53, 2.45],
+  plant: [0, 0, 0.2, 0.2, 0.7],
+  sign: [0, 0.85, 0.09, 0.5, 4],
 };
 // what stops one of a fence and of goods on the pavement: rows as in js/play/solid.js, from the middle of the cell
 function rails(mid, all) {
   const { fence, gate } = all,
     o = [],
-    bar = (list, q, u, w, hl, hw, h) => {
+    bar = (list, q, u, w, hl, hw, h, deep = 1) => {
       const [x, y, z, yaw, sx, sy] = list.slice(q, q + 6),
         c = Math.cos(yaw),
         n = Math.sin(yaw);
-      o.push(0, x + c * u * sx + n * w - mid.x, z - n * u * sx + c * w - mid.z, hl * sx, hw, yaw, y - 1, y + h * sy);
+      o.push(0, x + c * u * sx + n * w - mid.x, z - n * u * sx + c * w - mid.z, hl * sx, hw, yaw, y - deep, y + h * sy);
     };
   for (let q = 0; q < fence.length; q += 12) bar(fence, q, 0, 0, 1.2, 0.07, 1.6);
   for (let q = 0; q < gate.length; q += 12) {
@@ -1578,8 +1584,9 @@ function rails(mid, all) {
   }
   for (const k in BODY)
     for (let q = 0; q < all[k].length; q += 12) {
-      const [u, w, hl, hw, h] = BODY[k];
-      bar(all[k], q, u, w, hl, hw, h);
+      const [u, w, hl, hw, h] = BODY[k],
+        deep = all[k][q + 6];
+      bar(all[k], q, u, w * deep, hl, hw * deep, h, k === 'sign' ? 0 : 1);
     }
   return o.length ? Float32Array.from(o) : null;
 }

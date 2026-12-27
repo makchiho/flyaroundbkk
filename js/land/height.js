@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, touched, soil, covers } from '../th/pads.js';
+import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -48,7 +48,9 @@ export function load(A, B) {
     }
     return Promise.resolve(was);
   }
-  const p = files.land(A, B).then((raw) => {
+  const E0 = WEST + A * SIDE,
+    N0 = SOUTH + B * SIDE;
+  const p = Promise.all([files.again(() => files.land(A, B)), reliefs(E0, N0, E0 + SIDE, N0 + SIDE)]).then(([raw]) => {
     if (!raw) {
       tiles.set(k, null); // ready() must know that nothing will come
       return null;
@@ -68,9 +70,17 @@ export async function need(E0, N0, E1, N1) {
   const m = 1500, // places made by hand take their height from their own middle, which may lie outside
     [a0, b0] = tileOf(E0 - m, N0 - m),
     [a1, b1] = tileOf(E1 + m, N1 + m),
-    all = [rough()];
-  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(load(a, b));
-  await Promise.all(all);
+    box = [];
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) box.push([a, b]);
+  await rough();
+  // while the last of them was on its way, another question may have pushed out the first
+  for (let n = 0; n < 4; n++) {
+    const got = await Promise.all(box.map((q) => load(...q)));
+    // Where there is no tile the wide square answers (distant()). Everybody has to have it: the ground was drawn by a worker that did, the trees
+    // were planted by one that did not, and hung a hundred metres up in the air
+    await Promise.all(box.filter((q, i) => !got[i]).map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true)));
+    if (box.every((q, i) => !got[i] || tile(...q))) return;
+  }
 }
 // raw: what files.land() answers. h: nh x nh metres above the sea, row 0 in the south; k: cover, nk x nk; s: metres to the shore, positive
 // on water, ns x ns; w: height of the water's surface, t: what water it is, both 513 x 513
@@ -349,7 +359,7 @@ let whole = null,
   asked = null;
 export const rough = () =>
   (asked ??= files
-    .far()
+    .again(() => files.far())
     .then((f) => (whole = f))
     .catch(() => null)); // { e, n, step, w, h: rows from the south, metres }
 const wrap = (f, E, N) => {
@@ -365,7 +375,8 @@ const wrap = (f, E, N) => {
 };
 const mids = new Map();
 /** Squares of 80 km with heights 156 m apart, for everything between twenty and ninety kilometres away */
-export const loadMid = (a, b) => {
+// sure: fails when the file does not come, instead of going on without it
+export const loadMid = (a, b, sure = false) => {
   const k = name(a, b);
   if (mids.has(k)) {
     // the one asked for last goes to the end; those at the front are the first to be let go
@@ -374,15 +385,12 @@ export const loadMid = (a, b) => {
     mids.set(k, was);
   } else {
     for (const old of mids.keys()) if (mids.size >= 9) mids.delete(old);
-    mids.set(
-      k,
-      files.mid(a, b).then(
-        (f) => (mids.set(k, f), f),
-        () => null,
-      ),
-    );
+    const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
+    p.catch(() => mids.get(k) === p && mids.delete(k));
+    mids.set(k, p);
   }
-  return Promise.resolve(mids.get(k));
+  const p = Promise.resolve(mids.get(k));
+  return sure ? p : p.catch(() => null);
 };
 export const midOf = (E, N) => [Math.floor((E - WEST) / 80000), Math.floor((N - SOUTH) / 80000)];
 /** height for the distance */
@@ -543,6 +551,7 @@ export function sample(E, N, step = 0, padded = true) {
   let h = smoothAt(t, E, N);
   const rock = lerp(m, 4, ROCK, x, y) / 255,
     hill = lerp(m, 4, HILL, x, y) / 255;
+  if (t.s && h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
   if (t.rock && rock > 0.02) h = upright(t, x, y, E, N, h, rock, step);
   if (hill > 0.05 && step < 20) h += gullies(t, E, N, x, y, step) * hill * (1 - rock);
   const wet = lerp(m, 4, WETF, x, y) / 255;
@@ -569,8 +578,13 @@ export function sample(E, N, step = 0, padded = true) {
     h = mix(flat, h, up);
   }
   if (!padded) return h;
-  const g = level(E, N, h, raw, ready);
-  if (g !== h) {
+  const g = level(E, N, h, raw, ready),
+    own = flow(E, N);
+  if (own !== undefined) {
+    // a place that shapes its ground has its own water as well
+    S.near = own;
+    S.water = own !== null && g < own ? own : null;
+  } else if (g !== h) {
     // a place that takes a hill of the map away takes the ponds on it along
     if (h - g > 5) S.near = S.water = null;
     // and what it cuts down below the sea lies under water, however far the map's own shore is
@@ -580,6 +594,30 @@ export function sample(E, N, step = 0, padded = true) {
     }
   }
   return g;
+}
+// The heights were measured from above, and a wood behind a beach counts as ground there: a dune as tall as its trees, with lower land behind it.
+// So the last 150 m before the sea are asked what the ground is 170 m inland, and what stands above that no higher than a tree is taken away.
+// Not on a cape, which has no inland, and not within reach of a tile's edge: both tiles must say the same there
+const INLAND = 170;
+function crowns(t, E, N, h, rock) {
+  const s = shore(t, E, N);
+  if (s >= 0 || s < -150 || Math.abs(surface(t, E, N)) > 0.05) return h;
+  const rim = Math.min(E - t.e, t.e + SIDE - E, N - t.n, t.n + SIDE - N) - INLAND - 25;
+  if (rim <= 0) return h;
+  const dx = shore(t, E + 20, N) - shore(t, E - 20, N),
+    dy = shore(t, E, N + 20) - shore(t, E, N - 20),
+    l = Math.hypot(dx, dy);
+  if (l < 12) return h;
+  const far = INLAND + s,
+    e = E - (dx / l) * far,
+    n = N - (dy / l) * far,
+    deep = smooth(-110, -145, shore(t, e, n)),
+    over = h - Math.max(2.5, smoothAt(t, e, n));
+  if (deep <= 0 || over <= 0) return h;
+  return (
+    h -
+    over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(0, 120, rim) * smooth(12, 26, l)
+  );
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {
@@ -601,7 +639,10 @@ const bank = (t, E, N, d, x, y, h, w, rock) => {
   const river = smooth(0.3, 1.5, Math.abs(w)) * (1 - rock),
     top = w + 0.6 + d * (0.6 + 0.16 * noise(E / 41, N / 41, 43));
   if (river > 0 && h > top) h = mix(h, top, river);
-  return Math.max(mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand)), w + 0.03 + d * 0.02);
+  let g = mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand));
+  // high ground close behind a beach comes down to it as a slope: half levelled it stood as a wall in the wash of the waves
+  if (sand > 0.1) g = Math.min(g, w + 0.1 + (d * 0.45) / smooth(0.1, 0.6, sand));
+  return Math.max(g, w + 0.03 + d * 0.02);
 };
 // Cliffs: the height between foot and top is pushed towards either end, which leaves the steep part three times as steep
 function upright(t, x, y, E, N, h, rock, step) {
@@ -746,6 +787,12 @@ export function kind(E, N) {
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
   const cut = touched(E, N);
   if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
+  // the banks of a river bed that a place has shaped are no rice fields
+  if (cut && (k === 5 || k === 4) && flow(E, N) !== undefined) return covers(E, N) || soil(E, N) || 2;
   return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
+/**
+ * Whether heights asked for here are the last word: the tile has come, or it is known that none will (open sea, abroad: sample() then answers from
+ * the coarse table of the whole country). It does not say that there is land, nor that a tile exists.
+ */
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

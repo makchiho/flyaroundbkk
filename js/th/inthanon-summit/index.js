@@ -34,7 +34,17 @@ function decked(P, pts, lift, ring) {
   Y = mean(Y.map((y, i) => y + need[i]), 2); // prettier-ignore
   return pts.map(([x, z], i) => [x, max(Y[i], G[i]) + lift, z]);
 }
-/** planks on posts with a rail on both sides, along points [x, y, z] */
+// how far a point is from the middle of the nearest of all these ways
+const off = (x, z) => {
+  let d = 1e9;
+  for (const way of [LOOP, SPUR, WAY_IN])
+    for (let i = 1; i < way.length; i++) {
+      const [a, b] = [way[i - 1], way[i]], u = b[0] - a[0], v = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); // prettier-ignore
+      d = min(d, hypot(x - a[0] - u * t, z - a[1] - v * t));
+    }
+  return d;
+};
+/** planks on posts with a rail on both sides, along points [x, y, z]; where another way comes in the rail is open */
 function boardwalk(P, g, pts, w = 1.5) {
   const side = pts.map((p, i) => {
     const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], l = hypot(b[0] - a[0], b[2] - a[2]) || 1; // prettier-ignore
@@ -49,7 +59,11 @@ function boardwalk(P, g, pts, w = 1.5) {
     run += l;
     g.ink('teak', 0x6e604c, { age: 0.8, q: 1 });
     for (const s of [w / 2, -w / 2]) {
-      const A = on(i, s, 0), B = on(i + 1, s, 0); // prettier-ignore
+      const A = on(i, s, 0), B = on(i + 1, s, 0), open = [0, 0.25, 0.5, 0.75, 1].some((t) => off(A[0] + (B[0] - A[0]) * t, A[2] + (B[2] - A[2]) * t) < w * 0.4); // prettier-ignore
+      if (open) {
+        g.quad([A[0], A[1] - 0.2, A[2]], [B[0], B[1] - 0.2, B[2]], B, A);
+        continue;
+      }
       if (!g.fine) {
         g.quad([A[0], A[1] - 0.2, A[2]], [B[0], B[1] - 0.2, B[2]], B, A).quad([A[0], A[1] + 0.82, A[2]], [B[0], B[1] + 0.82, B[2]], [B[0], B[1] + 0.94, B[2]], [A[0], A[1] + 0.94, A[2]]); // prettier-ignore
         continue;
@@ -145,7 +159,17 @@ function rhododendron(g) {
   for (const [x, z] of [[0.5, 0.2], [-0.4, 0.4], [0, -0.5]]) g.tube([[0, -0.2, 0, 0.13], [x * 0.7, 0.9, z * 0.7, 0.09], [x * 1.6, 2, z * 1.6, 0.04]], g.sides(6, 3), { smooth: 2 }); // prettier-ignore
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4, d = 0.35 + (i % 3) * 0.45, x = cos(a) * d, z = sin(a) * d, y = 2.3 - d * 0.35 + (i % 2) * 0.3; // prettier-ignore
-    spray(g, x, y, z, 0.62, 0.36, g.close ? 64 : g.fine ? 32 : 10, [0x3f5f2c, 0x34522a, 0x4d6c34], g.close ? 0.2 : g.fine ? 0.28 : 0.5);
+    spray(
+      g,
+      x,
+      y,
+      z,
+      0.62,
+      0.36,
+      g.close ? 64 : g.fine ? 32 : 10,
+      [0x3f5f2c, 0x34522a, 0x4d6c34],
+      g.close ? 0.2 : g.fine ? 0.28 : 0.5,
+    );
     if (g.fine) for (let k = 0; k < 4; k++) g.ink('petal', 0xc4182c, { p: 1, glow: 0.4 }).ball(x + cos(k * 1.9 + i) * 0.4, y + 0.27 - (k % 2) * 0.12, z + sin(k * 1.9 + i) * 0.4, 0.13, 0.11, 0.13, 5); // prettier-ignore
   }
 }

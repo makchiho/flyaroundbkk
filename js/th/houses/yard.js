@@ -73,7 +73,9 @@ export function yard(m, b, A, env, door) {
       .rod([l / 2, 0, 1.6], [l / 2, 1.85, 1.6], 0.022, 5);
     T.washing(m, -l / 2, l / 2, 1.8, 1.6, (n) => r(n + 60));
   }
-  if (r(16) < 0.6 && !A.y0) m.put(back.l / 2 - 0.7, 0, 0.62, 0, (m) => (T.tank(m), m.move(-0.95, 0, 0), T.pump(m)));
+  // the tank at the end that is farther from the street, and never where another street runs past
+  const g = back.nz * w.nx - back.nx * w.nz > 0 ? -1 : 1;
+  if (r(16) < 0.6 && !A.y0 && back.street > 4) m.put(g * (back.l / 2 - 0.7), 0, 0.62, 0, (m) => (T.tank(m), m.move(-0.95 * g, 0, 0), T.pump(m)));
   if (r(17) < 0.4) m.put(-back.l / 2 + 0.4, 0, 0.3, 0, (m) => T.gas(m));
   if (r(18) < 0.3) m.put(-back.l / 2 + 1.2, 0, 0.3, 0, (m) => (T.bucket(m), m.move(0.45, 0, 0), T.broom(m)));
   m.pop();

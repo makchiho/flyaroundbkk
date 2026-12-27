@@ -108,7 +108,7 @@ export function build(P) {
   for (const [a, b] of WAYS) P.walk([[a[0], DECK, a[1]], [b[0], DECK, b[1]]], { width: 2.4, perMetre: 0.16 });
   P.walk(BANK, { width: 4, perMetre: 0.08 });
   P.sound('canal', -50, WATER, 0, { r: 60, gain: 0.5 }), P.sound('birds', 30, 8, 20, { r: 60 });
-  if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, [G, B].map((p) => { const [x, z] = ahead(p, 6.9); return [x, DECK + 1.05, z, 0.9, 2]; }))).catch(() => {}); // prettier-ignore
+  P.smoke([G, B].map((p) => { const [x, z] = ahead(p, 6.9); return [x, DECK + 1.05, z, 0.9, 2]; })); // prettier-ignore
   const spot = (id, name, local, p, d, about) => { const [x, z] = ahead(p, d); P.point({ id, name, local, x, y: DECK, z, r: 6, kind: 'view', about }); }; // prettier-ignore
   spot('guanyin', 'Guanyin', 'เจ้าแม่กวนอิมพันมือ', G, 7.8, 'The one who hears the cries of the world, with eighteen arms to help. Her foot rests on a dragon.');
   spot('laughing', 'The laughing Buddha', 'พระสังกัจจายน์', B, 7.2, 'A monk with a round belly and a sack, whom the Chinese love as a bringer of good cheer.');

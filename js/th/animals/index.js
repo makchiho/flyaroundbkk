@@ -22,7 +22,7 @@ import * as reef from './reef.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
-import { guest } from './guests.js';
+import { guest, puppet as led } from './guests.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -489,9 +489,10 @@ function live(h, dt) {
     }
     b.owed = (b.owed || 0) + dt;
     stat.live++;
-    if (b.gone && (b.h.lead || b.d > 6)) continue;
+    if (b.gone && b.h.lead) continue;
     const px = show.size(b.B, b.x, b.y, b.z, b.scale);
     b.near = px;
+    if (b.gone) continue;
     if (!px || abs(px) < 5) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;
@@ -505,7 +506,7 @@ function herd(h, eye, dt) {
   h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
   const far = K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
   if (h.d > far) return void (h.beasts && release(h));
-  const seen = K.seen ? K.seen(c.hour, c.x) : true;
+  const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
     if (!seen) return;
     if (h.id === 'swallow' && h.d < 200) strung(h, 60);
@@ -528,6 +529,15 @@ function herd(h, eye, dt) {
     if (!plan(h, country)) return (h.way = null);
   }
   if (!h.way.length) return;
+  // which fields are under water is known only from nearer than where cattle are seen first
+  if (K.big && !h.site && h.d > 50 && tick >= (h.proof ?? 0)) {
+    h.proof = tick + 90 + (h.seed % 60);
+    if (h.way.some(([E, N]) => country.soaked(E, N, K))) {
+      h.way = null;
+      h.tried = 0;
+      return release(h);
+    }
+  }
   // garden walls stand only near the player, later than the houses: whose way they cut finds another, as long as nobody sees it
   if (!K.big && !h.site && h.d < 58 && tick >= (h.proof ?? 0)) {
     h.proof = tick + 90 + (h.seed % 60);
@@ -635,9 +645,9 @@ export function update(dt, eye) {
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
   for (const g of placed.values()) {
     const { h } = g.beast,
-      [x, z] = w.scene(...g.goal());
+      [x, z] = g.goal ? w.scene(...g.goal()) : [g.beast.x, g.beast.z];
     h.d = hypot(x - eye.x, z - eye.z);
-    if (h.d > 260 && !g.follows) continue;
+    if (h.d > 260 && (!g.follows || !g.goal)) continue;
     live(h, min(dt, 0.1));
   }
   cand.sort((a, b) => b[0] - a[0]);
@@ -714,6 +724,14 @@ export function put(o) {
   g.remove = () => placed.get(g.id) === g && placed.delete(g.id);
   return g;
 }
+/** an animal led from outside, frame by frame (guests.js): the pony before a carriage */
+export function puppet(o) {
+  const g = led(o);
+  g.beast.h.beasts = [g.beast];
+  placed.set(g.id, g);
+  g.gone = () => placed.delete(g.id);
+  return g;
+}
 const find = (id) => {
   if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
@@ -740,5 +758,5 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, put, stat, squares, hold, names: NAMES };
+export const animals = { near, act, put, puppet, stat, squares, hold, names: NAMES };
 play.animals = animals;

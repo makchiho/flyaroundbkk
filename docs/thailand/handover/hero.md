@@ -91,6 +91,21 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   ask `figure.rides`, not `E.ride.on`, whether somebody sits in something.
 - Dark single facets on arms in the rain came from js/shade/rain.js, not from the skin: it takes whatever lies level for wet road. It now leaves out
   pixels that carry the mark of a person.
+- From behind: `uReach` (how far each upper arm points forwards) and `uTwist` draw the folds of the back in CLOTH_FS; the trunk uses its place on the
+  resting body, not the flat pattern, which is torn down the middle of the back. `heat` in index.js (sun, running, less in shade, rain and water) sweats the
+  shirt through and makes one wipe the forehead. At rest: `hip` and `clasp` in acts.js; a hand in the pocket went through every shirt that hangs over it.
+  Before and after in Yaowarat at 9:00, 17:30, 21:00: `docs/thailand/shots/hero-back.jpg`. The first six of OUTFITS differ from afar.
+- Shaders: slopes come from `vE` (place as seen from the eye), never from `vP`, which has steps of millimetres 40 km from the middle of the scene: black
+  specks. Whoever uses SKIN_FS, CLOTH_FS or HAIR_FS with a vertex shader of their own (js/th/folk/close.js) has to set it.
+- The sleeve's flat pattern ends beside the armpit: `region()` in build.js and `seam` in CLOTH_FS know the same line; change both or a sawtooth shows.
+- A film instead of single pictures: `tools/dev/hero/film.sh OUT ground|stairs [outfit] [from second] [seconds]`, six pictures a second from behind, with
+  stay.cjs running. It showed at once what no picture had: shorts through the shirt when braking, legs crossed when turning (`docs/thailand/shots/hero-film.jpg`).
+- Hands with things: `docs/thailand/shots/hero-hands.jpg`. An umbrella is clasped like a handlebar (`clasped`, `TUBE` in limbs.js).
+- manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
+  person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
+- The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
+- The bright window in the eyes is laid in by hand (shade.js, "wet"); the clear part over the iris bulges only for the light.
+- `mover.load`: the side a shoulder bag hangs on; that arm hangs outside it and swings less.
 - Steep stairs: the next spot lies far above the body, so `tame()` in gait.js holds the foot to the body's height, from the first stair on; in motion.js
   the hips follow a foot that has just landed only little by little. Measure with `node tools/dev/hero/steep.mjs`; test.js draws stairs (`hill: 'steep'`).
 - Ground at height 0 in Chiang Mai means old samples of the country: run tools/dev/setup.sh again.

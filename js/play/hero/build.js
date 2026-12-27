@@ -321,7 +321,11 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   }
   const out = (p) => (abs(p[0]) - S[0]) * 0.75 + (p[1] - S[1]) * 0.66,
     region = (p) => {
-      const arm = g.kind === 'top' && (abs(p[0]) - S[0]) * 0.66 - (p[1] - S[1]) * 0.75 > 0.012 && out(p) > -0.1,
+      const arm =
+          g.kind === 'top' &&
+          (abs(p[0]) - S[0]) * 0.66 - (p[1] - S[1]) * 0.75 > 0.012 &&
+          out(p) > -0.1 &&
+          abs(p[0]) > S[0] - 0.06,
         leg = g.kind === 'legs' && p[1] < 0.86;
       return arm || leg ? (p[0] > 0 ? 1 : 2) : 0;
     },
@@ -365,7 +369,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
     hem: () => 0,
     loose: (i) => loose(g, P3(e.P, i)),
     folds,
-    ao: (i) => (i < k ? 0.62 : [0.6, 0.35, 0.12][(i - k) % 3]),
+    ao: (i) => (i < k ? 0.62 : [0.62, 0.46, 0.34][(i - k) % 3]),
   });
 }
 
@@ -560,14 +564,15 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     R.hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [0.68, -0.1], ao: (i) => teeth.ao[i] * (1 - dark) }); // the white of an eye does for teeth
   }
   if (!look.covered) {
-    const ear = net(fc.ear, lines(-0.012, 0.02, 0.004 * s), lines(-0.046, 0.034, 0.0041 * s), lines(-0.026, 0.024, 0.004 * s), {
-      frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
-      polish: 3,
-      keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
-    });
+    const e = 0.004 * s * (detail > 0.7 ? 0.62 : 1), // the rolled rim is thin: a coarser net leaves teeth in it
+      ear = net(fc.ear, lines(-0.012, 0.02, e), lines(-0.046, 0.034, e), lines(-0.026, 0.024, e), {
+        frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
+        polish: detail > 0.7 ? 1 : 3,
+        keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
+      });
     const shade_ = Array.from(
       { length: ear.P.length / 3 },
-      (_, i) => 0.35 + 0.65 * openness(fc.ear, ...P3(ear.P, i), P3(ear.N, i), 0.012),
+      (_, i) => 0.12 + 0.88 * openness(fc.ear, ...P3(ear.P, i), P3(ear.N, i), 0.012),
     );
     twice(R, rigid(ear, ['head', 1]), STUFF.skin, SLOT.ear, { ao: (i) => shade_[i] });
   }
