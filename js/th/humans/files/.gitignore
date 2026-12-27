@@ -1,0 +1,3 @@
+# made again by tools/people (humans.py, moves.py); goes in once the figures are chosen
+*.bin
+*.webp
