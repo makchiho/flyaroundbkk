@@ -7,7 +7,7 @@ import * as red from './red.js';
 import * as pale from './white.js';
 import { chedi, gate, guard, pillar, pinnacle, shrine, well } from './yard.js';
 import { kuti, sala } from './behind.js';
-import { bird, deva, pedestal, white } from './ornament.js';
+import { deva, pedestal, white } from './ornament.js';
 export { place } from './place.js';
 const { sin, cos, PI } = Math;
 const G = [19.4, 2.2, -2], // the white hall: x, z, turn
@@ -17,7 +17,7 @@ const at = (x, z) => { const a = (G[2] * PI) / 180; return [G[0] + x * cos(a) + 
 export function build(P) {
   P.flood(0xffb870, 0.5, 9, 2);
   ground(P);
-  P.roof(0, red.RED.z, 0, 12, 22.4, 4.4, 'tile');
+  P.roof(0, red.RED.z, 0, 12, 22.6, 4.2, 'tile');
   P.part('red hall', { near: 120, close: 5 }, (g) => red.hall(g));
   P.part('altar of the red hall', { near: 45, close: 4 }, red.inside);
   P.roof(G[0], G[1], G[2], 10.9, 16.8, 4.8, 'tile');
@@ -34,9 +34,9 @@ export function build(P) {
 
   // white and gold figures along the red hall, on pedestals as high as its plinth
   const F = [], Q = red.RED.w / 2 + 0.62; // prettier-ignore
-  for (const s of [1, -1]) for (let i = 0; i < 6; i++) F.push([s * Q, 1.35, red.RED.z + red.RED.l / 2 - 0.5 - i * 3.3, s * 90]); // prettier-ignore
+  for (const s of [1, -1]) for (let i = 0; i < 7; i++) F.push([s * Q, 1.35, red.RED.z + red.RED.l / 2 - 0.45 - i * 3.15, s * 90]); // prettier-ignore
   for (const s of [1, -1]) F.push([s * 3.35, 1.35, red.RED.z + red.RED.l / 2 + 0.62, 0]);
-  P.copies('devas', { near: 30, close: 5, far: 260 }, (g) => deva(g, 1.95), F); // prettier-ignore
+  P.copies('devas', { near: 30, close: 5, far: 260 }, (g) => deva(g, 2.4), F); // prettier-ignore
   P.copies('pedestals', { near: 45, far: 260, solid: true }, (g) => pedestal(g, 1.35, 0.72), F.map(([x, , z, t]) => [x, 0, z, t])); // prettier-ignore
   // along the white hall smaller ones against the wall
   const W = [];
@@ -48,10 +48,6 @@ export function build(P) {
     [-4.9, 0, 11.4, 0],
   ]);
   P.copies('elephants', { near: 60, far: 220, solid: true }, guard, [[3.4, 0, STREET + 0.9, 90], [-3.4, 0, STREET + 0.9, -90]]); // prettier-ignore
-  // birds on both ridges
-  const B = [], R = red.RED.floor + red.RED.wall - 1.4 * 0.45 + 4.5; // prettier-ignore
-  for (let z = -10; z < 4; z += 1.05) if (Math.abs(z + 3.6) > 2.1) B.push([0, R + 0.12, z, 0]);
-  P.copies('birds', { near: 50, far: 160 }, (g) => bird(g, 0.42), B);
   wall(P);
   green(P);
   const lamps = [[-8.2, 13.2], [7.4, 23.8], [15, 23.8], [7.2, 5.5], [7.2, -9.5], [-10.5, 6], [-10.5, -9]]; // prettier-ignore
@@ -97,8 +93,8 @@ function ground(P) {
     const S = STREET, R = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; // prettier-ignore
     P.paving(g, R(-15.4, -21, 19.6, S), { mat: 'concrete', colour: 0xa9a296, ink: { age: 0.45 }, lift: 0.03, y: 0 });
     P.paving(g, R(19.6, -12.2, 29.2, S), { mat: 'concrete', colour: 0xa9a296, ink: { age: 0.45 }, lift: 0.03, y: 0 });
-    P.paving(g, R(-7.4, -13.4, 29.2, S), { mat: 'slabs', colour: 0xa3653f, ink: { age: 0.3 }, lift: 0.045, y: 0 });
-    P.paving(g, R(-7.4, 9.4, 17, S), { mat: 'slabs', colour: 0x74392d, ink: { age: 0.35 }, lift: 0.06, y: 0 });
+    P.paving(g, R(-7.4, -13.4, 29.2, S), { mat: 'slabs', colour: 0x86523a, ink: { age: 0.7 }, lift: 0.045, y: 0 });
+    P.paving(g, R(-7.4, 9.4, 17, S), { mat: 'slabs', colour: 0x6e3f31, ink: { age: 0.75 }, lift: 0.06, y: 0 });
     P.paving(g, R(19.6, -34, 35, -12.2), { mat: 'concrete', colour: 0xa9a296, ink: { age: 0.45 }, lift: 0.03, y: 0 });
     P.paving(g, R(-15.4, S, 29.2, 28), { mat: 'slabs', colour: 0xb4aea2, ink: { age: 0.4 }, lift: 0.05, y: 0 });
   });
