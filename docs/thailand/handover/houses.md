@@ -337,3 +337,16 @@ but no longer a canvas of 24 MB while it is painted); it goes to the card when i
 ![Nan, Korat, Maeklong: before on the left, after on the right](../shots/houses-doors.jpg)
 
 - Weak: no numbers on the doors.
+
+## Ends of rows, upper floors, flat roofs: a walk through three plain towns (27 December, night)
+
+Yasothon, Phichit and Ranong at ten in the morning. The dullest thing in all three was the bare end of a row of shops, then rows whose upper floor was a strip without windows, then flat roofs seen from above. All of it holds for the country only (`b.reg > 0`, `uAfar > .5`); Bangkok is as it was.
+
+- **Ends of rows**, `side()` in shops.js and `shopWall()` in low.js: three in five keep the paint of the house (`kept()`), two in five of those have a darker foot of 0.95 m; every floor has its windows, under a slab on 60 % of the houses; an old advert on two in five of those long enough, never across a window. Air conditioners hang between the windows (`dressWall()` in signs.js).
+- **Upper floors**, rules.js: a row with 5.2 to 6.3 m of wall is raised to 6.4 to 6.9 m, for `lay()` gives an upper floor its shutters only from 2.2 m on.
+- **Flat roofs**, `onRoof()` in parts.js: washing and pots on three in ten instead of one.
+- **Nothing lies flat on a wall by less than some 2 cm**: corners are rounded to about a centimetre, and a wall cut round its windows is rounded otherwise than one piece before it. The foot flickered in patches at 8 and at 20 mm; now it is a band of the wall itself (`pierced()` twice, then `reveals()`). The old adverts still lie 14 mm before their wall; no patches seen so far.
+
+![Left before, right after: Phichit and Ranong; below two ends as they are now](../shots/houses-ends.jpg)
+
+Weak: a rain pipe may still cross a window seen from the side of the painted wall; end walls have no shop sign round the corner; the ground of empty plots is bare sand.

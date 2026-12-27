@@ -363,20 +363,22 @@ export class Mason {
       level = H.length ? strips(2, y0, y1, x0, x1) : up;
     if (up.length <= level.length) for (const [a, b, c, d] of up) this.wall(a, b, c, d, z);
     else for (const [c, d, a, b] of level) this.wall(a, b, c, d, z);
-    if (deep > 0) {
-      const was = [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3],
-        sky = this.sky;
-      if (reveal) this.ink(...reveal);
-      this.sky = sky * 0.8;
-      for (const h of H) {
-        this.side(h[0], z - deep, z, h[2], h[3], 1);
-        this.side(h[1], z - deep, z, h[2], h[3], -1);
-        this.under(h[0], h[1], z - deep, z, h[3]);
-        if (h[2] > y0 + 0.02 || (y0 > 0.5 && h[2] > y0 - 0.01)) this.top(h[0], h[1], z - deep, z, h[2]);
-      }
-      this.sky = sky;
-      [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3] = was;
+    return deep > 0 ? this.reveals(H, y0, z, deep, reveal) : this;
+  }
+  // the thickness of a wall round its openings H; y0: where the wall begins
+  reveals(H, y0, z, deep, reveal = null) {
+    const was = [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3],
+      sky = this.sky;
+    if (reveal) this.ink(...reveal);
+    this.sky = sky * 0.8;
+    for (const h of H) {
+      this.side(h[0], z - deep, z, h[2], h[3], 1);
+      this.side(h[1], z - deep, z, h[2], h[3], -1);
+      this.under(h[0], h[1], z - deep, z, h[3]);
+      if (h[2] > y0 + 0.02 || (y0 > 0.5 && h[2] > y0 - 0.01)) this.top(h[0], h[1], z - deep, z, h[2]);
     }
+    this.sky = sky;
+    [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3] = was;
     return this;
   }
   // ---- what one bumps into: a block of the frame, or a floor to stand on (kind 1) ----
