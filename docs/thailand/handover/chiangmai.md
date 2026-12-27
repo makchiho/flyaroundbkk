@@ -228,4 +228,18 @@ The old market street on the Wang, 250 m of it, x along the street, the river to
   has four bows and white cockerels at its heads.
 - **Guessed:** every single house, its place and colours; the height of the bows, parapets, piers, lamps of the bridge; where the carriages halt; what is
   sold. The bridge bears other emblems as well, which are left out on purpose; it is called by its popular name only.
-- The roadway of the bridge is the map's; `bridge.js` dresses it (parapets round the map's own, girders, bows, piers).
+- The deck that carries people is the map's; `bridge.js` lays a roadway of its own a finger over it (the map's has a gap where the bank falls away) and
+  dresses it with parapets, girders, bows and piers.
+- **Looked at in the game:** the street at 9 h and 18.6 h, the market on a Saturday, the bridge on foot, getting on in the street and on the river road, the
+  ride over the bridge and on the other bank. Pictures of the carriages need the clock held still: it is the real clock, and a slow picture misses them.
+- **Weak:** in a narrow lane the outside view behind the carriage comes so close that one's own shirt fills the lower half; the houses of the other bank are
+  the map's plain ones.
+
+## Lamphun: Wat Phra That Hariphunchai (`js/th/hariphunchai`)
+The chedi at 0, 0, the front with gate and lions towards the river (+z), north is +x.
+- `index.js` court, hall, chedi, lanterns, life; `stepped.js` the Suwanna chedi (its 60 images are copies, `images()` says where); `scripture.js` the
+  scripture hall; `gong.js` the tower and the gong, which one can strike (`play.use`, offered 2.4 m before it; it swings and sounds for the player alone).
+- **From the open map:** outlines of the chedi's fence (29 x 29 m), the great hall, all lesser halls, the 5 x 5 m tower, the lanes round the court.
+- **Published:** the chedi's 46 m (other sources differ), the stepped chedi's 21 m, the gong of 1860, the scripture hall left of the great hall, lions at the gate.
+- **Guessed:** that the 16 x 16 m outline in the north-west is the Suwanna chedi and the 5 x 5 m one the gong tower; place and look of the gate; colour of the
+  lions; heights of the halls; the shrines at the corners of the chedi; what the halls in the west are; how many lanterns hang and where.

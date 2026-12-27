@@ -142,7 +142,7 @@ function chedi(P) {
       g.at(0, 0.06, 0, i * 90 + 45, 1, (g) =>
         g.at(0, 0, 24.4, 0, 1, (g) => {
           sala(g, { style: 'lanna', w: 2.7, l: 2.7, floor: 0.7, wall: 2.1, bays: 1, steps: 0, columns: { r: 0.12, mat: 'gold', lotus: false }, roof: { ...ROOF, h: 1.7, laps: 2, chofaHeight: 0.8 } }); // prettier-ignore
-          g.at(0, 0.7, -0.2, 0, 1, (g) => buddha(g, 1.15, { manner: 'lanna', base: 0.25, skin: 'gold' }));
+          if (g.level) g.at(0, 0.7, -0.2, 0, 1, (g) => buddha(g, 1.15, { manner: 'lanna', base: 0.25, skin: 'gold' }));
         }),
       );
   });
@@ -203,7 +203,7 @@ function lanterns(P) {
     for (const s of [-1, 1]) for (const x of [5, 13, 21]) g.tube([[AX + s * x, HI + 0.05, 67.2, 0.04], [AX + s * x, HI + 0.05, 77.6, 0.04]], 6); // prettier-ignore
   });
   for (const s of [-1, 1]) for (const [x, z] of [[8.6, 69.5], [17, 69.5], [8.6, 75.4], [17, 75.4]]) P.lamp(AX + s * x, 3.8, z, 0.55, 0xffc080, { spark: false }); // prettier-ignore
-  P.copies('banners', { near: 70, far: 400 }, (g) => tung(g, 7.4, 0.5, COPY), [[-9.4, 65.4, 0xe8b84a], [3, 65.4, 0xf0ece0], [-15.4, 62, 0xd85a3a], [9, 62, 0xe8b84a], [-18.6, 18, 0xf0ece0], [18.6, 18, 0xe8b84a], [18.6, -18.4, 0xf0ece0], [-18.6, -18.4, 0xd85a3a], [-12, 82, 0xe8b84a], [5.6, 82, 0xe8b84a]].map(([x, z, c]) => [x, 0, z, 0, 1, c])); // prettier-ignore
+  P.copies('banners', { near: 70, far: 400 }, (g) => tung(g, 7.4, 0.5, COPY), [[-9.4, 65.4, 0xe8b84a], [3, 65.4, 0xf0ece0], [-15.4, 62, 0xd85a3a], [9, 62, 0xe8b84a], [-22, 14, 0xf0ece0], [22, 14, 0xe8b84a], [22, -14, 0xf0ece0], [-22, -14, 0xd85a3a], [-12, 82, 0xe8b84a], [5.6, 82, 0xe8b84a]].map(([x, z, c]) => [x, 0, z, 0, 1, c])); // prettier-ignore
 }
 
 // ---- trees, lamps, what stands about ----
