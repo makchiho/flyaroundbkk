@@ -117,7 +117,27 @@ function make(A, B, raw) {
   t.mix = shares(t);
   walls(t);
   t.rock = cliffs(t);
+  if (raw.s && raw.k) behind(t);
   return t;
+}
+// Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
+// some three metres: above that scrub creeps down to it, and then the wood begins. The shape of the ground (t.mix, bank()) stays as it was
+function behind({ A, B, h, k, nk, s, ns, w, sUnit }) {
+  const side = SIDE / nk;
+  for (let j = 0, c = 0; j < nk; j++)
+    for (let i = 0; i < nk; i++, c++) {
+      if (k[c] !== 8) continue;
+      const u = (i + 0.5) / nk,
+        v = (j + 0.5) / nk;
+      if (w && Math.abs(w[Math.round(v * M) * 513 + Math.round(u * M)]) > 0.3) continue; // the bar of a river
+      const d = -s[Math.round(v * (ns - 1)) * ns + Math.round(u * (ns - 1))] * sUnit,
+        high = h[(Math.floor(v * T) + 1) * P + Math.floor(u * T) + 1],
+        E = WEST + (A * nk + i) * side,
+        N = SOUTH + (B * nk + j) * side,
+        // about what bank() makes of it
+        is = d > 46 ? high : mix(high, Math.min(high, 0.4 + 0.085 * d), smooth(46, 16, d)) - 0.7 * noise(E / 47, N / 47, 46);
+      if (is > 3.1) k[c] = is > 5.5 + 2 * noise(E / 31, N / 31, 47) ? 1 : 2;
+    }
 }
 // The survey from space has taken roofs and palms along the shore for ground: a beach of three metres stands there as a dune of eight. Within
 // 400 m of the sea low ground is brought down again; what rises further than some ten metres is a real hill and stays.
@@ -550,7 +570,8 @@ export function sample(E, N, step = 0, padded = true) {
   const t = find(E, N);
   if (!t) {
     // no tile at all: open sea, or land far beyond the border
-    if (!isSea(E, N)) return distant(E, N);
+    // (a place has levelled its ground there as well: its stairs and stalls stand by it)
+    if (!isSea(E, N)) return padded ? level(E, N, distant(E, N), raw, ready) : distant(E, N);
     S.water = S.near = 0;
     S.shore = 300;
     return Math.min(-4, -0.03 * (whole?.d?.[spot(E, N)] ?? 1000));

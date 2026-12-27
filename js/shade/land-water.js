@@ -127,7 +127,7 @@ void main() {
   float depth = vP.y - w.x, still = fresh(w.y);
   if (depth < 0.) discard;
   // between two pools of different height the sheet hangs aslant and would show over the rock
-  if (uRock.w > 0. && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
+  if (uRock.w > 0. && still > .5 && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);
   in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));

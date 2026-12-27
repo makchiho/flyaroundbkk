@@ -98,6 +98,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - What is asked for with `qn` (from `uNear`, always small numbers) must repeat in 480 m: use it for all that is seen at one's feet, and take slopes from
   `vR`, never from `vP`: at some thousand metres a float's step is as wide as a dot, and sand breaks into squares. js/land/patch.js has its own copy of `vR`.
 - A picture magnified gives a jump of light at each of its dots; `rounded()` in land-soil.js cures it, for fine pictures only (coarse ones turn to squares).
+- Sand ends some three metres above the sea (`behind()` in height.js): scrub, then wood. It changes the kind only; the shape goes by what the map said.
+- `new THREE.Vector4()` has w = 1. A uniform whose w means "it is here" was on everywhere that way, and tore whole triangles out of the shallow sea.
+- Where no fine tile is, `sample()` answers from the coarse table, with the pads of the places.
 - The ground must have the same height whoever asks, in whatever order: never average two tiles, never keep what the first question found, never cut a
   reach off at a tile's edge (`join()`, `paddies()`, `gullies()` in height.js did). `node tools/test/edges.mjs` looks for steps between tiles.
 - The far parcels cost a few hundredths of a frame in software (1.25 s with and without); an array for the block centres made them half as slow again.
