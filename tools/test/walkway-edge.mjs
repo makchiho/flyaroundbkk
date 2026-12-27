@@ -93,7 +93,7 @@ for (const [a, b] of WRITE ? [] : D.stair) {
   const lane = (v) => {
     let y = DECK_Y,
       slit = 0; // between the walkway and the first step there may be one, narrower than a foot is long
-    for (let s = -0.8; s < l; s += 0.1) {
+    for (let s = -1.6; s < l; s += 0.1) {
       const x = a[0] + ux * s - uy * v,
         z = -(a[1] + uy * s + ux * v),
         g = solid.ground(x, z, y + UP - 1.2).y;
@@ -114,7 +114,8 @@ for (const [a, b] of WRITE ? [] : D.stair) {
     )
   )
     stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: its foot is in the road`);
-  if (why.every((t) => t)) stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: ${why[0]}`);
+  const bad = why.find((t) => t);
+  if (bad) stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: ${bad}`);
 }
 const all = rings.flat(),
   sum = (L) => L.reduce((a, p) => a + p.l, 0);

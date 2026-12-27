@@ -161,7 +161,8 @@ else if (L) {
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
     closed = await import(root + 'js/traffic/closed.js'),
-    seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
+    bare = (o) => ['khao-chong-phran'].includes(o.spec.id) && !o.parts.length, // a hill of pads: the ground is the sight, nothing is built there
+    seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
     const { E, N } = site(p),
@@ -192,7 +193,7 @@ else if (L) {
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
     // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief), p.id + ' shows nothing from afar');
+    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
