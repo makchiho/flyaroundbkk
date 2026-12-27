@@ -90,6 +90,12 @@ The open height data have only the surface of the Mekong here, so the bed is wor
 
 ![The landing after dark](../shots/isan-7.jpg)
 
+The water of the holes stands about a metre below their rim: at a flat angle only the walls are seen, so a hole that looks dry need not be. In a
+hole the mirror looks for the wall from half a metre on (`pit` in `hillsIn`, js/shade/land-water.js); without it the pools were one white sheet
+against a low sun.
+
+![The pools against the evening sun](../shots/isan-10.jpg)
+
 ### Phu Kradueng: Pha Lom Sak
 
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.

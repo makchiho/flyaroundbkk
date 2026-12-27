@@ -395,7 +395,7 @@ void main() {
     R.y = abs(R.y);
     float F = .02 + .98 * pow(1. - max(dot(N, V), .0), 5.);
     vec3 r = envMap(R, .05);
-    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
+    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02, 0.);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
     if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky

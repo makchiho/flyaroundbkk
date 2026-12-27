@@ -24,14 +24,15 @@ vec3 bedLight(vec2 xz, float depth, float level) {
 `;
 // hills in the mirror: along the ray R from P, in steps that grow, until the ground stands higher. r: what the sky shows there, sg: how rough
 export const HILLS_GLSL = `
-vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg) {
+// pit: 1 where the water stands in a hole of the rock (Sam Phan Bok), whose wall begins within a metre or two
+vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg, float pit) {
   vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
-  float a = 4. + 14. * ign(), hit = 0., y = 0.;
+  float a = mix(4. + 14. * ign(), .5 + .9 * ign(), pit), more = mix(2.4, 3.1, pit), least = mix(.8, .15, pit), hit = 0., y = 0.;
   for (int i = 0; i < 6; i++) {
     vec3 p = P + q * a;
     float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
-    if (hit < .5 && up > p.y && gr > P.y + .8) { hit = a; y = gr; }
-    a *= 2.4;
+    if (hit < .5 && up > p.y && gr > P.y + least) { hit = a; y = gr; }
+    a *= more;
   }
   if (hit < .5) return r;
   vec3 c = groundTint(P.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
@@ -165,7 +166,7 @@ void main() {
   vec3 Nl = normalize(vec3(N.xz - vh * sg * .8 * (1. - ny), N.y).xzy), R = reflect(-V, Nl);
   R.y = abs(R.y);
   vec3 r = envMap(normalize(R), clamp(sg * 2.2, .03, .5));
-  if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg);
+  if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg, uRock.w > 0. && still > .5 && d < 150. ? 1. : 0.);
   vec4 near_ = mirrored(vP, N, d);
   r = mix(r, dot(r, vec3(.3, .5, .2)) * vec3(1.08, .98, .92), .55 * uNight * home);
   r = mix(r, near_.rgb, near_.a);
