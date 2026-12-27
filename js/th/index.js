@@ -150,8 +150,8 @@ export const stands = (x, z, far = 0) =>
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
     const o = here.get(p.id);
-    // 260 m round its middle, further where one arrives further out (a pier: `start` in place.js)
-    const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60));
+    // 260 m round its middle, further where one arrives further out (a pier, a hill: `start` and `arrive` in place.js)
+    const wide = Math.max(260, far, ...(p.start ?? []).map(([a, b]) => Math.hypot(a, b) + 60), p.arrive ? Math.hypot(p.arrive.x, p.arrive.z) + 60 : 0); // prettier-ignore
     return d > Math.min(p.reach, wide) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
 const scene = (p) => {

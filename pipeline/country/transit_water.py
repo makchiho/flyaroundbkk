@@ -66,6 +66,8 @@ R = [
     ("lipanoi", "ดอนสัก-เกาะสมุย (ลิปะน้อย)", "Don Sak - Ko Samui (Lipa Noi)", "car", [(99.745, 9.3292, "ดอนสัก", "Don Sak"), (99.9254, 9.4817, "ลิปะน้อย", "Lipa Noi")], "Lipa Noi"),
     ("phangan", "เกาะสมุย-เกาะพะงัน", "Ko Samui - Ko Pha Ngan", "ferry", [(99.9320, 9.5364, "หน้าทอน", "Nathon"), (99.9835, 9.7085, "ท้องศาลา", "Thong Sala")], ""),
     ("angthong", "เกาะสมุย-หมู่เกาะอ่างทอง", "Ko Samui - Ang Thong", "speed", [(99.9320, 9.5364, "หน้าทอน", "Nathon"), (99.6724, 9.6362, "เกาะวัวตาหลับ", "Ko Wua Ta Lap")], "-"),
+    # its line is not in the map: drawn by hand round the north-west of Ko Tao; keep the one that stands in water.json
+    ("nangyuan", "เกาะเต่า-เกาะนางยวน", "Ko Tao - Ko Nang Yuan", "speed", [(99.8237, 10.0842, "แม่หาด", "Mae Hat"), (99.8159, 10.1167, "เกาะนางยวน", "Ko Nang Yuan")], ""),
     ("tao", "เกาะพะงัน-เกาะเต่า", "Ko Pha Ngan - Ko Tao", "fast", [(99.983, 9.708, "ท้องศาลา", "Thong Sala"), (99.824, 10.084, "แม่หาด", "Mae Hat")], "Ko Tao"),
     ("chumphon", "ชุมพร-เกาะเต่า", "Chumphon - Ko Tao", "fast", [(99.267, 10.356, "ชุมพร", "Chumphon"), (99.824, 10.084, "แม่หาด", "Mae Hat")], "Koh Tao"),
     ("phiphi", "ภูเก็ต-เกาะพีพี", "Phuket - Ko Phi Phi", "ferry", [(98.415, 7.873, "ภูเก็ต (รัษฎา)", "Phuket (Rassada)"), (98.771, 7.737, "เกาะพีพี", "Ko Phi Phi")], "พีพี"),
