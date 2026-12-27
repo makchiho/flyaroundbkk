@@ -1,0 +1,112 @@
+diff --git a/js/shade/facade.js b/js/shade/facade.js
+index deda63ca..d2b97c5c 100644
+--- a/js/shade/facade.js
++++ b/js/shade/facade.js
+@@ -205,9 +205,7 @@ vec3 building() {
+     float e = min(L * .5 - abs(u), W * .5 - abs(v));
+     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
+     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
+-      alb = templeTiles(s3, e, vU.xy);
+-      rough = .55;
+-      f0 = .05;
++      alb = templeRoof(vT.w, s3, e + .9, vU.x, max(fw.x, fw.y), rough, f0);
+     }
+     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
+     if (vI.z > 9.5) {  // the end of a pitched roof is a wall
+diff --git a/js/shade/low.js b/js/shade/low.js
+index 76a6400d..f72cb1de 100644
+--- a/js/shade/low.js
++++ b/js/shade/low.js
+@@ -2,6 +2,7 @@
+ // The layout sums (lay, unit keys, styles) are written twice, here in GLSL and below in JavaScript, so that js/mod/signs.js can hang
+ // awnings, cages and air conditioners exactly where the painted wall expects them.
+ 
++import { TEMPLE_ROOF } from '../th/kit/roofs.js';
+ import { CITY } from '../city.js';
+ import { SHEETS, TILE_INK, SHEET_INK, FIRMS } from '../th/houses/rules.js';
+ import { ROOF_FORM } from './box.js';
+@@ -146,6 +147,7 @@ vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
+ export const IN_TOWN = `uniform float uAway;
+ bool inTown(vec2 p) { return uAway < .5 && length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }
+ // the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
++${TEMPLE_ROOF}
+ vec3 templeTiles(float s3, float e, vec2 q) {
+   vec3 a = s3 < .45 ? vec3(.27, .11, .055) : s3 < .75 ? vec3(.22, .088, .05) : vec3(.18, .155, .11);
+   a = mix(a, a * vec3(.66, .78, .85), smoothstep(.42, .62, ns(q * .09 + s3 * 7.).r));
+diff --git a/js/shade/roof.js b/js/shade/roof.js
+index 5426ba5c..3abd8494 100644
+--- a/js/shade/roof.js
++++ b/js/shade/roof.js
+@@ -95,9 +95,7 @@ export const ROOF = `
+     }
+     if (k > 6.5 && k < 7.5) {
+       float e = min(L * .5 - abs(q.x), W * .5 - abs(q.y));
+-      alb = templeTiles(s3, e, q);
+-      rough = .55;
+-      f0 = .05;
++      alb = templeRoof(vT.w, s3, e + .9, q.x, fw, rough, f0);
+     }
+     if (P.y - vFloor < 27. && k < 8.5)
+       lowRoof(P, q, k, s, vS, vI.z, !flatR, vS.w > 0. || abs(L - 40.) + abs(W - 40.) > .01, dist, rc, alb, N, rough, f0);
+diff --git a/js/th/houses/halls.js b/js/th/houses/halls.js
+index 9eccc16b..419950d7 100644
+--- a/js/th/houses/halls.js
++++ b/js/th/houses/halls.js
+@@ -2,6 +2,7 @@
+ // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
+ import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+ import { FIRMS, roofLook } from './rules.js';
++import { templeRoof, BAND, LINE } from '../kit/roofs.js';
+ import * as T from './things.js';
+ import { yard } from './yard.js';
+ import { look } from './homes.js';
+@@ -481,9 +482,9 @@ export function hall(m, b, env, detail) {
+ // steep roofs, one lapped over the other, glazed tiles with a border, gilded gables with a tail at each corner
+ function tiers(m, b, fine, gold) {
+   const { L, W, f, s } = b,
+-    s3 = h11(s * 57.3 + 3), // templeTiles() in js/shade/low.js
+-    ink = s3 < 0.45 ? [0.25, 0.1, 0.05] : s3 < 0.75 ? [0.2, 0.08, 0.045] : [0.165, 0.14, 0.1],
+-    rim = s3 < 0.75 ? [0.085, 0.135, 0.075] : [0.28, 0.15, 0.06];
++    R = templeRoof(b.reg, h11(s * 57.3 + 3)), // the same as TEMPLE_ROOF in js/shade/low.js
++    lay = R.kind === 'clay' ? 0 : 2,
++    rim = R.edge;
+   const y1 = f.wt + f.hr,
+     Z = W / 2 + f.ov,
+     parts = [
+@@ -496,15 +497,18 @@ function tiers(m, b, fine, gold) {
+       top = y1 + up,
+       zm = Z * 0.56,
+       ym = e + (top - e) * 0.36,
+-      P = [[Z, e], [zm, ym], [zm - 0.12, ym + 0.22], [0, top]]; // prettier-ignore
+-    if (k) P.splice(0, 1);
++      P = [[Z, e], [Z - 1.05, e + ((ym - e) * 1.05) / (Z - zm)], [zm, ym], [zm - 0.12, ym + 0.22], [0, top]]; // prettier-ignore
++    if (k) P.splice(0, 2);
+     for (const g of [1, -1])
+       for (let i = 1; i < P.length; i++) {
+         const [a, c] = [P[i - 1], P[i]],
+-          q = (c1, x0, x1) => (m.ink(c1, M.rooftile, s * 255, 30, 2), g > 0 ? m.quad([x0, a[1], a[0]], [x1, a[1], a[0]], [x1, c[1], c[0]], [x0, c[1], c[0]]) : m.quad([x1, a[1], -a[0]], [x0, a[1], -a[0]], [x0, c[1], -c[0]], [x1, c[1], -c[0]])); // prettier-ignore
+-        q(rim, -X, -X + 0.7);
+-        q(ink, -X + 0.7, X - 0.7);
+-        q(rim, X - 0.7, X);
++          q = (c1, x0, x1) => ((R.kind === "metal" ? m.ink(c1, M.sheet, s * 255, 60, 19) : m.ink(c1, M.rooftile, s * 255, 30, lay)), g > 0 ? m.quad([x0, a[1], a[0]], [x1, a[1], a[0]], [x1, c[1], c[0]], [x0, c[1], c[0]]) : m.quad([x1, a[1], -a[0]], [x0, a[1], -a[0]], [x0, c[1], -c[0]], [x1, c[1], -c[0]])); // prettier-ignore
++        const band = i === 1 && !k; // the border runs along the eaves too
++        q(R.edge, -X, -X + LINE);
++        q(R.border, -X + LINE, -X + BAND);
++        q(band ? R.border : R.field, -X + BAND, X - BAND);
++        q(R.border, X - BAND, X - LINE);
++        q(R.edge, X - LINE, X);
+       }
+     m.sky = 0.45;
+     m.ink([0.42, 0.07, 0.04], M.plain, 9, 30);
+diff --git a/js/th/houses/streets.js b/js/th/houses/streets.js
+index e8bc0c5f..4acc6704 100644
+--- a/js/th/houses/streets.js
++++ b/js/th/houses/streets.js
+@@ -10,6 +10,7 @@ const STREETS = {
+   village: { w: 5, c: 6, list: [[1, 3, 12, 8, 6, I, 9], [1, 10, 4, 3.4, 4.6, I, 4], [1, 2, 11, 9, 6.6, I, 9], [1, 0, 12, 8, 4.4, I, 9], [1, 3, 10, 7, 5.6, C, 9], [1, 4, 13, 8, 7, N, 9]] }, // prettier-ignore
+   south: { w: 5, c: 6, list: [[1, 5, 11, 9, 6, Z, 8], [1, 8, 7, 6, 4.6, Z, 8], [1, 9, 9, 7, 4.6, Z, 6], [1, 9, 10, 6, 4.4, Z, 4], [1, 5, 10, 8, 5.6, Z, 8], [1, 8, 6, 6, 4.6, Z, 6]] }, // prettier-ignore
+   works: { w: 8, c: 4, list: [[5, 0, 30, 18, 8, C, 8], [5, 5, 18, 14, 6.5, C, 6], [5, 2, 24, 18, 6, C, 8], [5, 3, 34, 22, 9, C, 10], [5, 1, 34, 20, 11, C, 10], [5, 4, 48, 10, 4, C, 8], [8, 0, 36, 22, 5.5, C, 8], [8, 0, 13, 8, 3.8, C, 8]] }, // prettier-ignore
++  temples: { w: 8, c: 4, list: [[7, 0, 22, 11, 11, C, 7], [7, 0, 20, 10, 10, N, 7], [7, 0, 24, 11, 11, I, 7], [7, 0, 19, 10, 10, Z, 7], [7, 0, 22, 11, 11, N, 7], [7, 0, 20, 10, 10, C, 7], [7, 0, 22, 11, 11, B, 7]] },
+   civic: { w: 8, c: 4, list: [[2, 3, 48, 10, 11, C, 12], [2, 2, 26, 14, 11, C, 10], [7, 0, 22, 11, 11, C, 14], [2, 1, 30, 12, 18, B, 8]] }, // prettier-ignore
+ };
+ /** S: side of the cell. -> { D, at: name -> how far north of the middle its street runs } */

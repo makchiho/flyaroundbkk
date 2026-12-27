@@ -91,7 +91,13 @@ export function folks({ S, hud }) {
       last = null;
       // somebody asks for something: to ride along, to race
       const q = play.online?.asks;
-      if (q) return { name: own(q.name), words: own(q.words), choices: [t('yes'), t('no')], pick: (i) => q.answer(i === 0) };
+      if (q)
+        return {
+          name: own(q.name),
+          words: own(q.words),
+          choices: q.visit ? [t('no'), t('yes')] : [t('yes'), t('no')],
+          pick: (i) => q.answer(i === (q.visit ? 1 : 0)),
+        }; // no comes first where somebody wants to come to me
       return asking ? phrases() : null;
     },
     /** What is being done together with others, for the side of the picture; null when nothing is */

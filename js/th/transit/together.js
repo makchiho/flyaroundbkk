@@ -50,7 +50,7 @@ const inv = new THREE.Matrix4(),
 export function aboard() {
   if (play.mode !== 'aboard') return null;
   const T = transit.riding()?.trip;
-  if (!T || T.kind === 'road') return null;
+  if (!T || T.kind === 'road' || T.kind === 'lift') return null;
   const { me } = transit,
     id = pack(T.line, T.no, T.kind === 'boat' ? 1 : T.way, me.part),
     m = id === null ? null : carrier(id);

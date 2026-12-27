@@ -16,7 +16,8 @@ import * as lights from './traffic/lights.js';
 import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
 import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
-import { home } from './land/frame.js';
+import { home, O } from './land/frame.js';
+import { mixOf } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
 export let count = 0;
@@ -46,6 +47,7 @@ function park(cell, small) {
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
+      there = mixOf(ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z),
       p = L.c < 5.5 ? 0.5 : 0.3,
       half = L.w / 2,
       by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
@@ -62,7 +64,7 @@ function park(cell, small) {
           next += 5.6 + r() * 1.2 + (r() < 0.25 ? 14 * r() : 0);
           if (r() > p || t < 4 || l - t < 4) continue;
           const moto = r() < 0.22,
-            f = sim.outfit(5, moto, true),
+            f = sim.outfit(5, moto, true, there),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
             o = kerb(x, y, -dy / l, dx / l, side, side * (moto ? half - 0.2 : by), moto ? 0.7 : 1.15);

@@ -6,6 +6,7 @@ import { jetty, boat } from '../kit/town.js';
 import { bench, lampPost, flag } from '../kit/parts.js';
 import { polygon } from '../kit/outline.js';
 import { WAY, BOATS } from '../../shade/lotus.js';
+import { ROUND, hire } from './ride.js';
 import { clock } from '../../play/online/clock.js';
 export { place } from './place.js';
 const { min, max, sin, cos, PI, hypot, floor, abs, round } = Math;
@@ -33,7 +34,7 @@ export function build(P) {
     for (let i = 0; i < 4; i++)
       if (dice(f, i) > 0.22) moored.push([x + s * (6 + i * 4.6), 0.02, z + 5.2, 180 + 6 * (dice(f, i, 1) - 0.5), 0.94 + 0.1 * dice(f, i, 2), [0xffffff, 0xe8f0ff, 0xfff0dc][(f + i) % 3]]); // prettier-ignore
   });
-  P.copies('boats', { near: 80, close: 14, far: 900 }, (g) => boat(g, 8.4, { colour: 0xe0457a, ribbons: false }), moored);
+  P.copies('boats', { near: 80, close: 14, far: 900 }, (g) => boards(boat(g, 8.4, { colour: 0xe0457a, ribbons: false }), 8.4), moored);
   // ---- flowers of solid form: along the boats' way, thinner further from it ----
   P.copies('lilies', { near: 32, close: 9, far: 150, solid: false }, raft, field());
   P.copies('egrets', { near: 45, close: 10, far: 260, solid: false }, egret, WAY.flatMap(([x, z], i) => (i % 2 ? [] : [[x + (i % 4 ? 9 : -9), 0.05, z + 5, i * 67, 1], [x + (i % 4 ? 12 : -13), 0.05, z - 3, i * 131, 0.9]]))); // prettier-ignore
@@ -48,14 +49,32 @@ export function build(P) {
     P.moves(
       'boat under way ' + (b.k + 1),
       { at: [WAY[0][0], 0, WAY[0][1]], far: 700 },
-      (g) => trip(g, b.k),
+      (g) => trip(g, HULLS[b.k]),
       (o) => {
         const c = clock.time() % 1000, { x, z, a } = sail(b); // prettier-ignore
         o.position.set(x, 0.02 + 0.025 * sin(c * 1.1 + b.k * 2), z);
         o.rotation.set(0.012 * sin(c * 0.9 + b.k), a, 0.018 * sin(c * 0.7 + b.k * 1.7));
       },
     );
-  company(P, under, sail);
+  // ---- the one for hire, beside the ladder of the house on the water ----
+  const round = path(ROUND), [hx, hz, ha] = round.at(0), own = { x: hx, z: hz, a: ha, v: 0, y: 0, busy: false, next: null }; // prettier-ignore
+  const mover = P.moves(
+    'boat for hire',
+    { at: [10, 0, 120], far: 420 },
+    (g) => trip(g, 0xe8a020),
+    (o) => {
+      own.y = 0.02 + 0.02 * sin((clock.time() % 1000) * 1.2);
+      o.position.set(own.x, own.y, own.z);
+      o.rotation.set(0, own.a, 0);
+    },
+  );
+  own.draw = () => {
+    mover.move(mover.o);
+    mover.o.updateMatrix();
+    for (const q of mover.mesh || []) q.matrixWorld.copy(q.matrix.multiplyMatrices(P.node, mover.o.matrix));
+  };
+  if (P.look && typeof window !== 'undefined') hire(P, round, own, under).catch((e) => console.error('boat for hire', e.stack || e));
+  company(P, under, sail, own);
   life(P);
 }
 // a smooth ring through the points: at(metres) -> x, z, the way it looks
@@ -76,7 +95,7 @@ function path(W) {
 }
 // where the solid flowers stand: a grid 2.7 m wide, shaken; near the way all of it, further off less and less
 function field() {
-  const M = path(WAY).L.filter((_, i) => i % 2 === 0), rows = [], d = 2.7; // prettier-ignore
+  const M = [...path(WAY).L.filter((_, i) => i % 2 === 0), ...path(ROUND).L.filter(([, z]) => z > 60)], rows = [], d = 2.7; // prettier-ignore
   for (let i = -78; i < 106; i++)
     for (let j = -6; j < 252; j++) {
       const x = (i + dice(i, j) * 0.8) * d, z = (j + dice(i, j, 1) * 0.8) * d; // prettier-ignore
@@ -147,12 +166,22 @@ function egret(g) {
 }
 // the boat of an outing
 const HULLS = [0xe0457a, 0x2a7ab0, 0xf0b030, 0x3a9a5a, 0xc8402c];
-const trip = (g, k) => boat(g, 9, { colour: HULLS[k] }).ink('teak', 0x7a5030, { q: 1 }).box(0, 0.28, -3.1, 1.05, 0.06, 0.36, { under: true });
+const trip = (g, colour) => boards(boat(g, 9, { colour }), 9).ink('teak', 0x7a5030, { q: 1 }).box(0, 0.28, -3.1, 1.05, 0.06, 0.36, { under: true }); // prettier-ignore
+// planks over the bilge, a hand above the water: else the lake would show inside the hull. The outline is that of boat() in the kit
+function boards(g, l) {
+  const half = (t) => l * 0.0725 * 0.9 * sin(PI * min(1, 0.06 + t * 0.94)) ** 0.55 * (t > 0.75 ? 1 - ((t - 0.75) / 0.25) ** 1.8 * 0.94 : 1); // prettier-ignore
+  g.ink('teak', 0x8a6844, { age: 0.5, q: 1 });
+  for (let i = 0; i < 10; i++) {
+    const a = 0.01 + i * 0.085, b = a + 0.085, p = half(a), q = half(b), y = 0.09; // prettier-ignore
+    g.quad([-p, y, (a - 0.5) * l], [-q, y, (b - 0.5) * l], [q, y, (b - 0.5) * l], [p, y, (a - 0.5) * l]);
+  }
+  return g;
+}
 // who sits in it: guests in life jackets on the thwarts, a boatman at the engine
 const THWARTS = [1.44, 0.36, -0.72, -1.8], STERN = -3.1; // prettier-ignore
-function company(P, under, sail) {
+function company(P, under, sail, own) {
   let folk = null;
-  if (typeof document !== 'undefined' && P.look) import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('guests', e.message)); // prettier-ignore
+  if (P.look && typeof document !== 'undefined') import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('guests', e.message)); // prettier-ignore
   const JACKET = [0xf0641c, 0xe8502c, 0xf07a1c].map((c) => ((c >> 16) & 255) + 256 * ((c >> 8) & 255) + 65536 * (c & 255));
   const had = new Map();
   const guest = (n) => {
@@ -176,6 +205,9 @@ function company(P, under, sail) {
       });
       folk.sit(P, x + s * STERN, -0.06, z + c * STERN, turn, 380 + k, folk.seller(380 + k));
     }
+    const [ox, oz, oa] = own.next ?? [own.x, own.z, own.a], s = sin(oa), c = cos(oa); // prettier-ignore
+    BOATS.set([own.x, own.z, sin(own.a) * own.v, cos(own.a) * own.v], 20);
+    if (folk && hypot(ox - eye.x, oz - eye.z) < 240) folk.sit(P, ox + s * STERN, -0.06, oz + c * STERN, (oa * 180) / PI, 386, folk.seller(386));
   });
 }
 // ------------------------------------------------------------ on land ----
@@ -392,7 +424,9 @@ function life(P) {
   P.crowd(-37, -79, 2, 1.2, { y: PLAZA + 5.4, turn: 0 });
   P.walk([[-24, -84], [-20, -58], [-10, -28], [-3, -3]], { width: 2.4, perMetre: 0.06 }); // prettier-ignore
   for (const [x, z] of LAMPS) P.lamp(x, (z < -76 ? PLAZA : LAND) + 3.3, z, 0.7, 0xffe0b0);
-  P.lamp(-1, DECK + 2.5, 39.5, 0.8, 0xffc88a);
+  P.lamp(-1, DECK + 2.5, 39.5, 1.3, 0xffd09a);
+  for (const [x, z] of [[-1.6, 4], [-0.2, 13], [0.1, 22], [0.1, 31]]) P.lamp(x, DECK + 2, z, 0.55, 0xffd8a8); // prettier-ignore
+  for (const [x, z, l, s] of FINGERS) P.lamp(x + s * (l - 1), DECK + 1.6, z, 0.4, 0xffd8a8);
   for (const [x, z] of STALLS) P.lamp(x, PLAZA + 2.2, z, 0.4, 0xffe6c0);
   P.sound('water', -1, 0.5, 30, { r: 40 });
   P.sound('birds', 30, 1, 140, { r: 160 });

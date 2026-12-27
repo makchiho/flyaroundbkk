@@ -23,6 +23,8 @@
     // the pages that may connect (here on this machine dev.sh adds localhost), and a switch to close the world at once: "no" (it can be set on the dashboard as well)
     "ORIGINS": "https://flyaroundbkk.vercel.app",
     "OPEN": "yes",
+    // "yes": an open world as well, where strangers meet. "no": only rooms, for those who have the link (docs/thailand/SAFETY.md)
+    "WORLD": "no",
   },
   // Off on purpose: the logs would keep addresses and browsers of the visitors. To look for a fault: npx wrangler tail
   "observability": { "enabled": false },

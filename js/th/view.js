@@ -58,8 +58,6 @@ async function boot() {
   yipeng.stand.all = () => [P];
   if (q.has('land')) {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
-    const [X, Z] = [s.E - O.x, -s.N - O.z];
-    E.camera.position.set(X, 400, Z);
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);

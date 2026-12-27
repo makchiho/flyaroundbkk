@@ -145,6 +145,7 @@ let kit = {},
 export function init() {
   const p = (name, range, max, shadow = true) =>
     (kit[name] = new Props({
+      name,
       geo: planar(model(MODELS[name])),
       range: REACH * range,
       max: small ? max >> 2 : max,

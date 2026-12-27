@@ -29,12 +29,13 @@ export const SITES = [
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
   S('deer', 101.3745, 14.448, 900, { n: 5 }),
   // macaques where people meet them
-  S('macaque', 100.614, 14.80285, 45, { one: true, n: 22 }), // Phra Prang Sam Yot, Lopburi
+  S('macaque', 100.614, 14.80285, 45, { one: true, n: 34 }), // Phra Prang Sam Yot, Lopburi
   S('macaque', 100.61505, 14.80227, 55, { one: true, n: 16 }), // San Phra Kan
   S('macaque', 100.9042, 13.3096, 180, { one: true, n: 14 }), // Khao Sam Muk, Bang Saen
   S('macaque', 99.7979, 11.8141, 130, { one: true, n: 14 }), // Khao Chong Krachok
   S('macaque', 99.9378, 13.1088, 160, { one: true, n: 12 }), // Khao Wang, Phetchaburi
   S('macaque', 101.3701, 14.407, 160, { one: true, n: 9 }), // Khao Yai, a bend with a view
+  S('macaque', 98.92497, 8.12583, 40, { one: true, n: 13 }), // Wat Tham Suea near Krabi, at the foot of the stair
   S('macaque', 98.3952, 7.897, 160, { one: true, n: 12 }), // Khao Toh Sae, Phuket
   S('monitor', 100.5418, 13.7307, 420, { n: 3 }), // Lumphini, the most famous of all
   // fireflies over the canals

@@ -79,6 +79,7 @@ export const TABLE = {
   glaze: row(0x2a6a4a, { lay: 'flat', ro: 0.14, f0: 0.06, patch: 0.15 }), // glazed pots and tiles without a pattern
   plain: row(0x808080, { lay: 'flat', ro: 0.7, patch: 0.15 }),
   gilt: row(0xffffff, { lay: 'trowel', u: 0.9, v: 0.9, deep: 0.05, tone: 0.12, ro: 0.34, me: 0.8, patch: 0.22, streak: 0.2, kind: 'gold' }), // smooth gold leaf without a pattern: images, bells of chedis
+  ribbed: row(0xb09a86, { lay: 'barrel', u: 1.8, v: 1.9, deep: 1.0, mask: 2, join: 0x4d4238, ro: 0.96, f0: 0.015, patch: 0.45, streak: 0.5, top: 0.7 }), // roofs of sandstone cut like tiles, as on Khmer towers and halls
 }; // prettier-ignore
 export const M = Object.fromEntries(Object.keys(TABLE).map((k, i) => [k, i]));
 export const LAYERS = [

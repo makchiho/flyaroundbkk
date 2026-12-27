@@ -1,7 +1,7 @@
 // Wat Yai Chai Mongkhon. Outlines, bearing, walls and walks: the open map (OpenStreetMap through Overture). Dates: Wikipedia. The great chedi: 62.1 m high, its base 15 m, the four chedis on
 // its corners 12 m (mthai.com, after the Fine Arts Department). How the rest is shared between the tiers, the size of the reclining image and of the seated ones are worked out from proportions.
 import { lion, lotus, octagon, square } from '../kit/outline.js';
-import { hall, offerings } from '../kit/halls.js';
+import { altar, hall, offerings } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, jar, lampPost } from '../kit/parts.js';
 import { around, before, bellTower, chapelRuin, dice, enclosures, floodlight, gable, hallRuin, heaps, lerp, old, robed, ruin, tower, tuft, tufts, wallLine, whole, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
@@ -72,7 +72,7 @@ export function* build(P) {
   });
 
   // ---- the great chedi: three square tiers, eight-sided ones, the bell, sixty-two metres ----
-  P.part('base of the chedi', { near: 280, close: 22 }, function* (g) {
+  P.part('base of the chedi', { near: 280, close: 15 }, function* (g) {
     g.push().move(0, 0, C);
     old(g, ...PALE.low);
     let y = 0;
@@ -116,7 +116,7 @@ export function* build(P) {
     g.pop();
   });
   // the stair and the porch at its head, with a chamber one can step into
-  P.part('stair and porch', { near: 260, close: 18 }, function* (g) {
+  P.part('stair and porch', { near: 260, close: 12 }, function* (g) {
     g.at(0, 0, 13.4, 0, 1, (g) => (old(g, 0.05, 0.25), wornStair(g, 4.6, TOP, 17.1, { seed: 31, rise: 0.27, cheeks: 0.9, ramp: true })));
     yield;
     g.push().move(0, TOP - 0.05, 0);
@@ -142,8 +142,8 @@ export function* build(P) {
   P.bump({ floors: [[[-2.3, 0, 30.6], [2.3, 0, 30.6], [2.3, TOP + 0.02, 13.35]], [[-2.3, 0, 30.6], [2.3, TOP + 0.02, 13.35], [-2.3, TOP + 0.02, 13.35]]] }); // the slope under its steps
 
   // ---- two chapels beside the stair, each with a great seated image ----
-  P.part('chapels beside the stair', { near: 150, close: 15 }, function* (g) {
-    for (const [i, x] of [-11.4, 11.6].entries()) {
+  for (const [i, x] of [-11.4, 11.6].entries())
+    P.part(`chapel beside the stair ${i}`, { near: 150, close: 9 }, function* (g) {
       g.push().move(x, 0, 24.2);
       old(g, 0.12, 0.4);
       yield* worn(g, square(9.9, 10.5), [[0.18, 0], [0.18, 0.5], [0, 0.65], [0, 1.2], [0.18, 1.4], [0.18, 1.7]], { seed: 60 + i, wear: 0.12, cell: 1.2, lid: false }); // prettier-ignore
@@ -166,9 +166,7 @@ export function* build(P) {
       g.pop();
       g.pop();
       g.pop();
-      yield;
-    }
-  });
+    });
 
   // ---- the gallery: a low wall round the court, before it the rows of images in their robes ----
   const rows = [], q = dice(77); // prettier-ignore
@@ -180,7 +178,7 @@ export function* build(P) {
       rows.push([lerp(a[0], b[0], i / n), 1.34, lerp(a[1], b[1], i / n), t + (q() - 0.5) * 5, 1.62 + q() * 0.16, undefined, Math.floor(q() * 3)]); // prettier-ignore
     }
   }
-  LOOKS.forEach((o, k) => P.copies(`image ${k}`, { near: 28, close: 6, far: 190 }, (g) => whole(robed(g, 1, o)), rows.filter((r) => r[6] === k).map((r) => r.slice(0, 5)))); // prettier-ignore
+  LOOKS.forEach((o, k) => P.copies(`image ${k}`, { near: 20, close: 4, far: 190 }, (g) => whole(robed(g, 1, o)), rows.filter((r) => r[6] === k).map((r) => r.slice(0, 5)))); // prettier-ignore
   const ring = [[[-29, 42.6], [-4.8, 42.6]], [[4.8, 42.6], [28.8, 42.6]], [[28.8, 42.6], [28.8, -28.6]], [[28.8, -28.6], [9.8, -28.6]], [[-9.4, -28.6], [-29, -28.6]], [[-29, -28.6], [-29, 42.6]]]; // prettier-ignore
   ring.forEach((L, s) =>
     P.part(`gallery ${s}`, { near: 140, close: 14 }, function* (g) {
@@ -232,9 +230,9 @@ export function* build(P) {
   });
 
   // ---- the ordination hall, in use, under a roof of tiles ----
-  P.part('ubosot', { near: 200, close: 18 }, function* (g) {
+  P.part('ubosot', { near: 200, close: 4 }, function* (g) {
     g.push().move(0, 0, 66.7);
-    hall(g, { style: 'central', w: 12.6, l: 34, floor: 1.3, wall: 6.6, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, front: 2, back: 1, steps: g.level ? 6 : 0, columns: { r: 0.36, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xd6cfc0, {}], roof: { laps: 2, front: 2, back: 2, field: 0xb84a24, border: 'green', age: 0.25 }, altar: !!g.level, P }); // prettier-ignore
+    hall(g, { style: 'central', w: 12.6, l: 34, floor: 1.3, wall: 6.6, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, front: 2, back: 1, steps: g.level ? 6 : 0, columns: { r: 0.36, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xd6cfc0, {}], roof: { laps: 2, front: 2, back: 2, field: 0xb84a24, border: 'green', age: 0.25 }, altar: false, P }); // prettier-ignore
     yield;
     g.pop();
     // boundary stones round it, each on a small lotus
@@ -254,6 +252,9 @@ export function* build(P) {
       g.pop();
     }
   });
+
+  // its altar is a part of its own: nobody sees it from outside, and it is three quarters of the whole hall
+  P.part('altar', { near: 17, close: 4 }, (g) => g.level && g.at(0, 1.3, 57.40, 0, 1, (g) => altar(g, 12.6 * 0.42, 6.6 * 0.62)));
 
   // ---- the reclining Buddha, under the open sky since its hall fell ----
   P.part('reclining buddha', { near: 160, close: 18 }, function* (g) {
@@ -289,14 +290,14 @@ export function* build(P) {
   });
 
   // ---- small chedis in rows outside the gallery, eight-sided on one side, square on the other ----
-  const field = (name, list) =>
-    P.part(name, { near: 120, close: 14 }, function* (g) {
-      for (const [x, z, r, left, kind = 'bell', lean = 1.2] of list) {
+  const field = (name, list) => {
+    for (const [i, [x, z, r, left, kind = 'bell', lean = 1.2]] of list.entries())
+      P.part(`${name} ${i}`, { near: 110, close: 12 }, function* (g) {
         g.push().move(x, 0, z);
         yield* ruin(g, { r, left, kind, lean, to: x * 11 + z, seed: Math.round(x * 5 + z), cell: 1.35, h: r * 3.9, ragged: 2 });
         g.pop();
-      }
-    });
+      });
+  };
   field('chedis south', [[-44.6, 7.9, 4.6, 1], [-45.1, 46.7, 4.6, 0.62], [-45.5, 30.3, 3.6, 0.34], [-44.2, -12, 3.5, 0.5], [-45.1, -27.6, 4.4, 0.86, 'bell', 2.2], [-45.3, -44.8, 4.5, 0.42]]); // prettier-ignore
   field('chedis north', [[43.6, -46.2, 7.3, 0.6, 'square'], [44.1, 1.5, 6.2, 1, 'redent'], [45.1, 48.6, 6.5, 0.46, 'square'], [43.8, 28.7, 3.8, 0.8, 'square'], [43.9, 16.6, 3.8, 0.38, 'square'], [43.9, -26.9, 3.7, 0.55]]); // prettier-ignore
   field('chedis by the halls', [[-30.7, -44.9, 3.6, 1], [-17.2, -57.2, 2.9, 0.5], [18.6, -57.2, 3, 0.72], [-30.2, 48.3, 2.9, 0.4], [-13.2, 61.3, 2.3, 1], [23.5, 51.3, 3.5, 0.66], [31.9, 51.3, 3.5, 0.3], [17.5, 56.9, 2.2, 0.85], [17.6, 64.3, 2.2, 0.5]]); // prettier-ignore
@@ -320,9 +321,8 @@ export function* build(P) {
   };
   const cells = [...[-55.3, -61, -66.7, -72.4, -78.4].map((z) => [-60.9, 0, z, 90, 0.95]), ...[-54.9, -48.9, -42.8, -36.6, -30.6, -24.5, -18.2].map((x) => [x, 0, -78.8, 0, 0.95]), ...[-43.7, -32.6, -23.4, -12.7, -4.3, 8.1, 16.1, 23.9, 35, 46.5].map((z) => [-60, 0, z, 90, 1.12])]; // prettier-ignore
   P.copies('cell', { near: 60, far: 900, solid: true }, cell, cells);
-  P.part('halls of the monks', { near: 100, close: 14 }, (g) => {
-    for (const [x, z, w, l, a] of [[-57.8, 66, 9, 15, 90], [-42.3, 72.6, 12, 18, 0], [-28, 61.5, 6.4, 12.5, 0], [-57.8, 88, 8.6, 15, 90], [-37, 95.6, 5.6, 13.5, 90]]) g.at(x, 0, z, a, 1, (g) => hall(g, { style: 'central', w, l, floor: 0.6, wall: 3.4, bays: 5, porch: [1, 0], aisles: 0, open: x > -45 && z < 80 ? 'half' : false, steps: 3, altar: false, columns: { r: 0.17, kind: 'square' }, roof: { laps: 1, front: 1, back: 1, field: 0xb0502a, border: 'none', age: 0.4 } })); // prettier-ignore
-  });
+  for (const [i, [x, z, w, l, a]] of [[-57.8, 66, 9, 15, 90], [-42.3, 72.6, 12, 18, 0], [-28, 61.5, 6.4, 12.5, 0], [-57.8, 88, 8.6, 15, 90], [-37, 95.6, 5.6, 13.5, 90]].entries())
+    P.part(`hall of the monks ${i}`, { near: 45, close: 5 }, (g) => g.at(x, 0, z, a, 1, (g) => hall(g, { style: 'central', w, l, floor: 0.6, wall: 3.4, bays: 5, porch: [1, 0], aisles: 0, open: x > -45 && z < 80 ? 'half' : false, steps: 3, altar: false, columns: { r: 0.17, kind: 'square' }, roof: { laps: 1, front: 1, back: 1, field: 0xb0502a, border: 'none', age: 0.4 } }))); // prettier-ignore
 
   // ---- two bridges over the canal to the front ----
   P.part('bridges', { near: 300 }, (g) => {
