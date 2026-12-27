@@ -130,6 +130,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
   gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
   model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
   the columns. docs/thailand/shots/drive-rama1.jpg.
