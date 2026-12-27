@@ -32,6 +32,8 @@ const send = (id, what, a, give = []) =>
     waiting.set(++n, { yes, no });
     worker.postMessage({ n, id, what, a }, give);
   });
+/** has the worker fetch the code of a place that will soon be asked for */
+export const fetch = (spec) => void (start() && send(spec.id, 'fetch', []).catch(() => {}));
 /** build: only needed where the worker fails. o: { grid, small, flat } */
 export async function open(id, spec, build, o) {
   if (start())
