@@ -7,6 +7,7 @@
   `tools/dev/sukhothai/afloat.mjs` shows how to ask every copy whether it bears and whether one gets there.
 - **Dry grass grows through paving**: give the pad `soil: 17`, or the place `ground: [{ poly, kind: 17 }]`: rock on which nothing grows.
 - **`tools/test/rides.mjs` waits until the floors at a stop are there** (`P.firm`): before, whoever landed on a raft far from the middle of a place fell through.
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture

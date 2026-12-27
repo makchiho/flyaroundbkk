@@ -71,7 +71,10 @@ export function build(P) {
   const posts = [[-3.2, 98.6], [-9.4, 108.6], [-3.2, -98.6], [-7.4, -112]]; // prettier-ignore
   P.copies('lamp post', { near: 40, far: 400, solid: true }, (g) => lampPost(g, 3.4, { style: 'globe', colour: 0x2c332e }), posts.map(([x, z]) => [x, Y, z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, Y + 3.1, z, 0.5, 0xffdca8);
-  for (const z of heads) for (const s of [1, -1]) P.lamp(X + s * 2.1, Y + 2.6, z - L / 2, 0.35, 0xffd9a0, { spark: false }); // prettier-ignore
+  // on the upright in the middle of every span, left and right
+  const arms = heads.flatMap((z) => [1, -1].map((s) => [X + s * 2.2, Y + 2.9, z - 0.15 - (L - 0.3) / 2, s > 0 ? 180 : 0]));
+  P.copies('lamp of the bridge', { near: 40, far: 400, solid: false }, bridgeLamp, arms);
+  for (const [x, y, z, a] of arms) P.lamp(x + (a ? -0.55 : 0.55), y - 0.25, z, 0.42, 0xffd9a0, { spark: false });
   // three rafts of bamboo drawn up on the sand, and one that comes down the river
   P.part('rafts', { near: 80, solid: false }, (g) => [[-17, 6, 74], [-21, 9, 80], [-25, 13, 70]].forEach(([x, z, a], i) => g.at(x, P.ground(x, z) + 0.16, z, a, 1, (g) => raft(g, i)))); // prettier-ignore
   P.moves('raft', { at: [-20, WATER, -46], far: 500 }, (g) => raft(g, 5, true), (o, t) => {
@@ -124,6 +127,15 @@ function pier(g) {
   g.both((g) => g.push().move(1.7, -11, 0).round([[0.62, 0], [0.62, 3.6], [0.5, 3.8], [0.47, 10.1]], 14).pop()); // prettier-ignore
   g.box(0, -5.2, 0, 3.4, 0.5, 0.5, { under: true });
   return g.ink('metal', STEEL, { age: 0.7 }).both((g) => g.box(2.2, 0, 0, 0.5, 0.35, 0.9));
+}
+/** a bulb under a shade of enamel on an arm of pipe that reaches out towards +x */
+function bridgeLamp(g) {
+  g.ink('metal', 0x2c332e, { age: 0.4 }).box(0, -0.12, 0, 0.05, 0.24, 0.12);
+  g.tube([[0, 0, 0, 0.018], [0.3, 0.12, 0, 0.018], [0.5, 0.1, 0, 0.018], [0.55, -0.02, 0, 0.018]], g.sides(6, 4), { smooth: g.fine ? 2 : 0 }); // prettier-ignore
+  g.push().move(0.55, -0.16, 0);
+  g.ink('paint', 0x2f5a48, { age: 0.3 }).round([[0.2, 0], [0.17, 0.05], [0.06, 0.11], [0.03, 0.16], [0, 0.17]], g.sides(16, 8)); // prettier-ignore
+  g.ink('lamp', 0xffe6bc).ball(0, -0.02, 0, 0.09, 0.1, 0.09, g.sides(12, 6));
+  return g.pop();
 }
 /** a raft of bamboo, 8 m long, with a bench; someone poles it */
 function raft(g, seed, seats) {

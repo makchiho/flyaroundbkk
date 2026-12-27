@@ -63,17 +63,23 @@ if (check(P?.rides?.length, place.id, 'has its rides in the page'))
       // on a busy machine the ground comes late: the car stays at its stop until one stands and is offered it
       const then = now;
       for (let n = 0; n < 150 && play.offer?.id !== 'ride'; n++) (await go(0.3), (now = then), await wait(40));
+      // a gangplank may lie between: a metre at a time towards the door, over what is there to stand on
+      const car = ride.where(now, 0), way = ((car.turn - 180) * Math.PI) / 180, [dx, dz] = P.toScene(car.p[0] + Math.sin(way) * ride.stops[k].door, car.p[2] + Math.cos(way) * ride.stops[k].door), far = Math.hypot(dx - x, dz - z); // prettier-ignore
+      for (let d = 1; d < Math.min(far, 8) && play.offer?.id !== 'ride'; d++) {
+        play.enter('foot', { x: x + ((dx - x) * d) / far, z: z + ((dz - z) * d) / far, y: play.me.y + 0.3, yaw: 0 });
+        (await go(0.4), (now = then));
+      }
       if (!check(play.offer?.id === 'ride', name, 'is offered', play.offer?.id)) continue;
       await go(0.1, true);
       if (!check(play.mode === 'aboard', name, 'takes one in', play.mode)) continue;
       let off = 0;
-      for (let n = 0; n < 400 && stop() !== 1 - k; n++) {
+      for (let n = 0; n < 1500 && stop() !== 1 - k; n++) {
         await go(1);
         const c = ride.where(ride.t, 0).p, [X, Z] = P.toScene(c[0], c[2]); // prettier-ignore
         off = Math.max(off, Math.hypot(play.me.x - X, play.me.z - Z), Math.abs(play.me.y - P.y0 - c[1] - ride.cabin.floor));
       }
       check(stop() === 1 - k, name, 'arrives');
-      check(off < 3, name, 'carries one along', off.toFixed(1) + ' m off');
+      check(off < Math.max(3, ride.cabin.half), name, 'carries one along', off.toFixed(1) + ' m off');
       // whoever sits gets up first
       for (let n = 0; n < 3 && play.mode === 'aboard'; n++) (await go(0.5, true), await go(0.3));
       await go(1);

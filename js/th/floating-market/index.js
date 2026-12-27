@@ -135,6 +135,7 @@ export function build(P) {
   // ---- the halls behind: roofs over rows of tables ----
   const HALLS = [[-24, -22, 17, 66], [23.5, -41, 24, 35], [-25, 66, 19, 60]]; // prettier-ignore
   const TABLES = HALLS.flatMap(([x, z, w, l], k) => Array.from({ length: floor((l - 6) / 4.4) * 2 }, (_, i) => { const r = dice(k * 50 + i); return { k, x: x + (i % 2 ? 1 : -1) * w * 0.23, z: z - l / 2 + 4 + floor(i / 2) * 4.4, b: floor(r() * 6) }; })); // prettier-ignore
+  HALLS.forEach(([x, z, w, l]) => P.roof(x, z, 0, w, l, 4.1));
   P.part('halls', { near: 110, close: 0 }, (g) =>
     HALLS.forEach(([x, z, w, l], k) => {
       P.paving(g, [[x - w / 2, z - l / 2], [x + w / 2, z - l / 2], [x + w / 2, z + l / 2], [x - w / 2, z + l / 2]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.05 }); // prettier-ignore
