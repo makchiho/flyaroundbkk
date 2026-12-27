@@ -193,7 +193,7 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
       f: 0.8 + rnd() * 0.45, // how close this driver follows
       a: m ? 2.8 : big ? 1 : 1.7,
       s0: m ? 0.55 + rnd() * 0.5 : 1.5 + rnd() * 1.3,
-      j: side ? -0.45 : m ? (rnd() - 0.5) * 0.3 : big ? 0 : (rnd() - 0.5) * 0.3,
+      j: side ? -0.45 * w.dir : m ? (rnd() - 0.5) * 0.12 : big ? 0 : (rnd() - 0.5) * 0.3,
       path: [],
       ex: 0,
       ey: 0,
@@ -700,6 +700,7 @@ export function step(dt) {
         const ox = v.x,
           oy = v.y;
         v.lane = n;
+        if (Math.abs(v.j) > 0.3) v.j = -0.45 * n.way.dir; // one with a sidecar, towards the middle
         v.turned = Math.abs(wrap(n.way.a0 - w.a1));
         if (!(v.m in SLOW)) v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
         at(n.way, v.p, n.o + v.j, pose);
@@ -727,7 +728,7 @@ export function step(dt) {
         (v.off || 0) +
         ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * (v.past ? 0.45 : 0.22) + (v.past ? dt * 0.5 : 0));
     if (Math.abs(v.off) < 0.01) v.off = 0;
-    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.22 : 0), pose);
+    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.12 : 0), pose);
     let x = pose[0],
       y = pose[1];
     if (v.ed < v.el) {

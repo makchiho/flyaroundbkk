@@ -296,6 +296,7 @@ export function update(dt, eye) {
       return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < 0);
     };
   if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
+  mouths.tick(Math.min(dt, 0.2));
 
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);
