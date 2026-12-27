@@ -378,12 +378,15 @@ play.use('vehicle', (me, reach) => {
     busy: v.busy,
     d: Math.hypot(x - me.x, z - me.z),
     go() {
+      const { still } = play.vehicles;
+      if (still && !still(v)) return;
       play.vehicles.hail?.(v.ride);
       const way = [...(v.way || [])], // round its corners
         next = () =>
           way.length
             ? walkTo(...way.shift(), undefined, next)
             : walkTo(x, z, v.yaw, () => {
+                if (still && !still(v)) return; // its driver has lost patience
                 walk.act('open', 0.6);
                 play.enter('drive', { ride: v.ride });
               });
