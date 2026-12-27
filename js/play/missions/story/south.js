@@ -9,7 +9,7 @@ export default [
     after: ['bkk/board'],
     at: 'maeklong-market',
     who: 'sri',
-    minutes: 7,
+    minutes: 4,
     online: { n: [1, 4], how: 'together' },
     items: ['samutsongkhram'],
     gives: { baht: 800, stamp: 'maeklong' },
@@ -51,15 +51,23 @@ export default [
       scene(
         {
           at: 'maeklong-stall',
-          cast: { sri: [0.8, 0.8, 250, 'stand'], tonkhao: [-0.6, -0.8, 60, 'stand'] },
-          you: [0, 0, 90],
-          shots: { 0: ['wide', 'sri'], 1: ['by', 'train'], 3: ['two', 'sri', 'tonkhao'] },
+          // all three beside the rail, which runs along on their right hand; the train comes from ahead of the camera, behind them
+          cast: { sri: [-0.15, -1.1, 80, 'stand'], tonkhao: [-0.2, 1.3, 55, 'stand'] },
+          you: [-0.1, 0.1, 90],
+          pass: { n: 1, line: 'maeklong', sec: 4 },
+          shots: {
+            0: ['wide', 'sri'],
+            1: ['spot', [-0.35, 4.6, 1.5], [0.75, -6, 1.45], 44, 0.02],
+            2: ['spot', [-0.1, 3.3, 1.3], [-0.12, 1.2, 1.18], 32, 0.03],
+            3: ['spot', [-0.35, 5.5, 1.7], [-0.2, 0, 1.3], 42, 0.1],
+            4: ['spot', [2.3, 1.3, 1.6], [-0.1, -0.35, 1.32], 40, 0.04, [-0.35, 3.4, 1.55]], // from the rails, if they are free
+          },
           music: 'train-pass',
         },
         ['sri', 'ร่มขึ้น! ...ร่มลง! ...เห็นไหม! ทันคนอื่นแล้ว!', 'Up! ...Down! ...See that? In time with everybody!', { act: 'awning' }],
-        ['crowd', '(รถไฟผ่านห่างจากจมูกหนึ่งคืบ)', '(the train goes by a hand’s breadth from your nose)', { wait: 4.4, cue: 'train' }],
-        ['tonkhao', '...สวยที่สุดในโลก', '...That is the most beautiful thing in the world.', { mood: 'soft' }],
-        ['sri', 'เอ้า เปิดร่ม ขายต่อ', 'Right. Awnings up. Back to work.', { act: 'awning' }],
+        ['crowd', '(รถไฟผ่านห่างจากจมูกหนึ่งคืบ)', '(the train goes by a hand’s breadth from your nose)', { wait: 13, cue: 'train' }],
+        ['tonkhao', '...สวยที่สุดในโลก', '...That is the most beautiful thing in the world.', { mood: 'soft', wait: 5.5 }],
+        ['sri', 'เอ้า เปิดร่ม ขายต่อ', 'Right. Awnings up. Back to work.', { act: 'awning', wait: 4.5 }],
         [
           'sri',
           'คืนนี้ไปอัมพวาสิ บอกคนเรือว่าป้าศรีให้มา ดูหิ่งห้อย',

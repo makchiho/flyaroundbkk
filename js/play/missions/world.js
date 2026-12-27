@@ -546,6 +546,7 @@ const eyeOf = {
     return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
   },
   high,
+  passing: () => performance.now() < gone_,
   size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
     const [ax, az] = toScene(a[0], a[1]),
@@ -605,6 +606,7 @@ function scene(spec, run) {
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
+  if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
   for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
   s.line(0, lines[0]);
@@ -641,6 +643,33 @@ function beat(s, k, u, now) {
   st.thing = { id: 'football', E: a[0] + (b[0] - a[0]) * u, N: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + up, yaw: (k + u) * 2, lies: true }; // prettier-ignore
 }
 W.beat = beat;
+/** A real train on cue: the timetable of its line is put forward or back so that its nose comes to that place in so many seconds. The noise,
+ *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other */
+let rails = null,
+  gone_ = 0; // when the last one is by
+async function railway() {
+  return (rails ??= await Promise.all([import('../../th/transit/index.js'), import('../../th/transit/barrier.js')]).catch(
+    () => null,
+  ));
+}
+async function passes({ line, sec = 4, way = 1 }, place) {
+  const R = await railway(),
+    l = R?.[0].transit.lines.find((l) => l.id === line),
+    p = W.at(place),
+    q = l?.plan && l.course?.project(p.E, p.N, 60);
+  if (!q) return;
+  const now = R[0].transit.time() + sec,
+    { plan } = l,
+    n = Math.floor((now - plan.phase) / plan.H);
+  let best = null;
+  for (let no = n - 12; no <= n + 12; no++) {
+    const w = R[1].passage(l, no, way, q[0]);
+    if (w && (best === null || abs(w[0] - now) < abs(best))) best = w[0] - now;
+  }
+  if (best === null) return;
+  plan.phase -= best;
+  gone_ = performance.now() + (sec + 17) * 1000;
+}
 /** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
 function aside(at, spec) {
   const all = [spec.you ?? [0, 0], ...Object.values(spec.cast ?? {})].filter(Boolean),
@@ -685,7 +714,8 @@ function apart(cast) {
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
-  if (how === 'scene' && W.stage) W.stage.line(n, line);
+  if (how === 'scene' && W.stage)
+    (W.stage.line(n, line), W.stage.spec?.pass?.n === n && passes(W.stage.spec.pass, W.stage.spec.at));
   const p = person(who);
   if (p) {
     p.speak = 1 + en.length * 0.04;

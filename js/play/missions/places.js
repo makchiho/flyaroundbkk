@@ -266,8 +266,8 @@ export default {
   'samet-beach': [102492.6, -129423.1, 'beach', 165],
   // south
   'maeklong-market': [-57060.4, -37499.9, 'rail', 225],
-  'maeklong-stall': [-57160.6, -37562.9, 'rail', 248],
-  'amphawa-water': [-62078.9, -35543.8, 'water'],
+  'maeklong-stall': [-57160.6, -37562.9, 'rail', 271],
+  'amphawa-water': [-62370, -36010, 'water'],
   'amphawa-trees': [-62684.1, -36116.1, 'water'],
   'cheowlan-pier': [-185465.1, -527782.2, 'shore', 206],
   'cheowlan-water': [-185725.5, -527685.6, 'water'],
