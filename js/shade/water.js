@@ -53,7 +53,8 @@ void main() {
   vec2 p = vP.xz, vh = normalize(-V.xz + 1e-5), sd = vec2(-vh.y, vh.x);
   float t = uTime, foot = max(length(dFdx(p)), length(dFdy(p)));
   // how open the water is here: 0 a narrow canal, 1 the middle of the river; edge: right beside a wall
-  vec2 mu = (p - uMask.xy) * uMask.z;
+  // (at the border of Bangkok's map as a little way inside it: beyond it the picture knows no water, and the sea ended in a dark strip)
+  vec2 mu = (clamp(p, uOld.xy + 160., uOld.zw - 160.) - uMask.xy) * uMask.z;
   float in_ = uMask.w * step(max(abs(mu.x - .5), abs(mu.y - .5)), .495);
   float open = in_ > .5 ? smoothstep(.16, .72, textureLod(tMask, mu, 5.).r) : .75;
   float edge = in_ > .5 ? smoothstep(.98, .55, textureLod(tMask, mu, 1.6).r) : 0.;

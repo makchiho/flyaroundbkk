@@ -470,4 +470,13 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }
 `;
-export const LAND_DEPTH = 'void main() { gl_FragColor = vec4(1.); }';
+// Inside Bangkok's border the country throws no shadow: what is seen there is flat, but the bed of the Gulf drops by 26 m where the two grounds
+// stop mixing, and the edge of that drop, itself never drawn, laid a dark strip over the water
+export const LAND_DEPTH = `
+uniform vec4 uOld;
+varying vec3 vP;
+void main() {
+  vec2 a = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  if (min(a.x, a.y) > 0.) discard;
+  gl_FragColor = vec4(1.);
+}`;
