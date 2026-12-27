@@ -114,7 +114,6 @@ void main() {
     par = fa.w;
     wt = fb.x;
     H = fb.y;
-    if (k > 7.5) base = fb.z;
   } else if (tower)
     par = 1.3;
   else if (k < 9.5)

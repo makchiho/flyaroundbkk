@@ -17,7 +17,7 @@ and server and page brought out together; pages of the old version then play alo
 ## On one's own machine
 ```
 npm i wrangler ws                      # somewhere outside the repository, then WRANGLER=.../node_modules/.bin/wrangler
-server/dev.sh                          # port 8791
+server/dev.sh                          # port 8791; WORLD=yes server/dev.sh: with the open world
 node server/test.mjs                   # starts and stops a server of its own on 8791
 node server/pages.mjs                  # two real clients meet (with dev.sh running)
 node tools/test/online-same.mjs        # two pages: the same trains, weather, lightning, people and lights at the same moment; needs no server
@@ -35,12 +35,16 @@ Nothing of this has been done. It takes an account at Cloudflare and about five 
    content security policy, `connect-src` needs that address too.
 4. After the first busy day look at Workers & Pages > flyaroundbkk-online > Metrics: requests, and *duration* of the Durable Objects (COST.md).
 
-**Off again:** `npx wrangler deploy --var OPEN:no` closes the door and everybody plays alone; or empty `SERVER` in the page;
+**Only rooms, or an open world:** `WORLD` in `wrangler.jsonc` is `no`: players meet only in rooms, by link or code. With `yes` strangers meet in an
+open world as well, and the page offers it by itself, within a day. Read `docs/thailand/SAFETY.md` before.
+
+**Off again:** `npx wrangler deploy --var OPEN:no` closes the door, puts out whoever is in, and everybody plays alone; or empty `SERVER` in the page;
 `npx wrangler delete` removes everything. Nothing is lost, for nothing is kept.
 
 ## What is known about players
 A number made from a random secret of the browser tab, a name out of two lists, clothes and vehicle, the place: in memory and with the open
-connection, gone when it closes. Addresses are only used to count how many connections come from one: as a number made with a salt that changes
+connection, gone when it closes. A second random number stays on the device, so that somebody hidden stays hidden in a new tab: only the server is told
+it, and forgets it with the connection. Who has hidden somebody keeps a mark made of both numbers, from which nobody can tell who it was. Addresses are only used to count how many connections come from one: as a number made with a salt that changes
 every day, kept with the connection. The gate stores counts, the names of areas and of rooms in use, never who. Logs are off in `wrangler.jsonc`
 on purpose: Cloudflare's own logs would keep addresses.
 

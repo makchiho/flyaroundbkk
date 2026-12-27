@@ -1,9 +1,10 @@
-// node tools/test/housecost.mjs [tile]: what near houses cost all round an eye at many places of a tile: triangles and draw calls of the squares that near.js
+// node tools/test/housecost.mjs [tile or LON,LAT]: what near houses cost all round an eye at many places of a tile: triangles and draw calls of the squares that near.js
 // would keep there (110 m, in full within 42 m), against the budget of 500,000 triangles and 40 calls, and the milliseconds a square takes
 import assert from 'node:assert/strict';
-import { tile } from './city.mjs';
+import { country, tile } from './city.mjs';
 import { Survey, build, openAt } from '../../js/th/houses/build.js';
-const S = 1250,
+const place = process.argv[2] || '5_6', // a tile of Bangkok, or LON,LAT anywhere in the country
+  S = 1250,
   N = 25,
   SIDE = S / N,
   REACH = 110,
@@ -11,7 +12,7 @@ const S = 1250,
   env = openAt(0, 0.5),
   all = [],
   ms = [];
-for (const [, D] of (await tile(process.argv[2] || '5_6')).filter(([, D]) => D.a).slice(0, 4)) {
+for (const [, D] of (place.includes(',') ? (await country(...place.split(',').map(Number))).cells : await tile(place)).filter(([, D]) => D.a).sort((a, b) => (place.includes(',') ? b[1].a.length - a[1].a.length : 0)).slice(0, 4)) {
   const v = new Survey({ ...D, roads: [...(D.cars || []), ...(D.lanes || [])] }, S),
     made = new Map(),
     cost = (q, detail) => {

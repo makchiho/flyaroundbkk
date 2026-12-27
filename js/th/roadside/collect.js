@@ -1,7 +1,7 @@
 // Gathers what the rules (rules.js) want to know about a cell from what the page has: roads, houses, walls, and how the land lies.
 import { S, GX, GY } from '../../engine.js';
 import { boxes } from '../../props.js';
-import { read } from '../houses/rules.js';
+import { read, S2 } from '../houses/rules.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
@@ -17,9 +17,15 @@ export async function collect(cell, D, rest) {
     keep = (a) => (move.push(a.buffer), a),
     B = [],
     W = [];
+  const T = []; // schools
   const F = []; // which of its four sides look on a street, one bit each; -1: not known
   for (const b of boxes(cell, D))
-    if (b.base < 3) (B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15), F.push(read(D.b[b.i * 4 + 3]).fronts ?? -1));
+    if (b.base < 3) {
+      const h = read(D.b[b.i * 4 + 3]);
+      if (h.k === 2 && h.st === S2.SCHOOL && h.typed) T.push(b.x - cx, -b.z - cy);
+      B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
+      F.push(h.fronts ?? -1);
+    }
   // outlines come as walls of four corners each, then the corners of the roof
   if (D.poly) {
     const { n, p } = D.poly;
@@ -75,6 +81,8 @@ export async function collect(cell, D, rest) {
       roads,
       boxes: keep(Float32Array.from(B)),
       fronts: F,
+      homes: (D.b?.length || 0) / 4, // (an empty shore has none)
+      schools: T,
       walls: keep(Float32Array.from(W)),
       cover,
       trees: keep(trees),

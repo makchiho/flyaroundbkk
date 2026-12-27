@@ -54,7 +54,7 @@ void main() {
   float far = red ? 1. / (1. + pow(d / 7000., 1.4)) : 1. / (1. + pow(d / 5200., 1.4));
   if (red) far *= 1. + .9 * smoothstep(1500., 5000., d);
   vC = aC.rgb * T * on * seen * .25 * far;
-  vK = vec3(1. / halo, (red ? .05 : .022) + .05 * uAir.z, (red ? .85 : .5) * min(on * 3., 1.) * seen * .25 * T.g);
+  vK = vec3(1. / halo, (red ? .05 : .022) + .05 * uAir.z, (red ? .85 : .5) * min(on * 3., 1.) * seen * .25 * T.g * smoothstep(.25, .7, uAir.y));  // by day, in haze, it would only be a dark speck
 }
 `;
 export const POINT_FS = `

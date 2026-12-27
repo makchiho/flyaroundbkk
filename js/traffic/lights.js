@@ -171,6 +171,7 @@ void main() {
   vP = put(vec3(vQ.x, .012, vQ.y));
   vP.y += .0013 * length(uCam - vP);
   vZ = vec4(LF[k].z, fract(iD.y), go * min(iD.w, 1.) * (SM[k] > .5 ? .55 : 1.), on(1.) ? 1. : .28);
+  vZ.z *= mix(1., .3, smoothstep(50., 320., length(uCam - vP)));  // from afar and above, street lamps outshine them
   vL2 = hl;
   gl_Position = go * min(iD.w, 1.) < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;

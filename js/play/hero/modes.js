@@ -103,10 +103,11 @@ const foot = (m, p, S, ground) => {
     const q = s === 'L' ? 1 : -1,
       b = cos(a - 0.14) * q, // 1: this side's leg is ahead, the arm behind
       late = cos(a - 0.62) * q,
+      bag = m.load === s ? 1 - 0.5 * run : 0, // the arm on the side of a shoulder bag hangs outside it and swings little
       idleSwing = 0.02 * sin(t * 1.1 + q);
     m.c.arm(p, s, {
-      flex: 0.02 - 0.05 * g * (1 - run) - lean * 0.7 - amp * b + 0.10 * run + lag.arm + idleSwing + 0.35 * crouch + 0.02 * q * sd,
-      out: mix(0.125, 0.09, g) + 0.06 * run + abs(m.squash) * 1.2 + max(0, q * side) * 0.5,
+      flex: 0.02 - 0.05 * g * (1 - run) - lean * 0.7 - amp * b * (1 - 0.55 * bag) + 0.10 * run + lag.arm + idleSwing + 0.35 * crouch + 0.02 * q * sd,
+      out: mix(0.125, 0.09, g) + 0.06 * run + abs(m.squash) * 1.2 + max(0, q * side) * 0.5 + 0.2 * bag,
       roll: 0.04 + 0.34 * run,
       elbow: 0.2 + 0.05 * (1 - g) + g * (0.02 + 0.13 * (1 - late) * (1 - run)) + run * (1.18 - 0.28 * late) + 0.12 * fast + 0.5 * crouch + m.squash,
       twist: mix(0.62, 0.45, run),

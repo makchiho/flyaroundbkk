@@ -48,7 +48,8 @@ Climbing a ledge of 1.5 m; waving and a wai from the back seat of a tuk-tuk (`si
 getting into all seven cars by the right door, one by the left (test page, single phases); eating, drinking, phone and photo with the things in the hands;
 an umbrella coming out by itself in the rain in Yaowarat; old man and old woman (`look({ ..., old: 1 })`).
 Into the saloon by either door and out by the right one, in the whole game in Yaowarat, at its own pace (single pictures of it).
-**Never seen:** getting out by the left door in the whole game; the umbrella through one's own eyes; climbing and stairs in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
+Jogging up and down the steep stairs of a teak house in Chiang Mai (`x:-6905.9, z:2562`).
+**Never seen:** getting out by the left door in the whole game; the umbrella through one's own eyes; climbing in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
 never been measured.** `tools/test/heroglsl.mjs` compiles all six
 programs, also in the variant for Windows, and forbids derivatives in branches (`apt-get install glslang-tools`). That proves the language, not Direct3D.
 
@@ -90,6 +91,14 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   ask `figure.rides`, not `E.ride.on`, whether somebody sits in something.
 - Dark single facets on arms in the rain came from js/shade/rain.js, not from the skin: it takes whatever lies level for wet road. It now leaves out
   pixels that carry the mark of a person.
+- manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
+  person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
+- The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
+- The bright window in the eyes is laid in by hand (shade.js, "wet"); the clear part over the iris bulges only for the light.
+- `mover.load`: the side a shoulder bag hangs on; that arm hangs outside it and swings less.
+- Steep stairs: the next spot lies far above the body, so `tame()` in gait.js holds the foot to the body's height, from the first stair on; in motion.js
+  the hips follow a foot that has just landed only little by little. Measure with `node tools/dev/hero/steep.mjs`; test.js draws stairs (`hill: 'steep'`).
+- Ground at height 0 in Chiang Mai means old samples of the country: run tools/dev/setup.sh again.
 - A test of getting in needs a body: without `play.hero` a mistake in the call of `sit()` stays hidden (it did; tools/test/getin.mjs has a stand-in).
 
 ## Who waits for what
@@ -104,6 +113,6 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   left a dry patch round its wearer); `draw: []` in js/hooks.js; in js/engine.js the call of `hooks.draw` after the camera is fixed, and `camera.closest`.
 
 ## The next steps
-1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing and stairs in the country.
+1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing in the country.
 3. Tips of long hair. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Menu pictures.

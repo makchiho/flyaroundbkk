@@ -1,5 +1,6 @@
-// Trees. Three weights of the same models (js/grow.js): full geometry near the eye, lighter geometry around it, and pictures of the full models
-// taken from sixteen sides for everything further out. All three share one light model, so they cross-fade without a visible step.
+// Trees. Three weights of the same models (js/grow.js), and pictures of them from sixteen sides and from above for everything further out. All share
+// one light model. Where one hands over to the next, the next is there first, twig by twig, and then the first goes, twig by twig: at no time are
+// there dots or holes.
 // The blue code of a leaf texel: 0 to .2 wood, .25 to .6 leaf, .65 to 1 petal, dark to light.
 import { slotOf } from '../species.js';
 import { WIND_GLSL } from './wind.js';
@@ -15,25 +16,25 @@ vec3 sway(vec3 o, float y, float h, float s) {
   float a = .62 + .55 * sin(t * 1.25 + s * 40. + o.x * .05) + .28 * sin(t * 2.7 + s * 90.), b = .4 * sin(t * 1.7 + s * 70.);
   return vec3(w.x * a - w.y * b, 0., w.y * a + w.x * b) * k;
 }`;
-// Palms by the sea lean out over the sand. js/land/woods.js marks them with the faintest lamplight there is (1 of 15) and picks a seed whose
+// Palms by the sea lean out over the sand. js/land/woods.js marks them with the faintest lamplight there is (1 of 7) and picks a seed whose
 // turn points to the water and whose tens say how far they lean
 const LEAN = `
 vec3 lean(float kind, float lamp, float s, float y, float h) {
-  if (kind != ${slotOf.coconut}. || abs(lamp - .0667) > .01) return vec3(0.);
+  if (kind != ${slotOf.beachpalm}. || abs(lamp - .1429) > .01) return vec3(0.);
   float q = clamp(y / h, 0., 1.1), a = floor(s * 10.) * .075;
   return vec3(cos(s * 62.8318), -.4 * a, -sin(s * 62.8318)) * a * h * q * (1.35 - .35 * q);
 }`;
 const FADE = `
-uniform vec4 uNear;  // full geometry out to x, lighter geometry out to y; pictures beyond
+uniform vec3 uNear;  // how far each weight of the models reaches; pictures beyond
 uniform vec3 uEye;
-float inner(float d) { return smoothstep(uNear.x * .84, uNear.x + .01, d); }
-float outer(float d) { return smoothstep(uNear.y * .86, uNear.y + .01, d); }`;
+float comes(float reach, float d) { return smoothstep(reach * .76, reach * .88, d); }
+float goes(float reach, float d) { return smoothstep(reach * .88, reach, d); }`;
 
 // light on leaves: L = how much light gets through to here (average in w, direction in xyz), worked out when the tree was grown
 const LEAF = `
-uniform vec3 uLa[16], uLb[16], uFa[16], uFb[16], uBk[16];
+uniform vec3 uLa[32], uLb[32], uFa[32], uFb[32], uBk[32];
 flat varying float vRoot;  // height of the ground the tree stands on
-uniform float uBloom[16], uFoot;  // uFoot: metres to a pixel, one metre away
+uniform float uBloom[32], uFoot;  // uFoot: metres to a pixel, one metre away
 // Bunches of leaves shading one another, about two pixels wide: what keeps a crown crisp at any distance. About -2 to 2.
 // It is fixed to the world; as the eye comes closer one size hands over to the next finer one.
 float grain(vec2 p, float far) {
@@ -44,12 +45,6 @@ float grain(vec2 p, float far) {
 vec2 flank(vec3 P, vec3 N) {
   vec3 a = abs(N);
   return a.y > max(a.x, a.z) ? P.xz : a.x > a.z ? P.zy : P.xy;
-}
-// The sprays of the lighter models are large: close up they break into bunches of leaves, some darker, with light between them.
-// x: how much of the spray is missing here, y: how much lighter or darker the bunch is
-vec2 bunches(vec2 u, float seed, float lod, float far) {
-  float a = textureLod(tNoise, u * .45 + seed * 3.1, 0.).a, k = lod * (1. - smoothstep(16., 40., far));
-  return k * vec2(.85 * smoothstep(.55, .72, a), 1.3 * (.5 - a));
 }
 #ifdef WIN
 // for Windows (see WIN in common.js): one look into the finest shadow map that covers the place, for the light that comes through leaves
@@ -75,7 +70,11 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   gn *= mix(.25, 1., smoothstep(4., 24., far)) * mix(1., .45, smoothstep(300., 2600., far)) * (1. - wood);
   t = clamp((t - .5) * 1.35 + .5 + gr * .9 + gn * .13, 0., 1.);
   vec3 a = mix(uLa[sl], uLb[sl], clamp(t * .72 + (tone - .5) * .5 + (n.g - .5) * .5, 0., 1.1));
-  a *= mix(vec3(.80, .90, .88), vec3(1.20, 1.07, 1.02), q);
+  a *= mix(vec3(.88, .95, .92), vec3(1.26, 1.13, 1.06), q);
+  // some are in new leaf, yellow-green, most of all on top; some are old and tired
+  float age = fract(s * 23.9);
+  a *= mix(vec3(1.), vec3(1.62, 1.30, .72), smoothstep(.70, .95, age) * (.45 + .55 * t));
+  a *= mix(vec3(1.), vec3(1.38, .97, .82), smoothstep(.22, .04, age));
   a = mix(a, vec3(.19, .125, .05) * (.6 + .7 * t), dry);
   vec3 pc = mix(uFa[sl], uFb[sl], clamp((code - .65) / .35 * .85 + (tone - .5) * .4 + .05, 0., 1.));
   pc = mix(pc, dot(pc, vec3(.3, .5, .2)) * vec3(1.15, .95, .9), .4 * uNight) * mix(1., .6, uNight);  // colours sink after dark
@@ -98,7 +97,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   float k = back * .55 + fw * fw * .85;
   if (k > .02 && wood < .9) c += thr * uSunCol * gVis * shade1(P) * cloudSh(P.xz) * k * (1. - wood);
   // the sky behind a leaf shines through it too: a crown is brighter from below than its shade alone would have it
-  c += thr * uSkyCol * (1. - wood) * (.16 + .42 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .25);
+  c += thr * (uSkyCol + uSunCol * .10 * max(uSun.y, 0.)) * (1. - wood) * (.20 + .55 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .35);
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
   c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * .17, wood) * (1.15 - ao);
   // street lamps: warm light from below, strongest around the lantern height
@@ -114,18 +113,18 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
 
 // ---- geometry ----
 export const NEAR_VS = `
-attribute vec4 aN, aL, aK;
+attribute vec4 aN, aL, aK;  // aN.w: which twigs come and go first
 attribute vec2 aU;
 attribute vec4 iA, iB;
-uniform vec3 uSize[16];
-uniform float uSlot, uLod;
+uniform vec3 uSize[32];
+uniform float uSlot, uLod;  // uLod: 0 at arm's length, 1 near, 2 middling
 ${WIND}
 ${LEAN}
 ${FADE}
 varying vec3 vP, vN;
 varying vec4 vL;
 varying vec3 vK;
-varying vec2 vU, vW;
+varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen, vRoot;
 void main() {
@@ -135,7 +134,7 @@ void main() {
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
   // when the eye is inside a crown, the leaves around it give way so that one can see out
   vec3 e = (uEye - o - vec3(0., iA.z * .58, 0.)) / vec3(cr, iA.z * .5, cr);
-  vOpen = 1.2 + 2.1 * cr * smoothstep(1.25, .75, length(e));
+  vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
   vec3 p = R * (position * vec3(k * w, k, k * w));
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
@@ -144,165 +143,84 @@ void main() {
   p += sway(o, p.y, iA.z, s) + lean(uSlot, iB.y, s, p.y, iA.z);
   p += (sin(uTime * vec3(3.1, 2.3, 2.7) + p.yzx * 1.7 + s * 50.) + .6 * sin(uTime * vec3(6.3, 5.1, 7.1) + p.zxy * 3.1)) * .022 * A * aK.y;
   vP = p + o;
-  vU = aU;
-  vW = vec2(aU.y * 32. * k, iA.z);
-  vK = vec3(aK.x, aK.w, floor(aK.z * 255. / 20. + .5));  // tone, dry, 0 leaf or 2 + bark type
-  float a = inner(d), b = outer(d);
-  vI = vec4(s, iB.y, uLod < .5 ? 0. : a, uLod < .5 ? a : b);
+  bool wood = aK.z > .08;
+  vU = wood ? aU * vec2(16., 256.) : aU;
+  vK = vec3(aK.x, aK.w, wood ? floor(aK.z * 255. / 20. + .5) - 1. : 0.);  // tone, dry, 0 leaf or 1 + sort of bark
+  vI = vec4(s, iB.y, iA.z, 0.);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
-  if (uLod < .5 ? a >= .999 : a <= .001 || b >= .999) gl_Position = vec4(2., 2., 2., 1.);
+#ifdef SHADE
+  float in_ = 1.;
+#else
+  float in_ = uLod < .5 ? 1. : comes(uLod < 1.5 ? uNear.x : uNear.y, d);
+#endif
+  float out_ = goes(uLod < .5 ? uNear.x : uLod < 1.5 ? uNear.y : uNear.z, d);
+  if ((in_ < 1. && aN.w >= in_) || (out_ > 0. && aN.w < out_) || out_ >= 1.) gl_Position = vec4(2., 2., 2., 1.);
 }
 `;
 export const NEAR_FS = `
+precision highp sampler2DArray;
 ${LEAF}
 uniform sampler2D tLeaf;
+uniform sampler2DArray tBark;  // red, green: slope of the bark; blue: how light it is
 uniform float uSlot, uLod;
-uniform vec3 uSize[16];
+uniform vec3 uSize[32];
 varying vec3 vP, vN;
 varying vec4 vL;
 varying vec3 vK;
-varying vec2 vU, vW;
+varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen;
-// A model grows its leaves with its height: on a tree of 20 m they would be half a metre long. Close up every spray is filled with smaller ones of
-// its own kind, in two layers; the large one only says where there are leaves. u: place in the picture (4 x 4 sprays)
-vec4 sprays(vec2 u, vec2 ux, vec2 uy, vec4 t, float s) {
-  vec2 at = floor(u * 4.), c = u * 4. - at;
-  if (s < 1.5 || at.y > 1.5 || (at.y > .5 && at.x < 1.5)) return t;  // flowers, mango's hanging leaves and frangipani stay as drawn
-  if (at.x + at.y < .5) s = min(s, 2.);  // the feathery one is fine enough
-  vec4 best = vec4(t.rgb, 0.);
-  for (int i = 0; i < 2; i++) {
-    vec2 q = c * s + fract(float(i) * .5 + at * 7.3), k = floor(q), f = q - k - .5;
-    float a = fract(sin(dot(k, vec2(12.99, 78.23)) + float(i) * 3.7) * 437.58) * 6.2832, x = cos(a), y = sin(a);
-    mat2 R = mat2(x, y, -y, x);
-    vec4 v = textureGrad(tLeaf, (at + clamp(R * f + .5, .01, .99)) * .25, R * ux * s, R * uy * s);
-    v.rg = (transpose(R) * (v.rg * 2. - 1.)) * .5 + .5;  // the tilt of its leaves turns with it
-    // a small spray is there as a whole or not at all, so that leaves make the outline; each has its own tone
-    float there = textureLod(tLeaf, (at + clamp((k + .5 - fract(float(i) * .5 + at * 7.3)) / s, .08, .92)) * .25, 5.).a;
-    v.a *= step(.30 + .16 * fract(a * 3.1), there);
-    v.b = clamp(v.b + (fract(a * 5.7) - .5) * .16, .25, .6);
-    if (i == 0) best = v;
-    else if (best.a < .4 && v.a > best.a) best = vec4(v.rg, v.b * .82, v.a);  // the layer behind lies in the shade
-  }
-  return best;
-}
-float finer(float tall, float far, float e) { return far < mix(20., 34., e) && uSlot < 12.5 ? clamp(floor(tall / 5.5), 1., 4.) : 1.; }
-#ifdef WIN
 void main() {
-  float g = ign(), far = length(uCam - vP), gn = 0.;
-  if (uLod < .5 ? g < vI.w : (g >= vI.z || g < vI.w)) discard;
-  bool leaf = vK.z < 1.;
-  vec3 N = normalize(vN), px = dFdx(vP), py = dFdy(vP), a = vec3(1.);
+  bool leaf = vK.z < .5;
+  float g = ign(), far = length(uCam - vP), gn = 0., code = .1, tone = .5, dry = 0.;
+  vec3 N = normalize(vN), V = (uCam - vP) / far, px = dFdx(vP), py = dFdy(vP), a = vec3(1.);
+  // no lookup inside a branch: the compiler of Windows would lay out both sides
   vec2 ux = dFdx(vU), uy = dFdy(vU);
-  vec4 t = texture2D(tLeaf, vU, -.7);
-  // a lookup each for tilt and tone of leaves, or for the plates of bark
-  vec4 w = ns(leaf ? vP.xz * .43 + vP.y * vec2(.31, .37) : vec2(vU.x * 2., vW.x * .11));
-  vec4 n = ns(vec2(vU.x * .5, vW.x * .06));
-  float fw = fwidth(vW.x), code = .1, tone = .5, dry = 0., bark = leaf ? 0. : 1., ty = vK.z - 2.;
+  vec4 t = texture2D(tLeaf, vU, -1.), w = ns(vP.xz * .43 + vP.y * vec2(.31, .37));
+  vec3 b = texture(tBark, vec3(vU, max(vK.z - 1., 0.))).rgb;
+  // which way across and along the card or the limb lie in the world
+  float dt = ux.x * uy.y - ux.y * uy.x;
+  vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6);
   if (leaf) {
-    gn = grain(flank(vP, N), far);
-    float lod = max(0., .5 * log2(max(dot(ux, ux), dot(uy, uy)) * 2048. * 2048.)), e = fract(g * 7.17), dt = ux.x * uy.y - ux.y * uy.x;
-    // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
-    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    float many = finer(vW.y, far, e);
-    t = sprays(vU, ux, uy, t, many);
-    vec2 m = t.rg * 2. - 1., gap = uSlot < 12.5 && many < 1.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
-    t.a -= gap.x;
-    vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6), F = cross(T, B);
-    float face = dot(F, uCam - vP) / far, sm = smoothstep(1., 4., lod);
-    if (far < vOpen * (.75 + .25 * fract(g * 3.7)) || t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04) ||
-        uSlot < 12.5 && abs(face) < .08 + .20 * e) discard;
-    N = normalize(N + F * (face < 0. ? -.14 : .14) + (T * m.x - B * m.y) * .80 / (1. + lod * .2) + (w.rgb - .5) * 1.7 * sm);
+    float lod = max(0., .5 * log2(max(dot(ux, ux) * 4., dot(uy, uy)) * 2048. * 2048.)), sm = smoothstep(1., 4., lod);
+    // leaves smaller than a pixel: bunches about two pixels wide take their place, or a spray would become one large leaf
+    gn = grain(flank(vP, N), far) * smoothstep(1.5, 3.5, lod);
+    if (t.a * (1. + lod * .10) < .42 + gn * .17 + (g - .5) * .25 * sm) discard;
+    if (far < vOpen * (.7 + .3 * w.g)) discard;
+    vec3 F = normalize(cross(px, py));
+    float face = dot(F, V);
+    if (face < 0.) F = -F;
+    // a spray seen from its edge would be a streak
+    if (uLod > .5 && abs(face) < .10 + .10 * w.r) discard;
+    vec2 m = t.rg * 2. - 1.;
+    // the spray as a whole faces the way its part of the crown does; single leaves tilt around that
+    N = normalize(N + F * .35 + (T * m.x - B * m.y) * .9 / (1. + lod * .2) + (w.rgb - .5) * .8 * sm);
     code = t.b;
-    tone = clamp(vK.x + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
+    tone = clamp(vK.x + (w.a - .5) * .5, 0., 1.);
     dry = vK.y;
   } else {
-    if (dot(N, uCam - vP) < 0.) N = -N;
-    // broad-leaved trees: long cracks between plates of bark; rings on palms and bamboo
-    float fd = 1. - smoothstep(30., 90., far), ring = ty > 4.5 ? .36 : .17,
-          b = ty > 1.5 ? (.78 + .3 * n.g) * (1. - (ty < 2.5 ? .34 : ty > 4.5 ? .5 : 0.) * fd * pulse(vW.x / ring, 0., ty > 4.5 ? .12 : .22, fw / ring))
-                       : (.60 + .60 * n.r) * (1. - .58 * smoothstep(1.1, .15, abs(w.g - .5) / .155) * fd);
-    a = b * (ty < 1.5 ? vec3(1.05, 1.1, 1.1) : ty > 2.5 && ty < 3.5 ? vec3(.62, .95, .30) : ty > 3.5 && ty < 4.5 ? vec3(1.15, .95, .28) : vec3(1.));
-    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
+    if (dot(N, V) < 0.) N = -N;
+    vec2 m = b.rg * 2. - 1.;
+    float deep = 1. - smoothstep(12., 60., far) * .7;
+    N = normalize(N + (T * m.x - B * m.y) * 1.25 * deep);
+    a = vec3(b.b * 2.) * mix(vec3(1.), vec3(1.12, 1., .86), b.b);
+    // green and dark where rain runs down and the ground keeps it damp
+    float low = 1. - smoothstep(.2, 3.5, vP.y - vRoot + w.g * 2. - 1.), damp = smoothstep(.56, .8, w.b + .12 * low + (b.b - .45) * .5);
+    a = mix(a, a * vec3(.70, .90, .52), damp * (.3 + .3 * low));
+    a *= mix(1., .66, low * low);
+    // splashed with the soil it stands in
+    a = mix(a, vec3(1.25, .98, .70) * (.5 + w.r), .6 * smoothstep(.30, .02, vP.y - vRoot + (w.b - .5) * .25));
   }
-  gShift = uLod < .5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vW.y / uSize[int(uSlot)].y * 1.15;
-  gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, bark, 1. - uLod, gn) * a, 1.);
+  gShift = uLod < 1.5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vI.z / uSize[int(uSlot)].y * .8;
+  gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, leaf ? 0. : 1., 1. - .5 * uLod, gn) * a, 1.);
 }
-#else
-void main() {
-  float g = ign(), far = length(uCam - vP), gn = 0.;
-  // geometry and pictures share the dots between them while they change places
-  if (uLod < .5 ? g < vI.w : (g >= vI.z || g < vI.w)) discard;
-  vec3 N = normalize(vN), px = dFdx(vP), py = dFdy(vP);
-  float code = .1, bark = 0., tone = vK.x;
-  if (vK.z < 1.) {
-    if (far < vOpen * (.75 + .25 * fract(g * 3.7))) discard;
-    gn = grain(flank(vP, N), far);
-    vec2 ux = dFdx(vU), uy = dFdy(vU);
-    float lod = max(0., .5 * log2(max(dot(ux, ux), dot(uy, uy)) * 2048. * 2048.));
-    vec4 t = texture2D(tLeaf, vU, -.7);
-    // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
-    float e = fract(g * 7.17);
-    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    float many = finer(vW.y, far, e);
-    t = sprays(vU, ux, uy, t, many);
-    vec2 gap = uSlot < 12.5 && many < 1.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
-    t.a -= gap.x;
-    if (t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04)) discard;
-    vec2 m = t.rg * 2. - 1.;
-    float dt = ux.x * uy.y - ux.y * uy.x;
-    vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6);
-    vec3 F = cross(T, B);
-    float face = dot(F, uCam - vP) / far;
-    // a spray seen from its edge would be a streak
-    if (uSlot < 12.5 && abs(face) < .08 + .20 * e) discard;
-    if (face < 0.) F = -F;
-    // the spray as a whole faces the way its part of the crown does; single leaves tilt around that
-    N = normalize(N + F * .14 + (T * m.x - B * m.y) * .80 / (1. + lod * .2));
-    code = t.b;
-    vec4 w = ns(vP.xz * .43 + vP.y * vec2(.31, .37));
-    float sm = smoothstep(1., 4., lod);
-    N = normalize(N + (vec3(w.r, w.g, w.b) - .5) * 1.7 * sm);
-    tone = clamp(tone + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
-  } else {
-    if (dot(N, uCam - vP) < 0.) N = -N;
-    bark = 1.;
-  }
-  float ty = vK.z - 2.;
-  gShift = uLod < .5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vW.y / uSize[int(uSlot)].y * 1.15;
-  vec3 c;
-  if (bark > .5) {
-    // furrowed bark, rings on palms and bamboo
-    float u = vU.x, v = vW.x, fd = 1. - smoothstep(30., 90., far);
-    vec4 n = ns(vec2(u * .5, v * .06)), m = ns(vec2(u * 1.5, v * .22) + .37);
-    // broad-leaved trees: long cracks between plates of bark, pale where lichen grows
-    // the cracks wander, join and end; they are drawn out along the stem, but no more than three times as long as wide
-    vec2 bq = vec2(u * 1., v * .16) + (ns(vec2(u, v * .13)).rg - .5) * .16;
-    float w1 = ns(bq).g, w2 = ns(bq * vec2(2., 2.4) + .31).b, crack = ty > 1.5 ? 0. : (.8 * smoothstep(.085, .0, abs(w1 - .5)) + .5 * smoothstep(.07, .0, abs(w2 - .5))) * fd;
-    float b = ty > 1.5 ? .78 + .3 * n.g : (.66 + .45 * n.r + .8 * (m.g - .5) * fd) * (1. - .55 * min(crack, 1.));
-    if (uSlot == 7.) b = .82 + .3 * n.r + .35 * (m.g - .5) * fd - .1 * crack;  // smooth: rubber
-    if (ty > 1.5 && ty < 2.5) b *= 1. - .34 * fd * pulse(v / .17, 0., .22, fwidth(v / .17));
-    if (ty > 4.5 && ty < 5.5) b *= 1. - .5 * fd * pulse(v / .36, 0., .12, fwidth(v / .36));
-    vec3 a = vec3(b);
-    if (ty < 1.5) a *= mix(vec3(.92, .96, 1.), vec3(1.7, 1.85, 1.75), smoothstep(.60, .78, m.b) * smoothstep(.35, .6, n.g) * fd);
-    if (ty > 2.5 && ty < 3.5) a *= vec3(.62, .95, .30);
-    if (ty > 3.5 && ty < 4.5) a *= vec3(1.15, .95, .28);
-    if (ty > 5.5) a = ty < 6.5 ? vec3(2.4, 1.9, 1.3) : vec3(.10);  // the cut in a rubber tree, and its cup
-    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
-    N = normalize(N + (dFdx(b) * px / max(dot(px, px), 1e-6) + dFdy(b) * py / max(dot(py, py), 1e-6)) * -.05 * fd);
-    c = foliage(vP, N, vL, .1, .5, 0., int(uSlot), vI.x, vI.y, 1., 1. - uLod, 0.) * a;
-  } else
-    c = foliage(vP, N, vL, code, tone, vK.y, int(uSlot), vI.x, vI.y, 0., 1. - uLod, gn);
-  gl_FragColor = vec4(c, 1.);
-}
-#endif
 `;
 export const NEAR_SH = `
 uniform sampler2D tLeaf;
 varying vec3 vK;
 varying vec2 vU;
 void main() {
-  if (vK.z < 1. && texture2D(tLeaf, vU).a < .42) discard;
+  if (vK.z < .5 && texture2D(tLeaf, vU).a < .42) discard;
   gl_FragColor = vec4(1.);
 }
 `;
@@ -360,19 +278,18 @@ void main() {
 // four samples into one, colours weighted by cover
 export const SHRINK_FS = `precision highp float;
 uniform sampler2D tA, tB;
-uniform vec4 uAt;    // where this kind's pictures sit in the target: offset, 1 / size, in target pixels
+uniform vec4 uAt;    // where this kind's pictures sit in the target, and where they come from, in target pixels
 uniform float uK;    // source texels per target pixel
 uniform float uWhich;
 out vec4 o;
 void main() {
-  ivec2 q = ivec2((gl_FragCoord.xy - uAt.xy) * uK);
   int k = int(uK);
   vec4 s = vec4(0.);
   float a = 0.;
   int e = uWhich > .5 ? 2 : 0;
   for (int y = -e; y < k + e; y++)
     for (int x = -e; x < k + e; x++) {
-      ivec2 p = clamp(ivec2(floor(gl_FragCoord.xy - uAt.xy)) * k + ivec2(x, y), ivec2(0), textureSize(tA, 0) - 1);
+      ivec2 p = clamp(ivec2(floor(gl_FragCoord.xy - uAt.xy) + uAt.zw) * k + ivec2(x, y), ivec2(0), textureSize(tA, 0) - 1);
       vec4 A = texelFetch(tA, p, 0);
       s += (uWhich > .5 ? texelFetch(tB, p, 0) : A) * A.a;
       a += A.a;
@@ -390,7 +307,7 @@ uniform vec3 uCell;
 uniform float uFar, uCount;  // all trees stand out to uFar; beyond, only the larger ones, fewer and fewer
 uniform vec3 uFace;
 uniform vec2 uTreePx;
-uniform vec3 uSize[16];  // of each model: crown radius, height, nothing
+uniform vec3 uSize[32];  // of each model: crown radius, height, nothing
 ${WIND}
 ${LEAN}
 ${FADE}
@@ -398,12 +315,13 @@ varying vec2 vU, vC;     // place on the card: -1 to 1, and in metres
 varying vec3 vP;
 varying vec3 vX, vY, vZ;
 flat varying vec4 vI;   // seed, lamplight, detail level of the picture, hidden share
-flat varying vec4 vF;   // column a, column b, row a, row b
-flat varying vec4 vG;   // share of column b, share of row b, crown radius, kind
+flat varying vec4 vF;   // picture a and picture b: column and row on the sheet
+flat varying vec4 vG;   // share of picture b, how a view from above is turned (cos, sin), crown radius
+flat varying float vS;  // kind
 flat varying float vRoot;
 void main() {
   vRoot = aY;
-  float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 16.), lamp = floor(aT.z / 4096.) / 15.;
+  float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
@@ -415,13 +333,18 @@ void main() {
   float keep = (1. - smoothstep(share * .88, share, rank)) * smoothstep(uFar * 2.6, uFar * 2.1, ds) * mix(1.3, 1., min(share, 1.));
   vec3 f = mix(normalize(uEye - c), uFace, sun);
   float el = asin(clamp(f.y, -1., 1.)), az = (atan(f.x, f.z) - s * 62.8318) / 6.2831853 * 8. + 16.;
-  float a0 = floor(az), row = step(.42, el);
-  vF = vec4(mod(a0, 8.), mod(a0 + 1., 8.), row, 1. - row) + vec4(mod(sl, 2.) * 8., mod(sl, 2.) * 8., floor(sl * .5) * 2., floor(sl * .5) * 2.);
-  float rw = clamp(.5 - abs(el - .42) / .07, 0., .5);  // the other height shows through near the change-over
-  vG = vec4(smoothstep(.42, .58, az - a0), rw, z3.x * k * wd, sl);
-  float ea = row > .5 ? .733 : .105;
+  float a0 = floor(az), row = el > 1.08 ? 2. : step(.42, el), ea = row > 1.5 ? 1.5708 : row > .5 ? .733 : .105;
+  vec2 at = vec2(mod(sl, 2.) * 8., floor(sl * .5) * 2. + row), top = vec2(mod(sl, 16.), 32. + floor(sl / 16.));
+  vF = row > 1.5 ? top.xyxy : vec4(at.x + mod(a0, 8.), at.y, at.x + mod(a0 + 1., 8.), at.y);
+  vG = vec4(row > 1.5 ? 0. : smoothstep(.40, .60, az - a0), 1., 0., z3.x * k * wd);
+  vS = sl;
   vec2 hs = vec2(z3.x * k * wd, z3.y * k * .5 * cos(ea) + z3.x * k * wd * sin(ea)) * 1.04 * keep;
   vec3 x = normalize(vec3(f.z, 0., -f.x) + vec3(1e-5, 0., 0.)), y = cross(f, x);
+  if (row > 1.5) {
+    float yaw = s * 62.8318;
+    vec2 e = vec2(cos(yaw), -sin(yaw));
+    vG.yz = vec2(dot(x.xz, e), dot(normalize(y.xz), e));
+  }
   // looking up from the street keeps the trunk upright
   y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
@@ -432,50 +355,57 @@ void main() {
   vU = position.xy;
   vC = position.xy * hs;
   vP = p;
-  float hid = sun > .5 ? 0. : 1. - outer(ds);
+  float hid = sun > .5 ? 0. : 1. - comes(uNear.z, ds);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
   float px = uTreePx.x * projectionMatrix[1][1] * hs.y / max(gl_Position.w, .01);
   vI = vec4(s, lamp, clamp(log2(uTreePx.y / max(px, .5)) - .6, 0., 4.), hid);
-  if (th < .5 || hid > .999 || keep < .01 || (sun > .5 && inner(ds) < .5)) gl_Position = vec4(2., 2., 2., 1.);
+  if (th < .5 || hid > .999 || keep < .01 || (sun > .5 && ds < uNear.y)) gl_Position = vec4(2., 2., 2., 1.);
 }
 `;
 const PICK = `
 uniform sampler2D tShotA, tShotB;
 varying vec2 vU;
 flat varying vec4 vI, vF, vG;
-vec2 shotUv(float g) {
-  vec2 c = vec2(fract(g * 5.31 + .17) < vG.x ? vF.y : vF.x, fract(g * 9.73 + .61) < vG.y ? vF.w : vF.z);
-  return (c + vec2(vU.x, vU.y) * .5 * .985 + .5) / 16.;
-}`;
+vec2 turned(vec2 v) { return vec2(vG.y * v.x + vG.z * v.y, vG.y * v.y - vG.z * v.x); }
+// g: 0 to 1, chooses between the two sides that are nearest
+vec2 shotUv(float g) { return ((g < vG.x ? vF.zw : vF.xy) + turned(vU) * .5 * .985 + .5) / vec2(16., 34.); }`;
 export const TREE_FS = `
 ${LEAF}
 ${PICK}
 varying vec3 vP;
 varying vec2 vC;
 varying vec3 vX, vY, vZ;
+flat varying float vS;
 void main() {
-  float g = ign();
-  if (g >= 1. - vI.w) discard;  // exactly the dots that the geometry leaves out
+  float far = length(uCam - vP);
+  // lumps as large as a bough: they decide which side is shown where, and which part of the picture is there while a model gives way to it
+  vec4 lump = textureLod(tNoise, vC * .11 + vI.x * 7.3, 1.);
+  float g = clamp((lump.r - .5) * 2.6 + .5, .01, .99);
+  if (vI.w > 0. && clamp((lump.g - .5) * 2.6 + .5, .01, .99) < vI.w) discard;
   vec2 u = shotUv(g);
   vec4 A = textureLod(tShotA, u, vI.z);
-  float gn = grain(vC + vI.x * 97., length(uCam - vP));
-  if (A.a < max(mix(.42, .24, vI.z * .25) + .22 * (fract(g * 7.17) - .5) - gn * .12, .12)) discard;
+  float gn = grain(vC + vI.x * 97., far);
+  if (A.a < max(mix(.42, .24, vI.z * .25) - gn * .12, .12)) discard;
   vec4 B = textureLod(tShotB, u, max(0., vI.z - 1.));
   A.rgb /= A.a;
   vec2 n = A.xy * 2. - 1.;
   float nz = sqrt(max(0., 1. - dot(n, n)));
-  vec3 N = normalize(vX * n.x + vY * n.y + vZ * nz), l = B.xyz * 2. - 1.;
+  vec3 l = B.xyz * 2. - 1.;
+  // a view from above is turned with its tree; its light has to be turned back
+  n = vec2(vG.y * n.x - vG.z * n.y, vG.z * n.x + vG.y * n.y);
+  l.xy = vec2(vG.y * l.x - vG.z * l.y, vG.z * l.x + vG.y * l.y);
+  vec3 N = normalize(vX * n.x + vY * n.y + vZ * nz);
   vec4 L = vec4(vX * l.x + vY * l.y + vZ * l.z, B.w);
-  gShift = uSun * vG.z * 1.25;
-  vec3 P = vP + vZ * vG.z * .55 * sqrt(max(0., 1. - dot(vU, vU)));
+  gShift = uSun * vG.w * 1.25;
+  vec3 P = vP + vZ * vG.w * .55 * sqrt(max(0., 1. - dot(vU, vU)));
   P.y = max(P.y, vRoot + .05);
-  gl_FragColor = vec4(foliage(P, N, L, A.b, .5, 0., int(vG.w), vI.x, vI.y, 0., 0., gn), 1.);
+  gl_FragColor = vec4(foliage(P, N, L, A.b, .5, 0., int(vS), vI.x, vI.y, 0., 0., gn), 1.);
 }
 `;
 export const TREE_SH = `
 ${PICK}
 void main() {
-  if (textureLod(tShotA, shotUv(.31), 0.).a < .45) discard;
+  if (textureLod(tShotA, shotUv(.5), 0.).a < .45) discard;
   gl_FragColor = vec4(1.);
 }
 `;

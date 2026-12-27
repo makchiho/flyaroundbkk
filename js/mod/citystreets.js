@@ -6,6 +6,7 @@ import { hooks, later } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { ROAD_VS, WALK_FS } from '../shade/road.js';
 import { inArea, built, small } from '../hero/ground.js';
+import { TOWN } from '../th/roadside/catalog.js';
 import { home } from '../land/frame.js';
 
 const PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // pavement width by class of road
@@ -25,11 +26,13 @@ function pavement(cell, D) {
     n = a.length / 4,
     P = new Float32Array(p),
     A = new Float32Array(a),
-    ok = new Uint8Array(n);
+    ok = new Uint8Array(n),
+    village = cell.wild && (D.b?.length || 0) / 4 < TOWN; // its lanes have grass at their edge
   for (let v = 0; v + 1 < n; v += 2) {
     const e = PAVE[a[v * 4 + 3] % 16] || 0;
     // in the country a road beyond the last houses has none
-    if (!e || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128) : p[v * 3 + 1] > 0.4)) continue;
+    if (!e || (village && a[v * 4 + 3] % 16 > 3) || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128) : p[v * 3 + 1] > 0.4))
+      continue;
     ok[v] = ok[v + 1] = 1;
     const k = e / a[v * 4 + 2],
       dx = (p[v * 3 + 3] - p[v * 3]) * k,
