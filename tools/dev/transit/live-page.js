@@ -394,3 +394,27 @@ T.parts = () => {
   });
   return out.sort((a, b) => b[1] - a[1]);
 };
+// in the window seat of a flight (js/th/transit/journey.js), `s` seconds after it began to run; right: degrees to the right of the nose, or `out`: away from
+// the nose to the side one sits on. Comes with the land there: at first a long wait, for later moments of the same flight a short one
+T.flight = async (from, to, s, o = {}) => {
+  const J = await import(new URL('js/th/transit/journey.js', document.baseURI).href),
+    { transit } = index;
+  while (!transit.fields || !transit.fly) await nap(50);
+  const [a, b] = [from, to].map((id) => transit.fields.find((f) => f.id === id));
+  T.air ??= {};
+  const key = from + to;
+  if (T.air.key !== key || transit.riding()?.trip.kind !== 'plane') {
+    const no = J.nextFrom(T.clock);
+    T.air = { key, no, trip: transit.flight(a, b, no) };
+  }
+  T.clock = J.starts(T.air.no) + s - (o.before ?? 1);
+  if (play.mode !== 'aboard' || transit.riding()?.trip !== T.air.trip) transit.aboard(T.air.trip, { part: 0, seat: true });
+  for (let k = 0; k < 200 && !index.poolFor('cabin', 0); k++) await T.settle(5);
+  T.step(0.001);
+  await T.settle(o.settle ?? 400);
+  await T.run(o.before ?? 1, 0.05);
+  await T.inside((o.out ?? 78) * T.air.trip.side, o.pit ?? -4);
+  const { now, at } = transit.riding(),
+    f = now.field;
+  return { s: now.s, stage: now.stage, up: Math.round(at.h - f.top(at.E, at.N)), land: Math.round(at.h - land.at(at.E - frame.O.x, -at.N - frame.O.z)), seat: transit.me.seat?.hip }; // prettier-ignore
+};

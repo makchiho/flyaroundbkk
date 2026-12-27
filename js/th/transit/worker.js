@@ -10,6 +10,7 @@ import { pieces } from './field.js';
 import { stretch, tie } from './way.js';
 import { GATES, crossing } from './gates.js';
 import { SNACKS } from './snacks.js';
+import { CABIN } from './cabin.js';
 import { ready, knot } from './grade.js';
 import { STATIC } from './places.js';
 const files = new URL('./data/', import.meta.url);
@@ -18,7 +19,7 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS },
+const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS, ...CABIN },
   PLACES = { ...STATIC, pier, slip, crossing };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));

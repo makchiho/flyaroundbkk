@@ -401,6 +401,8 @@ export function placeCar(line, way_, s, ahead, half, out) {
   return out;
 }
 const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
+/** flights with somebody on board (ride.js) tell passing() of themselves */
+export const flights = [];
 /** what is about within r metres of a point of the country: f('train' | 'boat' | 'plane', line, no, way, { s, v, E, N, h }, or what placeBoat
     gives, or where the aeroplane is) */
 export function passing(E0, N0, r, t, f) {
@@ -422,6 +424,7 @@ export function passing(E0, N0, r, t, f) {
   }
   afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));
   aloft.passing(E0, N0, r, t, (a, no, w) => f('plane', a, no, 1, w));
+  for (const g of flights) g(E0, N0, r, t, f);
 }
 function trains(eye, t) {
   const E0 = eye.x + O.x,
@@ -502,14 +505,15 @@ export async function init() {
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
-    Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
+    Promise.all([import('./ride.js'), import('./wings.js')]).then(([r, a]) => {
+      transit.club = a.club;
       parts.push(r.update);
       return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
         ([q, w, v, o]) => {
           o.init();
           v.init().catch(tell);
           parts.push(v.update);
-          actors.push(v.draw);
+          actors.push(v.draw, r.draw, o.draw);
           transit.street = v;
           q.init();
           w.init();

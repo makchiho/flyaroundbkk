@@ -69,7 +69,9 @@ void main() {
   } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
     p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
   } else if (k == ${K.flap}) {  // a ramp let down while the doors are open; s, t: the place seen from its hinge, w: how far, 1/50 radian
-    float f = float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+    // seed 2 and 3: the flaps and the plates on the wing of an airliner, which go as far as the hundreds and the hundred thousands of iC.y say
+    float f = aK.y < 1.5 ? float((fl >> 4) & 1) : aK.y < 2.5 ? mod(iC.y, 1000.) * .01 : floor(iC.y / 1000.) * .01;
+    f *= (aK.w - 128.) * .02;
     p.xy += turn(aS, f) - aS;
     n.xy = turn(n.xy, f);
   } else if (k == ${K.leg}) p *= 1. - float((fl >> 5) & 1);  // wheels and legs that are drawn in
@@ -398,7 +400,7 @@ void main() {
   float in_ = li;
   gGlow = 1. - in_;
   // and no clouds are mirrored in the walls
-  ro = mix(ro, max(ro, .85), in_);
+  ro = mix(ro, max(ro, k == ${K.hull} ? 1. : .85), in_);
   f0 *= 1. - .8 * in_;
   vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));

@@ -66,7 +66,7 @@ function nearest(eye, t) {
   let best = 45,
     is = null;
   passing(eye.x + O.x, -(eye.z + O.z), 190, t, (kind, l, no, way, w) => {
-    if (Math.abs(w.v) > 14) return;
+    if (kind === 'plane' || Math.abs(w.v) > 14) return;
     const T = known(kind, l, no, kind === 'train' ? way : w.way);
     if (kind !== 'train') T.when(t);
     T.parts.forEach((p, i) => {
