@@ -10,7 +10,7 @@ import { survey } from '../../js/th/roadside/terrain.js';
 import * as land from '../../js/land/height.js';
 import { KINDS } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
-import { STANDS } from '../../js/th/roadside/stands.js';
+import { STANDS, EARLY } from '../../js/th/roadside/stands.js';
 import { GOODS } from '../../js/th/roadside/goods.js';
 import { shapes } from '../../js/th/roadside/solids.js';
 import { Ground } from '../../js/th/roadside/ground.js';
@@ -29,6 +29,22 @@ for (const [k, s] of Object.entries(STANDS)) {
       room = s.sit ? 0.3 : 0;
     assert(Math.abs(s.keeper[0] - x) > l + room || Math.abs(s.keeper[1] - z) > w + room, 'the keeper is in the way of: ' + k);
   }
+}
+// the morning's trade is over before the day's begins at the same spot, whatever minutes each stand makes of its hours (stalls.js), and takes as much room
+for (const [day, early] of Object.entries(EARLY)) {
+  assert(STANDS[early].open[1] <= STANDS[day].open[0] && STANDS[early].boards.length, early);
+  const [a, b] = [day, early].map((k) => shapes(NAMES, [NAMES.indexOf(k)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW));
+  assert.deepEqual([...a.boxes], [...b.boxes], early);
+}
+// nothing at the kerb reaches over the edge of a place made by hand, where its wall may stand
+{
+  const g = new Ground(40, null, (x) => x > 5);
+  assert(!g.free(4.6, 0, 0.6) && g.free(4.2, 0, 0.6), 'over the edge of a plot');
+}
+// nobody runs into what is only there at certain hours
+for (const k of KINDS.filter((q) => q.hours)) {
+  const { boxes } = shapes(NAMES, [NAMES.indexOf(k.name)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW);
+  assert.equal(boxes.length, 0, 'solid, but not always there: ' + k.name);
 }
 const args = process.argv.slice(2),
   root = args[0] && !args[0].includes(',') ? args.shift() : new URL('../../th', import.meta.url).pathname;

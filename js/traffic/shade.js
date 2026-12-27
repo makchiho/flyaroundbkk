@@ -456,7 +456,8 @@ void main() {
     if (d < 2.5) N = normalize(N + (ns(L.xz * 9. + L.y * 7.).gbr - .5) * .16 * smoothstep(2.5, .6, d));
   } else if (m == 15) {
     vec3 c = vS.w < .3 ? vec3(.05, .35, 1.) : vS.w < .55 ? vec3(1., .08, .55) : vS.w < .8 ? vec3(.10, 1., .35) : vec3(.6, .15, 1.);
-    s.a = vec3(.6);
+    if (vC.g < .99 || vC.r < .1) c = vC;   // a lamp that has its own colour
+    s.a = mix(vec3(.6), c, vC.g < .99 || vC.r < .1 ? .55 : 0.);
     s.e = c * uLights * (3.2 + 1.2 * sin(uTime * 3. + vS.w * 40. + L.x * 4.));
   } else if (m == 18) {
     float t = texture2D(tInk, vW).r;

@@ -159,7 +159,7 @@ export function list() {
 export async function init(c) {
   ctx = c;
   await world.init(c);
-  play.missions = { list };
+  play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
   play.hands = (input) => {
     const s = run?.step_;
