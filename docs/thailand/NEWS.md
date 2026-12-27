@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
 - **Manners in temples** (kit, js/th/folk/temple.js). `P.crowd(..., { y, turn, hall: true })` in every hall with an image: they kneel in rows towards `turn`,
   barefoot, shoulders and knees covered, bags and hats left outside, soles behind them, no monk among them; `P.seat` in the page takes `{ hall: true }` too. In any
   crowd nobody who is a woman is within 1.7 m of a monk; at a blessing the monks sit on a dais (`up: 0.24` in a scene lifts somebody). `node tools/test/temple.mjs`
