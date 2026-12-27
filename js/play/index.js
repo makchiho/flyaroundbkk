@@ -104,7 +104,14 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
 // has the ground made by hand come there, the measured streets round Siam too?
 const laid = (x, z) => (mods?.places?.stands?.(x, z) ?? false) && measured(x, z);
+// "Landing …" goes in the frame in which somebody stands, or gets on something instead, whichever way that came about
+let saying = false;
+function hush() {
+  if (saying) play.tell('hint', '', 0);
+  saying = false;
+}
 function arrive({ x, z, how }) {
+  hush();
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
@@ -196,6 +203,7 @@ play.mode_('foot', {
   },
   stop() {
     waiting = going = null;
+    hush();
     brink.forget();
     descent.end();
     hero?.hide?.();
@@ -210,7 +218,7 @@ play.mode_('foot', {
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
         waiting.told += 3;
-        waiting.said = true;
+        saying = true;
         play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
@@ -218,7 +226,6 @@ play.mode_('foot', {
       if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
         early = !made;
         blind = !come || early;
-        if (waiting.said) play.tell('hint', '', 0); // one is there
         arrive(waiting);
       } else return;
     }
@@ -428,6 +435,7 @@ play.use('vehicle', (me, reach) => {
   return {
     id: 'in',
     ...(v.label || {}),
+    astride: v.astride,
     busy: v.busy,
     d: Math.hypot(x - me.x, z - me.z),
     go() {
