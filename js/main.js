@@ -331,7 +331,9 @@ async function boot() {
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
-    if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
+    if (E.Q.blind)
+      gov.pause(1500); // these say nothing about the pace of the machine
+    else if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
       page.step(dt);
       tick(dt);

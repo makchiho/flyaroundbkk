@@ -102,6 +102,7 @@ export const Q = {
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
   landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
+  blind: false, // something opaque covers the whole picture: nothing is drawn, and that time goes into building
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
@@ -282,13 +283,48 @@ function warm(most = 1) {
   }
   let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
-    if (shown >= 2 && !Q.early && !Q.keen) break;
+    if (shown >= 2 && !Q.early && !Q.blind && !Q.keen) break;
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
     for (const [o, mask] of w) o.layers.mask = mask;
+    if (Q.blind) unused.push(w[0][0]);
     wanting.delete(m);
     shown++;
   }
   return n;
+}
+// The first drawing with a program costs time, and so does handing over what it draws with. While something covers the picture (Q.blind) the new
+// ones are drawn a few at a time into a single dot, instead of all of them in the first picture after it, which would stand still for that long
+const unused = [],
+  ONLY = 1 << 30;
+function prime(ms) {
+  const t = performance.now(),
+    eye = camera.layers.mask,
+    to = T.main;
+  while (unused.length && performance.now() - t < ms) {
+    const o = unused.shift(),
+      S = [scene, shadowScene].find((S) => {
+        let q = o;
+        while (q.parent) q = q.parent;
+        return q === S;
+      });
+    if (S !== scene || !o.layers.mask) continue;
+    const { mask } = o.layers,
+      { frustumCulled, visible } = o;
+    o.layers.mask = camera.layers.mask = ONLY;
+    o.frustumCulled = false;
+    o.visible = true;
+    to.scissor.set(0, 0, 1, 1);
+    to.scissorTest = true;
+    renderer.setRenderTarget(to);
+    renderer.render(scene, camera);
+    renderer.getContext().flush();
+    to.scissorTest = false;
+    renderer.setRenderTarget(null);
+    o.layers.mask = mask;
+    o.frustumCulled = frustumCulled;
+    o.visible = visible;
+  }
+  camera.layers.mask = eye;
 }
 // Before the first picture everything is handed over, a few a frame, and nothing is drawn until the driver has finished: asking for a
 // program that is not ready stops the graphics process until it is, and on Windows, where that can take half a minute, the browser
@@ -1030,7 +1066,7 @@ function unpack(w, k, raw, among) {
   const f = {};
   files.set(k, f);
   (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
-  w.postMessage({ id: k, url: tileURL(k), raw, soon: tileURL(k) ? soon(k) : null, among }, raw ? [raw] : []);
+  w.postMessage({ id: k, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
 // come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
@@ -1038,7 +1074,14 @@ function unpack(w, k, raw, among) {
 const DEEP = 3300;
 let opening = null;
 const facing = new V3();
+// Where a jump ends it is those within CLOSE of the feet: there everything else follows at once
+const CLOSE = 600;
+let landing = null; // the place in the scene, as long as the screen of a jump stands
 function soon(k) {
+  if (landing) {
+    const list = close(k);
+    return list.length && list.length < 16 ? list : null;
+  }
   const o = Q.early && home() && opening;
   if (!o) return null;
   const [a, b] = k.split('_').map(Number),
@@ -1056,12 +1099,23 @@ function soon(k) {
   }
   return list.length && list.length < 16 ? list : null;
 }
+// the cells of a square within CLOSE of where a jump ends
+function close(k) {
+  const [a, b] = k.split('_').map(Number);
+  return [...Array(16).keys()].filter((i) => {
+    const x = GX + (a * 4 + (i % 4)) * S - landing.x,
+      z = -(GY + (b * 4 + (i >> 2)) * S) - landing.z;
+    return Math.hypot(Math.max(x, -x - S, 0), Math.max(-z, z - S, 0)) < CLOSE;
+  });
+}
 /** The first picture is on its way: now for what it does not show */
 export function rest() {
   opening = null;
   for (const w of workers) if (w.tiles?.size) w.postMessage({ rest: true });
 }
-let streamed = 0,
+let held = false, // the squares about the feet of whoever has jumped are still on their way: everything else waits
+  streamed = 0,
+  dark = 0, // when Q.blind began
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
 export const alt = () => high;
@@ -1096,8 +1150,16 @@ export function stream(eye, focus) {
     if (!Q.early || Math.hypot(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
   }
   want.sort((a, b) => a[0] - b[0]);
+  landing = Q.landing ? { x: px, z: pz } : null;
+  hooks.landing = !!landing;
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
+  if (landing) {
+    // where a jump ends the squares about the feet have the processor to themselves until their first cells are there
+    const first = want.filter(([, k]) => close(k).length);
+    held = !!first.length || [...files].some(([k, f]) => !f.cells && !f.err && close(k).length);
+    if (held) want.splice(0, Infinity, ...first);
+  } else held = false;
   while (want.length) {
     const w = hand();
     if (!w) break;
@@ -1138,7 +1200,9 @@ export function stream(eye, focus) {
   const now = performance.now(),
     share = Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
-  runJobs(Math.max(Q.jobs, share), eye, Q.jobs >= 30); // behind the loading screen the streets come first
+  // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
+  if (!Q.blind) dark = now;
+  runJobs(Math.max(Q.jobs, share, now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30); // behind the loading screen the streets come first
   sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
   warm(Q.jobs > 5 ? 6 : 3);
   for (const c of cells.values()) c.lod(eye);
@@ -1151,7 +1215,7 @@ export function stream(eye, focus) {
   if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
   // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
-  if (!inside()) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  if (!inside() && !held) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1282,6 +1346,7 @@ function onTile(e) {
   else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
+    f.err = true;
     return;
   }
   stat.bytes += e.data.bytes || 0;
@@ -2337,6 +2402,7 @@ const HAL = (i, b) => {
 export let moved = 0;
 // What stands between the finished scene and the screen. js/mod/lens.js fits the film camera here.
 export const camlens = { finish: null };
+let unseen = false; // the last one was not drawn (Q.blind)
 export function frame(dt, focus, dist) {
   const e = camera.position,
     U = G;
@@ -2372,11 +2438,20 @@ export function frame(dt, focus, dist) {
   moved = mv;
   // the view has jumped rather than travelled: nothing remembered from the last frame is of use
   camera.getWorldDirection(look);
-  const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
+  const cut = first || unseen || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
   if (cut) for (const f of hooks.cut) f(e);
   for (const f of hooks.draw) f(dt);
+  if ((unseen = Q.blind)) {
+    // the land chooses its squares, and the shaders of what has come are made ready, so that the first picture after this has them all
+    posed(camera, false);
+    land.draw?.({ renderer, camera, focus, dist });
+    prepare();
+    prime(12);
+    return 0;
+  }
+  stat.drawn = (stat.drawn || 0) + 1;
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;
   drawMirror(focus, cut || Q.keen);

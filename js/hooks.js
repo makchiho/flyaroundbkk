@@ -24,6 +24,7 @@ export const hooks = {
   //   fogged:   after haze, before temporal antialiasing (jittered)
   //   resolved: after antialiasing, before bloom and the final grade
   pass: { lit: [], fogged: [], resolved: [] },
+  landing: false, // behind the screen of a jump: only what stands about the feet, the rest can come after it
 };
 // A picture painted on a canvas for the last time: when the graphics card has it, the canvas is emptied and its memory comes back.
 export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory; whole: not this one, it has small letters

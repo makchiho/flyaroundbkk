@@ -738,6 +738,18 @@ function ready(id) {
   surveyed.then(replaced).catch(() => 0);
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }
+// the same for a tile of the country: everything it is going to ask for, at once instead of one after the other
+async function far(id) {
+  const [tx, ty] = id.split('_').map(Number),
+    west = GX + tx * 5000,
+    south = GY + ty * 5000,
+    W = await wild(),
+    quiet = (p) => p.catch(() => 0); // it is asked for again where it is needed, and complains there
+  for (let i = 0; i < 9; i++) quiet(W.mapTile(tx - 1 + (i % 3), ty - 1 + Math.floor(i / 3)));
+  quiet(W.rails.need(west - 80, south - 80, west + 5080, south + 5080));
+  await quiet(W.need(west - 80, south - 80, west + 5080, south + 5080));
+  quiet(W.pins(west, south, west + 5000, south + 5000, W));
+}
 let lines = null,
   resting = []; // called when the rest of a square may follow
 // where the houses, outlines, roads, trees and points of each cell begin in the lists of a tile
@@ -766,6 +778,7 @@ if (self.name !== 'static')
     const { id, url, only, soon, among, raw: file } = e.data; // no url: a tile of the country. soon: the cells that are wanted first
     try {
       if (url && !only) ready(id);
+      if (!url) far(id);
       const beyondEdge = url && next(id); // on its way while the square is unpacked
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),

@@ -109,6 +109,8 @@ export function update(dt, eye) {
       if (!open(p)) continue;
       const d = away(p, eye),
         r = p.reach * (phone ? 0.6 : 1);
+      // where a jump ends the temple on the next hill waits until the street stands
+      if (hooks.landing && d > 700 && !here.has(p.id)) continue;
       if (d < r * (here.has(p.id) ? 1.25 : 1) + 150) near.push([d - r, p]);
     }
     near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST);
