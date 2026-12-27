@@ -11,6 +11,7 @@ import * as F from '../../js/th/kit/figures.js';
 import * as U from '../../js/th/kit/houses.js';
 import * as T from '../../js/th/kit/town.js';
 import { roof } from '../../js/th/kit/roof.js';
+import { templeRoof, TEMPLE_ROOF, TEMPLE_ROOFS } from '../../js/th/kit/roofs.js';
 let bad = 0;
 const check = (ok, ...what) => {
   if (!ok) bad++;
@@ -105,6 +106,21 @@ for (const yaw of [0, 33, 90, 270]) {
   const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore
   check(Math.hypot(x - 12, z + 30) < 1e-6, 'there and back', yaw);
   check(Math.hypot(E1 - q.E - 10 * Math.sin(a), N1 - q.N - 10 * Math.cos(a)) < 1e-6, 'yaw is a compass bearing', yaw);
+}
+// ---- the roofs of ordinary temple halls: the shares are whole, and numbers and shader choose alike ----
+{
+  const up = TEMPLE_ROOF.match(/TR_UPTO\[\d+\] = float\[\d+\]\(([^)]*)\)/)[1].split(',').map(Number),
+    n = TEMPLE_ROOFS.length;
+  for (let g = 0; g < 7; g++) {
+    check(TEMPLE_ROOFS.reduce((q, r) => q + r.share[g], 0) === 100, 'shares of roofs in region', g);
+    let same = true;
+    for (let r = 0.0005; r < 1; r += 0.001) {
+      let i = 0;
+      for (let k = 0; k < n - 1; k++) i += r < up[g * n + k] ? 0 : 1;
+      same &&= TEMPLE_ROOFS[i].name === templeRoof(g, r).name && TEMPLE_ROOFS[i].share[g] > 0;
+    }
+    check(same, 'the same roof near by and from afar in region', g);
+  }
 }
 console.log(bad ? bad + ' faults' : 'all well');
 process.exit(bad ? 1 : 0);
