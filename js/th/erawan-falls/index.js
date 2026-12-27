@@ -3,11 +3,11 @@
 import { shed, stall } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
 import { bench } from '../kit/parts.js';
-import { jetty } from '../kit/town.js';
 import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
+import { footbridge } from './bridge.js';
 import { cascade } from './brook.js';
 import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
 export { place };
@@ -40,15 +40,19 @@ export function build(P) {
   }
   // the brook between them over its bed of lime
   BROOK.forEach((line, i) => {
+    const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]), // out of whose pool it comes; none: out of the mountain
+      from = q ? [q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]] : [undefined, undefined];
     P.part('brook ' + (i + 1), { near: 170, solid: false }, (g) => {
-      const q = STEPS.find((q) => q.level === [2, 3, 4, 5, 6, 7, 0, 1][i]); // out of whose pool it comes; none: out of the mountain
-      if (g.fine) return q ? cascade(P, g, line, q.y - 0.012, [out(q, 0, outlet(q) - 1.4)]) : cascade(P, g, line); // prettier-ignore
+      if (g.fine) return cascade(P, g, line, ...from);
+      g.ink('water', 0x4fa598);
+      stream(P, g, line, 1.6, 0.16, 0.3);
+    });
+    P.part('banks ' + (i + 1), { near: 170 }, (g) => {
+      if (g.fine) return cascade(P, g, line, ...from, true);
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
       g.ink('rock', LIME, { q: 0.35, age: 0.5 });
       stream(P, g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 2.4, 0.06, 0.9);
-      g.ink('water', 0x4fa598);
-      stream(P, g, line, 1.6, 0.16, 0.3);
     });
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
@@ -59,11 +63,7 @@ export function build(P) {
     }
   });
   P.part('bridges', { near: 160, close: 20 }, (g) => {
-    // the deck reaches a metre onto the rock at both ends: the land is drawn too coarsely to meet it at a line
-    for (const [a, b, y] of BRIDGES) {
-      const k = 1 / hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) * k, v = (b[1] - a[1]) * k; // prettier-ignore
-      jetty(g, [[a[0] - u, a[1] - v], [b[0] + u, b[1] + v]], y + 0.12, 1.9, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
-    }
+    for (const b of BRIDGES) footbridge(P, g, b);
   });
   // ---- where one arrives: the hut of the park with a map, and the last place to eat ----
   P.roof(-176, 197, 168 + 90, 6.4, 8.4, P.ground(-176, 197) + 3.1);

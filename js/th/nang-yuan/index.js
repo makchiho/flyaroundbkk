@@ -3,7 +3,7 @@
 import { buoys, fleet, kayak, palms, parasol, shack, walkway } from '../andaman.js';
 import { bench } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
-import { GRANITE } from '../granite.js';
+import { granite } from '../granite.js';
 import { HUTS, place } from './place.js';
 import { BRIDGE, EAST, HEAD, NORTH, PIER, SOUTH, STAIR, TOP, WEST_BRIDGE } from './map.js';
 export { place };
@@ -12,6 +12,8 @@ const hash = (i, j) => {
   const s = sin(i * 127.1 + j * 311.7) * 43758.5453;
   return s - floor(s);
 };
+/** round which points the snorkellers swim */
+const CORALS = [[52, 214], [68, 228], [80, 216], [46, 240], [70, 244]]; // prettier-ignore
 /** the top of the pile at the viewpoint, metres over the sea */
 const HIGH = 47.4;
 const pow = (v, e) => sign(v) * abs(v) ** e;
@@ -71,7 +73,7 @@ function hut(P, g, w, d, seed) {
   );
 }
 export function* build(P) {
-  P.skin({ main: GRANITE });
+  P.skin({ main: granite() });
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x35a79c).flat([[-700, -1000], [500, -1000], [500, 700], [-700, 700]], 0)); // prettier-ignore
   const G = P.ground;
   // ---- the rocks at the foot of the islands: five shapes, laid out along the shores of the open map ----
@@ -316,11 +318,15 @@ export function* build(P) {
     P,
     'swimming, east',
     [
-      [-8, 252],
-      [16, 236],
-      [24, 206],
-      [60, 184],
-      [96, 178],
+      // round the corals, the boats stay outside
+      [4, 214],
+      [24, 204],
+      [64, 200],
+      [92, 206],
+      [98, 228],
+      [84, 250],
+      [44, 268],
+      [18, 270],
     ],
     4,
   );
@@ -385,9 +391,25 @@ export function* build(P) {
     [24, 116],
   ])
     P.lamp(x, G(x, z) + 2.8, z, 0.3, 0xffd49a, { spark: false });
+  // faces in the water over the corals of the eastern bay, all day long
+  P.here((P) => {
+    if (typeof document === 'undefined' || !document.baseURI) return;
+    import('../beach/life.js')
+      .then((m) =>
+        m.set(
+          'nang-yuan corals',
+          CORALS.map(([x, z]) => {
+            const [E, N] = P.site.toCountry(x, z);
+            return { as: 'swim', E, N, y: 0, a: 0 };
+          }),
+        ),
+      ) // prettier-ignore
+      .catch((e) => console.error('corals', e.message));
+  });
   P.sound('water', -20, 0.5, 190, { r: 90 });
   P.sound('birds', 0, 45, 380, { r: 110 });
   P.point({ id: 'three', name: 'All three at once', local: 'จุดชมวิวเกาะนางยวน', x: TOP.x, y: HIGH, z: TOP.z, r: 6, kind: 'view', about: 'The sand runs from the foot of this rock to the other two islands, green water on one side and blue on the other.' }); // prettier-ignore
   P.point({ id: 'bar', name: 'The sand between the seas', local: 'สันทรายเชื่อมเกาะ', x: -20, z: 190, r: 10, kind: 'beach', about: 'At high tide the waves of both sides meet here.' }); // prettier-ignore
   P.point({ id: 'pier', name: 'Boats to Ko Tao', local: 'ท่าเรือเกาะนางยวน', x: 178, y: 1.9, z: 203, r: 6, kind: 'boat', about: 'Longtails and speedboats go over to Mae Hat all day. Bottles and cans stay on the boat: the island asks its guests to bring none.' }); // prettier-ignore
+  P.point({ id: 'corals', name: 'The Japanese gardens', local: 'สวนญี่ปุ่น', x: 62, y: 0, z: 222, r: 14, kind: 'view', about: 'Three to eight metres of clear water over corals. Look, do not touch: a head the size of a football is older than most who swim above it.' }); // prettier-ignore
 }

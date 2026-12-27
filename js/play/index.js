@@ -34,6 +34,7 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   blind = false, // and before the houses
   late = null, // { x, z, how, from: [x, z] }: put down where a place wants its visitors, but before it stood
   hero = null, // js/play/hero/index.js
+  dress = null, // puts the first clothes on, once
   mods = null,
   around = null, // js/play/around.js
   veil = 0,
@@ -144,7 +145,7 @@ function arrive({ x, z, how }) {
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
-  camera.cut(how.from === 'drive' ? null : body.yaw);
+  camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
   waiting = null;
   landed = { x: body.x, z: body.z };
   late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
@@ -161,6 +162,7 @@ play.walkTo = walkTo;
 // begun already, before the flight was left, it goes on from there and not from where the map would look on; to a place far off it begins anew
 let goal = null;
 function down(x, z) {
+  dress?.();
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(ctx.E.camera, x, z);
   goal = [x, z];
@@ -232,7 +234,9 @@ play.mode_('foot', {
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
-      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
+      // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
+      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);
@@ -557,7 +561,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z, true);
     }
     play.read?.(dt);
     return;
@@ -787,11 +791,17 @@ export async function init(c) {
   });
   import('./drive.js').then((d) => d.init(c));
   import('./sleep.js').then((s) => s.init(c));
+  play.on('mode', (m) => mine(m) && dress?.());
   import('./hero/index.js').then(
     async (h) => {
-      await import('./hud/who.js').then((w) => void w.dress(h)).catch(() => {}); // as one was last time
-      await h.init?.(c);
+      await h.init?.({ later: true });
       hero = play.hero = h;
+      // as one was last time. The body and its pictures are fetched when somebody comes down, not while they still look on from the air
+      dress = () => (
+        (dress = null),
+        import('./hud/who.js').then((w) => void w.dress(h)).catch(() => void h.look?.(h.OUTFITS?.[0].look))
+      );
+      if (mine(play.mode) || hover) dress();
     },
     () => {}, // not there yet: a passer-by stands in
   );

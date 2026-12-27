@@ -170,7 +170,13 @@ export class LightMap {
       if (j % 48 === 47) yield;
     }
     if (!this.slot) {
-      quarter = [this, out];
+      // kept for the way back, as the sheet has it: half the room
+      const kept = new Uint16Array(out.length);
+      for (let i = 0; i < out.length; i++) {
+        if (out[i]) kept[i] = half(out[i]);
+        if (i % 80000 === 79999) yield;
+      }
+      quarter = [this, kept];
       if (guest) return top;
     }
     yield* lay(this, out);
@@ -223,6 +229,7 @@ export function avenuesUnder(x, y, cell, w, h) {
   return out;
 }
 export function setAvenues({ x, y, cell, w, h, map }) {
+  map = Uint16Array.from(map, (q) => (q ? half(q) : 0)); // as on the sheet: it is kept for the way back
   laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
   steps(lay(...laid));
   city = (px, py) => {
@@ -235,7 +242,9 @@ export function setAvenues({ x, y, cell, w, h, map }) {
       k = (j * w + i) * 4,
       n = k + w * 4;
     for (let c = 0; c < 4; c++)
-      at[c] = (map[k + c] * (1 - s) + map[k + 4 + c] * s) * (1 - t) + (map[n + c] * (1 - s) + map[n + 4 + c] * s) * t;
+      at[c] =
+        (whole(map[k + c]) * (1 - s) + whole(map[k + 4 + c]) * s) * (1 - t) +
+        (whole(map[n + c]) * (1 - s) + whole(map[n + 4 + c]) * s) * t;
   };
   for (const f of asked) f(city);
   asked = [];

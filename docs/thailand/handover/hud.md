@@ -66,6 +66,11 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
   make room. It is written in `data-says` and drawn by the style sheet, since `dress()` replaces the text of a button.
 - A narrow window with a keyboard (up to 680 wide, last block of play.css): map and speed along the foot, keys or street name over the speed, what is offered over the
   map. Pictures `narrow*` in tools/dev/hud/shots.sh; settings and large map at 360x640 are `small*en` and `small*th`.
+- Large map on a phone: `--seen` is the height left above the phone's keyboard (visualViewport), the list of what was found ends there; it is chosen by a click, not
+  by the first touch, so that it can be scrolled. A route is fitted between the search field and the foot when no card is open. Pictures `findkeys*`, `routemap*`,
+  and `page*` for the pages of the menu; stories and departures only exist in the running game.
+- All pages of the menu share one column (`--page`, 640 px; only the passport is wider), small text is 14 px, corners are 6 px. Pictures of every page at 390x844 and
+  1280x720: `eye*p` and `eye*w` in tools/dev/hud/shots.sh. The photo page only opens in the running game.
 - The speech bubble on the small map (kind 'tale') is the nearest of `hud.marks` with `story`, or `play.story.giver` ({ E, N, label }) if set. The large map has them all.
 - What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
   sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing
@@ -117,6 +122,12 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - `play.tell('place')` belongs to walk; crossing a border is `'district'`.
 - Royal names and palaces are left out of search and map (`spared()` in known.js). Three districts have no name for that reason: the province is shown.
 - Finds are known as `'place/point'`. They rest while `hud.story` is set, so that a mission may use them as goals.
+- "You could now": `invite()` in js/play/hud/index.js says one line in the first minutes on foot, once for good (`kept.told.could`): 40 s after landing at the earliest and
+  only when nothing else was written for 7 s. A story within 900 m comes first, else the tuk-tuk in the garage. Whoever already rides, leads the way, works or is in a story is
+  never told. Seen in the running game at Siam, 390 x 844 (`hud-three-minutes.jpg`: 9, 31, 40, 125 and 185 s after landing). The line about a story and the Thai one were
+  seen on the test page only (`couldstory`, `couldth`); the desktop and gamepad ones never.
+- Passing lines, offers and place names lie on a soft dark without an edge (`::before` in play.css), because a hint stood unreadable over a shop sign.
+- The words after sleeping belong to js/play/sleep.js. It does not speak of mist: at Samet Nangshe the sky had none that morning (`mist.on` in js/sky/mist.js was false).
 - Jobs use Math.random(): they are the player's own, nobody else sees them. What others see must go by `js/play/online/clock.js`.
 - `nets.js` and `areas.js` were written before `js/land/netfiles.js` and `js/land/placefiles.js` came; they read the same files. One reader would be enough.
 - Provinces are filled only when visited; borders are in the squares.

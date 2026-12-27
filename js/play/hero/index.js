@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { shines } from '../../th/lamplight.js';
+import { SITES } from '../../th/animals/sites.js';
+import { toCountry } from '../../land/frame.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
@@ -394,6 +396,7 @@ class Person {
     const p = this.points;
     p.head = to('head', [0, 0.08, 0]);
     p.eyes = to('head', [0, 0.062, 0.085]);
+    if (this.figure) this.figure.eyes = this.seated ? null : p.eyes; // see ready() in draw.js; in a vehicle the hands have to stay at the wheel
     p.chest = to('chest');
     p.hips = to('hips');
     p.handL = to('middle0L');
@@ -407,6 +410,7 @@ class Person {
     else f.bones.set(frame.m);
     f.helmet(this.helmet);
     f.paint(mover.closed ?? 0, this.unshod);
+    f.goods.mask = this.reef && (S.mode === 'swim' || S.mode === 'dive'); // where there are corals to look at
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
@@ -443,6 +447,8 @@ class Person {
             : 1;
       this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
       this.shone = shines(x, z);
+      const [E_, N_] = toCountry(x, z);
+      this.reef = SITES.some((s) => s.kind === 'reef' && Math.hypot(s.E - E_, s.N - N_) < s.r + 80);
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
         roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
@@ -458,8 +464,8 @@ class Person {
       if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
-    // in the hall of a temple the lamps burn at night; where js/th/lamplight.js brings them to people they need no light besides
-    const lit = this.shone ? 0 : (this.hall ?? 0) * E.G.uNight.value,
+    // in the hall of a temple the lamps burn at night; as far as js/th/lamplight.js brings them to people they need no light besides
+    const lit = (1 - (this.shone ?? 0)) * (this.hall ?? 0) * E.G.uNight.value,
       room = KEY.uRoom.value;
     this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
     room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
@@ -587,8 +593,8 @@ const you = () => (me ??= (people.add((me = new Person(true))), me));
 export const self = () => you();
 export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
-/** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
-export async function init() {
+/** The first outfit is put on here, and the game goes on while it is made; later: whoever calls does that when a body is needed */
+export async function init({ later } = {}) {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
   import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
@@ -608,7 +614,7 @@ export async function init() {
     }
   });
   hooks.draw.push(() => ready());
-  if (!you().outfit) look(OUTFITS[0].look);
+  if (!later && !you().outfit) look(OUTFITS[0].look);
 }
 export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;

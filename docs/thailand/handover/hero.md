@@ -186,6 +186,15 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - The menu has blossom (first, so the default), shirt, blouse, office; `man` and `woman` in their jackets stay in FIGURES for others who still send them, and what was kept as `man` or `woman` opens shirt and blouse. `arms` below 0 keeps her hands out of the flared hem.
 - The player loads 0.77 MB before the first step (blossom: corners, colours, masks, `moves-player-*` with the five clips used here). The relief, 0.14 MB, is
   fetched in `paint()` of draw.js once the city is idle, at the latest after 600 pictures; until then `FLAT` stands in.
+- Nothing of that is fetched before somebody lands or gets on something: `dress` in js/play/index.js. `init({ later: true })` puts nothing on by itself.
+- Through one's own eyes (`uBare`): the neck is drawn together at its root (`uNeck`, a lid on the hollow clothes), hair goes by its mask, and `ready()` in
+  draw.js moves the body back until its eyes are where the camera is (aboard a train that looks from the middle of the body), except in a vehicle of one's own.
+- hero-six.jpg: the four at 1.5 m in Railay, Doi Suthep, Patong, Bangkok by lamplight, there in the rain, and Chiang Mai in the rain.
+- At night `settled()` in shade-whole.js takes a part of the lamps' tint off skin (most) and cloth, or skin beside strong lamps is flat orange.
+  The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
+- `snorkel.js`: mask and snorkel, cut to each whole figure's face from its corners; worn while swimming or diving within a reef of js/th/animals/sites.js
+  (`goods.mask` in index.js), off on land and through one's own eyes. The pane has no glass. The clothes stay as they are (hero-dive.jpg).
+- After a change of when something is made also run `tools/test/shaders.mjs`.
 - Hands: `recorded.js` lays a relaxed `grip()` over the recorded fingers, which hang flat with the thumb ahead.
 - Barefoot in temple halls: `paint(shut, unshod)` swaps the index for `whole.barefoot`; figures without feet of their own (man, office) get socks.
 - Steep roofs: js/play/soup.js makes walls of slopes steeper than 53 degrees, so in the middle of a central Thai hall a look straight up finds the sky.

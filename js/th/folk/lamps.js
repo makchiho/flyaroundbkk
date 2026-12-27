@@ -15,6 +15,7 @@ export const U = { uStall: { value: new Float32Array(MOST * 4) } };
 export const LAMP_GLSL = `
 uniform vec4 uStall[${MOST}];
 vec3 stall(vec3 P, vec3 N) {
+  if (uStall[0].w <= 0.) return vec3(0.); // the list is filled from the front: no lamp near, as nearly everywhere
   float s = 0.;
   for (int i = 0; i < ${MOST}; i++) {
     if (uStall[i].w <= 0.) continue;

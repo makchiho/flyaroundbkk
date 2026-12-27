@@ -103,6 +103,10 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     dirty = true;
   };
   addEventListener('resize', () => open && size());
+  // the keyboard of a phone covers the page without making it smaller: what was found ends above it
+  const eye = window.visualViewport,
+    above = () => eye && root.style.setProperty('--seen', round(eye.height * (eye.scale || 1)) + 'px');
+  eye?.addEventListener('resize', () => open && above());
 
   // ---- moving about ----
   const whole = () => {
@@ -322,7 +326,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     const r = card.getBoundingClientRect(),
       wideish = W > 760,
       left = wideish ? r.right + 30 : 30,
-      low = wideish ? 60 : H - r.top + 30,
+      low = wideish ? 60 : card.hidden ? 70 : H - r.top + 30,
       w = max(120, W - left - 60),
       h = max(120, H - low - 90),
       k = max((u - a) / w, (v - b) / h, 1);
@@ -349,7 +353,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
           .filter(Boolean)
           .join(', ');
         l.append(m);
-        l.onpointerdown = (e) => (e.preventDefault(), choose(i));
+        l.onmousedown = (e) => e.preventDefault(); // the field keeps the hand, or the list would be gone before the click
+        l.onclick = () => choose(i); // not at the first touch: that may be the beginning of a scroll
         return l;
       }),
     );
