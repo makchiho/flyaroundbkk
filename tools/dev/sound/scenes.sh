@@ -75,6 +75,7 @@ S[station-walk]='{"at":[100.516714,13.7387],"hour":17.4,"sec":93,"warm":0,"js":"
 S[band-walk]='{"at":[98.985,18.7882],"hour":20,"sec":80,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).band(\"sunday-street\",-40,45,14,[[-88.5,3.8],[15.3,-0.7]])"}'
 S[metro]='{"at":[100.5343,13.7455],"hour":11,"sec":62,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).metro()"}'
 # on a seat of that train, one stop
+S[seat-meet]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat(32, true)"}'
 S[seat]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat()"}'
 # gets on a motorbike, rides off, runs softly into something, hoots
 S[bike]='{"at":[100.5035,13.7566],"hour":4,"sec":42,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).bike()"}'
@@ -110,6 +111,11 @@ S[c-isan-night]='{"en":[216458,170591,60],"hour":20.5,"sec":40,"warm":0,"js":"re
 # boats that belong to a place: the river Kwai, the river before Chaiwatthanaram
 S[b-kwai]='{"at":[99.5036,14.0408],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"kwai-bridge\")"}'
 S[b-chai]='{"at":[100.5417,14.3429],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"chaiwatthanaram\")"}'
+S[b-pattaya]='{"at":[100.867,12.921],"hour":10,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"pattaya\")"}'
+# where the quiet itself should be heard: before dawn over the bay, on the summit in mist, the White Temple as it closes
+S[q-samet]='{"at":[98.4386,8.2393],"hour":4.9,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"samet-nangshe\")"}'
+S[q-inthanon]='{"at":[98.4797,18.5533],"hour":7,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"inthanon\", \"mist\")"}'
+S[q-white]='{"at":[99.7631,19.8242],"hour":17.4,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"white-temple\")"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'
