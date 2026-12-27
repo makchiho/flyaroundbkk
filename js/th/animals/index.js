@@ -503,6 +503,15 @@ function herd(h, eye, dt) {
     if (!plan(h, country)) return (h.way = null);
   }
   if (!h.way.length) return;
+  // which fields are under water is known only from nearer than where cattle are seen first
+  if (K.big && !h.site && h.d > 50 && tick >= (h.proof ?? 0)) {
+    h.proof = tick + 90 + (h.seed % 60);
+    if (h.way.some(([E, N]) => country.soaked(E, N, K))) {
+      h.way = null;
+      h.tried = 0;
+      return release(h);
+    }
+  }
   // garden walls stand only near the player, later than the houses: whose way they cut finds another, as long as nobody sees it
   if (!K.big && !h.site && h.d < 58 && tick >= (h.proof ?? 0)) {
     h.proof = tick + 90 + (h.seed % 60);
