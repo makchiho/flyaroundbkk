@@ -413,21 +413,36 @@ T.bill = async (n = 60, all = 26) => {
     return m.name || o.type + ' ' + (o.material?.type ?? '');
   };
   R.renderBufferDirect = function (c, s, g, m, o, k) {
-    draw.call(this, c, s, g, m, o, k);
+    // only counted, not drawn: that would take seconds a frame here
     const t = count(g, o, k),
       key = (c.name || 'main') + ' ' + named(o, m),
       q = (from[key] ??= [0, 0]);
     ((q[0] += t), q[1]++, (K[0] += t), K[1]++);
   };
-  for (let i = 0; i < n; i++) {
+  const keen = e.Q.keen;
+  e.Q.keen = false;
+  // the first frames fill the maps of shadows
+  for (let i = -20; i < n; i++) {
+    if (!i) for (const k in from) delete from[k];
     K = [0, 0];
     await T.run(1 / 30, 1 / 30);
-    sums.push(K);
+    e.frame(1 / 30, B.C.t, B.C.d);
+    if (i >= 0) sums.push(K);
   }
+  e.Q.keen = keen;
   R.renderBufferDirect = draw;
   const M = (v) => +(v / 1e6).toFixed(2),
     worst = [...sums].sort((a, b) => b[0] - a[0])[0];
   return {
+    // what the pictures of the river, the shadows and the map of roofs take of it
+    passes: Object.fromEntries(
+      ['main', 'mirror', 'shadow', 'roof', 'screen'].map((p) => [
+        p,
+        Object.entries(from)
+          .filter(([k]) => k.startsWith(p))
+          .reduce((s, [, q]) => [+(s[0] + q[0] / n / 1e6).toFixed(2), Math.round(s[1] + q[1] / n)], [0, 0]),
+      ]),
+    ),
     average: [M(sums.reduce((s, q) => s + q[0], 0) / n), Math.round(sums.reduce((s, q) => s + q[1], 0) / n)],
     worst: [M(worst[0]), worst[1]],
     most: Math.max(...sums.map((q) => q[1])),
