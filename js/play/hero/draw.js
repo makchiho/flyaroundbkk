@@ -38,6 +38,8 @@ function start() {
   d.compareFunction = THREE.LessEqualCompare;
   d.minFilter = d.magFilter = THREE.LinearFilter;
   sheet.map = new THREE.WebGLRenderTarget(SHEET, SHEET, { depthTexture: d, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); // prettier-ignore
+  // a rear mirror may draw a figure before its shadow was ever drawn: without this the card has no such map yet and leaves the figure out
+  renderer()?.initRenderTarget?.(sheet.map);
   hooks.shift.push((dx, dz) => {
     for (const f of everyone) ((f.past.elements[12] += dx), (f.past.elements[14] += dz));
   });
