@@ -87,6 +87,13 @@ export function cliff(g, y, sea, line, a, b) {
   };
   const seed = floor(a * 97) / 97;
   g.ink('rock', 0x84705a, { q: 0, age: 0.16, seed }).sheet(skin, n * [0.24, 1, 0.62][g.level], [10, 26, 16][g.level], { E: false, ao: (_, v) => 0.45 + 0.55 * ss(0, 0.4, v) }); // prettier-ignore
+  // the skin ends three metres down: a foot under it, to where no low water and no diver sees in beneath
+  g.ink('rock', 0x6a5c4c, { q: 0, age: 0.3, seed }).sheet(
+    (U, V) => { const [x, h, z] = skin(U, 0), { u, v } = side(round(U * n)); return [x - u * 1.2 * (1 - V), mix(sea - 9, h, V), z - v * 1.2 * (1 - V)]; }, // prettier-ignore
+    n * [0.24, 1, 0.62][g.level],
+    1,
+    { E: false },
+  );
   // foam: a ribbon round the foot; see SKIN
   if (g.level)
     g.solid(false)

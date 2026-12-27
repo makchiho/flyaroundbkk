@@ -9,6 +9,8 @@ export const place = {
   pads: [],
   // the promenade: nothing of the map's own grows on it
   clear: [
+    // the sand and the shallows: what lies there is ours, not the ordinary beach of the map
+    { poly: [[-386.1, -19.7], [-351.1, -41.7], [-301.0, -73.7], [-250.9, -99.8], [-200.9, -123.8], [-151.0, -149.7], [-101.0, -181.8], [-50.8, -204.8], [-0.7, -225.9], [49.2, -243.8], [99.1, -267.8], [126.0, -211.9], [73.2, -186.7], [21.8, -168.1], [-25.8, -148.1], [-71.1, -127.4], [-119.9, -96.1], [-173.2, -68.3], [-223.2, -44.3], [-269.9, -20.1], [-317.8, 10.6], [-353.1, 32.8]], grass: true }, // prettier-ignore
     // the roofs at the head of the pier, built anew
     { poly: [[113, 71], [137, 71], [137, 95], [113, 95]], grass: true }, // prettier-ignore
     { poly: [[103, 41], [127, 41], [127, 65], [103, 65]], grass: true }, // prettier-ignore
