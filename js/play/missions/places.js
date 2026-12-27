@@ -358,6 +358,7 @@ export default {
   'samila-beach': [10320.2, -722341.6, 'road', 73],
   'trang-station': [-98884.9, -684802, 'side', 262],
   'trang-station-road': [-98870.8, -684862.1, 'road', 159],
+  'trang-lady': [-97515.6, -684250.4, 'side', 82],
   'trang-market': [-97511.1, -684251.5, 'road', 352],
   'narathat-beach': [147015, -806500.5, 'beach', 8],
   'narathat-end': [147229.1, -806571.8, 'path', 99],
