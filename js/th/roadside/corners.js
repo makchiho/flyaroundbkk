@@ -58,18 +58,17 @@ function directions(C, m, a) {
 // the mouth of a smaller road
 function lane(C, m, main, a, D) {
   const { ground: g } = C,
-    away = main.l.half + 4.8, // behind the round sign at the mouth
-    s = a.s + a.way * away,
+    s = a.s + a.way * (main.l.half + 2.6),
     out = head(a);
   if (s < 1 || s > a.l.len - 1) return;
   const beside = (s, u) => {
       const [x, y] = a.l.at(s);
       return [x - Math.sin(out) * u, y + Math.cos(out) * u]; // u to the left of those who go in
     },
-    right = beside(s, -(a.l.half + 0.9));
-  if (a.l.lit && a.l.name && g.claim(...right, 0.3, 0.4)) C.say('soi', 'strip', ...right, out - Math.PI / 2, { soi: a.l.name });
+    left = beside(s, a.l.half + 0.9); // on the right stands the round sign for those who come out
+  if (a.l.lit && a.l.name && g.claim(...left, 0.3, 0.4)) C.say('soi', 'strip', ...left, out - Math.PI / 2, { soi: a.l.name });
   if (!C.old && !C.town && a.l.w < 7.8 && main.l.c > 1.5 && D.is(0.3)) {
-    const at = a.s + a.way * (away + 7),
+    const at = a.s + a.way * (main.l.half + 11.8),
       [p, q] = [beside(at, 4.7), beside(at, -4.7)];
     if (at > 0 && at < a.l.len && g.free(...p, 0.6) && g.free(...q, 0.6)) {
       g.take(...p, 1);

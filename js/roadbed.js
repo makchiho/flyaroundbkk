@@ -1,13 +1,15 @@
 // The heights of roads on hilly ground. A road is laid level across and smooth along: it is cut into the slope a little here and banked up
 // there, all roads that meet do so at one height, and a bridge runs from bank to bank. Plain arithmetic, for the tile workers and for Node.
 //
-//   beds(lines, { at, water, box, pins })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
+//   beds(lines, { at, raw, water, box, pins })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
 //
+// at(E, N): the ground, evened out; raw: as it is, if that is something else
 // lines: [{ x, y, h, w, c, f, ox, oy }], points in metres from ox, oy, which is a place in country metres. Points are added where they stand
 // far apart. f: 4 the line has heights h above the ground, 16 a bridge (its h, if it has any, is what it rises above the straight line from
 // bank to bank), 64 a track. box: [west, south, east, north] of the tile. pins: [[east, north, height, half], ...]: a road that passes there
 // lies at that height for so many metres to either side, as at a level crossing.
 const STEP = 12, // metres between points
+  MOST = 150, // turns of evening out at most
   JOIN = 0.35, // ends this close are one junction
   CLEAR = 3; // how high a bridge stands above the water at least
 export const BRIDGE = 16,
@@ -71,21 +73,24 @@ function pinned(L, X, Y, [e, n, height, half], pin) {
     if (Math.abs(s - way) < half + 0.3) pin.push([i, height]);
   }
 }
-export function beds(lines, { at, water = () => null, box, pins = [] }) {
+export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }) {
   const E = [],
     N = [],
     low = [], // the ground itself
     V = [], // the road
-    turns = [], // how often a point is evened out with its neighbours: a track follows the ground, a highway does not
+    turns = [], // how far a point is evened out with its neighbours: a track follows the ground, a highway does not
+    climb = [], // the steepest a road like this one is built: a highway winds, a path goes straight up
     links = [], // pairs of neighbours
     ends = new Map(),
     held = []; // [point, height it must have, ...]
   const node = (e, n, L, end) => {
     const t = L.f & TRACK ? 3 : L.c < 4 ? 14 : L.c < 6 ? 9 : 5,
+      steep = L.f & TRACK ? 0.04 : L.c < 4 ? 0.13 : L.c < 6 ? 0.2 : 0.36,
       k = end ? Math.round(e / JOIN) + ',' + Math.round(n / JOIN) : '';
     if (end && ends.has(k)) {
       const was = ends.get(k);
       turns[was] = Math.max(turns[was], t);
+      climb[was] = Math.min(climb[was], steep);
       return was;
     }
     const i = E.length;
@@ -94,6 +99,7 @@ export function beds(lines, { at, water = () => null, box, pins = [] }) {
     low.push(at(e, n));
     V.push(low[i]);
     turns.push(t);
+    climb.push(steep);
     if (end) ends.set(k, i);
     return i;
   };
@@ -124,23 +130,73 @@ export function beds(lines, { at, water = () => null, box, pins = [] }) {
   span(lines, { E, N, V, low, grade, fixed, water });
   for (let i = 0; i < held.length; i += 2) ((V[held[i]] = held[i + 1]), (fixed[held[i]] = 1));
   const dry = V.slice(), // what a road should keep to
-    sum = new Float64Array(count);
+    sum = new Float64Array(count),
+    apart = new Float32Array(links.length / 2),
+    often = new Float32Array(count),
+    weight = new Float64Array(count);
+  // Points of a hairpin stand close together: the same way along the road takes many more turns there than on a straight
+  for (let k = 0; k < apart.length; k++) {
+    const [p, q] = [links[2 * k], links[2 * k + 1]];
+    apart[k] = Math.max(0.5, Math.hypot(E[p] - E[q], N[p] - N[q]));
+    often[p] += apart[k] / grade[p];
+    weight[p] += 1 / apart[k];
+    weight[q] += 1 / apart[k];
+    often[q] += apart[k] / grade[q];
+  }
+  let rounds = 0;
+  for (let i = 0; i < count; i++) {
+    often[i] = Math.min(MOST, turns[i] * (turns[i] > 13 ? 2.5 : 1.3) * Math.max(1, (STEP / 1.4 / Math.max(often[i], 0.5)) ** 2));
+    if (low[i] !== low[links[0]]) rounds = Math.max(rounds, often[i]);
+  }
   const even = (turn) => {
     sum.fill(0);
     for (let k = 0; k < links.length; k += 2) {
-      sum[links[k]] += V[links[k + 1]];
-      sum[links[k + 1]] += V[links[k]];
+      const w = 1 / apart[k / 2]; // the nearer one counts for more, or a short piece would rise as much as a long one
+      sum[links[k]] += V[links[k + 1]] * w;
+      sum[links[k + 1]] += V[links[k]] * w;
     }
-    for (let i = 0; i < count; i++) if (grade[i] > 1 && !fixed[i] && turns[i] > turn) V[i] += (sum[i] / grade[i] - V[i]) * 0.5;
+    for (let i = 0; i < count; i++) if (grade[i] > 1 && !fixed[i] && often[i] > turn) V[i] += (sum[i] / weight[i] - V[i]) * 0.5;
     for (const [i, p, q, t] of ties) V[i] = V[p] + (V[q] - V[p]) * t;
   };
-  for (let k = 0; k < 14; k++) even(k);
+  const deep = (i) => 1 + turns[i] * 0.22,
+    // as deep as a cutting and as high as a bank may be, by the evened ground and by the true one
+    top = new Float32Array(count),
+    foot = new Float32Array(count),
+    keep = (i, v) => Math.max(foot[i], Math.min(top[i], v));
+  for (let i = 0; i < count; i++) {
+    const r = raw(E[i], N[i]);
+    foot[i] = Math.min(dry[i], Math.max(dry[i] - deep(i), r - deep(i) * 1.1));
+    top[i] = Math.max(dry[i], Math.min(dry[i] + deep(i), r + deep(i) * 1.1));
+  }
+  for (let k = 0; k < rounds; k++) even(k);
   // no cutting or bank higher than so much
   for (let i = 0; i < count; i++) {
-    const most = 1 + turns[i] * 0.22;
+    const most = deep(i);
     if (!fixed[i]) V[i] = dry[i] + most * Math.tanh((V[i] - dry[i]) / most);
   }
-  for (let k = 0; k < 3; k++) even(k);
+  // Where it is still steeper than such a road is built, the upper end is cut in and the lower one banked up, a little further than elsewhere
+  for (let turn = 0, more = true; more && turn < 60; turn++) {
+    more = false;
+    for (let k = 0; k < apart.length; k++) {
+      const p = links[2 * k],
+        q = links[2 * k + 1],
+        d = V[p] - V[q],
+        far = Math.abs(d) - Math.max(climb[p], climb[q]) * apart[k];
+      if (far < 0.02 || (fixed[p] && fixed[q])) continue;
+      const by = Math.sign(d) * far * (fixed[p] || fixed[q] ? 0.9 : 0.45);
+      for (const [i, to] of [
+        [p, -by],
+        [q, by],
+      ])
+        // prettier-ignore
+        if (!fixed[i]) V[i] = keep(i, V[i] + to);
+      more = true;
+    }
+  }
+  for (let k = 0; k < rounds / 4; k++) {
+    even(k * 4);
+    for (let i = 0; i < count; i++) if (!fixed[i]) V[i] = keep(i, V[i]);
+  }
   for (const L of lines) {
     const n = L.n.length,
       g = (L.g = new Float32Array(n));

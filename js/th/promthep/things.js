@@ -11,18 +11,22 @@ export function rough(x, z) {
 }
 /** a sugar palm, 11 m high: a straight dark trunk, a round head of stiff fans, some dry ones hanging under it */
 export function sugarPalm(g) {
-  const H = 10.2, n = g.level === 0 ? 7 : g.close ? 34 : 28; // prettier-ignore
+  const H = 10.2, n = g.level === 0 ? 19 : g.close ? 34 : 28; // prettier-ignore
   g.ink('bark', 0x5c5248, { age: 0.5 }).tube(g.level === 0 ? [[0, -0.6, 0, 0.3], [0.12, 10.2, 0.04, 0.2]] : [[0, -0.6, 0, 0.36], [0.02, 0.5, 0, 0.27], [0.06, 4, 0.03, 0.2], [0.1, 7, 0.04, 0.24], [0.12, H, 0.04, 0.2]], g.sides(9, 3)); // prettier-ignore
   g.solid(false);
   if (g.fine) g.ink('plain', 0x2c2018);
   for (let i = 0; i < 5; i++) { const a = i * 2.4; g.ball(0.12 + 0.34 * cos(a), H - 0.25 - 0.07 * (i % 2), 0.04 + 0.34 * sin(a), 0.13, 0.13, 0.13, 6); } // prettier-ignore
   for (let i = 0; i < n; i++) {
     const dry = i >= n * 0.8, a = i * 2.39996, up = dry ? -0.95 : mix(1.35, -0.45, (i + 0.5) / (n * 0.8)); // prettier-ignore
-    const d = [cos(a) * cos(up), sin(up), sin(a) * cos(up)], l = dry ? 0.9 : 1.15 + 0.25 * hash(i, 3), w = (dry ? 0.7 : 1.05) * (g.level === 0 ? 1.55 : 1); // prettier-ignore
+    const d = [cos(a) * cos(up), sin(up), sin(a) * cos(up)], l = dry ? 0.9 : 1.15 + 0.25 * hash(i, 3), w = (dry ? 0.7 : 1.05) * (g.level === 0 ? 1.18 : 1); // prettier-ignore
     const c = [0.12 + d[0] * l, H + d[1] * l, 0.04 + d[2] * l], r = [-sin(a), 0, cos(a)], q = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]]; // prettier-ignore
     const at = (t, k, dip) => [0, 1, 2].map((j) => c[j] + (d[j] * cos(t) + r[j] * sin(t)) * k + q[j] * dip);
     g.ink('leaf', dry ? 0x8a6a3a : [0x5f7a38, 0x54702f, 0x6c843e][i % 3]);
-    if (g.level === 0) { g.quad(at(-2.1, w * 0.8, 0), at(-0.7, w, 0), at(0.7, w, 0), at(2.1, w * 0.8, 0), { E: false }); g.quad(at(2.1, w * 0.8, 0), at(0.7, w, 0), at(-0.7, w, 0), at(-2.1, w * 0.8, 0), { E: false }); continue; } // prettier-ignore
+    if (g.level === 0) {
+      // from afar: a fan of four points
+      for (let k = 0; k < 4; k++) { const t = -1.9 + k * 0.95, a0 = at(t, w * 0.82, 0.05), a1 = at(t + 0.95, w * (k % 2 ? 1.05 : 0.9), 0); g.tri(c, a1, a0).tri(c, a0, a1); } // prettier-ignore
+      continue;
+    }
     const m = g.close ? 13 : 8;
     for (let k = 0; k < m; k++) {
       const s = (k + 0.5) / m, t0 = mix(-2.35, 2.35, k / m), t1 = mix(-2.35, 2.35, (k + 1) / m), tm = (t0 + t1) / 2; // prettier-ignore

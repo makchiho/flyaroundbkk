@@ -102,7 +102,8 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
   g.push().size(k * wide, k, k);
   const plain = !g.shows(0.7),
     fineFace = g.shows(0.16),
-    small = 4.86 * g.scale < 0.6, // the head of an image below three metres or so: fewer and larger curls do
+    tall = 4.86 * g.scale,
+    small = tall < 1, // the head of an image below four metres or so: fewer and larger curls do
     F = (u) => {
       const s = u * 2 - 1;
       if (!plain) return abs(s) < 0.72 ? s * 1.6 : (s > 0 ? 1 : -1) * (1.152 + ((abs(s) - 0.72) / 0.28) * (PI - 1.152)); // most of the steps lie over the face
@@ -112,15 +113,17 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
   if (plain) {
     g.sheet((u, v) => skin((u * 2 - 1) * PI, -0.12 + 4.98 * v), 9, 7);
   } else {
-    const n = fineFace ? (small ? 30 : 40) : 18, T = (u, v) => -0.12 + (hairline(F(u)) + 0.12) * row(v); // prettier-ignore
-    g.sheet((u, v) => skin(F(u), T(u, v)), n, fineFace ? (small ? 24 : 32) : 13, {
+    const n = fineFace ? (tall < 0.42 ? 22 : small ? 28 : 40) : 18, T = (u, v) => -0.12 + (hairline(F(u)) + 0.12) * row(v); // prettier-ignore
+    g.sheet((u, v) => skin(F(u), T(u, v)), n, fineFace ? (tall < 0.42 ? 18 : small ? 22 : 32) : 13, {
       U: (u, v) => [F(u) * 1.5 * k, T(u, v) * k],
       ao: (u, v) => (abs(F(u)) < 1.3 ? hollow(sin(F(u)) * form(T(u, v))[0], T(u, v)) : 1),
     });
     ink(g, 'hair');
     const cap = (f, v, o) => { const t = hairline(f); return skin(f, t + (4.86 - t) * v, o); }; // prettier-ignore
-    g.sheet((u, v) => cap((u * 2 - 1) * PI, v, 0.05), 24, 9, { U: (u, v) => [(u * 2 - 1) * 4.7 * k, v * 2 * k] });
-    if (fineFace) curls(g, skin, g.close ? (small ? (4.86 * g.scale < 0.4 ? 13 : 15) : 19) : 11, g.close ? (small ? 5 : 6) : 4);
+    g.sheet((u, v) => cap((u * 2 - 1) * PI, v, 0.05), ...(g.close ? [16, 6] : [24, 9]), {
+      U: (u, v) => [(u * 2 - 1) * 4.7 * k, v * 2 * k],
+    });
+    if (fineFace) curls(g, skin, g.close ? (tall < 0.42 ? 11 : small ? 14 : 19) : 11, g.close ? (small ? 4 : 5) : 4);
   }
   ink(g, 'hair');
   const fl = flame ?? { sukhothai: 1.75, ayutthaya: 1.5, lanna: 0.7, khmer: 0.9 }[manner] ?? 1.5; // prettier-ignore

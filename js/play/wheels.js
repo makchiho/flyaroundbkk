@@ -72,7 +72,7 @@ export class Rig extends Thing {
     this.reset_();
   }
   reset_() {
-    this.steer = this.lean = this.tilt = 0;
+    this.steer = this.lean = this.tilt = this.spun = 0;
     this.gear = 1;
     this.next = 1;
     this.shift = 0;
@@ -188,6 +188,10 @@ export class Rig extends Thing {
       share = this.wheels.reduce((n, w) => n + (w.drive && w.on ? w.drive * w.N : 0), 0);
     this.slip = 0;
     for (const w of this.wheels) this.tyre(h, w, drive, share, sum, fast);
+    // wheels that go on spinning: after a second the driver takes some gas away until they hold
+    const lost =
+      !this.hand && this.gas > 0.1 && this.wheels.some((w) => w.drive && w.on && w.slide && abs(w.spin * w.r) > fast + 0.7);
+    this.spun = cl(this.spun + (lost ? h : -h * 1.5), 0, 2);
     // ---- air and weight ----
     const vv = hypot(b.v[0], b.v[1], b.v[2]),
       air = 0.6 * S.area * vv;
@@ -295,7 +299,8 @@ export class Rig extends Thing {
     }
     const gears = E.gears,
       ratio = (this.gear < 0 ? E.back || gears[0] : gears[this.gear - 1]) * E.final,
-      rpm = wheel * ratio;
+      rpm = wheel * ratio,
+      downhill = this.gear > 0 && this.gas < 0.05 && v > 4 && this.body.R[1] < -0.045;
     // up and down by itself
     if (this.shift > 0) {
       this.shift -= h;
@@ -304,7 +309,11 @@ export class Rig extends Thing {
       const g = this.gear,
         eager = this.gas ** 1.5,
         spins = this.wheels.some((w) => w.drive && w.slide && abs(w.spin * w.r) > fast + 1);
-      if (g < gears.length && rpm > E.max * mix(0.5, 0.95, eager) && !(spins && fast < 12)) this.change(g + 1);
+      if (downhill) {
+        // off the pedal on the way down a mountain: a low gear, and the engine holds it back
+        if (rpm > E.max * 0.96 && g < gears.length) this.change(g + 1);
+        else if (g > 1 && (rpm * gears[g - 2]) / gears[g - 1] < E.max * 0.78) this.change(g - 1);
+      } else if (g < gears.length && rpm > E.max * mix(0.5, 0.95, eager) && !(spins && fast < 12)) this.change(g + 1);
       else if (g > 1 && ((rpm * gears[g - 2]) / gears[g - 1] < E.max * mix(0.38, 0.8, eager) || rpm < E.idle * 1.15))
         this.change(g - 1);
     }
@@ -314,9 +323,15 @@ export class Rig extends Thing {
       aim = cut ? max(rpm, slips) : max(E.idle, mix(rpm, E.idle + this.gas * E.max * 0.6, 0.35));
     this.revs += (min(aim, E.max * 1.02) - this.revs) * min(1, h * (E.brisk || 12));
     const over = rpm > E.max,
-      t = over ? 0 : table(E.torque, this.revs) * this.gas,
+      t = over ? 0 : table(E.torque, this.revs) * this.gas * (1 - 0.8 * this.assist * ss(0.7, 1.6, this.spun)),
       // the engine drags when nobody feeds it
-      drag = (1 - this.gas) * (E.drag ?? 0.16) * peak * min(rpm / E.max, 1.1) * ss(E.idle * 0.7, E.idle * 1.4, rpm);
+      drag =
+        (1 - this.gas) *
+        (E.drag ?? 0.16) *
+        (downhill ? 2 : 1) *
+        peak *
+        min(rpm / E.max, 1.1) *
+        ss(E.idle * 0.7, E.idle * 1.4, rpm);
     this.load = !cut ? 0 : over ? 0.1 : this.gas > 0.04 ? this.gas : -min(1, rpm / E.max);
     return cut * ratio * 0.88 * (this.gear < 0 ? -t : t - drag * sign(v));
   }
