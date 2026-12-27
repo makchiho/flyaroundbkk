@@ -6,6 +6,7 @@
 //   M.smile, M.nod, M.jaw: the face, undefined: as always; M.pose: a movement to hold; M.turn: radians the body would like to turn
 //   M.deep: the wai is the deep one, M.back: a step back is due, both for a monk
 //   manners.speaks(seconds): the player says something
+//   S.view: { x, y, z } from where the one who plays sees it
 //   S.camera: { x, y, z, shots } a camera that takes pictures, shots: how many so far; S.holy: a place for a wai, not for fingers in the air
 import { abs, atan2, hypot, max, sin, ss } from './maths.js';
 
@@ -37,6 +38,7 @@ export class Manners {
     this.with = null; // whom one talks with, since when, and until when one's own words last
     this.since = this.told = this.began = this.nods = 0;
     this.shown = 0; // how long a camera has been there
+    this.meets = this.met = 0; // when to look at the one who plays, and until when
   }
   speaks(seconds) {
     this.began = this.time;
@@ -84,6 +86,13 @@ export class Manners {
     if (monk(p)) out.smile *= 0.5;
     return out;
   }
+  /** whoever stands there while the player looks them in the face from close by looks back now and then, never for long */
+  watched(v, at, S) {
+    const near = v && hypot(S.vx ?? 0, S.vz ?? 0) < 0.1 && hypot(v.x - at.x, v.z - at.z) < 3.6 && abs(off(at, v)) < 1.1;
+    if (!near) return ((this.meets = this.time + 1 + this.rnd() * 2), (this.met = 0), null);
+    if (this.time > this.meets) ((this.met = this.time + 1.2 + this.rnd() * 1.6), (this.meets = this.met + 3 + this.rnd() * 5));
+    return this.time < this.met ? [v.x, v.y, v.z] : null;
+  }
   /** before a camera, unless it stands behind: that is a picture of the view, not of a face */
   pose(cam, at, S) {
     const t = this.time,
@@ -121,6 +130,7 @@ export class Manners {
       this.owed = 0;
       return { look: null, wai: false };
     }
+    const seen = this.watched(S.view, at, S);
     let best = null,
       most = 0;
     for (const p of folk.minds) {
@@ -153,6 +163,6 @@ export class Manners {
     // whoever is walking stops first; after three seconds it would answer nothing any more
     const wai = this.owed > 0 && t >= this.owed && hypot(S.vx ?? 0, S.vz ?? 0) < 0.1;
     if (wai || t > this.owed + 3) this.owed = 0;
-    return { look: this.who && eyes(this.who), wai, deep: this.deep };
+    return { look: this.who ? eyes(this.who) : seen, wai, deep: this.deep };
   }
 }

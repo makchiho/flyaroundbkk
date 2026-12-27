@@ -393,6 +393,11 @@ export class Mason {
   ground(x, z, or = 0) {
     return this.land ? this.land(...this.world(x, z)) - this.y : or;
   }
+  // as put(), but on the ground there: nothing where that lies further down than one would step from the door
+  place(x, z, yaw, f, deep = 1.2) {
+    const y = this.ground(x, z);
+    return y < -deep ? this : this.put(x, y, z, yaw, f);
+  }
   // where no grass grows: the four corners of a block of the frame, x and z in turn
   tread(x0, x1, z0, z1) {
     for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) this.bare.push(...this.world(x, z)); // prettier-ignore

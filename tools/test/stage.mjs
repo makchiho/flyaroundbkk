@@ -55,6 +55,22 @@ for (const m of MISSIONS) {
             d = hypot(p.E - f.eye[0], p.N - f.eye[1]);
           if (d < 0.3 && f.eye[2] < p.y + p.tall + 0.2) return void wrong.push(`${at}: the camera is in ${k}'s head`);
         }
+        // whoever the picture is named after has their head in it, at the start, in the middle and at the end
+        if (['two', 'over', 'close', 'wide'].includes(S.shot[0]) || (S.shot[0] === 'crane' && t > Math.max(3, S.shot[4] ?? 5)))
+          for (const id of S.shot.slice(1, S.shot[0] === 'two' || S.shot[0] === 'crane' ? 3 : S.shot[0] === 'over' ? 3 : 2)) {
+            const q = S.people[id] && S.head(id, 1);
+            if (!q || (S.shot[0] === 'over' && id === S.shot[1])) continue;
+            const w = [0, 1, 2].map((k) => f.at[k] - f.eye[k]),
+              v = [0, 1, 2].map((k) => q[k] - f.eye[k]),
+              flat = hypot(w[0], w[1]),
+              deep = (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / hypot(...w),
+              right = (v[0] * w[1] - v[1] * w[0]) / flat,
+              up = (v[2] * flat - ((v[0] * w[0] + v[1] * w[1]) / flat) * w[2]) / hypot(...w),
+              half = Math.tan((f.fov / 2) * RAD);
+            // 16 to 9, and the lowest fifth belongs to the words
+            if (deep <= 0 || Math.abs(right) > deep * half * 1.7 || up > deep * half * 0.98 || up < -deep * half * 0.62)
+              wrong.push(`${m.id} ${i} line ${n} (${S.shot}): ${id}'s head is out of the picture`);
+          }
         const p = S.people[l[0]];
         if (p && ['two', 'over', 'close'].includes(S.shot[0]) && !s.spec?.shots?.[n] && t > long * 0.6) {
           const v = [p.E - f.eye[0], p.N - f.eye[1], p.y + p.tall * 0.9 - f.eye[2]],

@@ -14,11 +14,13 @@ const mix = (a, b, t) => a + (b - a) * t;
 const from = (a, d) => [sin((a * PI) / 180) * d, cos((a * PI) / 180) * d];
 
 // ---- those who draw people: only in the page, and only once somebody is there ----
-const crew = { people: null, folk: null, asked: false };
+const crew = { people: null, cast: null, folk: null, asked: false };
 function call() {
   if (crew.asked) return;
   crew.asked = true;
-  import('../mod/people.js').then((m) => (crew.people = m)).catch(() => {});
+  Promise.all([import('../mod/people.js'), import('./folk/cast.js')])
+    .then(([m, c]) => ((crew.cast = c), (crew.people = m)))
+    .catch(() => {});
   import('./folk/index.js')
     .then(async (m) => {
       const [a, s] = await Promise.all([import('./folk/acts.js'), import('./folk/scenes.js'), import('./andaman-acts.js')]);
@@ -28,7 +30,14 @@ function call() {
     .catch(() => {});
 }
 const seeds = new Map();
-const dress = (n) => seeds.get(n) ?? (seeds.set(n, crew.people.outfitOf(n, 'stand', null)), seeds.get(n));
+// shorts and singlets: they are on their way to a beach
+const dress = (n) => {
+  if (!seeds.has(n)) {
+    let s = (n * 2147483646 + 1) | 0;
+    seeds.set(n, crew.cast.dressFor(() => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647, 'beach', 'stand'));
+  }
+  return seeds.get(n);
+};
 /** somebody at x, h, z of the place who looks along a (degrees, as a turn: 0 = +z, 90 = +x) */
 function somebody(P, n, x, h, z, a, { walk = 0, gone = 0, pose = 0, way = 0, pace = 1.15 } = {}) {
   const who = dress(n),
@@ -83,12 +92,15 @@ function line(pts) {
   };
 }
 /** A long-tail boat that goes to and fro. at: [x, z] on the water before the landing, turn: where its bow points when it lands, sea: [x, z] far
- *  out, up: the way of the passengers from the sand on, land(x, z): height of the ground, off: seconds it is ahead of the others */
-export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed = 1, stay = 84, back = 34 }) {
+ *  out, up: the way of the passengers from the sand on, land(x, z): height of the ground, off: seconds it is ahead of the others.
+ *  model: another boat than a long-tail (its bow to +z), at: then where its middle lies at the pier, and land the height of the planks;
+ *  hours: [from, to] it comes only then, and is gone at night */
+export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed = 1, stay = 84, back = 34, model, hours }) {
   const u = from(turn, 1),
     o = [u[1], -u[0]]; // to its left
   let L = [at[0] - u[0] * 40, at[1] - u[1] * 40];
-  for (let d = -40; d < 40 && land(L[0] + u[0] * 5, L[1] + u[1] * 5) < -0.42; d += 0.5) L = [at[0] + u[0] * d, at[1] + u[1] * d];
+  if (model) L = at;
+  else for (let d = -40; d < 40 && land(L[0] + u[0] * 5, L[1] + u[1] * 5) < -0.42; d += 0.5) L = [at[0] + u[0] * d, at[1] + u[1] * d];
   const B = [L[0] - u[0] * back, L[1] - u[1] * back],
     way = [sea[0] - B[0], sea[1] - B[1]],
     l = hypot(...way),
@@ -114,10 +126,10 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
     now = (time) => (((time + off) % T) + T) % T;
   // after dark it comes in once more and stays on the sand; whoever arrives at night finds it there
   let home = null;
-  const REST = t1 + stay * 0.75, clock = (time) => (home ? REST : now(time)); // prettier-ignore
+  const REST = hours ? 0 : t1 + stay * 0.75, clock = (time) => (home ? REST : now(time)); // prettier-ignore
   const dusk = (time, hour) => {
-    const dark = hour > 19.3 || hour < 5.9, t = now(time); // prettier-ignore
-    if (home === null || (dark !== home && t > t1 + stay * 0.6 && t < t2)) home = dark;
+    const dark = hours ? hour < hours[0] || hour >= hours[1] : hour > 19.3 || hour < 5.9, t = now(time); // prettier-ignore
+    if (home === null || (dark !== home && (hours ? t < 4 : t > t1 + stay * 0.6 && t < t2))) home = dark;
   };
   // where the boat is: x, z, turn, speed (backwards: minus)
   const boat = (t) => {
@@ -137,10 +149,10 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
   const pose = (t, time) => {
     const [x, z, a, v] = boat(t),
       free = t < t1 - 2 || t > t2 + 3 ? 1 : 0.15; // run up on the sand it hardly rocks
-    return { x, z, a, v, y: 0.05 * free * sin(time * 1.1 + seed) + 0.1 * smooth(3, 8, v), nose: -0.055 * smooth(3, 8, v) + 0.018 * free * sin(time * 0.9 + seed * 2), roll: 0.03 * free * sin(time * 1.4 + seed * 3) };
+    return { x, z, a, v, y: (hours && home ? -30 : 0) + 0.05 * free * sin(time * 1.1 + seed) + 0.1 * smooth(3, 8, v), nose: -0.055 * smooth(3, 8, v) + 0.018 * free * sin(time * 0.9 + seed * 2), roll: 0.03 * free * sin(time * 1.4 + seed * 3) };
   }; // prettier-ignore
   const far = { at: [L[0], 0, L[1]], far: 1100 };
-  P.moves(name, far, (g) => hull(g, 11, { kind: 'longtail', colour, wood: 0x8a5a34 }), (o, time) => {
+  P.moves(name, far, model ?? ((g) => hull(g, 11, { kind: 'longtail', colour, wood: 0x8a5a34 })), (o, time) => {
     const q = pose(clock(time), time);
     o.position.set(q.x, q.y, q.z);
     o.rotation.set(q.nose, (q.a * PI) / 180, q.roll, 'YXZ');
@@ -149,12 +161,13 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
   P.moves(name + ' wake', { ...far, cast: false }, wake, (o, time) => {
     const q = pose(clock(time), time),
       k = smooth(0.6, 7, q.v);
-    o.position.set(q.x, k > 0.02 ? 0.1 : -3, q.z);
+    o.position.set(q.x, k > 0.02 ? 0.1 + min(0, q.y + 1) : -3, q.z);
     o.rotation.set(0, (q.a * PI) / 180, 0);
     o.scale.set(0.5 + 0.5 * k, 1, max(0.05, k));
   });
   // ---- the people: five go ashore, four are waiting to leave ----
-  const bow = [L[0] + u[0] * 4.4, L[1] + u[1] * 4.4],
+  const HIGH = model ? 0.72 : 0, // the floor of the boat
+    bow = [L[0] + u[0] * 4.4, L[1] + u[1] * 4.4],
     seat = [[-0.3, 1.5], [0.3, 1.45], [-0.3, 0.2], [0.32, 0.15], [0, -1.1]], // prettier-ignore
     here = ([x, z], [X, Z], a) => {
       const f = from(a, 1);
@@ -164,13 +177,13 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
     const side = i % 2 ? 1 : -1,
       down = [bow[0] + o[0] * side * 1.1 + u[0] * 0.6, bow[1] + o[1] * side * 1.1 + u[1] * 0.6],
       sand = [bow[0] + u[0] * (9 + i) + o[0] * (i - 2) * 1.2, bow[1] + u[1] * (9 + i) + o[1] * (i - 2) * 1.2];
-    return { s, sand, w: line([here(s, L, turn), bow, down, sand, ...up.map(([x, z]) => [x + 0.5 * (i - 2), z + 0.4 * (i % 3)])]), aboard: hypot(bow[0] - here(s, L, turn)[0], bow[1] - here(s, L, turn)[1]) };
+    return { s, sand, w: line([here(s, L, turn), bow, ...(model ? [] : [down, sand]), ...up.map(([x, z]) => (model ? [x + 0.2 * (i - 2), z + 0.3 * (i % 3)] : [x + 0.5 * (i - 2), z + 0.4 * (i % 3)]))]), aboard: hypot(bow[0] - here(s, L, turn)[0], bow[1] - here(s, L, turn)[1]) };
   }); // prettier-ignore
   const PACE = 1.15;
   // over the bow into the water, and on over the sand
   const foot = (q, s) => {
     const [x, z, a] = q.w.at(s),
-      deck = mix(0.1, 0.55, smooth(q.aboard - 1.6, q.aboard - 0.2, s));
+      deck = mix(HIGH || 0.1, HIGH ? 1.05 : 0.55, smooth(q.aboard - 1.6, q.aboard - 0.2, s));
     return [x, mix(deck, max(land(x, z), -1), smooth(q.aboard, q.aboard + 0.9, s)), z, a];
   };
   P.tick?.((dt, eye, time, hour) => {
@@ -182,11 +195,11 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
     if (!crew.people) return;
     const riding = (i, n) => {
       const [x, z] = here(plan[i].s, [q.x, q.z], q.a);
-      somebody(P, n, x, q.y - 0.12 - plan[i].s[1] * sin(q.nose), z, q.a, { pose: 7 });
+      somebody(P, n, x, q.y + HIGH - 0.12 - plan[i].s[1] * sin(q.nose), z, q.a, { pose: 7 });
     };
     // the boatman, at the long arm of the engine
-    const [bx, bz] = here([0.12, -3.6], [q.x, q.z], q.a);
-    somebody(P, seed * 0.0371 + 0.013, bx, q.y + 0.12, bz, q.a + 8 * sin(time * 0.3));
+    const [bx, bz] = here(model ? [-0.5, 0.7] : [0.12, -3.6], [q.x, q.z], q.a);
+    somebody(P, seed * 0.0371 + 0.013, bx, q.y + (HIGH || 0.12), bz, q.a + 8 * sin(time * 0.3));
     plan.forEach((p, i) => {
       const n = (seed * 0.137 + i * 0.0713) % 1,
         s = (t - t1 - 4 - 6.5 * i) * PACE; // metres since they got up

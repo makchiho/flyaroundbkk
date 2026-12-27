@@ -7,7 +7,7 @@ import { LIMITS } from '../../js/play/hero/limbs.js';
 import { BONE, MAN, WOMAN, rest } from '../../js/play/hero/rig.js';
 import { make } from '../../js/play/hero/build.js';
 import { form } from '../../js/play/hero/form.js';
-import { qinv, turn } from '../../js/play/hero/maths.js';
+import { dice, qinv, turn } from '../../js/play/hero/maths.js';
 import * as wardrobe from '../../js/play/hero/wardrobe.js';
 import { SPECS } from '../../js/play/vehicles-specs.js';
 import { packPose, unpackPose } from '../../js/play/hero/wire.js';
@@ -430,6 +430,39 @@ for (const w of [1.5, 3, 5, -5]) {
     assert(Math.abs(low) < 0.012 && high < 0.2 && near > 0.002, `${o.id}: shoes from ${low} to ${high}, ${near} from the middle`);
     assert(pair.index.length < A.index.length / 3, o.id + ': more than shoes');
     assert.equal(pairOf(make(wardrobe.cut({ ...worn, feet: 'bare' }), 0.5)), null, o.id + ': bare feet with shoes');
+  }
+}
+// the glance: rests and jumps, looks that leave a face again and come back, lids that blink no more and no less than somebody's
+{
+  const { Gaze } = await import('../../js/play/hero/gaze.js');
+  for (const [name, o] of Object.entries({ talk: { yaw: 0.5, held: true, face: true }, alone: {} })) {
+    const g = new Gaze(dice(7)),
+      T = 600,
+      f = 1 / 60;
+    let on = 0,
+      blinks = 0,
+      jumps = 0,
+      slow = 0,
+      was = false,
+      p = [0, 0];
+    for (let i = 0; i < T * 60; i++) {
+      g.step(f, { yaw: 0, pitch: 0, ...o });
+      const at = [g.head[0] + g.eye[0], g.head[1] + g.eye[1]],
+        v = Math.hypot(at[0] - p[0], at[1] - p[1]) / f;
+      if (Math.hypot(at[0] - (o.yaw ?? 0), at[1]) < 0.08) on++;
+      if (g.shut > 0.5 && !was) blinks++;
+      was = g.shut > 0.5;
+      if (g.jump && !g.jump.t) jumps++;
+      if (!g.jump && i > 120 && v > 0.5) slow++;
+      p = at;
+      assert(Math.abs(g.eye[0]) <= 0.42 && g.shut >= 0 && g.shut <= 1, name + ': the eyes stay in their holes');
+    }
+    const share = on / T / 60;
+    console.log(`glance, ${name}: ${(share * 100).toFixed(0)} % of the time straight at it, ${(jumps / T).toFixed(2)} jumps a second, ${((blinks / T) * 60).toFixed(0)} blinks a minute, ${((slow / T / 60) * 100).toFixed(1)} % gliding`); // prettier-ignore
+    if (o.face) assert(share > 0.65 && share < 0.95, 'looks at who speaks, but does not stare');
+    assert(blinks / T > 9 / 60 && blinks / T < 40 / 60, 'blinks');
+    assert(jumps / T > 0.25 && jumps / T < 2, 'rests of half a second to three');
+    assert(slow / T / 60 < 0.05, 'eyes jump, they glide only while the head brings them to where they cannot turn');
   }
 }
 console.log('hero ok');
