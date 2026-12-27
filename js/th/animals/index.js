@@ -830,8 +830,6 @@ export function puppet(o) {
   g.gone = () => placed.delete(g.id);
   return g;
 }
-/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
- *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
 /** the caves near by whose bats are out, for the ear: how many, 0 to 1, and where their ribbon is d metres from the mouth, in the scene */
 export const bats = () => {
   const on = flocks.leaving(c.hour);
@@ -841,6 +839,8 @@ export const bats = () => {
         .map((s) => ({ id: s.E, on, at: (d) => ((p) => [s.x + p[0], s.y + p[1], s.z + p[2]])(flocks.ribbon(s, c.T, d, [0, 0, 0])) })) // prettier-ignore
     : [];
 };
+/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
+ *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
 export function choir(x, z, r) {
   c.choir = c.T + 2;
   return near(x, z, r)
