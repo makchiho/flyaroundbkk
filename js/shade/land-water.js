@@ -115,7 +115,7 @@ void main() {
   vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
   float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
   float open = mix(1., .30, still) * smoothstep(-.1, 2.5, depth);
-  float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
+  float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (1. - .55 * still * (1. - smoothstep(1.2, 3.5, depth))) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
   // where a river comes to Bangkok it has the waves, the silt and the light of the city's (js/shade/water.js), and no line is seen across it
   vec2 c_ = vP.xz;
   float home = still * (1. - smoothstep(100., 1600., length(max(max(uOld.xy - c_, c_ - uOld.zw), 0.)))), air = mix(1., .58, uNight * (1. - uRain));
