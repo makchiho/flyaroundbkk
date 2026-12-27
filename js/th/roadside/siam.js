@@ -47,7 +47,7 @@ export const THINGS = [
   ['south', 387, 1, 'cartRoti', 'wall'],
   ['south', 390.5, 1, 'cartFruit', 'wall'],
   // across the road: the way in to the garages, with the guard and his cones
-  ...[1, 2.6, 4.2].map((d) => ['north', 328.4, d, 'cone', 'road']),
+  ...[8, 10.4, 12.8].map((d) => ['north', 326.6, d, 'cone', 'road']),
   ['north', 331, 7.6, 'clothStand', 'road'],
   ['north', 335, 7.6, 'trinkets', 'road'],
   ['north', 332, 1, 'cartDrinks', 'wall'],
@@ -74,7 +74,7 @@ export const THINGS = [
 // a queue: side, east of the first, metres from the kerb, how many, and the way they look
 const QUEUE = ['south', 283, 6.6, 9, Math.PI],
   // whoever keeps the way in and out free: side, east, metres from the kerb, turn as play.me.yaw has it
-  GUARDS = [['north', 327.4, 0.6, 3.3], ['north', 521.8, 1.6, 3.3]]; // prettier-ignore
+  GUARDS = [['north', 325.6, 0.7, 3.3], ['north', 521.8, 1.6, 3.3]]; // prettier-ignore
 /** east, north and the direction of the kerb there, d metres from it on the pavement */
 export function at(side, e, d) {
   const L = KERB[side];

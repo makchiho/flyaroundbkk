@@ -80,5 +80,19 @@ for (let i = 0; i < g.a.length; i += 24) {
   if (s) (wrong++, console.log('someone at', x, z, 'in', s.kind));
 }
 assert.equal(wrong, 0, wrong + ' stand wrong');
+// "Walk" on the start screen: put down just there, on a good place, with four metres free ahead
+const spot = await import('../../js/play/spot.js'),
+  [sx, sz] = [spot.START[0] - O.x, -spot.START[1] - O.z];
+await load(sx, sz);
+const p = spot.choose(sx, sz, spot.START[2]);
+assert(p.sure && Math.hypot(p.x - sx, p.z - sz) < 0.01, 'put down elsewhere');
+assert.equal(spot.faults(p, p.yaw), 0, 'the start has faults');
+for (const m of mine) {
+  const e = m.x - spot.START[0],
+    n = -m.z - spot.START[1],
+    on = e * Math.sin(p.yaw) + n * Math.cos(p.yaw),
+    by = e * Math.cos(p.yaw) - n * Math.sin(p.yaw);
+  assert(!(on > -3 && on < 4 && Math.abs(by) < 1.2), m.name + ' stands before the first picture');
+}
 console.log('siam ok', mine.length);
 process.exit();
