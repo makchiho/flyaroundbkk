@@ -197,3 +197,46 @@ export function rounded(pos, normal, [y, z, r]) {
     for (let e = 0; e < 3; e++) normal[i * 4 + e] = m[e] / k;
   }
 }
+
+/** Cheeks and jaws of flat pieces: every slope becomes the mean of those round it, again and again; mouth, nose and ears keep theirs */
+export function smoothed(pos, normal, index, rounds = 7) {
+  const of = welded(pos),
+    zone = new Map(),
+    near = new Map();
+  for (const i of index) {
+    const j = of[i],
+      [x, y, z] = [Math.abs(pos[j * 3]), pos[j * 3 + 1], pos[j * 3 + 2]];
+    if (zone.has(j) || y < 1.46 || y > 1.58 || z < 0) continue;
+    const mouth = ss(0.034, 0.027, x) * ss(1.505, 1.512, y),
+      ear = ss(0.06, 0.064, x) * ss(0.022, 0.012, z);
+    const w = ss(1.46, 1.475, y) * ss(1.58, 1.565, y) * ss(0, 0.012, z) * (1 - mouth) * (1 - ear);
+    if (w > 0) (zone.set(j, w), near.set(j, new Set()));
+  }
+  for (let t = 0; t < index.length; t += 3) {
+    const T = [of[index[t]], of[index[t + 1]], of[index[t + 2]]];
+    for (const i of T) for (const j of T) if (i !== j) near.get(i)?.add(j);
+  }
+  const at = (i) => [normal[i * 4], normal[i * 4 + 1], normal[i * 4 + 2]];
+  for (let r = 0; r < rounds; r++) {
+    const next = [...zone].map(([i, w]) => {
+      const n = at(i),
+        sum = n.slice();
+      // what faces elsewhere belongs to a lip, a lobe or a strand of hair
+      for (const j of near.get(i)) {
+        const m = at(j);
+        if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.3) m.forEach((q, e) => (sum[e] += q));
+      }
+      const l = hypot(...sum) || 1,
+        to = n.map((q, e) => mix(q, sum[e] / l, w)),
+        k = hypot(...to) || 1;
+      return to.map((q) => q / k);
+    });
+    [...zone.keys()].forEach((i, k) => next[k].forEach((q, e) => (normal[i * 4 + e] = q)));
+  }
+  // the others in the same place, unless they have an edge there on purpose
+  for (let i = 0; i < of.length; i++)
+    if (of[i] !== i && zone.has(of[i])) {
+      const [n, m] = [at(i), at(of[i])];
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.3) m.forEach((q, e) => (normal[i * 4 + e] = q));
+    }
+}

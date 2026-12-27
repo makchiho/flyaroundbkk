@@ -31,9 +31,16 @@ and says what is guessed.
 - `js/th/emerald-pool/` the Emerald Pool at Khlong Thom, Krabi (not Phuket, but ours). `ways.js` every outline and way from the open map; `place.js` is written by
   `node tools/dev/phuket/emerald.mjs`: change it there. `water.js` Erawan's water, paler and greener, by replacing words of its shader (it throws nothing if a word is gone: look at it when
   erawan-falls/water.js changes); `basins.js` one travertine tub with lip, water and veil (`tub`, `fill`); `wood.js` planks, rails, buttress roots; `life.js` bathers from 7.6 to 17.6 h.
-  Guessed: heights of the basins, the deck's width, the boards. The forest is about 1500 trees of `P.tree`, because the woods of the land leave the outline free. Trees over 36 m lose
-  a piece of their trunk: keep them lower. Worst spot of the model 101k. Weak: the forest floor is greener than in life, the veils of the basins are a little hard.
-  Seen in the game on foot at 9, 9.5, 11 and 17.2 h; not seen at night, in rain or on a phone.
+  Guessed: heights of the basins, the deck's width, the boards, the rope, the roots. The forest is `P.tree` and, since `ground` kind 1 grows one too, the land's own: a band of 10 m along
+  the way is cleared of it. Not more than 190 trees are models at once (js/trees.js), so undergrowth is dear: each shrub near by turns a giant further off into a flat picture, and such a
+  picture seen steeply from below leans back and loses its foot. So the giants have a trunk of their own in `wings()`. Worst spot 115k. Weak: the veils of the basins are a little hard.
+  Seen in the game on foot at 9 to 17.2 h; not seen at night, in rain or on a phone.
+- `js/th/hot-waterfall/` the hot waterfall of Khlong Thom, Krabi. `ways.js` has the river, the basins (`TUBS`) and the ways; `place.js` is written by `node tools/dev/phuket/hot.mjs`.
+  The loop above is the open map's; river, basins, stone steps and deck are drawn after their kind, no measure of them is known to us.
+  **One can sit in the water**: a tub with `seat: true` has a ledge 0.39 m over its floor, and `seats(TUBS)` gives it to `P.bump` as boxes (a sheet of rock counts as a thin wall and pushes a
+  sitter to its wrong side); js/play/walk.js then offers "Sit down". The water is only drawn, for the game it is dry ground: nobody swims or splashes there.
+  Bathers of js/th/folk need 0.34 m of air to every wall behind them and must be put 2 cm over the ledge, or they are pushed down to the floor. The small platform at the end of the deck
+  leads over the lip. Worst spot 93k. Seen in the game on foot at 8, 8.5 and 18.3 h (after 18 h nobody bathes), walked in and sat down; not seen: noon, night, rain, phone.
 
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
