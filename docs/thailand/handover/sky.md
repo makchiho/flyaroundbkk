@@ -22,6 +22,11 @@ passes over within five into the shared weather. It begins at 16:30 and the cloc
 own weather and clock win, a room with friends ends it at once, "As it is" too. Kept on the device: `flyaround.first`, when it began. Pictures
 made with `?still` are not touched. The clearing itself is `clearUp()` in `js/sky/climate.js`. Test: `tools/test/welcome.mjs`.
 
+**Street lamps on everything** (`lit()` in `js/shade/common.js`): out in the country the light of a street's lamps, drawn into the blue
+of the wide sheet of `js/shade/cut.js`, falls on all that is lit by `lit()`: walls, roofs, trees, people, goods, ground, grass. It fades with
+height, is strongest on what faces the street, and obeys `gGlow` (whoever knows its own lamps says so). The road draws its own (`gStreet = 0`).
+Bangkok's old ground has none in that sheet and stays as it was. The floor of the night away from towns is `dark` in `js/sky/index.js`.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).

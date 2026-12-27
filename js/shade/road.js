@@ -227,6 +227,7 @@ void main() {
     al *= 1. - smoothstep(130., 420., d);
   else
     al *= mix(.94, .55, smoothstep(1500., 6000., d));
+  gStreet = 0.;
   vec3 c = vK.x > 7.5 ? lit(vec3(.13, .115, .10) + .25 * pulse(vR.y / .7, 0., .35, fwidth(vR.y) / .7) *
                                                        step(abs(vR.x), 1.3) * (1. - smoothstep(60., 160., d)),
                             vec3(0., 1., 0.), vP, .9, 0., .03, .9)
@@ -259,6 +260,7 @@ void main() {
     em = a * vec3(1., .62, .3) * uNight * .22;
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
+  gStreet = 0.;
   gl_FragColor = vec4(lit(a, N, vP, .88, 0., .04, ao) + em, 1.);
 }
 `;
@@ -287,6 +289,7 @@ void main() {
   a *= (.68 + .42 * id) * (1. - .45 * ln) * (.75 + .5 * n.r) * (1. - .42 * smoothstep(.42, .86, m.g * .6 + q.g * .4));
   a *= .84 + .32 * mix(q.a, .5, smoothstep(.01, .05, fu));
   a = mix(a, vec3(.40, .39, .36), smoothstep(.12 + fu, .12, hw - abs(u)));  // edging
+  gStreet = 0.;
   vec3 c = lit(a, vec3(0., 1., 0.), vP, .85, 0., .04, .9);
   c += a * lampPool(vP, u, s, hw - 1.6, vK.x, fs) * .7;
   gl_FragColor = vec4(c * al, al);
