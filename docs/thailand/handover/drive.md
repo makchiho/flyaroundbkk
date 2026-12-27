@@ -176,6 +176,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Windscreens: `WIPE` in js/traffic/shade-car.js paints a pair of moving blades and what they leave clear on the panes of the traffic, only in rain; the
   modelled wipers at rest are part 14 of the mesh (gone in rain). Own vehicle: GLASS_FS in js/play/garage/skin.js. shots/drive-glass.jpg. Buses and
   lorries have neither moving blades nor streaks yet; nor has the pane of the Windows shader streaks (blades and film only).
+- Headlamps on the ground (PO_FS in js/traffic/lights.js): what the eye bears is worked out first and the form of the two cones laid over it last. The
+  other way round a dark lane was one even field from kerb to kerb. Cars: brightest at 8 to 20 m, gone at 45; motorbikes: gone at 25. shots/drive-lamps.jpg.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.
