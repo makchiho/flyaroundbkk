@@ -63,6 +63,9 @@ export function recorded(m, p, S, ground) {
     set(p, 'hips', qmul(turned, get(p, 'hips')));
     for (const n of ['spine1', 'spine2', 'chest']) set(p, n, qmul(spin(Y, -y / 3), get(p, n)));
   }
+  // broad shoulders in a thick jacket: the arms hang closer than those of whoever was recorded
+  if (clips.arms)
+    for (const s of SIDES) set(p, 'arm' + s, qmul(spin([0, 0, 1], s === 'L' ? -clips.arms : clips.arms), get(p, 'arm' + s)));
   // where the recording has the feet, before the body leans or stoops
   const feet = {};
   for (const s of SIDES) feet[s] = { ankle: c.of(p, 'foot' + s), knee: c.of(p, 'shin' + s).p, hip: c.of(p, 'thigh' + s).p };
