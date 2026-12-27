@@ -2,7 +2,7 @@
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
 import { SPECIES } from './species.js';
 import { KINDS } from './tree/kinds.js';
-import { COLS, ROWS } from './tree/mesh.js';
+import { COLS, ROWS, lighten } from './tree/mesh.js';
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -982,6 +982,7 @@ export function grow(slot, s = SPECIES[slot]) {
 }
 if (typeof self !== 'undefined' && self.name === 'grow')
   self.onmessage = async (e) => {
+    if (e.data.small) lighten();
     if (e.data.bark) {
       // the sheets of bark, unpacked here because it takes a while
       try {

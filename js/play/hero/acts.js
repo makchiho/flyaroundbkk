@@ -189,6 +189,42 @@ export const ACTS = {
       add_(p, 'clavR', Z, -0.22 * w * max(0, sin(t * 3)));
     },
   },
+  hip: {
+    time: 7,
+    loops: true,
+    do(m, p, t, T) {
+      // a hand on the hip, fingers ahead
+      const w = span(t, T, 0.6, 0.6),
+        h = on(m, p, 'hips');
+      m.c.reach(p, 'L', h.at(0.196, 1.0, -0.045), {
+        pole: h.way(1, 0.15, -0.55),
+        palm: h.way(-1, -0.1, 0.1),
+        along: h.way(-0.3, -0.5, 0.8),
+        w,
+      });
+      grip(p, 'L', [0.3, 0.42, 0.46, 0.5, 0.54], { oppose: 0.1, spread: -0.6, w });
+    },
+  },
+  clasp: {
+    time: 8,
+    loops: true,
+    do(m, p, t, T) {
+      // one hand holds the other behind the back
+      const w = span(t, T, 0.7, 0.6),
+        h = on(m, p, 'hips');
+      for (const s of SIDES) {
+        const q = s === 'L' ? 1 : -1;
+        m.c.reach(p, s, h.at(0.062 * q, 0.925 + (q > 0 ? 0 : 0.018), -0.165 - (q > 0 ? 0.022 : 0)), {
+          pole: h.way(1 * q, 0.1, -0.75),
+          palm: h.way(0, 0.1, q > 0 ? 1 : -1),
+          along: h.way(-q, -0.42, 0),
+          w,
+        });
+        grip(p, s, [0.3, 0.42, 0.46, 0.5, 0.55], { oppose: 0.4, w });
+      }
+      bow(p, -0.03 * w);
+    },
+  },
   wipe: {
     time: 2.4,
     do(m, p, t, T) {
