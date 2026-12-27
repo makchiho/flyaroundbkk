@@ -6,7 +6,9 @@ import { toScene } from '../../../js/land/frame.js';
 import { TRAIL } from '../../../js/th/erawan-falls/ways.js';
 const { hypot, atan2, round } = Math;
 // the way up, from the road to the seventh level, over the three bridges
-const WAY = { 'erawan-falls': () => [...TRAIL[0], ...TRAIL[1].slice(0, 2), ...TRAIL[2].slice(1), ...TRAIL[3], ...TRAIL[4].slice(0, TRAIL[4].findIndex((p) => p[0] === 30.7) + 1), ...TRAIL[5].slice(1)] }; // prettier-ignore
+const WAY = {
+  // round the elephants, up to the hill of fire by its stair, through the gate of the garden of towers and on to the lady
+  'si-satchanalai': () => [[0, 92], [0, 58], [-10.5, 56], [-20, 40], [-21, 4], [-20.5, -20.5], [0, -21.5], [0, -56], [60, -80], [119, -124], [119.1, -135.7], [135.5, -188], [134, -193], [124, -196], [134, -193], [135.5, -188], [119.1, -135.7], [122, -40], [100, 88], [-5, 100], [-5.4, 128], [-6, 150], [-10, 153.5], [-16, 164], [-20, 180], [-17, 196], [-14.5, 212], [-15, 228], [-6, 240.5], [-7, 262], [-5, 283], [-14, 292], [-14.5, 340], [-5, 366], [-3, 400], [0, 442], [0, 482], [-10.8, 486], [-11.5, 512], [-11, 540], [-10, 560], [0, 566]], 'erawan-falls': () => [...TRAIL[0], ...TRAIL[1].slice(0, 2), ...TRAIL[2].slice(1), ...TRAIL[3], ...TRAIL[4].slice(0, TRAIL[4].findIndex((p) => p[0] === 30.7) + 1), ...TRAIL[5].slice(1)] }; // prettier-ignore
 let line, at = 0, gone = 0; // prettier-ignore
 export async function go(id, metres) {
   const { T, play, camera } = window,
