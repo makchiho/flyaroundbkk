@@ -296,8 +296,9 @@ void main() {
   }
   if (IS(${KIND.grass}.)) {
     vec3 dry = vec3(.27, .22, .09);
-    alb = mix(alb, dry, clamp(vX.x + (n1.g - .5) * .9 + (n2.r - .5) * .5, 0., 1.) * .85);
-    alb *= .8 + .5 * n1.r;
+    // dry in tufts, not in clouds: large pale patches look like felt
+    alb = mix(alb, dry, clamp(vX.x + ((n1.g - .5) * .6 + (n2.r - .5) * .4 + (n4.g - .5) * .9) * (.35 + vX.x), 0., 1.) * .85);
+    alb *= (.88 + .3 * n1.r) * mix(vec3(.86, .92, .80), vec3(1.16, 1.08, .92), smoothstep(.3, .7, n4.r * .6 + n2.g * .4));
     // the picture has too few dots for a blade seen from a few steps: two finer layers of blades then, lying across each other
     float near = 1. - smoothstep(.0030, .0090, px);
     if (near > .01) {
@@ -477,7 +478,10 @@ void main() {
     glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1) * pow(uDim, 1.5);
     // a naked flame: next to white, and at night the brightest thing after the lamps
     if (abs(vX.x - .9) < .006) glow = vec3(1., .66, .27) * (3. + 11. * max(dusk, deep * .6)) * (.45 + .55 * core);
-    alb *= .7;
+    // paper and frosted glass: no shine, and never quite of one thickness
+    ro = .95;
+    f0 = .012;
+    alb *= .56 + .28 * n1.g;
   }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));

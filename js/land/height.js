@@ -674,13 +674,13 @@ export function sample(E, N, step = 0, padded = true) {
 // A town by the sea does not stand on a wall. In the survey some do: Nathon on Samui lay 30 m up right behind its pier, with land of 14 m behind it,
 // and the guest houses of Ko Samet on the crowns of their trees. Where the low ground within some 300 m, 90 m and more from the sea, is low, the
 // town goes up to it as a ramp. Where that is a hill as well the houses really stand on its slope.
-// towns(): for every 78 m of a tile and PAD squares beyond it, what this tile alone adds to six sums round there: town, land, land
+// towns(): for every 78 m of a tile and PAD squares beyond it, what this tile alone adds to ten sums round there: town, land, land
 // by the sea and not by a river, land 90 m from it, and the heights of that (the lower the heavier) with their weight.
 // waterfront() adds up what the tiles about say, so that no edge between them shows, whoever came first
 const PAD = 10,
   FEW = 256,
   WIDE = FEW + 2 * PAD,
-  SUMS = 6;
+  SUMS = 10;
 function towns({ h, k, nk, s, ns, w, sUnit }) {
   if (!k || !s || !w) return null;
   const q = nk / FEW,
@@ -701,6 +701,12 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
       land = true;
       a[c + 1] = 1;
       if (flat) a[c + 2] = 1;
+      // close to the shore, and behind that
+      const band = d > 40 && d < 110 ? 6 : d > 150 && d < 260 ? 8 : 0;
+      if (band) {
+        a[c + band] = h[(4 * j + 3) * P + 4 * i + 3];
+        a[c + band + 1] = 1;
+      }
       if (d > 90) {
         const g = Math.max(2.5, h[(4 * j + 3) * P + 4 * i + 3]);
         a[c + 3] = 1;
@@ -752,12 +758,18 @@ function waterfront(t, E, N, h, rock) {
       for (let e = 0; e < SUMS; e++)
         round[e] += mix(mix(v[c + e], v[c + e + SUMS], x - i), mix(v[c + e + r], v[c + e + r + SUMS], x - i), y - j);
     }
-  const [town, land, bySea, deep, sum, weight] = round;
+  const [town, land, bySea, deep, sum, weight, front, fronts, behind, behinds] = round;
   if (land < 1e-3 || deep < 0.02 * land) return h;
   const back = sum / weight,
+    // What the survey has wrong is highest right at the shore. Ground that goes on rising inland is a hill, and stays: Pattaya's, for one, 60 m high,
+    // had become a flat with a wall behind it
+    rise = fronts > 1e-3 && behinds > 1e-3 ? (behind / behinds - front / fronts) * smooth(0.02, 0.08, behinds / land) : 0,
+    hill = fronts > 1e-3 ? Math.max(rise, h - front / fronts - 4) : rise, // or stands higher than the ground by the shore
     over = h - mix(2.5, back, clamp(-s / 260)),
     k =
       smooth(0.08, 0.28, town / land) *
+      Math.max(smooth(8, 3, hill), smooth(28, 14, h)) * // (what is no higher than a tree may be trees all the same: Ko Samet)
+      smooth(60, 42, h) *
       smooth(0.02, 0.15, deep / land) *
       smooth(0.1, 0.4, bySea / land) *
       smooth(27, 17, back) *

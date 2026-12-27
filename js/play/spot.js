@@ -10,11 +10,13 @@ import * as walk from './walk.js';
 import * as camera from './camera.js';
 import { hooks } from '../hooks.js';
 import { O, home } from '../land/frame.js';
-// The first picture on foot for whoever presses "Walk" over Siam: carts and people before one, the Skytrain above, on a phone held upright too
-export const START = [327.2, 145.6, 1.8];
+// The first picture on foot for whoever presses "Walk" over Siam: the pavement of Henri Dunant Road to the north, open sky, the Skytrain
+// across the street ahead, people, free kerb 9 to 12 m on; on a phone held upright too, by day and by night
+export const START = [520.5, -30, 0.42];
 // Seen with one's own eyes, for whoever comes before the kerbs or where nothing else is any good: east, north, the way to look
 const KNOWN = [
   START,
+  [327.2, 145.6, 1.8],
   [480.6, 118.2, -1.4],
   [579.9, 104.9, -1.74],
   [297.4, 118.8, -1.4],
