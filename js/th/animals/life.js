@@ -40,15 +40,17 @@ export const TEMPER = T;
 const HOME = { dog: 'sit', cat: 'loaf', hen: 'stand', rooster: 'stand', chick: 'stand' };
 // which body a member of a herd has
 const bodyOf = (h, m) =>
-  h.id === 'hen'
-    ? m === 0
-      ? 'hen'
-      : m === 1 && dice(h.seed, 51) < 0.6
-        ? 'rooster'
-        : 'chick'
-    : h.id === 'deer' && m === 0 && h.n > 2
-      ? 'stag'
-      : h.id;
+  h.body
+    ? h.body // placed by hand
+    : h.id === 'hen'
+      ? m === 0
+        ? 'hen'
+        : m === 1 && dice(h.seed, 51) < 0.6
+          ? 'rooster'
+          : 'chick'
+      : h.id === 'deer' && m === 0 && h.n > 2
+        ? 'stag'
+        : h.id;
 const poses = new Map(); // kind -> { name: numbers }
 const poseOf = (K, name) => {
   let L = poses.get(K);

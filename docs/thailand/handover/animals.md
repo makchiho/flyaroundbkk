@@ -28,7 +28,7 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `kinds/` | the kinds; `kinds/index.js` lists them with their coats |
 | `test.html`, `test.js` | empty stage: `look`, `put`, `shot` |
 
-For stories: `play.animals.put({ kind: 'dog', E, N, y, yaw, pose, coat, marks, tips })` places one animal by hand and returns a handle: `act('sit', yaw)`, `walk([[E, N], ...], { v, then, yaw }, done)`, `follow()`, `look('me' | [E, N])`, `glad(1)`, `remove()`, and `x y z E N d busy doing hidden`. All of it at the top of `guests.js`. It is not frightened, keeps to the heel, sits down when the player stops, is gone in a vehicle and there again afterwards. Not for birds, fish and swarms. The dog Tok: `coat: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3], pose: 'sit' | 'sleep'` (`shots/animals-tok.jpg`).
+For stories: `play.animals.put({ kind: 'dog', E, N, y, yaw, pose, coat, marks, tips })` places one animal by hand and returns a handle: `act('sit', yaw)`, `walk([[E, N], ...], { v, then, yaw }, done)`, `follow()`, `look('me' | [E, N])`, `glad(1)`, `remove()`, and `x y z E N d busy doing hidden`. All of it at the top of `guests.js`. `rooster`, `chick` and `stag` can be placed too. It is not frightened, keeps to the heel, sits down when the player stops, is gone in a vehicle and there again afterwards. Not for birds, fish and swarms. The dog Tok: `coat: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3], pose: 'sit' | 'sleep'` (`shots/animals-tok.jpg`).
 
 For the others: `play.animals.near(x, z, r)` -> `[{ id, kind, en, th, x, y, z, d, can, doing }]`; `play.animals.act(id, 'feed' | 'pet' | 'photo')`; `play.on('animal', f)` with `what`: fed, petted, met, snatched. The use key offers to stroke dogs, cats, cattle. Large animals are boxes in `play.movers` and `Tr.sim.guests`, so cars wait. A macaque snatches when `play.body.act` is eat or drink.
 
@@ -36,7 +36,7 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 
 ## How to look
 ```
-node tools/test/animals.mjs            # 25 s, 1,473 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
+node tools/test/animals.mjs            # 25 s, 1,477 checks: same twice, no leaps, feet, joints, cars, slopes, seats on the wires, the cock at dawn, flying foxes
 node tools/test/animalsglsl.mjs        # 10 s, 47 shaders through glslangValidator (apt: glslang-tools)
 tools/dev/animals/kinds.sh, poses.sh   # shapes and postures without a browser, 10 s a kind
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"   # the whole part on real ground without a picture: who, how many, ms

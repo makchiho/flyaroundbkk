@@ -488,6 +488,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
     abs(own[1][1] - (0x68 / 255) ** 2.2) < 1e-9 && COATS.dog.flat(2).every((q) => q > 0.001 && q <= 1),
     'colours of the coats are wrong',
   );
+  for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
