@@ -53,6 +53,11 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- The small map is drawn before the picture lifts: `want()` orders its squares while the opening flight goes on, `covered()` says whether something, however coarse, is there.
+- The camera works from the air too, by the button or P: the tuk-tuk hangs still meanwhile, because the camera takes over `C.pilot`; its keys are caught on the way down (capture), else E would land the tuk-tuk behind it.
+- The loading screen stays in the page as `#load.done`. Asking for `#load` alone left M over the city dead for a while.
+- Keys and offers: in windows under 1100 px the row of keys stands beside the small map; what is offered always stands 88 px above the foot. A stamp comes down below the next corner. Pictures: `shots.sh OUT stampwide stamplow stampphone stampside keysnarrow keyslow keyswide`.
+- `?bench` ends with one line to copy (machine, graphics card, frames a second over all and in each place, size drawn); `machine()` and `oneLine()` in js/bench.js, `node tools/test/benchline.mjs`. A star behind a place: not everything had loaded.
 - The first minute, seen in the visitor's page on a desktop and a phone (`hud-first-desktop.jpg`, `hud-first-phone.jpg`): Walk, Drive and Fly each give one line of at most three hints, English and Thai (Thai seen while flying on a phone). Choosing Fly on a phone used to leave the walking buttons on top of Land, Dive and Boost. Hints count only time in which pictures are drawn (`S.tick`, `hintEnd` in ui.js).
 - The way on the road is half a metre wide, faint, begins at the front of the vehicle and is gone after forty metres.
 - The camera button (phone) and P (keyboard) open the camera; Save keeps the picture alone, Share passes on the print with the name of the place. The city goes on meanwhile: a car can drive into the picture.

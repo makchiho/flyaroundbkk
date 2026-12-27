@@ -87,12 +87,13 @@ export function photo({ E, C }, { where, done, taken }) {
   root.addEventListener('wheel', (e) => (zoom.value = +zoom.value + e.deltaY * 0.03), { passive: true });
   const key = (e) => {
     if (!open) return;
+    e.stopPropagation(); // in the air the same keys fly the tuk-tuk, and E lands it
     if (e.code === 'Escape' || e.code === 'KeyP') return (e.preventDefault(), print.hidden ? hide() : again());
     if (e.code === 'Space' && e.target.tagName !== 'BUTTON') return (e.preventDefault(), snap());
     if (e.target.tagName === 'INPUT' && e.code.startsWith('Arrow')) return;
     keys.add(e.code);
   };
-  addEventListener('keydown', key);
+  addEventListener('keydown', key, true);
   addEventListener('keyup', (e) => keys.delete(e.code));
   onHand('pad', (i) => open && (i === 0 ? (print.hidden ? snap() : again()) : i === 1 && (print.hidden ? hide() : again())));
   const again = () => {

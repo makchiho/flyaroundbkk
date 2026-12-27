@@ -81,6 +81,18 @@ export function want(E0, N0, E1, N1, k) {
       else ask(key, z, i, j);
     }
 }
+/** Is there something to lay down everywhere in a box, however coarse? */
+export function covered(E0, N0, E1, N1, k) {
+  const z = level(k),
+    side = SIZE * 2 ** z;
+  for (let j = Math.floor(N0 / side); j <= Math.floor(N1 / side); j++)
+    for (let i = Math.floor(E0 / side); i <= Math.floor(E1 / side); i++) {
+      let any = false;
+      for (let up = 0; up < 7 && !any; up++) any = !!have.get(`${z + up}/${i >> up}/${j >> up}`)?.b;
+      if (!any) return false;
+    }
+  return true;
+}
 /** passing: on a flight, when nothing is asked for that one only flies over.
  * Lays the squares that cover a box onto g, whose axes are metres east and metres SOUTH; k: metres a pixel. -> whether all were there */
 export function lay(g, E0, N0, E1, N1, k, ahead = 0, passing = false) {
