@@ -453,7 +453,8 @@ async function beyond({ id, beyond: [X, Z] }) {
       { distance } = await import('./distance.js'),
       [a, b] = W.midOf(X * 80000 - 40000, -Z * 80000 - 40000);
     await Promise.all([W.rough(), ...[0, 1, 2, 3].map((i) => W.loadMid(a + (i & 1), b + (i >> 1)))]);
-    const { tr = [], ...o } = (await distance(X, Z, { farView: W.farView, at: W.distant }, { ribbons, worth })) || {};
+    const { tr = [], ...o } =
+      (await distance(X, Z, { farView: W.farView, at: W.distant, looms: W.looms }, { ribbons, worth })) || {};
     self.postMessage({ id, ...o }, tr);
   } catch (err) {
     self.postMessage({ id, err: String(err) });

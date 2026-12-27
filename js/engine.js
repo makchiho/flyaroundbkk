@@ -229,6 +229,8 @@ const keep = (o, S) => {
 // What the first picture can do without when it is taken well inside Bangkok: the country beyond, and people close enough to touch. Their
 // programs are made right after it, and they stay hidden until then.
 const inside = () => Q.early && !Q.keen && home() && within(camera.position.x - 8000, -camera.position.z - 8000, 16000);
+// The same for whoever is set down in the streets by a jump: no fields and no hills are seen from there, so nobody waits for them
+const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8000, 16000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
   let n = 0;
@@ -1061,7 +1063,8 @@ export function stream(eye, focus) {
   photoStream(px, pz, eye);
   // behind the loading screen of Bangkok line and processor belong to the city: the hills are far away, ten megabytes of them. Near the border
   // they come as soon as the first squares of the city are there
-  if (!inside() && !(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
+  if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
+    land.stream?.(eye, focus);
   horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
@@ -1097,9 +1100,9 @@ function plans() {
 }
 /** Bangkok's ground or, elsewhere, the land with its photographed grounds can be shown */
 export const dressed = () => home() || (land.dressed?.() ?? true);
-/** How far the world stands round a place of the scene, 0 to 1: the shape and the colours of the land, the houses and streets within
+/** How far the world stands round a place of the scene, 0 to 1: the land (not for whoever stands in Bangkok), the houses and streets within
  *  1.5 km, and the work still to be done near by. Asked for any place, also before the eye is there. For the screen of a far jump. */
-export function stands({ x, z } = camera.position) {
+export function stands({ x, z, y } = camera.position) {
   let all = 0,
     here = 0;
   const count = (k, d) => {
@@ -1114,7 +1117,7 @@ export function stands({ x, z } = camera.position) {
   around(x + O.x, -(z + O.z), HALF * 3, count);
   const built = all ? here / all : 1,
     work = built / (1 + left({ x, z }, 2000) / 30);
-  return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
+  return 0.5 * (street({ x, z, y }) ? 1 : (land.share?.(x, z) ?? 1)) + 0.4 * built + 0.1 * work;
 }
 export const idle = () =>
   !queued.size &&
