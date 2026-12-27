@@ -142,7 +142,12 @@ function street(P, H, at) {
   vines.forEach(([x, y, z, t, s], i) => P.part('vine ' + i, { near: 40, close: 8, solid: false }, (g) => g.at(x, y, z, t, s, (g) => { g.ink('glaze', 0x6a4a30, { age: 0.5 }).round([[0.2, 0], [0.32, 0.1], [0.34, 0.4], [0.28, 0.42], [0, 0.38]], 14); bougainvillea(g, i + 2); }))); // prettier-ignore
   // small tables by the wall: coffee and chess
   P.copies('street tables', { near: 30, close: 0, far: 90, solid: true }, (g) => { g.at(0, 0, 0, 0, 1, (g) => table(g, 0.6, 0.6, 0.72, { colour: 0x6a4a34 })); for (const e of [-1, 1]) g.at(e * 0.62, 0, 0, 0, 1, (g) => stool(g, 0xb83428)); if (g.fine) g.ink('china', 0xf0ece0).round([[0.03, 0.72], [0.045, 0.79], [0, 0.74]], 8); }, chairs.map((h) => { const [x, z] = at(h, h.w * 0.22, 0.75); return [x, 0.1, z, h.turn]; })); // prettier-ignore
-  P.seat(chairs.flatMap((h) => [-1, 1].map((e) => { const [x, z] = at(h, h.w * 0.22 + e * 0.62, 0.75); return [x, 0.54, z, h.turn - e * 90]; })), { hours: [7, 21.5] }); // prettier-ignore
+  const stools = chairs.flatMap((h) => [-1, 1].map((e) => { const [x, z] = at(h, h.w * 0.22 + e * 0.62, 0.75); return [x, 0.54, z, h.turn - e * 90]; })); // prettier-ignore
+  P.seat(
+    stools.filter((_, i) => i % 3),
+    { hours: [7, 21.5] },
+  );
+  P.chairs(stools);
   // a fig has taken the ruined house
   for (const h of H.filter((h) => h.kind === 'ruin')) {
     P.part('fig roots ' + h.n, { near: 40, close: 0, solid: false }, (g) =>
@@ -217,6 +222,7 @@ function quay(P) {
   ];
   P.copies('quay tables', { near: 34, close: 0, far: 110, solid: true }, (g) => { table(g, 1.1, 0.8, 0.72, { colour: 0x8a6a48, skirt: CLOTHS[1] }); for (const a of [-1, 1]) for (const b of [-0.3, 0.3]) g.at(b, 0, a * 0.75, 0, 1, (g) => stool(g, PLASTIC[1])); if (g.fine) g.ink('china', 0xf4f0e6).each([[-0.25, 0.73, 0.1], [0.25, 0.73, -0.1], [0, 0.73, 0]], (g) => g.round([[0.05, 0], [0.12, 0.04], [0, 0.015]], 12)); }, [...T, ...NOODLES].map(([x, z]) => [x, 0.03, z, 0])); // prettier-ignore
   P.seat(T.flatMap(([x, z], i) => [[x - 0.3, 0.45, z - 0.75, 0], [x + 0.3, 0.45, z + 0.75, 180], [x + 0.3, 0.45, z - 0.75, 0]].slice(0, 2 + (i & 1))), { hours: [10, 21.5] }); // prettier-ignore
+  P.chairs([...T, ...NOODLES].flatMap(([x, z]) => [-0.3, 0.3].flatMap((b) => [[x + b, 0.45, z - 0.75, 0], [x + b, 0.45, z + 0.75, 180]]))); // prettier-ignore
   P.part('stall', { near: 60, close: 6 }, (g) => { g.at(-30, 0, -6.6, 0, 1, (g) => stall(g, 2, { goods: 'fruit', cover: 'parasol', colour: 0xc8483a, seed: 4 })); }); // prettier-ignore
   P.part('noodles', { near: 60, close: 6 }, (g) => {
     g.at(-10.6, 0, -10.6, 0, 1, (g) => stall(g, 2, { goods: 'food', cover: 'parasol', colour: 0x2a6a5a, seed: 9 }));

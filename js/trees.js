@@ -435,9 +435,10 @@ export function plant(key, rows, { ground, far } = {}) {
           own.get(l[i * 4] * 65536 + l[i * 4 + 1]) ?? at?.(x0 + (l[i * 4] / 65535) * S, z1 - (l[i * 4 + 1] / 65535) * S) ?? 0,
       );
     const high = new Set(rows.flatMap((r, i) => (r[8] ? [a[i * 4] * 65536 + a[i * 4 + 1]] : [])));
+    const raised = (l) => rise(l).map((y, i) => (high.has(l[i * 4] * 65536 + l[i * 4 + 1]) ? y + 1e5 : y)); // the shader takes it off again
     ground = {
       t: rise(t),
-      show: rise(show),
+      show: raised(show),
       high: high.size && Uint8Array.from(rows, (_, i) => +high.has(t[i * 4] * 65536 + t[i * 4 + 1])),
     };
   }

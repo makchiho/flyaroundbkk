@@ -28,6 +28,7 @@ import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
 import { NOTED, alive, gridded } from './paper.js';
+import { chairs } from './chairs.js';
 import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil, sin, cos } = Math;
@@ -279,6 +280,10 @@ export class Place {
   /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet; snap and hours as for a crowd */
   seat(rows, { hours, ...how } = {}) {
     this.rows.people.push({ is: 'seat', rows, hours, how });
+  }
+  /** chairs for the visitor, rows as for seat(), a fifth number: how high the seat is over its floor (0.45). Name all of a table: see chairs.js */
+  chairs(rows) {
+    chairs(this, rows);
   }
   /** people walking to and fro along points [x, z] or [x, y, z]; hours and who as for a crowd */
   walk(points, { width = 2.5, perMetre = 0.15, hours, who } = {}) {
