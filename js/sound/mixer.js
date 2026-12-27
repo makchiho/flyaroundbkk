@@ -21,7 +21,9 @@ export let ctx = null,
 // how loud each bus stands when nothing else is said
 const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, interface: 1 };
 let small = false,
-  CAP = { all: 32, loops: 8, engines: 4, hrtf: 4, bytes: 90e6 },
+  // hrtf: so many of the nearest sound with the real shape of a head, for headphones: the only thing
+  // that tells front from back. The four together cost 1.5 to 2 % of a core in a busy street
+  CAP = { all: 32, beds: 12, loops: 8, engines: 4, hrtf: 4, bytes: 90e6 },
   wets = {},
   lid,
   outside,
@@ -126,7 +128,7 @@ export function open(phone) {
 }
 async function build(phone) {
   small = phone;
-  if (small) CAP = { all: 16, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
+  if (small) CAP = { all: 16, beds: 7, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
   ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();
   main.gain.value = 0;
@@ -786,8 +788,10 @@ export function mix(engineFrames) {
     l.weigh();
     if (l.x === undefined) beds.push(l);
   }
+  // in the rain a dozen of them lie one over the other: the softest are not missed, but steps and voices would be
+  beds.sort((a, b) => b.v.loud * (b.real ? 1.3 : 1) - a.v.loud * (a.real ? 1.3 : 1));
   for (const l of beds) {
-    l.want = l.v.loud > 0.0006;
+    l.want = n < CAP.beds && l.v.loud > 0.0006;
     if (l.want) n++;
     l.want ? (l.wake(), l.follow(l.how.slow ?? 0.5)) : l.rest(1.5);
   }

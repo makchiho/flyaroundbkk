@@ -12,12 +12,13 @@ const sq = (w, l = w) => [[w / 2, l / 2], [w / 2, -l / 2], [-w / 2, -l / 2], [-w
 const at = (x, z, t, m, f) => function* (g) { g.push().move(x, 0, z).turn(t).move(m, 0, 0); yield* f(g); g.pop(); }; // prettier-ignore
 export function build(P) {
   P.flood(0xffe4c8, 0.8, 18);
-  P.part('cell', { near: 260, close: 12 }, cell);
-  P.part('tower', { near: 320, close: 12 }, (g) => K.tiers(g, S, 6, F + 13.2, 13.1, { n: 5, shape: (t) => 1 - 0.8 * t ** 1.95, bud: 0.2, ratio: 0.87, bulbs: 2, leafy: 1.05 })); // prettier-ignore
-  for (const [name, t, z1, scene, over] of [['east porch', 90, 10.4, ['riders', 'yogi'], 'narai'], ['west porch', -90, 10.4, ['battle', 'riders'], 'buddha'], ['north porch', 180, 9.6, ['dance', 'battle'], 'deva']]) P.part(name, { close: 12 }, at(0, 0, t, 0, (g) => porch(g, z1, scene, over))); // prettier-ignore
-  P.part('hall', { close: 14 }, hall);
-  P.part('red tower', { close: 12 }, redTower);
-  P.part('laterite tower', { close: 12 }, dark);
+  P.part('cell', { near: 260, close: 8 }, cell);
+  P.part('tower', { near: 320, close: 8 }, (g) => K.tiers(g, S, 6, F + 13.2, 13.1, { n: 5, shape: (t) => 1 - 0.8 * t ** 1.95, bud: 0.2, ratio: 0.87, bulbs: 2, leafy: 1.05 })); // prettier-ignore
+  for (const [name, t, z1, scene, over] of [['east porch', 90, 10.4, ['riders', 'yogi'], 'narai'], ['west porch', -90, 10.4, ['battle', 'riders'], 'buddha'], ['north porch', 180, 9.6, ['dance', 'battle'], 'deva']]) (P.part(name, { close: 5 }, at(0, 0, t, 0, (g) => porch(g, z1, scene))), P.part('door of the ' + name, { close: 7 }, at(0, 0, t, 0, (g) => doorway(g, z1, scene, over)))); // prettier-ignore
+  P.part('hall', { close: 7 }, hall);
+  P.part('south porch', { close: 7 }, southPorch);
+  P.part('red tower', { close: 8 }, redTower);
+  P.part('laterite tower', { close: 8 }, dark);
   for (const [name, x, z, t, a, b, m] of [
     ['south gallery', -1, 46.4, 0, 33.6, 33.6, 1],
     ['north gallery', -1, -29, 180, 33.6, 33.6, -1],
@@ -25,15 +26,15 @@ export function build(P) {
     ['east gallery', 32.6, 8.7, 90, 37.7, 37.7, 8.3],
   ]) {
     // prettier-ignore
-    P.part(name + ' left', { close: 12 }, at(x, z, t, 0, (g) => side(g, -a, m - 6.4, name)));
+    P.part(name + ' left', { close: 8 }, at(x, z, t, 0, (g) => side(g, -a, m - 6.4, name)));
     P.part(
       name + ' right',
-      { close: 12 },
+      { close: 8 },
       at(x, z, t, 0, (g) => side(g, m + 6.4, b, name)),
     );
     P.part(
       name + ' gate',
-      { close: 12 },
+      { close: 8 },
       at(x, z, t, m, (g) => gate(g, name)),
     );
   }
@@ -49,11 +50,11 @@ export function build(P) {
     P.part('outer wall ' + i, { near: 200, close: 0 }, at(x, z, t, 0, (g) => outer(g, l, m, i)));
     P.part(
       'outer gate ' + i,
-      { near: 200, close: 10 },
+      { near: 200, close: 8 },
       at(x, z, t, m, (g) => outerGate(g, i)),
     );
   }
-  P.part('bridge', { close: 14 }, bridge);
+  P.part('bridge', { close: 9 }, bridge);
   P.part('treasury', { near: 160, close: 0 }, treasury);
   P.part('ground', { near: 260, close: 0 }, (g) => ground(P, g));
   life(P);
@@ -76,21 +77,23 @@ function cell(g) {
   g.at(0, 0.62, 0, 0, 1, (g) => (buddha(g, 1.15, { pose: 'meditation', skin: 'stone' }), g.at(0, 0, -0.42, 0, 1, (g) => K.nagaHood(g, S, 1.75, { heads: 7 })))); // prettier-ignore
   g.pop();
 }
-function* porch(g, z1, scene, over) {
+function* porch(g, z1, scene) {
   K.plinth(g, S, -3.5, 3.5, 5, 8.2, F, 0.55, 0, 2);
   K.plinth(g, S, -2.7, 2.7, 7.8, z1 + 0.35, F, 0.5, 0, 2);
   K.nave(g, S, { w: 6.2, z0: 4.6, z1: 7.7, y: F, foot: 0, H: 6, h: 3.2, t: 0.7, right: [{ z: 6.6, kind: 'blind', w: 0.8, h: 1.6, y: 1.5, n: 0 }], left: [{ z: 6.6, kind: 'blind', w: 0.8, h: 1.6, y: 1.5, n: 0 }], caps: [0, 1], ridge: 0 }); // prettier-ignore
   yield;
   g.at(0, F, 7.7, 0, 1, (g) => (K.front(g, S, 6, 6.1, door, null, 0.5), g.at(0, 5.4, 0.2, 0, 1, (g) => K.pediment(g, S, 5.6, 4.3, { scene: scene[1], ruin: 0.12, seed: 3 })))); // prettier-ignore
   K.nave(g, S, { w: 4.6, z0: 7.7, z1, y: F, foot: 0, H: 3.7, h: 2.3, t: 0.55, right: [{ z: (7.7 + z1) / 2, kind: 'blind', w: 0.75, h: 1.4, y: 1.15, n: 0 }], left: [{ z: (7.7 + z1) / 2, kind: 'blind', w: 0.75, h: 1.4, y: 1.15, n: 0 }], caps: [0, 0], ridge: 0 }); // prettier-ignore
-  yield;
+}
+function* doorway(g, z1, scene, over) {
   g.at(0, F, z1, 0, 1, (g) =>
     K.front(g, S, 4.6, 3.8, door, { scene: scene[0], over, crown: 3.7, lh: 0.8, pier: 0.66, seed: 2 }, 0.5),
   );
+  yield;
   g.at(0, 0, z1 + 0.75, 0, 1, (g) => K.stoneSteps(g, S, 2.1, F, 6, 0.3));
 }
+const win = (z, n = 5) => ({ z, w: 1, h: 1.55, y: 1.25, n });
 function* hall(g) {
-  const win = (z, n = 5) => ({ z, w: 1, h: 1.55, y: 1.25, n });
   K.plinth(g, S, -3.5, 3.5, 5, 11, F, 0.55, 0, 2);
   K.plinth(g, S, -4.35, 4.35, 10.2, 21.6, F, 0.65, 0, 2);
   K.plinth(g, S, -3.1, 3.1, 21, 25, F, 0.55, 0, 2);
@@ -114,6 +117,9 @@ function* hall(g) {
   yield;
   g.at(0, F, 11, 0, 1, (g) => K.front(g, S, 6.6, 5, door, null, 0.5));
   g.at(0, F, 21.3, 0, 1, (g) => K.front(g, S, 7.7, 5.1, door, null, 0.6));
+  for (const q of [1, -1]) g.at(q * 5.65, 0, 16.1, q * 90, 1, (g) => K.stoneSteps(g, S, 2.2, F, 6, 0.32));
+}
+function southPorch(g) {
   K.nave(g, S, {
     w: 5.4,
     z0: 21.3,
@@ -130,7 +136,6 @@ function* hall(g) {
   // over the south door dances Shiva
   g.at(0, F, 24.6, 0, 1, (g) => K.front(g, S, 5.4, 4.2, { w: 1.25, h: 2.5 }, { scene: 'dance', over: 'deva', crown: 4.3, lh: 0.9, pier: 0.66, d: 0.6, wide: 1.1 }, 0.55)); // prettier-ignore
   g.at(0, 0, 25.6, 0, 1, (g) => K.stoneSteps(g, S, 2.4, F, 6, 0.32));
-  for (const q of [1, -1]) g.at(q * 5.65, 0, 16.1, q * 90, 1, (g) => K.stoneSteps(g, S, 2.2, F, 6, 0.32));
 }
 // ---------------------------------------------------------------- the two small towers ----
 function* redTower(g) {

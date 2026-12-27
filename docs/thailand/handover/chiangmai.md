@@ -18,7 +18,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 | `tha-phae` | 3.8k | 74k | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
 | `doi-suthep` | 22.0k | 496k | 16 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
-| `lampang-luang` | 21.3k | 458k | 16 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls |
+| `lampang-luang` | 21.3k | 458k | 16 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls; three carriages with living ponies go round the village (690 m, `round.js`) and take guests |
 | `tha-pai` | 1.9k | 41k | 4 | the old steel bridge over the Pai beside road 1095, 191 m, on foot; sandbank with rafts, two squares |
 | `pai-springs` | 5.3k | 46k | 3 | hot springs in the wood: five pools, each cooler than the last, stream, steam, eggs in baskets, boards with the degrees |
 | `pai-view` | 4.6k | 56k | 5 | a halt on road 1095: coffee hut, terrace over the valley, swing, huts; 170 m east a hill village with maize on racks |
@@ -65,7 +65,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   a `place.js`: `node tools/places.mjs`. The lead commits that file, this part does not: `git checkout js/th/list.js` before a commit.
 
 ## What was really looked at, and what never
-- Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. Not seen: night, rain, the springs in the game, the village in the game, arriving by car.
+- Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
 - The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.
 - On the real land: Doi Suthep (day, dawn over mist, stair, terrace, cloister), Tha Phae (evening of Yi Peng), Lampang Luang (afternoon, dusk, night,
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
@@ -93,6 +93,11 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang: the surveyed heights are level there, so `level` and the pads raise the hill (7.6 m, from coarse height data). The great hall is "probably of 1476", and the texts say so. Tha Phae: rebuilt 1985 and 1986 (sources differ by a year).
 
 ## Decisions and dead ends
+- Carriages of Lampang: `round.js` holds the line (middle of the streets from the map, driven on the left), the timetable (pure function of the clock, a lap of 305 s, two rests) and the team. Heights come from the street (`solid.street`), not from the land: beside the temple's hill they differ by metres. The traffic sees each carriage as a box (`sim.foreign`, pushed anew in every tick): it queues behind and pulls out when nobody comes. A carriage cannot wait, since it goes by the clock, so whoever hangs about in front of it is urged on (`v.pass`). The points of the streets are those of the simulation itself; drawn by hand they wandered half a metre and it brushed the oncoming cars. Over a whole lap of all three what is left are near passes at junctions. The view from outside is `cabin.outside`.
+- Dark halls by day: the fourth number of `P.flood(colour, strength, height, halls)` lets the lamps in a hall burn by day, only where the sky does not reach. Phra Singh has 3. At night nothing changes. (`js/th/kit/shade.js` `uHall`, `js/th/kit/place.js` `flood`; 0 for whoever does not ask.) Do not call the uniform `uDay`: that is the true sun.
+- `node tools/test/rides.mjs`: rides everything that has `P.rides`, both ways, in the whole page without a card. It fails if the page loses `P.rides`.
+- A place whose `build()` hands over no function (`P.tick`, `P.moves` ...) is not run in the page at all: an `import()` in it (smoke, sellers) then never happens. One empty `P.tick(() => {})` is enough.
+- Lift: a gate before each cabin opens only while that cabin stands there. The barrier is firm all the time, since one gets on with the key, not by walking.
 - Triangles are ruled by `near` and `close` of each part. Before making a part finer, look at these two numbers; split what stands apart into parts of its own.
 - A part that draws nothing at level 0 used to count as standing in the middle of the place and vanished near by; the smith now asks its finer levels where it is.
 - Floodlight: `P.flood(colour, strength, height)`. Dark brick wants 2 to 3. `g.base(y)` puts the lights on a terrace.
@@ -106,4 +111,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 ## Between the parts
 - Changed in files of others: `js/th/kit/smith.js` (`extent`: where a part is that has no far model), `js/th/kit/place.js` (`P.file`, `P.festival`, the hour as fourth argument of what is given to `P.tick`),
   `js/th/kit/paper.js` (both do nothing there), `js/mod/people.js` (`file()`), `js/mods.js` (yipeng), `js/th/view.js` (yipeng, `show(name, from)`, `window.patience`).
+- `js/th/kit/place.js`, `page()`: `P.rides` goes to the place itself; since the notes of the worker are played back it was lost and no lift could be ridden.
+- `js/th/transit/ride.js`, `hoist.js`: `cabin.outside` { up, pitch, swing } for the view from outside.
+- `js/th/transit/hoist.js`: `cabin.sit`: whoever gets on sits down at once and looks ahead (agreed through the lead).
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.

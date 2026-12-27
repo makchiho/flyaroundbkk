@@ -37,15 +37,15 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 ## What has been seen, what never
 - Test page with real land: all seven, by day.
-- Game, on foot: White Temple over the bridge into the hall; Blue Temple up to the image; Phumin up between the nagas and round the four images; the Golden Triangle's terrace and down the river stair to the raft; both great stairs of Inthanon and the small one from the car park, to the top; the first stretch of the summit's boardwalk; Mae Hong Son's north park, not inside its temples.
+- Game, on foot: White Temple over the bridge into the hall; Blue Temple up to the image; Phumin up between the nagas and round the four images; the Golden Triangle's terrace and down the river stair to the raft; both great stairs of Inthanon and the small one from the car park, to the top; the first stretch of the summit's boardwalk; the Golden Triangle's hill by both stairs to the old temple and the viewpoint; Mae Hong Son in all four halls, and out of the lake up the steps. Swum in the White Temple's pond and in Mae Hong Son's lake.
 - Game, in rain, from a tuktuk on or beside the nearest road, and from the air at about 300 m: all seven, one or two pictures each (the two on Inthanon from the air in clear weather only).
-- Never seen: the Golden Triangle's hill in the game; the spur of the boardwalk on foot; the steps between levels while moving; frame rate on a real graphics card.
+- Never seen: the spur of the boardwalk on foot; the steps between levels while moving; frame rate on a real graphics card.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
-2. Dearest at level 2: the hall of Phumin (450k), the images in the hall of Chong Kham (336k), the hall of the Blue Temple (293k). Shorten `close` there first if a phone stutters.
+2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 391k, Blue Temple 372k.
 3. Houses on slopes stand on a foot of concrete as high as the ground falls under them (`floor()` in js/worker.js, up to 4 m and more). Looked at closely at the Golden Triangle: plain, but right. None left at Mae Hong Son since the town was levelled.
-4. Mae Hong Son: a dark strip of land shows between the far quay and the temples.
+4. Ponds without `pool`, where one walks on the bottom: Inthanon's garden and the summit's bog. The White Temple's canal and moat have it, but nobody has swum there.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
 6. Inthanon: steep cut banks beside the great stairs; some shrubs stand on stems like lollipops.
 7. Phumin: outlines are found by a machine only; heights, colours and the places of library, boat house and house of the hells are guessed.
@@ -54,7 +54,10 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 10. Stairs steeper than about 40 degrees stop the player (White Temple, repaired with a slope by `P.bump`). The others here are between 24 and 36 degrees.
 
 ## Decisions and dead ends
-- Never dig a deep pad beside a road of the map. The road fills the hole up again and squeezes a ridge of earth over itself: Mae Hong Son's lake bed was 7 m deep and is 2.4 m now.
+- No cliff in the pads beside a road of the map: js/cut.js keeps the road's bank with a dot a metre, and at a cliff it stands up as a ridge of earth. Let the bed slope (Mae Hong Son: `soft: 3.7` under the quay).
+- Water to swim in: a pad with `pool` needs `level` in place.js, or nobody knows of the water (White Temple). The bed keeps 2.4 to 3 m inside the rim, for the net of the land is coarse; a second pad with `pool` that leaves the height alone reaches to the rim.
+- On the grounds of a temple the player climbs 0.7 m at most: whoever falls into the water needs steps to walk out by (Mae Hong Son's quay).
+- A lawn or paving with holes (`P.paving`) takes its height from the land at every corner, those round a pond too, and sinks: give it `y`.
 - `turn` of a pad: the long side d points along (sin turn, cos turn) in x, z. Inthanon's pads had the wrong sign and the lawn lay over the stairs. `under()` in its place.js cuts pads for a stair and works the angle out.
 - `cap: true` pads with a long `soft` make a river bank; a short one makes a cliff (Golden Triangle).
 - Start the test page only after `node tools/places.mjs`: pads come from the generated list.js.

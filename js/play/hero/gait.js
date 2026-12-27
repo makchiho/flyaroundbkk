@@ -272,12 +272,28 @@ export class Feet {
       const f = this[s];
       if (!f.air) {
         f.pitch *= 1 - ease(12, dt);
+        // turned too far away from under the hips, a standing foot swivels on its ball
+        const twist = wrap(W.yaw - f.yaw),
+          most = 0.75;
+        if (abs(twist) > most) {
+          const by = twist - Math.sign(twist) * most,
+            r = TOE * W.k,
+            way = (yaw) => [sin(yaw), -cos(yaw)],
+            [a, b] = [way(f.yaw), way(f.yaw + by)];
+          f.yaw += by;
+          f.x += (a[0] - b[0]) * r;
+          f.z += (a[1] - b[1]) * r;
+          f.pitch = max(f.pitch, min(0.22, abs(by) * 3));
+        }
         if (abs(f.pitch) < 0.01) f.pitch = 0;
         continue;
       }
       busy++;
       if (f.solo === undefined || !f.start) this.aim(f, W, this.home(f, W, ...stance[s]), 0.3, ground);
       f.solo = min(1, f.solo + dt / f.long);
+      // whoever turns on the spot sets the foot where the body will be by then, not where it was when the foot left the ground
+      if (abs(spinning) > 0.8 && f.solo < 0.8)
+        this.point(f, this.home(f, { ...W, yaw: W.yaw + clamp(spinning * (1 - f.solo) * f.long, -1, 1) }, ...stance[s]), ease(30, dt), ground, W); // prettier-ignore
       const u = f.solo,
         a = f.start,
         e = ss(0, 1, u);
@@ -300,13 +316,15 @@ export class Feet {
       spot = null;
     for (const s of SIDES) {
       const f = this[s],
-        ahead = clamp(spinning * 0.16, -0.5, 0.5),
+        ahead = clamp(spinning * 0.16, -0.8, 0.8),
+        opens = spinning * f.m < -0.8, // the foot on the side one turns to goes first and the other follows, or the legs cross
         h = this.home(f, { ...W, yaw: W.yaw + ahead }, ...stance[s]),
         off =
           hypot(f.x - h.x, f.z - h.z) / W.k / 0.085 + abs(wrap(f.yaw - h.yaw)) / 0.42 + abs(f.y - ground(f.x, f.z, f.y).y) * 20;
-      if (off > worst) ((worst = off), (which = f), (spot = h));
+      const now = off * (opens ? 1.6 : 1);
+      if (now > worst) ((worst = now), (which = f), (spot = h));
     }
-    if (which) this.aim(which, W, spot, clamp(0.36 - abs(spinning) * 0.03, 0.2, 0.36), ground);
+    if (which) this.aim(which, W, spot, clamp(0.36 - abs(spinning) * 0.04, 0.16, 0.36), ground);
   }
   /** the ankle and the turn of a foot in the body's space; more: extra roll over the ball of the foot */
   ankle(f, W, more = 0) {

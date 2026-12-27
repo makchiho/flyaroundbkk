@@ -204,6 +204,110 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   ok(!nan, nan + ' without numbers');
   ok(n > 1000, 'the air is empty');
 }
+// rain begins before the player's eyes: whoever goes home trots to the wall and is there until nobody looks, and comes back the same way
+for (const kind of ['dog', 'cat', 'hen']) {
+  const h = herds.find(
+    (h) => h.id === kind && !KIND[kind].seen(10, { rain: 0.6 }, h.seed) && (h.way?.length || (plan(h, w) && h.way.length)),
+  );
+  if (!h) { ok(false, kind + ': none that goes home'); continue; } // prettier-ignore
+  const b = new Beast(h, 0), x = { rain: 0, wet: 0 }, me = { x: 0, y: 0, z: 0, v: 0, still: 0 }; // prettier-ignore
+  let wall = null, T = 900000, jump = 0; // prettier-ignore
+  const c = { dt: 1 / 30, hour: 10, x, me, cars: [], w: { ...W, refuge: (x, y, z) => (wall = [x + 7, z, PI, true]) }, say() {} };
+  const run = (s) => { for (let i = 0; i < s * 30; i++) { const o = [b.x, b.z]; T += 1 / 30; c.T = T; b.step(c, false); if (i) jump = max(jump, hypot(b.x - o[0], b.z - o[1])); } }; // prettier-ignore
+  b.near = 80;
+  run(1);
+  ((me.x = b.x), (me.z = b.z + 12), (b.near = 80));
+  run(2);
+  ok(b.here && !b.gone, kind + ' is not there in dry weather');
+  ((x.rain = 0.6), (jump = 0));
+  run(40);
+  ok(
+    !b.gone && wall && abs(b.x - wall[0]) < 0.6 && abs(b.z - wall[1]) < 2.5,
+    `${kind} in view in the rain: gone ${b.gone}, ${wall && hypot(b.x - wall[0], b.z - wall[1]).toFixed(1)} m from the wall`,
+  );
+  ok(cos(b.yaw - PI) > 0.8, `${kind} looks at the wall`);
+  ok(jump < 0.2, `${kind} jumps ${jump.toFixed(2)} m`);
+  b.near = 0;
+  run(0.1);
+  ok(b.gone, kind + ' is still there when nobody looks');
+  ((x.rain = 0), (b.near = 80));
+  run(1);
+  ok(b.gone, kind + ' comes out of nothing');
+  b.near = 0;
+  run(0.1);
+  ok(!b.gone, kind + ' does not come back');
+}
+// every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
+// does and also while it lies down and gets up, and no part of it sticks out
+{
+  const rise = (x, z) => 0.3 * x + 0.12 * z, G = { ...W, ground: rise, water: () => null, scene: (E, N) => [E, -N] }; // prettier-ignore
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js'); // prettier-ignore
+  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'] }; // prettier-ignore
+  for (const [kind, acts] of Object.entries(DO)) {
+    const K = Ks[kind], A = grow(K, [0, 1, 2]), out = new Float32Array(A.bones.length * 12), h = herds.find((h) => h.id === kind); // prettier-ignore
+    if (!h) { ok(false, kind + ' lives nowhere'); continue; } // prettier-ignore
+    for (const [away, yaw] of [
+      [12, 0.3],
+      [12, 1.7],
+      [12, 3.3],
+      [130, 0.3],
+      [130, 1.7],
+      [130, 3.3],
+    ]) {
+      const b = new Beast({ ...h, host: null, K: { ...h.K, seen: null } }, 0), rig = rigOf(K, A), feet = feetOf(rig); // prettier-ignore
+      const me = { x: 0, y: 0, z: 0, v: 0, still: 0 }, c = { T: 7e5, dt: 1 / 30, hour: 9, x: {}, me, cars: [], w: G, say() {} }; // prettier-ignore
+      let now = acts[0], worst = -9, deep = 0, past = 0, when = ''; // prettier-ignore
+      b.h.lead = (_, I) => (
+        (I.act = now),
+        (I.v = 0),
+        (I.E = 50),
+        (I.N = 60),
+        (I.yaw = yaw),
+        (I.h = 0),
+        (I.top = undefined),
+        (I.gone = false)
+      );
+      const see = (L) => {
+        const M = A.levels[L], low = [9, 9], k = b.scale, p = newPose(); // prettier-ignore
+        p.set(b.q);
+        const under = away < 50 ? (x, z) => b.floor(x, z, G) : b.plane();
+        if (!past) feet.put(b.x / k, b.y / k, b.z / k, b.yaw, under);
+        feet.step(1 / 30, b.x / k, b.y / k, b.z / k, b.yaw, b.v / k, b.w, under, p);
+        rig.solve(p, b.yaw, b.slope, b.lean, feet.rel, out);
+        for (let i = 0; i < M.pos.length / 3; i++) {
+          const v = [0, 0, 0];
+          for (let q = 0; q < 4; q++) {
+            const g = M.wei[i * 4 + q] / 255, o = M.bon[i * 4 + q] * 12; // prettier-ignore
+            if (g) for (let r = 0; r < 3; r++) v[r] += g * (out[o + r * 4] * M.pos[i * 3] + out[o + r * 4 + 1] * M.pos[i * 3 + 1] + out[o + r * 4 + 2] * M.pos[i * 3 + 2] + out[o + r * 4 + 3]); // prettier-ignore
+          }
+          const end = v[0] * cos(b.yaw) - v[2] * sin(b.yaw) > 0 ? 0 : 1;
+          low[end] = Math.min(low[end], k * v[1] + b.y - rise(b.x + k * v[0], b.z + k * v[2]));
+          past = max(past, hypot(...v) / hypot(K.size, K.height));
+        }
+        const gap = max(...low);
+        if (process.env.SAY && gap > 0.03)
+          console.log(kind, away, yaw, now, 'level', L, 'up', b.up.toFixed(2), low.map((q) => (q * 100).toFixed(0)).join(' '));
+        if (gap > worst) ((worst = gap), (when = `${now} level ${L}`));
+        deep = Math.min(deep, ...low);
+        return gap;
+      };
+      for (const act of [...acts, acts[0]]) {
+        now = act;
+        for (let i = 0; i < 240; i++) {
+          c.T += 1 / 30;
+          b.step(c, away > 50);
+          if (i % 12 === 0) (Object.assign(me, { x: b.x + away, z: b.z }), see((i / 12) % 3));
+        }
+      }
+      console.log(
+        `${kind} ${away} m, ${yaw}: deepest ${(deep * 100).toFixed(1)}, highest gap ${(worst * 100).toFixed(1)} cm (${when}), reaches ${past.toFixed(2)}`,
+      );
+      ok(deep > -0.1, `${kind} ${away} m off has something ${(deep * -100).toFixed(0)} cm in the ground`);
+      ok(past < 1, `${kind}: a part reaches ${past.toFixed(2)} of its length and height away`);
+      ok(worst < 0.05, `${kind} ${away} m off hangs ${(worst * 100).toFixed(0)} cm over the ground (${when})`);
+    }
+  }
+}
 // a pony led in a circle, walking and trotting: hooves on the ground neither slide nor lose their leg
 {
   const p = puppet({ kind: 'pony', coat: [0x6b3f22, 0x1c1410, 0x8a6244, 0x2a1c14] }), b = p.beast, dt = 1 / 60; // prettier-ignore

@@ -130,7 +130,7 @@ function wall(m, b, w, A, detail) {
       }
       if (fine) {
         // the frame round it, a sill, a small roof over the ones that catch the rain
-        m.ink(trim, wood ? M.wood : M.plain, 9, wood ? 12 : 60, 40, 255);
+        wood ? m.ink(trim, M.wood, 9, 12, 40, 255) : m.ink(trim, M.plain, 9, 60); // (two more numbers and plain things turn like fans)
         const f = 0.075;
         m.box(h[0] - f, h[0], h[2], h[3] + f, 0, 0.03, 'bd')
           .box(h[1], h[1] + f, h[2], h[3] + f, 0, 0.03, 'bd')

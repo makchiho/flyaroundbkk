@@ -1,7 +1,7 @@
 // On foot: walking, running, jumping, climbing, swimming, falling over and getting up. Pure logic on js/play/solid.js, no three.js:
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
-import { O } from '../land/frame.js';
+import { O, home } from '../land/frame.js';
 import { kept } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
@@ -73,6 +73,16 @@ function firm(x, z) {
   for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(solid.ground(x + u, z + w, up + 0.1).y - up) > 0.45) return y; // prettier-ignore
   return up;
 }
+// is there another carriageway going the same way right beyond that side of the street?
+function between(s, k) {
+  for (const d of [4, 8, 12]) {
+    const out = s.half + d,
+      t = solid.street(s.x - s.dz * k * out, s.z + s.dx * k * out, 4);
+    if (!t || Math.abs(t.dx * s.dx + t.dz * s.dz) < 0.9) continue;
+    if (Math.abs((t.x - s.x) * -s.dz + (t.z - s.z) * s.dx) > s.half + 1) return true;
+  }
+  return false;
+}
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60, sky = true) {
   const free = (px, pz, y = firm(px, pz), deck = true) => {
@@ -86,13 +96,30 @@ export function pavement(x, z, reach = 60, sky = true) {
           const top = solid.ground(X, Z, q.y + up).y;
           if (top > y + 0.1 && top < q.y + TALL + 0.3) return free(px, pz, top, false);
         }
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y)) ? [X, Z, q.y] : null;
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y))
+        ? [X, Z, q.y]
+        : null;
     },
     // where a place made by hand has taken the map's streets away it has its own: right there then
     own = !kept(x + O.x, -(z + O.z), 'road'),
-    s = own ? null : solid.street(x, z, reach);
+    s = own ? null : solid.street(x, z, reach),
+    // the middle of Bangkok is measured: its roads are wider than the map's lines, but it knows its kerbs
+    raised = (X, Z) => solid.layers.some((f) => f(X, Z)?.kind === 'concrete');
+  if (home() && solid.layers.some((f) => f(x, z)))
+    for (let r = 0; r < reach; r += 1.5)
+      for (let a = 0; a < 16; a++) {
+        const px = x + Math.sin((a * TURN) / 16) * r,
+          pz = z + Math.cos((a * TURN) / 16) * r;
+        // not on the narrow strip between two carriageways
+        if (!raised(px, pz) || ![0, 1, 2, 3, 4, 5, 6, 7].every((k) => raised(px + Math.sin((k * TURN) / 8) * 1.7, pz + Math.cos((k * TURN) / 8) * 1.7))) continue; // prettier-ignore
+        const q = free(px, pz);
+        if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(x - q[0], q[1] - z) };
+        if (!r) break;
+      }
   if (s) {
-    const side = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1;
+    const near = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1,
+      // the strip between two carriageways, under the Skytrain too, is no pavement: the other side then
+      side = between(s, near) && !between(s, -near) ? -near : near;
     // beside the carriageway, the near side first, a little up and down the street if something stands there
     for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15, 22, -22])
       for (const k of [side, -side])
@@ -133,7 +160,8 @@ export function ledge(reach = 0.95, most = 2.25) {
   const b = body,
     fx = Math.sin(b.yaw),
     fz = -Math.cos(b.yaw);
-  if (solid.isHoly(b.x, b.z)) most = 0.7;
+  // a swimmer hangs 1.42 m under the surface and must get out over the kerb of a temple's pond
+  if (solid.isHoly(b.x, b.z)) most = b.mode === 'swim' ? 1.42 + 0.85 : 0.7;
   for (let d = 0.35; d <= reach; d += 0.15) {
     const x = b.x + fx * d,
       z = b.z + fz * d,

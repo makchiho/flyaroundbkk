@@ -9,6 +9,7 @@ import { coarse, tight, pack } from './coarse.js';
 import { typify, purpose } from './th/houses/rules.js';
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
+import { aside } from './aside.js';
 import { Houses, between, room } from './soi.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
@@ -435,7 +436,7 @@ function tarmac(lines, G = 25) {
   const at = new Map(),
     key = (i, j) => i * 4096 + j;
   for (const L of lines) {
-    if (L.h || L.c >= 7) continue; // bridges pass over them, and on paths trees may stand
+    if (L.c >= 7) continue; // on paths trees may stand; under a bridge none grows, it would come up through the deck
     const R = L.w / 2 + 0.25;
     for (let i = 1; i < L.x.length; i++) {
       const q = [L.x[i - 1], L.y[i - 1], L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1], R * R];
@@ -462,7 +463,8 @@ function standing(T) {
       x0 = (k % 4) * S,
       y0 = (k >> 2) * S;
     for (let i = 0; i < a0 + a1 + a2; i++, b++)
-      all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
+      if (T.bl[b])
+        all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
     for (let i = 0; i < np; i++, p++) {
       for (let q = 0; q < T.pr[p]; q++) {
         const ring = [];
@@ -674,6 +676,7 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
+      aside(T);
       let hero, roads, houses;
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
@@ -734,6 +737,7 @@ if (self.name !== 'static')
           keep = [[], [], []];
         for (let i = 0; i < a0 + a1 + a2; i++)
           if (
+            T.bl[b + i] &&
             !hero.at(ox + (T.bx[b + i] * S) / 65535, oy + (T.by[b + i] * S) / 65535) &&
             !hero.box?.(
               ox + (T.bx[b + i] * S) / 65535,
@@ -875,7 +879,11 @@ if (self.name !== 'static')
                 P.push([x, y]);
                 flat.push(x, y);
               }
-              if (!r) modelled = hero.ring(P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]), T.pk[pi] & 15);
+              if (!r)
+                modelled = hero.ring(
+                  P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]),
+                  T.pk[pi] & 15,
+                );
               let u = 0;
               for (let j = 0; j < m; j++) {
                 const a = P[j],

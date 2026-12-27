@@ -40,7 +40,8 @@ export const M = {
   stain: 44, // what has dripped, been spilt or been trodden in: u, v -1..1 across the patch
   water: 45,
   bush: 46, // the inside of a clipped bush or a crown: leaf upon leaf, holes along its outline
-  crown: 47, // the same with larger leaves, for trees // a puddle, the same way
+  crown: 47, // the same with larger leaves, for trees
+  net: 56, // 4 cm mesh, seen through
 };
 // What can hang loose: a corner of one of these that has been given some play (hang()) is packed as material FREE + its place in this list
 export const FREE = 48,

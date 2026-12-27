@@ -11,6 +11,7 @@ import { bench, flag, lampPost, nagaStair, pot, tung } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
 import { lotus, square, step } from '../kit/outline.js';
+import { STEPS } from './place.js';
 export { place } from './place.js';
 const { sin, cos, max, min, round, hypot, atan2, abs, PI } = Math;
 const RIVER = -7.95;
@@ -220,18 +221,31 @@ function lookout(g) {
   });
   g.pop();
 }
-/** steps cut into a slope along points [x, z] */
+/** a stair of concrete lying on a slope along points [x, z], w wide: as many steps as the climb asks for, never lower than the ground at its edges */
 function climb(P, g, line, w) {
-  g.ink('concrete', 0xa89e8c, { age: 0.6 });
+  const T = [[...line[0], 0]]; // points 0.3 m apart: x, z, height
   for (let i = 0; i + 1 < line.length; i++) {
-    const [a, b] = [line[i], line[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / (g.fine ? 0.45 : 3))), u = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // prettier-ignore
-    for (let k = 0; k < n; k++) {
-      const p = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], q = [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]; // prettier-ignore
-      const y = max(P.ground(...p), P.ground(...q)) + 0.08, low = min(P.ground(...p), P.ground(...q)) - 0.1, up = P.ground(...q) >= P.ground(...p); // prettier-ignore
-      const at = (c, s, h) => [c[0] + (u[0] * s * w) / 2, h, c[1] + (u[1] * s * w) / 2], f = up ? p : q, e = up ? 1 : -1; // prettier-ignore
-      g.quad(at(p, 1, y), at(q, 1, y), at(q, -1, y), at(p, -1, y));
-      if (g.fine) g.quad(at(f, -e, low), at(f, e, low), at(f, e, y), at(f, -e, y));
+    const [a, b] = [line[i], line[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 0.3); // prettier-ignore
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n, u = [(-(b[1] - a[1]) / l) * w * 0.5, ((b[0] - a[0]) / l) * w * 0.5]; // prettier-ignore
+      T[T.length - (i || k ? 0 : 1)] = [x, z, max(P.ground(x, z), P.ground(x + u[0], z + u[1]), P.ground(x - u[0], z - u[1])), u];
     }
+  }
+  g.ink('concrete', 0xa89e8c, { age: 0.6 });
+  // a step ends where the ground has risen or fallen by a riser, or after 1.5 m
+  const rise = g.fine ? 0.17 : 0.6;
+  const at = (q, s, h) => [q[0] + q[3][0] * s, h, q[1] + q[3][1] * s];
+  let from = 0, last = null; // prettier-ignore
+  for (let i = 1; i < T.length; i++) {
+    if (i < T.length - 1 && abs(T[i][2] - T[from][2]) < rise && i - from < (g.fine ? 5 : 20)) continue;
+    const a = T[from], b = T[i], y = max(a[2], b[2]) + 0.2, low = min(a[2], b[2]) - 1; // prettier-ignore
+    g.quad(at(a, 1, y), at(b, 1, y), at(b, -1, y), at(a, -1, y));
+    g.quad(at(a, 1, low), at(b, 1, low), at(b, 1, y), at(a, 1, y));
+    g.quad(at(b, -1, low), at(a, -1, low), at(a, -1, y), at(b, -1, y));
+    const p = last ?? y - 1.2;
+    if (y > p) g.quad(at(a, -1, p), at(a, 1, p), at(a, 1, y), at(a, -1, y));
+    else if (y < p) g.quad(at(a, 1, y), at(a, -1, y), at(a, -1, p), at(a, 1, p));
+    [from, last] = [i, y];
   }
 }
 
@@ -283,8 +297,7 @@ export function build(P) {
     g.at(29, 40, -130, -13, 1, ruins); // to the river, where the sun rises
   });
   P.part('stairs on the hill', { near: 160 }, (g) => {
-    climb(P, g, [[-57.7, -153.2], [-56.7, -121.3], [-40.5, -109.4], [-24.6, -121], [14, -118.6]], 2.2); // prettier-ignore
-    climb(P, g, [[46.8, -133.8], [75.9, -163.7], [90, -174], [108, -184]], 2.2); // prettier-ignore
+    for (const line of STEPS) climb(P, g, line, 2.2);
   });
 
   // ---- boats: some lie at the stages, two go out to where the rivers meet and back ----

@@ -1,17 +1,18 @@
 // The black tangle overhead: power lines on the crossarms and thick sagging bundles of telephone, fibre and television cable below them,
-// strung from pole to pole along the side streets. One draw call; strands are laid afresh around the eye as it moves.
+// strung from pole to pole along the side streets. Three draw calls; strands are laid afresh around the eye as it moves.
 //   run(key, points, seed, weight, how)   add a line of poles: points [[x, y, ground height, lean x, lean y], ...] in plan metres, the road on
 //       their right; lean: metres a metre, may be left out. key groups runs so that drop(key) can remove them
 //       how: 'thick' the poles of hero/furniture.js | 'town', 'open', 'low': those of th/roadside/models/posts.js: in town, on the open road, in villages
 import * as THREE from 'three';
-import { alt, mat, scene } from '../engine.js';
+import { alt, camera, mat, scene, Q } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { O, frameFor } from '../land/frame.js';
 import { COMMON } from '../shade/common.js';
 import { LAMPLIGHT } from '../shade/ground.js';
-import { lampUniforms, small } from '../hero/ground.js';
+import { lampUniforms } from '../hero/ground.js';
 const SEG = 10,
-  MAX = 5200;
+  MAX = 5200,
+  FEW = 1500; // on phones: 30,000 triangles
 const VS = `
 attribute vec2 position2;
 attribute vec4 iA, iB;  // ends: xyz; how far it hangs (iA.w), how thick (iB.w)
@@ -20,6 +21,7 @@ uniform vec3 uCam;
 uniform float uTime, uPxl;
 varying vec3 vP;
 varying vec3 vK;
+varying float vX;
 void main() {
   float t = position2.x, h = fract(iS * 7.31);
   vec3 p = mix(iA.xyz, iB.xyz, t), dir = normalize(iB.xyz - iA.xyz + vec3(0., (t * 8. - 4.) * iA.w, 0.));
@@ -32,26 +34,62 @@ void main() {
   vec3 v = uCam - p;
   float d = length(v), px = d * uPxl, r = iB.w;
   vec3 n = normalize(cross(dir, v / d) + 1e-5);
-  float w = max(r, px * .6);
+  // as wide as it is and a dot more on either side, over which it fades
+  float w = r + px;
   p += n * position2.y * w;
   vP = p;
-  vK = vec3(position2.y, r / w, h);
+  vK = vec3(position2.y * w, r, h);
+  vX = px;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }
 `;
-const FS =
+// A strand thinner than a dot of the picture becomes pale; it never falls into dots of its own.
+// The sky is painted later, by the fog, onto every dot where nothing has written its depth, and what stands there is added to it. So a strand before
+// the sky gives what it changes: its own colour less the sky's. PART: 0 what covers a dot whole, with its depth, near by | 1 before the sky | 2 the rest
+// | 3 the only one on phones: some dots of a thin strand, others in the next picture, which the antialiasing adds up
+const FS = (part) =>
   LAMPLIGHT +
   `
 varying vec3 vP;
-varying vec3 vK;
+varying vec3 vK;  // metres from its middle, half as thick as it is, a number of its own
+varying float vX;  // metres to a dot of the picture
 void main() {
-  if (vK.y < fract(ign() + vK.z)) discard;
+  float cover = min(1., 2. * vK.y / (vK.y + vX)) * clamp((vK.y + vX - abs(vK.x)) / (vX + min(vX, vK.y)), 0., 1.);
+#if ${part} == 0
+  if (cover < .98) discard;
+  cover = 1.;
+#elif ${part} == 3
+  if (cover < ign() * .98 + .01) discard;
+  cover = 1.;
+#endif
+  float k = clamp(vK.x / vK.y, -1., 1.);
   vec3 V = normalize(uCam - vP);
-  vec3 N = normalize(V + vec3(0., 1., 0.) * vK.x * .6 + cross(V, vec3(0., 1., 0.)) * vK.x * .5);
+  vec3 N = normalize(V + vec3(0., 1., 0.) * k * .6 + cross(V, vec3(0., 1., 0.)) * k * .5);
   vec3 a = vK.z > .93 ? vec3(.30, .14, .03) : vK.z > .86 ? vec3(.05, .07, .16) : vec3(.016, .016, .018);
-  gl_FragColor = vec4(lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7, 1.);
+  vec3 c = lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7;
+#if ${part} == 1
+  c -= textureLod(tSky, skyUv(normalize(vec3(-V.x, max(-V.y, .004), -V.z))), 0.).rgb;
+  gl_FragDepth = 1.;
+#endif
+  gl_FragColor = vec4(c, cover);
 }
 `;
+const OVER = {
+    ...{ side: 2, transparent: true, depthWrite: false, blending: THREE.CustomBlending },
+    ...{
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    },
+  },
+  BIT = { stencilWrite: true, stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }, // says: the sky was here
+  PARTS = [
+    { side: 2 },
+    { ...OVER, ...BIT, depthFunc: THREE.EqualDepth, stencilZPass: THREE.ReplaceStencilOp },
+    { ...OVER, ...BIT, stencilFunc: THREE.NotEqualStencilFunc },
+    { side: 2 },
+  ];
 export const sets = new Map(), // key -> spans, STEP numbers each: ax, ay, ah, bx, by, bh, seed, weight, lean of a and of b, how
   STEP = 13,
   HOW = ['thick', 'town', 'open', 'low'];
@@ -85,7 +123,8 @@ export function service(key, a, b) {
   list(key).push(...a.slice(0, 3), ...b.slice(0, 3), (Math.abs(a[0] * 3.1 + b[1] * 7.7) * 0.37) % 1, -1, 0, 0, 0, 0, 0);
 }
 export const drop = (key) => sets.delete(key) && (at = null);
-let mesh = null,
+let parts = null,
+  near = null, // the geometry of the nearest
   buf,
   at = null;
 const pxl = { value: 0.001 };
@@ -103,35 +142,47 @@ function start() {
   g.setAttribute('iS', new THREE.InterleavedBufferAttribute(buf, 1, 8));
   g.instanceCount = 0;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 700);
-  mesh = new THREE.Mesh(g, mat(VS, COMMON + FS, { ...lampUniforms, uPxl: pxl }, { side: 2 }));
-  mesh.matrixAutoUpdate = false;
-  mesh.renderOrder = 1;
-  mesh.onBeforeRender = (r, sc, cam) =>
-    (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
-  scene.add(mesh);
+  near = g.clone();
+  for (const k in g.attributes) near.setAttribute(k, g.attributes[k]);
+  camera.layers.enable(2);
+  parts = PARTS.map((o, i) => {
+    const m = new THREE.Mesh(i % 3 ? g : near, mat(VS, COMMON + FS(i), { ...lampUniforms, uPxl: pxl }, o));
+    m.name = 'road cables ' + i;
+    m.matrixAutoUpdate = false;
+    m.renderOrder = i % 3 ? 3.5 + i * 0.01 : 1; // after the sea
+    if (i === 1) m.layers.set(2); // a mirror does not look at this layer: it has no sky
+    m.onBeforeRender = (r, sc, cam) =>
+      (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
+    scene.add(m);
+    return m;
+  });
 }
 export function update(eye) {
   if (!sets.size) return;
-  if (!mesh) start();
-  const R = small() ? 260 : 460;
+  if (!parts) start();
+  const phone = Q.near < 2000,
+    R = phone ? 260 : 460;
   if (at && Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z) < 14) return;
   at = (at || new THREE.Vector3()).copy(eye);
-  mesh.visible = alt() < R + 100;
-  if (!mesh.visible) return;
-  const near = [];
+  const seen = alt() < R + 100;
+  parts.forEach((m, i) => (m.visible = seen && phone === (i === 3)));
+  if (!seen) return;
+  const spans = [],
+    whole = 0.05 / pxl.value + 25; // as far as the thickest covers a dot, and half a span
+  let first = 0;
   for (const o of sets.values()) {
     const x = O.x - o.frame[0] + eye.x, // the eye as these spans see it
       z = O.z - o.frame[1] + eye.z;
     for (let i = 0; i < o.length; i += STEP) {
       const d = Math.hypot((o[i] + o[i + 3]) / 2 - x, -(o[i + 1] + o[i + 4]) / 2 - z, eye.y - 8 - (o[i + 2] + o[i + 5]) / 2);
-      if (d < R) near.push([d, o, i]);
+      if (d < R) spans.push([d, o, i]);
     }
   }
-  near.sort((a, b) => a[0] - b[0]);
+  spans.sort((a, b) => a[0] - b[0]);
   const a = buf.array;
   let n = 0;
   const put = (ax, ay, ah, bx, by, bh, sag, r, s) => {
-    if (n >= MAX) return;
+    if (n >= (phone ? FEW : MAX)) return;
     const k = n++ * 9;
     a[k] = ax;
     a[k + 1] = ah;
@@ -143,7 +194,9 @@ export function update(eye) {
     a[k + 7] = r;
     a[k + 8] = s;
   };
-  for (const [d, o, i] of near) {
+  for (const [d, o, i] of spans) {
+    if (d < whole) first = -1;
+    else if (first < 0) first = n;
     const [ax0, ay0, ah, bx0, by0, bh, seed, weight, au, av, bu, bv, how] = o.slice(i, i + STEP),
       dx = o.frame[0] - O.x,
       dy = O.z - o.frame[1],
@@ -178,15 +231,15 @@ export function update(eye) {
       for (const w of d < 300 ? [-1.05, -0.4, 0.4, 1.05] : [-0.4, 1.05]) line(how ? 10.8 : 10.55, w, 0.45 * k * k + 0.1, 0.011);
     if (how > 1) {
       // on spools one above the other, and a telephone line or two below
-      const [spool, phone] = how > 2 ? [7.2, 6.27] : [8.5, 6.83];
+      const [spool, wire] = how > 2 ? [7.2, 6.27] : [8.5, 6.83];
       if (d < 340) for (let j = 0; j < 4; j++) line(spool + j * 0.2, 0.17, 0.35 * k * k + 0.12 + r() * 0.08, 0.009);
-      line(phone, 0.22, 0.6 * k * k + 0.15, 0.013);
-      if (d < 200) line(phone + 0.05, 0.2, 0.75 * k * k + 0.2, 0.009);
+      line(wire, 0.22, 0.6 * k * k + 0.15, 0.013);
+      if (d < 200) line(wire + 0.05, 0.2, 0.75 * k * k + 0.2, 0.009);
       continue;
     }
     if (d < 340) for (const w of [-0.35, 0.1, 0.55, 0.9]) line(how ? 9.6 : 9.5, w, 0.6 * k * k + 0.15, 0.012);
     // the bundle itself: a few fat trunks, then loose strands that hang lower the later they were added
-    const m = Math.round((d < 110 ? 22 : d < 220 ? 12 : 6) * Math.max(0.35, weight));
+    const m = Math.round((d < 110 ? 22 : d < 220 ? 12 : 6) * Math.max(0.35, weight) * (phone ? 0.5 : 1));
     line(8.1, 0.34, 0.75 * k, 0.05);
     line(8.35, 0.32, 0.65 * k, 0.035);
     line(7.85, 0.3, 0.95 * k, 0.03);
@@ -216,8 +269,9 @@ export function update(eye) {
         put(ax + nx * 0.24, ay + ny * 0.24, ah + 8, ax + nx * 0.3, ay + ny * 0.3, ah + 3.2 + r() * 2, 0.02, 0.009, r());
     }
   }
-  mesh.geometry.instanceCount = n;
-  mesh.geometry.boundingSphere.center.copy(eye);
+  near.instanceCount = first < 0 || phone ? n : first;
+  parts[1].geometry.instanceCount = n;
+  for (const m of parts) m.geometry.boundingSphere.center.copy(eye);
   buf.clearUpdateRanges();
   buf.addUpdateRange(0, n * 9);
   buf.needsUpdate = true;

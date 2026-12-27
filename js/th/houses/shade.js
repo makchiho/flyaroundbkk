@@ -187,8 +187,13 @@ void main() {
     float nw = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .05)) * 1.7 + s * 31.), pt = step(nw, .20 * smoothstep(60., 200., vD.y)) * (1. - smoothstep(60., 105., d));
     a = mix(a, r < .4 ? vec3(.50, .51, .51) : r < .62 ? vec3(.12, .24, .37) : r < .8 ? vec3(.15, .29, .21) : vec3(.33, .12, .08), pt * .88);
     a = mix(a, vec3(.56, .57, .57), step(.96, r) * .7);
-    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255. * (1. - .75 * pt);
-    a = mix(a, vec3(.235, .105, .05) * (.55 + .9 * n1.b), ru);
+    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ym = fract(q.y / 2.4 + h11(sh + s) * .05) * 2.4,
+      // how old this sheet is: one in seven new, one in ten eaten through; rust begins at its lower edge and under the lap of the next
+      ag = fract(r * 7.13 + nw * 3.7), old = ag < .14 ? -.30 : ag > .9 ? .24 : (ag - .5) * .30,
+      rt = run * .5 + n1.g * .18 + n1.b * .16 + .10 + old + (.20 * exp(-ym / (.08 + .4 * run)) + .13 * exp(-(2.4 - ym) / (.05 + .5 * n1.b))) * step(.14, ag),
+      ru = smoothstep(.50, .72, rt) * vD.y / 255. * (1. - .75 * pt);
+    a *= mix(vec3(1.), vec3(.82, .68, .55), smoothstep(.34, .54, rt) * (1. - pt) * vD.y / 255.);  // the stain that goes ahead of it
+    a = mix(a, mix(vec3(.31, .145, .06), vec3(.17, .070, .034), smoothstep(.60, .86, rt)) * (.55 + .9 * n1.b), ru);
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
     a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .05, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
@@ -275,9 +280,9 @@ void main() {
     lf = length(f * vec2(1., vD.z > .5 ? 5. : 2.3));
     if (lf > .49 || ed > 1. - .35 * h21(i)) discard;
     a *= (.45 + 1.05 * h21(i + 3.)) * (.6 + .7 * q.y);
-    N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .2);
+    N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .7);  // never turned away from the eye: at the edge of view leaves shone white
     e = a * vec3(1.1, 1.2, .4) * uSunCol * .07 * step(0., uSun.y) * sky;
-    ro = .55;
+    ro = .75;
   }
   if (m == ${M.goods}) {
     a = goodsAt(vD.xy, fract(q), gx, gy) * a;

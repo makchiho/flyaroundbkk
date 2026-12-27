@@ -2,7 +2,7 @@
 // in two sheets round the eye: about 1 m a dot and 1 km wide, about 5 m a dot and 5 km wide).
 //
 //   vec4 cutAt(vec2 xz, float h)   h: height of the land there. x the finished height, y how much of it is the road's doing (1 on the road,
-//                                  falling to 0 down the bank), z what the road is made of (0 none, .5 earth, 1 asphalt), w 1 under a house
+//                                  falling to 0 down the bank), z light of its lamps: 1 on asphalt that has some, 0 from 16 m beside it, w 1 under a house
 import { four } from '../land/index.js';
 export const cut = {
   tCutA: { value: null },
@@ -20,4 +20,5 @@ vec4 cutAt(vec2 xz, float h) {
   if (m < .5 && uCut[0].w > .5) c = mix(textureLod(tCutA, a, 0.), c, smoothstep(.46, .5, m));
   return vec4(h + c.x * c.y, c.yzw);
 }
+float lampSpill(vec2 p) { return cutAt(p, 0.).z; }
 `;

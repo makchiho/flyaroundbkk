@@ -8,7 +8,12 @@ export function start({ walk, drive, fly, anywhere, goOn, can }) {
       const b = el('button', { type: 'button' });
       b.dataset.t = word;
       b.textContent = t(word);
-      b.onclick = () => (b.blur(), f());
+      b.onclick = () => {
+        b.blur();
+        for (const o of box.querySelectorAll('button')) o.classList.toggle('chosen', o === b);
+        // on the way there; afterwards they are all alike again, for whoever comes back to the view from above
+        Promise.resolve(f()).finally(() => setTimeout(() => b.classList.remove('chosen'), 1500));
+      };
       box.append(b);
       return b;
     };

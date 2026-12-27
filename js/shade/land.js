@@ -17,6 +17,8 @@ uniform vec4 uLook;  // eye x and z, its height above the ground, how fine (K of
 uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 9600: patterns are counted from there
 varying vec3 vP;
 varying vec2 vQ;
+uniform vec3 uNear;  // a place at most 240 m from the eye, a multiple of 480 m in the country, at a height near the eye's
+varying vec3 vR;     // from there: in numbers this small a dot close to the eye is still many steps wide
 void main() {
   float cell = iP.z / 32.;
   vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
@@ -28,6 +30,8 @@ void main() {
   // cut into the slope for a road, or banked up under it; a hand below the asphalt, which lies there on its own
   vec4 c = cutAt(p, landH(p));
   vP = vec3(p.x, c.x - .12 * c.y * c.y, p.y);
+  vR.xz = (iP.xy - uNear.xz) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
+  vR.y = vP.y - uNear.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -53,10 +57,14 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): its middle, half its side, 1 when it is there
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
+uniform vec3 uNear;
+uniform vec2 uCorner;
+varying vec3 vR;
 varying vec2 vQ;
 // where weed grows on the bed of the sea: whole stretches have none
 float meadow(vec2 xz) {
@@ -95,6 +103,7 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
 }
 void main() {
   if (oldSide(vP.xz)) discard;
+  if (uRock.w > 0. && max(abs(vP.x - uRock.x), abs(vP.z - uRock.y)) < uRock.z) discard;
   if (vP.y < -1.7 && uCam.y > -1.5) {
     // the bed of the Gulf or a river, seen at a flat angle through the water of Bangkok before it (1.6 m below the streets): that hides it
     vec2 thru = mix(uCam.xz, vP.xz, (uCam.y + 1.6) / (uCam.y - vP.y)), in_ = min(thru - uOld.xy, uOld.zw - thru);
@@ -105,8 +114,8 @@ void main() {
     float wet = groundKind(vP.xz);
     if (vP.y < -.2 || wet == 9. || wet == 24.) discard;  // a river of Bangkok's, which this would cover
   }
-  vec2 gx = dFdx(vQ), gy = dFdy(vQ);
-  vec3 sx = dFdx(vP), sy = dFdy(vP);
+  vec3 sx = dFdx(vR), sy = dFdy(vR);
+  vec2 gx = sx.xz, gy = sy.xz, qn = vR.xz;  // qn: for patterns that repeat in 480 m
   float d = length(uCam - vP), px = max(length(gx), length(gy));
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
   vec4 way_ = cutAt(vP.xz, 0.);
@@ -181,7 +190,7 @@ void main() {
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
   if (near > 0.) {
     float lp = log2(max(px, 1e-4) * 512.);
-    vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
+    vec4 n1 = textureLod(tNoise, qn / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, qn / 7.5, max(lp - 2.9, 0.));
     float again = smoothstep(45., 170., d);  // from afar one sees that small patterns repeat
     n2 = mix(n2, vec4(.5), again * .85);
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
@@ -194,14 +203,14 @@ void main() {
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
-    vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
-    vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
+    vec4 A = soilTex(S.a, qn, 1. / 2.4, gx, gy), A2 = soilTex(S.a, qn.yx, 1. / 10., gx.yx, gy.yx);
+    vec4 B = soilTex(S.b, qn, 1. / 3.2, gx, gy);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
     vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55 * (1. - .8 * again)), cb = S.cb * B.rgb;
     a = mix(ca, cb, m);
-    H = mix(A.a, B.a, m) * .035;
+    H = mix(A.a, B.a, m) * .035 * mix(.3, 1., smoothstep(.0004, .004, px));  // (magnified, its dots would be walls)
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
@@ -212,7 +221,8 @@ void main() {
     H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
-    float row = dot(vec2(vQ.x, -vQ.y), vec2(-e.y, e.x));
+    vec2 o_ = uNear.xz - uCorner;
+    float row = dot(vec2(qn.x, -qn.y), vec2(-e.y, e.x)) + mod(dot(vec2(o_.x, -o_.y), vec2(-e.y, e.x)), 1.2);
     if (k == 4.) {
       float c = .5 + .5 * cos(row * 6.2831853 / 1.2 + (n2.r - .5) * 1.4);
       c = mix(c, .5, smoothstep(.12, .5, px));
@@ -243,7 +253,7 @@ void main() {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
       // twigs, leaves, bits of coral
       float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
-      vec4 g1 = textureLod(tNoise, vQ / 24., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, vQ.yx / 6., max(lp - 2.6, 0.));
+      vec4 g1 = textureLod(tNoise, rounded(qn / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, qn.yx / 6., max(lp - 2.6, 0.));
       H += (g1.a - .5) * .10 * dry * (1. - smoothstep(.05, .2, px));
       H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
       a *= mix(1., .90 + .22 * g1.a, dry);
@@ -268,7 +278,7 @@ void main() {
   wetness *= smoothstep(.86, .95, N.y);  // water lies level; the map has a paddy or two on a cliff
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
-    float lime = k == 13. ? 1. : smoothstep(.70, .52, N.y);
+    float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
@@ -276,8 +286,9 @@ void main() {
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
     vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
+    if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
     float tile = 1. - smoothstep(.08, .4, px);  // from afar one sees that the pattern repeats
-    c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .25 + .45 * tile);
+    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, (.25 + .45 * tile) * (1. - .55 * worn));
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
@@ -287,6 +298,7 @@ void main() {
     float g0 = mix(textureLod(tNoise, q.xy / vec2(240., 141.), max(lp - 7.4, 0.)).r, textureLod(tNoise, q.zy / vec2(240., 141.) + .7, max(lp - 7.4, 0.)).r, turn_);
     g1.b = mix(mix(g0, g1.b, .3), g1.b, tile);
     float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - mix(.5, w2.a, tile)) * .10 - .03) * (rock ? 1. : .8);
+    leaf *= 1. - worn;
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
@@ -348,6 +360,11 @@ void main() {
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
+  if (uNight > .02 && d < 2400.) {
+    // the lamps of a street light its verge as well (lampPool() in js/shade/road.js)
+    float spill = lampSpill(vP.xz);
+    c += a * vec3(1., .72, .45) * uNight * spill * mix(.55, 1., uHere.x) * (.55 + .9 * textureLod(tNoise, vQ / 96., 1.).g) * .36 * (1. - smoothstep(1600., 2400., d));
+  }
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
   if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))

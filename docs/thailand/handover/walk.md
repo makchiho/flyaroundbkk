@@ -82,7 +82,22 @@ With pictures:
   `bareLimb` in shade/tree.js: a limb at eye level goes where the leaves give way. Walls, houses and js/th/kit are not in it: there the camera comes nearer.
   `shots/walk-7.jpg` Yaowarat in the rain, `walk-8.jpg` hills by Pai (with the trees as they were before the new kinds): each pair with and without.
 - Tanks, plants and upright signs of js/mod/signs.js and the tanks of js/th/houses are solid; `walk-9.jpg`: the tank in Hat Yai, before, against and behind it.
-  Open: with less than about 1.2 m of room behind, the player still sinks out of the lower edge of the picture (its third and fifth picture).
+- With less than about 1.3 m of room behind, the camera rises at most half a metre and tilts down (`dip` in js/play/camera.js) so that the head stays in the
+  picture; from 9 degrees upwards the player's own look counts more and more, from 26 degrees on only that. `feel.mjs` counts it: head below the picture
+  16.6 % of a walk through narrow lanes before, 4.9 % now, and the samples of that rest were all looks upwards; .9 % and 0 in wider ones.
+- `walk-10.jpg`: the same rule with the new trees by Pai, with and without: a trunk (second pair) and undergrowth (fourth). A bare limb was not met there yet.
+- Boards overhead (landing, porch) no longer lift the camera on top of them while the player walks below; `walk-11.jpg`, under a teak house in Chiang Mai.
+- What the rule costs: with and without it in turn, software renderer, 640 x 360: medians 2 to 7 % apart, single frames scatter by a fifth and more.
+  On a real card or a phone it has not been measured.
+- Seen from inside a car in Yaowarat: people beside the windscreen stay whole and make way when it drives off. Nobody stood right before it.
+- Coming down from the air (js/play/descent.js): while the ground is on its way the picture stays in the free air where the flight was, or begins 70 m over a
+  place more than 400 m away; then it comes down behind the player on a curve tested against everything solid. Waiting goes by the clock on the wall,
+  not by steps of the game. `play.hover(x, z)`: the same before it is known on which street (the button "Walk" asks for one first).
+  Walls and floors were built for 2 ms a picture, however long a picture took: now a sixteenth of the time, and `solid.hurry` round a landing.
+  `node tools/dev/walk/landing.mjs` (FPS=1 too) checks each frame for being inside or passing through something; `firstwalk.cjs` is a visitor's first minute in
+  the browser: pressed over Siam, player there after 6.5 s and the picture behind them after 16.5 s, at a picture every 1.5 s; `walk-12.jpg`.
+- `pavement()` round Siam asks the measured ground for a kerb (the roads there are wider than the map's lines); elsewhere it avoids the strip between two
+  carriageways where the other side is better. Near Ratchadamnoen 25 of 414 places are still on such a strip and 28 on a roadway.
 - Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
   Only in the page: node play has no js/mods.js. 
 - `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
@@ -138,7 +153,7 @@ With pictures:
 
 ## The next steps
 1. The rest of the lanes with `mapdata`; then count again with lanes.mjs.
-2. The stairs of a teak house again once the gait is repaired; a house with a real upper floor (there is none yet).
+2. The stairs of a teak house: going up was looked at with the new gait and is good, going down not yet; a house with a real upper floor (there is none yet).
 3. In and out of a car seen from inside, and with a passer-by in the way.
 4. Plans for the sites of fault 4 and for every place in js/th.
 5. A vendor who looks up; the pigeons and dogs in a picture.

@@ -25,20 +25,21 @@ const home = v(new THREE.Vector3()), // where the scene lies in the country; z: 
   bare = () => [1, 2, 3, 4].includes(clock.date().month);
 const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
 export const stat = { trees: 0, cells: 0, crowns: 0 };
-// side of a square in units of the quadtree (2^n); distances [0 there, all there, still there, gone]
+// side of a square in units of the quadtree (2^n); crowns along it, 10 to 20 m apart (on phones 16); distances [0 there, all there, still there, gone]
 const RINGS = [
-    { n: 2, d: [330, 900, 1500, 2100] },
-    { n: 3, d: [1500, 2100, 3200, 4300] },
-    { n: 4, d: [3200, 4300, 6200, 8500] },
+    { n: 2, row: 16, d: [330, 900, 1500, 2100] },
+    { n: 3, row: 24, d: [1500, 2100, 3200, 4300] },
+    { n: 4, row: 32, d: [3200, 4300, 6200, 8500] },
   ],
   rings = [];
 export function init(ctx) {
   ({ E, ask, phone } = ctx);
   if (phone) far.value = 240;
   for (const r of RINGS) {
+    const row = phone ? 16 : r.row;
     const g = new THREE.InstancedBufferGeometry(),
       most = 420,
-      a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4, false, 256).setUsage(THREE.DynamicDrawUsage),
+      a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4, false, row * row).setUsage(THREE.DynamicDrawUsage),
       d = r.d.map((x) => (phone ? x * 0.55 : x));
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -48,7 +49,7 @@ export function init(ctx) {
     const m = E.mat(
         FOREST_VS,
         COMMON + TREE_FS,
-        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)) },
+        { ...ctx.own, ...U, uHome: home, uRing: v(new THREE.Vector4(...d)), uRow: v(row) },
         { side: 2 },
       ),
       o = new THREE.Mesh(g, m);
@@ -57,23 +58,70 @@ export function init(ctx) {
     o.frustumCulled = false;
     o.matrixAutoUpdate = false;
     E.scene.add(o);
-    rings.push({ ...r, d, g, a, o, most });
+    rings.push({ ...r, all: row * row, d, g, a, o, most });
   }
+}
+// Rooms that others ask for (hooks.room): no tree stands there. key -> spots, E N radius
+const rooms = new Map();
+const reach = (s, west, south) => {
+  for (let i = 0; i < s.length; i += 3) {
+    const dx = Math.max(west - s[i], 0, s[i] - west - CELL),
+      dy = Math.max(south - s[i + 1], 0, s[i + 1] - south - CELL);
+    if (dx * dx + dy * dy < s[i + 2] ** 2) return true;
+  }
+  return false;
+};
+hooks.room.push((key, spots) => {
+  const old = rooms.get(key);
+  if (spots) rooms.set(key, spots);
+  else rooms.delete(key);
+  // the squares that stand there are planted again; the old one stands until the new one comes
+  for (const [k, c] of cells) {
+    const [a, b] = k.split('_').map(Number),
+      at = [WEST + a * CELL, SOUTH + b * CELL];
+    if ((spots && reach(spots, ...at)) || (old && reach(old, ...at))) c.again = true;
+  }
+});
+// takes the trees out of a square for which there is no room
+function clear(r, west, south) {
+  const near = [];
+  for (const s of rooms.values())
+    if (reach(s, west, south))
+      for (let i = 0; i < s.length; i += 3)
+        near.push([((s[i] - west) / CELL) * 65535, ((s[i + 1] - south) / CELL) * 65535, (s[i + 2] / CELL) * 65535]);
+  if (!near.length) return r;
+  const sift = (t, y) => {
+      const at = [];
+      for (let i = 0; i < y.length; i++)
+        if (!near.some(([u, v, w]) => (t[i * 4] - u) ** 2 + (t[i * 4 + 1] - v) ** 2 < w * w)) at.push(i);
+      const T = new Uint16Array(at.length * 4);
+      at.forEach((i, j) => T.set(t.subarray(i * 4, i * 4 + 4), j * 4));
+      return [T, Float32Array.from(at, (i) => y[i])];
+    },
+    [t, yt] = sift(r.t, r.yt),
+    [show, ys] = sift(r.show, r.ys),
+    bins = new Uint32Array(257); // as byBins() in js/species.js counts them
+  for (let i = 0; i < yt.length; i++) bins[(t[i * 4 + 1] >> 12) * 16 + (t[i * 4] >> 12) + 1]++;
+  for (let i = 0; i < 256; i++) bins[i + 1] += bins[i];
+  return { n: yt.length, t, yt, show, ys, bins };
 }
 const take = (k, r) => {
   const c = cells.get(k);
   if (!c) return; // out of reach again
   // Not come, or planted on another ground than the one drawn here: once more after a while. No trees are better than trees in the air
   if (!r || astray(k, r)) {
-    cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
+    if (c.o) c.until = performance.now() + 4000;
+    else cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
     return;
   }
-  cells.set(k, { n: 0 });
+  if (c.o) drop(k, c);
+  const [a, b] = k.split('_').map(Number);
+  r = r.n ? clear(r, WEST + a * CELL, SOUTH + b * CELL) : r;
+  cells.set(k, { n: 0, again: c.again });
   if (!r.n) return;
-  const [a, b] = k.split('_').map(Number),
-    x = WEST + a * CELL - O.x,
+  const x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
-  cells.set(k, { n: r.n, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
+  cells.set(k, { n: r.n, again: c.again, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
   for (const f of hooks.wild) f('wild ' + k, { x: WEST + a * CELL, z: -(SOUTH + b * CELL), side: CELL, t: r.t, y: r.yt });
   E.shadowsDirty();
 };
@@ -84,7 +132,7 @@ function astray(k, r) {
   let off = 0,
     all = 0;
   for (let i = 0; i < r.n; i += Math.ceil(r.n / 12)) {
-    const x = WEST + ((a + r.t[i * 4] / 65535) * CELL) - O.x,
+    const x = WEST + (a + r.t[i * 4] / 65535) * CELL - O.x,
       z = -(SOUTH + (b + r.t[i * 4 + 1] / 65535) * CELL) - O.z;
     if (!land.ready(x, z)) continue;
     all++;
@@ -136,15 +184,18 @@ export function follow(eye, high) {
     for (let a = Math.floor((eE - r - WEST) / CELL); a <= (eE + r - WEST) / CELL; a++) {
       const d = gap(a, b);
       const c = cells.get(a + '_' + b);
-      if (d < least && (!c || c.until < now)) {
+      if (d < least && (!c || c.until < now || (c.again && !(c.until > now)))) {
         least = d;
         best = [a, b];
       }
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r)))
-      cells.set(k, { n: 0, fails: cells.get(k)?.fails });
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r))) {
+      const c = cells.get(k);
+      if (c?.o) Object.assign(c, { again: false, until: undefined });
+      else cells.set(k, { n: 0, fails: c?.fails });
+    }
   }
 }
 const span = [0, 0],
@@ -183,11 +234,11 @@ export function draw({ camera, high, sees }) {
     for (let i = 0; i < n; i++)
       r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
     if (n) need(FAR);
-    r.g.instanceCount = n * 256;
+    r.g.instanceCount = n * r.all;
     r.o.visible = n > 0 && U.tShotA.value !== null;
     r.a.clearUpdateRanges();
     r.a.addUpdateRange(0, n * 4);
     r.a.needsUpdate = true;
-    stat.crowns += n * 256;
+    stat.crowns += n * r.all;
   }
 }

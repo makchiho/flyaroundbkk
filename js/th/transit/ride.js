@@ -15,7 +15,12 @@ import { KINDS } from './lines.js';
 import { HEAD } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
-import { transit, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
+import * as journey from './journey.js';
+import { CABIN, FLOOR as CARPET } from './cabin.js';
+import { show } from './clouds.js';
+import { giveWay, look } from './aloft.js';
+import { emit } from './many.js';
+import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
   SAT = 0.7,
@@ -91,6 +96,101 @@ export function boat(v, no, way) {
     next: (q, t) => v.arrivals(q, t, 4).filter((a) => S.length < 3 || a.way === way).map((a) => ({ in: a.in, trip: () => boat(v, a.no, a.way) })), // prettier-ignore
   };
 }
+
+/** a flight from one airport to another, see journey.js */
+export function flight(a, b, no) {
+  const W = {},
+    id = `fly ${a.id}-${b.id}`,
+    side = -journey.turns(a, b); // in the axes of the plane: +1 right
+  let over = false;
+  return {
+    kind: 'plane',
+    key: `${id}:${no}:1`,
+    line: { id, stations: [], en: 'Flight', th: 'เที่ยวบิน' },
+    a,
+    b,
+    no,
+    way: 1,
+    side,
+    label: { en: 'Flight', th: 'เที่ยวบิน' },
+    to: b,
+    parts: [{ name: 'cabin', model: CABIN.cabin, at: 0, turned: false }],
+    when: (t) => journey.where(a, b, no, t, W),
+    place: (i, w, out) => Object.assign(out, w),
+    here: (w) => (w.stage === 'there' ? b : null),
+    ahead: () => [],
+    next: () => [],
+    beside: () => arrival(b),
+    // it stands: a moment to look out, then one is outside
+    roll() {
+      if (over || !(W.s > journey.TOTAL + 6)) return;
+      over = true;
+      doze(() => play.mode === 'aboard' && me.trip?.key === this.key && leave(), { en: `Welcome to ${b.en}`, th: `ยินดีต้อนรับสู่${b.th}` }); // prettier-ignore
+    },
+    end: () => leave(),
+  };
+}
+// where one stands after a flight: on the apron, beside the small aeroplanes that one can fly oneself
+function arrival(f) {
+  const c = (f.club ??= transit.club(f)),
+    r = f.runs[0],
+    E = c.E - r.uy * 9 - r.ux * 7,
+    N = c.N + r.ux * 9 - r.uy * 7,
+    x = E - O.x,
+    z = -N - O.z;
+  return { x, z, y: f.top(E, N) + 0.05, yaw: PI / 2 - Math.atan2(r.uy * 7 - r.ux * 9, r.ux * 7 + r.uy * 9) + PI / 2 };
+}
+const LOOK = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0, v: 0 };
+/** draws that flight as one sees it who sits in it; own: the player does */
+export function drawFlight(T, t, own) {
+  const p = poolFor('cabin', 0),
+    w = Object.assign(LOOK, T.when(t));
+  if (!p || !T.when(t)) return;
+  const [liv, seed] = look('j', T.no),
+    // the lamps of the cabin go out for the take-off and the landing, as everywhere after dark
+    flags =
+      (w.stage === 'over' || w.stage === 'there' ? 1 : 0) +
+      (own ? 4 : 0) +
+      8 +
+      (w.h < w.field.top(w.E, w.N) + 700 ? 2 : 0) +
+      (w.gear ? 0 : 32);
+  emit(p, w.E - O.x, w.h, -w.N - O.z, w.a, w.pitch, w.roll, liv, flags, seed, Math.round(w.flap * 100) + 1000 * Math.round(w.brake * 100), (t * 13) % 6.2832); // prettier-ignore
+}
+/** draws what the player flies in, and the clouds it goes through; once a frame */
+export function draw(eye, t) {
+  const T = me.trip?.kind === 'plane' ? me.trip : null,
+    w = T?.when(t);
+  if (!w) return (show(0, false, 0), giveWay(null));
+  const s = w.s,
+    f = s < journey.SWITCH ? T.a : T.b;
+  drawFlight(T, t, true);
+  giveWay(w.h - f.top(w.E, w.N) < 200 ? w : null);
+  show(journey.white(s), journey.over(s), T.b.top(...T.b.land.a) + journey.TOPS);
+}
+flights.push((E0, N0, r, t, f) => {
+  if (me.trip?.kind !== 'plane') return;
+  const w = me.trip.when(t);
+  if (w && hypot(w.E - E0, w.N - N0) < r) f('plane', me.trip.line, me.trip.no, 1, { ...w, kind: 'j' });
+});
+/** gets on the next flight there, at a window */
+export function fly(a, b) {
+  poolFor('cabin', 0);
+  doze(
+    () => {
+      const T = flight(a, b, journey.nextFrom(transit.time()));
+      aboard(T, { part: 0, seat: true, yaw: 0 });
+      T.when(hold(true));
+      camera.cut(PI / 2 - a.leave.dir + T.side * 1.22);
+    },
+    { en: `To ${b.en}`, th: `ไป${b.th}` },
+  );
+}
+/** the airport one is at, if flights leave from there */
+const airport = (x, z) => {
+  const E = x + O.x,
+    N = -(z + O.z);
+  return transit.fields?.find((f) => hypot(f.E - E, f.N - N) < 3500 && journey.serves(f)) ?? null;
+};
 
 // ---- where one is in there ----
 const me = {
@@ -298,10 +398,11 @@ function curtain(dark) {
   if (cloth) cloth.style.opacity = dark ? 1 : 0;
 }
 /** closes the eyes, does something, and opens them again when everything there has arrived */
-export function doze(then, words) {
+//   until: asked in every frame whether one may open them; after half a minute one does anyway
+export function doze(then, words, until = null) {
   if (asleep) return;
   curtain(true);
-  asleep = { t: 0, then, words };
+  asleep = { t: 0, then, words, until, at: performance.now() };
 }
 function dream(dt) {
   if (!asleep) return;
@@ -310,6 +411,11 @@ function dream(dt) {
     const f = asleep.then;
     asleep.then = null;
     f();
+  }
+  if (asleep.until && !asleep.then) {
+    if (performance.now() - asleep.at < 30000 && !asleep.until()) return; // files take their time, not that of the game
+    asleep.until = null;
+    asleep.t = 1;
   }
   const { x, z } = play.me;
   if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'aboard' || seats().length || !part().model.walk))) {
@@ -391,7 +497,7 @@ play.mode_('aboard', {
       const L = seats();
       if (L.length) {
         // by the window, facing the way it goes
-        const good = L.filter((q) => !q.bed && abs(q.hip[2]) > 0.9 && abs(q.hip[0]) < 6),
+        const good = L.filter((q) => !q.bed && abs(q.hip[2]) > 0.9 && abs(q.hip[0]) < 6 && !(q.hip[2] * T.side < 0)),
           f = T.kind === 'train' ? (part().turned ? -1 : 1) : 1,
           list = good.filter((q) => q.f === f);
         const from = list.length ? list : good.length ? good : L,
@@ -448,21 +554,22 @@ play.mode_('aboard', {
       heading = PI / 2 - at.a;
     if (outside) {
       const long = me.trip.back ?? (me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1));
-      return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5 }; // prettier-ignore
+      return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5, ...me.trip.outside }; // prettier-ignore
     }
     // at the window or in the door one leans out a little when one looks that way
     const off = view.yaw - heading,
       side = sin(off),
       to = eye[2] * side > 0 && abs(eye[2]) > 0.75 && abs(side) > 0.5 ? (abs(side) - 0.5) * 2 : 0;
     me.lean += (to - me.lean) * 0.12;
-    if (p.model.open || !s) eye[2] += Math.sign(eye[2] || 1) * me.lean * (s ? 0.18 : 0.12);
+    if (p.model.peep && s) eye[2] += Math.sign(eye[2]) * me.lean * p.model.peep;
+    else if (p.model.open || !s) eye[2] += Math.sign(eye[2] || 1) * me.lean * (s ? 0.18 : 0.12);
     // steps, the joints of the rails, the swell
     const go = min(1, abs(at.v) / 18),
       calm = view.calm ? 0 : 1;
     eye[1] +=
       calm *
       ((me.speed && !s ? 0.018 * sin(me.step * 8.4) : 0) + (me.trip.kind === 'train' ? 0.0035 * go * sin(at.v * me.t * 1.1) : 0));
-    return { at: world(eye[0], eye[1], eye[2]), eye: world(eye[0], eye[1], eye[2]), yaw: heading, speed: 0, back: 1, up: 0, fov: 62, view: 'inside', turned, swing: 0, roll: lean(at, off) }; // prettier-ignore
+    return { at: world(eye[0], eye[1], eye[2]), eye: world(eye[0], eye[1], eye[2]), yaw: heading, speed: 0, back: p.model.peep ? 6 : 1, clear: !!p.model.peep, up: 0, fov: 62, view: 'inside', turned, swing: 0, roll: lean(at, off) }; // prettier-ignore
   },
 });
 const turn = (a) => a - 2 * PI * Math.round(a / (2 * PI));
@@ -504,6 +611,8 @@ function offer() {
   if (!T || !now || asleep) return null;
   const p = part(),
     h = T.here(now);
+  if (T.kind === 'plane' && h) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
+  if (T.kind === 'plane' && me.seat) return null; // nothing in the picture; whoever wants to walk about just walks
   if (h || (T.kind === 'train' && stands(now.v))) {
     const near = me.seat ? null : doorsOf(p).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
     if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
@@ -538,6 +647,21 @@ play.use('transit', (m, reach) => {
     say: { en: `Get on: ${trip.label.en} to ${trip.to.en}`, th: `ขึ้น${trip.label.th} ไป${trip.to.th}` },
     go: () => aboard(q.trip, { part: q.part, x: q.x, z: q.z }),
   };
+});
+
+// at every gate one flight, always the same: whoever stands before it can get on
+play.use('gate', (m, reach) => {
+  if (!transit.ready || asleep || play.mode !== 'foot') return null;
+  const f = airport(m.x, m.z);
+  if (!f) return null;
+  const E = m.x + O.x,
+    N = -(m.z + O.z),
+    i = f.stands.findIndex((s) => hypot(s.at[0] - E, s.at[1] - N) < 26),
+    to = i < 0 ? [] : journey.flightsFrom(transit.fields, f);
+  if (!to.length) return null;
+  const b = to[i % to.length];
+  poolFor('cabin', 0);
+  return { id: 'fly', d: reach, en: 'Get on', th: 'ขึ้น', say: { en: `Gate ${i + 1}: flight to ${b.en}`, th: `ประตู ${i + 1} บินไป${b.th}` }, go: () => fly(f, b) }; // prettier-ignore
 });
 
 // ---- for the interface ----
@@ -597,6 +721,7 @@ function menu() {
       list = [];
     if (h) list.push({ label: { en: `Get off here: ${h.en}`, th: `ลงที่นี่ ${h.th}` }, use: () => leave() });
     list.push(me.seat ? { label: { en: 'Stand up', th: 'ลุกขึ้น' }, use: up } : { label: { en: 'Find a seat by the window', th: 'หาที่นั่งริมหน้าต่าง' }, use: () => (me.want = true) }); // prettier-ignore
+    list.push(...(T.naps ?? []));
     const A = T.ahead(t)
         .map((a) => a.station)
         .filter(Boolean),
@@ -606,8 +731,17 @@ function menu() {
     return list;
   }
   if (play.mode !== 'foot') return [];
-  const [s] = around(play.me.x, play.me.z, 350);
-  if (!s) return [];
+  const f = airport(play.me.x, play.me.z);
+  if (f) {
+    poolFor('cabin', 0); // so that it is there when one gets on
+    return journey
+      .flightsFrom(transit.fields, f)
+      .slice(0, 8)
+      .map((b) => ({ label: { en: `Fly to ${b.en}`, th: `บินไป${b.th}` }, use: () => fly(f, b) }));
+  }
+  const [s] = around(play.me.x, play.me.z, 350),
+    coaches = transit.tours?.().slice(0, s ? 5 : 11) ?? [];
+  if (!s) return coaches;
   const seen = new Set();
   return departures(s.id, 8)
     .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
@@ -615,9 +749,10 @@ function menu() {
     .map((q) => ({
       label: { en: `Do not wait: to ${q.to.en} at once`, th: `ไม่รอ ไป${q.to.th}เลย` },
       use: () => straight(q.p, q.d.way),
-    }));
+    }))
+    .concat(coaches);
 }
-Object.assign(transit, { board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
+Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
 export const update = (dt) => dream(dt);

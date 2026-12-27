@@ -21,6 +21,7 @@ export const NOTED = [
   'sunway',
   'sundays',
   'skin',
+  'smoke',
 ];
 /** is there a function in what a call was given? or something that the page's own code may change later (uniforms)? Then it cannot be sent */
 export const alive = (name, a) => (name === 'skin' ? !!a[0].uniforms || lively(a) : lively(a));
@@ -41,11 +42,16 @@ export class Paper {
     this.notes = []; // [call, arguments]
     this.live = 0; // calls that carry functions
     this.skins = 0; // which of those was the last skin
+    this.own = new Set([...Object.keys(this), 'own']);
   }
   // places ask for this to find out whether they are in a page: so there is something in build() that only the page sees
   get look() {
     this.live = Infinity;
     return undefined;
+  }
+  /** f(P) is for the page alone, and all of build() runs there then */
+  here() {
+    this.live = Infinity;
   }
   note(name, a) {
     if (!alive(name, a)) return void this.notes.push([name, a]);
@@ -55,7 +61,9 @@ export class Paper {
   /** all that the page has to know of the place, as plain data */
   told() {
     const plain = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
-    const { notes, live, skins } = this;
+    const { notes, skins } = this;
+    // what build() has written onto P (P.rides) may hold functions and may come after the last call that does: the page runs all of it
+    const live = Object.keys(this).some((k) => !this.own.has(k)) ? Infinity : this.live;
     return { parts: this.parts.map(plain), sets: this.sets.map(plain), notes, live, skins };
   }
   part(name, o, f) {

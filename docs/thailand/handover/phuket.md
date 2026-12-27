@@ -1,6 +1,6 @@
 # Handover: phuket
 
-Six places of Phuket, made by hand with the kit of `js/th/kit`. All six have been seen with materials and light on the test page (`view.html`
+Six sights of Phuket and three ordinary shores between them, made by hand with the kit of `js/th/kit`. The six have been seen with materials and light on the test page (`view.html`
 with `&land=1`). What was seen after its last change and what was not stands under "Seen and not seen".
 
 Read first: `docs/thailand/BRIEF.md`, `docs/thailand/places.md`, `js/th/README.md`.
@@ -24,9 +24,19 @@ Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, pole
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
+The shores between the sights: `js/th/kata/coast.js` furnishes any beach that looks west from two lines, the shore and the road behind it (umbrellas,
+mats, chairs, massage huts, scooters and boards for hire, petrol from bottles, stalls, trees, people); `kata/` and `karon/` (its southern 650 m) only
+call it. `tools/dev/phuket/shore.mjs` measures the shore line from the land. `js/th/rawai/`: the pier of 330 m, 31 long-tails, a promenade.
+`phuket-old-town/market.js`: 24 stands and about sixty people in Soi Romanee from 16:30 to 22:00 by the game's clock. In life the market is on Sundays
+and in Thalang Road; here it is every evening and in the lane beside it, as no road can be closed to cars by the hour yet. `vine.js` the bougainvillea.
+
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
-17 / 195 / 218, 18; big-buddha 18 / 176 / 283, 16; patong 24 / 227 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
-promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
+18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
+promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 483, Big Buddha 393, old town 454, Promthep 361, Sarasin 171, Rawai 136,
+Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
+Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
+
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
 ## How to look
@@ -53,7 +63,8 @@ which `view.html` does not find a place. Do not commit that file.
 ## Seen and not seen
 On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09, Thalang Road at 16:30, the great stair of
 the Big Buddha from its foot to the door of the hall, his terrace and court, Chalong through the gate into the yard,
-Sarasin from the deck to the pavilion.
+Sarasin from the deck to the pavilion. The market in Soi Romanee at 20:00, the beach of Karon at 17:30 and of Kata at 09:00, the promenade of Rawai
+at 08:00, its road and pier at 17:50, the three rooms in the chedi of Chalong at 10:00 and 19:30.
 On the test page with materials, light and the real land:
 - Old town: Thalang Road and Soi Romanee by day and in the rain, the covered way from three places.
 - Big Buddha: morning, evening, floodlit; the great stair from its foot.
@@ -63,9 +74,15 @@ On the test page with materials, light and the real land:
   degrees under the horizon (on the test page at `hour(18.591)`), in clear weather only.
 - Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
 
-Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum and the rooms of the chedi at Chalong
-with light; all six on a phone; the way from one place to the next.
-Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
+Seen in the whole game in the last round: a thatched restaurant, a drinks board and a neon sign of Patong at 20:00, its sand and Rawai's by day (nothing twice);
+at Promthep the full terrace, the minibuses, the western rocks from the water and the trail down the ridge at 17:30 to 18:15.
+Not seen: the lighthouse museum;
+anything on a phone; the second lamps of the great sala at Chalong; the lamps of the market stands since they were made dimmer.
+The bars of Patong were seen from inside at 21:00 with guests on their stools, Kata and Karon after the ordinary beach things were kept out, Promthep from the water.
+Promthep states its `level` (44.9): without it the zero followed the land, which had changed, and all rock hung 2.6 m over the sea. Its
+western shore has `outcrops()` (promthep/cliffs.js): the rock field of js/th/karst-field.js in a frame whose zero is the sea, cut along three joint planes. They
+are made on the spot (0.5 s in the worker), not taken from files. `RIDGE` in its place.js evens the back of the cape along the trail: the land has a wall there.
+The crowd's phones are held low, a raised one (`photo`) comes with `snap` (js/mod/people.js, by `people`): the place names it already, js/th/kit/place.js has to hand it on. Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.
 
@@ -108,7 +125,7 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
 ## The next steps
 1. Patong behind the first row: hotels and flats instead of sheds, with `houses`.
 2. Old town: the backs of the houses and the lanes between them; a morning market.
-3. Chalong: triangles with the eye in it (481k); the inside of the ordination hall.
+3. Chalong: the inside of the ordination hall.
 4. Promthep: the crowd thins out after the sun has gone, today it stands there all day.
 5. Sarasin: the shores at both ends, boats that go somewhere.
 6. Big Buddha: monkeys on the way up, monks at the morning round.

@@ -164,6 +164,12 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `rain.splash` goes on, -33 at 3 m, to 200 m
 - `rain.leaves` goes on, -33 at 3 m, to 200 m
 - `rain.roof` goes on, -27 at 3 m, to 200 m
+- `rain.plink` goes on, -34 at 3 m, to 200 m
+- `rain.roofs` goes on, -32 at 3 m, to 200 m
+- `rain.tile` goes on, -32 at 3 m, to 200 m
+- `rain.cloth` goes on, -33 at 3 m, to 200 m
+- `rain.car` goes on, -30 at 3 m, to 200 m
+- `rain.eaves` goes on, -37 at 3 m, to 200 m
 
 ## city
 - `city.wash` goes on, -37 at 3 m, to 200 m
@@ -288,6 +294,10 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## station
 - `station.announce` n 6, -24 at 7 m, to 190 m
 
+## mast
+- `mast.tune` n 3, -13 at 45 m, to 2300 m
+- `mast.murmur` n 6, -11 at 45 m, to 2300 m
+
 ## doors
 - `doors.slide` n 2, -32 at 3 m, to 40 m
 
@@ -330,6 +340,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## door
 - `door.car` n 4, -30 at 2 m, to 60 m
+
+## car
+- `car.wiper` n 2, -37 at 1 m, to 12 m
+
+## door
 - `door.van` n 3, -30 at 2 m, to 70 m
 - `door.house` n 4, -34 at 2 m, to 40 m
 

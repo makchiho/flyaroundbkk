@@ -2,6 +2,8 @@
 // over it: along the line of the shore, up over the edge and into the grass. Below it a line of foam; and far out in the west, for whoever
 // waits long enough, the green flash.
 import { M } from '../kit/mats.js';
+import { fielding } from '../karst-field.js';
+import { draw } from '../karst.js';
 import { rough } from './things.js';
 const { min, max, hypot, floor, round, abs } = Math;
 const mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; // prettier-ignore
@@ -87,6 +89,13 @@ export function cliff(g, y, sea, line, a, b) {
   };
   const seed = floor(a * 97) / 97;
   g.ink('rock', 0x84705a, { q: 0, age: 0.16, seed }).sheet(skin, n * [0.24, 1, 0.62][g.level], [10, 26, 16][g.level], { E: false, ao: (_, v) => 0.45 + 0.55 * ss(0, 0.4, v) }); // prettier-ignore
+  // the skin ends three metres down: a foot under it, to where no low water and no diver sees in beneath
+  g.ink('rock', 0x6a5c4c, { q: 0, age: 0.3, seed }).sheet(
+    (U, V) => { const [x, h, z] = skin(U, 0), { u, v } = side(round(U * n)); return [x - u * 1.2 * (1 - V), mix(sea - 9, h, V), z - v * 1.2 * (1 - V)]; }, // prettier-ignore
+    n * [0.24, 1, 0.62][g.level],
+    1,
+    { E: false },
+  );
   // foam: a ribbon round the foot; see SKIN
   if (g.level)
     g.solid(false)
@@ -106,6 +115,73 @@ export function cliff(g, y, sea, line, a, b) {
       ) // prettier-ignore
       .solid(true);
 }
+/** Outcrops of real rock along that line where it looks west, between them small coves: bodies for karst-field.js, their zero the sea */
+export function outcrops(line, seed = 1) {
+  const out = [];
+  // a: half its length along the shore, b: half its breadth, h: how high; k: its number
+  const block = ([X, Z], t, a, b, h, k, r, q) => ({
+    plan: Array.from({ length: 11 }, (_, j) => {
+      const w = (j / 11) * 2 * Math.PI, m = 0.78 + 0.5 * rough(k * 9.1 + j * 1.7, 4), u = a * m * Math.cos(w), v = b * m * Math.sin(w); // prettier-ignore
+      return [X + t[0] * u - t[1] * v, Z + t[1] * u + t[0] * v];
+    }),
+    h,
+    // it breaks along its beds, which all dip the same way, and along two sets of joints across them
+    planes: [
+      [[-0.34, 0.92, 0.2], 0, 0.78 + 0.14 * q],
+      [[-0.86, 0.22, 0.46], 0.62 + 0.2 * r, 0.5],
+      [[0.42, 0.16, 0.89], 0.6 + 0.3 * q, 0.5],
+      [[-0.42, 0.2, -0.89], 0.85 - 0.25 * q, 0.5],
+    ].map(([n, d, y]) => {
+      // d: where the cut lies, as a share of how far the rock reaches that way
+      const e = d * hypot(a * (n[0] * t[0] + n[2] * t[1]), b * (n[2] * t[0] - n[0] * t[1]));
+      return { at: [X + n[0] * e, h * y, Z + n[2] * e], n, r: 99 };
+    }),
+    foot: -4,
+    seed: 300 + k,
+    lean: 0.16,
+    notch: 0.7,
+    tide: 0.9,
+    rough: 1.5,
+    hollow: 0.1,
+    ledges: 1.5,
+    crags: 0,
+    drip: 0,
+    shoulder: 0.8,
+  });
+  for (let i = 12, k = seed; i < line.length - 12; k++) {
+    const r = rough(k * 5.7, 21), q = rough(k * 3.3, 8), big = 0.55 + 0.75 * r, a = 9.5 * big, b = 5.6 * (0.6 + 0.6 * q), h = 4 + 7.5 * r * (0.5 + 0.7 * q); // prettier-ignore
+    const p = line[i - 4], o = line[i + 4], l = hypot(o[0] - p[0], o[1] - p[1]) || 1, t = [(o[0] - p[0]) / l, (o[1] - p[1]) / l]; // prettier-ignore
+    if (line[i][0] < -128 && line[i][1] < 330) {
+      out.push(block(line[i], t, a, b, h, k, r, q));
+      // a smaller one that came down beside it, a little out in the water
+      const d = a * (1.02 + 0.3 * q),
+        c = 0.34 + 0.2 * q;
+      out.push(
+        block(
+          [line[i][0] + t[0] * d - 2.4 * r, line[i][1] + t[1] * d],
+          t,
+          a * c,
+          b * (c + 0.2),
+          h * (0.3 + 0.24 * r),
+          k + 50,
+          q,
+          r,
+        ),
+      );
+    }
+    i += round((a * 2 + 2 + 26 * rough(k * 2.9, 17) ** 2) / EVERY);
+  }
+  return out;
+}
+/** ... drawn, the sea at the height `sea` */
+export function* standing(g, sea, bodies) {
+  const c = [2.4, 0.8, 0.6][g.level], a = (x) => floor(x / c) * c; // prettier-ignore
+  for (const body of bodies) {
+    const F = yield* fielding(body), box = [a(F.box[0]), F.box[1], a(F.box[2]), a(F.box[3]) + c, F.box[4], a(F.box[5]) + c]; // prettier-ignore
+    g.at(0, sea, 0, 0, 1, (g) => draw(g, F, box, c, { unit: c, colour: 0x84705a, green: 0, age: 0.3 }));
+    yield;
+  }
+}
 /** Where stones have fallen from it: [x, y, z, size, seed], for boulder() */
 export function fallen(y, sea, line) {
   const out = [];
@@ -113,7 +189,7 @@ export function fallen(y, sea, line) {
     const r = rough(i * 7.3, 5), q = rough(i * 3.1, 9); // prettier-ignore
     if (r < 0.52) continue;
     const a = line[i - 3], b = line[i + 3], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], s = y(line[i][0] + u[0] * 8, line[i][1] + u[1] * 8) > sea ? 1 : -1, d = 3 + 9 * q; // prettier-ignore
-    out.push([line[i][0] - u[0] * s * d, sea - 0.35, line[i][1] - u[1] * s * d, 0.7 + 2.6 * q * q * r, i]);
+    out.push([line[i][0] - u[0] * s * d, sea - 1.1, line[i][1] - u[1] * s * d, 0.7 + 2.6 * q * q * r, i]);
   }
   return out;
 }
@@ -126,7 +202,7 @@ export const SKIN = {
     if (vX.y * 6. < .95 + (n1.g - .5) * 1.6 || smoothstep(26., 62., dist + (n1.r - .5) * 24.) < g0 * .98 + .01) discard;
     // grass holds on ledges, not on walls; it ends in tufts
     float tuft = (n1.g - .5) * .42 + (n2.b - .5) * .34 + (n3.g - .5) * .2;
-    if (up < .60 + tuft || vL.y < -39.4 + tuft * 9.) discard;
+    if (up < .60 + tuft || vL.y < -42. + tuft * 9.) discard;
     float dry = n1.b * .6 + n2.g * .4;
     alb *= mix(vec3(.72, .84, .62), vec3(1.16, 1.06, .92), smoothstep(.34, .64, dry));
   }

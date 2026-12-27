@@ -36,6 +36,9 @@ export function motor(S, p) {
     },
   };
 }
+// the wipers: k 0 on their way up, 1 on their way back; time: seconds of both together
+export const wipe = (k, time, inside) =>
+  sound?.play?.('car.wiper', { k, pitch: 1.4 / time, gain: inside ? 1 : 0.3, bus: 'own', vary: 0.02 });
 let hooting = null;
 export function horn(S, yes, p) {
   hooting?.stop?.(0.05);
