@@ -149,6 +149,12 @@ const PARTS = {
         await until(() => b.heard.some((h) => h[0] === 'say' && h[2] === 3), 'the phrase');
         a.net.bump(other(a, b), 2, -1);
         await until(() => b.heard.some((h) => h[0] === 'bump' && h[2] === 2 && h[3] === -1), 'the bump');
+        // leaning on somebody for five seconds, sixty times a second: told now and then, and nobody is thrown out for it
+        const pushes = () => b.heard.filter((h) => h[0] === 'bump').length,
+          before = pushes();
+        for (let k = 0; k < 300; k++) (a.net.bump(other(a, b), 0.2, 0.1), await sleep(16));
+        assert.equal(a.net.state, 'on', 'thrown out for leaning on somebody');
+        assert(pushes() - before > 4 && pushes() - before < 14, pushes() - before + ' pushes');
         a.net.play({ op: 0, game: 1, id: 77, n: 3, t: a.net.clock.now() + 5000, E: 500, N: 600, x: 42 });
         await until(() => b.heard.some((h) => h[0] === 'play' && h[2].id === 77 && h[2].x === 42 && Math.abs(h[2].t - b.net.clock.now() - 5000) < 500), 'the race'); // prettier-ignore
         part(b);

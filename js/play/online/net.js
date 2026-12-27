@@ -193,6 +193,7 @@ export class Net {
     if (l.slots[n] === o) l.slots[n] = undefined;
     if (o.lines.size) return;
     this.others.delete(o.tag);
+    this.shoves.delete(o);
     for (const x of this.others.values()) if (x.host === o) x.host = null;
     if (this.riding?.on === o) this.unseat();
     this.tell('leave', o);
@@ -339,14 +340,23 @@ export class Net {
   say = (n) => this.all(new Out().u8(M.SAY).u8(n));
   ask = (o, seat) => this.to(o, (n) => new Out().u8(M.ASK).u8(n).u8(seat));
   off = (o) => (o ? this.to(o, (n) => new Out().u8(M.OFF).u8(n)) : this.all(new Out().u8(M.OFF).u8(0)));
-  bump = (o, x, z) =>
-    this.to(o, (n) =>
-      new Out()
-        .u8(M.BUMP)
-        .u8(n)
-        .i8(x * 4)
-        .i8(z * 4),
-    );
+  // Two vehicles that lean on each other touch in every picture. The first push goes at once, what follows is added up and told now and then: a
+  // message for each would be more than the server lets anybody send (server/limits.js), and it would hang up in the middle of a race
+  shoves = new Map(); // Other -> what it has not been told yet
+  shoved = -1e9;
+  bump(o, x, z) {
+    const w = this.shoves.get(o) ?? [0, 0];
+    this.shoves.set(o, [w[0] + x, w[1] + z]);
+    this.shove(steady());
+  }
+  shove(t) {
+    if (!this.shoves.size || t - this.shoved < 600) return;
+    this.shoved = t;
+    const [o, [x, z]] = this.shoves.entries().next().value,
+      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4);
+    this.shoves.delete(o);
+    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)));
+  }
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
   block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
   visit = (o, w = 0) => this.to(o, (n) => new Out().u8(M.VISIT).u8(n).u8(w));
@@ -358,6 +368,7 @@ export class Net {
     const t = steady(),
       now = this.clock.now();
     this.me = me;
+    this.shove(t);
     if (!this.lines.size && t > this.retry) this.call();
     if (this.pings.length && t > this.pings[0]) {
       this.pings.shift();
