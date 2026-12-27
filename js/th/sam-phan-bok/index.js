@@ -1,7 +1,10 @@
 // Sam Phan Bok. The rock itself is no model: the land takes its shape from rock.js, and what stands here is only what people have brought. Car park,
 // eating places and the pool with a name after the open map; where sign, boats and stalls stand is guessed.
 import { shed, stall } from '../kit/houses.js';
+import { lampPost } from '../kit/parts.js';
 import { boat } from '../kit/town.js';
+import { boards } from '../lotus-lake/boards.js';
+import { line, LOW } from './boat.js';
 import { FIGURES, height, part, river, water } from './rock.js';
 import { place } from './place.js';
 export { place };
@@ -31,24 +34,54 @@ export function build(P) {
     g.at(-703, P.ground(-703, -304), -304, -45, 1, (g) => {
       g.ink('teak', 0x5a4030, { q: 1, age: 0.5 }).both((g) => g.box(2.1, -0.4, 0, 0.18, 3, 0.18));
       g.box(0, 1.25, 0, 4.0, 1.15, 0.1);
-      g.at(0, 0, 0.06, 0, 1, (g) =>
-        P.sign(g, ['สามพันโบก', 'SAM PHAN BOK'], 3.7, 1.0, { back: 0x4a3424, ink: 0xf2e6cc, y: 1.32 }),
-      );
+      g.at(0, 1.32, 0.06, 0, 1, (g) => P.sign(g, ['สามพันโบก', 'SAM PHAN BOK'], 3.7, 1.0, { back: 0x4a3424, ink: 0xf2e6cc }));
     }),
   );
+  // ---- after dark: a bulb under every parasol, posts on the way down, a lantern where the boats lie ----
+  for (const [x, z] of [[-716, -287], [-721, -292], [-726, -297], [-733, -276]]) P.lamp(x, P.ground(x, z) + 1.9, z, 0.45, 0xffd09a); // prettier-ignore
+  const posts = [[-745, -272], [-712, -300], [-694, -322]]; // prettier-ignore
+  P.part('lamp posts', { near: 90, close: 0 }, (g) => {
+    for (const [x, z] of posts) g.at(x, P.ground(x, z), z, 0, 1, (g) => lampPost(g, 3.4));
+    if (!low) return;
+    // a bamboo wedged into a crack, and an oil lamp on it
+    const x = LOW.out[0] - 0.9, z = LOW.out[1] + 0.3, y = height(x, z, true); // prettier-ignore
+    g.ink('bamboo', undefined, { age: 0.5 }).tube([[x, y - 0.1, z, 0.03], [x + 0.05, y + 1.2, z, 0.028], [x + 0.02, y + 2.1, z - 0.02, 0.022]], 7); // prettier-ignore
+    g.tube(
+      [
+        [x + 0.02, y + 2.0, z, 0.012],
+        [x + 0.36, y + 2.06, z, 0.012],
+      ],
+      5,
+    );
+    g.at(x + 0.34, y + 1.7, z, 0, 1, (g) => {
+      g.ink('metal', 0x6a2420, { age: 0.5 }).round([[0.075, 0], [0.08, 0.05], [0.04, 0.07]], 12).round([[0.05, 0.22], [0.07, 0.24], [0.03, 0.29], [0.02, 0.3]], 12); // prettier-ignore
+      g.ink('lamp', 0xffc070).round(
+        [
+          [0.04, 0.07],
+          [0.06, 0.12],
+          [0.045, 0.22],
+        ],
+        12,
+      );
+      g.ink('steel').both((g) => g.tube([[0.03, 0.02, 0, 0.005], [0.085, 0.12, 0, 0.005], [0.05, 0.27, 0, 0.005], [0, 0.36, 0, 0.005]], 4)); // prettier-ignore
+    });
+  });
+  for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3.4, z, 0.8);
+  if (low) P.lamp(LOW.out[0] - 0.9, height(...LOW.out, true) + 1.85, LOW.out[1] + 0.3, 0.7);
   // ---- the boats from upstream ----
   const y = river(), lie = [[0, 0, 62], [3.4, 2.4, 55], [-3.6, -1.6, 70]]; // prettier-ignore
   lie.forEach(([a, b, turn], i) =>
     P.moves(
       'boat ' + i,
-      { at: [LANDING[0] + a, y - 0.12, LANDING[1] + b], far: 500 },
-      (g) => boat(g, 11, { colour: HUES[i] }),
+      { at: [LANDING[0] + a, y - 0.02, LANDING[1] + b], far: 500 },
+      (g) => boards(boat(g, 11, { colour: HUES[i] }), 11),
       (o, t) => {
-        o.position.y = y - 0.12 + 0.02 * sin(t * 1.1 + i * 2);
+        o.position.y = y - 0.02 + 0.02 * sin(t * 1.1 + i * 2);
         o.rotation.set(0, ((turn + 1.2 * sin(t * 0.31 + i)) * PI) / 180, 0.02 * sin(t * 0.83 + i));
       },
     ),
   );
+  line(P, y, low);
   if (low) {
     // ---- people on the rock, each where there is room for two feet ----
     const near = (x, z, n, r, turn) => {
@@ -70,6 +103,7 @@ export function build(P) {
   spot('heart', 'The Heart', 'โบกหัวใจ', heart[0], heart[1], 5, 'Two holes side by side and the water between them has done the rest.', 'หลุมสองหลุมเคียงกัน แล้วสายน้ำก็แต่งต่อจนเป็นรูปหัวใจ'); // prettier-ignore
   spot('emerald', 'Emerald Pool', 'สระมรกต', 0, 0, 12, 'What the river leaves behind when it falls stays clear and green until the next rains. A stone turning in an eddy makes a hollow; the hollow keeps the stone, and flood after flood they grind on.', 'น้ำที่ค้างอยู่เมื่อแม่น้ำลดจะใสและเป็นสีเขียวจนถึงฝนหน้า ก้อนหินที่หมุนในวังน้ำวนขุดหินจนเป็นแอ่ง แล้วแอ่งก็กักก้อนหินนั้นไว้ขุดต่อทุกฤดูน้ำหลาก'); // prettier-ignore
   spot('narrows', 'The Mekong', 'แม่น้ำโขง', 60, -40, 14, 'In the rains the river fills its bed from bank to bank, half a kilometre and more. In the dry months it runs in this channel alone. The other side is Laos.', 'หน้าฝนแม่น้ำเต็มฝั่งกว้างกว่าครึ่งกิโลเมตร หน้าแล้งเหลือเพียงร่องน้ำนี้ ฝั่งตรงข้ามคือประเทศลาว'); // prettier-ignore
+  spot('landing', 'Boats up the river', 'ท่าเรือหางยาว', LOW.out[0], LOW.out[1], 6, 'A boat every few minutes. It follows the only water that is left in the dry months, some fifty to a hundred metres wide between walls of rock.', 'มีเรือออกทุกไม่กี่นาที แล่นไปตามร่องน้ำเดียวที่เหลือในหน้าแล้ง กว้างราวห้าสิบถึงหนึ่งร้อยเมตรระหว่างผาหิน'); // prettier-ignore
   P.sound('water', LANDING[0], 0.3, LANDING[1], { r: 60 });
   P.sound('birds', -190, 14, 90, { r: 120 });
 }
