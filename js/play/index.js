@@ -7,6 +7,7 @@
 //   play.enter('drive', { ride })  play.enter('map')  play.enter('fly')
 //   play.use(name, f)                       things one can use: f(me, reach) -> null or { id, en, th, d: metres, go() }, asked ten times a
 //                                           second; the nearest is offered as play.offer and go() is called when the player presses "use".
+//                                           of: which one it is, if there are several of the same name
 //                                           A shop, a food stall or a ticket gate is one call of this.
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
@@ -295,7 +296,7 @@ play.mode_('foot', {
     stand();
     if (i.view && !aloft) camera.swap();
     if (i.use) {
-      if (play.offer?.go && !going) play.offer.go();
+      if (play.offer?.go && !going) ((spent = true), play.offer.go());
       else if (body.mode === 'sit') walk.stand();
     }
     pose(dt);
@@ -439,6 +440,7 @@ play.use('vehicle', (me, reach) => {
   const [x, y, z] = v.door;
   return {
     id: 'in',
+    of: v.ride,
     ...(v.label || {}),
     astride: v.astride,
     busy: v.busy,
@@ -460,6 +462,30 @@ play.use('vehicle', (me, reach) => {
     },
   };
 });
+// A press of "use" that comes while the offer is gone for a moment (the ground made by hand arrives, one is set down anew) is kept for half a
+// second and goes to that same offer when it is back, never to another one
+const PATIENCE = 0.5;
+let spent = false, // this frame's press has done something
+  seen = null, // the last offer: { o, x, z, t: seconds since it was there }
+  held = null; // the press: { o, x, z, t }
+const same = (a, b) =>
+  a.id === b.id && a.en === b.en && a.who === b.who && a.of === b.of && (a.say?.en ?? a.say) === (b.say?.en ?? b.say);
+const beside = (q) => Math.hypot(play.me.x - q.x, play.me.z - q.z) < 3;
+function press(dt, use) {
+  if (spent || (seen && (seen.t += dt) > PATIENCE)) seen = null;
+  if (held && ((held.t += dt) > PATIENCE || play.mode !== 'foot' || going)) held = null;
+  if (use && !spent && seen && play.mode === 'foot' && !going && body.mode !== 'sit' && beside(seen)) held = { ...seen, t: 0 };
+  if (held) asked = 0;
+  offers(dt);
+  const o = play.offer;
+  if (!o?.go || play.mode !== 'foot') return;
+  if (held) {
+    const mine = same(o, held.o) && beside(held);
+    held = null; // what is offered instead is not what was meant
+    if (mine) return void ((seen = null), o.go());
+  }
+  seen = { o, x: play.me.x, z: play.me.z, t: 0 };
+}
 function offers(dt) {
   if ((asked -= dt) > 0) return;
   asked = 0.1;
@@ -545,14 +571,16 @@ export function update(dt) {
   whistle.box(near);
   solid.moving(near);
   if (!play.paused) {
-    const had = play.ride;
+    const had = play.ride,
+      use = play.input.use;
+    spent = false;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
     if (play.ride && play.ride !== had) {
       play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
       play.step(1 / 240);
     }
-    offers(dt);
+    press(dt, use);
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
@@ -769,7 +797,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, landed, late, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, late, waiting?.how.over, seen, held]) if (o) ((o.x += dx), (o.z += dz));
   if (late) ((late.from[0] += dx), (late.from[1] += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
