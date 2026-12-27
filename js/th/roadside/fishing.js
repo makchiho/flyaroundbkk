@@ -94,8 +94,7 @@ export function fishing(C, boxes) {
     if (kind !== 1 || L * W < 24 || L * W > 300) continue;
     const D = dice(C.ME + x, C.MN + y, 96),
       d = far(x, y);
-    // (in three steps: how far the sea is comes out a little different from every side one arrives, and what stands here must not)
-    if (d > REACH || !D.is(share * (d < REACH / 3 ? 1 : d < (2 * REACH) / 3 ? 0.75 : 0.4))) continue;
+    if (d > REACH || !D.is(share * Math.min(1, 1.25 - d / REACH))) continue;
     const T = trade(x, y),
       many = 1 + Math.floor(D() * 2.6),
       // the walls, those that look on the lane first
