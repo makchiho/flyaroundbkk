@@ -37,4 +37,10 @@ assert(Math.abs(north(T, 3) - 12) < 0.1 && T.bl[4] === 0);
 assert(T.bw[5] > 1000 && T.bw[5] < 1250 && north(T, 5) - T.bw[5] / 100 > 4.2, 'the hall keeps what lies beside the street');
 assert.deepEqual(aside(tile([[0, 9, 8, 12]], 5)), [0, 0], 'small lanes find their own way between the houses');
 assert.deepEqual(aside(tile([[0, 0, 8, 12]], 2, 4)), [0, 0], 'under a bridge there is room for houses');
+// the elevated stations of the city trains lie over the street on the map too; they are all Bangkok has of them, so they stay as they are
+T = tile([[0, 0, 150, 27]]);
+T.bk = Uint8Array.of(6);
+const was = [T.bx[0], T.by[0], T.bl[0], T.bw[0]];
+assert.deepEqual(aside(T), [0, 0]);
+assert.deepEqual([T.bx[0], T.by[0], T.bl[0], T.bw[0]], was, 'a station over the street stays');
 console.log('aside ok');
