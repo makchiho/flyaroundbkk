@@ -34,6 +34,7 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   blind = false, // and before the houses
   late = null, // { x, z, how, from: [x, z] }: put down where a place wants its visitors, but before it stood
   hero = null, // js/play/hero/index.js
+  dress = null, // puts the first clothes on, once
   mods = null,
   around = null, // js/play/around.js
   veil = 0,
@@ -161,6 +162,7 @@ play.walkTo = walkTo;
 // begun already, before the flight was left, it goes on from there and not from where the map would look on; to a place far off it begins anew
 let goal = null;
 function down(x, z) {
+  dress?.();
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(ctx.E.camera, x, z);
   goal = [x, z];
@@ -787,11 +789,17 @@ export async function init(c) {
   });
   import('./drive.js').then((d) => d.init(c));
   import('./sleep.js').then((s) => s.init(c));
+  play.on('mode', (m) => mine(m) && dress?.());
   import('./hero/index.js').then(
     async (h) => {
-      await import('./hud/who.js').then((w) => void w.dress(h)).catch(() => {}); // as one was last time
-      await h.init?.(c);
+      await h.init?.({ later: true });
       hero = play.hero = h;
+      // as one was last time. The body and its pictures are fetched when somebody comes down, not while they still look on from the air
+      dress = () => (
+        (dress = null),
+        import('./hud/who.js').then((w) => void w.dress(h)).catch(() => void h.look?.(h.OUTFITS?.[0].look))
+      );
+      if (mine(play.mode) || hover) dress();
     },
     () => {}, // not there yet: a passer-by stands in
   );

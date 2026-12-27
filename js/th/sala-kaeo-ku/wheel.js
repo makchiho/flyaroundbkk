@@ -114,17 +114,16 @@ export function* wheel(g) {
     .turn((DOOR * 180) / PI);
   door(g);
   g.pop();
-  yield;
-  if (!g.level) return;
-  for (let i = 0; i < LIFE.length; i++) {
-    const a = DOOR + 0.5 + ((2 * PI - 1) * i) / (LIFE.length - 1);
-    g.push()
-      .move(sin(a) * 12.3, 0.05, cos(a) * 12.3)
-      .turn((a * 180) / PI + 180);
-    slab(g, 2.5, 0.6, 1.7, 3);
-    g.move(0, 0.6, 0).size(1.3);
-    LIFE[i](g);
-    g.pop();
-    yield;
-  }
 }
+/** the stations of a life, one after the other round the wall: each a part of its own, so that only the nearest ones are finest */
+export const STATIONS = LIFE.map((make, i) => (g) => {
+  if (!g.level) return;
+  const a = DOOR + 0.5 + ((2 * PI - 1) * i) / (LIFE.length - 1);
+  g.push()
+    .move(sin(a) * 12.3, 0.05, cos(a) * 12.3)
+    .turn((a * 180) / PI + 180);
+  slab(g, 2.5, 0.6, 1.7, 3);
+  g.move(0, 0.6, 0).size(1.3);
+  make(g);
+  g.pop();
+});
