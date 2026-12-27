@@ -1,6 +1,6 @@
 # Handover: phuket
 
-Six places of Phuket, made by hand with the kit of `js/th/kit`. All six have been seen with materials and light on the test page (`view.html`
+Six sights of Phuket and three ordinary shores between them, made by hand with the kit of `js/th/kit`. The six have been seen with materials and light on the test page (`view.html`
 with `&land=1`). What was seen after its last change and what was not stands under "Seen and not seen".
 
 Read first: `docs/thailand/BRIEF.md`, `docs/thailand/places.md`, `js/th/README.md`.
@@ -24,9 +24,15 @@ Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, pole
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
+The shores between the sights: `js/th/kata/coast.js` furnishes any beach that looks west from two lines, the shore and the road behind it (umbrellas,
+mats, chairs, massage huts, scooters and boards for hire, petrol from bottles, stalls, trees, people); `kata/` and `karon/` (its southern 650 m) only
+call it. `tools/dev/phuket/shore.mjs` measures the shore line from the land. `js/th/rawai/`: the pier of 330 m, 31 long-tails, a promenade.
+`phuket-old-town/market.js`: 24 stands and about sixty people in Soi Romanee from 16:30 to 22:00 by the game's clock. In life the market is on Sundays
+and in Thalang Road; here it is every evening and in the lane beside it, as no road can be closed to cars by the hour yet. `vine.js` the bougainvillea.
+
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
-17 / 195 / 218, 18; big-buddha 18 / 176 / 283, 16; patong 24 / 227 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
-promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
+18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
+promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
 ## How to look

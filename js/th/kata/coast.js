@@ -77,7 +77,11 @@ function chair(g) {
 /** One beach that looks to the west. shore: [[z, x of the waterline, x of the end of the sand]], north to south; road: [[z, x]] behind it;
  *  from, to: z of the furnished stretch; gaps: [[z0, z1]] of open sand; boats: [[z, colour]]; surf: boards for hire; seed */
 export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = false, seed = 1, sea = 0 }) {
-  const y = P.ground, SEA = shore.map((r) => [r[0], r[1]]), LAND = shore.map((r) => [r[0], r[2]]); // prettier-ignore
+  const y = P.ground, SEA = shore.map((r) => [r[0], r[1]]); // prettier-ignore
+  // x at d metres before the middle of the road, measured square to it; nothing stands nearer than 7 m
+  const kerb = (z, d) => along(road, z) - d * hypot(1, (along(road, z + 8) - along(road, z - 8)) / 16);
+  const LAND = []; // the end of the sand, or the verge of the road where the sand runs up to it
+  for (let z = shore[0][0]; z <= shore.at(-1)[0]; z += 10) LAND.push([z, min(along(shore.map((r) => [r[0], r[2]]), z), kerb(z, 10))]); // prettier-ignore
   const at = (z, k) => along(SEA, z) + (along(LAND, z) - along(SEA, z)) * k;
   const T = (z) => { const dx = along(SEA, z + 12) - along(SEA, z - 12), l = hypot(dx, 24); return { t: [dx / l, 24 / l], turn: (atan2(-24 / l, dx / l) * 180) / PI }; }; // prettier-ignore
   const open = (z) => gaps.some(([a, b]) => z > a && z < b);
@@ -99,11 +103,11 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   const groups = [];
   for (let z = from + 14, i = 0; z < to - 8; z += 27 + 7 * any(i, seed), i++) groups.push({ z, i, kind: kinds[(i + seed) % 8] });
   for (const q of groups) {
-    const { t, turn } = T(q.z), x = min(along(LAND, q.z) + 1.5, along(road, q.z) - 9), k = turn + 180; // prettier-ignore
+    const { t, turn } = T(q.z), x = min(along(LAND, q.z) + 1.5, kerb(q.z, 10.5)), k = turn + 180; // prettier-ignore
     Object.assign(q, { x, turn, t, y: y(x, q.z) });
     if (q.kind === 'boards') for (let i = 0; i < 9; i++) { const e = (i - 4) * 0.62 + 3.4, X = x + t[0] * e + 1, Z = q.z + t[1] * e; boards.push([X, y(X, Z) - 0.05, Z, turn + 8 * (any(i, q.i) - 0.5), 0.92 + 0.2 * any(i, 3), COATS[(i * 3 + q.i) % 8]]); } // prettier-ignore
     // scooters for hire stand by the road, nose to it
-    if (q.kind === 'scooters' || q.kind === 'petrol') for (let i = 0; i < (q.kind === 'petrol' ? 5 : 11); i++) { const e = (i - 5) * 0.86 - (q.kind === 'petrol' ? 3 : 0), Z = q.z + t[1] * e, X = along(road, Z) - 5.4 + 0.2 * any(i, 7); bikes.push([X, y(X, Z) + 0.02, Z, k + 5 * (any(i, q.i) - 0.5) + 12, 1, COATS[(i * 5 + q.i * 3) % 8]]); } // prettier-ignore
+    if (q.kind === 'scooters' || q.kind === 'petrol') for (let i = 0; i < (q.kind === 'petrol' ? 5 : 11); i++) { const e = (i - 5) * 0.86 - (q.kind === 'petrol' ? 3 : 0), Z = q.z + t[1] * e, X = kerb(Z, 7.6 - 0.2 * any(i, 7)); bikes.push([X, y(X, Z) + 0.02, Z, k + 5 * (any(i, q.i) - 0.5) + 12, 1, COATS[(i * 5 + q.i * 3) % 8]]); } // prettier-ignore
   }
   P.copies(
     'umbrellas',
@@ -143,10 +147,10 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   }
   // a walk behind the sand, with coconuts and shade trees on both its sides
   const line = [];
-  for (let z = from; z <= to; z += 30) line.push([(min(along(LAND, z) + 5.5, along(road, z) - 7) + (along(road, z) - 7)) / 2, z]);
+  for (let z = from; z <= to; z += 30) line.push([(min(along(LAND, z) + 5.5, kerb(z, 8)) + kerb(z, 8)) / 2, z]);
   for (let i = 0; i < (to - from) / 9; i++) {
-    const z = from + 9 * i + 5 * any(i, seed + 2), a = along(LAND, z) - 2, b = along(road, z) - 5, x = a + (b - a) * any(i, seed + 4); // prettier-ignore
-    if (groups.some((q) => hypot(q.x - x, q.z - z) < 5.5) || bikes.some((q) => hypot(q[0] - x, q[2] - z) < 2)) continue;
+    const z = from + 9 * i + 5 * any(i, seed + 2), a = along(LAND, z) - 2, b = kerb(z, 7), x = a + (b - a) * any(i, seed + 4); // prettier-ignore
+    if (b < a || groups.some((q) => hypot(q.x - x, q.z - z) < 5.5) || bikes.some((q) => hypot(q[0] - x, q[2] - z) < 2)) continue;
     const kind = i % 5 === 2 ? 'fig' : i % 5 === 4 ? 'tamarind' : 'coconut';
     P.tree(kind, x, z, kind === 'coconut' ? 9 + 6 * any(i, 8) : 7 + 3 * any(i, 9), { turn: i * 71 });
   }
@@ -162,7 +166,11 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   P.copies('chairs', { near: 45, close: 0, far: 220 }, chair, chairs);
   for (const q of groups) {
     const a = (q.turn * PI) / 180;
-    if (q.kind !== 'hut') P.crowd(q.x + 2 * sin(a), q.z + 2 * cos(a), 2 + (q.i % 2), 1.4, { turn: q.turn + 180 });
+    // who sells stands behind the table, at the petrol and the scooters on the side of the sea
+    const back = q.kind === 'petrol' || q.kind === 'scooters' ? -1 : 1;
+    if (q.kind !== 'hut') P.crowd(q.x - 1.2 * back * sin(a), q.z - 1.2 * back * cos(a), 1, 0.2, { turn: q.turn + (back < 0 ? 180 : 0) }); // prettier-ignore
+    if (q.kind !== 'hut')
+      P.crowd(q.x + 2 * back * sin(a), q.z + 2 * back * cos(a), 2 + (q.i % 2), 1.4, { turn: q.turn + (back < 0 ? 0 : 180) });
     else P.lamp(q.x, q.y + 2.4, q.z, 0.5, 0xffc880, { r: 6 });
     if (q.kind === 'fruit' || q.kind === 'food' || q.kind === 'boards') P.lamp(q.x, q.y + 2.1, q.z, 0.45, 0xffe0b0, { r: 6 });
   }

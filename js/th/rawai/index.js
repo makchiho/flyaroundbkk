@@ -117,6 +117,8 @@ export function build(P) {
   P.walk(edge, { width: 2.4, perMetre: 0.16 });
   const things = [];
   for (let s = 18, i = 0; s < LONG - 70; s += 15.5, i++) things.push({ s, i, kind: ['fish', 'fish', 'fruit', 'petrol', 'fish', 'tickets', 'fish', 'food', 'hut', 'scooters'][i % 10], ...at(s, -13.5) }); // prettier-ignore
+  // by the pier the road runs close to the water: nothing there
+  for (let i = things.length; i--;) if (things[i].x > -92) things.splice(i, 1);
   const bikes = [];
   for (const q of things) if (q.kind === 'scooters' || q.kind === 'tickets') for (let i = 0; i < 9; i++) { const p = at(q.s + 3.4 + i * 0.86, -15.5); bikes.push([p.x, y(p.x, p.z) + 0.02, p.z, p.turn + 14 + 5 * any(i, q.i), 1, COATS[(i * 5 + q.i) % 7]]); } // prettier-ignore
   P.copies('scooters', { near: 70, close: 13, far: 420 }, (g) => (g.far ? g.ink('plain', COPY).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'y' }) : scooter(g, COPY)), bikes); // prettier-ignore
@@ -147,12 +149,19 @@ export function build(P) {
     const a = (q.turn * PI) / 180, x = q.x + 1.9 * sin(a), z = q.z + 1.9 * cos(a); // prettier-ignore
     if (q.kind !== 'hut' && q.kind !== 'petrol') P.crowd(x, z, q.kind === 'fish' ? 3 : 2, 1.6, { turn: q.turn + 180 });
     P.lamp(q.x, y(q.x, q.z) + 2.1, q.z, 0.5, 0xffe4b4, { r: 6 });
+    // who sells stands behind
+    if (q.kind !== 'hut') for (const e of q.kind === 'fish' ? [-2, 2] : [0]) P.crowd(q.x - 1.1 * sin(a) + e * cos(a), q.z - 1.1 * cos(a) - e * sin(a), 1, 0.2, { turn: q.turn }); // prettier-ignore
   }
   P.seat(Array.from({ length: 11 }, (_, i) => { const s = 26 + floor(i * 1.35) * 23.7 + (i % 2 ? 0.4 : -0.4), q = at(min(s, LONG - 82), -5.8); return [q.x, y(q.x, q.z) + 0.51, q.z, q.turn]; })); // prettier-ignore
   // casuarinas: tall and thin over the walk
   for (let s = 10, i = 0; s < LONG - 60; s += 9 + 5 * any(i, 31), i++) {
     const q = at(s, i % 3 ? -6.8 - 0.8 * any(i, 32) : -17 - 2 * any(i, 33));
-    if (things.some((t) => hypot(t.x - q.x, t.z - q.z) < 3.4) || bikes.some((b) => hypot(b[0] - q.x, b[2] - q.z) < 1.6)) continue;
+    if (
+      q.x > -8 ||
+      things.some((t) => hypot(t.x - q.x, t.z - q.z) < 3.4) ||
+      bikes.some((b) => hypot(b[0] - q.x, b[2] - q.z) < 1.6)
+    )
+      continue;
     P.tree(i % 5 === 3 ? 'coconut' : 'tamarind', q.x, q.z, 10 + 5 * any(i, 34), { turn: i * 71, wide: 3 });
   }
   for (const s of [60, 170, 280]) { const q = at(s, 4); P.sound('water', q.x, 0.4, q.z, { r: 60, gain: 0.5 }); } // prettier-ignore
