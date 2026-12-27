@@ -271,13 +271,28 @@ function move(to, o = {}) {
   }
   // just here and nowhere else, where the next street would be the wrong place: on a stand of its own
   if (p.exact && id && veh && solid.ready(x, z)) {
-    const stand = veh.leave({ id, x, z, y: high(p.E, p.N), a: PI / 2 - yaw, mine: true, look: PAINT[o.ride] });
+    const stand = veh.leave({
+      id,
+      x,
+      z,
+      y: high(p.E, p.N),
+      a: PI / 2 - yaw,
+      mine: true,
+      look: PAINT[o.ride] ?? looks[o.ride],
+    });
     if (play.mode === 'drive') play.enter('foot', { x, z, y: stand.y, yaw, sudden: true, again: true });
     play.enter('drive', { ride: { from: 'stand', v: stand, id }, sudden: true, again: true });
     [me.E, me.N] = [p.E, p.N];
     return;
   }
-  const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
+  const how = {
+    x,
+    z,
+    yaw,
+    sudden: true,
+    again: true,
+    ...(id ? { ride: id, look: PAINT[o.ride] ?? looks[o.ride] } : {}),
+  };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
   pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
   if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
@@ -507,6 +522,7 @@ function stools() {
 }
 
 // ---- vehicles that wait, and those that drive ahead ----
+const looks = {}; // ride -> the colour of the one that was driven last: it comes back in the same
 let lent = null; // what one was put into, until it is known as the one of the story
 const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
   movers = new Map();
@@ -518,6 +534,7 @@ function vehicle(name, ride, place) {
   }
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
+  if (place) delete looks[ride]; // another one
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
   cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
@@ -555,6 +572,7 @@ function park() {
     }
     lent = null;
   }
+  if (play.mode === 'drive' && named && play.ride?.stand?.look) looks[named] = play.ride.stand.look;
   for (const c of cars.values()) {
     if (c.wing) {
       if (!wings) wing_();

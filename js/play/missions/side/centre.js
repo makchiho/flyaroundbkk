@@ -522,12 +522,17 @@ export default [
         ['klong', 'ได้ยินไหม มันควรเป็นตุ้ม-ตุ้ม หกปีแล้ว', 'Hear that? It ought to be boom-BOOM. Six years.'],
         ['klong', 'ไม้มันมีคู่ ใช้ไม้อื่น กลองมันรู้', 'They’re a pair. I tried another. The drum knew.'],
         ['klong', 'เอ้า เธอถือข้างนั้น ฉันถือข้างนี้', 'Come on. You take that one. I’ll take this.', { act: 'give' }],
-      ]), // prettier-ignore
+      ], { scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 20] }, you: [0.9, 0.9, 330], hour: 16.4, sky: 'clear', shots: {
+        0: ['spot', [3.6, -1.2, 1.5], [-0.3, 2.8, 1.05], 46, 0.5], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
+      } } }), // prettier-ignore
       cook('drum', [
         [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
         [4, 'left', 'ตุ้ม', 'Boom'], [5, 'right', 'ตุ้ม', 'Boom'], [6, 'left', 'ตุ้ม', 'Boom'], [6.5, 'left', 'ตุ้ม', 'Boom'], [7, 'up', 'ชู', 'Up!'],
         [8, 'left', 'ตุ้ม', 'Boom'], [8.5, 'right', 'ตุ้ม', 'Boom'], [9, 'left', 'ตุ้ม', 'Boom'], [9.5, 'right', 'ตุ้ม', 'Boom'], [10, 'use', 'ปัง!', 'BANG!'],
-      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums', goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
+      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums',
+        scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 12] }, you: [0.62, 1.62, 348], hour: 16.4 },
+        shots: { 0: ['spot', [2.9, -1.5, 1.6], [0, 2.6, 1.1], 46, 0.3], 5: ['spot', [-3, 0.4, 1.3], [0, 2.2, 1.2], 44, 0.3], 10: ['spot', [0, -2.6, 1.5], [0, 2.4, 1.15], 46, 0] },
+        acts: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [i, ['klong', 'drum']])), goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
       say(
         ['klong', 'นั่นแหละ! ...ได้ยินไหม หมาทั้งหมู่บ้านดีใจ', 'THAT’S it! ...Hear that? Every dog in the village is pleased.'],
         [
@@ -546,14 +551,56 @@ export default [
         [['klong', 'ขับนิ่ม ๆ มันตื่นเต้นแล้วจะดังเอง', 'Gently. When it’s excited it goes off by itself.', { at: 0.15 }]],
         [['klong', 'หลานฉันเกิดมาก็ได้ยินแต่ ตุ้ม...', 'My grandson has only ever heard BOOM...', { at: 0.5 }], ['klong', '...เขาเดินทีละก้าวแล้วหยุด หมอก็หาสาเหตุไม่เจอ', '...He walks one step and waits. The doctors were baffled.']],
       ] }), // prettier-ignore
-      say(
-        ['klong', 'ตุ้ม-ตุ้ม!', 'Boom-BOOM!', { act: 'drum', wait: 2 }],
-        [
-          'crowd',
-          '(เด็กทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)',
-          '(a whole school dances, on both beats, for the first time)',
-          { wait: 3 },
-        ],
+      scene(
+        {
+          at: 'drum-floor',
+          cast: {
+            klong: [-0.62, 1.1, 12],
+            dino: [-1.7, -2.2, 20],
+            pupil1: [-3.1, -1.5, 40],
+            pupil2: [2.7, -1.7, 330],
+            nok: [1.6, -2.9, 340],
+          },
+          you: [0.62, 1.1, 348],
+          hour: 16.8,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [3.4, -5.4, 1.9], [-0.4, 1.2, 1.1], 50, 0.6],
+            1: ['spot', [1.7, 0.2, 1.35], [-1, -2.6, 0.85], 54, 0.3],
+          },
+          music: 'drums',
+        },
+        ['klong', 'ตุ้ม ...', 'BOOM. ...', { act: 'drum', wait: 2 }],
+        ['dino', '...', '...', { wait: 2 }],
+        ['you', '...ตุ้ม', '...BOOM.', { act: 'drum', wait: 2 }],
+      ),
+      scene(
+        {
+          at: 'drum-floor',
+          cast: { klong: [-0.62, 1.1, 12], dino: [-1.7, -2.2, 20], pupil1: [-3.1, -1.5, 40], pupil2: [2.7, -1.7, 330], pupil3: [1.4, -3.1, 340], pupil4: [-0.4, -3.3, 10], nok: [3.8, -0.2, 300] }, // prettier-ignore
+          you: [0.62, 1.1, 348],
+          hour: 16.8,
+          shots: {
+            0: ['spot', [-1.8, 3.0, 1.65], [-0.68, 1.05, 1.5], 27, 0.1],
+            1: ['close', 'dino'],
+            2: ['spot', [-1.5, 2.9, 1.75], [-0.95, -0.6, 1.2], 46, 0.3],
+          },
+          keep: true,
+        },
+        ['klong', 'หลานฉันรอจังหวะนี้มาหกปี', 'My grandson has waited six years for that one.'],
+        ['dino', 'ตา... มันมีต่อด้วยเหรอ', 'Grandpa... there’s MORE of it?', { mood: 'soft' }],
+        ['klong', 'มีอีกเยอะเลย', 'There’s a lot more of it.', { act: 'laugh', mood: 'soft' }],
+      ),
+      scene(
+        {
+          at: 'drum-floor',
+          cast: { klong: [-0.62, 1.1, 12, 'drum'], dino: [-1.2, -1.7, 20, 'dance'], pupil1: [-2.9, -1.5, 60, 'dance'], pupil2: [2.7, -1.7, 330, 'dance'], pupil3: [1.4, -3.1, 200, 'dance'], pupil4: [-2.2, -3.4, 90, 'dance'], nok: [3.8, -0.2, 300, 'dance'] }, // prettier-ignore
+          you: [0.62, 1.1, 348, 'drum'],
+          hour: 16.8,
+          shots: { 0: ['spot', [-4.4, -5.6, 1.9], [0, -0.6, 0.85], 50, 0.9] },
+          music: 'drums',
+        },
+        ['crowd', '(ทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)', '(a whole school dances, on both beats, for the first time)', { wait: 5 }], // prettier-ignore
       ),
     ],
   }),
@@ -633,7 +680,7 @@ export default [
     steps: [
       meet('ong', 'jar-works', ['พบช่างโอ่งที่โรงปั้น', 'Meet the potter at the jar works'], [
         ['ong', 'มังกรห้าเล็บ ฉันปั้นสี่ แล้วเล็บที่ห้าก็หายไปกับรถไฟ', 'Five claws. I’d made four. The fifth went off on a train.'],
-        ['ong', 'ลูกค้าบอกว่าไม่เป็นไร ฉันบอกว่ามังกรเป็นไร', 'The customer said never mind. I said, the dragon minds.', { mood: 'soft' }],
+        ['ong', 'ลูกค้าบอกว่าไม่เป็นไร ฉันบอกว่ามังกรเป็นไร', 'The customer said never mind. I said, the dragon minds.', { mood: 'soft', shot: ['insert', 'dragonjar'] }],
         ['ong', '(ติดเล็บ) ...อ้า ทีนี้ต้องส่งแล้ว ช้าไปสิบเอ็ดปี', '(presses the claw on) ...Ahh. Now it must be delivered. Eleven years late.'],
       ]), // prettier-ignore
       ride('pickup', 'jar-road', { as: 'jar' }),
@@ -641,13 +688,34 @@ export default [
         [['ong', 'ลูกระนาดข้างหน้า! โอ่งร้องไห้เป็นนะ!', 'Speed bump! Jars can cry, you know!', { at: 0.2 }]],
         [['ong', 'ข้างในโอ่งเย็นเสมอ ตอนเด็กฉันซ่อนตัวในนั้น', 'It’s always cool inside a jar. I used to hide in them.', { at: 0.6 }]],
       ], oops: { spill: ['เสียงร้าว ...โอเค ยังไม่ร้าว แต่มันกลัวแล้ว เอาใหม่', 'A crack. ...No, all right. But it’s frightened now. Again.'] } }), // prettier-ignore
-      say(
+      scene(
+        {
+          at: 'jar-landing',
+          cast: { local1: [-0.75, 1.5, 60], ong: [0.95, 1.3, 290] },
+          you: [1.9, 0.2, 320],
+          hour: 17.4,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [-3.6, -3.4, 1.7], [0.2, 2.4, 1], 50, 0.6],
+            1: ['close', 'local1'],
+            2: ['insert', 'dragonjar'],
+            3: ['close', 'ong'],
+            4: ['two', 'local1', 'ong'],
+            5: ['spot', [2.2, -5.4, 2.2], [0, 2.4, 1], 54, -0.7],
+          },
+          music: 'dusk',
+        },
+        ['local1', 'สั่งไว้ห้าใบ ตอนลูกสาวแต่ง ได้มาสี่', 'We ordered five for our daughter’s wedding. Four came.'],
         [
           'local1',
-          'โอ่งที่สั่งไว้ตอนแต่งงาน! ...ตอนนี้หลานฉันจะแต่งแล้ว',
-          'The jar we ordered for our wedding! ...It’s our grandson’s turn now.',
+          'ตาแก่บอกว่าไม่เป็นไร แล้วก็เว้นที่ไว้สิบเอ็ดปี',
+          'My husband said never mind. He kept the space for eleven years.',
+          { mood: 'soft' },
         ],
-        ['ong', 'งั้นก็ตรงเวลา', 'Then it’s on time.'],
+        ['local1', 'หนึ่ง สอง สาม สี่ ...ห้า ครบ', 'One, two, three, four... five. All there.', { act: 'count' }],
+        ['ong', 'ขอโทษที่ช้า งานแต่งเลิกไปนานแล้ว', 'I’m sorry it’s late. The wedding’s long over.'],
+        ['local1', 'ใครว่า พรุ่งนี้หลานสาวแต่ง', 'Says who? Our granddaughter’s is tomorrow.', { act: 'laugh' }],
+        ['ong', '...งั้นก็มาก่อนเวลา', '...Then I’m early.', { wait: 3 }],
       ),
     ],
   }),

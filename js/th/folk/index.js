@@ -320,7 +320,9 @@ function step(dt) {
             : 7
         : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
           ? KNEELS
-          : 0,
+          : !p.who.close && p.base === 'dance'
+            ? 4 // children stay the simple figures: they hop as those of the aerobics do
+            : 0,
       p.shown || 0,
     );
   }

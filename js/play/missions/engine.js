@@ -29,16 +29,15 @@ const BROKEN = { th: 'บุบสลาย', en: 'Damage' },
   SHAKEN = { th: 'ช้ำ', en: 'Bruised' };
 const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
 const LOST = {
-  garland: ['มะลิร่วงหมด ร้อยใหม่ เริ่มใหม่', 'Petals everywhere. We string it again and start over.'],
-  shirt: ['ยับหมดแล้ว รีดใหม่ เริ่มใหม่', 'Creased beyond rescue. We iron it and start over.'],
+  garland: ['มะลิร่วงหมด ร้อยใหม่ ไปต่อ', 'Petals everywhere. We string it again and go on.'],
+  shirt: ['ยับหมดแล้ว รีดใหม่ ไปต่อ', 'Creased beyond rescue. We iron it and go on.'],
 };
 for (const [id, h] of Object.entries(HARM))
-  if (h === BROKEN || h === SHAKEN)
-    LOST[id] ??= ['พังหมดแล้ว เอาอันใหม่ เริ่มใหม่', 'Too many knocks. We fetch another and start over.'];
+  if (h === BROKEN || h === SHAKEN) LOST[id] ??= ['พังหมดแล้ว ซ่อมก่อน แล้วไปต่อ', 'Too many knocks. We patch it up and go on.'];
 // what is said when something goes wrong and the step has no words of its own
 export const OOPS = {
   time: ['ไม่ทันแล้ว ลองใหม่นะ', 'Too late. Let’s try that again.'],
-  spill: ['หกหมดแล้ว ตักใหม่ เริ่มใหม่', 'All of it spilled. We refill, we restart.'],
+  spill: ['หกหมดแล้ว ตักใหม่ ไปต่อ', 'All of it spilled. We refill, we go on.'],
   lost: ['คลาดกันแล้ว', 'Lost them.'],
   seen: ['ใกล้ไป เขาเห็นแล้ว', 'Too close. We were seen.'],
   woke: ['ตื่นแล้ว! ถอยก่อน', 'It’s awake! Back up.'],
@@ -211,7 +210,9 @@ export class Run {
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
       for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);
       this.back = { E: W.me.E, N: W.me.N, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
-    }
+      this.first = this.back;
+      this.mile = null;
+    } else if (this.back.t) [this.t, this.m.d0] = [this.back.t, this.back.d0];
     this.talk = null;
     // what is said on the way: groups of lines, spread over the way or at their own share of it (at: 0..1)
     const T = s.talk;
@@ -291,6 +292,10 @@ export class Run {
   retry() {
     this.down = 0;
     this.unstage();
+    // a long way with something fragile goes on from the last good place, not from the beginning; against the clock from the start
+    const lost = this.why === 'spill' || this.why === 'broke';
+    if (lost && this.mile) this.back = this.mile;
+    else if (!lost && this.why !== 'edge' && this.back.t) this.back = this.first;
     // whoever began on foot beside the bicycle does not have to fetch it out of the ditch first
     const by = arr(this.step_?.by);
     this.W.move(this.back, {
@@ -346,6 +351,26 @@ export class Run {
       const load = (m.load ??= { v: 0 }),
         limit = 3.1 + 0.4 * min(this.tries, 5),
         felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 4.4 ? 5.4 : 0; // walking is safe, running is not (js/play/walk.js: 3.4 with a key held, 6.4 at a run)
+      if (
+        s.do === 'go' &&
+        W.me.ride &&
+        !s.lane &&
+        W.me.v > 4 &&
+        felt < 2 &&
+        !W.me.bump &&
+        load.v < 0.6 &&
+        gap(W.me, this.mile ?? this.back) > 100
+      )
+        this.mile = {
+          ...this.first,
+          E: W.me.E,
+          N: W.me.N,
+          up: 0,
+          yaw: W.me.yaw,
+          ride: W.me.ride.name ?? this.first.ride,
+          t: this.t,
+          d0: m.d0,
+        };
       // one knock never costs all of it, and less each time one has had to begin again
       load.v = cl(
         load.v + max(0, felt - limit) * 0.085 * dt + min(0.6, (W.me.bump ?? 0) * 0.35) / (1 + 0.3 * min(this.tries, 5)),

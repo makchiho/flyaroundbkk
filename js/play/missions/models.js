@@ -2,6 +2,7 @@
 // (so that wood, cloth and leather get a grain fit for a close look); y 0 is what they lie on, +z looks at the camera.
 // name: { r: how far it reaches from its middle, mid: height of the middle, item: its line in the ledger, for the tag, draw(g, board) }
 // See them all on a shelf: node tools/sketch.mjs ../../tools/dev/missions/shelf out.png --level 2 "look(0,1,0,9,10,12,40)"
+import { dragonJar } from '../../th/jar-landing/jar.js';
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
   circle = (r, n = 28, sx = 1, x = 0, y = 0) =>
@@ -982,7 +983,19 @@ const garland = {
     }
   },
 };
-export const MODELS = { garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+// the fifth foot of the dragon, a jar as high as a hand here
+const dragonjar = {
+  r: 2.6,
+  mid: 2,
+  item: 'ratchaburi',
+  draw(g) {
+    g.old(0.4).ink('teak', 0x6a4a30).box(0, -0.12, 0, 4.6, 0.14, 3.4);
+    g.push().move(0, 0.02, 0).turn(-24);
+    dragonJar(g, 3.9);
+    g.pop();
+  },
+};
+export const MODELS = { dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {
