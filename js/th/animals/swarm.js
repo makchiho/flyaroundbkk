@@ -224,7 +224,7 @@ void main() {
   )
   .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
 // Flying foxes that leave: off() in flocks.js, the same sums. Nine pixels wide at the least, or the stream is lost against the evening sky
-const EXODUS_VS = FLY_VS.replace('mix(2.2, 5.5, bird)', '9.')
+const EXODUS_VS = FLY_VS.replace('mix(2.2, 5.5, bird)', '12.')
   .replace(
     /attribute vec4 iA, iB, iC;.*/,
     () => `attribute vec4 iP, iQ, iR, iS;
@@ -292,8 +292,15 @@ void main() {
   else a = vC3;
   vec3 c = lit(a, N, P, .75, 0., .03, 1.);
   c += a * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
+  // against the sky, seen from below, nothing but a dark shape, and the haze takes it only far out: bats, and the clouds of swallows
+  float far = length(uCam - P), dark = smoothstep(20., 60., far) * smoothstep(1100., 400., far);
+#ifdef SKY
+  if (sort < .5) c = mix(c, min(c, vec3(.03) * uSkyCol), dark * smoothstep(.0, .15, (P.y - uCam.y) / far));
+#endif
+  if (sort > 2.5) c = mix(c, min(c, a * uSkyCol * .15), dark);
   gl_FragColor = vec4(c, 1.);
 }`;
+const SKY = '\n#define SKY\n' + FLY_FS;
 const FISH_VS = `
 precision highp float;
 attribute float aPart;
@@ -496,12 +503,12 @@ export function init() {
     two = { side: THREE.DoubleSide };
   near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
-  cloud = new Cloud(Math.round(2400 * k), COMMON + FLY_FS, { uL: uFly }, two);
+  cloud = new Cloud(Math.round(2400 * k), COMMON + SKY, { uL: uFly }, two);
   towns = Array.from(
     { length: phone() ? 1 : 3 },
-    () => new Cloud(Math.round(360 * (phone() ? 0.5 : 1)), COMMON + FLY_FS, { uL: uFly }, two),
+    () => new Cloud(Math.round(360 * (phone() ? 0.5 : 1)), COMMON + SKY, { uL: uFly }, two),
   );
-  crowd = new Exodus(Math.round(3000 * k), COMMON + FLY_FS, { uL: uFly }, two, EXODUS_VS);
+  crowd = new Exodus(Math.round(3000 * k), COMMON + SKY, { uL: uFly }, two, EXODUS_VS);
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
