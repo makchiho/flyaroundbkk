@@ -1,4 +1,4 @@
-// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--jump lon,lat, once it is on show: standstills on the way there] [--lose water.png, a file that never comes] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
 // page's own count, js/main.js), when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
@@ -41,6 +41,7 @@ const server = require('http').createServer((q, res) => {
     kind = file.split('.').pop();
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
     return res.writeHead(404).end();
+  if (opt('lose', 0) && name.endsWith(opt('lose', ''))) return; // never answered
   const text = ['html', 'js', 'css', 'json', 'svg'].includes(kind);
   let body = packed.get(file) || fs.readFileSync(file);
   if (text && !packed.has(file)) packed.set(file, (body = zlib.gzipSync(body)));
@@ -97,7 +98,13 @@ function table(profile) {
     await c.send('Profiler.setSamplingInterval', { interval: 1000 });
     await c.send('Profiler.start');
   }
-  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 300)));
+  p.on(
+    'console',
+    (m) =>
+      /^(error|warning)$/.test(m.type()) &&
+      !/GPU stall|GL Driver/.test(m.text()) &&
+      console.log(m.type().toUpperCase(), m.text().slice(0, 300)),
+  );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   const began = Date.now(),
     shots = [];
