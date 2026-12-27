@@ -326,8 +326,28 @@ export function shed(m, b, env, detail) {
     m.pop();
   }
   b.open = airy;
+  // an outline of its own shape keeps its things along the walls
+  if (airy && b.tris && fine)
+    for (const w of b.walls) {
+      const n = Math.min(8, Math.floor((w.l - 3) / 3.4)),
+        r = (k) => rnd(Math.floor(s * 1e6) + w.face * 31, k);
+      facing(m.push(), b, w);
+      for (let i = 0; i < n; i++) {
+        const q = r(i * 7 + 100);
+        if (q < 0.62) m.put((i - (n - 1) / 2) * 3.4, FLOOR, -1.7, 0, (m) => kept(m, r, q, i));
+      }
+      m.pop();
+    }
   if (airy && !b.tris) inside(m, b, fine);
   top(m, b, fine, steel);
+}
+// something kept in the dry: a pile of sacks, crates, cartons, somebody's scooter
+function kept(m, r, q, i) {
+  if (q < 0.3)
+    for (let k = 0; k < 9; k++) m.put(((k % 3) - 1) * 0.62, 0.02 + Math.floor(k / 6) * 0.25, k > 5 ? 0 : k > 2 ? 0.25 : -0.25, r(k + i) * 0.4, (m) => T.sack(m));
+  else if (q < 0.42) for (let k = 0; k < 4; k++) m.put((k % 2) * 0.6 - 0.3, k > 1 ? 0.24 : 0, 0, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(i + k * 3))));
+  else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
+  else T.scooter(m, (k) => r(k + i * 13));
 }
 // under an open roof: trusses, a floor, and the stalls of the market or the lines of the court
 function inside(m, b, fine) {
@@ -374,13 +394,7 @@ function inside(m, b, fine) {
       for (const g of [-1, 1]) {
         const q = r(i * 7 + g + 100);
         if (q > 0.62) continue;
-        m.put((i - (n - 1) / 2) * 3.2, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => {
-          if (q < 0.3)
-            for (let k = 0; k < 9; k++) m.put(((k % 3) - 1) * 0.62, 0.02 + Math.floor(k / 6) * 0.3, (Math.floor(k / 3) % 2) * 0.5 - 0.25, r(k + i) * 0.4, (m) => T.sack(m));
-          else if (q < 0.42) for (let k = 0; k < 4; k++) m.put((k % 2) * 0.6 - 0.3, k > 1 ? 0.3 : 0, 0, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(i + k * 3))));
-          else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
-          else T.scooter(m, (k) => r(k + i * 13));
-        });
+        m.put((i - (n - 1) / 2) * 3.2, FLOOR, g * (W / 2 - 1.3), g > 0 ? Math.PI : 0, (m) => kept(m, r, q, i));
       }
   } else if (st === S5.MARKET && fine) {
     // tiled slabs in rows, some with their goods laid out, some empty under a cloth
