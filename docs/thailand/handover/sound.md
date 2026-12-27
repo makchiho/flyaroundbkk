@@ -129,8 +129,9 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 - **School crossing**: `school()` in js/mod/sound.js, two short whistles as the volunteer lifts the sign (scene `o-kerb`: -33 beside voices of -29).
 - **Rowing boat**: js/play/drive.js tells `paddle` with the place where the blade goes in; `paddle.pull` also sounds for the boats of the markets.
 - **Thin water**: `P.sound('water film', ...)`, and `P.sound('wet rock', x, y, z, { r })` for bare feet on it: Bua Tong, the hot waterfall.
-- **Hoofs** (js/sound/hooves.js): every pony led by a place (`mods.animals.ponies()`), each hoof as the drawn one comes down, harness bells with every other, wheels behind. Tested with numbers only until a carriage stands in `thailand`.
+- **Hoofs** (js/sound/hooves.js): every pony led by a place (`mods.animals.ponies()`), each hoof as the drawn one comes down, harness bells with every other, wheels behind. Taped beside the carriages of Lampang (scene `o-pony`): single steps at a walk, pairs at a trot, -29 as it goes by.
 - **Khao Chong Phran** (scene `o-bats`): the wings some 50 m overhead, then 2 dB louder than on that tape.
+- **The phone's desk** with the new voices and steps: the audio thread takes 3 % of a core at the Golden Triangle, 4 at START, 6 on Yaowarat, on this machine, not on a phone.
 - **Under water**: `reef.crackle` in the sea (not in rivers) past the lid of the water, `breath.under` with every string of bubbles (`play.tell('bubbles')` from js/play/deep.js); scene `k-dive`. How loud a reef is is guessed.
 - **One's own steps** are up to 5 dB softer where it is loud all round (`loud()` in js/mod/sound.js, from the ear of the desk), but not on gravel, wood, leaves and metal. Measured in Phuket's old town: -38 instead of -33.
 - **The giants of Dan Sai**: kind `giant bells`, for whoever builds their procession; not taped. Before seven people speak lower (`low` in crowd.js).
