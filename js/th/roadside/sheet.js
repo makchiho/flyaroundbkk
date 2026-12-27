@@ -128,6 +128,7 @@ export const ready = () => (document.fonts?.load('600 40px Kanit', 'กA') ?? Pr
 /** later: the queue of js/hooks.js, which gets one small job a picture; without it everything is painted at once */
 export async function init(later = (f) => f()) {
   await ready();
+  await new Promise((go) => later(go)); // no canvas before its first stroke is due
   // phones: half as wide and high from the first stroke on, the full one would take 20 MB while everything else is loading
   small = sheets.small ? 0.5 : 1;
   const cv = canvas(SIZE[0] * small, SIZE[1] * small),
@@ -146,7 +147,8 @@ export async function init(later = (f) => f()) {
       };
     later(go);
   });
-  ink.value = spent(t);
+  // to the card at once, not when the first stall is drawn: until then the canvas would stand beside everything else that is loading
+  renderer.initTexture((ink.value = spent(t)));
   // room for the words of the signs near by; the card alone has it
   const n = (names.value = new THREE.DataTexture(null, SIZE[0] * small, SIZE[1] * small));
   n.colorSpace = THREE.NoColorSpace;
