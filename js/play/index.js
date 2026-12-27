@@ -114,13 +114,22 @@ function arrive({ x, z, how }) {
   } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
   walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
-  if (how.yaw === undefined && !s.sure) {
+  // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
+  if (!s.sure && (how.yaw === undefined || how.roam)) {
+    const along = how.yaw !== undefined,
+      from = body.yaw,
+      y = body.y + 1.5,
+      sight = (a, k) => {
+        const x = s.x + Math.cos(a) * k,
+          z = s.z + Math.sin(a) * k;
+        return 9 * solid.ray(x, y, z, x + Math.sin(a) * 9, y, z - Math.cos(a) * 9);
+      };
     let best = -9;
-    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
-      const a = s.yaw + turn,
-        free = camera.room(s.x, body.y + 1.5, s.z, a, 3.4),
-        ahead = 9 * solid.ray(s.x, body.y + 1.5, s.z, s.x + Math.sin(a) * 9, body.y + 1.5, s.z - Math.cos(a) * 9),
-        worth = free + ahead * 0.1 - Math.abs(turn) * 0.5;
+    for (const turn of [0, ...(along ? [Math.PI] : []), 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
+      const a = from + turn,
+        free = camera.room(s.x, y, s.z, a, 3.4),
+        ahead = along ? Math.min(sight(a, 0.3), sight(a, -0.3)) * 0.4 : sight(a, 0) * 0.1,
+        worth = free + ahead - (turn === Math.PI ? 0.3 : Math.abs(turn) * 0.5);
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
