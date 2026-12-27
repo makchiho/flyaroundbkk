@@ -20,6 +20,13 @@ export const SEAFRONT = {
       f.pop();
     }
   },
+  // the same words in a box of white plastic with tubes in it, on a post where cars see it
+  lightBox: (f) => {
+    f.ink(0x3a3f44, M.paint).rod([0, 0, 0], [0, 2.1, 0], 0.045, undefined, 8).box(0, 0, 0, 0.3, 0.03, 0.3);
+    f.ink(0x23262a, M.paint).box(0, 2.08, 0, 0.84, 1.24, 0.17, { r: 0.015 });
+    for (const s of [1, -1]) sign(f, 0, 2.7, s * 0.088, 0.76, 1.15, s > 0 ? 2 : 3, 'tour');
+    for (const s of [1, -1]) f.lamp(0, 2.7, s * 0.45, 1.4);
+  },
   // a frame with rings, mats and a crocodile's worth of plastic, moving a little in the wind
   swimRings: (f) => {
     const R = rnd(31),

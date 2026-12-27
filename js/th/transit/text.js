@@ -99,7 +99,7 @@ export function board(th, en, look = 'old') {
       } else boards.push((slot = { px, py }));
     }
     const { px, py } = slot,
-      [paper, ink, line] = { old: ['#f3f0e6', '#1b1a18', '#1b1a18'], new: ['#f4f3ee', '#1d2430', '#8d2331'], pier: ['#20523f', '#ffffff', '#e8c65a'] }[look]; // prettier-ignore
+      [paper, ink, line] = { old: ['#f3f0e6', '#1b1a18', '#1b1a18'], new: ['#f4f3ee', '#1d2430', '#8d2331'], pier: ['#20523f', '#ffffff', '#e8c65a'], city: ['#22333d', '#ffffff', '#22333d'] }[look]; // prettier-ignore
     k = {
       slot,
       at: place(px, py, w, h),
@@ -123,8 +123,9 @@ export function board(th, en, look = 'old') {
           if (l > w - 44) c.font = `${weight} ${Math.floor((size * (w - 44)) / l)}px ${FACE}`;
           c.fillText(t, px + w / 2, py + yy);
         };
-        fit(th, 66, 500, 58);
-        fit(en, 34, 400, 116);
+        const big = look === 'city' ? 1.24 : 1; // read from a car below
+        fit(th, 66 * big, 500, 58);
+        fit(en, 34 * big, 400, 116);
         c.restore();
       },
     };

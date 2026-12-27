@@ -67,7 +67,8 @@ function clear(key) {
   for (const f of hooks.room) f('@road ' + key, null);
   pave('@road ' + key, null);
 }
-const SLAB = KINDS.findIndex((k) => k.name === 'slab');
+const SLAB = KINDS.findIndex((k) => k.name === 'slab'),
+  RAMP = KINDS.findIndex((k) => k.name === 'ramp');
 // What nobody lays or sets on a bank: how steep the ground may be under it. On steeper ground it goes far below, out of sight and out of the way
 const STEEP = { slab: 0.24, tables: 0.27, umbrella: 0.27, tourBoard: 0.3, laundry: 0.3, bench: 0.3, scooter: 0.3, scooterBox: 0.3, scooterBasket: 0.3, swimRings: 0.27, kayaks: 0.27, planter: 0.35, potsLotus: 0.3 }, // prettier-ignore
   BANK = KINDS.map((k) => STEEP[k.name] || 9),
@@ -174,10 +175,10 @@ async function furnish(cell, D) {
           rows[o + 13] = 0;
           return;
         }
-        if (K[i] === SLAB) {
+        if (K[i] === SLAB || K[i] === RAMP) {
           // from edge to edge both ways, so that one meets the next and the last the kerb
           const p = 2 * rows[o + 4],
-            q = 2 * rows[o + 6],
+            q = (K[i] === RAMP ? 0.3 : 2) * rows[o + 6],
             [w, e, n, t] = [
               lieLand(x - c * p, z + s * p),
               lieLand(x + c * p, z - s * p),
@@ -249,7 +250,7 @@ async function furnish(cell, D) {
     lampOf.forEach((s, i) => {
       if (s >= 0 && !list[s].shown) return;
       const l = lamps.subarray(i * 4, i * 4 + 4);
-      on.push(...l);
+      if (l[3] > 0) on.push(...l); // coloured light is but a glow on the ground
       pools.push(...l, under[i]);
     });
     addLamps(name, Float32Array.from(on));

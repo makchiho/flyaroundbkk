@@ -4,6 +4,7 @@ export const place = {
   local: 'สะพานสารสิน',
   lon: 98.2980825,
   lat: 8.2020816,
+  arrive: { x: 0, z: 82, y: 4.6, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 19.23, // the bridge runs along z, the mainland lies at -z, Phuket at +z
   reach: 2000,
   level: 0, // heights are metres above the sea

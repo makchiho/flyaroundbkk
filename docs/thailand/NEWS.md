@@ -7,6 +7,10 @@
   places on the true heights of the land, in a minute; `--cost` says what `solid: true` would add. What is hollow on purpose goes on its list, with the reason.
   New: `solid: 'floor'` carries and stops nobody, `solid: 5` stands for the first five copies only. Paving carries even in a part with `solid: false`.
 - **Rain is heard on every roof of iron or tiles by itself** (kit/rain.js); `P.roof()` is only needed for others.
+- **Nobody adds another texture to a material**: with the street lamps in `lit()` the fullest hold 14 of the 16 a browser guarantees (palace, stadium). Need one? Pack it into a sheet that is there.
+- **Street lamps in the country light everything** that goes through `lit()`; whoever knows its own lamps lowers `gGlow`, a road sets `gStreet = 0`. No lamplight by hand beside roads any more.
+- **On Windows the ground of the country compiled for more than 20 s** on a machine that needs 2 s for the sky (limit 3). Before you add to `js/shade/land.js`, `land-stones.js` or `lit()`, measure: `tools/dev/sky/wincol.cjs` and `wincmp.sh`.
+- **Winter mornings**: a sea of mist below every ridge, low mist on ponds (`P.basin` hands its outline on; `P.still(..., plan)`), November to February.
 - **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
   place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
   Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
@@ -15,6 +19,7 @@
 - **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
 - **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
 - **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
+- **"is offered undefined" in `rides.mjs` was no fault of a ride**: the workshop had no land tiles there, so the river lay dry. The test now says NOT JUDGED and names the tile that is missing.
 - **For rivers and rafts** (`sukhothai`): `heave(plan, x, z, time)` in `js/th/sakae-krang/wake.js` says how high the wake of a boat lifts a thing just then; `basket`, `traps`, `dipnet` (lift net), `punt` in `raft.js`.
   A cock under a basket: `animals.put()` knows no rooster by itself, `cocks()` in `js/th/sakae-krang/index.js` shows the way round it.
 - **A pool painted by a place no longer opens round a swimmer** (kit, one word in `shade.js`): the lens looked through the water as if it were cloth. Falling water: `marble` in `js/th/erawan-falls/water.js`, sheets of it `falling()` in `rock.js`.
