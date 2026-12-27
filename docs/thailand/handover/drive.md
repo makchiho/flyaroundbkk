@@ -130,6 +130,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
   gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
   model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- A column within half a metre of the asphalt gets a kerbed island round its foot: part 3 of js/piers.js, only in the picture (js/worker.js, painted in
+  js/shade/road.js), not in the solid shapes. docs/thailand/shots/drive-islands.jpg.
 - The sixteen cells of a square arrive one by one, the far model of it goes with the last. Until then a cell is `early` (js/engine.js) and its
   viaducts are not drawn, or two rows of piers would stand side by side. `node tools/next.mjs` whenever js/piers.js, seam, gaps, broad or data/ change.
 - Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
