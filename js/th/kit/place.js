@@ -281,9 +281,9 @@ export class Place {
   seat(rows, { hours, ...how } = {}) {
     this.rows.people.push({ is: 'seat', rows, hours, how });
   }
-  /** chairs for the visitor, rows as for seat(), a fifth number: how high the seat is over its floor (0.45). Name all of a table: see chairs.js */
-  chairs(rows) {
-    chairs(this, rows);
+  /** chairs for the visitor, rows as for seat(), a fifth number: how high the seat is over its floor (0.45). Name all of a table; when(): are they there now? See chairs.js */
+  chairs(rows, when) {
+    chairs(this, rows, when);
   }
   /** people walking to and fro along points [x, z] or [x, y, z]; hours and who as for a crowd */
   walk(points, { width = 2.5, perMetre = 0.15, hours, who } = {}) {
