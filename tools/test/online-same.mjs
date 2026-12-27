@@ -88,6 +88,22 @@ for (let i = 0; i < A.length; i++) {
   // trains: every one in the country
   const far = a.trains.map((t, k) => (b.trains[k]?.[0] === t[0] ? Math.abs(t[1] - b.trains[k][1]) : 1e9));
   say(a.trains.length > 20 && a.trains.length === b.trains.length && Math.max(...far) < 1, 'trains', `${a.trains.length}, ${Math.max(...far).toFixed(2)} m apart at most, ${after}`); // prettier-ignore
+  // on the water, in the air, on four legs
+  for (const [k, least] of [
+    ['boats', 20],
+    ['planes', 10],
+    ['balloons', 3],
+    ['animals', 200],
+  ]) {
+    const L = new Map(b.run[k].map((q) => [q[0], q])),
+      lost = a.run[k].filter((q) => !L.has(q[0])).length + Math.abs(a.run[k].length - b.run[k].length),
+      d = a.run[k]
+        .filter((q) => L.has(q[0]))
+        .map((q) => Math.hypot(...q.slice(1).map((v, i) => v - L.get(q[0])[i + 1])))
+        .sort((p, q) => p - q);
+    // a fast one is up to 9 m further on in the 32 ms by which the two clocks differ here
+    say(a.run[k].length >= least && lost <= a.run[k].length * 0.01 && d.at(-1) < (k === 'planes' ? 9 : 1), k, `${a.run[k].length}, ${lost} only on one side, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
+  }
   // the sky
   const off = Object.keys(a.air).map((k) => [k, Math.abs(a.air[k] - b.air[k]), a.air[k], b.air[k]]).sort((p, q) => q[1] - p[1]); // prettier-ignore
   say((off[0][1] < 0.06 || (map && !i)) && (i > 1 || a.air.rain > 0.2), 'weather', `rain ${a.air.rain.toFixed(2)} and ${b.air.rain.toFixed(2)}, furthest apart: ${off.slice(0, 3).map((o) => `${o[0]} ${o[2].toFixed(2)} ${o[3].toFixed(2)}`).join(', ')}, ${after}`); // prettier-ignore
