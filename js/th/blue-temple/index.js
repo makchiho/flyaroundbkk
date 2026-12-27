@@ -20,6 +20,7 @@ const BLUE = 0x1740b8,
 const NEW = { age: 0.08, glow: 1 };
 const blue = (g, o) => g.ink('wash', BLUE, { ...NEW, ...o }),
   enamel = (g, o) => g.ink('enamel', 0x1238a8, { ...NEW, ...o }), // deep blue with lines of gold
+  calm = (g, o) => g.ink('wash', DEEP, { ...NEW, ...o }), // plain deep blue for all that carries: there the eye rests
   gilt = (g, o) => g.ink('gold', undefined, { ...NEW, ...o }),
   scroll = (g, o) => g.ink('kanok', undefined, { ...NEW, ...o }),
   white = (g, o) => g.ink('stucco', 0xf4f4f0, { ...NEW, ...o });
@@ -30,7 +31,7 @@ const TILES = { style: 'central', mat: 'tile', field: 0x1c4cc0, border: 'yellow'
 function* vihara(g) {
   const R = hall(g, {
     style: 'central', w: 13, l: 30.6, floor: F, wall: 6.4, bays: 8, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 0, thick: 0.45,
-    walls: ['wash', BLUE, NEW], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: 'enamel', floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
+    walls: ['wash', BLUE, NEW], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: ['wash', DEEP], floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
     columns: { r: 0.3, mat: 'enamel', kind: 'round', colour: 0x1238a8, o: NEW }, frame: { skin: 'gold', age: 0.08, door: 'lacquer', doorColour: 0x10308c, leaves: null },
     windows: { w: 1.3, h: 3, y: 1.2 }, doors: { w: 2.8, h: 4.6 }, beam: ['lacquer', 0x12389c], ceiling: false,
     roof: { ...TILES, laps: 3, front: 3, back: 2, h: 8.4, y: 7.9, over: 1, drop: 0.07, thin: 0.06, boardHeight: 0.34, chofaHeight: 2.6 },
@@ -49,6 +50,7 @@ function* vihara(g) {
           .box(x + 0.13, F + 5.1, z, 0.34, 0.34, 0.84, { under: true });
       }
       gilt(g).box(x + 0.06, F + 5.45, (z0 + z1) / 2, 0.16, 0.14, z1 - z0, { under: true });
+      for (const [y, h] of [[0.3, 0.07], [F - 0.42, 0.1]]) g.box(6.74, y, 0, 0.12, h, 31, { under: true }); // prettier-ignore
     });
   // the wall round the doors, front and back: golden scrolls that rise to the gable
   for (const [z, a] of [
@@ -66,12 +68,12 @@ const ALTAR = -30.6 / 2 + 30.6 / 8 + 0.3 + 0.45 + 13 * 0.17; // as kit/halls.js 
 function throne(g) {
   // the great white image on a throne of blue and gold
   g.move(0, 0, 0.6);
-  enamel(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
+  calm(g).courses(square(6.4, 4.2), lotus(0.75, 0.2));
   gilt(g).push().move(0, 0.75, 0).courses(square(5.7, 3.7), lotus(0.6, 0.16)).pop();
   g.at(0, 1.35, 0, 0, 1, (g) => buddha(g, 6.1, { skin: 'white', manner: 'lanna', pose: 'earth', o: { glow: 1.1, age: 0.02 } }));
   if (!g.fine) return;
   g.both((g) => {
-    enamel(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
+    calm(g).push().move(2.75, 0, 2.7).courses(square(1, 1), lotus(1.1, 0.1)).move(0, 1.1, 0);
     buddha(g, 1.5, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.12, eyes: false });
     g.pop();
   });
@@ -87,7 +89,7 @@ function throne(g) {
 // the standing image behind the hall, its back to the gable, on its own flight of steps
 function standing(g) {
   g.push().move(0, 0, -17.9).turn(180); // prettier-ignore
-  enamel(g).courses(square(4.6, 3), lotus(1.5, 0.22));
+  calm(g).courses(square(4.6, 3), lotus(1.5, 0.22));
   gilt(g)
     .push()
     .move(0, 1.5, 0)
@@ -106,7 +108,7 @@ const skin = (g, where) =>
   where === 'base' || where === 'niche' ? white(g) : where === 'body' ? enamel(g) : where === 'petal' ? g.ink('petal', undefined, NEW) : where === 'neck' ? blue(g) : gilt(g); // prettier-ignore
 function* chedi(g) {
   white(g).courses(square(11.6, 9.8), lotus(1.1, 0.25));
-  enamel(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
+  calm(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
   g.push().move(0, 1.9, 0);
   for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
   yield;
@@ -157,12 +159,12 @@ export function build(P) {
     // the two nagas on their walls
     g.both((g) => {
       g.push().move(W / 2 + r, 0, 0);
-      enamel(g);
+      calm(g);
       for (const s of [-1, 1]) {
         const X = s * r * 0.85, L = n * tread, q = [[X, -0.5, 0.6], [X, -0.5, -L], [X, F + wall, -L], [X, wall, 0], [X, wall, 0.6]]; // prettier-ignore
         s > 0 ? g.quad(q[0], q[1], q[2], q[3]).tri(q[0], q[3], q[4]) : g.quad(q[1], q[0], q[3], q[2]).tri(q[3], q[0], q[4]);
       }
-      enamel(g).box(0, 0, 1.25, 1.5, 0.3, 2.5);
+      calm(g).box(0, 0, 1.25, 1.5, 0.3, 2.5);
       gilt(g).box(0, 0.3, 1.25, 1.62, 0.07, 2.62, { under: true });
       serpent(g, { rise: F, run: n * tread, h: 5.4, r, wall, skin: (g) => g.ink('scales', 0x0f2fa8, { age: 0.05, glow: 1.1 }), gilt, horn: white, fin: violet }); // prettier-ignore
       g.pop();
@@ -190,7 +192,7 @@ export function build(P) {
       [4.6, -23.4],
     ])
       g.at(x, 0, z, 180, 1, (g) => {
-        sala(g, { w: 3.6, l: 4.2, floor: 0.5, wall: 2.7, steps: 1.4, columns: { mat: 'enamel', colour: 0x1238a8, r: 0.15, o: NEW }, base: 'enamel', beam: ['lacquer', 0x12389c], roof: { ...TILES, laps: 2, front: 0, back: 0, boardHeight: 0.18, chofaHeight: 0.9 } }); // prettier-ignore
+        sala(g, { w: 3.6, l: 4.2, floor: 0.5, wall: 2.7, steps: 1.4, columns: { mat: 'enamel', colour: 0x1238a8, r: 0.15, o: NEW }, base: ['wash', DEEP], beam: ['lacquer', 0x12389c], roof: { ...TILES, laps: 2, front: 0, back: 0, boardHeight: 0.18, chofaHeight: 0.9 } }); // prettier-ignore
         g.at(0, 0.5, -0.9, 0, 1, (g) => buddha(g, 1.4, { skin: 'white', pose: 'earth', base: 0.35, eyes: false }));
       });
   });
@@ -210,6 +212,12 @@ export function build(P) {
         g.at(0, 0, 0, turn, 1, (g) => {
           const x = ((i + 0.5) / n - 0.5) * s, door = turn === 90 && i % 3 === 1, y = door ? 0.05 : 1; // prettier-ignore
           g.ink(door ? 'room' : 'glass', door ? 0x6a5a48 : 0x4a5a62, { p: 0.6 }).quad([x - 0.7, y, d + 0.02], [x + 0.7, y, d + 0.02], [x + 0.7, 2.3, d + 0.02], [x - 0.7, 2.3, d + 0.02]); // prettier-ignore
+          const top = 2.3, w = 0.7; // prettier-ignore
+          g.ink(door ? 'teak' : 'wash', door ? 0x6a4a34 : 0x2c4f9c, { age: 0.4 });
+          for (const s of [-1, 1]) g.box(x + s * (w + 0.05), y, d + 0.05, 0.1, top - y, 0.14);
+          g.box(x, top, d + 0.05, 1.6, 0.1, 0.16, { under: true });
+          if (!door && g.fine) g.box(x, y, d + 0.05, 0.05, top - y, 0.08).box(x, y - 0.08, d + 0.1, 1.7, 0.08, 0.26, { under: true }).box(x, y + 0.62, d + 0.05, 1.4, 0.05, 0.07); // prettier-ignore
+          if (door) g.ink('iron', 0x8a8a88, { age: 0.5 }).box(x, top + 0.18, d + 0.5, 2, 0.05, 1, { under: true });
         });
     }
     roof(g, { ...TILES, field: colour, border: 'none', bw: 0, w: w + 1.6, l: l + 1.4, y: h - 0.2, h: w * 0.4, laps: 1, front: 0, back: 0, board: 'teak', boardHeight: 0.2, comb: 0, chofa: null, gable: 'wash', ground: 0xe8e4d8, frame: null, soffit: 'teak', soffitColour: 0x7a6a50, eave: 'teak', cap: 'tile', age: 0.4 }); // prettier-ignore
