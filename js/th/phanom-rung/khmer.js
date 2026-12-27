@@ -697,7 +697,8 @@ export function windowOf(g, s, w, h, { n = 5, blind = false, t = 0.6 } = {}) {
 const SHELL = [[1.06, 0], [1.0, 0.14], [0.93, 0.33], [0.8, 0.54], [0.61, 0.73], [0.37, 0.88], [0.1, 1]]; // prettier-ignore
 /** a vault of corbelled stone cut like a roof of tiles: w wide from eave to eave, from z0 to z1, springing at y, h high; ridge: height of its finials */
 export function vault(g, s, w, z0, z1, y, h, { ridge = 0.5, soffit = true, side = 0 } = {}) {
-  const Q = g.fine ? SHELL : SHELL.filter((_, i) => i % 3 === 0), l = z1 - z0; // prettier-ignore
+  // from afar closed at the ridge, where near by its stones lie, or cover.js would let the sky in
+  const Q = g.fine ? SHELL : [...SHELL.filter((_, i) => i % 3 === 0), [0, 1.01]], l = z1 - z0; // prettier-ignore
   for (const q of side ? [side] : [1, -1])
     g.at(0, 0, (z0 + z1) / 2, q > 0 ? 90 : -90, 1, (g) => {
       skin(g, s, 'roof');
