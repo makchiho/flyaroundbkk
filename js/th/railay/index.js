@@ -29,7 +29,7 @@ export function* build(P) {
     fine: [[236, 610, 30]],
   }); // prettier-ignore
   const wand = yield* karst(P, 'thaiwand', {
-    ...big, plan: WAND, h: 115, seed: 33, lean: 0.02, shoulder: 0.7, round: 0.35, notch: 2.4, tide: 2, foot: -3, hollow: 1.2,
+    ...big, plan: WAND, h: 115, seed: 33, lean: 0.02, shoulder: 0.7, round: 0.35, notch: 2.4, tide: 2, foot: -3, hollow: 1.2, scallop: 0.9, fine: [[-135, 300, 30]],
     peaks: [[-215, 135, 104, 90], [-67, 222, 118, 120], [30, 330, 98, 100], [120, 390, 78, 90]],
     cuts: [{ pts: [[-262, 38, 190, 5], [-240, 40, 176, 7], [-214, 38, 150, 5]], rough: 1.2 }],
   }); // prettier-ignore
