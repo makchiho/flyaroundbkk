@@ -9,6 +9,7 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
 import { hedge, incense, lanternStrings, parasol, relic, vihara } from '../lanna/index.js';
+import { carriage } from '../lanna/carriage.js';
 import { leaves, relaid, trodden } from '../lanna/wear.js';
 export { place } from './place.js';
 const { abs, cos, hypot, sin, PI } = Math;
@@ -52,7 +53,6 @@ function ground(P) {
     path(-11.7, -5.6, 11.1, -3.6);
     path(-11.7, 36.6, 11.1, 39);
     path(-39.4, -12.4, -14.2, -10);
-    path(-2, 57.6, 2, 69);
   });
   // the walls: brick on a sloping foot, high from outside, low within
   P.part('walls', { near: 220 }, (g) => {
@@ -257,6 +257,18 @@ function around(P) {
   const posts = [[-15.6, 32], [14.8, 32], [-15.4, 4], [15.2, 6], [-15.4, -34.8], [14.8, -34.8], [-28, -10], [-8, -52], [22, -47], [-37, 20], [-6.4, 61, FOOT], [7, 62, FOOT]]; // prettier-ignore
   for (const [x, z, y = 0] of posts) P.lamp(x, y + 3, z, 0.5, 0xffc888);
   P.copies('lamp posts', { near: 60, far: 400 }, (g) => lampPost(g, 3.1, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([x, z, y = 0]) => [x, y, z])); // prettier-ignore
+  // the forecourt down to the road of the village, and the carriages that wait there for guests
+  P.part('forecourt', { near: 160, solid: false }, (g) => {
+    P.paving(g, [[-17, 57.8], [17, 57.8], [17, 69.8], [8, 71.9], [-17, 75.9]], { mat: 'sand', colour: 0xbfa884, ink: { age: 0.5 }, lift: 0.05 }); // prettier-ignore
+    P.paving(g, [[-6.6, 57.7], [6.6, 57.7], [6.6, 72], [-6.6, 74.1]], { mat: 'bricks', colour: 0xa86a50, ink: { age: 0.6 }, lift: 0.07 }); // prettier-ignore
+  });
+  for (const [i, [x, z, a, o]] of [
+    [-10.2, 66.6, 78, { trim: 0xd8a020 }],
+    [-10.6, 70, 82, { body: 0x5a1416, trim: 0xf0e0b0, pony: { coat: 0x8a5a34, rest: true } }],
+    [13.6, 63.4, 168, { body: 0x16302a, trim: 0xe0b040, seat: 0x2a4a3a, pony: { coat: 0x3a2418, rest: true } }],
+  ].entries())
+    // prettier-ignore
+    P.part('carriage ' + i, { near: 70, close: 7 }, (g) => g.level > 0 && g.at(x, FOOT, z, a, 1, (g) => carriage(g, o)));
   P.part('stalls', { near: 80 }, (g) => {
     for (const [x, z, a, k] of [[9.4, 61.4, -90, 'flowers'], [9.4, 64.8, -90, 'food'], [9.4, 68, -90, 'cloth'], [-8.4, 60, 90, 'fruit']]) g.at(x, FOOT, z, a, 1, (g) => stall(g, 2.2, { goods: k, seed: z | 0 })); // prettier-ignore
   });
@@ -269,7 +281,8 @@ function life(P) {
   P.crowd(-1, -4.6, 3, 1.6, { turn: 180 });
   P.crowd(21.7, -6, 3, 2, { y: 0.7, turn: 180 });
   P.crowd(-52, 24, 3, 2.4);
-  P.crowd(3, 65, 7, 4, { y: FOOT });
+  P.crowd(1, 65, 7, 3.4, { y: FOOT });
+  P.crowd(-13.4, 68, 3, 1.4, { y: FOOT, turn: 90 }); // the drivers
   P.walk([[-12.9, 37], [-12.9, -34.4], [12.4, -34.4], [12.4, 37], [-12.9, 37]], { width: 1.4, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', -52, 8, 18, { r: 50 });
   P.sound('bell', -30, 2, 3, { r: 30, every: 17 });
@@ -277,5 +290,6 @@ function life(P) {
   P.point({ id: 'chedi', name: 'The great chedi', local: 'พระธาตุลำปางหลวง', x: 0, z: -4.4, r: 4, kind: 'shrine', about: { en: 'It stands 45 metres high, brick under sheets of copper and gold. In the bronze fence there is a hole that is told to come from a shot of the 1730s, when a hunter of the town drove out an army that had taken the temple.', th: 'สูง 45 เมตร ก่ออิฐหุ้มแผ่นทองแดงและทอง ที่รั้วสำริดมีรูซึ่งเล่ากันว่าเป็นรอยกระสุนในคริสต์ทศวรรษ 1730 เมื่อพรานชาวเมืองขับไล่ทัพที่ยึดวัดไว้' } }); // prettier-ignore
   P.point({ id: 'nam-taem', name: 'Viharn Nam Taem', local: 'วิหารน้ำแต้ม', x: 21.7, z: -1.4, r: 4, kind: 'shrine', about: { en: 'The painted hall of the early 16th century. What is left on its boards is among the oldest painting of the north.', th: 'วิหารภาพเขียนจากต้นคริสต์ศตวรรษที่ 16 ภาพที่เหลืออยู่บนแผงไม้นับเป็นจิตรกรรมเก่าแก่ที่สุดกลุ่มหนึ่งของภาคเหนือ' } }); // prettier-ignore
   P.point({ id: 'shadow', name: 'Shrine of the footprint', local: 'หอพระพุทธบาท', x: -20, z: -40.5, r: 4, kind: 'shrine', about: { en: 'Light falls through a small hole into the dark room and throws the chedi upside down on a white cloth.', th: 'แสงลอดรูเล็ก ๆ เข้าไปในห้องมืด ทำให้เห็นเงาพระธาตุกลับหัวบนผืนผ้าขาว' } }); // prettier-ignore
+  P.point({ id: 'carriages', name: 'Horse carriages', local: 'รถม้าลำปาง', x: -7, y: FOOT, z: 68, r: 4, kind: 'view', about: { en: 'Lampang is the town of horse carriages. They came with the railway, to take guests from the station into town, and have never quite gone away.', th: 'ลำปางเป็นเมืองรถม้า รถม้ามาพร้อมกับรถไฟเพื่อรับแขกจากสถานีเข้าเมือง และไม่เคยหายไปจากเมืองนี้' } }); // prettier-ignore
   P.point({ id: 'bodhi', name: 'The bodhi tree on its props', local: 'ไม้ค้ำโพธิ์', x: -52, z: 18, r: 5, kind: 'view', about: { en: 'People of the north bring a carved pole to hold up an old bodhi tree, and with it, so they hope, their own long life.', th: 'ชาวเหนือนำไม้ค้ำแกะสลักมาค้ำต้นโพธิ์เก่าแก่ ด้วยหวังให้ชีวิตของตนยืนยาวตามไปด้วย' } }); // prettier-ignore
 }

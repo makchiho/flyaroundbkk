@@ -97,6 +97,26 @@ if (isMainThread) {
       await b((g) => g.play.enter('foot', {}));
       await until(a, (g) => g.online.near[0]?.vehicle === null, 'the guest out again');
     });
+    await test('nobody is kept on a seat, and no stranger keeps one', async () => {
+      const on = async () => {
+        await a((g) => g.go({ mode: 'drive', v: 0 }));
+        await b((g) => g.go({ mode: 'foot', E: g.online.near[0].E + 2, N: g.online.near[0].N, v: 0 }));
+        await until(b, (g) => g.offers().some((o) => o?.id === 'in'), 'a seat');
+        await b((g) => g.offers().find((o) => o?.id === 'in').go()); // prettier-ignore
+        await until(b, (g) => g.play.mode === 'guest', 'to sit');
+        await a((g) => g.go({ v: 12 }));
+        await until(b, (g) => g.play.ride?.speed > 8, 'the ride');
+      };
+      await on(); // the driver does not stop
+      await b((g) => ((g.play.input ??= {}).use = true));
+      await until(b, (g) => g.play.mode === 'foot', 'to get off at full speed', 2000);
+      await b((g) => (g.play.input.use = false));
+      await on(); // the driver wants friends only
+      await a((g) => g.online.setRiders('friends'));
+      await until(b, (g) => g.play.mode === 'foot', 'the stranger to be put down', 2000);
+      await a((g) => g.online.setRiders('all'));
+      await sleep(2000); // to climb out, before the next part begins far away
+    });
     await test('a taxi with a guest: asked, fetched, driven, paid', async () => {
       await a((g) => g.go({ mode: 'drive', id: 'tuktuk', E: 0, N: 9000, yaw: 0, v: 0 }));
       await b((g) => ((g.hud.way.goal = { E: 0, N: 9600 }), g.go({ mode: 'foot', E: 2, N: 9000, v: 0 })));
