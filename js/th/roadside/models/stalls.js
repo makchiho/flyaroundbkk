@@ -368,6 +368,72 @@ export const STALLS = {
     gas(f, -0.3, -0.5, 0x3f8a46);
     bags(f, 0.7, 1.05, 0.2, 4, 0xc9b08a);
   }, // prettier-ignore
+  // rice porridge: the big pot at a simmer, eggs, ginger and spring onions, bowls
+  cartPorridge: (f) => {
+    const y = cart(f, 1.6, 0.68, 0.84);
+    f.ink(0xb4babc, M.sheen).lathe([[0.25, 0], [0.265, 0.02], [0.265, 0.4], [0.285, 0.42], [0.26, 0.425]], 22, -0.4, y - 0.02, 0).ink(0xf3ecdc, M.liquid).lathe([[0.26, 0.37], [0, 0.375]], 16, -0.4, y - 0.02, 0);
+    f.ink(STEEL, M.chrome).rod([-0.34, y + 0.32, 0.06], [-0.16, y + 0.72, 0.16], 0.008, undefined, 5).ball(-0.35, y + 0.36, 0.05, 0.05, 0.025, 0.05, 8);
+    heap(f, 0.2, y + 0.02, -0.14, 0.34, 0.24, 0.029, [0xd8a070, 0xe0b088, 0xcf9260], { rows: 2, sy: 1.15 });
+    basket(f, 0.56, y, -0.16, 0.15, 0.09);
+    heap(f, 0.56, y + 0.05, -0.16, 0.18, 0.18, 0.029, [0xf2ead8, 0xe9e0cc], { rows: 1, sy: 1.1 });
+    [[0.08, 0x7ab04a], [0.24, 0xe9d08a], [0.4, 0xc98a4a], [0.56, 0xb58f70]].forEach(([x, c]) => {
+      pot(f, x, y, 0.16, 0.066, 0.06);
+      heap(f, x, y + 0.035, 0.16, 0.09, 0.09, 0.012, [c, c], { rows: 1, mat: M.grain, sy: 0.7 });
+    });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) bowl(f, -0.02 + k * 0.01, y + i * 0.024, -0.2 + k * 0.2, 0.082, i % 2 ? 0xe9e2d0 : 0x9ab8c8);
+    [0xe9e6da, 0x3b1a10, 0xb3170f].forEach((c, i) => jar(f, 0.72, y, -0.02 + i * 0.09, 0.03, 0.09, c));
+    canopy(f, 1.6, 0.68, y, 2.05, 0xa3201a, 0xf6ecd4);
+    sign(f, 0, 2.15, 0.77, 1.45, 0.28, 2);
+    tube(f, 0.1, 2.02, 0.1, 0.9, 1.3);
+    gas(f, -0.5, -0.52, 0xd8741c);
+    f.ink(0x3a6fb5, M.plastic).lathe([[0.2, 0], [0.26, 0.24], [0.27, 0.25], [0.24, 0.25], [0.19, 0.04]], 14, 0.45, 0, -0.62);
+  }, // prettier-ignore
+  // dough fried in pairs, golden, heaped behind glass; soy milk in its pot, and by the bag
+  cartDough: (f) => {
+    const y = cart(f, 1.55, 0.66, 0.8, { col: 0xd8dcdc });
+    f.ink(0x2a2826, M.steel).lathe([[0.1, 0.02], [0.26, 0.08], [0.34, 0.2], [0.35, 0.2], [0.26, 0.1]], 20, -0.38, y, 0.02).ink(0xc08a2a, M.liquid).lathe([[0.29, 0.14], [0, 0.142]], 14, -0.38, y, 0.02);
+    const R = rnd(17),
+      pair = (x, h, z, a, c) => {
+        f.push().move(x, h, z).turn(a).ink(c, M.crisp);
+        for (const s of [-1, 1]) f.tube([[-0.075, 0, s * 0.024], [-0.03, 0.004, s * 0.013], [0.03, 0.004, s * 0.013], [0.075, 0, s * 0.024]], 0.0165, f.q ? 5 : 7);
+        f.pop();
+      };
+    for (let i = 0; i < 6; i++) pair(-0.38 + R.in(-0.18, 0.18), y + 0.15, 0.02 + R.in(-0.16, 0.16), R() * 6, 0xe0ac50);
+    tray(f, 0.13, y, 0.03, 0.44, 0.44, 0xc98a34);
+    for (let i = 0; i < (f.q > 1 ? 8 : 24); i++) pair(0.13 + R.in(-0.13, 0.13), y + 0.055 + (i / 24) * 0.13, 0.03 + R.in(-0.12, 0.12), R() * 6, R.pick([0xd89a3c, 0xc9822a, 0xe0ac50]));
+    f.ink(0xb4babc, M.sheen).lathe([[0.17, 0], [0.18, 0.02], [0.18, 0.3], [0.195, 0.31], [0.175, 0.315]], 18, 0.56, y, -0.04).ink(0xf6f0de, M.liquid).lathe([[0.176, 0.27], [0, 0.274]], 12, 0.56, y, -0.04);
+    f.ink(STEEL, M.chrome).rod([0.6, y + 0.22, 0], [0.68, y + 0.52, 0.06], 0.007, undefined, 5);
+    // little bags of it, tied, on a tray
+    for (let i = 0; i < 7; i++) f.ink([0xfaf8f0, 0xfaf8f0, 0xd8e4a8][i % 3], M.plastic).lathe([[0.02, 0], [0.032, 0.02], [0.03, 0.065], [0.009, 0.092]], 7, -0.02 + i * 0.066, y, 0.285).ink(0xe8f0f2, M.plastic).lathe([[0.009, 0.097], [0.024, 0.13]], 6, -0.02 + i * 0.066, y, 0.285).ink(0xe0402a, M.plastic).lathe([[0.011, 0.09], [0.011, 0.099]], 6, -0.02 + i * 0.066, y, 0.285);
+    f.ink(0x9a9d9f, M.steel).rod([-0.62, y + 0.24, -0.2], [-0.12, y + 0.24, -0.2], 0.005, undefined, 4).rod([-0.56, y + 0.25, -0.2], [-0.3, y + 0.17, 0.06], 0.006, undefined, 4);
+    umbrella(f, 0.12, -0.46, 2.3, 1.25, 0xd8362a, 0xf6ecd4, { foot: false });
+    print(f, 0.13, y + 0.27, 0.27, 0.3, 0.1, 2, 'tag', 0);
+    gas(f, -0.32, -0.52, 0x3f8a46);
+    bags(f, 0.76, 1.08, 0.2, 5, 0xf4f4f0);
+  }, // prettier-ignore
+  // coffee as of old: a brass boiler, cloth filters on their rings, tins of milk, glasses, soft eggs
+  cartCoffee: (f) => {
+    const y = cart(f, 1.45, 0.64, 0.84, { col: 0x8a5a34, mat: M.wood });
+    f.ink(0xb98a3a, M.sheen).lathe([[0.2, 0], [0.21, 0.02], [0.21, 0.38], [0.17, 0.44], [0, 0.45]], 22, -0.38, y, -0.02).box(-0.38, y + 0.24, 0.19, 0.012, 0.03, 0.05);
+    for (const [x, z] of [[-0.45, -0.07], [-0.31, 0.03]]) f.ink(0x3a2a1c, M.dark).lathe([[0.055, 0.451], [0, 0.452]], 10, x, y, z).ink(0xc6cbcd, M.chrome).lathe([[0.05, 0.45], [0.05, 0.6], [0.056, 0.6]], 10, x, y, z);
+    // the filters: a bag of cloth, brown with years, on a ring with a handle
+    for (const [x, z, h] of [[-0.02, -0.12, 0.36], [0.14, -0.14, 0.4]]) {
+      f.ink(0x6a4326, M.cloth).lathe([[0, -0.17], [0.026, -0.13], [0.05, 0]], 10, x, y + h, z).ink(STEEL, M.chrome).lathe([[0.05, -0.004], [0.055, 0], [0.05, 0.004]], 12, x, y + h, z).rod([x, y + h, z + 0.05], [x + 0.03, y + h + 0.01, z + 0.2], 0.005, undefined, 4);
+      f.ink(0xc6cbcd, M.chrome).lathe([[0.05, 0], [0.055, 0.02], [0.05, 0.15], [0.056, 0.155]], 12, x, y, z).ink(0x24120a, M.liquid).lathe([[0.049, 0.12], [0, 0.121]], 9, x, y, z);
+    }
+    for (let i = 0; i < 6; i++) f.ink(i % 2 ? 0x3a6fb5 : 0xd8a01c, M.card).lathe([[0.037, 0], [0.037, 0.085], [0, 0.086]], 9, 0.32 + (i % 3) * 0.08, y + ((i / 3) | 0) * 0.087, -0.2);
+    // coffee over sweet milk
+    for (let i = 0; i < 4; i++) f.ink(0xf0dfc0, M.liquid).lathe([[0.026, 0], [0.028, 0.025]], 9, 0.0 + i * 0.085, y, 0.19).ink(0x3a1c0e, M.liquid).lathe([[0.028, 0.025], [0.033, 0.085], [0, 0.086]], 9, 0.0 + i * 0.085, y, 0.19);
+    for (let i = 0; i < 2; i++) f.ink(0xf4ead0, M.liquid).lathe([[0.03, 0], [0.038, 0.06], [0, 0.061]], 9, 0.42 + i * 0.1, y, 0.18).ink(0xf0a020, M.fruit).ball(0.42 + i * 0.1, y + 0.06, 0.18, 0.018, 0.008, 0.018, 7);
+    f.ink(0x7a3a1a, M.earth).lathe([[0.03, 0], [0.062, 0.03], [0.062, 0.08], [0.03, 0.105], [0, 0.11]], 12, 0.6, y, -0.02).tube([[0.655, y + 0.05, -0.02], [0.7, y + 0.07, -0.02], [0.715, y + 0.1, -0.02]], 0.009, 5);
+    canopy(f, 1.45, 0.64, y, 2.02, 0x5a3420, 0xf0e2c0);
+    sign(f, 0, 2.12, 0.73, 1.3, 0.26, 2);
+    print(f, 0.52, y + 0.4, 0.3, 0.22, 0.32, 2, 'menu', 2);
+    bulbs(f, [-0.5, 1.98, 0.2], [0.6, 1.98, 0.2], 2, 0.03, 0.9);
+    gas(f, -0.4, -0.5);
+    stool(f, 0.35, 0.95, 0xc8321e);
+    stool(f, -0.75, 0.98, 0x3a6fb5);
+  }, // prettier-ignore
   // dried squid pegged on lines, a small grill, the press
   cartSquid: (f) => {
     const y = cart(f, 1.0, 0.56, 0.84);

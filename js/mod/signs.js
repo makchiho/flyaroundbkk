@@ -1740,7 +1740,7 @@ function dressOne(r, b, out) {
 }
 // the scene is measured from another point: what was worked out in its coordinates is worked out anew
 hooks.shift.push(() => {
-  away.value = O.x || O.z ? 1 : 0;
+  G.uAfar.value = away.value = O.x || O.z ? 1 : 0;
   for (const r of known.values()) if (!r.busy) r.chunks = r.grid = r.roads = null;
 });
 const strip = (r) => {

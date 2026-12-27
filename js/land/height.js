@@ -868,7 +868,7 @@ let last = -1,
   lastH = 0;
 const STEP_UP = 0.8; // metres from one terrace to the next in a field
 const RISE = 1.1,
-  stair = (i) => (i + 0.36 * hash(i, 7, 71)) * RISE; // height of terrace i of a slope
+  stair = (i) => (i + 0.18 * Math.sin(i * 2.399)) * RISE; // height of terrace i of a slope: the same line stands in js/shade/land.js
 function paddies(t, E, N, h, wet, step) {
   const f = field(E, N),
     inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
@@ -893,12 +893,14 @@ function paddies(t, E, N, h, wet, step) {
     // 45 degrees, and at its edge it comes back to the ground, where its neighbour does the same: no field stands over another like a table
     const q = (h - lastH) / STEP_UP,
       i = Math.round(q),
-      w = clamp(Math.hypot(gx, gy) / 20 / STEP_UP, 0.02, 0.4) / 2, // half a metre of the way, on either side
+      w = clamp((0.9 * Math.hypot(gx, gy)) / 20 / STEP_UP, 0.02, 0.4), // 0.9 m of the way, on either side: narrower than the mesh it broke into dark slits
       a = q - i;
     flat = lastH + (i + 0.5 * smooth(0.5 - w, 0.5, a) - 0.5 * smooth(0.5 - w, 0.5, -a)) * STEP_UP;
     flat = mix(h, flat, smooth(0.1, 0.9, f.edge)) + (step < 3 ? bund(f.edge, f.lane) : 0);
   }
-  if (steep > 0) {
+  // a mesh of five metres cuts across the steps, and left ripples in zigzag: it keeps the slope, and the shader draws the steps on it
+  if (steep > 0 && step > 3) flat = mix(flat, h, steep);
+  else if (steep > 0) {
     // Each step has a height of its own, 0.7 to 1.5 m, the same wherever it is met. (A height that changed from place to place, counted from
     // the sea, tilted every terrace: 500 m up the five hundredth step rose by a third of a metre with each metre one walked)
     let i = Math.floor(h / RISE);

@@ -221,6 +221,14 @@ export const KINDS = [
   K('laundryRack', 220, 50),
   // along the upper edge of a beach where guests walk in the evening (terrain.js, seafront.js)
   K('beachLamp', 420, 60),
+  // the breakfast that some stands sell before their day's trade begins (EARLY in stands.js)
+  K('cartPorridge', 340, 75, STALL),
+  K('cartDough', 340, 75, STALL),
+  K('cartCoffee', 340, 75, STALL),
+  // hours: from, to, and again from, to; at other times nothing is there, so they must not be solid
+  K('alms', 240, 50, { hours: [5.6, 8] }),
+  K('schoolKerb', 300, 60, { wide: 2, lessons: true, hours: [6.5, 8.4, 14.8, 16.8] }),
+  K('schoolRide', 260, 60, { lessons: true, hours: [6.6, 8.2, 15.1, 16.8] }), // of parents who bring their children
   // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
   K('deckLamp', 1100, 160, POLE),
   K('overhead', 900, 190, { wide: 10, keen: 1.8 }),

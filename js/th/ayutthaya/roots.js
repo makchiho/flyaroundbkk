@@ -84,7 +84,12 @@ export function* bodhiRoots(g, seed = 4) {
 export function headInRoots(g) {
   const { x, y, z, h, lean, roll } = HEAD;
   g.push().move(x, y, z).turn(3).tilt(lean).roll(roll);
+  // near by it has its whole face at once: the finest models are made after all others, and until then a smooth egg would lie here
+  const { level, small } = g;
+  if (level === 1) ((g.level = 2), (g.small = 0));
   head(g, h, { ink: stone(0xa39a8a, 0x8f8778), manner: 'ayutthaya', flame: 0 });
+  g.level = level;
+  g.small = small;
   g.pop();
 }
 /** one piece of weathered stone, for heads and images: skin.js knows how it looks. For head() and buddha() */
