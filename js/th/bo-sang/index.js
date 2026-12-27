@@ -2,6 +2,7 @@
 // workshop and who works there are made up of what such yards have. By day the painted umbrellas dry on the grass in rings of one colour each.
 import { country, guests } from '../andaman-life.js';
 import { bench, jar, pot } from '../kit/parts.js';
+import { caneLantern } from '../lanna/index.js';
 import { roof } from '../kit/roof.js';
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
@@ -37,6 +38,9 @@ for (let k = 0; k < 14; k++) {
     FIELD.push({ k, i, row: [p[0], 0.05, p[1], (a * 180) / PI + 9 * sin(i * 7.1), 0.94 + 0.12 * abs(sin(i * 3.7)), PAPER[k % PAPER.length]] }); // prettier-ignore
   }
 }
+// some of the same spots in the evening: umbrellas that stand upright with a light under the paper
+const LIT = FIELD.filter((o) => o.k % 3 === 1 && (o.i + o.k) % 3 === 0).map((o) => ({ ...o, evening: true, row: [o.row[0], 0.05, o.row[2], o.i * 63, 1, o.row[5]] })); // prettier-ignore
+GREAT.forEach(([x, z, c, m], i) => FIELD.push({ k: i, i: i * 9, m, row: [x, 0.05, z, [-30, 60, 10, 80, -10, 40, 120][i], 2.3, PAPER[c]] })); // prettier-ignore
 // overhead: strings of them across the way in
 const OVER = [];
 for (let j = 0; j < 7; j++) {
@@ -51,10 +55,15 @@ export function build(P) {
   ground(P);
   P.part('great umbrella', { near: 220, close: 34 }, great);
   // ---- drying ----
-  const field = MOTIFS.map((_, m) => FIELD.filter((o) => (o.i + o.k * 2) % MOTIFS.length === m)),
+  const field = MOTIFS.map((_, m) => FIELD.filter((o) => (o.m ?? o.i + o.k * 2) % MOTIFS.length === m)),
     sets = field.map((F, m) => P.copies('drying ' + (m + 1), { near: 44, close: 9, far: 600 }, (g) => drying(g, 0.5, COPY, m), F.map((o) => o.row))); // prettier-ignore
-  GREAT.forEach(([x, z, c, m], i) => P.part('large one ' + (i + 1), { near: 130, close: 20, solid: false }, (g) => g.at(x, 0.05, z, [-30, 60, 10, 80, -10, 40, 120][i], 1, (g) => drying(g, 1.15, PAPER[c], m % MOTIFS.length)))); // prettier-ignore
-  hours(P, field, sets);
+  const lit = P.copies(
+    'lit',
+    { near: 60, close: 9, far: 500 },
+    lantern,
+    LIT.map((o) => o.row),
+  );
+  hours(P, [...field, LIT], [...sets, lit]);
   // ---- over the way in ----
   const eaves = Array.from({ length: 22 }, (_, i) => [SHOP.x0 + 0.9 + i * 1.6, 2.72, 3.75, i * 50, 0.86, PAPER[(i * 4 + 1) % PAPER.length]]), // prettier-ignore
     over = [...OVER.flatMap((o) => hung(o)), ...eaves];
@@ -86,6 +95,12 @@ export function build(P) {
       [-7.2, -20],
     ]);
   });
+  // lamps of cane and paper beside the ways
+  const canes = [[29.8, -21, 100], [28.9, -15.4, 60], [22.4, -13.6, 30], [13.2, -2.6, 90], [17.4, -1.6, 270], [31.6, -7.4, 100], [35.6, -3.2, 270], [8.4, -8.4, 90]]; // prettier-ignore
+  P.part('canes', { near: 60, close: 14 }, (g) =>
+    canes.forEach(([x, z, a]) => g.at(x, 0.05, z, a, 1, (g) => caneLantern(g, 1.5, 0.36))),
+  );
+  for (const [x, z] of canes) P.lamp(x, 1.4, z, 0.26, 0xffc27a, { spark: false });
   // ---- the workshop ----
   P.part('workshop', { near: 170, close: 32 }, (g) => workshop(g));
   P.roof((SHOP.x0 + SHOP.x1) / 2, SHOP.z, 90, SHOP.w, SHOP.x1 - SHOP.x0, 2.9, 'tile');
@@ -119,6 +134,8 @@ export function build(P) {
   );
   P.crowd(30.4, 2.2, 4, 1.2, { turn: 0, snap: { share: 0.4, hours: OPEN }, hours: OPEN });
   P.crowd(26, -17.4, 2, 0.8, { hours: OPEN });
+  P.walk([[32, -27], [31.6, -22], [27, -14.6], [33, -8], [35, 2], [16, 2.2]], { width: 1.4, perMetre: 0.1, hours: [18.2, 21.8] });
+  P.crowd(18.6, -4.4, 3, 1, { snap: { share: 0.5, hours: [18.2, 21.8] }, hours: [18.2, 21.8] });
   P.seat([[0.9, 40], [0.9, 130], [0.9, 250]].map(([r, a]) => [MID[0] + sin((a * PI) / 180) * 1.35, 0.5, MID[1] + cos((a * PI) / 180) * 1.35, a]), { snap: { share: 0.4, hours: OPEN }, hours: OPEN }); // prettier-ignore
   makers(P);
   P.sound('birds', 0, 5, -14, { r: 40, gain: 0.5 });
@@ -129,20 +146,36 @@ export function build(P) {
 function hours(P, field, sets) {
   let E = null, first = true, due = 0; // prettier-ignore
   P.here(() => import('../../engine.js').then((m) => (E = m)).catch(() => {}));
-  const all = field.flatMap((F, m) => F.map((o, i) => ({ m, i, row: o.row, at: ((o.k * 0.618 + o.i * 0.0137) % 1) * 0.9, out: true }))); // prettier-ignore
+  const all = field.flatMap((F, m) => F.map((o, i) => ({ m, i, row: o.row, at: ((o.k * 0.618 + o.i * 0.0137) % 1) * 0.9, evening: o.evening, out: true }))); // prettier-ignore
   P.tick((dt, eye, time, hour) => {
     if (!first && time - due < 0.4 && time >= due) return;
     due = time;
     const wet = E ? max(E.G?.uWet?.value ?? 0, E.G?.uRain?.value ?? 0) : 0;
     first = !E;
     for (const o of all) {
-      const out = hour > 7.1 + o.at && hour < 17.3 + o.at && wet < 0.04 + 0.1 * o.at;
+      const out =
+        (o.evening ? hour > 18.1 + o.at * 0.6 && hour < 22 + o.at : hour > 7.1 + o.at && hour < 17.3 + o.at) &&
+        wet < 0.04 + 0.1 * o.at;
       if (out === o.out) continue;
       o.out = out;
       const [x, y, z, a, s, c] = o.row;
       sets[o.m].set(o.i, out ? o.row : [x, y - 60, z, a, 0.001, c]);
     }
   });
+}
+// upright on its stick, the paper bright from a lamp that hangs beneath
+function lantern(g) {
+  g.push().move(0, 0.66, 0).solid(false);
+  const n = g.sides(20, 10), dome = [0.5, 0.375, 0.25, 0.125, 0].map((x) => [x, -0.36 * 0.5 * (x / 0.5) ** 1.18]); // prettier-ignore
+  g.ink('lamp', COPY, { glow: 0.6 })
+    .round(dome, n)
+    .round(dome.map(([x, y]) => [x * 0.995, y - 0.004]).reverse(), n);
+  g.ink('bamboo', 0xb89456).tube([[0, 0.03, 0, 0.012], [0, -0.7, 0, 0.012]], 6); // prettier-ignore
+  if (g.fine) {
+    g.ink('cloth', 0x2a1a14).round([[0.502, -0.187], [0.472, -0.166]], n); // prettier-ignore
+    MOTIFS[2](g, 0.5, g.close);
+  }
+  g.pop();
 }
 function ground(P) {
   P.part('ground', { near: 200, solid: false, cast: false }, (g) => {
@@ -380,7 +413,7 @@ function sale(P, g) {
 // those who make them: they can be spoken to
 function makers(P) {
   const goods = [{ th: 'ร่มกระดาษสา', en: 'a paper umbrella', baht: 250 }, { th: 'ร่มคันเล็ก', en: 'a small one for the shelf', baht: 80 }]; // prettier-ignore
-  guests(P, [20, 0], OPEN, (folk, say) => {
+  guests(P, [20, 0], [OPEN[0], 18.3], (folk, say) => {
     WORK.forEach(
       ([x, z, what, act], i) =>
       say({ ...country(P, x, 0.14, z, 180), id: 'bo-sang ' + i, role: 'weaver', act, sit: 0.24, prop: act === 'write' ? ['needle', 'R'] : undefined, wear: i % 3 === 0 ? { top: 0x2c3f6a } : undefined, goods: what === 'paint' ? goods : undefined }), // prettier-ignore
