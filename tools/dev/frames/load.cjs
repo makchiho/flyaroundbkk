@@ -41,7 +41,7 @@ const server = require('http').createServer((q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
     file = path.join(root, name === '/' ? 'index.html' : name),
     kind = file.split('.').pop();
-  if (name === '/stood') return ((stood = now()), res.end());
+  if (name === '/stood') return ((stood = +q.url.split('?')[1] / 1000), res.end());
   if (name === '/on-show') return ((onShow = now()), res.end()); // told by the page itself: whoever asks it waits for its next pause
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
     return res.writeHead(404).end();
@@ -111,7 +111,23 @@ function table(profile) {
   );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   await p.addInitScript(() => {
-    const all = setInterval(() => window.B?.load?.stood && (clearInterval(all), fetch('/stood')), 50);
+    // the page writes B.load anew all the time: at the very moment when it says so, for soon after nothing in the page moves
+    let B, load;
+    Object.defineProperty(window, 'B', {
+      configurable: true,
+      get: () => B,
+      set(v) {
+        B = v;
+        Object.defineProperty(v, 'load', {
+          configurable: true,
+          get: () => load,
+          set(q) {
+            if (q?.stood && !load?.stood) fetch('/stood?' + performance.now());
+            load = q;
+          },
+        });
+      },
+    });
     const seen = new MutationObserver(() => {
       if (!document.querySelector('#load')?.classList.contains('done')) return;
       seen.disconnect();

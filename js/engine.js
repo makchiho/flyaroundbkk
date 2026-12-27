@@ -1075,7 +1075,8 @@ export function stream(eye, focus) {
   // they come as soon as the first squares of the city are there
   if (!inside() && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
-  horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
+  if (!inside()) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
