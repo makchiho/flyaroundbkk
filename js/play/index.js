@@ -15,6 +15,7 @@ import { stat as shapes, update as shown } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as descent from './descent.js';
+import * as spot from './spot.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -98,38 +99,13 @@ let waiting = null, // { x, z, how, since, there }: until the ground there has a
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
   hover = null; // { x, z }: somebody wants to go there, but which street is not known yet
-// where to stand near x, z: on the pavement, and if the way to look is known, where the first picture is a good one: room for the camera
-// behind (else it is taken over the player's ear), nothing right ahead, and rather in the sun. A little up or down the street, or across it
-function roomy(x, z, yaw) {
-  const first = walk.pavement(x, z);
-  if (yaw === undefined) return first;
-  const fx = Math.sin(yaw),
-    fz = -Math.cos(yaw),
-    sun = ctx?.E.sky?.uSun?.value,
-    t0 = performance.now();
-  let best = first,
-    most = -9;
-  for (const across of [0, 16, -16, 26, -26])
-    for (const along of [0, 5, -5, 11, -11]) {
-      const s = across || along ? walk.pavement(x + fx * along - fz * across, z + fz * along + fx * across, 10) : first,
-        off = Math.hypot(s.x - first.x, s.z - first.z),
-        y = s.y + 1.5;
-      if (off > 45 || Math.abs(s.y - first.y) > 1.5) continue;
-      const ahead = Math.min(...[-0.12, 0, 0.12].map((a) => 24 * solid.ray(s.x, y, s.z, s.x + Math.sin(yaw + a) * 24, y, s.z - Math.cos(yaw + a) * 24))), // prettier-ignore
-        lit = sun?.y > 0.05 && solid.ray(s.x, y, s.z, s.x + sun.x * 90, y + sun.y * 90, s.z + sun.z * 90) === 1,
-        worth = camera.room(s.x, y, s.z, yaw, 3.4) * 1.5 + ahead * 0.12 + (lit ? 1.2 : 0) - off * 0.04;
-      if (worth > most) ((most = worth), (best = s));
-      if (performance.now() - t0 > 60) return best;
-    }
-  return best;
-}
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  else s = roomy(x, z, how.yaw);
-  walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
+  else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
+  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
-  if (how.yaw === undefined) {
+  if (how.yaw === undefined && !s.sure) {
     let best = -9;
     for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
       const a = s.yaw + turn,
@@ -206,7 +182,7 @@ play.mode_('foot', {
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 32, Math.min(60, Math.max(2, d * 60)));
-      const come = solid.ready(waiting.x, waiting.z, 30);
+      const come = solid.ready(waiting.x, waiting.z, 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
@@ -738,7 +714,7 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, waiting?.how.over]) if (o) ((o.x += dx), (o.z += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });
 export { solid, walk, camera, shapes, O, toScene };
