@@ -193,6 +193,8 @@ export function screen() {
     show(mark, true);
     markEnd = performance.now() + 5500;
   };
+  /** Is anything written that wants to be read? */
+  S.busy = () => !!(lineEnd || held || waiting.length || markEnd || keysEnd || root.querySelector(BUSY));
   let drawn = 0;
   S.tick = (t0) => {
     // words have a time to be read. While the picture stood still, behind a click that builds half a town, nobody read them

@@ -16,7 +16,7 @@ const STOPS = [
   [985, 66030, 'วัดไชยวัฒนาราม', 'Wat Chaiwatthanaram'],
   [2611, 65885, 'วัดพุทไธศวรรย์', 'Wat Phutthaisawan'],
   [4757, 66420, 'วัดพนัญเชิง', 'Wat Phanan Choeng'],
-  [4925, 67905, 'ตลาดเจ้าพรหม', 'Chao Phrom Market'],
+  [4925, 67905, 'ตลาดเจ้าพรหม', 'Chao Phrom Market', 12], // the street ends high over the water: a longer gangway
 ];
 // The ferry and the long-tail boats of js/th/chaiwatthanaram go by a beat of 250 s. A boat every three beats finds them at the same places each time,
 // and with this phase well away from itself (tools/dev/ayutthaya/tour.mjs measures it)
@@ -87,7 +87,7 @@ const along = [0];
 for (let i = 1; i < P.length; i++) along.push(along[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
 const width = P.map((p) => 2 * deep(...p));
 console.log(`${(along.at(-1) / 1000).toFixed(2)} km, the water at its middle ${Math.min(...width).toFixed(0)} to ${Math.max(...width).toFixed(0)} m wide, below 40 m: ${width.filter((w) => w < 40).length} of ${width.length} points`); // prettier-ignore
-const stops = STOPS.map(([E, N, th, en]) => {
+const stops = STOPS.map(([E, N, th, en, long = 9]) => {
   let at = 0;
   P.forEach((p, i) => Math.hypot(p[0] - E, p[1] - N) < Math.hypot(P[at][0] - E, P[at][1] - N) && (at = i));
   // from the middle of the river towards that spot until there is land
@@ -102,7 +102,7 @@ const stops = STOPS.map(([E, N, th, en]) => {
   }
   const out = Math.atan2(gy, gx);
   console.log(en.padEnd(22), `${along[at].toFixed(0)} m, shore ${e.toFixed(0)}, ${o.toFixed(0)}, water towards ${((out * 180) / Math.PI).toFixed(0)}°, ${m.toFixed(0)} m to the middle, 30 m out ${deep(e + Math.cos(out) * 30, o + Math.sin(out) * 30).toFixed(0)} m from land`); // prettier-ignore
-  return [Math.round(along[at]), th, en, Math.round(e * 10) / 10, Math.round(o * 10) / 10, Math.round(out * 1000) / 1000, 9, 1];
+  return [Math.round(along[at]), th, en, Math.round(e * 10) / 10, Math.round(o * 10) / 10, Math.round(out * 1000) / 1000, long, 1];
 });
 const pick = P.filter((_, i) => i % 2 === 0 || i === P.length - 1).map((p) => p.map((v) => Math.round(v * 10)));
 const row = (k) => pick.map((p, i) => (i ? p[k] - pick[i - 1][k] : p[k]));

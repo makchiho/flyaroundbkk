@@ -122,6 +122,12 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - `play.tell('place')` belongs to walk; crossing a border is `'district'`.
 - Royal names and palaces are left out of search and map (`spared()` in known.js). Three districts have no name for that reason: the province is shown.
 - Finds are known as `'place/point'`. They rest while `hud.story` is set, so that a mission may use them as goals.
+- "You could now": `invite()` in js/play/hud/index.js says one line in the first minutes on foot, once for good (`kept.told.could`): 40 s after landing at the earliest and
+  only when nothing else was written for 7 s. A story within 900 m comes first, else the tuk-tuk in the garage. Whoever already rides, leads the way, works or is in a story is
+  never told. Seen in the running game at Siam, 390 x 844 (`hud-three-minutes.jpg`: 9, 31, 40, 125 and 185 s after landing). The line about a story and the Thai one were
+  seen on the test page only (`couldstory`, `couldth`); the desktop and gamepad ones never.
+- Passing lines, offers and place names lie on a soft dark without an edge (`::before` in play.css), because a hint stood unreadable over a shop sign.
+- The words after sleeping belong to js/play/sleep.js. It does not speak of mist: at Samet Nangshe the sky had none that morning (`mist.on` in js/sky/mist.js was false).
 - Jobs use Math.random(): they are the player's own, nobody else sees them. What others see must go by `js/play/online/clock.js`.
 - `nets.js` and `areas.js` were written before `js/land/netfiles.js` and `js/land/placefiles.js` came; they read the same files. One reader would be enough.
 - Provinces are filled only when visited; borders are in the squares.
