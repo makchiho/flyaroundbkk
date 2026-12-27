@@ -412,11 +412,12 @@ function name(P, g) {
   if (g.level) for (const s of [-1, 1]) g.at(s * 4.75, 0.55, 0.2, 0, 0.42, flower);
   return g.pop();
 }
-// where the road of the open map ends, behind the stalls: a way round them, under an arch between two flowers on stalks (guessed)
-const COME = [[12, -133], [5, -131.5], [-3, -127], [-9, -119], [-11, -110], [-11.2, -107.4]]; // prettier-ignore
-const GATE = [-9.6, -116.8, 14]; // x, z, turn of its inner side
+// the road of the open map passes behind the stalls (from [12.5, -131.8] to [-129, -70], 5.6 m wide): from its near edge to the court, under an
+// arch between two flowers on stalks (guessed)
+const COME = [[-9.2, -117.9], [-9.6, -116.2], [-10.4, -112], [-11.2, -107.4]]; // prettier-ignore
+const GATE = [-10.1, -113.2, 20]; // x, z, turn of its inner side
 function gate(P, g) {
-  P.path(g, COME, 5.2, { mat: 'slabs', colour: 0xc8bcae, ink: { age: 0.4 }, lift: 0.1, edge: 0.15, smooth: 5, step: 1.4 });
+  P.path(g, COME, 5.2, { mat: 'slabs', colour: 0xc8bcae, ink: { age: 0.4 }, lift: 0.06, edge: 0.1, smooth: 3, step: 1.2 });
   g.ink('granite', 0xb8a898, { age: 0.3 }).at(-11.2, PLAZA, -107.1, 20.8, 1, (g) => g.box(0, -0.2, 0, 5.7, 0.4, 0.8)); // over the kerb of the court
   g.at(GATE[0], P.ground(GATE[0], GATE[1]), GATE[1], GATE[2], 1, (g) => {
     for (const s of [-1, 1]) {
@@ -435,7 +436,7 @@ function life(P) {
   P.walk(COME, { width: 2.6, perMetre: 0.07, hours: [5.5, 17] });
   P.crowd(-6.4, -112.6, 4, 1.2, { turn: 20, hours: [5.5, 16] });
   P.lamp(GATE[0], P.ground(GATE[0], GATE[1]) + 2.9, GATE[1], 0.7, 0xffe0b0);
-  for (const [kind, x, z, h] of [['rain', -44, -84, 9], ['rain', -25, -115, 9], ['tamarind', 33, -112, 8], ['coconut', 40, -96, 9], ['coconut', -54, -80, 10], ['coconut', -26, -62, 6], ['frangipani', -19, -70, 5], ['frangipani', 13, -92, 5], ['coconut', -12, -14, 5], ['coconut', -23, -48, 7], ['mango', 52, -112, 8], ['bamboo', -66, -74, 8]]) P.tree(kind, x, z, h, { turn: x * 23 }); // prettier-ignore
+  for (const [kind, x, z, h] of [['rain', -44, -84, 9], ['rain', -28, -106, 9], ['tamarind', 33, -112, 8], ['coconut', 40, -96, 9], ['coconut', -54, -80, 10], ['coconut', -26, -62, 6], ['frangipani', -19, -70, 5], ['frangipani', 13, -92, 5], ['coconut', -12, -14, 5], ['coconut', -23, -48, 7], ['mango', 52, -112, 8], ['bamboo', -66, -74, 8]]) P.tree(kind, x, z, h, { turn: x * 23 }); // prettier-ignore
   P.crowd(-8, -92, 7, 3.5, { y: PLAZA });
   P.crowd(8, -101, 6, 4, { y: PLAZA, turn: 180 });
   P.crowd(4, -91, 4, 1.4, { y: PLAZA, turn: 180 });

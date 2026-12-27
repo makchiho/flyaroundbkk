@@ -13,7 +13,7 @@ export const place = {
     { poly: [[-50, -73], [-15, -83], [6, -6], [-10, 5]], y: 1.1, soft: 4, soil: 3 }, // prettier-ignore
     { poly: [[-48, -76], [-14, -84], [16, -87], [36, -101], [28, -124], [-22, -104]], y: 1.5, soft: 7, soil: 3 }, // prettier-ignore
   ],
-  clear: [[[-50, -72], [-22, -105], [29, -125], [40, -100], [14, -82], [10, 0], [-14, 10]], [[-16, -101], [-15, -120], [-6, -131], [5, -136], [15, -137], [15, -128], [3, -126], [-3, -119], [-6, -108], [-6, -101]]], // prettier-ignore
+  clear: [[[-50, -72], [-22, -105], [29, -125], [40, -100], [14, -82], [10, 0], [-14, 10]], [[-16, -101], [-17, -115], [-4, -121], [-4, -101]], { poly: [[-19, -110], [-25, -122], [4, -135], [10, -122]], parked: true }], // prettier-ignore
   about:
     'From December to February the shallow lake of Nong Han Kumphawapi is covered with pink water lilies. Boats go out from the villages on its shore before sunrise, because the flowers close again before noon.',
 };
