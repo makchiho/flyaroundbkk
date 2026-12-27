@@ -3,6 +3,7 @@
 //   { build: key, q, detail, env, id }     -> { id, g }   g: what build() makes, with the ball it fits in, or null where no house stands
 //   { forget: key }
 import { build, Survey } from './build.js';
+import { dozenOf } from './names.js';
 import { TOWN } from '../../shade/low.js';
 const cells = new Map();
 export function answer(m) {
@@ -11,7 +12,7 @@ export function answer(m) {
     const { east, north } = m,
       town = (x, z) => m.old && Math.hypot(east + x - TOWN[0], north - z - TOWN[1]) < TOWN[2];
     // surveyed when the first square of it is asked for
-    return void cells.set(m.survey, { make: () => new Survey(m.D, m.S, town) });
+    return void cells.set(m.survey, { make: () => new Survey(m.D, m.S, town, dozenOf(east, north, m.S)) });
   }
   try {
     const c = cells.get(m.build);
