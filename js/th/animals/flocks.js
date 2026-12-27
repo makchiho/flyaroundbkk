@@ -108,7 +108,7 @@ export function fly(h, c, put, glow) {
         r = at[3] * (0.16 + 0.26 * sin(PI * up)) * (0.75 + 0.35 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
-        on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
+        on = ss(0, 0.07, u) * ss(lost ? 0.75 : 0.55, 0.06, u);
       if (on < 0.02) continue;
       glow(
         h.x + at[0] + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),

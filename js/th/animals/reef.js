@@ -229,7 +229,7 @@ export function init() {
     twigs = m('#define BUSH\n');
   herds = [
     [make(sheet(20, 11), Math.round(90 * k), round), make(sheet(11, 4), Math.round(1500 * k), round)],
-    [make(bush(7, 7), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(700 * k), twigs)],
+    [make(bush(7, 7), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(420 * k), twigs)],
   ];
 }
 // ---- what grows where ----
