@@ -130,5 +130,27 @@ for (const yaw of [0, 33, 90, 270]) {
     check(same, 'the same roof near by and from afar in region', g);
   }
 }
+{
+  // a piece of rock comes out of its file as it went in: every triangle in its order, places within half a step
+  const { pack, unpack, STEP } = await import('../../js/th/karst-tiles.js'), { hew } = await import('../../js/th/karst.js'), { field } = await import('../../js/th/karst-field.js'); // prettier-ignore
+  const F = field({ plan: [[-9, -7], [8, -8], [9, 8], [-8, 9]], h: 18, seed: 5 }), b = F.box; // prettier-ignore
+  for (const level of [0, 1]) {
+    const m = hew(F, [-18, b[1], -18, 18, b[4], 18], [6, 1.5][level], 6, level), q = unpack(pack(m, level), level); // prettier-ignore
+    let far = 0, turn = 0; // prettier-ignore
+    m.I.forEach((k, i) => {
+      for (let a = 0; a < 3; a++) {
+        far = Math.max(far, Math.abs(m.P[k * 3 + a] - q.P[q.I[i] * 3 + a]));
+        turn = Math.max(turn, Math.abs(m.N[k * 3 + a] - q.N[q.I[i] * 3 + a]));
+      }
+    });
+    check(
+      m.I.length > 90 && q.I.length === m.I.length && far <= STEP[level] / 2 + 1e-4 && turn < 0.005,
+      'rock from a file at level',
+      level,
+      far,
+      turn,
+    );
+  }
+}
 console.log(bad ? bad + ' faults' : 'all well');
 process.exit(bad ? 1 : 0);

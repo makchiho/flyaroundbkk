@@ -117,18 +117,21 @@ attribute vec4 aN, aL, aK;  // aN.w: which twigs come and go first
 attribute vec2 aU;
 attribute vec4 iA, iB;
 uniform vec3 uSize[32];
+uniform vec3 uCam;
 uniform float uSlot, uLod;  // uLod: 0 at arm's length, 1 near, 2 middling
 ${WIND}
 ${LEAN}
 ${FADE}
-varying vec3 vP, vN;
+varying vec3 vP, vN, vC;  // vC: from the eye; far from the middle of the scene vP is too coarse for slopes
 varying vec4 vL;
 varying vec3 vK;
 varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen, vRoot;
+flat varying vec2 vStem;
 void main() {
   vRoot = iB.w;
+  vStem = iA.xy;
   float q = cos(iA.w), r = sin(iA.w), k = iA.z / uSize[int(uSlot)].y, w = iB.z, s = iB.x;
   vec3 o = vec3(iA.x, iB.w, iA.y);  // iB.w: height of the ground
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
@@ -143,6 +146,7 @@ void main() {
   p += sway(o, p.y, iA.z, s) + lean(uSlot, iB.y, s, p.y, iA.z);
   p += (sin(uTime * vec3(3.1, 2.3, 2.7) + p.yzx * 1.7 + s * 50.) + .6 * sin(uTime * vec3(6.3, 5.1, 7.1) + p.zxy * 3.1)) * .022 * A * aK.y;
   vP = p + o;
+  vC = o - uCam + p;
   bool wood = aK.z > .08;
   vU = wood ? aU * vec2(16., 256.) : aU;
   vK = vec3(aK.x, aK.w, wood ? floor(aK.z * 255. / 20. + .5) - 1. : 0.);  // tone, dry, 0 leaf or 1 + sort of bark
@@ -164,16 +168,23 @@ uniform sampler2D tLeaf;
 uniform sampler2DArray tBark;  // red, green: slope of the bark; blue: how light it is
 uniform float uSlot, uLod;
 uniform vec3 uSize[32];
-varying vec3 vP, vN;
+varying vec3 vP, vN, vC;
 varying vec4 vL;
 varying vec3 vK;
 varying vec2 vU;
 flat varying vec4 vI;
 flat varying float vOpen;
+flat varying vec2 vStem;
+// where the leaves give way to the eye, a limb that hangs down into the view would stay behind bare, with a blunt end
+bool bareLimb(float far, float g) {
+  float low = 1. - smoothstep(.2, 1.4, vP.y - uCam.y), off = smoothstep(1., 1.8, distance(vP.xz, vStem));
+  return g < low * off * (1. - smoothstep(vOpen * .9, vOpen * 1.2, far));
+}
 void main() {
   bool leaf = vK.z < .5;
-  float g = ign(), far = length(uCam - vP), gn = 0., code = .1, tone = .5, dry = 0.;
-  vec3 N = normalize(vN), V = (uCam - vP) / far, px = dFdx(vP), py = dFdy(vP), a = vec3(1.);
+  float g = ign(), far = length(vC), gn = 0., code = .1, tone = .5, dry = 0.;
+  if (veiled(vP) || !leaf && uWide > 0. && bareLimb(far, g)) discard;
+  vec3 N = normalize(vN), V = -vC / far, px = dFdx(vC), py = dFdy(vC), a = vec3(1.);
   // no lookup inside a branch: the compiler of Windows would lay out both sides
   vec2 ux = dFdx(vU), uy = dFdy(vU);
   vec4 t = texture2D(tLeaf, vU, -1.), w = ns(vP.xz * .43 + vP.y * vec2(.31, .37));

@@ -106,7 +106,8 @@ export function hanging(g, l, kind = 'bags', seed = 0) {
         if (g.close && r() < 0.6) g.ink('plain', shade(c, r() < 0.5 ? 1.6 : 0.45)).quad([-w * 0.5, -0.36, 0.004], [w * 0.5, -0.36, 0.004], [w * 0.5, -0.16, 0.004], [-w * 0.5, -0.16, 0.004], { E: false }); // prettier-ignore
       } else if (kind === 'garlic') {
         g.ink('plain', 0xb8a070).tube([[0, 0, 0, 0.004], [0, -0.42, 0, 0.004]], 3, { caps: false }); // prettier-ignore
-        for (let k = 0; k < (g.close ? 9 : 4); k++) g.ink('plain', k % 2 ? 0xe4dccb : 0xd4c8b4).ball(0.03 * sin(k * 2.4), -0.1 - k * (g.close ? 0.04 : 0.09), 0.03 * cos(k * 2.4), 0.026, 0.024, 0.026, 6); // prettier-ignore
+        const N = g.close ? 11 : 5;
+        for (let k = 0; k < N; k++) g.ink('plain', [0xe4dccb, 0xd4c8b4, 0xd9c6c4][k % 3]).ball(0.026 * sin(k * 2.4), -0.08 - (k * 0.36) / N, 0.026 * cos(k * 2.4), g.close ? 0.031 : 0.036, 0.03, g.close ? 0.031 : 0.036, g.close ? 9 : 6); // prettier-ignore
       } else {
         const h = 0.18 + 0.14 * r(), y = -0.06 - (i % 2) * 0.16; // prettier-ignore
         g.ink('glaze', c, { age: 0 }).box(0, y - h, 0, 0.15, h, 0.045, { top: [0.9, 0.2], under: true });
