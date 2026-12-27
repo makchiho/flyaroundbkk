@@ -112,7 +112,7 @@ float carp(vec2 q, float way, float beat, float soft) {
       float fell = vE.x * 10., loose = step(.1, rate), burst = vE.z, big = min(vE.w * .2, 1.);
       // two ledges run crookedly across the rock behind it. Some of the water strikes them, bursts, is thrown aside and falls on from there
       vec2 led = vec2(nz(vec2(vW.x * .045 + seed * 3., .3), 2.).r * 5.5 - .9, nz(vec2(vW.x * .06 + seed * 5., .7), 2.).g * 9. + .8) * mix(.35, 1., big);
-      vec2 hits = smoothstep(.85, 1., big) * smoothstep(.46, .62, vec2(nz(vec2(vW.x * .21 + seed, .1), 2.).a, nz(vec2(vW.x * .26 + seed * 2., .6), 2.).r)) * step(.3, led), past = fell - led;
+      vec2 hits = smoothstep(5., 9., vE.w) * smoothstep(.46, .62, vec2(nz(vec2(vW.x * .21 + seed, .1), 2.).a, nz(vec2(vW.x * .26 + seed * 2., .6), 2.).r)) * step(.3, led), past = fell - led;
       float jump = dot(hits * smoothstep(0., .5, past), vec2(nz(vec2(vW.x * .33 + seed, .45), 2.).g, nz(vec2(vW.x * .41, .9 + seed), 2.).b) - .5);
       float dash = dot(hits, smoothstep(-.06, .05, past) * exp(-max(past, 0.) * 2.6)), thin = dot(hits, smoothstep(.15, .5, past) * smoothstep(2.4, .7, past));
       // it starts anew under a ledge

@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Nine places made by hand. All nine have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..23.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..24.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -83,6 +83,7 @@ Look first: `eye(13.9,.8,-2.35,20,1.6,-2.1)` through the fire mouth, `eye(-.6,3.
 A spot is left free for somebody with a story (a sherd that belongs to a bowl in Bangkok): x 8.2, z 3.4, y 1.5, turn 230, at the end of the passage by the last table, with the kiln in view.
 The painting is in `paint()` of pots.js: a dish is recognised by its place in `DISHES`, so move it there and nowhere else.
 Walked in the whole game (`follow.mjs`, line `sangkhalok`, 145 m): door, passage, down to the fire mouth, up again, round the pit, out to the river, stuck nowhere.
+The bank behind it (bank.js): river and slope are those of the map; steps, landing, both boats and the man who sits there in the morning are made up. The line goes on down to the landing, 173 m in all.
 Not there: kneeling. Whoever walks sees the mouth over the shoulder of their figure and only part of the chamber; a look with the eye near the ground needs something of `play`.
 Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 
@@ -178,8 +179,11 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - After a change of `pads()`: `erawan-place.mjs`, prettier **and `tools/places.mjs`**, else the game shows the old land.
 
 - **Spray and damp air at Erawan are mist.js now**: soft clouds that are blended, one draw call for all steps, only in the page. They were sheets that left out pixels, which stayed a grid of white dots. Its material is made in tools/test/skinsglsl.mjs.
-- **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. Only falls of more than about 4 m have them; on the low second level they looked like knotted hair.
+- **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. They fade in between 5 and 9 m of fall; on the low second level they looked like knotted hair.
 - **Nothing grows within 16 m of the arrival at Erawan** (index.js), and the land's shrubs are cleared there (erawan-place.mjs): boughs and big leaves hung before the first look.
+
+- **Damp air at Erawan (`P.damp`) gives no shafts yet**: at 8:20, towards the sun, levels 3 and 4 show only a warm haze, for the crowns are closed. It is set thin (k .35). Whoever wants shafts has to open the trees on the sunny side.
+- **The note of pads.mjs about Sa Si is no fault**: "pad 2" is the lake, and the fifth of it that is lifted out is the island of the temple.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).

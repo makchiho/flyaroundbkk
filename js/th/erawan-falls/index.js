@@ -40,6 +40,8 @@ export function build(P) {
   // its water, the lime and the fish are drawn by a shader of their own: water.js
   const swarm = new Float32Array(SHOAL * 4);
   P.skin(skin(swarm));
+  // the air before the higher falls is damp, and early in the day it glows a little against the sun
+  for (const q of STEPS) if (q.drop > 3) P.damp(...spot(q, 0, outlet(q) * 0.55, 4), q.pool[0] * 1.3, 6, { k: 0.35 });
   // spray at the feet of the falls, and the damp in which the sun stands
   P.here((P) => {
     const spray = STEPS.flatMap((q) => { const c = cos((q.turn * PI) / 180), s = sin((q.turn * PI) / 180); return strikes(q).map(([x, z, k]) => [...spot(q, x, z, 0), k, s, c]); }), // prettier-ignore
