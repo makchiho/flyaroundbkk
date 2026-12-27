@@ -389,6 +389,10 @@ export function* build(P) {
   for (const [x, z, h] of [[-15.5, -231, 38], [-209.7, -287, 40], [-70, -150, 32], [-120, -130, 30], [-30, -160, 34], [0, -150, 28]]) P.tree('fig', x, z, h, { lamp: 0 }); // prettier-ignore
   for (const [x, z, h] of [[96, 176, 14], [66, 190, 12], [150, 200, 13], [84, 104, 13], [98, 130, 12]]) P.tree('bodhi', x, z, h, { y: P.flat ? COURT : undefined }); // prettier-ignore
   const posts = [[60, 78], [62, 106], [84, 160], [34, 184], [20, 220], [4, 262], [120, 196]]; // prettier-ignore
+  // where the macaques of the temple sit, round the foot of the stair; they find the floor themselves
+  [[51.5, 67], [45.6, 70.4], [49, 78], [53, 86.5], [58.5, 78], [60, 66], [50.5, 61], [55, 55], [62, 84], [57, 92], [64, 74], [47.6, 65]].forEach(([x, z], i) =>
+    P.point({ id: `perch-${i}`, name: '', local: '', x, y: 0, z, r: 0.6, kind: 'perch' }),
+  ); // prettier-ignore
   P.copies('lamps', { near: 60, far: 400 }, (g) => lampPost(g, 4, { style: 'globe' }), posts.map(([x, z]) => [x, COURT, z, 0])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, COURT + 4, z, 0.5);
   for (const f of flights.filter((_, i) => i % 3 === 2)) P.lamp(f.end[0], f.end[1] + 2.6, f.end[2], 0.3, 0xffe4b8);
