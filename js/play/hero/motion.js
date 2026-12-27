@@ -338,7 +338,7 @@ export class Mover {
         'smile' + s,
         qmul(spin([1, 0, 0], -0.06 * smile - 0.03 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
       );
-    set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.03 * ss(0.55, 0.9, smile)))); // and shows some teeth
+    set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.075 * ss(0.88, 1, smile)))); // lips stay closed in a smile, however broad; only who laughs shows teeth
     this.jaw = 0;
   }
 

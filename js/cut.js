@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GX, GY, S, cells, mat, renderer } from './engine.js';
 import { land, uniforms, LAND_GLSL } from './land/index.js';
+import { old } from './border.js';
 import { O } from './land/frame.js';
 import { BRIDGE, TUNNEL } from './roadbed.js';
 import { hooks } from './hooks.js';
@@ -24,11 +25,43 @@ const G = 32, // metres: squares by which the pieces of road of a cell are found
 const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
 let version = 0; // counts what has changed for the map
+// Where there is no house and no road for 5 km there is no cell either, but a railway may well go through: in those squares it has cells of ours
+const bare = new Map(), // 'cx_cy', as the others
+  cellAt = (key) => cells.get(key) ?? bare.get(key);
+function settle() {
+  const keep = new Set();
+  let last = '';
+  for (const P of more.values())
+    for (let i = 0; i < P.length; i += 7) {
+      if (old(P[i], P[i + 1])) continue;
+      const u = (e) => Math.floor((e - GX - O.x) / S),
+        v = (n) => Math.floor((n - GY + O.z) / S),
+        [a, b] = [u(Math.min(P[i], P[i + 3]) - P[i + 6] - WIDEST), u(Math.max(P[i], P[i + 3]) + P[i + 6] + WIDEST)],
+        [c, d] = [v(Math.min(P[i + 1], P[i + 4]) - P[i + 6] - WIDEST), v(Math.max(P[i + 1], P[i + 4]) + P[i + 6] + WIDEST)],
+        now = a + ' ' + b + ' ' + c + ' ' + d;
+      if (now === last) continue;
+      last = now;
+      for (let cx = a; cx <= b; cx++)
+        for (let cy = c; cy <= d; cy++) {
+          const key = cx + '_' + cy;
+          keep.add(key);
+          if (bare.has(key)) continue;
+          const mid = { get x() { return GX + (cx + 0.5) * S; }, get z() { return -GY - (cy + 0.5) * S; } }; // prettier-ignore
+          bare.set(key, { cx, cy, mid, wild: true, plan: {} });
+        }
+    }
+  for (const [key, c] of bare)
+    if (!keep.has(key)) {
+      bare.delete(key);
+      forget(c);
+    }
+}
 export function lay(key, P) {
   // only the cells are sorted anew in which something has changed: with many pieces that takes several milliseconds each
-  const old = more.get(key);
+  const was = more.get(key);
   P ? more.set(key, P) : more.delete(key);
-  for (const c of cells.values()) if (c.wild && beds.has(c) && mark(old, c) !== mark(P, c)) beds.delete(c);
+  for (const c of [...cells.values(), ...bare.values()]) if (c.wild && beds.has(c) && mark(was, c) !== mark(P, c)) beds.delete(c);
+  settle();
   version++;
 }
 // the middle of a cell in country metres, and whether a piece of lay() reaches into it
@@ -135,13 +168,13 @@ export function cutLand(x, z) {
     v = (-z - GY) / S,
     cx = Math.floor(u),
     cy = Math.floor(v),
-    cell = cells.get(cx + '_' + cy);
+    cell = cellAt(cx + '_' + cy);
   if (cell && !cell.wild) return raw;
   best = 0;
   const X = (u - cx - 0.5) * S,
     Y = (v - cy - 0.5) * S,
     see = (i, j) => {
-      const c = cells.get(cx + i + '_' + (cy + j));
+      const c = cellAt(cx + i + '_' + (cy + j));
       if (c?.wild) look(c, X - i * S, Y - j * S, raw);
     },
     e = S / 2 - WIDEST - 8, // near the edge the next cell has a say as well
@@ -235,13 +268,14 @@ hooks.shift.push((dx, dz) => {
   for (const u of cut.uCut.value) ((u.x += dx), (u.y += dz));
   for (const s of SHEETS) if (s.at) ((s.at.x += dx), (s.at.z += dz));
 });
-hooks.drop.push((cell) => {
+hooks.drop.push(forget);
+function forget(cell) {
   const m = made.get(cell);
   if (!m) return;
   made.delete(cell);
   m.way?.geometry.dispose();
   for (const o of [m.way, m.glow, ...m.roofs]) o?.material.dispose();
-});
+}
 function model(cell) {
   const b = beds.get(cell) || sort(cell);
   let m = made.get(cell);
@@ -308,7 +342,9 @@ hooks.under.push((eye) => {
       z = Math.round(eye.z / step / 16) * step * 16,
       reach = s.w / 2 + S / 2 + WIDEST,
       L = [];
-    for (const c of cells.values()) if (c.wild && Math.abs(c.mid.x - x) < reach && Math.abs(c.mid.z - z) < reach) L.push(c);
+    const near = (c) => c.wild && Math.abs(c.mid.x - x) < reach && Math.abs(c.mid.z - z) < reach && L.push(c);
+    for (const c of cells.values()) near(c);
+    for (const [key, c] of bare) if (!cells.has(key)) near(c);
     Object.assign(s, { at: { x, z }, version, when: now });
     const u = cut.uCut.value[l];
     u.w = +(L.length > 0);

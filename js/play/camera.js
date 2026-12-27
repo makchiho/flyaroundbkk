@@ -117,6 +117,7 @@ const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
 //      way: where it really goes, which is not where it heads when a wall is in the way,
+//      rise: how much further up it goes where there is no room behind,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -234,7 +235,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.y = top - fy * arm;
     v.z = pz - fz * arm;
     // squeezed up against the head it looks over it, not through the hair
-    const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.5;
+    // (and over somebody who lies there from further up: the body is long)
+    const tight = w.rise ? cl((2.3 - arm) / 1.2, 0, 1) * w.rise : chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.5;
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
     // with a wall close behind it looks over the roof, not out of the boot
