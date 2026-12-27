@@ -48,7 +48,7 @@ export function load(A, B) {
     }
     return Promise.resolve(was);
   }
-  const p = files.land(A, B).then((raw) => {
+  const p = files.again(() => files.land(A, B)).then((raw) => {
     if (!raw) {
       tiles.set(k, null); // ready() must know that nothing will come
       return null;
@@ -68,9 +68,19 @@ export async function need(E0, N0, E1, N1) {
   const m = 1500, // places made by hand take their height from their own middle, which may lie outside
     [a0, b0] = tileOf(E0 - m, N0 - m),
     [a1, b1] = tileOf(E1 + m, N1 + m),
-    all = [rough()];
-  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(load(a, b));
-  await Promise.all(all);
+    box = [];
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) box.push([a, b]);
+  await rough();
+  // while the last of them was on its way, another question may have pushed out the first
+  for (let n = 0; n < 4; n++) {
+    const got = await Promise.all(box.map((q) => load(...q)));
+    // Where there is no tile the wide square answers (distant()). Everybody has to have it: the ground was drawn by a worker that did, the trees
+    // were planted by one that did not, and hung a hundred metres up in the air
+    await Promise.all(
+      box.filter((q, i) => !got[i]).map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true)),
+    );
+    if (box.every((q, i) => !got[i] || tile(...q))) return;
+  }
 }
 // raw: what files.land() answers. h: nh x nh metres above the sea, row 0 in the south; k: cover, nk x nk; s: metres to the shore, positive
 // on water, ns x ns; w: height of the water's surface, t: what water it is, both 513 x 513
@@ -349,7 +359,7 @@ let whole = null,
   asked = null;
 export const rough = () =>
   (asked ??= files
-    .far()
+    .again(() => files.far())
     .then((f) => (whole = f))
     .catch(() => null)); // { e, n, step, w, h: rows from the south, metres }
 const wrap = (f, E, N) => {
@@ -365,7 +375,8 @@ const wrap = (f, E, N) => {
 };
 const mids = new Map();
 /** Squares of 80 km with heights 156 m apart, for everything between twenty and ninety kilometres away */
-export const loadMid = (a, b) => {
+// sure: fails when the file does not come, instead of going on without it
+export const loadMid = (a, b, sure = false) => {
   const k = name(a, b);
   if (mids.has(k)) {
     // the one asked for last goes to the end; those at the front are the first to be let go
@@ -374,15 +385,12 @@ export const loadMid = (a, b) => {
     mids.set(k, was);
   } else {
     for (const old of mids.keys()) if (mids.size >= 9) mids.delete(old);
-    mids.set(
-      k,
-      files.mid(a, b).then(
-        (f) => (mids.set(k, f), f),
-        () => null,
-      ),
-    );
+    const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
+    p.catch(() => mids.get(k) === p && mids.delete(k));
+    mids.set(k, p);
   }
-  return Promise.resolve(mids.get(k));
+  const p = Promise.resolve(mids.get(k));
+  return sure ? p : p.catch(() => null);
 };
 export const midOf = (E, N) => [Math.floor((E - WEST) / 80000), Math.floor((N - SOUTH) / 80000)];
 /** height for the distance */
