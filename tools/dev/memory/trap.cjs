@@ -13,13 +13,14 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
   p.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
   await p.goto(url);
   await p.waitForFunction(() => document.querySelector("#load")?.classList.contains("done") ?? true, null, { timeout: 400000 });
-  await p.waitForTimeout(10000);
+  // the opening flight is handed over a little later, and would take the camera back
+  await p.waitForTimeout(15000);
   const places = await p.evaluate(async (base) => {
     const { list } = await import(base + "js/th/list.js"),
       { play } = await import(base + "js/play/index.js"),
       { SPOTS, ll } = window.B,
       { O, toScene } = await import(base + "js/land/frame.js");
-    const T = (window.__trap = { set: 0, read: {} });
+    const T = (window.__trap = { set: 0, read: {}, asked: {}, skip: 1 });
     const lay = (o, key, what) => {
       T.set++;
       let v = null;
@@ -27,10 +28,21 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
         configurable: true,
         enumerable: true,
         get() {
-          if (v) return v;
-          // who asks whether it is still there may do so: js/doze.js, and what sends shapes ahead in js/engine.js
+          // (whoever really reads finds nothing and throws, which the log shows; this is for those who ask and go on in silence: a sample of them will do)
+          if (v || --T.skip > 0) return v;
+          T.skip = 1 + Math.random() * 400;
+          // who asks whether it is still there may do so: js/doze.js, and what sends shapes ahead in js/engine.js. (Only its name is looked up at first:
+          // thousands ask in every picture)
+          const [limit, way] = [Error.stackTraceLimit, Error.prepareStackTrace];
+          Error.stackTraceLimit = 3;
+          Error.prepareStackTrace = (e, f) => f.map((q) => q.getFunctionName());
+          const by = new Error().stack;
+          Error.stackTraceLimit = limit;
+          Error.prepareStackTrace = way;
+          if (/^(work|sent|sendAhead|holders|open)$/.test(by[1])) return v;
+          T.asked[by[1]] = (T.asked[by[1]] || 0) + 1;
           const at = new Error().stack.split("\n").slice(2, 5).join(" < ").replaceAll(location.origin + base, "");
-          if (!/^\s*at (work|sent|sendAhead|holders|open)\b/.test(at)) T.read[what + " " + at] = (T.read[what + " " + at] || 0) + 1;
+          T.read[what + " " + at] = (T.read[what + " " + at] || 0) + 1;
           return v;
         },
         set: (n) => (v = n),
@@ -47,16 +59,17 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
         }
       }
     };
-    setInterval(window.__lay, 500);
+    setInterval(window.__lay, 2000);
     window.__go = async (q, foot) => {
       const [x, z] = q.bkk ? toScene(q.E, q.N) : ll(q.lon, q.lat);
       if (foot) return play.enter("foot", { x, z, sudden: true });
       play.enter("map");
       window.B.C.set({ x, z, y: 8, d: 260, yaw: 0.6, pit: 0.4 });
     };
-    window.__stands = () => {
-      const { t } = window.B.C;
-      return window.B.mods.places.stands(t.x, t.z) && window.B.E.stands(t) > 0.97;
+    const { standing } = await import(base + "js/th/index.js");
+    window.__stands = (q) => {
+      const o = standing.get(q.id);
+      return (q.bkk || (o?.state === "on" && !o.rough)) && window.B.E.stands(window.B.C.t) > 0.97;
     };
     window.__at = () => {
       const q = play.mode === "foot" ? play.me : window.B.C.t;
@@ -71,9 +84,9 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
     // until what is made by hand there stands, and then until the card has had it
     const t = Date.now();
     let there = false;
-    while (!there && Date.now() - t < 120000) {
+    while (!there && Date.now() - t < 60000) {
       await p.waitForTimeout(1000);
-      there = await p.evaluate(() => window.__stands());
+      there = await p.evaluate((q) => window.__stands(q), q);
     }
     const took = Math.round((Date.now() - t) / 1000);
     if (!there) late.push(q.id);
