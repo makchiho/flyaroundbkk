@@ -32,7 +32,7 @@ import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
 export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4 };
-export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6 };
+export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
 // What the map knows about the use of a building of these kinds; 0: nothing
 export const USE = {SCHOOL: 1, CLINIC: 2, OFFICE: 3, RESORT: 4, WORKS: 5, FARM: 6, GLASS: 7, SHOP: 8, HOME: 9, FUEL: 10, SHRINE: 11, MONKS: 12, SPORT: 13}; // prettier-ignore
@@ -169,7 +169,7 @@ export const h11 = (p) => {
 export function roofLook(k, st, s, rc) {
   const r = h11(s * 71.3 + 0.7),
     kd = h11(s * 33.7 + 0.3),
-    sheet = k > 4 && k < 6 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
+    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
     m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4], // prettier-ignore
     lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
   return { sheet, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), 0.52)) };
@@ -292,6 +292,7 @@ function style(k, o, r) {
     return S2.HOUSE;
   }
   if (k === 5) {
+    if (o.shed !== undefined) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
     if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
@@ -326,12 +327,32 @@ const OLD_TOWN = CITY.oldTown || [0, 0, 0];
 const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
+const SAND = 8,
+  OPEN = new Set([0, 9]); // the sea, for landKind()
+// is there a beach within a walk of ten minutes: sand, and the sea right behind it
+function seaside(E, N, landKind, known) {
+  const k = Math.floor(E / 100) * 100000 + Math.floor(N / 100);
+  if (known.has(k)) return known.get(k);
+  let yes = false;
+  for (let d = 60; d <= 660 && !yes; d += 40)
+    for (let i = 0; i < 12 && !yes; i++) {
+      const u = Math.sin((i * Math.PI) / 6),
+        v = Math.cos((i * Math.PI) / 6);
+      if (landKind(E + u * d, N + v * d) !== SAND) continue;
+      let sea = 0;
+      for (const q of [80, 160, 240, 320]) if (OPEN.has(landKind(E + u * (d + q), N + v * (d + q)))) sea++;
+      yes = sea > 2;
+    }
+  known.set(k, yes);
+  return yes;
+}
 export function typify(cell, E0, N0, S, landKind = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
   const roads = new Streets([...(cell.cars || []), ...(cell.lanes || [])]),
     plan = new Plan(S),
     all = [],
+    beach = new Map(),
     byPlace = new Map();
   const put = (o) => {
     all.push(o);
@@ -402,6 +423,9 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
     }
+    // out in the country a long wall by a lane sells as well, though the end of the row lies a little nearer to a street
+    if (landKind && sells && o.k !== 1 && o.k !== 7)
+      fronts = fronts.map((f, i) => f || (o.walls[i][4] > 12 && far[i] < 9 && (!!o.ring || !fronts[i ^ 1])));
     if (!fronts.some((f) => f)) {
       let most = 0,
         at = 0;
@@ -412,9 +436,18 @@ export function typify(cell, E0, N0, S, landKind = null) {
       fronts[at] = true;
     }
     // in the middle of Bangkok nearly every house is a shophouse, and its painter always took small houses and tall sheds for some too
-    if (!landKind && !o.ring && o.k !== 0 && !o.use && o.H > 4.4 && wasShop(o.k, o.s, o.H, Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2])) o.k = 0;
+    const old = Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2];
+    if (!landKind && o.k !== 0 && o.H > 4.4 && wasShop(o.k, o.s, o.H, old) && ((!o.ring && !o.use) || (old && o.k === 5 && (!o.use || o.use === USE.WORKS || o.use === USE.SHOP)))) o.k = 0;
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
+    // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
+    const area = o.L * o.W;
+    if (landKind && !o.use && (o.k === 5 || (o.k === 2 && (!sells || area > 420))) && area > 130 && area < 6000 && o.H > 3 && o.H < 26 && seaside(E, N, landKind, beach)) {
+      o.k = 2;
+      o.use = USE.RESORT;
+      // rooms with a balcony on every side that has air before it
+      fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
+    }
     // who lives next door
     let near = 0,
       twins = 0;
@@ -431,19 +464,47 @@ export function typify(cell, E0, N0, S, landKind = null) {
     const g = landKind ? landKind(E, N) : -1,
       r = (n) => hash(o.s, n);
     if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
+    // The map calls every large plain outline a shed. In a town most of them are something else, by their size and the street before them:
+    // shophouses and workshops up to 400 m2, to 1500 m2 garages, dealers and markets with a painted front, and only the rest halls of sheet
+    // metal. Farms and works count too where houses stand close around them, and what somebody lives in is a house
+    if (landKind && o.k === 5) {
+      const d = hash(o.s, 23),
+        e = hash(o.s, 24),
+        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && near > 5),
+        street = best < 40 && cls < 8;
+      if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+      else if (plain && street && area < 400) {
+        if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
+        else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+        else ((o.shed = S5.GARAGE), (o.H = Math.min(o.H, 5)));
+      } else if (plain && street && (area < 1500 || (best < 14 && d < 0.75))) {
+        o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.24 ? S5.MARKET : S5.FRONT;
+        o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
+      } else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
+      if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;
+      o.low = true;
+    }
+    // a house of thirty metres is none: a row of shops by the street, else flats; and nobody builds a house of timber four floors high
+    if (landKind && o.k === 1) {
+      if (o.L > 21 || area > 300) ((o.k = sells && o.H > 3.4 ? 0 : 2), (o.H = Math.min(o.H, o.k ? 13 : 10)));
+      else o.H = Math.min(o.H, 7.2 + 0.6 * hash(o.s, 25));
+      o.low = true;
+    }
     // neighbours of the same size share the lot for a type: an estate is built in one go
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: row ? 4 : cls }, q);
+    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (o.ring) {
-      const { a: A } = poly;
+      const { a: A, p } = poly;
+      if (o.low) for (let v = o.ring[0]; v < o.ring[2]; v++) ((A[v * 5 + 4] = o.H), p[v * 3 + 1] > 0 && (p[v * 3 + 1] = o.H));
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
         const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
         A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + Math.min(o.s, 0.999);
       }
     } else {
       const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
+      if (o.low) b[o.i + 1] = Math.round(o.H * 20);
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   }
@@ -509,4 +570,6 @@ export const readPoly = (q) => {
 export const shops = (k, st) =>
   (k === 0 && st !== S0.TOWN && st !== S0.PLAIN) || (k === 2 && st === S2.SHOPS) || (k === 5 && st === S5.SHOPS);
 /** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
+// the bands over the doors of workshops and dealers
+export const SHOWN = [[0.06, 0.13, 0.36], [0.42, 0.05, 0.04], [0.05, 0.24, 0.12], [0.58, 0.36, 0.03], [0.5, 0.5, 0.48]]; // prettier-ignore
 export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];

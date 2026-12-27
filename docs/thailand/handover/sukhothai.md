@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
-Six places made by hand. All six have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..3.jpg` are pictures of the real thing.
+Seven places made by hand. All seven have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
+`docs/thailand/shots/sukhothai-1..5.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -9,17 +9,19 @@ Sources, and what is worked out instead of known, are named in the head of every
 
 | place | files | triangles far / with the eye in it |
 | --- | --- | --- |
-| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.2k / 381k |
+| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.2k / 479k at the dearest spot (`tools/dev/worst.mjs`; it was 616k: the eight small towers and both chapels are parts of their own now) |
 | `si-chum` | `index.js`: the chamber with its slit, the seated image, the two viharns, the trees | 4.8k / 60k |
 | `sa-si` | `index.js`: two islands, lake, footbridges, bell chedi, viharn, walking Buddha | 5.7k / 196k |
 | `kwai-bridge` | `index.js`: eight curved spans, two straight ones, plank way with bays, piers, square, four restaurant rafts, boats | 4.1k / 27k |
 | `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 17.8k / 147k |
 | `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
+| `si-satchanalai` | `hills.js` (two hills and their stairs), `guard.js` (elephants, their chedi, niches), `towers.js` (towers of the garden, Buddha under the naga, wall of vines), `index.js` (the rest) | 11.2k / 123k |
 
 The counts are those of `tools/test/place.mjs`; a place takes 3 to 14 draw calls. The budget is 25k far and 500k near, 40 calls.
 
 Beside them: `tools/dev/sukhothai/` with `landsketch.mjs` (a sketch on sloping land), three `relief-*.json` for it, and `erawan-place.mjs`.
 `js/th/erawan-falls/place.js` is **written by** `erawan-place.mjs`: change `steps.js` or `ways.js`, run it, then prettier. Never edit it by hand.
+`js/th/si-satchanalai/place.js` likewise by `satchanalai-place.mjs`, from `hills.js`. Run `tools/places.mjs` afterwards, or the game keeps the old pads.
 
 ## How to look
 ```
@@ -49,7 +51,7 @@ old one the ground is that of yesterday. (`list.js` is not committed by us.) `P.
 hill shows a white void, not a fault.
 
 ## What has really been checked
-- `place.mjs` all well for all six; `pads`, `kit`, `solid`, `worker`, `places` pass; `tools/dev/transit/kwai.mjs`: the track lies at x = -.30 over the whole bridge.
+- `place.mjs` all well for all seven; `pads`, `kit`, `solid`, `worker`, `places` pass; `tools/dev/transit/kwai.mjs`: the track lies at x = -.30 over the whole bridge.
 - Seen on the real land: Erawan levels 1 to 7, the bridge with a train beside the bay, Nakhon Pathom by day and in evening rain, Sa Si at dawn,
   Mahathat at dawn and in the afternoon, Si Chum in the morning.
 - Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat up the middle flight onto the high viharn,
@@ -58,6 +60,10 @@ hill shows a white void, not a fault.
 - The trail of Erawan was walked in one go in the game, 1668 m from the road over three bridges to level 7 in under nine minutes, without a halt:
   `tools/dev/sukhothai/follow.mjs` (called from `play.js`, see its head). It was measured too: nowhere too steep, along or across.
 - Clear nights at Sa Si and Mahathat, the weathered plaster of Si Chum, and the train seen from the height of the longtail were looked at on the stage.
+- Si Satchanalai was walked in the game in lines (`follow.mjs`: the place's name, `fire`, `gold`, `gate`): round the elephants, up the hill of fire and down
+  again, through the garden of towers to Wat Nang Phaya and out by its last gate; over the ridge and up the hill of gold. No halts but one in the first
+  walk, where the line ran into the wall beside that gate; `gate` is that bit mended. The stair to the niches was climbed by itself.
+  Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
 ## Known faults, worst first
@@ -67,10 +73,21 @@ hill shows a white void, not a fault.
 4. The trail follows the open map except above level 6, where it goes round the spur (the straight way fell 16 m over 11 m). `trail-erawan.json` holds the
    ground along it before it was graded: when a line of it or a step moves, write the place with `erawan-place.mjs --bare`, measure anew, write it again.
 5. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
-   collar and spire; at Mahathat the height of the main tower (26 m); at Sa Si that of the bell chedi (21 m).
+   collar and spire; at Si Satchanalai all heights, the state of each single elephant and which small tower has which form; at Mahathat the height of the main tower (26 m); at Sa Si that of the bell chedi (21 m).
 6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
 
 ## Decisions, and ways that led nowhere
+- One swims in the ponds of Mahathat, the lake of Sa Si and the pools of Erawan (`pool` of their pads): tried in the game in the north-eastern pond, the strait
+  before the islet and level 3, in and out again. It takes a stated `level` (`pool()` in `js/th/pads.js` is silent without one) and 1.25 m of water.
+  `tools/dev/sukhothai/zero.mjs` reads in the game which level to state; asked of `js/land/height.js` directly it came out 45 cm too low.
+- **Loy Krathong** (`candles.js` of Mahathat, `sa-si/index.js`): on the full moon of the twelfth month 320 krathongs drift on the lake of Sa Si, clay lamps stand on
+  kerbs and terraces there and at Mahathat, and guests come; on other evenings there are some fifty krathongs and no lamps. Date and lamps are those of `js/th/lanna/yipeng.js`.
+  To see it: `js=return import('/NAME/js/th/lanna/yipeng.js').then((m) => (m.force(1), m.tonight()))` in `play.js`, after 19:00. Seen in the game at Sa Si and Mahathat.
+- The islands of Sa Si have solid kerbs (`kerb()`): under water the soil is too steep to walk out, one pulls oneself up. On holy ground nobody climbs higher
+  than 0.7 m; `ledge()` in `js/play/walk.js` counts that from the surface for a swimmer, or nobody would get out.
+- Stairs on a slope lie on short level pads: write them **from the top down**. A later pad wins and its soft edge reaches over its neighbour; from the bottom up
+  both stairs of Si Satchanalai lay 13 to 27 cm under the earth. One could walk there, so `follow.mjs` said nothing: only the picture showed it.
+  `satchanalai-stairs.mjs` measures it.
 - **Erawan has a `level` (116.5) and must keep it.** Without one the zero of the place is the ground at its origin *with* the pads, and the terrace over
   level 3 reaches there: everything stood 14.6 m over its ground.
 - The land keeps the level of a river for 60 m on both sides and shows water wherever the ground lies lower. Pads that dig below it are flooded. Hence the
@@ -103,5 +120,4 @@ hill shows a white void, not a fault.
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
 2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
-4. Loy Krathong at Sa Si: the krathongs are there, the night has not been seen.
-5. People who step into the bays when the train whistles (`transit` knows when it comes).
+4. People who step into the bays when the train whistles (`transit` knows when it comes).

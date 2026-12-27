@@ -34,7 +34,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 
 ## Known faults, worst first
 1. White walls look blue in the shade towards evening.
-2. `phanom-rung`: the part `porches` has 40.5k triangles at level 1 and some 259k at level 2. Split it in three.
+2. `phanom-rung` from its dearest spot still draws 693k triangles (767k before the porches became three parts and the mandapa three). `mandapa` with 134k at level 2 is the dearest.
 3. The boat for hire is not at the same place for friends online: they see one sitting on the water without the boat under one.
 4. The engine box of the boats is plain; the boatman sits still.
 5. The terraces of the great stair at Phanom Rung are hollow. Nobody arrives in there any more, but nothing fills them.
@@ -67,3 +67,18 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 ## Next
 1. The faults above, in their order.
 2. A long-tail boat to take out from the pier; smoke of incense and bells that ring at That Phanom.
+
+## Sam Phan Bok
+
+The open height data have only the surface of the Mekong here, so the bed is worked out by the place itself.
+
+- `js/th/sam-phan-bok/bed.js`: rock, sand and dry-season water in squares of 10 m, from pictures of Copernicus Sentinel-2 (credit in its head: "contains modified Copernicus Sentinel data").
+- `rock.js`: one sum for the height, the water and the colour of the bed. Used by the land's workers, the feet and `js/land/patch.js`. `place.js` switches it on with `relief: [x0, z0, x1, z1]`; any other place may do the same with a `rock.js` of its own that exports `part, height, water, sand, shoulder, tint, hue`.
+- `js/land/patch.js`: a sheet of 257 x 257 points, 24 cm apart (phones 161, 36 cm), round whoever is lower than 45 m. The land leaves that square out (`uRock`). 131k triangles, 2.5 ms a frame while it is made anew.
+- The river follows the real date (`TIDE`, by month): dry from about November to May, brown and over most of the rock in the rains. `setTide(y)` for tests, before the land is loaded, in the workers too.
+- Guessed: all heights of the rock (0.7 to 6 m over low water), the rise of the river (6.6 m), every single hole, where the mouse and the heart lie, the stalls, the sign and the boats. From the open map: the car park, the Emerald Pool, the outline of the channel.
+- Weak: beyond the sheet (30 m) holes have the 1.2 m corners of the land. At high water a strip may be missing in a pool near the bank. No way in by boat from Hat Salueng yet.
+
+## Triangles
+
+`node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.

@@ -67,7 +67,8 @@ const covered = (x, z, y) => [1.2, 2.4, 3.6].some((up) => solid.ground(x, z, y +
 // Height to begin at: the bare land, or a beach, a deck or a terrace made by hand up to 2 m above it, if that is wide enough to stand on
 function firm(x, z) {
   const y = solid.bare(x, z),
-    up = solid.ground(x, z, y + 1.6).y;
+    sea = solid.ground(x, z, y).water, // over water it is a village on piles or a pier, up to 3 m above that
+    up = solid.ground(x, z, sea === null || sea === undefined ? y + 1.6 : Math.max(y + 1.6, sea + 3)).y;
   if (up < y + 0.4) return y;
   for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(solid.ground(x + u, z + w, up + 0.1).y - up) > 0.45) return y; // prettier-ignore
   return up;
@@ -132,7 +133,8 @@ export function ledge(reach = 0.95, most = 2.25) {
   const b = body,
     fx = Math.sin(b.yaw),
     fz = -Math.cos(b.yaw);
-  if (solid.isHoly(b.x, b.z)) most = 0.7;
+  // a swimmer hangs 1.42 m under the surface and must get out over the kerb of a temple's pond
+  if (solid.isHoly(b.x, b.z)) most = b.mode === 'swim' ? 1.42 + 0.85 : 0.7;
   for (let d = 0.35; d <= reach; d += 0.15) {
     const x = b.x + fx * d,
       z = b.z + fz * d,

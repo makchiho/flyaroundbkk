@@ -7,6 +7,36 @@ const lin = (v) => v ** 2.2;
 // the colour of a roof from the air, as the shaders unpack it
 const colour = (q) => [lin(Math.floor(q / 2048) / 31), lin((Math.floor(q / 32) % 64) / 63), lin((q % 32) / 31)];
 
+// The map now and then draws a house twice: a small one that stands whole within a larger and higher one, or a hand's breadth through its front.
+// -> (i) => is the box at a[i] such a one?
+function swallowed(a, b, S) {
+  const at = new Map(), // the large ones by squares of 50 m
+    box = (i) => {
+      const an = (b[i] / 65535) * 3.14159265;
+      return { i, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, c: Math.cos(an), n: Math.sin(an), L: a[i + 2] / 100, W: a[i + 3] / 100, H: b[i + 1] };
+    },
+    key = (i, j) => i * 4099 + j;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i + 2] * a[i + 3] < 150 * 2500 || !SHELLS.has(b[i + 3] & 15)) continue;
+    const o = box(i),
+      r = Math.hypot(o.L, o.W);
+    for (let p = Math.floor((o.x - r) / 50); p <= (o.x + r) / 50; p++)
+      for (let q = Math.floor((o.z - r) / 50); q <= (o.z + r) / 50; q++) (at.get(key(p, q)) || at.set(key(p, q), []).get(key(p, q))).push(o);
+  }
+  return (i) => {
+    const o = box(i);
+    return (at.get(key(Math.floor(o.x / 50), Math.floor(o.z / 50))) || []).some((h) => {
+      if (h.H < o.H || h.L * h.W < o.L * o.W * 1.5) return false;
+      const x = o.x - h.x,
+        z = o.z - h.z,
+        // the turn between the two
+        c = Math.abs(o.c * h.c + o.n * h.n),
+        n = Math.abs(o.n * h.c - o.c * h.n);
+      return Math.abs(x * h.c - z * h.n) + o.L * c + o.W * n < h.L + 0.6 && Math.abs(x * h.n + z * h.c) + o.L * n + o.W * c < h.W + 0.6;
+    });
+  };
+}
+const SHELLS = new Set([0, 2, 6]);
 export class Survey {
   // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell; town(x, z): in Bangkok's old town?
   constructor(D, S, town = () => false) {
@@ -19,10 +49,15 @@ export class Survey {
     const list = (q) => this.at.get(q) || this.at.set(q, [[], []]).get(q);
     const { a, b, poly } = D;
     let id = 0;
+    const within = a && swallowed(a, b, S);
     if (a)
       for (let i = 0; i < a.length; i += 4) {
         const { k } = read(b[i + 3]);
         if (k > 8) continue;
+        if (within(i)) {
+          this.lost = (this.lost || 0) + 1;
+          continue;
+        }
         const an = (b[i] / 65535) * 3.14159265,
           x = (a[i] / 65535 - 0.5) * S,
           z = (0.5 - a[i + 1] / 65535) * S;
@@ -62,7 +97,7 @@ export class Survey {
     // look out from the middle and from both ends
     let free = FAR;
     for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
-    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free };
+    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free, street: front ? kerb : this.roads.from(x, z, nx, nz)[0] };
   }
   houses(q) {
     const [boxes, polys] = this.at.get(q) || [[], []],
@@ -81,7 +116,7 @@ export class Survey {
         s = seedOf(a[i], a[i + 1], b[i]),
         f = form(k, st, s, L, W, b[i + 1] / 20);
       const walls = [[c, -n, L, W], [-c, n, L, W], [n, c, W, L], [-n, -c, W, L]].map(([nx, nz, d, l], face) => this.wall(x + (nx * d) / 2, z + (nz * d) / 2, nx, nz, l, face, fronts < 0 || !!((fronts >> face) & 1))); // prettier-ignore
-      for (const w of walls) w.rear = !w.front && walls[w.face ^ 1].front;
+      for (const w of walls) w.rear = !w.front && (walls[w.face ^ 1].front || w.l > REAR);
       out.push({ k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
     }
     for (const o of polys) {
@@ -98,7 +133,7 @@ export class Survey {
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
-      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + Math.min(q.l, 20) * 0.02) || h.walls[0];
+      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
     }
     return out;
   }

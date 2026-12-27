@@ -1,5 +1,5 @@
 // The surface of every ordinary building: shared set-up, one branch per building kind, then the glass.
-import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, HALL } from './low.js';
+import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, CANOPY, HALL } from './low.js';
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
@@ -93,8 +93,8 @@ ${ROOF}
   float sty0 = k < 2.5 || k > 4.5 ? vT.x : 0.;
   bool front = typed ? vT.z > .5 : isFront(!(L == 14. && vI.z < .5), vI.z, L, W);
   // the back of a row: opposite its front; of an outline any long wall that is none
-  bool rear = !front && (vT.z > .2 || (L == 14. && vI.z < .5 && wl > ${REAR.toFixed(1)}));
-  bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && sty0 > 5.5) : isShop(k, s, H, P.xz);
+  bool rear = !front && (vT.z > .2 || wl > ${REAR.toFixed(1)});
+  bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && abs(sty0 - 6.) < .5) : isShop(k, s, H, P.xz);
   if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}
   } else if (k < 1.5 || (k < 2.5 && sty0 > 3.5)) {  // houses
@@ -111,6 +111,8 @@ ${WAREHOUSE}
 ${MALL}
   } else if (k < 7.5) {
 ${HALL}
+  } else if (k < 8.5) {
+${CANOPY}
   } else if (k > 9.5 && k < 10.5) {
 ${PLANT}
   } else {
@@ -203,10 +205,7 @@ vec3 building() {
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
-      alb = mix(s3 < .7 ? vec3(.55, .20, .04) : vec3(.42, .10, .05), vec3(.05, .26, .10), smoothstep(1.5, 1.1, e));
-      alb = mix(alb, vec3(.75, .50, .12), smoothstep(.45, .25, e));
-      rough = .35;
-      f0 = .08;
+      alb = templeRoof(vT.w, s3, e + .9, vU.x, max(fw.x, fw.y), rough, f0);
     }
     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
     if (vI.z > 9.5) {  // the end of a pitched roof is a wall
@@ -282,8 +281,9 @@ vec3 building() {
       win = 0.;
     }
     if (wood) alb = mix(mix(vec3(.24, .13, .07), vec3(.36, .27, .19), s3), vec3(.13, .09, .06), pulse(v / .19, 0., .14, fw.y / .19)) * (.8 + .4 * st_.r);
-    if (stilt && v < 1.9) {  // open under the floor, between the posts
-      alb = mix(vec3(.05, .042, .032), vec3(.20, .13, .08), pulse(c.x + .03, 0., .06, w.x));
+    bool roofed = (k > 7.5 && k < 8.5 && v < H - .3) || (k > 4.5 && k < 5.5 && abs(st - 2.5) < 1. && v < H - .7);
+    if (roofed || (stilt && v < 1.9)) {  // open between the posts: shaded ground from above, daylight from the side
+      alb = mix(mix(vec3(.17, .16, .10), vec3(.075, .06, .045), smoothstep(.02, .20, V.y)), roofed ? vec3(.34) : vec3(.20, .13, .08), pulse((u + wl * .5) / (roofed ? 5. : bay.x) + .03, 0., roofed ? .04 : .06, w.x));
       win = 0.;
     }
     if (!(k > 3.5 && k < 4.5)) on = step(r, uLitP * some) * (.35 + .9 * r2);

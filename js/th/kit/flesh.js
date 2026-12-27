@@ -2,7 +2,10 @@
 // meet, and a net of triangles is laid over the whole: shoulders without a seam, fingers that grow out of a palm. Pure sums, for the smith.
 // image.js holds the bodies of the images of the Buddha that are made with it.
 import { curve } from './mesh.js';
+import { M } from './mats.js';
+import { thin } from '../karst-thin.js';
 const { min, max, abs, hypot, ceil, sqrt, round, log } = Math;
+const SPARE = 0.08; // of a cell: how far the skin may move when corners are taken out of a net
 /** a limb along points [x, y, z, radius], bent smoothly: a list of straight pieces that narrow */
 export const limb = (pts, fine = 5) => {
   const C = pts.length > 2 ? curve(pts, fine) : pts;
@@ -157,7 +160,14 @@ export class Flesh {
           if (out !== F[at + X] > 0) face(V[at - 1 - XY], V[at - 1], V[at], V[at - XY], out);
           if (out !== F[at + XY] > 0) face(V[at - 1 - X], V[at - X], V[at], V[at - 1], out);
         }
-    return { P: Float32Array.from(P), N: Float32Array.from(N), A: Float32Array.from(A), I: Uint32Array.from(I) };
+    // a chest or a thigh needs fewer corners than a finger
+    const t = thin({ n: A.length, P, N, I }, s * SPARE);
+    return {
+      P: Float32Array.from(t.P),
+      N: Float32Array.from(t.N),
+      A: Float32Array.from(t.K, (k) => A[k]),
+      I: Uint32Array.from(t.I),
+    };
   }
 }
 // the borders of a region, handed over as many short pieces, as lines from end to end
@@ -220,6 +230,13 @@ export function lay(g, body, cell, paint, edge) {
   };
   const put = (c, up) => {
     const q = read(N, 3, c), p = read(P, 3, c).map((v, k) => v + q[k] * up); // prettier-ignore
+    if (g.folds && g.c[3] === M.cloth) {
+      const [u, w, much] = g.folds(p), keep = g.x; // prettier-ignore
+      g.x = [0, 255 * much];
+      const k = g.v(p, q, u, w, undefined, read(A, 1, c)[0]);
+      g.x = keep;
+      return k;
+    }
     return g.v(p, q, (p[0] + 0.55 * p[2]) * size, (p[1] - 0.6 * p[2]) * size, undefined, read(A, 1, c)[0]);
   };
   paint.forEach(([dip, , up = 0], r) => {

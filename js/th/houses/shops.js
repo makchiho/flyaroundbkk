@@ -60,7 +60,7 @@ function clad(m, u) {
   return rb < 0.55 ? iron(m, c, u(17), 50, 18) : m.ink(c, M.tile, 9, 110, 12, 25);
 }
 // one upper floor of one bay, in a frame whose corner is the lower left one of the bay's recess; hh: its height without the slab
-function upper(m, b, B, j, fh, fine, r) {
+function upper(m, b, B, j, fh, fine, r, near) {
   const { u, bw, style, paint, wall, key } = B,
     x0 = 0.11,
     x1 = bw - 0.11,
@@ -73,11 +73,11 @@ function upper(m, b, B, j, fh, fine, r) {
   if (style === 0) {
     const O = [0.42, bw - 0.42, 1.02, top - 0.42];
     wall(m).pierced(x0, x1, 0, top, z, [O], fine ? 0.13 : 0);
-    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.014), { trim, n: fine ? 4 : 2, r: r1, fine, light: fine ? 0.36 : 0 });
+    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.014), { trim, n: near ? 4 : 2, r: r1, fine, light: near ? 0.36 : 0 });
     if (fine) m.ink(dim(paint, 1.05), M.plain, 9, 20).box(O[0] - 0.08, O[1] + 0.08, O[2] - 0.09, O[2], z, z + 0.09, 'b');
   } else if (style === 6) {
     m.ink(mix(paint, [0.4, 0.47, 0.52], 0.55), M.plain, 9, 60).wall(x0, x1, 0, 0.92, z);
-    window(m, x0, x1, 0.92, top - 0.12, z, { trim, n: fine ? 4 : 2, r: r1, tint: 90, fine });
+    window(m, x0, x1, 0.92, top - 0.12, z, { trim, n: near ? 4 : 2, r: r1, tint: 90, fine });
     wall(m).wall(x0, x1, top - 0.12, top, z);
   } else if (style === 1) {
     // a balcony over a metre deep: parapet or railing, a door and a window behind
@@ -117,7 +117,7 @@ function upper(m, b, B, j, fh, fine, r) {
     // a balcony closed in with glass and aluminium
     const t = u(12) < 0.4 ? 0 : u(12) < 0.7 ? 1 : 2;
     (u(13) < 0.5 ? m.ink(mix([0.55, 0.55, 0.55], TINT[t], 0.4), M.sheet, 9, 20, 10) : wall(m)).wall(x0, x1, 0, 0.88, z);
-    window(m, x0, x1, 0.88, top, z, { trim, n: fine ? 4 : 2, r: r1, tint: 60 + t * 60, light: fine ? Math.max(top - 2.05, 0.2) : 0, fine });
+    window(m, x0, x1, 0.88, top, z, { trim, n: near ? 4 : 2, r: r1, tint: 60 + t * 60, light: near ? Math.max(top - 2.05, 0.2) : 0, fine });
   } else if (style === 3) {
     // pierced blocks, a dim room behind
     m.ink([0.05, 0.05, 0.045], M.plain).wall(x0, x1, 0, top, z - 0.1);
@@ -178,7 +178,7 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     a = 0.17,
     c = bw - 0.17,
     top = Math.min(2.95, g - 0.45),
-    rec = 0.2,
+    rec = deep < 0.1 ? 0.1 : 0.2,
     skirt = jt > 0.5 ? 1.1 : 0;
   // the wall round the opening, with a skirt of darker render
   wall(m).pierced(0, bw, skirt, g, 0, [[a, c, 0, top]], rec);
@@ -223,12 +223,14 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
   const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
   if (deep > 2.6 && fine && edge > 0.7) {
     m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
+    // whoever minds the shop, a step inside, beside the way in
+    if (edge > 1.9 && !home) m.put(bw / 2, FLOOR, q, 0, (m) => m.keeper((r(91) < 0.5 ? -0.2 : 0.2) * (c - a), -0.7));
     piers(rec + d);
     m.solid(a, c, q - d, 0, -0.3, FLOOR, 2).solid(a, c, q - d - 0.1, q - d, 0, top);
   } else {
     const warm = m.sky;
     m.sky = -0.95;
-    const d = deep > 2.6 ? 2.6 : 0.3;
+    const d = deep > 2.6 ? 2.6 : Math.min(deep, 0.3);
     m.put(bw / 2, FLOOR, q, 0, (m) => {
       const x = (c - a) / 2,
         h = top - FLOOR;
@@ -322,7 +324,12 @@ export function front(m, b, w, env, detail) {
     far = poor(w),
     fine = detail > 1 && !far,
     main = w === b.main,
-    depth = b.tris ? Math.min(b.W, 6) : w.face < 2 ? b.L : b.W;
+    // round the corner from the shop: its room, with shelves along the wall, begins right behind this front
+    across = Math.abs(w.nx * b.main.nx + w.nz * b.main.nz) < 0.7,
+    depth = b.tris ? Math.min(b.W, 6) : w.face < 2 ? b.L : b.W,
+    // shops on both sides of a deep house share its depth
+    shared = !b.tris && depth > 9 && w.front && b.walls[w.face ^ 1].front && (main || b.main === b.walls[w.face ^ 1]),
+    deep = shared ? depth / 2 - 0.3 : main ? depth - 0.5 : across ? 0.04 : 0.3;
   if (H < 2.8) return side(m, b, w, detail);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w);
@@ -336,7 +343,7 @@ export function front(m, b, w, env, detail) {
       { u, wall, paint } = B,
       r = (n) => rnd(B.key, n + 100);
     m.push().move(-w.l / 2 + i * L.bw, 0, 0);
-    ground(m, b, B, L.g, w, env, fine, main ? depth - 0.5 : 0.3, r);
+    ground(m, b, B, L.g, w, env, fine, deep, r);
     // floors above, each set back between fins and slabs
     const holes = [];
     let y = L.g,
@@ -358,7 +365,7 @@ export function front(m, b, w, env, detail) {
       if (fine && i) m.ink(dim(paint, 0.9), M.plain, 9, 10).box(-0.05, 0.05, L.g + 0.56, H + b.f.par, 0, 0.06, 'b');
     } else {
       wall(m).pierced(0, L.bw, L.g, H, 0, holes, 0.22);
-      holes.forEach((h, n) => m.put(0, h[2], 0, 0, (m) => upper(m, b, B, n + 1, h[3] - h[2] + 0.16, fine, (q) => r(q + n * 19))));
+      holes.forEach((h, n) => m.put(0, h[2], 0, 0, (m) => upper(m, b, B, n + 1, h[3] - h[2] + 0.16, fine, (q) => r(q + n * 19), detail > 1)));
     }
     if (b.f.par > 0) {
       wall(m).wall(0, L.bw, H, H + b.f.par, 0);

@@ -46,6 +46,7 @@ export class Mason {
     this.ink(0xffffff, 0);
     this.sky = 1;
     this.solids = []; // see box(), walls and floors for js/play/solid.js: [kind, x, z, half length, half width, yaw, bottom, top]
+    this.keepers = []; // see keeper()
   }
   room(cap) {
     const g = (T, k, old) => {
@@ -369,7 +370,7 @@ export class Mason {
         this.side(h[0], z - deep, z, h[2], h[3], 1);
         this.side(h[1], z - deep, z, h[2], h[3], -1);
         this.under(h[0], h[1], z - deep, z, h[3]);
-        if (h[2] > y0 + 0.02) this.top(h[0], h[1], z - deep, z, h[2]);
+        if (h[2] > y0 + 0.02 || (y0 > 0.5 && h[2] > y0 - 0.01)) this.top(h[0], h[1], z - deep, z, h[2]);
       }
       this.sky = sky;
       [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3] = was;
@@ -380,6 +381,11 @@ export class Mason {
   solid(x0, x1, z0, z1, y0, y1, kind = 0) {
     const [x, z] = this.world((x0 + x1) / 2, (z0 + z1) / 2);
     this.solids.push(kind, x, z, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, this.yaw, this.y + y0, this.y + y1);
+    return this;
+  }
+  // where somebody stands who looks out (+z)
+  keeper(x, z) {
+    this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
   // buffers cut to size, positions moved so that ox, oy, oz is 0
@@ -399,6 +405,7 @@ export class Mason {
       d: this.d.slice(0, n * 4),
       i: n > 65535 ? this.ix.slice(0, this.i) : Uint16Array.from(this.ix.subarray(0, this.i)),
       solids: Float32Array.from(this.solids),
+      keepers: this.keepers,
     };
   }
 }

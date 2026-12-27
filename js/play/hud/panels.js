@@ -89,12 +89,15 @@ export function panels({ me, S, ctx, hud }) {
     if (open === 'dive') back();
   }
   // ---- anywhere in the country ----
+  let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
-    const mode = how.mode || 'foot';
+    const mode = how.mode || 'foot',
+      turn = ++asked;
     if (mode !== 'fly') {
       // to the nearest street, not into a house or a river
       const { desk } = await import('./desk.js'),
         q = await desk.snap(E1, N1, 'car').catch(() => null);
+      if (turn !== asked) return;
       if (q && q.d < 400) [E1, N1, how.yaw] = [q.E, q.N, how.yaw ?? q.dir];
     }
     stop();
@@ -106,8 +109,9 @@ export function panels({ me, S, ctx, hud }) {
     }
     // from the ground up: with the height of the flight a vehicle would be set down on the roof of the station below it
     play.me.y = bare(x, z);
-    if (!play.enter(mode, { x, z, yaw: how.yaw || 0, sudden: how.sudden, firm: how.firm, ride: how.ride || kept.garage.at(-1) }))
-      play.enter('foot', { x, z });
+    // again: whoever is on foot or at the wheel already is put down there all the same
+    const at = { x, z, yaw: how.yaw || 0, sudden: true, again: true, firm: how.firm };
+    if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
   play.jump = jump; // the missions go by it too
   // ---- the menu ----

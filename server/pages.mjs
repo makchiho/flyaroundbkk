@@ -25,10 +25,56 @@ if (isMainThread) {
     };
   const only = process.argv[2]; // a word of the name of the only part to try, after the first
   try {
+    if (only === 'rooms') {
+      // the server as it goes out, without an open world
+      await a((g) => g.go({ mode: 'foot', E: 0, N: 0, yaw: 0, v: 0 }));
+      await b((g) => g.go({ mode: 'foot', E: 900, N: 0, yaw: 0, v: 0 }));
+      for (const p of two) await until(p, (g) => g.online.state === 'rooms', 'to be told that there are only rooms');
+      assert.deepEqual(await a((g) => [g.online.world, g.online.riders]), [false, 'friends']);
+      const link = await a((g) => (g.online.makeRoom({ open: true }), g.online.room.link));
+      assert(link.includes('#room='), link);
+      await b((g, code) => g.online.joinRoom(code), link.slice(-8));
+      for (const p of two) await until(p, (g) => g.online.near[0]?.friend, 'the friend');
+      const far = () => b((g) => Math.hypot(g.S.E, g.S.N)),
+        visit = () => b((g) => g.online.visit(g.online.near[0].id));
+      // no
+      assert.equal(await visit(), true);
+      await until(a, (g) => g.online.asks?.visit, 'the question');
+      console.log('     ', await a((g) => g.online.asks.words.en));
+      assert((await far()) > 800, 'came without waiting for an answer');
+      await a((g) => g.online.asks.answer(false));
+      await until(b, (g) => g.hints.includes('Not now, they say'), 'the no');
+      assert((await far()) > 800);
+      // asked again at once: they are not bothered
+      await sleep(11000);
+      await visit();
+      await sleep(1500);
+      assert(!(await a((g) => !!g.online.asks)), 'pestered');
+      // the other way round, and yes
+      await a((g) => g.online.visit(g.online.near[0].id));
+      await until(b, (g) => g.online.asks?.visit, 'the question');
+      await b((g) => g.online.asks.answer(true));
+      await until(a, (g) => g.S.E > 880, 'to be there');
+      console.log('ok   only rooms; may I come: no, not again, yes');
+      // hidden: remembered on the device, not only in the tab
+      await b((g) => g.online.hide(g.online.near[0].id));
+      await until(a, (g) => g.online.near.length === 0, 'to be hidden');
+      await until(b, (g) => JSON.parse(localStorage.getItem('flyaround.hidden') ?? '[]').length === 1 && g.online.hidden === 1, 'to be remembered'); // prettier-ignore
+      await b((g) => g.online.forgive());
+      await until(a, (g) => g.online.near.length === 1, 'to be forgiven');
+      assert.equal(await b(() => localStorage.getItem('flyaround.hidden')), '[]');
+      await b((g) => g.online.leaveRoom());
+      await until(b, (g) => g.online.state === 'rooms' && !g.online.near.length, 'to be by themselves again');
+      console.log('ok   hidden is remembered on the device');
+      process.exit(0);
+    }
     await test('two meet and walk side by side', async () => {
       await a((g) => g.go({ mode: 'foot', E: 0, N: 0, yaw: 0, v: 1.4 }));
       await b((g) => g.go({ mode: 'foot', E: 1.6, N: 0, yaw: 0, v: 1.4 }));
       for (const p of two) await until(p, (g) => g.online.on && g.online.near.length === 1, 'the other one');
+      // strangers with the settings one begins with: no going there, no seats
+      assert.deepEqual(await b((g) => [g.online.world, g.online.riders, g.online.visit(g.online.near[0].id)]), [true, 'friends', false]); // prettier-ignore
+      for (const p of two) await p((g) => g.online.setRiders('all'));
       await sleep(5000);
       // both walk in step, so over there one has to be 1.6 m to the side and level; the pictures are a little late, evenly for both
       const [p, q] = await Promise.all(two.map((x) => x((g) => ({ ...g.online.near[0], me: g.S })))),
@@ -188,6 +234,9 @@ if (isMainThread) {
       await b((g) => g.online.meet());
       for (const p of two) await until(p, (g) => g.online.near[0]?.friend, 'the friend');
       await b((g) => g.online.visit(g.online.near[0].id));
+      await until(a, (g) => g.online.asks, 'the question');
+      await a((g) => g.online.asks.answer(true));
+      await sleep(700);
       assert(await b((g) => Math.hypot(g.play.me.x - g.online.near[0].E, g.play.me.z + g.online.near[0].N) < 20 || g.play.mode === 'foot')); // prettier-ignore
     });
     await test('two friends in one train stay in their places', async () => {

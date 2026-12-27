@@ -95,12 +95,9 @@ export const ROOF = `
     }
     if (k > 6.5 && k < 7.5) {
       float e = min(L * .5 - abs(q.x), W * .5 - abs(q.y));
-      alb = mix(s3 < .7 ? vec3(.55, .20, .04) : vec3(.42, .10, .05), vec3(.05, .26, .10), smoothstep(1.5, 1.1, e));
-      alb = mix(alb, vec3(.75, .50, .12), smoothstep(.45, .25, e));
-      rough = .35;
-      f0 = .08;
+      alb = templeRoof(vT.w, s3, e + .9, q.x, fw, rough, f0);
     }
-    if (P.y - vFloor < 27. && k < 7.5)
+    if (P.y - vFloor < 27. && k < 8.5)
       lowRoof(P, q, k, s, vS, vI.z, !flatR, vS.w > 0. || abs(L - 40.) + abs(W - 40.) > .01, dist, rc, alb, N, rough, f0);
     // rooftop clutter: tanks, plant rooms and condensers, drawn as patches with their own shade
     if (flatR && !high && dist < 1400. && uPh.w < .5) {

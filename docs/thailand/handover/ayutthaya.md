@@ -6,10 +6,10 @@ Five places built by hand: four temples of the old capital and the three towers 
 | folder in js/th | what | triangles far | with the eye in it |
 | --- | --- | --- | --- |
 | `chaiwatthanaram` | great prang, four smaller, eight towers, the gallery with 120 headless images, ordination hall, two chedis, river front; swifts, two long-tail boats, the mirror in the river, a landing on the other bank | 18.3k | 310k |
-| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 499k |
-| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 470k |
-| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 426k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, 24 perches for macaques; swifts | 8.6k | 225k |
+| `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 302k |
+| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 466k |
+| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 281k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 175k |
 
 Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
@@ -42,7 +42,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - yai-chai-mongkhon: `eye(24,16,62,0,28,0,75)`, rows `eye(-19.5,1.7,30,-27,2,8,65)`, reclining `eye(49.5,2.4,99,49.5,2,86,65)`, ubosot `eye(0,3,78,0,3.6,50,70)`
 - sam-yot: through all three towers `eye(-9.5,2.9,0.3,0,2.7,0.3,75)`
 
-`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg`, `-night.jpg` (from across the river), `-walk.jpg` (the walk to the temple): all out of the game. In `-1`, `-night` and `-walk` the blur of the lens was switched off; in `-1` and `-night` the shared clock was set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
+`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg` (two mothers with young by the walk), `-mahathat.jpg` (its night), `-three.jpg` (the three chedis at 18:48, from the lawn at 54, 46), `-sanphet.jpg` and `-samyot.jpg` (theirs), `-brick.jpg` (Yai Chai Mongkhon's high wall at night), `-night.jpg` (from across the river), `-walk.jpg` (the walk to the temple): all out of the game. In `-1`, `-night` and `-walk` the blur of the lens was switched off; in `-1` and `-night` the shared clock was set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
 
 ## Seen and never seen
 **In the game, with the player** (`play.js`, one or two standpoints each, software renderer, late December 2026): Chaiwatthanaram from the landing across the river in the last sun and the walk over the gallery into the inner court; Yai Chai Mongkhon from the court, up the great stair, in the chamber, and the court in rain at night; Mahathat from the front, at the rope and at the head; Bophit from the forecourt to the great image; Sam Yot's lawn, cell, corridor and a macaque on the terrace.
@@ -51,7 +51,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 **Never seen:** the swifts at Yai Chai Mongkhon and Sam Yot, any place from a vehicle or from the air in the game, any frame time on a real graphics card, phones.
 
 ## Known faults, worst first
-1. Mahathat has 0.8k triangles left in its budget. The remedy is `cell` of the small towers or a smaller `near` for the halls beside.
+1. `tools/dev/worst.mjs PLACE` finds the spot of a place where most triangles are drawn; `place.mjs` looks from one spot only. Yai Chai Mongkhon was 426k there and 793k before its ordination hall. Now: Mahathat 383k, Si Sanphet 414k, Yai Chai Mongkhon 489k, Chaiwatthanaram 366k, Sam Yot 145k (without trees, people and animals).
 2. The great stair of Mahathat's prang is too steep for the player (steps of 0.3 m in 0.29 m) and has no slope under it: one stops at its foot. The real one is closed too.
 3. A player set down by `put()` before the solids have arrived stands under the floor and squats there. Nobody who walks or drives up meets that, but a teleport into the middle of a place could.
 4. The middle towers of Chaiwatthanaram look like ways through and are not: their floor lies 1.4 m up. One crosses beside them, over the gallery.
@@ -71,7 +71,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - No climbing on images: they are solid and nothing leads up to them.
 
 ## Waiting for each other
-- `animals`: its macaques live on the 24 perches of Sam Yot (`P.point`, `kind: 'perch'`, empty name). It finds the solid floor itself and adds `y`, so `y` is 0 there; with the real height they hung in the air.
+- `animals`: the 34 macaques of Sam Yot live in nests: points of `kind: 'perch'` with a `nest` (a name) and the exact height `y`, measured on the model. The places of one nest must be such that one can go between them on foot (a ridge, a wall top, a lawn). Every animal has a place of its own; every fifth is young, somewhat over half as big, beside the one before it. Two nests more are made on the street's wires once its poles are there (`js/th/animals/index.js`). Perches without `nest` work as before, with `y` 0 on a floor.
 - `hud`, `missions`: whoever lists points as finds must leave out `kind: 'perch'`.
 - `kit`: nothing missing. The branch `kit` had `show(name)` for the viewer (another place in the same page) before main did; with it one job can look at several places.
 - From `landdata`, `ground`: heights and water for Ayutthaya and Lopburi.

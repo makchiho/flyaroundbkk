@@ -18,7 +18,7 @@ const spin = (t, x, z) => { const a = (t * PI) / 180; return [x * cos(a) + z * s
 
 export function build(P) {
   P.skin(weather(P));
-  P.flood(0xffd9a0, 1, 70);
+  P.flood(0xffcf8c, 3.6, 95); // dark teak swallows light: it takes much of it to stand out against the evening sea
   const figures = [[], [], [], []], columns = [], // prettier-ignore
     put = (pose, t, x, y, z, turn = 0, size = 2) => { const [a, b] = spin(t, x, z); figures[pose].push([a, y, b, t + turn, size]); }; // prettier-ignore
 
@@ -113,7 +113,7 @@ export function build(P) {
   }
 
   // ---- the middle: four walls of trunks, open high up into the great spire ----
-  P.part('middle', { near: 260, close: 10 }, function* (g) {
+  P.part('middle', { near: 260, close: 8 }, function* (g) {
     g.push().move(0, F, 0);
     // the corners between the arms
     for (let i = 0; i < 4; i++) {
@@ -160,13 +160,9 @@ export function build(P) {
     yield;
     // under it an open shrine of wood: four posts, a roof of three storeys, a lotus within
     g.push();
-    carved(g).courses(indented(6, 2, 0.08), [
-      [0.3, 0],
-      [0.3, 0.3],
-      [0, 0.5],
-      [0, 0.9],
-      [0.25, 1.2],
-    ]);
+    // smooth boards one stands before, and one band of carving round them
+    plain(g, 0x7a5638).courses(indented(6, 2, 0.08), [[0.3, 0], [0.3, 0.3], [0, 0.5], [0, 0.9], [0.25, 1.2]]); // prettier-ignore
+    if (g.fine) carved(g, PALE, { u: 0.4, v: 0.4 }).courses(indented(6.02, 2, 0.08), [[0, 0.5], [0, 0.9]], { lid: false }); // prettier-ignore
     for (const x of [-1.9, 1.9]) for (const z of [-1.9, 1.9]) g.at(x, 1.2, z, 0, 1, (g) => trunk(g, 0.2, 4)); // prettier-ignore
     carved(g, PALE).at(0, 1.2, 0, 0, 1, (g) => { g.round([[1, 0], [0.8, 0.3], [0.9, 0.6]], 14); g.ring(12, (g) => g.quad([-0.2, 0.55, 0.85], [0.2, 0.55, 0.85], [0.06, 1.1, 1.15], [-0.06, 1.1, 1.15], { E: false }).quad([0.2, 0.55, 0.84], [-0.2, 0.55, 0.84], [-0.06, 1.1, 1.14], [0.06, 1.1, 1.14], { E: false })); g.round([[0.45, 0.6], [0.55, 1.0], [0.3, 1.6], [0, 1.9]], 12); }); // prettier-ignore
     g.move(0, 5.2, 0);
@@ -217,8 +213,8 @@ export function build(P) {
   TIERS.slice(0, 4).forEach(([y, w, h], k) => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put((i + k + (s > 0 ? 1 : 0)) % 3, i * 90, s * w * 0.4, y + h * 0.05, w * 0.6, 0, h * 0.4); }); // prettier-ignore
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(0, 45 + i * 90, s * 2.9, F + 16, C * 1.24 + 0.5, 0, 3.4); // prettier-ignore
 
-  P.copies('trunk', { near: 70, close: 11, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
-  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 55, close: 8, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
+  P.copies('trunk', { near: 70, close: 8, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
+  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 46, close: 6, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
   grounds(P);
 }
 

@@ -4,9 +4,10 @@
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
 //          over which the land comes up or down to it); cap: true only lowers the land, never fills;
 //          soil: KIND of js/land/index.js, what the ground is there whatever the map says (3 grass, 6 trodden, 7 bare earth);
-//          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
+//          dry: true no water of the map within it: the place draws its own pond; pool: height of that pond's water, for those who fall in] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   ground [{ poly, kind: 3 }]: what covers the ground there, a KIND of js/land/index.js, instead of what the map says (a bare cape under grass)
+//   relief [x0, z0, x1, z1]: within this box the place works out its ground and its water itself, in js/th/ID/rock.js (see sam-phan-bok)
 //   clear  [[[x, z], ...] | { poly, roads: true, grass: true }]: outlines without the map's houses, trees and blades of grass; roads: also without
 //          its roads; grass: the blades stay
 import { list } from './list.js';
@@ -20,12 +21,13 @@ export const use = (places) => (squares = index(places));
 function index(places) {
   const out = new Map();
   for (const p of places) {
-    if (!p.pads?.length && !p.clear?.length && !p.ground?.length) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), ground: p.ground || [], y: p.level ?? null }; // prettier-ignore
+    if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
     for (const c of q.ground) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
+    if (q.relief) R = Math.max(R, Math.hypot(Math.max(-q.relief[0], q.relief[2]), Math.max(-q.relief[1], q.relief[3])));
     for (let E = Math.floor((q.at.E - R) / SIDE); E <= (q.at.E + R) / SIDE; E++)
       for (let N = Math.floor((q.at.N - R) / SIDE); N <= (q.at.N + R) / SIDE; N++) {
         const k = key(E * SIDE, N * SIDE);
@@ -38,7 +40,7 @@ function index(places) {
 const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
 const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
 // off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0 }) {
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     box = poly && boxOf(poly),
@@ -55,7 +57,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, dry, soil, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soil, pool, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -90,10 +92,64 @@ export function lift(p) {
   }
   return h;
 }
+/** Fetches the sums of the places that shape their own ground within this box; the tiles of the land wait for it */
+export async function reliefs(E0, N0, E1, N1) {
+  squares ??= index(list);
+  const all = new Set();
+  for (let E = Math.floor(E0 / SIDE); E <= E1 / SIDE; E++) for (let N = Math.floor(N0 / SIDE); N <= N1 / SIDE; N++) for (const q of squares.get(key(E * SIDE, N * SIDE)) || []) if (q.relief && !q.rock) all.add(q); // prettier-ignore
+  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`))));
+}
+// the place that shapes the ground here -> its rock, and where that is in its own metres
+const spot = { rock: null, x: 0, z: 0, y: 0 };
+function shaped(E, N) {
+  const L = near(E, N);
+  if (L)
+    for (const q of L) {
+      if (!q.rock) continue;
+      const [x, z] = q.at.toPlace(E, N), b = q.relief; // prettier-ignore
+      if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+      spot.rock = q.rock;
+      spot.x = x;
+      spot.z = z;
+      spot.y = q.y;
+      return spot;
+    }
+  return null;
+}
+/** What a place that shapes its ground has there: { y, water, sand, part }, heights above the sea; fine: with all that is too small for the land's mesh.
+ *  null: none does. The same object every time */
+const own = { y: 0, water: 0, sand: 0, part: 0 };
+export function relief(E, N, fine = false) {
+  const s = shaped(E, N);
+  if (!s) return null;
+  own.part = s.rock.part(s.x, s.z);
+  if (own.part <= 0) return null;
+  own.y = s.y + s.rock.height(s.x, s.z, fine);
+  own.water = s.y + s.rock.water(s.x, s.z);
+  own.sand = s.rock.sand(s.x, s.z);
+  return own;
+}
+/** The place that shapes the ground here, or null: { rock, x, z } */
+export const shaper = (E, N) => shaped(E, N);
+/** Height of the water a place has at this point, whether it reaches it or not; undefined: it says nothing, null: the map's is gone */
+export function flow(E, N) {
+  const r = relief(E, N);
+  if (r) return r.water;
+  const s = shaped(E, N);
+  return s && s.rock.shoulder(s.x, s.z) > 0.5 ? null : undefined;
+}
 /** The height h of the land at a point of the country, with the places applied. raw(E, N): the land without them */
 export function level(E, N, h, raw, sure) {
   const L = near(E, N);
   if (!L) return h;
+  if (L.some((q) => q.rock)) {
+    const s = shaped(E, N);
+    if (s) {
+      const p = s.rock.part(s.x, s.z), b = s.rock.shoulder(s.x, s.z); // prettier-ignore
+      if (b > 0) h += Math.max(0, s.y + 3.4 - h) * b; // the map's river is wider than the real one: its banks close up
+      if (p > 0) h += (s.y + s.rock.height(s.x, s.z) - h) * p;
+    }
+  }
   for (const q of L) {
     if (!q.pads.length) continue;
     const [x, z] = q.at.toPlace(E, N);
@@ -109,7 +165,17 @@ export function level(E, N, h, raw, sure) {
   return h;
 }
 /** Does a place change the height somewhere near this point? */
-export const touched = (E, N) => !!near(E, N)?.some((q) => q.pads.length);
+export const touched = (E, N) => !!near(E, N)?.some((q) => q.pads.length || q.rock);
+/** Height above the sea of the water a place draws itself (`pool` of its pads), or null. Who asks sees to it that the ground lies lower */
+export function pool(E, N) {
+  let h = null;
+  for (const q of near(E, N) || []) {
+    if (q.y === null || !q.pads.some((a) => a.pool !== null)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) if (a.pool !== null && a.off(x, z) < a.soft) h = q.y + a.pool;
+  }
+  return h;
+}
 /** Has a place taken the map's water away here? */
 export function dry(E, N) {
   const L = near(E, N);
@@ -137,6 +203,10 @@ export function soil(E, N) {
 export function covers(E, N) {
   const L = near(E, N);
   if (!L) return 0;
+  if (L.some((q) => q.rock)) {
+    const r = relief(E, N);
+    if (r && r.part > 0.5) return r.sand > 0.5 ? 8 : 17;
+  }
   for (const q of L) {
     if (!q.ground.length) continue;
     const [x, z] = q.at.toPlace(E, N);

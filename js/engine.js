@@ -6,7 +6,7 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, dateHere, exposure, followClock, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
+export { AIR, dateHere, exposure, followClock, following, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
@@ -75,6 +75,8 @@ export const G = {
   uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uWide: v(0),
+  uVeil: v(new V4()), // js/play/index.js: see veiled() in js/shade/common.js
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
@@ -331,7 +333,7 @@ const rt = (w, h, o = {}) =>
     ...o,
   });
 
-export { post, pass, rt };
+export { post, pass, rt, posed };
 
 // ---- building template ----
 const boxG = (() => {

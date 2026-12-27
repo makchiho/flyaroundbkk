@@ -35,7 +35,7 @@ export class Feet {
     this.phase = 0;
     this.go = false;
     this.speed = 0;
-    this.steep = 0;
+    this.steep = this.rise = this.way = 0; // how steep it goes: metres up or down, metres on, both of late
     this.heard = []; // footfalls of this frame
     this.L = {
       s: 'L',
@@ -124,7 +124,11 @@ export class Feet {
     const v = hypot(vx, vz),
       was = this.speed;
     // how steep the way has been over the last half second or so
-    this.steep += (min(1, abs(W.y - (this.level ?? W.y)) / max(v * W.k * dt, 0.003)) - this.steep) * ease(3, dt);
+    // (rise and way each by themselves: a stair may come as one jump between many level pictures)
+    const e = ease(3, dt);
+    this.rise += (min(0.4, abs(W.y - (this.level ?? W.y))) - this.rise) * e;
+    this.way += (v * W.k * dt - this.way) * e;
+    this.steep = min(1, this.rise / max(this.way, 0.003));
     this.level = W.y;
     this.speed += (v - this.speed) * ease(v > this.speed ? 14 : 18, dt);
     if (!this.go && v > 0.16) {
@@ -177,12 +181,14 @@ export class Feet {
         f.u = max(f.u, u);
         f.long = (1 - duty) * T;
         let to = spot(left + ahead);
-        // rather a short step than one over two stairs
-        if (sp < 3 && abs(ground(to.x, to.z, W.y).y - W.y) > 0.21 * W.k) to = spot(left + ahead * 0.35);
+        // rather a short step than one over two stairs, or three when running
+        const most = mix(0.21, 0.42, ss(2.6, 4, sp)) * W.k;
+        for (const part of [0.65, 0.35]) if (abs(ground(to.x, to.z, W.y).y - W.y) > most) to = spot(left + ahead * part);
         // late in the swing the spot no longer wanders much
         const k = f.to ? ease(mix(60, 6, ss(0.55, 0.95, f.u)), dt) : 1;
         this.point(f, to, k, ground, W);
         this.swing(f, sp, along);
+        this.tame(f, W, ground, dt);
       } else {
         // heel first, then flat, then over the ball of the foot
         const q = p / duty,
@@ -235,6 +241,22 @@ export class Feet {
       mix(0.12, 0.75, run) * sin(PI * clamp(u * 1.35)) +
       mix(-0.32, 0.02, run) * ss(0.55, 1, u) * max(along, 0);
   }
+  /** On steep stairs the next spot lies high above the body, which still has to climb there: the foot goes up with the body, not ahead of it
+   * into the back, and yet over the edges of the stairs */
+  tame(f, W, ground, dt) {
+    // the way behind says how steep it is, and at the first stair the spot ahead does
+    const steep = max(ss(0.2, 0.45, this.steep), ss(0.1, 0.3, (f.to.y - W.y) / W.k));
+    if (!steep) return void (f.edge = undefined);
+    const soft = (y, a, b) => (y < a ? y : a + ((y - a) * b) / (y - a + b)), // from a on it grows ever more slowly, to a + b at most
+      up = (f.y - W.y) / W.k,
+      edge = (ground(f.x, f.z, W.y).y - W.y) / W.k;
+    // a stair comes as a jump, the foot gets over it in a few pictures
+    f.edge = f.edge === undefined || edge < f.edge ? edge : f.edge + (edge - f.edge) * ease(30, dt);
+    const h = max(soft(up, 0.12, 0.3), min(f.edge, 0.42)),
+      all = max(soft(h + f.lift, 0.22, 0.22), h + 0.02 * sin(PI * f.u));
+    f.y = mix(f.y, W.y + h * W.k, steep);
+    f.lift = mix(f.lift, all - h, steep);
+  }
   /** sends a foot to a spot on its own time */
   aim(f, W, to, long, ground) {
     if (!f.air) this.lift(f);
@@ -250,12 +272,28 @@ export class Feet {
       const f = this[s];
       if (!f.air) {
         f.pitch *= 1 - ease(12, dt);
+        // turned too far away from under the hips, a standing foot swivels on its ball
+        const twist = wrap(W.yaw - f.yaw),
+          most = 0.75;
+        if (abs(twist) > most) {
+          const by = twist - Math.sign(twist) * most,
+            r = TOE * W.k,
+            way = (yaw) => [sin(yaw), -cos(yaw)],
+            [a, b] = [way(f.yaw), way(f.yaw + by)];
+          f.yaw += by;
+          f.x += (a[0] - b[0]) * r;
+          f.z += (a[1] - b[1]) * r;
+          f.pitch = max(f.pitch, min(0.22, abs(by) * 3));
+        }
         if (abs(f.pitch) < 0.01) f.pitch = 0;
         continue;
       }
       busy++;
       if (f.solo === undefined || !f.start) this.aim(f, W, this.home(f, W, ...stance[s]), 0.3, ground);
       f.solo = min(1, f.solo + dt / f.long);
+      // whoever turns on the spot sets the foot where the body will be by then, not where it was when the foot left the ground
+      if (abs(spinning) > 0.8 && f.solo < 0.8)
+        this.point(f, this.home(f, { ...W, yaw: W.yaw + clamp(spinning * (1 - f.solo) * f.long, -1, 1) }, ...stance[s]), ease(30, dt), ground, W); // prettier-ignore
       const u = f.solo,
         a = f.start,
         e = ss(0, 1, u);
@@ -278,13 +316,15 @@ export class Feet {
       spot = null;
     for (const s of SIDES) {
       const f = this[s],
-        ahead = clamp(spinning * 0.16, -0.5, 0.5),
+        ahead = clamp(spinning * 0.16, -0.8, 0.8),
+        opens = spinning * f.m < -0.8, // the foot on the side one turns to goes first and the other follows, or the legs cross
         h = this.home(f, { ...W, yaw: W.yaw + ahead }, ...stance[s]),
         off =
           hypot(f.x - h.x, f.z - h.z) / W.k / 0.085 + abs(wrap(f.yaw - h.yaw)) / 0.42 + abs(f.y - ground(f.x, f.z, f.y).y) * 20;
-      if (off > worst) ((worst = off), (which = f), (spot = h));
+      const now = off * (opens ? 1.6 : 1);
+      if (now > worst) ((worst = now), (which = f), (spot = h));
     }
-    if (which) this.aim(which, W, spot, clamp(0.36 - abs(spinning) * 0.03, 0.2, 0.36), ground);
+    if (which) this.aim(which, W, spot, clamp(0.36 - abs(spinning) * 0.04, 0.16, 0.36), ground);
   }
   /** the ankle and the turn of a foot in the body's space; more: extra roll over the ball of the foot */
   ankle(f, W, more = 0) {

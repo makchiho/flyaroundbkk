@@ -7,6 +7,7 @@ W=$S/work/wr
 PORT=${WPORT:-8791}
 N=$([ "$PORT" = 8791 ] || echo "-$PORT") # of the files that belong to this one
 mkdir -p "$W"
+export WORLD=${WORLD:-yes} # with the open world, for bots and friends without a room; the real one starts without (server/wrangler.jsonc)
 export WRANGLER=$W/node_modules/.bin/wrangler STATE=$W/state$N WRANGLER_SEND_METRICS=false CI=1
 case ${1:-start} in
   tools) [ -x "$WRANGLER" ] || (cd "$W" && { [ -f package.json ] || npm init -y >/dev/null; } && npm i --silent wrangler ws) ;;

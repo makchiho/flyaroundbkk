@@ -220,6 +220,7 @@ function arrived(v, key, q, s, r, env) {
   if (s.o) halt(s.o);
   s.old = s.o;
   s.o = mesh(v, r);
+  s.keepers = s.has === 2 ? r.keepers : null;
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -236,6 +237,31 @@ function leave(v, key, q, s) {
   drop(s.old);
   hide(v, q, false);
   fade(s.o, v, true, () => drop(s.o));
+}
+
+// ---- who minds the open shops: at most three people of js/th/folk, near the eye ----
+const minding = new Map(); // place -> what folk.put gave
+let folk = null,
+  minded = 0;
+function mind(eye) {
+  const near = [];
+  for (const v of surveys.values())
+    for (const s of v.squares.values())
+      for (let i = 0, k = s.keepers || []; i < k.length; i += 4) {
+        const x = v.cell.mid.x + k[i],
+          z = v.cell.mid.z + k[i + 1],
+          d = Math.hypot(x - eye.x, z - eye.z, k[i + 2] - eye.y),
+          E = x + O.x,
+          N = -(z + O.z),
+          id = `shop ${Math.round(E * 2)}_${Math.round(N * 2)}`;
+        if (d < (minding.has(id) ? 32 : 24)) near.push({ d: d - (minding.has(id) ? 5 : 0), id, E, N, y: k[i + 2], yaw: Math.PI - k[i + 3] });
+      }
+  if (!near.length && !minding.size) return;
+  if (!folk) return void (folk = import('../folk/index.js').then((m) => (folk = m.folk), () => (folk = {})));
+  if (!folk.company) return; // still on its way, or a page without people
+  near.sort((a, b) => a.d - b.d).length = Math.min(near.length, 3);
+  for (const [id, p] of minding) if (!near.some((q) => q.id === id)) (p?.remove(), minding.delete(id));
+  for (const { id, E, N, y, yaw } of near) if (!minding.has(id)) minding.set(id, folk.put({ id, E, N, y, yaw, role: ['market', 'staff', 'keeper'][Math.abs(Math.round(E + N)) % 3] })); // prettier-ignore
 }
 
 // ---- which squares ----
@@ -278,7 +304,7 @@ function choose(eye) {
         if (s.none) continue;
         s.want = d < fine || (s.has === 2 && d < fine * 1.35) ? 2 : 1;
         // built again when shops have opened or shut since
-        const stale = s.env && Math.abs(s.env.share - env.share) > 0.12;
+        const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2);
         if (!s.asked && (s.has !== s.want || stale)) want.push({ d: d + (s.has ? 30 : 0), v, key, q, s });
       }
   }
@@ -309,6 +335,7 @@ export function update(dt, eye) {
   built = 0;
   firmUp();
   thought += dt;
+  if ((minded += dt) > 0.7 || still) ((minded = 0), mind(eye));
   if (still) for (let i = 0; i < 400 && (left = choose(eye)); i++);
   else if (thought > 0.12) {
     thought = 0;
