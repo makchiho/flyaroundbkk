@@ -2,7 +2,7 @@
 // and the sharp rock at its end, two hundred metres over the bay. Way, beach, pier and resting places: the open map (OpenStreetMap, Overture);
 // the islands themselves are the survey's. Huts, signs and boats are made up.
 import { rocks, stone } from '../karst.js';
-import { buoys, fleet, foam, kayak, palms, sand, shack, walkway } from '../andaman.js';
+import { buoys, fleet, kayak, palms, sand, shack, walkway } from '../andaman.js';
 import { bench } from '../kit/parts.js';
 import { place, BEACH, PATH, TOP, TRAIL } from './place.js';
 export { place };
@@ -35,7 +35,6 @@ export function* build(P) {
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x35a79c).flat([[-1200, -1500], [1500, -1500], [1500, 1200], [-1200, 1200]], 0)); // prettier-ignore
   // ---- the bay ----
   const shore = sand(P, 'beach', BEACH, { y: 1.7, soft: 16, cell: 2.5, near: 320, land: true });
-  foam(P, 'surf', shore, [-70, 40, 80, 300], { cell: 3, wide: 1.6 });
   const ring = (x, z, a, b, i) => Array.from({ length: 11 }, (_, k) => [x + a * (1 + 0.2 * sin(i * 2 + k * 2.1)) * cos(k * 0.5712), z + b * (1 + 0.2 * cos(i * 3 + k * 1.7)) * sin(k * 0.5712)]); // prettier-ignore
   yield* rocks(P, 'islet', [{ plan: [[128, -729], [111, -723], [100, -718], [97, -704], [101, -690], [106, -679], [123, -684], [137, -694], [144, -706], [143, -718]], h: 27, seed: 31, lean: 0.03, notch: 3.2, trees: 6, tall: [3, 7], peaks: [[120, -706, 27, 16]] }], { near: 420, close: 60, cells: [6, 2.4, 1.2] }); // prettier-ignore
   yield* rocks(P, 'blades', BLADES.map(([x, z, a, b, h], i) => ({ plan: ring(x, z, a, b, i), h: TOP.y + h, foot: TOP.y - 7, seed: 70 + i, notch: 0, ledges: 0.5, drip: 0, rough: 0.8, hollow: 0.6, crags: 0.5, lean: 0.12, shoulder: 0.99, round: 0.8 })), { near: 160, close: 24, cells: [2, 0.7, 0.3], green: 0.12 }); // prettier-ignore
@@ -73,8 +72,9 @@ export function* build(P) {
     const a = up[max(0, i - 1)], b = up[Math.min(up.length - 1, i + 1)], l = hypot(b[0] - a[0], b[2] - a[2]) || 1, u = -(b[2] - a[2]) / l, v = (b[0] - a[0]) / l; // prettier-ignore
     for (const side of [-1, 1]) {
       const r = (((sin(i * 12.99 + side * 78.2) * 43758.5) % 1) + 1) % 1, d = side * (2.3 + 2.2 * r), e = side * (6 + 3 * r), free = (px, pz, m) => up.every((p) => hypot(p[0] - px, p[2] - pz) > m); // prettier-ignore
-      if (free(x + u * d, z + v * d, 1.9)) P.tree(r < 0.25 ? 'bamboo' : 'mango', x + u * d, z + v * d, 1.2 + 1.8 * r, { turn: r * 3600, lamp: 0 });
-      if (i % 2 && z < 474 && free(x + u * e, z + v * e, 4)) P.tree(['fig', 'tamarind', 'angsana'][(i + side + 3) % 3], x + u * e, z + v * e, 7 + 6 * r, { turn: r * 3600, lamp: 0 });
+      if (free(x + u * d, z + v * d, 1.9) && P.ground(x + u * d, z + v * d) < 197) P.tree(r < 0.25 ? 'bamboo' : 'mango', x + u * d, z + v * d, 1.2 + 1.8 * r, { turn: r * 3600, lamp: 0 });
+      const high = Math.min(7 + 6 * r, z > 380 ? 192 - P.ground(x + u * e, z + v * e) : 99); // nothing may stand before the view
+      if (i % 2 && high > 4 && free(x + u * e, z + v * e, 4)) P.tree(['fig', 'tamarind', 'angsana'][(i + side + 3) % 3], x + u * e, z + v * e, high, { turn: r * 3600, lamp: 0 });
     }
   });
   // its last steps lead on to the platform

@@ -30,7 +30,7 @@ export const place = {
     { poly: strip(TRAIL, 2.6), roads: true },
     { poly: strip(PATH, 2.6), roads: true },
     // the sight to the north, over the slope below the rock
-    { poly: [[-54, 514], [-68, 510], [-76, 484], [-60, 476], [-36, 478], [-40, 508]] },
+    { poly: [[-54, 514], [-72, 510], [-104, 462], [-92, 428], [-46, 412], [4, 424], [12, 458], [-34, 510]] },
     { poly: BEACH, roads: true },
     { poly: [[-40, 58], [-64, 86], [-72, 114], [-56, 142], [-32, 182], [-2, 216], [10, 240], [22, 270], [30, 262], [-40, 120]] },
   ],

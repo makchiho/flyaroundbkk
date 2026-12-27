@@ -65,7 +65,7 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - `js/shade/mirror.js`: a ripple that points just past the rim of the picture takes the colour at the rim; before, bright rags of sky stood along it.
 
 ### Ang Thong and Hin Ta
-- `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place: `clear` takes away the wood of the land.
+- `ang-thong` is Ko Wua Ta Lap. Way, beach, pier and resting places follow the open map, the islands are the land's own; `TRAIL`, `PATH` and `BEACH` stand in place.js because pads and clear need them too. The wood along the steps is planted by the place, never higher than the view allows; `clear` takes away the wood of the land before the platform and works only after `node tools/places.mjs`.
 - The boat: route `angthong` in js/th/transit/data/water.json (Nathon to Ko Wua Ta Lap, straight over the open sea), also in pipeline/country/transit_water.py. Its last stop uses the pier of the place (last number 0). `transit_piers.mjs` would write a pier of its own across it: put the stop back after running it.
 - `hin-ta`: the granite is a skin of its own (`GRANITE` in index.js). The noise repeats after one unit, so nothing in it is scaled above 2, or a grid of dots shows. The rock itself is a plain weathered pillar; its neighbour is not modelled and not named.
 - `node tools/dev/gulf/heights.mjs PLACE x,z ...` or `PLACE grid x0,z0,x1,z1,step` prints heights of the land.
@@ -86,4 +86,4 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 ## Next
 1. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+Postcards: `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
