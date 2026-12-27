@@ -4,6 +4,8 @@
 //   { forget: key }
 import { build, Survey } from './build.js';
 import { dozenOf } from './names.js';
+import { here } from './things.js';
+import { ways } from '../../traffic/isles.js';
 import { TOWN } from '../../shade/low.js';
 const cells = new Map();
 export function answer(m) {
@@ -12,13 +14,17 @@ export function answer(m) {
     const { east, north } = m,
       town = (x, z) => m.old && Math.hypot(east + x - TOWN[0], north - z - TOWN[1]) < TOWN[2];
     // surveyed when the first square of it is asked for
-    return void cells.set(m.survey, { make: () => new Survey(m.D, m.S, town, dozenOf(east, north, m.S)) });
+    return void cells.set(m.survey, {
+      ways: ways(east, north),
+      make: () => new Survey(m.D, m.S, town, dozenOf(east, north, m.S)),
+    });
   }
   try {
     const c = cells.get(m.build);
     if (!c) return { id: m.id, g: null };
     c.survey ??= c.make();
     c.make = null;
+    here.ways = c.ways;
     const g = build(c.survey, m.q, m.env, m.detail, m.land);
     if (!g) return { id: m.id, g };
     g.lo = [1e9, 1e9, 1e9];

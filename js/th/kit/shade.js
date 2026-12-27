@@ -127,6 +127,7 @@ uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
+uniform float uDim;     // how much of their light the lamps give at the moment: Place.dim()
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
 varying vec3 vP, vL, vN;
 varying vec4 vE, vX;
@@ -438,7 +439,7 @@ void main() {
   if (IS(${KIND.lamp}.)) {
     // brightest where one looks straight at the flame behind the shade, and redder towards its rim
     float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
-    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1);
+    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1) * pow(uDim, 1.5);
     alb *= .7;
   }
   if (IS(${KIND.neon}.)) {
@@ -499,7 +500,7 @@ void main() {
     vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Rv, L1), dot(Rv, L2)), 0.);
     vec3 dif = alb * (1. - me * .75) * (nl.x * 1.05 + nl.y * .16 + .03),
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(3.)), vec2(.80, .24)) * me);
-    c += (dif + spe) * uFlood.rgb * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
+    c += (dif + spe) * uFlood.rgb * uDim * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
     vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
@@ -510,7 +511,7 @@ void main() {
     float p0 = dot(textureLod(tPool, map, 0.).rgb, LUM);
     vec2 g = vec2(dot(textureLod(tPool, map + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, map + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
     vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
-    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach;  // the eye gets used to a bright room
+    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach * uDim;  // the eye gets used to a bright room
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
     c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 - .07 * leafy + (1.5 + 1.1 * leafy) * pow(gl, 3. + 2. * leafy))) * ao);
   }
@@ -594,6 +595,7 @@ export function materials(name = '') {
     tCap: v(blank.pool),
     uCap: v(new THREE.Vector4(0, 0, 0, 0)),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
+    uDim: v(1),
     uHome: v(new THREE.Matrix4().multiplyScalar(0)),
     ...mirror,
     uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves

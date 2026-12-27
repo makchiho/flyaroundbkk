@@ -212,8 +212,6 @@ function step(dt) {
   const bird = play.mode === 'fly';
   if (!run) {
     quietly += dt;
-    // the very first story begins by itself in the opening flight
-    if (!ctx.still && bird && me.auto && !book.done['bkk/sit'] && !book.s.at && quietly > 2.5) return void story.start('bkk/sit');
     board(dt);
     return;
   }
