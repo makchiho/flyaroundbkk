@@ -271,7 +271,9 @@ async function prepare(PHONE) {
         beds: f(sound.probe.level),
         most: Object.fromEntries(['shots', 'loops', 'engines', 'beds'].map((k) => [k, Math.max(...seen.map((q) => q[k]))])),
         dropped: desk.count.dropped,
-        MB: Math.round(desk.count.bytes / 1e6),
+        MB: +(desk.count.bytes / 1e6).toFixed(1),
+        mostMB: +(Math.max(...seen.map((q) => q.bytes)) / 1e6).toFixed(1),
+        stock: desk.stock().slice(0, 14).map((q) => q.join(' ')).join(', '),
         heard: Object.fromEntries(Object.entries(L.heard).sort((a, b) => b[1][1] - a[1][1]).map(([k, q]) => [k, `${q[0]}x ${(20 * Math.log10(q[1] || 1e-9)).toFixed(0)}`])), // prettier-ignore
         when: L.when.filter((w) => !/bird|talk|indicator/.test(w)).join(', '),
         frame: { ms: +(L.ms / L.n).toFixed(2), worst: Math.round(L.worst), late: L.late, fps: Math.round(L.n / secs) },
