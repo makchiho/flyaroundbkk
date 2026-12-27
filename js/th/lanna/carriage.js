@@ -52,13 +52,24 @@ const wheel = (g, x, z, r, colour) =>
     for (let i = 0; i < (g.fine ? 10 : 4); i++) { const a = (i / (g.fine ? 10 : 4)) * 2 * PI; g.beam([0, 0, 0], [0, cos(a) * (r - 0.05), sin(a) * (r - 0.05)], 0.028, 0.028); } // prettier-ignore
     g.ball(0, 0, 0, 0.07, 0.055, 0.055, 7);
   });
+/** one axle with its two wheels round its own middle, to be turned: k 0 the high ones behind, 1 the low ones before */
+export function wheels(g, k, colour = 0xd8a020) {
+  const [x, r] = k ? [0.6, 0.38] : [0.66, 0.52];
+  g.push().move(0, -r, 0);
+  for (const s of [1, -1]) wheel(g, s * x, 0, r, colour);
+  g.pop().ink('steel', 0x3a3a3c).beam([-x, 0, 0], [x, 0, 0], 0.05, 0.05);
+  return g;
+}
 /** the carriage with its pony, looking along +z, its middle under the seat of the guests; about 4.7 m long */
-export function carriage(g, { body = 0x1a1a1c, trim = 0xd8a020, seat = 0x8a1a1c, pony: o } = {}) {
+export function carriage(g, { pony: o, ...k } = {}) {
+  for (const [i, y, z] of [[0, 0.52, -0.55], [1, 0.38, 0.95]]) g.at(0, y, z, 0, 1, (g) => wheels(g, i, k.trim)); // prettier-ignore
+  body(g, k);
+  g.at(0, 0, 2.72, 0, 1, (g) => pony(g, 1.3, o));
+  return g;
+}
+/** what stands on the wheels. team: with harness and reins for a living pony between the shafts */
+export function body(g, { body = 0x1a1a1c, trim = 0xd8a020, seat = 0x8a1a1c, team = false } = {}) {
   const B = () => g.ink('paint', body, { age: 0.1 }), T = () => g.ink('paint', trim); // prettier-ignore
-  g.both((g) => (wheel(g, 0.66, -0.55, 0.52, trim), wheel(g, 0.6, 0.95, 0.38, trim)));
-  g.ink('steel', 0x3a3a3c)
-    .beam([-0.66, 0.52, -0.55], [0.66, 0.52, -0.55], 0.05, 0.05)
-    .beam([-0.6, 0.38, 0.95], [0.6, 0.38, 0.95], 0.05, 0.05);
   // the tub: a low floor between the wheels, the guests' seat behind, the box of the driver before
   B().box(0, 0.5, 0.2, 0.86, 0.07, 1.5).box(0, 0.57, -0.52, 1.0, 0.36, 0.62).box(0, 0.57, 0.98, 0.9, 0.55, 0.4); // prettier-ignore
   g.both((g) => (B().quad([0.5, 0.57, -0.86], [0.5, 0.57, 0.2], [0.5, 0.78, 0.1], [0.52, 1.18, -0.86]).quad([0.5, 0.57, 0.2], [0.5, 0.57, -0.86], [0.52, 1.18, -0.86], [0.5, 0.78, 0.1]), T().beam([0.51, 1.19, -0.86], [0.505, 0.79, 0.1], 0.03, 0.03))); // prettier-ignore
@@ -82,6 +93,16 @@ export function carriage(g, { body = 0x1a1a1c, trim = 0xd8a020, seat = 0x8a1a1c,
       [0xe83a6a, 0xf4c030, 0xf2f2f2, 0x8a3ac0, 0xe83a6a, 0xf08020, 0xf2f2f2].forEach((c, i) => g.ink('plain', c).ball(0.55, 1.13 - i * 0.05 + (i % 2) * 0.05, -0.76 + i * 0.13, 0.055)); // prettier-ignore
     });
   }
-  g.at(0, 0, 2.72, 0, 1, (g) => pony(g, 1.3, o));
+  if (team) {
+    // girth and breast strap round the pony, a pad on its back, the reins up to the driver's hands
+    const loop = (p) => g.tube([...p, p[0]].map(([x, y, z]) => [x, y, z, 0.018]), 4, { smooth: 2 }); // prettier-ignore
+    g.ink('plain', 0x14100e);
+    loop(Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 2 * PI; return [cos(a) * 0.29, 1.0 + sin(a) * 0.33, 2.86]; })); // prettier-ignore
+    g.box(0, 1.3, 2.86, 0.24, 0.05, 0.16);
+    g.both((g) => {
+      g.beam([0.29, 1.0, 2.86], [0.25, 1.02, 3.3], 0.02, 0.05).beam([0.25, 1.02, 3.3], [0, 1.0, 3.38], 0.02, 0.05).beam([0.29, 1.0, 2.86], [0.34, 0.97, 1.95], 0.015, 0.04); // prettier-ignore
+      g.tube([[0.09, 1.52, 1.34, 0.007], [0.12, 1.4, 2.2, 0.007], [0.13, 1.42, 2.86, 0.007], [0.13, 1.5, 3.45, 0.007]], 3, { smooth: 2 }); // prettier-ignore
+    });
+  }
   return g;
 }

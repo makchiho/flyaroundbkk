@@ -211,8 +211,10 @@ export class Place {
   lamp(x, y, z, strength = 0.4, colour = 0xffc27a, o = {}) {
     this.rows.lamps.push({ x, y, z, s: strength, c: colour, spark: o.spark !== false });
   }
-  /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres */
-  flood(colour = 0xffb866, strength = 1, height = 14) {
+  /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
+   *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
+  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0) {
+    this.look.u.uHall.value = halls;
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }

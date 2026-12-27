@@ -1,3 +1,14 @@
+/** the ways up the hill: from the road behind it to the old temple, and from there to the viewpoint */
+export const STEPS = [
+  [[-57.7, -153.2], [-56.7, -121.3], [-40.5, -109.4], [-24.6, -121], [14, -118.6]],
+  [[42, -131.8], [46.8, -133.8], [75.9, -163.7], [90, -174], [108, -184]],
+]; // prettier-ignore
+// a strip on both sides of a way where nothing grows
+const beside = (line, d) =>
+  line.slice(1).map((b, i) => {
+    const a = line[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [((b[0] - a[0]) / l) * d, ((b[1] - a[1]) / l) * d]; // prettier-ignore
+    return [[a[0] - u[0] + u[1], a[1] - u[1] - u[0]], [b[0] + u[0] + u[1], b[1] + u[1] - u[0]], [b[0] + u[0] - u[1], b[1] + u[1] + u[0]], [a[0] - u[0] - u[1], a[1] - u[1] + u[0]]].map((p) => p.map((v) => +v.toFixed(1))); // prettier-ignore
+  });
 export const place = {
   id: 'golden-triangle',
   name: 'The Golden Triangle at Sop Ruak',
@@ -50,6 +61,7 @@ export const place = {
     { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 40, soft: 16 }, // the old temple above it
   ],
   clear: [
+    ...STEPS.flatMap((line) => beside(line, 1.9)),
     {
       poly: [
         [64, -8],
