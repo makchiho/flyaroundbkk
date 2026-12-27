@@ -2531,3 +2531,49 @@ body:has(#go) #fly {
     bottom: 44px;
   }
 }
+/* four words are the beginning; the page's own advice would be a fifth */
+body:has(#go):not(.play, .fly) #hint {
+  visibility: hidden;
+}
+/* chosen: it stays lit while the way down is made, the others step back */
+#go:has(.chosen) button:not(.chosen) {
+  opacity: 0.35;
+}
+#go .chosen::after {
+  transform: none;
+  animation: go-on 1.4s ease-in-out infinite alternate;
+}
+@keyframes go-on {
+  from {
+    transform: scaleX(0.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #go .chosen::after {
+    animation: none;
+  }
+}
+/* the blink between the air and the street */
+.h-blink {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #05080c;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.h-blink.shut {
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+/* once a word is chosen the page's own dock has nothing more to say, even if the tap has woken it */
+body:has(#go .chosen) {
+  :is(header, #find, #dock, #names) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #go {
+    transform: none;
+  }
+}

@@ -18,7 +18,7 @@ const b = await chromium.launch({
   p = await x.newPage(),
   t0 = Date.now(),
   sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
-p.setDefaultTimeout(170000);
+p.setDefaultTimeout(400000);
 // frames stand still while a picture is taken or something is touched, or those never get their turn
 await p.addInitScript(() => {
   const r = window.requestAnimationFrame.bind(window),
