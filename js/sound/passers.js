@@ -40,7 +40,8 @@ export class Passers {
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
-        key = `${what}:${line?.id ?? ''}:${no}:${way}${what === 'train' && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
+        // a boat that turns round at its last pier is still the same boat
+        key = `${what}:${line?.id ?? ''}:${no}:${what === 'boat' ? '' : way}${what === 'train' && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
       if (d < RANGE[what])
         near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, way, x, y, z, w: { ...w } });
     });

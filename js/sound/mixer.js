@@ -1,8 +1,8 @@
 // The desk: one graph for everything that sounds.
 //
-//   world, vehicles, voices --> outside --> lid (closed cabin, under water) --+
-//        `-- each by its loudness --> echo of the place (two, cross-faded) --'+--> main (volume) --> limiter --> loudspeakers
-//   own vehicle, music, interface ----------------------------------------- --+
+//   world, vehicles, voices --> outside --> lid (closed cabin, under water) --> hark --+
+//        `-- each by its loudness --> echo of the place (two, cross-faded) --'        +--> main (volume) --> limiter --> loudspeakers
+//   own vehicle, music, interface -------------------------------------------------+
 //
 // What has a place is heard with distance, direction, walls between and echo. Only the loudest few dozen really sound; the rest is kept as
 // a note and comes back when it matters. The sounds themselves come from a worker (worker.js), the engines from a worklet (worklet.js).
@@ -25,6 +25,8 @@ let small = false,
   wets = {},
   lid,
   outside,
+  hark, // how far the ear has got used to the place
+  meter,
   wet,
   wide, // where the echo goes in
   walls = null, // whether solid.js knows anything yet
@@ -111,9 +113,16 @@ export async function open(phone) {
   an = ctx.createAnalyser();
   an.fftSize = 8192;
   last.connect(an);
-  lid = lowpass(20000, main);
+  hark = G(1, main);
+  lid = lowpass(20000, hark);
   outside = G(1, lid);
   for (const k in SHARE) bus[k] = G(SHARE[k], /world|vehicles|voices/.test(k) ? outside : main);
+  const bright = ctx.createBiquadFilter(); // the ear takes little notice of what rumbles
+  bright.type = 'highpass';
+  bright.frequency.value = 200;
+  meter = ctx.createAnalyser();
+  meter.fftSize = 2048;
+  outside.connect(bright).connect(meter);
   wet = G(1);
   wet.channelCount = 1;
   wet.channelCountMode = 'explicit';
@@ -127,6 +136,28 @@ export async function open(phone) {
   await known;
 }
 let told = null;
+// The ear gets used to a place: where it is quiet it hears further, where it is loud a little less. What counts is the background, not what
+// passes by: that falls quickly and rises slowly, so a train or an aeroplane is as loud as it is. A forest at night stays quieter than a
+// crossroads, but nobody has to reach for the volume between the two. (Only the world outside; not the player's own feet, engine, radio.)
+const USUAL = -38, // dB, what the background has where nothing is changed
+  EVEN = 0.8, // how much of the difference goes
+  wave = new Float32Array(2048),
+  used = { back: USUAL, gain: 0, at: 0 };
+function listen() {
+  meter.getFloatTimeDomainData(wave);
+  let e = 0;
+  for (let i = 0; i < wave.length; i++) e += wave[i] * wave[i];
+  // (a closed window is no quiet place)
+  const now = 10 * Math.log10(e / wave.length + 1e-12) - 20 * Math.log10(outside.gain.goal ?? 1),
+    dt = min(0.5, ctx.currentTime - used.at);
+  used.at = ctx.currentTime;
+  if (now < -80) return; // nothing is on yet
+  used.back += (now - used.back) * (1 - exp(-dt / (now < used.back ? 1.5 : 7)));
+  used.gain += (cl((USUAL - used.back) * EVEN, -2, 11) - used.gain) * (1 - exp(-dt / 2.5));
+  to(hark.gain, 10 ** (used.gain / 20), 0.3);
+  count.ear = +used.gain.toFixed(1);
+  count.back = +used.back.toFixed(1);
+}
 export const listeners = { radio: null };
 
 // ---- sounds from the worker ----
@@ -652,6 +683,7 @@ let turn = 0,
   most = 0.05; // how loud the loudest has been of late
 export function mix(engineFrames) {
   unduck();
+  listen();
   const L = [...loops].filter((l) => meta[l.name]),
     beds = [];
   let n = 0;
