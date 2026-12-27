@@ -98,7 +98,7 @@ export class Mesh {
     // rings: at every node, and between them where the limb is thick enough for its bends to be seen
     const Q = [];
     fine ??= rMax > 0.1 ? Math.max(W.fine, rMax * 0.95) : 9;
-    const drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? 0.9 : rMax < 0.05 ? 0.4 : 0; // lighter models leave out nodes that lie close together
+    const drop = this.weight === 2 ? 1.6 : this.weight ? 0.8 : rMax < 0.02 ? 0.5 : 0; // lighter models leave out nodes that lie close together
     let since = 0;
     for (let i = 0; i < m; i++) {
       if (i) since += len(add(P[i].p, P[i - 1].p, -1));

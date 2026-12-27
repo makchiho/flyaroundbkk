@@ -118,7 +118,7 @@ s = swap(
 s = swap(
   s,
   'float h = th / 7., k = h / z3.y;',
-  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : .62 * gap * (.85 + .3 * r1.x) / (z3.x * k));',
+  'float h = th / 7., k = h / z3.y, wd = (dens < .5 ? 1. : .95 * gap * (.85 + .3 * r1.x) / (z3.x * k));',
 );
 s = swap(s, 'float share = pow(uFar / max(ds, 1.), 2.2), rank = (float(gl_InstanceID) + .5) / uCount;', '');
 s = swap(

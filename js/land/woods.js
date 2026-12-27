@@ -151,7 +151,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
                 : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 7 * q * q + (pines ? 5 : 0);
           put(
             ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pick(list, r2)],
-            ...[giant ? 1 : 0.85 + 0.35 * hash(i, j, 109), hash(i, j, 110)],
+            ...[giant ? 1 : (wet > 0.5 ? 1 : 0.88) + 0.3 * hash(i, j, 109), hash(i, j, 110)],
           );
         }
       } else if (k === 11) put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), s.mangrove, 0.95 + 0.3 * r2, r2);

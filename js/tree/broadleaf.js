@@ -129,7 +129,7 @@ export function skeleton(o, seed) {
     }
   }
   thicken(N, { tip: o.tip ?? 0.007, foot: o.trunk, power: o.power ?? 2.3 });
-  calm(N, 2, n + 1);
+  calm(N, 5, n + 1);
   // long limbs give way under their weight and rise again at their ends
   if (o.sag)
     for (const q of N)

@@ -24,4 +24,7 @@ A lighter weight takes over twig by twig: the next is wholly there before the la
 - `node tools/dev/trees/windows.mjs DIR && SHADERS=DIR tools/windows-shaders/run.sh`: the same with the compiler of Windows. It needs a display that asks for no key (`Xvfb :97 -ac`, `DISPLAY=:97`): under `xvfb-run` it stops without a word. Read the lines it prints, not only the exit code of a pipe. Slowest at the last count: 0.9 s, limit 3 s.
 
 ## Open
-See the last report to the lead. Not yet done: phones, rain on leaves looked at, night, postcards.
+- Forest from the air: the roof is closed, but crowns are too alike in size and colour, and the farthest are flattened (`wd` in `land-forest.js`).
+- Close to, not yet looked at: tamarind, mango, angsana, flame tree, golden shower, trumpet, frangipani, mast tree, shrub, rubber, beach palm, bare teak, jungle1, jungle2, young; the banyan after its last change.
+- Not done: phones, rain, night, wind looked at in motion, rubber rows from inside, credits on the page, postcards, Rama I Road beside the live city.
+- Triangles were measured beside Lumphini and in one open spot near Chiang Mai, not inside a forest.
