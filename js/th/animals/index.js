@@ -489,9 +489,10 @@ function live(h, dt) {
     }
     b.owed = (b.owed || 0) + dt;
     stat.live++;
-    if (b.gone && (b.h.lead || b.d > 6)) continue;
+    if (b.gone && b.h.lead) continue;
     const px = show.size(b.B, b.x, b.y, b.z, b.scale);
     b.near = px;
+    if (b.gone) continue;
     if (!px || abs(px) < 5) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;
@@ -505,7 +506,7 @@ function herd(h, eye, dt) {
   h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
   const far = K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
   if (h.d > far) return void (h.beasts && release(h));
-  const seen = K.seen ? K.seen(c.hour, c.x) : true;
+  const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
     if (!seen) return;
     if (h.id === 'swallow' && h.d < 200) strung(h, 60);

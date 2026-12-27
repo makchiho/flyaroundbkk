@@ -91,7 +91,8 @@ async function open() {
         updateMods(k ? 0 : 0.0001, E.camera.position);
         E.frame(k ? 0 : 0.016, C.t, C.d);
       }
-      for (let k = 3; k < n; k++) E.frame(0, C.t, C.d);
+      // the light through a row of doors goes out unless it is asked for before every picture
+      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), E.frame(0, C.t, C.d));
       return { calls: E.stat.calls, tris: E.stat.tris };
     };
     await imp('tools/dev/missions/auto.js');

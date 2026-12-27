@@ -12,6 +12,7 @@ import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
 import { WEST, SOUTH } from './height.js';
 import { hash } from './noise.js';
+import { land } from './index.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
 const CELL = 625, // as in woods.js
@@ -59,18 +60,85 @@ export function init(ctx) {
     rings.push({ ...r, d, g, a, o, most });
   }
 }
+// Rooms that others ask for (hooks.room): no tree stands there. key -> spots, E N radius
+const rooms = new Map();
+const reach = (s, west, south) => {
+  for (let i = 0; i < s.length; i += 3) {
+    const dx = Math.max(west - s[i], 0, s[i] - west - CELL),
+      dy = Math.max(south - s[i + 1], 0, s[i + 1] - south - CELL);
+    if (dx * dx + dy * dy < s[i + 2] ** 2) return true;
+  }
+  return false;
+};
+hooks.room.push((key, spots) => {
+  const old = rooms.get(key);
+  if (spots) rooms.set(key, spots);
+  else rooms.delete(key);
+  // the squares that stand there are planted again; the old one stands until the new one comes
+  for (const [k, c] of cells) {
+    const [a, b] = k.split('_').map(Number),
+      at = [WEST + a * CELL, SOUTH + b * CELL];
+    if ((spots && reach(spots, ...at)) || (old && reach(old, ...at))) c.again = true;
+  }
+});
+// takes the trees out of a square for which there is no room
+function clear(r, west, south) {
+  const near = [];
+  for (const s of rooms.values())
+    if (reach(s, west, south))
+      for (let i = 0; i < s.length; i += 3)
+        near.push([((s[i] - west) / CELL) * 65535, ((s[i + 1] - south) / CELL) * 65535, (s[i + 2] / CELL) * 65535]);
+  if (!near.length) return r;
+  const sift = (t, y) => {
+      const at = [];
+      for (let i = 0; i < y.length; i++)
+        if (!near.some(([u, v, w]) => (t[i * 4] - u) ** 2 + (t[i * 4 + 1] - v) ** 2 < w * w)) at.push(i);
+      const T = new Uint16Array(at.length * 4);
+      at.forEach((i, j) => T.set(t.subarray(i * 4, i * 4 + 4), j * 4));
+      return [T, Float32Array.from(at, (i) => y[i])];
+    },
+    [t, yt] = sift(r.t, r.yt),
+    [show, ys] = sift(r.show, r.ys),
+    bins = new Uint32Array(257); // as byBins() in js/species.js counts them
+  for (let i = 0; i < yt.length; i++) bins[(t[i * 4 + 1] >> 12) * 16 + (t[i * 4] >> 12) + 1]++;
+  for (let i = 0; i < 256; i++) bins[i + 1] += bins[i];
+  return { n: yt.length, t, yt, show, ys, bins };
+}
 const take = (k, r) => {
   const c = cells.get(k);
   if (!c) return; // out of reach again
-  cells.set(k, { n: 0 });
-  if (!r?.n) return;
-  const [a, b] = k.split('_').map(Number),
-    x = WEST + a * CELL - O.x,
+  // Not come, or planted on another ground than the one drawn here: once more after a while. No trees are better than trees in the air
+  if (!r || astray(k, r)) {
+    if (c.o) c.until = performance.now() + 4000;
+    else cells.set(k, { n: 0, fails: (c.fails || 0) + 1, until: performance.now() + 2000 * 2 ** Math.min(4, c.fails || 0) });
+    return;
+  }
+  if (c.o) drop(k, c);
+  const [a, b] = k.split('_').map(Number);
+  r = r.n ? clear(r, WEST + a * CELL, SOUTH + b * CELL) : r;
+  cells.set(k, { n: 0, again: c.again });
+  if (!r.n) return;
+  const x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
-  cells.set(k, { n: r.n, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
+  cells.set(k, { n: r.n, again: c.again, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
   for (const f of hooks.wild) f('wild ' + k, { x: WEST + a * CELL, z: -(SOUTH + b * CELL), side: CELL, t: r.t, y: r.yt });
   E.shadowsDirty();
 };
+// do most of some dozen of its trees stand off the ground the page knows?
+function astray(k, r) {
+  if (!r.n) return false;
+  const [a, b] = k.split('_').map(Number);
+  let off = 0,
+    all = 0;
+  for (let i = 0; i < r.n; i += Math.ceil(r.n / 12)) {
+    const x = WEST + (a + r.t[i * 4] / 65535) * CELL - O.x,
+      z = -(SOUTH + (b + r.t[i * 4 + 1] / 65535) * CELL) - O.z;
+    if (!land.ready(x, z)) continue;
+    all++;
+    if (Math.abs(land.at(x, z) - r.yt[i]) > 6) off++;
+  }
+  return off * 2 > all;
+}
 const drop = (k, c) => {
   if (c.o) {
     E.kill(c.o);
@@ -107,21 +175,26 @@ export function follow(eye, high) {
     stat.trees += d < out ? n : 0;
   }
   if (high > out) return;
+  const now = performance.now();
   let best = null,
     least = out;
   const r = Math.sqrt(out * out - high * high);
   for (let b = Math.floor((eN - r - SOUTH) / CELL); b <= (eN + r - SOUTH) / CELL; b++)
     for (let a = Math.floor((eE - r - WEST) / CELL); a <= (eE + r - WEST) / CELL; a++) {
       const d = gap(a, b);
-      if (d < least && !cells.has(a + '_' + b)) {
+      const c = cells.get(a + '_' + b);
+      if (d < least && (!c || c.until < now || (c.again && !(c.until > now)))) {
         least = d;
         best = [a, b];
       }
     }
   if (best) {
     const k = best[0] + '_' + best[1];
-    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r)))
-      cells.set(k, { n: 0 });
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1, bare: bare() }, (r) => take(k, r))) {
+      const c = cells.get(k);
+      if (c?.o) Object.assign(c, { again: false, until: undefined });
+      else cells.set(k, { n: 0, fails: c?.fails });
+    }
   }
 }
 const span = [0, 0],

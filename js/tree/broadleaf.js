@@ -132,6 +132,14 @@ export function skeleton(o, seed) {
   // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
   for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
   calm(N, 5, n + 1);
+  // and hands its width on little by little, or there is a ledge above the fork that hides the foot of the next limb
+  for (let i = n, r = N[n].r; N[i].kids.length;) {
+    const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a));
+    r *= Math.exp(-0.62 * len(add(N[k].p, N[i].p, -1)));
+    if (N[k].r >= r) break;
+    N[k].r = r;
+    i = k;
+  }
   // long limbs give way under their weight and rise again at their ends
   if (o.sag)
     for (const q of N)
@@ -149,7 +157,7 @@ export function rootSwell(T, o) {
     sharp = f.sharp ?? 6;
   const f2 = (a, y, r) => {
     const u = Math.max(y, -0.15);
-    let k = 1 + 0.3 * wide * Math.exp(-u / (high * 0.45)) + 0.04 * wide * Math.exp(-Math.max(u, 0) / 0.07);
+    let k = 1 + (f.cone ?? 0.3) * wide * Math.exp(-u / (high * 0.45)) + 0.04 * wide * Math.exp(-Math.max(u, 0) / 0.07);
     for (const q of K) {
       const c = Math.cos((a - q.a) / 2),
         e = Math.pow(c * c, sharp);
@@ -396,14 +404,16 @@ export function broadleaf(o, seed) {
           }
         const last = Q[Q.length - 1].p[1];
         for (const q of P) if (q.p[1] > last + (w ? 0.4 : 0.2)) Q.push(q);
-        M.tube(Q, { bark: o.bark, swell });
+        // sharp buttresses need more sides than a round trunk, or they run together into a cone
+        M.tube(Q, { bark: o.bark, swell, sides: o.root?.cone && w < 2 ? (w || M.w.slim ? 28 : 44) : undefined });
       } else
         M.tube(P, { bark: o.bark, flex: clamp(1 - r / 0.12) * 0.6, rank: r > 0.06 ? 1 : clamp(0.35 + r * 9 + T.u(-0.1, 0.1)) });
     }
     if (w < 2) for (const P of roots) M.tube(P, { bark: o.bark });
     for (const P of legs) M.tube(P, { bark: o.bark });
-    for (const { P, post } of hang)
-      if (post || w === 0) M.tube(P, { bark: o.bark, flex: post ? 0 : 0.8, sides: post ? undefined : 3 });
+    for (const [i, { P, post }] of hang.entries())
+      if (post || (w === 0 && !(M.w.slim && i % 3)))
+        M.tube(P, { bark: o.bark, flex: post ? 0 : 0.8, sides: post ? undefined : 3 });
     // from further off a bunch of them is a few thin strips
     if (w === 1)
       hang.forEach(
@@ -415,7 +425,8 @@ export function broadleaf(o, seed) {
             { bark: o.bark, sides: 3 },
           ),
       );
-    for (const c of sets[w]) M.card(c);
+    // on phones one leaf in five stays away
+    sets[w].forEach((c, i) => (w || !M.w.slim || i % 5) && M.card(c));
     return M.done();
   });
   return { r: B.r, y: B.y, arm: weights[0], near: weights[1], mid: weights[2], N, sets };

@@ -44,22 +44,28 @@ function porch(g, w, h, out) {
   g.ink('lacquer', RED).box(0, h - 0.1, out - 0.4, w - 0.4, 0.4, 0.34, { under: true }).both((g) => g.box(w / 2 - 0.4, h - 0.1, out / 2, 0.34, 0.4, out, { under: true })); // prettier-ignore
   g.at(0, 0, out / 2 + 0.15, 0, 1, (g) => roof(g, { w: w + 1.3, l: out + 0.9, y: h + 0.1, laps: 2, front: 1, back: 0, field: 0xb8431c, border: 'green', runs: [1.5, 0] })); // prettier-ignore
 }
-/** outside of the building, its middle at 0, 0, 0 */
-export function shell(g) {
-  // the base with a stair to each side
-  cream(g).courses(square(EDGE * 2), [[0.35, 0], [0.35, 0.3], [0.2, 0.36], [0.05, 0.6], [0.05, 1.05], [0.28, 1.25], [0.28, BASE]]); // prettier-ignore
-  g.ring(4, (g) => {
-    g.ink('granite', undefined, { age: 0.3 });
-    const z = EDGE + 0.28; // prettier-ignore
-    for (let i = 0; i < 8; i++) g.box(0, 0, z + 1.2 - i * 0.15, 5, ((i + 1) * BASE) / 9, 2.4 - i * 0.3, { no: 'z' });
-    cream(g).both((g) => g.box(2.75, 0, z + 1.2, 0.5, 0.75, 2.6).box(2.75, 0, z + 0.35, 0.5, BASE + 0.35, 0.9));
-    // between the stairs a parapet runs round the lowest terrace
-    g.both((g) => g.at((EDGE + 3) / 2, BASE, EDGE - 0.05, 0, 1, (g) => parapet(g, EDGE - 3)));
-  });
+/** outside of the building, its middle at 0, 0, 0: storey `only` with the terrace it stands on; side: one of its four alone */
+export function shell(g, only, side = -1) {
+  const round4 = (f) => (side < 0 ? g.ring(4, f) : g.at(0, 0, 0, side * 90, 1, f)),
+    whole = side < 1; // what goes round all four sides belongs to the first
+
+  if (!only) {
+    // the base with a stair to each side
+    if (whole) cream(g).courses(square(EDGE * 2), [[0.35, 0], [0.35, 0.3], [0.2, 0.36], [0.05, 0.6], [0.05, 1.05], [0.28, 1.25], [0.28, BASE]]); // prettier-ignore
+    round4((g) => {
+      g.ink('granite', undefined, { age: 0.3 });
+      const z = EDGE + 0.28; // prettier-ignore
+      for (let i = 0; i < 8; i++) g.box(0, 0, z + 1.2 - i * 0.15, 5, ((i + 1) * BASE) / 9, 2.4 - i * 0.3, { no: 'z' });
+      cream(g).both((g) => g.box(2.75, 0, z + 1.2, 0.5, 0.75, 2.6).box(2.75, 0, z + 0.35, 0.5, BASE + 0.35, 0.9));
+      // between the stairs a parapet runs round the lowest terrace
+      g.both((g) => g.at((EDGE + 3) / 2, BASE, EDGE - 0.05, 0, 1, (g) => parapet(g, EDGE - 3)));
+    });
+  }
   STOREYS.forEach(([a, y, h], k) => {
+    if (k !== only) return;
     const door = [2.3, 1.9, 1.6][k], dh = [3.7, 3.1, 2.8][k], t = 0.5, inside = k ? ['paint', 0xf0e6d0, { age: 0.12, glow: 0.4 }] : ['mural', 0x7a6a48, { age: 0.1 }]; // prettier-ignore
     g.push().move(0, y, 0);
-    g.ring(4, (g) => {
+    round4((g) => {
       g.push().move(0, 0, a);
       const xs = [-1, 1].flatMap((s) => (k ? [s * a * 0.62] : [s * a * 0.45, s * a * 0.77])), win = [1.25, 1.15, 1.05][k], wh = h * 0.42; // prettier-ignore
       if (g.fine) {
@@ -91,11 +97,11 @@ export function shell(g) {
       g.at(0, h + 0.6, a + 0.32, 0, 1, (g) => parapet(g, a * 2 + 0.4));
     });
     // the cornice, on which the next terrace lies
-    cream(g).push().move(0, h, 0).courses(square(a * 2), [[0, -0.1], [0.12, 0.02], [0.12, 0.14], [0.4, 0.32], [0.55, 0.38], [0.55, 0.58], [0, 0.6]], { lid: false }).pop(); // prettier-ignore
+    if (whole) cream(g).push().move(0, h, 0).courses(square(a * 2), [[0, -0.1], [0.12, 0.02], [0.12, 0.14], [0.4, 0.32], [0.55, 0.38], [0.55, 0.58], [0, 0.6]], { lid: false }).pop(); // prettier-ignore
     g.pop();
   });
   // floors of the terraces: a ring round the storey above
-  for (const [k, y] of [[0, BASE + 6.6], [1, BASE + 12.4]]) { const a = STOREYS[k][0] + 0.5, b = STOREYS[k + 1][0] - 0.3; g.ink('marble', 0xd8cfc0, { age: 0.25 }).ring(4, (g) => g.quad([-a, y, a], [a, y, a], [b, y, b], [-b, y, b])); } // prettier-ignore
+  for (const [k, y] of [[0, BASE + 6.6], [1, BASE + 12.4]]) { if (k + 1 !== only) continue; const a = STOREYS[k][0] + 0.5, b = STOREYS[k + 1][0] - 0.3; g.ink('marble', 0xd8cfc0, { age: 0.25 }).ring(4, (g) => g.quad([-a, y, a], [a, y, a], [b, y, b], [-b, y, b])); } // prettier-ignore
 }
 /** the chedi on the roof, from y = 0 up */
 export function spire(g) {

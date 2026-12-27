@@ -8,4 +8,16 @@ import { FRONT } from './front.js';
 import { VILLAGE } from './village.js';
 import { YARDS } from './yards.js';
 import { COUNTRY } from './country.js';
-export const MODELS = { ...POSTS, ...STALLS, ...SHRINES, ...PLACES, ...THINGS, ...FRONT, ...VILLAGE, ...YARDS, ...COUNTRY };
+import { BEACH } from './beach.js';
+export const MODELS = {
+  ...POSTS,
+  ...STALLS,
+  ...SHRINES,
+  ...PLACES,
+  ...THINGS,
+  ...FRONT,
+  ...VILLAGE,
+  ...YARDS,
+  ...COUNTRY,
+  ...BEACH,
+};

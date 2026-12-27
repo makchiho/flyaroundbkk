@@ -61,9 +61,9 @@ export const STYLES = {
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
     locks: 340,
-    long: (r, y, z) => mix(0.028, 0.056, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
-    lift: 0.55,
-    width: 0.0145,
+    long: (r, y, z) => mix(0.034, 0.058, ss(0.02, 0.08, y)) * (0.65 + 0.7 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
+    lift: 0.75,
+    width: 0.0125,
     // over the forehead it falls to one side
     way: (d, p) => mad(d, [0.55, 0.15, 0.25], ss(0.02, 0.08, p[2]) * ss(0.03, 0.07, p[1] - H)),
   },

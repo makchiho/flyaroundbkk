@@ -116,9 +116,9 @@ export function build(P) {
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 2.2, z, 0.35, 0xffcf90);
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
-    ['angsana', 12, -20, 19, 5], ['mast', 36, -4, 21], ['angsana', 14, 14, 18, 5], ['bamboo', -8, -18, 11], ['mast', -12, 12, 22], ['rain', -34, -14, 18, 7], ['angsana', -30, -44, 19, 5], ['bamboo', -56, -56, 12],
-    ['mast', -58, -26, 21], ['fig', -82, -78, 17], ['bamboo', -80, -36, 11], ['angsana', -108, -40, 18, 5], ['mast', 38, -24, 20], ['banana', -34, -52, 4.4], ['banana', -36, -54, 3.8], ['shrub', 6, -7, 1.6], ['shrub', -14, -36, 1.8], ['shrub', -52, -52, 1.7],
-    ['mast', 48, -16, 22], ['angsana', 50, 6, 19, 5], ['mast', 30, 12, 20], ['angsana', 22, -34, 18, 5], ['mast', 4, -40, 21], ['angsana', -8, 24, 19, 5], ['mast', -32, 4, 21], ['mast', -46, -14, 20], ['angsana', -20, -58, 19, 5], ['mast', -40, -66, 22], ['angsana', 38, -44, 18, 5], ['mast', 58, -36, 21], ['bamboo', 34, 4, 11], ['mast', -66, -90, 21], ['angsana', -50, -84, 19, 5], ['mast', 14, 32, 21], ['mast', 44, 22, 20], ['angsana', -28, 20, 18, 5], ['bamboo', -14, -50, 12],
+    ['angsana', 12, -20, 19, 5], ['yang', 36, -4, 21], ['angsana', 14, 14, 18, 5], ['bamboo', -8, -18, 11], ['jungle1', -12, 12, 22], ['rain', -34, -14, 18, 7], ['angsana', -30, -44, 19, 5], ['bamboo', -56, -56, 12],
+    ['teak', -58, -26, 21], ['fig', -82, -78, 17], ['bamboo', -80, -36, 11], ['angsana', -108, -40, 18, 5], ['jungle1', 38, -24, 20], ['banana', -34, -52, 4.4], ['banana', -36, -54, 3.8], ['shrub', 6, -7, 1.6], ['shrub', -14, -36, 1.8], ['shrub', -52, -52, 1.7],
+    ['yang', 48, -16, 22], ['angsana', 50, 6, 19, 5], ['jungle1', 30, 12, 20], ['angsana', 22, -34, 18, 5], ['teak', 4, -40, 21], ['angsana', -8, 24, 19, 5], ['jungle1', -32, 4, 21], ['yang', -46, -14, 20], ['angsana', -20, -58, 19, 5], ['jungle1', -40, -66, 22], ['angsana', 38, -44, 18, 5], ['teak', 58, -36, 21], ['bamboo', 34, 4, 11], ['jungle1', -66, -90, 21], ['angsana', -50, -84, 19, 5], ['yang', 14, 32, 21], ['jungle1', 44, 22, 20], ['angsana', -28, 20, 18, 5], ['bamboo', -14, -50, 12],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // feet in the warm water
   const rim = (i, a) => { const [x, z, y, r] = POOLS[i], s = sin(a), c = cos(a); return [x + s * r * 1.28, y + 0.34, z + c * r * 1.08, (a * 180) / PI + 180]; }; // prettier-ignore
@@ -129,8 +129,7 @@ export function build(P) {
   P.walk(WALK, { width: 1.2, perMetre: 0.05 });
   P.sound('water', -10, 0, -14, { r: 45 });
   P.sound('birds', -40, 6, -30, { r: 90 });
-  P.tick(() => {}); // without a function build() would not run in the page, and there would be no steam
-  if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, POOLS.flatMap(([x, z, y, r, , , s], i) => Array.from({ length: 9 }, (_, k) => { const a = k * 2.4 + i, q = r * 0.82 * Math.sqrt(k / 9); return [x + q * cos(a), y + LIFT, z + q * sin(a), s, k % 3 ? 1 : 0]; })))).catch(() => {}); // prettier-ignore
+  P.smoke(POOLS.flatMap(([x, z, y, r, , , s], i) => Array.from({ length: 9 }, (_, k) => { const a = k * 2.4 + i, q = r * 0.82 * Math.sqrt(k / 9); return [x + q * cos(a), y + LIFT, z + q * sin(a), s, k % 3 ? 1 : 0]; }))); // prettier-ignore
   P.point({ id: 'eggs', name: 'Eggs in a basket', local: 'ต้มไข่', x: 26, z: -7.5, r: 4, kind: 'food', about: { en: 'Up here the water would scald you, and an egg on a stick of bamboo is done in about a quarter of an hour. Lower down it is only as hot as a bath.', th: 'น้ำตรงนี้ร้อนพอจะต้มไข่ แต่ร้อนเกินกว่าจะลงแช่ ลงไปบ่อล่าง ๆ จึงอุ่นกำลังดี' } }); // prettier-ignore
   P.point({ id: 'bath', name: 'The bathing pool', local: 'บ่อแช่', x: -60, z: -53, r: 5, kind: 'view', about: { en: 'Rain that sank into the hills long ago comes back warm from deep down. Early in the cool season the steam stands between the trees until the sun gets in.', th: 'น้ำฝนที่ซึมลงใต้ภูเขานานมาแล้วกลับขึ้นมาอุ่น เช้าหน้าหนาวไอน้ำลอยอยู่ระหว่างต้นไม้จนแดดส่องถึง' } }); // prettier-ignore
 }

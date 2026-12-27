@@ -111,8 +111,8 @@ export function build(P) {
   for (const [x, z] of HUTS) P.lamp(x, Y + 2, z, 0.4, 0xffb866);
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
-    ['mast', -56, 50, 17], ['mast', -50, 56, 19], ['angsana', 44, 46, 13, 5], ['shower', -44, 30, 8], ['trumpet', 16, 21.5, 8], ['banana', 142, -52, 4.6], ['banana', 144.5, -53, 4], ['banana', 194, -53, 4.4], ['mango', 158, -56, 10],
-    ['bamboo', 212, -54, 12], ['mast', 176, -58, 18], ['bamboo', 134, -46, 11], ['banana', 211, -34, 4.2],
+    ['teak', -56, 50, 17], ['jungle2', -50, 56, 19], ['angsana', 44, 46, 13, 5], ['shower', -44, 30, 8], ['trumpet', 16, 21.5, 8], ['banana', 142, -52, 4.6], ['banana', 144.5, -53, 4], ['banana', 194, -53, 4.4], ['mango', 158, -56, 10],
+    ['bamboo', 212, -54, 12], ['young', 176, -58, 18], ['bamboo', 134, -46, 11], ['banana', 211, -34, 4.2],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   P.seat([[-8, 0], [-4.4, 0], [4.4, 0], [8, 0]].flatMap(([x]) => [[x - 0.95, Y + 0.87, 53.6, 90], [x + 0.95, Y + 0.87, 53.6, -90]]).filter((_, i) => i % 3)); // prettier-ignore
   P.crowd(-7, 38.6, 4, 1.6, { turn: 180 });
@@ -123,7 +123,7 @@ export function build(P) {
   P.walk([[-40, 34], [-10, 32], [10, 28], [30, 24]], { width: 3, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', 0, 8, 60, { r: 90 });
   P.sound('market', -8, Y + 1, 34, { r: 30, gain: 0.5 });
-  if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, [[-8.9, Y + 1.6, 36.8, 0.7, 0], [166, V + 0.3, -36, 0.9, 1], [203, V + 0.3, -34, 0.7, 1]])).catch(() => {}); // prettier-ignore
+  P.smoke([[-8.9, Y + 1.6, 36.8, 0.7, 0], [166, V + 0.3, -36, 0.9, 1], [203, V + 0.3, -34, 0.7, 1]]); // prettier-ignore
   P.point({ id: 'coffee', name: 'Coffee from this hill', local: 'กาแฟดอย', x: -7, z: 38, y: Y, r: 4, kind: 'food', about: { en: 'Coffee came to these hills to take the place of the poppy. It grows in the shade under the trees, and what is roasted here was picked in sight of the counter.', th: 'กาแฟมาแทนฝิ่นบนดอยเหล่านี้ ปลูกใต้ร่มไม้ใหญ่ เก็บจากดอยที่เห็นอยู่ตรงหน้า' } }); // prettier-ignore
   P.point({ id: 'swing', name: 'The swing', local: 'ชิงช้า', x: 22, z: 46.6, y: Y, r: 4, kind: 'view', about: { en: 'Two posts, two ropes, a plank and then nothing for a long way down. On cold mornings the valley is full to the brim with mist.', th: 'เสาสองต้น เชือกสองเส้น ไม้หนึ่งแผ่น เช้าที่หนาวหมอกจะเต็มหุบเขา' } }); // prettier-ignore
   P.point({ id: 'maize', name: 'Maize hung to dry', local: 'ข้าวโพดตากแห้ง', x: 167, z: -33, y: V, r: 6, kind: 'view', about: { en: 'After the rains the maize comes in from the slopes. The best cobs are tied by their husks and hung in the sun: seed for next year, the rest for hens and pigs.', th: 'หมดฝนก็เก็บข้าวโพดจากไร่ ฝักดีที่สุดมัดเปลือกแขวนตากไว้ทำพันธุ์ปีหน้า ที่เหลือเลี้ยงไก่เลี้ยงหมู' } }); // prettier-ignore

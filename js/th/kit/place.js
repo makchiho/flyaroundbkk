@@ -218,7 +218,7 @@ export class Place {
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
-  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds: rain rain2 fig tamarind mango angsana shrub mast flame shower trumpet frangipani bamboo coconut royal banana. wide: 0 to 7, 4 is usual */
+  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual */
   tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y } = {}) {
     const n = this.rows.trees.length;
     this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
@@ -263,6 +263,18 @@ export class Place {
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
     this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  }
+  /** steam and smoke that rise from [x, y, z, strength 0..1, kind: 0 steam | 1 a grill | 2 incense], ...: say it once for all of them. A source that
+   *  moves: js/th/market/smoke.js itself, inside P.here() */
+  smoke(rows) {
+    if (this.rough) return; // seen from afar
+    import('../market/smoke.js')
+      .then((m) => this.state !== 'gone' && m.smoke(this, rows))
+      .catch((e) => console.error('smoke', this.id, e.message));
+  }
+  /** f(P) runs in the page and never in the worker: the place for an import() of something that needs the page, and for all that asks for document */
+  here(f) {
+    f(this);
   }
   /** something to find or to do: { id, name, local, x, y, z, r, about, kind: 'view' | 'shrine' | 'food' | 'door' ... } */
   point(o) {
@@ -351,11 +363,12 @@ export class Place {
         place.live++;
         place[k](...a);
       };
-    // what others look for on the place itself (the lifts: js/th/transit/hoist.js); say it before the tick that goes with it
-    Object.defineProperty(P, 'rides', { get: () => place.rides, set: (r) => (place.rides = r) });
     P.still = () => {};
-    P.scatter = (plan, every, f, o) => grounds.scatter(P, plan, every, f, o);
-    return P;
+    // what build() writes onto P stays on the place, where others look for it (P.rides: js/th/transit/hoist.js)
+    const Q = new Proxy(P, { set: (t, k, v) => ((t[k] = place[k] = v), true) }); // prettier-ignore
+    P.scatter = (plan, every, f, o) => grounds.scatter(Q, plan, every, f, o);
+    P.here = (f) => void (this.rough || f(Q));
+    return Q;
   }
   // hands the place to the smith, with the heights of the land over a rectangle [x0, z0, x1, z1]
   forge(build, [x0, z0, x1, z1], again = 0) {

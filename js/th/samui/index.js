@@ -96,7 +96,7 @@ export function build(P) {
   P.walk([[W + N * TREAD, 0.05, 0.8], [W, T, 0.8], [11, T, 1.5]], { width: 2, perMetre: 0.2 });
   P.sound('surf', 0, -2, -50, { r: 90, gain: 0.7 });
   P.sound('birds', 28, 8, -18, { r: 40 });
-  if (P.look && typeof document !== 'undefined') import('../market/smoke.js').then(({ smoke }) => smoke(P, [[7.4, T + 1.05, 0.1, 0.9, 2], [7.3, T + 1.05, -0.12, 0.7, 2]])).catch(() => {}); // prettier-ignore
+  P.smoke([[7.4, T + 1.05, 0.1, 0.9, 2], [7.3, T + 1.05, -0.12, 0.7, 2]]); // prettier-ignore
   P.point({ id: 'image', name: 'The Big Buddha', local: 'พระพุทธโคดม', x: 11, y: T, z: 0, r: 7, kind: 'view', about: 'Twelve metres high and made in 1972. His right hand touches the earth, which he called to witness on the night of his awakening.' }); // prettier-ignore
   P.point({ id: 'bells', name: 'The bells', local: 'ระฆัง', x: -9.5, y: T, z: 0, r: 5, kind: 'view', about: 'Whoever walks round strikes each bell once; it is said to bring good fortune.' }); // prettier-ignore
 }

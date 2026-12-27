@@ -4,7 +4,7 @@
 import { WEST, SOUTH } from './height.js';
 export class Window {
   constructor(n, step, chunk = 64) {
-    Object.assign(this, { n, step, chunk, i0: 0, i1: 0, j0: 0, j1: 0, asked: null, reach: 0, dirty: [] });
+    Object.assign(this, { n, step, chunk, i0: 0, i1: 0, j0: 0, j1: 0, asked: null, reach: 0, dirty: [], rest: 0, fails: 0 });
   }
   /** Where the eye is, in places of the table */
   look(E, N) {
@@ -47,7 +47,7 @@ export class Window {
   }
   /** The next piece to fetch: [west, south, wide, high] in places of the table, or null if all is there. most: at most so many metres out */
   next(most = 1e9) {
-    if (this.asked) return null;
+    if (this.asked || Date.now() < this.rest) return null;
     const { n, chunk } = this,
       half = Math.min(n / 2, Math.ceil(most / this.step / chunk) * chunk),
       ci = Math.round(this.ci / 16) * 16,
@@ -89,10 +89,19 @@ export class Window {
     }
     return null;
   }
+  /** The piece did not come: it is still missing, and asked for again after a while. Taken as there it would be a hole for good */
+  lost(ask) {
+    if (this.asked !== ask) return;
+    this.asked = null;
+    this.rest = Date.now() + 2000 * 2 ** Math.min(4, this.fails++);
+    const [i, j, w, h] = ask.r;
+    if (!ask.fresh && i >= this.i0 && j >= this.j0 && i + w <= this.i1 && j + h <= this.j1) this.dirty.push(ask.r);
+  }
   /** The piece has come: what it takes the place of is let go. Answers whether it is still wanted */
   got(ask) {
     if (this.asked !== ask) return false;
     this.asked = null;
+    this.fails = 0;
     const [i, j, w, h] = ask.r,
       n = this.n;
     if (ask.fresh) [this.i0, this.j0, this.i1, this.j1] = [i, j, i + w, j + h];

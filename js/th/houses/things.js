@@ -124,7 +124,8 @@ export const loom = (m, r) => {
   // two harnesses and the beater on their strings
   for (const [z, c] of [[-0.22, 0xe4dcc6], [-0.12, 0xe4dcc6], [0.1, 0x5a4028]]) m.ink(c, cloth, 5, 1).quad([-0.5, 0.68, z], [0.5, 0.68, z], [0.5, 0.92, z], [-0.5, 0.92, z], null, true); // prettier-ignore
   m.ink(0x4a3624, plain);
-  for (const x of [-0.42, 0.42]) for (const z of [-0.22, -0.12, 0.1]) m.rod([x, 0.92, z], [x, 1.52, z < 0 ? -0.18 : 0.1], 0.006, 3);
+  for (const x of [-0.42, 0.42])
+    for (const z of [-0.22, -0.12, 0.1]) m.rod([x, 0.92, z], [x, 1.52, z < 0 ? -0.18 : 0.1], 0.006, 3);
   return m.solid(-0.64, 0.64, -1.04, 0.6, 0, 1.55).solid(-0.55, 0.55, 0.8, 1.1, 0, 0.46);
 };
 export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
@@ -133,20 +134,26 @@ export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
   m.block(0, 0.6, 0, 1, 0.05, 1, '');
   m.ink(c, steel).lathe([[0.52, 0.66], [0.52, 0.66 + h], [0.16, 0.86 + h], [0.14, 0.94 + h], [0.001, 0.95 + h]], 12); // prettier-ignore
   m.ink(0x5a5d60, steel).lathe([[0.53, 0.66 + h * 0.33], [0.53, 0.69 + h * 0.33]], 12).lathe([[0.53, 0.66 + h * 0.66], [0.53, 0.69 + h * 0.66]], 12); // prettier-ignore
-  return m.ink(0x4678ad, plain).pipe([[0.45, 0.8, 0.25], [0.62, 0.8, 0.3], [0.62, 0, 0.3]], 0.022, 4); // prettier-ignore
+  m.ink(0x4678ad, plain).pipe([[0.45, 0.8, 0.25], [0.62, 0.8, 0.3], [0.62, 0, 0.3]], 0.022, 4); // prettier-ignore
+  return m.solid(-0.5, 0.5, -0.5, 0.5, 0, 0.9 + h);
 };
 // a creeper that has climbed a wall, from x0 to x1 and up to h
 export const creeper = (m, x0, x1, h, r) => {
-  const n = Math.min(26, Math.ceil(((x1 - x0) * h) / 0.8)),
-    c = pick([0x3f6b2a, 0x55752f, 0x2f5a2c], r(300));
-  for (let i = 0; i < n; i++) {
-    const t = Math.sqrt(r(301 + i * 4)),
-      y = (1 - t) * h,
-      x = x0 + (x1 - x0) * (0.5 + (r(302 + i * 4) - 0.5) * (0.35 + 0.65 * t)),
-      k = 0.55 + 0.6 * r(303 + i * 4),
-      z = 0.05 + 0.16 * r(304 + i * 4);
-    m.ink(c, leaf, (i * 37) % 255, 5 + Math.floor(r(305 + i) * 4), 0);
-    m.quad([x - k, y - 0.15, z], [x + k, y - 0.15, z + 0.06], [x + k * 0.9, y + k * 1.7, 0.04 + z * 0.4], [x - k * 0.9, y + k * 1.7, 0.03], [0, 0, 1, 1]); // prettier-ignore
+  const c = [0x33591f, 0x3f6b2a, 0x2a4c22],
+    st = 0.42,
+    cx = (x0 + x1) / 2;
+  // patches of small leaves over one another, flat on the wall, the wider the higher; the edge is ragged of itself
+  for (let y = 0, j = 0; y < h; y += st, j++) {
+    const half = ((x1 - x0) / 2) * (0.25 + 0.75 * Math.sqrt(y / h)) * (0.8 + 0.4 * r(300 + j));
+    for (let x = -half, i = 0; x <= half; x += st, i++) {
+      const q = (n) => r(340 + j * 57 + i * 5 + n),
+        k = 0.42 + 0.22 * q(0),
+        X = cx + x + (q(1) - 0.5) * 0.3,
+        Y = y + (q(2) - 0.5) * 0.3,
+        z = 0.03 + 0.08 * q(3);
+      m.ink(c[(i + j * 2) % 3], leaf, (i * 37 + j * 91) % 255, 9 + ((i + j) % 4), 0);
+      m.quad([X - k, Math.max(Y - k, 0), z + 0.03], [X + k, Math.max(Y - k, 0), z + 0.05], [X + k, Y + k, z], [X - k, Y + k, z + 0.015], [0, 0, 1, 1]);
+    }
   }
   return m;
 };
@@ -444,9 +451,16 @@ export const shoes = (m, r, n = 3) => {
             m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], y, q[1]], [p[0], y, p[1]]);
           });
           m.ink(shade(c, 0.35, [0.5, 0.45, 0.38]), plain, 0, 40);
-          for (let k = 1; k < P.length - 1; k++) m.face([P[0][0], y, P[0][1]], [P[k][0], y, P[k][1]], [P[k + 1][0], y, P[k + 1][1]]);
+          for (let k = 1; k < P.length - 1; k++)
+            m.face([P[0][0], y, P[0][1]], [P[k][0], y, P[k][1]], [P[k + 1][0], y, P[k + 1][1]]);
           m.ink(c, plain, 0, 120);
-          for (const e of [-1, 1]) m.rod([e * 0.036, y, -0.01], [e * 0.02, y + 0.03, 0.035], 0.007, 3).rod([e * 0.02, y + 0.03, 0.035], [0, y, 0.08], 0.006, 3);
+          for (const e of [-1, 1])
+            m.rod([e * 0.036, y, -0.01], [e * 0.02, y + 0.03, 0.035], 0.007, 3).rod(
+              [e * 0.02, y + 0.03, 0.035],
+              [0, y, 0.08],
+              0.006,
+              3,
+            );
         });
     });
   return m;

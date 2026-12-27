@@ -1,6 +1,6 @@
 // Kinds that do not branch like a broad-leaved tree: palms, banana, bamboo, the mast tree, frangipani, shrubs, casuarina and pine.
 import { Model, frond, sheetLeaf, way2, add, mul, dot, cross, len, unit, mix, lerp, clamp, UP, TAU } from './model.js';
-import { tile } from './mesh.js';
+import { tile, GREEN } from './mesh.js';
 const GOLD = 2.39996; // each leaf stands this much further round than the one below
 
 /** a stem with a slight bend: o.lean at the top as a share of its height, o.curve how the bend is spread */
@@ -239,9 +239,9 @@ function mast(seed) {
     { bark: 1 },
   );
   for (const [n, size, w] of [
-    [1500, 0.72, 0],
-    [760, 1.0, 1],
-    [300, 1.55, 2],
+    [2700, 0.42, 0],
+    [1350, 0.62, 1],
+    [460, 1.1, 2],
   ])
     for (let i = 0; i < n; i++) {
       const q = Math.pow((i + T.r()) / n, 0.9),
@@ -470,6 +470,11 @@ function sugar(seed) {
     top = stem(M, { trunk: 0.19, flare: 0.9, foot: 0.4, belly: 0.05, lean: 0.02, taper: 0.15, bark: 6 }, 15.5),
     n = 36,
     [u0, v0, u1, v1] = tile(23);
+  // the heart: sheaths and fibre where the stalks begin
+  M.tube(way2([add(top, UP, -0.4), add(top, UP, 0.1), add(top, UP, 0.75)], [0.2, 0.36, 0.1]), {
+    skin: { tone: 0.55, dry: 0.5 },
+    sides: 7,
+  });
   for (let i = 0; i < n + 11; i++) {
     const dead = i >= n,
       q = (i + 0.5) / n,
@@ -479,15 +484,27 @@ function sugar(seed) {
       side = [-Math.sin(az), 0, Math.cos(az)],
       u = cross(side, d),
       up = u[1] < 0 ? mul(u, -1) : u,
-      stalk = dead ? 0.8 : T.u(1.05, 1.6),
+      stalk = dead ? 1.1 : T.u(1.35, 1.95),
       c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
-      L = T.u(1.2, 1.5) * (dead ? 0.8 : 1),
+      L = T.u(1.7, 2.05) * (dead ? 0.8 : 1),
       tone = T.u(0.3, 0.75),
       dry = dead ? 1 : q > 0.9 ? 0.5 : 0;
     M.tube(
       way2([top, add(mix(top, c, 0.5), UP, 0.05), c], [0.04, 0.026, 0.016]),
       { skin: { tone: 0.7, dry }, sides: 4, flex: 0.3 },
       [0],
+    );
+    // the stalk again as one strip, for the lighter models
+    M.quad(
+      {
+        p: [add(top, side, -0.06), add(top, side, 0.06), add(c, side, 0.035), add(c, side, -0.035)],
+        N: up,
+        uv: [GREEN(0, 0), GREEN(1, 0), GREEN(1, 1), GREEN(0, 1)],
+        tone: 0.7,
+        flex: 0.2,
+        dry,
+      },
+      [1, 2],
     );
     for (const [blades, w] of [
       [24, 0],
@@ -499,7 +516,7 @@ function sugar(seed) {
           b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.2 + 0.2 * (j & 1))),
           s = unit(cross(b, up)),
           l = L * (1 - 0.08 * Math.abs(a)),
-          W = (0.38 * 11) / blades / (w === 2 ? 1.1 : 1),
+          W = (0.52 * 11) / blades / (w === 2 ? 1.1 : 1),
           m = add(c, b, l * 0.55),
           e = add(add(c, b, l), UP, -0.16 * l);
         const N = unit(add(add(up, UP, 0.3), d, 0.5)),

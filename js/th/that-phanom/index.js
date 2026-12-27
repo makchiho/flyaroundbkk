@@ -17,9 +17,13 @@ export function build(P) {
   P.part('body', { near: 420, close: 34 }, body);
   P.part('court', { near: 160, close: 0 }, (g) => court(P, g));
   P.part('rail', { close: 14 }, rails);
-  P.part('hall of the crystal image', { close: 14 }, (g) => crystal(P, g));
-  P.part('ordination hall', { close: 14 }, (g) => ordination(P, g));
-  P.part('halls', { close: 12 }, halls);
+  P.part('hall of the crystal image', { close: 8 }, (g) => crystal(P, g));
+  P.part('ordination hall', { close: 8 }, (g) => ordination(P, g));
+  P.part('halls', { close: 7 }, halls);
+  P.part('sala by the river gate', { close: 7 }, (g) => open(g, 26.9, 55.5, -86, 8, 11, 3));
+  // the images by themselves, so that only the one somebody sits before is made in full
+  for (const [name, x, y, z, turn, back, w, h, o] of IMAGES) P.part(name, { near: 40, close: 5 }, (g) => g.at(x, y, z, turn, 1, (g) => altar(g.push().move(0, 0, back), w, h, { manner: 'lanna', ...o }).pop())); // prettier-ignore
+  P.part('sala of the image', { close: 7 }, (g) => open(g, 28.6, 37.3, -86, 8.6, 16.6, 4));
   P.part('offerings', { near: 90, close: 14 }, gifts);
   // ---- the cloister: its outer walls stand a little askew, as on the map ----
   const seats = [];
@@ -133,27 +137,29 @@ const TILES = { field: 0xc2541e, border: 'green' };
 function* crystal(P, g) {
   // the hall before the tower; pilgrims kneel in it with the tower behind the image
   g.push().move(0.4, 0, 42.4);
-  hall(g, { style: 'central', w: 10, l: 19.8, floor: 1.1, wall: 4.9, bays: 6, porch: [1, 0], aisles: 0, front: 1, back: 0, steps: 4, walls: ['wash', WHITE, { age: 0.2, glow: 0.8 }], roof: { ...TILES, front: 2, back: 1 }, altar: (g) => altar(g, 5.4, 2.1, { manner: 'lanna', pose: 'earth', robe: 0xe08a1e }) }); // prettier-ignore
+  hall(g, { style: 'central', w: 10, l: 19.8, floor: 1.1, wall: 4.9, bays: 6, porch: [1, 0], aisles: 0, front: 1, back: 0, steps: 4, walls: ['wash', WHITE, { age: 0.2, glow: 0.8 }], roof: { ...TILES, front: 2, back: 1 } }); // prettier-ignore
   yield;
   g.pop();
 }
 function* ordination(P, g) {
   g.push().move(-14.4, 0, 36.4);
-  hall(g, { style: 'central', w: 9.8, l: 20, floor: 1.0, wall: 4.7, bays: 7, porch: [1, 1], aisles: 0, front: 1, back: 1, steps: 3.4, walls: ['wash', CREAM, { age: 0.25, glow: 0.7 }], roof: { ...TILES }, altar: (g) => altar(g, 4.6, 2.3, { manner: 'lanna' }) }); // prettier-ignore
+  hall(g, { style: 'central', w: 9.8, l: 20, floor: 1.0, wall: 4.7, bays: 7, porch: [1, 1], aisles: 0, front: 1, back: 1, steps: 3.4, walls: ['wash', CREAM, { age: 0.25, glow: 0.7 }], roof: { ...TILES } }); // prettier-ignore
   yield;
   g.pop();
 }
+// where the images stand: hall, floor, how far behind the middle of the hall, width of the altar, height of the image
+const IMAGES = [
+  ['crystal image', 0.4, 1.1, 42.4, 0, -7.5, 5.4, 2.1, { pose: 'earth', robe: 0xe08a1e }],
+  ['image of the ordination hall', -14.4, 1, 36.4, 0, -4.78, 4.6, 2.3, {}],
+  ['image of the open sala', 28.6, 0.45, 37.3, -86, -3.52, 3.4, 1.7, {}],
+];
+// an open sala beside the court
+const open = (g, x, z, t, w, l, bays, o) => g.at(x, 0, z, t, 1, (g) => sala(g, { w, l, bays, floor: 0.45, wall: 3.4, roof: { ...TILES }, columns: { mat: 'wash', kind: 'redent' }, ...o })); // prettier-ignore
 function* halls(g) {
-  // open salas along the sides of the court
-  const open = (x, z, t, w, l, bays, o) => g.at(x, 0, z, t, 1, (g) => sala(g, { w, l, bays, floor: 0.45, wall: 3.4, roof: { ...TILES }, columns: { mat: 'wash', kind: 'redent' }, ...o })); // prettier-ignore
-  open(28.6, 37.3, -86, 8.6, 16.6, 4, { altar: (g) => altar(g, 3.4, 1.7, { manner: 'lanna' }) });
+  open(g, -31.7, 48.8, 90, 6.6, 13, 3);
   yield;
-  open(-31.7, 48.8, 90, 6.6, 13, 3);
-  yield;
-  open(26.9, 55.5, -86, 8, 11, 3);
-  yield;
-  open(32.6, -9.5, -90, 4.2, 8.2, 2);
-  open(-31.8, 3.5, 90, 4.2, 8, 2);
+  open(g, 32.6, -9.5, -90, 4.2, 8.2, 2);
+  open(g, -31.8, 3.5, 90, 4.2, 8, 2);
   yield;
   g.at(-28.8, 0, -22.4, 90, 1, (g) => belfry(g, 3.4, 9.5));
   g.at(14.3, 0, 60.4, 180, 1, (g) => bells(g, 9, { gap: 0.95, h: 2 }));

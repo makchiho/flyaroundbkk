@@ -123,7 +123,7 @@ export const KINDS = {
     steep: 0.85,
     reach: 1.8,
     limbs: 6,
-    root: { n: 9, high: 0.7, wide: 0.6, sharp: 10, run: 3, flute: 0.16 },
+    root: { n: 6, high: 1.5, wide: 1.35, sharp: 60, run: 3, flute: 0.18, cone: 0.1 },
     bark: BARK.smooth,
     leaf: { ...FIG, size: [0.6, 1.5, 2.1], count: [5200, 1700, 560], flat: 0.55, loose: 0.7 },
   }),
@@ -184,7 +184,7 @@ export const KINDS = {
     steep: 1.0,
     reach: 1.8,
     step: 0.42,
-    root: { n: 7, high: 0.6, wide: 0.8, sharp: 9, run: 1.6 },
+    root: { n: 6, high: 0.8, wide: 1.1, sharp: 42, run: 1.9, cone: 0.18 },
     bark: BARK.flaky,
     leaf: { ...PLUME, size: [0.55, 1.4, 2.0], count: [4800, 1650, 540], flat: 0.6, loose: 0.65, hang: -0.22 },
   }),
@@ -259,7 +259,7 @@ export const KINDS = {
     step: 0.36,
     root: { n: 5, high: 0.3, wide: 0.45, sharp: 5 },
     bark: BARK.cracked,
-    leaf: { ...PLUME, flower: 22, flowers: 0.88, size: [0.5, 1.2, 1.7], count: [3300, 1250, 430], flat: 0.6, loose: 0.6 },
+    leaf: { ...PLUME, flower: 22, flowers: 0.88, size: [0.44, 0.9, 1.45], count: [4000, 1950, 560], flat: 0.6, loose: 0.6 },
   }),
   // in its row: slim and bare to half its height, a light crown that reaches for the gap overhead
   rubber: wide({
@@ -283,7 +283,7 @@ export const KINDS = {
     whorl: 3,
     root: { n: 5, high: 0.2, wide: 0.35, sharp: 4 },
     bark: BARK.smooth,
-    leaf: { spray: 14, bough: 15, size: [0.6, 1.3, 1.9], count: [2400, 950, 340], flat: 0.55, loose: 0.65, hang: -0.1 },
+    leaf: { spray: 14, bough: 15, size: [0.5, 0.95, 1.6], count: [3000, 1500, 440], flat: 0.55, loose: 0.65, hang: -0.1 },
   }),
   // yang na: a grey column without a branch for two thirds of its height, over all other trees
   yang: wide({
@@ -307,7 +307,7 @@ export const KINDS = {
     limbs: 7,
     whorl: 9,
     step: 0.5,
-    root: { n: 6, high: 0.9, wide: 0.55, sharp: 9, flute: 0.03 },
+    root: { n: 6, high: 1.5, wide: 1.1, sharp: 55, run: 2.6, flute: 0.03, cone: 0.15 },
     bark: BARK.flaky,
     leaf: { ...LARGE, size: [0.75, 1.6, 2.3], count: [3800, 1350, 470], flat: 0.55, loose: 0.7 },
   }),
@@ -335,7 +335,7 @@ export const KINDS = {
     tip: 0.011,
     root: { n: 6, high: 0.45, wide: 0.7, sharp: 5, flute: 0.12 },
     bark: BARK.stringy,
-    leaf: { spray: 10, bough: 11, size: [0.95, 1.5, 2.1], count: [1700, 900, 340], flat: 0.55, loose: 0.65, hang: -0.12 },
+    leaf: { spray: 10, bough: 11, size: [0.72, 1.1, 1.75], count: [2500, 1500, 460], flat: 0.55, loose: 0.65, hang: -0.12 },
   }),
   // the same between January and April: bare shoots, a few leaves like brown paper
   teak2: wide({
@@ -361,7 +361,7 @@ export const KINDS = {
     tip: 0.012,
     root: { n: 6, high: 0.45, wide: 0.7, sharp: 5, flute: 0.12 },
     bark: BARK.stringy,
-    leaf: { spray: 31, bough: 31, size: [0.95, 1.7, 2.4], count: [620, 520, 260], flat: 0.3, loose: 0.7, dry: 0.85 },
+    leaf: { spray: 31, bough: 31, size: [0.95, 1.7, 2.4], count: [230, 200, 105], flat: 0.3, loose: 0.7, dry: 0.85 },
   }),
   mangrove: wide({
     ...common,
@@ -407,7 +407,7 @@ export const KINDS = {
     limbs: 6,
     whorl: 2,
     step: 0.55,
-    root: { n: 10, high: 1.1, wide: 0.42, sharp: 30, run: 4.5, flute: 0.2 },
+    root: { n: 8, high: 1.5, wide: 1.05, sharp: 70, run: 4.5, flute: 0.2, cone: 0.1 },
     aerial: { n: 74, posts: 12 },
     bark: BARK.smooth,
     leaf: { ...FIG, size: [0.72, 1.75, 2.6], count: [6000, 1900, 620], flat: 0.55, loose: 0.7 },
@@ -434,7 +434,7 @@ export const KINDS = {
     limbs: 6,
     whorl: 5,
     step: 0.45,
-    root: { n: 5, high: 1.5, wide: 1.9, sharp: 26, flute: 0.04 },
+    root: { n: 5, high: 2, wide: 2.2, sharp: 60, flute: 0.04, cone: 0.1 },
     bark: BARK.smooth,
     leaf: { ...LARGE, size: [0.7, 1.5, 2.2], count: [3800, 1350, 470], flat: 0.6, loose: 0.7 },
   }),
@@ -459,7 +459,7 @@ export const KINDS = {
     limbs: 5,
     whorl: 4,
     step: 0.42,
-    root: { n: 6, high: 0.5, wide: 0.7, sharp: 9, run: 1.6 },
+    root: { n: 5, high: 1, wide: 1.25, sharp: 48, run: 2.4, flute: 0.05, cone: 0.12 },
     bark: BARK.cracked,
     leaf: { ...PLUME, size: [0.65, 1.45, 2.1], count: [3800, 1350, 460], flat: 0.6, loose: 0.7 },
   }),
@@ -486,6 +486,6 @@ export const KINDS = {
     step: 0.3,
     root: { n: 4, high: 0.1, wide: 0.3 },
     bark: BARK.smooth,
-    leaf: { ...LARGE, size: [0.6, 1.05, 1.5], count: [620, 330, 150], flat: 0.7, loose: 0.6 },
+    leaf: { ...LARGE, size: [0.46, 0.72, 1.2], count: [1000, 640, 220], flat: 0.7, loose: 0.6 },
   }),
 };
