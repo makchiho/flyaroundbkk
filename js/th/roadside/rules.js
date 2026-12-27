@@ -371,7 +371,8 @@ function temples(C) {
       for (const side of [1, -1]) {
         if (s + q < 2 || s + q > l.len - 2) continue;
         const [x, y, a] = l.beside(s + q, side, l.half + 1);
-        if (g.claim(x, y, 0.3)) put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
+        if (!g.claim(x, y, 0.3)) continue; // no string where no pole may stand: it would hang before the image of a temple made by hand
+        put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
         if (fair && s + q + 6 < l.len) put('pennants', ...l.at(s + q + 3, side * (l.half + 1)).slice(0, 2), a, { up: 3.5 });
       }
     if (fair && l.half < 3.4 && s - 50 > 5) {

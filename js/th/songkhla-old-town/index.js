@@ -55,6 +55,10 @@ export function houses() {
 }
 const BOARDS = [[0x2a1a12, 0xe8c060], [0xf0e6cc, 0x4a2418], [0x7a1f18, 0xf6e2a8], [0x24483c, 0xf2e6c0], [0x2c4a68, 0xf6f0e0]]; // prettier-ignore
 
+const NOODLES = [
+  [-14.5, -9.4],
+  [-18.6, -9.8],
+]; // tables before the wall of the mill // prettier-ignore
 export function build(P) {
   P.flood(0xff9a68, 0.7, 14);
   const H = houses();
@@ -205,9 +209,29 @@ function quay(P) {
     [-37.6, -4.6],
     [-33.8, -2.8],
   ];
-  P.copies('quay tables', { near: 34, close: 0, far: 110, solid: true }, (g) => { table(g, 1.1, 0.8, 0.72, { colour: 0x8a6a48, skirt: CLOTHS[1] }); for (const a of [-1, 1]) for (const b of [-0.3, 0.3]) g.at(b, 0, a * 0.75, 0, 1, (g) => stool(g, PLASTIC[1])); if (g.fine) g.ink('china', 0xf4f0e6).each([[-0.25, 0.73, 0.1], [0.25, 0.73, -0.1], [0, 0.73, 0]], (g) => g.round([[0.05, 0], [0.12, 0.04], [0, 0.015]], 12)); }, T.map(([x, z]) => [x, 0.03, z, 0])); // prettier-ignore
+  P.copies('quay tables', { near: 34, close: 0, far: 110, solid: true }, (g) => { table(g, 1.1, 0.8, 0.72, { colour: 0x8a6a48, skirt: CLOTHS[1] }); for (const a of [-1, 1]) for (const b of [-0.3, 0.3]) g.at(b, 0, a * 0.75, 0, 1, (g) => stool(g, PLASTIC[1])); if (g.fine) g.ink('china', 0xf4f0e6).each([[-0.25, 0.73, 0.1], [0.25, 0.73, -0.1], [0, 0.73, 0]], (g) => g.round([[0.05, 0], [0.12, 0.04], [0, 0.015]], 12)); }, [...T, ...NOODLES].map(([x, z]) => [x, 0.03, z, 0])); // prettier-ignore
   P.seat(T.flatMap(([x, z], i) => [[x - 0.3, 0.45, z - 0.75, 0], [x + 0.3, 0.45, z + 0.75, 180], [x + 0.3, 0.45, z - 0.75, 0]].slice(0, 2 + (i & 1))), { hours: [10, 21.5] }); // prettier-ignore
   P.part('stall', { near: 60, close: 6 }, (g) => { g.at(-30, 0, -6.6, 0, 1, (g) => stall(g, 2, { goods: 'fruit', cover: 'parasol', colour: 0xc8483a, seed: 4 })); }); // prettier-ignore
+  P.part('noodles', { near: 60, close: 6 }, (g) => {
+    g.at(-10.6, 0, -10.6, 0, 1, (g) => stall(g, 2, { goods: 'food', cover: 'parasol', colour: 0x2a6a5a, seed: 9 }));
+    // an easel with a cat half done
+    g.at(-8.6, 0, -4.6, 0, 1, (g) => stool(g, 0x3a5a7a));
+    g.at(-8.4, 0, -3.85, 194, 1, (g) => {
+      g.ink('teak', 0x8a6a48)
+        .both((g) => g.beam([0.06, 1.5, -0.06], [0.34, 0, 0.16], 0.03, 0.03))
+        .beam([0, 1.45, -0.08], [0, 0, -0.5], 0.03, 0.03)
+        .box(0, 0.62, 0.1, 0.6, 0.04, 0.07);
+      g.push().move(0, 0.66, 0.08).tilt(-8);
+      g.ink('plain', 0xf2ecdc).box(0, 0, 0, 0.56, 0.72, 0.02);
+      if (g.fine)
+        g.ink('plain', 0x2c2622)
+          .ball(-0.06, 0.24, 0.012, 0.12, 0.15, 0.004, 12)
+          .ball(-0.02, 0.45, 0.012, 0.08, 0.075, 0.004, 12)
+          .ink('plain', 0xe8a45c)
+          .ball(0.17, 0.5, 0.012, 0.06, 0.06, 0.004, 12);
+      g.pop();
+    });
+  });
   P.smoke([[-30.4, 1.1, -6.6, 0.25, 0]]);
   for (const [x, z, h] of [
     [-19.5, -10.6, 6.5],
@@ -343,15 +367,17 @@ function life(P, H, at) {
       [-1, 0.06, -38.5],
       [-22, 0.06, -34],
       [-38, 0.06, -38.5],
-      [-43.5, 0.05, -36],
-      [-43.5, 0.05, -14],
+      [-41.8, 0.05, -36],
+      [-41.8, 0.05, -14],
     ],
-    { width: 2, perMetre: 0.16, hours: [9, 21] },
+    { width: 1.6, perMetre: 0.16, hours: [9, 21] },
   );
   P.crowd(-26, -28.2, 5, 2.5, { y: 0.06, turn: 0, hours: [9, 20.5] }); // before the photographs
-  P.crowd(-9, -3.4, 5, 1.8, { y: 0.04, turn: 0, snap: { share: 0.6 }, hours: [8.5, 20] }); // before the painting
-  P.crowd(-43.5, -30, 6, 3, { y: 0.05, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] }); // the sun goes down
+  P.crowd(-12.6, -4, 4, 1.3, { y: 0.04, turn: 0, snap: { share: 0.6 }, hours: [8.5, 20] }); // before the painting
+  P.crowd(-45, -32, 5, 1.1, { y: 0.05, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] }); // the sun goes down
   P.crowd(END - 5, PIER, 5, 1.6, { y: 0.08, turn: -90, snap: { share: 0.4 }, hours: [16.5, 19.2] });
+  P.seat([[-8.6, 0.5, -4.6, 14]], { hours: [8, 18] }); // draws the cat
+  P.seat(NOODLES.flatMap(([x, z], i) => [[x - 0.3, 0.45, z - 0.75, 0], [x + 0.3, 0.45, z + 0.75, 180], [x + 0.3, 0.45, z - 0.75, 0]].slice(0, 3 - (i & 1))), { hours: [7, 21] }); // prettier-ignore
   P.crowd(-29, -8.4, 2, 0.8, { y: 0.03, turn: 0, hours: [9, 21] });
   P.seat([[END - 3, 0.5, PIER - 4.2, 0], [-46.2, 0.49, -18.3, -90], [-46.2, 0.49, -26.3, -90], [-46.2, 0.49, -37.7, -90]], { hours: [6, 21] }); // prettier-ignore
   for (const h of H) if (!h.shop.live && h.kind !== 'ruin' && h.n % 2) { const [x, z] = at(h, h.w * 0.1, -1.4); P.crowd(x, z, 1, 0.2, { y: 0.14, turn: h.turn, hours: [7, 21.5] }); } // prettier-ignore

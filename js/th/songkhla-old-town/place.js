@@ -5,14 +5,14 @@ export const place = {
   lon: 100.588723,
   lat: 7.197889,
   yaw: 348.9, // z runs down Nakhon Nok Road, the lake lies to the left (-x)
-  arrive: { x: 4, z: -18, yaw: 207, pitch: 0.02 }, // where a visitor stands first, and which way they look
+  arrive: { x: -4.3, z: -11.4, yaw: 194, pitch: 0.02 }, // where a visitor stands first, and which way they look
   reach: 1300,
   level: 1.9, // the street over the lake
   pads: [
     { poly: [[-48, -98], [26, -98], [26, 100], [-27, 100], [-27, 0], [-48, 0]], y: 0, soft: 8, cap: true },
     { poly: [[-140, -90], [-47.9, -90], [-47.9, 0.35], [-27.5, 0.35], [-27.5, 96], [-140, 96]], y: -3.6, soft: 1 },
     { poly: [[-47.5, -90], [22, -90], [22, 96], [-27.1, 96], [-27.1, -0.05], [-47.5, -0.05]], y: 0, soft: 0.3 },
-    { poly: [[-47.6, -66], [-4.9, -66], [-4.9, -12.6], [-4.3, -12.6], [-4.3, 1.2], [-27.6, 1.2], [-27.6, -0.1], [-47.6, -0.1]], y: -0.6, soft: 0.4, soil: 7 }, // under the floors of mill, quay and lane
+    { poly: [[-47.6, -66], [-4.9, -66], [-4.9, -15.6], [-47.6, -15.6]], y: -0.6, soft: 0.4, soil: 7 }, // under the floors of mill and quay; the setts of the lane follow the land
     { x: 0, z: 0, r: 3, y: 0, soft: 0.8 },
   ],
   clear: [

@@ -98,10 +98,13 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - The banks have `soft: 26`. With 10 they were so steep that the drawn land lay a metre above the walked one and visitors sank to the waist.
 - `put` of walk.sh sets one down on the bare land; beside a road on a raised bed that is under the drawn ground. Whoever walks there stands right.
 
+### Sanctuary, the hill of the deck
+- The deck with the first view stands 17 m above the sea. The land below towns by the sea was lowered (th/ground) and the hill went with it: a pad of its own (r 24, soft 62) carries it now, before the pad of the court, which cuts its foot.
+
 ### Songkhla Old Town
 - Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
 - From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.
-- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill, quay and lane is lowered to -0.6 so that no grass comes through the floors.
+- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill and quay is lowered to -0.6 so that no grass comes through the floors, but not under the lane, whose setts follow the land: lowered too, the quay was a step nobody could climb. `put` of walk.sh needs `,=0.05` on the quay, or one stands knee-deep in the slabs.
 
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
