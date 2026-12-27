@@ -277,4 +277,34 @@ for (const cut of [
       assert.ok(Math.min(...x) * Math.max(...x) >= 0, what + ': cloth between the legs');
     }
   }
+// ---- manners: a wai is answered once, whoever speaks is looked at, nobody stares ----
+{
+  const { Manners } = await import('../../js/play/hero/manners.js'),
+    at = { x: 0, y: 0, z: 0, yaw: 0 },
+    // two steps ahead (north is -z), turned to the player
+    other = { x: 0, y: 0, z: -2, yaw: Math.PI, act: null, speak: 0, seat: 0 },
+    folk = { minds: [other] },
+    go = (seconds, S = {}, m = new Manners(() => 0.5)) => {
+      let wais = 0,
+        looks = 0;
+      for (let t = 0; t < seconds; t += dt) {
+        const r = m.step(dt, at, S, folk);
+        wais += r.wai;
+        looks += r.look ? dt : 0;
+      }
+      return { wais, looks, m };
+    };
+  const quiet = go(30);
+  assert(quiet.wais === 0 && quiet.looks > 3 && quiet.looks < 20, `glances at a stranger: ${quiet.looks.toFixed(1)} s of 30`);
+  other.act = 'wai';
+  assert.equal(go(10).wais, 1, 'a wai is answered, once');
+  assert.equal(go(10, { act: 'eat' }).wais, 0, 'not with full hands');
+  assert.equal(go(10, { vz: -1.2 }).wais, 0, 'not while walking');
+  assert.equal(go(10, { still: true }).wais, 0, 'not in the middle of a scene');
+  other.yaw = 0;
+  assert.equal(go(10).wais, 0, 'it was meant for somebody else');
+  other.act = null;
+  other.with = true;
+  assert(go(5, { still: true }).looks > 4.9, 'in a conversation the eyes stay on the other one');
+}
 console.log('hero ok');

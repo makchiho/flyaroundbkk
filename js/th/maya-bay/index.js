@@ -11,6 +11,22 @@ const WALK = [[0, 3.5, 461], [14, 3.5, 435], [9, 3.5, 426], [5, 3.5, 371], [25, 
 export function* build(P) {
   stone(P);
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x35a79c).flat([[-1400, -1500], [1400, -1500], [1400, 1400], [-1400, 1400]], 0)); // prettier-ignore
+  // young blacktip sharks have come back to the shallows
+  const fish = P.copies('sharks', { near: 50, far: 260, close: 0 }, (g) => {
+    g.ink('plain', 0x8a8474).ball(0, 0, 0, 0.11, 0.1, 0.55, 9);
+    g.tri([0, 0.06, 0.12], [0, 0.06, -0.14], [0, 0.3, -0.1]).tri([0, 0.06, -0.14], [0, 0.06, 0.12], [0, 0.3, -0.1]);
+    g.ink('plain', 0x1c1c1e).tri([0.004, 0.24, -0.05], [0.004, 0.24, -0.12], [0, 0.31, -0.1]).tri([-0.004, 0.24, -0.12], [-0.004, 0.24, -0.05], [0, 0.31, -0.1]);
+    g.ink('plain', 0x8a8474).both((g) => g.tri([0.06, 0, 0.2], [0.38, -0.05, 0.02], [0.06, 0, 0.02]).tri([0.06, 0, 0.02], [0.38, -0.05, 0.02], [0.06, 0, 0.2]));
+    g.tri([0, 0, -0.45], [0, 0.26, -0.78], [0, -0.1, -0.68]).tri([0, -0.1, -0.68], [0, 0.26, -0.78], [0, 0, -0.45]);
+  }, Array.from({ length: 5 }, (_, i) => [-20 + i * 9, -0.2, 160 - i * 9, 0])); // prettier-ignore
+  P.tick?.((dt, eye, time) => {
+    if (Math.hypot(eye.x, eye.z - 150) > 200) return;
+    for (let i = 0; i < 5; i++) {
+      // to and fro along the beach, a few metres out
+      const s = time * (0.05 + 0.007 * i) + i * 1.3, u = 0.5 + 0.42 * Math.sin(s), v = 0.42 * Math.cos(s), x = -110 + 190 * u, z = 214 - 126 * u * (0.45 + 0.55 * u) - 9 - 3 * Math.sin(time * 0.21 + i * 2); // prettier-ignore
+      fish.set?.(i, [x, -0.21, z, v > 0 ? 122 + 6 * Math.sin(time * 5 + i) : -58 + 6 * Math.sin(time * 5 + i)]);
+    }
+  });
   const big = {
     tile: 220,
     cells: [22, 4.4, 2.2],
@@ -111,22 +127,6 @@ export function* build(P) {
     5,
     0xe8641e,
   );
-  // young blacktip sharks have come back to the shallows
-  const fish = P.copies('sharks', { near: 50, far: 260, close: 0 }, (g) => {
-    g.ink('plain', 0x8a8474).ball(0, 0, 0, 0.11, 0.1, 0.55, 9);
-    g.tri([0, 0.06, 0.12], [0, 0.06, -0.14], [0, 0.3, -0.1]).tri([0, 0.06, -0.14], [0, 0.06, 0.12], [0, 0.3, -0.1]);
-    g.ink('plain', 0x1c1c1e).tri([0.004, 0.24, -0.05], [0.004, 0.24, -0.12], [0, 0.31, -0.1]).tri([-0.004, 0.24, -0.12], [-0.004, 0.24, -0.05], [0, 0.31, -0.1]);
-    g.ink('plain', 0x8a8474).both((g) => g.tri([0.06, 0, 0.2], [0.38, -0.05, 0.02], [0.06, 0, 0.02]).tri([0.06, 0, 0.02], [0.38, -0.05, 0.02], [0.06, 0, 0.2]));
-    g.tri([0, 0, -0.45], [0, 0.26, -0.78], [0, -0.1, -0.68]).tri([0, -0.1, -0.68], [0, 0.26, -0.78], [0, 0, -0.45]);
-  }, Array.from({ length: 5 }, (_, i) => [-20 + i * 9, -0.2, 160 - i * 9, 0])); // prettier-ignore
-  P.tick?.((dt, eye, time) => {
-    if (Math.hypot(eye.x, eye.z - 150) > 200) return;
-    for (let i = 0; i < 5; i++) {
-      // to and fro along the beach, a few metres out
-      const s = time * (0.05 + 0.007 * i) + i * 1.3, u = 0.5 + 0.42 * Math.sin(s), v = 0.42 * Math.cos(s), x = -110 + 190 * u, z = 214 - 126 * u * (0.45 + 0.55 * u) - 9 - 3 * Math.sin(time * 0.21 + i * 2); // prettier-ignore
-      fish.set?.(i, [x, -0.21, z, v > 0 ? 122 + 6 * Math.sin(time * 5 + i) : -58 + 6 * Math.sin(time * 5 + i)]);
-    }
-  });
   // ---- wood on the flat ground, palms at its edge ----
   const free = (x, z) => ![...WALK, ...LOOP].some(([a, , b], i, L) => { const n = L[i + 1]; if (!n) return false; const t = Math.max(0, Math.min(1, ((x - a) * (n[0] - a) + (z - b) * (n[2] - b)) / ((n[0] - a) ** 2 + (n[2] - b) ** 2 || 1))); return Math.hypot(x - a - (n[0] - a) * t, z - b - (n[2] - b) * t) < 4; }) && Math.hypot(x - 17, z - 383) > 14 && Math.hypot(x + 12, z - 401) > 8 && Math.hypot(x + 44, z - 266) > 8 && beach(x, z) < 1.2; // prettier-ignore
   scatter(P, FLOOR, 8, (x, z, r) => P.tree(['fig', 'angsana', 'tamarind', 'coconut', 'mango', 'shrub'][Math.floor(r * 6)], x, z, 6 + 8 * ((r * 7) % 1), { y: 3.1, lamp: 0 }), { seed: 5, keep: (x, z) => free(x, z) && east.f(x, 6, z) < 0 && west.f(x, 6, z) < 0 }); // prettier-ignore

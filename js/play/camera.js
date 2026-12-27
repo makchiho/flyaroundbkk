@@ -49,6 +49,16 @@ export const cut = (yaw = null) => {
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
+let hop = 0; // metres it has risen over the roof of what you drive
+/** how much higher it has to be at x, y, z so as not to be inside that box: from a step away on, little by little */
+export function above(b, x, y, z) {
+  const c = Math.cos(b.yaw),
+    s = Math.sin(b.yaw),
+    u = Math.abs((x - b.x) * c - (z - b.z) * s) - b.hl,
+    w = Math.abs((x - b.x) * s + (z - b.z) * c) - b.hw,
+    d = Math.hypot(Math.max(u, 0), Math.max(w, 0));
+  return Math.max(0, b.y1 + 0.45 - y) * (1 - cl((d - 0.25) / 0.75, 0, 1));
+}
 let far = 1; // how far back it was before it went behind the eyes
 /** from over the shoulder to behind the eyes, and back to where it was */
 export function swap() {
@@ -56,13 +66,14 @@ export function swap() {
   else [far, view.zoom] = [view.zoom, 0.12];
 }
 /** does somebody standing at x, z hide the player's body at bx, bz from the lens at ex, ez, or fill the lens? */
-export function hides(x, z, ex, ez, bx, bz) {
+// wide: metres more to each side, for an umbrella
+export function hides(x, z, ex, ez, bx, bz, wide = 0) {
   const dx = bx - ex,
     dz = bz - ez,
     l = Math.hypot(dx, dz) || 1,
     on = ((x - ex) * dx + (z - ez) * dz) / l, // along the look
     off = Math.abs((x - ex) * dz - (z - ez) * dx) / l;
-  return on > -0.3 && on < l - 0.45 && off < 0.42 + 0.3 * Math.max(0, 1 - on / l);
+  return on > -0.3 && on < l - 0.45 && off < wide + 0.42 + 0.3 * Math.max(0, 1 - on / l);
 }
 // the free share of the way for something as thick as the near plane
 function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
@@ -225,6 +236,10 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const tight = chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.72;
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
+    // with a wall close behind it looks over the roof, not out of the boot
+    const roof = w.own ? above(w.own, v.x, v.y, v.z) : 0;
+    hop += (roof - hop) * ease(fresh ? 1e9 : roof > hop ? 16 : 2.5, dt);
+    if (hop > 0.01) v.y += hop * clear(v.x, v.y, v.z, v.x, v.y + hop + 0.12, v.z, 0.05);
     // so far from every wall that the picture does not begin behind it
     solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);
     if (aside[2] && Math.hypot(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
