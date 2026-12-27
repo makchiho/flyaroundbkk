@@ -197,3 +197,10 @@ Wat Arun beyond.
 - In a long fall the camera goes along (`fall` from `camera()` in js/play/index.js): it used to hang 1.5 m behind, and the player was below the lower edge of
   the picture until he landed. Test: the end of tools/test/play.mjs. The blink of dark after the cliff of Phu Kradueng was seen in a browser
   (`node tools/dev/walk/blink.cjs walk OUT.png`, docs/thailand/shots/walk-17.jpg): dark all over, no old picture shining through, and the lid is gone after.
+- **E in the air** (`js/play/below.js`, called from `ways()` and `airborne()` in js/play/index.js): it looks for whatever one can stand on within 50 m below and
+  30 m round, finds a free curve down of 1.2 to 2.1 s (`settle()` in js/bird/flight.js), and the player gets off beside the tuk-tuk, looking where it does not
+  fill the picture. Over water one jumps in and it flies off by itself. The hint (`play.offer` with the id `down`, shown by `.h-ask` in the air too) says what
+  will happen. If what is solid has not come yet, the picture waits in the air as from the map. Roofs that stand on temple grounds are left out.
+  Test: `node tools/test/below.mjs [region]`, about 180 landings from 7, 20 and 35 m in nine regions. In a browser: `tools/dev/walk/getoff.cjs`.
+- **Roofs of houses with rooms**: `solid.homes()` used to take the plain house away with its roof, and whoever stood on it fell into the house. Now the
+  uppermost 15 cm stay (`hollow()` in js/play/solid.js).
