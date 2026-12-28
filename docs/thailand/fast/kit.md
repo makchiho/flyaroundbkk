@@ -54,3 +54,21 @@ Tiger Cave (1,440 m2), most of Phimai and Phanom Rung; by hand in the files of N
 - Three numbers packed into one of more than 32 bits as key of a Map: slower than text. Two levels of small whole numbers are fast.
 - Thin things (under 10 cm) left out with distance: 22 to 30 % of a temple, but only 2 % of the whole picture. Not built.
 - Triangles under the ground, without area, or twice in one place: 1,026,000, 46,000 and 63,000 of 19.9 M. The first is measured on flat ground and mostly wrong for hills.
+- Rooms not drawn from outside: what stands inside the closed halls of the kit is 7 % of all near triangles (1.0 of 14.3 M), but at the first spots of the places only the White Temple,
+  Phutthaisawan and Plai Laem draw any of it from more than 50 m away (about 20,000 each). Better done there, with a smaller `near` for a part of its own, than by a rule for all.
+- A third, coarser near model for parts beyond 30 m (nothing under 10 cm, a third fewer sides): 73,000 -> 55,000 all round a place, on the average of 15; of the picture itself under 1 %. Not built.
+- Copies outside a shadow map: there are none to speak of. The nearest map is 140 m wide, and at Mae Klong, Amphawa and Phutthaisawan 99 to 100 % of what is drawn into it lies within it.
+- Images of the Buddha with a coarser net on phones: 30 % fewer triangles, about 1 % of the picture at a temple. Left as they are; they are what people look at.
+
+## What a phone draws at four arrivals, a picture (all passes; `th/kit` with the above)
+| | all | land | the place itself | its shadows | houses near and far |
+| --- | --- | --- | --- | --- | --- |
+| Phumin | 956,000 | 312,000 | 127,000 | 19,000 | 87,000 |
+| Phutthaisawan | 1,090,000 | 205,000 | 144,000 | 47,000 | 248,000 |
+| Sukhothai, Mahathat | 788,000 | 282,000 | 124,000 | 24,000 | 27,000 |
+| Mae Klong | 1,480,000 | 274,000 | 333,000 | 118,000 | 105,000 |
+
+## Dearest at the arrivals, all round, on a phone (`census.mjs --phone --arrival`), 160 places, 13.5 M
+Shapes of the kit: images of the Buddha 1,217,000 (30 places), halls 697,000 (23), stalls 573,000 (32), roofs 357,000 (22), houses on stilts 253,000 (10), singhas 194,000 (8), pots 183,000 (38), boats 163,000 (34).
+Shapes of the regions: ayutthaya/worn.js 707,000 (7), karst.js 619,000 (13), erawan-falls/rock.js 373,000 (9), phanom-rung/khmer.js 349,000 (2), andaman.js 315,000 (20), market/goods.js 279,000 (13),
+market/stalls.js 201,000 (21), phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 (1), bo-sang/umbrella.js 167,000 (1), sakae-krang/raft.js 166,000 (7).
