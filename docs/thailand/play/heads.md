@@ -16,14 +16,17 @@ below), and `tools/dev/heads/alive.cjs`, seven expressions of one face on the sm
 | monks, whoever wears a scarf | an open mouth was a hole through the head: the wall behind showed in it | 1 | mended: js/play/hero/face.js, test folkclose.mjs |
 | Mina, Nasrin, Farida from afar | the headscarf was black whatever its colour, on the beach it read as a beard; the cheeks came through its edge | 1 | mended: js/play/missions/bodies.js, js/traffic/gait.js, test folkclose.mjs |
 | monks, whoever wears a scarf | wedges of shade beside nose and eyes, blotches, folds at the corners of the mouth, shut eyes without lashes: a wax face among painted ones | 2 | mended: CALM in js/th/folk/close.js |
+| anybody in the heat | wiping the forehead, the hand lay across eyes and cheek | 2 | mended: `sweat` in js/th/folk/acts.js |
+| a long journey through 35 scenes, phone | once: `Cannot read properties of null (reading 'byteLength')` from three.js, from Bangkok's ledger on in seven of the next scenes; not when that scene is played alone | 1 | open, cause unknown: faces.cjs now names the mesh when it happens |
 | children | the hair is a cap with a comb's edge, the body is simpler than that of the grown-ups | 2 | open: needs a figure of its own |
 | the old woman | the spectacles in her hair are splinters on the coarse figure | 3 | open |
 | the younger woman without a jacket | shut lids leave a grey ring | 3 | open |
 
 ## Seen
 
-Computer, the scenes' own hours: Bangkok, the North, a part of Isan and the East. The small stage: all seven figures and two children, 13:00 and 18:24, computer, phone and the slim shaders of Windows.
+Computer, the scenes' own hours: Bangkok, the North, a part of Isan and the East, the South. Phone, own hours: every second scene; at 21:00: a third of them. Computer at 18:24: some of a third, the browser ran
+out of memory in the East. The open game: Hua Lamphong at 13:00 (computer) and 19:00 (phone), Yaowarat at 19:00 (phone). The small stage: all seven figures, children, a monk and Farida.
 
 ## Not seen yet
 
-The scenes on a phone; lamplight; the rest of Isan, the East, the South; the sewn people (Farida, the monk); faces in the open game; page milliseconds.
+The other half of the scenes on a phone; most of dusk on the computer; the player's own face in this round; Farida close by on a phone after the last change.

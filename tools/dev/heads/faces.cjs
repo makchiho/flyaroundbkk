@@ -1,6 +1,7 @@
 // Every face that comes near in the scenes of the stories: node tools/dev/heads/faces.cjs OUT CHECKOUT [part of a mission's id] [--phone] [--hour 13] [--most 6] [--near 4] [--part 0/2] [--strip N]
 // Goes from scene to scene without playing what lies between, lets every line begin and takes a picture a second and a half into it. Whoever is nearer than so many metres and
 // looks towards the lens is cut out with the shoulders. OUT/faces.jsonl says of each: scene, line, who, metres, how drawn, eyes; OUT/*.png the cuts, OUT/full-*.jpg the pictures.
+// --open hlp-hall,seng-stall: no scenes, but the faces of whoever is near at these places of js/play/missions/world.js, --most of them.
 // --strip N: instead of one picture a line N of them, a tenth of a second apart, to see eyes and mouths move. --hour: every scene at that hour instead of its own.
 const { chromium, devices } = require('playwright'),
   fs = require('node:fs');
@@ -12,6 +13,7 @@ const args = process.argv.slice(2),
   NEAR = +opt('near', 4),
   STRIP = +opt('strip', 1),
   LINE = opt('line', null),
+  OPEN = opt('open', null),
   [part, parts] = opt('part', '0/1').split('/').map(Number),
   [out, co, id = ''] = args;
 (async () => {
@@ -183,6 +185,46 @@ const args = process.argv.slice(2),
       return [...new Set(bad)].slice(0, 12);
     };
     F.everyone = (await imp('js/play/hero/draw.js')).everyone;
+    // the open game: the player set down at a place of the stories, and the lens before the face of one after the other of whoever is near
+    F.visit = async (place, hour) => {
+      if (story.run) story.quit();
+      const q = W.at(place);
+      if (!q) return -1;
+      W.move({ E: q.E, N: q.N, yaw: q.yaw ?? 0, kind: q.kind, y: q.y }, { ride: null, leap: true });
+      if (hour !== null) E.setHour(hour);
+      await F.calm(12);
+      await F.run(4);
+      await F.calm(12);
+      const me = [play.me.x, play.me.z];
+      F.met = [...folk.minds].filter((m) => m.body?.p && !m.fresh).sort((a, b) => Math.hypot(a.x - me[0], a.z - me[1]) - Math.hypot(b.x - me[0], b.z - me[1])); // prettier-ignore
+      return F.met.length;
+    };
+    F.face = async (k) => {
+      const m = F.met[k],
+        i = BONE.head * 3,
+        c = E.camera,
+        look = () => {
+          let at = m.body.toScene([m.body.p[i], m.body.p[i + 1] + 0.05, m.body.p[i + 2]]);
+          if (Math.hypot(at[0] - m.x, at[2] - m.z) > 1) at = [m.x, m.y + 1.5, m.z]; // the body is still where it was drawn last
+          c.position.set(at[0] + Math.sin(m.yaw + 0.35) * 2.8, at[1] + 0.05, at[2] - Math.cos(m.yaw + 0.35) * 2.8);
+          c.updateMatrix(); // it aims from where its matrix says it is
+          c.matrixWorld.copy(c.matrix);
+          c.lookAt(...at);
+          c.fov = 16; // whoever stands nearer than two metres makes way for the lens
+          c.updateProjectionMatrix();
+          c.updateMatrix();
+          c.updateMatrixWorld(true);
+        };
+      look();
+      const at = c.position.clone();
+      for (let n = 0; n < 40; n++) {
+        updateMods(1 / 30, at);
+        look();
+        if (n % 4 === 3) await wait(30);
+      }
+      for (let n = 0; n < 4; n++) E.frame(0.016, C.t, C.d);
+      return { gone: ![...folk.minds].includes(m), place: [m.x, m.y, m.z].map((v) => +v.toFixed(1)), body: m.body.toScene([0, 0, 0]).map((v) => +v.toFixed(1)), who: String(m.id ?? m.role ?? '?'), model: m.model ?? null, fit: !!m.fit, role: m.role ?? null };
+    };
     document.body.classList.replace('clean', 'rest');
     const list = [];
     for (const m of MISSIONS)
@@ -190,6 +232,18 @@ const args = process.argv.slice(2),
         flatten(m.steps).steps.forEach((s, i) => (s.do === 'scene' || s.do === 'meet') && list.push([m.id, i, s.lines.length]));
     return list;
   }, id);
+  for (const place of OPEN ? OPEN.split(',') : []) {
+    const n = await p.evaluate(([q, h]) => window.F.visit(q, h), [place, HOUR === null ? null : +HOUR]);
+    console.log(place, n, 'people');
+    for (let k = 0; k < Math.min(n, MOST); k++) {
+      const m = await p.evaluate((k) => window.F.face(k), k);
+      if (process.env.SAY) console.log(JSON.stringify(m));
+      await p.screenshot({ type: 'jpeg', quality: 92, path: `${out}/open-${place}-${k}-${m.role ?? ''}-${m.model}.jpg` });
+    }
+    if ([...said].length) console.log([...said].join(' | '));
+    said.clear();
+  }
+  if (OPEN) return b.close();
   const mine = list.filter((_, k) => k % parts === part);
   console.log(mine.length, 'scenes');
   const log = fs.createWriteStream(`${out}/faces${parts > 1 ? part : ''}.jsonl`, { flags: 'a' });

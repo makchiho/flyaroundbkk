@@ -12,6 +12,7 @@ const args = process.argv.slice(2),
   FAR = +opt('far', 0.9),
   TURN = +opt('turn', 90),
   STRIP = +opt('strip', 0),
+  ACT = opt('act', null), // with --strip: a movement of js/th/folk/acts.js instead of words
   SIZE = opt('size', '260'),
   WIDE = +opt('wide', 0.15), // metres to each side of the nose
   WHO = opt('who', 'son,tong,office,khrop,ploy,runner,jaem').split(','),
@@ -65,14 +66,15 @@ const args = process.argv.slice(2),
   for (let i = 0; i < names.length; i++) {
     for (let k = 0; k < (STRIP || stages.length); k++) {
       await p.evaluate(
-        ([i, k, far, turn, set, wide]) => {
+        ([i, k, far, turn, set, wide, act]) => {
           const { S, crowd } = window,
             q = crowd[i],
             HEAD = window.HEAD,
             r = (turn * Math.PI) / 180;
           if (!k) {
             for (let n = 0; n < 20; n++) (q.see(q.x, q.y + q.stir.tall * 0.9, q.z + 3, 9), S.step(0.05));
-            if (!set) q.speak = 9;
+            if (act) (q.do ? q.do(act) : (q.act = act), (q.speak = 0));
+            else if (!set) q.speak = 9;
           }
           const h = q.body.toScene([0, q.body.p[HEAD * 3 + 1], 0]),
             y = h[1] + 0.055 * q.stir.poser.scale;
@@ -100,7 +102,7 @@ const args = process.argv.slice(2),
           }
           S.draw(7);
         },
-        [i, k, FAR, TURN, STRIP ? null : stages[k], WIDE],
+        [i, k, FAR, TURN, STRIP ? null : stages[k], WIDE, ACT],
       );
       const f = `${out}.${i}-${k}.png`;
       await p.screenshot({ path: f });

@@ -186,4 +186,12 @@ the soft edge of the shadow on the back of the plain shirt changes its shape a l
 ## Faces that move, December 28
 
 Lids, mouth, smile, brows and a wink travel in one number that was sent before (`iE.z`), those of a child in what two numbers of the crowd leave over: no attribute, no draw, no triangle more. The figures for
-phones have 2,976 to 3,000 triangles as before (`tools/people/phone.py`). All seven with picture and mask: 1.68 MB before, 1.58 MB after. Page milliseconds not measured yet.
+phones have 2,976 to 3,000 triangles as before (`tools/people/phone.py`). All seven with picture and mask: 1.68 MB before, 1.58 MB after. 
+
+`bench.cjs URL phone --secs 30 --only bangkok --names --rung 2`, not packed, one run each. Before is c76a34c48, after is everything merged since, the work of all others included: what the faces alone cost cannot
+be told from it.
+
+| | walk ms, middle / slowest hundredth | drive | fly | triangles, walk (M) | calls, walk |
+|---|---|---|---|---|---|
+| before | 13 / 24.5 | 12.6 / 21.8 | 10.9 / 18.3 | 1.03 | 241 |
+| after | 13.8 / 28.6 | 14.7 / 22.5 | 12.4 / 21.2 | 1.06 | 243 |
