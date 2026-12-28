@@ -235,3 +235,8 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   radius of that sleeve and not the bones: both tried.
 - Missing: the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.
+
+## Going down low
+`crouch` up to .5 is the stoop of someone who sneaks; from there to 1 `recorded.js` goes down into a squat: hips lower and farther back (`squat`),
+knees up in front between the arms, forearms over them. Creeping, the hips stay behind the feet, or the hind knee would have no room, and the feet are
+hardly lifted. Knees touch the front of the shirt a little when standing still in it.

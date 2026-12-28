@@ -2,7 +2,7 @@
 // runs the whole length with a curl on every crest, flowers in its troughs, teeth and lozenges under the rail. All of it is drawn here as thin
 // skins on the planks, in a pattern of its own. Same axes as the other boats (boats.js), with the same engine on its long shaft.
 import { K } from '../../traffic/kinds.js';
-import { mix, curve } from '../../traffic/clay.js';
+import { mix, curve } from '../../traffic/kit.js';
 const PLANK = 23; // see boats.js
 const { sin, cos, PI, max, min, hypot } = Math;
 const BODY = [1, 1, 1],

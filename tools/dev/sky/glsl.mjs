@@ -1,12 +1,13 @@
 // node tools/dev/sky/glsl.mjs [checkout] [win] : compiles the sky's shaders with glslangValidator (apt: glslang-tools), without a browser: 5 s.
-// win: the variants Windows gets. What it wrote lies in $THAI/work/sky/glsl
+// win: the variants Windows gets, phone: those of phones and tablets. What it wrote lies in $THAI/work/sky/glsl
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const S = (process.env.THAI || process.env.HOME + '/thai') + '/',
   root = process.argv[2] || fileURLToPath(new URL('../../..', import.meta.url)).replace(/\/$/, '');
-globalThis.FORCE_WIN = process.argv[3] === 'win';
+globalThis.FORCE_PHONE = process.argv[3] === 'phone';
+globalThis.FORCE_WIN = process.argv[3] === 'win' || FORCE_PHONE;
 registerHooks({
   resolve: (s, c, n) =>
     s === 'three' ? { url: pathToFileURL(root + '/lib/three.module.min.js').href, shortCircuit: true } : n(s, c),
@@ -48,6 +49,7 @@ const mist = await im('sky/mist.js'),
   rain = await im('shade/rain.js');
 out.push(['mist', FVS, mist.FS], ['stars', stars.VS, stars.FS], ['drift', drift.VS, C.COMMON + drift.FS]);
 let first = true;
+if (FORCE_PHONE) rain.setSmall(true);
 try {
   rain.warm((f) => {
     if (first) {
@@ -66,7 +68,15 @@ for (const k in M || {}) {
 const T = await im('shade/tree.js');
 out.push(['tree-vs', T.TREE_VS, null], ['tree-near-vs', T.NEAR_VS, null]);
 const P = await im('shade/post.js');
-out.push(['meter', FVS, P.METER_FS]);
+out.push(
+  ['meter', FVS, P.METER_FS],
+  ['taa', FVS, P.TAA_FS],
+  ['taa2', FVS, P.TAA2_FS],
+  ['out', FVS, P.OUT_FS],
+  ['ao', FVS, P.AO_FS],
+);
+out.push(['around', FVS, P.AROUND_FS, { GL3: 1 }]);
+out.push(['hero-ground', FVS, C.COMMON + (await im('shade/ground.js')).HERO_FS]);
 out.push([
   'common',
   FVS,
@@ -95,7 +105,7 @@ for (const [n, v, f, d = {}] of out) {
   const fsrc =
     f &&
     HEAD +
-      'layout(location=0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n' +
+      (d.GL3 ? '' : 'layout(location=0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n') +
       def +
       'uniform mat4 viewMatrix;uniform vec3 cameraPosition;\n' +
       f;

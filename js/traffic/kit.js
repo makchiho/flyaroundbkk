@@ -1,9 +1,9 @@
+// (mesh.js makes the geometry of it. This file does without three.js, so that a worker can model as well: js/th/roadside/models/auto.js)
 // Modelling kit for the vehicles: indexed surfaces in typed arrays, quick enough to build every model in a few milliseconds.
-// Without three.js, so that places and tests that run without a browser can use it too; mesh.js makes a geometry of it.
 // A vertex is twelve floats: position, normal, colour (aC), surface kind + 32 x part (aM), two free numbers for the shader (aW).
-const N = 12,
-  same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-5;
-export class Mesh {
+export const N = 12;
+const same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-5;
+export class Kit {
   constructor(room = 6000) {
     this.v = new Float32Array(room * N);
     this.i = new Uint32Array(room * 6);

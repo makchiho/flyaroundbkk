@@ -366,7 +366,7 @@ export const PLACES = {
   },
   // iron grating of a drain in the gutter
   drain: (f) => {
-    f.ink(0x141414, M.dark).box(0, 0.004, 0, 0.72, 0.004, 0.4, { sides: 16 }).ink(0x5a5550, M.steel);
+    f.ink(0x141414, M.dark).box(0, 0.004, 0, 0.72, 0.004, 0.4, { sides: 16 }).ink(0x6e675f, M.concrete); // rusty iron: bare metal would mirror the night sky and be a black hole in a lit street
     for (let i = 0; i < 11; i++) f.box(-0.33 + i * 0.066, 0.006, 0, 0.026, 0.016, 0.4);
     f.box(0, 0.004, 0.2, 0.76, 0.02, 0.035).box(0, 0.004, -0.2, 0.76, 0.02, 0.035);
   },

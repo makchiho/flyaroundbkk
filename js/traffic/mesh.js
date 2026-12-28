@@ -1,9 +1,9 @@
-// The modelling kit for the vehicles (clay.js), and what it makes of itself for three.js.
+// The modelling kit (kit.js) and the geometry it ends in: a vertex is twelve floats: position, normal, colour (aC), surface kind + 32 x part (aM),
+// two free numbers for the shader (aW).
 import * as THREE from 'three';
-import { Mesh as Clay } from './clay.js';
-export { mix, ss, curve } from './clay.js';
-const N = 12;
-export class Mesh extends Clay {
+import { Kit, N } from './kit.js';
+export { mix, ss, curve } from './kit.js';
+export class Mesh extends Kit {
   geo() {
     const g = new THREE.BufferGeometry(),
       b = new THREE.InterleavedBuffer(this.v.slice(0, this.nv * N), N);

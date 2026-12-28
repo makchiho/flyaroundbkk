@@ -147,7 +147,7 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 ## Lately: the paint on the prow
 
 - `kolae` is a vehicle of its own (last in `LIST`): hull and pattern in `js/play/garage/kolae.js`, drawn into any clay; `js/th/kolae-yard/boat.js` turns
-  the same boat into the material of the places, for boats ashore. `js/traffic/clay.js` is `mesh.js` without three.js, so places may use it in Node.
+  the same boat into the material of the places, for boats ashore. `js/traffic/kit.js` is `mesh.js` without three.js, so places may use it in Node.
 - `js/th/kolae-yard`: the boatyard of Sai Buri, open to everybody. On the last boat the wave at the bow is missing. The story paints it with the beat
   (`paints: true` on the `cook` step, `wave()` in `index.js`, `painted(share)` in `world.js`), and once the story is done it stays.
 - A race takes `mates: [[who, metres before or behind the rival, to the left], ...]`: a whole fleet that weaves, gives way to the player and runs out when

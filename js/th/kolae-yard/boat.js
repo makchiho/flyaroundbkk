@@ -1,7 +1,7 @@
 // The painted boat of js/play/garage/kolae.js in the clay of the kit, for boats that lie ashore and for the brush that adds what is missing.
 // Its bow points to +z, 0 is where the water would come to.
 import { K } from '../../traffic/kinds.js';
-import { Mesh } from '../../traffic/clay.js';
+import { Kit } from '../../traffic/kit.js';
 import { kolae, skin, tall, wave, BARE } from '../../play/garage/kolae.js';
 const { sin, cos, PI, min, max, hypot, round } = Math,
   N = 12,
@@ -11,7 +11,7 @@ const { sin, cos, PI, min, max, hypot, round } = Math,
 /** o: { colour: 0xrrggbb of the ground, bare: the wave at the bow is missing, age } */
 export function painted(g, { colour = 0x2b8f9a, bare = false, age = 0.15 } = {}) {
   const key = (g.fine ? 1 : 0) + (bare ? 2 : 0);
-  if (!kept.has(key)) kept.set(key, kolae(new Mesh(g.fine ? 40000 : 5000), { rough: !g.fine, bare }));
+  if (!kept.has(key)) kept.set(key, kolae(new Kit(g.fine ? 40000 : 5000), { rough: !g.fine, bare }));
   const b = kept.get(key),
     inks = new Map(),
     at = new Map();

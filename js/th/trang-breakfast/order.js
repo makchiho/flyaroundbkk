@@ -4,12 +4,15 @@
 //                           tray: (g) => ..., bites: [(g) => ..., x 4], top: 0.76, reach: 0.38 })
 //   at: where one stands to order. by: who hears it, one of guests() in ../andaman-life.js, and what they go back to. tray, bites: models on 0, + z looks to
 //   who eats. top: height of the table over the floor of the seat, reach: from the middle of the seat to the plate.
+// Each press of the key is a mouthful (the offer of the seat); where nobody asks the seat for its offer one eats by oneself.
 // Call it in build(), it lays P.moves(). What one eats is seen by oneself alone.
 const { sin, cos, PI, hypot, max } = Math;
+import { meals } from './chairs.js';
 const SERVE = 1.4,
-  BITE = 5; // seconds until it is on the table, and from one mouthful to the next // prettier-ignore
+  BITE = 5,
+  CHEW = 3.4; // seconds until it is on the table, from one mouthful to the next, and how long one takes // prettier-ignore
 export function order(P, { at, r = 1.7, hours, dish, ask, answer, by, act = null, tray, bites, top = 0.76, reach = 0.38 }) {
-  const o = { paid: false, row: null, left: 0, t: 0 }; // row: the seat it is served at; left: mouthfuls
+  const o = { paid: false, row: null, left: 0, t: 0, chew: 0, asked: false }; // row: the seat it is served at; left: mouthfuls
   let hour = 0;
   const lay = (name, model, there) =>
     P.moves(name, { at: [at[0], 0, at[1]], far: 30, cast: false }, model, (m) => {
@@ -45,18 +48,30 @@ export function order(P, { at, r = 1.7, hours, dish, ask, answer, by, act = null
       setTimeout(() => cook?.say?.(answer).act?.('give'), 1500);
       setTimeout(() => cook?.act?.(act), 4200);
     }
-    let bit = 0;
+    const bite = () => ((o.chew = CHEW), play.act('eat', CHEW - 0.5));
+    meals.set(Q, (row) => {
+      o.asked = true;
+      if (row !== o.row || !o.left) return null;
+      const word = { id: 'eat', en: 'Eat', th: 'กิน' };
+      return o.t < SERVE + 0.6 || o.chew > 0 ? { ...word, busy: true } : { ...word, go: bite };
+    });
     Q.tick((dt, eye, time, h) => {
       hour = h;
       const row = body.mode === 'sit' && body.seat?.of === Q ? body.seat.row : null;
-      if (o.paid && row) (Object.assign(o, { paid: false, row, left: bites.length, t: 0 }), (bit = 0));
+      if (o.paid && row) Object.assign(o, { paid: false, row, left: bites.length, t: 0, chew: 0 });
       if (!o.row) return;
       o.t += dt;
-      if (row !== o.row) return void (hypot(eye.x - o.row[0], eye.z - o.row[1]) > 14 && (o.row = null)); // got up: it waits a while on the table
-      if (!o.left) return;
-      const t = o.t - SERVE - 1.2 - (bites.length - o.left) * BITE;
-      if (t > 0 && bit === bites.length - o.left) (bit++, play.act('eat', 4));
-      if (t > 2.6) o.left--;
+      if (row !== o.row) {
+        o.chew = 0;
+        // got up: it waits a while on the table
+        if (hypot(eye.x - o.row[0], eye.z - o.row[1]) > 14) o.row = null;
+        return;
+      }
+      if (o.chew > 0) {
+        const was = o.chew;
+        o.chew -= dt;
+        if (was > CHEW - 2.2 && o.chew <= CHEW - 2.2) o.left--; // it has gone from the plate
+      } else if (!o.asked && o.left && o.t > SERVE + 1.2 + (bites.length - o.left) * BITE) bite();
     });
   });
   return o;

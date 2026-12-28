@@ -3,7 +3,7 @@
 // horizon gets most of the rows) and only repainted when the hour, the weather or the wind has changed it.
 // Clouds lie at real heights above the sea: the painter knows how high it stands (uEye).
 import { CITY } from '../city.js';
-import { SKYUV, COMMON, LAMPMAP, WIN } from './common.js';
+import { SKYUV, COMMON, LAMPMAP, PHONE, WIN } from './common.js';
 import { BEAM_GLSL } from './beam.js';
 const CLOUDSH = COMMON.match(/float cloudSh[\s\S]*?\n}/)[0]; // cloud shade, exactly as the ground sees it
 // the middle of town in the sky's kilometres, east and south
@@ -760,7 +760,7 @@ void main() {
   v /= k;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 16.), vec2(.06711056, .00583715))));
   float lit = 0., thick = 0., W = 0., W2 = 0., od = 0.;
-  const int N = 18;
+  const int N = ${PHONE ? 10 : 18};
   for (int i = 0; i < N; i++) {
     float x = (float(i) + j) / float(N), t = d * x * x, dt = 2. * x * d / float(N);
     vec3 P = uCam + v * t;
@@ -827,7 +827,7 @@ void main() {
 }
 `;
 
-const Q = 'precision highp float;varying vec2 vUv;';
+const Q = `precision highp float;varying vec2 vUv;${PHONE ? '\n#define PHONE 1\n' : ''}`;
 export const FOG_FS =
   Q +
   `
@@ -875,6 +875,9 @@ vec4 cubic(sampler2D t, vec3 D, vec2 blown) {
   vec2 q = vec2(su.x * 6.2831853, su.y);
   vec2 n = textureLod(tNoise, q * vec2(5., 9.), 0.).rg * .6 + textureLod(tNoise, q * vec2(13., 23.), 0.).gb * .4 - .5;
   su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y) * smoothstep(.12, .5, length(D.xz));  // not overhead, where it would draw a star
+#ifdef PHONE  // (the picture is fine enough for a small screen, and each is looked at in every frame)
+  return textureLod(t, su, 0.);
+#endif
   vec2 p = su * sz - .5, f = fract(p), w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f),
        w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2, o = w2 / w;
   p = floor(p) + .5;
@@ -1036,9 +1039,15 @@ void main() {
     return;
   }
   float z = Z(vUv), ao = 0., w = 0.;
+#ifdef PHONE  // four looks between the dots of the half-size picture
+  for (int y = 0; y < 2; y++)
+    for (int x = 0; x < 2; x++) {
+      vec4 a = textureLod(tA, vUv + (vec2(x, y) * 2. - 1.) * uPx * 1.5, 0.);
+#else
   for (int y = -1; y <= 1; y++)
     for (int x = -1; x <= 1; x++) {
       vec4 a = textureLod(tA, vUv + vec2(x, y) * uPx * 2., 0.);
+#endif
       float k = exp(-abs(a.g - z) / (z * .02 + .2));
       ao += a.r * k;
       w += k;
